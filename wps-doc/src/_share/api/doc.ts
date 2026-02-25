@@ -2,7 +2,8 @@ import { IDocService } from 'chat-list/types/api/doc'
 import {
   insertText, insertTable, getSelectedText, registSelectEvent, runScript, insertImage, getDocumentContent,
   getSelectedImageInfo, deselect, insertParagraph, insertTitle,
-  removeLineBreaks, openDialog, insertFootnote, showSidePanel, insertFileFromBase64
+  removeLineBreaks, openDialog, insertFootnote, showSidePanel, insertFileFromBase64,
+  updateDocumentContent, updateOoxml, getOoxml
 } from '../add-on/doc'
 
 import { addEquationNumbering, batchAddEquationNumbering } from '../add-on/equation'
@@ -14,7 +15,6 @@ class DocService implements IDocService {
   insertFileFromBase64 = insertFileFromBase64;
   insertFootnote = insertFootnote;
   getSelectedText = getSelectedText;
-  getDocumentContent = getDocumentContent;
   getSelectedImageInfo = getSelectedImageInfo;
   registSelectEvent?: (callback: (text: string) => void) => Promise<void> = registSelectEvent;
   runScript = runScript;
@@ -26,5 +26,10 @@ class DocService implements IDocService {
   showSidePanel = showSidePanel;
   addEquationNumbering = addEquationNumbering;
   batchAddEquationNumbering = batchAddEquationNumbering;
+
+  getOoxml = getOoxml;
+  updateOoxml = updateOoxml;
+  getDocumentContent = getDocumentContent;
+  updateDocumentContent = updateDocumentContent;
 }
 export default new DocService();

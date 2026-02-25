@@ -1,30 +1,21 @@
-import { IChatBody, IChatResult, ICompletionsBody, IMessageBody } from 'chat-list/types/chat';
-import { IUserOrderState } from 'chat-list/types/license';
-import { IChatWithPromptOptions, IDocService } from 'chat-list/types/api/doc'
+import { IDocService } from 'chat-list/types/api/doc'
 import {
-  insertText, insertTable, getSelectedText, registSelectEvent, runScript,
-  insertImage, getDocumentContent, getSelectedImageInfo, deselect, insertParagraph, insertTitle,
-  removeLineBreaks, openDialog, insertFootnote, showSidePanel, insertFileFromBase64
+  insertText, insertTable, getSelectedText, registSelectEvent, runScript, insertImage, getDocumentContent,
+  getSelectedImageInfo, deselect, insertParagraph, insertTitle,
+  removeLineBreaks, openDialog, insertFootnote, showSidePanel, insertFileFromBase64,
+  updateDocumentContent, updateOoxml, getOoxml
 } from '../add-on/doc'
-
-import { generateDocumentReferences } from '../add-on/doc-references';
 
 import { addEquationNumbering, batchAddEquationNumbering } from '../add-on/equation'
 
-
-class SheetServiceMock implements IDocService {
+class DocService implements IDocService {
   insertTable = insertTable;
   insertImage = insertImage;
   insertText = insertText;
   insertFileFromBase64 = insertFileFromBase64;
   insertFootnote = insertFootnote;
-  generateDocumentReferences = generateDocumentReferences
   getSelectedText = getSelectedText;
-  getDocumentContent = getDocumentContent;
   getSelectedImageInfo = getSelectedImageInfo;
-  translateDocByGoogle: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet') => Promise<string>;
-  translateDocByGpt: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet', style?: string) => Promise<string>;
-  chatWithPrompt: (messages: IMessageBody[], options: IChatWithPromptOptions) => Promise<string>;
   registSelectEvent?: (callback: (text: string) => void) => Promise<void> = registSelectEvent;
   runScript = runScript;
   deselect = deselect;
@@ -35,5 +26,10 @@ class SheetServiceMock implements IDocService {
   showSidePanel = showSidePanel;
   addEquationNumbering = addEquationNumbering;
   batchAddEquationNumbering = batchAddEquationNumbering;
+
+  getOoxml = getOoxml;
+  updateOoxml = updateOoxml;
+  getDocumentContent = getDocumentContent;
+  updateDocumentContent = updateDocumentContent;
 }
-export default new SheetServiceMock();
+export default new DocService();

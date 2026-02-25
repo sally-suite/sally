@@ -779,3 +779,18 @@ export const openDialog = async (
 export const showSidePanel = async (name: string, type: any) => {
 
 }
+
+export const getOoxml = async () => {
+    const app = wps.WpsApplication() as typeof window.Application;
+    const document = app.ActiveDocument;
+
+    // 获取选中范围
+    const range = document.Content;
+    const plainText = range.Text;
+    const xmlContent = range.WordOpenXML;
+    return xmlContent;
+}
+
+export const updateOoxml = async (ooxml: string) => {
+    await insertOoxml(ooxml);
+}
