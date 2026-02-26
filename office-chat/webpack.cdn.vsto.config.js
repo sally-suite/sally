@@ -18,8 +18,8 @@ const name = argv.name;
 const folderName = "office-chat-vsto";
 
 const urlDev = "https://localhost:3001/";
-const urlProd = `https://www.sally.bot/${folderName}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
-const publicPath = `https://www.sally.bot/${folderName}/${name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
+const urlProd = `https://cdn.sally.bot/${folderName}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
+const publicPath = `https://cdn.sally.bot/${folderName}/${name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 
 async function getHttpsOptions() {
   const httpsOptions = await devCerts.getHttpsServerOptions();
