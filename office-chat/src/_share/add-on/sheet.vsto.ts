@@ -1,5 +1,5 @@
 import { DataValidationColConfig, IAddChartOption, IRangeValue, ISheetInfo, ITableOption } from "chat-list/types/api/sheet";
-import { columnNum2letter } from './utils';
+// import { columnNum2letter } from './utils';
 
 /**
  * Get the Excel host object from webview
@@ -254,31 +254,42 @@ export const registSelectEvent = async (callback: (args: { address: string, valu
     // Note: Event registration requires special handling with webview host
     // The host would need to support calling back into the webview
     const excel = getSheetHost();
+    const eventName = 'onCellSelect';
     
-    // For VSTO, we might need to poll or use a different event mechanism
-    // This is a placeholder implementation
-    let timer: any;
-    const pollSelection = async () => {
-        try {
-            const result = await excel.getSelectionInfo();
-            if (result) {
-                const parsed = JSON.parse(result);
-                callback(parsed);
-            }
-        } catch (e) {
-            console.error('Error getting selection info:', e);
+    // // For VSTO, we might need to poll or use a different event mechanism
+    // // This is a placeholder implementation
+    // let timer: any;
+    // const pollSelection = async () => {
+    //     try {
+    //         const result = await excel.getSelectionInfo();
+    //         if (result) {
+    //             const parsed = JSON.parse(result);
+    //             callback(parsed);
+    //         }
+    //     } catch (e) {
+    //         console.error('Error getting selection info:', e);
+    //     }
+    // };
+    
+    // // Start polling
+    // timer = setInterval(pollSelection, 1000);
+    
+    // // Return cleanup function
+    // return () => {
+    //     if (timer) {
+    //         clearInterval(timer);
+    //     }
+    // };
+    (window as any).chrome.webview.addEventListener('message', (event: any) => {
+        const message = event.data;
+        if (message.type === 'excelSelectionChangeed') {
+            callback(message.data);
         }
-    };
-    
-    // Start polling
-    timer = setInterval(pollSelection, 1000);
-    
-    // Return cleanup function
+    });
+    excel.registSelectEvent(eventName);
     return () => {
-        if (timer) {
-            clearInterval(timer);
-        }
-    };
+        excel.unregistSelectEvent(eventName);
+    }
 }
 
 /**
@@ -484,8 +495,10 @@ export const activeSheet = (sheetName: string, dataRange?: string): void => {
  * @param callback Callback function
  */
 export const openDialog = async (fullUrl: string, options: any = {}, callback?: (result: any) => void): Promise<void> => {
-    const excel = getSheetHost();
-    const { height = 60, width = 30 } = options;
-    // Note: callback handling would need special implementation
-    await excel.openDialog(fullUrl, width, height);
+    window.addEventListener('message', (event: any) => {
+        if (event.data && event.data.type === 'dialogResult') {
+            callback && callback(event.data.result);
+        }
+    });
+    window.open(fullUrl, '_blank', `width=${options.width || 800},height=${options.height || 600}`);
 }

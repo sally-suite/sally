@@ -16,6 +16,7 @@
   "scripts": {
     "build": "rm -rf ../web-chat/public/office-chat && node ./script/build-cdn.mjs && cp -r  ./dist/assets ../web-chat/public/office-chat",
     "build:zh": "rm -rf ../web-chat/public/office-chat-zh && node ./script/build-cdn-zh.mjs && cp -r  ./dist/assets ../web-chat/public/office-chat-zh",
+    "build:vsto": "rm -rf ../sally-cdn/public/office-chat-vsto && node ./script/build-cdn-vsto.mjs && cp -r  ./dist/assets ../sally-cdn/public/office-chat-vsto",
     "dev": "NODE_ENV=development webpack serve --mode development",
     "build:desk": "rm -rf ../desk-chat/server/public/office-chat && node ./script/build-desk.mjs && cp -r  ./dist/assets ../desk-chat/server/public/office-chat",
     "mock": "NODE_ENV=development MOCK=true webpack serve --config webpack.dev.config.js --mode development --name ",
