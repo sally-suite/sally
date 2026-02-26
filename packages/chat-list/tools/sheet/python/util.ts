@@ -18,9 +18,11 @@ export const createXlsxFile = async (sheetName?: string) => {
             sheets = [sheetName];
         }
     }
+
+    // Fetch values for all sheets
     const ps = sheets.map(async (name) => {
         const values = await getValues(0, name, {
-            range: 'default'
+            range: 'all'
         });
         return {
             name,
@@ -28,38 +30,22 @@ export const createXlsxFile = async (sheetName?: string) => {
         };
     });
     const sheetValues = await Promise.all(ps);
-    // 创建新的 Workbook 对象
-    // const wb = XLSX.utils.book_new();
-    // // 创建新的工作表对象
-    // sheetValues.forEach(({ name, values }) => {
-    //     const ws = XLSX.utils.aoa_to_sheet(values);
-    //     // ws['!ref'] = `A1:${XLSX.utils.encode_cell({ c: values[0].length - 1, r: values.length - 1 })}`;
-    //     XLSX.utils.book_append_sheet(wb, ws, name);
-    // });
-    // const wboutArrayBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'buffer' });
-    // return wboutArrayBuffer;
 
+    console.log('Sheet values fetched:', sheetValues);
 
+    // Create new workbook
     const workbook = XLSX.utils.book_new();
-    // 创建并填充工作表
-    sheetInfo.sheetInfo.forEach(sheetData => {
-        const worksheet = XLSX.utils.aoa_to_sheet([]);
 
-        // 设置标题
-        sheetData.headers.forEach(header => {
-            XLSX.utils.sheet_add_aoa(worksheet, [[header.name]], { origin: header.addr });
-        });
+    // Create and populate worksheets
+    sheetValues.forEach(({ name, values }) => {
+        // Convert array of arrays to worksheet
+        const worksheet = XLSX.utils.aoa_to_sheet(values);
 
-        // 填充数据，从标题的下一行开始
-        const dataStartRow = sheetData.headers[0].row + 1;
-        const dataStartAddr = `${numberToLetter(sheetData.headers[0].column)}${dataStartRow}`;
-
-        const values = sheetValues.find(s => s.name === sheetData.sheetName)?.values;
-        XLSX.utils.sheet_add_aoa(worksheet, values.slice(1), { origin: dataStartAddr });
-
-        // 将工作表添加到工作簿
-        XLSX.utils.book_append_sheet(workbook, worksheet, sheetData.sheetName);
+        // Add worksheet to workbook
+        XLSX.utils.book_append_sheet(workbook, worksheet, name);
     });
+
+    // Generate buffer
     const wboutArrayBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'buffer' });
     return wboutArrayBuffer;
 };
@@ -85,7 +71,7 @@ export const readXlsxFileToJson = async (path: string): Promise<{ name: string, 
         // 更新工作表的范围
         worksheet['!ref'] = XLSX.utils.encode_range(newRange);
         const jsonData: any[][] = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: true, defval: null });
-        console.log(jsonData);
+
         results.push({
             name,
             data: jsonData

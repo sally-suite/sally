@@ -15,12 +15,41 @@ let initialize = false;
 /**
  * Code generation and run it in Python
  */
-export const func = async ({ active_sheet, script, packages, file_names_in_script, explain, context }: { active_sheet: string, packages: string[], script: string, file_names_in_script: string[], explain: string, context: ChatState }) => {
-    // const code = extractCodeFromMd(script);
+export const func = async ({ 
+    active_sheet, 
+    code_chunks,
+    is_complete = true,
+    chunk_id,
+    chunk_index = 0,
+    is_multi_step_task = false,
+    task_step = 1,
+    total_steps = 1,
+    task_description,
+    next_step_hint,
+    packages, 
+    file_names_in_script, 
+    explain, 
+    context 
+}: { 
+    active_sheet: string, 
+    code_chunks: string[],
+    is_complete?: boolean,
+    chunk_id?: string,
+    chunk_index?: number,
+    is_multi_step_task?: boolean,
+    task_step?: number,
+    total_steps?: number,
+    task_description?: string,
+    next_step_hint?: string,
+    packages: string[], 
+    file_names_in_script: string[], 
+    explain: string, 
+    context: ChatState 
+}) => {
     console.log('output_files', file_names_in_script);
-    if (!script) {
-        return `Sorry! I can't generate the script code`;
-    }
+    
+    // 合并代码片段
+    const finalCode = code_chunks.join('\n');
 
     if (!initialize) {
         await initEnv();
@@ -32,7 +61,15 @@ export const func = async ({ active_sheet, script, packages, file_names_in_scrip
     }
 
     const { appendMsg, docType, platform, setPreview, user } = context;
-    const code = extractCodeFromMd(script);
+    
+    // 如果是多步骤任务，显示当前步骤信息
+    if (is_multi_step_task && total_steps > 1) {
+        const stepInfo = `**Step ${task_step} of ${total_steps}:** ${task_description || 'Processing data'}`;
+        const stepMsg = buildChatMessage(`\n${stepInfo}\n`, 'text');
+        appendMsg(stepMsg);
+    }
+    
+    const code = extractCodeFromMd(finalCode);
     const resMsg = buildChatMessage(`${explain}\n\`\`\`python\n${code}\n\`\`\``, 'text');
     appendMsg(resMsg);
 
@@ -126,6 +163,18 @@ export const func = async ({ active_sheet, script, packages, file_names_in_scrip
         }
 
     }
+    
+    // 如果是多步骤任务但不是最后一步，返回提示要求继续下一步
+    if (is_multi_step_task && task_step < total_steps) {
+        return {
+            __requires_next_step: true,
+            current_step: task_step,
+            total_steps: total_steps,
+            summary: summary,
+            message: `✅ Step ${task_step} of ${total_steps} completed.\n\n${next_step_hint || 'Please proceed to the next step of the task.'}`
+        };
+    }
+    
     return summary;
 };
 
@@ -148,9 +197,51 @@ export default {
                     "description": `Python package name`
                 },
             },
-            "script": {
+            "code_chunks": {
+                "type": "array",
+                "description": instruction,
+                "items": {
+                    "type": "string",
+                    "description": "A fragment of Python code"
+                }
+            },
+            "is_complete": {
+                "type": "boolean",
+                "description": "Whether the code is complete. Set to false if more code will be generated in next calls. Default is true.",
+                "default": true
+            },
+            "chunk_id": {
                 "type": "string",
-                "description": instruction
+                "description": "Unique identifier for this code generation task. Use same ID for all chunks of the same task."
+            },
+            "chunk_index": {
+                "type": "number",
+                "description": "Index of this chunk (0-based). Increment for each new chunk.",
+                "default": 0
+            },
+            // Task decomposition parameters
+            "is_multi_step_task": {
+                "type": "boolean",
+                "description": "Set to true if this is part of a multi-step task decomposition. Use this for complex tasks that can be logically divided into independent steps.",
+                "default": false
+            },
+            "task_step": {
+                "type": "number",
+                "description": "Current step number (1-based) in the multi-step task.",
+                "default": 1
+            },
+            "total_steps": {
+                "type": "number",
+                "description": "Total number of steps in this multi-step task.",
+                "default": 1
+            },
+            "task_description": {
+                "type": "string",
+                "description": "Brief description of what this step accomplishes. Required when is_multi_step_task is true."
+            },
+            "next_step_hint": {
+                "type": "string",
+                "description": "Hint for what the next step should do. Include this in all steps except the last one."
             },
             'file_names_in_script': {
                 "type": "array",
@@ -165,7 +256,7 @@ export default {
                 "description": `Explain the python code using user's language`
             },
         },
-        "required": ["active_sheet", 'script', 'explain', 'file_names_in_script']
+        "required": ["active_sheet", 'code_chunks', 'explain', 'file_names_in_script']
     },
     func
 } as unknown as ITool;

@@ -1,6 +1,6 @@
 import { ISheetService, DataValidationColConfig, ITableOption, ISheetHead, ISheetInfo, } from 'chat-list/types/api/sheet';
 import XLSX from 'xlsx';
-import { blobToArrayBuffer, numberToLetter } from 'chat-list/utils';
+import { blobToArrayBuffer, numberToLetter, arrayToMarkdownTable } from 'chat-list/utils';
 
 class SheetServiceMock implements ISheetService {
     appendRows = async (value: string[][]) => {
@@ -93,48 +93,64 @@ class SheetServiceMock implements ISheetService {
         const currentSheetName = sheetNames[0];
 
         // 获取工作簿中所有工作表的信息
-        const sheetInfo = sheetNames.map(sheetName => {
+        const sheetInfo: any[] = [];
+
+        for (const sheetName of sheetNames) {
             const sheet = workbook.Sheets[sheetName];
             const data: string[][] = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+            
             if (data.length == 0) {
-                return {
+                sheetInfo.push({
                     sheetName: sheetName,
-                    values: [],
+                    first20Rows: '',
                     address: 'A1',
-                    rowCoords: [],
-                    colCoords: []
-                };
+                    rowCount: 0,
+                    columnCount: 0,
+                    description: 'Empty sheet'
+                });
+                continue;
             }
-            // Limit to 50 rows
-            const values = data.slice(0, 50);
 
-            // 获取数据范围 start range
+            // Limit to 20 rows (matching Office version)
+            const limitRows = 20;
+            const values = data.slice(0, limitRows);
+            const numRows = data.length;
+            const numCols = data[0].length;
+
+            // 获取数据范围
             const range = XLSX.utils.decode_range(sheet['!ref'] || 'A1');
             const startRow = range.s.r + 1;
             const startCol = range.s.c + 1;
-            const numRows = values.length;
-            const numCols = values[0].length;
-
-            const rowCoords = Array.from({ length: numRows }, (_, k) => startRow + k);
+            
+            // Generate column coordinates (A, B, C, ...)
             const colCoords = Array.from({ length: numCols }, (_, k) => numberToLetter(startCol + k));
+            
+            // Generate row coordinates (1, 2, 3, ...)
+            const rowCoords = Array.from({ length: values.length }, (_, k) => startRow + k);
 
+            // Create values with row and column headers
+            const valuesWithCoords = [
+                ['#', ...colCoords],
+                ...values.map((row, i) => [`${rowCoords[i]}`, ...row])
+            ];
+
+            // Convert to markdown table
+            const markdown = arrayToMarkdownTable(valuesWithCoords);
+
+            // Build address in A1 notation
             const endRow = startRow + numRows - 1;
             const endCol = startCol + numCols - 1;
             const address = `${numberToLetter(startCol)}${startRow}:${numberToLetter(endCol)}${endRow}`;
 
-            const valuesWithCoords = [
-                ['', ...colCoords],
-                ...values.map((row, i) => [`${rowCoords[i]}`, ...row])
-            ];
-
-            return {
+            sheetInfo.push({
                 sheetName: sheetName,
-                values: valuesWithCoords,
+                first20Rows: markdown,
                 address,
-                rowCoords,
-                colCoords
-            };
-        });
+                rowCount: numRows,
+                columnCount: numCols,
+                description: `Data range is ${address}, first20Rows is the first 20 rows of data in the data range. The first row of values is column letters, the first item of each row is row number`
+            });
+        }
 
         return {
             current: currentSheetName,

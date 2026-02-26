@@ -1,5 +1,5 @@
 import { DataValidationColConfig, ITableOption } from "chat-list/types/api/sheet";
-import { columnNum2letter, pixelsToPoints, transposeArray } from './utils'
+import { columnNum2letter, pixelsToPoints, transposeArray, convertRangeValues } from './utils'
 import jwt_decode from "jwt-decode";
 import { DOMAIN_NAME } from './constants'
 import { runCode } from './code'
@@ -328,13 +328,15 @@ export const getValues = async (limit?: number, sheetName = '', options = { rang
             address = selectedRange.address
         }
         const range = sheet.getRange(address);
-        range.load('values');
+        range.load(['values', 'numberFormat']);
         await context.sync();
         if (range.values) {
+            // 转换日期格式
+            const convertedValues = convertRangeValues(range.values, range.numberFormat);
             if (!limit) {
-                return JSON.stringify(range.values);
+                return JSON.stringify(convertedValues);
             }
-            return JSON.stringify(range.values.slice(0, limit));
+            return JSON.stringify(convertedValues.slice(0, limit));
         } else {
             return JSON.stringify([]);
         }
@@ -1025,11 +1027,14 @@ export async function getSheetInfo() {
             // Excel.Range.getRangeByIndexes is 0-indexed
             const subRange = sheet.getRangeByIndexes(range.rowIndex, range.columnIndex, numRows, numCols);
 
-            subRange.load(["values", "address"]);
+            subRange.load(["values", "numberFormat", "address"]);
             await context.sync();
 
             const values = subRange.values;
             if (!values || values.length === 0) continue;
+            
+            // 转换日期格式
+            const convertedValues = convertRangeValues(values, subRange.numberFormat);
 
             const rowStart = range.rowIndex + 1; // 1-based for display
             const colStart = range.columnIndex; // 0-based for columnNum2letter
@@ -1039,7 +1044,7 @@ export async function getSheetInfo() {
 
             const valuesWithCoords = [
                 ['#', ...colCoords],
-                ...values.map((row, i) => [`${rowCoords[i]}`, ...row])
+                ...convertedValues.map((row, i) => [`${rowCoords[i]}`, ...row])
             ];
 
             const markdown = arrayToMarkdownTable(valuesWithCoords);
@@ -1083,17 +1088,17 @@ export const getValuesByRange = async (rowOrA1Notation: number | string, column?
         }
         if (typeof rowOrA1Notation == 'string') {
             const range = sheet.getRange(rowOrA1Notation);
-            range.load('values');
+            range.load(['values', 'numberFormat']);
 
             await context.sync();
-            const result = range.values;
-            return JSON.stringify(result);
+            const convertedValues = convertRangeValues(range.values, range.numberFormat);
+            return JSON.stringify(convertedValues);
         } else if (typeof rowOrA1Notation == 'number') {
             const range = sheet.getRangeByIndexes(rowOrA1Notation - 1, column - 1, numRows, numColumns);
-            range.load('values');
+            range.load(['values', 'numberFormat']);
             await context.sync();
-            const result = range.values;
-            return JSON.stringify(result);
+            const convertedValues = convertRangeValues(range.values, range.numberFormat);
+            return JSON.stringify(convertedValues);
         }
         return '';
     });
@@ -1136,11 +1141,13 @@ export const getActiveRange = async () => {
     return Excel.run(async (context) => {
         const sheet = context.workbook.worksheets.getActiveWorksheet();
         let range = context.workbook.getSelectedRange();
-        range.load(['rowIndex', 'columnIndex', 'rowCount', 'columnCount', 'address', 'values'])
+        range.load(['rowIndex', 'columnIndex', 'rowCount', 'columnCount', 'address', 'values', 'numberFormat'])
         await context.sync();
+        // 转换日期格式
+        const convertedValues = convertRangeValues(range.values, range.numberFormat);
         return {
             address: range.address,
-            values: range.values,
+            values: convertedValues,
             row: range.rowIndex + 1,
             col: range.columnIndex + 1,
             rowNum: range.rowCount,
