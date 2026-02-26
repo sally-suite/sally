@@ -15,6 +15,8 @@ const doc = {
     selectedText: ''
 };
 
+import { runCode as _runCode } from './code';
+
 /**
  * 获取当前选择的文本的样式配置，或鼠标所在位置的默认样式配置
  */
@@ -466,18 +468,8 @@ export const getSelectedText = async (): Promise<string> => {
 
 /**
  * 运行代码
- * 根据需要实现
  */
-export const runCode = async (code: string) => {
-    // 在WPS环境中运行代码的实现
-    try {
-        // 此处实现根据实际需求编写
-        return Promise.resolve();
-    } catch (error) {
-        console.error("运行代码失败:", error);
-        return Promise.reject(error);
-    }
-};
+export const runCode = _runCode;
 /**
  * 获取文档内容
  * @returns 文档内容文本
@@ -794,3 +786,68 @@ export const getOoxml = async () => {
 export const updateOoxml = async (ooxml: string) => {
     await insertOoxml(ooxml);
 }
+
+export const replaceTextAndComment = async (replacements: { oldText: string; newText: string; comment?: string; }[]): Promise<string> => {
+    try {
+        const doc = window.Application.ActiveDocument;
+        let successCount = 0;
+        let failCount = 0;
+        let failMessages: string[] = [];
+
+        // Define a function to delay execution slightly
+        const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+        for (const replacement of replacements) {
+            const { oldText, newText, comment } = replacement;
+            if (!oldText) continue;
+
+            const searchRange = doc.Content;
+
+            searchRange.Find.ClearFormatting();
+            searchRange.Find.Forward = true;
+            searchRange.Find.MatchCase = true;
+            searchRange.Find.MatchWholeWord = false; // Set to false to match substrings
+
+            let found = (searchRange.Find.Execute as any)(oldText);
+
+            if (!found) {
+                failCount++;
+                failMessages.push(`"${oldText}" not found`);
+                continue;
+            }
+
+            let replacedInThisTurn = false;
+            while (found) {
+                searchRange.Text = newText;
+
+                if (comment) {
+                    doc.Comments.Add(searchRange, comment);
+                }
+                replacedInThisTurn = true;
+
+                const currentPos = searchRange.End;
+                const newSearchRange = doc.Range(currentPos, doc.Content.End) as any;
+
+                newSearchRange.Find.ClearFormatting();
+                newSearchRange.Find.Forward = true;
+                newSearchRange.Find.MatchCase = true;
+                newSearchRange.Find.MatchWholeWord = false;
+
+                found = (newSearchRange.Find.Execute as any)(oldText);
+                await sleep(100);
+            }
+            if (replacedInThisTurn) {
+                successCount++;
+            }
+        }
+
+        if (failCount > 0) {
+            return `Replaced ${successCount} texts successfully. Failed to find: ${failMessages.join('; ')}`;
+        }
+        return `Successfully replaced ${successCount} texts.`;
+    } catch (error: any) {
+        console.error("Error replacing text with WPS: " + error);
+        return `Error: ${error.message}`;
+    }
+};
+

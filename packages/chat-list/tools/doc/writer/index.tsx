@@ -13,10 +13,11 @@ import getDocumentMap from './get-document-map';
 // import commitOoxmlInsert from './commit-ooxml-insert';
 
 import appendTextChunk from './append-text-chunk';
-import commitTextInsert from './commit-text-insert'
+import commitTextInsert from './commit-text-insert';
+import replaceText from './replace-text';
 
 export const tools: ITool[] = [
-  readDocument, InsertText, searchPapers, getOoxmlMap, getDocumentMap, appendTextChunk, commitTextInsert
+  readDocument, InsertText, searchPapers, getOoxmlMap, getDocumentMap, appendTextChunk, commitTextInsert, replaceText
 ];
 
 export default tools;

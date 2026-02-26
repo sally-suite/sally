@@ -125,6 +125,7 @@ export interface IDocService {
     setParagraphStyle: (options: ParagraphStyle) => Promise<void>;
     setTableStyle: (options: TableStyle) => Promise<void>;
     setListStyle: (options: ListStyle) => Promise<void>;
+    replaceTextAndComment?: (replacements: { oldText: string, newText: string, comment?: string }[]) => Promise<string>;
     setImageStyle: (option: {
         alignment: "left" | "center" | "right"
         width?: number
@@ -139,7 +140,7 @@ export interface IDocService {
 
     getDocumentContent: () => Promise<string>;
     updateDocumentContent?: (content: string) => Promise<void>;
-    
+
     moveCursor?: (anchorText: string) => Promise<void>;
 }
 

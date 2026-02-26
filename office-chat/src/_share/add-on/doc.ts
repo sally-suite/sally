@@ -1335,3 +1335,44 @@ export const updateOoxml = async (ooxml: string) => {
     });
 }
 
+export const replaceTextAndComment = async (replacements: { oldText: string; newText: string; comment?: string; }[]): Promise<string> => {
+    return await Word.run(async (context) => {
+        let successCount = 0;
+        let failCount = 0;
+        let failMessages: string[] = [];
+
+        for (const replacement of replacements) {
+            const { oldText, newText, comment } = replacement;
+            if (!oldText) continue;
+
+            const searchResults = context.document.body.search(oldText, { matchCase: true, matchWholeWord: false });
+            searchResults.load('items');
+            await context.sync();
+
+            if (searchResults.items.length === 0) {
+                failCount++;
+                failMessages.push(`"${oldText}" not found`);
+                continue;
+            }
+
+            for (let i = 0; i < searchResults.items.length; i++) {
+                const targetRange = searchResults.items[i];
+                const newRange = targetRange.insertText(newText, Word.InsertLocation.replace);
+                if (comment) {
+                    newRange.insertComment(comment);
+                }
+            }
+            successCount++;
+        }
+
+        await context.sync();
+
+        if (failCount > 0) {
+            return `Replaced ${successCount} texts successfully. Failed to find: ${failMessages.join('; ')}`;
+        }
+        return `Successfully replaced ${successCount} texts.`;
+    }).catch(error => {
+        console.error("Error replacing text: " + error);
+        return `Error: ${error.message}`;
+    });
+};

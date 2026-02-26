@@ -9,4 +9,4 @@ User input like this:
 1. Set the page margins and orientation in document.
 1. Insert headers and footers in Word with page numbers.
 1. Create and apply custom styles in Word.
-1. Replace \* with space in this document.
+1. Replace xx with yy in this document and add comments to the replaced text.
