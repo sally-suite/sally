@@ -19,7 +19,6 @@ class DocServiceMock implements IDocService {
   insertFootnote = insertFootnote;
   generateDocumentReferences = generateDocumentReferences
   getSelectedText = getSelectedText;
-  getDocumentContent = getDocumentContent;
   getSelectedImageInfo = getSelectedImageInfo;
   registSelectEvent?: (callback: (text: string) => void) => Promise<void> = registSelectEvent;
   runScript = runScript;

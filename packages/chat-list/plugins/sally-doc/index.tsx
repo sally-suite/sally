@@ -8,8 +8,8 @@ import instruction from './prompt/instruction.md';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 import CardPrompts from 'chat-list/components/card-prompts';
-import docApi from '@api/doc';
-import { getOoxmlMap } from 'chat-list/utils/ooxml-map'
+// import docApi from '@api/doc';
+// import { getOoxmlMap } from 'chat-list/utils/ooxml-map'
 // import mark from './mark.txt';
 // import { extractToolJsonDataFromMd } from 'chat-list/utils';
 // import introduction from './prompt/introduction.md'
@@ -79,26 +79,26 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // const result = await skillList();
     // console.log(result);
 
-    if (item.code == 'readOoxml') {
-      docApi.readOoxml({
-        // view_range: [0, 100],
-        include_line_numbers: true,
-        // return_metadata: true,
-        // around_keyword: "",
-        // context_lines: 3
-      })
-    } else if (item.code == 'ooxmlReplace') {
-      docApi.ooxmlReplace(
-        {
-          "old_str": "    <w:p w14:paraId=\"5FD63410\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\"/>",
-          "new_str": "    <w:p w14:paraId=\"5FD63410\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\"/>\n    <w:p w14:paraId=\"AAAA1111\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\" w:rsidP=\"00B64BA7\"><w:pPr><w:jc w:val=\"center\"/><w:rPr><w:b/><w:sz w:val=\"32\"/><w:szCs w:val=\"32\"/></w:rPr></w:pPr><w:r><w:rPr><w:rFonts w:hint=\"eastAsia\"/><w:b/><w:sz w:val=\"32\"/><w:szCs w:val=\"32\"/></w:rPr><w:t>春望</w:t></w:r></w:p>\n    <w:p w14:paraId=\"AAAA1112\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\" w:rsidP=\"00B64BA7\"><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:rFonts w:hint=\"eastAsia\"/></w:rPr><w:t>【唐】杜甫</w:t></w:r></w:p>\n    <w:p w14:paraId=\"AAAA1113\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\" w:rsidP=\"00B64BA7\"><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:rFonts w:hint=\"eastAsia\"/></w:rPr><w:t>国破山河在，城春草木深。</w:t></w:r></w:p>\n    <w:p w14:paraId=\"AAAA1114\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\" w:rsidP=\"00B64BA7\"><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:rFonts w:hint=\"eastAsia\"/></w:rPr><w:t>感时花溅泪，恨别鸟惊心。</w:t></w:r></w:p>\n    <w:p w14:paraId=\"AAAA1115\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\" w:rsidP=\"00B64BA7\"><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:rFonts w:hint=\"eastAsia\"/></w:rPr><w:t>烽火连三月，家书抵万金。</w:t></w:r></w:p>\n    <w:p w14:paraId=\"AAAA1116\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\" w:rsidP=\"00B64BA7\"><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:rFonts w:hint=\"eastAsia\"/></w:rPr><w:t>白头搔更短，浑欲不胜簪。</w:t></w:r></w:p>\n    <w:p w14:paraId=\"AAAA1117\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\" w:rsidP=\"00B64BA7\"><w:pPr><w:spacing w:before=\"240\" w:after=\"240\"/></w:pPr><w:r><w:rPr><w:rFonts w:hint=\"eastAsia\"/></w:rPr><w:t>赏析：这首诗描绘了春天长安城的景象，表达了诗人对国家命运的忧虑和对家人的思念之情。</w:t></w:r></w:p>\n    <w:p w14:paraId=\"5FD63411\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\"/>"
-        }
-      )
-    } else if (item.code == 'getDocumentMap') {
-      getOoxmlMap({
-        keywords: ["前无古人的海上力量"]
-      })
-    }
+    // if (item.code == 'readOoxml') {
+    //   docApi.readOoxml({
+    //     // view_range: [0, 100],
+    //     include_line_numbers: true,
+    //     // return_metadata: true,
+    //     // around_keyword: "",
+    //     // context_lines: 3
+    //   })
+    // } else if (item.code == 'ooxmlReplace') {
+    //   docApi.ooxmlReplace(
+    //     {
+    //       "old_str": "    <w:p w14:paraId=\"5FD63410\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\"/>",
+    //       "new_str": "    <w:p w14:paraId=\"5FD63410\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\"/>\n    <w:p w14:paraId=\"AAAA1111\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\" w:rsidP=\"00B64BA7\"><w:pPr><w:jc w:val=\"center\"/><w:rPr><w:b/><w:sz w:val=\"32\"/><w:szCs w:val=\"32\"/></w:rPr></w:pPr><w:r><w:rPr><w:rFonts w:hint=\"eastAsia\"/><w:b/><w:sz w:val=\"32\"/><w:szCs w:val=\"32\"/></w:rPr><w:t>春望</w:t></w:r></w:p>\n    <w:p w14:paraId=\"AAAA1112\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\" w:rsidP=\"00B64BA7\"><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:rFonts w:hint=\"eastAsia\"/></w:rPr><w:t>【唐】杜甫</w:t></w:r></w:p>\n    <w:p w14:paraId=\"AAAA1113\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\" w:rsidP=\"00B64BA7\"><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:rFonts w:hint=\"eastAsia\"/></w:rPr><w:t>国破山河在，城春草木深。</w:t></w:r></w:p>\n    <w:p w14:paraId=\"AAAA1114\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\" w:rsidP=\"00B64BA7\"><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:rFonts w:hint=\"eastAsia\"/></w:rPr><w:t>感时花溅泪，恨别鸟惊心。</w:t></w:r></w:p>\n    <w:p w14:paraId=\"AAAA1115\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\" w:rsidP=\"00B64BA7\"><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:rFonts w:hint=\"eastAsia\"/></w:rPr><w:t>烽火连三月，家书抵万金。</w:t></w:r></w:p>\n    <w:p w14:paraId=\"AAAA1116\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\" w:rsidP=\"00B64BA7\"><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:rFonts w:hint=\"eastAsia\"/></w:rPr><w:t>白头搔更短，浑欲不胜簪。</w:t></w:r></w:p>\n    <w:p w14:paraId=\"AAAA1117\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\" w:rsidP=\"00B64BA7\"><w:pPr><w:spacing w:before=\"240\" w:after=\"240\"/></w:pPr><w:r><w:rPr><w:rFonts w:hint=\"eastAsia\"/></w:rPr><w:t>赏析：这首诗描绘了春天长安城的景象，表达了诗人对国家命运的忧虑和对家人的思念之情。</w:t></w:r></w:p>\n    <w:p w14:paraId=\"5FD63411\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\"/>"
+    //     }
+    //   )
+    // } else if (item.code == 'getDocumentMap') {
+    //   getOoxmlMap({
+    //     keywords: ["前无古人的海上力量"]
+    //   })
+    // }
 
 
   };

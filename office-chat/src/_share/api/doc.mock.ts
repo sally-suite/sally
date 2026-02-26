@@ -21,7 +21,6 @@ class DocServiceMock implements IDocService {
   insertFootnote = insertFootnote;
   generateDocumentReferences = generateDocumentReferences
   getSelectedText = getSelectedText;
-  getDocumentContent = getDocumentContent;
   getSelectedImageInfo = getSelectedImageInfo;
   translateDocByGoogle: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet') => Promise<string>;
   translateDocByGpt: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet', style?: string) => Promise<string>;
