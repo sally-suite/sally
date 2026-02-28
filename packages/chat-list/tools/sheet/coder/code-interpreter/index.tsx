@@ -8,12 +8,43 @@ import { Code } from 'lucide-react';
 /**
  * Code generation and run it in Google Apps Script
  */
-export const func = async ({ script, explain, context }: { script: string, explain: string, context: ChatState }) => {
-    // const code = extractCodeFromMd(script);
-    if (script) {
-        const resMsg = buildChatMessage(`${explain}\n\`\`\`javascript\n${script}\n\`\`\``, 'text');
+export const func = async ({
+    code,
+    code_chunks,
+    is_complete = true,
+    chunk_id,
+    chunk_index = 0,
+    explain,
+    context
+}: {
+    code?: string,
+    code_chunks?: string[],
+    is_complete?: boolean,
+    chunk_id?: string,
+    chunk_index?: number,
+    explain: string,
+    context: ChatState
+}) => {
+    // 合并代码片段或使用单个脚本
+    let finalScript = code;
+
+    // 如果提供了 code_chunks，优先使用
+    if (code_chunks && code_chunks.length > 0) {
+        finalScript = code_chunks.join('\n');
+    }
+
+    // 如果代码不完整，不执行，只返回确认信息
+    if (is_complete === false) {
+        // const chunkMsg = buildChatMessage(`Received code chunk ${chunk_index} (ID: ${chunk_id}). Waiting for remaining chunks...`, 'text');
+        // context.appendMsg(chunkMsg);
+        return `Code chunk ${chunk_index} received. Waiting for remaining code chunks before execution.`;
+    }
+
+    // 只在代码完整时执行
+    if (finalScript) {
+        const resMsg = buildChatMessage(`${explain}\n\`\`\`javascript\n${finalScript}\n\`\`\``, 'text');
         context.appendMsg(resMsg);
-        const result = await sheetApi.runScript(script);
+        const result = await sheetApi.runScript(finalScript);
         if (result) {
             return `Task done, the script execution result is ${JSON.stringify(result)}.`;
         }
@@ -33,16 +64,38 @@ export default {
     parameters: {
         "type": "object",
         "properties": {
-            "script": {
+            "code": {
                 "type": "string",
-                "description": scriptDescription
+                "description": scriptDescription + "\n\n(Optional - use code_chunks for better handling of long code)"
+            },
+            "code_chunks": {
+                "type": "array",
+                "description": "Array of JavaScript code fragments. Use this instead of 'code' when code is too long to fit in a single response due to token limits.",
+                "items": {
+                    "type": "string",
+                    "description": "A fragment of JavaScript code, the same as code field rules. The code must be wrapped in a function named main."
+                }
+            },
+            "is_complete": {
+                "type": "boolean",
+                "description": "Whether the code is complete. Set to false if more code will be generated in next calls. Default is true. Only executes when true.",
+                "default": true
+            },
+            "chunk_id": {
+                "type": "string",
+                "description": "Unique identifier for this code generation task. Use same ID for all chunks of the same task."
+            },
+            "chunk_index": {
+                "type": "number",
+                "description": "Index of this chunk (0-based). Increment for each new chunk.",
+                "default": 0
             },
             'explain': {
                 "type": "string",
-                "description": `Explain the python code using user's language`
+                "description": `Explain the code using user's language`
             },
         },
-        "required": ['script', 'explain']
+        "required": []
     },
     func
 } as unknown as ITool;

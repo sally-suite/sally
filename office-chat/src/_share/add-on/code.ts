@@ -1,19 +1,3 @@
-function detectMainFunctionName(code: string) {
-  const functionDeclarationRegex = /function\s+([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\(/;
-  const matches = code.match(functionDeclarationRegex);
-
-  if (matches && matches.length >= 2) {
-    // 如果匹配到 main 函数，则返回 'main'
-    if (matches[1] === 'main') {
-      return 'main';
-    }
-  }
-
-  // 如果没有匹配到 main 函数，则返回第一个函数的名字
-  const firstFunctionNameMatch = code.match(functionDeclarationRegex);
-  return firstFunctionNameMatch && firstFunctionNameMatch[1];
-}
-
 // 检测代码中是否包含指定函数名
 const hasFunctionName = (code: string, functionName: string): boolean => {
   // 使用正则表达式匹配函数声明
@@ -22,31 +6,54 @@ const hasFunctionName = (code: string, functionName: string): boolean => {
   return functionRegex.test(code) || arrowFunctionRegex.test(code);
 };
 
-// 封装代码到默认函数中
-const wrapCodeInDefaultFunction = (code: string): string => {
-  return `function main() {
-    ${code}
-  }`;
+// 检测代码是否包含 await Excel.run
+const hasAwaitExcelRun = (code: string): boolean => {
+  const regex = /\bawait\s+Excel\.run\s*\(/;
+  return regex.test(code);
 };
 
 const initFunc = (code: string, functionName = 'main') => {
   try {
+    let funcName = functionName;
+    let codeToEval = code;
+    let isAsync = false;
+
     // 检查是否存在指定函数
     if (!hasFunctionName(code, functionName)) {
-      // 如果没有找到指定函数,将代码封装到默认函数中
-      code = wrapCodeInDefaultFunction(code);
+      // 如果没有找到指定函数,将代码封装到 main 函数中
+      // 检测代码中是否包含 await，如果包含则使用 async 函数
+      isAsync = hasAwaitExcelRun(code) || code.includes('await ');
+      
+      if (isAsync) {
+        codeToEval = `async function main() {
+  return await (async () => {
+    ${code}
+  })();
+}`;
+      } else {
+        codeToEval = `function main() {
+  ${code}
+}`;
+      }
+      funcName = 'main';
+    } else {
+      // 如果有指定函数，检测函数是否为 async
+      isAsync = code.includes('async function ' + functionName) || 
+                 code.includes(`const ${functionName} = async`) ||
+                 code.includes(`let ${functionName} = async`) ||
+                 code.includes(`var ${functionName} = async`);
     }
 
     const fun = eval(`(function() {
-      try {
-        ${code};
-        return ${functionName};
-      } catch (e) {
-        throw new Error('Failed to execute code: ' + e.message);
-      }
-    })`);
+  try {
+    ${codeToEval};
+    return ${funcName};
+  } catch (e) {
+    throw new Error('Failed to execute code: ' + e.message);
+  }
+})`);
 
-    return fun();
+    return { func: fun(), isAsync };
   } catch (error) {
     throw new Error(`Failed to initialize function: ${error.message}`);
   }
@@ -54,9 +61,57 @@ const initFunc = (code: string, functionName = 'main') => {
 
 export async function runCode(code: string) {
   try {
-    const functionName = detectMainFunctionName(code) || 'main';
-    const func = await initFunc(code, functionName);
-    return await func();
+    const { func, isAsync } = await initFunc(code, 'main');
+    
+    // 保存原始的 console.log
+    const originalConsoleLog = console.log;
+    
+    // 存储日志数组
+    const logs: any[] = [];
+    
+    // 重写 console.log 来捕获日志
+    console.log = (...args: any[]) => {
+      // 调用原始 console.log 保持控制台输出
+      originalConsoleLog.apply(console, args);
+      
+      // 将参数转换为字符串并存入数组
+      const logMessages = args.map(arg => {
+        if (typeof arg === 'object') {
+          try {
+            return JSON.stringify(arg, null, 2);
+          } catch (e) {
+            return String(arg);
+          }
+        }
+        return String(arg);
+      });
+      logs.push(logMessages.join(' '));
+    };
+    
+    try {
+      let result;
+      
+      // 如果是异步函数，使用 await
+      if (isAsync) {
+        result = await func();
+      } else {
+        // 如果是同步函数，直接调用
+        result = await func();
+      }
+      
+      // 恢复原始的 console.log
+      console.log = originalConsoleLog;
+      
+      // 返回结果和日志
+      return {
+        result,
+        logs: logs.length > 0 ? logs : undefined
+      };
+    } catch (error) {
+      // 恢复原始的 console.log
+      console.log = originalConsoleLog;
+      throw error;
+    }
   } catch (error) {
     throw new Error(`Failed to run code: ${error.message}`);
   }
