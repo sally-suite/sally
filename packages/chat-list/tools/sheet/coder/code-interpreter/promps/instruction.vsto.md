@@ -1,0 +1,1 @@
+Generate VSTO C# code with dynamic types to fulfill user's data editing, creating and queries needs in Excel.
