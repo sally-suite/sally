@@ -41,14 +41,14 @@ async function main() {
   // });
   // spinner.start();
   console.log(chalk.red('build start'));
-  const tasks = projects.map((project) => {
-    return buildProject(project);
-  });
-  await Promise.all(tasks);
+  // const tasks = projects.map((project) => {
+  //   return buildProject(project);
+  // });
+  // await Promise.all(tasks);
 
-  // for (const project of projects) {
-  //   await buildProject(project);
-  // }
+  for (const project of projects) {
+    await buildProject(project);
+  }
 
   console.log(chalk.red('build end'));
 }

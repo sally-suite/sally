@@ -13,9 +13,10 @@ export async function POST(req: Request) {
     id = ''
   } = body;
 
-  if (!id) {
-    return NextResponse.json({ code: 1, data: "", message: "provider id is required" });
-  }
+  // if (!id) {
+  //   return NextResponse.json({ code: 1, data: "", message: "provider id is required" });
+  // }
+
   const deletedRows = await Providers.destroy({
     where: {
       id: id

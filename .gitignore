@@ -131,8 +131,6 @@ dist
 
 .DS_Store
 
-# Independent Git repositories (submodules managed separately)
-/desk-chat/
 
 # Database and large files
 desk-chat/server/database.sqlite

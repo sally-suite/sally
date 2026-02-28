@@ -7,6 +7,8 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
+import { Providers, Provider, Model } from '@/constants/llm-model'
+
 import {
     Dialog,
     DialogContent,
@@ -18,24 +20,8 @@ import {
 } from "@/components/ui/dialog"
 import { toast } from "sonner"
 import api from "@/request"
-import { Providers } from '@/constants/llm-model'
 import { debounce } from '@/lib/utils'
 
-interface Provider {
-    id: string
-    name: string
-    baseUrl: string
-    apiKey: string
-}
-
-interface Model {
-    id: string
-    name: string
-    providerId: string
-    enabled: boolean
-    baseUrl: string
-    apiKey: string
-}
 
 export default function Component() {
     const [providers, setProviders] = useState<Provider[]>(Providers)
@@ -55,7 +41,7 @@ export default function Component() {
     const [isLoading, setIsLoading] = useState(true);
     const [isLoadingModels, setIsLoadingModels] = useState(false);
     const [isAdding, setIsAdding] = useState(false)
-    const [deletingId, setDeletingId] = useState<string | null>(null)
+    const [deletingId, setDeletingId] = useState<string | null>("none")
 
     const [searchQuery, setSearchQuery] = useState("")
     const [showApiKey, setShowApiKey] = useState(false)
@@ -95,7 +81,7 @@ export default function Component() {
                 baseUrl: '',
                 apiKey: '',
             }].concat(data.concat(unSetProvider))
-            setProviders(list)
+            setProviders(list as Provider[])
 
             // 如果有providers且没有选中的，默认选中第一个
             if (list.length > 0 && !selectedProviderId) {
@@ -117,6 +103,8 @@ export default function Component() {
         try {
             setIsAdding(true)
             const addedProvider = await api.addProvider({
+                id: newProvider.provider,
+                name: newProvider.provider,
                 provider: newProvider.provider,
                 baseUrl: newProvider.baseUrl,
                 apiKey: newProvider.apiKey,
