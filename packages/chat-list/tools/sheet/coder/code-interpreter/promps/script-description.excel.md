@@ -21,7 +21,7 @@ CREATE SHEET CODE TEMPLATE:
 
 ```javascript
 function main() {
-   return await Excel.run(async (context) => {
+   return Excel.run(async (context) => {
     let sheets = context.workbook.worksheets;
     const name = 'sheet1';
     const sheet = sheets.add(name);

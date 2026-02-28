@@ -192,7 +192,7 @@ create_pivot_table({
 **Position:** Rows 3-5, spanning A3:L5 (4 cards of 3 columns each)
 
 ```javascript
-await Excel.run(async (context) => {
+Excel.run(async (context) => {
     const sheet = context.workbook.worksheets.getItem("Dashboard");
     
     // Reusable KPI card function
@@ -398,7 +398,7 @@ This allows one slicer to filter all charts simultaneously.
 **Data:** Date (col 1), Region (col 2), Product Category (col 3), Product Name (col 4), Sales (col 5), Orders (col 6)
 
 ```javascript
-await Excel.run(async (context) => {
+Excel.run(async (context) => {
     let sheet = context.workbook.worksheets.getItemOrNullObject("Dashboard");
     let pivotSheet = context.workbook.worksheets.getItemOrNullObject("PivotTable");
     await context.sync();
@@ -460,7 +460,7 @@ create_pivot_table({
 })
 
 // ===== 3. Create KPI Cards =====
-await Excel.run(async (context) => {
+Excel.run(async (context) => {
     const sheet = context.workbook.worksheets.getItem("Dashboard");
     function createKPICard(range, title, formula, format, color) {
         const card = sheet.getRange(range);
