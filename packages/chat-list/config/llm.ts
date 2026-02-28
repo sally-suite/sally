@@ -75,11 +75,12 @@ export const VISION_MODEL_LIST = [
 ];
 
 // 中文和英文模式是deepseek-chat
-let defaultModel = 'gpt-4o-mini';
-if (i18n.resolvedLanguage === 'zh-CN' || i18n.resolvedLanguage === 'zh-TW' || i18n.resolvedLanguage === 'en-US') {
-    defaultModel = 'deepseek-chat';
-}
-export const DEFAULT_MODEL = defaultModel;
+// let defaultModel = 'gpt-4o-mini';
+// if (i18n.resolvedLanguage === 'zh-CN' || i18n.resolvedLanguage === 'zh-TW' || i18n.resolvedLanguage === 'en-US') {
+//     defaultModel = 'deepseek-chat';
+// }
+
+export const DEFAULT_MODEL = 'deepseek-chat';
 export const DEFAULT_VISION_MODEL = 'gpt-4o-mini';
 
 export default VISION_MODEL_LIST;
