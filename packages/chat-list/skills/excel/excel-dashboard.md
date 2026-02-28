@@ -342,14 +342,6 @@ create_slicer({
     position: { left: 230, top: 210 }
 })
 
-create_slicer({
-    pivot_table_name: "Regional Analysis",
-    pivot_sheet_name: "PivotTable",
-    target_sheet_name: "Dashboard",
-    field_name: "Region",
-    slicer_name: "Region Filter",
-    position: { left: 400, top: 210 }
-})
 ```
 
 **Layout B - Left Slicers (Vertical):**
@@ -373,14 +365,6 @@ create_slicer({
     position: { left: 10, top: 330 }
 })
 
-create_slicer({
-    pivot_table_name: "Regional Analysis",
-    pivot_sheet_name: "PivotTable",
-    target_sheet_name: "Dashboard",
-    field_name: "Region",
-    slicer_name: "Region Filter",
-    position: { left: 10, top: 450 }
-})
 ```
 
 ---
@@ -567,14 +551,6 @@ create_slicer({
     position: { left: 230, top: 210 }
 })
 
-create_slicer({
-    pivot_table_name: "Regional Analysis",
-    pivot_sheet_name: "PivotTable",
-    target_sheet_name: "Dashboard",
-    field_name: "Region",
-    slicer_name: "Region Filter",
-    position: { left: 400, top: 210 }
-})
 ```
 
 ---
@@ -597,7 +573,7 @@ create_slicer({
 ✓ 3-4 KPI cards maximum (avoid clutter)
 ✓ 4-6 pivot tables covering key dimensions, placed in "PivotTable" sheet
 ✓ Consistent chart sizes (480×320)
-✓ 2-4 slicers for most important filters
+✓ 1-2 slicers for most important filters
 ✓ Maintain visual hierarchy (title → KPIs → slicers → charts)
 
 ### Layout Selection
