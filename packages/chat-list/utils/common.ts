@@ -370,6 +370,10 @@ export const platform = (): Platform => {
         return 'wps';
     }
 
+    if (typeof (window as any)?.chrome?.webview?.hostObjects?.sync?.excel!== 'undefined') {
+        return 'office';
+    }
+
     return 'other';
 };
 
