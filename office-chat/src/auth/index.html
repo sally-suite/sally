@@ -8,19 +8,7 @@
   <title>Document</title>
   <!-- Office JavaScript API -->
   <script type="text/javascript" src="https://appsforoffice.microsoft.com/lib/1.1/hosted/office.js"></script>
-  <script>
-    async function userSignedIn() {
-      // 从url获取参数key
-      const key = new URLSearchParams(window.location.search).get("key");
-      Office.context.ui.messageParent(JSON.stringify({
-        key
-      }));
-    }
 
-    Office.onReady(() => {
-      userSignedIn();
-    });
-  </script>
   <style>
     .fadeInOut {
       height: 60px;
