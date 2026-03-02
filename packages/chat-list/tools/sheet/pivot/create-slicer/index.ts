@@ -74,6 +74,10 @@ export default {
                 "type": "string",
                 "description": "Optional name of the sheet where the slicer will be created. If not provided, it will be created on the sheet containing the pivot table."
             },
+            "layout":{
+                "type": "string",
+                "description": "Optional layout for the slicer. Can be 'vertical' or 'horizontal'. Default is 'vertical'.",
+            },
             "position": {
                 "type": "object",
                 "description": "Optional position to place the slicer on the sheet.",

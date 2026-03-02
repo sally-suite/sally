@@ -8,7 +8,7 @@ import CardIntroduce from 'chat-list/components/card-introduce';
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 import ContextSheet from "chat-list/components/context-sheet";
 import { ISheetInfo } from "chat-list/types/api/sheet";
-// import sheetApi from '@api/sheet';
+import sheetApi from '@api/sheet';
 import CardPrompts from 'chat-list/components/card-prompts';
 /**
  * Main service, task split ,plan
@@ -195,32 +195,14 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     //   }
     // });
 
-    // let result = await sheetApi.createPivotTable(
+    // const result = await sheetApi.createPivotTable(
     //   {
-    //     "pivot_table_name": "部门分析",
-    //     "source_range": "数据分析测试表!A22:O42",
+    //     "pivot_table_name": "商品类别分析",
+    //     "source_range":
+    //       "商品销售数据!$A$1:$K$16",
     //     "target_sheet": "PivotTable",
-    //     "target_address": "A1",
-    //     "rows": [6],
-    //     "columns": [],
-    //     "values": [
-    //       {
-    //         "column": 9,
-    //         "title": "平均月薪",
-    //         "summarize_by": "AVERAGE"
-    //       },
-    //       {
-    //         "column": 10,
-    //         "title": "平均绩效",
-    //         "summarize_by": "AVERAGE"
-    //       },
-    //       {
-    //         "column": 2,
-    //         "title": "员工数",
-    //         "summarize_by": "COUNT"
-    //       }
-    //     ],
-    //     "filters": []
+    //     "target_address": "K1", "rows": [3], "columns": [],
+    //     "values": [{ "column": 7, "title": "销售额和", "summarize_by": "SUM" }], "filters": []
     //   }
     // );
     // console.log(result)
@@ -248,7 +230,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools = ['get_values_by_range', 'create_table', 'create_pivot_table', 'create_pivot_chart', 'get_pivot_tables', 'create_slicer', 'code_interpreter', 'search', 'get_page_content', 'python_interpreter'];
+  tools = ['get_values_by_range', 'create_table', 'create_pivot_table', 'create_pivot_chart', 'get_pivot_tables', 'create_slicer', 'code_interpreter', 'vba_interpreter', 'search', 'get_page_content', 'python_interpreter'];
   agents = ['intelligent', 'translate', 'vision', 'python', 'vba'];
   // injectContext = async () => {
   //   return await getSheetInfo()

@@ -951,27 +951,19 @@ export const registSelectEvent = async (callback: (agrs: { address: string, valu
 
 export const runScript = runCode;
 
-/**
- * 获取当前工作表和所有工作表
- * @returns
- *
- */
-export const getSheetInfo2 = (): Promise<{ current: string, sheets: string[] }> => {
-    return Excel.run(async (context) => {
-        const sheet = context.workbook.worksheets.getActiveWorksheet();
-        sheet.load('name');
-        const sheets = context.workbook.worksheets;
-        sheets.load('items/name');
-        await context.sync();
-        const activeRange = sheet.getUsedRange();
-        const sheetNames = sheets.items.map((item) => item.name);
-        return {
-            current: sheet.name,
-            sheets: sheetNames
-        }
-    });
-};
-
+function getFileName(){
+    const url = Office.context.document.url;
+    if (url) {
+        const fileName = url.split('/').pop().split('\\').pop();
+        // const extension = fileName.split('.').pop();
+        // console.log('文件名:', fileName);
+        // console.log('扩展名:', extension); // 例如 "xlsx", "docx", "pptx"
+        return fileName;
+    } else {
+        console.log('文件尚未保存，无法获取扩展名');
+        return 'Untitled';
+    }
+}
 
 export async function getSheetInfo() {
     return await Excel.run(async (context) => {
@@ -1058,7 +1050,9 @@ export async function getSheetInfo() {
                 description: `Data range is ${range.address}, first20Rows is the first 20 rows of data in the data range. The first row of values is column letters, the first item of each row is row number`
             });
         }
+        const fileName = getFileName();
         return {
+            fileName,
             current,
             sheets: names,
             sheetInfo,

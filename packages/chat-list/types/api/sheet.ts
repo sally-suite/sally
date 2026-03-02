@@ -51,7 +51,7 @@ export interface ISheetService {
     highlightRowsWithColor: (rows: number[], color: string) => Promise<void>;
     clearHighlightRows: () => Promise<void>;
     registSelectEvent?: (callback: (args: { address: string, values: string[][] }) => void) => Promise<void>;
-    runScript: (code: string) => Promise<any>;
+    runScript: (code: string, language?: string) => Promise<any>;
     getSheetInfo: () => Promise<ISheetInfo>;
     getValuesByRange: (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number, sheetName?: string) => Promise<string>;
     setValuesByRange: (values: string[][], rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number, sheetName?: string) => Promise<void>;
@@ -85,6 +85,7 @@ export interface ISheetService {
         pivotSheetName: string,
         fieldName: string,
         slicerName?: string,
+        layout?: 'horizontal' | 'vertical',
         position?: {
             left?: number,
             top?: number
@@ -101,6 +102,7 @@ export interface ISheetHead {
     "column": number
 }
 export interface ISheetInfo {
+    fileName?: string,
     current: string,
     sheets: string[],
     activeRange?: string,

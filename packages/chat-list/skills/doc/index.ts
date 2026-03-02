@@ -1,27 +1,43 @@
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-//@ts-nocheck
+import { ITool } from "chat-list/types/plugin";
+import { extractFrontMatter, removeFrontMatter } from "chat-list/utils/mark";
 
-// eslint-disable-next-line no-undef
-function loadPromptAsync() {
-    const context = require.context('./', true, /\.md$/);
-
-    // 获取所有匹配的文件路径
-    const keys = context.keys();
-    const languageFiles = keys.reduce((pre, key: string) => {
-        const content = context(key);
-        if (key.endsWith('.md')) {
-            const names = key.replace('./', '').replace('.md', '').split('/');
-            const fileName = names[0];
-            return {
-                ...pre,
-                [fileName]: content.default
-            };
+export const getSkillInstruction: ITool = {
+    name: "get_skill_instruction",
+    displayName: "Preparing skill",
+    description: "Get the skill instruction for the specified skill.",
+    parameters: {
+        type: "object",
+        properties: {
+            skill_name: {
+                type: "string",
+                description: "The name of the skill to get instruction for"
+            }
+        },
+        required: ["skill_name"]
+    },
+    func: async ({ skill_name, context }) => {
+        const list = await skillList();
+        const skill = list.find((item) => item.name === skill_name);
+        if (!skill) {
+            return 'skill not found';
         }
-
-    }, {});
-    return languageFiles;
+        return skill.instruction;
+    }
 }
 
-const prompts = loadPromptAsync();
-export default prompts;
+export const skillList = async (): Promise<{ name: string, description: string, instruction: string }[]> => {
+    return import('./skills').then((module) => {
+        return Object.keys(module.default).map((key) => {
+            const { name, description } = extractFrontMatter(module.default[key]);
+            const instruction = removeFrontMatter(module.default[key]);
+            return {
+                name: name,
+                description: description,
+                instruction: instruction
+            }
+        });
+    });
+}
+
+export default skillList;

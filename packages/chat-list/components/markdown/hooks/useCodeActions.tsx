@@ -9,6 +9,7 @@ import slideApi from '@api/slide';
 import docApi from '@api/doc';
 import { buildChatMessage } from 'chat-list/utils';
 
+
 /**
  * Shared hook for common code block actions
  * Handles copy, insert, run, and edit operations
@@ -57,7 +58,7 @@ export const useCodeActions = (script: string, language: string) => {
                 result = await runFunction(script, 'main');
             } else {
                 if (docType === 'sheet') {
-                    result = await sheetApi.runScript(script);
+                    result = await sheetApi.runScript(script, language);
                 } else if (docType === 'doc') {
                     result = await docApi.runScript(script);
                 }
@@ -81,7 +82,7 @@ export const useCodeActions = (script: string, language: string) => {
      * Edit code in dedicated editor
      */
     const handleEdit = () => {
-        let target = '';
+        let target = language;
         if (!language || language === 'javascript') {
             target = 'javascript';
         } else if (language === 'python') {
@@ -104,7 +105,7 @@ export const useCodeActions = (script: string, language: string) => {
             setSessionStore('python-code', script);
             navigate('/python-editor');
             return;
-        } else if (target === 'javascript') {
+        } else if (target === 'javascript' || target === 'csharp' || target === 'vba') {
             setSessionStore('javascript-code', script);
             navigate('/javascript-editor');
             return;

@@ -353,6 +353,7 @@ create_slicer({
     target_sheet_name: "Dashboard",
     field_name: "Date",
     slicer_name: "Date Filter",
+    layout: "vertical",
     position: { left: 10, top: 210 }
 })
 
@@ -362,6 +363,7 @@ create_slicer({
     target_sheet_name: "Dashboard",
     field_name: "Product Category",
     slicer_name: "Product Filter",
+    layout: "vertical",
     position: { left: 10, top: 330 }
 })
 
@@ -539,6 +541,7 @@ create_slicer({
     target_sheet_name: "Dashboard",
     field_name: "Date",
     slicer_name: "Date Filter",
+    layout:" horizontal",
     position: { left: 10, top: 210 }
 })
 
@@ -548,6 +551,7 @@ create_slicer({
     target_sheet_name: "Dashboard",
     field_name: "Product Category",
     slicer_name: "Product Filter",
+    layout:" horizontal",
     position: { left: 230, top: 210 }
 })
 

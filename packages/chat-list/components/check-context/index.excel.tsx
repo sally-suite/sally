@@ -59,7 +59,7 @@ export default function CheckContext({ className = '' }: { className?: string })
             // const address = await sheetApi.getRangeA1Notation();
 
             const sheetInfo = await sheetApi.getSheetInfo();
-
+      
             if (!sheetInfo) {
                 return;
             }

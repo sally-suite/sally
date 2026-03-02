@@ -433,7 +433,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         };
     });
     buildTools = async (agentTools: IAgentToolItem[]) => {
-        const { tools, mcpRegistry } = this.context;
+        const { tools, mcpRegistry, docType } = this.context;
         if (agentTools.length <= 0) {
             return {
                 toolMap: {},
@@ -504,7 +504,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 };
             });
             const toolDescription = allTools.map(t => `*${t.name}*: ${t.description}`).join('\n');
-            const skillDescription = (await skillList()).map(t => `*${t.name}*: ${t.description}`).join('\n');
+            const skillDescription = (await skillList(docType)).map(t => `*${t.name}*: ${t.description}`).join('\n');
             return {
                 toolMap: {
                     ...toolMap,
@@ -583,7 +583,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             // clear buildTools cache
             // this.buildTools.cache.clear();
         }
-        console.log('this.dynamicTools',this.dynamicTools)
+        console.log('this.dynamicTools', this.dynamicTools)
 
         const toolMsg = showMessage(msg);
         await sleep(100);

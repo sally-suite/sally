@@ -255,7 +255,7 @@ export const registSelectEvent = async (callback: (args: { address: string, valu
     // The host would need to support calling back into the webview
     const excel = getSheetHost();
     const eventName = 'onCellSelect';
-    
+
     // // For VSTO, we might need to poll or use a different event mechanism
     // // This is a placeholder implementation
     // let timer: any;
@@ -270,10 +270,10 @@ export const registSelectEvent = async (callback: (args: { address: string, valu
     //         console.error('Error getting selection info:', e);
     //     }
     // };
-    
+
     // // Start polling
     // timer = setInterval(pollSelection, 1000);
-    
+
     // // Return cleanup function
     // return () => {
     //     if (timer) {
@@ -281,8 +281,9 @@ export const registSelectEvent = async (callback: (args: { address: string, valu
     //     }
     // };
     (window as any).chrome.webview.addEventListener('message', (event: any) => {
+        console.log(event)
         const message = event.data;
-        if (message.type === 'excelSelectionChangeed') {
+        if (message.type === 'excelSelectionChanged') {
             callback(message.data);
         }
     });
@@ -295,14 +296,15 @@ export const registSelectEvent = async (callback: (args: { address: string, valu
 /**
  * Run a script in the Excel context
  * @param code Script code to execute
+ * @param language Script language (e.g., 'csharp', 'vba')
  * @returns Promise<any> Script result
  */
-export const runScript = async (code: string): Promise<any> => {
+export const runScript = async (code: string, language?: string): Promise<any> => {
     const excel = getSheetHost();
-    const result = await excel.runScript(code);
+    const result = await excel.runScript(code, language || 'csharp');
     try {
         return JSON.parse(result);
-    } catch {
+    } catch (e) {
         return result;
     }
 }
@@ -341,6 +343,7 @@ export const getValuesByRange = async (
         numColumns || 0,
         sheetName || ''
     );
+    console.log(result)
     return result;
 }
 

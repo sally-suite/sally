@@ -48,7 +48,7 @@ export default function CoderRender() {
     };
     return (
         <div className='flex flex-col w-full h-screen'>
-            <Header title='Javascript' onBack={onBack} />
+            <Header title='Code' onBack={onBack} />
             <CodeEditor
                 autoRun={false}
                 code={editorCode}

@@ -36,7 +36,7 @@ export const Code = (props: any) => {
     const renderer = registry.getRenderer(language);
 
     // Check if this is executable code
-    const isExecutable = language === 'javascript' || language === 'python';
+    const isExecutable = language === 'javascript' || language === 'python' || language === 'csharp' || language ==='vba';
 
     // Track generation state
     useEffect(() => {

@@ -27,7 +27,7 @@ export const getSkillInstruction: ITool = {
 }
 
 export const skillList = async (): Promise<{ name: string, description: string, instruction: string }[]> => {
-    return import('./excel').then((module) => {
+    return import('./skills-wpssheet').then((module) => {
         return Object.keys(module.default).map((key) => {
             const { name, description } = extractFrontMatter(module.default[key]);
             const instruction = removeFrontMatter(module.default[key]);

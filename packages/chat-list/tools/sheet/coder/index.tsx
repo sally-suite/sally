@@ -6,12 +6,16 @@
 // import func from './function';
 // import translate from './translate';
 // import coder from './coder'
+
 import { ITool } from 'chat-list/types/plugin';
-import runScript from './code-interpreter';
+import codeInterpreter from './code-interpreter';
+import vbaIterpreter from './vba-interpreter'
 // import editData from './edit-data'
 export const tools: ITool[] = [
-  runScript
+  codeInterpreter,
+  vbaIterpreter
 ];
+
 export default tools;
 // export const toolMap = toolList.reduce((acc, tool) => {
 //     if (tool.name) {

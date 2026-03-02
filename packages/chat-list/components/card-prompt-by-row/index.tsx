@@ -93,8 +93,10 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
     setProgress(0);
     // const firtRow = await getValuesByRange('1:1');
     const values = await getValues();
+
     const { row, col, rowNum, colNum, } = await sheetApi.getRowColNum();
     const titles = values[0];
+
     const includeTitle = titles[0] == values[0][0];
     let rows = values;
     let startRow = row;
@@ -134,7 +136,8 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
         content: prompt,
       }];
       const cellValue = await getValuesByRange(startRow + m, columnNum, 1, 1);
-      if (cellValue[0][0]) {
+
+      if (cellValue[0] && cellValue[0][0]) {
         setProgress(Math.floor((m + 1) / prompts.length * 100));
         continue;
       }
@@ -143,7 +146,7 @@ export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
         messages,
         model: apiKey ? undefined : DEFAULT_MODEL
       });
-      // console.log('setValuesByRange', [[content]], startRow + m, columnNum, 1, 1)
+
       await sheetApi.setValuesByRange([[content]], startRow + m, columnNum, 1, 1);
       if (m >= prompts.length) {
         setProgress(100);

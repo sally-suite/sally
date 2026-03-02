@@ -162,7 +162,7 @@ export default {
                         },
                         "title": {
                             "type": "string",
-                            "description": "Display title for this value column",
+                            "description": "Display title for this value column, must not be the same as source column header.",
                             "minLength": 1
                         },
                         "summarize_by": {

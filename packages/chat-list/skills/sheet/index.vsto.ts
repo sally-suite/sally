@@ -27,7 +27,7 @@ export const getSkillInstruction: ITool = {
 }
 
 export const skillList = async (): Promise<{ name: string, description: string, instruction: string }[]> => {
-    return import('./sheet').then((module) => {
+    return import('./skills-vsto').then((module) => {
         return Object.keys(module.default).map((key) => {
             const { name, description } = extractFrontMatter(module.default[key]);
             const instruction = removeFrontMatter(module.default[key]);
@@ -39,3 +39,5 @@ export const skillList = async (): Promise<{ name: string, description: string, 
         });
     });
 }
+
+export default skillList;

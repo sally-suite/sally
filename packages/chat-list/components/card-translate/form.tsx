@@ -83,7 +83,9 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
     setProgress(0);
     // const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     const values = await getValues(0, sheetName);
+    console.log(values)
     const { col, row, colNum, rowNum } = await sheeApi.getRowColNum();
+    console.log(col, row, colNum,rowNum)
     if (!values.length) {
       throw new Error(`I'm sorry, I can't deal with your request.`);
     }
@@ -225,7 +227,7 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
         </div>
 
         <h3 className="input-label">{t('operation_mode_label', 'Operation Mode:')}</h3>
-        <Select className=" h-8"
+        <Select className="h-8"
           value={mode}
           onValueChange={onModeChanage}
         >

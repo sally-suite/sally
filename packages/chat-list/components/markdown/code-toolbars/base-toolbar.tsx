@@ -47,7 +47,7 @@ export const BaseToolbar: React.FC<BaseToolbarProps> = ({
 
     // Full mode - for bottom toolbar (with text labels)
     return (
-        <div className='flex flex-row mt-1'>
+        <div className='flex flex-row'>
             {extraActions}
             <IconButton
                 onClick={handleCopy}
