@@ -4,6 +4,7 @@ import { getChunks, clearChunks, getFormat } from '../ooxml-chunk-store';
 import { markdownToWordOOXML } from 'chat-list/utils/mark-to-ooxml';
 
 export const main: ITool['func'] = async ({ context, position }: any): Promise<any> => {
+    const { appendMsg } = context;
     const content = getChunks();
     const format = getFormat();
     
@@ -33,6 +34,7 @@ export const main: ITool['func'] = async ({ context, position }: any): Promise<a
         clearChunks();
         return result;
     } catch (e: any) {
+
         return `Error: ${e.message}`;
     }
 };

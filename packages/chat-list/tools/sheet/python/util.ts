@@ -252,6 +252,8 @@ export const downloadFile = async (filePath: string) => {
         mimeType = 'image/jpeg';
     } else if (filePath.endsWith('.pptx')) {
         mimeType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+    } else if (filePath.endsWith('.docx')) {
+        mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
     } else {
         throw new Error('Unsupported file format');
     }
