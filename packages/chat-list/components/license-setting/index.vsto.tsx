@@ -115,7 +115,7 @@ export default function LicenseSetting({ className = '' }: { className?: string 
                     )
                 }
 
-                <div className="grid gap-4 py-4 px-2">
+                {/* <div className="grid gap-4 py-4 px-2">
                     <Button
                         variant={"outline"}
                         disabled={loading}
@@ -131,7 +131,7 @@ export default function LicenseSetting({ className = '' }: { className?: string 
                     </Button>
                 </div>
 
-                <hr />
+                <hr /> */}
                 {
                     !loading && (
                         <div className="p-1">

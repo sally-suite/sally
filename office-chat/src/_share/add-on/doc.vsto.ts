@@ -1291,6 +1291,7 @@ export const openDialog = async (fullUrl: string, options: any = {}, callback?: 
 
     // Create message handler for this specific dialog
     const messageHandler = (event: MessageEvent) => {
+
         // Validate origin
         if (event.origin !== expectedOrigin) {
             console.warn(`Message from unexpected origin: ${event.origin}, expected: ${expectedOrigin}`);
@@ -1346,17 +1347,17 @@ export const openDialog = async (fullUrl: string, options: any = {}, callback?: 
     }
 
     // Clean up if window is closed without sending a message
-    const checkClosed = setInterval(() => {
-        if (dialogWindow && dialogWindow.closed) {
-            clearInterval(checkClosed);
-            cleanupDialog(dialogId);
-        }
-    }, 500);
+    // const checkClosed = setInterval(() => {
+    //     if (dialogWindow && dialogWindow.closed) {
+    //         clearInterval(checkClosed);
+    //         cleanupDialog(dialogId);
+    //     }
+    // }, 500);
 
     // Set timeout to clean up after 5 minutes (prevent memory leaks)
-    setTimeout(() => {
-        cleanupDialog(dialogId);
-    }, 5 * 60 * 1000);
+    // setTimeout(() => {
+    //     cleanupDialog(dialogId);
+    // }, 5 * 60 * 1000);
 }
 /**
  * 删除指定锚点字符串，并将光标定位到该字符串原来的结尾位置
