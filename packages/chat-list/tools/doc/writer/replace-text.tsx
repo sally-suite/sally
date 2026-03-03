@@ -1,11 +1,13 @@
 import { ChatState, ITool } from "chat-list/types/plugin";
 import api from '@api/doc';
 import { FileEdit } from 'lucide-react';
+import { buildChatMessage } from "chat-list/utils";
 
 export const func = async ({ replacements, context }: {
     replacements: { oldText: string, newText: string, comment?: string }[],
     context: ChatState
 }) => {
+    const { appendMsg } = context;
     if (!replacements || replacements.length === 0) {
         return 'No replacements provided.';
     }
@@ -17,7 +19,11 @@ export const func = async ({ replacements, context }: {
         const result = await api.replaceTextAndComment(replacements);
         return result;
     } catch (e: any) {
-        return `Failed to replace texts: ${e.message}`;
+        // 替换失败，显示给用户，让用户手动替换
+        const failedReplacements = replacements.map(r => `Replace\n\n\`\`\`\n${r.oldText}\n\`\`\`\n\nwith\n\n\`\`\`\n${r.newText}\n\`\`\`\n\n`).join('\n');
+        appendMsg(buildChatMessage(failedReplacements,'text','assistant'));
+        // 返回英文：使用API替换失败，相关内容已经显示给用户，让用户手动替换，
+        return `The replacement using the API failed. The relevant content has been displayed to the user for manual replacement.`
     }
 };
 

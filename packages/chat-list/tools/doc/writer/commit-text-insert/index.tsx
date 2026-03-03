@@ -1,19 +1,19 @@
 import { ITool } from 'chat-list/types/plugin';
 import docApi from '@api/doc';
 import { ChatState } from "chat-list/types/plugin";
-import { buildHtml } from 'chat-list/utils';
+import { buildChatMessage, buildHtml } from 'chat-list/utils';
 import { getTextChunks, clearTextChunks } from '../text-chunk-store';
 
 export const main: ITool['func'] = async ({ replace, context }: { replace?: boolean, context: ChatState }): Promise<any> => {
     const text = getTextChunks();
-    
+
     if (!text) {
         return "Error: No text chunks found. Please call `append_text_chunk` first.";
     }
 
-    const { platform } = context;
+    const { platform,appendMsg } = context;
     const position = replace ? 'Replace' : undefined;
-    
+
     try {
         if (platform == 'office') {
             await docApi.insertText(text, { type: 'text', position });
@@ -23,12 +23,15 @@ export const main: ITool['func'] = async ({ replace, context }: { replace?: bool
         } else {
             await docApi.insertText(text, { type: 'text', position });
         }
-        
+
         // Clear chunks after successful insertion
         clearTextChunks();
         return 'Text inserted successfully.';
     } catch (e: any) {
-        return `Error: ${e.message}`;
+        // 替换失败，显示给用户，让用户手动替换
+        appendMsg(buildChatMessage(text, 'text', 'assistant'));
+        // 返回英文：使用API替换失败，相关内容已经显示给用户，让用户手动替换，
+        return `The insertion using the API failed. The relevant content has been displayed to the user for manual replacement.`;
     }
 };
 
