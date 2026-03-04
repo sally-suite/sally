@@ -375,7 +375,7 @@ export const platform = (): Platform => {
         if (hasExcelOfficeHost) {
             return 'office';
         }
-         const hasOutlookOfficeHost = !!(window as any)?.chrome?.webview?.hostObjects?.sync?.outlook;
+        const hasOutlookOfficeHost = !!(window as any)?.chrome?.webview?.hostObjects?.sync?.outlook;
         if (hasOutlookOfficeHost) {
             return 'office';
         }

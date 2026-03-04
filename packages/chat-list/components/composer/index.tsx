@@ -153,7 +153,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
       ]);
     }
 
-    if (platform == 'other') {
+    if (platform == 'google') {
       leftActions = leftActions.concat([
         {
           title: 'Attach Google Drive file',
