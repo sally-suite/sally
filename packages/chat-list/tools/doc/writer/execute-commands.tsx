@@ -1,0 +1,60 @@
+import { ITool } from 'chat-list/types/plugin';
+import docApi from '@api/doc';
+import { IDocCommand } from 'chat-list/types/api/doc';
+
+export const main: ITool['func'] = async ({ commands }: { commands: IDocCommand[] }): Promise<any> => {
+    if (!docApi.executeCommands) {
+        return { success: false, message: 'executeCommands API is not available on this platform' };
+    }
+    return await docApi.executeCommands(commands);
+};
+
+export default {
+    "name": "execute_commands",
+    "description": "Execute a list of commands to modify the Word document. Use this tool after reading the document. Commands support replace_text, change_style, insert_after, delete, and replace_cell.",
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "commands": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["replace_text", "change_style", "insert_after", "delete", "replace_cell"]
+                        },
+                        "anchor": {
+                            "type": "string",
+                            "description": "The anchor of the paragraph or cell, e.g., '§1', '§2-R1'"
+                        },
+                        "new_text": {
+                            "type": "string",
+                            "description": "Required for replace_text and replace_cell"
+                        },
+                        "new_style": {
+                            "type": "string",
+                            "description": "Required for change_style (e.g., 'H1', 'P')"
+                        },
+                        "style": {
+                            "type": "string",
+                            "description": "Required for insert_after (e.g., 'H1', 'P')"
+                        },
+                        "text": {
+                            "type": "string",
+                            "description": "Required for insert_after"
+                        },
+                        "col": {
+                            "type": "number",
+                            "description": "Required for replace_cell, 0-based column index"
+                        }
+                    },
+                    "required": ["action", "anchor"]
+                },
+                "description": "List of commands to execute. Each command must have an action and an anchor."
+            }
+        },
+        "required": ["commands"]
+    },
+    func: main
+} as unknown as ITool;

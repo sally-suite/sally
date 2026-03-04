@@ -12,6 +12,7 @@ import {
 import { generateDocumentReferences } from '../add-on/doc-references';
 
 import { addEquationNumbering, batchAddEquationNumbering } from '../add-on/equation'
+import { executeCommands } from '../add-on/ooxml-executor';
 
 class DocServiceMock implements IDocService {
   insertTable = insertTable;
@@ -48,5 +49,7 @@ class DocServiceMock implements IDocService {
   moveCursor = moveCursor;
 
   replaceTextAndComment = replaceTextAndComment;
+
+  executeCommands = executeCommands;
 }
 export default new DocServiceMock();

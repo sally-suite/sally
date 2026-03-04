@@ -1,8 +1,8 @@
 import { ITool, ChatState } from 'chat-list/types/plugin';
-import { getMarkdownMap } from 'chat-list/utils/md-map';
+import { getDocMap } from 'chat-list/utils/ooxml-reader';
 
 export const main: ITool['func'] = async ({ context, ...options }: any): Promise<any> => {
-    return await getMarkdownMap(options);
+    return await getDocMap(options);
 };
 
 export default {

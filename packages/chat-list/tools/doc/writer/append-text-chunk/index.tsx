@@ -6,7 +6,7 @@ export const main: ITool['func'] = async ({ context, text, is_first_chunk }: any
         clearTextChunks();
     }
     appendTextChunk(text || '');
-    
+
     return `Text chunk appended successfully. Use \`commit_text_insert\` to insert the accumulated text at cursor position.`;
 };
 

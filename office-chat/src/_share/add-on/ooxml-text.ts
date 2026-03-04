@@ -1,5 +1,6 @@
 /// <reference types="office-js" />
-import { convertFlatOpcToMarkdown } from 'chat-list/utils/word-to-latex'
+// import { convertFlatOpcToMarkdown } from 'chat-list/utils/word-to-latex'
+import { convertFlatOpcToAnchored } from 'chat-list/utils/ooxml-converter';
 
 export interface SelectionData {
     isEmpty: boolean;
@@ -40,7 +41,7 @@ async function getOfficeSelectionData(): Promise<SelectionData> {
 export async function getDocumentSelectedText(): Promise<string | null> {
     const selectionData = await getOfficeSelectionData();
     try {
-        const content = await convertFlatOpcToMarkdown(selectionData.ooxml, {
+        const content = await convertFlatOpcToAnchored(selectionData.ooxml, {
             imageMode: 'skip'
         })
         return content;
@@ -66,7 +67,7 @@ export async function getDocumentAllText(): Promise<string> {
         try {
             const ooxml = selection.getOoxml();
             await context.sync();
-            const content = await convertFlatOpcToMarkdown(ooxml.value, {
+            const content = await convertFlatOpcToAnchored(ooxml.value, {
                 imageMode: 'skip'
             })
             return content;

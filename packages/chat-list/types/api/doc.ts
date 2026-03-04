@@ -103,6 +103,20 @@ export interface EquationNumberingOptions {
     label?: string;
 }
 
+export type IDocCommand =
+    | { action: 'replace_text'; anchor: string; new_text: string }
+    | { action: 'change_style'; anchor: string; new_style: string }
+    | { action: 'insert_after'; anchor: string; style: string; text: string }
+    | { action: 'delete'; anchor: string }
+    | { action: 'replace_cell'; anchor: string; col: number; new_text: string };
+
+export interface IDocCommandResult {
+    success: boolean;
+    message: string;
+    applied: IDocCommand[];
+    failed: Array<{ command: IDocCommand; reason: string }>;
+}
+
 
 export interface IDocService {
     insertTable: (value: string[][], options: ITableOption) => Promise<void>;
@@ -154,6 +168,8 @@ export interface IDocService {
     updateDocumentContent?: (content: string) => Promise<void>;
 
     moveCursor?: (anchorText: string) => Promise<void>;
+
+    executeCommands?: (commands: IDocCommand[]) => Promise<IDocCommandResult>;
 }
 
 

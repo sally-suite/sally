@@ -4,7 +4,7 @@
 
 import { ITool, ChatState } from 'chat-list/types/plugin';
 import docApi from '@api/doc';
-import {readMarkdown} from 'chat-list/utils/md-map';
+import {readDoc} from 'chat-list/utils/ooxml-reader';
 
 const MAX_LENGTH_THRESHOLD = 50000; // 50K characters threshold
 
@@ -17,9 +17,9 @@ export const main: ITool['func'] = async ({ context, ...options }: any): Promise
         context_lines = 50
     } = options;
 
-    // If user specified range or keyword, use readMarkdown directly
+    // If user specified range or keyword, use readDoc directly
     if (view_range !== null || around_keyword !== null) {
-        return await readMarkdown(options);
+        return await readDoc(options);
     }
 
     // Otherwise, check document length first
@@ -30,18 +30,18 @@ export const main: ITool['func'] = async ({ context, ...options }: any): Promise
     }
 
     // Document is not too long, return full content with line numbers
-    if (include_line_numbers) {
-        const lines = fullContent.split('\n');
-        const width = Math.max(4, lines.length.toString().length);
-        const contentWithLineNumbers = lines.map((line, index) => {
-            const lineNum = (index + 1).toString().padStart(width, ' ');
-            return `${lineNum}\t${line}`;
-        }).join('\n');
+    // if (include_line_numbers) {
+    //     const lines = fullContent.split('\n');
+    //     const width = Math.max(4, lines.length.toString().length);
+    //     const contentWithLineNumbers = lines.map((line, index) => {
+    //         const lineNum = (index + 1).toString().padStart(width, ' ');
+    //         return `${lineNum}\t${line}`;
+    //     }).join('\n');
         
-        return `# Reference:\n\n${contentWithLineNumbers}`;
-    }
+    //     return `# Reference:\n\n${contentWithLineNumbers}`;
+    // }
 
-    return `# Reference:\n\n${fullContent}`;
+    return fullContent;
 };
 
 export default {
