@@ -20,7 +20,7 @@ export const func = async ({ replacements, context }: {
         return result;
     } catch (e: any) {
         // 替换失败，显示给用户，让用户手动替换
-        const failedReplacements = replacements.map(r => `Replace\n\n\`\`\`\n${r.oldText}\n\`\`\`\n\nwith\n\n\`\`\`\n${r.newText}\n\`\`\`\n\n`).join('\n');
+        const failedReplacements = replacements.map(r => `Replace\n\n${r.oldText}\n\nwith\n\n${r.newText}`).join('\n\n----\n\n');
         appendMsg(buildChatMessage(failedReplacements,'text','assistant'));
         // 返回英文：使用API替换失败，相关内容已经显示给用户，让用户手动替换，
         return `The replacement using the API failed. The relevant content has been displayed to the user for manual replacement.`
