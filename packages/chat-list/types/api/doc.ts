@@ -85,6 +85,18 @@ interface ListStyle extends BaseStyle {
     };
 }
 
+export interface ReplacementResult {
+    success: boolean;
+    successCount: number;
+    failedReplacements: Array<{
+        oldText: string;
+        newText: string;
+        comment?: string;
+        reason: string;
+    }>;
+    message?: string;
+}
+
 export interface EquationNumberingOptions {
     numberFormat?: string; // '(1)', '[1]'
     chapterMode?: boolean;
@@ -125,7 +137,7 @@ export interface IDocService {
     setParagraphStyle: (options: ParagraphStyle) => Promise<void>;
     setTableStyle: (options: TableStyle) => Promise<void>;
     setListStyle: (options: ListStyle) => Promise<void>;
-    replaceTextAndComment?: (replacements: { oldText: string, newText: string, comment?: string }[]) => Promise<string>;
+    replaceTextAndComment?: (replacements: { oldText: string, newText: string, comment?: string }[]) => Promise<ReplacementResult>;
     setImageStyle: (option: {
         alignment: "left" | "center" | "right"
         width?: number

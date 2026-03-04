@@ -787,19 +787,43 @@ export const updateOoxml = async (ooxml: string) => {
     await insertOoxml(ooxml);
 }
 
-export const replaceTextAndComment = async (replacements: { oldText: string; newText: string; comment?: string; }[]): Promise<string> => {
+export interface ReplacementResult {
+    success: boolean;
+    successCount: number;
+    failedReplacements: Array<{
+        oldText: string;
+        newText: string;
+        comment?: string;
+        reason: string;
+    }>;
+    message?: string;
+}
+
+export const replaceTextAndComment = async (replacements: { oldText: string; newText: string; comment?: string; }[]): Promise<ReplacementResult> => {
     try {
         const doc = window.Application.ActiveDocument;
         let successCount = 0;
-        let failCount = 0;
-        let failMessages: string[] = [];
+        const failedReplacements: Array<{
+            oldText: string;
+            newText: string;
+            comment?: string;
+            reason: string;
+        }> = [];
 
         // Define a function to delay execution slightly
         const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
         for (const replacement of replacements) {
             const { oldText, newText, comment } = replacement;
-            if (!oldText) continue;
+            if (!oldText) {
+                failedReplacements.push({
+                    oldText: oldText || '',
+                    newText,
+                    comment,
+                    reason: 'oldText is empty'
+                });
+                continue;
+            }
 
             const searchRange = doc.Content;
 
@@ -811,8 +835,12 @@ export const replaceTextAndComment = async (replacements: { oldText: string; new
             let found = (searchRange.Find.Execute as any)(oldText);
 
             if (!found) {
-                failCount++;
-                failMessages.push(`"${oldText}" not found`);
+                failedReplacements.push({
+                    oldText,
+                    newText,
+                    comment,
+                    reason: 'Text not found'
+                });
                 continue;
             }
 
@@ -841,13 +869,34 @@ export const replaceTextAndComment = async (replacements: { oldText: string; new
             }
         }
 
-        if (failCount > 0) {
-            return `Replaced ${successCount} texts successfully. Failed to find: ${failMessages.join('; ')}`;
+        const result: ReplacementResult = {
+            success: failedReplacements.length === 0,
+            successCount,
+            failedReplacements,
+            message: ''
+        };
+
+        if (failedReplacements.length > 0) {
+            const failMessages = failedReplacements.map(f => `"${f.oldText}" (${f.reason})`);
+            result.message = `Replaced ${successCount} texts successfully. Failed to find: ${failMessages.join('; ')}`;
+        } else {
+            result.message = `Successfully replaced ${successCount} texts.`;
         }
-        return `Successfully replaced ${successCount} texts.`;
+
+        return result;
     } catch (error: any) {
         console.error("Error replacing text with WPS: " + error);
-        return `Error: ${error.message}`;
+        return {
+            success: false,
+            successCount: 0,
+            failedReplacements: replacements.map(r => ({
+                oldText: r.oldText,
+                newText: r.newText,
+                comment: r.comment,
+                reason: `Error: ${error.message}`
+            })),
+            message: `Error: ${error.message}`
+        };
     }
 };
 

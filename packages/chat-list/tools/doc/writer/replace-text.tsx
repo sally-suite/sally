@@ -31,23 +31,23 @@ export default {
     type: 'function',
     name: 'replace_text_with_comment',
     icon: FileEdit,
-    description: 'Replace specific incorrect text/sentences in the document and optionally add a comment explaining the correction. You can provide multiple replacements at once.',
+    description: 'Replace specific incorrect text/sentences in the document and optionally add a comment explaining the correction. You can provide multiple replacements at once. IMPORTANT: The replacement texts (both oldText and newText) must NOT include any Markdown formatting symbols such as ## (headings), * (bullets), numbered lists, or other Markdown syntax, because the document will be converted back to Word format.',
     parameters: {
         type: 'object',
         properties: {
             replacements: {
                 type: 'array',
-                description: 'A list of text replacements to perform.',
+                description: 'A list of text replacements to perform. All text values must NOT contain Markdown formatting symbols (##, *, numbered lists, etc.) since the content will be written back to Word document.',
                 items: {
                     type: 'object',
                     properties: {
                         oldText: {
                             type: 'string',
-                            description: 'The original text or sentence in the document that needs to be replaced. Must be an exact match.'
+                            description: 'The original text or sentence in the document that needs to be replaced. Must be an exact match. Do NOT include Markdown formatting symbols (## for headings, * for bullets, numbered lists, etc.) as this content will be written back to Word document.'
                         },
                         newText: {
                             type: 'string',
-                            description: 'The correct text to replace the old text.'
+                            description: 'The correct text to replace the old text. Do NOT include Markdown formatting symbols (## for headings, * for bullets, numbered lists, etc.) as this content will be written back to Word document.'
                         },
                         comment: {
                             type: 'string',

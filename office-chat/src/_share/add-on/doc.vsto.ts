@@ -1411,23 +1411,51 @@ export const updateOoxml = async (ooxml: string) => {
     });
 }
 
-export const replaceTextAndComment = async (replacements: { oldText: string; newText: string; comment?: string; }[]): Promise<string> => {
+export interface ReplacementResult {
+    success: boolean;
+    successCount: number;
+    failedReplacements: Array<{
+        oldText: string;
+        newText: string;
+        comment?: string;
+        reason: string;
+    }>;
+    message?: string;
+}
+
+export const replaceTextAndComment = async (replacements: { oldText: string; newText: string; comment?: string; }[]): Promise<ReplacementResult> => {
     return await Word.run(async (context) => {
         let successCount = 0;
-        let failCount = 0;
-        let failMessages: string[] = [];
+        const failedReplacements: Array<{
+            oldText: string;
+            newText: string;
+            comment?: string;
+            reason: string;
+        }> = [];
 
         for (const replacement of replacements) {
             const { oldText, newText, comment } = replacement;
-            if (!oldText) continue;
+            if (!oldText) {
+                failedReplacements.push({
+                    oldText: oldText || '',
+                    newText,
+                    comment,
+                    reason: 'oldText is empty'
+                });
+                continue;
+            }
 
             const searchResults = context.document.body.search(oldText, { matchCase: true, matchWholeWord: false });
             searchResults.load('items');
             await context.sync();
 
             if (searchResults.items.length === 0) {
-                failCount++;
-                failMessages.push(`"${oldText}" not found`);
+                failedReplacements.push({
+                    oldText,
+                    newText,
+                    comment,
+                    reason: 'Text not found'
+                });
                 continue;
             }
 
@@ -1443,12 +1471,33 @@ export const replaceTextAndComment = async (replacements: { oldText: string; new
 
         await context.sync();
 
-        if (failCount > 0) {
-            return `Replaced ${successCount} texts successfully. Failed to find: ${failMessages.join('; ')}`;
+        const result: ReplacementResult = {
+            success: failedReplacements.length === 0,
+            successCount,
+            failedReplacements,
+            message: ''
+        };
+
+        if (failedReplacements.length > 0) {
+            const failMessages = failedReplacements.map(f => `"${f.oldText}" (${f.reason})`);
+            result.message = `Replaced ${successCount} texts successfully. Failed to find: ${failMessages.join('; ')}`;
+        } else {
+            result.message = `Successfully replaced ${successCount} texts.`;
         }
-        return `Successfully replaced ${successCount} texts.`;
+
+        return result;
     }).catch(error => {
         console.error("Error replacing text: " + error);
-        return `Error: ${error.message}`;
+        return {
+            success: false,
+            successCount: 0,
+            failedReplacements: replacements.map(r => ({
+                oldText: r.oldText,
+                newText: r.newText,
+                comment: r.comment,
+                reason: `Error: ${error.message}`
+            })),
+            message: `Error: ${error.message}`
+        };
     });
 };
