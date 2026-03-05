@@ -1,38 +1,36 @@
 import { ITool } from 'chat-list/types/plugin';
 import docApi from '@api/doc';
 import { getChunks, clearChunks, getFormat } from '../ooxml-chunk-store';
-import { markdownToWordOOXML } from 'chat-list/utils/mark-to-ooxml';
+import { buildChatMessage } from 'chat-list/utils';
 
 export const main: ITool['func'] = async ({ context, position }: any): Promise<any> => {
     const { appendMsg } = context;
     const content = getChunks();
     const format = getFormat();
-    
+
     if (!content) {
         return "Error: No chunks found. Please call `append_ooxml_chunk` first.";
     }
 
     try {
-        let finalOoxml = content;
-        
+
         // 如果格式是 markdown，需要转换为 OOXML
         if (format === 'markdown') {
-            const ooxmlResults = await markdownToWordOOXML(content);
-            if (ooxmlResults && ooxmlResults.length > 0) {
-                // 对于 insertText，使用完整的 OOXML package（包含 media、styles 等）
-                finalOoxml = ooxmlResults[0].ooxml;
-            }
+            await docApi.insertText(content, {
+                type: 'markdown',  // 告诉 API 这是 markdown 格式，API 内部会处理转换
+                position: position || 'End'  // 默认插入到文档末尾
+            });
+            appendMsg(buildChatMessage(content, 'text'))
+        } else if (format === 'ooxml') {
+            await docApi.insertText(content, {
+                type: 'ooxml',  // 告诉 API 这是 markdown 格式，API 内部会处理转换
+                position: position || 'End'  // 默认插入到文档末尾
+            });
         }
-        
-        // 使用 insertText API，支持完整的 OOXML package
-        const result = await docApi.insertText(finalOoxml, {
-            type: 'ooxml',
-            position: position || 'End'  // 默认插入到文档末尾
-        });
-        
+
         // Clear chunks after successful insertion
         clearChunks();
-        return result;
+        return "Content inserted successfully.";
     } catch (e: any) {
 
         return `Error: ${e.message}`;

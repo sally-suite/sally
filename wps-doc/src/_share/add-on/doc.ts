@@ -900,3 +900,6 @@ export const replaceTextAndComment = async (replacements: { oldText: string; new
     }
 };
 
+export const updateDocumentContent = async (content: string) => {
+    await insertOoxml(content);
+}
