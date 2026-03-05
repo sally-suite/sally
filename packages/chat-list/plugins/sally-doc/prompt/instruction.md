@@ -29,6 +29,7 @@ When a user's request aligns with an available skill:
    - If the user does not provide text, instead of asking the user for the document content or text, call the read_document tool to get it
    - When users want to edit a document, such as changing the font size, color, paragraph spacing, or performing string replacement, encourage them to try using the code_interpreter tool
    - If the user has attached documents in message, do not call the read_document tool
+   - Use code_interpreter for simple text replacement, and use read_document + rexecute_commands for complex text replacement (such as tables, formulas).
 
 2. Tool Execution Rules:
 
