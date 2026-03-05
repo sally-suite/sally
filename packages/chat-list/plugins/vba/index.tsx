@@ -32,7 +32,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools = ['get_values_by_range', 'create_table', 'create_pivot_table', 'create_pivot_chart', 'get_pivot_tables', 'create_slicer', 'vba_interpreter', 'search', 'get_page_content'];
+  tools = [];
 
   // injectContext = async () => {
   //   return await getSheetInfo()
