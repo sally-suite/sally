@@ -42,7 +42,8 @@ export async function getDocumentSelectedText(): Promise<string | null> {
     const selectionData = await getOfficeSelectionData();
     try {
         const content = await convertFlatOpcToAnchored(selectionData.ooxml, {
-            imageMode: 'skip'
+            imageMode: 'skip',
+            showParagraphNumber: false
         })
         return content;
     } catch (error) {

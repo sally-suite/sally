@@ -13,7 +13,7 @@ import Button from '../button';
 
 interface IModalProps {
     open?: boolean;
-    title: string;
+    title: string | React.ReactNode;
     description?: string;
     showClose?: boolean;
     hideHeaderClose?: boolean;

@@ -5,7 +5,8 @@
 //     generateDocumentSelectedText
 // } from 'chat-list/utils/ooxml-to-latex';
 
-import { convertFlatOpcToMarkdown } from 'chat-list/utils/word-to-latex'
+// import { convertFlatOpcToMarkdown } from 'chat-list/utils/word-to-latex'
+import { convertFlatOpcToAnchored } from 'chat-list/utils/ooxml-converter';
 
 export interface SelectionData {
     isEmpty: boolean;
@@ -58,8 +59,9 @@ async function getWPSSelectionData(): Promise<SelectionData> {
 export async function getDocumentSelectedText(): Promise<string | null> {
     const selectionData = await getWPSSelectionData();
     try {
-        const content = await convertFlatOpcToMarkdown(selectionData.ooxml, {
-            imageMode: 'skip'
+        const content = await convertFlatOpcToAnchored(selectionData.ooxml, {
+            imageMode: 'skip',
+            showParagraphNumber: false
         })
         return content;
     } catch (error) {
@@ -82,8 +84,9 @@ export async function getDocumentAllText(): Promise<string> {
         const xmlContent = range.WordOpenXML;
 
         try {
-            const content = await convertFlatOpcToMarkdown(xmlContent, {
-                imageMode: 'skip'
+            const content = await convertFlatOpcToAnchored(xmlContent, {
+                imageMode: 'skip',
+                showParagraphNumber: true
             })
             return content;
         } catch (error) {

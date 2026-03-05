@@ -3,7 +3,7 @@ import description from './description.md';
 import docApi from '@api/email';
 
 export const main: ITool['func'] = async ({ message, context, ...args }) => {
-    const { keyword, maxResults = 10 } = args as any;
+    const { keyword, maxResults = 100 } = args as any;
 
     if (!keyword) {
         return 'Error: keyword parameter is required for searching emails.';
@@ -29,7 +29,7 @@ export default {
             },
             "maxResults": {
                 "type": "number",
-                "description": "Maximum number of emails to return. Default is 10."
+                "description": "Maximum number of emails to return. Default is 100."
             }
         },
         "required": ["keyword"],

@@ -1,5 +1,5 @@
 import { DOMParser, XMLSerializer } from '@xmldom/xmldom';
-import { parse } from 'ooxml-to-latex'
+import { parse } from 'ooxml-to-latex';
 
 /**
  * OOXML to Anchored Format Converter
@@ -10,32 +10,41 @@ import { parse } from 'ooxml-to-latex'
  *   [§1|H1] 第一章 标题
  *   [§2|H2] 1.1 小节
  *   [§3|P] 普通正文
- *   [§4|P|B] 加粗正文
+ *   [§4|P] 普通文字 **加粗文字** _斜体文字_ 普通文字
  *   [§5|LB] 无序列表项
  *   [§6|LN] 有序列表项
  *   [§7|TB:3x2]
- *     [§7-R0] 列A | 列B | 列C
+ *     [§7-R0|H] 列A | 列B | 列C
  *     [§7-R1] 数据1 | 数据2 | 数据3
- *   [§8|IMG] 图片描述
+ *   [§8|IMG] data:image/png;base64,...
  */
 class OOXMLConverter {
     images: Record<string, string>;
     relationshipMap: Record<string, string>;
     imageCounter: number;
     imageOutputMode: 'base64' | 'skip';
+    showParagraphNumber: boolean;
 
     constructor() {
         this.images = {};
         this.relationshipMap = {};
         this.imageCounter = 1;
         this.imageOutputMode = 'base64';
+        this.showParagraphNumber = true;
     }
 
     setImageMode(mode: 'base64' | 'skip') {
         this.imageOutputMode = mode;
     }
 
-    parseRelationships(relsXml: string) {
+    setShowParagraphNumber(show: boolean) {
+        this.showParagraphNumber = show;
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // 关系映射解析
+    // ─────────────────────────────────────────────────────────────
+    parseRelationships(relsXml: string): Record<string, string> {
         try {
             const parser = new DOMParser();
             const doc = parser.parseFromString(relsXml, 'text/xml');
@@ -48,10 +57,9 @@ class OOXMLConverter {
                 const target = rel.getAttribute('Target');
                 const type = rel.getAttribute('Type');
 
-                if (type && type.includes('image')) {
-                    if (id && target) {
-                        map[id] = target;
-                    }
+                if (type && type.includes('image') && id && target) {
+                    // target 形如 "media/image1.png"，直接存储，与 this.images 的 key 保持一致
+                    map[id] = target;
                 }
             }
 
@@ -62,11 +70,15 @@ class OOXMLConverter {
         }
     }
 
+    // ─────────────────────────────────────────────────────────────
+    // Flat OPC 解析
+    // ─────────────────────────────────────────────────────────────
     async parseFlatOpc(xmlContent: string): Promise<string> {
         try {
             if (!xmlContent || !xmlContent.includes('<pkg:package')) {
                 return xmlContent;
             }
+
             const parser = new DOMParser();
             const doc = parser.parseFromString(xmlContent, 'text/xml');
 
@@ -84,36 +96,27 @@ class OOXMLConverter {
                 if (name === '/word/document.xml') {
                     const xmlData = part.getElementsByTagNameNS(pkgNs, 'xmlData')[0];
                     if (xmlData) {
-                        let contentNode = null;
                         for (let j = 0; j < xmlData.childNodes.length; j++) {
                             if (xmlData.childNodes[j].nodeType === 1) {
-                                contentNode = xmlData.childNodes[j];
+                                documentXml = new XMLSerializer().serializeToString(xmlData.childNodes[j]);
                                 break;
                             }
                         }
-                        if (contentNode) {
-                            documentXml = new XMLSerializer().serializeToString(contentNode);
-                        }
                     }
-                }
-                else if (name === '/word/_rels/document.xml.rels') {
+                } else if (name === '/word/_rels/document.xml.rels') {
                     const xmlData = part.getElementsByTagNameNS(pkgNs, 'xmlData')[0];
                     if (xmlData) {
-                        let contentNode = null;
                         for (let j = 0; j < xmlData.childNodes.length; j++) {
                             if (xmlData.childNodes[j].nodeType === 1) {
-                                contentNode = xmlData.childNodes[j];
+                                relsXml = new XMLSerializer().serializeToString(xmlData.childNodes[j]);
                                 break;
                             }
                         }
-                        if (contentNode) {
-                            relsXml = new XMLSerializer().serializeToString(contentNode);
-                        }
                     }
-                }
-                else if (name.startsWith('/word/media/')) {
+                } else if (name && name.startsWith('/word/media/')) {
                     const binaryData = part.getElementsByTagNameNS(pkgNs, 'binaryData')[0];
-                    if (binaryData && binaryData.textContent) {
+                    if (binaryData?.textContent) {
+                        // key 形如 "media/image1.png"，与关系映射的 target 保持一致
                         const relativePath = name.replace('/word/', '');
                         this.images[relativePath] = binaryData.textContent.replace(/\s+/g, '');
                     }
@@ -132,43 +135,56 @@ class OOXMLConverter {
             }
 
             return documentXml;
-
-        } catch (error) {
-            console.error('Flat OPC parse failed:', error);
-            throw new Error(`Flat OPC parse failed: ${error.message}`);
+        } catch (error: unknown) {
+            const msg = error instanceof Error ? error.message : String(error);
+            throw new Error(`Flat OPC parse failed: ${msg}`);
         }
     }
 
-    async convertFromXml(ooxml: string, options: any = {}) {
-        if (options.imageMode) {
-            this.setImageMode(options.imageMode);
+    // ─────────────────────────────────────────────────────────────
+    // 对外入口
+    // ─────────────────────────────────────────────────────────────
+    async convertFromXml(
+        ooxml: string,
+        options: {
+            showParagraphNumber?: boolean;
+            imageMode?: 'base64' | 'skip';
+        } = {}
+    ): Promise<string> {
+        this.reset();
+
+        if (options.imageMode) this.setImageMode(options.imageMode);
+        if (options.showParagraphNumber !== undefined) {
+            this.setShowParagraphNumber(options.showParagraphNumber);
         }
+
         const documentXml = await this.parseFlatOpc(ooxml);
-        return await this.convertToAnchored(documentXml);
+        return this.convertToAnchored(documentXml);
     }
 
-    async processImage(embedId: string, altText = '') {
-        if (this.imageOutputMode == 'skip') {
+    // ─────────────────────────────────────────────────────────────
+    // 图片处理（修复路径映射 bug）
+    // ─────────────────────────────────────────────────────────────
+    processImage(embedId: string): string {
+        if (this.imageOutputMode === 'skip') return '';
+
+        // FIX: 直接使用 relationshipMap 中的 target（形如 "media/image1.png"）
+        //      作为 this.images 的 key，不再错误地去掉 "media/" 前缀
+        const imagePath = this.relationshipMap[embedId];
+        if (!imagePath) {
             return '';
         }
 
-        if (!this.relationshipMap[embedId]) {
-            return `[IMG:not-found] ${altText || ''}`.trim();
-        }
-
-        const imagePath = this.relationshipMap[embedId].replace('media/', '');
         const imageBase64 = this.images[imagePath];
-
         if (!imageBase64) {
-            return `[IMG:not-found] ${altText || ''}`.trim();
+            return '';
         }
 
         this.imageCounter++;
 
         if (this.imageOutputMode === 'base64') {
-            let ext = '.png';
             const match = imagePath.match(/\.(\w+)$/);
-            if (match) ext = match[0].toLowerCase();
+            const ext = match ? match[0].toLowerCase() : '.png';
 
             const mimeTypes: Record<string, string> = {
                 '.png': 'image/png',
@@ -176,95 +192,89 @@ class OOXMLConverter {
                 '.jpeg': 'image/jpeg',
                 '.gif': 'image/gif',
                 '.bmp': 'image/bmp',
-                '.webp': 'image/webp'
+                '.webp': 'image/webp',
             };
-            const mimeType = mimeTypes[ext] || 'image/png';
-            // 返回标注 + base64，调用方拼接锚点
+            const mimeType = mimeTypes[ext] ?? 'image/png';
             return `data:${mimeType};base64,${imageBase64}`;
         }
 
         return '';
     }
 
-    extractImageIds(node: any) {
+    extractImageIds(node: Element): string[] {
         const blips = node.getElementsByTagName('a:blip');
-        const imageIds = [];
+        const imageIds: string[] = [];
 
         for (let i = 0; i < blips.length; i++) {
-            const blip = blips[i];
-            const embedId = blip.getAttribute('r:embed') || blip.getAttribute('embed');
-            if (embedId) {
-                imageIds.push(embedId);
-            }
+            const embedId =
+                blips[i].getAttribute('r:embed') ?? blips[i].getAttribute('embed');
+            if (embedId) imageIds.push(embedId);
         }
 
         return imageIds;
     }
 
-    convertOMMLToLatex(mathNode: any) {
-        const oMathXml = mathNode.toString();
-        const latex = parse(oMathXml);
-        return latex;
+    // ─────────────────────────────────────────────────────────────
+    // 公式处理
+    // ─────────────────────────────────────────────────────────────
+    convertOMMLToLatex(mathNode: Element): string {
+        try {
+            return parse(mathNode.toString()) ?? '';
+        } catch {
+            return '';
+        }
     }
 
-    processMath(node: any, type = 'inline') {
+    processMath(node: Element, type: 'inline' | 'block' = 'inline'): string {
         const latex = this.convertOMMLToLatex(node);
         if (!latex) return '';
-
-        if (type === 'block') {
-            return `$$${latex}$$`;
-        }
-        return `$${latex}$`;
+        return type === 'block' ? `$$${latex}$$` : `$${latex}$`;
     }
 
-    /**
-     * 提取段落的行内格式修饰
-     * 只记录偏离默认值的修饰：B=加粗, I=斜体, U=下划线
-     * @returns 修饰字符串，如 "B", "B,I"，无修饰则返回空字符串
-     */
-    extractInlineFormats(node: any): string {
-        const runs = node.getElementsByTagName('w:r');
-        const formats = new Set<string>();
-
-        for (let i = 0; i < runs.length; i++) {
-            const rPr = runs[i].getElementsByTagName('w:rPr')[0];
-            if (!rPr) continue;
-
-            if (rPr.getElementsByTagName('w:b').length > 0) formats.add('B');
-            if (rPr.getElementsByTagName('w:i').length > 0) formats.add('I');
-            if (rPr.getElementsByTagName('w:u').length > 0) formats.add('U');
-        }
-
-        return Array.from(formats).join(',');
-    }
-
-    extractParagraphText(node: any) {
+    // ─────────────────────────────────────────────────────────────
+    // 段落文本提取（run 级别保留行内格式标记）
+    // FIX: 不再在段落级别笼统标注 B/I/U，改为对每个 run 单独包裹标记
+    // ─────────────────────────────────────────────────────────────
+    extractParagraphText(node: Element): string {
         let text = '';
         const children = node.childNodes;
 
         for (let i = 0; i < children.length; i++) {
-            const child = children[i] as any;
+            const child = children[i] as Element;
             const nodeName = child.nodeName;
 
             if (nodeName === 'w:r') {
                 const textNodes = child.getElementsByTagName('w:t');
+                let runText = '';
                 for (let j = 0; j < textNodes.length; j++) {
-                    text += textNodes[j].textContent;
+                    runText += textNodes[j].textContent ?? '';
                 }
-            }
-            else if (nodeName === 'w:hyperlink') {
+
+                if (runText) {
+                    // 读取 run 级别格式
+                    const rPr = child.getElementsByTagName('w:rPr')[0];
+                    if (rPr) {
+                        const bold = rPr.getElementsByTagName('w:b').length > 0;
+                        const italic = rPr.getElementsByTagName('w:i').length > 0;
+                        const underline = rPr.getElementsByTagName('w:u').length > 0;
+
+                        if (bold) runText = `**${runText}**`;
+                        if (italic) runText = `_${runText}_`;
+                        if (underline) runText = `__${runText}__`;
+                    }
+                    text += runText;
+                }
+            } else if (nodeName === 'w:hyperlink') {
                 const textNodes = child.getElementsByTagName('w:t');
                 for (let j = 0; j < textNodes.length; j++) {
-                    text += textNodes[j].textContent;
+                    text += textNodes[j].textContent ?? '';
                 }
-            }
-            else if (nodeName === 'm:oMath') {
+            } else if (nodeName === 'm:oMath') {
                 text += this.processMath(child, 'inline');
-            }
-            else if (nodeName === 'm:oMathPara') {
+            } else if (nodeName === 'm:oMathPara') {
                 const mathNodes = child.getElementsByTagName('m:oMath');
                 for (let j = 0; j < mathNodes.length; j++) {
-                    text += this.processMath(mathNodes[j], 'block');
+                    text += this.processMath(mathNodes[j] as Element, 'block');
                 }
             }
         }
@@ -272,48 +282,52 @@ class OOXMLConverter {
         return text;
     }
 
-    extractCellText(cell: Element) {
-        let text = '';
+    // ─────────────────────────────────────────────────────────────
+    // 单元格文本提取
+    // ─────────────────────────────────────────────────────────────
+    extractCellText(cell: Element): string {
         const paragraphs = cell.getElementsByTagName('w:p');
+        const parts: string[] = [];
 
         for (let i = 0; i < paragraphs.length; i++) {
-            text += this.extractParagraphText(paragraphs[i]);
-            if (i < paragraphs.length - 1) {
-                text += ' ';
-            }
+            const t = this.extractParagraphText(paragraphs[i] as Element).trim();
+            if (t) parts.push(t);
         }
 
-        return text.trim() || ' ';
+        return parts.join(' ') || ' ';
     }
 
-    /**
-     * 解析表格，每行带锚点 §N-R{行号}
-     * @param tableNode - 表格节点
-     * @param paragraphIndex - 该表格在 body 中的段落序号
-     */
-    parseTable(tableNode: Element, paragraphIndex: number) {
-        const rows = tableNode.getElementsByTagName('w:tr');
-        if (rows.length === 0) return '';
+    // ─────────────────────────────────────────────────────────────
+    // 表格解析（修复：只取直接子 w:tr，避免嵌套表格行混入）
+    // ─────────────────────────────────────────────────────────────
+    parseTable(tableNode: Element, paragraphIndex: number): string {
+        // FIX: 只取直接子节点中的 w:tr，防止嵌套表格行混入导致行数错乱
+        const directRows = Array.from(tableNode.childNodes).filter(
+            (n) => n.nodeName === 'w:tr'
+        ) as Element[];
 
-        let result = '';
-        const columnCount = rows[0].getElementsByTagName('w:tc').length;
+        if (directRows.length === 0) return '';
 
-        // 表格声明行
-        result += `[§${paragraphIndex}|TB:${columnCount}x${rows.length}]\n`;
+        const columnCount = Array.from(directRows[0].childNodes).filter(
+            (n) => n.nodeName === 'w:tc'
+        ).length;
 
-        for (let i = 0; i < rows.length; i++) {
-            const row = rows[i];
-            const cells = row.getElementsByTagName('w:tc');
+        const prefix = this.showParagraphNumber ? `§${paragraphIndex}|` : '';
+        let result = `[${prefix}TB:${columnCount}x${directRows.length}]\n`;
+
+        for (let i = 0; i < directRows.length; i++) {
+            const row = directRows[i];
+            // 同样只取直接子 w:tc
+            const cells = Array.from(row.childNodes).filter(
+                (n) => n.nodeName === 'w:tc'
+            ) as Element[];
+
+            const cellTexts = cells.map((c) => this.extractCellText(c));
+            const rowPrefix = this.showParagraphNumber ? `§${paragraphIndex}-R${i}` : '';
             const isHeader = i === 0;
-
-            const cellTexts = [];
-            for (let j = 0; j < cells.length; j++) {
-                cellTexts.push(this.extractCellText(cells[j]));
-            }
-
             const rowTag = isHeader
-                ? `[§${paragraphIndex}-R${i}|H]`
-                : `[§${paragraphIndex}-R${i}]`;
+                ? rowPrefix ? `[${rowPrefix}|H]` : `[H]`
+                : rowPrefix ? `[${rowPrefix}]` : `[]`;
 
             result += `  ${rowTag} ${cellTexts.join(' | ')}\n`;
         }
@@ -321,36 +335,102 @@ class OOXMLConverter {
         return result;
     }
 
+    // ─────────────────────────────────────────────────────────────
+    // 样式映射（修复：正则匹配，覆盖含空格/大小写/中文等变体）
+    // ─────────────────────────────────────────────────────────────
+    resolveStyleTag(style: string, numFmt: string | null): string {
+        // 标题：正则匹配 heading 1~6（含空格、大小写变体）
+        const headingMatch = style.match(/^heading\s*([1-6])$/i);
+        if (headingMatch) return `H${headingMatch[1]}`;
+
+        // 中文样式名"标题1"~"标题6"
+        const chineseHeadingMatch = style.match(/^标题\s*([1-6])$/);
+        if (chineseHeadingMatch) return `H${chineseHeadingMatch[1]}`;
+
+        // FIX: 通过 w:numFmt 区分有序/无序列表，而非简单看 isNumbered
+        if (numFmt !== null) {
+            // bullet / chicago / none 等视为无序列表
+            if (numFmt === 'bullet' || numFmt === 'none' || numFmt === '') return 'LB';
+            // decimal / lowerRoman / upperRoman / lowerLetter / upperLetter 视为有序列表
+            return 'LN';
+        }
+
+        // 无序列表样式名含 Bullet / List
+        if (/bullet|list/i.test(style)) return 'LB';
+
+        return 'P';
+    }
+
     /**
-     * 将 OOXML 转换为带锚点格式
-     * 每个 body 直接子节点（w:p / w:tbl）按顺序编号
+     * 从段落节点提取列表的 numFmt（有序/无序）
+     * 返回 null 表示该段落不是列表项
      */
-    async convertToAnchored(xmlContent: string) {
+    extractNumFmt(paragraphNode: Element, doc: Document): string | null {
+        const numPrNodes = paragraphNode.getElementsByTagName('w:numPr');
+        if (numPrNodes.length === 0) return null;
+
+        const numIdNode = paragraphNode.getElementsByTagName('w:numId')[0];
+        const ilvlNode = paragraphNode.getElementsByTagName('w:ilvl')[0];
+
+        if (!numIdNode) return null;
+
+        const numId = numIdNode.getAttribute('w:val');
+        const ilvl = ilvlNode?.getAttribute('w:val') ?? '0';
+
+        // 尝试从 numbering.xml 中读取 numFmt（Flat OPC 中通常已展开）
+        // 若找不到则降级：有 numPr 但无法确定格式，默认返回空字符串（→ LB）
+        const numFmtNodes = doc.getElementsByTagName('w:numFmt');
+        for (let i = 0; i < numFmtNodes.length; i++) {
+            const nf = numFmtNodes[i];
+            // 找到对应 numId + ilvl 的定义
+            const lvlOverride = nf.parentNode as Element | null;
+            if (!lvlOverride) continue;
+
+            const lvlVal = lvlOverride.getAttribute('w:ilvl');
+            const abstractNumNode = lvlOverride.parentNode as Element | null;
+            if (!abstractNumNode) continue;
+
+            const numIdAttr = abstractNumNode.getAttribute('w:numId');
+            if (numIdAttr === numId && lvlVal === ilvl) {
+                return nf.getAttribute('w:val') ?? '';
+            }
+        }
+
+        // 降级：有 numPr 但找不到格式定义时返回空字符串
+        return '';
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // 主转换逻辑
+    // ─────────────────────────────────────────────────────────────
+    convertToAnchored(xmlContent: string): string {
         try {
             const parser = new DOMParser();
             const doc = parser.parseFromString(xmlContent, 'text/xml');
 
             const body = doc.getElementsByTagName('w:body')[0];
-            if (!body) {
-                throw new Error('Document content not found');
-            }
+            if (!body) throw new Error('Document body not found');
 
             let result = '';
             this.imageCounter = 1;
-
-            // §N 从 1 开始，对应 body 直接子节点的顺序
             let paragraphIndex = 0;
+
             const children = body.childNodes;
 
             for (let i = 0; i < children.length; i++) {
-                const node = children[i] as any;
+                const node = children[i] as Element;
                 if (node.nodeType !== 1) continue;
 
+                const nodeName = node.nodeName;
+
+                // FIX: 跳过 w:sectPr（节属性，不是正文内容）
+                if (nodeName === 'w:sectPr') continue;
+
                 paragraphIndex++;
-                const nodeName = node.nodeName.replace(/^w:/, '');
+                const prefix = this.showParagraphNumber ? `§${paragraphIndex}|` : '';
 
                 // ── 表格 ──────────────────────────────────────────
-                if (nodeName === 'tbl') {
+                if (nodeName === 'w:tbl') {
                     result += this.parseTable(node, paragraphIndex) + '\n';
                     continue;
                 }
@@ -360,82 +440,60 @@ class OOXMLConverter {
                     const mathNodes = node.getElementsByTagName('m:oMath');
                     let mathText = '';
                     for (let j = 0; j < mathNodes.length; j++) {
-                        mathText += this.processMath(mathNodes[j], 'block');
+                        mathText += this.processMath(mathNodes[j] as Element, 'block');
                     }
                     if (mathText) {
-                        result += `[§${paragraphIndex}|MATH] ${mathText}\n\n`;
+                        result += `[${prefix}MATH] ${mathText}\n\n`;
                     }
                     continue;
                 }
 
-                // ── 段落 ─────────────────────────────────────────
-                if (nodeName === 'p') {
-                    const styleNodes = node.getElementsByTagName('w:pStyle');
-                    const style = styleNodes.length > 0 ? styleNodes[0].getAttribute('w:val') || '' : '';
-
-                    const numPrNodes = node.getElementsByTagName('w:numPr');
-                    const isNumbered = numPrNodes.length > 0;
-
-                    // 行内格式修饰（仅在普通段落中标注）
-                    const inlineFmt = this.extractInlineFormats(node);
-
+                // ── 段落 ──────────────────────────────────────────
+                if (nodeName === 'w:p') {
                     // 处理图片段落
                     const imageIds = this.extractImageIds(node);
                     if (imageIds.length > 0) {
                         for (const embedId of imageIds) {
-                            const imgData = await this.processImage(embedId);
+                            const imgData = this.processImage(embedId);
                             if (imgData) {
-                                result += `[§${paragraphIndex}|IMG] ${imgData}\n\n`;
+                                result += `[${prefix}IMG] ${imgData}\n\n`;
                             } else {
-                                result += `[§${paragraphIndex}|IMG]\n\n`;
+                                result += `[${prefix}IMG:not-found]\n\n`;
                             }
                         }
                         continue;
                     }
 
-                    // 提取文本
+                    // 样式名
+                    const styleNodes = node.getElementsByTagName('w:pStyle');
+                    const style =
+                        styleNodes.length > 0
+                            ? styleNodes[0].getAttribute('w:val') ?? ''
+                            : '';
+
+                    // FIX: 提取 numFmt 以准确区分有序/无序列表
+                    const numFmt = this.extractNumFmt(node, doc as unknown as Document);
+
+                    const styleTag = this.resolveStyleTag(style, numFmt);
+
+                    // 提取文本（行内格式已在 run 级别处理）
                     const text = this.extractParagraphText(node).trim();
                     if (!text) continue;
 
-                    // 映射样式 → 简短标签
-                    const styleTag = this.resolveStyleTag(style, isNumbered);
-
-                    // 拼接格式修饰（普通段落才加，标题不加）
-                    const isHeading = styleTag.startsWith('H');
-                    const fmtSuffix = (!isHeading && inlineFmt) ? `|${inlineFmt}` : '';
-
-                    result += `[§${paragraphIndex}|${styleTag}${fmtSuffix}] ${text}\n\n`;
+                    result += `[${prefix}${styleTag}] ${text}\n\n`;
                 }
             }
 
             return result.trim();
-        } catch (error) {
-            throw new Error(`Convert to anchored format failed: ${error.message}`);
+        } catch (error: unknown) {
+            const msg = error instanceof Error ? error.message : String(error);
+            throw new Error(`Convert to anchored format failed: ${msg}`);
         }
     }
 
-    /**
-     * 将 Word 样式名映射为简短标签
-     * H1~H6 = 标题, P = 正文, LB = 无序列表, LN = 有序列表
-     */
-    resolveStyleTag(style: string, isNumbered: boolean): string {
-        const headingMap: Record<string, string> = {
-            '1': 'H1', 'Heading1': 'H1', 'heading1': 'H1',
-            '2': 'H2', 'Heading2': 'H2', 'heading2': 'H2',
-            '3': 'H3', 'Heading3': 'H3', 'heading3': 'H3',
-            '4': 'H4', 'Heading4': 'H4', 'heading4': 'H4',
-            '5': 'H5', 'Heading5': 'H5', 'heading5': 'H5',
-            '6': 'H6', 'Heading6': 'H6', 'heading6': 'H6',
-        };
-
-        if (headingMap[style]) return headingMap[style];
-        if (isNumbered) return 'LN';
-        // 无序列表通常样式名含 List / Bullet
-        if (style.toLowerCase().includes('bullet') || style.toLowerCase().includes('list')) return 'LB';
-
-        return 'P';
-    }
-
+    // ─────────────────────────────────────────────────────────────
+    // 状态重置（convertFromXml 入口处自动调用）
+    // ─────────────────────────────────────────────────────────────
     reset() {
         this.images = {};
         this.relationshipMap = {};
@@ -445,10 +503,17 @@ class OOXMLConverter {
 
 export default OOXMLConverter;
 
-export async function convertFlatOpcToAnchored(xmlContent: string, options: any = {}) {
+export async function convertFlatOpcToAnchored(
+    xmlContent: string,
+    options: {
+        showParagraphNumber?: boolean;
+        imageMode?: 'base64' | 'skip';
+    } = {}
+): Promise<string> {
     if (!xmlContent || !xmlContent.includes('<pkg:package')) {
         return xmlContent;
     }
+
     const converter = new OOXMLConverter();
-    return await converter.convertFromXml(xmlContent, options);
+    return converter.convertFromXml(xmlContent, options);
 }
