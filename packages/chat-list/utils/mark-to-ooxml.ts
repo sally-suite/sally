@@ -1743,7 +1743,6 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
             >
                 <w:body>
                     ${tarOoxml}
-                    <w:p> </w:p>
                     ${pageStyle}
                 </w:body>
             </w:document>

@@ -313,7 +313,7 @@ class OOXMLConverter {
         ).length;
 
         const prefix = this.showParagraphNumber ? `§${paragraphIndex}|` : '';
-        let result = `[${prefix}TB:${columnCount}x${directRows.length}]\n`;
+        let result = `[${prefix}TB:${directRows.length}x${columnCount}]\n`;
 
         for (let i = 0; i < directRows.length; i++) {
             const row = directRows[i];
@@ -323,7 +323,7 @@ class OOXMLConverter {
             ) as Element[];
 
             const cellTexts = cells.map((c) => this.extractCellText(c));
-            const rowPrefix = this.showParagraphNumber ? `§${paragraphIndex}-R${i}` : '';
+            const rowPrefix = this.showParagraphNumber ? `§${paragraphIndex}-R${i}` : `R${i}`;
             const isHeader = i === 0;
             const rowTag = isHeader
                 ? rowPrefix ? `[${rowPrefix}|H]` : `[H]`

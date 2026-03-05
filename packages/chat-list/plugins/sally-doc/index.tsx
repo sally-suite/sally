@@ -8,7 +8,7 @@ import instruction from './prompt/instruction.md';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 import CardPrompts from 'chat-list/components/card-prompts';
-// import docApi from '@api/doc';
+import docApi from '@api/doc';
 // import { getOoxmlMap } from 'chat-list/utils/ooxml-map'
 // import mark from './mark.txt';
 // import { extractToolJsonDataFromMd } from 'chat-list/utils';
@@ -98,6 +98,22 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     //   getOoxmlMap({
     //     keywords: ["前无古人的海上力量"]
     //   })
+    // }
+    // if (item.code == 'readOoxml') {
+    //   const fullContent = await docApi.getDocumentContent();
+    //   console.log(fullContent)
+    // } else {
+    //   docApi.executeCommands([
+    //     { "action": "replace_text", "anchor": "§19", "new_text": "测试" },
+    //     { "action": "delete", "anchor": "§21" },
+    //     { "action": "insert_after", "anchor": "§25", "text": "阿打发打发",style:'P' },
+    //     { "action": "replace_cell", "anchor": "§22-R4", "col": 2, "new_text": "5600" },
+    //     { "action": "replace_cell", "anchor": "§22-R5", "col": 2, "new_text": "9000" },
+    //     // { "action": "replace_cell", "anchor": "§22-R6", "col": 2, "new_text": "2400" },
+    //     // { "action": "replace_cell", "anchor": "§22-R7", "col": 2, "new_text": "6000" },
+    //     // { "action": "replace_cell", "anchor": "§22-R8", "col": 2, "new_text": "7000" }
+    //   ]
+    //   )
     // }
 
 

@@ -239,7 +239,7 @@ class OoxmlReader {
     async read(options: IReadOptions = {}): Promise<IReadResponse> {
         const {
             view_range = null,
-            include_line_numbers = true,
+            include_line_numbers = false,
             return_metadata = false,
             around_keyword = null,
             context_lines = 50,

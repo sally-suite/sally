@@ -52,128 +52,75 @@ function anchorToIndex(anchor: string): number {
     return n - 1;
 }
 
+
+type BlockInfo =
+    | { type: 'paragraph'; paraIndex: number }   // body 直属段落，在 paragraphs.items 中的序号
+    | { type: 'table'; tableIndex: number };
+
 /**
- * "§7-R1" → { tableIndex: 6, rowIndex: 1 }
+ * 解析 OOXML，返回 body 直属块的有序列表
+ * 只计 <w:p> 和 <w:tbl>，跳过 <w:sectPr> 等
+ * 
+ * 注意：paraIndex 只计 body 直属的 <w:p>，不含表格内段落
+ * 这样才能和 body.paragraphs 对齐——不对，body.paragraphs 包含单元格段落
+ * 所以这里记录的是"第几个直属 p"，需要另外处理
  */
-function parseCellAnchor(anchor: string): { tableIndex: number; rowIndex: number } {
-    const m = anchor.match(/^§(\d+)-R(\d+)$/);
-    if (!m) throw new Error(`Invalid cell anchor: ${anchor}`);
-    return {
-        tableIndex: parseInt(m[1], 10) - 1,
-        rowIndex: parseInt(m[2], 10),
-    };
+function parseBodyBlocks(xml: string): BlockInfo[] {
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    // w:body 在命名空间下，用 getElementsByTagNameNS 或直接 querySelector
+    const bodyEl = doc.getElementsByTagNameNS(
+        'http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'body'
+    )[0];
+    if (!bodyEl) throw new Error('No w:body found in OOXML');
+
+    const blocks: BlockInfo[] = [];
+    let paraIndex = 0;
+    let tableIndex = 0;
+
+    for (const child of Array.from(bodyEl.children)) {
+        const tag = child.localName;
+        if (tag === 'p') {
+            blocks.push({ type: 'paragraph', paraIndex: paraIndex++ });
+        } else if (tag === 'tbl') {
+            blocks.push({ type: 'table', tableIndex: tableIndex++ });
+        }
+        // sectPr 等跳过
+    }
+    return blocks;
 }
 
-// ─────────────────────────────────────────────
-// 读取
-// ─────────────────────────────────────────────
 
-/**
- * 通过 Office JS API 读取当前文档的段落/标题样式，
- * 构建 WordStyleConfig 供 markdownToWordOOXML 使用。
- * 读取失败时回退到默认配置。
- */
-export async function getDocumentStyle(): Promise<WordStyleConfig> {
+function buildStyleFromParagraph(para: Word.Paragraph): WordStyleConfig {
     const fallback = getStyleConfig(i18n.resolvedLanguage || 'en-US');
-    try {
-        return await Word.run(async (ctx) => {
-            // ── 读取 Normal 段落样式 ──────────────────────────
-            const normalStyle = ctx.document.getStyles().getByNameOrNullObject('Normal');
-            normalStyle.load(['font/size', 'font/name', 'font/bold', 'font/color',
-                'paragraphFormat/alignment', 'paragraphFormat/spaceBeforeParagraph',
-                'paragraphFormat/spaceAfterParagraph', 'paragraphFormat/lineSpacing',
-                'paragraphFormat/firstLineIndent']);
 
-            // ── 读取 Heading 1–6 样式 ────────────────────────
-            const headingStyles = [1, 2, 3, 4, 5, 6].map(n => {
-                const s = ctx.document.getStyles().getByNameOrNullObject(`Heading ${n}`);
-                s.load(['font/size', 'font/name', 'font/bold',
-                    'paragraphFormat/alignment', 'paragraphFormat/spaceBeforeParagraph',
-                    'paragraphFormat/spaceAfterParagraph', 'paragraphFormat/lineSpacing']);
-                return s;
-            });
+    const safeNum = (v: number, def: number) =>
+        (v != null && !isNaN(v) && v > 0) ? v : def;
 
-            // ── 读取页面设置 ─────────────────────────────────
-            // pageSetup 在部分 office-js 类型版本中未声明，用 any 绕过类型检查
-            const section = ctx.document.sections.getFirst() as any;
-            section.load('pageSetup');
+    const mapAlignment = (al: string): ParagraphStyle['alignment'] => {
+        if (al === 'centered') return 'center';
+        if (al === 'right') return 'end';
+        if (al === 'justified') return 'both';
+        return 'start';
+    };
+    console.log(para.spaceBefore);
+    console.log(para.lineSpacing);
 
-            await ctx.sync();
+    const fontSize = safeNum(para.font?.size, fallback.paragraph.fontSize as number);
 
-            // 将 Office 对齐枚举映射为 WordStyleConfig alignment
-            const mapAlignment = (al: Word.Alignment | string): HeadingStyle['alignment'] => {
-                if (al === Word.Alignment.centered || al === 'centered') return 'center';
-                if (al === Word.Alignment.right || al === 'right') return 'end';
-                if (al === Word.Alignment.justified || al === 'justified') return 'both';
-                return 'start';
-            };
-
-            // pt → number（Office JS 字号单位是 pt）
-            const safeNum = (v: number, def: number) =>
-                (v != null && !isNaN(v) && v > 0) ? v : def;
-
-            // ── 段落样式 ────────────────────────────────────
-            const pFmt = normalStyle.paragraphFormat;
-            const pFontSize = safeNum(normalStyle.font?.size, fallback.paragraph.fontSize as number);
-            const paragraph: ParagraphStyle = {
-                fontSize: pFontSize,
-                fontFamily: normalStyle.font?.name || fallback.paragraph.fontFamily,
-                bold: normalStyle.font?.bold ?? false,
-                color: normalStyle.font?.color || undefined,
-                alignment: pFmt ? mapAlignment(pFmt.alignment) : fallback.paragraph.alignment,
-                spaceBefore: pFmt ? safeNum(pFmt.spaceBefore, fallback.paragraph.spaceBefore) : fallback.paragraph.spaceBefore,
-                spaceAfter: pFmt ? safeNum(pFmt.spaceAfter, fallback.paragraph.spaceAfter) : fallback.paragraph.spaceAfter,
-                // lineSpacing 为绝对 pt 值，转换为倍数（Office 基准行高 ≈ 字号×1.2）
-                lineSpacing: pFmt ? safeNum(pFmt.lineSpacing / (pFontSize * 1.2), fallback.paragraph.lineSpacing) : fallback.paragraph.lineSpacing,
-                firstLineIndent: pFmt ? safeNum(pFmt.firstLineIndent, fallback.paragraph.firstLineIndent) : fallback.paragraph.firstLineIndent,
-            };
-
-            // ── 标题样式 ────────────────────────────────────
-            const headingKeys = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const;
-            const headings: WordStyleConfig['headings'] = {} as any;
-            headingKeys.forEach((key, i) => {
-                const s = headingStyles[i];
-                const fallbackH = fallback.headings[key];
-                const fallbackSize = parseFloat(String(fallbackH.fontSize));
-                const hFontSize = safeNum(s.font?.size, fallbackSize);
-                const hFmt = s.paragraphFormat;
-                headings[key] = {
-                    fontSize: String(hFontSize),
-                    fontFamily: s.font?.name || fallbackH.fontFamily,
-                    bold: s.font?.bold ?? true,
-                    alignment: hFmt ? mapAlignment(hFmt.alignment) : fallbackH.alignment,
-                    spaceBefore: hFmt ? safeNum(hFmt.spaceBefore, fallbackH.spaceBefore) : fallbackH.spaceBefore,
-                    spaceAfter: hFmt ? safeNum(hFmt.spaceAfter, fallbackH.spaceAfter) : fallbackH.spaceAfter,
-                    lineSpacing: hFmt ? safeNum(hFmt.lineSpacing / (hFontSize * 1.2), fallbackH.lineSpacing) : fallbackH.lineSpacing,
-                };
-            });
-
-            // ── 页面配置 ─────────────────────────────────────
-            // Office JS 页面尺寸单位为 pt，转换为 mm（1 pt ≈ 0.3528 mm）
-            const pt2mm = (pt: number) => Math.round(pt * 0.3528 * 10) / 10;
-            const ps = section.pageSetup;
-            const page: WordStyleConfig['page'] = {
-                width: ps ? pt2mm(safeNum(ps.pageWidth, 210 / 0.3528)) : fallback.page.width,
-                height: ps ? pt2mm(safeNum(ps.pageHeight, 297 / 0.3528)) : fallback.page.height,
-                marginTop: ps ? pt2mm(safeNum(ps.topMargin, 25.4 / 0.3528)) : fallback.page.marginTop,
-                marginBottom: ps ? pt2mm(safeNum(ps.bottomMargin, 25.4 / 0.3528)) : fallback.page.marginBottom,
-                marginLeft: ps ? pt2mm(safeNum(ps.leftMargin, 31.7 / 0.3528)) : fallback.page.marginLeft,
-                marginRight: ps ? pt2mm(safeNum(ps.rightMargin, 31.7 / 0.3528)) : fallback.page.marginRight,
-                marginHeader: fallback.page.marginHeader,
-                marginFooter: fallback.page.marginFooter,
-            };
-
-            return {
-                ...fallback,
-                headings,
-                paragraph,
-                page,
-            } as WordStyleConfig;
-        });
-    } catch (e) {
-        console.warn('[getDocumentStyle] fallback to default style:', e);
-        return fallback;
-    }
+    return {
+        ...fallback,
+        paragraph: {
+            fontSize,
+            fontFamily: para.font?.name || fallback.paragraph.fontFamily,
+            bold: para.font?.bold ?? false,
+            color: para.font?.color || undefined,
+            alignment: para ? mapAlignment(para.alignment) : fallback.paragraph.alignment,
+            spaceBefore: para ? safeNum(para.spaceBefore, fallback.paragraph.spaceBefore) : fallback.paragraph.spaceBefore,
+            spaceAfter: para ? safeNum(para.spaceAfter, fallback.paragraph.spaceAfter) : fallback.paragraph.spaceAfter,
+            lineSpacing: para ? safeNum(para.lineSpacing, fallback.paragraph.lineSpacing) : fallback.paragraph.lineSpacing,
+            firstLineIndent: para ? safeNum(para.firstLineIndent, fallback.paragraph.firstLineIndent) : fallback.paragraph.firstLineIndent,
+        },
+    };
 }
 
 /**
@@ -193,22 +140,83 @@ export async function readDocument(): Promise<string> {
     });
 }
 
-// ─────────────────────────────────────────────
-// 指令执行
-// ─────────────────────────────────────────────
 
 export async function executeCommands(commands: ICommand[]): Promise<ICommandResult> {
     const applied: ICommand[] = [];
     const failed: Array<{ command: ICommand; reason: string }> = [];
 
-    // 逐条执行，保证顺序（后一条依赖前一条的结果）
-    for (const cmd of commands) {
-        try {
-            await executeSingleCommand(cmd);
-            applied.push(cmd);
-        } catch (e: any) {
-            failed.push({ command: cmd, reason: e.message });
-        }
+    try {
+        await Word.run(async (ctx) => {
+            // ── 一次性解析所有锚点 ────────────────────────────
+            const body = ctx.document.body;
+            const ooxml = body.getOoxml();
+            const paragraphs = body.paragraphs;
+            const tables = body.tables;
+            paragraphs.load('items');
+            tables.load('items');
+            await ctx.sync();
+
+            paragraphs.items.forEach(p => p.load('tableNestingLevel'));
+            await ctx.sync();
+
+            const directParas = paragraphs.items.filter(p => p.tableNestingLevel === 0);
+            const blocks = parseBodyBlocks(ooxml.value);
+
+            // ── 构建 ResolvedMap ──────────────────────────────
+            const map: ResolvedMap = new Map();
+
+            for (const cmd of commands) {
+                // replace_cell 的锚点是 §N-RX，提取基础锚点 §N
+                const baseAnchor = cmd.anchor.replace(/-R\d+$/, '');
+                if (map.has(baseAnchor)) continue;
+
+                const idx = anchorToIndex(baseAnchor);
+                if (idx >= blocks.length) {
+                    failed.push({ command: cmd, reason: `${baseAnchor} out of range (${blocks.length} blocks)` });
+                    continue;
+                }
+
+                const block = blocks[idx];
+                if (block.type === 'paragraph') {
+                    const obj = directParas[block.paraIndex];
+                    if (!obj) {
+                        failed.push({ command: cmd, reason: `${baseAnchor} paragraph not found` });
+                        continue;
+                    }
+                    map.set(baseAnchor, { type: 'paragraph', obj });
+                } else {
+                    const obj = tables.items[block.tableIndex];
+                    if (!obj) {
+                        failed.push({ command: cmd, reason: `${baseAnchor} table not found` });
+                        continue;
+                    }
+                    map.set(baseAnchor, { type: 'table', obj });
+                }
+            }
+
+            // ── 逐条执行 ──────────────────────────────────────
+            for (const cmd of commands) {
+                // 已在构建 map 阶段失败的跳过
+                const baseAnchor = cmd.anchor.replace(/-R\d+$/, '');
+                if (!map.has(baseAnchor)) continue;
+
+                try {
+                    await executeSingleCommandWithRef(ctx, cmd, map);
+                    await ctx.sync();
+                    applied.push(cmd);
+                } catch (e: any) {
+                    failed.push({ command: cmd, reason: e.message });
+                }
+            }
+        });
+    } catch (e: any) {
+        // Word.run 本身抛出的异常（如文档不可用）
+        return {
+            success: false,
+            message: e.message,
+            applied,
+            failed,
+        };
     }
 
     return {
@@ -219,165 +227,187 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
     };
 }
 
-async function executeSingleCommand(cmd: ICommand): Promise<void> {
-    switch (cmd.action) {
-        case 'replace_text': return cmdReplaceText(cmd);
-        case 'change_style': return cmdChangeStyle(cmd);
-        case 'insert_after': return cmdInsertAfter(cmd);
-        case 'delete': return cmdDelete(cmd);
-        case 'replace_cell': return cmdReplaceCell(cmd);
-        default:
-            throw new Error(`Unknown action: ${(cmd as any).action}`);
+// ─────────────────────────────────────────────
+// 类型工具
+// ─────────────────────────────────────────────
+
+type ResolvedEntry =
+    | { type: 'paragraph'; obj: Word.Paragraph }
+    | { type: 'table'; obj: Word.Table };
+
+type ResolvedMap = Map<string, ResolvedEntry>;
+
+function getParaEntry(map: ResolvedMap, anchor: string): Word.Paragraph {
+    const entry = map.get(anchor);
+    if (!entry) throw new Error(`${anchor} not found`);
+    if (entry.type !== 'paragraph') throw new Error(`${anchor} is not a paragraph`);
+    return entry.obj;
+}
+
+function getTableEntry(map: ResolvedMap, anchor: string): Word.Table {
+    const entry = map.get(anchor);
+    if (!entry) throw new Error(`${anchor} not found`);
+    if (entry.type !== 'table') throw new Error(`${anchor} is not a table`);
+    return entry.obj;
+}
+
+// ─────────────────────────────────────────────
+// 样式工具
+// ─────────────────────────────────────────────
+
+async function loadParaStyle(ctx: Word.RequestContext, para: Word.Paragraph): Promise<WordStyleConfig> {
+    para.load(['font/size', 'font/name', 'font/bold', 'font/color',
+        'paragraphFormat/alignment', 'paragraphFormat/spaceBeforeParagraph',
+        'paragraphFormat/spaceAfterParagraph', 'paragraphFormat/lineSpacing',
+        'paragraphFormat/firstLineIndent']);
+    await ctx.sync();
+    return buildStyleFromParagraph(para);
+}
+
+async function loadCellStyle(ctx: Word.RequestContext, table: Word.Table, row = 0, col = 0): Promise<WordStyleConfig> {
+    const cell = table.getCell(row, col);
+    cell.load('body');
+    await ctx.sync();
+    const paras = cell.body.paragraphs;
+    paras.load('items');
+    await ctx.sync();
+    const first = paras.items[0];
+    if (!first) return getStyleConfig(i18n.resolvedLanguage || 'en-US');
+    return loadParaStyle(ctx, first);
+}
+
+// ─────────────────────────────────────────────
+// 各指令实现
+// ─────────────────────────────────────────────
+
+async function cmdReplaceTextWithRef(
+    ctx: Word.RequestContext,
+    cmd: Extract<ICommand, { action: 'replace_text' }>,
+    map: ResolvedMap,
+): Promise<void> {
+    const para = getParaEntry(map, cmd.anchor);
+    const style = await loadParaStyle(ctx, para);
+    const ooxmls = await markdownToWordOOXML(cmd.new_text || '', style);
+
+    let range = para.getRange(Word.RangeLocation.content);
+    if (ooxmls?.length > 0) {
+        range = range.insertOoxml(ooxmls[0].ooxml, Word.InsertLocation.replace);
+        for (let i = 1; i < ooxmls.length; i++) {
+            range = range.insertOoxml(ooxmls[i].ooxml, Word.InsertLocation.after);
+        }
+    } else {
+        range.insertText(cmd.new_text || '', Word.InsertLocation.replace);
+    }
+}
+
+async function cmdChangeStyleWithRef(
+    ctx: Word.RequestContext,
+    cmd: Extract<ICommand, { action: 'change_style' }>,
+    map: ResolvedMap,
+): Promise<void> {
+    const para = getParaEntry(map, cmd.anchor);
+    const wordStyle = STYLE_TAG_TO_WORD[cmd.new_style] ?? cmd.new_style;
+    para.styleBuiltIn = wordStyle as any;
+}
+
+async function cmdInsertAfterWithRef(
+    ctx: Word.RequestContext,
+    cmd: Extract<ICommand, { action: 'insert_after' }>,
+    map: ResolvedMap,
+): Promise<void> {
+    const entry = map.get(cmd.anchor);
+    if (!entry) throw new Error(`${cmd.anchor} not found`);
+
+    const wordStyle = STYLE_TAG_TO_WORD[cmd.style] ?? cmd.style;
+    const style = entry.type === 'paragraph'
+        ? await loadParaStyle(ctx, entry.obj)
+        : await loadCellStyle(ctx, entry.obj);
+    const ooxmls = await markdownToWordOOXML(cmd.text || '', style);
+
+    if (entry.type === 'paragraph') {
+        const afterRange = entry.obj.getRange(Word.RangeLocation.end);
+        if (ooxmls?.length > 0) {
+            let r = afterRange;
+            for (const item of ooxmls) {
+                r = r.insertOoxml(item.ooxml, Word.InsertLocation.after);
+            }
+        } else {
+            entry.obj.insertParagraph(cmd.text || '', Word.InsertLocation.after)
+                .styleBuiltIn = wordStyle as any;
+        }
+    } else {
+        if (ooxmls?.length > 0) {
+            let r = entry.obj.getRange(Word.RangeLocation.whole);
+            for (const item of ooxmls) {
+                r = r.insertOoxml(item.ooxml, Word.InsertLocation.after);
+            }
+        } else {
+            entry.obj.insertParagraph(cmd.text || '', Word.InsertLocation.after)
+                .styleBuiltIn = wordStyle as any;
+        }
+    }
+}
+
+async function cmdDeleteWithRef(
+    ctx: Word.RequestContext,
+    cmd: Extract<ICommand, { action: 'delete' }>,
+    map: ResolvedMap,
+): Promise<void> {
+    const entry = map.get(cmd.anchor);
+    if (!entry) throw new Error(`${cmd.anchor} not found`);
+    entry.obj.getRange(Word.RangeLocation.whole).delete();
+}
+
+async function cmdReplaceCellWithRef(
+    ctx: Word.RequestContext,
+    cmd: Extract<ICommand, { action: 'replace_cell' }>,
+    map: ResolvedMap,
+): Promise<void> {
+    const m = cmd.anchor.match(/^§(\d+)-R(\d+)$/);
+    if (!m) throw new Error(`Invalid cell anchor: ${cmd.anchor}`);
+    const rowIndex = parseInt(m[2], 10);
+
+    const table = getTableEntry(map, `§${m[1]}`);
+    const cell = table.getCell(rowIndex, cmd.col);
+    cell.load('body');
+    await ctx.sync();
+
+    const paras = cell.body.paragraphs;
+    paras.load('items');
+    await ctx.sync();
+
+    const first = paras.items[0];
+    const style = first
+        ? await loadParaStyle(ctx, first)
+        : getStyleConfig(i18n.resolvedLanguage || 'en-US');
+    const ooxmls = await markdownToWordOOXML(cmd.new_text || '', style);
+
+    let range = cell.body.getRange(Word.RangeLocation.content);
+    if (ooxmls?.length > 0) {
+        range = range.insertOoxml(ooxmls[0].ooxml, Word.InsertLocation.replace);
+        for (let i = 1; i < ooxmls.length; i++) {
+            range = range.insertOoxml(ooxmls[i].ooxml, Word.InsertLocation.after);
+        }
+    } else {
+        range.insertText(cmd.new_text || '', Word.InsertLocation.replace);
     }
 }
 
 // ─────────────────────────────────────────────
-// replace_text
-// 替换段落的纯文本内容，保留段落样式
+// 分发入口
 // ─────────────────────────────────────────────
 
-async function cmdReplaceText(cmd: Extract<ICommand, { action: 'replace_text' }>): Promise<void> {
-    const style = await getDocumentStyle();
-    const ooxmls = await markdownToWordOOXML(cmd.new_text || '', style);
-    await Word.run(async (ctx) => {
-        const idx = anchorToIndex(cmd.anchor);
-        const paragraphs = ctx.document.body.paragraphs;
-        paragraphs.load('items');
-        await ctx.sync();
-
-        if (idx >= paragraphs.items.length) {
-            throw new Error(`§${idx + 1} out of range (${paragraphs.items.length} paragraphs)`);
-        }
-
-        const para = paragraphs.items[idx];
-        // 清空段落内所有 range，插入新文本
-        let range = para.getRange(Word.RangeLocation.content);
-        if (ooxmls && ooxmls.length > 0) {
-            range = range.insertOoxml(ooxmls[0].ooxml, Word.InsertLocation.replace);
-            for (let i = 1; i < ooxmls.length; i++) {
-                range = range.insertOoxml(ooxmls[i].ooxml, Word.InsertLocation.after);
-            }
-        } else {
-            range.insertText(cmd.new_text || '', Word.InsertLocation.replace);
-        }
-        await ctx.sync();
-    });
-}
-
-// ─────────────────────────────────────────────
-// change_style
-// 修改段落样式（H1/H2/P/LB 等标签 → Word 样式名）
-// ─────────────────────────────────────────────
-
-async function cmdChangeStyle(cmd: Extract<ICommand, { action: 'change_style' }>): Promise<void> {
-    await Word.run(async (ctx) => {
-        const idx = anchorToIndex(cmd.anchor);
-        const paragraphs = ctx.document.body.paragraphs;
-        paragraphs.load('items');
-        await ctx.sync();
-
-        if (idx >= paragraphs.items.length) {
-            throw new Error(`§${idx + 1} out of range`);
-        }
-
-        const wordStyle = STYLE_TAG_TO_WORD[cmd.new_style] ?? cmd.new_style;
-        paragraphs.items[idx].styleBuiltIn = wordStyle as any;
-        await ctx.sync();
-    });
-}
-
-// ─────────────────────────────────────────────
-// insert_after
-// 在指定段落后插入新段落
-// ─────────────────────────────────────────────
-
-async function cmdInsertAfter(cmd: Extract<ICommand, { action: 'insert_after' }>): Promise<void> {
-    const style = await getDocumentStyle();
-    const ooxmls = await markdownToWordOOXML(cmd.text || '', style);
-    await Word.run(async (ctx) => {
-        const idx = anchorToIndex(cmd.anchor);
-        const paragraphs = ctx.document.body.paragraphs;
-        paragraphs.load('items');
-        await ctx.sync();
-
-        if (idx >= paragraphs.items.length) {
-            throw new Error(`§${idx + 1} out of range`);
-        }
-
-        const wordStyle = STYLE_TAG_TO_WORD[cmd.style] ?? cmd.style;
-        let afterRange = paragraphs.items[idx].getRange(Word.RangeLocation.end);
-
-        if (ooxmls && ooxmls.length > 0) {
-            for (let i = 0; i < ooxmls.length; i++) {
-                afterRange = afterRange.insertOoxml(ooxmls[i].ooxml, Word.InsertLocation.after);
-            }
-        } else {
-            // 插入段落符 + 文本
-            const newPara = afterRange.insertParagraph(cmd.text || '', Word.InsertLocation.after);
-            newPara.styleBuiltIn = wordStyle as any;
-        }
-        await ctx.sync();
-    });
-}
-
-// ─────────────────────────────────────────────
-// delete
-// 删除指定段落
-// ─────────────────────────────────────────────
-
-async function cmdDelete(cmd: Extract<ICommand, { action: 'delete' }>): Promise<void> {
-    await Word.run(async (ctx) => {
-        const idx = anchorToIndex(cmd.anchor);
-        const paragraphs = ctx.document.body.paragraphs;
-        paragraphs.load('items');
-        await ctx.sync();
-
-        if (idx >= paragraphs.items.length) {
-            throw new Error(`§${idx + 1} out of range`);
-        }
-
-        // 选中整段（含段落符），清空内容
-        // Office JS 没有直接删段落的 API，用 delete() 清空 range
-        const range = paragraphs.items[idx].getRange(Word.RangeLocation.whole);
-        range.delete();
-        await ctx.sync();
-    });
-}
-
-// ─────────────────────────────────────────────
-// replace_cell
-// 替换表格单元格内容
-// anchor = "§7-R1"，col 从 0 开始
-// ─────────────────────────────────────────────
-
-async function cmdReplaceCell(cmd: Extract<ICommand, { action: 'replace_cell' }>): Promise<void> {
-    const style = await getDocumentStyle();
-    const ooxmls = await markdownToWordOOXML(cmd.new_text || '', style);
-    await Word.run(async (ctx) => {
-        const { tableIndex, rowIndex } = parseCellAnchor(cmd.anchor);
-
-        const tables = ctx.document.body.tables;
-        tables.load('items');
-        await ctx.sync();
-
-        if (tableIndex >= tables.items.length) {
-            throw new Error(`Table §${tableIndex + 1} not found (${tables.items.length} tables)`);
-        }
-
-        const table = tables.items[tableIndex];
-        const cell = table.getCell(rowIndex, cmd.col);
-        cell.load('body');
-        await ctx.sync();
-
-        let range = cell.body.getRange(Word.RangeLocation.content);
-        if (ooxmls && ooxmls.length > 0) {
-            range = range.insertOoxml(ooxmls[0].ooxml, Word.InsertLocation.replace);
-            for (let i = 1; i < ooxmls.length; i++) {
-                range = range.insertOoxml(ooxmls[i].ooxml, Word.InsertLocation.after);
-            }
-        } else {
-            range.insertText(cmd.new_text || '', Word.InsertLocation.replace);
-        }
-        await ctx.sync();
-    });
+async function executeSingleCommandWithRef(
+    ctx: Word.RequestContext,
+    cmd: ICommand,
+    map: ResolvedMap,
+): Promise<void> {
+    switch (cmd.action) {
+        case 'replace_text': return cmdReplaceTextWithRef(ctx, cmd, map);
+        case 'change_style': return cmdChangeStyleWithRef(ctx, cmd, map);
+        case 'insert_after': return cmdInsertAfterWithRef(ctx, cmd, map);
+        case 'delete': return cmdDeleteWithRef(ctx, cmd, map);
+        case 'replace_cell': return cmdReplaceCellWithRef(ctx, cmd, map);
+        default: throw new Error(`Unknown action: ${(cmd as any).action}`);
+    }
 }

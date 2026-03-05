@@ -14,3 +14,34 @@ export const login = async (licenseKey: string) => {
         throw new Error(result.message);
     }
 };
+
+export const sendSms = async (phone: string) => {
+    const response = await fetch(`${SHEET_CHAT_SITE}/auth/sms/send`, {
+        method: 'POST',
+        body: JSON.stringify({
+            phone
+        })
+    });
+    const result = await response.json();
+    if (result.code === 0) {
+        return result.data;
+    } else {
+        throw new Error(result.message);
+    }
+}
+
+export const verifySms = async (phone: string, code: string) => {
+    const response = await fetch(`${SHEET_CHAT_SITE}/auth/sms/verify`, {
+        method: 'POST',
+        body: JSON.stringify({
+            phone,
+            code
+        })
+    });
+    const result = await response.json();
+    if (result.code === 0) {
+        return result.data;
+    } else {
+        throw new Error(result.message);
+    }
+}
