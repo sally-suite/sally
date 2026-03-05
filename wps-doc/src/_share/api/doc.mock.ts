@@ -7,6 +7,7 @@ import {
 } from '../add-on/doc'
 
 import { addEquationNumbering, batchAddEquationNumbering } from '../add-on/equation'
+import { executeCommands } from '../add-on/ooxml-executor';
 
 class DocService implements IDocService {
   insertTable = insertTable;
@@ -33,5 +34,6 @@ class DocService implements IDocService {
   updateDocumentContent = updateDocumentContent;
 
   replaceTextAndComment = replaceTextAndComment;
+  executeCommands = executeCommands;
 }
 export default new DocService();
