@@ -18,7 +18,7 @@ import { useAlert } from '../ui/use-alert';
 import docApi from '@api/doc';
 import { Checkbox } from '../ui/checkbox';
 
-const LatexToWordConverter = () => {
+const MarkToWordConverter = () => {
     const [input, setInput] = useState('');
     const [error, setError] = useState('');
     const [fileList, setFileList] = useState<File[]>([]);
@@ -368,4 +368,4 @@ const LatexToWordConverter = () => {
     );
 };
 
-export default LatexToWordConverter;
+export default MarkToWordConverter;

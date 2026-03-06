@@ -17,49 +17,57 @@ export const insertOoxmlBlock = async (ooxml: string, range: Word.Range) => {
     }
 }
 
-// async function insertImageHtml(text: string, range: Word.Range): Promise<Word.Range> {
-//     // 提取图片的src属性值
-//     const src = /<img[^>]+src="([^">]+)"/.exec(text);
-//     const url = src && src[1]; // 提取图片URL
-//     const img = url.split(',')[1];
-//     const picture = range.insertInlinePictureFromBase64(img, Word.InsertLocation.after);
-//     picture.load(['altTextTitle', 'altTextDescription', 'width', 'height']);
-
-//     return picture.getRange(Word.RangeLocation.end)
-// }
-
 /**
  * 将Markdown插入到Word文档中
  * @param {string} markdown Markdown文本
  */
 export async function insertMarkdown(markdown: string, style?: WordStyleConfig) {
     try {
-        const sanitizedMarkdown = markdown
-        // console.log(sanitizedMarkdown);
-        // 插入到Word
+        const sanitizedMarkdown = markdown;
         await Word.run(async (context) => {
             let range = context.document.getSelection();
+
             // 转换Markdown为OOXML
             const ooxmls = await markdownToWordOOXML(sanitizedMarkdown, style);
+
             for (let i = 0; i < ooxmls.length; i++) {
                 const { ooxml, html } = ooxmls[i];
-                if (!ooxml && !html)
-                    continue;
+                if (!ooxml && !html) continue;
+
                 if (ooxml) {
-                    range = range.insertOoxml(ooxml, Word.InsertLocation.after);
-                    // range = range.insertText("\n", Word.InsertLocation.after);
+                    // insertOoxml 返回的 range 覆盖的是刚插入的内容区域。
+                    // 直接在它的 after 位置继续插入，Word 会在两块 OOXML
+                    // 的段落边界处发生合并。
+                    // 解决方法：先 load paragraphs，然后取最后一段的末尾
+                    // 作为下一次插入的锚点，确保插入点在独立的段落边界之后。
+                    const inserted = range.insertOoxml(ooxml, Word.InsertLocation.after);
+                    await context.sync();
+
+                    // 取插入区域最后一个段落的末尾 range，作为下一块的起点
+                    // 这样下一次 insertOoxml 是在一个已存在的段落末尾 "after"，
+                    // Word 不会再把两块内容的首尾段落粘合在一起
+                    inserted.load('paragraphs');
+                    await context.sync();
+
+                    const paragraphs = inserted.paragraphs;
+                    paragraphs.load('items');
+                    await context.sync();
+
+                    const lastPara = paragraphs.items[paragraphs.items.length - 1];
+                    range = lastPara.getRange(Word.RangeLocation.end);
+                    await context.sync();
+
                 } else if (html) {
                     range = range.insertHtml(html, Word.InsertLocation.after);
                     range = range.insertText("", Word.InsertLocation.after);
+                    await context.sync();
                 }
-                await context.sync();
             }
-            // 把鼠标焦点移动到range后，不选择文本
-            // 插入一个空文本范围并选中它
+
+            // 把光标移动到最终位置，不选中文本
             const emptyRange = range.insertText("", Word.InsertLocation.after);
             emptyRange.select();
             await context.sync();
-
         });
     } catch (error) {
         console.error('Error inserting markdown:', error);

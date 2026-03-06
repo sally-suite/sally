@@ -23,6 +23,7 @@ import 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
 import LatexToWord from 'chat-list/pages/latex';
 import { plugins } from 'chat-list/plugins/doc';
+import { AlertProvider } from 'chat-list/components/ui/use-alert';
 
 import { ChatProvider } from 'chat-list/store/chatContext';
 
@@ -59,12 +60,14 @@ export default function Main({ docType, plugins }: IMainProps) {
   return (
     <React.StrictMode>
       <TooltipProvider>
-        <UserProvider>
-          <ChatProvider key={i18n.resolvedLanguage} docType={docType} plugins={plugins}>
-            <RouterProvider router={router} />
-            <Toaster />
-          </ChatProvider>
-        </UserProvider>
+        <AlertProvider>
+          <UserProvider>
+            <ChatProvider key={i18n.resolvedLanguage} docType={docType} plugins={plugins}>
+              <RouterProvider router={router} />
+              <Toaster />
+            </ChatProvider>
+          </UserProvider>
+        </AlertProvider>
       </TooltipProvider>
     </React.StrictMode>
   );

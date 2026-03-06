@@ -1,17 +1,16 @@
 import React, { useState } from 'react';
 import Button from "chat-list/components/button";
 import { Textarea } from "chat-list/components/ui/textarea";
-import { sleep, StreamingMarkdownProcessor } from 'chat-list/utils';
+import { StreamingMarkdownProcessor } from 'chat-list/utils';
 import { chatByTemplate } from 'chat-list/service/message';
 import prompt from './prompt.md';
-import docApi from '@api/doc';
 import Markdown from 'chat-list/components/markdown';
 import { useTranslation } from 'react-i18next';
 import { getCurrentModelConfig, getToken } from 'chat-list/local/local';
 import LicenseSetting from '../license-setting';
 import FileSelector from 'chat-list/components/file-selector';
 import FileList from 'chat-list/components/composer/Composer/FileList';
-import { ChevronDown, ChevronUp, Paperclip, XCircle } from 'lucide-react';
+import { ChevronDown, ChevronUp, Download, FileOutput, Paperclip, XCircle } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
 import { parseDocument } from 'chat-list/utils/file';
@@ -20,8 +19,20 @@ import { Label } from '../ui/label';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import AlertLocal from 'chat-list/components/alert-local';
 import Tooltip from 'chat-list/components/tooltip';
+import { markdownToWordOOXML } from 'chat-list/utils/mark-to-ooxml';
+import { ooxmlToWordBuffer } from 'chat-list/utils/ooxml-to-word';
+import docApi from '@api/doc';
+import useLocalStore from 'chat-list/hook/useLocalStore';
+import { WordStyleConfig } from 'chat-list/types/word-style';
 
 type Status = 'Pending' | 'Processing' | 'Success' | 'Failed';
+
+interface TaskResult {
+    name: string;
+    content: string;
+    ooxml?: string;
+    dataUrl?: string;
+}
 
 function b64toBlob(b64Data: string, ext: string) {
     const byteCharacters = atob(b64Data);
@@ -44,150 +55,101 @@ function b64toBlob(b64Data: string, ext: string) {
     };
     return new Blob(byteArrays, { type: mimeMap[ext] || "application/octet-stream" });
 }
+
 const LatexToWordConverter = () => {
     const [input, setInput] = useState('');
-    const [marks, setMarks] = useState([]);
     const [marksMap, setMarksMap] = useState<{ [x: string]: string }>({});
-    const [linksMap, setLinksMap] = useState<{ [x: string]: string }>({});
-    const [marksExpand, setMarksExpand] = useState<{ [x: string]: boolean }>({})
+    const [marksExpand, setMarksExpand] = useState<{ [x: string]: boolean }>({});
     const [error, setError] = useState('');
     const [status, setStatus] = useState<{ [x: string]: Status }>({});
     const [fileList, setFileList] = useState<File[]>([]);
     const [tasks, setTasks] = useState<{ name: string, content: string }[]>([]);
     const [running, setRunning] = useState(false);
+    const [taskResults, setTaskResults] = useState<{ [name: string]: TaskResult }>({});
     const { t } = useTranslation(['paper', 'base']);
-    const [engine, setEngine] = useState('sally'); // 'sally' or 'pandoc'
-    const setTaskStatus = (key: string, status: Status) => {
-        setStatus((prevStatus) => ({
-            ...prevStatus,
-            [key]: status,
-        }));
-    }
+    const [engine, setEngine] = useState('sally');
+    const { value: wordStyleConfig } = useLocalStore<WordStyleConfig>('wordStyleConfig', null);
+
+    const setTaskStatus = (key: string, s: Status) => {
+        setStatus((prev) => ({ ...prev, [key]: s }));
+    };
+
     function splitBySection(latexText: string) {
         const sectionRegex = /\\section\{[^}]+\}/g;
         const sections = [];
         let match;
         let lastIndex = 0;
-
         while ((match = sectionRegex.exec(latexText)) !== null) {
             if (match.index > 0) {
                 const prevSection = latexText.substring(lastIndex, match.index).trim();
-                if (prevSection) {
-                    sections.push(prevSection);
-                }
+                if (prevSection) sections.push(prevSection);
             }
             lastIndex = match.index;
         }
-
         if (lastIndex < latexText.length) {
             const lastSection = latexText.substring(lastIndex).trim();
-            if (lastSection) {
-                sections.push(lastSection);
-            }
+            if (lastSection) sections.push(lastSection);
         }
-
         return sections;
     }
 
-    const convertParagraphs = async (paragraph: string, name: string) => {
+    const convertParagraphs = async (paragraph: string, name: string): Promise<string> => {
         const markdownProcessor = new StreamingMarkdownProcessor();
+        let accumulated = '';
 
-        const { apiKey, } = await getCurrentModelConfig();
+        const { apiKey } = await getCurrentModelConfig();
 
-        await chatByTemplate(prompt, {
-            input: paragraph
-        }, {
+        await chatByTemplate(prompt, { input: paragraph }, {
             model: apiKey ? undefined : DEFAULT_MODEL,
             stream: true,
             temperature: 0.1,
             max_tokens: 8000
-        },
-            async (done, result) => {
-                // console.log(result.delta?.content)
-                if (done) {
-                    // 处理最后剩余的内容
-                    const finalParagraphs = await markdownProcessor.finalize();
-                    for (const paragraph of finalParagraphs) {
-                        if (paragraph.trim()) {  // 只插入非空段落
-                            // range = range.insertOoxml(paragraph, Word.InsertLocation.after);
-                            // await insertMarkdown(paragraph)
-                            try {
-                                setMarksExpand({ [name]: true });
-                                setMarksMap((prevMarksMap) => {
-                                    return {
-                                        ...prevMarksMap,
-                                        [name]: (prevMarksMap?.[name] || "") + '\n\n' + paragraph,
-                                    };
-                                })
-                                moveMarkInView(name)
-                                await docApi.insertText(paragraph);
-                            } catch (e) {
-                                console.error('Error inserting text:', e);
-                                setError(t('try_insert_manually'));
-                                // setMarks((prevMarks) => [...prevMarks, paragraph]);
-                            }
-
-                        }
+        }, async (done, result) => {
+            if (done) {
+                const finalParagraphs = await markdownProcessor.finalize();
+                for (const p of finalParagraphs) {
+                    if (p.trim()) {
+                        accumulated += '\n\n' + p;
+                        setMarksExpand({ [name]: true });
+                        setMarksMap((prev) => ({
+                            ...prev,
+                            [name]: (prev?.[name] || '') + '\n\n' + p,
+                        }));
+                        moveMarkInView(name);
                     }
-                    return;
                 }
-
-                if (result?.delta?.content) {
-                    // 处理流式内容
-                    const { newParagraphs, remainingBuffer } =
-                        await markdownProcessor.processStream(result.delta.content);
-
-                    // 只插入新的段落
-                    for (const paragraph of newParagraphs) {
-                        if (paragraph.trim()) {  // 只插入非空段落
-                            // range = range.insertOoxml(paragraph, Word.InsertLocation.after);
-                            try {
-                                setMarksExpand({ [name]: true });
-                                setMarksMap((prevMarksMap) => {
-                                    return {
-                                        ...prevMarksMap,
-                                        [name]: (prevMarksMap?.[name] || "") + '\n\n' + paragraph,
-                                    };
-                                });
-                                moveMarkInView(name)
-                                await docApi.insertText(paragraph)
-
-                            } catch (e) {
-                                console.error('Error inserting text:', e);
-                                setError(t('try_insert_manually'));
-                                // setMarks((prevMarks) => [...prevMarks, paragraph]);
-                            }
-                        }
+                return;
+            }
+            if (result?.delta?.content) {
+                const { newParagraphs } = await markdownProcessor.processStream(result.delta.content);
+                for (const p of newParagraphs) {
+                    if (p.trim()) {
+                        accumulated += '\n\n' + p;
+                        setMarksExpand({ [name]: true });
+                        setMarksMap((prev) => ({
+                            ...prev,
+                            [name]: (prev?.[name] || '') + '\n\n' + p,
+                        }));
+                        moveMarkInView(name);
                     }
                 }
             }
-        );
-        // const result = await chatByTemplate(prompt, {
-        //     input: paragraph
-        // }, {
-        //     model: apiKey ? undefined : 'gpt-4o-mini',
-        //     stream: true,
-        //     temperature: 0.1
-        // }, () => { });
-        // try {
-        //     const paragraph = result.content;
-        //     await docApi.insertText(paragraph)
-        // } catch (e) {
-        //     console.error('Error inserting text:', e);
-        //     setError(t('try_insert_manually'));
-        //     setMarks((prevMarks) => [...prevMarks, paragraph]);
-        // }
-    }
-    const convert = async (content: string, name: string) => {
+        });
 
+        return accumulated;
+    };
+
+    const convertToMarkdown = async (content: string, name: string): Promise<string> => {
         const paragraphs = splitBySection(content);
-        console.log('paragraphs', paragraphs)
+        let fullMarkdown = '';
         for (const paragraph of paragraphs) {
-            await convertParagraphs(paragraph, name);
+            const md = await convertParagraphs(paragraph, name);
+            fullMarkdown += md;
         }
-    }
+        return fullMarkdown;
+    };
 
-    const convertByPandoc = async (file: File, name: string) => {
+    const convertByPandoc = async (file: File, name: string): Promise<string | null> => {
         const fd = new FormData();
         fd.append('document', file);
         fd.append('outputFormat', 'docx');
@@ -195,315 +157,202 @@ const LatexToWordConverter = () => {
         const res = await fetch(`${SHEET_CHAT_SITE}/api/pandoc/convert`, {
             method: 'POST',
             body: fd,
-            headers: {
-                Authorization: `Bearer ${token}`,
-            }
+            headers: { Authorization: `Bearer ${token}` }
         });
-
         const json = await res.json();
-
         if (!res.ok) throw new Error(json.error || 'Conversion failed');
-
         if (!json.data) throw new Error('No data returned from conversion');
+        return json.data; // base64 docx
+    };
 
-        const blob = b64toBlob(json.data, json.format);
-        const url = URL.createObjectURL(blob);
-        const link = `
-        <a href="${url}" download="${json.filename}" style="color:#0069d9;font-weight:bold;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-down-to-line-icon lucide-arrow-down-to-line"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg>
-        </a>`;
-        setLinksMap((prevLinksMap) => ({
-            ...prevLinksMap,
-            [name]: link
-        }));
-        await docApi.insertFileFromBase64(json.data, 'After');
-    }
+    const uploadFile = async (blob: Blob, name: string): Promise<string> => {
+        const file = new File([blob], `${name}.docx`, {
+            type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        });
+        const formData = new FormData();
+        formData.append('file', file);
+        const token = await getToken();
+        const response = await fetch(SHEET_CHAT_SITE + '/api/file/upload', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+            body: formData,
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Upload failed');
+        return data.downloadUrl;
+    };
+
+    // After streaming is done, convert the markdown to OOXML and upload for download
+    const buildWordFromMarkdown = async (markdown: string, name: string) => {
+        try {
+            const ooxmls = await markdownToWordOOXML(markdown, wordStyleConfig);
+            if (!ooxmls?.length) return;
+            const item = ooxmls[0];
+            const buffer = await ooxmlToWordBuffer(item.ooxml);
+            const blob = new Blob([buffer], {
+                type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            });
+            const dataUrl = await uploadFile(blob, name);
+            setTaskResults((prev) => ({
+                ...prev,
+                [name]: { name, content: markdown, ooxml: item.ooxml, dataUrl }
+            }));
+        } catch (e) {
+            console.error('Failed to build word from markdown:', e);
+        }
+    };
+
     const checkContentType = (content: string): 'markdown' | 'latex' | 'unknown' => {
-        // Remove leading/trailing whitespace and check if empty
         const trimmedContent = content.trim();
-        if (trimmedContent.length === 0) {
-            return 'unknown';
-        }
+        if (!trimmedContent.length) return 'unknown';
 
-        // LaTeX detection patterns
         const latexPatterns = [
-            // Document class and begin/end document
-            /\\documentclass\{.*\}/,
-            /\\begin\{document\}/,
-            /\\end\{document\}/,
-
-            // Common LaTeX commands
-            /\\section\{.*\}/,
-            /\\subsection\{.*\}/,
-            /\\textbf\{.*\}/,
-            /\\textit\{.*\}/,
-            /\\usepackage\{.*\}/,
-
-            // Math environments
-            /\$\$[^$]*\$\$/,
-            /\$[^$]*\$/,
-            /\\begin\{equation\}/,
-            /\\begin\{align\}/,
-
-            // LaTeX specific characters
-            /\\[a-zA-Z]+\{/,
-            /%.*$/m, // LaTeX comments
+            /\\documentclass\{.*\}/, /\\begin\{document\}/, /\\end\{document\}/,
+            /\\section\{.*\}/, /\\subsection\{.*\}/, /\\textbf\{.*\}/,
+            /\\textit\{.*\}/, /\\usepackage\{.*\}/, /\$\$[^$]*\$\$/,
+            /\$[^$]*\$/, /\\begin\{equation\}/, /\\begin\{align\}/,
+            /\\[a-zA-Z]+\{/, /%.*$/m,
         ];
-
-        // Markdown detection patterns
         const markdownPatterns = [
-            // Headers
-            /^#{1,6}\s+.+$/m,
-
-            // Lists
-            /^[-*+]\s+.+$/m,
-            /^\d+\.\s+.+$/m,
-
-            // Links and images
-            /\[.*\]\(.*\)/,
-            /!\[.*\]\(.*\)/,
-
-            // Code blocks
-            /^```.*$/m,
-            /^~~~.*$/m,
-            /^ {4,}.+$/m, // Indented code (4+ spaces)
-
-            // Blockquotes
-            /^>\s+.+$/m,
-
-            // Horizontal rules
-            /^[-*_]{3,}$/m,
-
-            // Emphasis
-            /\*\*.+\*\*/,
-            /\*.+\*/,
-            /__.+\__/,
-            /_.+_/,
-            /~~.+~~/,
+            /^#{1,6}\s+.+$/m, /^[-*+]\s+.+$/m, /^\d+\.\s+.+$/m,
+            /\[.*\]\(.*\)/, /!\[.*\]\(.*\)/, /^```.*$/m,
+            /^~~~.*$/m, /^ {4,}.+$/m, /^>\s+.+$/m,
+            /^[-*_]{3,}$/m, /\*\*.+\*\*/, /\*.+\*/, /__.+\__/, /_.+_/, /~~.+~~/,
         ];
 
-        // Count matches for each type
-        let latexScore = 0;
-        let markdownScore = 0;
+        let latexScore = 0, markdownScore = 0;
+        latexPatterns.forEach(p => { const m = trimmedContent.match(p); if (m) latexScore += m.length; });
+        markdownPatterns.forEach(p => { const m = trimmedContent.match(p); if (m) markdownScore += m.length; });
 
-        // Check for LaTeX patterns
-        latexPatterns.forEach(pattern => {
-            const matches = trimmedContent.match(pattern);
-            if (matches) {
-                latexScore += matches.length;
-            }
-        });
+        if (trimmedContent.includes('\\') && !trimmedContent.includes('```')) latexScore += 2;
+        if (trimmedContent.includes('# ') && !trimmedContent.includes('\\#')) markdownScore += 2;
 
-        // Check for Markdown patterns
-        markdownPatterns.forEach(pattern => {
-            const matches = trimmedContent.match(pattern);
-            if (matches) {
-                markdownScore += matches.length;
-            }
-        });
-
-        // Additional heuristic checks
-        if (trimmedContent.includes('\\') && !trimmedContent.includes('```')) {
-            latexScore += 2;
-        }
-
-        if (trimmedContent.includes('# ') && !trimmedContent.includes('\\#')) {
-            markdownScore += 2;
-        }
-
-        // Determine result based on scores
-        if (latexScore > markdownScore && latexScore > 0) {
-            return 'latex';
-        } else if (markdownScore > latexScore && markdownScore > 0) {
-            return 'markdown';
-        }
-
-        // Fallback: check for common patterns when scores are equal
+        if (latexScore > markdownScore && latexScore > 0) return 'latex';
+        if (markdownScore > latexScore && markdownScore > 0) return 'markdown';
         if (latexScore === markdownScore && latexScore > 0) {
-            // If both have same score, prioritize based on stronger indicators
-            if (trimmedContent.includes('\\begin{document}') || trimmedContent.includes('\\documentclass')) {
-                return 'latex';
-            }
-            if (trimmedContent.includes('```') || trimmedContent.match(/^#{1,6}\s/)) {
-                return 'markdown';
-            }
+            if (trimmedContent.includes('\\begin{document}') || trimmedContent.includes('\\documentclass')) return 'latex';
+            if (trimmedContent.includes('```') || trimmedContent.match(/^#{1,6}\s/)) return 'markdown';
         }
-
         return 'unknown';
     };
 
     const startConvert = async () => {
         setRunning(true);
         setError('');
-        setMarks([]);
-        setMarksMap(() => ({}));
-        setTasks(() => ([]));
-        setStatus(() => ({}));
-        setMarksExpand(() => ({}));
+        setMarksMap({});
+        setTasks([]);
+        setStatus({});
+        setMarksExpand({});
+        setTaskResults({});
 
         const texts = [];
         if (input) {
             const contentType = checkContentType(input);
             let name, type;
-            if (contentType === 'latex') {
-                name = 'input.tex';
-                type = 'application/x-tex';
-            } else if (contentType === 'markdown') {
-                name = 'input.md';
-                type = 'text/markdown';
-            } else {
-                name = 'input.txt';
-                type = 'text/plain';
-            }
+            if (contentType === 'latex') { name = 'input.tex'; type = 'application/x-tex'; }
+            else if (contentType === 'markdown') { name = 'input.md'; type = 'text/markdown'; }
+            else { name = 'input.txt'; type = 'text/plain'; }
             const file = new File([input], name, { type });
-            texts.push({
-                name: 'Input',
-                file,
-                content: input
-            })
+            texts.push({ name: 'Input', file, content: input });
         }
 
         if (fileList.length > 0) {
             for (let i = 0; i < fileList.length; i++) {
                 const file = fileList[i];
-                const text = await parseDocument(file)
-                texts.push({
-                    name: `${i + 1}. ${file.name}`,
-                    file: file,
-                    content: text
-                });
+                const text = await parseDocument(file);
+                texts.push({ name: `${i + 1}. ${file.name}`, file, content: text });
             }
         }
 
         setTasks(texts);
+        setStatus(texts.reduce((acc, t) => ({ ...acc, [t.name]: 'Pending' }), {}));
 
-        const status = texts.reduce((acc, text) => {
-            return {
-                ...acc,
-                [text.name]: 'Pending'
-            }
-        }, {});
-
-        setStatus(status);
-        if (engine === 'sally') {
-            for (const text of texts) {
-                setTaskStatus(text.name, 'Processing');
-                try {
-                    await convert(text.content, text.name);
-                    setTaskStatus(text.name, 'Success');
-                } catch (e) {
-                    setTaskStatus(text.name, 'Failed');
-                    setError(e.message);
-                }
-            }
-        } else if (engine === 'pandoc') {
-            for (const text of texts) {
-                setTaskStatus(text.name, 'Processing');
-                try {
-                    await convertByPandoc(text.file, text.name);
-                    setTaskStatus(text.name, 'Success');
-                } catch (e) {
+        for (const text of texts) {
+            setTaskStatus(text.name, 'Processing');
+            try {
+                if (engine === 'pandoc') {
                     try {
-                        await convert(text.content, text.name);
-                        setTaskStatus(text.name, 'Success');
+                        const base64 = await convertByPandoc(text.file, text.name);
+                        if (base64) {
+                            const blob = b64toBlob(base64, 'docx');
+                            const dataUrl = await uploadFile(blob, text.name);
+                            setTaskResults((prev) => ({
+                                ...prev,
+                                [text.name]: { name: text.name, content: '', dataUrl }
+                            }));
+                            setTaskStatus(text.name, 'Success');
+                            continue;
+                        }
                     } catch (e) {
-                        setTaskStatus(text.name, 'Failed');
-                        setError(e.message);
+                        // Pandoc failed, fall through to Sally
                     }
                 }
+                // Sally engine (or pandoc fallback)
+                const markdown = await convertToMarkdown(text.content, text.name);
+                await buildWordFromMarkdown(markdown, text.name);
+                setTaskStatus(text.name, 'Success');
+            } catch (e) {
+                setTaskStatus(text.name, 'Failed');
+                setError(e.message);
             }
         }
-        // for (const text of texts) {
-        //     setTaskStatus(text.name, 'Processing');
-        //     try {
-        //         await convertByPandoc(text.file, text.name);
-        //         setTaskStatus(text.name, 'Success');
-        //     } catch (e) {
-        //         try {
-        //             await convert(text.content, text.name);
-        //             setTaskStatus(text.name, 'Success');
-        //         } catch (e) {
-        //             setTaskStatus(text.name, 'Failed');
-        //             setError(e.message);
-        //         }
-        //     }
-        // }
+
         setRunning(false);
         setMarksExpand({});
+    };
 
-    }
-    const handleStop = async () => {
-        if (window.abort) {
-            window.abort();
-        }
+    const handleStop = () => {
+        if (window.abort) window.abort();
         setRunning(false);
-        // await stopChat();
-    }
-    const onFileSelect = async (files: File[]) => {
-        const oldFiles = fileList.filter((file: File) => !files.some((item: File) => item.name === file.name && item.size === file.size));
-        const newFiles = oldFiles.concat(files);
-        setFileList(newFiles);
     };
+
+    const onFileSelect = (files: File[]) => {
+        const oldFiles = fileList.filter((f) => !files.some((item) => item.name === f.name && item.size === f.size));
+        setFileList(oldFiles.concat(files));
+    };
+
     const onFileRemove = (index: number) => {
-        const newFiles = fileList.filter((item, i) => i !== index);
-        setFileList(newFiles);
+        setFileList(fileList.filter((_, i) => i !== index));
     };
+
     const expand = (name: string) => {
-        setMarksExpand((prevExpanded) => {
-            const newExpanded = { ...prevExpanded };
-            newExpanded[name] = !newExpanded[name];
-            return newExpanded;
-        });
+        setMarksExpand((prev) => ({ ...prev, [name]: !prev[name] }));
         setTimeout(() => {
-            const element = document.getElementById(name);
-            if (element) {
-                element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
+            document.getElementById(name)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }, 500);
-    }
+    };
+
     const moveMarkInView = (name: string) => {
-        const element = document.getElementById(`mark_${name}`);
-        if (element) {
-            element.scrollIntoView({ behavior: 'smooth', block: 'end' });
-        }
-    }
-    const onInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-        const value = e.target.value || "";
-        setInput(value);
-    }
+        document.getElementById(`mark_${name}`)?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    };
+
+    const onInsert = async (name: string) => {
+        const result = taskResults[name];
+        if (!result?.ooxml) return;
+        await docApi.insertText(result.ooxml, { type: 'ooxml' });
+    };
 
     return (
-        <div className="w-full flex-1 flex flex-col  mx-auto px-2 space-y-2 overflow-auto">
+        <div className="w-full flex-1 flex flex-col mx-auto px-2 space-y-2 overflow-auto">
             <div className='flex flex-row items-center justify-between pt-2 px-0'>
                 <LicenseSetting className="text-sm rounded-sm" />
             </div>
             <div className='relative w-full'>
                 <Textarea
                     value={input}
-                    onChange={onInputChange}
+                    onChange={(e) => setInput(e.target.value || '')}
                     placeholder={t('latext_to_word_tip')}
                     className="h-[100px] w-full p-2"
                 />
-                {
-                    input && <XCircle className='absolute top-2 right-2 text-gray-500 cursor-pointer' onClick={() => setInput('')} />
-                }
+                {input && (
+                    <XCircle className='absolute top-2 right-2 text-gray-500 cursor-pointer' onClick={() => setInput('')} />
+                )}
             </div>
-            <FileList
-                fileList={fileList}
-                onFileRemove={onFileRemove}
-            />
+            <FileList fileList={fileList} onFileRemove={onFileRemove} />
             <div className='flex flex-row items-center justify-start mt-2'>
                 <FileSelector
-                    icon={Paperclip} config={{
-                        maxSize: 20 * 1014 * 1024,
-                        maxFiles: 20,
-                        multiple: true,
-                        accept: {
-                            image: false,
-                            text: true,
-                            xlsx: false
-                        }
-                    }}
+                    icon={Paperclip}
+                    config={{ maxSize: 20 * 1014 * 1024, maxFiles: 20, multiple: true, accept: { image: false, text: true, xlsx: false } }}
                     onSelect={onFileSelect}
                 >
                     {t('base:common.attach_file', 'Attach File')}
@@ -518,7 +367,7 @@ const LatexToWordConverter = () => {
                             <Label className='cursor-pointer' htmlFor="sally">Sally</Label>
                         </div>
                     </Tooltip>
-                    <Tooltip className='flex flex-row items-center space-x-2 cursor-pointer' tip={t('pandoc_description')}>
+                    <Tooltip tip={t('pandoc_description')}>
                         <div className='flex flex-row items-center space-x-2 cursor-pointer'>
                             <RadioGroupItem className='cursor-pointer' value="pandoc" id="pandoc" />
                             <Label className='cursor-pointer' htmlFor="pandoc">Pandoc</Label>
@@ -529,119 +378,98 @@ const LatexToWordConverter = () => {
                     <div>
                         <p>
                             <span className="font-medium">Sally</span>
-                            <span className="text-muted-foreground ml-2">
-                                {t('sally_description')}
-                            </span>
+                            <span className="text-muted-foreground ml-2">{t('sally_description')}</span>
                         </p>
                         <p>
                             <span className="font-medium">Pandoc</span>
-                            <span className="text-muted-foreground ml-2">
-                                {t('pandoc_description')}
-                            </span>
+                            <span className="text-muted-foreground ml-2">{t('pandoc_description')}</span>
                         </p>
                     </div>
                 </AlertLocal>
             </div>
             <div className='flex flex-row items-center justify-start pt-2 px-0 space-x-2'>
-                <Button
-                    loading={running}
-                    className="w-auto sm:w-auto px-4"
-                    onClick={startConvert}
-                >
+                <Button loading={running} className="w-auto sm:w-auto px-4" onClick={startConvert}>
                     {t('convert')}
                 </Button>
-                {
-                    running && (
-                        <Button
-                            variant='secondary'
-                            disabled={!running}
-                            className="w-auto sm:w-auto px-4"
-                            onClick={handleStop}
-                        >
-                            {t('base:common.stop_output')}
-                        </Button>
-                    )
-                }
-
+                {running && (
+                    <Button variant='secondary' disabled={!running} className="w-auto sm:w-auto px-4" onClick={handleStop}>
+                        {t('base:common.stop_output')}
+                    </Button>
+                )}
             </div>
-            <div className='w-full px-0 py-2 space-y-1'>
-                {
-                    tasks.filter(p => status[p.name]).map((file, index) => {
-                        return (
-                            <div key={index} className='flex flex-col' id={file.name}>
-                                <div className="flex items-center justify-between p-2 border rounded-md cursor-pointer" onClick={expand.bind(null, file.name)}>
-                                    <span className='flex flex-row items-center flex-1 whitespace-nowrap overflow-hidden text-sm text-ellipsis'>
-                                        {
-                                            marksMap[file.name] && (
-                                                <>
-                                                    {
-                                                        marksExpand[file.name] && <ChevronUp className='mr-1 h-5 w-5 text-gray-400' />
-                                                    }
-                                                    {
-                                                        !marksExpand[file.name] && <ChevronDown className='mr-1 h-5 w-5 text-gray-400' />
-                                                    }
-                                                </>
-                                            )
-                                        }
-                                        <span>
-                                            {file.name || file.content}
-                                        </span>
-                                    </span>
-                                    <div className='flex flex-row items-center space-x-2'>
-                                        {
-                                            (status?.[file?.name] === 'Success' && linksMap[file.name]) && (
-                                                <div className='bg-gray-100 hover:bg-gray-200 rounded px-2 py-1 text-xs font-medium cursor-pointer' dangerouslySetInnerHTML={{
-                                                    __html: linksMap[file.name]
-                                                }}>
-                                                </div>
-                                            )
-                                        }
-                                        <span className={cn("px-2 py-1 text-xs font-medium  bg-gray-100 rounded",
-                                            status?.[file?.name] === 'Success' ? 'text-green-700' : 'text-red-700'
-                                        )}>
-                                            {status?.[file?.name]}
-                                        </span>
-                                    </div>
-                                </div>
-                                {
-                                    marksExpand[file.name] && (
-                                        <div key={index} id={`mark_${file.name}`}>
-                                            {
-                                                marksMap[file.name] && (
-                                                    <Markdown key={index} className='bubble text mt-2 mb-8 px-0'>
-                                                        {marksMap[file.name]}
-                                                    </Markdown>
-                                                )
-                                            }
 
-                                        </div>
-                                    )
-                                }
+            <div className='w-full px-0 py-2 space-y-1'>
+                {tasks.filter(p => status[p.name]).map((file, index) => {
+                    const isDone = status[file.name] === 'Success' || status[file.name] === 'Failed';
+                    const result = taskResults[file.name];
+                    const hasMarkdown = !!marksMap[file.name];
+
+                    return (
+                        <div key={index} className='flex flex-col' id={file.name}>
+                            <div
+                                className="flex items-center justify-between p-2 border rounded-md cursor-pointer hover:bg-accent/50 transition-colors"
+                                onClick={() => expand(file.name)}
+                            >
+                                <span className='flex flex-row items-center flex-1 whitespace-nowrap overflow-hidden text-sm text-ellipsis'>
+                                    {hasMarkdown && (
+                                        marksExpand[file.name]
+                                            ? <ChevronUp className='mr-1 h-5 w-5 text-gray-400' />
+                                            : <ChevronDown className='mr-1 h-5 w-5 text-gray-400' />
+                                    )}
+                                    <span>{file.name}</span>
+                                </span>
+                                <div className='flex flex-row items-center space-x-1' onClick={(e) => e.stopPropagation()}>
+                                    {/* Insert button - shown when conversion succeeded and ooxml is available */}
+                                    {isDone && result?.ooxml && (
+                                        <Button
+                                            size='icon'
+                                            variant='ghost'
+                                            className="h-6 w-6 shrink-0"
+                                            onClick={() => onInsert(file.name)}
+                                            title={t('base:common.insert', 'Insert')}
+                                        >
+                                            <FileOutput className="h-4 w-4" />
+                                        </Button>
+                                    )}
+                                    {/* Download button - shown when conversion succeeded and dataUrl is available */}
+                                    {isDone && result?.dataUrl && (
+                                        <a href={result.dataUrl} target='_blank' rel="noreferrer" download={`${file.name}.docx`}>
+                                            <Button
+                                                size='icon'
+                                                variant='ghost'
+                                                className="h-6 w-6 shrink-0"
+                                                title={t('base:common.download', 'Download')}
+                                            >
+                                                <Download className="h-4 w-4" />
+                                            </Button>
+                                        </a>
+                                    )}
+                                    <span className={cn(
+                                        "px-2 py-1 text-xs font-medium bg-gray-100 rounded",
+                                        status?.[file.name] === 'Success' ? 'text-green-700' : 'text-red-700'
+                                    )}>
+                                        {status?.[file.name]}
+                                    </span>
+                                </div>
                             </div>
 
-                        )
-                    })
-                }
+                            {marksExpand[file.name] && marksMap[file.name] && (
+                                <div id={`mark_${file.name}`}>
+                                    <Markdown className='bubble text mt-2 mb-8 px-0'>
+                                        {marksMap[file.name]}
+                                    </Markdown>
+                                </div>
+                            )}
+                        </div>
+                    );
+                })}
             </div>
-            {
-                error && (
-                    <div className='w-full p-2 overflow-auto text-sm'>
-                        {error}
-                    </div>
-                )
-            }
 
-            {/* <div className='w-full p-2 flex-1 overflow-auto'>
-                {
-                    marks.map((mark, index) => {
-                        return (
-                            <Markdown key={index} className='bubble text mb-8 px-0'>
-                                {mark}
-                            </Markdown>
-                        )
-                    })
-                }
-            </div> */}
+            {error && (
+                <div className='w-full p-2 overflow-auto text-sm text-red-500'>
+                    {error}
+                </div>
+            )}
         </div>
     );
 };
