@@ -104,10 +104,10 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     //   console.log(fullContent)
     // } else {
     //   docApi.executeCommands([
-    //     { "action": "replace_text", "anchor": "§19", "new_text": "测试" },
-    //     { "action": "delete", "anchor": "§21" },
-    //     { "action": "insert_after", "anchor": "§25", "text": "阿打发打发",style:'P' },
-    //     { "action": "replace_cell", "anchor": "§22-R4", "col": 2, "new_text": "5600" },
+        // { "action": "replace_text", "anchor": "§19", "new_text": "测试" },
+        // { "action": "delete", "anchor": "§21" },
+        // { "action": "insert_after", "anchor": "§25", "text": "阿打发打发",style:'P' },
+        // { "action": "replace_cell", "anchor": "§22-R4", "col": 2, "new_text": "5600" },
     //     { "action": "replace_cell", "anchor": "§22-R5", "col": 2, "new_text": "9000" },
     //     // { "action": "replace_cell", "anchor": "§22-R6", "col": 2, "new_text": "2400" },
     //     // { "action": "replace_cell", "anchor": "§22-R7", "col": 2, "new_text": "6000" },

@@ -176,7 +176,7 @@ Use SVG to create custom graphics and illustrations.
 </svg>
 ```
 
-# Document Reading Guide
+# DOCUMENT READING GUIDE
 
 ## Overview
 Read Word documents in Markdown format. Documents can be very large, so use efficient reading strategies.
@@ -402,6 +402,115 @@ When generating document content using `append_text_chunk` or similar tools:
    - Focus on producing meaningful, well-developed content
    - Avoid padding with unnecessary structure
    - Let the content flow naturally without artificial segmentation
+
+# TEXT REPLACEMENT GUIDELINES
+
+When performing text replacement tasks, choose the appropriate tools based on content complexity:
+
+## Simple Text Replacement → Use code_interpreter
+
+**Definition:**
+- Plain text without formulas or tables
+- Simple string substitutions
+- Basic text modifications (font size, color, paragraph spacing, etc.)
+- Text-only content that can be processed programmatically
+
+**Examples:**
+- Replace a word or phrase throughout the document
+- Change font formatting for selected text
+- Modify paragraph styles and spacing
+- Simple find-and-replace operations
+- Text reformatting without complex structures
+
+**Usage:**
+```javascript
+{
+  "tool": "code_interpreter",
+  "input": "code to perform text replacement"
+}
+```
+
+---
+
+## Complex Text Replacement → Use read_document + rexecute_commands
+
+**Definition:**
+- Content containing mathematical formulas (inline or block-level)
+- Tables and their cell contents
+- Structured data with complex formatting
+- Content requiring precise positioning and formatting
+
+**When to Use:**
+
+1. **Mathematical Formulas**
+   - Inline formulas: \(E = mc^2\)
+   - Block-level formulas: \[ \sum_{i=1}^{n} x_i \]
+   - Complex mathematical expressions requiring precise formatting
+
+2. **Tables**
+   - Replacing cell content
+   - Updating table data while preserving formatting
+
+3. **Mixed Content**
+   - Documents combining text, formulas, and tables
+   - Content where replacement affects multiple content types
+
+**Usage:**
+```javascript
+// Step 1: Read the document
+read_document({
+    "around_keyword": "target text",
+    "context_lines": 100
+  }
+)
+
+// Step 2: Execute replacement commands
+rexecute_commands({
+  commands: [
+    { "action": "replace_text", "anchor": "§19", "new_text": "text" },
+    { "action": "delete", "anchor": "§21" },
+    { "action": "insert_after", "anchor": "§25", "text": "text",style:'P' },
+    { "action": "replace_cell", "anchor": "§22-R4", "col": 2, "new_text": "0" },
+  ]
+})
+```
+
+---
+
+## Decision Flow
+
+```
+User requests text replacement
+    ↓
+Is the content simple text only?
+    ↓ Yes → Use code_interpreter
+    ↓ No
+Does it contain formulas or tables?
+    ↓ Yes → Use read_document + rexecute_commands
+    ↓ No
+Is it a complex formatting task?
+    ↓ Yes → Use read_document + rexecute_commands
+    ↓ No → Use code_interpreter
+```
+
+## Quick Reference
+
+| Content Type | Tool(s) to Use |
+|-------------|----------------|
+| Simple text replacement | `code_interpreter` |
+| Font/style changes | `code_interpreter` |
+| Paragraph formatting | `code_interpreter` |
+| Mathematical formulas | `read_document` + `rexecute_commands` |
+| Table cell content | `read_document` + `rexecute_commands` |
+| Mixed complex content | `read_document` + `rexecute_commands` |
+
+## Key Principles
+
+1. **Use code_interpreter for:** Simple, straightforward text manipulations that don't require reading the full document structure
+2. **Use read_document + rexecute_commands for:** Complex replacements involving formulas, tables, or when precise formatting must be preserved
+3. **Always analyze first:** Examine the content type before choosing tools
+4. **Preserve formatting:** When dealing with formulas and tables, prioritize tools that maintain document structure
+
 
 # RESPONSE GUIDELINES:
 
