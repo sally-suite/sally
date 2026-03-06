@@ -3,8 +3,8 @@
 // import docApi from '@api/doc'
 import { PromptType, callPrompt } from './writing/util'
 /* global global, Office, self, window */
-import { insertMarkdown, insertFootnoteToDoc } from '../_share/add-on/mark-katex';
-import { insertMarkdown as insertMarkdownToDoc } from '../_share/add-on/mark-katex';
+// import { insertMarkdown, insertFootnoteToDoc } from '../_share/add-on/mark-katex';
+import { insertMarkdown as insertMarkdownToDoc, insertFootnoteToDoc } from '../_share/add-on/mark-katex';
 
 import { extractJsonDataFromMd, sleep, StreamingMarkdownProcessor } from 'chat-list/utils';
 import api from '@api/index';
@@ -206,6 +206,7 @@ async function generate(name: PromptType, event: any, position: string = Word.In
             const finalParagraphs = await markdownProcessor.finalize();
             for (const paragraph of finalParagraphs) {
               if (paragraph.trim()) {  // Only insert non-empty paragraphs
+                // console.log(paragraph)
                 await insertMarkdownToDoc(paragraph)
               }
             }
@@ -220,6 +221,7 @@ async function generate(name: PromptType, event: any, position: string = Word.In
             // Only insert new paragraphs
             for (const paragraph of newParagraphs) {
               if (paragraph.trim()) {  // Only insert non-empty paragraphs
+                // console.log(paragraph)
                 await insertMarkdownToDoc(paragraph)
               }
             }
@@ -232,7 +234,7 @@ async function generate(name: PromptType, event: any, position: string = Word.In
       }
     });
 
-  } catch (error) {
+  } catch (error: any) {
     await Word.run(async (context) => {
       // Output error
       const selection = context.document.getSelection();

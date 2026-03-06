@@ -932,9 +932,9 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
             return content;
         }
 
-            //          <w:pPr>
-            //     <w:pStyle w:val="Normal"/>
-            // </w:pPr>
+        //          <w:pPr>
+        //     <w:pStyle w:val="Normal"/>
+        // </w:pPr>
 
         return `
         <w:p>

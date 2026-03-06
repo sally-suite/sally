@@ -325,7 +325,7 @@ async function cmdInsertAfterWithRef(
     const ooxmls = await markdownToWordOOXML(cmd.text || '', style);
 
     if (entry.type === 'paragraph') {
-        const afterRange = entry.obj.getRange(Word.RangeLocation.end);
+        const afterRange = entry.obj.getRange(Word.RangeLocation.after);
         if (ooxmls?.length > 0) {
             let r = afterRange;
             for (const item of ooxmls) {

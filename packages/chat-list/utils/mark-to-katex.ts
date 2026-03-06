@@ -1395,7 +1395,6 @@ function buildOOXML(ooxml: string, hyperlinks: Array<{ id: string, url: string }
             >
                 <w:body>
                     ${tarOoxml}
-                    <w:p> </w:p>
                 </w:body>
             </w:document>
             </pkg:xmlData>
