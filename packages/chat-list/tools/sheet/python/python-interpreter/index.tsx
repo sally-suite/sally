@@ -29,7 +29,8 @@ export const func = async ({
     packages, 
     file_names_in_script, 
     explain, 
-    context 
+    context,
+    file_name
 }: { 
     active_sheet: string, 
     code_chunks: string[],
@@ -44,7 +45,8 @@ export const func = async ({
     packages: string[], 
     file_names_in_script: string[], 
     explain: string, 
-    context: ChatState 
+    context: ChatState,
+    file_name?: string
 }) => {
     console.log('output_files', file_names_in_script);
     
@@ -84,9 +86,12 @@ export const func = async ({
 
     const wboutArrayBuffer = await createXlsxFile();
 
+    // Use the provided file name or default to 'data.xlsx'
+    const inputFileName = file_name || 'data.xlsx';
+
     await prepareFolder(['/input'], false);
     await prepareFolder(['/output'], false);
-    await writeFile('/input/data.xlsx', wboutArrayBuffer);
+    await writeFile(`/input/${inputFileName}`, wboutArrayBuffer);
     await prepareFont(i18n.resolvedLanguage);
     const result = await runFunction(code, 'main');
     const fileData = await readFilesToData('/output');
@@ -255,6 +260,10 @@ export default {
                 "type": "string",
                 "description": `Explain the python code using user's language`
             },
+            'file_name': {
+                "type": "string",
+                "description": `The original file name of the Excel file. If provided, use this as the input file name in /input directory. If not provided, default to 'data.xlsx'.`
+            }
         },
         "required": ["active_sheet", 'code_chunks', 'explain', 'file_names_in_script']
     },

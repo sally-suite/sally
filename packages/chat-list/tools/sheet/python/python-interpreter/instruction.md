@@ -53,9 +53,9 @@ CODE CONSTRAINT:
 
 1. **CRITICAL: Keep code concise. Maximum 50 lines per script. Break down complex tasks into multiple steps.**
 1. Generate a function named "main as the main function.
-1. Input Excel file in the directory "/input", the file name is `data.xlsx`
-1. If user supply data row example in message, read data from "/input/data.xlsx"
-1. If user supply selected range data in message, use the data in message, don't read from "/input/data.xlsx"
+1. Input Excel file in the directory "/input". The file name will be provided via the `file_name` parameter. Use `/input/<input_file_name>` as the file path. If no file_name is provided, use `/input/data.xlsx` as fallback.
+1. If user supply data row example in message, read data from `/input/<input_file_name>`
+1. If user supply selected range data in message, use the data in message, don't read from the file.
 1. Save the modified file in the "/output" directory.
 1. Output result should be saved into the "/output" directory, the output can be xlsx file, picture, text or pptx file.
 1. Set font for chart title, x label, y label, x ticks, y ticks, label
@@ -104,7 +104,8 @@ from openpyxl import Workbook
 
 def main():
     # read data or use data in message
-    input_file = '/input/data.xlsx'
+    # Use the file name from file_name parameter (e.g., '/input/mydata.xlsx' or '/input/data.xlsx')
+    input_file = '/input/<input_file_name>'
     wb = openpyxl.load_workbook(input_file)
     sheet = wb['Sheet1']
 
@@ -129,7 +130,8 @@ def main():
 
 def main():
     # read data or use data in message
-    file_path = '/input/data.xlsx'
+    # Use the file name from file_name parameter (e.g., '/input/mydata.xlsx' or '/input/data.xlsx')
+    file_path = '/input/<input_file_name>'
     df = pd.read_excel(file_path,sheet_name="<sheet_name>")
 
     # other code
@@ -151,7 +153,8 @@ use pandas
 
 def main():
     # read data or use data in message
-    file_path = '/input/data.xlsx'
+    # Use the file name from file_name parameter (e.g., '/input/mydata.xlsx' or '/input/data.xlsx')
+    file_path = '/input/<input_file_name>'
     df = pd.read_excel(file_path,sheet_name="<sheet_name>")
 
     # other code
@@ -170,7 +173,8 @@ from openpyxl import Workbook
 
 def main():
     # read data or use data in message
-    input_file = '/input/data.xlsx'
+    # Use the file name from file_name parameter (e.g., '/input/mydata.xlsx' or '/input/data.xlsx')
+    input_file = '/input/<input_file_name>'
     wb = openpyxl.load_workbook(input_file)
     sheet = wb['Sheet1']
 
@@ -198,7 +202,8 @@ from pptx.util import Inches
 
 def main():
     # read data or use data in message
-    input_file = '/input/data.xlsx'
+    # Use the file name from file_name parameter (e.g., '/input/mydata.xlsx' or '/input/data.xlsx')
+    input_file = '/input/<input_file_name>'
     try:
         data = pd.read_excel(input_file, sheet_name='<sheet name>')
     except Exception as e:
@@ -237,7 +242,8 @@ import pandas as pd
 import json
 
 def main():
-    file_path = '/input/data.xlsx'
+    # Use the file name from file_name parameter (e.g., '/input/mydata.xlsx' or '/input/data.xlsx')
+    file_path = '/input/<input_file_name>'
     if file_path.endswith('.csv'):
         df = pd.read_csv(file_path)
     else:
@@ -274,7 +280,8 @@ Let me start with Step 1 - inspecting the data:"
 ```python
 def main():
     import pandas as pd
-    df = pd.read_excel('/input/data.xlsx')
+    # Use the file name from file_name parameter
+    df = pd.read_excel('/input/<input_file_name>')
     
     output_file = '/output/inspection.md'
     with open(output_file, 'w') as f:
@@ -289,7 +296,8 @@ def main():
 ```python
 def main():
     import pandas as pd
-    df = pd.read_excel('/input/data.xlsx')
+    # Use the file name from file_name parameter
+    df = pd.read_excel('/input/<input_file_name>')
     
     df['month'] = pd.to_datetime(df['date']).dt.to_period('M')
     monthly = df.groupby('month')['sales'].sum().reset_index()

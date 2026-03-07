@@ -102,10 +102,26 @@ function buildStyleFromParagraph(para: Word.Paragraph): WordStyleConfig {
         if (al === 'justified') return 'both';
         return 'start';
     };
-    console.log(para.spaceBefore);
-    console.log(para.lineSpacing);
 
     const fontSize = safeNum(para.font?.size, fallback.paragraph.fontSize as number);
+
+    // 将磅转换为倍数
+    // Word 中的 lineSpacing 单位是磅，需要除以字体大小得到倍数
+    const convertPointsToLines = (points: number, fontSizePt: number): number => {
+        if (!points || points <= 0) return fallback.paragraph.lineSpacing;
+        if (!fontSizePt || fontSizePt <= 0) return fallback.paragraph.lineSpacing;
+        // 倍数 = 磅值 / 字体大小
+        const lines = points / fontSizePt;
+        // 限制在合理范围内（0.5 - 3.0）
+        return Math.max(0.5, Math.min(3.0, lines));
+    };
+
+    const lineSpacingInPoints = para?.lineSpacing;
+    const lineSpacingInLines = lineSpacingInPoints 
+        ? convertPointsToLines(lineSpacingInPoints, fontSize)
+        : fallback.paragraph.lineSpacing;
+
+    //console.log(`lineSpacing: ${lineSpacingInPoints} pt -> ${lineSpacingInLines.toFixed(2)} lines (fontSize: ${fontSize} pt)`);
 
     return {
         ...fallback,
@@ -117,7 +133,7 @@ function buildStyleFromParagraph(para: Word.Paragraph): WordStyleConfig {
             alignment: para ? mapAlignment(para.alignment) : fallback.paragraph.alignment,
             spaceBefore: para ? safeNum(para.spaceBefore, fallback.paragraph.spaceBefore) : fallback.paragraph.spaceBefore,
             spaceAfter: para ? safeNum(para.spaceAfter, fallback.paragraph.spaceAfter) : fallback.paragraph.spaceAfter,
-            lineSpacing: para ? safeNum(para.lineSpacing, fallback.paragraph.lineSpacing) : fallback.paragraph.lineSpacing,
+            lineSpacing: lineSpacingInLines,
             firstLineIndent: para ? safeNum(para.firstLineIndent, fallback.paragraph.firstLineIndent) : fallback.paragraph.firstLineIndent,
         },
     };
@@ -257,9 +273,10 @@ function getTableEntry(map: ResolvedMap, anchor: string): Word.Table {
 
 async function loadParaStyle(ctx: Word.RequestContext, para: Word.Paragraph): Promise<WordStyleConfig> {
     para.load(['font/size', 'font/name', 'font/bold', 'font/color',
-        'paragraphFormat/alignment', 'paragraphFormat/spaceBeforeParagraph',
-        'paragraphFormat/spaceAfterParagraph', 'paragraphFormat/lineSpacing',
-        'paragraphFormat/firstLineIndent']);
+        'alignment', 'spaceBeforeParagraph',
+        'spaceAfterParagraph', 'lineSpacing',
+        'firstLineIndent']);
+
     await ctx.sync();
     return buildStyleFromParagraph(para);
 }
@@ -287,6 +304,7 @@ async function cmdReplaceTextWithRef(
 ): Promise<void> {
     const para = getParaEntry(map, cmd.anchor);
     const style = await loadParaStyle(ctx, para);
+
     const ooxmls = await markdownToWordOOXML(cmd.new_text || '', style);
 
     let range = para.getRange(Word.RangeLocation.content);
