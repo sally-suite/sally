@@ -3,9 +3,25 @@ import { fail } from 'chat-list/components/ui/use-toast';
 import { getLastAccount, getToken } from "chat-list/local/local";
 
 
-export type RequestConfig = RequestInit & { params?: any; data?: any, hideErrorAlert?: boolean };
+export type RetryConfig = {
+  retries?: number;      // 重试次数，默认 3
+  retryDelay?: number;   // 初始延迟 ms，默认 500，指数退避
+  retryOn?: number[];    // 触发重试的状态码，默认 [500, 502, 503, 504]
+};
 
-export type StreamRequestConfig = RequestInit & { params?: any; data?: any, parseChunk?: (chunkValue: string) => string };
+export type RequestConfig = RequestInit & {
+  params?: any;
+  data?: any;
+  hideErrorAlert?: boolean;
+  retry?: RetryConfig;
+};
+
+export type StreamRequestConfig = RequestInit & {
+  params?: any;
+  data?: any;
+  parseChunk?: (chunkValue: string) => string;
+  retry?: RetryConfig;
+};
 
 export type StreamCallback = (done: boolean, text: string, abort: () => void) => void;
 
@@ -26,11 +42,47 @@ function parseJson(text: string) {
   }
 }
 
+/**
+ * 通用重试包装函数（指数退避）
+ * - 只对 retryOn 中的状态码重试
+ * - 延迟策略：retryDelay * 2^attempt，如 500ms → 1000ms → 2000ms
+ */
+async function withRetry<T>(
+  fn: () => Promise<T>,
+  config: RetryConfig = {}
+): Promise<T> {
+  const {
+    retries = 3,
+    retryDelay = 500,
+    retryOn = [500, 502, 503, 504],
+  } = config;
+
+  let lastError: any;
+
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error;
+
+      const shouldRetry =
+        attempt < retries &&
+        error instanceof ErrorWithCode &&
+        retryOn.includes(error.code);
+
+      if (!shouldRetry) break;
+
+      const delay = retryDelay * Math.pow(2, attempt);
+      console.warn(`[Retry] attempt ${attempt + 1}/${retries}, waiting ${delay}ms... (status: ${error.code})`);
+      await new Promise((res) => setTimeout(res, delay));
+    }
+  }
+
+  throw lastError;
+}
 
 async function* makeTextSteamLineIterator(reader: ReadableStreamDefaultReader) {
   const utf8Decoder = new TextDecoder("utf-8");
-  // let response = await fetch(fileURL);
-  // let reader = response.body.getReader();
   let { value: chunk, done: readerDone } = await reader.read();
   chunk = chunk ? utf8Decoder.decode(chunk, { stream: true }) : "";
   const re = /\r\n|\n|\r/gm;
@@ -54,19 +106,19 @@ async function* makeTextSteamLineIterator(reader: ReadableStreamDefaultReader) {
     startIndex = re.lastIndex;
   }
   if (startIndex < chunk.length) {
-    // last line didn't end in a newline char
     yield chunk.substr(startIndex);
   }
 }
 
-// 封装请求库
 export class Request {
   defaultConfig: RequestInit = {};
   baseUrl: string;
   token: string;
+
   constructor(defaultConfig = {}) {
     this.defaultConfig = defaultConfig;
   }
+
   async prepareConfig(url: string, config: RequestInit) {
     const mergedConfig = {
       ...this.defaultConfig,
@@ -97,199 +149,200 @@ export class Request {
       config: mergedConfig
     };
   }
-  // 拦截请求，统一处理异常
+
   async interceptFetch(url: string, config: RequestConfig) {
-    try {
-      const { url: fullUrl, config: mergedConfig, } = await this.prepareConfig(url, config);
-      const response = await fetch(fullUrl, mergedConfig);
-      if (!response.ok) {
-        const text = await response.text();
-        if (text) {
-          throw new ErrorWithCode(text, response.status);
-        }
-        throw new ErrorWithCode(`Request failed with status ${response.status}`, response.status);
-      }
+    const { retry, ...restConfig } = config;
 
-      const res = await response.json();
-      // 判断是否有code属性，使用Object API
-      if (Object.prototype.hasOwnProperty.call(res, 'code')) {
-        if (res.code == 0) {
-          return res.data;
-        } else {
-          throw new ErrorWithCode(res.message, res.code);
+    return withRetry(async () => {
+      try {
+        const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, restConfig);
+        const response = await fetch(fullUrl, mergedConfig);
+
+        if (!response.ok) {
+          const text = await response.text();
+          throw new ErrorWithCode(
+            text || `Request failed with status ${response.status}`,
+            response.status
+          );
         }
+
+        const res = await response.json();
+        if (Object.prototype.hasOwnProperty.call(res, 'code')) {
+          if (res.code == 0) {
+            return res.data;
+          } else {
+            throw new ErrorWithCode(res.message, res.code);
+          }
+        }
+        return res;
+      } catch (error) {
+        console.log(url, error);
+        console.error('Request failed:', error.message);
+        if (error.code == 403) {
+          fail(error.message);
+        }
+        throw error;
       }
-      return res;
-    } catch (error) {
-      // 可以在这里处理异常，例如上报错误，显示错误提示等
-      console.log(url, error);
-      console.error('Request failed:', error.message);
-      // fail(error.message)
-      if (error.code == 403) {
-        fail(error.message)
-      }
-      throw error;
-    }
+    }, retry);
   }
+
   async interceptFetchByStreamLine(url: string, config: StreamRequestConfig, callback?: StreamCallback) {
-    const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, config);
-    try {
-      const { parseChunk, ...rest } = mergedConfig as any;
-      const controller = new AbortController();
-      window.abort = () => {
-        controller.abort();
-      }
-      const response = await fetch(fullUrl, {
-        ...rest,
-        method: 'POST',
-        signal: controller.signal,
-      });
+    const { retry, ...restConfig } = config as any;
 
-      if (!response.ok) {
-        const text = await response.text();
-        if (text) {
-          throw new ErrorWithCode(text, response.status);
-        }
-        throw new ErrorWithCode(`Request failed with status ${response.status}`, response.status);
-      }
+    return withRetry(async () => {
+      const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, restConfig);
 
-      const data = response.body;
-      const reader = data.getReader();
-      let done = false;
-      const stop = () => {
-        done = true;
-        controller.abort();
-      };
-      const lines = [];
-      for await (const line of makeTextSteamLineIterator(reader)) {
-        lines.push(line);
-        if (callback) {
-          await callback(done, line, () => {
-            stop();
-          });
-        }
-      }
-      if (callback) {
-        await callback(true, '', () => {
-          stop();
+      try {
+        const { parseChunk, ...rest } = mergedConfig as any;
+        const controller = new AbortController();
+        window.abort = () => controller.abort();
+
+        const response = await fetch(fullUrl, {
+          ...rest,
+          method: 'POST',
+          signal: controller.signal,
         });
-      }
-      return lines;
 
-    } catch (error) {
+        // 500 在此处抛出，withRetry 捕获后重试，流式读取尚未开始，重试安全
+        if (!response.ok) {
+          const text = await response.text();          
+          throw new ErrorWithCode(
+            text || `Request failed with status ${response.status}`,
+            response.status
+          );
+        }
 
-      // 可以在这里处理异常，例如上报错误，显示错误提示等
-      console.error('Request failed:', error);
-      // console.log(error.stack);
-      if (error.code == 403) {
-        fail(error.message)
+        const reader = response.body.getReader();
+        let done = false;
+        const stop = () => {
+          done = true;
+          controller.abort();
+        };
+        const lines = [];
+
+        for await (const line of makeTextSteamLineIterator(reader)) {
+          lines.push(line);
+          if (callback) {
+            await callback(done, line, stop);
+          }
+        }
+        if (callback) {
+          await callback(true, '', stop);
+        }
+
+        return lines;
+      } catch (error) {
+        console.error('Request failed:', error);
+        if (error.code == 403) {
+          fail(error.message);
+        }
+        throw error;
       }
-      throw error;
-    }
+    }, retry);
   }
 
   async interceptFetchByStream(url: string, config: StreamRequestConfig, callback?: StreamCallback) {
-    const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, config);
+    const { retry, ...restConfig } = config as any;
 
-    try {
-      const { parseChunk, ...rest } = mergedConfig as any;
-      const controller = new AbortController();
-      window.abort = () => {
-        controller.abort();
-      }
-      const response = await fetch(fullUrl, {
-        ...rest,
-        method: 'POST',
-        signal: controller.signal,
-      });
+    return withRetry(async () => {
+      const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, restConfig);
 
-      if (!response.ok) {
-        const text = await response.text();
-        if (text) {
-          throw new ErrorWithCode(text, response.status);
-        }
-        throw new ErrorWithCode(`Request failed with status ${response.status}`, response.status);
-      }
+      try {
+        const { parseChunk, ...rest } = mergedConfig as any;
+        const controller = new AbortController();
+        window.abort = () => controller.abort();
 
-      const data = response.body;
-      const reader = data.getReader();
-      const decoder = new TextDecoder();
-      let done = false;
-      const stop = () => {
-        done = true;
-        controller.abort();
-      };
-      let text = '';
-      while (!done) {
-        const { value, done: doneReading } = await reader.read();
-        done = doneReading;
-        let chunkValue = decoder.decode(value);
-        if (parseChunk) {
-          chunkValue = parseChunk(chunkValue);
+        const response = await fetch(fullUrl, {
+          ...rest,
+          method: 'POST',
+          signal: controller.signal,
+        });
+
+        // 500 在此处抛出，withRetry 捕获后重试，流式读取尚未开始，重试安全
+        if (!response.ok) {
+          const text = await response.text();
+          throw new ErrorWithCode(
+            text || `Request failed with status ${response.status}`,
+            response.status
+          );
         }
-        text += chunkValue;
-        if (callback) {
-          await callback(done, text, () => {
-            stop();
-          });
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let done = false;
+        const stop = () => {
+          done = true;
+          controller.abort();
+        };
+        let text = '';
+
+        while (!done) {
+          const { value, done: doneReading } = await reader.read();
+          done = doneReading;
+          let chunkValue = decoder.decode(value);
+          if (parseChunk) {
+            chunkValue = parseChunk(chunkValue);
+          }
+          text += chunkValue;
+          if (callback) {
+            await callback(done, text, stop);
+          }
         }
-      }
-      const result = parseJson(text);
-      if (typeof result === 'string') {
-        return result;
-      } else if (typeof result === 'object') {
-        if (result.code == 0) {
-          return result.data;
-        } else if (result.code == -1) {
-          throw new ErrorWithCode(result.message, result.code);
-        } else {
+
+        const result = parseJson(text);
+        if (typeof result === 'string') {
           return result;
+        } else if (typeof result === 'object') {
+          if (result.code == 0) {
+            return result.data;
+          } else if (result.code == -1) {
+            throw new ErrorWithCode(result.message, result.code);
+          } else {
+            return result;
+          }
         }
+      } catch (error) {
+        console.error('Request failed:', error);
+        console.log(error.stack);
+        if (error.code == 403) {
+          fail(error.message);
+        }
+        throw error;
       }
-
-    } catch (error) {
-      // 可以在这里处理异常，例如上报错误，显示错误提示等
-      console.error('Request failed:', error);
-      console.log(error.stack);
-      if (error.code == 403) {
-        fail(error.message)
-      }
-      throw error;
-    }
+    }, retry);
   }
 
-  // 封装 get 请求
-  get(url: string, config = {}) {
+  get(url: string, config: RequestConfig = {}) {
     return this.interceptFetch(url, {
       method: 'GET',
       ...config,
-    } as RequestConfig);
+    });
   }
 
-  // 封装 post 请求
-  post(url: string, body = {}, config = {}) {
+  post(url: string, body = {}, config: RequestConfig = {}) {
     return this.interceptFetch(url, {
       method: 'POST',
       body: JSON.stringify(body),
       ...config,
-    } as RequestConfig);
+    });
   }
 
-  stream(url: string, body = {}, config = {}, callback?: StreamCallback) {
+  stream(url: string, body = {}, config: StreamRequestConfig = {}, callback?: StreamCallback) {
     return this.interceptFetchByStream(url, {
       method: 'POST',
       body: JSON.stringify(body),
       ...config,
-    } as RequestConfig, callback);
+    }, callback);
   }
 
-  streamLine(url: string, body = {}, config = {}, callback?: StreamCallback) {
+  streamLine(url: string, body = {}, config: StreamRequestConfig = {}, callback?: StreamCallback) {
     return this.interceptFetchByStreamLine(url, {
       method: 'POST',
       body: JSON.stringify(body),
       ...config,
-    } as RequestConfig, callback);
+    }, callback);
   }
+
   async fetch(url: string, config: RequestConfig) {
     try {
       const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, config);
@@ -303,43 +356,21 @@ export class Request {
       }
       return response;
     } catch (error) {
-      // 可以在这里处理异常，例如上报错误，显示错误提示等
-      // console.log(url, error);
       console.error('Request failed:', error.message);
       if (!config.hideErrorAlert) {
         fail(error.message);
       }
-      // fail(error.message);
       throw error;
     }
   }
-  // 封装其他请求方法，如 put、delete 等
-  // put(url, body = null, config = {}) {}
-  // delete(url, config = {}) {}
 }
 
-// 示例用法
 const defaultConfig = {
   headers: {
     'Content-Type': 'application/json',
   },
-  // 可以添加其他默认配置项
 };
 
 const request = new Request(defaultConfig);
 request.baseUrl = SHEET_CHAT_SITE;
-// request.token = SHEET_CHAT_API_KEY;
 export default request;
-
-// // 发起 GET 请求示例
-// request
-//   .get('https://api.example.com/data')
-//   .then((data) => console.log('GET Response:', data))
-//   .catch((error) => console.error('GET Error:', error));
-
-// // 发起 POST 请求示例
-// const postData = { name: 'John Doe', age: 30 };
-// request
-//   .post('https://api.example.com/create', JSON.stringify(postData))
-//   .then((data) => console.log('POST Response:', data))
-//   .catch((error) => console.error('POST Error:', error));

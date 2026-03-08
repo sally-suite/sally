@@ -228,7 +228,7 @@ class OOXMLConverter {
     processMath(node: Element, type: 'inline' | 'block' = 'inline'): string {
         const latex = this.convertOMMLToLatex(node);
         if (!latex) return '';
-        return type === 'block' ? `$$${latex}$$` : `$${latex}$`;
+        return type === 'block' ? `\\[\n${latex}\n\\]` : `\\(${latex}\\)`;
     }
 
     // ─────────────────────────────────────────────────────────────

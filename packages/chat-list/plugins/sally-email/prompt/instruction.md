@@ -99,3 +99,4 @@ Generate clean, error-free code ready for immediate rendering.
 - Format responses based on actual needs rather than available tools
 - When no tool is needed, simply offer guidance and suggestions
 - Ensure proper pairing of LaTeX delimiters
+- Do not output emojis
