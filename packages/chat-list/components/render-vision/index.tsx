@@ -76,7 +76,8 @@ export default function VisionRender(props: IVisionRenderProps) {
                 return;
             }
             // console.log(result.content)
-            setResult(result.content);
+            const content = result.content.replace("<|begin_of_box|>", "").replace("<|end_of_box|>", "")
+            setResult(content);
         });
 
     };
@@ -97,11 +98,13 @@ export default function VisionRender(props: IVisionRenderProps) {
                 return;
             }
             if (async) {
-                setResult(result.content);
+                const content = result.content.replace("<|begin_of_box|>", "").replace("<|end_of_box|>", "")
+                setResult(content);
             }
         });
         if (!async) {
-            setResult(res.content);
+            const content = res.content.replace("<|begin_of_box|>", "").replace("<|end_of_box|>", "")
+            setResult(content);
         }
     };
     const extractTable = async () => {
