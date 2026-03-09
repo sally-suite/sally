@@ -26,6 +26,8 @@ export async function POST(req: Request) {
 
   // 根据id查询是否存在
   const result = await Providers.findByPk(id);
+  let providerData;
+  
   if (result) {
     // 存在就更新
     await Providers.update({
@@ -47,17 +49,30 @@ export async function POST(req: Request) {
     });
 
     await resetModelCache()
+    
+    // 重新查询获取更新后的数据
+    providerData = await Providers.findByPk(id);
   } else {
     // 不存在就插入
-    await Providers.create({
+    const created = await Providers.create({
       id,
       name,
       baseUrl,
       apiKey,
     })
+    providerData = created;
   }
 
-  return NextResponse.json({ code: 0, data: "", message: "" });
+  // 将Sequelize实例转换为普通对象，确保包含Provider接口需要的所有字段
+  const providerResponse = {
+    id: providerData.id,
+    name: providerData.name,
+    baseUrl: providerData.baseUrl,
+    apiKey: providerData.apiKey,
+    siteUrl: '', // 数据库中没有这个字段，默认为空
+  };
+
+  return NextResponse.json({ code: 0, data: providerResponse, message: "" });
 }
 
 export async function GET(request: Request) {

@@ -109,7 +109,7 @@ export default function Component() {
                 baseUrl: newProvider.baseUrl,
                 apiKey: newProvider.apiKey,
             })
-
+            
             setProviders([...providers, addedProvider])
             setNewProvider({ provider: "", baseUrl: "", apiKey: "" })
             setIsAddDialogOpen(false)
