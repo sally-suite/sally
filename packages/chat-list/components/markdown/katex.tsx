@@ -23,7 +23,8 @@ export default function Katex(props: any) {
         const annotationNode = containerRef.current?.querySelector('annotation');
         const mark = annotationNode.textContent;
         await docApi.insertText(`$$${mark}$$`, {
-            type: 'text'
+            type: 'text',
+            position:'After'
         });
     };
     const onQuote = async () => {

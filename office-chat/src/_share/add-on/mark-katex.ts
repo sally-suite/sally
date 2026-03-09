@@ -24,18 +24,19 @@ export const insertOoxmlBlock = async (ooxml: string, range: Word.Range) => {
 export async function insertMarkdown(markdown: string, style?: WordStyleConfig) {
     try {
         await Word.run(async (context) => {
-            const body = context.document.body;
             const ooxmls = await markdownToWordOOXML(markdown, style);
 
-            // 过滤掉空块
             const validBlocks = ooxmls.filter(({ ooxml, html }) => ooxml || html);
             if (!validBlocks.length) return;
 
-            // 记录所有锚点段落，插入完成后统一删除
             const anchorParas: Word.Paragraph[] = [];
 
-            // 插入起始锚点
-            const firstAnchor = body.insertParagraph('', Word.InsertLocation.end);
+            // 获取当前光标/选区位置
+            const selection = context.document.getSelection();
+            await context.sync();
+
+            // 在光标位置插入起始锚点段落
+            const firstAnchor = selection.insertParagraph('', Word.InsertLocation.after);
             anchorParas.push(firstAnchor);
             await context.sync();
 
@@ -53,9 +54,9 @@ export async function insertMarkdown(markdown: string, style?: WordStyleConfig) 
                     await context.sync();
                 }
 
-                // 非最后一块：插入隔断锚点，插完后会被删除
                 if (i < validBlocks.length - 1) {
-                    const sep = body.insertParagraph('', Word.InsertLocation.end);
+                    // 在当前插入位置之后插入隔断锚点，而不是文档末尾
+                    const sep = currentRange.insertParagraph('', Word.InsertLocation.after);
                     anchorParas.push(sep);
                     await context.sync();
                     currentRange = sep.getRange(Word.RangeLocation.whole);
@@ -63,7 +64,6 @@ export async function insertMarkdown(markdown: string, style?: WordStyleConfig) 
                 }
             }
 
-            // 删除所有锚点空段落
             for (const para of anchorParas) {
                 para.delete();
             }
