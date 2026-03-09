@@ -2,6 +2,8 @@ import { TABLE_PRESETS } from "chat-list/types/table-styles"
 import { NumberingPreset, WordStyleConfig } from "chat-list/types/word-style"
 import i18n from 'chat-list/locales/i18n'
 
+export const WORD_STYLE_CONFIG_KEY = 'wordStyleConfig';
+
 export const numberingPresets: NumberingPreset[] = [
     {
         lang: "zh-CN",
@@ -1428,7 +1430,17 @@ export const headingLevelNames: Record<string, string> = {
 
 export const getStyleConfig = (lang: string): WordStyleConfig => {
     // return styleConfig[lang] || defaultConfig
-    const config = styleConfig[lang] || noneConfig;
+    let config = styleConfig[lang] || noneConfig;
+    const style = window.localStorage.getItem(WORD_STYLE_CONFIG_KEY);
+
+    try {
+        if (style) {
+            config = { ...config, ...JSON.parse(style) };
+        }
+    } catch (e) {
+        console.error(e);
+    }
+
     const scheme = config.numbering?.scheme || "none";
     const numberingConfig = numberingPresets.find(p => p.scheme == scheme)
     return {

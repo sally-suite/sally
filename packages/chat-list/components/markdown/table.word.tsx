@@ -12,7 +12,7 @@ import { copyByClipboard } from 'chat-list/utils';
 import { htmlToMarkdown } from 'chat-list/utils/html-to-latex';
 import { TableStyleSelector } from '../word-style-config/TableSelector';
 import { WordStyleConfig } from 'chat-list/types/word-style';
-import { getStyleConfig } from 'chat-list/config/word-style';
+import { getStyleConfig, WORD_STYLE_CONFIG_KEY } from 'chat-list/config/word-style';
 import i18n from 'chat-list/locales/i18n';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import { TABLE_PRESETS } from 'chat-list/types/table-styles';
@@ -32,7 +32,7 @@ export default React.memo(function Table({
   ...props
 }: ITableProps) {
   const [selectedStyle, setSelectedStyle] = useState('THREE_LINE');
-  const { value: wordStyleConfig, setValue: setWordStyleConfig } = useLocalStore<WordStyleConfig>('wordStyleConfig', null)
+  const { value: wordStyleConfig, setValue: setWordStyleConfig } = useLocalStore<WordStyleConfig>(WORD_STYLE_CONFIG_KEY, null)
 
   const [open, setOpen] = useState(false);
   const table = useRef<HTMLTableElement>(null);
@@ -225,11 +225,10 @@ export default React.memo(function Table({
     // @ts-ignore
     const preset: any = TABLE_PRESETS[selectedStyle] || TABLE_PRESETS.THREE_LINE;
     const mark = htmlToMarkdown(table.current.outerHTML);
-    const style = wordStyleConfig || getStyleConfig(i18n.resolvedLanguage || 'es-US');
+    //const style = wordStyleConfig || getStyleConfig(i18n.resolvedLanguage || 'es-US');
     await docApi.insertText(mark, {
       type: 'markdown',
       style: {
-        ...style,
         table: {
           theme: selectedStyle,
           config: preset

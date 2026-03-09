@@ -1,6 +1,6 @@
 import { TableStyle } from './table-styles'
 export interface WordStyleConfig {
-    headings: {
+    headings?: {
         h1: HeadingStyle
         h2: HeadingStyle
         h3: HeadingStyle
@@ -8,13 +8,13 @@ export interface WordStyleConfig {
         h5: HeadingStyle
         h6: HeadingStyle
     }
-    paragraph: ParagraphStyle
-    numbering: {
+    paragraph?: ParagraphStyle
+    numbering?: {
         scheme: string
         config?: NumberingConfig
     }
-    page: PageConfig
-    table: {
+    page?: PageConfig
+    table?: {
         theme: string,
         config?: TableStyle
     }

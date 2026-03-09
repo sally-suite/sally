@@ -46,21 +46,17 @@ export default React.memo(function index(props: IBubbleMenuProps) {
       await slideApi.insertText(result);
     } else {
       if (platform == 'office' || platform == 'wps') {
-        const wordStyleConfig = localStorage.getItem('wordStyleConfig')
         await docApi.insertText(result, {
           text: result,
           type: 'markdown',
-          position: 'Replace',
-          style: wordStyleConfig ? JSON.parse(wordStyleConfig) : null
+          position: 'Replace'
         });
       } else if (platform == 'google' || platform == 'chrome') {
         const html = await buildHtml(result, true);
         await docApi.insertText(html, { type: 'html', text: result });
       } else {
-        const wordStyleConfig = localStorage.getItem('wordStyleConfig')
         await docApi.insertText(result, {
           type: 'markdown',
-          style: wordStyleConfig ? JSON.parse(wordStyleConfig) : null
         });
       }
     }

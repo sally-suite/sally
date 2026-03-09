@@ -96,8 +96,8 @@ export const insertText = async (text: string, options: {
         // }
         const curStyle = await getCurrentCursorStyle();
         await insertMarkdown(text, {
-            ...style,
             ...curStyle,
+            ...style,
         });
     }
 

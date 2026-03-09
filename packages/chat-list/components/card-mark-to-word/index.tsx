@@ -12,6 +12,7 @@ import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import WordStyleConfigDialog from 'chat-list/components/word-style-config';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import { WordStyleConfig } from 'chat-list/types/word-style';
+import { WORD_STYLE_CONFIG_KEY } from 'chat-list/config/word-style';
 import { markdownToWordOOXML } from 'chat-list/utils/mark-to-ooxml';
 import { ooxmlToWordBuffer } from 'chat-list/utils/ooxml-to-word';
 import { useAlert } from '../ui/use-alert';
@@ -25,7 +26,7 @@ const MarkToWordConverter = () => {
     const [running, setRunning] = useState(false);
     const { t } = useTranslation(['mark', 'base']);
     const alert = useAlert();
-    const { value: wordStyleConfig, setValue: setWordStyleConfig } = useLocalStore<WordStyleConfig>('wordStyleConfig', null)
+    const { value: wordStyleConfig, setValue: setWordStyleConfig } = useLocalStore<WordStyleConfig>(WORD_STYLE_CONFIG_KEY, null)
     const [dataUrls, setDataUrls] = useState<{ name: string, ooxml: string, dataUrl: string }[]>([
     ]);
     const { value: isShowNumberingAlert, setValue: setIsShowNumberingAlert } = useLocalStore('is-show-numbering-alert', true);
