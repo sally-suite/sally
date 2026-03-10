@@ -25,7 +25,8 @@ import { MAX_TOKENS, TEMPERATURE } from "chat-list/config/model";
 // }
 
 async function buildModelOptions(params: IChatBody) {
-    const { model, temperature = TEMPERATURE, max_tokens = MAX_TOKENS, } = params;
+
+    const { model, temperature, max_tokens, } = params;
     const modelParams = await getModelParams();
 
     let tarTemperature = temperature;
@@ -56,9 +57,10 @@ async function buildModelOptions(params: IChatBody) {
             max_completion_tokens: tarMaxTokens,
         }
     }
+    
     return {
-        temperature,
-        max_tokens,
+        temperature: tarTemperature,
+        max_tokens: tarMaxTokens,
     }
 }
 

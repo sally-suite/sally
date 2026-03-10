@@ -8,6 +8,7 @@ import Image from './image';
 import Eric from './eric';
 import Paper from './paper';
 import Python from './python';
-import PythonPlot from './plot'
+import PythonPlot from './plot';
+
 
 export const plugins = [Home, Paper, PythonPlot, Python, Vision, Image, Infographic, Eric];

@@ -162,7 +162,7 @@ export const Providers: IProvider[] = [
         id: 'moonshot',
         name: 'Moonshot',
         baseUrl: 'https://api.moonshot.cn/v1',
-        siteUrl: 'https://platform.moonshot.cn/',
+        siteUrl: 'https://platform.moonshot.cn/'
     },
     {
         id: 'mistral',
