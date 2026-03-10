@@ -30,12 +30,13 @@ export const sendSms = async (phone: string) => {
     }
 }
 
-export const verifySms = async (phone: string, code: string) => {
+export const verifySms = async (phone: string, code: string, inviteCode?: string) => {
     const response = await fetch(`${SHEET_CHAT_SITE}/auth/sms/verify`, {
         method: 'POST',
         body: JSON.stringify({
             phone,
-            code
+            code,
+            inviteCode
         })
     });
     const result = await response.json();

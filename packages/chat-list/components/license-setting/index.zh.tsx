@@ -31,6 +31,7 @@ export default function LicenseSetting({ className = '' }: { className?: string 
     const [loginMode, setLoginMode] = useState<LoginMode>('phone');
     const [phone, setPhone] = useState('');
     const [code, setCode] = useState('');
+    const [inviteCode, setInviteCode] = useState('');
     const [sending, setSending] = useState(false);
     const [countdown, setCountdown] = useState(0);
     const [phoneLoginLoading, setPhoneLoginLoading] = useState(false);
@@ -78,7 +79,7 @@ export default function LicenseSetting({ className = '' }: { className?: string 
         setPhoneError('');
         setPhoneLoginLoading(true);
         try {
-            const licenseKey = await verifySms(phone, code);
+            const licenseKey = await verifySms(phone, code, inviteCode || undefined);
             if (licenseKey) {
                 await checkLicense(licenseKey);
                 setOpen(false);
@@ -127,6 +128,7 @@ export default function LicenseSetting({ className = '' }: { className?: string 
         await signOut();
         setPhone('');
         setCode('');
+        setInviteCode('');
         setCountdown(0);
         setPhoneError('');
     }
@@ -180,7 +182,7 @@ export default function LicenseSetting({ className = '' }: { className?: string 
                         <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
                             {/* 手机号输入 */}
                             <div className="space-y-1.5">
-                                <label className="text-xs font-medium text-gray-500 ml-1">手机号码</label>
+                                {/* <label className="text-xs font-medium text-gray-500 ml-1">手机号码</label> */}
                                 <div className="relative">
                                     <Smartphone className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
                                     <Input
@@ -195,7 +197,7 @@ export default function LicenseSetting({ className = '' }: { className?: string 
 
                             {/* 验证码输入 */}
                             <div className="space-y-1.5">
-                                <label className="text-xs font-medium text-gray-500 ml-1">验证码</label>
+                                {/* <label className="text-xs font-medium text-gray-500 ml-1">验证码</label> */}
                                 <div className="flex gap-3">
                                     <div className="relative flex-1">
                                         {/* <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} /> */}
@@ -220,6 +222,19 @@ export default function LicenseSetting({ className = '' }: { className?: string 
                                     >
                                         {countdown > 0 ? (`${countdown}s`) : ("获取验证码")}
                                     </Button>
+                                </div>
+                            </div>
+
+                            {/* 邀请码输入 */}
+                            <div className="space-y-1.5">
+                                {/* <label className="text-xs font-medium text-gray-500 ml-1">邀请码（可选）</label> */}
+                                <div className="relative">
+                                    <Input
+                                        placeholder="请输入邀请码（可选）"
+                                        value={inviteCode}
+                                        onChange={(e) => setInviteCode(e.target.value)}
+                                        className="h-11 bg-gray-50/50 border-gray-200 focus:bg-white transition-colors"
+                                    />
                                 </div>
                             </div>
 
