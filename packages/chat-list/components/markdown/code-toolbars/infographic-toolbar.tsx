@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { Check, Copy, FileOutput } from 'lucide-react';
+import { Check, Copy, Edit2, FileOutput } from 'lucide-react';
 import IconButton from 'chat-list/components/icon-button';
 import { useTranslation } from 'react-i18next';
-import { copyByClipboard, svgAsPng } from 'chat-list/utils';
+import { copyByClipboard, openUrl, svgAsPng } from 'chat-list/utils';
 import sheetApi from '@api/sheet';
 import slideApi from '@api/slide';
 import docApi from '@api/doc';
 import { Infographic } from '@antv/infographic';
+import pako from 'pako';
 
 interface InfographicToolbarProps {
     containerRef: React.RefObject<HTMLDivElement>;
@@ -94,6 +95,25 @@ export const InfographicToolbar: React.FC<InfographicToolbarProps> = ({
         }, 1000);
     };
 
+    const editInEditor = () => {
+        const compressed = pako.deflate(dsl, { level: 9 });
+
+        // Uint8Array → binary string → base64
+        let binaryString = '';
+        for (let i = 0; i < compressed.length; i++) {
+            binaryString += String.fromCharCode(compressed[i]);
+        }
+
+        // 转成 base64url（替换 +→- /→_ 并去掉末尾 =）
+        const base64url = btoa(binaryString)
+            .replace(/\+/g, '-')
+            .replace(/\//g, '_')
+            .replace(/=+$/, '');
+
+        const url = `https://infographic.antv.vision/editor?content=pako%3A${base64url}`;
+        openUrl(url);
+    };
+
     return (
         <div className="mt-4 flex items-center gap-2">
             {docType !== 'chat' && (
@@ -114,6 +134,13 @@ export const InfographicToolbar: React.FC<InfographicToolbarProps> = ({
                     {t('common.copy')}
                 </IconButton>
             )}
+            <IconButton
+                onClick={editInEditor}
+                className='w-auto px-1 py-3 mr-1'
+                icon={Edit2}
+            >
+                {t('common.edit')}
+            </IconButton>
         </div>
     );
 };
