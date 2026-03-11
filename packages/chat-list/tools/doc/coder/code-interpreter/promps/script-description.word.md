@@ -211,6 +211,128 @@ function main() {
 }
 ```
 
+ADD TABLE COLUMN CODE TEMPLATE:
+
+```javascript
+function main() {
+  return Word.run(async (context) => {
+    try {
+
+      // ✅ 1. Always load + sync before accessing a collection
+      //var tables = context.document.body.tables // all tables
+      const selection = context.document.getSelection(); // selected tables
+      const tables = selection.tables;
+      context.load(tables, 'items');
+      await context.sync();
+
+      if (tables.items.length === 0) {
+        console.log('No tables found in the document.');
+        return;
+      }
+
+      const table = tables.items[0];
+
+      // ✅ 2. Load scalar properties on an object (array syntax supported)
+      context.load(table, ['rowCount']);
+      await context.sync();
+
+      // ✅ 3. Sub-collections (columns / rows) also require load + sync
+      table.columns.load('items');
+      await context.sync();
+      const columnCount = table.columns.items.length;
+
+      // ✅ 4. Insert columns via a cell reference
+      //
+      //    cell.insertColumns(location, count, values)
+      //
+      //    - location : Word.InsertLocation.after | before
+      //    - count    : number of columns to insert
+      //    - values   : 2D array shaped as [rows][columns]
+      //                 • 1st dimension length = number of rows to fill
+      //                 • 2nd dimension length = must equal count
+      //
+      //    Example — insert 2 columns, fill only the header row (row 0):
+      //      count  = 2
+      //      values = [["Gender", "Salary"]]   // 1 row × 2 columns
+      //
+      //    Example — insert 2 columns, fill 3 rows:
+      //      count  = 2
+      //      values = [                        // 3 rows × 2 columns
+      //        ["Gender", "Salary"],           // row 0
+      //        ["Male",   "5000"  ],           // row 1
+      //        ["Female", "6000"  ],           // row 2
+      //      ]
+      const lastCell = table.getCell(0, columnCount - 1);
+      lastCell.insertColumns(Word.InsertLocation.after, 1, [["Gender"]]);
+      await context.sync();
+
+      // ✅ 5. Write operations: assign directly, no load needed, commit with sync
+      table.rows.load('items');
+      await context.sync();
+
+      for (let i = 1; i < table.rows.items.length; i++) {
+        const cell = table.getCell(i, columnCount);
+        cell.value = 'Male'; // direct assignment — no load required
+      }
+
+      await context.sync();
+      console.log('Done.');
+
+    } catch (error) {
+      console.error('Error:', error);
+    }
+  });
+}
+```
+
+DELETE TABLE ROW CODE TEMPLATE:
+
+```javascript
+function main() {
+  return Word.run(async (context) => {
+
+    // ✅ Always load + sync before accessing a collection
+    //var tables = context.document.body.tables // all tables
+    const selection = context.document.getSelection(); // selected tables
+    const tables = selection.tables;
+    context.load(tables, 'items');
+    await context.sync();
+
+    if (tables.items.length === 0) {
+      console.log('No table found in selection.');
+      return;
+    }
+
+    const table = tables.items[0];
+
+    // ✅ Load rows collection
+    const rows = table.rows;
+    context.load(rows, 'items');
+    await context.sync();
+
+    // ✅ For each row: load its cells, then delete the last one
+    //    Deleting a cell removes the entire column cell for that row.
+    //    Repeat across all rows to remove the full column.
+    for (let i = 0; i < rows.items.length; i++) {
+      const row = rows.items[i];
+
+      // ✅ cells is a sub-collection — must load 'items' before accessing
+      context.load(row.cells, 'items');
+      await context.sync();
+
+      const cellCount = row.cells.items.length;
+      if (cellCount > 0) {
+        row.cells.items[cellCount - 1].delete(); // write op — no load needed
+      }
+    }
+
+    // ✅ Commit all delete operations at once
+    await context.sync();
+    console.log('Last column deleted.');
+  });
+}
+```
+
 SEARCH TEXT AND SET FONT PROPERTIES:
 
 ```javascript
