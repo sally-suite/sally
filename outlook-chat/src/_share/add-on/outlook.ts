@@ -187,9 +187,122 @@ export const getSelectedTextAndType = async (): Promise<{ text: string, type: 't
 }
 
 
-export const getDocumentContent = async () => {
-    const result = await getBodyText();
-    return result?.text || "";
+/**
+ * 辅助：将 Office.EmailAddressDetails[] 格式化为 "显示名 <邮件地址>" 列表
+ */
+function formatRecipients(recipients: Office.EmailAddressDetails[] | null | undefined): string {
+    if (!recipients || recipients.length === 0) return '';
+    return recipients
+        .map(r => r.displayName ? `${r.displayName} <${r.emailAddress}>` : r.emailAddress)
+        .join('; ');
+}
+
+/**
+ * 在撰写模式下异步获取收件人列表
+ */
+function getRecipientsAsync(
+    field: Office.Recipients
+): Promise<Office.EmailAddressDetails[]> {
+    return new Promise((resolve) => {
+        field.getAsync((result) => {
+            if (result.status === Office.AsyncResultStatus.Succeeded) {
+                resolve(result.value || []);
+            } else {
+                resolve([]);
+            }
+        });
+    });
+}
+
+/**
+ * 在撰写模式下异步获取字符串字段（如 subject）
+ */
+function getStringFieldAsync(
+    field: { getAsync: (callback: (result: Office.AsyncResult<string>) => void) => void }
+): Promise<string> {
+    return new Promise((resolve) => {
+        field.getAsync((result) => {
+            if (result.status === Office.AsyncResultStatus.Succeeded) {
+                resolve(result.value || '');
+            } else {
+                resolve('');
+            }
+        });
+    });
+}
+
+/**
+ * 获取当前邮件的完整内容，包括发件人、收件人、主题、日期，以及正文。
+ * 同时兼容阅读模式（Read）和撰写模式（Compose）。
+ */
+export const getDocumentContent = async (): Promise<string> => {
+    const item = Office.context.mailbox.item;
+    if (!item) return '';
+
+    const isCompose = typeof item.getSelectedDataAsync === 'function';
+
+    let subject = '';
+    let fromStr = '';
+    let toStr = '';
+    let ccStr = '';
+    let bccStr = '';
+    let dateStr = '';
+    let bodyText = '';
+
+    if (isCompose) {
+        // ---- 撰写模式：大部分属性需要异步获取 ----
+        const [subjectVal, toRecipients, ccRecipients, bccRecipients] = await Promise.all([
+            getStringFieldAsync(item.subject as any),
+            getRecipientsAsync(item.to),
+            getRecipientsAsync(item.cc),
+            (item as any).bcc ? getRecipientsAsync((item as any).bcc) : Promise.resolve([]),
+        ]);
+
+        subject = subjectVal;
+        toStr = formatRecipients(toRecipients);
+        ccStr = formatRecipients(ccRecipients);
+        bccStr = formatRecipients(bccRecipients);
+
+        // 撰写模式下发件人即当前用户
+        const userProfile = Office.context.mailbox.userProfile;
+        fromStr = userProfile
+            ? `${userProfile.displayName} <${userProfile.emailAddress}>`
+            : '';
+    } else {
+        // ---- 阅读模式：大部分属性可以同步读取 ----
+        subject = (item as any).subject || '';
+
+        const from: Office.EmailAddressDetails = (item as any).from;
+        fromStr = from
+            ? (from.displayName ? `${from.displayName} <${from.emailAddress}>` : from.emailAddress)
+            : '';
+
+        toStr = formatRecipients((item as any).to);
+        ccStr = formatRecipients((item as any).cc);
+
+        // 日期：阅读模式下为 dateTimeCreated / dateTimeModified
+        const dateVal: Date = (item as any).dateTimeCreated;
+        dateStr = dateVal ? dateVal.toLocaleString() : '';
+    }
+
+    // 获取正文（纯文本）
+    const bodyResult = await getBodyText();
+    bodyText = bodyResult?.text || '';
+
+    // 拼接为结构化文本，方便 AI 理解
+    const lines: string[] = [];
+    if (subject) lines.push(`Subject: ${subject}`);
+    if (fromStr) lines.push(`From: ${fromStr}`);
+    if (toStr) lines.push(`To: ${toStr}`);
+    if (ccStr) lines.push(`Cc: ${ccStr}`);
+    if (bccStr) lines.push(`Bcc: ${bccStr}`);
+    if (dateStr) lines.push(`Date: ${dateStr}`);
+    if (bodyText) {
+        lines.push('');
+        lines.push(`Body:\n${bodyText}`);
+    }
+
+    return lines.join('\n');
 }
 
 let timer: any;
