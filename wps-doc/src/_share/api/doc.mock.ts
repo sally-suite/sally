@@ -9,6 +9,8 @@ import {
 import { addEquationNumbering, batchAddEquationNumbering } from '../add-on/equation'
 import { executeCommands } from '../add-on/ooxml-executor';
 
+import { getComments, replyToComments } from '../add-on/doc-review';
+
 class DocService implements IDocService {
   insertTable = insertTable;
   insertImage = insertImage;
@@ -35,5 +37,8 @@ class DocService implements IDocService {
 
   replaceTextAndComment = replaceTextAndComment;
   executeCommands = executeCommands;
+
+  getComments = getComments;
+  replyToComments = replyToComments;
 }
 export default new DocService();

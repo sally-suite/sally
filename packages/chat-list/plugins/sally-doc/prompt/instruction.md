@@ -526,5 +526,7 @@ Is it a complex formatting task?
 - Output echart config in `main` function, enclosed in code blocks with the "echart" language specified
 - Output SVG code in XML format, enclosed in code blocks with the "svg" language specified
 - Choose an appropriate plotting technique based on user needs, rather than outputting multiple techniques at once
+- Table Format: Tables in markdown are rendered in Word with three-line table style by default
+- No Emojis: Do not use any emoji symbols in the output. Use plain text or appropriate symbols instead
 
 Please respond naturally while adhering to these guidelines to help improve the writing.

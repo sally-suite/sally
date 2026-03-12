@@ -885,3 +885,72 @@ export const searchEmail = async (keyword: string, maxResults: number = 50): Pro
     }
 };
 
+/**
+ * 使用 Graph API 发送邮件
+ * @param options 发送邮件配置选项
+ * @returns {Promise<void>}
+ */
+export const sendEmail = async (options: {
+    subject: string;
+    body: string;
+    bodyType?: 'text' | 'html';
+    to: { displayName?: string, emailAddress: string }[];
+    cc?: { displayName?: string, emailAddress: string }[];
+    bcc?: { displayName?: string, emailAddress: string }[];
+    saveToSentItems?: boolean;
+}): Promise<void> => {
+    try {
+        const accessToken = await getGraphAccessToken();
+        const graphEndpoint = `https://graph.microsoft.com/v1.0/me/sendMail`;
+
+        // 构建 Graph API 期望的收件人格式
+        const mapRecipients = (recipients?: { displayName?: string, emailAddress: string }[]) => {
+            return recipients?.map(r => ({
+                emailAddress: {
+                    address: r.emailAddress,
+                    name: r.displayName || ''
+                }
+            })) || [];
+        };
+
+        const mailData = {
+            message: {
+                subject: options.subject,
+                body: {
+                    contentType: options.bodyType === 'html' ? 'HTML' : 'Text',
+                    content: options.body
+                },
+                toRecipients: mapRecipients(options.to),
+                ccRecipients: mapRecipients(options.cc),
+                bccRecipients: mapRecipients(options.bcc)
+            },
+            saveToSentItems: options.saveToSentItems !== false ? 'true' : 'false'
+        };
+
+        const response = await fetch(graphEndpoint, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${accessToken}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(mailData)
+        });
+
+        if (!response.ok) {
+            let errorMsg = response.statusText;
+            try {
+                const errorData = await response.json();
+                if (errorData?.error?.message) {
+                    errorMsg = errorData.error.message;
+                }
+            } catch (e) {
+                // 忽略解析错误
+            }
+            throw new Error(`Graph API 发送邮件失败: ${response.status} ${errorMsg}`);
+        }
+    } catch (error) {
+        console.error('发送邮件失败:', error);
+        throw new Error(`发送邮件失败: ${error instanceof Error ? error.message : '未知错误'}`);
+    }
+};
+

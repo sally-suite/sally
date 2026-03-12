@@ -18,7 +18,8 @@ import {
   getAttachments,
   getRecentEmailHistory,
   getEmailFullContent,
-  searchEmail
+  searchEmail,
+  sendEmail
 } from '../add-on/outlook'
 
 import {
@@ -77,6 +78,8 @@ class EmailService implements IEmailService {
   moveEmail = moveEmail;
   createMailFolder = createMailFolder;
   getMailFolders = getMailFolders;
+
+  sendEmail = sendEmail;
 }
 
 export default new EmailService();

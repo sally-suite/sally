@@ -41,50 +41,50 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   };
 
   quickReplies = () => {
-      return [
-        // {
-        //   code: 'readOoxml',
-        //   name: 'readOoxml'
-        // },
-        // {
-        //   code: 'ooxmlReplace',
-        //   name: 'ooxmlReplace'
-        // },
-        // {
-        //   code: 'getDocumentMap',
-        //   name: 'getDocumentMap'
-        // }
-      ];
-    };
-    onQuickReply = async (item: QuickReplyItem) => {
-      // const { appendMsg, setPlugins, plugins } = this.context;
-
-     
-      // if (item.code == 'readOoxml') {
-      //   const fullContent = await docApi.getDocumentContent();
-      //   console.log(fullContent)
-      //   appendMsg(this.buildChatMessage(fullContent,'text'))
-      // } else {
-      //   docApi.executeCommands([
-      //     { "action": "replace_text", "anchor": "§19", "new_text": "测试" },
-      //     { "action": "delete", "anchor": "§21" },
-      //     { "action": "insert_after", "anchor": "§22", "text": "阿打发打发",style:'P' },
-      //     { "action": "replace_cell", "anchor": "§82-R4", "col": 2, "new_text": "5600" },
-      //     { "action": "replace_cell", "anchor": "§82-R5", "col": 2, "new_text": "9000" },
-      //     // { "action": "replace_cell", "anchor": "§22-R6", "col": 2, "new_text": "2400" },
-      //     // { "action": "replace_cell", "anchor": "§22-R7", "col": 2, "new_text": "6000" },
-      //     // { "action": "replace_cell", "anchor": "§22-R8", "col": 2, "new_text": "7000" }
-      //   ]
-      //   )
+    return [
+      // {
+      //   code: 'readOoxml',
+      //   name: 'readOoxml'
+      // },
+      // {
+      //   code: 'ooxmlReplace',
+      //   name: 'ooxmlReplace'
+      // },
+      // {
+      //   code: 'getDocumentMap',
+      //   name: 'getDocumentMap'
       // }
-  
-  
-    };
+    ];
+  };
+  onQuickReply = async (item: QuickReplyItem) => {
+    // const { appendMsg, setPlugins, plugins } = this.context;
+
+
+    // if (item.code == 'readOoxml') {
+    //   const fullContent = await docApi.getDocumentContent();
+    //   console.log(fullContent)
+    //   appendMsg(this.buildChatMessage(fullContent,'text'))
+    // } else {
+    //   docApi.executeCommands([
+    //     { "action": "replace_text", "anchor": "§19", "new_text": "测试" },
+    //     { "action": "delete", "anchor": "§21" },
+    //     { "action": "insert_after", "anchor": "§22", "text": "阿打发打发",style:'P' },
+    //     { "action": "replace_cell", "anchor": "§82-R4", "col": 2, "new_text": "5600" },
+    //     { "action": "replace_cell", "anchor": "§82-R5", "col": 2, "new_text": "9000" },
+    //     // { "action": "replace_cell", "anchor": "§22-R6", "col": 2, "new_text": "2400" },
+    //     // { "action": "replace_cell", "anchor": "§22-R7", "col": 2, "new_text": "6000" },
+    //     // { "action": "replace_cell", "anchor": "§22-R8", "col": 2, "new_text": "7000" }
+    //   ]
+    //   )
+    // }
+
+
+  };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'get_page_content', 'open_drawio', 'insert_text', 'get_document_map', 'read_document', 'append_text_chunk', 'commit_text_insert', 'execute_commands', 'code_interpreter'];
+  tools: any[] = ['search', 'get_page_content', 'open_drawio', 'insert_text', 'get_document_map', 'read_document', 'append_text_chunk', 'commit_text_insert', 'execute_commands', 'get_comments', 'reply_to_comments', 'code_interpreter'];
   agents: any[] = ['vision', 'uml', 'formula'];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();

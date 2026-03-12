@@ -315,3 +315,33 @@ export const searchEmail = async (keyword: string, maxResults: number = 50): Pro
     const result = JSON.parse(resultJson);
     return result;
 };
+
+/**
+ * 使用 Outlook VSTO 发送邮件
+ * @param options 发送邮件配置选项
+ * @returns {Promise<void>}
+ */
+export const sendEmail = async (options: {
+    subject: string;
+    body: string;
+    bodyType?: 'text' | 'html';
+    to: { displayName?: string, emailAddress: string }[];
+    cc?: { displayName?: string, emailAddress: string }[];
+    bcc?: { displayName?: string, emailAddress: string }[];
+    saveToSentItems?: boolean;
+}): Promise<void> => {
+    const outlook = getOutlookHost();
+
+    // 检查接口是否存在
+    if (!outlook.sendEmail) {
+        throw new Error('The sendEmail interface is not available. Your version may be outdated. Please upgrade to the latest version.');
+    }
+
+    try {
+        // 调用 VSTO 接口发送邮件
+        outlook.sendEmail(JSON.stringify(options));
+    } catch (error) {
+        console.error('发送邮件失败:', error);
+        throw new Error(`发送邮件失败: ${error instanceof Error ? error.message : '未知错误'}`);
+    }
+};

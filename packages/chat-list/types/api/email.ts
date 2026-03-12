@@ -163,6 +163,21 @@ export interface IEmailService {
     getMailFolders?: () => Promise<MailFolder[]>;
     moveEmail?: (emailId: string, folderId: string) => Promise<void>;
     createMailFolder?: (displayName: string) => Promise<MailFolder>;
+
+    // 发送邮件
+    sendEmail?: (options: SendEmailOptions) => Promise<void>;
 }
 
+/**
+ * 发送邮件选项
+ */
+export interface SendEmailOptions {
+    subject: string;
+    body: string;
+    bodyType?: 'text' | 'html';
+    to: { displayName?: string, emailAddress: string }[];
+    cc?: { displayName?: string, emailAddress: string }[];
+    bcc?: { displayName?: string, emailAddress: string }[];
+    saveToSentItems?: boolean;
+}
 

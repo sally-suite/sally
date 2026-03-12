@@ -118,6 +118,36 @@ export interface IDocCommandResult {
 }
 
 
+export interface IDocCommentReply {
+    id: string;
+    content: string;
+    authorName: string;
+    authorEmail: string;
+    date: string | Date;
+}
+
+export interface IDocComment {
+    id: string;
+    content: string;
+    authorName: string;
+    authorEmail: string;
+    date: string | Date;
+    resolved: boolean;
+    annotatedText: string;
+    replies: IDocCommentReply[];
+}
+
+export interface IDocCommentReplyItem {
+    commentId: string;
+    replyText: string;
+}
+
+export interface IDocCommentReplyResult {
+    commentId: string;
+    success: boolean;
+    error?: string;
+}
+
 export interface IDocService {
     insertTable: (value: string[][], options: ITableOption) => Promise<void>;
     insertText: (value: string, opitions?: IInsertTextOption) => Promise<void>;
@@ -170,6 +200,9 @@ export interface IDocService {
     moveCursor?: (anchorText: string) => Promise<void>;
 
     executeCommands?: (commands: IDocCommand[]) => Promise<IDocCommandResult>;
+
+    getComments?: () => Promise<IDocComment[]>;
+    replyToComments?: (replies: IDocCommentReplyItem[]) => Promise<IDocCommentReplyResult[]>;
 }
 
 

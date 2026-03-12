@@ -17,6 +17,9 @@ import {
   deselect,
   getAttachments,
   getRecentEmailHistory,
+  getEmailFullContent,
+  searchEmail,
+  sendEmail
 } from '../add-on/outlook'
 
 import {
@@ -40,6 +43,7 @@ import {
 } from '../add-on/outlook-folder'
 
 
+
 class EmailService implements IEmailService {
   insertTable = insertTable;
   insertImage = insertImage;
@@ -58,6 +62,8 @@ class EmailService implements IEmailService {
   deselect = deselect;
   getAttachments = getAttachments;
   getRecentEmailHistory = getRecentEmailHistory;
+  getEmailFullContent = getEmailFullContent;
+  searchEmail = searchEmail;
 
   createTodoTask = createTodoTask;
   getTodoTasks = getTodoTasks;
@@ -72,6 +78,8 @@ class EmailService implements IEmailService {
   moveEmail = moveEmail;
   createMailFolder = createMailFolder;
   getMailFolders = getMailFolders;
+
+  sendEmail = sendEmail;
 }
 
 export default new EmailService();
