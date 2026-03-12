@@ -1225,11 +1225,11 @@ export async function getSheetInfo() {
 
                 sheetInfo.push({
                     sheetName: sheet.Name,
-                    first20Rows: markdown,
+                    first10Rows: markdown,
                     address: rangeAddr,
                     rowCount: range.Rows.Count,
                     columnCount: range.Columns.Count,
-                    description: `Data range is ${rangeAddr}, first20Rows is the first 20 rows of data in the data range. The first row of values is column letters, the first item of each row is row number`
+                    description: `Data range is ${rangeAddr}, first10Rows is the first 10 rows of data in the data range. The first row of values is column letters, the first item of each row is row number`
                 });
             }
 

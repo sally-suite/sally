@@ -102,7 +102,7 @@ class SheetServiceMock implements ISheetService {
             if (data.length == 0) {
                 sheetInfo.push({
                     sheetName: sheetName,
-                    first20Rows: '',
+                    first10Rows: '',
                     address: 'A1',
                     rowCount: 0,
                     columnCount: 0,
@@ -111,8 +111,8 @@ class SheetServiceMock implements ISheetService {
                 continue;
             }
 
-            // Limit to 20 rows (matching Office version)
-            const limitRows = 20;
+            // Limit to 10 rows (matching Office version)
+            const limitRows = 10;
             const values = data.slice(0, limitRows);
             const numRows = data.length;
             const numCols = data[0].length;
@@ -144,11 +144,11 @@ class SheetServiceMock implements ISheetService {
 
             sheetInfo.push({
                 sheetName: sheetName,
-                first20Rows: markdown,
+                first10Rows: markdown,
                 address,
                 rowCount: numRows,
                 columnCount: numCols,
-                description: `Data range is ${address}, first20Rows is the first 20 rows of data in the data range. The first row of values is column letters, the first item of each row is row number`
+                description: `Data range is ${address}, first10Rows is the first 10 rows of data in the data range. The first row of values is column letters, the first item of each row is row number`
             });
         }
 

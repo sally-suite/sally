@@ -1012,8 +1012,8 @@ export async function getSheetInfo() {
                 continue;
             }
 
-            // Limit to top 20 rows to avoid context limits
-            const limitRows = 20;
+            // Limit to top 10 rows to avoid context limits
+            const limitRows = 10;
             const numRows = Math.min(range.rowCount, limitRows);
             const numCols = range.columnCount;
             // Excel.Range.getRangeByIndexes is 0-indexed
@@ -1043,11 +1043,11 @@ export async function getSheetInfo() {
 
             sheetInfo.push({
                 sheetName: sheet.name,
-                first20Rows: markdown,
+                first10Rows: markdown,
                 address: range.address,
                 rowCount: range.rowCount,
                 columnCount: range.columnCount,
-                description: `Data range is ${range.address}, first20Rows is the first 20 rows of data in the data range. The first row of values is column letters, the first item of each row is row number`
+                description: `Data range is ${range.address}, first10Rows is the first 10 rows of data in the data range. The first row of values is column letters, the first item of each row is row number`
             });
         }
         const fileName = getFileName();
