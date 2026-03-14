@@ -376,6 +376,61 @@ async function cmdDeleteWithRef(
     entry.obj.getRange(Word.RangeLocation.whole).delete();
 }
 
+/**
+ * 检测文本是否包含公式（LaTeX 数学公式模式）
+ */
+function containsFormula(text: string): boolean {
+    // 检测常见数学公式模式
+    const formulaPatterns = [
+        /\$\$[\s\S]*?\$\$/,  // 块级公式 $$...$$
+        /\$[^\$\n]+?\$/,     // 行内公式 $...$
+        /\\[\[\{][\s\S]*?\\[\]\}]/, // \[...\] 或 \{...\}
+        /\\begin\{equation\}[\s\S]*?\\end\{equation\}/, // LaTeX equation 环境
+        /\\begin\{align\*?\}[\s\S]*?\\end\{align\*?\}/, // LaTeX align 环境
+    ];
+    
+    return formulaPatterns.some(pattern => pattern.test(text));
+}
+
+async function cmdAddCommentWithRef(
+    ctx: Word.RequestContext,
+    cmd: Extract<ICommand, { action: 'add_comment' }>,
+    map: ResolvedMap,
+): Promise<void> {
+    const para = getParaEntry(map, cmd.anchor);
+    
+    // 检查批注内容是否包含公式
+    const commentContainsFormula = containsFormula(cmd.comment);
+    
+    if (commentContainsFormula) {
+        // 如果批注内容包含公式，则对整个段落添加批注
+        const range = para.getRange(Word.RangeLocation.whole);
+        range.insertComment(cmd.comment);
+    } else {
+        // 如果批注内容是纯文本，则搜索并针对特定文本添加批注
+        const range = para.getRange();
+        
+        // 搜索要标注的文本
+        const searchResults = range.search(cmd.text, {
+            matchCase: false,
+            matchWholeWord: false,
+        });
+        
+        // 加载搜索结果
+        searchResults.load('items');
+        await ctx.sync();
+        
+        if (searchResults.items.length > 0) {
+            // 找到匹配文本，添加批注
+            searchResults.items[0].insertComment(cmd.comment);
+        } else {
+            // 如果未找到精确匹配，对整个段落添加批注
+            const wholeRange = para.getRange(Word.RangeLocation.whole);
+            wholeRange.insertComment(cmd.comment);
+        }
+    }
+}
+
 async function cmdReplaceCellWithRef(
     ctx: Word.RequestContext,
     cmd: Extract<ICommand, { action: 'replace_cell' }>,
@@ -426,6 +481,7 @@ async function executeSingleCommandWithRef(
         case 'insert_after': return cmdInsertAfterWithRef(ctx, cmd, map);
         case 'delete': return cmdDeleteWithRef(ctx, cmd, map);
         case 'replace_cell': return cmdReplaceCellWithRef(ctx, cmd, map);
+        case 'add_comment': return cmdAddCommentWithRef(ctx, cmd, map);
         default: throw new Error(`Unknown action: ${(cmd as any).action}`);
     }
 }

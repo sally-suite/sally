@@ -11,7 +11,7 @@ export const main: ITool['func'] = async ({ commands }: { commands: IDocCommand[
 
 export default {
     "name": "execute_commands",
-    "description": "Execute a list of commands to modify the Word document. Use this tool after reading the document. Commands support replace_text, change_style, insert_after, delete, and replace_cell.",
+    "description": "Execute a list of commands to modify the Word document. Use this tool after reading the document. Commands support replace_text, change_style, insert_after, delete, replace_cell, and add_comment.",
     "parameters": {
         "type": "object",
         "properties": {
@@ -22,7 +22,7 @@ export default {
                     "properties": {
                         "action": {
                             "type": "string",
-                            "enum": ["replace_text", "change_style", "insert_after", "delete", "replace_cell"]
+                            "enum": ["replace_text", "change_style", "insert_after", "delete", "replace_cell", "add_comment"]
                         },
                         "anchor": {
                             "type": "string",
@@ -42,7 +42,11 @@ export default {
                         },
                         "text": {
                             "type": "string",
-                            "description": "Required for insert_after"
+                            "description": "Required for insert_after and add_comment. For add_comment, this is the text to search and annotate."
+                        },
+                        "comment": {
+                            "type": "string",
+                            "description": "Required for add_comment. The comment content to add."
                         },
                         "col": {
                             "type": "number",

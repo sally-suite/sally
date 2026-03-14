@@ -108,7 +108,8 @@ export type IDocCommand =
     | { action: 'change_style'; anchor: string; new_style: string }
     | { action: 'insert_after'; anchor: string; style: string; text: string }
     | { action: 'delete'; anchor: string }
-    | { action: 'replace_cell'; anchor: string; col: number; new_text: string };
+    | { action: 'replace_cell'; anchor: string; col: number; new_text: string }
+    | { action: 'add_comment'; anchor: string; text: string; comment: string };
 
 export interface IDocCommandResult {
     success: boolean;
