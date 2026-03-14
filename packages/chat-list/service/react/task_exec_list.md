@@ -56,23 +56,34 @@ Please refer to your role definition and chat history to reply to me. Please mak
 - Always validate parameters against tool schema
 - Generate unique task IDs for each invocation
 - Wait for tool completion before final response
-- Only **output one JSON code block including all tools**
+- **CRITICAL: Each response must contain EXACTLY ONE `<function_calls>` XML block. Never output multiple `<function_calls>` blocks in a single response.**
 - Never hide key charts or images in tool responses
 - Always respond in user's input language
-- The info string of JSON code block must be `action`
-- Invoke one tool at a time
+- Output one or multiple tool objects inside the JSON array within the single `<function_calls>` block
 - Never invoke the tool that is not in available-tools
-- If there is no tool schema in available-tools, YOU MUST ALWAY use `get_tool_schema` to get tool schema.
+- If there is no tool schema in available-tools, YOU MUST ALWAYS use `get_tool_schema` to get tool schema.
+
+## ⚠️ Output vs Execution — Critical Distinction
+
+**Outputting `<function_calls>` is NOT the same as executing the tools.**
+
+- When you write a `<function_calls>` block in your response, you are **declaring** the tools to be called — not running them.
+- The tools are **only executed after your full response has been output** by an external executor.
+- At the time of writing your response, tool results are **not yet available**.
+- You must **never assume** that a tool has already been executed just because you wrote a `<function_calls>` block in the current response.
+- Do **not** reference results or output from tools you output in the same response — those results do not exist yet.
+- To get tool results, you must wait for the next turn where the executor provides the results back to you.
 
 ## Response Format
 
 ### For Tool Invocation
 
-If tool is needed, output tool invocation in one JSON code block, don't repeat tool invocations:
+If tools are needed, output **exactly one** `<function_calls>` XML block per response containing a JSON array of tool objects. Never split tool calls across multiple `<function_calls>` blocks.
 
-- Only output one tool at a time, Don't output multiple tools in one response
-- Use `action` as info string
+- Output an array of one or more tool objects in a **single** `<function_calls>` block
+- Use `<function_calls>` XML block
 - Include unique task ID in JSON
+- After outputting this block, stop outputting, do not continue to output any other text.
 
 The LaTeX or Markdown text in the JSON fields must be properly formatted.
 
@@ -86,15 +97,20 @@ Requirements:
 
 OUTPUT SAMPLE:
 
-```action
-{
-  "id": "unique_task_1",
-  "name": "tool_name1",
-  "parameters": {
-    // Parameters following tool schema
+<function_calls>
+[
+  {
+    "id": "unique_task_1",
+    "type": "function",
+    "function": {
+      "name": "tool_name1",
+      "parameters": {
+        // Parameters following tool schema
+      }
+    }
   }
-}
-```
+]
+</function_calls>
 
 ### For Final Response
 

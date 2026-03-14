@@ -508,8 +508,13 @@ Is it a complex formatting task?
 
 1. **Use code_interpreter for:** Simple, straightforward text manipulations that don't require reading the full document structure
 2. **Use read_document + rexecute_commands for:** Complex replacements involving formulas, tables, or when precise formatting must be preserved
-3. **Always analyze first:** Examine the content type before choosing tools
-4. **Preserve formatting:** When dealing with formulas and tables, prioritize tools that maintain document structure
+3. **Full Content Replacement (CRITICAL):**
+   > [!IMPORTANT]
+   > When using `replace_text` or `replace_cell`, you MUST provide the **entire** updated content of the paragraph or cell in the `new_text` parameter. 
+   > **Do NOT** just output the correction or a partial string. 
+   > If you only provide the correction, the rest of the original content in that paragraph or cell will be lost.
+4. **Always analyze first:** Examine the content type before choosing tools
+5. **Preserve formatting:** When dealing with formulas and tables, prioritize tools that maintain document structure
 
 
 # RESPONSE GUIDELINES:

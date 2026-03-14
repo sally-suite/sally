@@ -68,6 +68,21 @@ export const extractJsonDataFromMd = (inputText: string) => {
 
 export const extractToolJsonDataFromMd = (inputText: string) => {
     try {
+        // Try to parse <function_calls> format first
+        const functionCallsRegex = /<function_calls>\s*([\s\S]*?)\s*<\/function_calls>/g;
+        let match;
+        const matches: string[] = [];
+
+        while ((match = functionCallsRegex.exec(inputText)) !== null) {
+            matches.push(match[1].trim());
+        }
+
+        if (matches.length > 0) {
+            const jsonData = matches[0];
+            const parsed = JSON.parse(jsonData);
+            return Array.isArray(parsed) ? parsed : [parsed];
+        }
+
         // 方法1：优先使用marked解析器，它能正确处理嵌套的```
         const renderer = new marked.Renderer();
         const codeBlocks: string[] = [];
@@ -80,10 +95,8 @@ export const extractToolJsonDataFromMd = (inputText: string) => {
         };
 
         marked(inputText, { renderer });
-        console.log("Code blocks found via marked:", codeBlocks);
         if (codeBlocks.length > 0) {
             const jsonData = codeBlocks[0];
-            console.log("Found action block via marked:", jsonData);
             return JSON.parse(jsonData);
         }
 

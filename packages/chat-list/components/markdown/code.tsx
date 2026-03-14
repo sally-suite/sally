@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronUp, Copy, FileOutput, Loader2 } from 'lucide-react';
 import IconButton from 'chat-list/components/icon-button';
 import { cn } from 'chat-list/lib/utils';
-import { useTranslation } from 'react-i18next';
 import useChatState from 'chat-list/hook/useChatState';
 import { registry } from './code-renderers/renderer-registry';
 import { CodeRendererProps } from './code-renderers/base-renderer';
@@ -36,7 +35,7 @@ export const Code = (props: any) => {
     const renderer = registry.getRenderer(language);
 
     // Check if this is executable code
-    const isExecutable = language === 'javascript' || language === 'python' || language === 'csharp' || language ==='vba';
+    const isExecutable = language === 'javascript' || language === 'python' || language === 'csharp' || language === 'vba';
 
     // Track generation state
     useEffect(() => {
@@ -75,7 +74,7 @@ export const Code = (props: any) => {
 
     return (
         <div className="relative py-2 rounded" style={{ width: 'auto' }}>
-            <pre className='p-1 rounded bg-[#f6f8fa]'>
+            <pre className='p-1 rounded bg-[#f6f8fa] border border-gray-200 '>
                 <CodeHeader
                     language={language}
                     expand={expand}
@@ -85,7 +84,7 @@ export const Code = (props: any) => {
                     rendererProps={rendererProps}
                 />
 
-                <div className='transition-all overflow-auto' style={{ height: expand ? 'auto' : '0' }}>
+                <div className='transition-all bg-white overflow-auto' style={{ height: expand ? 'auto' : '0' }}>
                     <code>{children[0].props.children}</code>
                 </div>
             </pre>
@@ -114,14 +113,13 @@ const CodeHeader: React.FC<{
     isExecutable: boolean;
     rendererProps: CodeRendererProps;
 }> = ({ language, expand, isGenerating, onToggle, isExecutable, rendererProps }) => {
-    const { t } = useTranslation();
     const { copyOk, handleCopy, handleInsert, docType } = useCodeActions(
         rendererProps.script,
         language
     );
 
     return (
-        <div className='flex flex-row justify-between'>
+        <div className='flex flex-row justify-between hover:bg-gray-50 transition-colors duration-200'>
             <div className='flex flex-row items-center flex-1 cursor-pointer' onClick={onToggle}>
                 <span className='h-5 w-5 border border-slate-200 rounded-[4px] flex justify-center items-center'>
                     {!isGenerating && (

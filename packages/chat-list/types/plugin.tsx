@@ -1489,13 +1489,14 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 });
                 setTyping(true);
                 const content = result.content;
-                let tool = extractToolJsonDataFromMd(content);
+                console.log(content)
+                let toolsList = extractToolJsonDataFromMd(content);
 
                 // 如果没有解析到工具且内容包含action代码块，尝试修复JSON格式
-                if (!tool && content.includes('```action')) {
+                if (!toolsList && (content.includes('<function_calls>'))) {
                     try {
                         const fixedJson = await this.fixJsonFormat(content);
-                        tool = extractToolJsonDataFromMd(fixedJson);
+                        toolsList = extractToolJsonDataFromMd(fixedJson);
                     } catch (error) {
                         // JSON修复失败，提示用户重新输出
                         this.push({
@@ -1511,7 +1512,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
 
                 const res = {
-                    tools: tool ? [tool] : null
+                    tools: Array.isArray(toolsList) ? toolsList : (toolsList ? [toolsList] : null)
                 };
                 // console.log(res)
                 if ((res.tools && res.tools.length > 0)) {
@@ -1520,12 +1521,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
                             id: tool.id,
                             type: 'function',
                             function: {
-                                name: tool.name,
-                                arguments: JSON.stringify(tool.parameters || tool.arguments)
+                                name: tool.function.name,
+                                arguments: JSON.stringify(tool.function.parameters)
                             }
                         };
 
                     });
+                    // const tool_calls: ToolFunctinCall[] = res.tools;
                     const toolCalls = tool_calls.filter(p => toolMap[p.function.name]);
                     const allowedToolNames = tools.map((t: any) => t.function.name);
                     const validCalls = toolCalls.filter(p => allowedToolNames.includes(p.function.name));

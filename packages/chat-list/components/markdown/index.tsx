@@ -29,6 +29,7 @@ import Link from './link';
 import './index.less';
 import useChatState from 'chat-list/hook/useChatState';
 import { cn } from 'chat-list/lib/utils';
+import FunctionCalls from './function-calls';
 
 interface IMarkdownProps {
   docType?: string;
@@ -110,8 +111,15 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     setRoot(container.current);
   }, []);
 
-  // const content = replaceImageLinks(children);
-  const content = (replaceImageLinks(children));
+  const content = replaceImageLinks(children)
+    // Complete <function_calls>...</function_calls>
+    .replace(/<function_calls>\s*([\s\S]*?)\s*<\/function_calls>/g, (_, p1) => {
+      return `\n\`\`\`function_calls\n${p1}\n\`\`\`\n`;
+    })
+    // Streaming: opening tag with no closing tag yet
+    .replace(/<function_calls>\s*([\s\S]*)$/, (_, p1) => {
+      return `\n\`\`\`function_calls\n${p1}\n\`\`\`\n`;
+    });
   let remarkPlugins = [remarkGfm];
   let rehypePlugins = [rehypeRaw];
   if (supportMath) {
@@ -141,7 +149,14 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
           children={content}
           components={{
             ...comps,
-            pre: Code,
+            pre: (props: any) => {
+              const child = Array.isArray(props.children) ? props.children[0] : props.children;
+              if (child?.props?.className === 'language-function_calls') {
+                const script = Array.isArray(child.props.children) ? child.props.children[0] : child.props.children;
+                return <FunctionCalls>{script}</FunctionCalls>;
+              }
+              return <Code {...props} />;
+            },
             code: CodeInline,
             a: ({ node, ...props }: any) => {
               const url = props.href as string;
@@ -167,6 +182,8 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
               }
               return <span {...props}></span>;
             },
+            function_calls: FunctionCalls,
+            // 'function-calls': FunctionCalls,
             ...components
           }}
           remarkPlugins={remarkPlugins}

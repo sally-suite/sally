@@ -30,7 +30,7 @@ export default {
                         },
                         "new_text": {
                             "type": "string",
-                            "description": "Required for replace_text and replace_cell"
+                            "description": "REQUIRED for replace_text and replace_cell. It MUST contain the FULL updated content of the target paragraph or cell, including all unmodified parts, to prevent data loss."
                         },
                         "new_style": {
                             "type": "string",
