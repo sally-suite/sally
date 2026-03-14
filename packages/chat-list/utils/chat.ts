@@ -93,3 +93,19 @@ export class summaryMemory<T> extends Array<T> {
         this.splice(0, this.length);
     }
 }
+/**
+ * Normalize text by removing special characters that may be output by GLM 4.6V model
+ * @param text - The text to normalize
+ * @returns The normalized text
+ */
+export const normalizeText = (text: string): string => {
+    if (!text || typeof text !== 'string') {
+        return text;
+    }
+    // Only remove specific SPEAKER tags, preserve other HTML/XML tags
+    return text
+        // .replace(/<SPEAKER>/gi, '')
+        // .replace(/<\/SPEAKER>/gi, '')
+        .replace(/<\|begin_of_box\|>/gi, '')
+        .replace(/<\|end_of_box\|>/gi, '')
+}

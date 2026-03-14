@@ -19,10 +19,11 @@ import React, {
 import { findPlugin } from 'chat-list/plugins';
 import {
   IChatBody,
+  IChatResult,
 } from 'chat-list/types/chat';
 import { UserContext } from 'chat-list/store/userContext';
 import { chat, completions } from 'chat-list/service/message';
-import { buildChatMessage } from 'chat-list/utils/chat';
+import { buildChatMessage, normalizeText } from 'chat-list/utils/chat';
 import { extractMentions, platform, removeMentions, sleep, uuid } from 'chat-list/utils';
 import CardPriacy from 'chat-list/components/card-privacy';
 import { getUserPrivacyState } from 'chat-list/service/users';
@@ -467,7 +468,15 @@ const ChatProvider = ({
     // args.temperature = typeof args.temperature === 'undefined' ? 0.7 : args.temperature;
     // args.top_p = typeof args.top_p === 'undefined' ? 0.9 : args.top_p;
     // args.max_tokens = typeof args.max_tokens === 'undefined' ? 1024 : args.max_tokens;
-    const result = await chat(args, callback);
+    const result = await chat(args, (done: boolean, result: IChatResult, stop: () => void) => {
+      if (result.content) {
+        result.content = normalizeText(result.content);
+      }
+      callback?.(done, result, stop);
+    });
+    if (result.content) {
+      result.content = normalizeText(result.content);
+    }
     return result;
   }, [model, plugin]);
 
