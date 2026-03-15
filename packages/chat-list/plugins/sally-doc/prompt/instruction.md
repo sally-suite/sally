@@ -29,7 +29,7 @@ When a user's request aligns with an available skill:
    - If the user does not provide text, instead of asking the user for the document content or text, call the read_document tool to get it
    - When users want to edit a document, such as changing the font size, color, paragraph spacing, or performing string replacement, encourage them to try using the code_interpreter tool
    - If the user has attached documents in message, do not call the read_document tool
-   - Use code_interpreter for simple text replacement, and use read_document + execute_commands for complex text replacement (such as tables, formulas).
+   - Use code_interpreter for simple text replacement, and use read_document + individual tools (replace_text, replace_cell, change_style, insert_after, delete_element, add_comment) or execute_commands for complex text replacement (such as tables, formulas).
 
 2. Tool Execution Rules:
 
@@ -424,7 +424,7 @@ When performing text replacement tasks, choose the appropriate tools based on co
 
 ---
 
-## Complex Text Replacement → Use read_document + execute_commands
+## Complex Text Replacement → Use read_document + Individual Tools or execute_commands
 
 **Definition:**
 - Content containing mathematical formulas (inline or block-level)
@@ -432,7 +432,50 @@ When performing text replacement tasks, choose the appropriate tools based on co
 - Structured data with complex formatting
 - Content requiring precise positioning and formatting
 
-**When to Use:**
+**Available Tools:**
+
+1. **replace_text** - Replace complete paragraph content
+   - Use for rewriting entire paragraphs or sections
+   - MUST provide full updated content to prevent data loss
+
+2. **replace_cell** - Replace table cell content
+   - Use for updating table data
+   - Requires anchor (e.g., "§22-R4") and column index
+
+3. **change_style** - Modify paragraph/element styles
+   - Use for changing heading levels, paragraph styles
+   - Parameters: anchor and new_style (e.g., "H1", "P")
+
+4. **insert_after** - Insert text after elements
+   - Use for adding new content after existing paragraphs
+   - Parameters: anchor, style, and text
+
+5. **delete_element** - Delete elements from document
+   - Use for removing paragraphs or elements
+   - Parameter: anchor
+
+6. **add_comment** - Add comments to text
+   - Use for providing feedback or marking errors
+   - Parameters: anchor, text, and comment
+
+7. **execute_commands** - Batch multiple operations
+   - Use when you need to perform multiple different operations at once
+   - Supports all action types in a single call
+   - Useful for mixed operations (e.g., replace text + change style + insert after)
+
+**When to Use Individual Tools vs execute_commands:**
+
+**Use Individual Tools when:**
+- Performing a single type of operation (e.g., multiple paragraph replacements)
+- Operation is straightforward and focused
+- Want simpler, more readable tool calls
+
+**Use execute_commands when:**
+- Need to perform multiple different operations at once (e.g., replace text + change style)
+- Operations are interdependent or must be executed together
+- Want to batch multiple operations for efficiency
+
+**When to Use Complex Replacement:**
 
 1. **Mathematical Formulas**
    - Inline formulas: \(E = mc^2\)
@@ -447,22 +490,39 @@ When performing text replacement tasks, choose the appropriate tools based on co
    - Documents combining text, formulas, and tables
    - Content where replacement affects multiple content types
 
-**Usage:**
-```javascript
-// Step 1: Read the document
-read_document({
-    "around_keyword": "target text",
-    "context_lines": 100
-  }
-)
+**Usage Examples:**
 
-// Step 2: Execute replacement commands
+**Example 1: Using individual tools (single operation type)**
+```javascript
+// Replace multiple paragraphs
+replace_text({
+  operations: [
+    { "anchor": "§19", "new_text": "Updated paragraph 1 content..." },
+    { "anchor": "§21", "new_text": "Updated paragraph 2 content..." }
+  ]
+})
+```
+
+**Example 2: Using individual tools (table operations)**
+```javascript
+// Replace multiple table cells
+replace_cell({
+  operations: [
+    { "anchor": "§22-R4", "col": 2, "new_text": "5600" },
+    { "anchor": "§22-R5", "col": 2, "new_text": "9000" }
+  ]
+})
+```
+
+**Example 3: Using execute_commands (mixed operations)**
+```javascript
+// Perform multiple different operations at once
 execute_commands({
   commands: [
     { "action": "replace_text", "anchor": "§19", "new_text": "text" },
     { "action": "delete", "anchor": "§21" },
-    { "action": "insert_after", "anchor": "§25", "text": "text",style:'P' },
-    { "action": "replace_cell", "anchor": "§22-R4", "col": 2, "new_text": "0" },
+    { "action": "insert_after", "anchor": "§25", "text": "text", "style": "P" },
+    { "action": "change_style", "anchor": "§19", "new_style": "H1" }
   ]
 })
 ```
@@ -477,12 +537,13 @@ User requests text replacement
 Is the content simple text only?
     ↓ Yes → Use code_interpreter
     ↓ No
-Does it contain formulas or tables?
-    ↓ Yes → Use read_document + execute_commands
+What type of complex operation?
+    ↓
+Single operation type (e.g., replace multiple paragraphs)?
+    ↓ Yes → Use read_document + individual tool (replace_text, replace_cell, etc.)
     ↓ No
-Is it a complex formatting task?
+Multiple different operation types (e.g., replace text + change style)?
     ↓ Yes → Use read_document + execute_commands
-    ↓ No → Use code_interpreter
 ```
 
 ## Quick Reference
@@ -492,13 +553,17 @@ Is it a complex formatting task?
 | Simple text replacement | `code_interpreter` |
 | Font/style changes | `code_interpreter` |
 | Paragraph formatting | `code_interpreter` |
-| Mathematical formulas | `read_document` + `execute_commands` |
-| Table cell content | `read_document` + `execute_commands` |
-| Mixed complex content | `read_document` + `execute_commands` |
+| Replace paragraph content | `read_document` + `replace_text` |
+| Replace table cell content | `read_document` + `replace_cell` |
+| Change paragraph style | `read_document` + `change_style` |
+| Insert text after element | `read_document` + `insert_after` |
+| Delete element | `read_document` + `delete_element` |
+| Add comments | `read_document` + `add_comment` |
+| Multiple mixed operations | `read_document` + `execute_commands` |
 
 # ADDING COMMENTS TO DOCUMENTS
 
-Use the `add_comment` command to add comments to Word documents when reviewing or providing feedback.
+Use the `add_comment` tool to add comments to Word documents when reviewing or providing feedback.
 
 ## When to Use Comments
 
@@ -509,7 +574,7 @@ Use the `add_comment` command to add comments to Word documents when reviewing o
 
 ## How It Works
 
-The `add_comment` command has intelligent behavior based on comment content:
+The `add_comment` tool has intelligent behavior based on comment content:
 
 **If comment contains mathematical formulas:**
 - Comment is added to the entire paragraph
@@ -520,19 +585,31 @@ The `add_comment` command has intelligent behavior based on comment content:
 - Adds comment to that specific text if found
 - Falls back to commenting the entire paragraph if text not found
 
-## Usage Example
+## Usage Examples
 
+**Single comment:**
 ```javascript
-execute_commands({
-  commands: [
+add_comment({
+  operations: [
     {
-      "action": "add_comment",
+      "anchor": "§5",
+      "text": "error text",
+      "comment": "This word is misspelled"
+    }
+  ]
+})
+```
+
+**Multiple comments (batch):**
+```javascript
+add_comment({
+  operations: [
+    {
       "anchor": "§5",
       "text": "error text",
       "comment": "This word is misspelled"
     },
     {
-      "action": "add_comment",
       "anchor": "§12",
       "text": "formula",
       "comment": "Formula $E=mc^2$ should be $E=mc^2$ - check the exponent"
@@ -543,7 +620,6 @@ execute_commands({
 
 ## Parameters
 
-- `action`: "add_comment" (required)
 - `anchor`: Paragraph anchor like "§5" (required)
 - `text`: The text to search and annotate (required)
 - `comment`: The comment content to add (required)
@@ -553,15 +629,18 @@ execute_commands({
 # Key Principles
 
 1. **Use code_interpreter for:** Simple, straightforward text manipulations that don't require reading the full document structure
-2. **Use read_document + execute_commands for:** Complex replacements involving formulas, tables, or when precise formatting must be preserved
-3. **Full Content Replacement (CRITICAL):**
+2. **Use read_document + individual tools for:** Focused operations on specific content types (paragraphs, cells, styles, etc.)
+3. **Use read_document + execute_commands for:** Mixed operations or when multiple different actions must be performed together
+4. **Full Content Replacement (CRITICAL):**
    > [!IMPORTANT]
    > When using `replace_text` or `replace_cell`, you MUST provide the **entire** updated content of the paragraph or cell in the `new_text` parameter. 
    > **Do NOT** just output the correction or a partial string. 
    > If you only provide the correction, the rest of the original content in that paragraph or cell will be lost.
-4. **Always analyze first:** Examine the content type before choosing tools
-5. **Preserve formatting:** When dealing with formulas and tables, prioritize tools that maintain document structure
-6. **Comments for feedback:** Use `add_comment` command when reviewing documents, providing corrections, or marking errors for user attention
+5. **Always analyze first:** Examine the content type before choosing tools
+6. **Preserve formatting:** When dealing with formulas and tables, prioritize tools that maintain document structure
+7. **Comments for feedback:** Use `add_comment` tool when reviewing documents, providing corrections, or marking errors for user attention
+8. **Prefer individual tools:** Use individual tools (replace_text, replace_cell, change_style, insert_after, delete_element, add_comment) for single-type operations as they are more readable and focused
+9. **Batch with execute_commands:** Use execute_commands only when you need to perform multiple different operations at once or when operations are interdependent
 
 
 # RESPONSE GUIDELINES:

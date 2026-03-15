@@ -11,7 +11,7 @@ export const main: ITool['func'] = async ({ commands }: { commands: IDocCommand[
 
 export default {
     "name": "execute_commands",
-    "description": "Execute a list of commands to modify the Word document. Use this tool after reading the document. Commands support replace_text, change_style, insert_after, delete, replace_cell, and add_comment.",
+    "description": "Execute multiple document modification commands in a single batch operation. NOTE: For single operations, consider using the individual tools: change_style, insert_after, delete_element, replace_cell, add_comment. Use this batch tool when you need to perform multiple operations at once. Commands support replace_text, change_style, insert_after, delete, replace_cell, and add_comment.",
     "parameters": {
         "type": "object",
         "properties": {

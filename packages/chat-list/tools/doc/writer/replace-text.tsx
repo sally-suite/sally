@@ -1,64 +1,49 @@
-import { ChatState, ITool } from "chat-list/types/plugin";
-import api from '@api/doc';
+import { ITool } from 'chat-list/types/plugin';
+import docApi from '@api/doc';
 import { FileEdit } from 'lucide-react';
-import { buildChatMessage } from "chat-list/utils";
+import { IDocCommand } from 'chat-list/types/api/doc';
 
-export const func = async ({ replacements, context }: {
-    replacements: { oldText: string, newText: string, comment?: string }[],
-    context: ChatState
-}) => {
-    const { appendMsg } = context;
-    if (!replacements || replacements.length === 0) {
-        return 'No replacements provided.';
+export const func = async ({ operations }: { operations: { anchor: string; new_text: string }[] }) => {
+    if (!docApi.executeCommands) {
+        return { success: false, message: 'executeCommands API is not available on this platform' };
     }
 
-    try {
-        if (!api.replaceTextAndComment) {
-            return 'Text replacement feature is not available.';
-        }
-        const result = await api.replaceTextAndComment(replacements);
-        return result;
-    } catch (e: any) {
-        // 替换失败，显示给用户，让用户手动替换
-        const failedReplacements = replacements.map(r => `Replace\n\n${r.oldText}\n\nwith\n\n${r.newText}`).join('\n\n----\n\n');
-        appendMsg(buildChatMessage(failedReplacements,'text','assistant'));
-        // 返回英文：使用API替换失败，相关内容已经显示给用户，让用户手动替换，
-        return `The replacement using the API failed. The relevant content has been displayed to the user for manual replacement.`
-    }
+    const commands: IDocCommand[] = operations.map((op) => ({
+        action: 'replace_text' as const,
+        anchor: op.anchor,
+        new_text: op.new_text
+    }));
+
+    return await docApi.executeCommands(commands);
 };
 
 export default {
-    type: 'function',
-    name: 'replace_text_with_comment',
+    name: 'replace_text',
     icon: FileEdit,
-    description: 'Replace specific incorrect text/sentences in the document and optionally add a comment explaining the correction. You can provide multiple replacements at once. IMPORTANT: The replacement texts (both oldText and newText) must NOT include any Markdown formatting symbols such as ## (headings), * (bullets), numbered lists, or other Markdown syntax, because the document will be converted back to Word format.',
+    description: 'Replace the complete content of one or more paragraphs in the document. This tool supports both single and batch operations - simply provide an array with one or more replacements. IMPORTANT: The new_text parameter MUST contain the FULL updated content of the target paragraph, including all unmodified parts, to prevent data loss. This is a complete replacement, not a partial text replacement. Use this tool when you need to rewrite entire paragraphs or sections.',
     parameters: {
         type: 'object',
         properties: {
-            replacements: {
+            operations: {
                 type: 'array',
-                description: 'A list of text replacements to perform. All text values must NOT contain Markdown formatting symbols (##, *, numbered lists, etc.) since the content will be written back to Word document.',
+                description: 'A list of text replacements to perform. Each replacement must specify an anchor (paragraph identifier) and the complete new content for that paragraph. This performs a complete paragraph replacement, not partial text replacement.',
                 items: {
                     type: 'object',
                     properties: {
-                        oldText: {
+                        anchor: {
                             type: 'string',
-                            description: 'The original text or sentence in the document that needs to be replaced. Must be an exact match. Do NOT include Markdown formatting symbols (## for headings, * for bullets, numbered lists, etc.) as this content will be written back to Word document.'
+                            description: 'The anchor of the paragraph to replace, e.g., "§1", "§2"'
                         },
-                        newText: {
+                        new_text: {
                             type: 'string',
-                            description: 'The correct text to replace the old text. Do NOT include Markdown formatting symbols (## for headings, * for bullets, numbered lists, etc.) as this content will be written back to Word document.'
-                        },
-                        comment: {
-                            type: 'string',
-                            description: '(Optional) The comment or explanation to add to the replaced text.'
+                            description: 'The COMPLETE new content for the paragraph. This MUST contain all the content that should be in the paragraph after replacement, including any unchanged text. This is a full replacement, not a search-and-replace operation. To prevent data loss, you must provide the full updated content.'
                         }
                     },
-                    required: ['oldText', 'newText']
+                    required: ['anchor', 'new_text']
                 }
             }
         },
-        required: ['replacements']
+        required: ['operations']
     },
     func
 } as unknown as ITool;

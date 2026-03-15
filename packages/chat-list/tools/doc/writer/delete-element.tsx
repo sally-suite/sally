@@ -1,0 +1,45 @@
+import { ITool } from "chat-list/types/plugin";
+import docApi from '@api/doc';
+import { Trash2 } from 'lucide-react';
+
+export const func = async ({ operations }: { operations: { anchor: string }[] }) => {
+    if (!docApi.executeCommands) {
+        return { success: false, message: 'executeCommands API is not available on this platform' };
+    }
+    
+    const commands = operations.map((op: any) => ({
+        action: 'delete' as const,
+        anchor: op.anchor
+    }));
+    
+    const result = await docApi.executeCommands(commands);
+    return result;
+};
+
+export default {
+    type: 'function',
+    name: 'delete_element',
+    icon: Trash2,
+    description: 'Delete one or more paragraphs/elements from the document. Pass an array of operations - for single operation, pass an array with one element.',
+    parameters: {
+        type: 'object',
+        properties: {
+            operations: {
+                type: 'array',
+                description: 'Array of delete operations. For single operation, pass [{ anchor }].',
+                items: {
+                    type: 'object',
+                    properties: {
+                        anchor: {
+                            type: 'string',
+                            description: 'The anchor identifier of the paragraph or element to delete, e.g., "§1", "§2-R1". Use read_document or get_document_map to find the anchor.'
+                        }
+                    },
+                    required: ['anchor']
+                }
+            }
+        },
+        required: ['operations']
+    },
+    func
+} as unknown as ITool;

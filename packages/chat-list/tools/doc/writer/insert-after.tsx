@@ -1,0 +1,55 @@
+import { ITool } from "chat-list/types/plugin";
+import docApi from '@api/doc';
+import { ArrowDown } from 'lucide-react';
+
+export const func = async ({ operations }: { operations: { anchor: string; style: string; text: string }[] }) => {
+    if (!docApi.executeCommands) {
+        return { success: false, message: 'executeCommands API is not available on this platform' };
+    }
+    
+    const commands = operations.map((op: any) => ({
+        action: 'insert_after' as const,
+        anchor: op.anchor,
+        style: op.style,
+        text: op.text
+    }));
+    
+    const result = await docApi.executeCommands(commands);
+    return result;
+};
+
+export default {
+    type: 'function',
+    name: 'insert_after',
+    icon: ArrowDown,
+    description: 'Insert new text after one or more paragraphs/elements in the document. The text will be inserted with the specified style. Pass an array of operations - for single operation, pass an array with one element.',
+    parameters: {
+        type: 'object',
+        properties: {
+            operations: {
+                type: 'array',
+                description: 'Array of insert operations. For single operation, pass [{ anchor, style, text }].',
+                items: {
+                    type: 'object',
+                    properties: {
+                        anchor: {
+                            type: 'string',
+                            description: 'The anchor identifier of the paragraph or element after which to insert, e.g., "§1", "§2-R1". Use read_document or get_document_map to find the anchor.'
+                        },
+                        style: {
+                            type: 'string',
+                            description: 'The style to apply to the inserted text, e.g., "H1", "H2", "H3", "P" (paragraph), "Title", etc.'
+                        },
+                        text: {
+                            type: 'string',
+                            description: 'The text content to insert. Do NOT include Markdown formatting symbols (## for headings, * for bullets, numbered lists, etc.) as this content will be written back to Word document.'
+                        }
+                    },
+                    required: ['anchor', 'style', 'text']
+                }
+            }
+        },
+        required: ['operations']
+    },
+    func
+} as unknown as ITool;

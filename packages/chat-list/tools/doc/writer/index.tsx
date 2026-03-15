@@ -17,8 +17,17 @@ import commitTextInsert from './commit-text-insert';
 import replaceText from './replace-text';
 import executeCommands from './execute-commands';
 
+// New individual tools extracted from execute-commands
+import changeStyle from './change-style';
+import insertAfter from './insert-after';
+import deleteElement from './delete-element';
+import replaceCell from './replace-cell';
+import addComment from './add-comment';
+
 export const tools: ITool[] = [
-  readDocument, InsertText, searchPapers, getOoxmlMap, getDocumentMap, appendTextChunk, commitTextInsert, replaceText, executeCommands
+  readDocument, InsertText, searchPapers, getOoxmlMap, getDocumentMap, appendTextChunk, commitTextInsert, replaceText, executeCommands,
+  // Individual document modification tools
+  changeStyle, insertAfter, deleteElement, replaceCell, addComment
 ];
 
 export default tools;

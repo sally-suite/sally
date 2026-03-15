@@ -360,6 +360,67 @@ async function cmdDelete(
     entry.obj.Range.Delete();
 }
 
+/**
+ * 检测文本是否包含公式（LaTeX 数学公式模式）
+ */
+function containsFormula(text: string): boolean {
+    // 检测常见数学公式模式
+    const formulaPatterns = [
+        /\$\$[\s\S]*?\$\$/,  // 块级公式 $$...$$
+        /\$[^\$\n]+?\$/,     // 行内公式 $...$
+        /\\[\[\{][\s\S]*?\\[\]\}]/, // \[...\] 或 \{...\}
+        /\\begin\{equation\}[\s\S]*?\\end\{equation\}/, // LaTeX equation 环境
+        /\\begin\{align\*?\}[\s\S]*?\\end\{align\*?\}/, // LaTeX align 环境
+        /\\(frac|sum|int|prod|lim|sqrt|sin|cos|tan|exp|log|ln|limsup|liminf|max|min|sup|inf|det|dim|ker|deg|rank|tr|pr)\b/, // 常见数学运算命令
+        /\\(alpha|beta|gamma|delta|epsilon|zeta|eta|theta|iota|kappa|lambda|mu|nu|xi|pi|rho|sigma|tau|upsilon|phi|chi|psi|omega)\b/, // 希腊字母
+        /\\(cdot|times|div|pm|mp|leq|geq|neq|approx|equiv|sim|simeq|propto|parallel|perp|in|notin|subset|subseteq|supset|supseteq|cup|cap|setminus|emptyset)\b/, // 数学符号
+        /\\(left|right|big|Big|bigg|Bigg|bigl|Bigl|biggl|Biggl|bigr|Bigr|biggr|Biggr)[\[\(\{]/, // 括号前缀
+        /\\[^a-zA-Z][\s\S]*?\\[^a-zA-Z]/, // 任意成对的反斜杠标记
+    ];
+    
+    return formulaPatterns.some(pattern => pattern.test(text));
+}
+
+async function cmdAddComment(
+    cmd: Extract<ICommand, { action: 'add_comment' }>,
+    map: ResolvedMap,
+): Promise<void> {
+    const para = getParaEntry(map, cmd.anchor);
+    const doc = window.Application.ActiveDocument;
+    
+    // 检查批注内容是否包含公式
+    const commentContainsFormula = containsFormula(cmd.text);
+    console.log(`Comment contains formula: ${commentContainsFormula}`);
+    
+    if (commentContainsFormula) {
+        // 如果批注内容包含公式，则对整个段落添加批注
+        const paraRange = para.Range;
+        doc.Comments.Add(paraRange, cmd.comment);
+    } else {
+        // 如果批注内容是纯文本，则搜索并针对特定文本添加批注
+        const paraRange = para.Range;
+        
+        // 搜索要标注的文本
+        const find = paraRange.Find;
+        find.ClearFormatting();
+        find.Forward = true;
+        find.MatchCase = false;
+        find.MatchWholeWord = false;
+        
+        // 执行搜索
+        const found = find.Execute(cmd.text);
+        
+        if (found) {
+            // 找到匹配文本，添加批注
+            doc.Comments.Add(paraRange, cmd.comment);
+        } else {
+            // 如果未找到精确匹配，对整个段落添加批注
+            const wholeRange = para.Range;
+            doc.Comments.Add(wholeRange, cmd.comment);
+        }
+    }
+}
+
 async function cmdReplaceCell(
     cmd: Extract<ICommand, { action: 'replace_cell' }>,
     map: ResolvedMap,
@@ -416,6 +477,7 @@ async function executeSingleCommand(
         case 'insert_after': return cmdInsertAfter(cmd, map);
         case 'delete': return cmdDelete(cmd, map);
         case 'replace_cell': return cmdReplaceCell(cmd, map);
+        case 'add_comment': return cmdAddComment(cmd, map);
         default: throw new Error(`Unknown action: ${(cmd as any).action}`);
     }
 }

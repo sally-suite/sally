@@ -387,6 +387,11 @@ function containsFormula(text: string): boolean {
         /\\[\[\{][\s\S]*?\\[\]\}]/, // \[...\] 或 \{...\}
         /\\begin\{equation\}[\s\S]*?\\end\{equation\}/, // LaTeX equation 环境
         /\\begin\{align\*?\}[\s\S]*?\\end\{align\*?\}/, // LaTeX align 环境
+        /\\(frac|sum|int|prod|lim|sqrt|sin|cos|tan|exp|log|ln|limsup|liminf|max|min|sup|inf|det|dim|ker|deg|rank|tr|pr)\b/, // 常见数学运算命令
+        /\\(alpha|beta|gamma|delta|epsilon|zeta|eta|theta|iota|kappa|lambda|mu|nu|xi|pi|rho|sigma|tau|upsilon|phi|chi|psi|omega)\b/, // 希腊字母
+        /\\(cdot|times|div|pm|mp|leq|geq|neq|approx|equiv|sim|simeq|propto|parallel|perp|in|notin|subset|subseteq|supset|supseteq|cup|cap|setminus|emptyset)\b/, // 数学符号
+        /\\(left|right|big|Big|bigg|Bigg|bigl|Bigl|biggl|Biggl|bigr|Bigr|biggr|Biggr)[\[\(\{]/, // 括号前缀
+        /\\[^a-zA-Z][\s\S]*?\\[^a-zA-Z]/, // 任意成对的反斜杠标记
     ];
     
     return formulaPatterns.some(pattern => pattern.test(text));
@@ -400,8 +405,8 @@ async function cmdAddCommentWithRef(
     const para = getParaEntry(map, cmd.anchor);
     
     // 检查批注内容是否包含公式
-    const commentContainsFormula = containsFormula(cmd.comment);
-    
+    const commentContainsFormula = containsFormula(cmd.text);
+    console.log(`Comment contains formula: ${commentContainsFormula}`);
     if (commentContainsFormula) {
         // 如果批注内容包含公式，则对整个段落添加批注
         const range = para.getRange(Word.RangeLocation.whole);
