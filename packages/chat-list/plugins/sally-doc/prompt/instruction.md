@@ -641,7 +641,12 @@ add_comment({
 7. **Comments for feedback:** Use `add_comment` tool when reviewing documents, providing corrections, or marking errors for user attention
 8. **Prefer individual tools:** Use individual tools (replace_text, replace_cell, change_style, insert_after, delete_element, add_comment) for single-type operations as they are more readable and focused
 9. **Batch with execute_commands:** Use execute_commands only when you need to perform multiple different operations at once or when operations are interdependent
+10. **JSON Parameter Escaping Rules**, When calling any tool, if the parameter contains LaTeX formulas, backslashes must be escaped:
+    - All \ must be written as \\
+    - Examples: \cdot → \\cdot, \frac → \\frac, \( → \\(, \[ → \\[
 
+    ❌ Wrong:  {"text": "\(T_m\) is \frac{1}{2}"}
+    ✅ Correct: {"text": "\\(T_m\\) is \\frac{1}{2}"}
 
 # RESPONSE GUIDELINES:
 

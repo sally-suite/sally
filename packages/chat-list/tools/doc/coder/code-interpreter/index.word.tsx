@@ -10,13 +10,13 @@ import { Code } from 'lucide-react';
 /**
  * Code generation and run it in Google Apps Script
  */
-export const func = async ({ script, explain, context }: { script: string, explain: string, context: ChatState }) => {
+export const func = async ({ code, explain, context }: { code: string, explain: string, context: ChatState }) => {
     // const code = extractCodeFromMd(script);
-    if (script) {
-        const resMsg = buildChatMessage(`${explain}\n\`\`\`javascript\n${script}\n\`\`\``, 'text');
+    if (code) {
+        const resMsg = buildChatMessage(`${explain}\n\`\`\`javascript\n${code}\n\`\`\``, 'text');
         context.appendMsg(resMsg);
 
-        const result = await api.runScript(script);
+        const result = await api.runScript(code);
         if (result) {
             return `Task done, the script execution result is ${JSON.stringify(result)}.`;
         }
@@ -35,7 +35,7 @@ export default {
     parameters: {
         "type": "object",
         "properties": {
-            "script": {
+            "code": {
                 "type": "string",
                 "description": scriptDescription
             },
@@ -45,7 +45,7 @@ export default {
 
             },
         },
-        "required": ['script', 'explain']
+        "required": ['script']
     },
     func
 } as unknown as ITool;

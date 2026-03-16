@@ -9,12 +9,12 @@ import { Code } from 'lucide-react';
 /**
  * Code generation and run it in WPS Add-in
  */
-export const func = async ({ script, explain, context }: { script: string, explain: string, context: ChatState }) => {
-    if (script) {
-        const resMsg = buildChatMessage(`${explain}\n\`\`\`javascript\n${script}\n\`\`\``, 'text');
+export const func = async ({ code, explain, context }: { code: string, explain: string, context: ChatState }) => {
+    if (code) {
+        const resMsg = buildChatMessage(`${explain}\n\`\`\`javascript\n${code}\n\`\`\``, 'text');
         context.appendMsg(resMsg);
 
-        const result = await api.runScript(script);
+        const result = await api.runScript(code);
         if (result) {
             return `Task done, the script execution result is ${JSON.stringify(result)}.`;
         }
@@ -33,7 +33,7 @@ export default {
     parameters: {
         "type": "object",
         "properties": {
-            "script": {
+            "code": {
                 "type": "string",
                 "description": scriptDescription
             },
@@ -42,7 +42,7 @@ export default {
                 "description": `Explain the javascript code using user's language`
             },
         },
-        "required": ['script', 'explain']
+        "required": ['script']
     },
     func
 } as unknown as ITool;

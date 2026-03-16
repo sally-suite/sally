@@ -28,7 +28,7 @@ export default {
             }
         },
         "required": [
-            "sheet_name",
+            // "sheet_name",
             "range"
         ]
     },
