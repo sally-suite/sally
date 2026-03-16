@@ -69,7 +69,7 @@ export default {
             }
         },
         "required": [
-            "description",
+            // "description",
             "is_add_image",
             // "is_use_search",
             "page_num",
