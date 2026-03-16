@@ -10,13 +10,41 @@ import { Code } from 'lucide-react';
 /**
  * Code generation and run it in VSTO C# with dynamic types
  */
-export const func = async ({ code, explain, context }: { code: string, explain: string, context: ChatState }) => {
-    // const code = extractCodeFromMd(script);
-    if (code) {
-        const resMsg = buildChatMessage(`${explain}\n\`\`\`csharp\n${code}\n\`\`\``, 'text');
+export const func = async ({
+    code,
+    code_chunks,
+    is_complete = true,
+    chunk_id,
+    chunk_index = 0,
+    explain = '',
+    context
+}: {
+    code?: string,
+    code_chunks?: string[],
+    is_complete?: boolean,
+    chunk_id?: string,
+    chunk_index?: number,
+    explain: string,
+    context: ChatState
+}) => {
+    // 合并代码片段
+    let finalScript = code;
+
+    // 从 code_chunks 合并代码
+    if (code_chunks && code_chunks.length > 0) {
+        finalScript = code_chunks.join('\n');
+    }
+
+    // 如果代码不完整，不执行，只返回确认信息
+    if (is_complete === false) {
+        return `Code chunk ${chunk_index} received. Waiting for remaining code chunks before execution.`;
+    }
+
+    if (finalScript) {
+        const resMsg = buildChatMessage(`${explain}\n\`\`\`csharp\n${finalScript}\n\`\`\``, 'text');
         context.appendMsg(resMsg);
 
-        const result = await sheetApi.runScript(code);
+        const result = await sheetApi.runScript(finalScript);
         if (result) {
             return `Task done, the script execution result is ${JSON.stringify(result)}.`;
         }
@@ -37,7 +65,29 @@ export default {
         "properties": {
             "code": {
                 "type": "string",
-                "description": scriptDescription
+                "description": scriptDescription + "\n\n(Optional - use code_chunks for better handling of long code)"
+            },
+            "code_chunks": {
+                "type": "array",
+                "description": "Array of C# code fragments.",
+                "items": {
+                    "type": "string",
+                    "description": "VSTO C# code fragments, the same as code field rules."
+                }
+            },
+            "is_complete": {
+                "type": "boolean",
+                "description": "Whether the code is complete. Set to false if more code will be generated in next calls. Default is true. Only executes when true.",
+                "default": true
+            },
+            "chunk_id": {
+                "type": "string",
+                "description": "Unique identifier for this code generation task. Use same ID for all chunks of the same task."
+            },
+            "chunk_index": {
+                "type": "number",
+                "description": "Index of this chunk (0-based). Increment for each new chunk.",
+                "default": 0
             },
             'explain': {
                 "type": "string",
@@ -45,7 +95,7 @@ export default {
 
             },
         },
-        "required": ['code']
+        "required": []
     },
     func
 } as unknown as ITool;
