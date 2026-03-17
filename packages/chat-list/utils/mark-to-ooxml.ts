@@ -265,7 +265,7 @@ async function mapJoinAsync<T>(
  * @param {string} html HTML字符串
  * @returns {string} OOXML字符串
  */
-async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionContext): Promise<{ html: string, ooxml: string }[]> {
+async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext): Promise<{ html: string, ooxml: string }[]> {
 
     // 创建临时DOM元素来解析HTML
     const div = document.createElement('div');
@@ -562,58 +562,57 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
         return alignMap[alignType] || 'left';
     }
 
+    // 确定样式名称
+    function getStyleName(level: number, isOrdered: boolean) {
+        if (!isOrdered) return 'ListNumber2';
+        switch (level) {
+            case 0: return 'ListNumber';
+            case 1: return 'ListNumber2';
+            case 2: return 'ListNumber3';
+            default: return `ListNumber${level + 1}`;
+        }
+    };
+
     /**
      * 修改后的processListItem函数
      */
     async function processListItem(li: HTMLElement, isOrdered: boolean, level: number, listId: number, startValue?: number): Promise<string> {
+     
         let result = '';
-
-        // 获取或创建列表状态
-        // const { listId } = getOrCreateListState(level, isOrdered, startValue);
-        // 获取或创建列表状态 - 传入 listId
         const state = ctx.getOrCreateListState(listId, level, isOrdered, startValue);
 
+        // 分离直接子节点：过滤掉嵌套列表
+        const directChildren = Array.from(li.childNodes).filter(child =>
+            child.nodeType === Node.TEXT_NODE ||
+            (child.nodeType === Node.ELEMENT_NODE &&
+                !['ul', 'ol'].includes((child as HTMLElement).nodeName.toLowerCase()))
+        );
 
-        const list = Array.from(li.childNodes)
-            .filter(child => child.nodeType === Node.TEXT_NODE || (child.nodeType === Node.ELEMENT_NODE && !['ul', 'ol'].includes(child.nodeName.toLowerCase())));
-        const currentItemContent = await mapJoinAsync(list, (child) => {
-            // if (child.nodeType === Node.TEXT_NODE) {
-            //     const escapedText = escapeXmlSpecialChars(child.textContent);
-            //     return (child.textContent || '').trim() ? `<w:r><w:t>${(escapedText || '').trim()}</w:t></w:r>` : '';
-            // } else {
-            // TODO
-            return processNode(child as HTMLElement, true, level + 1, listId);
-            // return '';
-            // }
-        })
+        // 把子节点按 <p> 分组
+        const pNodes = directChildren.filter(child =>
+            child.nodeType === Node.ELEMENT_NODE &&
+            (child as HTMLElement).tagName.toLowerCase() === 'p'
+        );
+        const nonPNodes = directChildren.filter(child =>
+            !(child.nodeType === Node.ELEMENT_NODE &&
+                (child as HTMLElement).tagName.toLowerCase() === 'p')
+        );
 
-        // 确定样式名称
-        const getStyleName = (level: number, isOrdered: boolean) => {
-            if (!isOrdered) return 'ListNumber2';
-            switch (level) {
-                case 0: return 'ListNumber';
-                case 1: return 'ListNumber2';
-                case 2: return 'ListNumber3';
-                default: return `ListNumber${level + 1}`;
-            }
-        };
-
-        const styleName = getStyleName(level, isOrdered);
+        // 第一段（或非p节点）：作为列表项内容，带编号
+        const firstContent = await mapJoinAsync(
+            pNodes.length > 0 ? [pNodes[0], ...nonPNodes] : nonPNodes,
+            (child) => processNode(child as HTMLElement, true, level + 1, listId)
+        );
 
         const paragraphStyle = ctx.getStyle().paragraph;
-        // 构建列表编号的运行属性（控制编号的字体和大小）
         const numberingRPr = buildParagraphTextProperties(paragraphStyle);
-        // 计算缩进值
-        // 基础缩进 = 层级缩进 + 首行缩进
-        const baseIndent = level * 360; // 每层级 360 twips
-        const firstLineIndentTwips = paragraphStyle.firstLineIndent ? Math.round(paragraphStyle.firstLineIndent * 20) : 0;
-        const hangingIndent = 360; // 悬挂缩进固定为 360 twips
-
-        // left = 基础缩进 + 首行缩进 + 悬挂缩进
-        // 这样编号会在 "基础缩进 + 首行缩进" 的位置
-        // 文本会在 "基础缩进 + 首行缩进 + 悬挂缩进" 的位置
+        const baseIndent = level * 360;
+        const firstLineIndentTwips = paragraphStyle.firstLineIndent
+            ? Math.round(paragraphStyle.firstLineIndent * 20) : 0;
+        const hangingIndent = 360;
         const leftIndent = baseIndent + firstLineIndentTwips + hangingIndent;
-        // 为当前列表项创建段落
+        const styleName = getStyleName(level, isOrdered); // 抽出来复用
+
         result += `
         <w:p>
             <w:pPr>
@@ -623,13 +622,28 @@ async function htmlToOOXML(html: string = '', equations: any[], ctx: ConversionC
                     <w:numId w:val="${listId}"/>
                 </w:numPr>
                 <w:ind w:left="${leftIndent}" w:hanging="${hangingIndent}"/>
-                 ${numberingRPr}
+                ${numberingRPr}
             </w:pPr>
-            ${currentItemContent}
+            ${firstContent}
         </w:p>
     `;
 
-        // 更新编号 - 传入 listId
+        // 后续 <p>（从第二个开始）：单独段落，不带编号，缩进对齐
+        for (let i = 1; i < pNodes.length; i++) {
+            const extraContent = await processNode(
+                pNodes[i] as HTMLElement, true, level + 1, listId
+            );
+            result += `
+        <w:p>
+            <w:pPr>
+                <w:ind w:left="${leftIndent}" w:firstLine="0"/>
+                ${numberingRPr}
+            </w:pPr>
+            ${extraContent}
+        </w:p>
+        `;
+        }
+
         ctx.incrementListNumber(listId, level);
 
         // 处理嵌套列表
@@ -1843,6 +1857,7 @@ export async function markdownToWordOOXML(markdown: string, style: WordStyleConf
 
     // 转换HTML为OOXML
     const ooxmls = await htmlToOOXML(html, equations, ctx)
+
     return ooxmls;
 }
 

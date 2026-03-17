@@ -213,33 +213,21 @@ User Request
 **Smart search:**
 ```javascript
 // "Read the conclusion"
-{
-  "tool": "read_document",
-  "input": {"around_keyword": "Conclusion", "context_lines": 100}
-}
+read_document({"around_keyword": "Conclusion", "context_lines": 100})
 ```
 
 **Keyword location:**
 ```javascript
 // "What about Q4 2024?"
-{
-  "tool": "get_document_map",
-  "input": {"keywords": ["Q4 2024"]}
-}
+get_document_map({"keywords": ["Q4 2024"]})
 // → Returns suggested_range, then:
-{
-  "tool": "read_document",
-  "input": {"view_range": [1473, 1573]}
-}
+read_document({"view_range": [1473, 1573]})
 ```
 
 **Large doc overview:**
 ```javascript
 // "What's in this document?"
-{
-  "tool": "get_document_map",
-  "input": {"sample_interval": 100}
-}
+get_document_map({"sample_interval": 100})
 // → Returns headings, ask user which section
 ```
 
