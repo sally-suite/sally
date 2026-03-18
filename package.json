@@ -41,7 +41,7 @@
     "push:google": "npm run build:sheet && npm run build:doc && npm run build:slide && npm run push:web && npm run push:code",
     "push:slide": "npm run build:slide && npm run push:web && npm run push:code",
     "push:outlook": "npm run build:outlook && npm run build:outlook-zh && npm run push:web && npm run push:code",
-    "push:office": "npm run build:office && npm run build:outlook && npm run push:web && npm run push:code",
+    "push:office": "npm run build:office && npm run build:office-zh && npm run build:outlook && npm run push:web && npm run push:code",
     "push:office-zh": "npm run build:office-zh && npm run build:outlook-zh && npm run push:web && npm run push:code",
     "push:office-vsto": "npm run build:office-vsto && npm run push:cdn && npm run push:code",
     "push:formula": "npm run build:formula && npm run push:web && npm run push:code",

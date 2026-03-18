@@ -1336,9 +1336,23 @@ export abstract class ChatPluginBase implements IChatPlugin {
             this.memory = await this.summaryHistory(this.memory);
         }
         const userMsg = await this.prepareMessage(message);
+
+        // this.push({
+        //     role: 'user',
+        //     content: initTools.length == 0 ? userMsg.content : `<user_input>\n\n${userMsg.content}\n\n</user_input>`,
+        //     key: message._id
+        // });
+
+        let content = '';
+        if (Array.isArray(userMsg.content)) {
+            content = userMsg.content.map(p => p.text).join('\n');
+        } else {
+            content = userMsg.content;
+        }
+        
         this.push({
             role: 'user',
-            content: initTools.length == 0 ? userMsg.content : `<user_input>\n\n${userMsg.content}\n\n</user_input>`,
+            content: initTools.length == 0 ? content : `<user_input>\n\n${content}\n\n</user_input>`,
             key: message._id
         });
 
