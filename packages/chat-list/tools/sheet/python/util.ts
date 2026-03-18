@@ -359,7 +359,7 @@ export const runFunction = async (code: string, functionName = 'main', args: any
     } else {
         result = res || '';
     }
-    return stdout + '\n\n' + (result || '');
+   return truncateStdout(stdout) + '\n\n' + (result || '');
 };
 
 export const runFunctionWithLog = async (code: string, functionName = 'main', args: any[] = []) => {
@@ -511,7 +511,7 @@ export const readFilesToData = async (folder: string, showFileContent = true): P
     return results;
 };
 
-export const convertFileToMark = (files: {
+export const convertFileToMark2 = (files: {
     type: string;
     name: string;
     path: string;
@@ -593,6 +593,118 @@ export const convertFileToMark = (files: {
     return results;
 };
 
+// 修改返回类型，新增 modelContent 字段
+export const convertFileToMark = (files: {
+    type: string;
+    name: string;
+    path: string;
+    data?: string | ({ name: string; data: any[][] }[]);
+}[]): {
+    type: string;
+    path: string;
+    name: string;
+    content: string;        // 给用户展示（完整）
+    modelContent: string;   // 给模型返回（精简）✨ 新增
+    data?: string | ({ name: string; data: any[][] }[]);
+}[] => {
+
+    const results = [];
+    for (let i = 0; i < files.length; i++) {
+        const { type, name, data, path } = files[i];
+
+        if (type === 'xlsx' || type === 'xls') {
+            const datas = data as { name: string; data: any[][] }[];
+
+            // ✨ 修改：分别生成给用户和给模型的内容
+            const userContentParts: string[] = [];
+            const modelContentParts: string[] = [];
+
+            datas.forEach(({ name: sheetName, data: sheetData }) => {
+                const { modelContent, userContent } = smartConvertSheet(sheetName, sheetData);
+                userContentParts.push(userContent);
+                modelContentParts.push(modelContent);
+            });
+
+            results.push({
+                type,
+                path,
+                name,
+                data,
+                content: userContentParts.join('\n\n'),        // 给用户：完整
+                modelContent: modelContentParts.join('\n\n'),  // 给模型：精简
+            });
+        }
+        else if (type === 'csv') {
+            const datas = data as { name: string; data: any[][] }[];
+
+            const userContentParts: string[] = [];
+            const modelContentParts: string[] = [];
+
+            datas.forEach(({ name: sheetName, data: sheetData }) => {
+                const { modelContent, userContent } = smartConvertSheet(sheetName, sheetData);
+                userContentParts.push(userContent);
+                modelContentParts.push(modelContent);
+            });
+
+            results.push({
+                type,
+                path,
+                name,
+                data,
+                content: userContentParts.join('\n'),
+                modelContent: modelContentParts.join('\n'),
+            });
+        }
+        else if (type === 'png' || type === 'jpeg') {
+            const url = image.set(data as string, `python.chart/${name}`);
+            const msg = `**${name}**\n![${name}](${url})`;
+            results.push({
+                type,
+                path,
+                name,
+                content: msg,
+                modelContent: `${msg} (image generated, displayed to user)`, // ✨ 图片不传给模型
+            });
+        }
+        else if (type === 'txt') {
+            const txtContent = `\`\`\`plaintext\n${data}\n\`\`\``;
+            // txt 通常较短，模型和用户都看完整（超长时截断）
+            const truncated = typeof data === 'string' && data.length > MAX_STDOUT_CHARS
+                ? truncateStdout(data as string)
+                : data as string;
+            results.push({
+                type,
+                path,
+                name,
+                content: txtContent,
+                modelContent: `\`\`\`plaintext\n${truncated}\n\`\`\``,
+            });
+        }
+        else if (type === 'md') {
+            const mdContent = data as string;
+            const truncated = mdContent && mdContent.length > MAX_STDOUT_CHARS
+                ? truncateStdout(mdContent)
+                : mdContent;
+            results.push({
+                type,
+                path,
+                name,
+                content: mdContent,
+                modelContent: truncated,
+            });
+        }
+        else {
+            results.push({
+                type,
+                path,
+                name,
+                content: '',
+                modelContent: '',
+            });
+        }
+    }
+    return results;
+};
 
 export async function updateFileToSheet(activeSheet: string, fileDatas: {
     type: string;
@@ -752,4 +864,108 @@ plt.rcParams['axes.unicode_minus'] = False
     // # 保存图表到 Pyodide 虚拟文件系统中的目录
     // plt.savefig('/input/plot.png')
     //             `);
+}
+
+// ============================================================
+// 新增：数据摘要工具函数
+// ============================================================
+
+const DISPLAY_THRESHOLDS = {
+    FULL: 50,       // ≤50行：返回完整表格
+    PREVIEW: 500,   // ≤500行：返回前20行 + 统计摘要
+    // >500行：仅统计摘要
+};
+
+const MAX_PREVIEW_ROWS = 20;
+const MAX_COLS = 15;
+const MAX_STDOUT_CHARS = 3000;
+
+/**
+ * 新增：对单个数值列计算统计信息
+ */
+function calcColumnStats(col: string, values: number[]): string {
+    if (values.length === 0) return `${col}: (text/empty)`;
+    const sum = values.reduce((a, b) => a + b, 0);
+    const avg = sum / values.length;
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    return `${col}[min=${min}, max=${max}, avg=${avg.toFixed(2)}]`;
+}
+
+/**
+ * 新增：生成二维数组的统计摘要（返回给模型）
+ */
+export function buildDataSummary(data: any[][]): string {
+    if (!data || data.length === 0) return '(empty dataset)';
+    const headers = data[0] as string[];
+    const rows = data.slice(1);
+    if (rows.length === 0) return `Headers: ${headers.join(', ')} — no data rows`;
+
+    const colStats = headers.map((col, i) => {
+        const numericValues = rows
+            .map(r => parseFloat(r[i]))
+            .filter(v => !isNaN(v) && isFinite(v));
+        return calcColumnStats(String(col), numericValues);
+    });
+
+    return (
+        `${rows.length} rows × ${headers.length} cols\n` +
+        `Columns: ${colStats.join(' | ')}`
+    );
+}
+
+/**
+ * 新增：根据数据量智能决定返回内容
+ * - 给模型看的是摘要，给用户展示的是完整数据（由 appendMsg 负责）
+ */
+export function smartConvertSheet(
+    name: string,
+    data: any[][]
+): { modelContent: string; userContent: string } {
+    const rows = data.length;
+
+    // 列数截断处理
+    const colTruncated = data.map(row =>
+        row.length > MAX_COLS ? [...row.slice(0, MAX_COLS), `...(+${row.length - MAX_COLS} cols)`] : row
+    );
+
+    const fullTable = arrayToMarkdownTable(colTruncated);
+    const summary = buildDataSummary(data);
+
+    if (rows <= DISPLAY_THRESHOLDS.FULL) {
+        // 小表：模型和用户都看完整表格
+        const content = `**${name}**\n\n${fullTable}`;
+        return { modelContent: content, userContent: content };
+    } else if (rows <= DISPLAY_THRESHOLDS.PREVIEW) {
+        // 中等表：用户看完整，模型看前N行 + 摘要
+        const previewTable = arrayToMarkdownTable(colTruncated.slice(0, MAX_PREVIEW_ROWS + 1)); // +1 for header
+        const modelContent =
+            `**${name}** (${rows} rows, preview: first ${MAX_PREVIEW_ROWS})\n\n` +
+            `${previewTable}\n\n📊 Summary: ${summary}`;
+        const userContent = `**${name}**\n\n${fullTable}`;
+        return { modelContent, userContent };
+    } else {
+        // 大表：用户看完整，模型只看摘要
+        const previewTable = arrayToMarkdownTable(colTruncated.slice(0, MAX_PREVIEW_ROWS + 1));
+        const modelContent =
+            `**${name}** (${rows} rows — large dataset, showing summary only)\n\n` +
+            `Preview (first ${MAX_PREVIEW_ROWS} rows):\n${previewTable}\n\n` +
+            `📊 Summary: ${summary}`;
+        const userContent = `**${name}**\n\n${fullTable}`;
+        return { modelContent, userContent };
+    }
+}
+
+/**
+ * 新增：截断 stdout，避免超长日志撑爆上下文
+ */
+export function truncateStdout(stdout: string): string {
+    if (!stdout || stdout.length <= MAX_STDOUT_CHARS) return stdout;
+    const head = stdout.slice(0, MAX_STDOUT_CHARS * 0.7);
+    const tail = stdout.slice(-MAX_STDOUT_CHARS * 0.3);
+    return (
+        head +
+        `\n\n...[truncated ${stdout.length - MAX_STDOUT_CHARS} chars]...\n\n` +
+        tail
+    );
 }

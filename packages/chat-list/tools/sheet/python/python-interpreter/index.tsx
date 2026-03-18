@@ -15,8 +15,8 @@ let initialize = false;
 /**
  * Code generation and run it in Python
  */
-export const func = async ({ 
-    active_sheet, 
+export const func = async ({
+    active_sheet,
     code_chunks,
     is_complete = true,
     chunk_id,
@@ -26,13 +26,13 @@ export const func = async ({
     total_steps = 1,
     task_description,
     next_step_hint,
-    packages, 
-    file_names_in_script, 
-    explain, 
+    packages,
+    file_names_in_script,
+    explain,
     context,
     file_name
-}: { 
-    active_sheet: string, 
+}: {
+    active_sheet: string,
     code_chunks: string[],
     is_complete?: boolean,
     chunk_id?: string,
@@ -42,14 +42,14 @@ export const func = async ({
     total_steps?: number,
     task_description?: string,
     next_step_hint?: string,
-    packages: string[], 
-    file_names_in_script: string[], 
-    explain: string, 
+    packages: string[],
+    file_names_in_script: string[],
+    explain: string,
     context: ChatState,
     file_name?: string
 }) => {
     console.log('output_files', file_names_in_script);
-    
+
     // 合并代码片段
     const finalCode = code_chunks.join('\n');
 
@@ -63,14 +63,14 @@ export const func = async ({
     }
 
     const { appendMsg, docType, platform, setPreview, user } = context;
-    
+
     // 如果是多步骤任务，显示当前步骤信息
     if (is_multi_step_task && total_steps > 1) {
         const stepInfo = `**Step ${task_step} of ${total_steps}:** ${task_description || 'Processing data'}`;
         const stepMsg = buildChatMessage(`\n${stepInfo}\n`, 'text');
         appendMsg(stepMsg);
     }
-    
+
     const code = extractCodeFromMd(finalCode);
     const resMsg = buildChatMessage(`${explain}\n\`\`\`python\n${code}\n\`\`\``, 'text');
     appendMsg(resMsg);
@@ -103,57 +103,45 @@ export const func = async ({
         return `Script run completed, here is execution result:\n\n${result}`;
     }
     let summary = 'Script run completed';
+    // 找到这段循环，替换内部逻辑
     for (let i = 0; i < fileContents.length; i++) {
-        const { type, content, data, path, name } = fileContents[i];
-        // console.log(type, path, name);
-        // if (!output_files.includes(`${name}.${type}`)) {
-        //     continue;
-        // }
+        const { type, content, modelContent, data, path, name } = fileContents[i]; // ✨ 解构新增 modelContent
+
         const exist = file_names_in_script?.some((fileName) => {
             if (fileName.startsWith('/output')) {
-                if (fileName == path) {
-                    return true;
-                }
-            } else {
-                if (fileName == `${name}.${type}`) {
-                    return true;
-                }
+                return fileName === path;
             }
-            return false;
+            return fileName === `${name}.${type}`;
         });
-        if (!exist) {
-            continue;
-        }
+        if (!exist) continue;
+
         if (content) {
+            // ✨ 给用户展示完整内容
             const resMsg = buildChatMessage(`${content}`, 'text');
             appendMsg(resMsg);
         }
-        if (type == 'pptx') {
-            const data = await readFileToBase64(path, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
-            // console.log('pptdata', data)
-            await slideApi.insertSlidesFromBase64(data);
-            summary += 'Generating presentation task completed!';
-        } else if (type == 'xlsx') {
-            // display a card to show download link
-            // if (docType === 'sheet' && platform == 'google') {
-            //     const files = await readFilesToData('/output', false);
-            //     const downMsg = buildChatMessage(<CardDownloadFile files={files} />, 'card', 'assistant');
-            //     appendMsg(downMsg);
-            // } else {
 
-            // }
-            for await (const file of data) {
-                const { name } = file;
-                if (file?.data && file?.data.length > 0 && file?.data[0].length > 0) {
-                    const n = await sheetApi.initSheet(name);
+        if (type === 'pptx') {
+            const base64data = await readFileToBase64(path, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+            await slideApi.insertSlidesFromBase64(base64data);
+            summary += 'Generating presentation task completed!';
+        } else if (type === 'xlsx') {
+            for await (const item of data) {
+                const file = item as { name: string; data: any[][]; };
+                const { name: sheetName } = file;
+                if (file?.data?.length > 0 && file?.data[0].length > 0) {
+                    const n = await sheetApi.initSheet(sheetName);
                     await sheetApi.setValues(file?.data || [], n);
                 }
             }
-            summary += `\n\nTask completed. Let the user check the new sheet I created, or click the insert button to insert the data into a new sheet, or download it from the Folder.`;
+            // ✨ summary 用 modelContent（精简），不用 content（完整表格）
+            summary += `\n\nTask completed.\n${modelContent}`;
         } else {
-            summary += `\n\nTask completed, result is:\n\n ${content}`;
+            // ✨ 其他类型也用 modelContent
+            summary += `\n\nTask completed, result:\n\n${modelContent}`;
         }
     }
+    
     if (fileData.length > 0) {
         if (docType == 'chat') {
             setPreview({
@@ -168,7 +156,7 @@ export const func = async ({
         }
 
     }
-    
+
     // 如果是多步骤任务但不是最后一步，返回提示要求继续下一步
     if (is_multi_step_task && task_step < total_steps) {
         return {
@@ -179,7 +167,7 @@ export const func = async ({
             message: `✅ Step ${task_step} of ${total_steps} completed.\n\n${next_step_hint || 'Please proceed to the next step of the task.'}`
         };
     }
-    
+
     return summary;
 };
 
