@@ -42,7 +42,7 @@ export default {
                 "description": `Explain the javascript code using user's language`
             },
         },
-        "required": ['script']
+        "required": ['code']
     },
     func
 } as unknown as ITool;

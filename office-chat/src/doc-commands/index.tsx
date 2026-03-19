@@ -198,7 +198,6 @@ async function generate(name: PromptType, event: any, position: string = Word.In
       await callPrompt(name, text, {
         model: apiKey ? undefined : DEFAULT_MODEL,
         stream: true,
-        temperature: 0.8
       },
         async (done, result) => {
           if (done) {
@@ -308,11 +307,10 @@ async function spellCheck(event: any) {
           if (!batchText) {
             continue; // 跳过空批次
           }
-          console.log(batchText)
+
           const result = await callPrompt('spell_check', batchText, {
             model: apiKey ? undefined : DEFAULT_MODEL,
             stream: true,
-            temperature: 0.8
           }, () => { });
 
           if (result) {
@@ -621,11 +619,10 @@ async function grammarCheck(event: any) {
           if (!batchText) {
             continue; // 跳过空批次
           }
-          console.log(batchText)
+
           const result = await callPrompt('spell_grammar', batchText, {
             model: apiKey ? undefined : DEFAULT_MODEL,
             stream: true,
-            temperature: 0.8,
           }, () => { });
 
           if (result) {

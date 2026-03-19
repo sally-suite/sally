@@ -45,7 +45,7 @@ export default {
 
             },
         },
-        "required": ['script']
+        "required": ['code']
     },
     func
 } as unknown as ITool;
