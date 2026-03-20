@@ -141,7 +141,7 @@ export const func = async ({
             summary += `\n\nTask completed, result:\n\n${modelContent}`;
         }
     }
-    
+
     if (fileData.length > 0) {
         if (docType == 'chat') {
             setPreview({
@@ -253,7 +253,7 @@ export default {
                 "description": `The original file name of the Excel file. If provided, use this as the input file name in /input directory. If not provided, default to 'data.xlsx'.`
             }
         },
-        "required": ["active_sheet", 'code_chunks', 'explain', 'file_names_in_script']
+        "required": ["active_sheet", 'code_chunks', 'explain', 'file_name', 'file_names_in_script']
     },
     func
 } as unknown as ITool;

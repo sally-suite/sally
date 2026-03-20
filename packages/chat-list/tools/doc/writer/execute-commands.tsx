@@ -11,7 +11,7 @@ export const main: ITool['func'] = async ({ commands }: { commands: IDocCommand[
 
 export default {
     "name": "execute_commands",
-    "description": "Execute multiple document modification commands in a single batch operation. NOTE: For single operations, consider using the individual tools: change_style, insert_after, delete_element, replace_cell, add_comment. Use this batch tool when you need to perform multiple operations at once. Commands support replace_text, change_style, insert_after, delete, replace_cell, and add_comment.",
+    "description": "Execute multiple document modification commands in a single batch operation. NOTE: For single operations, consider using the individual tools: apply_style, insert_after, delete_element, replace_cell, add_comment. Use this batch tool when you need to perform multiple operations at once. Commands support replace_text, apply_style, insert_after, delete, replace_cell, and add_comment.",
     "parameters": {
         "type": "object",
         "properties": {
@@ -22,7 +22,7 @@ export default {
                     "properties": {
                         "action": {
                             "type": "string",
-                            "enum": ["replace_text", "change_style", "insert_after", "delete", "replace_cell", "add_comment"]
+                            "enum": ["replace_text", "apply_style", "insert_after", "delete", "replace_cell", "add_comment"]
                         },
                         "anchor": {
                             "type": "string",
@@ -32,9 +32,31 @@ export default {
                             "type": "string",
                             "description": "REQUIRED for replace_text and replace_cell. It MUST contain the FULL updated content of the target paragraph or cell, including all unmodified parts, to prevent data loss."
                         },
-                        "new_style": {
+                        "role": {
                             "type": "string",
-                            "description": "Required for change_style (e.g., 'H1', 'P')"
+                            "enum": ["h1", "h2", "h3", "h4", "h5", "h6", "body", "list_bullet", "list_number"],
+                            "description": "Optional. Word built-in style baseline to apply first, e.g. 'h1', 'body'."
+                        },
+                        "props": {
+                            "type": "object",
+                            "description": "Optional. Fine-grained formatting attributes to override. Use this for specific styling.",
+                            "properties": {
+                                "fontFamily": { "type": "string" },
+                                "fontSize": { "type": "number", "description": "Font size in pt" },
+                                "bold": { "type": "boolean" },
+                                "italic": { "type": "boolean" },
+                                "underline": { "type": "boolean" },
+                                "color": { "type": "string", "description": "Color in #RRGGBB format" },
+                                "alignment": { "type": "string", "enum": ["start", "center", "end", "both"] },
+                                "spaceBefore": { "type": "number" },
+                                "spaceAfter": { "type": "number" },
+                                "lineSpacing": { "type": "number" },
+                                "firstLineIndent": { "type": "number" },
+                                "leftIndent": { "type": "number" },
+                                "rightIndent": { "type": "number" },
+                                "keepWithNext": { "type": "boolean" },
+                                "pageBreakBefore": { "type": "boolean" }
+                            }
                         },
                         "style": {
                             "type": "string",

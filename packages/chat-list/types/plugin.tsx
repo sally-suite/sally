@@ -435,22 +435,16 @@ export abstract class ChatPluginBase implements IChatPlugin {
     buildTools = async (agentTools: IAgentToolItem[]) => {
         const { tools, mcpRegistry, docType } = this.context;
         if (agentTools.length <= 0) {
-            return {
-                toolMap: {},
-                tools: void 0,
-            };
+            return { toolMap: {}, tools: void 0 };
         }
-        const enableToolMap: { [x: string]: boolean } = agentTools.filter(p => p.enable).reduce((acc, tool) => {
-            return {
-                ...acc,
-                [tool.id]: true
-            };
-        }, {});
+
+        const enableToolMap: { [x: string]: boolean } = agentTools
+            .filter(p => p.enable)
+            .reduce((acc, tool) => ({ ...acc, [tool.id]: true }), {});
+
         const tarTools = tools.filter(p => enableToolMap[p.name]);
 
-        // Merge MCP tools from the registry (if connected)
         let mcpTools: ITool[] = [];
-        console.log(mcpRegistry?.client?.isConnected)
         if (mcpRegistry?.client?.isConnected) {
             try {
                 const discovered = await mcpRegistry.discoverTools();
@@ -459,77 +453,79 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 console.warn('[buildTools] MCP tool discovery failed:', e);
             }
         }
-        console.log(mcpTools)
+
         const allTools = [...tarTools, ...mcpTools];
 
         const toolMap = allTools.reduce((acc, tool) => {
-            if (tool.name) {
-                acc[tool.name] = tool;
-            }
+            if (tool.name) acc[tool.name] = tool;
             return acc;
         }, {} as Record<string, any>);
 
-        if (tarTools.length > 0 || mcpTools.length > 0) {
+        // ✅ 前两个作为默认工具，直接加载
+        const defaultTools = allTools.slice(0, 2);
+        // ✅ 第三个起走动态加载
+        const lazySourceTools = allTools.slice(2);
+
+        // 默认工具的 ToolFunction 列表
+        const defaultToolList: ToolFunction[] = defaultTools.map(({ name, description, parameters }) => ({
+            type: 'function',
+            function: { name, description, parameters }
+        }));
+
+        // 默认工具的 toolMap（始终可用）
+        const defaultToolMap = defaultTools.reduce((acc, tool) => {
+            if (tool.name) acc[tool.name] = tool;
+            return acc;
+        }, {} as Record<string, any>);
+
+        if (lazySourceTools.length > 0) {
+            // 第三个起：动态工具需要先 get_tool_schema
+            const dynamicToolMap = this.dynamicTools.reduce((acc, toolName) => {
+                const found = toolMap[toolName];
+                if (found) acc[toolName] = found;
+                return acc;
+            }, {} as Record<string, any>);
+
             const dynamicToolList = this.dynamicTools.map(name => {
-                const tool = allTools.find(p => p.name == name);
-                if (tool) {
-                    return {
-                        type: 'function',
-                        function: {
-                            name: tool.name,
-                            description: tool.description,
-                            parameters: tool.parameters
-                        }
-                    }
-                }
-                return null;
+                const tool = allTools.find(p => p.name === name);
+                if (!tool) return null;
+                return {
+                    type: 'function',
+                    function: { name: tool.name, description: tool.description, parameters: tool.parameters }
+                };
             }).filter(Boolean);
 
             const lazyTools = [getToolSchema, getSkillInstruction];
             const lazyToolMap = lazyTools.reduce((acc, tool) => {
-                if (tool.name) {
-                    acc[tool.name] = tool;
-                }
+                if (tool.name) acc[tool.name] = tool;
                 return acc;
             }, {} as Record<string, any>);
-            const lazyToolList: ToolFunction[] = lazyTools.map(({ name, description, parameters }) => {
-                return {
-                    type: 'function',
-                    function: {
-                        name,
-                        description,
-                        parameters
-                    },
+            const lazyToolList: ToolFunction[] = lazyTools.map(({ name, description, parameters }) => ({
+                type: 'function',
+                function: { name, description, parameters }
+            }));
 
-                };
-            });
+            // 所有工具描述（用于 instruction 提示）
             const toolDescription = allTools.map(t => `*${t.name}*: ${t.description}`).join('\n');
             const skillDescription = (await skillList(docType)).map(t => `*${t.name}*: ${t.description}`).join('\n');
+
             return {
+                // ✅ 默认工具 + lazy工具 + 已动态加载的工具
+                tools: [...defaultToolList, ...lazyToolList, ...dynamicToolList as any],
                 toolMap: {
-                    ...toolMap,
-                    ...lazyToolMap
+                    ...defaultToolMap,   // 默认工具始终在 map 里
+                    ...dynamicToolMap,   // 动态加载的工具
+                    ...lazyToolMap,      // get_tool_schema / get_skill_instruction
                 },
-                tools: lazyToolList.concat(dynamicToolList as any),
                 toolDescription,
                 skillDescription
             };
         }
 
-        const toolList: ToolFunction[] = allTools.map(({ name, description, parameters }) => {
-            return {
-                type: 'function',
-                function: {
-                    name,
-                    description,
-                    parameters
-                },
-
-            };
-        });
+        // 所有工具都在前两个以内，全部直接加载
         return {
             toolMap,
-            tools: toolList && toolList.length == 0 ? undefined : toolList
+            tools: defaultToolList.length === 0 ? undefined : defaultToolList
         };
     };
     buildAllTools = async () => {
@@ -551,6 +547,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const args = JSON.parse(tool_call.function.arguments);
         const name = tool_call.function.name;
         const tool = toolMap[name];
+        if (!tool) {
+            return `Tool '${name}' is not registered. Call 'get_tool_schema' with tool_names=['${name}'] first.`;
+        }
         if (tool.parameters) {
             console.log('tool.parameters', tool.parameters)
             const validate = ajv.compile(tool.parameters);
@@ -562,14 +561,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             }
         }
         const displayName = tool.displayName || snakeToWords(name, false);
-        let msg = displayName;
-        let execToolName;
-
-        if (name == 'execute_tool') {
-            // const toolNames = tool_call
-            execToolName = snakeToWords(args.tool_name, false);
-            msg = `Running ${execToolName}`
-        }
+        const msg = displayName;
 
         if (name === 'get_tool_schema') {
             const toolNames = args.tool_names as string[];
@@ -602,18 +594,12 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 appendMsg(res);
                 // deleteMsg(msg._id);
             } else {
-                if (name == 'execute_tool') {
-                    msg = `${execToolName} completed`
-                }
                 toolMsg.succeeded(msg);
             }
 
             return res;
         } catch (e) {
             console.error(e);
-            if (name == 'execute_tool') {
-                msg = `${execToolName} failed`
-            }
             toolMsg.failed(`${msg}:\n ${e.message}`);
             return `${name} tool failed to handle your request:` + e.message;
         }
@@ -1014,12 +1000,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 let instruction = this.instruction;
 
                 if (skillDescription) {
-                    instruction += `\n\n## All available skills:\n${skillDescription}\n\nIMPORTANT RULES:\n\nIf you want to use a skill that is not in the list, you can first call **get_skill_instruction** to get instruction of it.`;
+                    instruction += `\n\n## All available skills:\n${skillDescription}\n\n**IMPORTANT RULES**:\n\nIf you want to use a skill that is not in the list, you must first call **get_skill_instruction** to get instruction of it.`;
                 }
 
                 if (toolDescription) {
-                    instruction += `\n\n## All available tools:\n${toolDescription}\n\nIMPORTANT RULES:\n\nIf you want to use a tool that is not in the list, you can first call **get_tool_schema** to get scheme of it. \n**You can only use 3 tools at the same time.**`;
+                    instruction += `\n\n## All available tools:\n${toolDescription}\n\n**IMPORTANT RULES**:\n\nIf you want to use a tool that is not in tools, you must first call **get_tool_schema** to get scheme of it. \n**You can only use 3 tools at the same time.**`;
                 }
+
                 if (dataContext) {
                     instruction += `\n\n${dataContext}`;
                 }
@@ -1124,7 +1111,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         // this.push({ role: 'assistant', content: result.content })
                         appendMsg(this.buildChatMessage(result.content));
                     }
-                    const invalidCalls = result.tool_calls.filter(p => !toolMap[p.function.name] && !this.agents.includes(p.function.name));
+                    const invalidCalls = result.tool_calls.filter(p => !toolMap[p.function.name]);
                     if (invalidCalls.length > 0) {
                         const invalidNames = invalidCalls.map(p => p.function.name).join(', ');
                         this.push({
@@ -1136,10 +1123,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     if (toolCalls && toolCalls.length > 0) {
                         await this.handleToolCall(message, { ...result, tool_calls: toolCalls }, toolMap, dataContext);
                     }
-                    const agentCalls = result.tool_calls.filter(p => this.agents.includes(p.function.name));
-                    if (agentCalls && agentCalls.length > 0) {
-                        return await this.handleAgentCall(message, { ...result, tool_calls: agentCalls }, toolMap);
-                    }
+                    // const agentCalls = result.tool_calls.filter(p => this.agents.includes(p.function.name));
+                    // if (agentCalls && agentCalls.length > 0) {
+                    //     return await this.handleAgentCall(message, { ...result, tool_calls: agentCalls }, toolMap);
+                    // }
                 } else if (result.content || result.images?.length > 0) {
 
                     if (result.images?.length > 0) {
@@ -1167,7 +1154,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         return this.buildChatMessage(result.content);
                     }
                 } else if (result.tool_calls && result.tool_calls.length > 0) {
-                    const invalidCalls = result.tool_calls.filter(p => !toolMap[p.function.name] && !this.agents.includes(p.function.name));
+                    const invalidCalls = result.tool_calls.filter(p => !toolMap[p.function.name]);
                     if (invalidCalls.length > 0) {
                         const invalidNames = invalidCalls.map(p => p.function.name).join(', ');
                         this.push({
@@ -1179,10 +1166,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     if (toolCalls && toolCalls.length > 0) {
                         await this.handleToolCall(message, { ...result, tool_calls: toolCalls }, toolMap, dataContext);
                     }
-                    const agentCalls = result.tool_calls.filter(p => this.agents.includes(p.function.name));
-                    if (agentCalls && agentCalls.length > 0) {
-                        return await this.handleAgentCall(message, { ...result, tool_calls: agentCalls }, toolMap);
-                    }
+                    // const agentCalls = result.tool_calls.filter(p => this.agents.includes(p.function.name));
+                    // if (agentCalls && agentCalls.length > 0) {
+                    //     return await this.handleAgentCall(message, { ...result, tool_calls: agentCalls }, toolMap);
+                    // }
                 } else {
                     break;
                 }
@@ -1349,7 +1336,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         } else {
             content = userMsg.content;
         }
-        
+
         this.push({
             role: 'user',
             content: initTools.length == 0 ? content : `<user_input>\n\n${content}\n\n</user_input>`,
@@ -1373,13 +1360,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 const { tools = [], toolMap, toolDescription, skillDescription } = await this.buildAllTools();
                 let instruction = this.instruction;
 
+
                 if (skillDescription) {
-                    instruction += `\n\n## All available skills:\n${skillDescription}\n\nIMPORTANT RULES:\n\nIf you want to use a skill that is not in the list, you can first call **get_skill_instruction** to get instruction of it.`;
+                    instruction += `\n\n## All available skills:\n${skillDescription}\n\n**IMPORTANT RULES**:\n\nIf you want to use a skill that is not in the list, you must first call **get_skill_instruction** to get instruction of it.`;
                 }
 
                 if (toolDescription) {
-                    instruction += `\n\n## All available tools:\n${toolDescription}\n\nIMPORTANT RULES:\n\nIf you want to use a tool that is not in the list, you can first call **get_tool_schema** to get scheme of it. \n**You can only use 3 tools at the same time.**`;
+                    instruction += `\n\n## All available tools:\n${toolDescription}\n\n**IMPORTANT RULES**:\n\nIf you want to use a tool that is not in tools, you must first call **get_tool_schema** to get scheme of it. \n**You can only use 3 tools at the same time.**`;
                 }
+
                 if (dataContext) {
                     instruction += `\n\n${dataContext}`;
                 }
@@ -1542,10 +1531,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
                     });
                     // const tool_calls: ToolFunctinCall[] = res.tools;
-                    const toolCalls = tool_calls.filter(p => toolMap[p.function.name]);
-                    const allowedToolNames = tools.map((t: any) => t.function.name);
-                    const validCalls = toolCalls.filter(p => allowedToolNames.includes(p.function.name));
-                    const invalidCalls = toolCalls.filter(p => !allowedToolNames.includes(p.function.name));
+                    // const toolCalls = tool_calls.filter(p => toolMap[p.function.name]);
+                    const validCalls = tool_calls.filter(p => toolMap[p.function.name]);
+                    const invalidCalls = tool_calls.filter(p => !toolMap[p.function.name]);
 
                     if (invalidCalls.length > 0) {
                         const invalidNames = invalidCalls.map(p => p.function.name).join(', ');

@@ -339,23 +339,25 @@ class OOXMLConverter {
     // 样式映射（修复：正则匹配，覆盖含空格/大小写/中文等变体）
     // ─────────────────────────────────────────────────────────────
     resolveStyleTag(style: string, numFmt: string | null): string {
-        // 标题：正则匹配 heading 1~6（含空格、大小写变体）
+        // ── 标题优先匹配（必须在 numFmt 检查之前！）──────────────────
+        // 匹配 "heading1" / "heading 1" / "Heading1"（Word 英文样式）
         const headingMatch = style.match(/^heading\s*([1-6])$/i);
         if (headingMatch) return `H${headingMatch[1]}`;
 
-        // 中文样式名"标题1"~"标题6"
+        // 匹配 "1"~"6"（Word 常用数字别名，如 style="1" 表示 Heading 1）
+        const numericHeading = style.match(/^([1-6])$/);
+        if (numericHeading) return `H${numericHeading[1]}`;
+
+        // 匹配中文样式名 "标题1"~"标题6"
         const chineseHeadingMatch = style.match(/^标题\s*([1-6])$/);
         if (chineseHeadingMatch) return `H${chineseHeadingMatch[1]}`;
 
-        // FIX: 通过 w:numFmt 区分有序/无序列表，而非简单看 isNumbered
+        // ── 列表判断（仅在确认不是标题后才走到这里）────────────────────
         if (numFmt !== null) {
-            // bullet / chicago / none 等视为无序列表
             if (numFmt === 'bullet' || numFmt === 'none' || numFmt === '') return 'LB';
-            // decimal / lowerRoman / upperRoman / lowerLetter / upperLetter 视为有序列表
             return 'LN';
         }
 
-        // 无序列表样式名含 Bullet / List
         if (/bullet|list/i.test(style)) return 'LB';
 
         return 'P';
@@ -368,6 +370,16 @@ class OOXMLConverter {
     extractNumFmt(paragraphNode: Element, doc: Document): string | null {
         const numPrNodes = paragraphNode.getElementsByTagName('w:numPr');
         if (numPrNodes.length === 0) return null;
+
+        const styleNodes = paragraphNode.getElementsByTagName('w:pStyle');
+        if (styleNodes.length > 0) {
+            const style = styleNodes[0].getAttribute('w:val') ?? '';
+            if (/^heading\s*[1-6]$/i.test(style) ||
+                /^标题\s*[1-6]$/.test(style) ||
+                /^[1-6]$/.test(style)) {
+                return null;
+            }
+        }
 
         const numIdNode = paragraphNode.getElementsByTagName('w:numId')[0];
         const ilvlNode = paragraphNode.getElementsByTagName('w:ilvl')[0];
@@ -458,7 +470,7 @@ class OOXMLConverter {
                             if (imgData) {
                                 result += `[${prefix}IMG] ${imgData}\n\n`;
                             } else {
-                                result += `[${prefix}IMG:not-found]\n\n`;
+                                result += `[${prefix}IMG:placeholder]\n\n`;
                             }
                         }
                         continue;

@@ -951,7 +951,7 @@ export const registSelectEvent = async (callback: (agrs: { address: string, valu
 
 export const runScript = runCode;
 
-function getFileName(){
+function getFileName() {
     const url = Office.context.document.url;
     if (url) {
         const fileName = url.split('/').pop().split('\\').pop();
@@ -961,7 +961,7 @@ function getFileName(){
         return fileName;
     } else {
         console.log('文件尚未保存，无法获取扩展名');
-        return 'Untitled';
+        return 'Untitled.xlsx';
     }
 }
 
@@ -1024,7 +1024,7 @@ export async function getSheetInfo() {
 
             const values = subRange.values;
             if (!values || values.length === 0) continue;
-            
+
             // 转换日期格式
             const convertedValues = convertRangeValues(values, subRange.numberFormat);
 

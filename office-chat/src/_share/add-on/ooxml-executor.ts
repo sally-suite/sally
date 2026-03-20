@@ -117,7 +117,7 @@ function buildStyleFromParagraph(para: Word.Paragraph): WordStyleConfig {
     };
 
     const lineSpacingInPoints = para?.lineSpacing;
-    const lineSpacingInLines = lineSpacingInPoints 
+    const lineSpacingInLines = lineSpacingInPoints
         ? convertPointsToLines(lineSpacingInPoints, fontSize)
         : fallback.paragraph.lineSpacing;
 
@@ -318,14 +318,67 @@ async function cmdReplaceTextWithRef(
     }
 }
 
-async function cmdChangeStyleWithRef(
+const ROLE_TO_BUILTIN: Record<string, string> = {
+    h1: 'Heading 1', h2: 'Heading 2', h3: 'Heading 3',
+    h4: 'Heading 4', h5: 'Heading 5', h6: 'Heading 6',
+    body: 'Normal',
+    list_bullet: 'List Bullet',
+    list_number: 'List Number',
+};
+
+async function cmdApplyStyleWithRef(
     ctx: Word.RequestContext,
-    cmd: Extract<ICommand, { action: 'change_style' }>,
+    cmd: Extract<ICommand, { action: 'apply_style' }>,
     map: ResolvedMap,
 ): Promise<void> {
     const para = getParaEntry(map, cmd.anchor);
-    const wordStyle = STYLE_TAG_TO_WORD[cmd.new_style] ?? cmd.new_style;
-    para.styleBuiltIn = wordStyle as any;
+
+    // 第一步：应用内置样式基线（重置大部分格式）
+    if (cmd.role) {
+        para.styleBuiltIn = ROLE_TO_BUILTIN[cmd.role] as any;
+    }
+
+    // 第二步：精细属性覆盖（patch，仅改传入字段）
+    if (cmd.props) {
+        const p = cmd.props;
+
+        if (p.fontFamily !== undefined) para.font.name = p.fontFamily;
+        if (p.fontSize !== undefined) para.font.size = p.fontSize;
+        if (p.bold !== undefined) para.font.bold = p.bold;
+        if (p.italic !== undefined) para.font.italic = p.italic;
+        if (p.underline !== undefined)
+            para.font.underline = p.underline
+                ? Word.UnderlineType.single
+                : Word.UnderlineType.none;
+        if (p.color !== undefined) para.font.color = p.color;
+
+        if (p.alignment !== undefined) {
+            const MAP: Record<string, Word.Alignment> = {
+                start: Word.Alignment.left,
+                center: Word.Alignment.centered,
+                end: Word.Alignment.right,
+                both: Word.Alignment.justified,
+            };
+            para.alignment = MAP[p.alignment];
+        }
+
+        if (p.spaceBefore !== undefined) para.spaceBefore = p.spaceBefore;
+        if (p.spaceAfter !== undefined) para.spaceAfter = p.spaceAfter;
+        if (p.firstLineIndent !== undefined) para.firstLineIndent = p.firstLineIndent;
+        if (p.leftIndent !== undefined) para.leftIndent = p.leftIndent;
+        if (p.rightIndent !== undefined) para.rightIndent = p.rightIndent;
+
+        if (p.lineSpacing !== undefined) {
+            // Office JS lineSpacing 单位是磅，需要先 load fontSize
+            para.load('font/size');
+            await ctx.sync();
+            const ptSize = para.font.size ?? 12;
+            para.lineSpacing = p.lineSpacing * ptSize;
+        }
+
+        // if (p.keepWithNext !== undefined)      para.keepWithNext       = p.keepWithNext;
+        // if (p.pageBreakBefore !== undefined)   para.pageBreakBefore    = p.pageBreakBefore;
+    }
 }
 
 async function cmdInsertAfterWithRef(
@@ -393,7 +446,7 @@ function containsFormula(text: string): boolean {
         /\\(left|right|big|Big|bigg|Bigg|bigl|Bigl|biggl|Biggl|bigr|Bigr|biggr|Biggr)[\[\(\{]/, // 括号前缀
         /\\[^a-zA-Z][\s\S]*?\\[^a-zA-Z]/, // 任意成对的反斜杠标记
     ];
-    
+
     return formulaPatterns.some(pattern => pattern.test(text));
 }
 
@@ -403,7 +456,7 @@ async function cmdAddCommentWithRef(
     map: ResolvedMap,
 ): Promise<void> {
     const para = getParaEntry(map, cmd.anchor);
-    
+
     // 检查批注内容是否包含公式
     const commentContainsFormula = containsFormula(cmd.text);
     console.log(`Comment contains formula: ${commentContainsFormula}`);
@@ -414,17 +467,17 @@ async function cmdAddCommentWithRef(
     } else {
         // 如果批注内容是纯文本，则搜索并针对特定文本添加批注
         const range = para.getRange();
-        
+
         // 搜索要标注的文本
         const searchResults = range.search(cmd.text, {
             matchCase: false,
             matchWholeWord: false,
         });
-        
+
         // 加载搜索结果
         searchResults.load('items');
         await ctx.sync();
-        
+
         if (searchResults.items.length > 0) {
             // 找到匹配文本，添加批注
             searchResults.items[0].insertComment(cmd.comment);
@@ -482,7 +535,7 @@ async function executeSingleCommandWithRef(
 ): Promise<void> {
     switch (cmd.action) {
         case 'replace_text': return cmdReplaceTextWithRef(ctx, cmd, map);
-        case 'change_style': return cmdChangeStyleWithRef(ctx, cmd, map);
+        case 'apply_style': return cmdApplyStyleWithRef(ctx, cmd as any, map);
         case 'insert_after': return cmdInsertAfterWithRef(ctx, cmd, map);
         case 'delete': return cmdDeleteWithRef(ctx, cmd, map);
         case 'replace_cell': return cmdReplaceCellWithRef(ctx, cmd, map);

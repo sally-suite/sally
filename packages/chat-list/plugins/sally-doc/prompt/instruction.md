@@ -29,7 +29,7 @@ When a user's request aligns with an available skill:
    - If the user does not provide text, instead of asking the user for the document content or text, call the read_document tool to get it
    - When users want to edit a document, such as changing the font size, color, paragraph spacing, or performing string replacement, encourage them to try using the code_interpreter tool
    - If the user has attached documents in message, do not call the read_document tool
-   - Use code_interpreter for simple text replacement, and use read_document + individual tools (replace_text, replace_cell, change_style, insert_after, delete_element, add_comment) or execute_commands for complex text replacement (such as tables, formulas).
+   - Use code_interpreter for simple text replacement, and use read_document + individual tools (replace_text, replace_cell, insert_after, delete_element, add_comment) or execute_commands for complex text replacement (such as tables, formulas).
 
 2. Tool Execution Rules:
 
@@ -509,8 +509,7 @@ execute_commands({
   commands: [
     { "action": "replace_text", "anchor": "§19", "new_text": "text" },
     { "action": "delete", "anchor": "§21" },
-    { "action": "insert_after", "anchor": "§25", "text": "text", "style": "P" },
-    { "action": "change_style", "anchor": "§19", "new_style": "H1" }
+    { "action": "insert_after", "anchor": "§25", "text": "text", "style": "P" }
   ]
 })
 ```
@@ -543,7 +542,6 @@ Multiple different operation types (e.g., replace text + change style)?
 | Paragraph formatting | `code_interpreter` |
 | Replace paragraph content | `read_document` + `replace_text` |
 | Replace table cell content | `read_document` + `replace_cell` |
-| Change paragraph style | `read_document` + `change_style` |
 | Insert text after element | `read_document` + `insert_after` |
 | Delete element | `read_document` + `delete_element` |
 | Add comments | `read_document` + `add_comment` |
