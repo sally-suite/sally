@@ -339,6 +339,10 @@ class OOXMLConverter {
     // 样式映射（修复：正则匹配，覆盖含空格/大小写/中文等变体）
     // ─────────────────────────────────────────────────────────────
     resolveStyleTag(style: string, numFmt: string | null): string {
+        // ── 特殊标题匹配 ──────────────────────────────────────────
+        if (/^title$/i.test(style) || /^标题$/.test(style)) return 'Title';
+        if (/^subtitle$/i.test(style) || /^副标题$/.test(style)) return 'Subtitle';
+
         // ── 标题优先匹配（必须在 numFmt 检查之前！）──────────────────
         // 匹配 "heading1" / "heading 1" / "Heading1"（Word 英文样式）
         const headingMatch = style.match(/^heading\s*([1-6])$/i);
@@ -376,7 +380,11 @@ class OOXMLConverter {
             const style = styleNodes[0].getAttribute('w:val') ?? '';
             if (/^heading\s*[1-6]$/i.test(style) ||
                 /^标题\s*[1-6]$/.test(style) ||
-                /^[1-6]$/.test(style)) {
+                /^[1-6]$/.test(style) ||
+                /^title$/i.test(style) ||
+                /^subtitle$/i.test(style) ||
+                /^标题$/.test(style) ||
+                /^副标题$/.test(style)) {
                 return null;
             }
         }

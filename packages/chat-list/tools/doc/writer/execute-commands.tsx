@@ -11,7 +11,7 @@ export const main: ITool['func'] = async ({ commands }: { commands: IDocCommand[
 
 export default {
     "name": "execute_commands",
-    "description": "Execute multiple document modification commands in a single batch operation. NOTE: For single operations, consider using the individual tools: apply_style, insert_after, delete_element, replace_cell, add_comment. Use this batch tool when you need to perform multiple operations at once. Commands support replace_text, apply_style, insert_after, delete, replace_cell, and add_comment.",
+    "description": "Execute multiple document modification commands in a single batch operation. NOTE: For single operations, consider using the individual tools: apply_style, insert_after, delete_element, replace_cell, add_comment. Use this batch tool when you need to perform multiple operations at once. Commands support replace_text, apply_style, insert_after, delete, replace_cell, and add_comment. IMPORTANT: Process at most 20 commands per call to prevent output truncation. For long documents with many operations, split into multiple sequential calls and wait for each result before sending the next batch.",
     "parameters": {
         "type": "object",
         "properties": {
@@ -26,7 +26,7 @@ export default {
                         },
                         "anchor": {
                             "type": "string",
-                            "description": "The anchor of the paragraph or cell, e.g., '§1', '§2-R1'"
+                            "description": "The anchor of the paragraph or cell, e.g., '§1', '§2-R1'. Supports comma-separated multi-anchor: '§1,§3,§5' applies the exact same operation to all listed paragraphs, reducing total command count."
                         },
                         "new_text": {
                             "type": "string",
@@ -34,7 +34,7 @@ export default {
                         },
                         "role": {
                             "type": "string",
-                            "enum": ["h1", "h2", "h3", "h4", "h5", "h6", "body", "list_bullet", "list_number"],
+                            "enum": ["h1", "h2", "h3", "h4", "h5", "h6", "title", "subtitle", "body", "list_bullet", "list_number"],
                             "description": "Optional. Word built-in style baseline to apply first, e.g. 'h1', 'body'."
                         },
                         "props": {

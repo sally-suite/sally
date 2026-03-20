@@ -107,40 +107,41 @@ export type AlignValue = 'start' | 'center' | 'end' | 'both';
 
 export type ParagraphRole =
     | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
+    | 'title' | 'subtitle'
     | 'body'
     | 'list_bullet'
     | 'list_number';
 
 export interface ParagraphStyleProps {
-    fontFamily?:        string;
-    fontSize?:          number;   // 磅 (pt)
-    bold?:              boolean;
-    italic?:            boolean;
-    underline?:         boolean;
-    color?:             string;   // '#RRGGBB'
-    alignment?:         AlignValue;
-    spaceBefore?:       number;   // pt
-    spaceAfter?:        number;   // pt
-    lineSpacing?:       number;   // 倍数，如 1.5
-    firstLineIndent?:   number;   // pt，正值首行缩进，负值悬挂缩进
-    leftIndent?:        number;   // pt
-    rightIndent?:       number;   // pt
-    keepWithNext?:      boolean;
-    pageBreakBefore?:   boolean;
+    fontFamily?: string;
+    fontSize?: number;   // 磅 (pt)
+    bold?: boolean;
+    italic?: boolean;
+    underline?: boolean;
+    color?: string;   // '#RRGGBB'
+    alignment?: AlignValue;
+    spaceBefore?: number;   // pt
+    spaceAfter?: number;   // pt
+    lineSpacing?: number;   // 倍数，如 1.5
+    firstLineIndent?: number;   // pt，正值首行缩进，负值悬挂缩进
+    leftIndent?: number;   // pt
+    rightIndent?: number;   // pt
+    keepWithNext?: boolean;
+    pageBreakBefore?: boolean;
 }
 
 export interface IApplyStyleCommand {
-    action:  'apply_style';
-    anchor:  string;
+    action: 'apply_style';
+    anchor: string;
     /**
      * 先应用 Word 内置样式基线（可选）
      * 不传则只做属性 patch，保留段落现有样式
      */
-    role?:   ParagraphRole;
+    role?: ParagraphRole;
     /**
      * 精细属性覆盖（可选，与 role 独立）
      */
-    props?:  ParagraphStyleProps;
+    props?: ParagraphStyleProps;
 }
 
 export type IDocCommand =

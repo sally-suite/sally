@@ -29,13 +29,15 @@ declare const wps: any;
 // ─────────────────────────────────────────────
 
 const STYLE_TAG_TO_WORD: Record<string, string> = {
-    H1: 'Heading 1',
-    H2: 'Heading 2',
-    H3: 'Heading 3',
-    H4: 'Heading 4',
-    H5: 'Heading 5',
-    H6: 'Heading 6',
-    P: 'Normal',
+    H1: '标题 1',
+    H2: '标题 2',
+    H3: '标题 3',
+    H4: '标题 4',
+    H5: '标题 5',
+    H6: '标题 6',
+    Title: '标题',
+    Subtitle: '副标题',
+    P: '正文',
     LB: 'List Bullet',
     LN: 'List Number',
 };
@@ -52,6 +54,25 @@ function anchorToIndex(anchor: string): number {
     const n = parseInt(anchor.replace('§', ''), 10);
     if (isNaN(n) || n < 1) throw new Error(`Invalid anchor: ${anchor}`);
     return n - 1;
+}
+
+/**
+ * 展开多 anchor 命令："§1,§3,§5" → 三条相同操作的独立命令
+ * anchor 中的空白会被忽略，单 anchor 直接返回原命令（零拷贝）
+ */
+function expandCommands(commands: ICommand[]): ICommand[] {
+    const out: ICommand[] = [];
+    for (const cmd of commands) {
+        const parts = cmd.anchor.split(',').map(s => s.trim()).filter(Boolean);
+        if (parts.length <= 1) {
+            out.push(cmd);
+        } else {
+            for (const anchor of parts) {
+                out.push({ ...cmd, anchor });
+            }
+        }
+    }
+    return out;
 }
 
 
@@ -145,6 +166,9 @@ export async function readDocument(): Promise<string> {
 
 
 export async function executeCommands(commands: ICommand[]): Promise<ICommandResult> {
+    // 展开多 anchor 命令（如 "§1,§3" → 两条独立命令）
+    commands = expandCommands(commands);
+
     const applied: ICommand[] = [];
     const failed: Array<{ command: ICommand; reason: string }> = [];
 
@@ -217,19 +241,29 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
             }
         }
     } catch (e: any) {
+        const optimizeCmd = (c: ICommand) => {
+            const { text, new_text, ...rest } = c as any;
+            return rest as ICommand;
+        };
         return {
             success: false,
             message: e.message,
-            applied,
-            failed,
+            applied: applied.map(optimizeCmd),
+            failed: failed.map(f => ({ ...f, command: optimizeCmd(f.command) })),
         };
     }
 
+    const isSuccess = failed.length === 0;
+    const optimizeCmd = (c: ICommand) => {
+        const { text, new_text, ...rest } = c as any;
+        return rest as ICommand;
+    };
+
     return {
-        success: failed.length === 0,
+        success: isSuccess,
         message: `Applied ${applied.length}/${commands.length} commands`,
-        applied,
-        failed,
+        applied: isSuccess ? [] : applied.map(optimizeCmd),
+        failed: failed.map(f => ({ ...f, command: optimizeCmd(f.command) })),
     };
 }
 
@@ -305,13 +339,78 @@ async function cmdReplaceText(
     }
 }
 
-async function cmdChangeStyle(
-    cmd: Extract<ICommand, { action: 'change_style' }>,
+const ROLE_TO_BUILTIN: Record<string, string> = {
+    h1: '标题 1', h2: '标题 2', h3: '标题 3',
+    h4: '标题 4', h5: '标题 5', h6: '标题 6',
+    title: '标题', subtitle: '副标题',
+    body: '正文',
+    list_bullet: 'List Bullet',
+    list_number: 'List Number',
+};
+
+async function cmdApplyStyle(
+    cmd: Extract<ICommand, { action: 'apply_style' }>,
     map: ResolvedMap,
 ): Promise<void> {
     const para = getParaEntry(map, cmd.anchor);
-    const wordStyle = STYLE_TAG_TO_WORD[cmd.new_style] ?? cmd.new_style;
-    para.Style = wordStyle;
+
+    // 第一步：应用内置样式基线（重置大部分格式）
+    if (cmd.role) {
+        const builtinName = ROLE_TO_BUILTIN[cmd.role];
+        if (builtinName) {
+            para.Style = builtinName;
+        }
+    }
+
+    // 第二步：精细属性覆盖（patch，仅改传入字段）
+    if (cmd.props) {
+        const p = cmd.props;
+        const font = para.Range.Font;
+        const fmt = para.Format;
+
+        if (p.fontFamily !== undefined) font.Name = p.fontFamily;
+        if (p.fontSize !== undefined) font.Size = p.fontSize;
+        if (p.bold !== undefined) font.Bold = p.bold ? 1 : 0;
+        if (p.italic !== undefined) font.Italic = p.italic ? 1 : 0;
+        if (p.underline !== undefined) font.Underline = p.underline ? 1 : 0;
+
+        // WPS 颜色：#rrggbb → BGR 整数
+        if (p.color !== undefined) {
+            const hex = p.color.replace('#', '');
+            if (hex.length === 6) {
+                const r = parseInt(hex.slice(0, 2), 16);
+                const g = parseInt(hex.slice(2, 4), 16);
+                const b = parseInt(hex.slice(4, 6), 16);
+                font.Color = r | (g << 8) | (b << 16);
+            }
+        }
+
+        if (p.alignment !== undefined) {
+            const MAP: Record<string, number> = {
+                start: 0,   // wdAlignParagraphLeft
+                center: 1,  // wdAlignParagraphCenter
+                end: 2,     // wdAlignParagraphRight
+                both: 3,    // wdAlignParagraphJustify
+            };
+            fmt.Alignment = MAP[p.alignment] ?? 0;
+        }
+
+        if (p.spaceBefore !== undefined) fmt.SpaceBefore = p.spaceBefore;
+        if (p.spaceAfter !== undefined) fmt.SpaceAfter = p.spaceAfter;
+        if (p.firstLineIndent !== undefined) fmt.FirstLineIndent = p.firstLineIndent;
+        if (p.leftIndent !== undefined) fmt.LeftIndent = p.leftIndent;
+        if (p.rightIndent !== undefined) fmt.RightIndent = p.rightIndent;
+
+        if (p.lineSpacing !== undefined) {
+            // WPS lineSpacing 单位是磅，p.lineSpacing 是倍数（如 1.5 倍）
+            // 需要将倍数 × 字体大小（磅）转回磅值
+            // WPS 中单倍行距约等于字体大小 × 1，但实际使用 LineSpacingRule = wdLineSpaceExactly(4) 时直接设置磅值
+            // 这里用字号估算：lineSpacing(pt) = lineSpacing(倍) × fontSize(pt)
+            const fontSize = font.Size ?? (p.fontSize ?? 12);
+            fmt.LineSpacingRule = 4; // wdLineSpaceAtLeast = 0，避免覆盖规则
+            fmt.LineSpacing = p.lineSpacing * fontSize;
+        }
+    }
 }
 
 async function cmdInsertAfter(
@@ -473,7 +572,7 @@ async function executeSingleCommand(
 ): Promise<void> {
     switch (cmd.action) {
         case 'replace_text': return cmdReplaceText(cmd, map);
-        case 'change_style': return cmdChangeStyle(cmd, map);
+        case 'apply_style': return cmdApplyStyle(cmd as any, map);
         case 'insert_after': return cmdInsertAfter(cmd, map);
         case 'delete': return cmdDelete(cmd, map);
         case 'replace_cell': return cmdReplaceCell(cmd, map);

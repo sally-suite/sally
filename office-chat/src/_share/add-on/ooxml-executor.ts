@@ -27,12 +27,14 @@ import { IDocCommand as ICommand, IDocCommandResult as ICommandResult } from 'ch
 // ─────────────────────────────────────────────
 
 const STYLE_TAG_TO_WORD: Record<string, string> = {
-    H1: 'Heading 1',
-    H2: 'Heading 2',
-    H3: 'Heading 3',
-    H4: 'Heading 4',
-    H5: 'Heading 5',
-    H6: 'Heading 6',
+    H1: 'Heading1',
+    H2: 'Heading2',
+    H3: 'Heading3',
+    H4: 'Heading4',
+    H5: 'Heading5',
+    H6: 'Heading6',
+    Title: 'Title',
+    Subtitle: 'Subtitle',
     P: 'Normal',
     LB: 'List Bullet',
     LN: 'List Number',
@@ -50,6 +52,25 @@ function anchorToIndex(anchor: string): number {
     const n = parseInt(anchor.replace('§', ''), 10);
     if (isNaN(n) || n < 1) throw new Error(`Invalid anchor: ${anchor}`);
     return n - 1;
+}
+
+/**
+ * 展开多 anchor 命令："§1,§3,§5" → 三条相同操作的独立命令
+ * anchor 中的空白会被忽略，单 anchor 直接返回原命令（零拷贝）
+ */
+function expandCommands(commands: ICommand[]): ICommand[] {
+    const out: ICommand[] = [];
+    for (const cmd of commands) {
+        const parts = cmd.anchor.split(',').map(s => s.trim()).filter(Boolean);
+        if (parts.length <= 1) {
+            out.push(cmd);
+        } else {
+            for (const anchor of parts) {
+                out.push({ ...cmd, anchor });
+            }
+        }
+    }
+    return out;
 }
 
 
@@ -158,6 +179,9 @@ export async function readDocument(): Promise<string> {
 
 
 export async function executeCommands(commands: ICommand[]): Promise<ICommandResult> {
+    // 展开多 anchor 命令（如 "§1,§3" → 两条独立命令）
+    commands = expandCommands(commands);
+
     const applied: ICommand[] = [];
     const failed: Array<{ command: ICommand; reason: string }> = [];
 
@@ -227,19 +251,29 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
         });
     } catch (e: any) {
         // Word.run 本身抛出的异常（如文档不可用）
+        const optimizeCmd = (c: ICommand) => {
+            const { text, new_text, ...rest } = c as any;
+            return rest as ICommand;
+        };
         return {
             success: false,
             message: e.message,
-            applied,
-            failed,
+            applied: applied.map(optimizeCmd),
+            failed: failed.map(f => ({ ...f, command: optimizeCmd(f.command) })),
         };
     }
 
+    const isSuccess = failed.length === 0;
+    const optimizeCmd = (c: ICommand) => {
+        const { text, new_text, ...rest } = c as any;
+        return rest as ICommand;
+    };
+
     return {
-        success: failed.length === 0,
+        success: isSuccess,
         message: `Applied ${applied.length}/${commands.length} commands`,
-        applied,
-        failed,
+        applied: isSuccess ? [] : applied.map(optimizeCmd),
+        failed: failed.map(f => ({ ...f, command: optimizeCmd(f.command) })),
     };
 }
 
@@ -304,7 +338,6 @@ async function cmdReplaceTextWithRef(
 ): Promise<void> {
     const para = getParaEntry(map, cmd.anchor);
     const style = await loadParaStyle(ctx, para);
-
     const ooxmls = await markdownToWordOOXML(cmd.new_text || '', style);
 
     let range = para.getRange(Word.RangeLocation.content);
@@ -319,9 +352,14 @@ async function cmdReplaceTextWithRef(
 }
 
 const ROLE_TO_BUILTIN: Record<string, string> = {
-    h1: 'Heading 1', h2: 'Heading 2', h3: 'Heading 3',
-    h4: 'Heading 4', h5: 'Heading 5', h6: 'Heading 6',
+    h1: 'Heading1', h2: 'Heading2', h3: 'Heading3',
+    h4: 'Heading4', h5: 'Heading5', h6: 'Heading6',
+    title: 'Title', subtitle: 'Subtitle',
     body: 'Normal',
+    // list_bullet 和 list_number 不能用 styleBuiltIn，需单独处理
+};
+
+const ROLE_TO_STYLE_NAME: Record<string, string> = {
     list_bullet: 'List Bullet',
     list_number: 'List Number',
 };
@@ -335,7 +373,13 @@ async function cmdApplyStyleWithRef(
 
     // 第一步：应用内置样式基线（重置大部分格式）
     if (cmd.role) {
-        para.styleBuiltIn = ROLE_TO_BUILTIN[cmd.role] as any;
+        if (ROLE_TO_BUILTIN[cmd.role]) {
+            // 使用枚举内置样式
+            para.styleBuiltIn = ROLE_TO_BUILTIN[cmd.role] as Word.BuiltInStyleName;
+        } else if (ROLE_TO_STYLE_NAME[cmd.role]) {
+            // 使用字符串样式名（不经过 styleBuiltIn 枚举）
+            para.style = ROLE_TO_STYLE_NAME[cmd.role];
+        }
     }
 
     // 第二步：精细属性覆盖（patch，仅改传入字段）
@@ -459,7 +503,7 @@ async function cmdAddCommentWithRef(
 
     // 检查批注内容是否包含公式
     const commentContainsFormula = containsFormula(cmd.text);
-    console.log(`Comment contains formula: ${commentContainsFormula}`);
+    // console.log(`Comment contains formula: ${commentContainsFormula}`);
     if (commentContainsFormula) {
         // 如果批注内容包含公式，则对整个段落添加批注
         const range = para.getRange(Word.RangeLocation.whole);

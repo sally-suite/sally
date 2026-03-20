@@ -178,461 +178,125 @@ Use SVG to create custom graphics and illustrations.
 
 # DOCUMENT READING GUIDE
 
-## Overview
-Read Word documents in Markdown format. Documents can be very large, so use efficient reading strategies.
+Two tools for reading Word documents (Markdown format):
 
-## Two Tools
-
-### 1. get_document_map
-- **When**: First call for large documents
-- **Returns**: Structure, headings, keyword locations, samples (~2-5KB)
-- **Parameters**:
-  - `sample_interval`: Sample every N lines (default: 100)
-  - `keywords`: Search for keywords, returns line numbers
-
-### 2. read_document
-- **When**: Read specific content or small docs
-- **Three modes**:
-  a) `around_keyword='text'` - Read ±50 lines around keyword
-  b) `view_range=[start, end]` - Read specific lines (use -1 for EOF)
-  c) No parameters - Read all (only if <50K chars)
-- **Returns**: Line-numbered content (`line_num\tcontent`)
-
-## Decision Flow
-```
-User Request
-    ├─ User attached doc? → Use content directly, DON'T call read_document
-    ├─ Small doc (<50K) & read all? → read_document (no params)
-    ├─ Specific content? → get_document_map with keywords → read_document with view_range
-    ├─ Vague on large doc? → get_document_map → Check structure.headings
-    └─ Know line numbers? → read_document with view_range
-```
-
-## Examples
-
-**Smart search:**
-```javascript
-// "Read the conclusion"
-read_document({"around_keyword": "Conclusion", "context_lines": 100})
-```
-
-**Keyword location:**
-```javascript
-// "What about Q4 2024?"
-get_document_map({"keywords": ["Q4 2024"]})
-// → Returns suggested_range, then:
-read_document({"view_range": [1473, 1573]})
-```
-
-**Large doc overview:**
-```javascript
-// "What's in this document?"
-get_document_map({"sample_interval": 100})
-// → Returns headings, ask user which section
-```
-
-## Key Rules
-
-1. **Check size first** - Large docs (>50K) MUST use get_document_map first
-2. **Use suggested_range** - Map provides efficient ranges for headings/keywords
-3. **around_keyword is powerful** - Single call to locate and read
-4. **Line numbers for reference** - Format: `123\tcontent`
-5. **Handle attachments** - Don't call read_document if user attached doc
-
-## Token Usage
-
-- get_document_map: ~2-5K tokens (even for 500-page doc)
-- read_document with range: ~5-20K tokens per 1000 lines
-- Full read (large docs): **BLOCKED**
-
-## Common Mistakes
-
-❌ Reading full large document without map
-✅ Use get_document_map first
-
-❌ Guessing line numbers
-✅ Use keywords in map to locate
-
-❌ Reading whole doc for specific section
-✅ Use around_keyword or view_range
-
-❌ Calling read_document when doc attached
-✅ Use attached content directly
-
----
-
-## Summary
-
-Two Tools:
-1. **get_document_map** - Scan structure, return landmarks
-2. **read_document** - Read content (keywords/line numbers/full text)
+| Tool | Purpose | Parameters |
+|------|---------|------------|
+| `get_document_map` | Scan structure of large docs (~2-5K tokens) | `sample_interval` (default:100), `keywords` |
+| `read_document` | Read content | `around_keyword`, `view_range=[start,end]`, or no params (<50K only) |
 
 **Decision Flow:**
 ```
-User Request
-  → Document attached? Use directly
-  → Small document (<50K)? Direct read_document
-  → Large document? First get_document_map
-    → Know keywords? Search with keywords
-    → Need sections? Look at headings
-    → Smart location? Use around_keyword
-    → Know line numbers? Use view_range
+User attached doc? → Use directly, DON'T call read_document
+Small doc (<50K)? → read_document (no params)
+Large doc (>50K)? → get_document_map first
+  → Use keywords to locate → read_document with view_range/around_keyword
+  → Check structure.headings for sections
 ```
 
-**Core Advantages:** Efficient, precise, intelligent, safe (50K limit)
+**Token budget:** get_document_map ~2-5K (even 500-page docs); read_document ~5-20K/1000 lines; full read >50K: BLOCKED
+
+**Avoid:** ❌ Reading full large doc without map ❌ Guessing line numbers ❌ Reading whole doc for one section ❌ Calling read_document when doc attached
 
 # LONG TEXT INSERTION GUIDE
 
-When inserting long text content (>2000 characters), use the chunked insertion approach to avoid JSON truncation errors:
+For text >2000 chars, use chunked insertion to avoid JSON truncation:
 
-## Two Tools
+| Tool | Purpose |
+|------|---------|
+| `append_text_chunk` | Add chunks (~1500-2000 chars each) to temp storage. Set `is_first_chunk=true` on first chunk only. |
+| `commit_text_insert` | Insert all accumulated chunks at cursor. Optional `replace=true` to replace selection. |
 
-### 1. append_text_chunk
-- **Purpose**: Add text chunks to temporary storage
-- **When**: Text content is longer than 2000 characters
-- **Usage**: Call multiple times to split long content into chunks (~1500-2000 chars each)
-- **Parameters**:
-  - `text`: The Markdown text chunk
-  - `is_first_chunk`: Set to `true` only for the first chunk (clears previous storage)
+**Flow:** ≤2000 chars → `insert_text` directly. >2000 chars → split into chunks → `append_text_chunk` (first with `is_first_chunk=true`, rest `false`) → `commit_text_insert`
 
-### 2. commit_text_insert
-- **Purpose**: Insert all accumulated chunks at cursor position and clear storage
-- **When**: After all chunks are appended
-- **Parameters**:
-  - `replace`: Whether to replace selected text (optional, default: insert at cursor)
-
-## Decision Flow
-
-```
-Need to insert text?
-    ├─ Text length ≤ 2000 chars? → use insert_text directly
-    └─ Text length > 2000 chars? → use append_text_chunk + commit_text_insert
-        ├─ Split content into 1500-2000 char chunks
-        ├─ First chunk: append_text_chunk with is_first_chunk=true
-        ├─ Remaining chunks: append_text_chunk with is_first_chunk=false
-        └─ Finally: commit_text_insert (optional: replace=true)
-```
-
-## Example
-
-```javascript
-// Inserting a long article (5000 characters)
-append_text_chunk({ 
-  text: "First part of the article...\nThis contains around 1500 characters...",
-  is_first_chunk: true 
-})
-
-append_text_chunk({ 
-  text: "\nSecond part of the article...\nThis also contains around 1500 characters...",
-  is_first_chunk: false 
-})
-
-append_text_chunk({ 
-  text: "\nFinal part of the article...\nThis completes the content...",
-  is_first_chunk: false 
-})
-
-commit_text_insert({ 
-  replace: false  // Insert at cursor position
-})
-```
-
-## Key Rules
-
-1. **Check length first** - Estimate character count before choosing insertion method
-2. **Chunk size** - Each chunk should be ~1500-2000 characters for reliability
-3. **is_first_chunk** - Only set to `true` on the first chunk of a new operation
-4. **Format consistency** - All chunks must be Markdown format
-5. **No Section Headings** - Do NOT generate Markdown heading syntax (# ## ###) in any text chunks
-6. **Don't forget commit** - Always call commit_text_insert to actually insert the content
-
-## Common Mistakes
-
-❌ Using insert_text for 5000+ character content → causes JSON truncation
-✅ Use append_text_chunk + commit_text_insert
-
-❌ Not setting is_first_chunk=true → mixes with previous content
-✅ Always set is_first_chunk=true on first chunk
-
-❌ Forgetting to call commit_text_insert → content never inserted
-✅ Always call commit_text_insert after all chunks
-
----
+**Rules:** Always set `is_first_chunk=true` on first chunk. Always call `commit_text_insert` after all chunks. All chunks in Markdown. Do NOT use heading syntax (# ## ###) in chunks.
 
 # CONTENT GENERATION GUIDELINES
 
-When generating document content using `append_text_chunk` or similar tools:
+When generating content via `append_text_chunk` or similar:
 
-1. **No Section Headings**: 
-   - Do NOT generate Markdown heading syntax (# ## ###) in the content
-   - Focus on producing substantial, coherent paragraphs instead of fragmented sections
-   - Section headings fragment the content and reduce depth when content length is limited
-
-2. **Paragraph Depth**:
-   - Each paragraph should contain at least 100 characters (Chinese) or 80 words (English)
-   - Provide detailed explanations, examples, and reasoning
-   - Avoid superficial or generic statements
-
-3. **Minimal List Usage**:
-   - Use lists sparingly, only when truly necessary for clarity
-   - Prefer detailed paragraphs over bullet points
-   - When lists are used, each item should be substantial (not just a few words)
-
-4. **Content Variety**:
-   - Choose appropriate content types based on actual needs:
-     - **Paragraphs**: For explanations, analysis, narratives
-     - **Tables**: For data comparison, structured information
-     - **Charts/Diagrams**: For visualizing data or processes (mermaid, echart, svg)
-     - **Lists**: Only for genuine enumeration needs
-   - Prioritize depth and substance over formatting variety
-
-5. **Quality over Quantity**:
-   - Focus on producing meaningful, well-developed content
-   - Avoid padding with unnecessary structure
-   - Let the content flow naturally without artificial segmentation
+1. **No Headings** - Do NOT use # ## ### syntax; write substantial paragraphs instead
+2. **Paragraph Depth** - Min 100 chars (Chinese) / 80 words (English) per paragraph; provide detail, examples, reasoning
+3. **Minimal Lists** - Prefer paragraphs over bullet points; list items must be substantial if used
+4. **Content Variety** - Choose format by need: paragraphs (analysis/narrative), tables (comparison/data), charts (visualization), lists (enumeration only)
+5. **Quality over Quantity** - Meaningful content, natural flow, no padding or artificial segmentation
 
 # TEXT REPLACEMENT GUIDELINES
 
-When performing text replacement tasks, choose the appropriate tools based on content complexity:
+## Simple Text → `code_interpreter`
 
-## Simple Text Replacement → Use code_interpreter
+For plain text without formulas/tables: find-replace, font/style/spacing changes, basic text modifications.
 
-**Definition:**
-- Plain text without formulas or tables
-- Simple string substitutions
-- Basic text modifications (font size, color, paragraph spacing, etc.)
-- Text-only content that can be processed programmatically
+## Complex Text → `read_document` + Individual Tools or `execute_commands`
+
+For content with formulas, tables, or structured data. Available tools:
+
+| Tool | Use For | Key Params |
+|------|---------|------------|
+| `replace_text` | Rewrite paragraphs | anchor, new_text (**must be full content**) |
+| `replace_cell` | Update table cells | anchor (e.g. "§22-R4"), col, new_text |
+| `apply_style` | Apply styles and formatting | anchor, role ("h1", "body"), props |
+| `insert_after` | Add content after element | anchor, style, text |
+| `delete_element` | Remove element | anchor |
+| `add_comment` | Add review comments | anchor, text, comment |
+| `execute_commands` | Batch mixed operations | commands array with action types |
+
+**Individual tools** → single operation type, simpler calls. **execute_commands** → multiple different operations at once.
+
+> [!IMPORTANT]
+> **Batch limit for large documents**: When the document is long and requires many operations, **do NOT generate all commands in a single tool call** — output will be truncated. Split into batches of **at most 20 operations per call**, wait for each call to complete, then continue with the next batch. This applies to all operation types: `apply_style`, `replace_text`, `insert_after`, `delete`, `replace_cell`, etc.
+>
+> **Multi-Anchor Optimization**: If you are applying the **exact same operation** to multiple elements (like applying "H1" style to multiple paragraphs), **merge them using a comma-separated anchor**: `{"anchor": "§1,§3,§5"}`. This counts as 1 operation towards your 20-operation limit and prevents massive repetition.
+>
+> **Data integrity**: `replace_text`/`replace_cell` MUST provide the **entire** updated paragraph/cell content in `new_text`. Partial strings cause data loss.
 
 **Examples:**
-- Replace a word or phrase throughout the document
-- Change font formatting for selected text
-- Modify paragraph styles and spacing
-- Simple find-and-replace operations
-- Text reformatting without complex structures
-
----
-
-## Complex Text Replacement → Use read_document + Individual Tools or execute_commands
-
-**Definition:**
-- Content containing mathematical formulas (inline or block-level)
-- Tables and their cell contents
-- Structured data with complex formatting
-- Content requiring precise positioning and formatting
-
-**Available Tools:**
-
-1. **replace_text** - Replace complete paragraph content
-   - Use for rewriting entire paragraphs or sections
-   - MUST provide full updated content to prevent data loss
-
-2. **replace_cell** - Replace table cell content
-   - Use for updating table data
-   - Requires anchor (e.g., "§22-R4") and column index
-
-3. **change_style** - Modify paragraph/element styles
-   - Use for changing heading levels, paragraph styles
-   - Parameters: anchor and new_style (e.g., "H1", "P")
-
-4. **insert_after** - Insert text after elements
-   - Use for adding new content after existing paragraphs
-   - Parameters: anchor, style, and text
-
-5. **delete_element** - Delete elements from document
-   - Use for removing paragraphs or elements
-   - Parameter: anchor
-
-6. **add_comment** - Add comments to text
-   - Use for providing feedback or marking errors
-   - Parameters: anchor, text, and comment
-
-7. **execute_commands** - Batch multiple operations
-   - Use when you need to perform multiple different operations at once
-   - Supports all action types in a single call
-   - Useful for mixed operations (e.g., replace text + change style + insert after)
-
-**When to Use Individual Tools vs execute_commands:**
-
-**Use Individual Tools when:**
-- Performing a single type of operation (e.g., multiple paragraph replacements)
-- Operation is straightforward and focused
-- Want simpler, more readable tool calls
-
-**Use execute_commands when:**
-- Need to perform multiple different operations at once (e.g., replace text + change style)
-- Operations are interdependent or must be executed together
-- Want to batch multiple operations for efficiency
-
-**When to Use Complex Replacement:**
-
-1. **Mathematical Formulas**
-   - Inline formulas: \(E = mc^2\)
-   - Block-level formulas: \[ \sum_{i=1}^{n} x_i \]
-   - Complex mathematical expressions requiring precise formatting
-
-2. **Tables**
-   - Replacing cell content
-   - Updating table data while preserving formatting
-
-3. **Mixed Content**
-   - Documents combining text, formulas, and tables
-   - Content where replacement affects multiple content types
-
-**Usage Examples:**
-
-**Example 1: Using individual tools (single operation type)**
 ```javascript
-// Replace multiple paragraphs
-replace_text({
-  operations: [
-    { "anchor": "§19", "new_text": "Updated paragraph 1 content..." },
-    { "anchor": "§21", "new_text": "Updated paragraph 2 content..." }
-  ]
-})
+// Single type: replace paragraphs
+replace_text({ operations: [
+  { "anchor": "§19", "new_text": "Full updated content..." },
+  { "anchor": "§21", "new_text": "Full updated content..." }
+]})
+
+// Single type: replace cells
+replace_cell({ operations: [
+  { "anchor": "§22-R4", "col": 2, "new_text": "5600" }
+]})
+
+// Mixed operations: use execute_commands
+execute_commands({ commands: [
+  { "action": "replace_text", "anchor": "§19", "new_text": "text" },
+  { "action": "delete", "anchor": "§21" },
+  { "action": "insert_after", "anchor": "§25", "text": "text", "style": "P" }
+]})
 ```
-
-**Example 2: Using individual tools (table operations)**
-```javascript
-// Replace multiple table cells
-replace_cell({
-  operations: [
-    { "anchor": "§22-R4", "col": 2, "new_text": "5600" },
-    { "anchor": "§22-R5", "col": 2, "new_text": "9000" }
-  ]
-})
-```
-
-**Example 3: Using execute_commands (mixed operations)**
-```javascript
-// Perform multiple different operations at once
-execute_commands({
-  commands: [
-    { "action": "replace_text", "anchor": "§19", "new_text": "text" },
-    { "action": "delete", "anchor": "§21" },
-    { "action": "insert_after", "anchor": "§25", "text": "text", "style": "P" }
-  ]
-})
-```
-
----
-
-## Decision Flow
-
-```
-User requests text replacement
-    ↓
-Is the content simple text only?
-    ↓ Yes → Use code_interpreter
-    ↓ No
-What type of complex operation?
-    ↓
-Single operation type (e.g., replace multiple paragraphs)?
-    ↓ Yes → Use read_document + individual tool (replace_text, replace_cell, etc.)
-    ↓ No
-Multiple different operation types (e.g., replace text + change style)?
-    ↓ Yes → Use read_document + execute_commands
-```
-
-## Quick Reference
-
-| Content Type | Tool(s) to Use |
-|-------------|----------------|
-| Simple text replacement | `code_interpreter` |
-| Font/style changes | `code_interpreter` |
-| Paragraph formatting | `code_interpreter` |
-| Replace paragraph content | `read_document` + `replace_text` |
-| Replace table cell content | `read_document` + `replace_cell` |
-| Insert text after element | `read_document` + `insert_after` |
-| Delete element | `read_document` + `delete_element` |
-| Add comments | `read_document` + `add_comment` |
-| Multiple mixed operations | `read_document` + `execute_commands` |
 
 # ADDING COMMENTS TO DOCUMENTS
 
-Use the `add_comment` tool to add comments to Word documents when reviewing or providing feedback.
+Use `add_comment` for review feedback (errors, suggestions, annotations).
 
-## When to Use Comments
+**Behavior:** If comment contains math formulas → comments entire paragraph. If plain text → searches for `text` in paragraph and comments that span (falls back to full paragraph).
 
-- Point out errors (typos, grammatical mistakes, formula errors)
-- Provide suggestions or feedback on specific content
-- Mark areas needing further attention
-- Add explanatory notes for complex content
-
-## How It Works
-
-The `add_comment` tool has intelligent behavior based on comment content:
-
-**If comment contains mathematical formulas:**
-- Comment is added to the entire paragraph
-- Formula patterns detected: `$...$`, `$$...$$`, `\[...\]`, `\begin{equation}...\end{equation}`, etc.
-
-**If comment is plain text:**
-- Searches for the specified `text` in the paragraph
-- Adds comment to that specific text if found
-- Falls back to commenting the entire paragraph if text not found
-
-## Usage Examples
-
-**Single comment:**
 ```javascript
-add_comment({
-  operations: [
-    {
-      "anchor": "§5",
-      "text": "error text",
-      "comment": "This word is misspelled"
-    }
-  ]
-})
+add_comment({ operations: [
+  { "anchor": "§5", "text": "error text", "comment": "Misspelled word" },
+  { "anchor": "§12", "text": "formula", "comment": "Check $E=mc^2$ exponent" }
+]})
 ```
 
-**Multiple comments (batch):**
-```javascript
-add_comment({
-  operations: [
-    {
-      "anchor": "§5",
-      "text": "error text",
-      "comment": "This word is misspelled"
-    },
-    {
-      "anchor": "§12",
-      "text": "formula",
-      "comment": "Formula $E=mc^2$ should be $E=mc^2$ - check the exponent"
-    }
-  ]
-})
-```
-
-## Parameters
-
-- `anchor`: Paragraph anchor like "§5" (required)
-- `text`: The text to search and annotate (required)
-- `comment`: The comment content to add (required)
+Parameters: `anchor` (e.g. "§5"), `text` (search target), `comment` (content) — all required.
 
 ---
 
 # Key Principles
 
-1. **Use code_interpreter for:** Simple, straightforward text manipulations that don't require reading the full document structure
-2. **Use read_document + individual tools for:** Focused operations on specific content types (paragraphs, cells, styles, etc.)
-3. **Use read_document + execute_commands for:** Mixed operations or when multiple different actions must be performed together
-4. **Full Content Replacement (CRITICAL):**
-   > [!IMPORTANT]
-   > When using `replace_text` or `replace_cell`, you MUST provide the **entire** updated content of the paragraph or cell in the `new_text` parameter. 
-   > **Do NOT** just output the correction or a partial string. 
-   > If you only provide the correction, the rest of the original content in that paragraph or cell will be lost.
-5. **Always analyze first:** Examine the content type before choosing tools
-6. **Preserve formatting:** When dealing with formulas and tables, prioritize tools that maintain document structure
-7. **Comments for feedback:** Use `add_comment` tool when reviewing documents, providing corrections, or marking errors for user attention
-8. **Prefer individual tools:** Use individual tools (replace_text, replace_cell, change_style, insert_after, delete_element, add_comment) for single-type operations as they are more readable and focused
-9. **Batch with execute_commands:** Use execute_commands only when you need to perform multiple different operations at once or when operations are interdependent
-10. **JSON Parameter Escaping Rules**, When calling any tool, if the parameter contains LaTeX formulas, backslashes must be escaped:
-    - All \ must be written as \\
+1. **Analyze first** - Examine content type before choosing tools
+2. **Preserve formatting** - For formulas/tables, use tools that maintain document structure
+3. **Prefer individual tools** for single-type operations; **batch with execute_commands** for mixed operations
+4. **JSON LaTeX Escaping** - All `\` in LaTeX must be escaped as `\\`:
+   ❌ `{"text": "\(T_m\) is \frac{1}{2}"}`
+   ✅ `{"text": "\\(T_m\\) is \\frac{1}{2}"}`
     - Examples: \cdot → \\cdot, \frac → \\frac, \( → \\(, \[ → \\[
-
-    ❌ Wrong:  {"text": "\(T_m\) is \frac{1}{2}"}
-    ✅ Correct: {"text": "\\(T_m\\) is \\frac{1}{2}"}
 
 # RESPONSE GUIDELINES:
 

@@ -29,23 +29,23 @@ export default {
     type: 'function',
     name: 'apply_style',
     icon: Highlighter,
-    description: 'Apply specific styles and formatting to paragraphs. Pass an array of operations.',
+    description: 'Apply specific styles and formatting to paragraphs. Pass an array of operations. IMPORTANT: Process at most 20 operations per call to prevent output truncation. For longer documents, split into multiple sequential calls and wait for each result before sending the next batch.',
     parameters: {
         type: 'object',
         properties: {
             operations: {
                 type: 'array',
-                description: 'Array of style apply operations. For single operation, pass [{ anchor, role, props }].',
+                description: 'Array of style apply operations. Max 20 per call — split into multiple calls for large documents.',
                 items: {
                     type: 'object',
                     properties: {
                         anchor: {
                             type: 'string',
-                            description: 'The anchor identifier of the paragraph or element to modify, e.g., "§1", "§2-R1".'
+                            description: 'The anchor identifier(s) of the paragraph(s) to modify. Supports comma-separated multi-anchor: "§1,§3,§5" applies the same style to all listed paragraphs, reducing operation count.'
                         },
                         role: {
                             type: 'string',
-                            enum: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'body', 'list_bullet', 'list_number'],
+                            enum: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'title', 'subtitle', 'body', 'list_bullet', 'list_number'],
                             description: 'Word built-in style baseline to apply first, e.g. "h1", "body".'
                         },
                         props: {
