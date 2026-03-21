@@ -250,7 +250,7 @@ class OOXMLConverter {
                     runText += textNodes[j].textContent ?? '';
                 }
 
-                if (runText) {
+                if (runText.trim()) {
                     // 读取 run 级别格式
                     const rPr = child.getElementsByTagName('w:rPr')[0];
                     if (rPr) {

@@ -130,6 +130,7 @@ Greenwade, G. D. (1993). The Title. _TUGBoat_, 1(3), 1–3.
 - Replace \Tensor with \boldsymbol.
 - Return the fully corrected equation ready for KaTeX parsing.
 - Must use \(\) for inline math and \[ \] for display math.
+- **Output language must match the input language - do not translate** (输出语言和输入语言一致，不要翻译)
 
 INPUT:
 """

@@ -229,21 +229,30 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
         }
 
         // ── 逐条执行 ──────────────────────────────────────
+        const insertionTail: Map<string, number> = new Map();
+        const dummyParas: any[] = [];
+
         for (const cmd of commands) {
             const baseAnchor = cmd.anchor.replace(/-R\d+$/, '');
             if (!map.has(baseAnchor)) continue;
 
             try {
-                await executeSingleCommand(cmd, map);
+                await executeSingleCommand(cmd, map, insertionTail, dummyParas);
                 applied.push(cmd);
             } catch (e: any) {
                 failed.push({ command: cmd, reason: e.message });
             }
         }
+
+        // 统一删除所有的隔离段落
+        for (const p of dummyParas) {
+            try {
+                p.Range.Delete();
+            } catch {}
+        }
     } catch (e: any) {
         const optimizeCmd = (c: ICommand) => {
-            const { text, new_text, ...rest } = c as any;
-            return rest as ICommand;
+            return { action: c.action, anchor: c.anchor } as ICommand;
         };
         return {
             success: false,
@@ -255,8 +264,7 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
 
     const isSuccess = failed.length === 0;
     const optimizeCmd = (c: ICommand) => {
-        const { text, new_text, ...rest } = c as any;
-        return rest as ICommand;
+        return { action: c.action, anchor: c.anchor } as ICommand;
     };
 
     return {
@@ -319,20 +327,30 @@ function loadCellStyle(table: any, row = 1, col = 1): WordStyleConfig {
 async function cmdReplaceText(
     cmd: Extract<ICommand, { action: 'replace_text' }>,
     map: ResolvedMap,
+    dummyParas: any[]
 ): Promise<void> {
     const para = getParaEntry(map, cmd.anchor);
     const style = loadParaStyle(para);
     const ooxmls = await markdownToWordOOXML(cmd.new_text || '', style);
 
-    const range = para.Range;
+    let range = para.Range;
     if (ooxmls?.length > 0) {
         // 先用第一个 OOXML 替换段落内容
         range.InsertXML(ooxmls[0].ooxml);
+        let currentPos = range.End;
+
         // 后续的 OOXML 插入到段落之后
         for (let i = 1; i < ooxmls.length; i++) {
-            const afterRange = para.Range;
-            const insertRange = afterRange.Document.Range(afterRange.End, afterRange.End);
-            insertRange.InsertXML(ooxmls[i].ooxml);
+            const insertRange = range.Document.Range(currentPos, currentPos);
+            // 插入隔离段落
+            insertRange.InsertAfter('\r');
+            const sepPara = range.Document.Range(currentPos, insertRange.End).Paragraphs.Item(1);
+            dummyParas.push(sepPara);
+            currentPos = insertRange.End;
+
+            const nextRange = range.Document.Range(currentPos, currentPos);
+            nextRange.InsertXML(ooxmls[i].ooxml);
+            currentPos = nextRange.End;
         }
     } else {
         range.Text = cmd.new_text || '';
@@ -416,6 +434,8 @@ async function cmdApplyStyle(
 async function cmdInsertAfter(
     cmd: Extract<ICommand, { action: 'insert_after' }>,
     map: ResolvedMap,
+    insertionTail: Map<string, number>,
+    dummyParas: any[]
 ): Promise<void> {
     const entry = map.get(cmd.anchor);
     if (!entry) throw new Error(`${cmd.anchor} not found`);
@@ -427,26 +447,49 @@ async function cmdInsertAfter(
     const ooxmls = await markdownToWordOOXML(cmd.text || '', style);
 
     const range = entry.obj.Range;
+    const tailPos = insertionTail.get(cmd.anchor);
+    let insertPos = tailPos ?? range.End;
+
     if (ooxmls?.length > 0) {
-        // 在当前块的末尾之后逐个插入 OOXML
-        let insertPos = range.End;
         for (const item of ooxmls) {
             const insertRange = range.Document.Range(insertPos, insertPos);
             insertRange.InsertXML(item.ooxml);
             insertPos = insertRange.End;
+
+            // 插入隔离空白段落
+            const sepRange = range.Document.Range(insertPos, insertPos);
+            sepRange.InsertAfter('\r');
+            try {
+                const sepPara = range.Document.Range(insertPos, sepRange.End).Paragraphs.Item(1);
+                dummyParas.push(sepPara);
+            } catch {}
+            insertPos = sepRange.End;
         }
+        insertionTail.set(cmd.anchor, insertPos);
     } else {
         // 纯文本插入：在段落/表格之后插入新段落
-        const insertRange = range.Document.Range(range.End, range.End);
+        const insertRange = range.Document.Range(insertPos, insertPos);
         insertRange.InsertAfter('\r');
         insertRange.InsertAfter(cmd.text || '');
         // 设置新段落样式
         try {
-            const newPara = range.Document.Range(range.End, insertRange.End).Paragraphs.Item(1);
+            const newPara = range.Document.Range(insertPos, insertRange.End).Paragraphs.Item(1);
             newPara.Style = wordStyle;
         } catch {
             // 样式设置失败时忽略
         }
+        insertPos = insertRange.End;
+
+        // 插入隔离空白段落
+        const sepRange = range.Document.Range(insertPos, insertPos);
+        sepRange.InsertAfter('\r');
+        try {
+            const sepPara = range.Document.Range(insertPos, sepRange.End).Paragraphs.Item(1);
+            dummyParas.push(sepPara);
+        } catch {}
+        insertPos = sepRange.End;
+
+        insertionTail.set(cmd.anchor, insertPos);
     }
 }
 
@@ -523,6 +566,7 @@ async function cmdAddComment(
 async function cmdReplaceCell(
     cmd: Extract<ICommand, { action: 'replace_cell' }>,
     map: ResolvedMap,
+    dummyParas: any[]
 ): Promise<void> {
     const m = cmd.anchor.match(/^§(\d+)-R(\d+)$/);
     if (!m) throw new Error(`Invalid cell anchor: ${cmd.anchor}`);
@@ -552,9 +596,21 @@ async function cmdReplaceCell(
     if (ooxmls?.length > 0) {
         // 用第一个 OOXML 替换单元格内容
         cellRange.InsertXML(ooxmls[0].ooxml);
+        let currentPos = cellRange.End;
+
         for (let i = 1; i < ooxmls.length; i++) {
-            const endRange = cell.Range.Document.Range(cell.Range.End, cell.Range.End);
-            endRange.InsertXML(ooxmls[i].ooxml);
+            const insertRange = cell.Range.Document.Range(currentPos, currentPos);
+            // 插入隔离段落
+            insertRange.InsertAfter('\r');
+            try {
+                const sepPara = cell.Range.Document.Range(currentPos, insertRange.End).Paragraphs.Item(1);
+                dummyParas.push(sepPara);
+            } catch {}
+            currentPos = insertRange.End;
+
+            const nextRange = cell.Range.Document.Range(currentPos, currentPos);
+            nextRange.InsertXML(ooxmls[i].ooxml);
+            currentPos = nextRange.End;
         }
     } else {
         // 纯文本替换
@@ -569,13 +625,15 @@ async function cmdReplaceCell(
 async function executeSingleCommand(
     cmd: ICommand,
     map: ResolvedMap,
+    insertionTail?: Map<string, number>,
+    dummyParas?: any[]
 ): Promise<void> {
     switch (cmd.action) {
-        case 'replace_text': return cmdReplaceText(cmd, map);
+        case 'replace_text': return cmdReplaceText(cmd, map, dummyParas ?? []);
         case 'apply_style': return cmdApplyStyle(cmd as any, map);
-        case 'insert_after': return cmdInsertAfter(cmd, map);
+        case 'insert_after': return cmdInsertAfter(cmd, map, insertionTail ?? new Map(), dummyParas ?? []);
         case 'delete': return cmdDelete(cmd, map);
-        case 'replace_cell': return cmdReplaceCell(cmd, map);
+        case 'replace_cell': return cmdReplaceCell(cmd, map, dummyParas ?? []);
         case 'add_comment': return cmdAddComment(cmd, map);
         default: throw new Error(`Unknown action: ${(cmd as any).action}`);
     }

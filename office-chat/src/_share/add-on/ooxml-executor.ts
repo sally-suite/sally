@@ -235,25 +235,35 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
             }
 
             // ── 逐条执行 ──────────────────────────────────────
+            // insertionTail: 记录每个锚点最后一次 insert_after 插入的末尾 Range
+            // 用于保证多条 insert_after 到同一锚点时，顺序正确（链式追加）
+            const insertionTail: Map<string, Word.Range> = new Map();
+            const dummyParas: Word.Paragraph[] = []; // 存储临时隔离段落
+
             for (const cmd of commands) {
                 // 已在构建 map 阶段失败的跳过
                 const baseAnchor = cmd.anchor.replace(/-R\d+$/, '');
                 if (!map.has(baseAnchor)) continue;
 
                 try {
-                    await executeSingleCommandWithRef(ctx, cmd, map);
+                    await executeSingleCommandWithRef(ctx, cmd, map, insertionTail, dummyParas);
                     await ctx.sync();
                     applied.push(cmd);
                 } catch (e: any) {
                     failed.push({ command: cmd, reason: e.message });
                 }
             }
+
+            // 执行完所有命令后，集中删除 dummy paragraphs，避免内容粘连
+            for (const p of dummyParas) {
+                p.delete();
+            }
+            await ctx.sync();
         });
     } catch (e: any) {
         // Word.run 本身抛出的异常（如文档不可用）
         const optimizeCmd = (c: ICommand) => {
-            const { text, new_text, ...rest } = c as any;
-            return rest as ICommand;
+            return { action: c.action, anchor: c.anchor } as ICommand;
         };
         return {
             success: false,
@@ -265,8 +275,7 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
 
     const isSuccess = failed.length === 0;
     const optimizeCmd = (c: ICommand) => {
-        const { text, new_text, ...rest } = c as any;
-        return rest as ICommand;
+        return { action: c.action, anchor: c.anchor } as ICommand;
     };
 
     return {
@@ -335,6 +344,7 @@ async function cmdReplaceTextWithRef(
     ctx: Word.RequestContext,
     cmd: Extract<ICommand, { action: 'replace_text' }>,
     map: ResolvedMap,
+    dummyParas: Word.Paragraph[],
 ): Promise<void> {
     const para = getParaEntry(map, cmd.anchor);
     const style = await loadParaStyle(ctx, para);
@@ -342,9 +352,13 @@ async function cmdReplaceTextWithRef(
 
     let range = para.getRange(Word.RangeLocation.content);
     if (ooxmls?.length > 0) {
-        range = range.insertOoxml(ooxmls[0].ooxml, Word.InsertLocation.replace);
+        let currentRange = range.insertOoxml(ooxmls[0].ooxml, Word.InsertLocation.replace);
         for (let i = 1; i < ooxmls.length; i++) {
-            range = range.insertOoxml(ooxmls[i].ooxml, Word.InsertLocation.after);
+            const sep = currentRange.insertParagraph('', Word.InsertLocation.after);
+            dummyParas.push(sep);
+            currentRange = sep.getRange(Word.RangeLocation.whole);
+
+            currentRange = currentRange.insertOoxml(ooxmls[i].ooxml, Word.InsertLocation.after);
         }
     } else {
         range.insertText(cmd.new_text || '', Word.InsertLocation.replace);
@@ -429,6 +443,8 @@ async function cmdInsertAfterWithRef(
     ctx: Word.RequestContext,
     cmd: Extract<ICommand, { action: 'insert_after' }>,
     map: ResolvedMap,
+    insertionTail: Map<string, Word.Range>,
+    dummyParas: Word.Paragraph[],
 ): Promise<void> {
     const entry = map.get(cmd.anchor);
     if (!entry) throw new Error(`${cmd.anchor} not found`);
@@ -439,26 +455,46 @@ async function cmdInsertAfterWithRef(
         : await loadCellStyle(ctx, entry.obj);
     const ooxmls = await markdownToWordOOXML(cmd.text || '', style);
 
+    // 若同一锚点已有之前插入的尾部 range，接在它后面；否则从原段落/表格的 after 开始
+    const tailRange = insertionTail.get(cmd.anchor);
+
     if (entry.type === 'paragraph') {
-        const afterRange = entry.obj.getRange(Word.RangeLocation.after);
+        let currentRange = tailRange ?? entry.obj.getRange(Word.RangeLocation.after);
         if (ooxmls?.length > 0) {
-            let r = afterRange;
             for (const item of ooxmls) {
-                r = r.insertOoxml(item.ooxml, Word.InsertLocation.after);
+                currentRange = currentRange.insertOoxml(item.ooxml, Word.InsertLocation.after);
+
+                const sep = currentRange.insertParagraph('', Word.InsertLocation.after);
+                dummyParas.push(sep);
+                currentRange = sep.getRange(Word.RangeLocation.whole);
             }
+            insertionTail.set(cmd.anchor, currentRange);
         } else {
-            entry.obj.insertParagraph(cmd.text || '', Word.InsertLocation.after)
-                .styleBuiltIn = wordStyle as any;
+            const newPara = currentRange.insertParagraph(cmd.text || '', Word.InsertLocation.after);
+            newPara.styleBuiltIn = wordStyle as any;
+
+            const sep = newPara.insertParagraph('', Word.InsertLocation.after);
+            dummyParas.push(sep);
+            insertionTail.set(cmd.anchor, sep.getRange(Word.RangeLocation.whole));
         }
     } else {
+        let currentRange = tailRange ?? entry.obj.getRange(Word.RangeLocation.whole);
         if (ooxmls?.length > 0) {
-            let r = entry.obj.getRange(Word.RangeLocation.whole);
             for (const item of ooxmls) {
-                r = r.insertOoxml(item.ooxml, Word.InsertLocation.after);
+                currentRange = currentRange.insertOoxml(item.ooxml, Word.InsertLocation.after);
+
+                const sep = currentRange.insertParagraph('', Word.InsertLocation.after);
+                dummyParas.push(sep);
+                currentRange = sep.getRange(Word.RangeLocation.whole);
             }
+            insertionTail.set(cmd.anchor, currentRange);
         } else {
-            entry.obj.insertParagraph(cmd.text || '', Word.InsertLocation.after)
-                .styleBuiltIn = wordStyle as any;
+            const newPara = currentRange.insertParagraph(cmd.text || '', Word.InsertLocation.after);
+            newPara.styleBuiltIn = wordStyle as any;
+
+            const sep = newPara.insertParagraph('', Word.InsertLocation.after);
+            dummyParas.push(sep);
+            insertionTail.set(cmd.anchor, sep.getRange(Word.RangeLocation.whole));
         }
     }
 }
@@ -537,6 +573,7 @@ async function cmdReplaceCellWithRef(
     ctx: Word.RequestContext,
     cmd: Extract<ICommand, { action: 'replace_cell' }>,
     map: ResolvedMap,
+    dummyParas: Word.Paragraph[],
 ): Promise<void> {
     const m = cmd.anchor.match(/^§(\d+)-R(\d+)$/);
     if (!m) throw new Error(`Invalid cell anchor: ${cmd.anchor}`);
@@ -559,9 +596,13 @@ async function cmdReplaceCellWithRef(
 
     let range = cell.body.getRange(Word.RangeLocation.content);
     if (ooxmls?.length > 0) {
-        range = range.insertOoxml(ooxmls[0].ooxml, Word.InsertLocation.replace);
+        let currentRange = range.insertOoxml(ooxmls[0].ooxml, Word.InsertLocation.replace);
         for (let i = 1; i < ooxmls.length; i++) {
-            range = range.insertOoxml(ooxmls[i].ooxml, Word.InsertLocation.after);
+            const sep = currentRange.insertParagraph('', Word.InsertLocation.after);
+            dummyParas.push(sep);
+            currentRange = sep.getRange(Word.RangeLocation.whole);
+
+            currentRange = currentRange.insertOoxml(ooxmls[i].ooxml, Word.InsertLocation.after);
         }
     } else {
         range.insertText(cmd.new_text || '', Word.InsertLocation.replace);
@@ -576,13 +617,15 @@ async function executeSingleCommandWithRef(
     ctx: Word.RequestContext,
     cmd: ICommand,
     map: ResolvedMap,
+    insertionTail?: Map<string, Word.Range>,
+    dummyParas?: Word.Paragraph[],
 ): Promise<void> {
     switch (cmd.action) {
-        case 'replace_text': return cmdReplaceTextWithRef(ctx, cmd, map);
+        case 'replace_text': return cmdReplaceTextWithRef(ctx, cmd, map, dummyParas ?? []);
         case 'apply_style': return cmdApplyStyleWithRef(ctx, cmd as any, map);
-        case 'insert_after': return cmdInsertAfterWithRef(ctx, cmd, map);
+        case 'insert_after': return cmdInsertAfterWithRef(ctx, cmd, map, insertionTail ?? new Map(), dummyParas ?? []);
         case 'delete': return cmdDeleteWithRef(ctx, cmd, map);
-        case 'replace_cell': return cmdReplaceCellWithRef(ctx, cmd, map);
+        case 'replace_cell': return cmdReplaceCellWithRef(ctx, cmd, map, dummyParas ?? []);
         case 'add_comment': return cmdAddCommentWithRef(ctx, cmd, map);
         default: throw new Error(`Unknown action: ${(cmd as any).action}`);
     }

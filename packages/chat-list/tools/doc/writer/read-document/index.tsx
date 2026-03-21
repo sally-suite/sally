@@ -6,7 +6,7 @@ import { ITool, ChatState } from 'chat-list/types/plugin';
 import docApi from '@api/doc';
 import {readDoc} from 'chat-list/utils/ooxml-reader';
 
-const MAX_LENGTH_THRESHOLD = 50000; // 50K characters threshold
+const MAX_LENGTH_THRESHOLD = 5000; // 50K characters threshold
 
 export const main: ITool['func'] = async ({ context, ...options }: any): Promise<any> => {
     const {
@@ -24,7 +24,7 @@ export const main: ITool['func'] = async ({ context, ...options }: any): Promise
 
     // Otherwise, check document length first
     const fullContent = await docApi.getDocumentContent();
-    
+
     if (fullContent.length > MAX_LENGTH_THRESHOLD) {
         return `# Alert:\n\nThe document is too long (${Math.round(fullContent.length / 1000)}K characters, limit is ${Math.round(MAX_LENGTH_THRESHOLD / 1000)}K). \n\nPlease use the \`get_document_map\` tool first to understand the document structure, then call \`read_document\` with specific \`view_range\` or \`around_keyword\` parameters to read the relevant sections.\n\nExample:\n1. Call \`get_document_map\` to see the document overview\n2. Find the section you're interested in\n3. Call \`read_document\` with \`view_range=[start_line, end_line]\` or \`around_keyword="your keyword"\` to read that section`;
     }
@@ -40,6 +40,9 @@ export const main: ITool['func'] = async ({ context, ...options }: any): Promise
         
     //     return `# Reference:\n\n${contentWithLineNumbers}`;
     // }
+
+    if(!fullContent) 
+        return 'No content found in the document';
 
     return fullContent;
 };
