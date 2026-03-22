@@ -6,7 +6,7 @@ import { ITool, ChatState } from 'chat-list/types/plugin';
 import docApi from '@api/doc';
 import {readDoc} from 'chat-list/utils/ooxml-reader';
 
-const MAX_LENGTH_THRESHOLD = 5000; // 50K characters threshold
+const MAX_LENGTH_THRESHOLD = 20000; // 50K characters threshold
 
 export const main: ITool['func'] = async ({ context, ...options }: any): Promise<any> => {
     const {
