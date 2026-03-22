@@ -111,52 +111,66 @@ function parseBodyBlocks(xml: string): BlockInfo[] {
 }
 
 
-function buildStyleFromParagraph(para: Word.Paragraph): WordStyleConfig {
-    const fallback = getStyleConfig(i18n.resolvedLanguage || 'en-US');
+function buildRawStyleFromParagraph(para: Word.Paragraph): Partial<WordStyleConfig> {
+    const safeNum = (v: any) => {
+        if (v != null && typeof v === 'number' && !isNaN(v) && v > 0) return v;
+        return undefined;
+    };
 
-    const safeNum = (v: number, def: number) =>
-        (v != null && !isNaN(v) && v > 0) ? v : def;
-
-    const mapAlignment = (al: string): ParagraphStyle['alignment'] => {
+    const mapAlignment = (al: string): ParagraphStyle['alignment'] | undefined => {
+        if (!al || al === 'mixed' || al === 'unknown') return undefined;
         if (al === 'centered') return 'center';
         if (al === 'right') return 'end';
         if (al === 'justified') return 'both';
         return 'start';
     };
 
-    const fontSize = safeNum(para.font?.size, fallback.paragraph.fontSize as number);
+    const fontSize = safeNum(para.font?.size);
 
-    // 将磅转换为倍数
-    // Word 中的 lineSpacing 单位是磅，需要除以字体大小得到倍数
-    const convertPointsToLines = (points: number, fontSizePt: number): number => {
-        if (!points || points <= 0) return fallback.paragraph.lineSpacing;
-        if (!fontSizePt || fontSizePt <= 0) return fallback.paragraph.lineSpacing;
-        // 倍数 = 磅值 / 字体大小
+    const convertPointsToLines = (points: number | undefined, fontSizePt: number | undefined): number | undefined => {
+        if (!points || points <= 0 || !fontSizePt || fontSizePt <= 0) return undefined;
         const lines = points / fontSizePt;
-        // 限制在合理范围内（0.5 - 3.0）
         return Math.max(0.5, Math.min(3.0, lines));
     };
 
     const lineSpacingInPoints = para?.lineSpacing;
-    const lineSpacingInLines = lineSpacingInPoints
-        ? convertPointsToLines(lineSpacingInPoints, fontSize)
-        : fallback.paragraph.lineSpacing;
+    const lineSpacingInLines = convertPointsToLines(lineSpacingInPoints, fontSize);
 
-    //console.log(`lineSpacing: ${lineSpacingInPoints} pt -> ${lineSpacingInLines.toFixed(2)} lines (fontSize: ${fontSize} pt)`);
+    return {
+        paragraph: {
+            fontSize,
+            fontFamily: para.font?.name || undefined,
+            bold: (para.font?.bold === undefined) ? undefined : para.font.bold,
+            color: para.font?.color || undefined,
+            alignment: para ? mapAlignment(para.alignment) : undefined,
+            spaceBefore: para ? safeNum(para.spaceBefore) : undefined,
+            spaceAfter: para ? safeNum(para.spaceAfter) : undefined,
+            lineSpacing: lineSpacingInLines,
+            firstLineIndent: para ? safeNum(para.firstLineIndent) : undefined,
+        } as ParagraphStyle,
+    };
+}
+
+function mergeStyleWithFallback(raw: Partial<WordStyleConfig> | null): WordStyleConfig {
+    const fallback = getStyleConfig(i18n.resolvedLanguage || 'en-US');
+    if (!raw || !raw.paragraph) return fallback;
+
+    const p = raw.paragraph;
+    const f = fallback.paragraph as ParagraphStyle;
 
     return {
         ...fallback,
         paragraph: {
-            fontSize,
-            fontFamily: para.font?.name || fallback.paragraph.fontFamily,
-            bold: para.font?.bold ?? false,
-            color: para.font?.color || undefined,
-            alignment: para ? mapAlignment(para.alignment) : fallback.paragraph.alignment,
-            spaceBefore: para ? safeNum(para.spaceBefore, fallback.paragraph.spaceBefore) : fallback.paragraph.spaceBefore,
-            spaceAfter: para ? safeNum(para.spaceAfter, fallback.paragraph.spaceAfter) : fallback.paragraph.spaceAfter,
-            lineSpacing: lineSpacingInLines,
-            firstLineIndent: para ? safeNum(para.firstLineIndent, fallback.paragraph.firstLineIndent) : fallback.paragraph.firstLineIndent,
-        },
+            fontSize: p.fontSize ?? f.fontSize,
+            fontFamily: p.fontFamily ?? f.fontFamily,
+            bold: p.bold ?? f.bold ?? false,
+            color: p.color ?? f.color,
+            alignment: p.alignment ?? f.alignment,
+            spaceBefore: p.spaceBefore ?? f.spaceBefore,
+            spaceAfter: p.spaceAfter ?? f.spaceAfter,
+            lineSpacing: p.lineSpacing ?? f.lineSpacing,
+            firstLineIndent: p.firstLineIndent ?? f.firstLineIndent,
+        } as ParagraphStyle,
     };
 }
 
@@ -275,13 +289,18 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
 
     const isSuccess = failed.length === 0;
     const optimizeCmd = (c: ICommand) => {
+        if (c.action === 'get_style') {
+            return { action: c.action, anchor: c.anchor, style: c.style } as ICommand;
+        }
         return { action: c.action, anchor: c.anchor } as ICommand;
     };
+
+    const getStyleCommands = applied.filter(c => c.action === 'get_style').map(optimizeCmd);
 
     return {
         success: isSuccess,
         message: `Applied ${applied.length}/${commands.length} commands`,
-        applied: isSuccess ? [] : applied.map(optimizeCmd),
+        applied: isSuccess ? getStyleCommands : applied.map(optimizeCmd),
         failed: failed.map(f => ({ ...f, command: optimizeCmd(f.command) })),
     };
 }
@@ -314,17 +333,17 @@ function getTableEntry(map: ResolvedMap, anchor: string): Word.Table {
 // 样式工具
 // ─────────────────────────────────────────────
 
-async function loadParaStyle(ctx: Word.RequestContext, para: Word.Paragraph): Promise<WordStyleConfig> {
+async function loadParaStyle(ctx: Word.RequestContext, para: Word.Paragraph): Promise<Partial<WordStyleConfig>> {
     para.load(['font/size', 'font/name', 'font/bold', 'font/color',
         'alignment', 'spaceBeforeParagraph',
         'spaceAfterParagraph', 'lineSpacing',
         'firstLineIndent']);
 
     await ctx.sync();
-    return buildStyleFromParagraph(para);
+    return buildRawStyleFromParagraph(para);
 }
 
-async function loadCellStyle(ctx: Word.RequestContext, table: Word.Table, row = 0, col = 0): Promise<WordStyleConfig> {
+async function loadCellStyle(ctx: Word.RequestContext, table: Word.Table, row = 0, col = 0): Promise<Partial<WordStyleConfig> | null> {
     const cell = table.getCell(row, col);
     cell.load('body');
     await ctx.sync();
@@ -332,7 +351,7 @@ async function loadCellStyle(ctx: Word.RequestContext, table: Word.Table, row = 
     paras.load('items');
     await ctx.sync();
     const first = paras.items[0];
-    if (!first) return getStyleConfig(i18n.resolvedLanguage || 'en-US');
+    if (!first) return null;
     return loadParaStyle(ctx, first);
 }
 
@@ -347,7 +366,8 @@ async function cmdReplaceTextWithRef(
     dummyParas: Word.Paragraph[],
 ): Promise<void> {
     const para = getParaEntry(map, cmd.anchor);
-    const style = await loadParaStyle(ctx, para);
+    const rawStyle = await loadParaStyle(ctx, para);
+    const style = mergeStyleWithFallback(rawStyle);
     const ooxmls = await markdownToWordOOXML(cmd.new_text || '', style);
 
     let range = para.getRange(Word.RangeLocation.content);
@@ -390,10 +410,11 @@ async function cmdApplyStyleWithRef(
         if (ROLE_TO_BUILTIN[cmd.role]) {
             // 使用枚举内置样式
             para.styleBuiltIn = ROLE_TO_BUILTIN[cmd.role] as Word.BuiltInStyleName;
-        } else if (ROLE_TO_STYLE_NAME[cmd.role]) {
-            // 使用字符串样式名（不经过 styleBuiltIn 枚举）
-            para.style = ROLE_TO_STYLE_NAME[cmd.role];
         }
+        // else if (ROLE_TO_STYLE_NAME[cmd.role]) {
+        //     // 使用字符串样式名（不经过 styleBuiltIn 枚举）
+        //     para.style = ROLE_TO_STYLE_NAME[cmd.role];
+        // }
     }
 
     // 第二步：精细属性覆盖（patch，仅改传入字段）
@@ -450,9 +471,10 @@ async function cmdInsertAfterWithRef(
     if (!entry) throw new Error(`${cmd.anchor} not found`);
 
     const wordStyle = STYLE_TAG_TO_WORD[cmd.style] ?? cmd.style;
-    const style = entry.type === 'paragraph'
+    const rawStyle = entry.type === 'paragraph'
         ? await loadParaStyle(ctx, entry.obj)
         : await loadCellStyle(ctx, entry.obj);
+    const style = mergeStyleWithFallback(rawStyle);
     const ooxmls = await markdownToWordOOXML(cmd.text || '', style);
 
     // 若同一锚点已有之前插入的尾部 range，接在它后面；否则从原段落/表格的 after 开始
@@ -589,9 +611,8 @@ async function cmdReplaceCellWithRef(
     await ctx.sync();
 
     const first = paras.items[0];
-    const style = first
-        ? await loadParaStyle(ctx, first)
-        : getStyleConfig(i18n.resolvedLanguage || 'en-US');
+    const rawStyle = first ? await loadParaStyle(ctx, first) : null;
+    const style = mergeStyleWithFallback(rawStyle);
     const ooxmls = await markdownToWordOOXML(cmd.new_text || '', style);
 
     let range = cell.body.getRange(Word.RangeLocation.content);
@@ -606,6 +627,23 @@ async function cmdReplaceCellWithRef(
         }
     } else {
         range.insertText(cmd.new_text || '', Word.InsertLocation.replace);
+    }
+}
+
+async function cmdGetStyleWithRef(
+    ctx: Word.RequestContext,
+    cmd: Extract<ICommand, { action: 'get_style' }>,
+    map: ResolvedMap,
+): Promise<void> {
+    const entry = map.get(cmd.anchor);
+    if (!entry) throw new Error(`${cmd.anchor} not found`);
+    const rawStyle = entry.type === 'paragraph'
+        ? await loadParaStyle(ctx, entry.obj)
+        : await loadCellStyle(ctx, entry.obj, 0, 0);
+    if (rawStyle) {
+        cmd.style = rawStyle as WordStyleConfig;
+    } else {
+        cmd.style = undefined;
     }
 }
 
@@ -627,6 +665,7 @@ async function executeSingleCommandWithRef(
         case 'delete': return cmdDeleteWithRef(ctx, cmd, map);
         case 'replace_cell': return cmdReplaceCellWithRef(ctx, cmd, map, dummyParas ?? []);
         case 'add_comment': return cmdAddCommentWithRef(ctx, cmd, map);
+        case 'get_style': return cmdGetStyleWithRef(ctx, cmd as Extract<ICommand, { action: 'get_style' }>, map);
         default: throw new Error(`Unknown action: ${(cmd as any).action}`);
     }
 }

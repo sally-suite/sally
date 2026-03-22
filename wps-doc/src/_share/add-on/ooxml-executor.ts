@@ -113,13 +113,14 @@ function parseBodyBlocks(xml: string): BlockInfo[] {
 /**
  * 从 WPS 段落对象构建 WordStyleConfig
  */
-function buildStyleFromParagraph(para: any): WordStyleConfig {
-    const fallback = getStyleConfig(i18n.resolvedLanguage || 'en-US');
+function buildRawStyleFromParagraph(para: any): Partial<WordStyleConfig> {
+    const safeNum = (v: number) => {
+        if (v != null && !isNaN(v) && v > 0 && v !== 9999999) return v;
+        return undefined;
+    };
 
-    const safeNum = (v: number, def: number) =>
-        (v != null && !isNaN(v) && v > 0 && v !== 9999999) ? v : def;
-
-    const mapAlignment = (al: number): ParagraphStyle['alignment'] => {
+    const mapAlignment = (al: number): ParagraphStyle['alignment'] | undefined => {
+        if (al === 9999999) return undefined;
         // WPS alignment: 0=Left, 1=Center, 2=Right, 3=Justify
         switch (al) {
             case 1: return 'center';
@@ -132,21 +133,53 @@ function buildStyleFromParagraph(para: any): WordStyleConfig {
     const font = para.Range.Font;
     const pf = para.Format;
 
-    const fontSize = safeNum(font.Size, fallback.paragraph.fontSize as number);
+    const fontSize = safeNum(font.Size);
+
+    let boldValue: boolean | undefined = font.Bold === 1 || font.Bold === -1 || font.Bold === true;
+    if (font.Bold === 9999999) {
+        boldValue = undefined;
+    }
+
+    let fontFamily: string | undefined = font.Name;
+    if (!fontFamily || fontFamily === "9999999") {
+        fontFamily = undefined;
+    }
+
+    return {
+        paragraph: {
+            fontSize,
+            fontFamily,
+            bold: boldValue,
+            color: undefined,
+            alignment: mapAlignment(pf.Alignment),
+            spaceBefore: safeNum(pf.SpaceBefore),
+            spaceAfter: safeNum(pf.SpaceAfter),
+            lineSpacing: safeNum(pf.LineSpacing ? pf.LineSpacing / 12 : 0),
+            firstLineIndent: safeNum(pf.FirstLineIndent),
+        } as ParagraphStyle,
+    };
+}
+
+function mergeStyleWithFallback(raw: Partial<WordStyleConfig> | null): WordStyleConfig {
+    const fallback = getStyleConfig(i18n.resolvedLanguage || 'en-US');
+    if (!raw || !raw.paragraph) return fallback;
+
+    const p = raw.paragraph;
+    const f = fallback.paragraph as ParagraphStyle;
 
     return {
         ...fallback,
         paragraph: {
-            fontSize,
-            fontFamily: font.Name || fallback.paragraph.fontFamily,
-            bold: font.Bold === 1 || font.Bold === -1 || font.Bold === true,
-            color: undefined,
-            alignment: mapAlignment(pf.Alignment),
-            spaceBefore: safeNum(pf.SpaceBefore, fallback.paragraph.spaceBefore),
-            spaceAfter: safeNum(pf.SpaceAfter, fallback.paragraph.spaceAfter),
-            lineSpacing: safeNum(pf.LineSpacing ? pf.LineSpacing / 12 : 0, fallback.paragraph.lineSpacing),
-            firstLineIndent: safeNum(pf.FirstLineIndent, fallback.paragraph.firstLineIndent),
-        },
+            fontSize: p.fontSize ?? f.fontSize,
+            fontFamily: p.fontFamily ?? f.fontFamily,
+            bold: p.bold ?? f.bold ?? false,
+            color: p.color ?? f.color,
+            alignment: p.alignment ?? f.alignment,
+            spaceBefore: p.spaceBefore ?? f.spaceBefore,
+            spaceAfter: p.spaceAfter ?? f.spaceAfter,
+            lineSpacing: p.lineSpacing ?? f.lineSpacing,
+            firstLineIndent: p.firstLineIndent ?? f.firstLineIndent,
+        } as ParagraphStyle,
     };
 }
 
@@ -264,13 +297,18 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
 
     const isSuccess = failed.length === 0;
     const optimizeCmd = (c: ICommand) => {
+        if (c.action === 'get_style') {
+            return { action: c.action, anchor: c.anchor, style: c.style } as ICommand;
+        }
         return { action: c.action, anchor: c.anchor } as ICommand;
     };
+
+    const getStyleCommands = applied.filter(c => c.action === 'get_style').map(optimizeCmd);
 
     return {
         success: isSuccess,
         message: `Applied ${applied.length}/${commands.length} commands`,
-        applied: isSuccess ? [] : applied.map(optimizeCmd),
+        applied: isSuccess ? getStyleCommands : applied.map(optimizeCmd),
         failed: failed.map(f => ({ ...f, command: optimizeCmd(f.command) })),
     };
 }
@@ -303,21 +341,21 @@ function getTableEntry(map: ResolvedMap, anchor: string): any {
 // 样式工具
 // ─────────────────────────────────────────────
 
-function loadParaStyle(para: any): WordStyleConfig {
-    return buildStyleFromParagraph(para);
+function loadParaStyle(para: any): Partial<WordStyleConfig> {
+    return buildRawStyleFromParagraph(para);
 }
 
-function loadCellStyle(table: any, row = 1, col = 1): WordStyleConfig {
+function loadCellStyle(table: any, row = 1, col = 1): Partial<WordStyleConfig> | null {
     try {
         const cell = table.Cell(row, col);
         const paras = cell.Range.Paragraphs;
         if (paras.Count > 0) {
-            return buildStyleFromParagraph(paras.Item(1));
+            return buildRawStyleFromParagraph(paras.Item(1));
         }
     } catch {
         // fall through
     }
-    return getStyleConfig(i18n.resolvedLanguage || 'en-US');
+    return null;
 }
 
 // ─────────────────────────────────────────────
@@ -330,7 +368,8 @@ async function cmdReplaceText(
     dummyParas: any[]
 ): Promise<void> {
     const para = getParaEntry(map, cmd.anchor);
-    const style = loadParaStyle(para);
+    const rawStyle = loadParaStyle(para);
+    const style = mergeStyleWithFallback(rawStyle);
     const ooxmls = await markdownToWordOOXML(cmd.new_text || '', style);
 
     let range = para.Range;
@@ -441,9 +480,10 @@ async function cmdInsertAfter(
     if (!entry) throw new Error(`${cmd.anchor} not found`);
 
     const wordStyle = STYLE_TAG_TO_WORD[cmd.style] ?? cmd.style;
-    const style = entry.type === 'paragraph'
+    const rawStyle = entry.type === 'paragraph'
         ? loadParaStyle(entry.obj)
         : loadCellStyle(entry.obj);
+    const style = mergeStyleWithFallback(rawStyle);
     const ooxmls = await markdownToWordOOXML(cmd.text || '', style);
 
     const range = entry.obj.Range;
@@ -579,18 +619,17 @@ async function cmdReplaceCell(
     const cellRange = cell.Range;
 
     // 获取单元格内第一个段落的样式
-    let style: WordStyleConfig;
+    let rawStyle: Partial<WordStyleConfig> | null = null;
     try {
         const paras = cellRange.Paragraphs;
         if (paras.Count > 0) {
-            style = buildStyleFromParagraph(paras.Item(1));
-        } else {
-            style = getStyleConfig(i18n.resolvedLanguage || 'en-US');
+            rawStyle = buildRawStyleFromParagraph(paras.Item(1));
         }
     } catch {
-        style = getStyleConfig(i18n.resolvedLanguage || 'en-US');
+        // stay null
     }
 
+    const style = mergeStyleWithFallback(rawStyle);
     const ooxmls = await markdownToWordOOXML(cmd.new_text || '', style);
 
     if (ooxmls?.length > 0) {
@@ -618,6 +657,22 @@ async function cmdReplaceCell(
     }
 }
 
+async function cmdGetStyle(
+    cmd: Extract<ICommand, { action: 'get_style' }>,
+    map: ResolvedMap,
+): Promise<void> {
+    const entry = map.get(cmd.anchor);
+    if (!entry) throw new Error(`${cmd.anchor} not found`);
+    const rawStyle = entry.type === 'paragraph'
+        ? loadParaStyle(entry.obj)
+        : loadCellStyle(entry.obj, 1, 1);
+    if (rawStyle) {
+        cmd.style = rawStyle as WordStyleConfig;
+    } else {
+        cmd.style = undefined;
+    }
+}
+
 // ─────────────────────────────────────────────
 // 分发入口
 // ─────────────────────────────────────────────
@@ -635,6 +690,7 @@ async function executeSingleCommand(
         case 'delete': return cmdDelete(cmd, map);
         case 'replace_cell': return cmdReplaceCell(cmd, map, dummyParas ?? []);
         case 'add_comment': return cmdAddComment(cmd, map);
+        case 'get_style': return cmdGetStyle(cmd as Extract<ICommand, { action: 'get_style' }>, map);
         default: throw new Error(`Unknown action: ${(cmd as any).action}`);
     }
 }

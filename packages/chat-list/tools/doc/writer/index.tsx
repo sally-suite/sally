@@ -23,11 +23,12 @@ import insertAfter from './insert-after';
 import deleteElement from './delete-element';
 import replaceCell from './replace-cell';
 import addComment from './add-comment';
+import getStyle from './get-style';
 
 export const tools: ITool[] = [
   readDocument, InsertText, searchPapers, getOoxmlMap, getDocumentMap, appendTextChunk, commitTextInsert, replaceText, executeCommands,
   // Individual document modification tools
-  applyStyle, insertAfter, deleteElement, replaceCell, addComment
+  applyStyle, insertAfter, deleteElement, replaceCell, addComment, getStyle
 ];
 
 export default tools;

@@ -150,7 +150,8 @@ export type IDocCommand =
     | { action: 'insert_after'; anchor: string; style: string; text: string }
     | { action: 'delete'; anchor: string }
     | { action: 'replace_cell'; anchor: string; col: number; new_text: string }
-    | { action: 'add_comment'; anchor: string; text: string; comment: string };
+    | { action: 'add_comment'; anchor: string; text: string; comment: string }
+    | { action: 'get_style'; anchor: string; style?: WordStyleConfig };
 
 export interface IDocCommandResult {
     success: boolean;
