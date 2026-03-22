@@ -430,6 +430,9 @@ function buildOOXML(ooxml: string) {
  * @returns {string} Word OOXML字符串
  */
 export async function markdownToWordOOXML(markdown: string) {
+    if (!markdown) {
+        return [];
+    }
     // 处理数学公式
     console.log('markdown', markdown)
     const { text, equations } = processEquations(markdown);

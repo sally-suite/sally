@@ -27,8 +27,8 @@ const MarkToWordConverter = () => {
     const { t } = useTranslation(['mark', 'base']);
     const alert = useAlert();
     const { value: wordStyleConfig, setValue: setWordStyleConfig } = useLocalStore<WordStyleConfig>(WORD_STYLE_CONFIG_KEY, null)
-    const [dataUrls, setDataUrls] = useState<{ name: string, ooxml: string, dataUrl: string }[]>([
-    ]);
+    const [dataUrls, setDataUrls] = useState<{ name: string, ooxml: string, dataUrl?: string }[]>([]);
+    const [downloading, setDownloading] = useState<{ [x: string]: boolean }>({});
     const { value: isShowNumberingAlert, setValue: setIsShowNumberingAlert } = useLocalStore('is-show-numbering-alert', true);
 
 
@@ -231,18 +231,13 @@ const MarkToWordConverter = () => {
                 const ooxmls = await markdownToWordOOXML(text.content, config);
                 for (let i = 0; i < ooxmls.length; i++) {
                     const item = ooxmls[i];
-                    const buffer = await ooxmlToWordBuffer(item.ooxml);
-                    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
                     try {
                         const name = `${text.name.replace(/\.[^/.]+$/, "")}_${i + 1}`;
-                        const dataUrl = await uploadFile(blob, name);
                         setDataUrls((prevDataUrls) => ([
                             ...prevDataUrls, {
                                 name,
-                                ooxml: item.ooxml,
-                                dataUrl
+                                ooxml: item.ooxml
                             }]));
-
                     } catch (e) {
                         console.log(e);
                     }
@@ -255,7 +250,7 @@ const MarkToWordConverter = () => {
             setError('Error:' + e.message);
         }
     }
-    const onInsert = async (item: { name: string, ooxml: string, dataUrl: string }) => {
+    const onInsert = async (item: { name: string, ooxml: string, dataUrl?: string }) => {
         if (wordStyleConfig.numbering.scheme == 'none') {
             await docApi.insertText(item.ooxml, {
                 type: 'ooxml'
@@ -290,6 +285,45 @@ const MarkToWordConverter = () => {
             }
         });
     }
+
+    const onDownload = async (index: number, e: React.MouseEvent) => {
+        e.stopPropagation();
+        const item = dataUrls[index];
+        if (!item) return;
+
+        if (item.dataUrl) {
+            const a = document.createElement('a');
+            a.href = item.dataUrl;
+            a.target = '_blank';
+            a.download = `${item.name}.docx`;
+            a.click();
+            return;
+        }
+
+        try {
+            setDownloading((prev) => ({ ...prev, [item.name]: true }));
+            const buffer = await ooxmlToWordBuffer(item.ooxml);
+            const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+            const dataUrl = await uploadFile(blob, item.name);
+            
+            setDataUrls((prev) => {
+                const arr = [...prev];
+                arr[index] = { ...arr[index], dataUrl };
+                return arr;
+            });
+
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.target = '_blank';
+            a.download = `${item.name}.docx`;
+            a.click();
+        } catch (err: any) {
+            console.error('Download failed:', err);
+            setError(err.message || 'Download failed');
+        } finally {
+            setDownloading((prev) => ({ ...prev, [item.name]: false }));
+        }
+    };
 
     return (
         <div className="w-full flex-1 flex flex-col  mx-auto px-2 space-y-2 overflow-auto">
@@ -349,15 +383,15 @@ const MarkToWordConverter = () => {
                             >
                                 <FileOutput className="h-4 w-4" />
                             </Button>
-                            <a href={item.dataUrl} target='_blank' rel="noreferrer" download={item.name}>
-                                <Button
-                                    size='icon'
-                                    variant='ghost'
-                                    className="h-6 w-6 shrink-0"
-                                >
-                                    <Download className="h-4 w-4" />
-                                </Button>
-                            </a>
+                            <Button
+                                size='icon'
+                                variant='ghost'
+                                className="h-6 w-6 shrink-0"
+                                onClick={(e) => onDownload(index, e)}
+                                loading={downloading[item.name]}
+                            >
+                                <Download className="h-4 w-4" />
+                            </Button>
                         </div>
                     </div>
                 ))}

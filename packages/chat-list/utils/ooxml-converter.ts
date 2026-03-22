@@ -24,10 +24,12 @@ class OOXMLConverter {
     imageCounter: number;
     imageOutputMode: 'base64' | 'skip';
     showParagraphNumber: boolean;
+    styleMap: Record<string, string>;
 
     constructor() {
         this.images = {};
         this.relationshipMap = {};
+        this.styleMap = {};
         this.imageCounter = 1;
         this.imageOutputMode = 'base64';
         this.showParagraphNumber = true;
@@ -71,6 +73,34 @@ class OOXMLConverter {
     }
 
     // ─────────────────────────────────────────────────────────────
+    // 样式定义解析
+    // ─────────────────────────────────────────────────────────────
+    parseStyles(stylesXml: string): Record<string, string> {
+        try {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(stylesXml, 'text/xml');
+            const styles = doc.getElementsByTagName('w:style');
+            const map: Record<string, string> = {};
+
+            for (let i = 0; i < styles.length; i++) {
+                const style = styles[i];
+                const styleId = style.getAttribute('w:styleId');
+                const nameNode = style.getElementsByTagName('w:name')[0];
+                const name = nameNode ? nameNode.getAttribute('w:val') : null;
+
+                if (styleId && name) {
+                    map[styleId] = name;
+                }
+            }
+
+            return map;
+        } catch (error) {
+            console.error('Parse styles failed:', error);
+            return {};
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────
     // Flat OPC 解析
     // ─────────────────────────────────────────────────────────────
     async parseFlatOpc(xmlContent: string): Promise<string> {
@@ -87,6 +117,7 @@ class OOXMLConverter {
 
             let documentXml = '';
             let relsXml = '';
+            let stylesXml = '';
             this.images = {};
 
             for (let i = 0; i < parts.length; i++) {
@@ -113,6 +144,16 @@ class OOXMLConverter {
                             }
                         }
                     }
+                } else if (name === '/word/styles.xml') {
+                    const xmlData = part.getElementsByTagNameNS(pkgNs, 'xmlData')[0];
+                    if (xmlData) {
+                        for (let j = 0; j < xmlData.childNodes.length; j++) {
+                            if (xmlData.childNodes[j].nodeType === 1) {
+                                stylesXml = new XMLSerializer().serializeToString(xmlData.childNodes[j]);
+                                break;
+                            }
+                        }
+                    }
                 } else if (name && name.startsWith('/word/media/')) {
                     const binaryData = part.getElementsByTagNameNS(pkgNs, 'binaryData')[0];
                     if (binaryData?.textContent) {
@@ -132,6 +173,10 @@ class OOXMLConverter {
 
             if (relsXml) {
                 this.relationshipMap = this.parseRelationships(relsXml);
+            }
+
+            if (stylesXml) {
+                this.styleMap = this.parseStyles(stylesXml);
             }
 
             return documentXml;
@@ -486,10 +531,15 @@ class OOXMLConverter {
 
                     // 样式名
                     const styleNodes = node.getElementsByTagName('w:pStyle');
-                    const style =
+                    let style =
                         styleNodes.length > 0
                             ? styleNodes[0].getAttribute('w:val') ?? ''
                             : '';
+
+                    // 如果 style 是 ID，尝试从 styleMap 解析出展示名
+                    if (this.styleMap[style]) {
+                        style = this.styleMap[style];
+                    }
 
                     // FIX: 提取 numFmt 以准确区分有序/无序列表
                     const numFmt = this.extractNumFmt(node, doc as unknown as Document);
@@ -517,6 +567,7 @@ class OOXMLConverter {
     reset() {
         this.images = {};
         this.relationshipMap = {};
+        this.styleMap = {};
         this.imageCounter = 1;
     }
 }

@@ -105,16 +105,11 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // } else {
     //   docApi.executeCommands(
     //     [
-    //       //   {
-    //       //   action: "add_comment",
-    //       //   "anchor": "§3",
-    //       //   "text": "cosine_similarity(A,B)=\\frac{A\\cdot }{∥A∥∥B∥}=\\frac{\\sum _{i=1}^{n}A_{i}B_{i}}{\\sqrt{\\sum _{i=1}^{n}A_{i}^{2}}\\sqrt[]{\\sum _{i=1}^{n}}}",
-    //       //   "comment": "公式存在问题：1) 第一个分式的分子 'A·' 不完整，应为 'A·B'；2) 第二个分式的分母第二个根号内缺少内容，应为 '\\sqrt{\\sum_{i=1}^{n} B_i^2}'"
-    //       // },
     //       {
-    //         action: "change_style",
-    //         "anchor": "§1",
-    //         "new_style": "H2"
+    //         action: "apply_style",
+    //         "anchor": "§94",
+    //         "role": "h2",
+    //         "props": { "fontFamily": "宋体", bold: true, "fontSize": 24, "color": "red" }
     //       }
     //     ]
     //   )
@@ -125,7 +120,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['get_document_map', 'read_document', 'search', 'get_page_content', 'open_drawio', 'insert_text', 'append_text_chunk', 'commit_text_insert', 'execute_commands', 'get_comments', 'reply_to_comments', 'code_interpreter', 'insert_after', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'add_comment', 'replace_text'];
+  tools: any[] = ['get_document_map', 'read_document', 'insert_after', 'search', 'get_page_content', 'open_drawio','insert_text', 'append_text_chunk', 'commit_text_insert', 'execute_commands', 'get_comments', 'reply_to_comments', 'code_interpreter', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'add_comment', 'replace_text'];
   agents: any[] = ['vision', 'uml', 'formula'];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();

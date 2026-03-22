@@ -66,8 +66,8 @@ export default {
             },
             "context_lines": {
                 "type": "integer",
-                "description": "When using around_keyword, how many lines before/after to include (default: 50)",
-                "default": 50
+                "description": "When using around_keyword, how many lines before/after to include (default: 100)",
+                "default": 100
             },
             "include_line_numbers": {
                 "type": "boolean",

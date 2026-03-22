@@ -1837,6 +1837,9 @@ function escapeXmlSpecialChars(text?: string | null): string {
  * @returns {string} Word OOXML字符串
  */
 export async function markdownToWordOOXML(markdown: string, style: WordStyleConfig) {
+    if (!markdown) {
+        return [];
+    }
     const ctx = new ConversionContext();
 
     const config = getStyleConfig(i18n.resolvedLanguage || 'en-US');

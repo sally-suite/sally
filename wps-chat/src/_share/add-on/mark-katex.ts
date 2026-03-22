@@ -657,6 +657,9 @@ function checkImageSrc(html: string) {
  * @returns {string} Word OOXML字符串
  */
 export async function markdownToWordOOXML(markdown: string) {
+    if (!markdown) {
+        return [];
+    }
     // 首先转义特殊字符
     // const escapedMarkdown = escapeXmlSpecialChars(markdown);
     // 处理数学公式

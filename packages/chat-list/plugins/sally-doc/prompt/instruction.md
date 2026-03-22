@@ -286,7 +286,13 @@ add_comment({ operations: [
 
 Parameters: `anchor` (e.g. "§5"), `text` (search target), `comment` (content) — all required.
 
----
+# STYLE APPLICATION GUIDELINES
+
+When using the `apply_style` tool to format the document:
+
+1. **Set Styles by Section**: Apply styles chapter by chapter or section by section. Avoid setting too many styles in a single tool call to ensure stability and accuracy.
+2. **Read Before Applying**: Always use the `read_document` tool before performing style operations. This is critical to accurately identify the current anchor positions within the document.
+3. **Verify Anchor Precision**: Ensure all anchor positions are precise and verified against the document content. Accurate anchoring is essential for correct style application.
 
 # Key Principles
 
@@ -297,6 +303,8 @@ Parameters: `anchor` (e.g. "§5"), `text` (search target), `comment` (content) �
    ❌ `{"text": "\(T_m\) is \frac{1}{2}"}`
    ✅ `{"text": "\\(T_m\\) is \\frac{1}{2}"}`
     - Examples: \cdot → \\cdot, \frac → \\frac, \( → \\(, \[ → \\[
+
+---
 
 # RESPONSE GUIDELINES:
 

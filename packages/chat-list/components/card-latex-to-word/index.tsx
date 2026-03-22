@@ -31,6 +31,7 @@ interface TaskResult {
     name: string;
     content: string;
     ooxml?: string;
+    base64?: string;
     dataUrl?: string;
 }
 
@@ -66,6 +67,7 @@ const LatexToWordConverter = () => {
     const [tasks, setTasks] = useState<{ name: string, content: string }[]>([]);
     const [running, setRunning] = useState(false);
     const [taskResults, setTaskResults] = useState<{ [name: string]: TaskResult }>({});
+    const [downloading, setDownloading] = useState<{ [x: string]: boolean }>({});
     const { t } = useTranslation(['paper', 'base']);
     const [engine, setEngine] = useState('sally');
     const { value: wordStyleConfig } = useLocalStore<WordStyleConfig>('wordStyleConfig', null);
@@ -182,20 +184,15 @@ const LatexToWordConverter = () => {
         return data.downloadUrl;
     };
 
-    // After streaming is done, convert the markdown to OOXML and upload for download
+    // After streaming is done, convert the markdown to OOXML and save in task results
     const buildWordFromMarkdown = async (markdown: string, name: string) => {
         try {
             const ooxmls = await markdownToWordOOXML(markdown, wordStyleConfig);
             if (!ooxmls?.length) return;
             const item = ooxmls[0];
-            const buffer = await ooxmlToWordBuffer(item.ooxml);
-            const blob = new Blob([buffer], {
-                type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-            });
-            const dataUrl = await uploadFile(blob, name);
             setTaskResults((prev) => ({
                 ...prev,
-                [name]: { name, content: markdown, ooxml: item.ooxml, dataUrl }
+                [name]: { name, content: markdown, ooxml: item.ooxml }
             }));
         } catch (e) {
             console.error('Failed to build word from markdown:', e);
@@ -274,11 +271,9 @@ const LatexToWordConverter = () => {
                     try {
                         const base64 = await convertByPandoc(text.file, text.name);
                         if (base64) {
-                            const blob = b64toBlob(base64, 'docx');
-                            const dataUrl = await uploadFile(blob, text.name);
                             setTaskResults((prev) => ({
                                 ...prev,
-                                [text.name]: { name: text.name, content: '', dataUrl }
+                                [text.name]: { name: text.name, content: '', base64 }
                             }));
                             setTaskStatus(text.name, 'Success');
                             continue;
@@ -330,6 +325,53 @@ const LatexToWordConverter = () => {
         const result = taskResults[name];
         if (!result?.ooxml) return;
         await docApi.insertText(result.ooxml, { type: 'ooxml' });
+    };
+
+    const onDownload = async (name: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        const result = taskResults[name];
+        if (!result) return;
+
+        if (result.dataUrl) {
+            const a = document.createElement('a');
+            a.href = result.dataUrl;
+            a.target = '_blank';
+            a.download = `${name}.docx`;
+            a.click();
+            return;
+        }
+
+        try {
+            setDownloading((prev) => ({ ...prev, [name]: true }));
+            let blob: Blob;
+            if (result.base64) {
+                blob = b64toBlob(result.base64, 'docx');
+            } else if (result.ooxml) {
+                const buffer = await ooxmlToWordBuffer(result.ooxml);
+                blob = new Blob([buffer], {
+                    type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                });
+            } else {
+                return;
+            }
+
+            const dataUrl = await uploadFile(blob, name);
+            setTaskResults((prev) => ({
+                ...prev,
+                [name]: { ...prev[name], dataUrl }
+            }));
+
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.target = '_blank';
+            a.download = `${name}.docx`;
+            a.click();
+        } catch (err: any) {
+            console.error('Download failed:', err);
+            setError(err.message || 'Download failed');
+        } finally {
+            setDownloading((prev) => ({ ...prev, [name]: false }));
+        }
     };
 
     return (
@@ -431,18 +473,18 @@ const LatexToWordConverter = () => {
                                             <FileOutput className="h-4 w-4" />
                                         </Button>
                                     )}
-                                    {/* Download button - shown when conversion succeeded and dataUrl is available */}
-                                    {isDone && result?.dataUrl && (
-                                        <a href={result.dataUrl} target='_blank' rel="noreferrer" download={`${file.name}.docx`}>
-                                            <Button
-                                                size='icon'
-                                                variant='ghost'
-                                                className="h-6 w-6 shrink-0"
-                                                title={t('base:common.download', 'Download')}
-                                            >
-                                                <Download className="h-4 w-4" />
-                                            </Button>
-                                        </a>
+                                    {/* Download button - shown when conversion succeeded and result has base64 or ooxml */}
+                                    {isDone && (result?.ooxml || result?.base64) && (
+                                        <Button
+                                            size='icon'
+                                            variant='ghost'
+                                            className="h-6 w-6 shrink-0"
+                                            onClick={(e) => onDownload(file.name, e)}
+                                            loading={downloading[file.name]}
+                                            title={t('base:common.download', 'Download')}
+                                        >
+                                            <Download className="h-4 w-4" />
+                                        </Button>
                                     )}
                                     <span className={cn(
                                         "px-2 py-1 text-xs font-medium bg-gray-100 rounded",

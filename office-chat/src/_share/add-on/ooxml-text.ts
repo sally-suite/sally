@@ -67,7 +67,9 @@ export async function getDocumentAllText(): Promise<string> {
 
         try {
             const ooxml = selection.getOoxml();
+            
             await context.sync();
+            console.log(ooxml.value)
             const content = await convertFlatOpcToAnchored(ooxml.value, {
                 imageMode: 'skip'
             })

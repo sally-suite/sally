@@ -410,6 +410,9 @@ async function cmdApplyStyleWithRef(
         if (ROLE_TO_BUILTIN[cmd.role]) {
             // 使用枚举内置样式
             para.styleBuiltIn = ROLE_TO_BUILTIN[cmd.role] as Word.BuiltInStyleName;
+            // console.log(para.styleBuiltIn)
+            // para.style = "标题"
+            // await ctx.sync();
         }
         // else if (ROLE_TO_STYLE_NAME[cmd.role]) {
         //     // 使用字符串样式名（不经过 styleBuiltIn 枚举）
