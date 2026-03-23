@@ -94,7 +94,7 @@ export const IsSupportToolCallModel = (model = '', provider = '') => {
     if (name == 'gpt-5') {
         return false;
     }
-    if (name.includes('gpt') || name.includes('kimi')) {
+    if (name.includes('gpt') || name.includes('kimi') || name.includes('deepseek') || name.includes('glm')) {
         return true;
     }
     if (!provider || provider == 'sally' || provider == 'deepseek') {

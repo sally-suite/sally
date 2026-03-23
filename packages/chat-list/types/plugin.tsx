@@ -666,6 +666,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
     };
     handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: { [x: string]: ITool }, dataContext: string) => {
         const { tool_calls } = response;
+        // 检查tool_calls里的tool id，如果为空，设置一个随机值
+        tool_calls.forEach(tool_call => {
+            if (!tool_call.id) {
+                tool_call.id = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+            }
+            if (!tool_call.type) {
+                tool_call.type = 'function';
+            }
+        });
         this.push({
             role: 'assistant',
             content: response.content,
@@ -1059,8 +1068,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     }
 
                     // const content = res.reasoning_content ? `${res.reasoning_content}\n\n----\n\n${res.content}` : res.content;
-                    const content = res.content;
-                    if (!done && (res.content || (res.images && res.images.length > 0))) {
+                    const content = res.content || "";
+                    if (!done && (content.trim() || (res.images && res.images.length > 0))) {
                         if (!isAppend) {
                             setStatus('processing');
                             resMsg.content = content
@@ -1460,9 +1469,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         }
                     }
 
-                    const content = res.content;
+                    const content = res.content || "";
 
-                    if (!done && (res.content || (res.images && res.images.length > 0))) {
+                    if (!done && (content.trim() || (res.images && res.images.length > 0))) {
                         if (!isAppend) {
                             setStatus('processing');
                             resMsg.content = content
