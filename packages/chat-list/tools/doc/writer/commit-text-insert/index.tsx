@@ -4,18 +4,31 @@ import { ChatState } from "chat-list/types/plugin";
 import { buildChatMessage, buildHtml } from 'chat-list/utils';
 import { getTextChunks, clearTextChunks } from '../text-chunk-store';
 
-export const main: ITool['func'] = async ({ replace, context }: { replace?: boolean, context: ChatState }): Promise<any> => {
+export const main: ITool['func'] = async ({ replace, context, anchor, style }: { replace?: boolean, context: ChatState, anchor?: string, style?: string }): Promise<any> => {
     const text = getTextChunks();
 
     if (!text) {
         return "Error: No text chunks found. Please call `append_text_chunk` first.";
     }
 
-    const { platform,appendMsg } = context;
+    const { platform, appendMsg } = context;
     const position = replace ? 'Replace' : undefined;
 
     try {
-        if (platform == 'office') {
+
+        if (platform == 'office' || platform == 'wps') {
+            if (anchor && docApi.executeCommands) {
+                const result = await docApi.executeCommands([{
+                    action: 'insert_after',
+                    anchor: anchor,
+                    style: style || 'P',
+                    text: text
+                }]);
+                if (result.success) {
+                    clearTextChunks();
+                }
+                return result;
+            }
             await docApi.insertText(text, { type: 'text', position });
         } else if (platform == 'google') {
             const html = await buildHtml(text, true);
@@ -37,13 +50,21 @@ export const main: ITool['func'] = async ({ replace, context }: { replace?: bool
 
 export default {
     "name": "commit_text_insert",
-    "description": "Insert all accumulated text chunks at the cursor position and clear the chunk store. Call this after all append_text_chunk calls are done for a single insertion operation.",
+    "description": "Insert all accumulated text chunks at the cursor position or after a specified anchor point, then clear the chunk store. Call this after all append_text_chunk calls are done for a single insertion operation.",
     "parameters": {
         "type": "object",
         "properties": {
             "replace": {
                 "type": "boolean",
                 "description": "Whether to replace the currently selected text. If true, the selected text will be replaced; if false or not specified, the text will be inserted at the cursor position."
+            },
+            "anchor": {
+                "type": "string",
+                "description": "Optional: The anchor identifier (e.g., '§1') after which to insert the text. Use read_document or get_document_map to find the anchor, If the document is empty or you want to insert at the very beginning, use '§0'. If not provided, text is inserted at current cursor position."
+            },
+            "style": {
+                "type": "string",
+                "description": "Optional: The style to apply to the inserted text, e.g., 'H1', 'H2', 'H3', 'P' (paragraph), 'Title', etc. Default is ''."
             }
         },
         "required": []

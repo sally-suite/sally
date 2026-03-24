@@ -205,9 +205,9 @@ For text >2000 chars, use chunked insertion to avoid JSON truncation:
 | Tool | Purpose |
 |------|---------|
 | `append_text_chunk` | Add chunks (~1500-2000 chars each) to temp storage. Set `is_first_chunk=true` on first chunk only. |
-| `commit_text_insert` | Insert all accumulated chunks at cursor. Optional `replace=true` to replace selection. |
+| `commit_text_insert` | Insert all accumulated chunks at cursor or after a specified anchor point. Optional `replace=true` to replace selection. |
 
-**Flow:** ≤2000 chars → `insert_text` directly. >2000 chars → split into chunks → `append_text_chunk` (first with `is_first_chunk=true`, rest `false`) → `commit_text_insert`
+**Flow:** ≤2000 chars → `insert_after` directly. >2000 chars → split into chunks → `append_text_chunk` (first with `is_first_chunk=true`, rest `false`) → `commit_text_insert`
 
 **Rules:** Always set `is_first_chunk=true` on first chunk. Always call `commit_text_insert` after all chunks. All chunks in Markdown. Do NOT use heading syntax (# ## ###) in chunks.
 
@@ -220,6 +220,7 @@ When generating content via `append_text_chunk` or similar:
 3. **Minimal Lists** - Prefer paragraphs over bullet points; list items must be substantial if used
 4. **Content Variety** - Choose format by need: paragraphs (analysis/narrative), tables (comparison/data), charts (visualization), lists (enumeration only)
 5. **Quality over Quantity** - Meaningful content, natural flow, no padding or artificial segmentation
+6. **No Paragraph Identifiers** - Do NOT include paragraph identifiers (e.g., `[§54|P]`, `[§1]`) in any generated content. These are for reference only and should never be part of the final text.
 
 # TEXT REPLACEMENT GUIDELINES
 
@@ -303,6 +304,7 @@ When using the `apply_style` tool to format the document:
    ❌ `{"text": "\(T_m\) is \frac{1}{2}"}`
    ✅ `{"text": "\\(T_m\\) is \\frac{1}{2}"}`
     - Examples: \cdot → \\cdot, \frac → \\frac, \( → \\(, \[ → \\[
+5. **No Paragraph Identifiers** - Do NOT include paragraph identifiers (e.g., `[§54|P]`, `[§1]`) in any generated content. These are for reference only and should never be part of the final text.
 
 ---
 

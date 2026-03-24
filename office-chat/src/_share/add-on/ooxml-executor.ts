@@ -8,6 +8,9 @@
  *   2. executeCommands([...]) → LLM 输出指令，按 §N 索引找段落执行
  *
  * 不修改文档结构（不加 ContentControl），操作完成后不留痕迹
+ *
+ * 特殊锚点:
+ *   §0  → 插入文档最前面（或文档为空时插入）
  */
 
 import OOXMLConverter from 'chat-list/utils/ooxml-converter';
@@ -47,10 +50,12 @@ const STYLE_TAG_TO_WORD: Record<string, string> = {
 /**
  * §N → 0-based 索引
  * "§3" → 2
+ * "§0" → -1  (sentinel: insert before everything / into empty doc)
  */
 function anchorToIndex(anchor: string): number {
     const n = parseInt(anchor.replace('§', ''), 10);
-    if (isNaN(n) || n < 1) throw new Error(`Invalid anchor: ${anchor}`);
+    if (isNaN(n) || n < 0) throw new Error(`Invalid anchor: ${anchor}`);
+    if (n === 0) return -1; // sentinel for "before everything"
     return n - 1;
 }
 
@@ -225,6 +230,13 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
                 if (map.has(baseAnchor)) continue;
 
                 const idx = anchorToIndex(baseAnchor);
+
+                // ── §0：文档开头（空文档或插入最前面）──────────
+                if (idx === -1) {
+                    map.set(baseAnchor, { type: 'document_start', body });
+                    continue;
+                }
+
                 if (idx >= blocks.length) {
                     failed.push({ command: cmd, reason: `${baseAnchor} out of range (${blocks.length} blocks)` });
                     continue;
@@ -311,7 +323,8 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
 
 type ResolvedEntry =
     | { type: 'paragraph'; obj: Word.Paragraph }
-    | { type: 'table'; obj: Word.Table };
+    | { type: 'table'; obj: Word.Table }
+    | { type: 'document_start'; body: Word.Body };
 
 type ResolvedMap = Map<string, ResolvedEntry>;
 
@@ -410,14 +423,7 @@ async function cmdApplyStyleWithRef(
         if (ROLE_TO_BUILTIN[cmd.role]) {
             // 使用枚举内置样式
             para.styleBuiltIn = ROLE_TO_BUILTIN[cmd.role] as Word.BuiltInStyleName;
-            // console.log(para.styleBuiltIn)
-            // para.style = "标题"
-            // await ctx.sync();
         }
-        // else if (ROLE_TO_STYLE_NAME[cmd.role]) {
-        //     // 使用字符串样式名（不经过 styleBuiltIn 枚举）
-        //     para.style = ROLE_TO_STYLE_NAME[cmd.role];
-        // }
     }
 
     // 第二步：精细属性覆盖（patch，仅改传入字段）
@@ -457,9 +463,92 @@ async function cmdApplyStyleWithRef(
             const ptSize = para.font.size ?? 12;
             para.lineSpacing = p.lineSpacing * ptSize;
         }
+    }
+}
 
-        // if (p.keepWithNext !== undefined)      para.keepWithNext       = p.keepWithNext;
-        // if (p.pageBreakBefore !== undefined)   para.pageBreakBefore    = p.pageBreakBefore;
+/**
+ * 在文档开头（§0）插入内容。
+ * 策略：取第一个直属段落，在其 before 位置插入；若文档为空则直接用 body.insertParagraph。
+ */
+async function cmdInsertAtDocumentStart(
+    ctx: Word.RequestContext,
+    cmd: Extract<ICommand, { action: 'insert_after' }>,
+    body: Word.Body,
+    insertionTail: Map<string, Word.Range>,
+    dummyParas: Word.Paragraph[],
+): Promise<void> {
+    const wordStyle = STYLE_TAG_TO_WORD[cmd.style] ?? cmd.style;
+    const style = mergeStyleWithFallback(null);
+    const ooxmls = await markdownToWordOOXML(cmd.text || '', style);
+
+    const tailRange = insertionTail.get(cmd.anchor);
+
+    if (tailRange) {
+        // 已有之前插入的内容，链式追加到尾部
+        let currentRange = tailRange;
+        if (ooxmls?.length > 0) {
+            for (const item of ooxmls) {
+                currentRange = currentRange.insertOoxml(item.ooxml, Word.InsertLocation.after);
+                const sep = currentRange.insertParagraph('', Word.InsertLocation.after);
+                dummyParas.push(sep);
+                currentRange = sep.getRange(Word.RangeLocation.whole);
+            }
+        } else {
+            const newPara = currentRange.insertParagraph(cmd.text || '', Word.InsertLocation.after);
+            newPara.styleBuiltIn = wordStyle as any;
+            const sep = newPara.insertParagraph('', Word.InsertLocation.after);
+            dummyParas.push(sep);
+            currentRange = sep.getRange(Word.RangeLocation.whole);
+        }
+        insertionTail.set(cmd.anchor, currentRange);
+        return;
+    }
+
+    // 首次插入：尝试在 body 的第一个段落前插入
+    const paragraphs = body.paragraphs;
+    paragraphs.load('items');
+    await ctx.sync();
+
+    if (paragraphs.items.length > 0) {
+        const firstPara = paragraphs.items[0];
+        let currentRange: Word.Range;
+        if (ooxmls?.length > 0) {
+            currentRange = firstPara.getRange(Word.RangeLocation.whole)
+                .insertOoxml(ooxmls[0].ooxml, Word.InsertLocation.before);
+            for (let i = 1; i < ooxmls.length; i++) {
+                const sep = currentRange.insertParagraph('', Word.InsertLocation.after);
+                dummyParas.push(sep);
+                currentRange = sep.getRange(Word.RangeLocation.whole);
+                currentRange = currentRange.insertOoxml(ooxmls[i].ooxml, Word.InsertLocation.after);
+            }
+        } else {
+            const newPara = firstPara.insertParagraph(cmd.text || '', Word.InsertLocation.before);
+            newPara.styleBuiltIn = wordStyle as any;
+            currentRange = newPara.getRange(Word.RangeLocation.whole);
+        }
+        const sep = currentRange.insertParagraph('', Word.InsertLocation.after);
+        dummyParas.push(sep);
+        insertionTail.set(cmd.anchor, sep.getRange(Word.RangeLocation.whole));
+    } else {
+        // 文档为空：直接追加到 body
+        let currentRange: Word.Range;
+        if (ooxmls?.length > 0) {
+            currentRange = body.getRange(Word.RangeLocation.start)
+                .insertOoxml(ooxmls[0].ooxml, Word.InsertLocation.after);
+            for (let i = 1; i < ooxmls.length; i++) {
+                const sep = currentRange.insertParagraph('', Word.InsertLocation.after);
+                dummyParas.push(sep);
+                currentRange = sep.getRange(Word.RangeLocation.whole);
+                currentRange = currentRange.insertOoxml(ooxmls[i].ooxml, Word.InsertLocation.after);
+            }
+        } else {
+            const newPara = body.insertParagraph(cmd.text || '', Word.InsertLocation.start);
+            newPara.styleBuiltIn = wordStyle as any;
+            currentRange = newPara.getRange(Word.RangeLocation.whole);
+        }
+        const sep = currentRange.insertParagraph('', Word.InsertLocation.after);
+        dummyParas.push(sep);
+        insertionTail.set(cmd.anchor, sep.getRange(Word.RangeLocation.whole));
     }
 }
 
@@ -473,6 +562,11 @@ async function cmdInsertAfterWithRef(
     const entry = map.get(cmd.anchor);
     if (!entry) throw new Error(`${cmd.anchor} not found`);
 
+    // ── §0：插入文档开头 ────────────────────────────────
+    if (entry.type === 'document_start') {
+        return cmdInsertAtDocumentStart(ctx, cmd, entry.body, insertionTail, dummyParas);
+    }
+
     const wordStyle = STYLE_TAG_TO_WORD[cmd.style] ?? cmd.style;
     const rawStyle = entry.type === 'paragraph'
         ? await loadParaStyle(ctx, entry.obj)
@@ -480,15 +574,26 @@ async function cmdInsertAfterWithRef(
     const style = mergeStyleWithFallback(rawStyle);
     const ooxmls = await markdownToWordOOXML(cmd.text || '', style);
 
-    // 若同一锚点已有之前插入的尾部 range，接在它后面；否则从原段落/表格的 after 开始
+    // 若同一锚点已有之前插入的尾部 range，接在它后面；否则重新建立起点
     const tailRange = insertionTail.get(cmd.anchor);
 
     if (entry.type === 'paragraph') {
-        let currentRange = tailRange ?? entry.obj.getRange(Word.RangeLocation.after);
+        let currentRange: Word.Range;
+
+        if (tailRange) {
+            currentRange = tailRange;
+        } else {
+            // 统一用 insertParagraph(after) 作为插入起点，避免 getRange(after)
+            // 在文档末尾段落（包括文档只有唯一段落时）上失败的问题。
+            // 该占位段落会在所有命令执行完后统一删除。
+            const anchor = entry.obj.insertParagraph('', Word.InsertLocation.after);
+            dummyParas.push(anchor);
+            currentRange = anchor.getRange(Word.RangeLocation.whole);
+        }
+
         if (ooxmls?.length > 0) {
             for (const item of ooxmls) {
                 currentRange = currentRange.insertOoxml(item.ooxml, Word.InsertLocation.after);
-
                 const sep = currentRange.insertParagraph('', Word.InsertLocation.after);
                 dummyParas.push(sep);
                 currentRange = sep.getRange(Word.RangeLocation.whole);
@@ -497,17 +602,23 @@ async function cmdInsertAfterWithRef(
         } else {
             const newPara = currentRange.insertParagraph(cmd.text || '', Word.InsertLocation.after);
             newPara.styleBuiltIn = wordStyle as any;
-
             const sep = newPara.insertParagraph('', Word.InsertLocation.after);
             dummyParas.push(sep);
             insertionTail.set(cmd.anchor, sep.getRange(Word.RangeLocation.whole));
         }
     } else {
-        let currentRange = tailRange ?? entry.obj.getRange(Word.RangeLocation.whole);
+        // entry.type === 'table'
+        let currentRange: Word.Range;
+
+        if (tailRange) {
+            currentRange = tailRange;
+        } else {
+            currentRange = entry.obj.getRange(Word.RangeLocation.whole);
+        }
+
         if (ooxmls?.length > 0) {
             for (const item of ooxmls) {
                 currentRange = currentRange.insertOoxml(item.ooxml, Word.InsertLocation.after);
-
                 const sep = currentRange.insertParagraph('', Word.InsertLocation.after);
                 dummyParas.push(sep);
                 currentRange = sep.getRange(Word.RangeLocation.whole);
@@ -516,7 +627,6 @@ async function cmdInsertAfterWithRef(
         } else {
             const newPara = currentRange.insertParagraph(cmd.text || '', Word.InsertLocation.after);
             newPara.styleBuiltIn = wordStyle as any;
-
             const sep = newPara.insertParagraph('', Word.InsertLocation.after);
             dummyParas.push(sep);
             insertionTail.set(cmd.anchor, sep.getRange(Word.RangeLocation.whole));
@@ -531,6 +641,7 @@ async function cmdDeleteWithRef(
 ): Promise<void> {
     const entry = map.get(cmd.anchor);
     if (!entry) throw new Error(`${cmd.anchor} not found`);
+    if (entry.type === 'document_start') throw new Error(`Cannot delete §0 (document start)`);
     entry.obj.getRange(Word.RangeLocation.whole).delete();
 }
 
@@ -564,7 +675,6 @@ async function cmdAddCommentWithRef(
 
     // 检查批注内容是否包含公式
     const commentContainsFormula = containsFormula(cmd.text);
-    // console.log(`Comment contains formula: ${commentContainsFormula}`);
     if (commentContainsFormula) {
         // 如果批注内容包含公式，则对整个段落添加批注
         const range = para.getRange(Word.RangeLocation.whole);
@@ -640,6 +750,10 @@ async function cmdGetStyleWithRef(
 ): Promise<void> {
     const entry = map.get(cmd.anchor);
     if (!entry) throw new Error(`${cmd.anchor} not found`);
+    if (entry.type === 'document_start') {
+        cmd.style = undefined;
+        return;
+    }
     const rawStyle = entry.type === 'paragraph'
         ? await loadParaStyle(ctx, entry.obj)
         : await loadCellStyle(ctx, entry.obj, 0, 0);

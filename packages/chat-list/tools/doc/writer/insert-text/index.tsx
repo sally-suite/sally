@@ -5,20 +5,21 @@
 import { ITool } from 'chat-list/types/plugin';
 import docApi from '@api/doc';
 import { ChatState } from "chat-list/types/plugin";
-import { buildHtml } from 'chat-list/utils';
+import { buildHtml, sanitizeText } from 'chat-list/utils';
 
 // import getSelectTextDesc from './get-selected-text.md'
 export const main: ITool['func'] = async ({ text, replace, context }: { text: string, replace?: boolean, context: ChatState }): Promise<any> => {
 
     const { platform } = context;
     const position = replace ? 'Replace' : undefined;
+    const content = sanitizeText(text);
     if (platform == 'office') {
-        await docApi.insertText(text, { type: 'text', position });
+        await docApi.insertText(content, { type: 'text', position });
     } else if (platform == 'google') {
-        const html = await buildHtml(text, true);
-        await docApi.insertText(html, { text, type: 'html', position });
+        const html = await buildHtml(content, true);
+        await docApi.insertText(html, { text: content, type: 'html', position });
     } else {
-        await docApi.insertText(text, { type: 'text', position });
+        await docApi.insertText(content, { type: 'text', position });
     }
     return 'Task done.';
 };

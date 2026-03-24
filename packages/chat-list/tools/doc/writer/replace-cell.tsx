@@ -1,6 +1,7 @@
 import { ITool } from "chat-list/types/plugin";
 import docApi from '@api/doc';
 import { Table } from 'lucide-react';
+import { sanitizeText } from 'chat-list/utils';
 
 export const func = async ({ operations }: { operations: { anchor: string; col: number; new_text: string }[] }) => {
     if (!docApi.executeCommands) {
@@ -11,7 +12,7 @@ export const func = async ({ operations }: { operations: { anchor: string; col: 
         action: 'replace_cell' as const,
         anchor: op.anchor,
         col: op.col,
-        new_text: op.new_text
+        new_text: sanitizeText(op.new_text)
     }));
     
     const result = await docApi.executeCommands(commands);

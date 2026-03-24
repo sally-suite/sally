@@ -2,20 +2,20 @@ import { ITool } from "chat-list/types/plugin";
 import docApi from '@api/doc';
 import { Search } from 'lucide-react';
 
-export const func = async ({ operations }: { 
-    operations: { 
-        anchor: string; 
-    }[] 
+export const func = async ({ operations }: {
+    operations: {
+        anchor: string;
+    }[]
 }) => {
     if (!docApi.executeCommands) {
         return { success: false, message: 'executeCommands API is not available on this platform' };
     }
-    
+
     const commands = operations.map((op) => ({
         action: 'get_style' as const,
         anchor: op.anchor,
     }));
-    
+
     const result = await docApi.executeCommands(commands as any);
     return result;
 };
@@ -36,7 +36,7 @@ export default {
                     properties: {
                         anchor: {
                             type: 'string',
-                            description: 'The anchor identifier(s) of the paragraph(s), e.g. "§1", "§3", "§5,§6".'
+                            description: 'The anchor identifier(s) of the paragraph(s), e.g. "§1", "§3", "§5,§6". Use "§0" for the document body if the document is empty.'
                         }
                     },
                     required: ['anchor']

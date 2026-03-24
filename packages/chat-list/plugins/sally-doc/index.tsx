@@ -50,10 +50,10 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
       //   code: 'readOoxml',
       //   name: 'readOoxml'
       // },
-      // {
-      //   code: 'ooxmlReplace',
-      //   name: 'ooxmlReplace'
-      // },
+      // // {
+      // //   code: 'ooxmlReplace',
+      // //   name: 'ooxmlReplace'
+      // // },
       // {
       //   code: 'getDocumentMap',
       //   name: 'getDocumentMap'
@@ -103,16 +103,26 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     //   const fullContent = await docApi.getDocumentContent();
     //   console.log(fullContent)
     // } else {
-    //   docApi.executeCommands(
+    //   await docApi.executeCommands(
     //     [
     //       {
-    //         action: "apply_style",
-    //         "anchor": "§94",
-    //         "role": "h2",
-    //         "props": { "fontFamily": "宋体", bold: true, "fontSize": 24, "color": "red" }
+    //         action: "insert_after",
+    //         "anchor": "§4",
+    //         style: "P",
+    //         "text": "hello world0",
     //       }
     //     ]
     //   )
+    //   // await docApi.executeCommands(
+    //   //   [
+    //   //     {
+    //   //       action: "insert_after",
+    //   //       "anchor": "§1",
+    //   //       style: "P",
+    //   //       "text": "hello world1",
+    //   //     }
+    //   //   ]
+    //   // )
     // }
 
   };
@@ -120,7 +130,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['get_document_map', 'read_document', 'insert_after', 'search', 'get_page_content', 'open_drawio','insert_text', 'append_text_chunk', 'commit_text_insert', 'execute_commands', 'get_comments', 'reply_to_comments', 'code_interpreter', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'add_comment', 'replace_text'];
+  tools: any[] = ['get_document_map', 'read_document', 'insert_after', 'search', 'get_page_content', 'open_drawio', 'append_text_chunk', 'commit_text_insert', 'execute_commands', 'get_comments', 'reply_to_comments', 'code_interpreter', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'add_comment', 'replace_text'];
   agents: any[] = ['vision', 'uml', 'formula'];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();

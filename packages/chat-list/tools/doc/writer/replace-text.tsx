@@ -2,6 +2,7 @@ import { ITool } from 'chat-list/types/plugin';
 import docApi from '@api/doc';
 import { FileEdit } from 'lucide-react';
 import { IDocCommand } from 'chat-list/types/api/doc';
+import { sanitizeText } from 'chat-list/utils';
 
 export const func = async ({ operations }: { operations: { anchor: string; new_text: string }[] }) => {
     if (!docApi.executeCommands) {
@@ -11,7 +12,7 @@ export const func = async ({ operations }: { operations: { anchor: string; new_t
     const commands: IDocCommand[] = operations.map((op) => ({
         action: 'replace_text' as const,
         anchor: op.anchor,
-        new_text: op.new_text
+        new_text: sanitizeText(op.new_text)
     }));
 
     return await docApi.executeCommands(commands);

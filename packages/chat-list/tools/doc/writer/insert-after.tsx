@@ -1,19 +1,20 @@
 import { ITool } from "chat-list/types/plugin";
 import docApi from '@api/doc';
 import { ArrowDown } from 'lucide-react';
+import { sanitizeText } from 'chat-list/utils';
 
 export const func = async ({ operations }: { operations: { anchor: string; style: string; text: string }[] }) => {
     if (!docApi.executeCommands) {
         return { success: false, message: 'executeCommands API is not available on this platform' };
     }
-    
+
     const commands = operations.map((op: any) => ({
         action: 'insert_after' as const,
         anchor: op.anchor,
         style: op.style,
-        text: op.text
+        text: sanitizeText(op.text)
     }));
-    
+
     const result = await docApi.executeCommands(commands);
     return result;
 };
@@ -34,7 +35,7 @@ export default {
                     properties: {
                         anchor: {
                             type: 'string',
-                            description: 'The anchor identifier of the paragraph or element after which to insert, e.g., "§1", "§2-R1". Use read_document or get_document_map to find the anchor.'
+                            description: 'The anchor identifier of the paragraph or element after which to insert, e.g., "§1", "§2-R1". Use read_document or get_document_map to find the anchor. If the document is empty or you want to insert at the very beginning, use "§0".'
                         },
                         style: {
                             type: 'string',

@@ -1,6 +1,7 @@
 import { ITool } from "chat-list/types/plugin";
 import docApi from '@api/doc';
 import { MessageSquare } from 'lucide-react';
+import { sanitizeText } from 'chat-list/utils';
 
 export const func = async ({ operations }: { operations: { anchor: string; text: string; comment: string }[] }) => {
     if (!docApi.executeCommands) {
@@ -10,8 +11,8 @@ export const func = async ({ operations }: { operations: { anchor: string; text:
     const commands = operations.map((op: any) => ({
         action: 'add_comment' as const,
         anchor: op.anchor,
-        text: op.text,
-        comment: op.comment
+        text: sanitizeText(op.text),
+        comment: sanitizeText(op.comment)
     }));
     
     const result = await docApi.executeCommands(commands);

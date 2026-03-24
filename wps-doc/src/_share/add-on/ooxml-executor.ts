@@ -8,6 +8,9 @@
  *   2. executeCommands([...]) → LLM 输出指令，按 §N 索引找段落执行
  *
  * 不修改文档结构（不加 ContentControl），操作完成后不留痕迹
+ *
+ * 特殊锚点:
+ *   §0  → 插入文档最前面（或文档为空时插入）
  */
 
 import OOXMLConverter from 'chat-list/utils/ooxml-converter';
@@ -49,10 +52,12 @@ const STYLE_TAG_TO_WORD: Record<string, string> = {
 /**
  * §N → 0-based 索引
  * "§3" → 2
+ * "§0" → -1  (sentinel: insert before everything / into empty doc)
  */
 function anchorToIndex(anchor: string): number {
     const n = parseInt(anchor.replace('§', ''), 10);
-    if (isNaN(n) || n < 1) throw new Error(`Invalid anchor: ${anchor}`);
+    if (isNaN(n) || n < 0) throw new Error(`Invalid anchor: ${anchor}`);
+    if (n === 0) return -1; // sentinel for "before everything"
     return n - 1;
 }
 
@@ -237,6 +242,13 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
             if (map.has(baseAnchor)) continue;
 
             const idx = anchorToIndex(baseAnchor);
+
+            // ── §0：文档开头（空文档或插入最前面）──────────
+            if (idx === -1) {
+                map.set(baseAnchor, { type: 'document_start', doc });
+                continue;
+            }
+
             if (idx >= blocks.length) {
                 failed.push({ command: cmd, reason: `${baseAnchor} out of range (${blocks.length} blocks)` });
                 continue;
@@ -281,7 +293,7 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
         for (const p of dummyParas) {
             try {
                 p.Range.Delete();
-            } catch {}
+            } catch { }
         }
     } catch (e: any) {
         const optimizeCmd = (c: ICommand) => {
@@ -319,7 +331,8 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
 
 type ResolvedEntry =
     | { type: 'paragraph'; obj: any }
-    | { type: 'table'; obj: any };
+    | { type: 'table'; obj: any }
+    | { type: 'document_start'; doc: any };
 
 type ResolvedMap = Map<string, ResolvedEntry>;
 
@@ -372,7 +385,9 @@ async function cmdReplaceText(
     const style = mergeStyleWithFallback(rawStyle);
     const ooxmls = await markdownToWordOOXML(cmd.new_text || '', style);
 
-    let range = para.Range;
+    const range = para.Range;
+    const document = range.Document;
+
     if (ooxmls?.length > 0) {
         // 先用第一个 OOXML 替换段落内容
         range.InsertXML(ooxmls[0].ooxml);
@@ -380,14 +395,16 @@ async function cmdReplaceText(
 
         // 后续的 OOXML 插入到段落之后
         for (let i = 1; i < ooxmls.length; i++) {
-            const insertRange = range.Document.Range(currentPos, currentPos);
-            // 插入隔离段落
-            insertRange.InsertAfter('\r');
-            const sepPara = range.Document.Range(currentPos, insertRange.End).Paragraphs.Item(1);
-            dummyParas.push(sepPara);
-            currentPos = insertRange.End;
+            // 插入隔离空白段落
+            const sepRange = document.Range(currentPos, currentPos);
+            sepRange.InsertAfter('\r');
+            try {
+                const sepPara = document.Range(currentPos, sepRange.End).Paragraphs.Item(1);
+                dummyParas.push(sepPara);
+            } catch { }
+            currentPos = sepRange.End;
 
-            const nextRange = range.Document.Range(currentPos, currentPos);
+            const nextRange = document.Range(currentPos, currentPos);
             nextRange.InsertXML(ooxmls[i].ooxml);
             currentPos = nextRange.End;
         }
@@ -459,15 +476,107 @@ async function cmdApplyStyle(
         if (p.rightIndent !== undefined) fmt.RightIndent = p.rightIndent;
 
         if (p.lineSpacing !== undefined) {
-            // WPS lineSpacing 单位是磅，p.lineSpacing 是倍数（如 1.5 倍）
-            // 需要将倍数 × 字体大小（磅）转回磅值
-            // WPS 中单倍行距约等于字体大小 × 1，但实际使用 LineSpacingRule = wdLineSpaceExactly(4) 时直接设置磅值
-            // 这里用字号估算：lineSpacing(pt) = lineSpacing(倍) × fontSize(pt)
             const fontSize = font.Size ?? (p.fontSize ?? 12);
-            fmt.LineSpacingRule = 4; // wdLineSpaceAtLeast = 0，避免覆盖规则
+            fmt.LineSpacingRule = 4; // wdLineSpaceAtLeast
             fmt.LineSpacing = p.lineSpacing * fontSize;
         }
     }
+}
+
+/**
+ * §0 专用：在文档最前面插入内容。
+ * 取文档第一个段落的 Start 位置，在其 before 插入；若文档为空则用 Content.Start。
+ */
+async function cmdInsertAtDocumentStart(
+    cmd: Extract<ICommand, { action: 'insert_after' }>,
+    doc: any,
+    insertionTail: Map<string, number>,
+    dummyParas: any[]
+): Promise<void> {
+    const wordStyle = STYLE_TAG_TO_WORD[cmd.style] ?? cmd.style;
+    const style = mergeStyleWithFallback(null);
+    const ooxmls = await markdownToWordOOXML(cmd.text || '', style);
+
+    const tailPos = insertionTail.get(cmd.anchor);
+
+    // 已有之前插入的尾部位置，链式追加
+    if (tailPos !== undefined) {
+        let insertPos = tailPos;
+        if (ooxmls?.length > 0) {
+            for (const item of ooxmls) {
+                const insertRange = doc.Range(insertPos, insertPos);
+                insertRange.InsertXML(item.ooxml);
+                insertPos = insertRange.End;
+
+                const sepRange = doc.Range(insertPos, insertPos);
+                sepRange.InsertAfter('\r');
+                try {
+                    const sepPara = doc.Range(insertPos, sepRange.End).Paragraphs.Item(1);
+                    dummyParas.push(sepPara);
+                } catch { }
+                insertPos = sepRange.End;
+            }
+        } else {
+            const insertRange = doc.Range(insertPos, insertPos);
+            insertRange.InsertAfter(cmd.text || '');
+            insertRange.InsertAfter('\r');
+            try {
+                const newPara = doc.Range(insertPos, insertRange.End).Paragraphs.Item(1);
+                newPara.Style = wordStyle;
+            } catch { }
+            insertPos = insertRange.End;
+
+            const sepRange = doc.Range(insertPos, insertPos);
+            sepRange.InsertAfter('\r');
+            try {
+                const sepPara = doc.Range(insertPos, sepRange.End).Paragraphs.Item(1);
+                dummyParas.push(sepPara);
+            } catch { }
+            insertPos = sepRange.End;
+        }
+        insertionTail.set(cmd.anchor, insertPos);
+        return;
+    }
+
+    // 首次插入：定位到文档起始位置
+    const content = doc.Content;
+    // 文档有内容时 Start 即是第一个字符前；文档为空时也适用
+    const startPos: number = content.Start;
+
+    let insertPos = startPos;
+    if (ooxmls?.length > 0) {
+        for (const item of ooxmls) {
+            const insertRange = doc.Range(insertPos, insertPos);
+            insertRange.InsertXML(item.ooxml);
+            // InsertXML 会把内容插在 insertPos 之前，End 仍指向后面
+            // 为了正确追踪位置，取 insertRange.End
+            insertPos = insertRange.End;
+
+            const sepRange = doc.Range(insertPos, insertPos);
+            sepRange.InsertAfter('\r');
+            try {
+                const sepPara = doc.Range(insertPos, sepRange.End).Paragraphs.Item(1);
+                dummyParas.push(sepPara);
+            } catch { }
+            insertPos = sepRange.End;
+        }
+    } else {
+        const insertRange = doc.Range(insertPos, insertPos);
+        // 先插文字再插换行，保证顺序正确
+        insertRange.InsertBefore(cmd.text || '\r');
+        const newPara = doc.Range(startPos, insertRange.End).Paragraphs.Item(1);
+        try { newPara.Style = wordStyle; } catch { }
+        insertPos = insertRange.End;
+
+        const sepRange = doc.Range(insertPos, insertPos);
+        sepRange.InsertAfter('\r');
+        try {
+            const sepPara = doc.Range(insertPos, sepRange.End).Paragraphs.Item(1);
+            dummyParas.push(sepPara);
+        } catch { }
+        insertPos = sepRange.End;
+    }
+    insertionTail.set(cmd.anchor, insertPos);
 }
 
 async function cmdInsertAfter(
@@ -479,6 +588,11 @@ async function cmdInsertAfter(
     const entry = map.get(cmd.anchor);
     if (!entry) throw new Error(`${cmd.anchor} not found`);
 
+    // ── §0：插入文档开头 ────────────────────────────────
+    if (entry.type === 'document_start') {
+        return cmdInsertAtDocumentStart(cmd, entry.doc, insertionTail, dummyParas);
+    }
+
     const wordStyle = STYLE_TAG_TO_WORD[cmd.style] ?? cmd.style;
     const rawStyle = entry.type === 'paragraph'
         ? loadParaStyle(entry.obj)
@@ -487,46 +601,63 @@ async function cmdInsertAfter(
     const ooxmls = await markdownToWordOOXML(cmd.text || '', style);
 
     const range = entry.obj.Range;
+    const document = range.Document;
+
     const tailPos = insertionTail.get(cmd.anchor);
-    let insertPos = tailPos ?? range.End;
+
+    // ── 统一用"先插空行占位，再以占位行末尾为起点"的策略 ──
+    // 避免直接用 range.End 在文档末尾段落插入时越界的问题
+    // （与 Office JS 版本修复策略一致）
+    let insertPos: number;
+    if (tailPos !== undefined) {
+        insertPos = tailPos;
+    } else {
+        // 在段落/表格末尾插入一个占位空行，记录其末尾位置作为起点
+        const anchorRange = document.Range(range.End, range.End);
+        anchorRange.InsertAfter('\r');
+        try {
+            const anchorPara = document.Range(range.End, anchorRange.End).Paragraphs.Item(1);
+            dummyParas.push(anchorPara);
+        } catch { }
+        insertPos = anchorRange.End;
+    }
 
     if (ooxmls?.length > 0) {
         for (const item of ooxmls) {
-            const insertRange = range.Document.Range(insertPos, insertPos);
+            const insertRange = document.Range(insertPos, insertPos);
             insertRange.InsertXML(item.ooxml);
             insertPos = insertRange.End;
 
             // 插入隔离空白段落
-            const sepRange = range.Document.Range(insertPos, insertPos);
+            const sepRange = document.Range(insertPos, insertPos);
             sepRange.InsertAfter('\r');
             try {
-                const sepPara = range.Document.Range(insertPos, sepRange.End).Paragraphs.Item(1);
+                const sepPara = document.Range(insertPos, sepRange.End).Paragraphs.Item(1);
                 dummyParas.push(sepPara);
-            } catch {}
+            } catch { }
             insertPos = sepRange.End;
         }
         insertionTail.set(cmd.anchor, insertPos);
     } else {
-        // 纯文本插入：在段落/表格之后插入新段落
-        const insertRange = range.Document.Range(insertPos, insertPos);
-        insertRange.InsertAfter('\r');
+        // 纯文本插入：先插文字，再插换行符，顺序不能颠倒
+        const insertRange = document.Range(insertPos, insertPos);
         insertRange.InsertAfter(cmd.text || '');
-        // 设置新段落样式
+        const textEnd = insertRange.End;
+        insertRange.InsertAfter('\r');
         try {
-            const newPara = range.Document.Range(insertPos, insertRange.End).Paragraphs.Item(1);
+            // 新段落位于文字起始到换行之间
+            const newPara = document.Range(insertPos, textEnd).Paragraphs.Item(1);
             newPara.Style = wordStyle;
-        } catch {
-            // 样式设置失败时忽略
-        }
+        } catch { }
         insertPos = insertRange.End;
 
         // 插入隔离空白段落
-        const sepRange = range.Document.Range(insertPos, insertPos);
+        const sepRange = document.Range(insertPos, insertPos);
         sepRange.InsertAfter('\r');
         try {
-            const sepPara = range.Document.Range(insertPos, sepRange.End).Paragraphs.Item(1);
+            const sepPara = document.Range(insertPos, sepRange.End).Paragraphs.Item(1);
             dummyParas.push(sepPara);
-        } catch {}
+        } catch { }
         insertPos = sepRange.End;
 
         insertionTail.set(cmd.anchor, insertPos);
@@ -539,6 +670,7 @@ async function cmdDelete(
 ): Promise<void> {
     const entry = map.get(cmd.anchor);
     if (!entry) throw new Error(`${cmd.anchor} not found`);
+    if (entry.type === 'document_start') throw new Error(`Cannot delete §0 (document start)`);
     entry.obj.Range.Delete();
 }
 
@@ -546,20 +678,19 @@ async function cmdDelete(
  * 检测文本是否包含公式（LaTeX 数学公式模式）
  */
 function containsFormula(text: string): boolean {
-    // 检测常见数学公式模式
     const formulaPatterns = [
-        /\$\$[\s\S]*?\$\$/,  // 块级公式 $$...$$
-        /\$[^\$\n]+?\$/,     // 行内公式 $...$
-        /\\[\[\{][\s\S]*?\\[\]\}]/, // \[...\] 或 \{...\}
-        /\\begin\{equation\}[\s\S]*?\\end\{equation\}/, // LaTeX equation 环境
-        /\\begin\{align\*?\}[\s\S]*?\\end\{align\*?\}/, // LaTeX align 环境
-        /\\(frac|sum|int|prod|lim|sqrt|sin|cos|tan|exp|log|ln|limsup|liminf|max|min|sup|inf|det|dim|ker|deg|rank|tr|pr)\b/, // 常见数学运算命令
-        /\\(alpha|beta|gamma|delta|epsilon|zeta|eta|theta|iota|kappa|lambda|mu|nu|xi|pi|rho|sigma|tau|upsilon|phi|chi|psi|omega)\b/, // 希腊字母
-        /\\(cdot|times|div|pm|mp|leq|geq|neq|approx|equiv|sim|simeq|propto|parallel|perp|in|notin|subset|subseteq|supset|supseteq|cup|cap|setminus|emptyset)\b/, // 数学符号
-        /\\(left|right|big|Big|bigg|Bigg|bigl|Bigl|biggl|Biggl|bigr|Bigr|biggr|Biggr)[\[\(\{]/, // 括号前缀
-        /\\[^a-zA-Z][\s\S]*?\\[^a-zA-Z]/, // 任意成对的反斜杠标记
+        /\$\$[\s\S]*?\$\$/,
+        /\$[^\$\n]+?\$/,
+        /\\[\[\{][\s\S]*?\\[\]\}]/,
+        /\\begin\{equation\}[\s\S]*?\\end\{equation\}/,
+        /\\begin\{align\*?\}[\s\S]*?\\end\{align\*?\}/,
+        /\\(frac|sum|int|prod|lim|sqrt|sin|cos|tan|exp|log|ln|limsup|liminf|max|min|sup|inf|det|dim|ker|deg|rank|tr|pr)\b/,
+        /\\(alpha|beta|gamma|delta|epsilon|zeta|eta|theta|iota|kappa|lambda|mu|nu|xi|pi|rho|sigma|tau|upsilon|phi|chi|psi|omega)\b/,
+        /\\(cdot|times|div|pm|mp|leq|geq|neq|approx|equiv|sim|simeq|propto|parallel|perp|in|notin|subset|subseteq|supset|supseteq|cup|cap|setminus|emptyset)\b/,
+        /\\(left|right|big|Big|bigg|Bigg|bigl|Bigl|biggl|Biggl|bigr|Bigr|biggr|Biggr)[\[\(\{]/,
+        /\\[^a-zA-Z][\s\S]*?\\[^a-zA-Z]/,
     ];
-    
+
     return formulaPatterns.some(pattern => pattern.test(text));
 }
 
@@ -569,11 +700,10 @@ async function cmdAddComment(
 ): Promise<void> {
     const para = getParaEntry(map, cmd.anchor);
     const doc = window.Application.ActiveDocument;
-    
+
     // 检查批注内容是否包含公式
     const commentContainsFormula = containsFormula(cmd.text);
-    console.log(`Comment contains formula: ${commentContainsFormula}`);
-    
+
     if (commentContainsFormula) {
         // 如果批注内容包含公式，则对整个段落添加批注
         const paraRange = para.Range;
@@ -581,17 +711,17 @@ async function cmdAddComment(
     } else {
         // 如果批注内容是纯文本，则搜索并针对特定文本添加批注
         const paraRange = para.Range;
-        
+
         // 搜索要标注的文本
         const find = paraRange.Find;
         find.ClearFormatting();
         find.Forward = true;
         find.MatchCase = false;
         find.MatchWholeWord = false;
-        
+
         // 执行搜索
         const found = find.Execute(cmd.text);
-        
+
         if (found) {
             // 找到匹配文本，添加批注
             doc.Comments.Add(paraRange, cmd.comment);
@@ -614,9 +744,9 @@ async function cmdReplaceCell(
 
     const table = getTableEntry(map, `§${m[1]}`);
     // WPS Cell 方法是 1-indexed，rowIndex 从锚点解析出来也是从 0 开始的
-    // 但 col 也需要 +1（如果原始是 0-indexed）
     const cell = table.Cell(rowIndex + 1, cmd.col + 1);
     const cellRange = cell.Range;
+    const document = cellRange.Document;
 
     // 获取单元格内第一个段落的样式
     let rawStyle: Partial<WordStyleConfig> | null = null;
@@ -638,16 +768,16 @@ async function cmdReplaceCell(
         let currentPos = cellRange.End;
 
         for (let i = 1; i < ooxmls.length; i++) {
-            const insertRange = cell.Range.Document.Range(currentPos, currentPos);
-            // 插入隔离段落
-            insertRange.InsertAfter('\r');
+            // 插入隔离空白段落
+            const sepRange = document.Range(currentPos, currentPos);
+            sepRange.InsertAfter('\r');
             try {
-                const sepPara = cell.Range.Document.Range(currentPos, insertRange.End).Paragraphs.Item(1);
+                const sepPara = document.Range(currentPos, sepRange.End).Paragraphs.Item(1);
                 dummyParas.push(sepPara);
-            } catch {}
-            currentPos = insertRange.End;
+            } catch { }
+            currentPos = sepRange.End;
 
-            const nextRange = cell.Range.Document.Range(currentPos, currentPos);
+            const nextRange = document.Range(currentPos, currentPos);
             nextRange.InsertXML(ooxmls[i].ooxml);
             currentPos = nextRange.End;
         }
@@ -663,6 +793,10 @@ async function cmdGetStyle(
 ): Promise<void> {
     const entry = map.get(cmd.anchor);
     if (!entry) throw new Error(`${cmd.anchor} not found`);
+    if (entry.type === 'document_start') {
+        cmd.style = undefined;
+        return;
+    }
     const rawStyle = entry.type === 'paragraph'
         ? loadParaStyle(entry.obj)
         : loadCellStyle(entry.obj, 1, 1);

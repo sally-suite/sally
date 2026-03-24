@@ -6,6 +6,18 @@ export const template = (template: string, data: any) => {
     return template.replace(/\{\{(.*?)\}\}/g, (_, key) => data[key.trim()] || '');
 }
 
+const PARAGRAPH_ID_REGEX = /^\[§[^\]]+\]\s*/gm;
+
+/**
+ * Strips paragraph identifiers like [§54|P] from the start of lines.
+ * @param text 
+ * @returns 
+ */
+export const sanitizeText = (text: string) => {
+    if (!text) return text;
+    return text.replace(PARAGRAPH_ID_REGEX, '');
+};
+
 export const extractCodeFromMd = (inputText: string) => {
     if (!inputText) {
         return '';
