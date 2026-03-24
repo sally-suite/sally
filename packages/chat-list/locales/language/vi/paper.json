@@ -19,5 +19,6 @@
     "select_citation_format": "Chọn định dạng trích dẫn",
     "conversion_engine": "Công cụ Chuyển đổi",
     "sally_description": "Sally là công cụ chuyển đổi LaTeX sang Word nhẹ, phù hợp cho tài liệu ngắn có công thức và bảng.",
-    "pandoc_description": "Pandoc là công cụ chuyển đổi tài liệu mạnh mẽ, phù hợp cho tài liệu LaTeX/Markdown dài cần chuyển đổi định dạng phức tạp."
+    "pandoc_description": "Pandoc là công cụ chuyển đổi tài liệu mạnh mẽ, phù hợp cho tài liệu LaTeX/Markdown dài cần chuyển đổi định dạng phức tạp.",
+    "no_citation_found": "Không tìm thấy định dạng trích dẫn. Vui lòng kiểm tra bài báo gốc để thêm."
 }

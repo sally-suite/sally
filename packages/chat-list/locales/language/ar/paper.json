@@ -19,5 +19,6 @@
     "select_citation_format": "حدد تنسيق الاقتباس",
     "conversion_engine": "محرك التحويل",
     "sally_description": "Sally هو محول خفيف الوزن من LaTeX إلى Word، وهو الأفضل للمستندات القصيرة التي تحتوي على الصيغ والجداول.",
-    "pandoc_description": "Pandoc هو محول مستندات قوي، وهو الأفضل للمستندات الطويلة من LaTeX/Markdown التي تتطلب تحويل تنسيق معقد."
+    "pandoc_description": "Pandoc هو محول مستندات قوي، وهو الأفضل للمستندات الطويلة من LaTeX/Markdown التي تتطلب تحويل تنسيق معقد.",
+    "no_citation_found": "لم يتم العثور على صيغ الاقتباس. يرجى مراجعة البحث الأصلي لإضافتها."
 }

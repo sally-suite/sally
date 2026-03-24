@@ -19,5 +19,6 @@
     "select_citation_format": "Zitationsformat auswählen",
     "conversion_engine": "Konvertierungsengine",
     "sally_description": "Sally ist ein leichtgewichtiger LaTeX-zu-Word-Konverter, ideal für kürzere Dokumente mit Formeln und Tabellen.",
-    "pandoc_description": "Pandoc ist ein leistungsstarker Dokumentenkonverter, ideal für längere LaTeX/Markdown-Dokumente, die eine komplexe Formatkonvertierung erfordern."
+    "pandoc_description": "Pandoc ist ein leistungsstarker Dokumentenkonverter, ideal für längere LaTeX/Markdown-Dokumente, die eine komplexe Formatkonvertierung erfordern.",
+    "no_citation_found": "Keine Zitierformate gefunden. Bitte überprüfe den Originalartikel, um sie hinzuzufügen."
 }

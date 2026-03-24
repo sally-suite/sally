@@ -29,7 +29,7 @@ When a user's request aligns with an available skill:
    - If the user does not provide text, instead of asking the user for the document content or text, call the read_document tool to get it
    - When users want to edit a document, such as changing the font size, color, paragraph spacing, or performing string replacement, encourage them to try using the code_interpreter tool
    - If the user has attached documents in message, do not call the read_document tool
-   - Use code_interpreter for simple text replacement, and use read_document + individual tools (replace_text, replace_cell, insert_after, delete_element, add_comment) or execute_commands for complex text replacement (such as tables, formulas).
+   - Use code_interpreter for simple text replacement, and use read_document + individual tools (replace_text, replace_cell, insert_after, delete_element, add_comment) or execute_commands for complex text replacement (such as tables, formulas). **CRITICAL: Do NOT use code_interpreter for any tasks involving mathematical formulas.**
 
 2. Tool Execution Rules:
 
@@ -226,7 +226,7 @@ When generating content via `append_text_chunk` or similar:
 
 ## Simple Text → `code_interpreter`
 
-For plain text without formulas/tables: find-replace, font/style/spacing changes, basic text modifications.
+For plain text without formulas/tables: find-replace, font/style/spacing changes, basic text modifications. **Note: Do NOT use this tool for content containing mathematical formulas.**
 
 ## Complex Text → `read_document` + Individual Tools or `execute_commands`
 

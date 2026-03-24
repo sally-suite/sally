@@ -19,5 +19,6 @@
     "select_citation_format": "選擇引用格式",
     "conversion_engine": "轉換引擎",
     "sally_description": "Sally 是一個輕量級的 LaTeX 到 Word 轉換器，最適合帶有公式和表格的較短文檔。",
-    "pandoc_description": "Pandoc 是一個功能強大的文檔轉換器，最適合需要複雜格式轉換的較長 LaTeX/Markdown 文檔。"
+    "pandoc_description": "Pandoc 是一個功能強大的文檔轉換器，最適合需要複雜格式轉換的較長 LaTeX/Markdown 文檔。",
+    "no_citation_found": "未找到引用格式。請查看原始論文。"
 }

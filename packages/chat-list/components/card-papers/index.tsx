@@ -12,6 +12,8 @@ import { chatByTemplate } from 'chat-list/service/message';
 // import addCitationPrompt from './add_citation.md';
 import extractCitationPrompt from './extract_citation.md';
 import { extractJsonDataFromMd } from 'chat-list/utils';
+import { fail } from "chat-list/components/ui/use-toast"
+
 // import { cn } from 'chat-list/lib/utils';
 
 interface CitedBy {
@@ -169,19 +171,23 @@ export default function PaperList({ papers }: { papers: SearchPaperResult[] }) {
             const result = await api.getCitation({
                 cites_id: paper.result_id
             });
+            if (!result.citations && !result.links) {
+                fail(t('paper:no_citation_found'))
+                return
+            }
             // console.log(result);
-            setCitations(result.citations);
-            setLinks(result.links);
+            setCitations(result.citations || []);
+            setLinks(result.links || []);
             setCitaMap({
                 ...citaMap,
                 [paper.result_id]: {
-                    citations: result.citations,
-                    links: result.links
+                    citations: result.citations || [],
+                    links: result.links || []
                 }
             });
         } else {
-            setCitations(citaMap[paper.result_id].citations);
-            setLinks(citaMap[paper.result_id].links);
+            setCitations(citaMap[paper.result_id].citations || []);
+            setLinks(citaMap[paper.result_id].links || []);
         }
         setType('cite');
         openModal(paper);

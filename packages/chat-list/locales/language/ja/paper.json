@@ -19,5 +19,6 @@
     "select_citation_format": "引用フォーマットを選択",
     "conversion_engine": "変換エンジン",
     "sally_description": "Sallyは軽量なLaTeXからWordへの変換ツールで、数式や表を含む短い文書に最適です。",
-    "pandoc_description": "Pandocは強力な文書変換ツールで、複雑な形式変換が必要な長いLaTeX/Markdown文書に最適です。"
+    "pandoc_description": "Pandocは強力な文書変換ツールで、複雑な形式変換が必要な長いLaTeX/Markdown文書に最適です。",
+    "no_citation_found": "引用形式が見つかりません。元の論文を確認して追加してください。"
 }
