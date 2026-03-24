@@ -22,14 +22,15 @@ export const func = async ({ operations }: { operations: { anchor: string; style
 export default {
     type: 'function',
     name: 'insert_after',
+    displayName:"Edit Document",
     icon: ArrowDown,
-    description: 'Insert new text after one or more paragraphs/elements in the document. The text will be inserted with the specified style. Pass an array of operations - for single operation, pass an array with one element.',
+    description: 'Insert new text after a paragraph or element. IMPORTANT: Perform ONLY ONE insert operation per call. Each insertion changes document anchors, so you must call read_document or get_document_map to refresh anchors before the next insertion.',
     parameters: {
         type: 'object',
         properties: {
             operations: {
                 type: 'array',
-                description: 'Array of insert operations. For single operation, pass [{ anchor, style, text }].',
+                description: 'A list containing EXACTLY ONE insert operation. Do NOT include multiple operations in one call because each insertion changes document anchors, making subsequent operations in the same batch inaccurate. Always refresh anchors (read_document) after each call.',
                 items: {
                     type: 'object',
                     properties: {

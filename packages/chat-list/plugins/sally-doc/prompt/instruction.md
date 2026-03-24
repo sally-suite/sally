@@ -249,7 +249,9 @@ For content with formulas, tables, or structured data. Available tools:
 >
 > **Multi-Anchor Optimization**: If you are applying the **exact same operation** to multiple elements (like applying "H1" style to multiple paragraphs), **merge them using a comma-separated anchor**: `{"anchor": "§1,§3,§5"}`. This counts as 1 operation towards your 20-operation limit and prevents massive repetition.
 >
-> **Insert After Optimization**: The `insert_after` tool supports full Markdown (paragraphs, lists, tables, etc.). If you have multiple consecutive segments or paragraphs to insert after the same anchor, combine them into a single `insert_after` operation with a single Markdown string in `text`. For segments at different locations, use the `operations` array to bundle them into one tool call.
+> **Insert After Optimization**: The `insert_after` tool supports full Markdown (paragraphs, lists, tables, code blocks, etc.). 
+> - **Continuous Insertion**: If you have multiple consecutive segments or paragraphs for the same anchor, combine them into a single `insert_after` operation with one Markdown string in `text`.
+> - **Single Operation Rule**: Perform ONLY ONE `insert_after` operation per tool call. Inserting content changes the document's paragraph numbering (anchors). To ensure accuracy for subsequent insertions, you MUST call `read_document` or `get_document_map` to get the latest anchors before each new `insert_after` call.
 >
 > **Data integrity**: `replace_text`/`replace_cell` MUST provide the **entire** updated paragraph/cell content in `new_text`. Partial strings cause data loss.
 
