@@ -237,7 +237,7 @@ For content with formulas, tables, or structured data. Available tools:
 | `replace_text` | Rewrite paragraphs | anchor, new_text (**must be full content**) |
 | `replace_cell` | Update table cells | anchor (e.g. "§22-R4"), col, new_text |
 | `apply_style` | Apply styles and formatting | anchor, role ("h1", "body"), props |
-| `insert_after` | Add content after element | anchor, style, text |
+| `insert_after` | Add content after element | anchor, style, text (Markdown supported) |
 | `delete_element` | Remove element | anchor |
 | `add_comment` | Add review comments | anchor, text, comment |
 | `execute_commands` | Batch mixed operations | commands array with action types |
@@ -248,6 +248,8 @@ For content with formulas, tables, or structured data. Available tools:
 > **Batch limit for large documents**: When the document is long and requires many operations, **do NOT generate all commands in a single tool call** — output will be truncated. Split into batches of **at most 20 operations per call**, wait for each call to complete, then continue with the next batch. This applies to all operation types: `apply_style`, `replace_text`, `insert_after`, `delete`, `replace_cell`, etc.
 >
 > **Multi-Anchor Optimization**: If you are applying the **exact same operation** to multiple elements (like applying "H1" style to multiple paragraphs), **merge them using a comma-separated anchor**: `{"anchor": "§1,§3,§5"}`. This counts as 1 operation towards your 20-operation limit and prevents massive repetition.
+>
+> **Insert After Optimization**: The `insert_after` tool supports full Markdown (paragraphs, lists, tables, etc.). If you have multiple consecutive segments or paragraphs to insert after the same anchor, combine them into a single `insert_after` operation with a single Markdown string in `text`. For segments at different locations, use the `operations` array to bundle them into one tool call.
 >
 > **Data integrity**: `replace_text`/`replace_cell` MUST provide the **entire** updated paragraph/cell content in `new_text`. Partial strings cause data loss.
 

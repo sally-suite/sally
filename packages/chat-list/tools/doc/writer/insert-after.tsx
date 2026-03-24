@@ -43,7 +43,7 @@ export default {
                         },
                         text: {
                             type: 'string',
-                            description: 'The text content to insert. Do NOT include Markdown formatting symbols (## for headings, * for bullets, numbered lists, etc.) as this content will be written back to Word document.'
+                            description: 'The content to insert. Supports full Markdown syntax, including paragraphs, lists, tables, bold/italic text, and code blocks. You can include multiple segments or paragraphs in a single text string.'
                         }
                     },
                     required: ['anchor', 'style', 'text']
