@@ -11,12 +11,13 @@ import { parse } from 'ooxml-to-latex';
  *   [§2|H2] 1.1 小节
  *   [§3|P] 普通正文
  *   [§4|P] 普通文字 **加粗文字** _斜体文字_ 普通文字
- *   [§5|LB] 无序列表项
- *   [§6|LN] 有序列表项
- *   [§7|TB:3x2]
- *     [§7-R0|H] 列A | 列B | 列C
- *     [§7-R1] 数据1 | 数据2 | 数据3
- *   [§8|IMG] data:image/png;base64,...
+ *   [§5|LB|1] 无序列表项第一项
+ *   [§6|LB|2] 无序列表项第二项
+ *   [§7|LN|1] 有序列表项第一项
+ *   [§8|TB:3x2]
+ *     [§8-R0|H] 列A | 列B | 列C
+ *     [§8-R1] 数据1 | 数据2 | 数据3
+ *   [§9|IMG] data:image/png;base64,...
  */
 class OOXMLConverter {
     images: Record<string, string>;
@@ -25,6 +26,8 @@ class OOXMLConverter {
     imageOutputMode: 'base64' | 'skip';
     showParagraphNumber: boolean;
     styleMap: Record<string, string>;
+    listCounter: number;
+    lastListType: string | null;
 
     constructor() {
         this.images = {};
@@ -33,6 +36,8 @@ class OOXMLConverter {
         this.imageCounter = 1;
         this.imageOutputMode = 'base64';
         this.showParagraphNumber = true;
+        this.listCounter = 0;
+        this.lastListType = null;
     }
 
     setImageMode(mode: 'base64' | 'skip') {
@@ -478,6 +483,8 @@ class OOXMLConverter {
 
             let result = '';
             this.imageCounter = 1;
+            this.listCounter = 0;
+            this.lastListType = null;
             let paragraphIndex = 0;
 
             const children = body.childNodes;
@@ -496,12 +503,18 @@ class OOXMLConverter {
 
                 // ── 表格 ──────────────────────────────────────────
                 if (nodeName === 'w:tbl') {
+                    // 表格打断列表序号
+                    this.listCounter = 0;
+                    this.lastListType = null;
                     result += this.parseTable(node, paragraphIndex) + '\n';
                     continue;
                 }
 
                 // ── 块级公式 ──────────────────────────────────────
                 if (nodeName === 'm:oMathPara') {
+                    // 公式打断列表序号
+                    this.listCounter = 0;
+                    this.lastListType = null;
                     const mathNodes = node.getElementsByTagName('m:oMath');
                     let mathText = '';
                     for (let j = 0; j < mathNodes.length; j++) {
@@ -518,6 +531,9 @@ class OOXMLConverter {
                     // 处理图片段落
                     const imageIds = this.extractImageIds(node);
                     if (imageIds.length > 0) {
+                        // 图片打断列表序号
+                        this.listCounter = 0;
+                        this.lastListType = null;
                         for (const embedId of imageIds) {
                             const imgData = this.processImage(embedId);
                             if (imgData) {
@@ -550,7 +566,25 @@ class OOXMLConverter {
                     const text = this.extractParagraphText(node).trim();
                     if (!text) continue;
 
-                    result += `[${prefix}${styleTag}] ${text}\n\n`;
+                    // ── 列表序号逻辑 ──────────────────────────────
+                    let finalTag: string;
+                    if (styleTag === 'LB' || styleTag === 'LN') {
+                        // 同类型列表连续时累加，切换类型或从非列表进入时重置
+                        if (this.lastListType === styleTag) {
+                            this.listCounter++;
+                        } else {
+                            this.listCounter = 1;
+                            this.lastListType = styleTag;
+                        }
+                        finalTag = `${styleTag}|${this.listCounter}`;
+                    } else {
+                        // 非列表段落，重置列表状态
+                        this.listCounter = 0;
+                        this.lastListType = null;
+                        finalTag = styleTag;
+                    }
+
+                    result += `[${prefix}${finalTag}] ${text}\n\n`;
                 }
             }
 
@@ -569,6 +603,8 @@ class OOXMLConverter {
         this.relationshipMap = {};
         this.styleMap = {};
         this.imageCounter = 1;
+        this.listCounter = 0;
+        this.lastListType = null;
     }
 }
 

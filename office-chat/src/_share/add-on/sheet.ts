@@ -157,10 +157,6 @@ export const initSheet = async (name: string, titles?: string[], options: ITable
             tarSheet = sheets.add(name);
             tarSheet.load("name");
             await context.sync();
-        } else {
-            tarSheet = sheets.add();
-            tarSheet.load("name");
-            await context.sync();
         }
         if (active) {
             tarSheet.activate();

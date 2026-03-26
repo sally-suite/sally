@@ -160,30 +160,31 @@ export const initSheet = async (name: string, titles: string[] = [], options = {
                 // 如果没有指定名称，添加一个新的工作表
                 tarSheet = sheets.Add();
                 // WPS中Add方法添加的工作表会自动成为活动工作表，不需要额外激活
-            } else {
-                // 检查是否已存在同名工作表
-                let sheetExists = false;
-
-                try {
-                    // 尝试获取已存在的表格
-                    tarSheet = sheets.Item(name);
-                    if (tarSheet) {
-                        sheetExists = true;
-                    }
-                } catch (e) {
-                    // 表格不存在，捕获异常
-                    sheetExists = false;
-                }
-
-                if (sheetExists) {
-                    // 已存在同名表格，创建一个新的表格
-                    tarSheet = sheets.Add()
-                } else {
-                    // 不存在同名表格，创建指定名称的表格
-                    tarSheet = sheets.Add();
-                    tarSheet.Name = name;
-                }
             }
+            // else {
+            //     // 检查是否已存在同名工作表
+            //     let sheetExists = false;
+
+            //     try {
+            //         // 尝试获取已存在的表格
+            //         tarSheet = sheets.Item(name);
+            //         if (tarSheet) {
+            //             sheetExists = true;
+            //         }
+            //     } catch (e) {
+            //         // 表格不存在，捕获异常
+            //         sheetExists = false;
+            //     }
+
+            //     if (sheetExists) {
+            //         // 已存在同名表格，创建一个新的表格
+            //         tarSheet = sheets.Add()
+            //     } else {
+            //         // 不存在同名表格，创建指定名称的表格
+            //         tarSheet = sheets.Add();
+            //         tarSheet.Name = name;
+            //     }
+            // }
             // 激活工作表（如果需要）
             if (options.active) {
                 tarSheet.Activate();
@@ -1233,7 +1234,7 @@ export async function getSheetInfo() {
                 });
             }
             let fileName = workbook?.Name;
-            if(!fileName.endsWith('.xlsx')||!fileName.endsWith('.xls')||!fileName.endsWith('.xlsm')){ 
+            if (!fileName.endsWith('.xlsx') || !fileName.endsWith('.xls') || !fileName.endsWith('.xlsm')) {
                 fileName = `${fileName}.xlsx`;
             }
             // 返回结果
