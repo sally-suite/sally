@@ -30,7 +30,7 @@ function getCssLoaders() {
 // const isProd = process.env.NODE_ENV === "production";
 
 const ExtConfig = {
-  "sheet-chat": [".wpssheet.ts", ".wpssheet.tsx",".wps.ts", ".wps.tsx", ".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
+  "sheet-chat": [".wpssheet.ts", ".wpssheet.tsx", ".wps.ts", ".wps.tsx", ".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
   python: [".wps.ts", ".wps.tsx", ".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
   "python-slide": [".wps.ts", ".wps.tsx", ".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts"],
   vba: [".wps.ts", ".wps.tsx", ".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
@@ -116,7 +116,11 @@ module.exports = async (env, options) => {
     },
     resolve: {
       mainFields: ["main", "module"],
-      extensions: [...ExtArray, ".tsx", ".ts", ".js", ".md"],
+      extensions: [
+        ...ExtArray,
+        ".zh.tsx",
+        ".zh.ts",
+        ".tsx", ".ts", ".js", ".md"],
       fallback: {
         os: require.resolve("os-browserify/browser"),
         buffer: false,

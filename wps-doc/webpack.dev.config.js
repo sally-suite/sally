@@ -14,7 +14,7 @@ const fs = require("fs");
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
 
-const urlDev = "http://localhost:3001/";
+const urlDev = "http://192.168.3.91:3001/";//"http://localhost:3001/";
 const urlProd = `https://www.sally.bot/${package.name}/${name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 
 // async function getHttpsOptions() {
@@ -81,6 +81,8 @@ module.exports = async (env, options) => {
         ".wps.ts",
         ".wps.tsx",
         ...ExtArray,
+        ".zh.tsx",
+        ".zh.ts",
         // ".excel.tsx",
         // ".excel.ts",
         // ".word.tsx",

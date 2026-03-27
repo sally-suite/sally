@@ -404,6 +404,10 @@ export const platform = (): Platform => {
         if (hasOutlookOfficeHost) {
             return 'office';
         }
+        const hasWordOfficeHost = !!(window as any)?.chrome?.webview?.hostObjects?.sync?.word;
+        if (hasWordOfficeHost) {
+            return 'office';
+        }
     } catch (e) {
         // 如果访问属性时出错，说明不是 office 环境
         console.log('Office host check failed:', e);

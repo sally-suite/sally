@@ -339,14 +339,14 @@ type ResolvedMap = Map<string, ResolvedEntry>;
 function getParaEntry(map: ResolvedMap, anchor: string): any {
     const entry = map.get(anchor);
     if (!entry) throw new Error(`${anchor} not found`);
-    if (entry.type !== 'paragraph') throw new Error(`${anchor} is not a paragraph`);
+    if (entry.type !== 'paragraph') throw new Error(`${anchor} is not a paragraph,it's ${entry.type}`);
     return entry.obj;
 }
 
 function getTableEntry(map: ResolvedMap, anchor: string): any {
     const entry = map.get(anchor);
     if (!entry) throw new Error(`${anchor} not found`);
-    if (entry.type !== 'table') throw new Error(`${anchor} is not a table`);
+    if (entry.type !== 'table') throw new Error(`${anchor} is not a table,it's ${entry.type}`);
     return entry.obj;
 }
 

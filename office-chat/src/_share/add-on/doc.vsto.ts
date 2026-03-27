@@ -1,5 +1,8 @@
 import { Footnote } from "chat-list/types/api/doc";
 import { ITableOption } from "chat-list/types/api/sheet";
+import { WordStyleConfig } from "chat-list/types/word-style";
+import { markdownToWordOOXML } from "chat-list/utils/mark-to-ooxml";
+import { convertFlatOpcToAnchored } from "chat-list/utils/ooxml-converter";
 
 /**
  * Get the Word host object from webview
@@ -34,12 +37,27 @@ export const insertTable = async (value: string[][], options: ITableOption): Pro
  * @param value Text to insert
  * @param options Insert options including type, position, and style
  */
-export const insertText = async (value: string, options?: any): Promise<void> => {
+export const insertText = async (value: string, options: {
+    type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown' | 'ooxml' | 'base64' | 'svg'
+    position?: Word.InsertLocation,
+    style?: WordStyleConfig
+} = {
+        type: 'text',
+        position: Word.InsertLocation.after
+    }): Promise<void> => {
     const word = getDocHost();
-    await word.insertText(
-        value,
-        JSON.stringify(options || {})
-    );
+    if (options.type == 'ooxml') {
+        await word.insertOoxml(value, options.position)
+    } else {
+        const curStyle = await getCurrentCursorStyle();
+        const ooxmls = await markdownToWordOOXML(value, {
+            ...options.style,
+            ...curStyle
+        });
+        for (const item of ooxmls) {
+            await word.insertOoxml(item.ooxml, options.position)
+        };
+    }
 }
 
 /**
@@ -99,9 +117,18 @@ export const insertImage = async (
  * @returns Promise<string> Selected text
  */
 export const getSelectedText = async (): Promise<string> => {
-    const word = getDocHost();
-    const result = await word.getSelectedText();
-    return result;
+    // const word = getDocHost();
+    // const ooxml = await word.getSelectedOoxml();
+    // try {
+    //     const content = await convertFlatOpcToAnchored(ooxml, {
+    //         imageMode: 'skip',
+    //         showParagraphNumber: false
+    //     })
+    //     return content;
+    // } catch (error) {
+    //     console.error("处理Office内容时出错:", error);
+    //     return word.getSelectedText();
+    // }
 }
 
 /**
@@ -109,21 +136,23 @@ export const getSelectedText = async (): Promise<string> => {
  * @param callback Callback function for selection changes
  * @returns Cleanup function
  */
-export const registSelectEvent = async (callback: (text: string, type?: string) => void): Promise<() => void> => {
+export const registSelectEvent = async (callback: (text: string, type?: string) => void) => {
     const word = getDocHost();
     const eventName = 'onSelectionChanged';
-
+    console.log('registSelectEvent');
     (window as any).chrome.webview.addEventListener('message', (event: any) => {
+        console.log(event)
         const message = event.data;
         if (message.type === 'wordSelectionChanged') {
             callback(message.data.text, message.data.type);
         }
     });
 
-    word.registSelectEvent(eventName);
+    await word.registSelectEvent(eventName);
 
     return () => {
-        word.unregistSelectEvent(eventName);
+        console.log('=====')
+        // word.unregistSelectEvent(eventName);
     };
 }
 
@@ -151,8 +180,8 @@ export const getSelectedImageInfo = async (): Promise<{ title: string; descripti
  * Deselect the current selection
  */
 export const deselect = (): void => {
-    const word = getDocHost();
-    word.deselect();
+    // const word = getDocHost();
+    // word.deselect();
 }
 
 /**
@@ -309,19 +338,19 @@ export const replaceTextAndComment = async (options: {
 }
 
 export const setTableStyle = (): any => {
-    
+
 }
 
 export const moveCursor = (): any => {
-    
+
 }
 
 export const setTitleStyle = (): any => {
-    
+
 }
 
 export const setParagraphStyle = (): any => {
-    
+
 }
 
 export const removeLineBreaks = (): any => {
@@ -329,9 +358,19 @@ export const removeLineBreaks = (): any => {
 }
 
 export const insertParagraph = (): any => {
-    
+
 }
 
 export const insertTitle = (): any => {
-    
+
+}
+
+export const getCurrentCursorStyle = async (): Promise<WordStyleConfig> => {
+    const word = getDocHost();
+    const result = await word.getCurrentCursorStyle();
+    try {
+        return JSON.parse(result);
+    } catch (e) {
+        return result;
+    }
 }

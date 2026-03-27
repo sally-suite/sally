@@ -71,9 +71,9 @@ export default function index() {
                         <Headphones width={16} height={16} className="ml-2" />
                     </div>
                 </Tooltip> */}
-                {/* <Tooltip tip={t('common.change_language', 'Change Language')}>
+                <Tooltip tip={t('common.change_language', 'Change Language')}>
                     <LanguageSwitch />
-                </Tooltip> */}
+                </Tooltip>
             </div>
             <Modal
                 open={alert.open}

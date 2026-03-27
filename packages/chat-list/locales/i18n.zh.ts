@@ -86,7 +86,7 @@ document.documentElement.lang = 'zh-CN';
 export default i18n;
 
 export const getWebsiteLang = () => {
-  const lang = (i18n.resolvedLanguage || 'en-US');
+  const lang = (i18n.resolvedLanguage || 'zh-CN');
   if (lang === 'en-US') {
     return 'en'
   }
