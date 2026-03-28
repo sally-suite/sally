@@ -8,7 +8,7 @@ import instruction from './prompt/instruction.md';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 import CardPrompts from 'chat-list/components/card-prompts';
-import docApi from '@api/doc';
+// import docApi from '@api/doc';
 // import { getOoxmlMap } from 'chat-list/utils/ooxml-map'
 // import mark from './mark.txt';
 // import { extractToolJsonDataFromMd } from 'chat-list/utils';
@@ -46,18 +46,18 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
 
   quickReplies = () => {
     return [
-      {
-        code: 'readOoxml',
-        name: 'readOoxml'
-      },
       // {
-      //   code: 'ooxmlReplace',
-      //   name: 'ooxmlReplace'
+      //   code: 'readOoxml',
+      //   name: 'readOoxml'
       // },
-      {
-        code: 'getDocumentMap',
-        name: 'getDocumentMap'
-      }
+      // // {
+      // //   code: 'ooxmlReplace',
+      // //   name: 'ooxmlReplace'
+      // // },
+      // {
+      //   code: 'getDocumentMap',
+      //   name: 'getDocumentMap'
+      // }
     ];
   };
   onQuickReply = async (item: QuickReplyItem) => {
@@ -99,35 +99,35 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     //     keywords: ["前无古人的海上力量"]
     //   })
     // }
-    if (item.code == 'readOoxml') {
-      const fullContent = await docApi.getDocumentContent();
-      console.log(fullContent)
-    } else {
-      await docApi.executeCommands(
-        [
-          {
-            action: "apply_style",
-            "anchor": "§151",
-            role: 'h1',
-            props: {
-              fontFamily: 'Arial',
-              bold: false,
-              fontSize: 11,
-            }
-          }
-        ]
-      )
-      // await docApi.executeCommands(
-      //   [
-      //     {
-      //       action: "insert_after",
-      //       "anchor": "§1",
-      //       style: "P",
-      //       "text": "hello world1",
-      //     }
-      //   ]
-      // )
-    }
+    // if (item.code == 'readOoxml') {
+    //   const fullContent = await docApi.getDocumentContent();
+    //   console.log(fullContent)
+    // } else {
+    //   await docApi.executeCommands(
+    //     [
+    //       {
+    //         action: "apply_style",
+    //         "anchor": "§151",
+    //         role: 'h1',
+    //         props: {
+    //           fontFamily: 'Arial',
+    //           bold: false,
+    //           fontSize: 11,
+    //         }
+    //       }
+    //     ]
+    //   )
+    //   // await docApi.executeCommands(
+    //   //   [
+    //   //     {
+    //   //       action: "insert_after",
+    //   //       "anchor": "§1",
+    //   //       style: "P",
+    //   //       "text": "hello world1",
+    //   //     }
+    //   //   ]
+    //   // )
+    // }
 
   };
   onSend = (input: IChatMessage) => {

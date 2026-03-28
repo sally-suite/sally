@@ -326,6 +326,12 @@ class OOXMLConverter {
                 for (let j = 0; j < mathNodes.length; j++) {
                     text += this.processMath(mathNodes[j] as Element, 'block');
                 }
+            } else if (nodeName === 'w:ins') {
+                // 修订模式下的新增内容，递归提取
+                text += this.extractParagraphText(child);
+            } else if (nodeName === 'w:del') {
+                // 修订模式下的删除内容，为了与 API 获取到的文本表现一致（API 中删除段落文本为空），我们直接忽略
+                continue;
             }
         }
 
@@ -395,15 +401,15 @@ class OOXMLConverter {
 
         // ── 标题优先匹配（必须在 numFmt 检查之前！）──────────────────
         // 匹配 "heading1" / "heading 1" / "Heading1"（Word 英文样式）
-        const headingMatch = style.match(/^heading\s*([1-6])$/i);
+        const headingMatch = style.match(/^heading\s*([1-9])$/i);
         if (headingMatch) return `H${headingMatch[1]}`;
 
-        // 匹配 "1"~"6"（Word 常用数字别名，如 style="1" 表示 Heading 1）
-        const numericHeading = style.match(/^([1-6])$/);
+        // 匹配 "1"~"9"（Word 常用数字别名，如 style="1" 表示 Heading 1）
+        const numericHeading = style.match(/^([1-9])$/);
         if (numericHeading) return `H${numericHeading[1]}`;
 
-        // 匹配中文样式名 "标题1"~"标题6"
-        const chineseHeadingMatch = style.match(/^标题\s*([1-6])$/);
+        // 匹配中文样式名 "标题1"~"标题9"
+        const chineseHeadingMatch = style.match(/^标题\s*([1-9])$/);
         if (chineseHeadingMatch) return `H${chineseHeadingMatch[1]}`;
 
         // ── 列表判断（仅在确认不是标题后才走到这里）────────────────────
@@ -428,14 +434,25 @@ class OOXMLConverter {
         const styleNodes = paragraphNode.getElementsByTagName('w:pStyle');
         if (styleNodes.length > 0) {
             const style = styleNodes[0].getAttribute('w:val') ?? '';
-            if (/^heading\s*[1-6]$/i.test(style) ||
-                /^标题\s*[1-6]$/.test(style) ||
-                /^[1-6]$/.test(style) ||
+            if (/^heading\s*[1-9]$/i.test(style) ||
+                /^标题\s*[1-9]$/.test(style) ||
+                /^[1-9]$/.test(style) ||
                 /^title$/i.test(style) ||
                 /^subtitle$/i.test(style) ||
                 /^标题$/.test(style) ||
                 /^副标题$/.test(style)) {
                 return null;
+            }
+        }
+
+        const outlineLvlNodes = paragraphNode.getElementsByTagName('w:outlineLvl');
+        if (outlineLvlNodes.length > 0) {
+            const val = outlineLvlNodes[0].getAttribute('w:val');
+            if (val !== null) {
+                const level = parseInt(val, 10);
+                if (!isNaN(level) && level >= 0 && level <= 8) {
+                    return null;
+                }
             }
         }
 
@@ -543,6 +560,20 @@ class OOXMLConverter {
                     // 如果 style 是 ID，尝试从 styleMap 解析出展示名
                     if (this.styleMap[style]) {
                         style = this.styleMap[style];
+                    }
+
+                    // 如果没有明确匹配到 Heading，尝试读取 outlineLvl
+                    if (!/^heading\s*[1-9]$/i.test(style) && !/^标题\s*[1-9]$/.test(style) && !/^[1-9]$/.test(style)) {
+                        const outlineLvlNodes = node.getElementsByTagName('w:outlineLvl');
+                        if (outlineLvlNodes.length > 0) {
+                            const val = outlineLvlNodes[0].getAttribute('w:val');
+                            if (val !== null) {
+                                const level = parseInt(val, 10);
+                                if (!isNaN(level) && level >= 0 && level <= 8) {
+                                    style = `Heading ${level + 1}`;
+                                }
+                            }
+                        }
                     }
 
                     // FIX: 提取 numFmt 以准确区分有序/无序列表

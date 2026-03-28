@@ -88,11 +88,14 @@ type BlockInfo =
 /**
  * 解析 OOXML，返回 body 直属块的有序列表
  * 只计 <w:p> 和 <w:tbl>，跳过 <w:sectPr> 等
- *
+ * 
  * 注意：paraIndex 只计 body 直属的 <w:p>，不含表格内段落
+ * 这样才能和 body.paragraphs 对齐——不对，body.paragraphs 包含单元格段落
+ * 所以这里记录的是"第几个直属 p"，需要另外处理
  */
 function parseBodyBlocks(xml: string): BlockInfo[] {
     const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    // w:body 在命名空间下，用 getElementsByTagNameNS 或直接 querySelector
     const bodyEl = doc.getElementsByTagNameNS(
         'http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'body'
     )[0];
@@ -108,8 +111,20 @@ function parseBodyBlocks(xml: string): BlockInfo[] {
             blocks.push({ type: 'paragraph', paraIndex: paraIndex++ });
         } else if (tag === 'tbl') {
             blocks.push({ type: 'table', tableIndex: tableIndex++ });
+            // 表格内段落 tableNestingLevel > 0，已被 directParas 过滤，无需计入 paraIndex
+        } else if (tag === 'sdt') {
+            // SDT（如目录）内的段落会出现在 body.paragraphs 且 tableNestingLevel === 0
+            // 不产生 block（converter 也跳过 sdt），但需要计入 paraIndex 偏移
+            // 否则 directParas[block.paraIndex] 会取到 SDT 内的段落而非正文段落
+            const sdtContent = Array.from(child.children)
+                .find(c => c.localName === 'sdtContent');
+            if (sdtContent) {
+                for (const c of Array.from(sdtContent.children)) {
+                    if (c.localName === 'p') paraIndex++;
+                }
+            }
         }
-        // sectPr 等跳过
+        // sectPr、commentRangeEnd 等跳过
     }
     return blocks;
 }
