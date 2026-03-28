@@ -1,6 +1,6 @@
 {
   "name": "sally",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Sally Desktop Chat Application",
   "main": "electron/main.js",
   "homepage": "./",
