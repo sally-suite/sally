@@ -495,8 +495,9 @@ class OOXMLConverter {
 
                 const nodeName = node.nodeName;
 
-                // FIX: 跳过 w:sectPr（节属性，不是正文内容）
-                if (nodeName === 'w:sectPr') continue;
+                // 白名单：只计 w:p 和 w:tbl，其余（w:sectPr、w:sdt、w:commentRangeEnd 等）全部跳过
+                // executor 的 parseBodyBlocks 采用相同策略，保证 §N 编号严格对齐
+                if (nodeName !== 'w:p' && nodeName !== 'w:tbl') continue;
 
                 paragraphIndex++;
                 const prefix = this.showParagraphNumber ? `§${paragraphIndex}|` : '';
@@ -510,21 +511,7 @@ class OOXMLConverter {
                     continue;
                 }
 
-                // ── 块级公式 ──────────────────────────────────────
-                if (nodeName === 'm:oMathPara') {
-                    // 公式打断列表序号
-                    this.listCounter = 0;
-                    this.lastListType = null;
-                    const mathNodes = node.getElementsByTagName('m:oMath');
-                    let mathText = '';
-                    for (let j = 0; j < mathNodes.length; j++) {
-                        mathText += this.processMath(mathNodes[j] as Element, 'block');
-                    }
-                    if (mathText) {
-                        result += `[${prefix}MATH] ${mathText}\n\n`;
-                    }
-                    continue;
-                }
+
 
                 // ── 段落 ──────────────────────────────────────────
                 if (nodeName === 'w:p') {
@@ -547,6 +534,7 @@ class OOXMLConverter {
 
                     // 样式名
                     const styleNodes = node.getElementsByTagName('w:pStyle');
+    
                     let style =
                         styleNodes.length > 0
                             ? styleNodes[0].getAttribute('w:val') ?? ''

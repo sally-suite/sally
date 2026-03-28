@@ -109,8 +109,20 @@ function parseBodyBlocks(xml: string): BlockInfo[] {
             blocks.push({ type: 'paragraph', paraIndex: paraIndex++ });
         } else if (tag === 'tbl') {
             blocks.push({ type: 'table', tableIndex: tableIndex++ });
+            // 表格内段落 tableNestingLevel > 0，已被 directParas 过滤，无需计入 paraIndex
+        } else if (tag === 'sdt') {
+            // SDT（如目录）内的段落会出现在 body.paragraphs 且 tableNestingLevel === 0
+            // 不产生 block（converter 也跳过 sdt），但需要计入 paraIndex 偏移
+            // 否则 directParas[block.paraIndex] 会取到 SDT 内的段落而非正文段落
+            const sdtContent = Array.from(child.children)
+                .find(c => c.localName === 'sdtContent');
+            if (sdtContent) {
+                for (const c of Array.from(sdtContent.children)) {
+                    if (c.localName === 'p') paraIndex++;
+                }
+            }
         }
-        // sectPr 等跳过
+        // sectPr、commentRangeEnd 等跳过
     }
     return blocks;
 }
