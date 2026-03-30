@@ -15,6 +15,7 @@ import {
 } from "chat-list/components/ui/dialog";
 import { Badge } from "../ui/badge"
 import { OFFICIAL_URL } from "chat-list/config/urls"
+import { openUrl } from "chat-list/utils"
 interface VersionPopupCardProps {
     title: string;
     open: boolean;
@@ -46,11 +47,9 @@ export default function VersionPopupCard({ title, open, onClose }: VersionPopupC
     }
 
     const openPricing = (e: React.MouseEvent<HTMLAnchorElement, MouseEvent>) => {
-        if ((window as any).wps != null) {
-            e.preventDefault();
-            const url = `${OFFICIAL_URL}/pricing`;
-            (window as any).wps.OAAssist.ShellExecute(url);
-        }
+        e.preventDefault();
+        const url = `${OFFICIAL_URL}/pricing`;
+        openUrl(url)
     }
     const onOpenChange = (open: boolean) => {
         if (!open) {
@@ -172,7 +171,7 @@ export default function VersionPopupCard({ title, open, onClose }: VersionPopupC
                 <hr className="my-2" />
                 {/* 套餐信息 */}
                 <div className="flex  items-center justify-center group">
-                    <a className='link text-sm flex flex-row items-center' target='_blank' rel="noreferrer" onClick={openPricing} href={`${OFFICIAL_URL}/pricing`} >
+                    <a className='link text-sm flex flex-row items-center' target='_blank' rel="noreferrer" onClick={openPricing} >
                         {
                             t('common.plans_pricing', 'Plans & Pricing')
                         }

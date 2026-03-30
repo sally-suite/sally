@@ -1,3 +1,5 @@
+import { getStyleConfig } from "chat-list/config/word-style";
+import i18n from "chat-list/locales/i18n";
 import { Footnote } from "chat-list/types/api/doc";
 import { ITableOption } from "chat-list/types/api/sheet";
 import { WordStyleConfig } from "chat-list/types/word-style";
@@ -118,52 +120,28 @@ export const insertImage = async (
  */
 export const getSelectedText = async (): Promise<string> => {
     const word = getDocHost();
-    // const ooxml = await word.getSelectedOoxml();
-    // try {
-    //     const content = await convertFlatOpcToAnchored(ooxml, {
-    //         imageMode: 'skip',
-    //         showParagraphNumber: false
-    //     })
-    //     return content;
-    // } catch (error) {
-    //     console.error("处理Office内容时出错:", error);
-    //     return word.getSelectedText();
-    // }
+    const ooxml = await word.getSelectedOoxml();
+    try {
+        const content = await convertFlatOpcToAnchored(ooxml, {
+            imageMode: 'skip',
+            showParagraphNumber: false
+        })
+        return content;
+    } catch (error) {
+        console.error("处理Office内容时出错:", error);
+        return word.getSelectedText();
+    }
 }
 
+
 /**
- * Register a selection change event handler
+ * Register a selection change event handler using polling
  * @param callback Callback function for selection changes
  * @returns Cleanup function
  */
-export const registSelectEvent = async (callback: (text: string, type?: string) => void) => {
-    const word = getDocHost();
-    const eventName = 'onSelectionChanged';
-    console.log('registSelectEvent');
-    (window as any).chrome.webview.addEventListener('message',async (event: any) => {
-        console.log(event)
-        const ooxml = event.data;
-        //if (message.type === 'wordSelectionChanged') {
-        // callback(message);
-        //}
-        try {
-            const content = await convertFlatOpcToAnchored(ooxml, {
-                imageMode: 'skip',
-                showParagraphNumber: false
-            })
-            callback(content);
-        } catch (error) {
-            console.error("处理Office内容时出错:", error);
-            const selectedText = await word.getSelectedText();
-            callback(selectedText);
-        }
-    });
-
-    await word.registSelectEvent(eventName);
+export const registSelectEvent = (callback: (text: string, type?: string) => void) => {
 
     return () => {
-        console.log('=====')
-        word.unregistSelectEvent(eventName);
     };
 }
 
@@ -376,12 +354,22 @@ export const insertTitle = (): any => {
 
 }
 
+export const openUrl = (url: string) => {
+    const word = getDocHost();
+    word.openUrl(url);
+}
+
 export const getCurrentCursorStyle = async (): Promise<WordStyleConfig> => {
     const word = getDocHost();
+    const defaultConfig = getStyleConfig(i18n.resolvedLanguage);
     const result = await word.getCurrentCursorStyle();
     try {
-        return JSON.parse(result);
+        const style = JSON.parse(result);
+        return {
+            ...style,
+            table: defaultConfig.table,
+        }
     } catch (e) {
-        return result;
+        return defaultConfig;
     }
 }

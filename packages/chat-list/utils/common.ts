@@ -850,9 +850,52 @@ export async function generateHashName(text: string) {
 }
 
 export function openUrl(url: string) {
-    if ((window as any).wps != null) {
+    // if ((window as any).wps != null) {
+    //     (window as any).wps.OAAssist.ShellExecute(url);
+    // } else {
+    //     window.open(url, '_blank');
+    // }
+
+    // @ts-ignore
+    if (typeof window.wps !== 'undefined' || typeof window.Application !== 'undefined') {
         (window as any).wps.OAAssist.ShellExecute(url);
-    } else {
-        window.open(url, '_blank');
+        return;
     }
+
+    try {
+        const hasExcelOfficeHost = !!(window as any)?.chrome?.webview?.hostObjects?.sync?.excel as any;
+        if (hasExcelOfficeHost) {
+            const host = (window as any).chrome?.webview?.hostObjects?.sync?.excel;
+            host.openUrl(url);
+            return;
+        }
+    } catch (e) {
+        // 如果访问属性时出错，说明不是 office 环境
+        console.log('Office host check failed:', e);
+    }
+    try {
+        const hasOutlookOfficeHost = !!(window as any)?.chrome?.webview?.hostObjects?.sync?.outlook as any;
+        if (hasOutlookOfficeHost) {
+            const host = (window as any).chrome?.webview?.hostObjects?.sync?.outlook;
+            host.openUrl(url);
+            return;
+        }
+    } catch (e) {
+        // 如果访问属性时出错，说明不是 office 环境
+        console.log('Office host check failed:', e);
+    }
+    try {
+        const hasWordOfficeHost = !!(window as any)?.chrome?.webview?.hostObjects?.sync?.word as any;
+        console.log('hasWordOfficeHost', hasWordOfficeHost);
+        if (hasWordOfficeHost) {
+            const host = (window as any).chrome?.webview?.hostObjects?.sync?.word;
+            host.openUrl(url);
+            return;
+        }
+    } catch (e) {
+        // 如果访问属性时出错，说明不是 office 环境
+        console.log('Office host check failed:', e);
+    }
+
+    window.open(url, '_blank');
 }
