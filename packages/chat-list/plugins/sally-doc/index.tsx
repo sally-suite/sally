@@ -103,30 +103,28 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     //   const fullContent = await docApi.getDocumentContent();
     //   console.log(fullContent)
     // } else {
-    //   await docApi.executeCommands(
-    //     [
-    //       {
-    //         action: "apply_style",
-    //         "anchor": "§151",
-    //         role: 'h1',
-    //         props: {
-    //           fontFamily: 'Arial',
-    //           bold: false,
-    //           fontSize: 11,
-    //         }
-    //       }
-    //     ]
-    //   )
     //   // await docApi.executeCommands(
     //   //   [
     //   //     {
-    //   //       action: "insert_after",
-    //   //       "anchor": "§1",
-    //   //       style: "P",
-    //   //       "text": "hello world1",
+    //   //       action: "apply_style",
+    //   //       "anchor": "§151",
+    //   //       role: 'h1',
+    //   //       props: {
+    //   //         fontFamily: 'Arial',
+    //   //         bold: false,
+    //   //         fontSize: 11,
+    //   //       }
     //   //     }
     //   //   ]
     //   // )
+    //   await docApi.executeCommands(
+    //     [
+    //       { action: "replace_text", "anchor": "§22", "new_text": "**支付周期：** 季付" },
+    //       { action: "replace_text", "anchor": "§23", "new_text": "**支付日期：** 每季度首月5日前支付" },
+    //       { action: "replace_text", "anchor": "§24", "new_text": "**支付方式：**银行转账" },
+    //       { action: "replace_text", "anchor": "§25", "new_text": "**收款账户：**中国工商银行 6222 0210 0100 1234 567 户名：张三" }
+    //     ]
+    //   )
     // }
 
   };

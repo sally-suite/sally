@@ -117,7 +117,7 @@ export const insertImage = async (
  * @returns Promise<string> Selected text
  */
 export const getSelectedText = async (): Promise<string> => {
-    // const word = getDocHost();
+    const word = getDocHost();
     // const ooxml = await word.getSelectedOoxml();
     // try {
     //     const content = await convertFlatOpcToAnchored(ooxml, {
@@ -140,11 +140,22 @@ export const registSelectEvent = async (callback: (text: string, type?: string) 
     const word = getDocHost();
     const eventName = 'onSelectionChanged';
     console.log('registSelectEvent');
-    (window as any).chrome.webview.addEventListener('message', (event: any) => {
+    (window as any).chrome.webview.addEventListener('message',async (event: any) => {
         console.log(event)
-        const message = event.data;
-        if (message.type === 'wordSelectionChanged') {
-            callback(message.data.text, message.data.type);
+        const ooxml = event.data;
+        //if (message.type === 'wordSelectionChanged') {
+        // callback(message);
+        //}
+        try {
+            const content = await convertFlatOpcToAnchored(ooxml, {
+                imageMode: 'skip',
+                showParagraphNumber: false
+            })
+            callback(content);
+        } catch (error) {
+            console.error("处理Office内容时出错:", error);
+            const selectedText = await word.getSelectedText();
+            callback(selectedText);
         }
     });
 
@@ -152,7 +163,7 @@ export const registSelectEvent = async (callback: (text: string, type?: string) 
 
     return () => {
         console.log('=====')
-        // word.unregistSelectEvent(eventName);
+        word.unregistSelectEvent(eventName);
     };
 }
 

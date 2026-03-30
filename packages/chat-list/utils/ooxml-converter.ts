@@ -308,9 +308,9 @@ class OOXMLConverter {
                         const italic = rPr.getElementsByTagName('w:i').length > 0;
                         const underline = rPr.getElementsByTagName('w:u').length > 0;
 
-                        if (bold) runText = `**${runText}**`;
-                        if (italic) runText = `_${runText}_`;
-                        if (underline) runText = `__${runText}__`;
+                        if (bold) runText = ` **${runText}** `;
+                        if (italic) runText = ` _${runText}_ `;
+                        if (underline) runText = ` __${runText}__ `;
                     }
                     text += runText;
                 }

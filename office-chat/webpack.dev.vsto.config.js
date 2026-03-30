@@ -55,7 +55,7 @@ module.exports = async (env, options) => {
     entry: {
       // polyfill: ["core-js/stable", "regenerator-runtime/runtime"],
       // [name]: `./src/${name}/index.tsx`,
-      [name]: ["core-js/stable", "regenerator-runtime/runtime", `./src/${name}/index.tsx`],
+      [name]: ["core-js/stable", "regenerator-runtime/runtime", `./src/${name}/index.vsto.tsx`],
     },
     output: {
       path: path.resolve(__dirname, `dist/${name}`),
