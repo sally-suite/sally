@@ -5,6 +5,10 @@ import { parse } from 'ooxml-to-latex'
  * OOXML to Markdown Converter
  * 支持将 Word DOCX Flat OPC XML 转换为 Markdown 格式
  */
+export interface OOXMLConverterOptions {
+    imageMode?: 'base64' | 'skip';
+}
+
 class OOXMLConverter {
     images: Record<string, string>;
     relationshipMap: Record<string, string>;
@@ -154,9 +158,9 @@ class OOXMLConverter {
     /**
      * 从 Flat OPC XML 字符串转换
      * @param {string} ooxml - OOXML 字符串
-     * @param {Object} options - 转换选项
+     * @param {OOXMLConverterOptions} options - 转换选项
      */
-    async convertFromXml(ooxml: string, options: any = {}) {
+    async convertFromXml(ooxml: string, options: OOXMLConverterOptions = {}) {
         if (options.imageMode) {
             this.setImageMode(options.imageMode);
         }
@@ -473,7 +477,7 @@ class OOXMLConverter {
 export default OOXMLConverter;
 
 // Helper function: Convert from Flat OPC XML string
-export async function convertFlatOpcToMarkdown(xmlContent: string, options: any = {}) {
+export async function convertFlatOpcToMarkdown(xmlContent: string, options: OOXMLConverterOptions = {}) {
     if (!xmlContent || !xmlContent.includes('<pkg:package')) {
         return xmlContent;
     }
