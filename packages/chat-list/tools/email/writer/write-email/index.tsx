@@ -41,9 +41,8 @@ export const main: ITool['func'] = async ({
 
         // 设置邮件正文
         // 检测是否是 HTML 格式
-        // const isHtml = /<[a-z][\s\S]*>/i.test(body);
-        // const content = await buildHtml(body)
-        await emailApi.setBody(body, 'text');
+        const isHtml = /<[a-z][\s\S]*>/i.test(body);
+        await emailApi.setBody(body, isHtml ? 'html' : 'text');
 
         // 设置收件人
         if (to) {
