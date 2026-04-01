@@ -10,15 +10,15 @@ const MAX_LENGTH_THRESHOLD = 20000; // 50K characters threshold
 
 export const main: ITool['func'] = async ({ context, ...options }: any): Promise<any> => {
     const {
-        view_range = null,
+        start_anchor = null,
+        end_anchor = null,
         around_keyword = null,
-        include_line_numbers = true,
         return_metadata = false,
-        context_lines = 50
+        context_blocks = 50
     } = options;
 
     // If user specified range or keyword, use readDoc directly
-    if (view_range !== null || around_keyword !== null) {
+    if (start_anchor !== null || end_anchor !== null || around_keyword !== null) {
         return await readDoc(options);
     }
 
@@ -26,10 +26,10 @@ export const main: ITool['func'] = async ({ context, ...options }: any): Promise
     const fullContent = await docApi.getDocumentContent();
 
     if (fullContent.length > MAX_LENGTH_THRESHOLD) {
-        return `# Alert:\n\nThe document is too long (${Math.round(fullContent.length / 1000)}K characters, limit is ${Math.round(MAX_LENGTH_THRESHOLD / 1000)}K). \n\nPlease use the \`get_document_map\` tool first to understand the document structure, then call \`read_document\` with specific \`view_range\` or \`around_keyword\` parameters to read the relevant sections.\n\nExample:\n1. Call \`get_document_map\` to see the document overview\n2. Find the section you're interested in\n3. Call \`read_document\` with \`view_range=[start_line, end_line]\` or \`around_keyword="your keyword"\` to read that section`;
+        return `# Alert:\n\nThe document is too long (${Math.round(fullContent.length / 1000)}K characters, limit is ${Math.round(MAX_LENGTH_THRESHOLD / 1000)}K). \n\nPlease use the \`get_document_map\` tool first to understand the document structure, then call \`read_document\` with specific \`start_anchor\` and \`end_anchor\` or \`around_keyword\` parameters to read the relevant sections.\n\nExample:\n1. Call \`get_document_map\` to see the document overview\n2. Find the section you're interested in\n3. Call \`read_document\` with \`start_anchor="§1"\` and \`end_anchor="§10"\` or \`around_keyword="your keyword"\` to read that section`;
     }
 
-    // Document is not too long, return full content with line numbers
+    // Document is not too long, return full content
     // if (include_line_numbers) {
     //     const lines = fullContent.split('\n');
     //     const width = Math.max(4, lines.length.toString().length);
@@ -49,29 +49,29 @@ export const main: ITool['func'] = async ({ context, ...options }: any): Promise
 
 export default {
     "name": "read_document",
-    "description": "Read Word document content in Markdown format. Supports three modes: 1) Full document (no parameters), 2) Specific range (view_range=[start, end]), 3) Smart locate (around_keyword='text'). Always returns line-numbered content for editing.",
+    "description": "Read Word document content in anchored Markdown format. Supports three modes: 1) Full document (no parameters), 2) Specific range (start_anchor='§1', end_anchor='§5'), 3) Smart locate (around_keyword='text'). Contains paragraph anchors (e.g., [§1|Normal]) required for modification tools.",
     "parameters": {
         "type": "object",
         "properties": {
-            "view_range": {
-                "type": "array",
-                "items": { "type": "integer" },
-                "description": "Optional: [start_line, end_line]. Use -1 for end to read to EOF. Overrides around_keyword.",
+            "start_anchor": {
+                "type": "string",
+                "description": "Optional: Starting anchor to read from (e.g. '§5'). Used with end_anchor. Overrides around_keyword.",
+                "default": null
+            },
+            "end_anchor": {
+                "type": "string",
+                "description": "Optional: Ending anchor to stop reading at (e.g. '§15'). Used with start_anchor.",
                 "default": null
             },
             "around_keyword": {
                 "type": "string",
-                "description": "Optional: Find and read content around this keyword. Returns ±50 lines of context. Useful when you know what to find but not where.",
+                "description": "Optional: Find and read content around this keyword. Returns surrounding context blocks. Useful when you know what to find but not where.",
                 "default": null
             },
-            "context_lines": {
+            "context_blocks": {
                 "type": "integer",
-                "description": "When using around_keyword, how many lines before/after to include (default: 100)",
-                "default": 100
-            },
-            "include_line_numbers": {
-                "type": "boolean",
-                "default": true
+                "description": "When using around_keyword, how many blocks/paragraphs before and after to include (default: 50)",
+                "default": 50
             },
             "return_metadata": {
                 "type": "boolean",
