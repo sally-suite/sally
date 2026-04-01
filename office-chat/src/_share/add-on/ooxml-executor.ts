@@ -144,14 +144,10 @@ function buildRawStyleFromParagraph(para: Word.Paragraph): Partial<WordStyleConf
 
     const fontSize = safeNum(para.font?.size);
 
-    const convertPointsToLines = (points: number | undefined, fontSizePt: number | undefined): number | undefined => {
-        if (!points || points <= 0 || !fontSizePt || fontSizePt <= 0) return undefined;
-        const lines = points / fontSizePt;
-        return Math.max(0.5, Math.min(3.0, lines));
-    };
-
     const lineSpacingInPoints = para?.lineSpacing;
-    const lineSpacingInLines = convertPointsToLines(lineSpacingInPoints, fontSize);
+    const lineSpacingInLines = (lineSpacingInPoints != null && lineSpacingInPoints > 0)
+        ? Math.max(0.5, Math.min(3.0, lineSpacingInPoints / 12))
+        : undefined;
 
     return {
         paragraph: {
@@ -361,7 +357,7 @@ function getTableEntry(map: ResolvedMap, anchor: string): Word.Table {
 async function loadParaStyle(ctx: Word.RequestContext, para: Word.Paragraph): Promise<Partial<WordStyleConfig>> {
     para.load(['font/size', 'font/name', 'font/bold', 'font/color',
         'alignment', 'spaceBeforeParagraph',
-        'spaceAfterParagraph', 'lineSpacing',
+        'spaceAfterParagraph', 'lineSpacing', 'lineSpacingRule',
         'firstLineIndent']);
 
     await ctx.sync();
@@ -469,11 +465,7 @@ async function cmdApplyStyleWithRef(
         if (p.rightIndent !== undefined) para.rightIndent = p.rightIndent;
 
         if (p.lineSpacing !== undefined) {
-            // Office JS lineSpacing 单位是磅，需要先 load fontSize
-            para.load('font/size');
-            await ctx.sync();
-            const ptSize = para.font.size ?? 12;
-            para.lineSpacing = p.lineSpacing * ptSize;
+            para.lineSpacing = p.lineSpacing * 12;
         }
     }
 }

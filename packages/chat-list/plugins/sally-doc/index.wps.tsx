@@ -46,10 +46,10 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
       //   code: 'readOoxml',
       //   name: 'readOoxml'
       // },
-      // {
-      //   code: 'ooxmlReplace',
-      //   name: 'ooxmlReplace'
-      // },
+      // // {
+      // //   code: 'ooxmlReplace',
+      // //   name: 'ooxmlReplace'
+      // // },
       // {
       //   code: 'getDocumentMap',
       //   name: 'getDocumentMap'
@@ -77,8 +77,34 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     //   ]
     //   )
     // }
-
-
+    // if (item.code == 'readOoxml') {
+    //   const result = await docApi.executeCommands([
+    //     {
+    //       action: 'get_style' as const,
+    //       anchor: '§1',
+    //     }
+    //   ]);
+    //   appendMsg(this.buildChatMessage(JSON.stringify(result, null, 2), 'text'))
+    // } else {
+    //   const result = await docApi.executeCommands([
+    //     {
+    //       action: 'apply_style' as const,
+    //       anchor: '§1',
+    //       role: "body",
+    //       props: {
+    //         lineSpacing: 1.5,
+    //       }
+    //     },
+    //     {
+    //       action: 'apply_style' as const,
+    //       anchor: '§2',
+    //       role: "body",
+    //       props: {
+    //         lineSpacing: 2,
+    //       }
+    //     }
+    //   ]);
+    // }
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作

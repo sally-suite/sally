@@ -491,9 +491,20 @@ async function cmdApplyStyle(
         if (p.rightIndent !== undefined) fmt.RightIndent = p.rightIndent;
 
         if (p.lineSpacing !== undefined) {
-            const fontSize = font.Size ?? (p.fontSize ?? 12);
-            fmt.LineSpacingRule = 4; // wdLineSpaceAtLeast
-            fmt.LineSpacing = p.lineSpacing * fontSize;
+            // if (p.lineSpacing === 1.0) {
+            //     fmt.LineSpacingRule = 1; // wdLineSpaceSingle
+            //     fmt.LineSpacing = 1;
+            // } else if (p.lineSpacing === 1.5) {
+            //     fmt.LineSpacingRule = 3; // wdLineSpace1pt5
+            //     fmt.LineSpacing = 1.5
+            // } else if (p.lineSpacing === 2.0) {
+            //     fmt.LineSpacingRule = 3; // wdLineSpaceDouble
+            //     fmt.LineSpacing = 2;
+            // } else {
+            // 任意倍数：用 Multiple 规则
+            fmt.LineSpacingRule = 5;            // wdLineSpaceMultiple
+            fmt.LineSpacing = window.Application.LinesToPoints(p.lineSpacing); // WPS 实测：1倍≈12，2倍≈24
+            // }
         }
     }
 }

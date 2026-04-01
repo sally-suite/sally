@@ -8,7 +8,7 @@ import instruction from './prompt/instruction.md';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 import CardPrompts from 'chat-list/components/card-prompts';
-// import docApi from '@api/doc';
+import docApi from '@api/doc';
 // import { getOoxmlMap } from 'chat-list/utils/ooxml-map'
 // import mark from './mark.txt';
 // import { extractToolJsonDataFromMd } from 'chat-list/utils';
@@ -61,72 +61,54 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     ];
   };
   onQuickReply = async (item: QuickReplyItem) => {
-    // const { appendMsg, setPlugins, plugins } = this.context;
+    const { appendMsg, setPlugins, plugins } = this.context;
 
-    // // const result = extractToolJsonDataFromMd(mark);
-    // // console.log(result)
-    // if (item.code == 'test1') {
-    //   appendMsg(this.buildChatMessage(mark, 'text'))
-    //   await docApi.insertText(mark)
-    // } else if (item.code == 'test2') {
-    //   const parts: string[] = mark.split('\n\n');
-    //   for (let i = 0; i < parts.length; i++) {
-    //     const part = parts[i];
-    //     await docApi.insertText(part)
-    //   }
 
-    // }
-    // const result = await skillList();
-    // console.log(result);
-
-    // if (item.code == 'readOoxml') {
-    //   docApi.readOoxml({
-    //     // view_range: [0, 100],
-    //     include_line_numbers: true,
-    //     // return_metadata: true,
-    //     // around_keyword: "",
-    //     // context_lines: 3
-    //   })
-    // } else if (item.code == 'ooxmlReplace') {
-    //   docApi.ooxmlReplace(
-    //     {
-    //       "old_str": "    <w:p w14:paraId=\"5FD63410\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\"/>",
-    //       "new_str": "    <w:p w14:paraId=\"5FD63410\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\"/>\n    <w:p w14:paraId=\"AAAA1111\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\" w:rsidP=\"00B64BA7\"><w:pPr><w:jc w:val=\"center\"/><w:rPr><w:b/><w:sz w:val=\"32\"/><w:szCs w:val=\"32\"/></w:rPr></w:pPr><w:r><w:rPr><w:rFonts w:hint=\"eastAsia\"/><w:b/><w:sz w:val=\"32\"/><w:szCs w:val=\"32\"/></w:rPr><w:t>春望</w:t></w:r></w:p>\n    <w:p w14:paraId=\"AAAA1112\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\" w:rsidP=\"00B64BA7\"><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:rFonts w:hint=\"eastAsia\"/></w:rPr><w:t>【唐】杜甫</w:t></w:r></w:p>\n    <w:p w14:paraId=\"AAAA1113\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\" w:rsidP=\"00B64BA7\"><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:rFonts w:hint=\"eastAsia\"/></w:rPr><w:t>国破山河在，城春草木深。</w:t></w:r></w:p>\n    <w:p w14:paraId=\"AAAA1114\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\" w:rsidP=\"00B64BA7\"><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:rFonts w:hint=\"eastAsia\"/></w:rPr><w:t>感时花溅泪，恨别鸟惊心。</w:t></w:r></w:p>\n    <w:p w14:paraId=\"AAAA1115\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\" w:rsidP=\"00B64BA7\"><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:rFonts w:hint=\"eastAsia\"/></w:rPr><w:t>烽火连三月，家书抵万金。</w:t></w:r></w:p>\n    <w:p w14:paraId=\"AAAA1116\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\" w:rsidP=\"00B64BA7\"><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:rFonts w:hint=\"eastAsia\"/></w:rPr><w:t>白头搔更短，浑欲不胜簪。</w:t></w:r></w:p>\n    <w:p w14:paraId=\"AAAA1117\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\" w:rsidP=\"00B64BA7\"><w:pPr><w:spacing w:before=\"240\" w:after=\"240\"/></w:pPr><w:r><w:rPr><w:rFonts w:hint=\"eastAsia\"/></w:rPr><w:t>赏析：这首诗描绘了春天长安城的景象，表达了诗人对国家命运的忧虑和对家人的思念之情。</w:t></w:r></w:p>\n    <w:p w14:paraId=\"5FD63411\" w14:textId=\"77777777\" w:rsidR=\"00B64BA7\" w:rsidRDefault=\"00B64BA7\"/>"
-    //     }
-    //   )
-    // } else if (item.code == 'getDocumentMap') {
-    //   getOoxmlMap({
-    //     keywords: ["前无古人的海上力量"]
-    //   })
-    // }
     // if (item.code == 'readOoxml') {
     //   const fullContent = await docApi.getDocumentContent();
     //   console.log(fullContent)
+    //   appendMsg(this.buildChatMessage(fullContent,'text'))
     // } else {
-    //   // await docApi.executeCommands(
-    //   //   [
-    //   //     {
-    //   //       action: "apply_style",
-    //   //       "anchor": "§151",
-    //   //       role: 'h1',
-    //   //       props: {
-    //   //         fontFamily: 'Arial',
-    //   //         bold: false,
-    //   //         fontSize: 11,
-    //   //       }
-    //   //     }
-    //   //   ]
-    //   // )
-    //   await docApi.executeCommands(
-    //     [
-    //       { action: "replace_text", "anchor": "§22", "new_text": "**支付周期：** 季付" },
-    //       { action: "replace_text", "anchor": "§23", "new_text": "**支付日期：** 每季度首月5日前支付" },
-    //       { action: "replace_text", "anchor": "§24", "new_text": "**支付方式：**银行转账" },
-    //       { action: "replace_text", "anchor": "§25", "new_text": "**收款账户：**中国工商银行 6222 0210 0100 1234 567 户名：张三" }
-    //     ]
+    //   docApi.executeCommands([
+    //     { "action": "replace_text", "anchor": "§19", "new_text": "测试" },
+    //     { "action": "delete", "anchor": "§21" },
+    //     { "action": "insert_after", "anchor": "§22", "text": "阿打发打发",style:'P' },
+    //     { "action": "replace_cell", "anchor": "§82-R4", "col": 2, "new_text": "5600" },
+    //     { "action": "replace_cell", "anchor": "§82-R5", "col": 2, "new_text": "9000" },
+    //     // { "action": "replace_cell", "anchor": "§22-R6", "col": 2, "new_text": "2400" },
+    //     // { "action": "replace_cell", "anchor": "§22-R7", "col": 2, "new_text": "6000" },
+    //     // { "action": "replace_cell", "anchor": "§22-R8", "col": 2, "new_text": "7000" }
+    //   ]
     //   )
     // }
-
+    // if (item.code == 'readOoxml') {
+    //   const result = await docApi.executeCommands([
+    //     {
+    //       action: 'get_style' as const,
+    //       anchor: '§1',
+    //     }
+    //   ]);
+    //   appendMsg(this.buildChatMessage(JSON.stringify(result, null, 2), 'text'))
+    // } else {
+    //   const result = await docApi.executeCommands([
+    //     {
+    //       action: 'apply_style' as const,
+    //       anchor: '§1',
+    //       role: "body",
+    //       props: {
+    //         lineSpacing: 1.5,
+    //       }
+    //     },
+    //     {
+    //       action: 'apply_style' as const,
+    //       anchor: '§2',
+    //       role: "body",
+    //       props: {
+    //         lineSpacing: 2,
+    //       }
+    //     }
+    //   ]);
+    // }
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
