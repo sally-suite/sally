@@ -23,6 +23,7 @@ class OOXMLConverter {
     images: Record<string, string>;
     relationshipMap: Record<string, string>;
     imageCounter: number;
+    bookmarkCounter: number;
     imageOutputMode: 'base64' | 'skip';
     showParagraphNumber: boolean;
     styleMap: Record<string, string>;
@@ -34,6 +35,7 @@ class OOXMLConverter {
         this.relationshipMap = {};
         this.styleMap = {};
         this.imageCounter = 1;
+        this.bookmarkCounter = 1;
         this.imageOutputMode = 'base64';
         this.showParagraphNumber = true;
         this.listCounter = 0;
@@ -282,18 +284,135 @@ class OOXMLConverter {
     }
 
     // ─────────────────────────────────────────────────────────────
+    // 字段解析（交叉引用 REF/PAGEREF）
+    // ─────────────────────────────────────────────────────────────
+    /**
+     * 从 fldChar(begin) 开始，向后扫描收集完整字段组
+     * 返回占位符字符串和下一个处理位置
+     * 
+     * 支持两种字段格式：
+     *   简单字段: begin → instrText → separate → w:t(缓存值) → end
+     *   复杂字段: begin → instrText → end（无 separate，无缓存）
+     */
+    private extractField(
+        children: ArrayLike<Node>,
+        beginIndex: number
+    ): { placeholder: string; nextIndex: number } | null {
+
+        let instrText = '';
+        let cacheText = '';
+        let inCache = false;   // separate 之后进入缓存区
+        let depth = 1;         // 处理嵌套字段（理论上交叉引用不嵌套，保险起见）
+        let j = beginIndex + 1;
+
+        while (j < children.length && depth > 0) {
+            const run = children[j] as Element;
+            if (run.nodeName !== 'w:r') { j++; continue; }
+
+            const fc = run.getElementsByTagName('w:fldChar')[0];
+            const instr = run.getElementsByTagName('w:instrText')[0];
+            const wt = run.getElementsByTagName('w:t')[0];
+
+            if (fc) {
+                const type = fc.getAttribute('w:fldCharType');
+                if (type === 'begin') depth++;
+                else if (type === 'separate') inCache = true;
+                else if (type === 'end') {
+                    depth--;
+                    if (depth === 0) { j++; break; }
+                }
+            } else if (instr) {
+                instrText += instr.textContent ?? '';
+            } else if (wt && inCache) {
+                cacheText += wt.textContent ?? '';
+            }
+
+            j++;
+        }
+
+        // 只处理 REF / PAGEREF 类型的字段，其余（如 NUMPAGES、DATE 等）跳过，输出缓存值
+        const trimmed = instrText.trim();
+        const refMatch = trimmed.match(/^(REF|PAGEREF)\s+(\S+)/i);
+
+        if (!refMatch) {
+            // 非交叉引用字段，直接输出缓存文字（保持原有行为）
+            return {
+                placeholder: cacheText,
+                nextIndex: j,
+            };
+        }
+
+        const refType = refMatch[1].toUpperCase();   // REF 或 PAGEREF
+        const bookmarkName = refMatch[2];
+        const display = cacheText || bookmarkName;
+
+        // 输出占位符，格式: {XREF:书签名:"缓存值"}
+        // PAGEREF 加上类型标注，方便还原时区分
+        const placeholder = refType === 'PAGEREF'
+            ? `{PAGEREF:${bookmarkName}:"${display}"}`
+            : `{XREF:${bookmarkName}:"${display}"}`;
+
+        return { placeholder, nextIndex: j };
+    }
+
+    // ─────────────────────────────────────────────────────────────
     // 段落文本提取（run 级别保留行内格式标记）
     // FIX: 不再在段落级别笼统标注 B/I/U，改为对每个 run 单独包裹标记
+    // FIX: 识别并保留交叉引用字段占位符
+    // FIX: 提取书签信息（w:bookmarkStart）
+    // @param listItemNumber - 当前列表项编号（如果是列表项），用于书签编号
     // ─────────────────────────────────────────────────────────────
-    extractParagraphText(node: Element): string {
+    extractParagraphText(node: Element, listItemNumber: number | null = null): string {
         let text = '';
         const children = node.childNodes;
+        let i = 0;
 
-        for (let i = 0; i < children.length; i++) {
+        // 如果是列表项，使用该列表项的编号作为书签编号
+        let bookmarkNumToUse: number | null = listItemNumber;
+
+        while (i < children.length) {
             const child = children[i] as Element;
             const nodeName = child.nodeName;
 
+            // ── 检测书签开始 ────────────────────────
+            if (nodeName === 'w:bookmarkStart') {
+                const bookmarkName = child.getAttribute('w:name') || '';
+                if (bookmarkName) {
+                    let num: number;
+                    if (bookmarkNumToUse !== null) {
+                        // 使用列表项编号
+                        num = bookmarkNumToUse;
+                        bookmarkNumToUse = null; // 只第一个书签使用列表编号
+                    } else {
+                        // 使用全局计数器
+                        num = this.bookmarkCounter++;
+                    }
+                    text += `{MARK:${bookmarkName}:${num}}`;
+                }
+                i++;
+                continue;
+            }
+
             if (nodeName === 'w:r') {
+                // ── 检测是否是字段 begin ────────────────────────
+                const fldChar = child.getElementsByTagName('w:fldChar')[0];
+                if (fldChar && fldChar.getAttribute('w:fldCharType') === 'begin') {
+                    // 向后扫描，收集完整字段组
+                    const fieldResult = this.extractField(children, i);
+                    if (fieldResult) {
+                        text += fieldResult.placeholder;
+                        i = fieldResult.nextIndex;
+                        continue;
+                    }
+                    // 识别失败，跳过 begin 这个 run
+                    i++;
+                    continue;
+                }
+
+                // ── 跳过非 begin 的 fldChar run（separate/end 的残留）────────
+                if (fldChar) { i++; continue; }
+
+                // ── 普通 run ────────────────────────────────────
                 const textNodes = child.getElementsByTagName('w:t');
                 let runText = '';
                 for (let j = 0; j < textNodes.length; j++) {
@@ -301,7 +420,6 @@ class OOXMLConverter {
                 }
 
                 if (runText.trim()) {
-                    // 读取 run 级别格式
                     const rPr = child.getElementsByTagName('w:rPr')[0];
                     if (rPr) {
                         const bold = rPr.getElementsByTagName('w:b').length > 0;
@@ -314,6 +432,7 @@ class OOXMLConverter {
                     }
                     text += runText;
                 }
+
             } else if (nodeName === 'w:hyperlink') {
                 const textNodes = child.getElementsByTagName('w:t');
                 for (let j = 0; j < textNodes.length; j++) {
@@ -327,12 +446,12 @@ class OOXMLConverter {
                     text += this.processMath(mathNodes[j] as Element, 'block');
                 }
             } else if (nodeName === 'w:ins') {
-                // 修订模式下的新增内容，递归提取
                 text += this.extractParagraphText(child);
             } else if (nodeName === 'w:del') {
-                // 修订模式下的删除内容，为了与 API 获取到的文本表现一致（API 中删除段落文本为空），我们直接忽略
-                continue;
+                // 忽略删除内容
             }
+
+            i++;
         }
 
         return text;
@@ -581,11 +700,9 @@ class OOXMLConverter {
 
                     const styleTag = this.resolveStyleTag(style, numFmt);
 
-                    // 提取文本（行内格式已在 run 级别处理）
-                    const text = this.extractParagraphText(node).trim();
-                    if (!text) continue;
-
                     // ── 列表序号逻辑 ──────────────────────────────
+                    // 先计算列表编号，再提取文本（以便将编号传递给书签）
+                    let listNumber: number | null = null;
                     let finalTag: string;
                     if (styleTag === 'LB' || styleTag === 'LN') {
                         // 同类型列表连续时累加，切换类型或从非列表进入时重置
@@ -595,6 +712,7 @@ class OOXMLConverter {
                             this.listCounter = 1;
                             this.lastListType = styleTag;
                         }
+                        listNumber = this.listCounter;
                         finalTag = `${styleTag}|${this.listCounter}`;
                     } else {
                         // 非列表段落，重置列表状态
@@ -602,6 +720,10 @@ class OOXMLConverter {
                         this.lastListType = null;
                         finalTag = styleTag;
                     }
+
+                    // 提取文本（传入列表编号，用于书签信息）
+                    const text = this.extractParagraphText(node, listNumber).trim();
+                    if (!text) continue;
 
                     result += `[${prefix}${finalTag}] ${text}\n\n`;
                 }
@@ -622,6 +744,7 @@ class OOXMLConverter {
         this.relationshipMap = {};
         this.styleMap = {};
         this.imageCounter = 1;
+        this.bookmarkCounter = 1;
         this.listCounter = 0;
         this.lastListType = null;
     }

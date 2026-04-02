@@ -577,7 +577,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
      * 修改后的processListItem函数
      */
     async function processListItem(li: HTMLElement, isOrdered: boolean, level: number, listId: number, startValue?: number): Promise<string> {
-     
+
         let result = '';
         const state = ctx.getOrCreateListState(listId, level, isOrdered, startValue);
 
@@ -986,6 +986,57 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
         await Promise.all(loadPromises); // 只等待 base64 图片加载完成
     }
 
+    /**
+     * 把一个 {XREF:bookmark:"display"} / {PAGEREF:..} 占位符
+     * 还原成 Word 三段式字段 OOXML
+     */
+    function buildFieldOoxml(type: string, bookmark: string, display: string): string {
+        const instrText = type === 'PAGEREF'
+            ? ` PAGEREF ${bookmark} \\h `
+            : ` REF ${bookmark} \\h `;
+
+        return `
+            <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+            <w:r><w:instrText xml:space="preserve">${escapeXmlSpecialChars(instrText)}</w:instrText></w:r>
+            <w:r><w:fldChar w:fldCharType="separate"/></w:r>
+            <w:r><w:t xml:space="preserve">${escapeXmlSpecialChars(display)}</w:t></w:r>
+            <w:r><w:fldChar w:fldCharType="end"/></w:r>
+        `.trim();
+    }
+    type XrefSegment =
+        | { kind: 'text'; value: string }
+        | { kind: 'xref'; refType: string; bookmark: string; display: string };
+
+    /**
+     * 把含有占位符的文本拆成 [ {type:'text'|'xref', ...} ] 片段
+     */
+    function splitXrefPlaceholders(text: string): XrefSegment[] {
+        const pattern = /\{(XREF|PAGEREF):([^:]+):"([^"]*)"\}/g;
+        const segments: XrefSegment[] = [];
+
+        let lastIndex = 0;
+        let match: RegExpExecArray | null;
+
+        while ((match = pattern.exec(text)) !== null) {
+            if (match.index > lastIndex) {
+                segments.push({ kind: 'text', value: text.slice(lastIndex, match.index) });
+            }
+            segments.push({
+                kind: 'xref',
+                refType: match[1],   // XREF | PAGEREF
+                bookmark: match[2],
+                display: match[3],
+            });
+            lastIndex = pattern.lastIndex;
+        }
+
+        if (lastIndex < text.length) {
+            segments.push({ kind: 'text', value: text.slice(lastIndex) });
+        }
+
+        return segments;
+    }
+
     function processCode(codeText: string): string {
         // 按换行符拆分成数组
         const lines = codeText.split(/\r?\n/);
@@ -1034,6 +1085,8 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
         </w:tr>
     </w:tbl>`;
     }
+
+
     // 递归处理DOM节点
     async function processNode(node: HTMLElement, inline: boolean, level = 0, listId = 0, styleProps = {}): Promise<string> {
         // console.log(node.tagName)
@@ -1199,6 +1252,27 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                     if (!text) {
                         return '';
                     }
+
+                    // ── 检测是否含交叉引用占位符 ──────────────────────
+                    const XREF_RE = /\{(?:XREF|PAGEREF):[^:]+:"[^"]*"\}/;
+                    if (XREF_RE.test(text)) {
+                        const segments = splitXrefPlaceholders(text);
+                        const rPr = buildParagraphTextProperties({
+                            ...ctx.getStyle().paragraph,
+                            ...styleProps,
+                        });
+
+                        return segments.map(seg => {
+                            if (seg.kind === 'xref') {
+                                return buildFieldOoxml(seg.refType, seg.bookmark, seg.display);
+                            }
+                            const escaped = escapeXmlSpecialChars(seg.value);
+                            return escaped
+                                ? `<w:r>${rPr}<w:t xml:space="preserve">${escaped}</w:t></w:r>`
+                                : '';
+                        }).join('');
+                    }
+
                     const rPr = buildParagraphTextProperties({
                         ...ctx.getStyle().paragraph,
                         ...styleProps
