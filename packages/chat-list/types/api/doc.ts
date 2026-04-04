@@ -246,6 +246,7 @@ export interface IDocService {
 
     getComments?: () => Promise<IDocComment[]>;
     replyToComments?: (replies: IDocCommentReplyItem[]) => Promise<IDocCommentReplyResult[]>;
+    deleteComments?: (ids?: string[]) => Promise<void>;
 }
 
 
