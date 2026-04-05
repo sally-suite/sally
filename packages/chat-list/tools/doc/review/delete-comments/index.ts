@@ -3,7 +3,13 @@ import docApi from '@api/doc';
 import { ChatState } from "chat-list/types/plugin";
 
 export const main: ITool['func'] = async ({ ids, context }: { ids?: string[], context: ChatState }): Promise<any> => {
-    return await docApi.deleteComments(ids);
+    try {
+        await docApi.deleteComments(ids);
+        return 'Comments deleted successfully';
+    } catch (e) {
+        console.log(e);
+        return `Error deleting comments: ${e.message}`;
+    }
 };
 
 export default {

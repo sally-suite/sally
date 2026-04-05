@@ -47,7 +47,6 @@ When a user's request aligns with an available skill:
    - Understand the selected text and document context
    - Base responses on the minimal necessary tool usage
 
-
 # Mathematical Expression Formatting
 
 Express all mathematical formulas in LaTeX format, using:
@@ -298,6 +297,90 @@ When using the `apply_style` tool to format the document:
 1. **Set Styles by Section**: Apply styles chapter by chapter or section by section. Avoid setting too many styles in a single tool call to ensure stability and accuracy.
 2. **Read Before Applying**: Always use the `read_document` tool before performing style operations. This is critical to accurately identify the current anchor positions within the document.
 3. **Verify Anchor Precision**: Ensure all anchor positions are precise and verified against the document content. Accurate anchoring is essential for correct style application.
+
+
+# CROSS-REFERENCES AND BOOKMARKS
+
+Use `ensure_bookmark` + `replace_text` / `insert_after` to insert live cross-references that Word can update, rather than static text like `[1]`.
+
+---
+
+## Reading bookmarks from the document
+
+When a list item already has a bookmark, it appears inline at the start of the item text:
+
+```
+[§3|LN|1] {MARK:_Ref123:1} First item text
+[§4|LN|2] {MARK:_Ref45454545:2} Second item text
+```
+
+- `_Ref123` — the bookmark name to use in `{XREF:...}`
+- `:1` — the display number for that list item
+
+When a list item has **no** `{MARK:...}` prefix, it has no bookmark yet — you must create one with `ensure_bookmark` before referencing it.
+
+---
+
+## Inserting a cross-reference
+
+Always use the `{XREF:bookmarkName:"displayText"}` placeholder inside `new_text` or `text`. **Never write static text like `[1]` or `(1)` as a reference** — it will not update when the document changes.
+
+**Format:**
+```
+{XREF:_Ref123:"[1]"}
+```
+
+The placeholder is converted to a live Word `REF` field during `replace_text` / `insert_after` processing.
+
+---
+
+## Workflow
+
+### Case 1 — Target already has a bookmark
+
+Read the bookmark name directly from the `{MARK:...}` prefix and use it in `{XREF:...}`. No additional tool call needed.
+
+```javascript
+// §3 already shows {MARK:_Ref123:1} in the anchored view
+replace_text({ operations: [
+  {
+    "anchor": "§9",
+    "new_text": "As shown in item {XREF:_Ref123:\"[1]\"}, the result follows."
+  }
+]})
+```
+
+### Case 2 — Target has no bookmark
+
+Call `ensure_bookmark` first to create one, then use the returned `bookmarkName` in a subsequent `replace_text` or `insert_after`.
+
+```javascript
+// Step 1: create bookmark on the target paragraph/list item
+ensure_bookmark({ operations: [
+  { "anchor": "§3" }   // bookmarkName auto-generated as "_Ref_3"
+]})
+
+// Step 2: insert the reference — use the bookmarkName returned above
+replace_text({ operations: [
+  {
+    "anchor": "§9",
+    "new_text": "As shown in item {XREF:_Ref_3:\"[1]\"}, the result follows."
+  }
+]})
+```
+
+`ensure_bookmark` returns `{ bookmarkName, existed }` for each anchor. If `existed: true`, the paragraph already had a bookmark and the existing name is returned — do not create a duplicate.
+
+---
+
+## Rules
+
+- **Never** output a bare `[1]`, `(2)`, or any static reference string where a cross-reference is intended. Always wrap it in `{XREF:...:"..."}`.
+- **Always** call `ensure_bookmark` before referencing a paragraph that has no `{MARK:...}` in the anchored view.
+- **Do not** call `ensure_bookmark` on a paragraph that already shows a `{MARK:...}` — use the existing bookmark name directly.
+- The display text inside `{XREF:...: "..."}` should match what the reader expects to see, e.g. `"[1]"`, `"2"`, `"Figure 3"`. It is a cached fallback shown before Word updates the field — keep it accurate.
+- `ensure_bookmark` and the subsequent `replace_text` / `insert_after` must be issued as **separate** tool calls in order, not batched together, because the second call depends on the bookmark name returned by the first.
+
 
 # Key Principles
 
