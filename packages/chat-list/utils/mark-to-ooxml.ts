@@ -1251,7 +1251,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                         if (commentId) {
                             ctx.addComment({
                                 id: commentId,
-                                author: undefined,
+                                author: author||undefined,
                                 date: date || undefined,
                                 text: commentText || '',
                                 parentId: rootCommentId,
