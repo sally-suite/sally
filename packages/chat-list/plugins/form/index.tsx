@@ -13,7 +13,9 @@ import FormRender from 'chat-list/components/render-form';
 
 export class FormSheet extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('sheet.agent.form', 'Form');
-  icon = LayoutList;
+  icon = (
+    <LayoutList className='text-primary' />
+  );
   selectedRange = '';
   mode = 'custom';
   action = 'form';

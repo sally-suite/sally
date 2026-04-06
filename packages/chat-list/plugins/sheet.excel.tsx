@@ -6,8 +6,9 @@ import Sally from './sally-sheet';
 import Vision from './vision';
 import Python from './python';
 import Vba from './vba';
-import Jupyter from './jupyter';
+// import Jupyter from './jupyter';
 import Eric from './eric';
+import Form from './form';
 
 export const plugins = [
   Sally,
@@ -17,7 +18,8 @@ export const plugins = [
   Vision,
   Translate,
   Intelligent,
-  Jupyter,
+  // Jupyter,
+  Form,
   Eric
 ];
 
