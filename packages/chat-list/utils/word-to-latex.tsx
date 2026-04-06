@@ -9,6 +9,13 @@ export interface OOXMLConverterOptions {
     imageMode?: 'base64' | 'skip';
 }
 
+export interface CommentData {
+    id: string;
+    text: string;
+    author?: string;
+    date?: string;
+}
+
 class OOXMLConverter {
     images: Record<string, string>;
     relationshipMap: Record<string, string>;
@@ -17,6 +24,7 @@ class OOXMLConverter {
     listNumberingMap: Map<string, number>; // 跟踪每个列表的当前编号 (numId -> 当前编号)
     currentListItemNumber: number | null; // 当前列表项的编号（在处理列表项时设置）
     imageOutputMode: 'base64' | 'skip';
+    commentsMap: Record<string, CommentData>;
 
     constructor() {
         this.images = {};
@@ -26,6 +34,7 @@ class OOXMLConverter {
         this.listNumberingMap = new Map();
         this.currentListItemNumber = null;
         this.imageOutputMode = 'base64'; // 'base64' | 'skip'
+        this.commentsMap = {};
     }
 
     /**
@@ -69,6 +78,43 @@ class OOXMLConverter {
     }
 
     /**
+     * 解析批注文件
+     * @param {string} commentsXml - comments XML 内容
+     * @returns {Object} 批注映射对象
+     */
+    parseComments(commentsXml: string): Record<string, CommentData> {
+        if (!commentsXml) return {};
+        try {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(commentsXml, 'text/xml');
+            const comments = doc.getElementsByTagName('w:comment');
+            const map: Record<string, CommentData> = {};
+
+            for (let i = 0; i < comments.length; i++) {
+                const comment = comments[i];
+                const id = comment.getAttribute('w:id');
+                const author = comment.getAttribute('w:author');
+                const date = comment.getAttribute('w:date');
+
+                let text = '';
+                const tNodes = comment.getElementsByTagName('w:t');
+                for (let j = 0; j < tNodes.length; j++) {
+                    text += tNodes[j].textContent || '';
+                }
+
+                if (id) {
+                    map[id] = { id, text, author: author || undefined, date: date || undefined };
+                }
+            }
+
+            return map;
+        } catch (error) {
+            console.error('Parse comments failed:', error);
+            return {};
+        }
+    }
+
+    /**
      * 解析 Flat OPC XML 格式
      * @param {string} xmlContent - Flat OPC XML 内容
      * @returns {string} document.xml 的内容
@@ -87,6 +133,7 @@ class OOXMLConverter {
 
             let documentXml = '';
             let relsXml = '';
+            let commentsXml = '';
             this.images = {};
 
             for (let i = 0; i < parts.length; i++) {
@@ -130,6 +177,22 @@ class OOXMLConverter {
                         }
                     }
                 }
+                // 提取批注
+                else if (name === '/word/comments.xml') {
+                    const xmlData = part.getElementsByTagNameNS(pkgNs, 'xmlData')[0];
+                    if (xmlData) {
+                        let contentNode = null;
+                        for (let j = 0; j < xmlData.childNodes.length; j++) {
+                            if (xmlData.childNodes[j].nodeType === 1) {
+                                contentNode = xmlData.childNodes[j];
+                                break;
+                            }
+                        }
+                        if (contentNode) {
+                            commentsXml = new XMLSerializer().serializeToString(contentNode);
+                        }
+                    }
+                }
                 // 提取图片
                 else if (name.startsWith('/word/media/')) {
                     const binaryData = part.getElementsByTagNameNS(pkgNs, 'binaryData')[0];
@@ -151,6 +214,10 @@ class OOXMLConverter {
 
             if (relsXml) {
                 this.relationshipMap = this.parseRelationships(relsXml);
+            }
+
+            if (commentsXml) {
+                this.commentsMap = this.parseComments(commentsXml);
             }
 
             return documentXml;
@@ -383,6 +450,38 @@ class OOXMLConverter {
                         num = this.bookmarkCounter++;
                     }
                     text += `{MARK:${bookmarkName}:${num}}`;
+                }
+                i++;
+                continue;
+            }
+
+            // ── 检测评论开始 ────────────────────────
+            if (nodeName === 'w:commentRangeStart') {
+                const id = child.getAttribute('w:id');
+                if (id) {
+                    const commentData = this.commentsMap[id];
+                    if (commentData) {
+                        let attrs = `id="${id}"`;
+                        if (commentData.author) attrs += ` author="${commentData.author}"`;
+                        if (commentData.date) attrs += ` date="${commentData.date}"`;
+                        if (commentData.text) {
+                            const escapedText = commentData.text.replace(/"/g, '&quot;');
+                            attrs += ` text="${escapedText}"`;
+                        }
+                        text += `<comment ${attrs}>`;
+                    } else {
+                        text += `<comment id="${id}">`;
+                    }
+                }
+                i++;
+                continue;
+            }
+
+            // ── 检测评论结束 ────────────────────────
+            if (nodeName === 'w:commentRangeEnd') {
+                const id = child.getAttribute('w:id');
+                if (id) {
+                    text += `</comment>`;
                 }
                 i++;
                 continue;

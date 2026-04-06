@@ -46,6 +46,7 @@ export async function getDocumentSelectedText(): Promise<string | null> {
         //     showParagraphNumber: false
         // })
         // return content;
+        console.log(selectionData.ooxml)
         const content = await convertFlatOpcToMarkdown(selectionData.ooxml, {
             imageMode: 'skip',
         })

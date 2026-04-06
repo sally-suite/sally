@@ -1,6 +1,13 @@
 import { DOMParser, XMLSerializer } from '@xmldom/xmldom';
 import { parse } from 'ooxml-to-latex';
 
+export interface CommentData {
+    id: string;
+    text: string;
+    author?: string;
+    date?: string;
+}
+
 /**
  * OOXML to Anchored Format Converter
  * 输出格式: [§N|样式] 内容
@@ -22,6 +29,7 @@ import { parse } from 'ooxml-to-latex';
 class OOXMLConverter {
     images: Record<string, string>;
     relationshipMap: Record<string, string>;
+    commentsMap: Record<string, CommentData>;
     imageCounter: number;
     bookmarkCounter: number;
     imageOutputMode: 'base64' | 'skip';
@@ -34,6 +42,7 @@ class OOXMLConverter {
         this.images = {};
         this.relationshipMap = {};
         this.styleMap = {};
+        this.commentsMap = {};
         this.imageCounter = 1;
         this.bookmarkCounter = 1;
         this.imageOutputMode = 'base64';
@@ -75,6 +84,40 @@ class OOXMLConverter {
             return map;
         } catch (error) {
             console.error('Parse relationships failed:', error);
+            return {};
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // 批注提取解析
+    // ─────────────────────────────────────────────────────────────
+    parseComments(commentsXml: string): Record<string, CommentData> {
+        try {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(commentsXml, 'text/xml');
+            const comments = doc.getElementsByTagName('w:comment');
+            const map: Record<string, CommentData> = {};
+
+            for (let i = 0; i < comments.length; i++) {
+                const comment = comments[i];
+                const id = comment.getAttribute('w:id');
+                const author = comment.getAttribute('w:author');
+                const date = comment.getAttribute('w:date');
+
+                let text = '';
+                const tNodes = comment.getElementsByTagName('w:t');
+                for (let j = 0; j < tNodes.length; j++) {
+                    text += tNodes[j].textContent || '';
+                }
+
+                if (id) {
+                    map[id] = { id, text, author: author || undefined, date: date || undefined };
+                }
+            }
+
+            return map;
+        } catch (error) {
+            console.error('Parse comments failed:', error);
             return {};
         }
     }
@@ -125,6 +168,7 @@ class OOXMLConverter {
             let documentXml = '';
             let relsXml = '';
             let stylesXml = '';
+            let commentsXml = '';
             this.images = {};
 
             for (let i = 0; i < parts.length; i++) {
@@ -137,6 +181,16 @@ class OOXMLConverter {
                         for (let j = 0; j < xmlData.childNodes.length; j++) {
                             if (xmlData.childNodes[j].nodeType === 1) {
                                 documentXml = new XMLSerializer().serializeToString(xmlData.childNodes[j]);
+                                break;
+                            }
+                        }
+                    }
+                } else if (name === '/word/comments.xml') {
+                    const xmlData = part.getElementsByTagNameNS(pkgNs, 'xmlData')[0];
+                    if (xmlData) {
+                        for (let j = 0; j < xmlData.childNodes.length; j++) {
+                            if (xmlData.childNodes[j].nodeType === 1) {
+                                commentsXml = new XMLSerializer().serializeToString(xmlData.childNodes[j]);
                                 break;
                             }
                         }
@@ -184,6 +238,10 @@ class OOXMLConverter {
 
             if (stylesXml) {
                 this.styleMap = this.parseStyles(stylesXml);
+            }
+
+            if (commentsXml) {
+                this.commentsMap = this.parseComments(commentsXml);
             }
 
             return documentXml;
@@ -388,6 +446,38 @@ class OOXMLConverter {
                         num = this.bookmarkCounter++;
                     }
                     text += `{MARK:${bookmarkName}:${num}}`;
+                }
+                i++;
+                continue;
+            }
+            console.log(nodeName)
+            // ── 检测评论开始 ────────────────────────
+            if (nodeName === 'w:commentRangeStart') {
+                const id = child.getAttribute('w:id');
+                if (id) {
+                    const commentData = this.commentsMap[id];
+                    if (commentData) {
+                        let attrs = `id="${id}"`;
+                        if (commentData.author) attrs += ` author="${commentData.author}"`;
+                        if (commentData.date) attrs += ` date="${commentData.date}"`;
+                        if (commentData.text) {
+                            const escapedText = commentData.text.replace(/"/g, '&quot;');
+                            attrs += ` text="${escapedText}"`;
+                        }
+                        text += `<comment ${attrs}>`;
+                    } else {
+                        text += `<comment id="${id}">`;
+                    }
+                }
+                i++;
+                continue;
+            }
+
+            // ── 检测评论结束 ────────────────────────
+            if (nodeName === 'w:commentRangeEnd') {
+                const id = child.getAttribute('w:id');
+                if (id) {
+                    text += `</comment>`;
                 }
                 i++;
                 continue;
@@ -670,7 +760,7 @@ class OOXMLConverter {
 
                     // 样式名
                     const styleNodes = node.getElementsByTagName('w:pStyle');
-    
+
                     let style =
                         styleNodes.length > 0
                             ? styleNodes[0].getAttribute('w:val') ?? ''
@@ -743,6 +833,7 @@ class OOXMLConverter {
         this.images = {};
         this.relationshipMap = {};
         this.styleMap = {};
+        this.commentsMap = {};
         this.imageCounter = 1;
         this.bookmarkCounter = 1;
         this.listCounter = 0;
