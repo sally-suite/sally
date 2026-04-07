@@ -16,12 +16,13 @@ export const func = async ({ operations }: { operations: { anchor: string; new_t
     }));
 
     return await docApi.executeCommands(commands);
+
 };
 
 export default {
     name: 'replace_text',
     icon: FileEdit,
-    description: 'Replace the complete content of one or more paragraphs in the document. This tool supports both single and batch operations - simply provide an array with one or more replacements. IMPORTANT: The new_text parameter MUST contain the FULL updated content of the target paragraph, including all unmodified parts, to prevent data loss. This is a complete replacement, not a partial text replacement. Use this tool when you need to rewrite entire paragraphs or sections.',
+    description: 'Replace the complete content of one or more paragraphs in the document. This tool supports both single and batch operations - simply provide an array with one or more replacements. IMPORTANT: The new_text parameter MUST contain the FULL updated content of the target paragraph, including all unmodified parts **AND ANY EXISTING COMMENTS/ANNOTATIONS (using <comment> tags)**, to prevent data loss. This is a complete replacement, not a partial text replacement. Use this tool when you need to rewrite entire paragraphs or sections. **CRITICAL: If the original paragraph contains <comment> tags, you MUST include them in new_text to preserve annotation history.**',
     parameters: {
         type: 'object',
         properties: {

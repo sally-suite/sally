@@ -7,14 +7,14 @@ export const func = async ({ operations }: { operations: { anchor: string; col: 
     if (!docApi.executeCommands) {
         return { success: false, message: 'executeCommands API is not available on this platform' };
     }
-    
+
     const commands = operations.map((op: any) => ({
         action: 'replace_cell' as const,
         anchor: op.anchor,
         col: op.col,
         new_text: sanitizeText(op.new_text)
     }));
-    
+
     const result = await docApi.executeCommands(commands);
     return result;
 };
@@ -23,7 +23,7 @@ export default {
     type: 'function',
     name: 'replace_cell',
     icon: Table,
-    description: 'Replace the content of one or more cells in tables. The anchor identifies the row, and col identifies the column index (0-based). IMPORTANT: The new_text MUST contain the FULL updated content of the cell, including all unmodified parts, to prevent data loss. Pass an array of operations - for single operation, pass an array with one element.',
+    description: 'Replace the content of one or more cells in tables. The anchor identifies the row, and col identifies the column index (0-based). IMPORTANT: The new_text MUST contain the FULL updated content of the cell, including all unmodified parts **AND ANY EXISTING COMMENTS/ANNOTATIONS (using <comment> tags)**, to prevent data loss. **CRITICAL: If the original cell contains <comment> tags (inline annotation syntax), you MUST include them in new_text to preserve annotation history.** ',
     parameters: {
         type: 'object',
         properties: {
