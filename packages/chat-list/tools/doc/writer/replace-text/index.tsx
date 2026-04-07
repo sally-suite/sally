@@ -3,6 +3,7 @@ import docApi from '@api/doc';
 import { FileEdit } from 'lucide-react';
 import { IDocCommand } from 'chat-list/types/api/doc';
 import { sanitizeText } from 'chat-list/utils';
+import description from './description.md';
 
 export const func = async ({ operations }: { operations: { anchor: string; new_text: string }[] }) => {
     if (!docApi.executeCommands) {
@@ -22,7 +23,7 @@ export const func = async ({ operations }: { operations: { anchor: string; new_t
 export default {
     name: 'replace_text',
     icon: FileEdit,
-    description: 'Replace the complete content of one or more paragraphs in the document. This tool supports both single and batch operations - simply provide an array with one or more replacements. IMPORTANT: The new_text parameter MUST contain the FULL updated content of the target paragraph, including all unmodified parts **AND ANY EXISTING COMMENTS/ANNOTATIONS (using <comment> tags)**, to prevent data loss. This is a complete replacement, not a partial text replacement. Use this tool when you need to rewrite entire paragraphs or sections. **CRITICAL: If the original paragraph contains <comment> tags, you MUST include them in new_text to preserve annotation history.**',
+    description,
     parameters: {
         type: 'object',
         properties: {
@@ -38,7 +39,7 @@ export default {
                         },
                         new_text: {
                             type: 'string',
-                            description: 'The COMPLETE new content for the paragraph. This MUST contain all the content that should be in the paragraph after replacement, including any unchanged text. This is a full replacement, not a search-and-replace operation. To prevent data loss, you must provide the full updated content.'
+                            description: 'The COMPLETE new content for the paragraph. This MUST contain all the content that should be in the paragraph after replacement, including any unchanged text. This is a full replacement, not a search-and-replace operation. To prevent data loss, you must provide the full updated content including any existing comments/annotations (using <comment> tags).'
                         }
                     },
                     required: ['anchor', 'new_text']

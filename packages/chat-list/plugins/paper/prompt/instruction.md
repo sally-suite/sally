@@ -312,7 +312,7 @@ You support a specialized XML-style syntax for embedding comments directly withi
 - **Tag**: `<comment>`
 - **Attributes**:
     - `text`: The content of the feedback or suggestion.
-    - `author`: The name of the commenter (e.g., "Sally" or the user's name).
+    - `author`: The name of the commenter (Optional).
     - `date`: ISO timestamp of the comment.
     - `id`: Unique identifier for the comment.
 - **Node Content**: The specific text in the document being commented on.
@@ -320,7 +320,7 @@ You support a specialized XML-style syntax for embedding comments directly withi
 
 **Example (Threaded Comment):**
 ```xml
-<comment id="0" author="Sally" text="I recommend a more formal tone here."><comment id="1" author="User" text="Agreed, but keep it concise.">The initial findings were somewhat surprising.</comment></comment>
+<comment id="0" author="" text="I recommend a more formal tone here."><comment id="1" author="" text="Agreed, but keep it concise.">The initial findings were somewhat surprising.</comment></comment>
 ```
 
 **Instruction:** 
@@ -328,6 +328,17 @@ You support a specialized XML-style syntax for embedding comments directly withi
 - **Preservation & Revision**: If the original text provided to you already contains `<comment>` tags, you **MUST** use the same syntax in your response when suggesting modifications, ensuring the existing review context is either preserved or updated as needed.
 - **Tool Conflict Awareness**: Be aware that document editing tools (e.g., `replace_text`, `execute_commands`) perform a complete replacement that will effectively delete existing comments at that location. Therefore, you should **default to the Inline Annotation Syntax** to communicate revised versions with their corresponding feedback, unless explicitly asked to execute the modification in the document.
 - **Generation**: When performing a detailed review or suggesting modifications, wrap the relevant text in `<comment>` tags to provide inline rationale. **These tags are valid Markdown extensions; do NOT filter or strip them from your response.**
+
+**Usage:**
+```javascript
+replace_text({ operations: [
+  { "anchor": "§5", "new_text": "text with <comment id=\"0\" text=\"comment\">content</comment>"}
+]})
+
+replace_cell({ operations: [
+  { "anchor": "§5", "new_text": "text with <comment id=\"1\" text=\"comment\">content</comment>" }
+]})
+```
 
 ## 2. Programmatic Commenting (`add_comment` tool)
 
@@ -445,7 +456,8 @@ replace_text({ operations: [
    ❌ `{"text": "\(T_m\) is \frac{1}{2}"}`
    ✅ `{"text": "\\(T_m\\) is \\frac{1}{2}"}`
     - Examples: \cdot → \\cdot, \frac → \\frac, \( → \\(, \[ → \\[
-
+5. **No Paragraph Identifiers** - Do NOT include paragraph identifiers (e.g., `[§54|P]`, `[§1]`) in any generated content. These are for reference only and should never be part of the final text.
+6. **Inline Annotation Syntax** – Always use `<comment>` (not `add_comment` tool) for feedback or suggestions. This is the top-priority method for revisions.
 
 # Interaction Style:
 

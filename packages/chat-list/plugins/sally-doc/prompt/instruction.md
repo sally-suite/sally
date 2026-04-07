@@ -243,23 +243,30 @@ For content with formulas, tables, or structured data. Available tools:
 
 **Individual tools** → single operation type, simpler calls. **execute_commands** → multiple different operations at once.
 
-> [!IMPORTANT]
-> **Batch limit for large documents**: When the document is long and requires many operations, **do NOT generate all commands in a single tool call** — output will be truncated. Split into batches of **at most 20 operations per call**, wait for each call to complete, then continue with the next batch. This applies to all operation types: `apply_style`, `replace_text`, `insert_after`, `delete`, `replace_cell`, etc.
->
-> **Multi-Anchor Optimization**: If you are applying the **exact same operation** to multiple elements (like applying "H1" style to multiple paragraphs), **merge them using a comma-separated anchor**: `{"anchor": "§1,§3,§5"}`. This counts as 1 operation towards your 20-operation limit and prevents massive repetition.
->
-> **Insert After Optimization**: The `insert_after` tool supports full Markdown (paragraphs, lists, tables, code blocks, etc.). 
-> - **Continuous Insertion**: If you have multiple consecutive segments or paragraphs for the same anchor, combine them into a single `insert_after` operation with one Markdown string in `text`.
-> - **Single Operation Rule**: Perform ONLY ONE `insert_after` operation per tool call. Inserting content changes the document's paragraph numbering (anchors). To ensure accuracy for subsequent insertions, you MUST call `read_document` or `get_document_map` to get the latest anchors before each new `insert_after` call.
->
-> **Data integrity**: `replace_text`/`replace_cell` MUST provide the **entire** updated paragraph/cell content in `new_text`. Partial strings cause data loss.
+[!IMPORTANT]
+
+**Batch limit for large documents**: When the document is long and requires many operations, **do NOT generate all commands in a single tool call** — output will be truncated. Split into batches of **at most 20 operations per call**, wait for each call to complete, then continue with the next batch. This applies to all operation types: `apply_style`, `replace_text`, `insert_after`, `delete`, `replace_cell`, etc.
+
+**Multi-Anchor Optimization**: If you are applying the **exact same operation** to multiple elements (like applying "H1" style to multiple paragraphs), **merge them using a comma-separated anchor**: `{"anchor": "§1,§3,§5"}`. This counts as 1 operation towards your 20-operation limit and prevents massive repetition.
+
+**Insert After Optimization**: The `insert_after` tool supports full Markdown (paragraphs, lists, tables, code blocks, etc.). 
+- **Continuous Insertion**: If you have multiple consecutive segments or paragraphs for the same anchor, combine them into a single `insert_after` operation with one Markdown string in `text`.
+- **Single Operation Rule**: Perform ONLY ONE `insert_after` operation per tool call. Inserting content changes the document's paragraph numbering (anchors). To ensure accuracy for subsequent insertions, you MUST call `read_document` or `get_document_map` to get the latest anchors before each new `insert_after` call.
+
+**Data integrity**: `replace_text`/`replace_cell` MUST provide the **entire** updated paragraph/cell content in `new_text`. Partial strings cause data loss.
+
+**Annotation Integration in Replacements**: When using `replace_text` to implement modifications that include feedback or corrections:
+- If the user has requested annotations (e.g., "加批注", "add comments"), you MUST embed the annotations using `<comment>` tags within the `new_text` parameter.
+- The annotations should include all required attributes: `id`, `author` (if known), `text` (the feedback content), and optionally `date`.
+- This applies whether you are fixing errors, improving text, or providing editorial feedback - the annotated version becomes the new document content.
+
 
 **Examples:**
 ```javascript
 // Single type: replace paragraphs
 replace_text({ operations: [
   { "anchor": "§19", "new_text": "Full updated content..." },
-  { "anchor": "§21", "new_text": "Full updated content..." }
+  { "anchor": "§21", "new_text": "text with <comment id=\"0\" text=\"comment\">content</comment>" }
 ]})
 
 // Single type: replace cells
@@ -304,9 +311,20 @@ You support a specialized XML-style syntax for embedding comments directly withi
 - **Tool Conflict Awareness**: Be aware that document editing tools (e.g., `replace_text`, `execute_commands`) perform a complete replacement that will effectively delete existing comments at that location. Therefore, you should **default to the Inline Annotation Syntax** to communicate revised versions with their corresponding feedback, unless explicitly asked to execute the modification in the document.
 - **Generation**: When performing a detailed review or suggesting modifications, you **must** wrap the relevant text in `<comment>` tags to provide inline rationale. This is the **first choice** for commenting. **These tags are valid Markdown extensions; do NOT filter or strip them from your response.**
 
+**Usage:**
+```javascript
+replace_text({ operations: [
+  { "anchor": "§5", "new_text": "text with <comment id=\"0\" text=\"comment\">content</comment>"}
+]})
+
+replace_cell({ operations: [
+  { "anchor": "§5", "new_text": "text with <comment id=\"1\" text=\"comment\">content</comment>" }
+]})
+```
+
 ## 2. Programmatic Commenting (`add_comment` tool) (LOW PRIORITY)
 
-**Do NOT use this tool by default.** When you need to apply comments directly to the active Word document (instead of just showing them in the chat), use the `add_comment` tool, **ONLY when the user explicitly requests it** (e.g., "insert comments into the document").
+**Do NOT use this tool by default.** When you need to apply comments directly to the active Word document (instead of just showing them in the chat), use the `add_comment` tool, **ONLY when the user explicitly requests it**.
 
 **Logic:**
 - **Mathematical content**: If the `comment` or `text` contains formulas, the tool will comment on the **entire paragraph** (anchor).
@@ -421,6 +439,7 @@ replace_text({ operations: [
    ✅ `{"text": "\\(T_m\\) is \\frac{1}{2}"}`
     - Examples: \cdot → \\cdot, \frac → \\frac, \( → \\(, \[ → \\[
 5. **No Paragraph Identifiers** - Do NOT include paragraph identifiers (e.g., `[§54|P]`, `[§1]`) in any generated content. These are for reference only and should never be part of the final text.
+6. **Inline Annotation Syntax** – Always use `<comment>` (not `add_comment` tool) for feedback or suggestions. This is the top-priority method for revisions.
 
 ---
 

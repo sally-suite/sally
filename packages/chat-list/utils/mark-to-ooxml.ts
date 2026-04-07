@@ -1243,7 +1243,11 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                     case 'img':
                         return processImage(node as HTMLImageElement, inline);
                     case 'comment':
-                        const commentId = node.getAttribute('id');
+                        let commentId = node.getAttribute('id');
+                        if (!commentId) {
+                            commentId = Date.now().toString() + Math.random().toString(36).substring(2, 9);
+                            node.setAttribute('id', commentId);
+                        }
                         const author = node.getAttribute('author');
                         const date = node.getAttribute('date');
                         const commentText = node.getAttribute('text');

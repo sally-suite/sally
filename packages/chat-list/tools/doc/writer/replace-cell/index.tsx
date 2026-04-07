@@ -2,6 +2,7 @@ import { ITool } from "chat-list/types/plugin";
 import docApi from '@api/doc';
 import { Table } from 'lucide-react';
 import { sanitizeText } from 'chat-list/utils';
+import description from './description.md';
 
 export const func = async ({ operations }: { operations: { anchor: string; col: number; new_text: string }[] }) => {
     if (!docApi.executeCommands) {
@@ -23,7 +24,7 @@ export default {
     type: 'function',
     name: 'replace_cell',
     icon: Table,
-    description: 'Replace the content of one or more cells in tables. The anchor identifies the row, and col identifies the column index (0-based). IMPORTANT: The new_text MUST contain the FULL updated content of the cell, including all unmodified parts **AND ANY EXISTING COMMENTS/ANNOTATIONS (using <comment> tags)**, to prevent data loss. **CRITICAL: If the original cell contains <comment> tags (inline annotation syntax), you MUST include them in new_text to preserve annotation history.** ',
+    description,
     parameters: {
         type: 'object',
         properties: {
