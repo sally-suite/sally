@@ -17,7 +17,6 @@ const AGENT_MODEL = 'agent-model';
 export const AGENT_TOOL = 'agent-tool-list';
 export const AGENT_AGENT = 'agent-agent';
 
-import userApi from '@api/user';
 import { IApiSeting, IModelParams } from "chat-list/types/openai";
 import { MAX_TOKENS, TEMPERATURE } from "chat-list/config/model";
 
