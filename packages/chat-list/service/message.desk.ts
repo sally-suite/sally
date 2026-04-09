@@ -30,7 +30,7 @@ export const chat = async (params: IChatBody, callback?: (done: boolean, result:
     // console.log('chat input', chatBody.messages, chatBody.tools);
     // }
 
-    const { stream, model, temperature, max_tokens } = params;
+    const { stream, model, temperature, max_tokens, enable_thinking } = params;
 
     let tarModel = model;
     if (!tarModel) {
@@ -46,12 +46,19 @@ export const chat = async (params: IChatBody, callback?: (done: boolean, result:
     if (typeof tarMaxTokens == 'undefined') {
         tarMaxTokens = modelParams.max_tokens || MAX_TOKENS;
     }
+    let tarEnableThinking = enable_thinking;
+    if (typeof tarEnableThinking == 'undefined') {
+        tarEnableThinking = modelParams.enable_thinking;
+    }
     const chatBody: IChatBody = {
         ...params,
         model: tarModel,
         provider,
         temperature: tarTemperature,
         max_tokens: tarMaxTokens
+    }
+    if (tarEnableThinking) {
+        chatBody.enable_thinking = true;
     }
     if (!stream) {
         return chatJson(chatBody);

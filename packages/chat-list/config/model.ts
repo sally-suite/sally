@@ -5,6 +5,7 @@ import moonshotLogo from 'chat-list/assets/img/moonshot.png';
 import geminiLogo from 'chat-list/assets/img/gemini.png';
 import minimaxLogo from 'chat-list/assets/img/minimax.png';
 import zhipuLogo from 'chat-list/assets/img/zhipu.png';
+import qwenLogo from 'chat-list/assets/img/qwen.png';
 
 
 // export const VersionModelMapping: { [x: string]: string[] } = {
@@ -26,6 +27,7 @@ export const ModelTip: any = {
     'gpt-4o-mini': ['TRIAL'],
     'deepseek-chat': ['TRIAL'],
     'kimi-k2': ['TRIAL'],
+    'qwen-plus': ['TRIAL'],
     'claude-3.5-haiku': ['LITE'],
     'claude-haiku-4.5': ['LITE'],
     'deepseek-reasoner': ['LITE'],
@@ -77,6 +79,7 @@ export const ModelIcon: any = {
     'gemini-3-pro': geminiLogo,
     'gemini-2.5-flash-image': geminiLogo,
     'gemini-3-pro-image': geminiLogo,
+    'qwen-plus': qwenLogo,
 }
 
 
@@ -94,7 +97,13 @@ export const IsSupportToolCallModel = (model = '', provider = '') => {
     if (name == 'gpt-5') {
         return false;
     }
-    if (name.includes('gpt') || name.includes('kimi') || name.includes('deepseek') || name.includes('minimax') || name.includes('glm')) {
+    if (name.includes('gpt')
+        || name.includes('kimi')
+        || name.includes('deepseek')
+        || name.includes('minimax')
+        || name.includes('glm')
+        || name.includes('qwen')
+    ) {
         return true;
     }
     if (!provider || provider == 'sally' || provider == 'deepseek') {
@@ -171,6 +180,12 @@ export const Providers: IProvider[] = [
         name: 'Mistral',
         baseUrl: 'https://api.mistral.ai/v1',
         siteUrl: 'https://mistral.ai//',
+    },
+    {
+        id: 'aliyun',
+        name: 'Aliyun',
+        baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+        siteUrl: 'https://bailian.console.aliyun.com/',
     },
     // {
     //     id: 'ollama',

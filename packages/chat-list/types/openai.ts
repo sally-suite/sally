@@ -98,4 +98,5 @@ export interface IApiSeting {
 export interface IModelParams {
   temperature?: number;
   max_tokens?: number;
+  enable_thinking?: boolean;
 }

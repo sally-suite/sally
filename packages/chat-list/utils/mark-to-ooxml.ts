@@ -1255,7 +1255,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                         if (commentId) {
                             ctx.addComment({
                                 id: commentId,
-                                author: author||undefined,
+                                author: author || undefined,
                                 date: date || undefined,
                                 text: commentText || '',
                                 parentId: rootCommentId,
@@ -2170,10 +2170,10 @@ export async function markdownToWordOOXML(markdown: string, style: WordStyleConf
     // console.log('text', text)
     // 转换Markdown为HTML
     const html = await buildHtml(text) as string;
-    console.log(html)
+
     // 转换HTML为OOXML
     const ooxmls = await htmlToOOXML(html, equations, ctx)
-    console.log(ooxmls[0].ooxml)
+
     return ooxmls;
 }
 

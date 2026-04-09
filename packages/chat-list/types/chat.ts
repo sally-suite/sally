@@ -76,7 +76,8 @@ export interface IChatBody {
   tools?: ToolFunction[];
   stream?: boolean;
   tool_choice?: IToolChoice;
-  response_format?: { type: 'json_object' }
+  response_format?: { type: 'json_object' };
+  enable_thinking?: boolean;
 }
 
 

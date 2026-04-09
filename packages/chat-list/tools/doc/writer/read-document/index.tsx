@@ -4,7 +4,8 @@
 
 import { ITool, ChatState } from 'chat-list/types/plugin';
 import docApi from '@api/doc';
-import {readDoc} from 'chat-list/utils/ooxml-reader';
+import { readDoc } from 'chat-list/utils/ooxml-reader';
+import description from './description.md';
 
 const MAX_LENGTH_THRESHOLD = 20000; // 50K characters threshold
 
@@ -37,19 +38,19 @@ export const main: ITool['func'] = async ({ context, ...options }: any): Promise
     //         const lineNum = (index + 1).toString().padStart(width, ' ');
     //         return `${lineNum}\t${line}`;
     //     }).join('\n');
-        
+
     //     return `# Reference:\n\n${contentWithLineNumbers}`;
     // }
 
-    if(!fullContent) 
-        return 'No content found in the document';
+    if (!fullContent)
+        return 'No content found in the document, use "§0" as anchor to insert content at the beginning of the document.';
 
     return fullContent;
 };
 
 export default {
     "name": "read_document",
-    "description": "Read Word document content in anchored Markdown format. Supports three modes: 1) Full document (no parameters), 2) Specific range (start_anchor='§1', end_anchor='§5'), 3) Smart locate (around_keyword='text'). Contains paragraph anchors (e.g., [§1|Normal]) required for modification tools.",
+    "description": description,
     "parameters": {
         "type": "object",
         "properties": {

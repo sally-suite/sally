@@ -132,6 +132,8 @@
   "common.temperature_description": "控制輸出的隨機性。較低的值使輸出更加可預測和確定性，較高的值使其更加多樣化和創造性。",
   "common.maxtokens_label": "最大字元數",
   "common.maxtokens_description": "限制生成文本的最大長度。較高的值允許更長的回覆，但可能會增加回應時間和成本。",
+  "common.enable_thinking_label": "啟用推理 (Thinking)",
+  "common.enable_thinking_description": "啟用模型的推理能力（如果支持）。",
   "common.apikey_tip": "出於安全考量，您的 API 鍵會儲存在本地儲存中。我們推薦使用 OpenRouter 的模型，包括 <b>GPT-4o-mini</b>，<b>GPT-4o</b>，<b>Claude 3.5 Haiku</b>，<b>Claude 3.5 Sonnet</b> 和 <b>DeepSeek V3</b>。",
   "common.more_templates": "更多模板",
   "doc.translate": "翻譯",

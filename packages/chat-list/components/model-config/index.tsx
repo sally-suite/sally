@@ -11,16 +11,19 @@ import React from "react"
 import { getModelParams, setModelParams } from "chat-list/local/local"
 import { useTranslation } from "react-i18next"
 import { MAX_TOKENS, TEMPERATURE } from "chat-list/config/model"
+// import { Switch } from "chat-list/components/ui/switch"
 
 export function LLMConfigModal() {
     const [temperature, setTemperature] = useState(TEMPERATURE);
     const [maxTokens, setMaxTokens] = useState(MAX_TOKENS);
+    // const [enableThinking, setEnableThinking] = useState(false);
     const [open, setOpen] = useState(false)
     const { t } = useTranslation(['base']);
     const onOnfirm = () => {
         setModelParams({
             temperature,
             max_tokens: maxTokens,
+            // enable_thinking: enableThinking,
         })
         setOpen(false)
     }
@@ -29,6 +32,7 @@ export function LLMConfigModal() {
         if (config) {
             setTemperature(config.temperature || TEMPERATURE);
             setMaxTokens(config.max_tokens || MAX_TOKENS);
+            // setEnableThinking(!!config.enable_thinking);
         }
     }
     useEffect(() => {
@@ -99,6 +103,21 @@ export function LLMConfigModal() {
                         {t('common.maxtokens_description')}
                     </p>
                 </div>
+                {/* <div>
+                    <div className="flex items-center justify-between">
+                        <Label htmlFor="enable-thinking" className="text-sm">
+                            {t('common.enable_thinking_label')}
+                        </Label>
+                        <Switch
+                            id="enable-thinking"
+                            checked={enableThinking}
+                            onCheckedChange={setEnableThinking}
+                        />
+                    </div>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                        {t('common.enable_thinking_description')}
+                    </p>
+                </div> */}
             </div>
         </Modal>
     )
