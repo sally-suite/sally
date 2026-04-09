@@ -18,16 +18,40 @@ export interface Session {
     images: any;
 }
 
+export interface UserSkill {
+    name: string;
+    description: string;
+    instruction: string;
+    createdAt: string;
+}
+
+export interface UserMemory {
+    name: string;
+    content: string;
+    createdAt: string;
+}
+
 interface ChatHistorySchema extends DBSchema {
-    [x: string]: {
+    sessions: {
         key: string;
         value: Session;
+        indexes: { 'createdAt': string };
+    };
+    user_skills: {
+        key: string;
+        value: UserSkill;
+    };
+    user_memories: {
+        key: string;
+        value: UserMemory;
     };
 }
 
 const DB_NAME = 'chat_history';
-const STORE_NAME: never = 'sessions' as never;
-const DB_VERSION = 1;
+const STORE_NAME = 'sessions';
+const SKILL_STORE_NAME = 'user_skills';
+const MEMORY_STORE_NAME = 'user_memories';
+const DB_VERSION = 3;
 
 class SessionDB {
     private dbPromise: Promise<IDBPDatabase<ChatHistorySchema>>;
@@ -45,9 +69,21 @@ class SessionDB {
         }
 
         this.dbPromise = openDB<ChatHistorySchema>(this.dbName, DB_VERSION, {
-            upgrade(db) {
-                const store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
-                store.createIndex('createdAt' as never, 'createdAt', { unique: false }); // 创建索引
+            upgrade(db, oldVersion, newVersion, transaction) {
+                if (oldVersion < 1) {
+                    const store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                    store.createIndex('createdAt', 'createdAt', { unique: false });
+                }
+                if (oldVersion < 2) {
+                    if (!db.objectStoreNames.contains(SKILL_STORE_NAME)) {
+                        db.createObjectStore(SKILL_STORE_NAME, { keyPath: 'name' });
+                    }
+                }
+                if (oldVersion < 3) {
+                    if (!db.objectStoreNames.contains(MEMORY_STORE_NAME)) {
+                        db.createObjectStore(MEMORY_STORE_NAME, { keyPath: 'name' });
+                    }
+                }
             }
         });
         return this.dbPromise;
@@ -147,6 +183,64 @@ class SessionDB {
 
         return result;
     }
+
+    async saveUserSkill(skill: UserSkill): Promise<void> {
+        if (!this.enabled) return;
+        const db = await this.dbPromise;
+        const tx = db.transaction(SKILL_STORE_NAME, 'readwrite');
+        const store = tx.objectStore(SKILL_STORE_NAME);
+        await store.put(skill);
+        await tx.done;
+    }
+
+    async getUserSkill(name: string): Promise<UserSkill | undefined> {
+        if (!this.enabled) return;
+        const db = await this.dbPromise;
+        return db.get(SKILL_STORE_NAME, name);
+    }
+
+    async getAllUserSkills(): Promise<UserSkill[]> {
+        if (!this.enabled) return;
+        const db = await this.dbPromise;
+        return db.getAll(SKILL_STORE_NAME);
+    }
+
+    async deleteUserSkill(name: string): Promise<void> {
+        if (!this.enabled) return;
+        const db = await this.dbPromise;
+        const tx = db.transaction(SKILL_STORE_NAME, 'readwrite');
+        await tx.objectStore(SKILL_STORE_NAME).delete(name);
+        await tx.done;
+    }
+
+    async saveUserMemory(memory: UserMemory): Promise<void> {
+        if (!this.enabled) return;
+        const db = await this.dbPromise;
+        const tx = db.transaction(MEMORY_STORE_NAME, 'readwrite');
+        const store = tx.objectStore(MEMORY_STORE_NAME);
+        await store.put(memory);
+        await tx.done;
+    }
+
+    async getUserMemory(name: string): Promise<UserMemory | undefined> {
+        if (!this.enabled) return;
+        const db = await this.dbPromise;
+        return db.get(MEMORY_STORE_NAME, name);
+    }
+
+    async getAllUserMemories(): Promise<UserMemory[]> {
+        if (!this.enabled) return;
+        const db = await this.dbPromise;
+        return db.getAll(MEMORY_STORE_NAME);
+    }
+
+    async deleteUserMemory(name: string): Promise<void> {
+        if (!this.enabled) return;
+        const db = await this.dbPromise;
+        const tx = db.transaction(MEMORY_STORE_NAME, 'readwrite');
+        await tx.objectStore(MEMORY_STORE_NAME).delete(name);
+        await tx.done;
+    }
 }
 
 // Export singleton instance
@@ -160,3 +254,13 @@ export const deleteSession = (id: string) => sessionDB.deleteSession(id);
 export const clearAllSessions = () => sessionDB.clearAllSessions();
 export const getSessionsPaginated = (offset: number, limit: number) => sessionDB.getSessionsPaginated(offset, limit);
 export const searchSessions = (keyword: string, field: keyof Session) => sessionDB.searchSessions(keyword, field);
+
+export const saveUserSkill = (skill: UserSkill) => sessionDB.saveUserSkill(skill);
+export const getUserSkill = (name: string) => sessionDB.getUserSkill(name);
+export const getAllUserSkills = () => sessionDB.getAllUserSkills();
+export const deleteUserSkill = (name: string) => sessionDB.deleteUserSkill(name);
+
+export const saveUserMemory = (memory: UserMemory) => sessionDB.saveUserMemory(memory);
+export const getUserMemory = (name: string) => sessionDB.getUserMemory(name);
+export const getAllUserMemories = () => sessionDB.getAllUserMemories();
+export const deleteUserMemory = (name: string) => sessionDB.deleteUserMemory(name);

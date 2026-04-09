@@ -250,7 +250,7 @@ export default {
             },
             'file_name': {
                 "type": "string",
-                "description": `The original file name of the Excel file. If provided, use this as the input file name in /input directory. If not provided, default to 'data.xlsx'.`
+                "description": `The name of the file provided by the user or from the context. Use this name to access the file in the /input directory (e.g., /input/<file_name>). Defaults to 'data.xlsx'.`
             }
         },
         "required": ["active_sheet", 'code_chunks', 'explain', 'file_name', 'file_names_in_script']

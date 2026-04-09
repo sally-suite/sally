@@ -110,7 +110,8 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['get_document_map', 'read_document', 'insert_after', 'search', 'get_page_content', 'open_drawio', 'append_text_chunk', 'commit_text_insert', 'execute_commands', 'get_comments', 'reply_to_comments', 'delete_comments', 'code_interpreter', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'add_comment', 'replace_text', 'ensure_bookmark'];
+  //tools: any[] = ['get_document_map', 'read_document', 'insert_after', 'search', 'get_page_content', 'open_drawio', 'append_text_chunk', 'commit_text_insert', 'execute_commands', 'get_comments', 'reply_to_comments', 'delete_comments', 'code_interpreter', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'add_comment', 'replace_text', 'ensure_bookmark'];
+  tools: any[] = ['get_document_map', 'read_document', 'insert_after', 'search', 'search_papers', 'get_page_content', 'open_drawio', 'append_text_chunk', 'commit_text_insert', 'execute_commands', 'get_comments', 'reply_to_comments', 'delete_comments', 'code_interpreter', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'add_comment', 'replace_text', 'ensure_bookmark'];
   agents: any[] = ['vision', 'uml', 'formula'];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();

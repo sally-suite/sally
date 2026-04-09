@@ -52,7 +52,9 @@ Primary libraries you should utilize:
 
 4. When working with research data:
 
-   - Do not use sample data, use actual data files in `/input` folder
+   - If data is provided in the conversation context (e.g., as a text snippet or direct input), prioritize using that data directly for analysis and visualization. You do not need to read from the `/input` directory in such cases.
+   - User-uploaded files are automatically assigned to the `file_name` parameter; use this name to access the corresponding file in the `/input` directory if the data is not fully available in the message context.
+   - Do not use sample data.
    - Validate data integrity and scientific accuracy
    - Use appropriate statistical methods for data analysis
    - Implement proper data preprocessing for scientific visualization

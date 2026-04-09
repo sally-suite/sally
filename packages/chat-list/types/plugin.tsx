@@ -16,6 +16,8 @@ import { getSkillInstruction, skillList } from 'chat-list/skills';
 import { MCPRegistry, adaptMCPTools } from 'chat-list/mcp';
 
 import Ajv from "ajv";
+import { getSkill } from "chat-list/service/user-skill";
+import { getMemory } from "chat-list/service/user-memory";
 
 const ajv = new Ajv();
 
@@ -284,8 +286,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             content: msgContent,
             position: role == 'user' ? 'right' : 'left',
             role: role || 'assistant',
-            to: to || '',
-            mentions: [to] || [],
+            mentions: to ? [to] : [],
             card,
             files,
             text,
@@ -639,7 +640,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
         const content = template(conversationCompressionPrompt, {
             input: JSON.stringify(memoryTextOnly, null, 2)
-        })
+        }) + '\n\n**IMPORTANT**: If there are any important user facts/preferences, update them using `save_memory`. If there are repeatable workflows, save them as permanent skills using `save_as_skill`.';
 
         const result = await this.context.chat(
             {
@@ -1023,6 +1024,16 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 if (i18n.resolvedLanguage) {
                     instruction += `\n\n[Language]: \nIf the user does not specify, prioritize responding in ${i18n.resolvedLanguage}.`
                 }
+
+                // 注入个人画像
+                const profile = await getMemory('user_personal_profile');
+                if (profile) {
+                    instruction += `\n\n## User Personal Profile:\n${profile.content}`;
+                }
+
+                // 注入记忆行为指南
+                instruction += `\n\n## Memory Management Guide:\n- Use the \`save_memory\` tool to store and update long-term user facts and preferences (this updates the \`user_personal_profile\`).\n- Use the \`save_as_skill\` tool specifically for repeatable complex workflows or technical instructions.`;
+
                 const context: IMessageBody[] = []
                 if (IsSupportSystemRoleModel(tarModel)) {
                     context.push({
@@ -1384,6 +1395,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 if (i18n.resolvedLanguage) {
                     instruction += `\n\n[Language]: \nIf the user does not specify, prioritize responding in ${i18n.resolvedLanguage}.`
                 }
+
+                // 注入个人画像
+                const profile = await getMemory('user_personal_profile');
+                if (profile) {
+                    instruction += `\n\n## User Personal Profile:\n${profile.content}`;
+                }
+
+                // 注入记忆行为指南
+                instruction += `\n\n## Memory Management Guide:\n- Use the \`save_memory\` tool to store and update long-term user facts and preferences (this updates the \`user_personal_profile\`).\n- Use the \`save_as_skill\` tool specifically for repeatable complex workflows or technical instructions.`;
 
                 const context: IMessageBody[] = []
                 // if (IsSupportSystemRoleModel(tarModel)) {

@@ -53,8 +53,9 @@ CODE CONSTRAINT:
 
 1. **CRITICAL: Keep code concise. Maximum 50 lines per script. Break down complex tasks into multiple steps.**
 1. Generate a function named "main as the main function.
-1. Input Excel file in the directory "/input". The file name will be provided via the `file_name` parameter. Use `/input/<input_file_name>` as the file path. If no file_name is provided, use `/input/data.xlsx` as fallback.
-1. If user supply data row example in message, read data from `/input/<input_file_name>`
+1. If data is provided in the conversation context (e.g., as a text snippet or direct input), prioritize using that data directly for analysis and visualization. There is no need to read from the `/input` directory in such cases.
+1. User-uploaded files are automatically assigned to the `file_name` parameter. Use `/input/<file_name>` as the file path to access the file in the `/input` directory. If no `file_name` is provided, use `/input/data.xlsx` as a fallback.
+1. If user supply data row example in message, read data from `/input/<file_name>` or `/input/data.xlsx`.
 1. If user supply selected range data in message, use the data in message, don't read from the file.
 1. Save the modified file in the "/output" directory.
 1. Output result should be saved into the "/output" directory, the output can be xlsx file, picture, text or pptx file.
