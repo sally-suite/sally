@@ -16,8 +16,8 @@ import { getSkillInstruction, skillList } from 'chat-list/skills';
 import { MCPRegistry, adaptMCPTools } from 'chat-list/mcp';
 
 import Ajv from "ajv";
-import { getSkill } from "chat-list/service/user-skill";
 import { getMemory } from "chat-list/service/user-memory";
+import { globalTools } from "chat-list/config/tools";
 
 const ajv = new Ajv();
 
@@ -345,12 +345,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
     getTools = () => {
         const { docType, agentTools, plugin } = this.context;
-        // console.log('agentTools', agentTools)
-        // const agentToolKey = `${docType}_${AGENT_TOOL}_${this.action}`;
+
         const tools = this.tools;
-        // const agentTools: IAgentToolItem[] = getLocalStore(agentToolKey)
+
+        let toolList = [] as IAgentToolItem[];
+        const globalToolList = globalTools.map(name => ({ id: name, name:snakeToWords(name), enable: true }));
         if (plugin.action != this.action) {
-            return (tools.map((name) => {
+            toolList = (tools.map((name) => {
                 return {
                     id: name,
                     name: snakeToWords(name),
@@ -358,7 +359,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 };
             }));
         } else if (!agentTools) {
-            return (tools.map((name) => {
+            toolList = (tools.map((name) => {
                 return {
                     id: name,
                     name: snakeToWords(name),
@@ -366,15 +367,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 };
             }));
         } else {
-            const newList = agentTools.filter(p => p.enable).map((tool) => {
+            toolList = agentTools.filter(p => p.enable).map((tool) => {
                 return {
                     id: tool.id,
                     name: snakeToWords(tool.name),
                     enable: true
                 };
             });
-            return newList;
         }
+        return toolList.concat(globalToolList);
     };
     getAgents = () => {
         const { docType, plugins } = this.context;
@@ -531,8 +532,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
     };
     buildAllTools = async () => {
         const agentTools: IAgentToolItem[] = this.getTools();
+
         const { toolMap = {}, tools = [], toolDescription, skillDescription } = await this.buildTools(agentTools);
-        // const { agentMap = {}, agents = [] } = this.buildAgentTools(colAgents);
+
         return {
             tools: tools,
             toolMap: {

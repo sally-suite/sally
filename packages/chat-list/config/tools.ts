@@ -1,0 +1,1 @@
+export const globalTools = ['save_memory', 'save_as_skill'] as string[];

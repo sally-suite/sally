@@ -136,7 +136,7 @@ export default function useAgentTools(plugin: IChatPlugin, plugins: IChatPlugin[
         //     setAgentTools(tls);
         // } else {
         if (plugin.tools && plugin.tools.length > 0) {
-            const toolList = plugin.tools.concat(['save_as_skill', 'save_memory']).filter(name => tools.some(tool => tool.name == name));
+            const toolList = plugin.tools.filter(name => tools.some(tool => tool.name == name));
             const list = toolList.map((id) => {
                 return {
                     id,
