@@ -6,7 +6,18 @@ export const main: ITool['func'] = async ({ commands }: { commands: IDocCommand[
     if (!docApi.executeCommands) {
         return { success: false, message: 'executeCommands API is not available on this platform' };
     }
-    return await docApi.executeCommands(commands);
+    const result = await docApi.executeCommands(commands);
+    
+    const altersStructure = commands.some((cmd: any) => {
+        if (cmd.action === 'insert_after' || cmd.action === 'delete') return true;
+        if (cmd.action === 'replace_text' && cmd.new_text && cmd.new_text.includes('\n')) return true;
+        return false;
+    });
+
+    if (result.success && altersStructure) {
+        result.message = (result.message || '') + '\n\nIMPORTANT: The document anchors may have changed. You MUST call read_document or get_document_map to refresh the anchors before the next operation.';
+    }
+    return result;
 };
 
 export default {

@@ -16,7 +16,12 @@ export const func = async ({ operations }: { operations: { anchor: string; new_t
         new_text: sanitizeText(op.new_text)
     }));
 
-    return await docApi.executeCommands(commands);
+    const result = await docApi.executeCommands(commands);
+    const hasMultipleParagraphs = commands.some((cmd: any) => cmd.new_text && cmd.new_text.includes('\n'));
+    if (result.success && hasMultipleParagraphs) {
+        result.message = (result.message || '') + '\n\nIMPORTANT: If the new text contained multiple paragraphs, the document anchors may have changed. You MUST call read_document or get_document_map to refresh the anchors before the next operation.';
+    }
+    return result;
 
 };
 
