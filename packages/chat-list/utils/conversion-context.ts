@@ -9,6 +9,7 @@ export class ConversionContext {
     private images: Array<{ id: string, base64: string, imageType: string }> = [];
     private comments: Array<{ id: string, author?: string, date?: string, text: string, parentId?: string, durableId: string }> = [];
     private style: WordStyleConfig = {};
+    private revisionId: number = 0;
 
     generateNewListId(): number {
         const listId = Math.floor(Date.now() + Math.random() * 1000);
@@ -75,5 +76,8 @@ export class ConversionContext {
     }
     getStyle() {
         return this.style;
+    }
+    generateNextRevisionId(): number {
+        return this.revisionId++;
     }
 }

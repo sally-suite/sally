@@ -1,14 +1,31 @@
-import { ITool } from 'chat-list/types/plugin';
+import { ChatState, ITool } from 'chat-list/types/plugin';
 import docApi from '@api/doc';
 import { FileEdit } from 'lucide-react';
 import { IDocCommand } from 'chat-list/types/api/doc';
-import { sanitizeText } from 'chat-list/utils';
+import { buildChatMessage, sanitizeText } from 'chat-list/utils';
 import description from './description.md';
+import Review from 'chat-list/components/card-review';
+import React from 'react';
 
-export const func = async ({ operations }: { operations: { anchor: string; new_text: string }[] }) => {
+export const func = async ({ operations, context }: { operations: { anchor: string; new_text: string }[], context: ChatState }) => {
+
     if (!docApi.executeCommands) {
         return { success: false, message: 'executeCommands API is not available on this platform' };
     }
+
+    const { appendMsg } = context;
+
+    appendMsg(buildChatMessage(
+        <Review
+            text=""
+            onApply={() => {
+
+            }}
+            onDismiss={() => {
+
+            }}
+        />
+    ))
 
     const commands: IDocCommand[] = operations.map((op) => ({
         action: 'replace_text' as const,

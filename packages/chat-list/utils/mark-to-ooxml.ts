@@ -1143,6 +1143,22 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                             ))
                         );
                         return iStr;
+                    case 'ins':
+                        const insId = ctx.generateNextRevisionId();
+                        const insAuthor = node.getAttribute('author') || 'System';
+                        const insDate = node.getAttribute('date') || new Date().toISOString();
+                        const insContent = await mapJoinAsync(Array.from(node.childNodes), (child: HTMLElement) =>
+                            processNode(child as any, true, level + 1, listId, styleProps)
+                        );
+                        return `<w:ins w:id="${insId}" w:author="${escapeXmlSpecialChars(insAuthor)}" w:date="${escapeXmlSpecialChars(insDate)}">${insContent}</w:ins>`;
+                    case 'del':
+                        const delId = ctx.generateNextRevisionId();
+                        const delAuthor = node.getAttribute('author') || 'System';
+                        const delDate = node.getAttribute('date') || new Date().toISOString();
+                        const delContent = await mapJoinAsync(Array.from(node.childNodes), (child: HTMLElement) =>
+                            processNode(child as any, true, level + 1, listId, { ...styleProps, isDeletion: true })
+                        );
+                        return `<w:del w:id="${delId}" w:author="${escapeXmlSpecialChars(delAuthor)}" w:date="${escapeXmlSpecialChars(delDate)}">${delContent}</w:del>`;
                     case 'sup':
                         // 处理上标
                         const supStr = await mapJoinAsync(Array.from(node.childNodes), (
@@ -1385,9 +1401,11 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                     const hasLineBreak = breakIndex > 0 && breakIndex < text.length - 1;
                     if (hasLineBreak) {
                         const textParts = text.trim().split('\n').map(part => escapeXmlSpecialChars(part.trim()));
-                        return textParts.map(part => `<w:r>${rPr}<w:t xml:space="preserve">${part}</w:t></w:r>`).join('<w:br/>');
+                        const tTag = (styleProps as any).isDeletion ? 'w:delText' : 'w:t';
+                        return textParts.map(part => `<w:r>${rPr}<${tTag} xml:space="preserve">${part}</${tTag}></w:r>`).join('<w:br/>');
                     }
-                    return `<w:r>${rPr}<w:t xml:space="preserve">${escapedText}</w:t></w:r>`;
+                    const tTag = (styleProps as any).isDeletion ? 'w:delText' : 'w:t';
+                    return `<w:r>${rPr}<${tTag} xml:space="preserve">${escapedText}</${tTag}></w:r>`;
                     // return `<w:r><w:t>${node.textContent}</w:t></w:r>`;
                 }
                 return '';
