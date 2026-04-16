@@ -1031,16 +1031,22 @@ async function executeSingleCommand(
     insertionTail?: Map<string, number>,
     dummyParas?: any[]
 ): Promise<void> {
-    switch (cmd.action) {
-        case 'replace_text': return cmdReplaceText(cmd, map, dummyParas ?? []);
-        case 'apply_style': return cmdApplyStyle(cmd as any, map);
-        case 'insert_after': return cmdInsertAfter(cmd, map, insertionTail ?? new Map(), dummyParas ?? []);
-        case 'delete': return cmdDelete(cmd, map);
-        case 'replace_cell': return cmdReplaceCell(cmd, map, dummyParas ?? []);
-        case 'add_comment': return cmdAddComment(cmd, map);
-        case 'get_style': return cmdGetStyle(cmd as Extract<ICommand, { action: 'get_style' }>, map);
-        case 'ensure_bookmark': return cmdEnsureBookmark(cmd as Extract<ICommand, { action: 'ensure_bookmark' }>, map);
-        case 'focus': return cmdFocusWithRef(ctx, cmd as Extract<ICommand, { action: 'focus' }>, map);
-        default: throw new Error(`Unknown action: ${(cmd as any).action}`);
+    window.Application.ScreenUpdating = false;
+    try {
+        switch (cmd.action) {
+            case 'replace_text': return cmdReplaceText(cmd, map, dummyParas ?? []);
+            case 'apply_style': return cmdApplyStyle(cmd as any, map);
+            case 'insert_after': return cmdInsertAfter(cmd, map, insertionTail ?? new Map(), dummyParas ?? []);
+            case 'delete': return cmdDelete(cmd, map);
+            case 'replace_cell': return cmdReplaceCell(cmd, map, dummyParas ?? []);
+            case 'add_comment': return cmdAddComment(cmd, map);
+            case 'get_style': return cmdGetStyle(cmd as Extract<ICommand, { action: 'get_style' }>, map);
+            case 'ensure_bookmark': return cmdEnsureBookmark(cmd as Extract<ICommand, { action: 'ensure_bookmark' }>, map);
+            case 'focus': return cmdFocusWithRef(cmd as Extract<ICommand, { action: 'focus' }>, map);
+            default: throw new Error(`Unknown action: ${(cmd as any).action}`);
+        }
+    } finally {
+        window.Application.ScreenUpdating = true;
     }
+
 }
