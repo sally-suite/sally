@@ -1017,7 +1017,7 @@ async function cmdFocusWithRef(
     }
 
     // 将光标移动到 range 末尾（对应 Office JS 的 SelectionMode.end）
-    range.Collapse(0); // 0 = wdCollapseEnd
+    range.Collapse(1); // 0 = wdCollapseEnd
     range.Select();
 }
 
