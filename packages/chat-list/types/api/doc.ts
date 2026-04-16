@@ -152,7 +152,8 @@ export type IDocCommand =
     | { action: 'replace_cell'; anchor: string; col: number; new_text: string }
     | { action: 'add_comment'; anchor: string; text: string; comment: string }
     | { action: 'get_style'; anchor: string; style?: WordStyleConfig }
-    | { action: 'ensure_bookmark'; anchor: string; bookmarkName?: string; existed?: boolean };
+    | { action: 'ensure_bookmark'; anchor: string; bookmarkName?: string; existed?: boolean }
+    | { action: 'focus'; anchor: string };
 
 export interface IDocCommandResult {
     success: boolean;

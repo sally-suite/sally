@@ -18,9 +18,16 @@ export const main: ITool['func'] = async ({ context, ...options }: any): Promise
         context_blocks = 50
     } = options;
 
+    //const TOOL_HINT = ''//'\n\n---\n\n(Hint: When citing document content, ALWAYS use the clickable link format [§N](§N). Ensure the tool is in "tools" list, if not use "get_tool_schema" tool to get tool definition.)';
+    const TOOL_HINT = '\n\n---\n\n(Hint: When citing document content, extract the `§N` from `[§N|STYLE]` prefixes and ALWAYS use the clickable Markdown link format `[§N](§N)` (e.g., `[§2](§2)`).)';
+
     // If user specified range or keyword, use readDoc directly
     if (start_anchor !== null || end_anchor !== null || around_keyword !== null) {
-        return await readDoc(options);
+        const res = await readDoc(options);
+        if (res.success && res.content) {
+            res.content += TOOL_HINT;
+        }
+        return res;
     }
 
     // Otherwise, check document length first
@@ -43,9 +50,9 @@ export const main: ITool['func'] = async ({ context, ...options }: any): Promise
     // }
 
     if (!fullContent)
-        return 'No content found in the document, use "§0" as anchor to insert content at the beginning of the document.';
+        return 'No content found in the document, use "§0" as anchor to insert content at the beginning of the document.' + TOOL_HINT;
 
-    return fullContent;
+    return fullContent + TOOL_HINT;
 };
 
 export default {

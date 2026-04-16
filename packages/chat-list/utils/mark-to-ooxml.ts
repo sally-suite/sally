@@ -1145,7 +1145,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                         return iStr;
                     case 'ins':
                         const insId = ctx.generateNextRevisionId();
-                        const insAuthor = node.getAttribute('author') || 'System';
+                        const insAuthor = node.getAttribute('author') || 'Sally';
                         const insDate = node.getAttribute('date') || new Date().toISOString();
                         const insContent = await mapJoinAsync(Array.from(node.childNodes), (child: HTMLElement) =>
                             processNode(child as any, true, level + 1, listId, styleProps)
@@ -1153,7 +1153,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                         return `<w:ins w:id="${insId}" w:author="${escapeXmlSpecialChars(insAuthor)}" w:date="${escapeXmlSpecialChars(insDate)}">${insContent}</w:ins>`;
                     case 'del':
                         const delId = ctx.generateNextRevisionId();
-                        const delAuthor = node.getAttribute('author') || 'System';
+                        const delAuthor = node.getAttribute('author') || 'Sally';
                         const delDate = node.getAttribute('date') || new Date().toISOString();
                         const delContent = await mapJoinAsync(Array.from(node.childNodes), (child: HTMLElement) =>
                             processNode(child as any, true, level + 1, listId, { ...styleProps, isDeletion: true })

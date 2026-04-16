@@ -450,7 +450,7 @@ class OOXMLConverter {
                 i++;
                 continue;
             }
-            console.log(nodeName)
+
             // ── 检测评论开始 ────────────────────────
             if (nodeName === 'w:commentRangeStart') {
                 const id = child.getAttribute('w:id');

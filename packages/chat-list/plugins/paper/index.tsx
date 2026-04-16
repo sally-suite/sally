@@ -48,7 +48,7 @@ export class Paper extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   // tools: any[] = ['search', 'get_page_content', 'insert_text', 'read_document', 'search_papers'];
-  tools: any[] = ['get_document_map', 'read_document', 'search', 'search_papers', 'get_page_content', 'open_drawio', 'append_text_chunk', 'commit_text_insert', 'execute_commands', 'get_comments', 'reply_to_comments', 'code_interpreter', 'apply_style', 'insert_after', 'delete_element', 'replace_cell', 'add_comment', 'replace_text', 'ensure_bookmark'];
+  tools: any[] = ['get_document_map', 'read_document', 'search', 'search_papers', 'get_page_content', 'open_drawio', 'append_text_chunk', 'commit_text_insert', 'get_comments', 'reply_to_comments', 'code_interpreter', 'apply_style', 'insert_after', 'delete_element', 'replace_cell', 'add_comment', 'replace_text', 'ensure_bookmark'];
 
   agents: any[] = [];
   // injectContext = async () => {

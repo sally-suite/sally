@@ -939,6 +939,24 @@ async function cmdEnsureBookmarkWithRef(
     cmd.existed = false;
 }
 
+async function cmdFocusWithRef(
+    ctx: Word.RequestContext,
+    cmd: Extract<ICommand, { action: 'focus' }>,
+    map: ResolvedMap,
+): Promise<void> {
+    const entry = map.get(cmd.anchor);
+    if (!entry) throw new Error(`${cmd.anchor} not found`);
+
+    let range: Word.Range;
+
+    if (entry.type === 'document_start') {
+        range = ctx.document.body.getRange(Word.RangeLocation.start);
+    } else {
+        range = entry.obj.getRange(Word.RangeLocation.whole);
+    }
+    range.select(Word.SelectionMode.end)
+}
+
 // ─────────────────────────────────────────────
 // 分发入口
 // ─────────────────────────────────────────────
@@ -959,10 +977,11 @@ async function executeSingleCommandWithRef(
         case 'add_comment': return cmdAddCommentWithRef(ctx, cmd, map);
         case 'get_style': return cmdGetStyleWithRef(ctx, cmd as Extract<ICommand, { action: 'get_style' }>, map);
         case 'ensure_bookmark': return cmdEnsureBookmarkWithRef(
-            ctx, 
-            cmd as Extract<ICommand, { action: 'ensure_bookmark' }>, 
+            ctx,
+            cmd as Extract<ICommand, { action: 'ensure_bookmark' }>,
             map
         );
+        case 'focus': return cmdFocusWithRef(ctx, cmd as Extract<ICommand, { action: 'focus' }>, map);
         default: throw new Error(`Unknown action: ${(cmd as any).action}`);
     }
 }

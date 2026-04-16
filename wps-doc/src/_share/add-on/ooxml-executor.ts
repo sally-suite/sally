@@ -1000,6 +1000,27 @@ async function cmdGetStyle(
     }
 }
 
+async function cmdFocusWithRef(
+    cmd: Extract<ICommand, { action: 'focus' }>,
+    map: ResolvedMap,
+): Promise<void> {
+    const entry = map.get(cmd.anchor);
+    if (!entry) throw new Error(`${cmd.anchor} not found`);
+
+    let range: any;
+
+    if (entry.type === 'document_start') {
+        const doc = window.Application.ActiveDocument;
+        range = doc.Range(doc.Content.Start, doc.Content.Start);
+    } else {
+        range = entry.obj.Range;
+    }
+
+    // 将光标移动到 range 末尾（对应 Office JS 的 SelectionMode.end）
+    range.Collapse(0); // 0 = wdCollapseEnd
+    range.Select();
+}
+
 // ─────────────────────────────────────────────
 // 分发入口
 // ─────────────────────────────────────────────
@@ -1019,6 +1040,7 @@ async function executeSingleCommand(
         case 'add_comment': return cmdAddComment(cmd, map);
         case 'get_style': return cmdGetStyle(cmd as Extract<ICommand, { action: 'get_style' }>, map);
         case 'ensure_bookmark': return cmdEnsureBookmark(cmd as Extract<ICommand, { action: 'ensure_bookmark' }>, map);
+        case 'focus': return cmdFocusWithRef(ctx, cmd as Extract<ICommand, { action: 'focus' }>, map);
         default: throw new Error(`Unknown action: ${(cmd as any).action}`);
     }
 }

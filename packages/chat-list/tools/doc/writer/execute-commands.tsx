@@ -7,7 +7,7 @@ export const main: ITool['func'] = async ({ commands }: { commands: IDocCommand[
         return { success: false, message: 'executeCommands API is not available on this platform' };
     }
     const result = await docApi.executeCommands(commands);
-    
+
     const altersStructure = commands.some((cmd: any) => {
         if (cmd.action === 'insert_after' || cmd.action === 'delete') return true;
         if (cmd.action === 'replace_text' && cmd.new_text && cmd.new_text.includes('\n')) return true;
