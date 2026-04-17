@@ -90,26 +90,20 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     //   ]);
     //   appendMsg(this.buildChatMessage(JSON.stringify(result, null, 2), 'text'))
     // } else {
-    //   const result = await docApi.executeCommands([
-    //     {
-    //       action: 'apply_style' as const,
-    //       anchor: '§1',
-    //       role: "body",
-    //       props: {
-    //         lineSpacing: 1.5,
-    //       }
-    //     },
-    //     {
-    //       action: 'apply_style' as const,
-    //       anchor: '§2',
-    //       role: "body",
-    //       props: {
-    //         lineSpacing: 2,
-    //       }
-    //     }
+    //   //{"operations": [{"anchor":"§7","new_text":"<del author=\"User\">\\(A\\)和\\(B\\)分别表示两个\\(n\\)维向量；</del><ins author=\"User\">\\(A\\) and \\(B\\) represent two \\(n\\)-dimensional vectors respectively;</ins>"},{"anchor":"§8","new_text":"<del author=\"User\">\\(A\\cdot B\\)表示向量\\(A\\)与\\(B\\)的点积（内积）；</del><ins author=\"User\">\\(A\\cdot B\\) represents the dot product (inner product) of vectors \\(A\\) and \\(B\\);</ins>"}], "auto_apply": true}
+    //   const result = await docApi.executeCommands([{
+    //     action: "replace_text",
+    //     "anchor": "§1",
+    //     "new_text": "<del author=\"User\">\\(A\\)</del><ins author=\"User\">\\(A\\) and \\(B\\) ;</ins>"
+    //   },
+    //     // {
+    //     //   action: "replace_text",
+    //     //   "anchor": "§2",
+    //     //   "new_text": "<del author=\"User\">\\(A\\cdot B\\)表示向量\\(A\\)与\\(B\\)的点积（内积）；</del><ins author=\"User\">\\(A\\cdot B\\) represents the dot product (inner product) of vectors \\(A\\) and \\(B\\);</ins>"
+    //     // }
     //   ]);
+    //   appendMsg(this.buildChatMessage(JSON.stringify(result, null, 2), 'text'))
     // }
-    // docApi.insertText(`<comment id="0" author="洪印 李" date="2026-04-05T21:06:00Z" text="哈哈"><comment id="1" author="洪印 李" date="2026-04-05T21:40:00Z" text="谢谢"><comment id="2" author="洪印 李" date="2026-04-05T21:41:00Z" text="thanks">太好了！我已经成功在第一个公式下面插入了一</comment></comment></comment>个变量说明表格。表格包含了公式中所有变量的详细说明：`)
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
