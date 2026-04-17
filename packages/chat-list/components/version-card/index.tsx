@@ -2,26 +2,20 @@
 
 import { useEffect, useState } from "react"
 import { Button } from "chat-list/components/ui/button"
-import { Calendar, ChevronRight, CreditCard, HelpCircle, LogOut, RefreshCw, X } from "lucide-react"
+import { Calendar, ChevronRight, CreditCard, HelpCircle, LogOut, RefreshCw } from "lucide-react"
 import React from "react"
-import Modal from "chat-list/components/modal"
 import useUserState from "chat-list/hook/useUserState"
 import { useTranslation } from "react-i18next"
-import { formatNumber } from "chat-list/utils"
 import DotLoader from "../dot-loader"
 import Tooltip from "../tooltip"
 import {
     Dialog,
-    DialogClose,
     DialogContent,
-    DialogDescription,
-    DialogFooter,
     DialogHeader,
-    DialogTitle,
-    DialogTrigger,
 } from "chat-list/components/ui/dialog";
 import { Badge } from "../ui/badge"
-import { SHEET_CHAT_SITE } from "chat-list/config/site"
+import { OFFICIAL_URL } from "chat-list/config/urls"
+import { openUrl } from "chat-list/utils"
 interface VersionPopupCardProps {
     title: string;
     open: boolean;
@@ -53,11 +47,9 @@ export default function VersionPopupCard({ title, open, onClose }: VersionPopupC
     }
 
     const openPricing = (e: React.MouseEvent<HTMLAnchorElement, MouseEvent>) => {
-        if ((window as any).wps != null) {
-            e.preventDefault();
-            const url = `https://www.sally.bot/${local}/pricing`;
-            (window as any).wps.OAAssist.ShellExecute(url);
-        }
+        e.preventDefault();
+        const url = `${OFFICIAL_URL}/pricing`;
+        openUrl(url)
     }
     const onOpenChange = (open: boolean) => {
         if (!open) {
@@ -179,7 +171,7 @@ export default function VersionPopupCard({ title, open, onClose }: VersionPopupC
                 <hr className="my-2" />
                 {/* 套餐信息 */}
                 <div className="flex  items-center justify-center group">
-                    <a className='link text-sm flex flex-row items-center' target='_blank' rel="noreferrer" onClick={openPricing} href={`${SHEET_CHAT_SITE}/pricing`} >
+                    <a className='link text-sm flex flex-row items-center' target='_blank' rel="noreferrer" onClick={openPricing} >
                         {
                             t('common.plans_pricing', 'Plans & Pricing')
                         }

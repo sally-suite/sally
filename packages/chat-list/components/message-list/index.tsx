@@ -18,7 +18,7 @@ function getToBottom(el: HTMLElement) {
 }
 
 function isNearBottom(el: HTMLElement, n: number) {
-    const offsetHeight = Math.max(el.offsetHeight, 600);
+    const offsetHeight = Math.max(el.offsetHeight, 50);
     return getToBottom(el) < offsetHeight * n;
 }
 

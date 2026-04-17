@@ -5,7 +5,7 @@
 //     generateDocumentSelectedText
 // } from 'chat-list/utils/ooxml-to-latex';
 
-// import { convertFlatOpcToMarkdown } from 'chat-list/utils/word-to-latex'
+import { convertFlatOpcToMarkdown } from 'chat-list/utils/word-to-latex'
 import { convertFlatOpcToAnchored } from 'chat-list/utils/ooxml-converter';
 
 export interface SelectionData {
@@ -59,9 +59,8 @@ async function getWPSSelectionData(): Promise<SelectionData> {
 export async function getDocumentSelectedText(): Promise<string | null> {
     const selectionData = await getWPSSelectionData();
     try {
-        const content = await convertFlatOpcToAnchored(selectionData.ooxml, {
+        const content = await convertFlatOpcToMarkdown(selectionData.ooxml, {
             imageMode: 'skip',
-            showParagraphNumber: false
         })
         return content;
     } catch (error) {

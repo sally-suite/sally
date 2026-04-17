@@ -144,14 +144,10 @@ function buildRawStyleFromParagraph(para: Word.Paragraph): Partial<WordStyleConf
 
     const fontSize = safeNum(para.font?.size);
 
-    const convertPointsToLines = (points: number | undefined, fontSizePt: number | undefined): number | undefined => {
-        if (!points || points <= 0 || !fontSizePt || fontSizePt <= 0) return undefined;
-        const lines = points / fontSizePt;
-        return Math.max(0.5, Math.min(3.0, lines));
-    };
-
     const lineSpacingInPoints = para?.lineSpacing;
-    const lineSpacingInLines = convertPointsToLines(lineSpacingInPoints, fontSize);
+    const lineSpacingInLines = (lineSpacingInPoints != null && lineSpacingInPoints > 0)
+        ? Math.max(0.5, Math.min(3.0, lineSpacingInPoints / 12))
+        : undefined;
 
     return {
         paragraph: {
@@ -321,10 +317,20 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
 
     const getStyleCommands = applied.filter(c => c.action === 'get_style').map(optimizeCmd);
 
+    // 在 getStyleCommands 附近，加上 ensure_bookmark 结果的透传
+    const bookmarkResults = applied
+        .filter(c => c.action === 'ensure_bookmark')
+        .map(c => ({
+            action: c.action,
+            anchor: c.anchor,
+            bookmarkName: (c as any).bookmarkName,
+            existed: (c as any).existed,
+        }));
+
     return {
         success: isSuccess,
         message: `Applied ${applied.length}/${commands.length} commands`,
-        applied: isSuccess ? getStyleCommands : applied.map(optimizeCmd),
+        applied: isSuccess ? [...getStyleCommands, ...bookmarkResults] : applied.map(optimizeCmd),
         failed: failed.map(f => ({ ...f, command: optimizeCmd(f.command) })),
     };
 }
@@ -361,7 +367,7 @@ function getTableEntry(map: ResolvedMap, anchor: string): Word.Table {
 async function loadParaStyle(ctx: Word.RequestContext, para: Word.Paragraph): Promise<Partial<WordStyleConfig>> {
     para.load(['font/size', 'font/name', 'font/bold', 'font/color',
         'alignment', 'spaceBeforeParagraph',
-        'spaceAfterParagraph', 'lineSpacing',
+        'spaceAfterParagraph', 'lineSpacing', 'lineSpacingRule',
         'firstLineIndent']);
 
     await ctx.sync();
@@ -378,6 +384,114 @@ async function loadCellStyle(ctx: Word.RequestContext, table: Word.Table, row = 
     const first = paras.items[0];
     if (!first) return null;
     return loadParaStyle(ctx, first);
+}
+
+// ─────────────────────────────────────────────
+// 工具函数：从 OOXML 中查找段落已有的书签名
+// ─────────────────────────────────────────────
+
+/**
+ * 扫描 OOXML，返回第 blockIndex（0-based）个直属 w:p 段落上已有的书签名
+ * 找不到返回 null
+ */
+function findExistingBookmarkInBlock(ooxml: string, blockIndex: number): string | null {
+    const doc = new DOMParser().parseFromString(ooxml, 'application/xml');
+    const bodyEl = doc.getElementsByTagNameNS(
+        'http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'body'
+    )[0];
+    if (!bodyEl) return null;
+
+    let idx = 0;
+    for (const child of Array.from(bodyEl.children)) {
+        const tag = child.localName;
+        if (tag === 'p') {
+            if (idx === blockIndex) {
+                // 在这个段落里找 w:bookmarkStart
+                const marks = child.getElementsByTagNameNS(
+                    'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
+                    'bookmarkStart'
+                );
+                for (let i = 0; i < marks.length; i++) {
+                    const name = marks[i].getAttribute('w:name');
+                    // 过滤掉 Word 内部的匿名书签（_GoBack 等）
+                    if (name && !name.startsWith('_GoBack')) return name;
+                }
+                return null;
+            }
+            idx++;
+        } else if (tag === 'tbl') {
+            if (idx === blockIndex) return null; // 表格不支持书签
+            idx++;
+        } else if (tag === 'sdt') {
+            const sdtContent = Array.from(child.children).find(c => c.localName === 'sdtContent');
+            if (sdtContent) {
+                for (const c of Array.from(sdtContent.children)) {
+                    if (c.localName === 'p') idx++;
+                }
+            }
+        }
+    }
+    return null;
+}
+
+/**
+ * 扫描 OOXML，找到文档内已用的最大 w:bookmarkStart w:id，
+ * 用于生成不冲突的新 ID
+ */
+function findMaxBookmarkId(ooxml: string): number {
+    const matches = ooxml.match(/w:id="(\d+)"/g) ?? [];
+    let max = 0;
+    for (const m of matches) {
+        const n = parseInt(m.replace(/\D/g, ''), 10);
+        if (n > max) max = n;
+    }
+    return max;
+}
+
+/**
+ * 在段落 OOXML 的第一个 w:r 之前注入 bookmarkStart/End
+ * 保持段落原有 pPr 和所有 run 不变
+ */
+function injectBookmarkIntoParagraphOoxml(
+    paraOoxml: string,
+    bookmarkId: number,
+    bookmarkName: string
+): string {
+    const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+    const doc = new DOMParser().parseFromString(paraOoxml, 'application/xml');
+
+    const pNodes = doc.getElementsByTagNameNS(W, 'p');
+    if (pNodes.length === 0) return paraOoxml;
+
+    const p = pNodes[0];
+
+    const bmStart = doc.createElementNS(W, 'w:bookmarkStart');
+    bmStart.setAttribute('w:id', String(bookmarkId));
+    bmStart.setAttribute('w:name', bookmarkName);
+
+    const bmEnd = doc.createElementNS(W, 'w:bookmarkEnd');
+    bmEnd.setAttribute('w:id', String(bookmarkId));
+
+    const firstRun = p.getElementsByTagNameNS(W, 'r')[0];
+    const runs = Array.from(p.getElementsByTagNameNS(W, 'r'));
+    const lastRun = runs[runs.length - 1];
+
+    if (firstRun) {
+        // bookmarkStart 插在第一个 run 之前
+        p.insertBefore(bmStart, firstRun);
+        // bookmarkEnd 插在最后一个 run 之后
+        if (lastRun.nextSibling) {
+            p.insertBefore(bmEnd, lastRun.nextSibling);
+        } else {
+            p.appendChild(bmEnd);
+        }
+    } else {
+        // 空段落：两者都追加到末尾
+        p.appendChild(bmStart);
+        p.appendChild(bmEnd);
+    }
+
+    return new XMLSerializer().serializeToString(doc);
 }
 
 // ─────────────────────────────────────────────
@@ -469,11 +583,7 @@ async function cmdApplyStyleWithRef(
         if (p.rightIndent !== undefined) para.rightIndent = p.rightIndent;
 
         if (p.lineSpacing !== undefined) {
-            // Office JS lineSpacing 单位是磅，需要先 load fontSize
-            para.load('font/size');
-            await ctx.sync();
-            const ptSize = para.font.size ?? 12;
-            para.lineSpacing = p.lineSpacing * ptSize;
+            para.lineSpacing = p.lineSpacing * 12;
         }
     }
 }
@@ -777,6 +887,77 @@ async function cmdGetStyleWithRef(
 }
 
 // ─────────────────────────────────────────────
+// ensure_bookmark 实现
+// ─────────────────────────────────────────────
+
+async function cmdEnsureBookmarkWithRef(
+    ctx: Word.RequestContext,
+    cmd: Extract<ICommand, { action: 'ensure_bookmark' }>,
+    map: ResolvedMap,
+): Promise<void> {
+    const entry = map.get(cmd.anchor);
+    if (!entry) throw new Error(`${cmd.anchor} not found`);
+    if (entry.type !== 'paragraph') throw new Error(`${cmd.anchor} is a ${entry.type}, cannot add bookmark`);
+    // if (entry.type === 'document_start') throw new Error(`Cannot add bookmark to §0`);
+
+    const para = entry.obj;
+
+    // ── 读取 OOXML，检查是否已有书签 ────────────────────
+    const body = ctx.document.body;
+    const ooxmlResult = body.getOoxml();
+    await ctx.sync();
+
+    const blockIndex = anchorToIndex(cmd.anchor); // §N → N-1
+    const existing = findExistingBookmarkInBlock(ooxmlResult.value, blockIndex);
+
+    if (existing) {
+        // 已有书签，把书签名写回 cmd 供调用方读取
+        cmd.bookmarkName = existing;
+        cmd.existed = true;
+        return;
+    }
+
+    // ── 生成不冲突的书签 ID 和名称 ──────────────────────
+    const newId = findMaxBookmarkId(ooxmlResult.value) + 1;
+    const bookmarkName = cmd.bookmarkName ?? `_Ref_${cmd.anchor.replace('§', '')}`;
+
+    // ── 正确实现：读取段落 OOXML → 注入书签 → replace ──
+    const paraRange = para.getRange(Word.RangeLocation.whole);
+    const paraOoxmlResult = paraRange.getOoxml();
+    await ctx.sync();
+
+    const injected = injectBookmarkIntoParagraphOoxml(
+        paraOoxmlResult.value,
+        newId,
+        bookmarkName
+    );
+
+    paraRange.insertOoxml(injected, Word.InsertLocation.replace);
+    await ctx.sync();
+
+    cmd.bookmarkName = bookmarkName;
+    cmd.existed = false;
+}
+
+async function cmdFocusWithRef(
+    ctx: Word.RequestContext,
+    cmd: Extract<ICommand, { action: 'focus' }>,
+    map: ResolvedMap,
+): Promise<void> {
+    const entry = map.get(cmd.anchor);
+    if (!entry) throw new Error(`${cmd.anchor} not found`);
+
+    let range: Word.Range;
+
+    if (entry.type === 'document_start') {
+        range = ctx.document.body.getRange(Word.RangeLocation.start);
+    } else {
+        range = entry.obj.getRange(Word.RangeLocation.whole);
+    }
+    range.select(Word.SelectionMode.end)
+}
+
+// ─────────────────────────────────────────────
 // 分发入口
 // ─────────────────────────────────────────────
 
@@ -795,6 +976,12 @@ async function executeSingleCommandWithRef(
         case 'replace_cell': return cmdReplaceCellWithRef(ctx, cmd, map, dummyParas ?? []);
         case 'add_comment': return cmdAddCommentWithRef(ctx, cmd, map);
         case 'get_style': return cmdGetStyleWithRef(ctx, cmd as Extract<ICommand, { action: 'get_style' }>, map);
+        case 'ensure_bookmark': return cmdEnsureBookmarkWithRef(
+            ctx,
+            cmd as Extract<ICommand, { action: 'ensure_bookmark' }>,
+            map
+        );
+        case 'focus': return cmdFocusWithRef(ctx, cmd as Extract<ICommand, { action: 'focus' }>, map);
         default: throw new Error(`Unknown action: ${(cmd as any).action}`);
     }
 }

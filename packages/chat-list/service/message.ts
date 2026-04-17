@@ -26,7 +26,7 @@ import { MAX_TOKENS, TEMPERATURE } from "chat-list/config/model";
 
 async function buildModelOptions(params: IChatBody) {
 
-    const { model, temperature, max_tokens, } = params;
+    const { model, temperature, max_tokens, enable_thinking } = params;
     const modelParams = await getModelParams();
 
     let tarTemperature = temperature;
@@ -38,30 +38,40 @@ async function buildModelOptions(params: IChatBody) {
         tarMaxTokens = modelParams.max_tokens || MAX_TOKENS;
     }
 
+    let tarEnableThinking = enable_thinking;
+    if (typeof tarEnableThinking == 'undefined') {
+        tarEnableThinking = modelParams.enable_thinking;
+    }
+
+    let options: any = {}
     if (model.includes('o3')) {
-        return {
+        options = {
             temperature: 0.7,
             max_completion_tokens: tarMaxTokens,
         }
-    }
-    if (model.includes('gpt-5')) {
-        return {
+    } else if (model.includes('gpt-5')) {
+        options = {
             temperature: 1,
             reasoning_effort: "low",
             max_completion_tokens: tarMaxTokens,
         }
-    }
-    if (model.includes('gpt-4')) {
-        return {
+    } else if (model.includes('gpt-4')) {
+        options = {
             temperature: 1,
             max_completion_tokens: tarMaxTokens,
         }
+    } else {
+        options = {
+            temperature: tarTemperature,
+            max_tokens: tarMaxTokens,
+        }
     }
-    
-    return {
-        temperature: tarTemperature,
-        max_tokens: tarMaxTokens,
+
+    if (tarEnableThinking) {
+        options.enable_thinking = true;
     }
+
+    return options;
 }
 
 

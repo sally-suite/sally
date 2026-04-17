@@ -279,37 +279,38 @@ export const formatTableByRange = async (row: number, col: number, rowNum: numbe
  */
 export async function copySheet(sourceSheet: string, targetSheet: string) {
     try {
-        // 获取当前活动文档
         const application = wps.EtApplication();
         const workbook = application.ActiveWorkbook;
 
-        // 获取源工作表
         const sheetToCopy = workbook.Worksheets.Item(sourceSheet);
 
-        // 检查目标工作表是否存在
         let tarSheet = null;
         try {
             tarSheet = workbook.Worksheets.Item(targetSheet);
-        } catch (error) {
-            // 如果目标工作表不存在，会抛出错误，此时 tarSheet 为 null
+        } catch (e) {
             tarSheet = null;
         }
 
-        // 复制工作表
-        const copiedSheet = sheetToCopy.Copy(null, sheetToCopy);
-        // console.log("复制工作表成功:", copiedSheet);
-        // // 如果目标工作表不存在，则重命名新工作表
-        // if (!tarSheet) {
-        //     copiedSheet.Name = targetSheet;
-        //     return targetSheet;
-        // } else {
-        //     // 如果目标工作表已存在，返回新工作表的名称（WPS会自动添加序号）
-        //     return copiedSheet.Name;
-        // }
+        // 执行复制
+        sheetToCopy.Copy(undefined, sheetToCopy);
+
+        // 获取新 sheet
+        const copiedSheet = application.ActiveSheet;
+
+        if (!tarSheet) {
+            try {
+                copiedSheet.Name = targetSheet;
+            } catch (e) {
+                console.warn("重命名失败:", e);
+            }
+            return copiedSheet.Name;
+        } else {
+            return copiedSheet.Name;
+        }
 
     } catch (error) {
         console.error("复制工作表时出错:", error);
-        throw error; // 抛出错误以便调用者处理
+        throw error;
     }
 }
 

@@ -1,4 +1,4 @@
-import { WordStyleConfig } from "@/types/word-style";
+import { WordStyleConfig } from 'chat-list/types/word-style';
 
 // 1. 定义转换上下文类
 export class ConversionContext {
@@ -7,7 +7,9 @@ export class ConversionContext {
     private listStateMap = new Map<string, { currentNumber: number, isOrdered: boolean }>();
     private hyperlinks: Array<{ id: string, url: string }> = [];
     private images: Array<{ id: string, base64: string, imageType: string }> = [];
+    private comments: Array<{ id: string, author?: string, date?: string, text: string, parentId?: string, durableId: string }> = [];
     private style: WordStyleConfig = {};
+    private revisionId: number = 0;
 
     generateNewListId(): number {
         const listId = Math.floor(Date.now() + Math.random() * 1000);
@@ -63,10 +65,19 @@ export class ConversionContext {
     getImages() {
         return this.images;
     }
+    addComment(comment: { id: string, author?: string, date?: string, text: string, parentId?: string, durableId: string }) {
+        this.comments.push(comment);
+    }
+    getComments() {
+        return this.comments;
+    }
     setStyle(style: WordStyleConfig) {
         this.style = style;
     }
     getStyle() {
         return this.style;
+    }
+    generateNextRevisionId(): number {
+        return this.revisionId++;
     }
 }

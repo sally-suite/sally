@@ -4,16 +4,14 @@ import {
   insertText, insertTable, getSelectedText, registSelectEvent, runScript,
   insertImage, getDocumentContent, getSelectedImageInfo, deselect, insertParagraph, insertTitle,
   removeLineBreaks, openDialog, insertFootnote, setTitleStyle, setParagraphStyle, setTableStyle, setImageStyle, insertFileFromBase64,
-  moveCursor, getOoxml, updateOoxml, updateDocumentContent, replaceTextAndComment
+  moveCursor, getOoxml, updateOoxml, updateDocumentContent, replaceTextAndComment, getCurrentCursorStyle
 } from '../add-on/doc'
-
-// import { setListStyleByLevel, setListStyle } from '../add-on/doc-style';
 
 import { generateDocumentReferences } from '../add-on/doc-references';
 
 import { addEquationNumbering, batchAddEquationNumbering } from '../add-on/equation'
 import { executeCommands } from '../add-on/ooxml-executor';
-import { getComments, replyToComments } from '../add-on/doc-review';
+import { getComments, replyToComments, deleteComments } from '../add-on/doc-review';
 
 class DocServiceMock implements IDocService {
   insertTable = insertTable;
@@ -24,9 +22,6 @@ class DocServiceMock implements IDocService {
   generateDocumentReferences = generateDocumentReferences
   getSelectedText = getSelectedText;
   getSelectedImageInfo = getSelectedImageInfo;
-  translateDocByGoogle: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet') => Promise<string>;
-  translateDocByGpt: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet', style?: string) => Promise<string>;
-  chatWithPrompt: (messages: IMessageBody[], options: IChatWithPromptOptions) => Promise<string>;
   registSelectEvent?: (callback: (text: string) => void) => Promise<void> = registSelectEvent;
   runScript = runScript;
   deselect = deselect;
@@ -55,5 +50,7 @@ class DocServiceMock implements IDocService {
 
   getComments = getComments;
   replyToComments = replyToComments;
+  deleteComments = deleteComments;
 }
+
 export default new DocServiceMock();

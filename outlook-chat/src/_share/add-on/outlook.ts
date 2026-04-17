@@ -22,7 +22,7 @@ export const insertText = async (text: string, options: {
 
             // Insert data of the appropriate type into the body.
             if (asyncResult.value === Office.CoercionType.Html) {
-                const html = await buildHtml(text)
+                const html = type === 'html' ? text : await buildHtml(text)
                 // Insert HTML into the body.
                 Office.context.mailbox.item.body.setSelectedDataAsync(html,
                     { coercionType: Office.CoercionType.Html, asyncContext: { optionalVariable1: 1, optionalVariable2: 2 } },
@@ -651,7 +651,7 @@ export const setBody = async (text?: string, type: 'text' | 'html' = 'text'): Pr
             // Insert data of the appropriate type into the body.
             if (asyncResult.value === Office.CoercionType.Html) {
                 // Insert HTML into the body.
-                const html = await buildHtml(text);
+                const html = type === 'html' ? (text || '') : await buildHtml(text || '');
                 item.body.setSelectedDataAsync(html, { coercionType: Office.CoercionType.Html },
                     (asyncResult) => {
                         if (asyncResult.status === Office.AsyncResultStatus.Failed) {

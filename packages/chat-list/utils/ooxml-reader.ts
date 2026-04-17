@@ -16,20 +16,20 @@ import docApi from '@api/doc';
 // ─────────────────────────────────────────────
 
 export interface IReadOptions {
-    view_range?: [number, number] | null;
-    include_line_numbers?: boolean;
+    start_anchor?: string | null;
+    end_anchor?: string | null;
     return_metadata?: boolean;
     around_keyword?: string | null;
-    context_lines?: number;
+    context_blocks?: number;
 }
 
 export interface IReadMetadata {
-    total_lines: number;
+    total_blocks: number;
     total_chars: number;
-    viewed_range: [number, number];
+    viewed_range?: [string, string];
     is_partial: boolean;
     estimated_tokens: number;
-    next_range_suggestion?: [number, number];
+    next_range_suggestion?: [string, string];
     located_by_keyword?: string;
 }
 
@@ -47,36 +47,31 @@ export interface IDocMapOptions {
 }
 
 export interface IKeywordLocation {
-    line_number: number;
     anchor: string;
     context: string;
-    suggested_range: [number, number];
+    suggested_range: [string, string];
 }
 
 export interface IHeadingEntry {
     anchor: string;
     level: number;
     text: string;
-    line_number: number;
-    suggested_range: [number, number];
+    suggested_range: [string, string];
 }
 
 export interface ITableEntry {
     anchor: string;
-    line_number: number;
     size: string;           // "列x行" 如 "3x2"
 }
 
 export interface IListEntry {
     anchor: string;
-    line_number: number;
     type: 'ordered' | 'unordered';
     text_preview: string;
 }
 
 export interface IImageEntry {
     anchor: string;
-    line_number: number;
 }
 
 export interface IDocStructure {
@@ -89,11 +84,11 @@ export interface IDocStructure {
 export interface IDocMapResponse {
     success: boolean;
     stats?: {
-        total_lines: number;
+        total_blocks: number;
         total_chars: number;
         estimated_tokens: number;
     };
-    samples?: Array<{ line_number: number; preview: string }>;
+    samples?: Array<{ anchor: string; preview: string }>;
     keyword_locations?: Record<string, IKeywordLocation[]>;
     structure?: IDocStructure;
     usage_hint?: string;
@@ -126,19 +121,28 @@ class OoxmlReader {
 
     // ── 辅助 ──────────────────────────────────
 
-    private addLineNumbers(content: string, startLine = 1): string {
-        const lines = content.split('\n');
-        const width = Math.max(4, (startLine + lines.length).toString().length);
-        return lines.map((line, i) => {
-            const num = (startLine + i).toString().padStart(width, ' ');
-            return `${num}\t${line}`;
-        }).join('\n');
+    private getAnchorByIndex(lines: string[], index: number): string | null {
+        if (index < 0 || index >= lines.length) return null;
+        const parsed = parseAnchorLine(lines[index]);
+        return parsed ? parsed.anchor : null;
     }
 
-    private findFirstKeywordLine(lines: string[], keyword: string): number {
+    private findIndexByAnchor(lines: string[], anchor: string): number {
+        if (!anchor) return -1;
+        const normalizedAnchor = anchor.startsWith('§') ? anchor : `§${anchor.replace('§', '')}`;
+        for (let i = 0; i < lines.length; i++) {
+            const parsed = parseAnchorLine(lines[i]);
+            if (parsed && parsed.anchor === normalizedAnchor) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private findFirstKeywordLineIndex(lines: string[], keyword: string): number {
         const kw = keyword.toLowerCase();
         for (let i = 0; i < lines.length; i++) {
-            if (lines[i].toLowerCase().includes(kw)) return i + 1; // 1-indexed
+            if (lines[i].toLowerCase().includes(kw)) return i; // 0-indexed
         }
         return -1;
     }
@@ -151,13 +155,17 @@ class OoxmlReader {
             if (!lines[i].toLowerCase().includes(kw)) continue;
 
             const parsed = parseAnchorLine(lines[i]);
+            if (!parsed) continue;
+
+            const startIdx = Math.max(0, i - 5);
+            const endIdx = Math.min(lines.length - 1, i + 50);
+
             locations.push({
-                line_number: i + 1,
-                anchor: parsed?.anchor ?? '',
+                anchor: parsed.anchor,
                 context: lines[i].substring(0, 100),
                 suggested_range: [
-                    Math.max(1, i - 5),
-                    Math.min(lines.length, i + 50),
+                    this.getAnchorByIndex(lines, startIdx) || '',
+                    this.getAnchorByIndex(lines, endIdx) || '',
                 ],
             });
 
@@ -180,10 +188,12 @@ class OoxmlReader {
             if (!parsed) continue;
 
             const { anchor, style, text } = parsed;
-            const lineNumber = i + 1;
-            const suggestedRange: [number, number] = [
-                Math.max(1, lineNumber - 2),
-                Math.min(lines.length, lineNumber + 50),
+            
+            const startIdx = Math.max(0, i - 2);
+            const endIdx = Math.min(lines.length - 1, i + 50);
+            const suggestedRange: [string, string] = [
+                this.getAnchorByIndex(lines, startIdx) || '',
+                this.getAnchorByIndex(lines, endIdx) || '',
             ];
 
             // 标题 H1~H6
@@ -191,9 +201,8 @@ class OoxmlReader {
             if (headingMatch) {
                 structure.headings.push({
                     anchor,
-                    level: parseInt(headingMatch[1]),
+                    level: parseInt(headingMatch[1], 10),
                     text: text.substring(0, 100),
-                    line_number: lineNumber,
                     suggested_range: suggestedRange,
                 });
                 continue;
@@ -203,7 +212,6 @@ class OoxmlReader {
             if (style.startsWith('TB:')) {
                 structure.tables.push({
                     anchor,
-                    line_number: lineNumber,
                     size: style.replace('TB:', ''),
                 });
                 continue;
@@ -213,7 +221,6 @@ class OoxmlReader {
             if (style === 'LB' || style === 'LN') {
                 structure.lists.push({
                     anchor,
-                    line_number: lineNumber,
                     type: style === 'LN' ? 'ordered' : 'unordered',
                     text_preview: text.substring(0, 80),
                 });
@@ -222,7 +229,7 @@ class OoxmlReader {
 
             // 图片
             if (style === 'IMG') {
-                structure.images.push({ anchor, line_number: lineNumber });
+                structure.images.push({ anchor });
                 continue;
             }
         }
@@ -238,71 +245,76 @@ class OoxmlReader {
      */
     async read(options: IReadOptions = {}): Promise<IReadResponse> {
         const {
-            view_range = null,
-            include_line_numbers = false,
+            start_anchor = null,
+            end_anchor = null,
             return_metadata = false,
             around_keyword = null,
-            context_lines = 50,
+            context_blocks = 50,
         } = options;
 
         try {
             const fullContent = await docApi.getDocumentContent();
             const lines = fullContent.split('\n');
-            const totalLines = lines.length;
+            const totalBlocks = lines.length;
+
+            let startIdx = 0;
+            let endIdx = totalBlocks - 1;
+            let isPartial = false;
 
             // 关键词定位
-            let effectiveRange = view_range;
-            if (around_keyword && !view_range) {
-                const kwLine = this.findFirstKeywordLine(lines, around_keyword);
-                if (kwLine === -1) {
+            if (around_keyword && !start_anchor && !end_anchor) {
+                const kwIndex = this.findFirstKeywordLineIndex(lines, around_keyword);
+                if (kwIndex === -1) {
                     return {
                         success: false,
                         error: `Keyword "${around_keyword}" not found`,
                         suggestion: 'Use get_map() to browse document structure',
                     };
                 }
-                effectiveRange = [
-                    Math.max(1, kwLine - context_lines),
-                    Math.min(totalLines, kwLine + context_lines),
-                ];
+                startIdx = Math.max(0, kwIndex - context_blocks);
+                endIdx = Math.min(totalBlocks - 1, kwIndex + context_blocks);
+                isPartial = true;
+            } else if (start_anchor || end_anchor) {
+                isPartial = true;
+                if (start_anchor) {
+                    const idx = this.findIndexByAnchor(lines, start_anchor);
+                    if (idx !== -1) startIdx = idx;
+                }
+                if (end_anchor) {
+                    const idx = this.findIndexByAnchor(lines, end_anchor);
+                    if (idx !== -1) {
+                        endIdx = idx;
+                    }
+                }
+                // Ensure valid range
+                if (startIdx > endIdx) {
+                    endIdx = totalBlocks - 1;
+                }
             }
 
-            let startLine: number, endLine: number, contentToReturn: string;
-
-            if (effectiveRange) {
-                startLine = Math.max(1, Math.min(effectiveRange[0], totalLines));
-                endLine = Math.max(startLine, Math.min(
-                    effectiveRange[1] === -1 ? totalLines : effectiveRange[1],
-                    totalLines,
-                ));
-                contentToReturn = lines.slice(startLine - 1, endLine).join('\n');
-            } else {
-                startLine = 1;
-                endLine = totalLines;
-                contentToReturn = fullContent;
-            }
-
-            if (include_line_numbers) {
-                contentToReturn = this.addLineNumbers(contentToReturn, startLine);
-            }
-
+            const contentToReturn = lines.slice(startIdx, endIdx + 1).join('\n');
             const response: IReadResponse = { success: true, content: contentToReturn };
 
-            if (return_metadata || effectiveRange || around_keyword) {
+            if (return_metadata || isPartial || around_keyword) {
+                const actualStartAnchor = this.getAnchorByIndex(lines, startIdx) || '';
+                const actualEndAnchor = this.getAnchorByIndex(lines, endIdx) || '';
+
                 response.metadata = {
-                    total_lines: totalLines,
+                    total_blocks: totalBlocks,
                     total_chars: fullContent.length,
-                    viewed_range: [startLine, endLine],
-                    is_partial: effectiveRange !== null,
+                    viewed_range: [actualStartAnchor, actualEndAnchor],
+                    is_partial: isPartial,
                     estimated_tokens: Math.ceil(contentToReturn.length / 4),
                 };
                 if (around_keyword) {
                     response.metadata.located_by_keyword = around_keyword;
                 }
-                if (endLine < totalLines) {
+                if (endIdx < totalBlocks - 1) {
+                    const nextStartIdx = endIdx + 1;
+                    const nextEndIdx = Math.min(nextStartIdx + 1000, totalBlocks - 1);
                     response.metadata.next_range_suggestion = [
-                        endLine + 1,
-                        Math.min(endLine + 1000, totalLines),
+                        this.getAnchorByIndex(lines, nextStartIdx) || '',
+                        this.getAnchorByIndex(lines, nextEndIdx) || ''
                     ];
                 }
             }
@@ -329,17 +341,18 @@ class OoxmlReader {
             const totalLines = lines.length;
 
             const stats = {
-                total_lines: totalLines,
+                total_blocks: totalLines,
                 total_chars: fullContent.length,
                 estimated_tokens: Math.ceil(fullContent.length / 4),
             };
 
             // 间隔采样，只保留有内容的行
-            const samples: Array<{ line_number: number; preview: string }> = [];
+            const samples: Array<{ anchor: string; preview: string }> = [];
             for (let i = 0; i < totalLines; i += sample_interval) {
                 const line = lines[i].trim();
+                const parsed = parseAnchorLine(line);
                 if (line) {
-                    samples.push({ line_number: i + 1, preview: line.substring(0, 100) });
+                    samples.push({ anchor: parsed?.anchor || '', preview: line.substring(0, 100) });
                 }
             }
 
@@ -360,7 +373,7 @@ class OoxmlReader {
                 keyword_locations,
                 structure,
                 usage_hint: [
-                    'Use read({ view_range }) to read a specific line range.',
+                    'Use read({ start_anchor, end_anchor }) to read a specific range.',
                     'Use read({ around_keyword }) to jump to content.',
                     'Use executeCommands([...]) from OOXMLCommandExecutor to modify the document.',
                 ].join(' '),

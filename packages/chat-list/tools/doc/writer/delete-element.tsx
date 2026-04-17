@@ -13,6 +13,9 @@ export const func = async ({ operations }: { operations: { anchor: string }[] })
     }));
     
     const result = await docApi.executeCommands(commands);
+    if (result.success) {
+        result.message = (result.message || '') + '\n\nIMPORTANT: The document anchors have changed. You MUST call read_document or get_document_map to refresh the anchors before the next operation.';
+    }
     return result;
 };
 

@@ -30,6 +30,7 @@ import './index.less';
 import useChatState from 'chat-list/hook/useChatState';
 import { cn } from 'chat-list/lib/utils';
 import FunctionCalls from './function-calls';
+import Comment from './comment';
 
 interface IMarkdownProps {
   docType?: string;
@@ -183,6 +184,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
               return <span {...props}></span>;
             },
             function_calls: FunctionCalls,
+            comment: Comment,
             // 'function-calls': FunctionCalls,
             ...components
           }}

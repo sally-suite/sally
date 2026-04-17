@@ -577,7 +577,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
      * 修改后的processListItem函数
      */
     async function processListItem(li: HTMLElement, isOrdered: boolean, level: number, listId: number, startValue?: number): Promise<string> {
-     
+
         let result = '';
         const state = ctx.getOrCreateListState(listId, level, isOrdered, startValue);
 
@@ -986,6 +986,57 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
         await Promise.all(loadPromises); // 只等待 base64 图片加载完成
     }
 
+    /**
+     * 把一个 {XREF:bookmark:"display"} / {PAGEREF:..} 占位符
+     * 还原成 Word 三段式字段 OOXML
+     */
+    function buildFieldOoxml(type: string, bookmark: string, display: string): string {
+        const instrText = type === 'PAGEREF'
+            ? ` PAGEREF ${bookmark} \\h `
+            : ` REF ${bookmark} \\h `;
+
+        return `
+            <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+            <w:r><w:instrText xml:space="preserve">${escapeXmlSpecialChars(instrText)}</w:instrText></w:r>
+            <w:r><w:fldChar w:fldCharType="separate"/></w:r>
+            <w:r><w:t xml:space="preserve">${escapeXmlSpecialChars(display)}</w:t></w:r>
+            <w:r><w:fldChar w:fldCharType="end"/></w:r>
+        `.trim();
+    }
+    type XrefSegment =
+        | { kind: 'text'; value: string }
+        | { kind: 'xref'; refType: string; bookmark: string; display: string };
+
+    /**
+     * 把含有占位符的文本拆成 [ {type:'text'|'xref', ...} ] 片段
+     */
+    function splitXrefPlaceholders(text: string): XrefSegment[] {
+        const pattern = /\{(XREF|PAGEREF):([^:]+):"([^"]*)"\}/g;
+        const segments: XrefSegment[] = [];
+
+        let lastIndex = 0;
+        let match: RegExpExecArray | null;
+
+        while ((match = pattern.exec(text)) !== null) {
+            if (match.index > lastIndex) {
+                segments.push({ kind: 'text', value: text.slice(lastIndex, match.index) });
+            }
+            segments.push({
+                kind: 'xref',
+                refType: match[1],   // XREF | PAGEREF
+                bookmark: match[2],
+                display: match[3],
+            });
+            lastIndex = pattern.lastIndex;
+        }
+
+        if (lastIndex < text.length) {
+            segments.push({ kind: 'text', value: text.slice(lastIndex) });
+        }
+
+        return segments;
+    }
+
     function processCode(codeText: string): string {
         // 按换行符拆分成数组
         const lines = codeText.split(/\r?\n/);
@@ -1034,8 +1085,10 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
         </w:tr>
     </w:tbl>`;
     }
+
+
     // 递归处理DOM节点
-    async function processNode(node: HTMLElement, inline: boolean, level = 0, listId = 0, styleProps = {}): Promise<string> {
+    async function processNode(node: HTMLElement, inline: boolean, level = 0, listId = 0, styleProps = {}, rootCommentId?: string): Promise<string> {
         // console.log(node.tagName)
         switch (node.nodeType) {
             case Node.ELEMENT_NODE:
@@ -1090,6 +1143,22 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                             ))
                         );
                         return iStr;
+                    case 'ins':
+                        const insId = ctx.generateNextRevisionId();
+                        const insAuthor = node.getAttribute('author') || 'Sally';
+                        const insDate = node.getAttribute('date') || new Date().toISOString();
+                        const insContent = await mapJoinAsync(Array.from(node.childNodes), (child: HTMLElement) =>
+                            processNode(child as any, true, level + 1, listId, styleProps)
+                        );
+                        return `<w:ins w:id="${insId}" w:author="${escapeXmlSpecialChars(insAuthor)}" w:date="${escapeXmlSpecialChars(insDate)}">${insContent}</w:ins>`;
+                    case 'del':
+                        const delId = ctx.generateNextRevisionId();
+                        const delAuthor = node.getAttribute('author') || 'Sally';
+                        const delDate = node.getAttribute('date') || new Date().toISOString();
+                        const delContent = await mapJoinAsync(Array.from(node.childNodes), (child: HTMLElement) =>
+                            processNode(child as any, true, level + 1, listId, { ...styleProps, isDeletion: true })
+                        );
+                        return `<w:del w:id="${delId}" w:author="${escapeXmlSpecialChars(delAuthor)}" w:date="${escapeXmlSpecialChars(delDate)}">${delContent}</w:del>`;
                     case 'sup':
                         // 处理上标
                         const supStr = await mapJoinAsync(Array.from(node.childNodes), (
@@ -1189,6 +1258,108 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                         return `<w:r><w:t xml:space="preserve"> ${escapedLinkText} </w:t></w:r>`;
                     case 'img':
                         return processImage(node as HTMLImageElement, inline);
+                    case 'comment':
+                        let commentId = node.getAttribute('id');
+                        if (!commentId) {
+                            commentId = Date.now().toString() + Math.random().toString(36).substring(2, 9);
+                            node.setAttribute('id', commentId);
+                        }
+                        const author = node.getAttribute('author');
+                        const date = node.getAttribute('date');
+                        const commentText = node.getAttribute('text');
+
+                        if (commentId) {
+                            ctx.addComment({
+                                id: commentId,
+                                author: author || undefined,
+                                date: date || undefined,
+                                text: commentText || '',
+                                parentId: rootCommentId,
+                                durableId: generateDurableId()
+                            });
+
+                            // 收集当前节点及所有后代comment节点的id（深度优先）
+                            function collectCommentIds(n: HTMLElement): string[] {
+                                const ids: string[] = [];
+                                const id = n.getAttribute('id');
+                                if (id) ids.push(id);
+                                for (const child of Array.from(n.children)) {
+                                    if (child.tagName.toLowerCase() === 'comment') {
+                                        ids.push(...collectCommentIds(child as HTMLElement));
+                                    }
+                                }
+                                return ids;
+                            }
+
+                            // 只在根评论层（rootCommentId为空）生成扁平的range标记
+                            // 子评论只注册comment数据，不生成range标记
+                            if (!rootCommentId) {
+                                // 这是根评论，收集所有嵌套的评论id
+                                const allIds = collectCommentIds(node);
+
+                                // 所有commentRangeStart
+                                const rangeStarts = allIds.map(id =>
+                                    `<w:commentRangeStart w:id="${id}"/>`
+                                ).join('\n');
+
+                                // 处理实际文本内容（需要先注册所有子评论）
+                                // 递归注册所有子评论
+                                function registerNestedComments(n: HTMLElement, parentRootId: string) {
+                                    for (const child of Array.from(n.children)) {
+                                        if (child.tagName.toLowerCase() === 'comment') {
+                                            const cId = child.getAttribute('id');
+                                            const cAuthor = child.getAttribute('author');
+                                            const cDate = child.getAttribute('date');
+                                            const cText = child.getAttribute('text');
+                                            if (cId) {
+                                                ctx.addComment({
+                                                    id: cId,
+                                                    author: cAuthor || undefined,
+                                                    date: cDate || undefined,
+                                                    text: cText || '',
+                                                    parentId: parentRootId,
+                                                    durableId: generateDurableId()
+                                                });
+                                                registerNestedComments(child as HTMLElement, parentRootId);
+                                            }
+                                        }
+                                    }
+                                }
+                                registerNestedComments(node, commentId);
+
+                                // 获取最深层的文本内容节点（非comment子节点）
+                                async function getDeepTextContent(n: HTMLElement): Promise<string> {
+                                    const parts: string[] = [];
+                                    for (const child of Array.from(n.childNodes)) {
+                                        if (child.nodeType === Node.ELEMENT_NODE &&
+                                            (child as HTMLElement).tagName.toLowerCase() === 'comment') {
+                                            parts.push(await getDeepTextContent(child as HTMLElement));
+                                        } else {
+                                            parts.push(await processNode(child as HTMLElement, true, level + 1, listId, styleProps, commentId));
+                                        }
+                                    }
+                                    return parts.join('');
+                                }
+
+                                const innerContent = await getDeepTextContent(node);
+
+                                // 所有commentRangeEnd和commentReference
+                                const rangeEnds = allIds.map(id =>
+                                    `<w:commentRangeEnd w:id="${id}"/>\n<w:r><w:commentReference w:id="${id}"/></w:r>`
+                                ).join('\n');
+
+                                return `${rangeStarts}\n${innerContent}\n${rangeEnds}`;
+                            } else {
+                                // 子评论：只处理其文本内容，不生成range标记（已在根评论处理）
+                                const innerContent = await mapJoinAsync(
+                                    Array.from(node.childNodes),
+                                    ((child: HTMLElement) => processNode(
+                                        child, true, level + 1, listId, styleProps, rootCommentId
+                                    ))
+                                );
+                                return innerContent;
+                            }
+                        }
                     default:
                         return mapJoinAsync(Array.from(node.childNodes), ((child: HTMLElement) => processNode(child, false, level + 1, listId, styleProps)));
                     // return Array.from(node.childNodes).map((child: HTMLElement) => processNode(child, false, level + 1)).join('');
@@ -1199,6 +1370,27 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                     if (!text) {
                         return '';
                     }
+
+                    // ── 检测是否含交叉引用占位符 ──────────────────────
+                    const XREF_RE = /\{(?:XREF|PAGEREF):[^:]+:"[^"]*"\}/;
+                    if (XREF_RE.test(text)) {
+                        const segments = splitXrefPlaceholders(text);
+                        const rPr = buildParagraphTextProperties({
+                            ...ctx.getStyle().paragraph,
+                            ...styleProps,
+                        });
+
+                        return segments.map(seg => {
+                            if (seg.kind === 'xref') {
+                                return buildFieldOoxml(seg.refType, seg.bookmark, seg.display);
+                            }
+                            const escaped = escapeXmlSpecialChars(seg.value);
+                            return escaped
+                                ? `<w:r>${rPr}<w:t xml:space="preserve">${escaped}</w:t></w:r>`
+                                : '';
+                        }).join('');
+                    }
+
                     const rPr = buildParagraphTextProperties({
                         ...ctx.getStyle().paragraph,
                         ...styleProps
@@ -1209,9 +1401,11 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                     const hasLineBreak = breakIndex > 0 && breakIndex < text.length - 1;
                     if (hasLineBreak) {
                         const textParts = text.trim().split('\n').map(part => escapeXmlSpecialChars(part.trim()));
-                        return textParts.map(part => `<w:r>${rPr}<w:t xml:space="preserve">${part}</w:t></w:r>`).join('<w:br/>');
+                        const tTag = (styleProps as any).isDeletion ? 'w:delText' : 'w:t';
+                        return textParts.map(part => `<w:r>${rPr}<${tTag} xml:space="preserve">${part}</${tTag}></w:r>`).join('<w:br/>');
                     }
-                    return `<w:r>${rPr}<w:t xml:space="preserve">${escapedText}</w:t></w:r>`;
+                    const tTag = (styleProps as any).isDeletion ? 'w:delText' : 'w:t';
+                    return `<w:r>${rPr}<${tTag} xml:space="preserve">${escapedText}</${tTag}></w:r>`;
                     // return `<w:r><w:t>${node.textContent}</w:t></w:r>`;
                 }
                 return '';
@@ -1420,9 +1614,106 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
 
         return stylesXml;
     }
+    function getParaId(id: string): string {
+        let hash = 5381;
+        for (let i = 0; i < id.length; i++) {
+            hash = (hash * 33) ^ id.charCodeAt(i);
+        }
+        let hex = (hash >>> 0).toString(16).padStart(8, '0');
+        if (hex === '00000000') hex = '00000001';
+        return hex;
+    }
+
+    function generateDurableId(): string {
+        return Math.floor(Math.random() * 0xFFFFFFFF)
+            .toString(16)
+            .toUpperCase()
+            .padStart(8, '0');
+    }
+
     /**
      * 生成编号定义XML
      */
+    function generateCommentsXml(): string {
+        const comments = ctx.getComments();
+        if (comments.length === 0) return '';
+        const commentsStr = comments.map(c => `
+            <w:comment w:id="${c.id}" ${c.author ? `w:author="${escapeXmlSpecialChars(c.author)}"` : ''} ${c.date ? `w:date="${escapeXmlSpecialChars(c.date)}"` : ''}>
+                <w:p w14:paraId="${getParaId(c.id)}" w14:textId="${getParaId(c.id)}">
+                    <w:pPr>
+                        <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+                    </w:pPr>
+                    <w:r>
+                        <w:t xml:space="preserve">${escapeXmlSpecialChars(c.text)}</w:t>
+                    </w:r>
+                </w:p>
+            </w:comment>
+        `).join('');
+        return `
+            <w:comments 
+                xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+                xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+                xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml"
+            >
+                ${commentsStr}
+            </w:comments>
+        `;
+    }
+
+    function generateCommentsExtendedXml(): string {
+        const comments = ctx.getComments();
+        if (comments.length === 0) return '';
+        const commentsExStr = comments.map(c => {
+            const parentAttr = c.parentId ? ` w15:paraIdParent="${getParaId(c.parentId)}"` : '';
+            return `<w15:commentEx w15:paraId="${getParaId(c.id)}"${parentAttr} w15:done="0"/>`;
+        }).join('\n');
+        return `
+            <w15:commentsEx 
+                xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml"
+                xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                mc:Ignorable="w15">
+                ${commentsExStr}
+            </w15:commentsEx>
+        `;
+    }
+
+    function generateCommentsIdsXml(): string {
+        const comments = ctx.getComments();
+        if (comments.length === 0) return '';
+
+        const items = comments.map(c =>
+            `<w16cid:commentId w16cid:paraId="${getParaId(c.id)}" w16cid:durableId="${c.durableId}"/>`
+        ).join('\n');
+
+        return `
+            <w16cid:commentsIds 
+                xmlns:w16cid="http://schemas.microsoft.com/office/word/2016/wordml/cid"
+                xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                mc:Ignorable="w16cid">
+                ${items}
+            </w16cid:commentsIds>
+        `;
+    }
+
+    function generateCommentsExtensibleXml(): string {
+        const comments = ctx.getComments();
+        if (comments.length === 0) return '';
+
+        const items = comments.map(c => {
+            const dateUtc = c.date || new Date().toISOString();
+            return `<w16cex:commentExtensible w16cex:durableId="${c.durableId}" w16cex:dateUtc="${dateUtc}"/>`;
+        }).join('\n');
+
+        return `
+            <w16cex:commentsExtensible 
+                xmlns:w16cex="http://schemas.microsoft.com/office/word/2018/wordml/cex"
+                xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                mc:Ignorable="w16cex">
+                ${items}
+            </w16cex:commentsExtensible>
+        `;
+    }
+
     function generateNumberingXml(hasLists: boolean): string {
         let allAbstractNumStr = '';
         let allNumStr = '';
@@ -1706,6 +1997,12 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
                     <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>
                     <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+                    ${ctx.getComments().length > 0 ? '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments" Target="comments.xml"/>' : ''}
+                    ${ctx.getComments().length > 0 ? `
+                        <Relationship Id="rId4Ext" Type="http://schemas.microsoft.com/office/2011/relationships/commentsExtended" Target="commentsExtended.xml"/>
+                        <Relationship Id="rId5Ids" Type="http://schemas.microsoft.com/office/2016/09/relationships/commentsIds" Target="commentsIds.xml"/>
+                        <Relationship Id="rId6Cex" Type="http://schemas.microsoft.com/office/2018/relationships/commentsExtensible" Target="commentsExtensible.xml"/>
+                    ` : ''}
                     ${imgRelationships}
                     ${hyperlinks.map(link => `
                         <Relationship 
@@ -1733,6 +2030,34 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
             </pkg:xmlData>
         </pkg:part>` ;
 
+        const commentsPart = ctx.getComments().length > 0 ? `
+        <pkg:part pkg:name="/word/comments.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml">
+            <pkg:xmlData>
+                ${generateCommentsXml()}
+            </pkg:xmlData>
+        </pkg:part>` : '';
+
+        const commentsExtendedPart = ctx.getComments().length > 0 ? `
+        <pkg:part pkg:name="/word/commentsExtended.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.commentsExtended+xml">
+            <pkg:xmlData>
+                ${generateCommentsExtendedXml()}
+            </pkg:xmlData>
+        </pkg:part>` : '';
+
+        const commentsIdsPart = ctx.getComments().length > 0 ? `
+        <pkg:part pkg:name="/word/commentsIds.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.commentsIds+xml">
+            <pkg:xmlData>
+                ${generateCommentsIdsXml()}
+            </pkg:xmlData>
+        </pkg:part>` : '';
+
+        const commentsExtensiblePart = ctx.getComments().length > 0 ? `
+        <pkg:part pkg:name="/word/commentsExtensible.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.commentsExtensible+xml">
+            <pkg:xmlData>
+                ${generateCommentsExtensibleXml()}
+            </pkg:xmlData>
+        </pkg:part>` : '';
+
         const pageStyle = generateOOXMLSectionProperties(ctx.getStyle().page)
 
         return `
@@ -1747,6 +2072,10 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
           ${relationshipsPart}
           ${numberingPart}
           ${stylesPart}
+          ${commentsPart}
+          ${commentsExtendedPart}
+          ${commentsIdsPart}
+          ${commentsExtensiblePart}
           <pkg:part pkg:name="/word/document.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml">
             <pkg:xmlData>
             <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
@@ -1754,6 +2083,8 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                 xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
                 xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
                 xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"
+                xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml"
+                xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml"
             >
                 <w:body>
                     ${tarOoxml}

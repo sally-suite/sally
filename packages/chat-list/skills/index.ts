@@ -1,5 +1,5 @@
-
 import { DocType, ITool } from "chat-list/types/plugin";
+import { getSkills } from "chat-list/service/user-skill";
 
 export const getSkillInstruction: ITool = {
     name: "get_skill_instruction",
@@ -26,19 +26,27 @@ export const getSkillInstruction: ITool = {
     }
 }
 
-export const skillList = async (docType: DocType): Promise<{ name: string, description: string , instruction: string }[]> => {
+export const skillList = async (docType: DocType): Promise<{ name: string, description: string, instruction: string }[]> => {
+    let builtInSkills: { name: string, description: string, instruction: string }[] = [];
     if (docType === 'doc') {
-        return import('./doc').then((module) => {
+        builtInSkills = await import('./doc').then((module) => {
             return module.default();
         });
     } else if (docType === 'slide') {
-        return import('./slide').then((module) => {
+        builtInSkills = await import('./slide').then((module) => {
             return module.default();
         });
     } else if (docType === 'sheet') {
-        return import('./sheet').then((module) => {
+        builtInSkills = await import('./sheet').then((module) => {
             return module.default();
         });
-    }  
-    return [];
+    }
+
+    try {
+        const userSkills = await getSkills();
+        return [...builtInSkills, ...userSkills];
+    } catch (e) {
+        console.error('Failed to load user skills', e);
+        return builtInSkills;
+    }
 }

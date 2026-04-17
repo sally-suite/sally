@@ -132,7 +132,7 @@ export const setBody = async (text?: string, type: 'text' | 'html' = 'text'): Pr
         return;
     }
     const outlook = getOutlookHost();
-    const html = await buildHtml(text);
+    const html = type === 'html' ? text : await buildHtml(text);
     outlook.setBody(html, 'html');
 };
 

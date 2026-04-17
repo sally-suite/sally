@@ -8,6 +8,7 @@ import Avatar from '../avatars';
 import { cn } from 'chat-list/lib/utils';
 import { useNavigate } from 'react-router-dom';
 import Tooltip from 'chat-list/components/tooltip';
+import { OFFICIAL_URL } from 'chat-list/config/urls';
 
 const LeftNavigation = () => {
     const { user } = useUserState();
@@ -85,15 +86,11 @@ const LeftNavigation = () => {
                 </div>
             </div>
             <div className="flex items-center justify-center py-1 border-t whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer " >
-                {/* <img className="h-8 w-8 rounded-full" src={user.image} alt="User Avatar" /> */}
-                <div className="h-6 w-6 rounded-full flex shrink-0 justify-center items-center border bg-gray-200 text-sm "  >
-                    <a target='_blank' href="https://www.sally.bot/profile" rel="noreferrer">
+                <div title={user?.email} className="h-6 w-6 rounded-full flex shrink-0 justify-center items-center border bg-gray-200 text-sm "  >
+                    <a target='_blank' href={`${OFFICIAL_URL}/profile`} rel="noreferrer">
                         {user?.email?.charAt(0).toUpperCase() || ''}
                     </a>
                 </div>
-                {/* <div className="ml-2 whitespace-nowrap overflow-hidden text-ellipsis text-gray-500">
-                    {user.email}
-                </div> */}
             </div>
         </div>
     );

@@ -140,6 +140,35 @@ export async function replyToComments(replies: IDocCommentReplyItem[]): Promise<
     return results;
 }
 
+/**
+ * 批量删除批注
+ * @param ids 批注 ID 数组。如果不传或为空，则删除所有批注。
+ */
+export async function deleteComments(ids?: string[]): Promise<void> {
+    try {
+        const doc = window.Application.ActiveDocument;
+        const comments = doc.Comments;
+        const count = comments.Count;
+
+        if (!ids || ids.length === 0) {
+            // 删除所有批注，建议从后往前删以避免索引变化问题
+            for (let i = count; i >= 1; i--) {
+                comments.Item(i).Delete();
+            }
+        } else {
+            // 根据 ID 删除
+            for (const id of ids) {
+                const index = findCommentIndexById(comments, comments.Count, id);
+                if (index !== -1) {
+                    comments.Item(index).Delete();
+                }
+            }
+        }
+    } catch (error) {
+        console.error('删除批注失败:', error);
+    }
+}
+
 // ─── 工具函数 ────────────────────────────────────────────────────────────────
 
 /**

@@ -151,7 +151,9 @@ export type IDocCommand =
     | { action: 'delete'; anchor: string }
     | { action: 'replace_cell'; anchor: string; col: number; new_text: string }
     | { action: 'add_comment'; anchor: string; text: string; comment: string }
-    | { action: 'get_style'; anchor: string; style?: WordStyleConfig };
+    | { action: 'get_style'; anchor: string; style?: WordStyleConfig }
+    | { action: 'ensure_bookmark'; anchor: string; bookmarkName?: string; existed?: boolean }
+    | { action: 'focus'; anchor: string };
 
 export interface IDocCommandResult {
     success: boolean;
@@ -246,6 +248,7 @@ export interface IDocService {
 
     getComments?: () => Promise<IDocComment[]>;
     replyToComments?: (replies: IDocCommentReplyItem[]) => Promise<IDocCommentReplyResult[]>;
+    deleteComments?: (ids?: string[]) => Promise<void>;
 }
 
 

@@ -70,6 +70,7 @@
   "author": "hongyin163 <hongyin163@163.com>",
   "license": "MIT",
   "dependencies": {
-    "@babel/runtime": "^7.27.1"
+    "@babel/runtime": "^7.27.1",
+    "docx": "^9.6.1"
   }
 }

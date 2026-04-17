@@ -4,6 +4,8 @@ import createImage from './create-image';
 import search from './search';
 import readPageContent from './get-page-content'
 import drawio from './drawio'
+import saveAsSkill from './save-as-skill'
+import saveMemory from './save-memory'
 // import createInfographic from './create-infographic'
 // import searchPaper from './search_papers';
 // import searchNews from './search-news';
@@ -15,6 +17,8 @@ export const tools: ITool[] = [
     search,
     readPageContent,
     drawio,
+    saveAsSkill,
+    saveMemory,
     // createInfographic
     // searchPaper,
     // searchNews,

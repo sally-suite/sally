@@ -5,17 +5,36 @@ import { parse } from 'ooxml-to-latex'
  * OOXML to Markdown Converter
  * 支持将 Word DOCX Flat OPC XML 转换为 Markdown 格式
  */
+export interface OOXMLConverterOptions {
+    imageMode?: 'base64' | 'skip';
+}
+
+export interface CommentData {
+    id: string;
+    text: string;
+    author?: string;
+    date?: string;
+}
+
 class OOXMLConverter {
     images: Record<string, string>;
     relationshipMap: Record<string, string>;
     imageCounter: number;
+    bookmarkCounter: number;
+    listNumberingMap: Map<string, number>; // 跟踪每个列表的当前编号 (numId -> 当前编号)
+    currentListItemNumber: number | null; // 当前列表项的编号（在处理列表项时设置）
     imageOutputMode: 'base64' | 'skip';
+    commentsMap: Record<string, CommentData>;
 
     constructor() {
         this.images = {};
         this.relationshipMap = {};
         this.imageCounter = 1;
+        this.bookmarkCounter = 1;
+        this.listNumberingMap = new Map();
+        this.currentListItemNumber = null;
         this.imageOutputMode = 'base64'; // 'base64' | 'skip'
+        this.commentsMap = {};
     }
 
     /**
@@ -59,6 +78,43 @@ class OOXMLConverter {
     }
 
     /**
+     * 解析批注文件
+     * @param {string} commentsXml - comments XML 内容
+     * @returns {Object} 批注映射对象
+     */
+    parseComments(commentsXml: string): Record<string, CommentData> {
+        if (!commentsXml) return {};
+        try {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(commentsXml, 'text/xml');
+            const comments = doc.getElementsByTagName('w:comment');
+            const map: Record<string, CommentData> = {};
+
+            for (let i = 0; i < comments.length; i++) {
+                const comment = comments[i];
+                const id = comment.getAttribute('w:id');
+                const author = comment.getAttribute('w:author');
+                const date = comment.getAttribute('w:date');
+
+                let text = '';
+                const tNodes = comment.getElementsByTagName('w:t');
+                for (let j = 0; j < tNodes.length; j++) {
+                    text += tNodes[j].textContent || '';
+                }
+
+                if (id) {
+                    map[id] = { id, text, author: author || undefined, date: date || undefined };
+                }
+            }
+
+            return map;
+        } catch (error) {
+            console.error('Parse comments failed:', error);
+            return {};
+        }
+    }
+
+    /**
      * 解析 Flat OPC XML 格式
      * @param {string} xmlContent - Flat OPC XML 内容
      * @returns {string} document.xml 的内容
@@ -77,6 +133,7 @@ class OOXMLConverter {
 
             let documentXml = '';
             let relsXml = '';
+            let commentsXml = '';
             this.images = {};
 
             for (let i = 0; i < parts.length; i++) {
@@ -120,6 +177,22 @@ class OOXMLConverter {
                         }
                     }
                 }
+                // 提取批注
+                else if (name === '/word/comments.xml') {
+                    const xmlData = part.getElementsByTagNameNS(pkgNs, 'xmlData')[0];
+                    if (xmlData) {
+                        let contentNode = null;
+                        for (let j = 0; j < xmlData.childNodes.length; j++) {
+                            if (xmlData.childNodes[j].nodeType === 1) {
+                                contentNode = xmlData.childNodes[j];
+                                break;
+                            }
+                        }
+                        if (contentNode) {
+                            commentsXml = new XMLSerializer().serializeToString(contentNode);
+                        }
+                    }
+                }
                 // 提取图片
                 else if (name.startsWith('/word/media/')) {
                     const binaryData = part.getElementsByTagNameNS(pkgNs, 'binaryData')[0];
@@ -143,6 +216,10 @@ class OOXMLConverter {
                 this.relationshipMap = this.parseRelationships(relsXml);
             }
 
+            if (commentsXml) {
+                this.commentsMap = this.parseComments(commentsXml);
+            }
+
             return documentXml;
 
         } catch (error) {
@@ -154,9 +231,9 @@ class OOXMLConverter {
     /**
      * 从 Flat OPC XML 字符串转换
      * @param {string} ooxml - OOXML 字符串
-     * @param {Object} options - 转换选项
+     * @param {OOXMLConverterOptions} options - 转换选项
      */
-    async convertFromXml(ooxml: string, options: any = {}) {
+    async convertFromXml(ooxml: string, options: OOXMLConverterOptions = {}) {
         if (options.imageMode) {
             this.setImageMode(options.imageMode);
         }
@@ -172,7 +249,7 @@ class OOXMLConverter {
      */
     async processImage(embedId: string, altText = '') {
 
-        if (this.imageOutputMode == 'skip') {
+        if (this.imageOutputMode === 'skip') {
             return '';
         }
 
@@ -216,8 +293,8 @@ class OOXMLConverter {
                 return `![${altText || imageName}](data:${mimeType};base64,${base64})`;
             }
 
-            case 'skip':
-                return '';
+            // case 'skip':
+            //     return '';
 
             default:
                 return `![${altText || imageName}](图片)`;
@@ -272,43 +349,184 @@ class OOXMLConverter {
     }
 
     /**
-     * 提取段落文本（包含内联公式）
+     * 字段解析（交叉引用 REF/PAGEREF）
+     * 从 fldChar(begin) 开始，向后扫描收集完整字段组
+     * 返回占位符字符串和下一个处理位置
+     * 
+     * 支持两种字段格式：
+     *   简单字段: begin → instrText → separate → w:t(缓存值) → end
+     *   复杂字段: begin → instrText → end（无 separate，无缓存）
+     */
+    private extractField(
+        children: ArrayLike<Node>,
+        beginIndex: number
+    ): { placeholder: string; nextIndex: number } | null {
+
+        let instrText = '';
+        let cacheText = '';
+        let inCache = false;   // separate 之后进入缓存区
+        let depth = 1;         // 处理嵌套字段（理论上交叉引用不嵌套，保险起见）
+        let j = beginIndex + 1;
+
+        while (j < children.length && depth > 0) {
+            const run = children[j] as any;
+            if (run.nodeName !== 'w:r') { j++; continue; }
+
+            const fc = run.getElementsByTagName('w:fldChar')[0];
+            const instr = run.getElementsByTagName('w:instrText')[0];
+            const wt = run.getElementsByTagName('w:t')[0];
+
+            if (fc) {
+                const type = fc.getAttribute('w:fldCharType');
+                if (type === 'begin') depth++;
+                else if (type === 'separate') inCache = true;
+                else if (type === 'end') {
+                    depth--;
+                    if (depth === 0) { j++; break; }
+                }
+            } else if (instr) {
+                instrText += instr.textContent ?? '';
+            } else if (wt && inCache) {
+                cacheText += wt.textContent ?? '';
+            }
+
+            j++;
+        }
+
+        // 只处理 REF / PAGEREF 类型的字段，其余（如 NUMPAGES、DATE 等）跳过，输出缓存值
+        const trimmed = instrText.trim();
+        const refMatch = trimmed.match(/^(REF|PAGEREF)\s+(\S+)/i);
+
+        if (!refMatch) {
+            // 非交叉引用字段，直接输出缓存文字（保持原有行为）
+            return {
+                placeholder: cacheText,
+                nextIndex: j,
+            };
+        }
+
+        const refType = refMatch[1].toUpperCase();   // REF 或 PAGEREF
+        const bookmarkName = refMatch[2];
+        const display = cacheText || bookmarkName;
+
+        // 输出占位符，格式: {XREF:书签名:"缓存值"}
+        // PAGEREF 加上类型标注，方便还原时区分
+        const placeholder = refType === 'PAGEREF'
+            ? `{PAGEREF:${bookmarkName}:"${display}"}`
+            : `{XREF:${bookmarkName}:"${display}"}`;
+
+        return { placeholder, nextIndex: j };
+    }
+
+    /**
+     * 提取段落文本（包含内联公式、交叉引用和书签）
      * @param {Element} node - 段落节点
+     * @param {number | null} listItemNumber - 当前列表项编号（如果是列表项）
      * @returns {string} 提取的文本
      */
-    extractParagraphText(node: any) {
+    extractParagraphText(node: any, listItemNumber: number | null = null) {
         let text = '';
         const children = node.childNodes;
+        let i = 0;
 
-        for (let i = 0; i < children.length; i++) {
-            const child = children[i] as any; // Cast to any to avoid TS errors with xmldom types
+        // 如果是列表项，使用该列表项的编号作为书签编号
+        let bookmarkNumToUse: number | null = listItemNumber;
+
+        while (i < children.length) {
+            const child = children[i] as any;
             const nodeName = child.nodeName;
 
-            // 处理文本运行 w:r
+            // ── 检测书签开始 ────────────────────────
+            if (nodeName === 'w:bookmarkStart') {
+                const bookmarkName = child.getAttribute('w:name') || '';
+                if (bookmarkName) {
+                    let num: number;
+                    if (bookmarkNumToUse !== null) {
+                        // 使用列表项编号
+                        num = bookmarkNumToUse;
+                        bookmarkNumToUse = null; // 只第一个书签使用列表编号
+                    } else {
+                        // 使用全局计数器
+                        num = this.bookmarkCounter++;
+                    }
+                    text += `{MARK:${bookmarkName}:${num}}`;
+                }
+                i++;
+                continue;
+            }
+
+            // ── 检测评论开始 ────────────────────────
+            if (nodeName === 'w:commentRangeStart') {
+                const id = child.getAttribute('w:id');
+                if (id) {
+                    const commentData = this.commentsMap[id];
+                    if (commentData) {
+                        let attrs = `id="${id}"`;
+                        if (commentData.author) attrs += ` author="${commentData.author}"`;
+                        if (commentData.date) attrs += ` date="${commentData.date}"`;
+                        if (commentData.text) {
+                            const escapedText = commentData.text.replace(/"/g, '&quot;');
+                            attrs += ` text="${escapedText}"`;
+                        }
+                        text += `<comment ${attrs}>`;
+                    } else {
+                        text += `<comment id="${id}">`;
+                    }
+                }
+                i++;
+                continue;
+            }
+
+            // ── 检测评论结束 ────────────────────────
+            if (nodeName === 'w:commentRangeEnd') {
+                const id = child.getAttribute('w:id');
+                if (id) {
+                    text += `</comment>`;
+                }
+                i++;
+                continue;
+            }
+
             if (nodeName === 'w:r') {
+                // ── 检测是否是字段 begin ────────────────────────
+                const fldChar = child.getElementsByTagName('w:fldChar')[0];
+                if (fldChar && fldChar.getAttribute('w:fldCharType') === 'begin') {
+                    // 向后扫描，收集完整字段组
+                    const fieldResult = this.extractField(children, i);
+                    if (fieldResult) {
+                        text += fieldResult.placeholder;
+                        i = fieldResult.nextIndex;
+                        continue;
+                    }
+                    // 识别失败，跳过 begin 这个 run
+                    i++;
+                    continue;
+                }
+
+                // ── 跳过非 begin 的 fldChar run（separate/end 的残留）────────
+                if (fldChar) { i++; continue; }
+
+                // ── 普通 run ────────────────────────────────────
                 const textNodes = child.getElementsByTagName('w:t');
                 for (let j = 0; j < textNodes.length; j++) {
-                    text += textNodes[j].textContent;
+                    text += textNodes[j].textContent ?? '';
                 }
-            }
-            // 处理超链接 w:hyperlink
-            else if (nodeName === 'w:hyperlink') {
+
+            } else if (nodeName === 'w:hyperlink') {
                 const textNodes = child.getElementsByTagName('w:t');
                 for (let j = 0; j < textNodes.length; j++) {
-                    text += textNodes[j].textContent;
+                    text += textNodes[j].textContent ?? '';
                 }
-            }
-            // 处理数学公式 m:oMath
-            else if (nodeName === 'm:oMath') {
+            } else if (nodeName === 'm:oMath') {
                 text += this.processMath(child, 'inline');
-            }
-            // 处理数学段落 m:oMathPara
-            else if (nodeName === 'm:oMathPara') {
+            } else if (nodeName === 'm:oMathPara') {
                 const mathNodes = child.getElementsByTagName('m:oMath');
                 for (let j = 0; j < mathNodes.length; j++) {
                     text += this.processMath(mathNodes[j], 'block');
                 }
             }
+
+            i++;
         }
 
         return text;
@@ -387,6 +605,8 @@ class OOXMLConverter {
 
             let result = '';
             this.imageCounter = 1;
+            this.bookmarkCounter = 1;
+            this.listNumberingMap = new Map();
 
             const children = body.childNodes;
             for (let i = 0; i < children.length; i++) {
@@ -418,6 +638,26 @@ class OOXMLConverter {
                     const numPrNodes = node.getElementsByTagName('w:numPr');
                     const isNumbered = numPrNodes.length > 0;
 
+                    // 获取列表编号信息
+                    let listNumber: number | null = null;
+                    if (isNumbered) {
+                        const numIdNode = numPrNodes[0].getElementsByTagName('w:numId')[0];
+                        const ilvlNode = numPrNodes[0].getElementsByTagName('w:ilvl')[0];
+                        const numId = numIdNode ? numIdNode.getAttribute('w:val') : null;
+                        const ilvl = ilvlNode ? parseInt(ilvlNode.getAttribute('w:val') || '0', 10) : 0;
+
+                        // 只处理顶级列表项（ilvl === 0）
+                        if (numId && ilvl === 0) {
+                            // 获取或初始化该列表的当前编号
+                            if (!this.listNumberingMap.has(numId)) {
+                                this.listNumberingMap.set(numId, 1);
+                            }
+                            listNumber = this.listNumberingMap.get(numId)!;
+                            // 递增该列表的编号
+                            this.listNumberingMap.set(numId, listNumber + 1);
+                        }
+                    }
+
                     // 提取图片
                     const imageIds = this.extractImageIds(node);
                     for (const embedId of imageIds) {
@@ -427,8 +667,8 @@ class OOXMLConverter {
                         }
                     }
 
-                    // 提取文本
-                    let text = this.extractParagraphText(node);
+                    // 提取文本（传入列表编号）
+                    let text = this.extractParagraphText(node, listNumber);
                     text = text.trim();
 
                     if (!text && imageIds.length === 0) continue;
@@ -466,6 +706,8 @@ class OOXMLConverter {
         this.images = {};
         this.relationshipMap = {};
         this.imageCounter = 1;
+        this.bookmarkCounter = 1;
+        this.listNumberingMap = new Map();
     }
 }
 
@@ -473,7 +715,7 @@ class OOXMLConverter {
 export default OOXMLConverter;
 
 // Helper function: Convert from Flat OPC XML string
-export async function convertFlatOpcToMarkdown(xmlContent: string, options: any = {}) {
+export async function convertFlatOpcToMarkdown(xmlContent: string, options: OOXMLConverterOptions = {}) {
     if (!xmlContent || !xmlContent.includes('<pkg:package')) {
         return xmlContent;
     }

@@ -72,73 +72,7 @@ export default function IntelligentRender() {
 
 
     };
-    const buildFormTemplate = async () => {
-        const values = await getValues(0, sampleSheet);
-        // const address = await sheetApi.getRangeA1Notation();
-        const rawValues = await getValues(0, dataSheet);
-        const headers = rawValues[0];
 
-        const normalHeaders = headers.map((header) => {
-            const head = header.replace(/[\r\n\s]+/g, '');
-            return head;
-        });
-        const formData = normalHeaders.map((header) => {
-            return `${header}:{{${header}}}`;
-        }).join('\n');
-
-        const jsonTemplate = temp;// await createNewSheet(JSON.stringify(values), formData);
-        // setFormTemplate(jsonTemplate)
-        const templateSheetName = await sheetApi.copySheet(sampleSheet, 'form_template');
-        const tarSheetInfo = await sheetApi.getRowColNum(templateSheetName);
-
-        // await sheetApi.setValues(jsonTemplate, 'form_template')
-        for (let n = 0; n < jsonTemplate.length; n++) {
-            for (let m = 0; m < jsonTemplate[n].length; m++) {
-                if (jsonTemplate[n][m] && jsonTemplate[n][m].length > 0) {
-                    console.log(jsonTemplate[n][m]);
-                    const tempValue = jsonTemplate[n][m] as string;
-                    if (tempValue.includes('{{')) {
-                        console.log(tempValue, tarSheetInfo.row + n, tarSheetInfo.col + m, 1, 1, templateSheetName);
-                        await sheetApi.setValuesByRange([[tempValue]], tarSheetInfo.row + n, tarSheetInfo.col + m, 1, 1, templateSheetName);
-                    }
-                }
-            }
-        }
-
-        const result = await sheetApi.getSheetInfo();
-        setTemplateSheetList(result.sheets);
-        setTemplateSheet(templateSheetName);
-    };
-    const createNewSheet = async (samplateData: string, formData: string) => {
-        const prompt = template(row2FormTemplete, {
-            samplate_data: samplateData,
-            form_data: formData
-        });
-        const result = await chat({
-            messages: [
-                {
-                    role: 'user',
-                    content: prompt
-                }
-            ],
-            stream: false,
-            temperature: 0.5,
-            max_tokens: 4000,
-            // response_format: { "type": "json_object" },
-        });
-        const content = result.content;
-        console.log(content);
-        const jsonData = extractJsonDataFromMd(content);
-        if (jsonData.table && Array.isArray(jsonData.table)) {
-            return jsonData.table;
-        }
-        if (Array.isArray(jsonData)) {
-            return jsonData;
-        }
-    };
-    const onValueChange = (value: string) => {
-        setSampleSheet(value);
-    };
     const onTarSheetChange = (value: string) => {
         setTargetSheetName(value);
     };
@@ -146,11 +80,7 @@ export default function IntelligentRender() {
         sheetApi.activeSheet(value);
         setTemplateSheet(value);
     };
-    const handleDataChange = (rowIndex: number, cellIndex: number, value: string | number) => {
-        const newData = [...formTemplate];
-        newData[rowIndex][cellIndex] = value;
-        setFormTemplate(newData);
-    };
+
     const onInsert = async (head: string) => {
         // console.log(head)
         // await sheetApi.setValues([[`{{${head}}}`]])

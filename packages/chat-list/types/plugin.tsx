@@ -16,6 +16,8 @@ import { getSkillInstruction, skillList } from 'chat-list/skills';
 import { MCPRegistry, adaptMCPTools } from 'chat-list/mcp';
 
 import Ajv from "ajv";
+import { getMemory } from "chat-list/service/user-memory";
+import { globalTools } from "chat-list/config/tools";
 
 const ajv = new Ajv();
 
@@ -284,8 +286,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             content: msgContent,
             position: role == 'user' ? 'right' : 'left',
             role: role || 'assistant',
-            to: to || '',
-            mentions: [to] || [],
+            mentions: to ? [to] : [],
             card,
             files,
             text,
@@ -344,12 +345,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
     getTools = () => {
         const { docType, agentTools, plugin } = this.context;
-        // console.log('agentTools', agentTools)
-        // const agentToolKey = `${docType}_${AGENT_TOOL}_${this.action}`;
+
         const tools = this.tools;
-        // const agentTools: IAgentToolItem[] = getLocalStore(agentToolKey)
+
+        let toolList = [] as IAgentToolItem[];
+        const globalToolList = globalTools.map(name => ({ id: name, name:snakeToWords(name), enable: true }));
         if (plugin.action != this.action) {
-            return (tools.map((name) => {
+            toolList = (tools.map((name) => {
                 return {
                     id: name,
                     name: snakeToWords(name),
@@ -357,7 +359,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 };
             }));
         } else if (!agentTools) {
-            return (tools.map((name) => {
+            toolList = (tools.map((name) => {
                 return {
                     id: name,
                     name: snakeToWords(name),
@@ -365,15 +367,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 };
             }));
         } else {
-            const newList = agentTools.filter(p => p.enable).map((tool) => {
+            toolList = agentTools.filter(p => p.enable).map((tool) => {
                 return {
                     id: tool.id,
                     name: snakeToWords(tool.name),
                     enable: true
                 };
             });
-            return newList;
         }
+        return toolList.concat(globalToolList);
     };
     getAgents = () => {
         const { docType, plugins } = this.context;
@@ -530,8 +532,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
     };
     buildAllTools = async () => {
         const agentTools: IAgentToolItem[] = this.getTools();
+
         const { toolMap = {}, tools = [], toolDescription, skillDescription } = await this.buildTools(agentTools);
-        // const { agentMap = {}, agents = [] } = this.buildAgentTools(colAgents);
+
         return {
             tools: tools,
             toolMap: {
@@ -639,7 +642,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
         const content = template(conversationCompressionPrompt, {
             input: JSON.stringify(memoryTextOnly, null, 2)
-        })
+        }) + '\n\n**IMPORTANT**: If there are any important user facts/preferences, update them using `save_memory`. If there are repeatable workflows, save them as permanent skills using `save_as_skill`.';
 
         const result = await this.context.chat(
             {
@@ -1009,7 +1012,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 let instruction = this.instruction;
 
                 if (skillDescription) {
-                    instruction += `\n\n## All available skills:\n${skillDescription}\n\n**IMPORTANT RULES**:\n\nIf you want to use a skill that is not in the list, you must first call **get_skill_instruction** to get instruction of it.`;
+                    instruction += `\n\n## All available skills:\n${skillDescription}\n\n**IMPORTANT RULES**:\n\n- If you want to use a skill that is not in the list, you must first call **get_skill_instruction** to get instruction of it.\n- You can use the \`save_as_skill\` tool to save repeatable complex workflows or technical instructions as a permanent skill tool.`;
                 }
 
                 if (toolDescription) {
@@ -1023,6 +1026,16 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 if (i18n.resolvedLanguage) {
                     instruction += `\n\n[Language]: \nIf the user does not specify, prioritize responding in ${i18n.resolvedLanguage}.`
                 }
+
+                // 注入个人画像
+                const profile = await getMemory('user_personal_profile');
+                if (profile) {
+                    instruction += `\n\n## User Personal Profile:\n${profile.content}`;
+                }
+
+                // 注入记忆行为指南
+                instruction += `\n\n## Memory Management Guide:\n- Use the \`save_memory\` tool to store and update long-term user facts and preferences (this updates the \`user_personal_profile\`).\n- **CRITICAL**: When the user says "remember this", "save this to memory", "please remember" (or in Chinese "请记住", "记住它", "保存到记忆"), you **MUST** call the \`save_memory\` tool to persist this information. Do not just acknowledge it verbally.\n- Use the \`save_as_skill\` tool specifically for repeatable complex workflows or technical instructions to save them as permanent tools.`;
+
                 const context: IMessageBody[] = []
                 if (IsSupportSystemRoleModel(tarModel)) {
                     context.push({
@@ -1371,7 +1384,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
 
                 if (skillDescription) {
-                    instruction += `\n\n## All available skills:\n${skillDescription}\n\n**IMPORTANT RULES**:\n\nIf you want to use a skill that is not in the list, you must first call **get_skill_instruction** to get instruction of it.`;
+                    instruction += `\n\n## All available skills:\n${skillDescription}\n\n**IMPORTANT RULES**:\n\n- If you want to use a skill that is not in the list, you must first call **get_skill_instruction** to get instruction of it.\n- You can use the \`save_as_skill\` tool to save repeatable complex workflows or technical instructions as a permanent skill tool.`;
                 }
 
                 if (toolDescription) {
@@ -1384,6 +1397,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 if (i18n.resolvedLanguage) {
                     instruction += `\n\n[Language]: \nIf the user does not specify, prioritize responding in ${i18n.resolvedLanguage}.`
                 }
+
+                // 注入个人画像
+                const profile = await getMemory('user_personal_profile');
+                if (profile) {
+                    instruction += `\n\n## User Personal Profile:\n${profile.content}`;
+                }
+
+                // 注入记忆行为指南
+                instruction += `\n\n## Memory Management Guide:\n- Use the \`save_memory\` tool to store and update long-term user facts and preferences (this updates the \`user_personal_profile\`).\n- **CRITICAL**: When the user says "remember this", "save this to memory", "please remember" (or in Chinese "请记住", "记住它", "保存到记忆"), you **MUST** call the \`save_memory\` tool to persist this information. Do not just acknowledge it verbally.\n- Use the \`save_as_skill\` tool specifically for repeatable complex workflows or technical instructions to save them as permanent tools.`;
 
                 const context: IMessageBody[] = []
                 // if (IsSupportSystemRoleModel(tarModel)) {

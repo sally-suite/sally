@@ -75,3 +75,25 @@ export async function replyToComments(replies: IDocCommentReplyItem[]): Promise<
     return results;
   });
 }
+
+export async function deleteComments(ids?: string[]): Promise<void> {
+  return await Word.run(async (context) => {
+    const comments = context.document.body.getComments();
+    comments.load("items");
+    await context.sync();
+
+    if (!ids || ids.length === 0) {
+      for (const comment of comments.items) {
+        comment.delete();
+      }
+    } else {
+      for (const id of ids) {
+        const comment = comments.items.find((c) => c.id === id);
+        if (comment) {
+          comment.delete();
+        }
+      }
+    }
+    await context.sync();
+  });
+}
