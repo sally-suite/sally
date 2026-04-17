@@ -20,7 +20,7 @@
     "build:mac": "electron-builder --mac",
     "build:linux": "electron-builder --linux",
     "dist": "npm run prebuild && electron-builder",
-    "dist:win": "npm run prebuild && electron-builder --win",
+    "dist:win": "del /s /q dist && npm run prebuild && electron-builder --win",
     "dist:mac": "npm run prebuild && electron-builder --mac",
     "dist:linux": "npm run prebuild && electron-builder --linux",
     "run:linux": "docker compose -f docker-compose.postgres.yml up -d"
@@ -129,7 +129,8 @@
             "x64"
           ]
         }
-      ]
+      ],
+      "certificateSubjectName": "Shenzhen Shitu Management Consulting Co., Ltd."
     },
     "linux": {
       "icon": "assets/icon.png",
