@@ -299,6 +299,8 @@ For content with formulas, tables, or structured data. Available tools:
 
 **Batch limit for large documents**: When the document is long and requires many operations, **do NOT generate all commands in a single tool call** — output will be truncated. Split into batches of **at most 20 operations per call**, wait for each call to complete, then continue with the next batch. This applies to all operation types: `apply_style`, `replace_text`, `insert_after`, `delete`, `replace_cell`, etc.
 
+**CRITICAL RULE FOR REVIEW MODE**: When using `replace_text` with `auto_apply: false`, you **MUST STOP and WAIT** for the user to respond or apply the changes after each tool call. **DO NOT** output continuous multiple `replace_text` tool calls in a row before the user has clicked replace. Inserting multiple paragraphs shifts anchors. If you queue up multiple cards, the anchor points for subsequent cards will be completely incorrect by the time the user applies them! Generate one tool call, remind the user to review the card, and STOP your turn.
+
 **Multi-Anchor Optimization**: If you are applying the **exact same operation** to multiple elements (like applying "H1" style to multiple paragraphs), **merge them using a comma-separated anchor**: `{"anchor": "§1,§3,§5"}`. This counts as 1 operation towards your 20-operation limit and prevents massive repetition.
 
 **Insert After Optimization**: The `insert_after` tool supports full Markdown (paragraphs, lists, tables, code blocks, etc.). 
