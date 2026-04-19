@@ -44,8 +44,11 @@ export const func = async ({ operations, auto_apply = false, context }: { operat
 
     const hasMultipleParagraphs = operations.some((op: any) => op.new_text && op.new_text.includes('\n'));
     let message = "I have staged the text replacements for your review. (Please provide a very brief response in the chat, simply reminding the user to review and apply the changes in the card below) **PENDING**: No changes have been made to the document yet. Please review the changes in the card above and click **Replace** to update the document.";
+
+    message += '\n\n**CRITICAL INSTRUCTION**: DO NOT make any further `replace_text` tool calls right now! You MUST FULLY STOP and wait for the user to confirm and apply these changes first. If you queue up another card now, its anchors will be incorrect. Output your brief text response and end your turn immediately.';
+
     if (hasMultipleParagraphs) {
-        message += '\n\n**IMPORTANT**: These changes involve multiple paragraphs, which will cause document anchors to shift. You **MUST** call `read_document` or `get_document_map` to refresh the anchors before your next operation.';
+        message += '\n\n**IMPORTANT NOTE FOR LATER**: Because these changes involve multiple paragraphs, they will cause document anchors to shift. Once the user confirms the changes, you **MUST** call `read_document` or `get_document_map` to refresh the anchors before your next operation.';
     }
 
     return {

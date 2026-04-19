@@ -4,7 +4,7 @@ import { ChatState, ITool } from "chat-list/types/plugin";
 export const getToolSchema: ITool = {
     name: "get_tool_schema",
     displayName: "Preparing tool",
-    description: "Get the parameter definitions (schema) for the specified tools. Use this tool when you determine the tool you want to call.",
+    description: "Get the parameter definitions (schema) for the specified tools. Use this tool when you determine the tool you want to call. MAXIMUM 5 tools allowed at once. Only request the exact tools you immediately need.",
     parameters: {
         type: "object",
         properties: {
@@ -14,7 +14,7 @@ export const getToolSchema: ITool = {
                     type: "string",
                     description: "The name of the tool to get configuration for"
                 },
-                description: "List of tool names"
+                description: "List of tool names to load. Max 5 items. Only include tools you are about to use."
             }
         },
         required: ["tool_names"]

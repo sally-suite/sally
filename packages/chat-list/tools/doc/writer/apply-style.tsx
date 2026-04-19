@@ -29,7 +29,7 @@ export default {
     type: 'function',
     name: 'apply_style',
     icon: Highlighter,
-    description: 'Apply specific styles and formatting to paragraphs. Pass an array of operations. IMPORTANT: Process at most 20 operations per call to prevent output truncation. For longer documents, split into multiple sequential calls and wait for each result before sending the next batch.',
+    description: 'Apply specific styles and formatting to paragraphs. DO NOT use this tool to change table styles, borders, or to create three-line tables (三线表); use code_interpreter for table styles instead. Pass an array of operations. IMPORTANT: Process at most 20 operations per call to prevent output truncation. For longer documents, split into multiple sequential calls and wait for each result before sending the next batch.',
     parameters: {
         type: 'object',
         properties: {
