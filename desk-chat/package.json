@@ -23,6 +23,7 @@
     "dist:win": "npm run prebuild && electron-builder --win",
     "dist:mac": "npm run prebuild && electron-builder --mac",
     "dist:linux": "npm run prebuild && electron-builder --linux",
+    "pack:dmg": "node script/pack-dmg.js",
     "run:linux": "docker compose -f docker-compose.postgres.yml up -d"
   },
   "repository": {
