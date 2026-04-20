@@ -20,5 +20,18 @@
     "conversion_engine": "Công cụ Chuyển đổi",
     "sally_description": "Sally là công cụ chuyển đổi LaTeX sang Word nhẹ, phù hợp cho tài liệu ngắn có công thức và bảng.",
     "pandoc_description": "Pandoc là công cụ chuyển đổi tài liệu mạnh mẽ, phù hợp cho tài liệu LaTeX/Markdown dài cần chuyển đổi định dạng phức tạp.",
-    "no_citation_found": "Không tìm thấy định dạng trích dẫn. Vui lòng kiểm tra bài báo gốc để thêm."
+    "no_citation_found": "Không tìm thấy định dạng trích dẫn. Vui lòng kiểm tra bài báo gốc để thêm.",
+    "tex_content": "Nội dung TeX",
+    "zip_package": "Gói ZIP",
+    "step_1_upload_archive": "Bước 1: Tải lên Lưu trữ",
+    "step_1_description": "Chọn dự án LaTeX ZIP của bạn",
+    "change_zip": "Thay đổi ZIP",
+    "select_zip": "Chọn ZIP",
+    "step_2_entry_point": "Bước 2: Điểm bắt đầu",
+    "entry_point_placeholder": "main.tex",
+    "entry_point_tip": "Chỉ định tệp .tex chính để bắt đầu hợp nhất.",
+    "please_select_zip": "Vui lòng chọn tệp ZIP",
+    "merge_failed": "Hợp nhất thất bại",
+    "sally": "Sally",
+    "pandoc": "Pandoc"
 }

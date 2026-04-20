@@ -20,5 +20,18 @@
     "conversion_engine": "Moteur de Conversion",
     "sally_description": "Sally est un convertisseur LaTeX vers Word léger, idéal pour les documents courts avec formules et tableaux.",
     "pandoc_description": "Pandoc est un convertisseur de documents puissant, idéal pour les documents LaTeX/Markdown longs nécessitant une conversion de format complexe.",
-    "no_citation_found": "Aucun format de citation trouvé. Veuillez consulter l’article original pour l’ajouter."
+    "no_citation_found": "Aucun format de citation trouvé. Veuillez consulter l’article original pour l’ajouter.",
+    "tex_content": "Contenu TeX",
+    "zip_package": "Paquet ZIP",
+    "step_1_upload_archive": "Étape 1 : Télécharger l'archive",
+    "step_1_description": "Sélectionnez votre projet LaTeX ZIP",
+    "change_zip": "Changer le ZIP",
+    "select_zip": "Sélectionner le ZIP",
+    "step_2_entry_point": "Étape 2 : Point d'entrée",
+    "entry_point_placeholder": "main.tex",
+    "entry_point_tip": "Spécifiez le fichier .tex principal pour commencer la fusion.",
+    "please_select_zip": "Veuillez sélectionner un fichier ZIP",
+    "merge_failed": "Échec de la fusion",
+    "sally": "Sally",
+    "pandoc": "Pandoc"
 }

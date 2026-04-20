@@ -20,5 +20,18 @@
     "conversion_engine": "محرك التحويل",
     "sally_description": "Sally هو محول خفيف الوزن من LaTeX إلى Word، وهو الأفضل للمستندات القصيرة التي تحتوي على الصيغ والجداول.",
     "pandoc_description": "Pandoc هو محول مستندات قوي، وهو الأفضل للمستندات الطويلة من LaTeX/Markdown التي تتطلب تحويل تنسيق معقد.",
-    "no_citation_found": "لم يتم العثور على صيغ الاقتباس. يرجى مراجعة البحث الأصلي لإضافتها."
+    "no_citation_found": "لم يتم العثور على صيغ الاقتباس. يرجى مراجعة البحث الأصلي لإضافتها.",
+    "tex_content": "محتوى TeX",
+    "zip_package": "حزمة ZIP",
+    "step_1_upload_archive": "الخطوة 1: تحميل الأرشيف",
+    "step_1_description": "حدد مشروع LaTeX ZIP الخاص بك",
+    "change_zip": "تغيير ZIP",
+    "select_zip": "حدد ZIP",
+    "step_2_entry_point": "الخطوة 2: نقطة الدخول",
+    "entry_point_placeholder": "main.tex",
+    "entry_point_tip": "حدد ملف .tex الرئيسي لبدء الدمج منه.",
+    "please_select_zip": "يرجى تحديد ملف ZIP",
+    "merge_failed": "فشل الدمج",
+    "sally": "Sally",
+    "pandoc": "Pandoc"
 }
