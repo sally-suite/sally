@@ -1,9 +1,11 @@
 import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import docApi from '@api/doc';
+import useChatState from 'chat-list/hook/useChatState';
 
 export default function Link(props: any = {}) {
     const { href, children, ...rest } = props;
+    const { setDataContext } = useChatState();
 
     const decodedHref = href ? decodeURIComponent(href) : '';
     const isAnchor = decodedHref.startsWith('§');
@@ -12,9 +14,10 @@ export default function Link(props: any = {}) {
         "text-primary font-medium cursor-pointer transition-all";
 
     if (isAnchor) {
-        const onClick = (e: React.MouseEvent) => {
+        const onClick = async (e: React.MouseEvent) => {
             e.preventDefault();
-            docApi.executeCommands([{ action: 'focus', anchor: decodedHref }]);
+            await docApi.executeCommands([{ action: 'focus', anchor: decodedHref }]);
+            setDataContext('');
         };
 
         return (
