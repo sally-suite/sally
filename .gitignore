@@ -135,7 +135,7 @@ dist
 # Database and large files
 desk-chat/server/database.sqlite
 desk-chat/server/public/lib/pyodide
-desk-chat/pack/*.zip
+*.zip
 access_keys.json
 license*.txt
 
