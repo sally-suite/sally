@@ -1,0 +1,6 @@
+客户端版本是为企业内网用户准备，无需连外网可以安装， 如果是个人用户，推荐使用线上版本，自助版可以配置自己的模型，安装说明：
+
+1. 秘钥和 Sally 的线上版本的秘钥不同，需要单独发送邮件给 sally-suite@hotmai.com 申请
+2. 点击右上角设置，自配模型
+3. 安装Office插件，可以参考文档 https://sallybot.cn/offline-deployment/deploy-on-windows ，注意安装Office插件之前要导入证书，导入到“受信任的证书颁发机构”
+4. 安装WPS插件，可以使用离线安装脚本，在后台的 WPS add-in 里可以找到离线安装脚本，可以支持Windows和Mac
