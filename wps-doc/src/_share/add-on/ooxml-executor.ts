@@ -1017,6 +1017,11 @@ async function cmdFocusWithRef(
     }
 
     // 将光标移动到 range 末尾（对应 Office JS 的 SelectionMode.end）
+    //range.Collapse(1); // 0 = wdCollapseEnd
+    range.Select();
+
+    // 先选择段落，然后在1秒以后，取消选择
+    await new Promise(resolve => setTimeout(resolve, 1000));
     range.Collapse(1); // 0 = wdCollapseEnd
     range.Select();
 }

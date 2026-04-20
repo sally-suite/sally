@@ -954,7 +954,10 @@ async function cmdFocusWithRef(
     } else {
         range = entry.obj.getRange(Word.RangeLocation.whole);
     }
-    range.select(Word.SelectionMode.end)
+    range.select()
+    await ctx.sync();
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    range.select(Word.SelectionMode.start)
 }
 
 // ─────────────────────────────────────────────

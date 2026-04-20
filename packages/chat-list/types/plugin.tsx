@@ -458,15 +458,24 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
         const allTools = [...tarTools, ...mcpTools];
 
-        const toolMap = allTools.reduce((acc, tool) => {
+        // Ensure allTools itself does not have duplicate names (e.g. from mcpTools overlapping with tarTools)
+        const uniqueAllToolsMap = new Map();
+        allTools.forEach(t => {
+            if (t && t.name) {
+                uniqueAllToolsMap.set(t.name, t);
+            }
+        });
+        const deduplicatedAllTools = Array.from(uniqueAllToolsMap.values());
+
+        const toolMap = deduplicatedAllTools.reduce((acc, tool) => {
             if (tool.name) acc[tool.name] = tool;
             return acc;
         }, {} as Record<string, any>);
 
         // ✅ 前两个作为默认工具，直接加载
-        const defaultTools = allTools.slice(0, 2);
+        const defaultTools = deduplicatedAllTools.slice(0, 2);
         // ✅ 第三个起走动态加载
-        const lazySourceTools = allTools.slice(2);
+        const lazySourceTools = deduplicatedAllTools.slice(2);
 
         // 默认工具的 ToolFunction 列表
         const defaultToolList: ToolFunction[] = defaultTools.map(({ name, description, parameters }) => ({
@@ -489,7 +498,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             }, {} as Record<string, any>);
 
             const dynamicToolList = this.dynamicTools.map(name => {
-                const tool = allTools.find(p => p.name === name);
+                const tool = deduplicatedAllTools.find(p => p.name === name);
                 if (!tool) return null;
                 return {
                     type: 'function',
@@ -508,12 +517,20 @@ export abstract class ChatPluginBase implements IChatPlugin {
             }));
 
             // 所有工具描述（用于 instruction 提示）
-            const toolDescription = allTools.map(t => `*${t.name}*: ${t.description}`).join('\n');
+            const toolDescription = deduplicatedAllTools.map(t => `*${t.name}*: ${t.description}`).join('\n');
             const skillDescription = (await skillList(docType)).map(t => `*${t.name}*: ${t.description}`).join('\n');
+
+            const finalTools = [...defaultToolList, ...lazyToolList, ...dynamicToolList as any];
+            const uniqueToolsMap = new Map();
+            finalTools.forEach(t => {
+                if (t && t.function && t.function.name) {
+                    uniqueToolsMap.set(t.function.name, t);
+                }
+            });
 
             return {
                 // ✅ 默认工具 + lazy工具 + 已动态加载的工具
-                tools: [...defaultToolList, ...lazyToolList, ...dynamicToolList as any],
+                tools: Array.from(uniqueToolsMap.values()),
                 toolMap: {
                     ...defaultToolMap,   // 默认工具始终在 map 里
                     ...dynamicToolMap,   // 动态加载的工具

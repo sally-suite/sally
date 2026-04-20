@@ -4,13 +4,13 @@ import { useTranslation } from 'react-i18next';
 import {
   Card,
   CardContent,
-  CardTitle,
-  CardFooter
+  CardFooter,
+  CardHeader
 } from "chat-list/components/ui/card";
 import { Button } from "chat-list/components/ui/button";
 import Markdown from 'chat-list/components/markdown';
 import docApi from '@api/doc';
-import { Loader2, CheckCircle2, XCircle, Check, Link2 } from 'lucide-react';
+import { Loader2, CheckCircle2, XCircle, Check, ArrowUpRight } from 'lucide-react';
 import { sanitizeText } from 'chat-list/utils';
 
 interface Operation {
@@ -36,8 +36,8 @@ export default React.memo(function CardReview(
   const stripTags = (text: string) => {
     if (!text) return '';
     return text
-      .replace(/<del[^>]*>[\s\S]*?<\/del>/g, '')  // 匹配 <del ...>...</del>
-      .replace(/<ins[^>]*>([\s\S]*?)<\/ins>/g, '$1');  // 匹配 <ins ...>...</ins>
+      .replace(/<del[^>]*>[\s\S]*?<\/del>/g, '')
+      .replace(/<ins[^>]*>([\s\S]*?)<\/ins>/g, '$1');
   };
 
   const onReplaceOne = async (index: number) => {
@@ -45,28 +45,42 @@ export default React.memo(function CardReview(
     newLoading[index] = true;
     setLoading(newLoading);
     setErrors(prev => ({ ...prev, [index]: '' }));
-
     try {
       const op = operations[index];
-      const command = {
+      const result = await docApi.executeCommands([{
         action: 'replace_text' as const,
         anchor: op.anchor,
         new_text: sanitizeText(stripTags(op.new_text))
-      };
-      const result = await docApi.executeCommands([command]);
-      if (result.success) {
-        // Success feedback handled by button remaining active or global message
-      } else {
+      }]);
+      if (!result.success) {
         setErrors(prev => ({ ...prev, [index]: result.message || t('common.failed') }));
       }
     } catch (err: any) {
       setErrors(prev => ({ ...prev, [index]: err.message || t('common.error') }));
     } finally {
-      setLoading(prev => {
-        const next = [...prev];
-        next[index] = false;
-        return next;
-      });
+      setLoading(prev => { const next = [...prev]; next[index] = false; return next; });
+    }
+  };
+
+  const onReplaceOneTrack = async (index: number) => {
+    const newLoading = [...loadingTrack];
+    newLoading[index] = true;
+    setLoadingTrack(newLoading);
+    setErrors(prev => ({ ...prev, [index]: '' }));
+    try {
+      const op = operations[index];
+      const result = await docApi.executeCommands([{
+        action: 'replace_text' as const,
+        anchor: op.anchor,
+        new_text: sanitizeText(op.new_text)
+      }]);
+      if (!result.success) {
+        setErrors(prev => ({ ...prev, [index]: result.message || t('common.failed') }));
+      }
+    } catch (err: any) {
+      setErrors(prev => ({ ...prev, [index]: err.message || t('common.error') }));
+    } finally {
+      setLoadingTrack(prev => { const next = [...prev]; next[index] = false; return next; });
     }
   };
 
@@ -79,7 +93,6 @@ export default React.memo(function CardReview(
         anchor: op.anchor,
         new_text: sanitizeText(stripTags(op.new_text))
       }));
-
       const result = await docApi.executeCommands(commands);
       if (result.success) {
         setGlobalStatus('success');
@@ -96,36 +109,6 @@ export default React.memo(function CardReview(
     }
   };
 
-  const onReplaceOneTrack = async (index: number) => {
-    const newLoading = [...loadingTrack];
-    newLoading[index] = true;
-    setLoadingTrack(newLoading);
-    setErrors(prev => ({ ...prev, [index]: '' }));
-
-    try {
-      const op = operations[index];
-      const command = {
-        action: 'replace_text' as const,
-        anchor: op.anchor,
-        new_text: sanitizeText(op.new_text)
-      };
-      const result = await docApi.executeCommands([command]);
-      if (result.success) {
-        // Success feedback
-      } else {
-        setErrors(prev => ({ ...prev, [index]: result.message || t('common.failed') }));
-      }
-    } catch (err: any) {
-      setErrors(prev => ({ ...prev, [index]: err.message || t('common.error') }));
-    } finally {
-      setLoadingTrack(prev => {
-        const next = [...prev];
-        next[index] = false;
-        return next;
-      });
-    }
-  };
-
   const onReplaceAllTrack = async () => {
     setLoadingAllTrack(true);
     setGlobalStatus('idle');
@@ -135,7 +118,6 @@ export default React.memo(function CardReview(
         anchor: op.anchor,
         new_text: sanitizeText(op.new_text)
       }));
-
       const result = await docApi.executeCommands(commands);
       if (result.success) {
         setGlobalStatus('success');
@@ -160,116 +142,121 @@ export default React.memo(function CardReview(
     }
   };
 
+  const isAnyLoading = loadingAll || loadingAllTrack || loading.some(Boolean) || loadingTrack.some(Boolean);
+
   return (
     <div className="flex flex-col gap-3">
+      {/* 顶部栏：建议数 + 批量操作按钮 */}
+      {operations.length > 1 && (
+        <div className="flex items-center justify-between px-3 py-2 bg-background rounded-lg ">
+          <span className="text-xs text-muted-foreground">
+            {/* <span className="font-medium text-foreground">{operations.length}</span> */}
+          </span>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={onReplaceAllTrack}
+              disabled={isAnyLoading}
+              className="h-7 px-3 text-[10px] font-semibold"
+            >
+              {loadingAllTrack
+                ? <Loader2 className="animate-spin h-3 w-3 mr-1" />
+                : <Check className="h-3 w-3 mr-1" />}
+              {t('review.replace_all_track')}
+            </Button>
+            <Button
+              size="sm"
+              variant="default"
+              onClick={onReplaceAll}
+              disabled={isAnyLoading}
+              className="h-7 px-3 text-[10px] font-semibold"
+            >
+              {loadingAll
+                ? <Loader2 className="animate-spin h-3 w-3 mr-1" />
+                : <Check className="h-3 w-3 mr-1" />}
+              {t('review.replace_all')}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* 全局状态反馈 */}
+      {globalStatus !== 'idle' && (
+        <div className={`p-3 rounded-md text-xs flex items-center gap-2 shadow-sm border ${globalStatus === 'success'
+          ? 'bg-green-50 border-green-200 text-green-700'
+          : 'bg-red-50 border-red-200 text-red-700'
+          }`}>
+          {globalStatus === 'success'
+            ? <CheckCircle2 size={16} className="text-green-500" />
+            : <XCircle size={16} className="text-red-500" />}
+          <span className="font-medium">{globalMessage}</span>
+        </div>
+      )}
+
+      {/* 卡片列表 */}
       {operations.map((op, index) => {
         const isItemLoading = loading[index];
         const isItemTrackLoading = loadingTrack[index];
         const itemError = errors[index];
 
         return (
-          <Card key={index} className="w-card shadow-md text-slate-900 overflow-hidden transition-colors">
-            <CardContent className="p-3 pb-2">
+          <Card key={index} className="w-card shadow-md text-slate-900 overflow-hidden transition-colors relative">
+            {/* 锚点：右上角绝对定位 */}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="absolute top-2 right-2 h-6 px-2 text-[10px] font-mono text-slate-400 hover:text-primary hover:bg-primary/5 transition-colors z-10"
+              onClick={() => onFocus(op.anchor)}
+              title={t('review.focus_tip')}
+            >
+              {op.anchor}
+              <ArrowUpRight size={12} className="opacity-70 ml-0.5" />
+            </Button>
+
+            {/* 内容区：pt-8 给锚点留出距离 */}
+            <CardContent className="p-3 pt-8 pb-2">
               <Markdown docType="doc" copyContentBtn={false}>
                 {op.new_text}
               </Markdown>
-              {itemError && <div className="text-[10px] text-red-500 mt-1 font-medium">{itemError}</div>}
+              {itemError && (
+                <div className="text-[10px] text-red-500 mt-1 font-medium">{itemError}</div>
+              )}
             </CardContent>
+
             <CardFooter className="p-3 pt-0 flex justify-end items-center gap-2">
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
-                className="h-7 px-2 text-[10px] font-mono text-slate-400 hover:text-primary hover:bg-primary/5 transition-colors"
-                onClick={() => onFocus(op.anchor)}
-                title={t('review.focus_tip')}
+                className="h-7 px-3 text-[10px] font-semibold"
+                onClick={() => onReplaceOneTrack(index)}
+                disabled={isItemLoading || isItemTrackLoading || loadingAll || loadingAllTrack}
+                title={t('review.replace_track_tip')}
               >
-                {op.anchor}
+                {isItemTrackLoading
+                  ? <Loader2 className="animate-spin h-3 w-3 mr-1" />
+                  : <Check className="h-3 w-3 mr-1" />}
+                {t('review.replace_track')}
               </Button>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-7 px-3 text-[10px] font-semibold"
-                  onClick={() => onReplaceOneTrack(index)}
-                  disabled={isItemLoading || isItemTrackLoading || loadingAll || loadingAllTrack}
-                  title={t('review.replace_track_tip')}
-                >
-                  {isItemTrackLoading ? (
-                    <Loader2 className="animate-spin h-3 w-3 mr-1" />
-                  ) : (
-                    <Check className="h-3 w-3 mr-1" />
-                  )}
-                  {t('review.replace_track')}
-                </Button>
-                <Button
-                  variant="default"
-                  size="sm"
-                  className="h-7 px-3 text-[10px] font-semibold"
-                  onClick={() => onReplaceOne(index)}
-                  disabled={isItemLoading || isItemTrackLoading || loadingAll || loadingAllTrack}
-                  title={t('review.replace_clean_tip')}
-                >
-                  {isItemLoading ? (
-                    <Loader2 className="animate-spin h-3 w-3 mr-1" />
-                  ) : (
-                    <Check className="h-3 w-3 mr-1" />
-                  )}
-                  {t('common.replace')}
-                </Button>
-              </div>
+              <Button
+                variant="default"
+                size="sm"
+                className="h-7 px-3 text-[10px] font-semibold"
+                onClick={() => onReplaceOne(index)}
+                disabled={isItemLoading || isItemTrackLoading || loadingAll || loadingAllTrack}
+                title={t('review.replace_clean_tip')}
+              >
+                {isItemLoading
+                  ? <Loader2 className="animate-spin h-3 w-3 mr-1" />
+                  : <Check className="h-3 w-3 mr-1" />}
+                {t('common.replace')}
+              </Button>
             </CardFooter>
           </Card>
         );
       })}
 
-      {operations.length > 1 && (
-        <div className="flex gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={onReplaceAllTrack}
-            disabled={loadingAll || loadingAllTrack || loading.some((l) => l) || loadingTrack.some((l) => l)}
-            className="flex-1 flex items-center justify-center gap-2 h-9 shadow-sm"
-          >
-            {loadingAllTrack ? (
-              <Loader2 className="animate-spin" size={16} />
-            ) : (
-              <Check size={16} />
-            )}
-            {t('review.replace_all_track')}
-          </Button>
-          <Button
-            size="sm"
-            variant="default"
-            onClick={onReplaceAll}
-            disabled={loadingAll || loadingAllTrack || loading.some((l) => l) || loadingTrack.some((l) => l)}
-            className="flex-1 flex items-center justify-center gap-2 h-9 shadow-sm"
-          >
-            {loadingAll ? (
-              <Loader2 className="animate-spin" size={16} />
-            ) : (
-              <Check size={16} />
-            )}
-            {t('review.replace_all')}
-          </Button>
-        </div>
-      )}
 
-      {globalStatus !== 'idle' && (
-        <div
-          className={`p-3 rounded-md text-xs flex items-center gap-2 shadow-sm border ${globalStatus === 'success'
-            ? 'bg-green-50 border-green-200 text-green-700'
-            : 'bg-red-50 border-red-200 text-red-700'
-            }`}
-        >
-          {globalStatus === 'success' ? (
-            <CheckCircle2 size={16} className="text-green-500" />
-          ) : (
-            <XCircle size={16} className="text-red-500" />
-          )}
-          <span className="font-medium">{globalMessage}</span>
-        </div>
-      )}
     </div>
   );
 });

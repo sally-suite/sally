@@ -1366,7 +1366,13 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                 }
             case Node.TEXT_NODE:
                 if (node.textContent) {
-                    const text = node.textContent.trim();
+                    let text = node.textContent || '';
+                    
+                    // Remove leading whitespace if it contains a newline (usually HTML structural indentation)
+                    text = text.replace(/^\s*\n\s*/, '');
+                    // Remove trailing whitespace if it contains a newline
+                    text = text.replace(/\s*\n\s*$/, '');
+
                     if (!text) {
                         return '';
                     }
@@ -1398,9 +1404,9 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                     const escapedText = escapeXmlSpecialChars(text);
 
                     const breakIndex = text.indexOf('\n');
-                    const hasLineBreak = breakIndex > 0 && breakIndex < text.length - 1;
+                    const hasLineBreak = breakIndex >= 0;
                     if (hasLineBreak) {
-                        const textParts = text.trim().split('\n').map(part => escapeXmlSpecialChars(part.trim()));
+                        const textParts = text.split('\n').map(part => escapeXmlSpecialChars(part));
                         const tTag = (styleProps as any).isDeletion ? 'w:delText' : 'w:t';
                         return textParts.map(part => `<w:r>${rPr}<${tTag} xml:space="preserve">${part}</${tTag}></w:r>`).join('<w:br/>');
                     }
@@ -1436,8 +1442,9 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                 while (j < childNodes.length && isTextLike(childNodes[j] as HTMLElement)) {
                     const node = childNodes[j] as HTMLElement;
                     if (node.nodeType === Node.TEXT_NODE) {
-                        // 过滤掉只包含空白字符的文本节点
-                        const text = node.textContent?.trim();
+                        // 过滤掉只包含空白字符且有换行的文本节点（通常是结构性换行）
+                        let text = node.textContent || '';
+                        text = text.replace(/^\s*\n\s*/, '').replace(/\s*\n\s*$/, '');
                         if (text) {
                             textContents.push(text);
                         }
