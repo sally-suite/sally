@@ -892,16 +892,17 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
             <w:r><w:fldChar w:fldCharType="end"/></w:r>
         `.trim();
     }
-    type XrefSegment =
+    type PlaceholderSegment =
         | { kind: 'text'; value: string }
-        | { kind: 'xref'; refType: string; bookmark: string; display: string };
+        | { kind: 'xref'; refType: string; bookmark: string; display: string }
+        | { kind: 'mark'; name: string; id: string };
 
     /**
-     * 把含有占位符的文本拆成 [ {type:'text'|'xref', ...} ] 片段
+     * 把含有占位符的文本拆成 [ {type:'text'|'xref'|'mark', ...} ] 片段
      */
-    function splitXrefPlaceholders(text: string): XrefSegment[] {
-        const pattern = /\{(XREF|PAGEREF):([^:]+):"([^"]*)"\}/g;
-        const segments: XrefSegment[] = [];
+    function splitPlaceholders(text: string): PlaceholderSegment[] {
+        const pattern = /\{(?:(XREF|PAGEREF):([^:]+):"([^"]*)"|(MARK):([^:]+):(\d+))\}/g;
+        const segments: PlaceholderSegment[] = [];
 
         let lastIndex = 0;
         let match: RegExpExecArray | null;
@@ -910,12 +911,24 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
             if (match.index > lastIndex) {
                 segments.push({ kind: 'text', value: text.slice(lastIndex, match.index) });
             }
-            segments.push({
-                kind: 'xref',
-                refType: match[1],   // XREF | PAGEREF
-                bookmark: match[2],
-                display: match[3],
-            });
+
+            if (match[1]) {
+                // XREF | PAGEREF
+                segments.push({
+                    kind: 'xref',
+                    refType: match[1],
+                    bookmark: match[2],
+                    display: match[3],
+                });
+            } else if (match[4]) {
+                // MARK
+                segments.push({
+                    kind: 'mark',
+                    name: match[5],
+                    id: match[6],
+                });
+            }
+
             lastIndex = pattern.lastIndex;
         }
 
@@ -1377,24 +1390,40 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                         return '';
                     }
 
-                    // ── 检测是否含交叉引用占位符 ──────────────────────
-                    const XREF_RE = /\{(?:XREF|PAGEREF):[^:]+:"[^"]*"\}/;
-                    if (XREF_RE.test(text)) {
-                        const segments = splitXrefPlaceholders(text);
+                    // ── 检测是否含交叉引用或书签占位符 ──────────────────────
+                    const PLACEHOLDER_RE = /\{(?:(?:XREF|PAGEREF):[^:]+:"[^"]*"|MARK:[^:]+:\d+)\}/;
+                    if (PLACEHOLDER_RE.test(text)) {
+                        const segments = splitPlaceholders(text);
                         const rPr = buildParagraphTextProperties({
                             ...ctx.getStyle().paragraph,
                             ...styleProps,
                         });
 
-                        return segments.map(seg => {
-                            if (seg.kind === 'xref') {
-                                return buildFieldOoxml(seg.refType, seg.bookmark, seg.display);
+                        let result = '';
+                        let openBookmarkId: string | null = null;
+
+                        for (const seg of segments) {
+                            if (seg.kind === 'mark') {
+                                if (openBookmarkId !== null) {
+                                    result += `<w:bookmarkEnd w:id="${openBookmarkId}"/>`;
+                                }
+                                result += `<w:bookmarkStart w:id="${seg.id}" w:name="${escapeXmlSpecialChars(seg.name)}"/>`;
+                                openBookmarkId = seg.id;
+                            } else if (seg.kind === 'xref') {
+                                result += buildFieldOoxml(seg.refType, seg.bookmark, seg.display);
+                            } else if (seg.kind === 'text') {
+                                const escaped = escapeXmlSpecialChars(seg.value);
+                                if (escaped) {
+                                    result += `<w:r>${rPr}<w:t xml:space="preserve">${escaped}</w:t></w:r>`;
+                                }
                             }
-                            const escaped = escapeXmlSpecialChars(seg.value);
-                            return escaped
-                                ? `<w:r>${rPr}<w:t xml:space="preserve">${escaped}</w:t></w:r>`
-                                : '';
-                        }).join('');
+                        }
+
+                        if (openBookmarkId !== null) {
+                            result += `<w:bookmarkEnd w:id="${openBookmarkId}"/>`;
+                        }
+
+                        return result;
                     }
 
                     const rPr = buildParagraphTextProperties({
