@@ -20,5 +20,18 @@
     "conversion_engine": "変換エンジン",
     "sally_description": "Sallyは軽量なLaTeXからWordへの変換ツールで、数式や表を含む短い文書に最適です。",
     "pandoc_description": "Pandocは強力な文書変換ツールで、複雑な形式変換が必要な長いLaTeX/Markdown文書に最適です。",
-    "no_citation_found": "引用形式が見つかりません。元の論文を確認して追加してください。"
+    "no_citation_found": "引用形式が見つかりません。元の論文を確認して追加してください。",
+    "tex_content": "TeXコンテンツ",
+    "zip_package": "ZIPパッケージ",
+    "step_1_upload_archive": "ステップ 1: アーカイブのアップロード",
+    "step_1_description": "LaTeX ZIPプロジェクトを選択してください",
+    "change_zip": "ZIPを変更",
+    "select_zip": "ZIPを選択",
+    "step_2_entry_point": "ステップ 2: エントリポイント",
+    "entry_point_placeholder": "main.tex",
+    "entry_point_tip": "マージを開始するメインの .tex ファイルを指定してください。",
+    "please_select_zip": "ZIPファイルを選択してください",
+    "merge_failed": "マージに失敗しました",
+    "sally": "Sally",
+    "pandoc": "Pandoc"
 }

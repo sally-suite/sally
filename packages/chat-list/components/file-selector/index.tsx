@@ -12,6 +12,8 @@ interface IFileSelectorProps {
             image?: boolean;
             text?: boolean;
             xlsx?: boolean;
+            zip?: boolean;
+            [key: string]: string[] | boolean | undefined;
         };
     };
     children?: React.ReactNode;
@@ -40,6 +42,19 @@ function buildFileAccept(accept: any) {
             'application/vnd.ms-excel': ['.xls']
         });
     }
+    if (accept?.zip) {
+        config = Object.assign(config, {
+            'application/zip': ['.zip'],
+            'application/x-zip-compressed': ['.zip']
+        });
+    }
+    // Allow passing custom accept types directly
+    Object.keys(accept || {}).forEach(key => {
+        if (['image', 'text', 'xlsx', 'zip'].includes(key)) return;
+        if (Array.isArray(accept[key])) {
+            (config as any)[key] = accept[key];
+        }
+    });
     return config;
 }
 

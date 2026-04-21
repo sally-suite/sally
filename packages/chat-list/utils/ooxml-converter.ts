@@ -514,11 +514,22 @@ class OOXMLConverter {
                     if (rPr) {
                         const bold = rPr.getElementsByTagName('w:b').length > 0;
                         const italic = rPr.getElementsByTagName('w:i').length > 0;
-                        const underline = rPr.getElementsByTagName('w:u').length > 0;
+                        const uNodes = rPr.getElementsByTagName('w:u');
+                        const underline = uNodes.length > 0;
+                        const strike = rPr.getElementsByTagName('w:strike').length > 0 || rPr.getElementsByTagName('w:dstrike').length > 0;
 
                         if (bold) runText = ` **${runText}** `;
                         if (italic) runText = ` _${runText}_ `;
-                        if (underline) runText = ` __${runText}__ `;
+                        if (underline) {
+                            const uNode = uNodes[0] as Element;
+                            const uType = uNode.getAttribute('w:val');
+                            if (uType && uType !== 'none' && uType !== 'single') {
+                                runText = `<u type="${uType}">${runText}</u>`;
+                            } else {
+                                runText = `<u>${runText}</u>`;
+                            }
+                        }
+                        if (strike) runText = `<s>${runText}</s>`;
                     }
                     text += runText;
                 }

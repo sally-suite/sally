@@ -133,123 +133,7 @@ function processEquations(text: string) {
     return { text, equations };
 }
 
-function processHeading(
-    node: HTMLElement,
-    equations: { [key: number]: { ooxml: string } },
-    styleConfig: WordStyleConfig
-) {
-    const level = parseInt(node.tagName[1]) as 1 | 2 | 3 | 4 | 5 | 6;
 
-    // 映射关系（方案B）：
-    // HTML <h1> → 使用配置 title/h1（论文标题）→ Word Title
-    // HTML <h2> → 使用配置 h1 → Word Heading1（一级标题）
-    // HTML <h3> → 使用配置 h2 → Word Heading2（二级标题）
-    // HTML <h4> → 使用配置 h3 → Word Heading3（三级标题）
-    // HTML <h5> → 使用配置 h4 → Word Heading4（四级标题）
-    // HTML <h6> → 使用配置 h5 → Word Heading5（五级标题）
-
-    let headingKey: keyof typeof styleConfig.headings;
-    let wordStyleName: string;
-
-    if (level === 1) {
-        // h1 作为论文标题
-        headingKey = 'h1';
-        wordStyleName = 'Title';
-    } else {
-        // h2+ 映射到 h1+ 配置，Word Heading1+
-        headingKey = `h${level - 1}` as keyof typeof styleConfig.headings;
-        wordStyleName = `Heading${level - 1}`;
-    }
-
-    const style = styleConfig.headings[headingKey];
-
-    // 处理字体大小：配置单位是 pt，转换为 half-points (1 pt = 2 half-points)
-    const parseFontSize = (fontSize: string): number => {
-        const ptValue = fontSize.endsWith('pt')
-            ? parseFloat(fontSize)
-            : parseFloat(fontSize);
-        return ptValue * 2; // pt 转 half-points
-    };
-
-    const fontSize = parseFontSize(style.fontSize);
-    const boldTag = style.bold ? "<w:b/>" : "";
-
-
-    const alignment = `<w:jc w:val="${style.alignment}"/>`;
-
-    // 间距设置：
-    // - spaceBefore/spaceAfter: pt 转换为 twips (1 pt = 20 twips)
-    // - lineSpacing: 倍数转换为 twips (240 twips = 1 倍行距)
-    const spacingTag = `
-        <w:spacing 
-            w:before="${style.spaceBefore * 20}" 
-            w:after="${style.spaceAfter * 20}" 
-            w:line="${Math.round(style.lineSpacing * 240)}" 
-            w:lineRule="auto"
-        />
-    `;
-    const indentTag = `<w:ind w:left="0" w:firstLine="0"/>`;
-    const colorTag = `<w:color w:val="000000"/>`;
-    const rawText = node.textContent || "";
-    const parts = rawText.split(/(EQUATION_\d+)/);
-
-    const runs: string[] = parts.map((part) => {
-        const match = part.match(/^EQUATION_(\d+)$/);
-        if (match) {
-            const index = parseInt(match[1]);
-            if (equations[index]) {
-                return `
-                <w:r>
-                    <w:rPr>
-                        <w:rFonts w:ascii="${style.fontFamily}" w:hAnsi="${style.fontFamily}" w:eastAsia="${style.fontFamily}"/>
-                        <w:sz w:val="${fontSize}"/>
-                        <w:szCs w:val="${fontSize}"/>
-                        ${colorTag}
-                        ${boldTag}
-                    </w:rPr>
-                    ${equations[index].ooxml}
-                </w:r>
-            `;
-            }
-            return "";
-        } else {
-            if (part.trim()) {
-                return `
-                <w:r>
-                    <w:rPr>
-                        <w:rFonts w:ascii="${style.fontFamily}" w:hAnsi="${style.fontFamily}" w:eastAsia="${style.fontFamily}"/>
-                        <w:sz w:val="${fontSize}"/>
-                        <w:szCs w:val="${fontSize}"/>
-                        ${colorTag}
-                        ${boldTag}
-                    </w:rPr>
-                    <w:t>${escapeXmlSpecialChars(part)}</w:t>
-                </w:r>
-            `;
-            }
-            return "";
-        }
-    }).filter(run => run !== "");
-
-    return `
-        <w:p>
-            <w:pPr>
-                <w:pStyle w:val="${wordStyleName}"/>
-                ${alignment}
-                ${spacingTag}
-                ${indentTag}
-                <w:rPr>
-                    <w:rFonts w:ascii="${style.fontFamily}" w:hAnsi="${style.fontFamily}" w:eastAsia="${style.fontFamily}"/>
-                    <w:sz w:val="${fontSize}"/>
-                    <w:szCs w:val="${fontSize}"/>
-                    
-                    ${boldTag}
-                </w:rPr>
-            </w:pPr>
-            ${runs.join("\n")}
-        </w:p>
-    `;
-}
 
 async function mapJoinAsync<T>(
     arr: T[],
@@ -895,7 +779,12 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
 
         // 下划线
         if (paragraphStyle.underline) {
-            props.push('<w:u w:val="single"/>');
+            props.push(`<w:u w:val="${paragraphStyle.underlineType || 'single'}"/>`);
+        }
+
+        // 删除线
+        if ((paragraphStyle as any).strike) {
+            props.push('<w:strike/>');
         }
 
         // 上标
@@ -1086,6 +975,86 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
     </w:tbl>`;
     }
 
+    /**
+     * 处理标题
+     */
+    async function processHeading(
+        node: HTMLElement,
+        equations: any[],
+        styleConfig: WordStyleConfig
+    ) {
+        const level = parseInt(node.tagName[1]) as 1 | 2 | 3 | 4 | 5 | 6;
+
+        let headingKey: keyof typeof styleConfig.headings;
+        let wordStyleName: string;
+
+        if (level === 1) {
+            headingKey = 'h1';
+            wordStyleName = 'Title';
+        } else {
+            headingKey = `h${level - 1}` as keyof typeof styleConfig.headings;
+            wordStyleName = `Heading${level - 1}`;
+        }
+
+        const style = styleConfig.headings[headingKey];
+
+        const parseFontSize = (fontSize: string): number => {
+            const ptValue = fontSize.endsWith('pt')
+                ? parseFloat(fontSize)
+                : parseFloat(fontSize);
+            return ptValue * 2;
+        };
+
+        const fontSize = parseFontSize(style.fontSize);
+        const boldTag = style.bold ? "<w:b/>" : "";
+        const italicTag = style.italic ? "<w:i/>" : "";
+        const underlineTag = style.underline ? `<w:u w:val="${style.underlineType || 'single'}"/>` : "";
+        const strikeTag = (style as any).strike ? '<w:strike/>' : "";
+
+        const alignment = `<w:jc w:val="${style.alignment}"/>`;
+
+        const spacingTag = `
+            <w:spacing 
+                w:before="${style.spaceBefore * 20}" 
+                w:after="${style.spaceAfter * 20}" 
+                w:line="${Math.round(style.lineSpacing * 240)}" 
+                w:lineRule="auto"
+            />
+        `;
+        const indentTag = `<w:ind w:left="0" w:firstLine="0"/>`;
+
+        const content = await mapJoinAsync(Array.from(node.childNodes), (child) =>
+            processNode(child as HTMLElement, true, 0, 0, {
+                fontSize: style.fontSize ? parseFloat(style.fontSize) : undefined,
+                fontFamily: style.fontFamily,
+                bold: style.bold,
+                italic: style.italic,
+                underline: style.underline,
+                strike: (style as any).strike
+            })
+        );
+
+        return `
+            <w:p>
+                <w:pPr>
+                    <w:pStyle w:val="${wordStyleName}"/>
+                    ${alignment}
+                    ${spacingTag}
+                    ${indentTag}
+                    <w:rPr>
+                        <w:rFonts w:ascii="${style.fontFamily}" w:hAnsi="${style.fontFamily}" w:eastAsia="${style.fontFamily}"/>
+                        <w:sz w:val="${fontSize}"/>
+                        <w:szCs w:val="${fontSize}"/>
+                        ${boldTag}
+                        ${italicTag}
+                        ${underlineTag}
+                        ${strikeTag}
+                    </w:rPr>
+                </w:pPr>
+                ${content}
+            </w:p>
+        `;
+    }
 
     // 递归处理DOM节点
     async function processNode(node: HTMLElement, inline: boolean, level = 0, listId = 0, styleProps = {}, rootCommentId?: string): Promise<string> {
@@ -1106,7 +1075,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                     case 'h4':
                     case 'h5':
                     case 'h6':
-                        return processHeading(node, equations, ctx.getStyle());
+                        return await processHeading(node, equations, ctx.getStyle());
                     // console.log(node.tagName)
                     // const level = node.tagName[1];
                     // return `<w:p><w:pPr><w:pStyle w:val="Heading${level}"/></w:pPr><w:r><w:t>${node.textContent}</w:t></w:r></w:p>`;
@@ -1133,7 +1102,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                         const iStr = await mapJoinAsync(Array.from(node.childNodes), (
                             (child: HTMLElement) => processNode(
                                 child,
-                                false,
+                                inline,
                                 level + 1,
                                 listId,
                                 {
@@ -1142,7 +1111,38 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                                 }
                             ))
                         );
-                        return iStr;
+                        return inline ? iStr : `<w:p>${iStr}</w:p>`;
+                    case 'u':
+                        const uType = node.getAttribute('type') || 'single';
+                        const uStr = await mapJoinAsync(Array.from(node.childNodes), (
+                            (child: HTMLElement) => processNode(
+                                child,
+                                inline,
+                                level + 1,
+                                listId,
+                                {
+                                    ...styleProps,
+                                    underline: true,
+                                    underlineType: uType
+                                }
+                            ))
+                        );
+                        return inline ? uStr : `<w:p>${uStr}</w:p>`;
+                    case 's':
+                    case 'strike':
+                        const sStr = await mapJoinAsync(Array.from(node.childNodes), (
+                            (child: HTMLElement) => processNode(
+                                child,
+                                inline,
+                                level + 1,
+                                listId,
+                                {
+                                    ...styleProps,
+                                    strike: true
+                                }
+                            ))
+                        );
+                        return inline ? sStr : `<w:p>${sStr}</w:p>`;
                     case 'ins':
                         const insId = ctx.generateNextRevisionId();
                         const insAuthor = node.getAttribute('author') || 'Sally';
@@ -1367,7 +1367,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
             case Node.TEXT_NODE:
                 if (node.textContent) {
                     let text = node.textContent || '';
-                    
+
                     // Remove leading whitespace if it contains a newline (usually HTML structural indentation)
                     text = text.replace(/^\s*\n\s*/, '');
                     // Remove trailing whitespace if it contains a newline

@@ -508,8 +508,34 @@ class OOXMLConverter {
 
                 // ── 普通 run ────────────────────────────────────
                 const textNodes = child.getElementsByTagName('w:t');
+                let runText = '';
                 for (let j = 0; j < textNodes.length; j++) {
-                    text += textNodes[j].textContent ?? '';
+                    runText += textNodes[j].textContent ?? '';
+                }
+
+                if (runText) {
+                    const rPr = child.getElementsByTagName('w:rPr')[0];
+                    if (rPr) {
+                        const bold = rPr.getElementsByTagName('w:b').length > 0;
+                        const italic = rPr.getElementsByTagName('w:i').length > 0;
+                        const uNodes = rPr.getElementsByTagName('w:u');
+                        const underline = uNodes.length > 0;
+                        const strike = rPr.getElementsByTagName('w:strike').length > 0 || rPr.getElementsByTagName('w:dstrike').length > 0;
+
+                        if (bold) runText = ` **${runText}** `;
+                        if (italic) runText = ` _${runText}_ `;
+                        if (underline) {
+                            const uNode = uNodes[0] as any;
+                            const uType = uNode.getAttribute('w:val');
+                            if (uType && uType !== 'none' && uType !== 'single') {
+                                runText = `<u type="${uType}">${runText}</u>`;
+                            } else {
+                                runText = `<u>${runText}</u>`;
+                            }
+                        }
+                        if (strike) runText = `<s>${runText}</s>`;
+                    }
+                    text += runText;
                 }
 
             } else if (nodeName === 'w:hyperlink') {

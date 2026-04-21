@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import Button from "chat-list/components/button";
 import { Textarea } from "chat-list/components/ui/textarea";
 import { StreamingMarkdownProcessor } from 'chat-list/utils';
@@ -21,9 +21,13 @@ import AlertLocal from 'chat-list/components/alert-local';
 import Tooltip from 'chat-list/components/tooltip';
 import { markdownToWordOOXML } from 'chat-list/utils/mark-to-ooxml';
 import { ooxmlToWordBuffer } from 'chat-list/utils/ooxml-to-word';
-import docApi from '@api/doc';
-import useLocalStore from 'chat-list/hook/useLocalStore';
 import { WordStyleConfig } from 'chat-list/types/word-style';
+import { mergeLatexFiles } from './latex-merger';
+import { Input } from '../ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import { Archive } from 'lucide-react';
+import useLocalStore from 'chat-list/hook/useLocalStore';
+import docApi from '@api/doc';
 
 type Status = 'Pending' | 'Processing' | 'Success' | 'Failed';
 
@@ -71,6 +75,10 @@ const LatexToWordConverter = () => {
     const { t } = useTranslation(['paper', 'base']);
     const [engine, setEngine] = useState('sally');
     const { value: wordStyleConfig } = useLocalStore<WordStyleConfig>('wordStyleConfig', null);
+    const [entryPoint, setEntryPoint] = useState('main.tex');
+    const [merging, setMerging] = useState(false);
+    const [activeTab, setActiveTab] = useState('tex');
+    const [zipFile, setZipFile] = useState<File | null>(null);
 
     const setTaskStatus = (key: string, s: Status) => {
         setStatus((prev) => ({ ...prev, [key]: s }));
@@ -112,7 +120,7 @@ const LatexToWordConverter = () => {
                 for (const p of finalParagraphs) {
                     if (p.trim()) {
                         accumulated += '\n\n' + p;
-                        setMarksExpand({ [name]: true });
+                        setMarksExpand((prev) => ({ ...prev, [name]: true }));
                         setMarksMap((prev) => ({
                             ...prev,
                             [name]: (prev?.[name] || '') + '\n\n' + p,
@@ -127,7 +135,7 @@ const LatexToWordConverter = () => {
                 for (const p of newParagraphs) {
                     if (p.trim()) {
                         accumulated += '\n\n' + p;
-                        setMarksExpand({ [name]: true });
+                        setMarksExpand((prev) => ({ ...prev, [name]: true }));
                         setMarksMap((prev) => ({
                             ...prev,
                             [name]: (prev?.[name] || '') + '\n\n' + p,
@@ -242,15 +250,36 @@ const LatexToWordConverter = () => {
         setMarksExpand({});
         setTaskResults({});
 
+        let currentInput = input;
+        if (activeTab === 'zip') {
+            if (!zipFile) {
+                setError(t('please_select_zip'));
+                setRunning(false);
+                return;
+            }
+            setMerging(true);
+            try {
+                currentInput = await mergeLatexFiles(zipFile, entryPoint);
+                setInput(currentInput);
+            } catch (e: any) {
+                setError(t('merge_failed') + ': ' + e.message);
+                setMerging(false);
+                setRunning(false);
+                return;
+            } finally {
+                setMerging(false);
+            }
+        }
+
         const texts = [];
-        if (input) {
-            const contentType = checkContentType(input);
+        if (currentInput) {
+            const contentType = checkContentType(currentInput);
             let name, type;
             if (contentType === 'latex') { name = 'input.tex'; type = 'application/x-tex'; }
             else if (contentType === 'markdown') { name = 'input.md'; type = 'text/markdown'; }
             else { name = 'input.txt'; type = 'text/plain'; }
-            const file = new File([input], name, { type });
-            texts.push({ name: 'Input', file, content: input });
+            const file = new File([currentInput], name, { type });
+            texts.push({ name: 'Input', file, content: currentInput });
         }
 
         if (fileList.length > 0) {
@@ -286,19 +315,33 @@ const LatexToWordConverter = () => {
                 const markdown = await convertToMarkdown(text.content, text.name);
                 await buildWordFromMarkdown(markdown, text.name);
                 setTaskStatus(text.name, 'Success');
-            } catch (e) {
+            } catch (e: any) {
                 setTaskStatus(text.name, 'Failed');
                 setError(e.message);
             }
         }
 
         setRunning(false);
-        setMarksExpand({});
     };
 
     const handleStop = () => {
-        if (window.abort) window.abort();
+        if ((window as any).abort) (window as any).abort();
         setRunning(false);
+    };
+
+    const onZipSelect = async (files: File[]) => {
+        if (files.length === 0) return;
+        setMerging(true);
+        setError('');
+        try {
+            const merged = await mergeLatexFiles(files[0], entryPoint);
+            setInput(merged);
+        } catch (err: any) {
+            console.error('Merge failed:', err);
+            setError(t('merge_failed') + ': ' + err.message);
+        } finally {
+            setMerging(false);
+        }
     };
 
     const onFileSelect = (files: File[]) => {
@@ -318,7 +361,12 @@ const LatexToWordConverter = () => {
     };
 
     const moveMarkInView = (name: string) => {
-        document.getElementById(`mark_${name}`)?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        setTimeout(() => {
+            const el = document.getElementById(`mark_${name}`);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'end' });
+            }
+        }, 200);
     };
 
     const onInsert = async (name: string) => {
@@ -379,51 +427,109 @@ const LatexToWordConverter = () => {
             <div className='flex flex-row items-center justify-between pt-2 px-0'>
                 <LicenseSetting className="text-sm rounded-sm" />
             </div>
-            <div className='relative w-full'>
-                <Textarea
-                    value={input}
-                    onChange={(e) => setInput(e.target.value || '')}
-                    placeholder={t('latext_to_word_tip')}
-                    className="h-[100px] w-full p-2"
-                />
-                {input && (
-                    <XCircle className='absolute top-2 right-2 text-gray-500 cursor-pointer' onClick={() => setInput('')} />
-                )}
-            </div>
-            <FileList fileList={fileList} onFileRemove={onFileRemove} />
-            <div className='flex flex-row items-center justify-start mt-2'>
-                <FileSelector
-                    icon={Paperclip}
-                    config={{ maxSize: 20 * 1014 * 1024, maxFiles: 20, multiple: true, accept: { image: false, text: true, xlsx: false } }}
-                    onSelect={onFileSelect}
-                >
-                    {t('base:common.attach_file', 'Attach File')}
-                </FileSelector>
-            </div>
+
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="tex">{t('tex_content')}</TabsTrigger>
+                    <TabsTrigger value="zip">{t('zip_package')}</TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="tex" className="space-y-2 mt-2">
+                    <div className='relative w-full'>
+                        <Textarea
+                            value={input}
+                            onChange={(e) => setInput(e.target.value || '')}
+                            placeholder={t('latext_to_word_tip')}
+                            className="h-[150px] w-full p-2"
+                        />
+                        {input && (
+                            <XCircle className='absolute top-2 right-2 text-gray-500 cursor-pointer' onClick={() => setInput('')} />
+                        )}
+                    </div>
+                    <FileList fileList={fileList} onFileRemove={onFileRemove} />
+                    <div className='flex flex-row items-center justify-start'>
+                        <FileSelector
+                            icon={Paperclip}
+                            config={{ maxSize: 20 * 1024 * 1024, maxFiles: 20, multiple: true, accept: { image: false, text: true, xlsx: false } }}
+                            onSelect={onFileSelect}
+                        >
+                            {t('base:common.attach_file', 'Attach File')}
+                        </FileSelector>
+                    </div>
+                </TabsContent>
+
+                <TabsContent value="zip" className="space-y-4 mt-2">
+                    <div className="flex flex-col space-y-3 p-4 border-2 border-dashed rounded-lg bg-muted/30">
+                        <div className="flex flex-row items-center justify-between">
+                            <div className="flex flex-col">
+                                <span className="text-sm font-semibold">{t('step_1_upload_archive')}</span>
+                                <span className="text-xs text-muted-foreground">{t('step_1_description')}</span>
+                            </div>
+                            <FileSelector
+                                icon={Archive}
+                                config={{
+                                    maxSize: 100 * 1024 * 1024,
+                                    maxFiles: 1,
+                                    multiple: false,
+                                    accept: { zip: true }
+                                }}
+                                onSelect={(files) => setZipFile(files[0])}
+                                className="h-9"
+                            >
+                                {zipFile ? t('change_zip') : t('select_zip')}
+                            </FileSelector>
+                        </div>
+
+                        {zipFile && (
+                            <div className="flex items-center p-2 bg-background border rounded-md">
+                                <Archive className="h-4 w-4 mr-2 text-primary" />
+                                <span className="text-xs truncate">{zipFile.name}</span>
+                                <XCircle
+                                    className="h-4 w-4 ml-auto text-muted-foreground cursor-pointer hover:text-destructive"
+                                    onClick={() => setZipFile(null)}
+                                />
+                            </div>
+                        )}
+
+                        <div className="flex flex-col space-y-1.5">
+                            <Label htmlFor="entry-point" className="text-sm font-semibold">{t('step_2_entry_point')}</Label>
+                            <Input
+                                id="entry-point"
+                                value={entryPoint}
+                                onChange={(e) => setEntryPoint(e.target.value)}
+                                placeholder={t('entry_point_placeholder')}
+                                className="h-9"
+                            />
+                            <p className="text-[10px] text-muted-foreground">{t('entry_point_tip')}</p>
+                        </div>
+                    </div>
+                </TabsContent>
+            </Tabs>
+
             <div className="flex flex-col space-y-2 pt-2 px-0">
                 <Label className="text-sm font-medium">{t('conversion_engine')}</Label>
                 <RadioGroup defaultValue={engine} onValueChange={setEngine} className="flex flex-row items-center space-x-2">
                     <Tooltip tip={t('sally_description')}>
                         <div className='flex flex-row items-center space-x-2 cursor-pointer'>
                             <RadioGroupItem className='cursor-pointer' value="sally" id="sally" />
-                            <Label className='cursor-pointer' htmlFor="sally">Sally</Label>
+                            <Label className='cursor-pointer' htmlFor="sally">{t('sally')}</Label>
                         </div>
                     </Tooltip>
                     <Tooltip tip={t('pandoc_description')}>
                         <div className='flex flex-row items-center space-x-2 cursor-pointer'>
                             <RadioGroupItem className='cursor-pointer' value="pandoc" id="pandoc" />
-                            <Label className='cursor-pointer' htmlFor="pandoc">Pandoc</Label>
+                            <Label className='cursor-pointer' htmlFor="pandoc">{t('pandoc')}</Label>
                         </div>
                     </Tooltip>
                 </RadioGroup>
                 <AlertLocal hideIcon={true} storeKey='latex_to_word_tip'>
                     <div>
                         <p>
-                            <span className="font-medium">Sally</span>
+                            <span className="font-medium">{t('sally')}</span>
                             <span className="text-muted-foreground ml-2">{t('sally_description')}</span>
                         </p>
                         <p>
-                            <span className="font-medium">Pandoc</span>
+                            <span className="font-medium">{t('pandoc')}</span>
                             <span className="text-muted-foreground ml-2">{t('pandoc_description')}</span>
                         </p>
                     </div>

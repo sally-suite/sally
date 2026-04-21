@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LaTeX ZIP Merger - 专业 LaTeX 文件合并工具</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f8fafc;
+            --text-dim: #94a3b8;
+            --border: #334155;
+            --success: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            padding: 2rem;
+            background: var(--card-bg);
+            border-radius: 1.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(10px);
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            font-size: 1.875rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle {
+            color: var(--text-dim);
+            margin-bottom: 2rem;
+            font-size: 0.95rem;
+        }
+
+        .drop-zone {
+            border: 2px dashed var(--border);
+            padding: 3rem 2rem;
+            border-radius: 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.02);
+            position: relative;
+        }
+
+        .drop-zone:hover, .drop-zone.drag-over {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .drop-zone svg {
+            width: 48px;
+            height: 48px;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        .drop-zone input {
+            display: none;
+        }
+
+        .settings {
+            margin-top: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-dim);
+        }
+
+        input[type="text"] {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            color: var(--text);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary);
+        }
+
+        button {
+            margin-top: 2rem;
+            width: 100%;
+            padding: 0.875rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        button:hover {
+            background: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: var(--border);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #status {
+            margin-top: 1rem;
+            font-size: 0.875rem;
+            text-align: center;
+            min-height: 1.25rem;
+        }
+
+        .success-msg { color: var(--success); }
+        .error-msg { color: #f87171; }
+
+        /* Loader */
+        .loader {
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 0.8s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>LaTeX ZIP Merger</h1>
+    <p class="subtitle">将 ZIP 压缩包内的多个 .tex 文件递归合并为单一文件</p>
+
+    <div class="drop-zone" id="dropZone">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+        </svg>
+        <p id="fileNameDisplay">点击或拖拽 ZIP 文件到此处</p>
+        <input type="file" id="fileInput" accept=".zip">
+    </div>
+
+    <div class="settings">
+        <div class="input-group">
+            <label for="entryPoint">入口文件路径</label>
+            <input type="text" id="entryPoint" value="main.tex" placeholder="例如: main.tex">
+        </div>
+    </div>
+
+    <button id="processBtn" disabled>
+        <span class="loader" id="loader"></span>
+        <span id="btnText">开始合并并下载</span>
+    </button>
+
+    <div id="status"></div>
+</div>
+
+<script>
+    const fileInput = document.getElementById('fileInput');
+    const dropZone = document.getElementById('dropZone');
+    const processBtn = document.getElementById('processBtn');
+    const entryInput = document.getElementById('entryPoint');
+    const status = document.getElementById('status');
+    const loader = document.getElementById('loader');
+    const btnText = document.getElementById('btnText');
+    const fileNameDisplay = document.getElementById('fileNameDisplay');
+
+    let selectedFile = null;
+
+    // UI Events
+    dropZone.onclick = () => fileInput.click();
+    
+    fileInput.onchange = (e) => {
+        handleFile(e.target.files[0]);
+    };
+
+    dropZone.ondragover = (e) => {
+        e.preventDefault();
+        dropZone.classList.add('drag-over');
+    };
+
+    dropZone.ondragleave = () => {
+        dropZone.classList.remove('drag-over');
+    };
+
+    dropZone.ondrop = (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('drag-over');
+        handleFile(e.dataTransfer.files[0]);
+    };
+
+    function handleFile(file) {
+        if (file && file.name.endsWith('.zip')) {
+            selectedFile = file;
+            fileNameDisplay.textContent = file.name;
+            processBtn.disabled = false;
+            status.textContent = "";
+        } else {
+            showError("请选择有效的 ZIP 文件");
+        }
+    }
+
+    function showError(msg) {
+        status.className = "error-msg";
+        status.textContent = msg;
+    }
+
+    function showSuccess(msg) {
+        status.className = "success-msg";
+        status.textContent = msg;
+    }
+
+    // Core Logic
+    processBtn.onclick = async () => {
+        if (!selectedFile) return;
+
+        setLoading(true);
+        status.textContent = "正在解压并处理...";
+
+        try {
+            const zip = await JSZip.loadAsync(selectedFile);
+            const entryPath = entryInput.value.trim();
+            const processedFiles = new Set();
+
+            async function getMergedContent(currentPath) {
+                // Normalize path
+                let path = currentPath;
+                let file = zip.file(path);
+                
+                if (!file) {
+                    if (!path.endsWith('.tex')) {
+                        file = zip.file(path + '.tex');
+                        if (file) path += '.tex';
+                    }
+                }
+
+                if (!file) {
+                    console.warn("File not found in ZIP:", path);
+                    return `% [File not found in ZIP: ${path}]\n`;
+                }
+
+                const absPath = path; // In ZIP, paths are relative to root
+                if (processedFiles.has(absPath)) {
+                    return `% [Circular inclusion detected: ${absPath}]\n`;
+                }
+                processedFiles.add(absPath);
+
+                let content = await file.async("string");
+                const lines = content.split('\n');
+                const resultLines = [];
+
+                const dir = absPath.split('/').slice(0, -1).join('/');
+
+                for (let line of lines) {
+                    const stripped = line.trim();
+                    if (!stripped || stripped.startsWith('%')) {
+                        resultLines.push(line);
+                        continue;
+                    }
+
+                    // Simple comment handling (ignoring % not preceded by \)
+                    let commentIdx = -1;
+                    for (let i = 0; i < line.length; i++) {
+                        if (line[i] === '%' && (i === 0 || line[i-1] !== '\\')) {
+                            commentIdx = i;
+                            break;
+                        }
+                    }
+
+                    let nonCommentPart = commentIdx !== -1 ? line.substring(0, commentIdx) : line;
+                    let commentPart = commentIdx !== -1 ? line.substring(commentIdx) : "";
+
+                    // Recursive replacement
+                    // This is tricky with async. We'll use a placeholder and then resolve.
+                    const inputRegex = /\\(input|include)\s*(?:\{([^}]+)\}|([^\s%{}]+))/g;
+                    let match;
+                    let lastIdx = 0;
+                    let processedLine = "";
+
+                    while ((match = inputRegex.exec(nonCommentPart)) !== null) {
+                        processedLine += nonCommentPart.substring(lastIdx, match.index);
+                        const fileName = (match[2] || match[3]).trim();
+                        
+                        const subPath = dir ? `${dir}/${fileName}` : fileName;
+                        const subContent = await getMergedContent(subPath);
+                        processedLine += subContent;
+                        
+                        lastIdx = inputRegex.lastIndex;
+                    }
+                    processedLine += nonCommentPart.substring(lastIdx);
+
+                    resultLines.push(processedLine + commentPart);
+                }
+
+                return resultLines.join('\n');
+            }
+
+            const finalContent = await getMergedContent(entryPath);
+            
+            // Trigger Download
+            const blob = new Blob([finalContent], { type: "text/plain" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = "merged_main.tex";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showSuccess("合并成功！已开始下载。");
+        } catch (err) {
+            console.error(err);
+            showError("处理过程中出错: " + err.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    function setLoading(isLoading) {
+        processBtn.disabled = isLoading;
+        loader.style.display = isLoading ? "inline-block" : "none";
+        btnText.textContent = isLoading ? "处理中..." : "开始合并并下载";
+    }
+</script>
+
+</body>
+</html>

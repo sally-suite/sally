@@ -28,6 +28,10 @@ export interface HeadingStyle {
     spaceBefore: number
     spaceAfter: number
     lineSpacing: number
+    underline?: boolean
+    underlineType?: string
+    italic?: boolean
+    strike?: boolean
 }
 
 export interface ParagraphStyle {
@@ -42,7 +46,9 @@ export interface ParagraphStyle {
     bold?: boolean
     italic?: boolean
     underline?: boolean
+    underlineType?: string
     direction?: "ltr" | "rtl"
+    strike?: boolean
 }
 
 export interface NumberingConfig {
