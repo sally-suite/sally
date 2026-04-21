@@ -1,6 +1,6 @@
 {
   "name": "sally",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "Sally Desktop Chat Application",
   "main": "electron/main.js",
   "homepage": "./",
@@ -21,7 +21,7 @@
     "build:linux": "electron-builder --linux",
     "dist": "npm run prebuild && electron-builder",
     "dist:win": "del /s /q dist && npm run prebuild && electron-builder --win",
-    "dist:mac": "npm run prebuild && electron-builder --mac",
+    "dist:mac": "rm -rf ./dist && npm run prebuild && electron-builder --mac",
     "dist:linux": "npm run prebuild && electron-builder --linux",
     "pack:mac": "npm run dist:mac && node script/pack.js mac",
     "pack:win": "npm run dist:win && node script/pack.js windows",
