@@ -221,7 +221,7 @@ export async function readDocument(): Promise<string> {
 // 强制重绘
 // ─────────────────────────────────────────────
 
-function forceRepaint(applied: ICommand[], map: ResolvedMap): void {
+async function forceRepaint(applied: ICommand[], map: ResolvedMap): void {
     try {
         const lastNonDelete = applied
             .filter(c => c.action !== 'delete')
@@ -231,8 +231,12 @@ function forceRepaint(applied: ICommand[], map: ResolvedMap): void {
             const baseAnchor = lastNonDelete.anchor.replace(/-R\d+$/, '');
             const entry = map.get(baseAnchor);
             if (entry && (entry.type === 'paragraph' || entry.type === 'table')) {
+                // entry.obj.Range.Collapse(1);
+                // entry.obj.Range.Select();
+
+                // await new Promise(resolve => setTimeout(resolve, 1000));
+                entry.obj.Range.Collapse(1); // 0 = wdCollapseEnd
                 entry.obj.Range.Select();
-                entry.obj.Range.Collapse(1);
                 return;
             }
         }
