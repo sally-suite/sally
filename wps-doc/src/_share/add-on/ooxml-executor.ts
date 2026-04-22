@@ -217,6 +217,33 @@ export async function readDocument(): Promise<string> {
     return anchored;
 }
 
+// ─────────────────────────────────────────────
+// 强制重绘
+// ─────────────────────────────────────────────
+
+function forceRepaint(applied: ICommand[], map: ResolvedMap): void {
+    try {
+        const lastNonDelete = applied
+            .filter(c => c.action !== 'delete')
+            .at(-1);
+
+        if (lastNonDelete) {
+            const baseAnchor = lastNonDelete.anchor.replace(/-R\d+$/, '');
+            const entry = map.get(baseAnchor);
+            if (entry && (entry.type === 'paragraph' || entry.type === 'table')) {
+                entry.obj.Range.Select();
+                entry.obj.Range.Collapse(1);
+                return;
+            }
+        }
+
+        // 兜底：全是 delete 或 entry 不可用，取文档第一个段落
+        const sel = window.Application.Selection;
+        sel.Collapse(1);
+        sel.Select();
+    } catch { }
+}
+
 
 export async function executeCommands(commands: ICommand[]): Promise<ICommandResult> {
     // 展开多 anchor 命令（如 "§1,§3" → 两条独立命令）
@@ -310,6 +337,8 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
                 p.Range.Delete();
             } catch { }
         }
+
+        forceRepaint(applied, map);
     } catch (e: any) {
         const optimizeCmd = (c: ICommand) => {
             return { action: c.action, anchor: c.anchor } as ICommand;
