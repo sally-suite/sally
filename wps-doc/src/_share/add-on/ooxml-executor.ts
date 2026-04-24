@@ -221,7 +221,7 @@ export async function readDocument(): Promise<string> {
 // 强制重绘
 // ─────────────────────────────────────────────
 
-async function forceRepaint(applied: ICommand[], map: ResolvedMap): void {
+async function forceRepaint(applied: ICommand[], map: ResolvedMap): Promise<void> {
     try {
         const lastNonDelete = applied
             .filter(c => c.action !== 'delete')
@@ -342,7 +342,7 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
             } catch { }
         }
 
-        forceRepaint(applied, map);
+        await forceRepaint(applied, map);
     } catch (e: any) {
         const optimizeCmd = (c: ICommand) => {
             return { action: c.action, anchor: c.anchor } as ICommand;

@@ -14,7 +14,9 @@
     "typeRoots": ["/packages/chat-list/*"],
     "paths": {
       "@api/*": ["/packages/chat-list/api/*"],
-      "chat-list/*": ["/packages/chat-list/*"]
+      "chat-list/*": ["/packages/chat-list/*"],
+      "mathml2omml": ["packages/mathml2omml"],
+      "pptxgenjs": ["packages/pptxgenjs"]
     }
   },
   "exclude": [],

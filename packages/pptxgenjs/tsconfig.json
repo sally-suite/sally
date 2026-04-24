@@ -1,0 +1,16 @@
+{
+	"extends": "../../tsconfig.json",
+	"compilerOptions": {
+		"target": "ES2020",
+		"lib": ["ES2020", "DOM"],
+		"module": "ESNext",
+		"moduleResolution": "node",
+		"baseUrl": "./",
+		"paths": {
+			"mathml2omml": ["../mathml2omml"]
+		}
+	},
+	"include": [
+		"src/**/*"
+	]
+}
