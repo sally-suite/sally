@@ -9,7 +9,10 @@ import ContextSlide from 'chat-list/components/context-slide';
 import SlideRender from 'chat-list/components/render-slide';
 import CardPrompts from 'chat-list/components/card-prompts';
 
-// import slideApi from '@api/slide'
+import slideApi from '@api/slide'
+import create from './slide'
+import pptxgenjs from 'pptxgenjs'
+import { base64ToBlob } from 'chat-list/utils';
 
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -26,19 +29,31 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       </>
     )
   };
-  // quickReplies = () => {
-  //   return [
-  //     {
-  //       code: 'test',
-  //       name: 'test'
-  //     }
-  //   ]
-  // }
-  // onQuickReply = () => {
-  //   const { appendMsg } = this.context;
-  //   appendMsg(this.buildChatMessage(mark, 'text'))
-  //   docApi.insertText(mark)
-  // }
+  quickReplies = () => {
+    return [
+      {
+        code: 'test',
+        name: 'test'
+      }
+    ]
+  }
+  onQuickReply = async () => {
+    // const { appendMsg } = this.context;
+    // appendMsg(this.buildChatMessage(mark, 'text'))
+    // docApi.insertText(mark)
+    const result = await create(pptxgenjs);
+    console.log(result)
+    const blob = base64ToBlob(result, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'presentation.pptx';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    slideApi.insertSlidesFromBase64?.(result);
+  }
   instruction = instruction;
   fileConfig = {
     accept: {
@@ -50,47 +65,11 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     maxFiles: 5,
     multiple: false,
   };
-  quickReplies = () => {
-    return [
-      // {
-      //   code: 'generate',
-      //   name: i18n.t('tool:generate_presentation')
-      // },
-      // {
-      //   code: 'test',
-      //   name: 'test'
-      // }
-    ];
-  };
-  onQuickReply = async (item: QuickReplyItem) => {
-    const { appendMsg, setMode } = this.context;
-    if (item.code === 'generate') {
-      // const msg = this.buildChatMessage(<CardCalogConfirm />, 'card', '', 'assistant')
-      // appendMsg(msg);
-      setMode(this.action, 'custom');
-    }
-    else if (item.code === 'test') {
-      // const { appendMsg } = this.context;
-      // // const { appendMsg } = this.context;
-      // const msg = this.buildChatMessage(
-      //   <CardSlideRender
-      //     slideData={slides}
-      //     slideImages={imagesList}
-      //     metadata={{
-      //       title: 'Sample',
-      //       author: 'Sally',
-      //     }}
-      //   />, 'card', '', 'assistant');
-      // appendMsg(msg);
-      // const result = await slideApi.getSelectedSlides();
-      // console.log(result);
-    }
-  };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'get_page_content', 'get_selected_slides', 'generate_presentation', 'generate_speaker_notes', 'optimize_slide', 'open_drawio'];
+  tools: any[] = ['search', 'get_page_content', 'get_selected_slides', 'create_slide', 'generate_speaker_notes', 'open_drawio'];
   agents: any[] = ['uml', 'vision', 'python'];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();

@@ -52,12 +52,7 @@ export function msup (element, targetParent, previousSibling, nextSibling, ances
           type: 'tag',
           name: 'm:sSupPr',
           attribs: {},
-          children: [{
-            type: 'tag',
-            name: 'm:ctrlPr',
-            attribs: {},
-            children: []
-          }]
+          children: []
         },
         baseTarget
       ]

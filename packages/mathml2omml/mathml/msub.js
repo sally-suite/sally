@@ -50,12 +50,7 @@ export function msub (element, targetParent, previousSibling, nextSibling, ances
           type: 'tag',
           name: 'm:sSubPr',
           attribs: {},
-          children: [{
-            type: 'tag',
-            name: 'm:ctrlPr',
-            attribs: {},
-            children: []
-          }]
+          children: []
         },
         baseTarget
       ]

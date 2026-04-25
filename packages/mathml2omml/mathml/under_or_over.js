@@ -152,9 +152,7 @@ function underOrOver (element, targetParent, previousSibling, nextSibling, ances
                 type: 'tag',
                 name: direction === 'under' ? 'm:sSubPr' : 'm:sSupPr',
                 attribs: {},
-                children: [
-                  { type: 'tag', name: 'm:ctrlPr', attribs: {}, children: [] }
-                ]
+                children: []
               },
               baseTarget,
               { type: 'tag', name: 'm:sub', attribs: {}, children: [] }

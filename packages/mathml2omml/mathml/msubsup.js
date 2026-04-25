@@ -55,12 +55,7 @@ export function msubsup (element, targetParent, previousSibling, nextSibling, an
           type: 'tag',
           name: 'm:sSubSupPr',
           attribs: {},
-          children: [{
-            type: 'tag',
-            name: 'm:ctrlPr',
-            attribs: {},
-            children: []
-          }]
+          children: []
         },
         baseTarget
       ]

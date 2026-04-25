@@ -64,6 +64,7 @@ export function latexToOMml(latex: string, isDisplayMode = false): string {
 	const mathML = latexToMathML(latex, isDisplayMode)
 	if (mathML.startsWith('[Error')) return mathML
 	let omml = mathMLToOMml(mathML)
+	omml = patchOmmlForPptx(omml) // 修补 OMML 以兼容 PowerPoint
 
 	// Wrap in a14:m and m:oMath with namespaces as per reference
 	const mNS = 'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"'
@@ -116,4 +117,43 @@ export function splitTextByMath(text: string): { text: string; isMath: boolean; 
 	})
 
 	return result
+}
+
+const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+const M_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/math'
+
+/**
+ * 将 mathml2omml 输出的 OMML XML 字符串转换为 PowerPoint 兼容格式。
+ * @param {string} ommlXml - mml2omml() 返回的原始字符串
+ * @returns {string} 可安全嵌入 .sld 的 OMML 字符串
+ */
+export function patchOmmlForPptx(ommlXml: string): string {
+	const parser = new DOMParser()
+	const doc = parser.parseFromString(ommlXml, 'text/xml')
+
+	// 修复 1：移除 m:oMath 上的 xmlns:w 声明
+	removeWordNamespace(doc)
+
+	// 修复 2：删除所有 m:r 内的 w:rPr 块
+	// （m:rPr + m:sty 已由库自行生成，样式信息不会丢失）
+	removeAllWrPr(doc)
+
+	return new XMLSerializer().serializeToString(doc)
+}
+
+/** 从 m:oMath 移除 xmlns:w 属性 */
+function removeWordNamespace(doc: Document) {
+	const oMath = doc.getElementsByTagNameNS(M_NS, 'oMath')[0]
+	if (oMath) {
+		oMath.removeAttribute('xmlns:w')
+	}
+}
+
+/** 删除文档中所有 w:rPr 节点 */
+function removeAllWrPr(doc: Document) {
+	// getElementsByTagNameNS 返回 live NodeList，转为数组再操作
+	const wrPrList = Array.from(doc.getElementsByTagNameNS(W_NS, 'rPr'))
+	for (const wrPr of wrPrList) {
+		wrPr?.parentNode?.removeChild(wrPr)
+	}
 }

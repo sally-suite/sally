@@ -38,19 +38,6 @@ function textContainer (element, targetParent, previousSibling, nextSibling, anc
     }
 
     if (style.variant) {
-      const wrPr = {
-        name: 'w:rPr',
-        type: 'tag',
-        attribs: {},
-        children: []
-      }
-      if (style.variant.includes('bold')) {
-        wrPr.children.push({ name: 'w:b', type: 'tag', attribs: {}, children: [] })
-      }
-      if (style.variant.includes('italic')) {
-        wrPr.children.push({ name: 'w:i', type: 'tag', attribs: {}, children: [] })
-      }
-      rElement.children.push(wrPr)
       const mrPr = {
         name: 'm:rPr',
         type: 'tag',

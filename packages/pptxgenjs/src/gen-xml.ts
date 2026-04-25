@@ -42,7 +42,7 @@ import {
 	inch2Emu,
 	valToPts,
 } from './gen-utils'
-import { latexToOMml, splitTextByMath } from './math-utils'
+import { latexToOMml, splitTextByMath,patchOmmlForPptx } from './math-utils'
 
 const ImageSizingXml = {
 	cover: function (imgSize: { w: number, h: number }, boxDim: { w: number, h: number, x: number, y: number }) {
