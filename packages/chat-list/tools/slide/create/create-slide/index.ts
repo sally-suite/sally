@@ -6,11 +6,23 @@ import { Presentation } from 'lucide-react';
 import pptxgen from 'pptxgenjs';
 import slideApi from '@api/slide'
 import images from 'chat-list/utils/image';
+
+function downloadFile(result: string) {
+    const blob = base64ToBlob(result, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'presentation.pptx';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+
 /**
  * Execute pptxgenjs code in the browser to generate PPT slides
  */
 export const func = async ({
-    code,
     code_chunks,
     is_complete = true,
     chunk_id,
@@ -18,7 +30,6 @@ export const func = async ({
     explain = '',
     context
 }: {
-    code?: string,
     code_chunks?: string[],
     is_complete?: boolean,
     chunk_id?: string,
@@ -26,8 +37,9 @@ export const func = async ({
     explain: string,
     context: ChatState
 }) => {
+    const { appendMsg, docType } = context;
     // Merge code chunks
-    let finalCode = code;
+    let finalCode = '';
 
     if (code_chunks && code_chunks.length > 0) {
         finalCode = code_chunks.join('\n');
@@ -42,8 +54,8 @@ export const func = async ({
         return `Sorry! I can't generate the slide code.`;
     }
 
-    const resMsg = buildChatMessage(`${explain}\n\`\`\`javascript\n${finalCode}\n\`\`\``, 'text');
-    context.appendMsg(resMsg);
+    const resMsg = buildChatMessage(`${explain}\n\`\`\`pptx\n${finalCode}\n\`\`\``, 'text');
+    appendMsg(resMsg);
 
     try {
         let executableCode = finalCode;
@@ -86,17 +98,14 @@ export const func = async ({
         if (result && typeof result === 'string') {
             // Trigger download of the generated PPTX file
             try {
-                await slideApi.insertSlidesFromBase64?.(result);
+                if (docType === 'slide') {
+                    await slideApi.insertSlidesFromBase64?.(result);
+                } else {
+                    downloadFile(result);
+                }
+
             } catch (e) {
-                const blob = base64ToBlob(result, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'presentation.pptx';
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
+               downloadFile(result);
             }
             return `Slide generated successfully! The PPT file has been downloaded.`;
         }
@@ -116,16 +125,12 @@ export default {
     parameters: {
         "type": "object",
         "properties": {
-            "code": {
-                "type": "string",
-                "description": scriptDescription + "\n\n(Optional - use code_chunks for better handling of long code)"
-            },
             "code_chunks": {
                 "type": "array",
-                "description": "Array of JavaScript code fragments for pptxgenjs.",
+                "description": "Array of JavaScript code fragments for pptxgenjs. " + scriptDescription,
                 "items": {
                     "type": "string",
-                    "description": "pptxgenjs code fragments, the same as code field rules. Wrap code in async function main(pres) { ... }"
+                    "description": "pptxgenjs code fragments. Wrap code in async function main(pres) { ... }"
                 }
             },
             "is_complete": {

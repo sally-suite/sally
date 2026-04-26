@@ -9,16 +9,16 @@
 	"homepage": "https://gitbrent.github.io/PptxGenJS/",
 	"license": "MIT",
 	"exports": {
-		"types": "./dist/pptxgen.d.ts",
-		"import": "./dist/pptxgen.mjs",
-		"require": "./dist/pptxgen.js"
+		"types": "./src/pptxgen.ts",
+		"import": "./src/pptxgen.ts",
+		"require": "./src/pptxgen.ts"
 	},
-	"main": "dist/pptxgen.js",
-	"module": "dist/pptxgen.mjs",
+	"main": "src/pptxgen.ts",
+	"module": "src/pptxgen.ts",
 	"files": [
 		"dist"
 	],
-	"types": "./dist/pptxgen.d.ts",
+	"types": "./src/pptxgen.ts",
 	"scripts": {
 		"build": "tsup src/pptxgen.ts --format cjs,esm --dts --clean --target es2020"
 	},

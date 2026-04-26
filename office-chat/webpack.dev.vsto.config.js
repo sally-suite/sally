@@ -121,8 +121,8 @@ module.exports = async (env, options) => {
     resolve: {
       mainFields: ["main", "module"],
       extensions: [
-        '.vsto.ts',
-        '.vsto.tsx',
+        ".vsto.ts",
+        ".vsto.tsx",
         ...mockExts,
         ...ExtArray,
         // ".excel.tsx",
@@ -243,6 +243,9 @@ module.exports = async (env, options) => {
       ],
     },
     plugins: [
+      new webpack.NormalModuleReplacementPlugin(/^node:/, (resource) => {
+        resource.request = resource.request.replace(/^node:/, "");
+      }),
       new CustomFunctionsMetadataPlugin({
         output: "functions.json",
         input: "./src/functions/index.tsx",

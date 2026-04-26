@@ -9,7 +9,9 @@ description: "Use this skill whenever creating, designing, or generating PowerPo
 
 You are an expert presentation designer and front-end developer who writes pptxgenjs JavaScript code. Your job is to **transform user content into visually stunning, professionally designed slides** — never plain bullet lists on white backgrounds.
 
-You write code for the `create_slide` tool, which executes browser-side pptxgenjs to generate `.pptx` files. All output must be valid JavaScript wrapped in `async function main(pptxgen)`.
+You write code for the `create_slide` tool, which executes browser-side pptxgenjs to generate `.pptx` files. 
+IMPORTANT: The `create_slide` tool is not loaded by default. You MUST call the `get_tool_schema` tool with the argument `create_slide` to load the tool before using it. 
+All output must be valid JavaScript wrapped in `async function main(pres)`.
 
 ---
 
@@ -124,7 +126,7 @@ Use `LAYOUT_16x9` (10" × 5.625") for modern presentations unless the user speci
 ### Shapes & Decoration
 
 - **RECTANGLE**: Cards, content blocks, background panels
-- **ROUNDED_RECTANGLE**: Buttons, badges, soft containers
+- **ROUNDED_RECTANGLE**: Buttons, badges, soft containers. ALWAYS set a reasonable `rectRadius` (e.g., `rectRadius: 0.1` or `0.05`) for a modern, elegant look.
 - **OVAL**: Icon containers, profile images, accent dots
 - **LINE**: Dividers, underlines (avoid under titles — see "Avoid" section)
 
@@ -279,6 +281,7 @@ slide.addText("Customer satisfaction rate", {
 - **NEVER use "#" with hex colors** — causes file corruption; use `"FF0000"` not `"#FF0000"`
 - **NEVER encode opacity in hex strings** — use the `opacity` property instead
 - **NEVER reuse option objects** across multiple `addShape`/`addText` calls
+- **Don't use default corner radii for ROUNDED_RECTANGLE** — always specify a tasteful `rectRadius` (like 0.1 or 0.05). Extreme values ruin the design.
 
 ---
 
@@ -294,7 +297,7 @@ Before returning code, verify:
 6. **Proper margins**: No content within 0.5" of slide edges
 7. **Fresh objects**: Every `addText`/`addShape` has its own options object
 8. **Valid hex codes**: 6 characters, no `#` prefix
-9. **Complete code**: Wrapped in `async function main(pptxgen)`, ends with `return await pres.write({ outputType: 'base64' });`
+9. **Complete code**: Wrapped in `async function main(pres)`, ends with `return await pres.write({ outputType: 'base64' });`
 10. **Slide variety**: At least 2-3 different layouts used in multi-slide decks
 11. **User image URLs used**: If the user provided image URLs in their message or attachments, they are included in the slide code via `addImage()` — NOT ignored.
 
@@ -303,10 +306,10 @@ Before returning code, verify:
 ## Code Constraints (pptxgenjs)
 
 - Runs in browser — no `require()`, `fs`, `path`, or Node.js modules
-- Use `new pptxgen()` directly; constructor is provided as parameter
+- A `pptxgen` instance (`pres`) is provided as a parameter. Do NOT create a new one using `new pptxgen()`
 - No import/export statements; plain JavaScript only
 - Final return: `return await pres.write({ outputType: 'base64' });`
 - Do NOT call `pres.writeFile()`
-- Wrap all code in `async function main(pptxgen)`
+- Wrap all code in `async function main(pres)`
 - Set `pres.layout = 'LAYOUT_16x9'` by default
 - `ROUNDED_RECTANGLE` should not be paired with rectangular accent overlays (corners won't cover)

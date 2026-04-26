@@ -15,7 +15,7 @@ const fs = require("fs");
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
 
-const folderName = 'office-chat-zh'
+const folderName = "office-chat-zh";
 
 const urlDev = "https://localhost:3001/";
 const urlProd = `https://www.sally.bot/${folderName}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
@@ -72,46 +72,46 @@ module.exports = async (env, options) => {
         name === "functions"
           ? false
           : {
-            chunks: "all",
-            cacheGroups: {
-              // CodeMirror 系列单独拆
-              codemirror: {
-                test: /[\\/]node_modules[\\/](@codemirror|codemirror)[\\/]/,
-                name: "codemirror-vendor",
-                chunks: "all",
-                priority: 30,
-              },
-              // Math 相关依赖单独拆
-              math: {
-                test: /[\\/]node_modules[\\/](mathjax-full|katex|mermaid)[\\/]/,
-                name: "math-vendor",
-                chunks: "all",
-                priority: 25,
-              },
-              // document 相关依赖单独拆
-              docutil: {
-                test: /[\\/]node_modules[\\/](docx|pptxgenjs|elkjs|html2canvas|mammoth|marked)[\\/]/,
-                name: "docutil-vendor",
-                chunks: "all",
-                priority: 20,
-              },
-              // 工具类（dayjs, axios 等）
-              utils: {
-                test: /[\\/]node_modules[\\/](lucide-react|jszip|@emoji-mart|emoji-mart|cytoscape|lodash-es|parse5|canvg|zod|@lezer|@xmldom)[\\/]/,
-                name: "utils-vendor",
-                chunks: "all",
-                priority: 10,
-              },
-              // 其他 node_modules 公共依赖
-              commons: {
-                test: /[\\/]node_modules[\\/]/,
-                name: "commons",
-                chunks: "all",
-                priority: 5,
-                enforce: true,
+              chunks: "all",
+              cacheGroups: {
+                // CodeMirror 系列单独拆
+                codemirror: {
+                  test: /[\\/]node_modules[\\/](@codemirror|codemirror)[\\/]/,
+                  name: "codemirror-vendor",
+                  chunks: "all",
+                  priority: 30,
+                },
+                // Math 相关依赖单独拆
+                math: {
+                  test: /[\\/]node_modules[\\/](mathjax-full|katex|mermaid)[\\/]/,
+                  name: "math-vendor",
+                  chunks: "all",
+                  priority: 25,
+                },
+                // document 相关依赖单独拆
+                docutil: {
+                  test: /[\\/]node_modules[\\/](docx|pptxgenjs|elkjs|html2canvas|mammoth|marked)[\\/]/,
+                  name: "docutil-vendor",
+                  chunks: "all",
+                  priority: 20,
+                },
+                // 工具类（dayjs, axios 等）
+                utils: {
+                  test: /[\\/]node_modules[\\/](lucide-react|jszip|@emoji-mart|emoji-mart|cytoscape|lodash-es|parse5|canvg|zod|@lezer|@xmldom)[\\/]/,
+                  name: "utils-vendor",
+                  chunks: "all",
+                  priority: 10,
+                },
+                // 其他 node_modules 公共依赖
+                commons: {
+                  test: /[\\/]node_modules[\\/]/,
+                  name: "commons",
+                  chunks: "all",
+                  priority: 5,
+                  enforce: true,
+                },
               },
             },
-          },
     },
     externals: {
       react: "React",
@@ -124,15 +124,7 @@ module.exports = async (env, options) => {
     },
     resolve: {
       mainFields: ["main", "module"],
-      extensions: [
-        ...ExtArray,
-        ".zh.tsx",
-        ".zh.ts",
-        ".tsx",
-        ".ts",
-        ".js",
-        ".md"
-      ],
+      extensions: [...ExtArray, ".zh.tsx", ".zh.ts", ".tsx", ".ts", ".js", ".md"],
       fallback: {
         os: require.resolve("os-browserify/browser"),
         buffer: false,
@@ -240,6 +232,9 @@ module.exports = async (env, options) => {
       ],
     },
     plugins: [
+      new webpack.NormalModuleReplacementPlugin(/^node:/, (resource) => {
+        resource.request = resource.request.replace(/^node:/, "");
+      }),
       new CustomFunctionsMetadataPlugin({
         output: "functions.json",
         input: "./src/functions/index.tsx",

@@ -29,11 +29,13 @@ PPTXGENJS BEST PRACTICES:
 
 7. `ROUNDED_RECTANGLE` should not be paired with rectangular accent overlays — they won't cover rounded corners. Use `RECTANGLE` instead.
 
-8. Shadow `offset` must be non-negative. To cast a shadow upward, use `angle: 270` with a positive offset — do NOT use a negative offset.
+8. When using `ROUNDED_RECTANGLE`, ALWAYS specify a `rectRadius` (e.g., `rectRadius: 0.1` or `0.05`). Omitting it or using extreme values results in poor design.
 
-9. Text boxes have internal margin by default. Set `margin: 0` when aligning text precisely with shapes or icons.
+9. Shadow `offset` must be non-negative. To cast a shadow upward, use `angle: 270` with a positive offset — do NOT use a negative offset.
 
-10. For multi-line text arrays, the last item does not need `breakLine: true`.
+10. Text boxes have internal margin by default. Set `margin: 0` when aligning text precisely with shapes or icons.
+
+11. For multi-line text arrays, the last item does not need `breakLine: true`.
 
 CODE TEMPLATE:
 
@@ -136,6 +138,12 @@ slide.addShape(pres.shapes.OVAL, { x: 4, y: 1, w: 2, h: 2, fill: { color: "0000F
 
 slide.addShape(pres.shapes.LINE, {
   x: 1, y: 3, w: 5, h: 0, line: { color: "FF0000", width: 3, dashType: "dash" }
+});
+
+// Rounded rectangle (always set rectRadius)
+slide.addShape(pres.shapes.ROUNDED_RECTANGLE, {
+  x: 1, y: 1, w: 3, h: 2, fill: { color: "0088CC" },
+  rectRadius: 0.1 // Set a reasonable corner radius
 });
 
 // With transparency

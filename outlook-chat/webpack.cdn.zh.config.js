@@ -15,8 +15,7 @@ const fs = require("fs");
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
 
-const folderName = 'outlook-chat-zh'
-
+const folderName = "outlook-chat-zh";
 
 const urlDev = "https://localhost:3001/";
 const urlProd = `https://www.sally.bot/${folderName}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
@@ -149,15 +148,7 @@ module.exports = async (env, options) => {
     },
     resolve: {
       mainFields: ["main", "module"],
-      extensions: [
-        ".zh.tsx",
-        ".zh.ts",
-        ...ExtArray,
-        ".tsx",
-        ".ts",
-        ".js",
-        ".md"
-      ],
+      extensions: [".zh.tsx", ".zh.ts", ...ExtArray, ".tsx", ".ts", ".js", ".md"],
       fallback: {
         os: require.resolve("os-browserify/browser"),
         buffer: false,
@@ -265,6 +256,9 @@ module.exports = async (env, options) => {
       ],
     },
     plugins: [
+      new webpack.NormalModuleReplacementPlugin(/^node:/, (resource) => {
+        resource.request = resource.request.replace(/^node:/, "");
+      }),
       new CopyWebpackPlugin({
         patterns: [
           {
