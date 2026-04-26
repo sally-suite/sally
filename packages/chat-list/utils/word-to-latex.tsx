@@ -7,6 +7,12 @@ import { parse } from 'ooxml-to-latex'
  */
 export interface OOXMLConverterOptions {
     imageMode?: 'base64' | 'skip';
+    onProcessImage?: (data: {
+        base64: string,
+        path: string,
+        mimeType: string,
+        imageName: string
+    }) => Promise<string>;
 }
 
 export interface CommentData {
@@ -24,6 +30,7 @@ class OOXMLConverter {
     listNumberingMap: Map<string, number>; // 跟踪每个列表的当前编号 (numId -> 当前编号)
     currentListItemNumber: number | null; // 当前列表项的编号（在处理列表项时设置）
     imageOutputMode: 'base64' | 'skip';
+    onProcessImage?: OOXMLConverterOptions['onProcessImage'];
     commentsMap: Record<string, CommentData>;
 
     constructor() {
@@ -237,7 +244,11 @@ class OOXMLConverter {
         if (options.imageMode) {
             this.setImageMode(options.imageMode);
         }
+        if (options.onProcessImage) {
+            this.onProcessImage = options.onProcessImage;
+        }
         const documentXml = await this.parseFlatOpc(ooxml);
+        console.log(this.images)
         return await this.convertToMarkdown(documentXml);
     }
 
@@ -256,8 +267,9 @@ class OOXMLConverter {
         if (!this.relationshipMap[embedId]) {
             return `![${altText || 'Image'}](Image not found)`;
         }
-
-        const imagePath = this.relationshipMap[embedId].replace('media/', '');
+        console.log(this.relationshipMap)
+        const imagePath = this.relationshipMap[embedId];
+        console.log(imagePath)
         const imageBase64 = this.images[imagePath];
 
         if (!imageBase64) {
@@ -267,34 +279,43 @@ class OOXMLConverter {
         const imageName = `image${this.imageCounter}`;
         this.imageCounter++;
 
+        // 提取后缀和 MIME 类型
+        let ext = '.png';
+        const match = imagePath.match(/\.(\w+)$/);
+        if (match) {
+            ext = match[0].toLowerCase();
+        }
+
+        const mimeTypes: Record<string, string> = {
+            '.png': 'image/png',
+            '.jpg': 'image/jpeg',
+            '.jpeg': 'image/jpeg',
+            '.gif': 'image/gif',
+            '.bmp': 'image/bmp',
+            '.webp': 'image/webp'
+        };
+        const mimeType = mimeTypes[ext] || 'image/png';
+
+        // 如果提供了自定义处理器，优先使用
+        if (this.onProcessImage) {
+            try {
+                const url = await this.onProcessImage({
+                    base64: `data:${mimeType};base64,${imageBase64}`,
+                    path: imagePath,
+                    mimeType,
+                    imageName
+                });
+                return `![${altText || imageName}](${url})`;
+            } catch (error) {
+                console.error('Custom image processing failed:', error);
+                // 失败后回退到默认逻辑
+            }
+        }
+
         switch (this.imageOutputMode) {
             case 'base64': {
-                const base64 = imageBase64;
-                // 简单猜测 mime type，Flat OPC 没有直接给 mimetype 属性在 binaryData 上，但 part 有 contentType
-                // 这里为了简化，我们根据文件后缀（虽然 Flat OPC 路径里有后缀）
-                // 实际上 relationship target 也有后缀
-                // 我们在 parseFlatOpc 里存的是 relativePath
-                // 尝试从路径获取后缀
-                let ext = '.png';
-                const match = imagePath.match(/\.(\w+)$/);
-                if (match) {
-                    ext = match[0].toLowerCase();
-                }
-
-                const mimeTypes: Record<string, string> = {
-                    '.png': 'image/png',
-                    '.jpg': 'image/jpeg',
-                    '.jpeg': 'image/jpeg',
-                    '.gif': 'image/gif',
-                    '.bmp': 'image/bmp',
-                    '.webp': 'image/webp'
-                };
-                const mimeType = mimeTypes[ext] || 'image/png';
-                return `![${altText || imageName}](data:${mimeType};base64,${base64})`;
+                return `![${altText || imageName}](data:${mimeType};base64,${imageBase64})`;
             }
-
-            // case 'skip':
-            //     return '';
 
             default:
                 return `![${altText || imageName}](图片)`;
@@ -686,6 +707,7 @@ class OOXMLConverter {
 
                     // 提取图片
                     const imageIds = this.extractImageIds(node);
+                    console.log(imageIds)
                     for (const embedId of imageIds) {
                         const imgMarkdown = await this.processImage(embedId);
                         if (imgMarkdown) {

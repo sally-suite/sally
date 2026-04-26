@@ -9,10 +9,11 @@ import ContextSlide from 'chat-list/components/context-slide';
 import SlideRender from 'chat-list/components/render-slide';
 import CardPrompts from 'chat-list/components/card-prompts';
 
-import slideApi from '@api/slide'
-import create from './slide'
-import pptxgenjs from 'pptxgenjs'
-import { base64ToBlob } from 'chat-list/utils';
+// import slideApi from '@api/slide'
+// import create from './slide'
+// import pptxgenjs from 'pptxgenjs'
+// import { base64ToBlob } from 'chat-list/utils';
+// import images from 'chat-list/utils/image';
 
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -31,28 +32,48 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   };
   quickReplies = () => {
     return [
-      {
-        code: 'test',
-        name: 'test'
-      }
+      // {
+      //   code: 'test',
+      //   name: 'test'
+      // },
+      // {
+      //   code: 'test2',
+      //   name: 'test2'
+      // }
     ]
   }
-  onQuickReply = async () => {
+  onQuickReply = async (item: QuickReplyItem) => {
     // const { appendMsg } = this.context;
     // appendMsg(this.buildChatMessage(mark, 'text'))
     // docApi.insertText(mark)
-    const result = await create(pptxgenjs);
-    console.log(result)
-    const blob = base64ToBlob(result, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'presentation.pptx';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    slideApi.insertSlidesFromBase64?.(result);
+    // if (item.code === 'test') {
+    //   const pres = new pptxgenjs();
+    //   const imageCache = images.values();
+    //   if (imageCache) {
+    //     (pres as any).imageCache = imageCache;
+    //   }
+
+    //   const result = await create(pres);
+    //   // console.log(result)
+
+    //   try {
+    //     await slideApi.insertSlidesFromBase64?.(result);
+    //   } catch (e) {
+    //     const blob = base64ToBlob(result, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+    //     const url = URL.createObjectURL(blob);
+    //     const a = document.createElement('a');
+    //     a.href = url;
+    //     a.download = 'presentation.pptx';
+    //     document.body.appendChild(a);
+    //     a.click();
+    //     document.body.removeChild(a);
+    //     URL.revokeObjectURL(url);
+    //   }
+    // } else if (item.code === 'test2') {
+    //   alert('test2')
+    // }
+
+
   }
   instruction = instruction;
   fileConfig = {

@@ -3,11 +3,11 @@ This is browser-side JavaScript code using the pptxgenjs library to create Power
 RULES:
 
 - The code runs in a browser environment, NOT Node.js. Do NOT use `require()`, `fs`, `path`, or any Node-only modules.
-- The `pptxgen` constructor is provided as a parameter. Use `new pptxgen()` directly.
+- A `pptxgen` instance (`pres`) is provided as a parameter. Do NOT create a new one using `new pptxgen()`.
 - Do NOT use import/export statements. Write plain JavaScript code.
 - The final return value MUST be the base64 string of the generated PPT: `return await pres.write({ outputType: 'base64' });`
 - Do NOT call `pres.writeFile()`.
-- Wrap all code in an `async function main(pptxgen)`.
+- Wrap all code in an `async function main(pres)`.
 
 PPTXGENJS BEST PRACTICES:
 
@@ -25,7 +25,7 @@ PPTXGENJS BEST PRACTICES:
 
 5. NEVER reuse option objects across multiple `addShape`/`addText` calls. PptxGenJS mutates objects in-place. Create fresh objects each time.
 
-6. Each presentation needs a fresh `new pptxgen()` instance. Do not reuse.
+6. The presentation instance (`pres`) is already initialized. Use it directly.
 
 7. `ROUNDED_RECTANGLE` should not be paired with rectangular accent overlays — they won't cover rounded corners. Use `RECTANGLE` instead.
 
@@ -38,8 +38,7 @@ PPTXGENJS BEST PRACTICES:
 CODE TEMPLATE:
 
 ```javascript
-async function main(pptxgen) {
-    let pres = new pptxgen();
+async function main(pres) {
     pres.layout = 'LAYOUT_16x9';  // or 'LAYOUT_16x10', 'LAYOUT_4x3', 'LAYOUT_WIDE'
     pres.author = 'Author Name';
     pres.title = 'Presentation Title';
@@ -89,18 +88,18 @@ MATHEMATICAL FORMULAS (LaTeX):
 ```javascript
 // LaTeX inline math: use $...$ or \(...\)
 slide.addText("The quadratic formula is $x = \\\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$", {
-  x: 1, y: 1, w: 8, h: 1, fontSize: 18
+  x: 1, y: 1, w: 8, h: 1, fontSize: 10
 });
 
 // LaTeX display math: use $$...$$ or \[...\]
 slide.addText("$$E = mc^2$$", {
-  x: 1, y: 2, w: 8, h: 1, fontSize: 24, align: "center"
+  x: 1, y: 2, w: 8, h: 1, fontSize: 10, align: "center"
 });
 
 // Within rich text arrays
 slide.addText([
-  { text: "Inline: $a^2 + b^2 = c^2$", options: { fontSize: 18 } },
-  { text: "Display: $$\\int_{0}^{\\infty} e^{-x} dx = 1$$", options: { fontSize: 20, breakLine: true } }
+  { text: "Inline: $a^2 + b^2 = c^2$", options: { fontSize: 10 } },
+  { text: "Display: $$\\int_{0}^{\\infty} e^{-x} dx = 1$$", options: { fontSize: 10, breakLine: true } }
 ], { x: 1, y: 1, w: 8, h: 2 });
 ```
 

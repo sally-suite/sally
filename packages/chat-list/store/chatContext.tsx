@@ -353,6 +353,7 @@ const ChatProvider = ({
           await sleep(300);
           progress(((i + 1) / files.length) * 100);
         });
+        console.log(fileContent)
         // const fileNames = message.files.map(p => `1. ${p.name}`).join('\n');
         if (fileContent) {
           message.content = 'Reply to me using the attached files below directly:\n\n<files>\n\n' + fileContent + '\n\n</files>\n\n' + text;

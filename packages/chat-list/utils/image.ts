@@ -1,13 +1,15 @@
-import { uuid } from "./common";
-
+import { uuid, } from "./common";
+import { getImgSize } from './img';
 
 const IMAGES = new Map();
 
 export default {
-    set(value: string, url?: string) {
-        const key = url ? `https://${url}.png` : `https://${uuid()}.png`;
-        IMAGES.set(key, value);
-        return key;
+    set: async function (value: string, url?: string) {
+        const key = url ? `https://${url}.png` : `https://sally-image.app/${uuid()}.png`;
+        const { width, height } = await getImgSize(value);
+        const targetKey = `${key}?w=${width}&h=${height}`;
+        IMAGES.set(targetKey, value);
+        return targetKey;
     },
     get(key: string): string {
         return IMAGES.get(key) || '';

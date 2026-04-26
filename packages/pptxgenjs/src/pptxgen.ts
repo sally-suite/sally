@@ -225,6 +225,19 @@ export default class PptxGenJS implements IPresentationProps {
 		return this._rtlMode
 	}
 
+	/**
+	 * Image cache (key: path, value: base64)
+	 * @type {{ [key: string]: string }}
+	 */
+	private _imageCache: { [key: string]: string }
+	public set imageCache(value: { [key: string]: string }) {
+		this._imageCache = value
+	}
+
+	public get imageCache(): { [key: string]: string } {
+		return this._imageCache
+	}
+
 	/** master slide layout object */
 	private readonly _masterSlide: PresSlide
 	public get masterSlide(): PresSlide {
@@ -352,6 +365,7 @@ export default class PptxGenJS implements IPresentationProps {
 				_slideNum: 1000,
 				_slideNumberProps: null,
 				_slideObjects: [],
+				_imageCache: this._imageCache,
 			},
 		]
 		this._slides = []
@@ -376,6 +390,7 @@ export default class PptxGenJS implements IPresentationProps {
 			_slideNum: null,
 			_slideNumberProps: null,
 			_slideObjects: [],
+			_imageCache: this._imageCache,
 		}
 	}
 
@@ -682,6 +697,7 @@ export default class PptxGenJS implements IPresentationProps {
 			slideRId: this.slides.length + 2,
 			slideNumber: this.slides.length + 1,
 			slideLayout,
+			imageCache: this._imageCache,
 		})
 
 		// A: Add slide to pres
@@ -755,6 +771,7 @@ export default class PptxGenJS implements IPresentationProps {
 			_slideNum: 1000 + this.slideLayouts.length + 1,
 			_slideNumberProps: propsClone.slideNumber || null,
 			_slideObjects: [],
+			_imageCache: this._imageCache,
 			background: propsClone.background || null,
 			bkgd: propsClone.bkgd || null,
 		}

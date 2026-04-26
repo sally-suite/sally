@@ -1801,6 +1801,11 @@ export interface SlideBaseProps {
 
 	background?: BackgroundProps
 	/**
+	 * Image cache (key: path, value: base64)
+	 * @since v4.0.2
+	 */
+	_imageCache?: { [key: string]: string }
+	/**
 	 * @deprecated v3.3.0 - use `background`
 	 */
 	bkgd?: string | BackgroundProps
@@ -1875,6 +1880,11 @@ export interface PresentationProps {
 	subject: string
 	theme: ThemeProps
 	title: string
+	/**
+	 * Image cache (key: path, value: base64)
+	 * @since v4.0.2
+	 */
+	imageCache?: { [key: string]: string }
 }
 // PRIVATE interface
 export interface IPresentationProps extends PresentationProps {

@@ -398,8 +398,14 @@ export function addImageDefinition(target: PresSlide, opt: ImageProps): void {
 	const intHeight = opt.h || 0
 	const sizing = opt.sizing || null
 	const objHyperlink = opt.hyperlink || ''
-	const strImageData = opt.data || ''
+	let strImageData = opt.data || ''
 	const strImagePath = opt.path || ''
+
+	// STEP 0: Check for image in cache (if any)
+	if (strImagePath && target._imageCache && target._imageCache[strImagePath]) {
+		strImageData = target._imageCache[strImagePath]
+	}
+
 	let imageRelId = getNewRelId(target)
 	const objectName = opt.objectName ? encodeXmlEntities(opt.objectName) : `Image ${target._slideObjects.filter(obj => obj._type === SLIDE_OBJECT_TYPES.image).length}`
 
@@ -467,7 +473,7 @@ export function addImageDefinition(target: PresSlide, opt: ImageProps): void {
 		// <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"/>
 		// <Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image2.svg"/>
 		target._relsMedia.push({
-			path: strImagePath || strImageData + 'png',
+			// path: strImagePath || strImageData + 'png',
 			type: 'image/png',
 			extn: 'png',
 			data: strImageData || '',
@@ -1155,6 +1161,11 @@ export function addBackgroundDefinition(props: BackgroundProps, target: SlideLay
 
 	// B: Handle media
 	if (props && (props.path || props.data)) {
+		// B-1: Check for image in cache (if any)
+		if (props.path && target._imageCache && target._imageCache[props.path]) {
+			props.data = target._imageCache[props.path]
+		}
+
 		// Allow the use of only the data key (`path` isnt reqd)
 		props.path = props.path || 'preencoded.png'
 		let strImgExtn = (props.path.split('.').pop() || 'png').split('?')[0] // Handle "blah.jpg?width=540" etc.

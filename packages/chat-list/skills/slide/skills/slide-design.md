@@ -142,7 +142,8 @@ shadow: { type: "outer", color: "000000", blur: 6, offset: 2, angle: 135, opacit
 
 ### Images
 
-- Use base64 data when possible (no external fetch dependency)
+- **🔴 CRITICAL — MUST CHECK**: Scan the user's message and any attached files for image URLs. If ANY image URLs are found, you MUST use them in your slide code via `addImage({ path: "URL" })`.Do NOT skip them. Do NOT decide they are "unreachable" or "placeholder". Use them as-is.This rule takes priority over generating charts manually — prefer showing the user's own charts.
+- Use base64 data when possible (no external fetch dependency), but if image URLs are available in the context, use them directly as the `path` or URL for the image.
 - Apply as: full-slide backgrounds, half-bleed panels, or small accent illustrations
 - Place images inside OVAL or ROUNDED_RECTANGLE masks by overlaying matching shapes
 
@@ -295,6 +296,7 @@ Before returning code, verify:
 8. **Valid hex codes**: 6 characters, no `#` prefix
 9. **Complete code**: Wrapped in `async function main(pptxgen)`, ends with `return await pres.write({ outputType: 'base64' });`
 10. **Slide variety**: At least 2-3 different layouts used in multi-slide decks
+11. **User image URLs used**: If the user provided image URLs in their message or attachments, they are included in the slide code via `addImage()` — NOT ignored.
 
 ---
 

@@ -42,7 +42,7 @@ import {
 	inch2Emu,
 	valToPts,
 } from './gen-utils'
-import { latexToOMml, splitTextByMath,patchOmmlForPptx } from './math-utils'
+import { latexToOMml, splitTextByMath, patchOmmlForPptx, MathOptions } from './math-utils'
 
 const ImageSizingXml = {
 	cover: function (imgSize: { w: number, h: number }, boxDim: { w: number, h: number, x: number, y: number }) {
@@ -1065,7 +1065,20 @@ function genXmlTextRun (textObj: TextProps): string {
 	// Return paragraph with text run
 	if (textObj.text) {
 		if (textObj.options?.isMath) {
-			return latexToOMml(textObj.text, textObj.options.isDisplayMode)
+			// 创建数学公式配置对象
+			const mathOptions: MathOptions = {
+				isDisplayMode: textObj.options.isDisplayMode,
+				fontSize: textObj.options.fontSize,
+				color: textObj.options.color,
+				fontFace: textObj.options.fontFace,
+				align: textObj.options.align,
+				bold: textObj.options.bold,
+				italic: textObj.options.italic,
+				transparency: textObj.options.transparency,
+				outline: textObj.options.outline,
+				shadow: textObj.options.shadow
+			}
+			return latexToOMml(textObj.text, mathOptions)
 		}
 		return `<a:r>${genXmlTextRunProperties(textObj.options, false)}<a:t>${encodeXmlEntities(textObj.text)}</a:t></a:r>`
 	}

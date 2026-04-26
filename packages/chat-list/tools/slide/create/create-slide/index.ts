@@ -5,6 +5,7 @@ import { buildChatMessage, base64ToBlob } from "chat-list/utils";
 import { Presentation } from 'lucide-react';
 import pptxgen from 'pptxgenjs';
 import slideApi from '@api/slide'
+import images from 'chat-list/utils/image';
 /**
  * Execute pptxgenjs code in the browser to generate PPT slides
  */
@@ -53,40 +54,50 @@ export const func = async ({
             executableCode = codeBlockMatch[1].trim();
         }
 
-        // Check if the code contains an async function main(pptxgen) definition
-        const hasMainFunc = /async\s+function\s+main\s*\(\s*pptxgen\s*\)/.test(executableCode);
+        // Create pptxgen instance and set image cache
+        const pres = new pptxgen();
+        const imageCache = images.values();
+        if (imageCache) {
+            (pres as any).imageCache = imageCache;
+        }
+
+        // Check if the code contains an async function main(pres) definition
+        const hasMainFunc = /async\s+function\s+main\s*\(\s*pres\s*\)/.test(executableCode);
 
         let result: any;
 
         if (hasMainFunc) {
             // Preserve the function definition and call it
-            const execFunc = new Function('pptxgen', `
+            const execFunc = new Function('pres', `
                 ${executableCode}
-                return main(pptxgen);
+                return main(pres);
             `);
-            result = await execFunc(pptxgen);
+            result = await execFunc(pres);
         } else {
             // Fallback: wrap raw code in async IIFE
-            const execFunc = new Function('pptxgen', `
-                return (async function(pptxgen) {
+            const execFunc = new Function('pres', `
+                return (async function(pres) {
                     ${executableCode}
-                })(pptxgen)
+                })(pres)
             `);
-            result = await execFunc(pptxgen);
+            result = await execFunc(pres);
         }
 
         if (result && typeof result === 'string') {
             // Trigger download of the generated PPTX file
-            const blob = base64ToBlob(result, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'presentation.pptx';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            await slideApi.insertSlidesFromBase64?.(result);
+            try {
+                await slideApi.insertSlidesFromBase64?.(result);
+            } catch (e) {
+                const blob = base64ToBlob(result, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'presentation.pptx';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
             return `Slide generated successfully! The PPT file has been downloaded.`;
         }
 
@@ -114,7 +125,7 @@ export default {
                 "description": "Array of JavaScript code fragments for pptxgenjs.",
                 "items": {
                     "type": "string",
-                    "description": "pptxgenjs code fragments, the same as code field rules. Wrap code in async function main(pptxgen) { ... }"
+                    "description": "pptxgenjs code fragments, the same as code field rules. Wrap code in async function main(pres) { ... }"
                 }
             },
             "is_complete": {

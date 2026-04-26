@@ -46,6 +46,7 @@ export default class Slide {
 	public _slideNumberProps: SlideNumberProps
 	public _slideObjects: ISlideObject[]
 	public _newAutoPagedSlides: PresSlide[]
+	public _imageCache: { [key: string]: string }
 
 	constructor(params: {
 		addSlide: (options?: AddSlideProps) => PresSlide
@@ -56,6 +57,7 @@ export default class Slide {
 		slideRId: number
 		slideNumber: number
 		slideLayout?: SlideLayout
+		imageCache?: { [key: string]: string }
 	}) {
 		this.addSlide = params.addSlide
 		this.getSlide = params.getSlide
@@ -70,6 +72,7 @@ export default class Slide {
 		this._slideLayout = params.slideLayout || null
 		this._slideNum = params.slideNumber
 		this._slideObjects = []
+		this._imageCache = params.imageCache
 		/** NOTE: Slide Numbers: In order for Slide Numbers to function they need to be in all 3 files: master/layout/slide
 		 * `defineSlideMaster` and `addNewSlide.slideNumber` will add {slideNumber} to `this.masterSlide` and `this.slideLayouts`
 		 * so, lastly, add to the Slide now.

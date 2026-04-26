@@ -1,7 +1,6 @@
-import mammoth from 'mammoth';
-// import pdfjsLib from 'pdfjsLib';
-// import pdfjsLib from 'pdfjs-dist'
-import { blobToBase64Image } from './common';
+import { blobToBase64, blobToBase64Image } from './common';
+import { convertBase64ToOoxml } from './word-to-ooxml';
+import { convertFlatOpcToMarkdown } from './word-to-latex';
 // import second from 'pdfjs-dist'
 // import { addIndex } from 'chat-list/service/search';
 // import parseImage from './image';
@@ -91,18 +90,17 @@ export async function parsePDF(file: File): Promise<string> {
 }
 
 // Function to parse Word document and return a Promise
-export function parseWord(file: File): Promise<string> {
-    return new Promise((resolve, reject) => {
-        const fileReader = new FileReader();
-
-        fileReader.onload = async function (e) {
-
-            const result = await mammoth.extractRawText({ arrayBuffer: e.target.result });
-            resolve(result.value);
-        };
-
-        fileReader.readAsArrayBuffer(file);
+export async function parseWord(file: File): Promise<string> {
+    const base64 = await blobToBase64(file);
+    const ooxml = await convertBase64ToOoxml(base64);
+    const markdown = await convertFlatOpcToMarkdown(ooxml, {
+        imageMode: 'base64',
+        onProcessImage: async ({ base64, path, mimeType, imageName }) => {
+            const url = image.set(base64);
+            return url;
+        }
     });
+    return markdown;
 }
 
 // Function to parse Word document and return a Promise
