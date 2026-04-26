@@ -29,6 +29,7 @@ import TextSelectionToolbar from 'chat-list/components/text-selection-toolbar';
 import SurveyPopup from 'chat-list/components/survey-popup'
 import Button from '../button';
 import { PauseCircle } from 'lucide-react';
+import EnalbeThinking from '../enable-thinking';
 
 
 interface IChatListProps {
@@ -309,11 +310,11 @@ const App = (props: IChatListProps) => {
           </div>
         )
       }
-      <div className=' w-full flex flex-row items-center z-20 relative'>
+      {/* <div className=' w-full flex flex-row items-center z-20 relative'>
         <div className='flex flex-row absolute left-1 bottom-0 right-1 justify-between'>
           <ToolList />
         </div>
-      </div>
+      </div> */}
       <div>
         <Composer
           context={renderInputContext()}
@@ -326,7 +327,18 @@ const App = (props: IChatListProps) => {
             rows: 2,
             disabled: typing,
             autoSize: true,
-          }} />
+          }} 
+          // leftActions={[
+          //    {
+          //     children: <ToolList />
+          //    }
+          // ]}
+          rightActions={[
+             {
+              children: <EnalbeThinking />
+             }
+          ]}
+          />
       </div>
       <ChatFooter />
       <LanguageSelect />

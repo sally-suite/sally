@@ -100,7 +100,7 @@ const ChatProvider = ({
   const context = useRef<ChatState>(null);
   const { value: mode, setValue: setMode } = useLocalStore<{ [x: string]: ModeType }>('sally-chat-mode', {});
   const [mute, setMute] = useState(false);
-  const { model, setModel, provider, setProvider, setApiKey, setBaseUrl, getApiKey, getBaseUrl } = useModel();
+  const { model, setModel, provider, setProvider, setApiKey, setBaseUrl, getApiKey, getBaseUrl, enableThinking, setEnableThinking } = useModel();
   const { prompts, loadPrompts } = usePrompts(docType);
   const { value: dataAsContext, setValue: setDataAsContext } = useLocalStore<boolean>('sheet-chat-data-context', true);
   const [dataContext, setDataContext] = useState('');
@@ -353,7 +353,6 @@ const ChatProvider = ({
           await sleep(300);
           progress(((i + 1) / files.length) * 100);
         });
-        console.log(fileContent)
         // const fileNames = message.files.map(p => `1. ${p.name}`).join('\n');
         if (fileContent) {
           message.content = 'Reply to me using the attached files below directly:\n\n<files>\n\n' + fileContent + '\n\n</files>\n\n' + text;
@@ -654,6 +653,8 @@ const ChatProvider = ({
     setBaseUrl,
     getApiKey,
     getBaseUrl,
+    enableThinking,
+    setEnableThinking,
     dataAsContext,
     setDataAsContext,
     dataContext,

@@ -139,9 +139,9 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   };
 
   const leftActions: IconButtonProps[] = useMemo(() => {
-    let leftActions: IconButtonProps[] = [];
+    let leftActions: IconButtonProps[] = rest?.leftActions || [];
     if (plugin && plugin.action !== plugins[0].action) {
-      leftActions = leftActions.concat([
+      leftActions = leftActions?.concat([
         {
           icon: plugins[0].icon,
           title: 'Back to ' + plugins[0].name,
@@ -150,7 +150,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
             resetList([]);
           },
         }
-      ]);
+      ]) || [];
     }
 
     if (platform == 'google') {
@@ -166,11 +166,12 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
 
 
     return leftActions;
-  }, [plugin]);
-
+  }, [plugin, rest.leftActions]);
+  console.log(rest.leftActions)
+  console.log(leftActions)
 
   const rightActions: IconButtonProps[] = useMemo(() => {
-    const actions: IconButtonProps[] = [];
+    const actions: IconButtonProps[] = rest?.rightActions || [];
     // if (!hideMute) {
     //   actions.push({
     //     icon: mute ? VolumeX : Volume2,
@@ -195,12 +196,12 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
         icon: MessageSquarePlus as any,
         title: t('base:common.new_chat'),
         onClick: () => {
-          newChat();
+          newChat?.();
         },
       });
     }
     return actions;
-  }, [mute, plugin]);
+  }, [mute, plugin,rest?.rightActions]);
 
   useEffect(() => {
     if (colAgents) {

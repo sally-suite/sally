@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { USER_SET_MODEL_API_KEY, USER_SET_MODEL_API_BASE_URL, USER_SET_AI_PROVIDER, USER_SET_AI_MODEL } from 'chat-list/config/openai';
 import { GptModel } from 'chat-list/types/chat';
-import { getModel, setModel, getProvider, setProvider, setApiKey, getApiKey, getBaseUrl, setBaseUrl } from 'chat-list/local/local';
+import { getModel, setModel, getProvider, setProvider, setApiKey, getApiKey, getBaseUrl, setBaseUrl, ENABLE_THINKING } from 'chat-list/local/local';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
 import userApi from '@api/user';
+import useLocalStore from './useLocalStore';
 
 interface IModel {
     id: string,
@@ -15,10 +16,12 @@ interface IModel {
 
 interface IUseModel {
     model: GptModel,
-    apiKey: string,
-    baseUrl: string,
+    // apiKey: string,
+    // baseUrl: string,
     provider: string,
     models: IModel[],
+    enableThinking: boolean,
+    setEnableThinking: (enable: boolean) => void,
     setProvider: (provider: string) => void,
     setModel: (model: GptModel) => void;
     setApiKey: (provider: string, key: string) => void;
@@ -33,6 +36,7 @@ export default function useModel(): IUseModel {
     const [model, setModelToLocal] = useState(DEFAULT_MODEL);
     const [provider, setProviderToLocal] = useState('');
     const [models, setModels] = useState<IModel[]>([]);
+    const { value: enableThinking, setValue: setEnableThinking } = useLocalStore<boolean>(ENABLE_THINKING, true)
 
     const setCurrentModel = async (model: GptModel) => {
         await setModel(model);
@@ -65,6 +69,8 @@ export default function useModel(): IUseModel {
         provider,
         model,
         models,
+        enableThinking,
+        setEnableThinking,
         setModels,
         setModel: setCurrentModel,
         setProvider: setCurrentProvider,

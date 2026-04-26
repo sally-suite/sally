@@ -11,6 +11,7 @@ const SHEET_CHAT_CHART_ENGINE = 'sheet-chat-chart-engine';
 const USER_LICENSE_KEY = 'user-license-key';
 const USER_SET_LAST_ACCOUNT = 'request-id';
 const USER_SET_MODEL_PARAMS = 'user-model-params';
+export const ENABLE_THINKING = 'enable-thinking';
 export const USER_TOKEN = 'user-token';
 export const USER_TOKEN_EXPIRE = 'user-token-expire';
 const AGENT_MODEL = 'agent-model';
@@ -371,12 +372,17 @@ export const getLastAccount = () => {
 
 export const getModelParams = async (): Promise<IModelParams> => {
   const result = await getLocalStore(USER_SET_MODEL_PARAMS);
+  const enable_thinking = await getLocalStore(ENABLE_THINKING);
   if (result) {
-    return result as IModelParams;
+    return {
+      ...result,
+      enable_thinking
+    }
   }
   return {
     temperature: TEMPERATURE,
     max_tokens: MAX_TOKENS,
+    enable_thinking
   }
 }
 

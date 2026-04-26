@@ -248,7 +248,6 @@ class OOXMLConverter {
             this.onProcessImage = options.onProcessImage;
         }
         const documentXml = await this.parseFlatOpc(ooxml);
-        console.log(this.images)
         return await this.convertToMarkdown(documentXml);
     }
 
@@ -267,9 +266,7 @@ class OOXMLConverter {
         if (!this.relationshipMap[embedId]) {
             return `![${altText || 'Image'}](Image not found)`;
         }
-        console.log(this.relationshipMap)
         const imagePath = this.relationshipMap[embedId];
-        console.log(imagePath)
         const imageBase64 = this.images[imagePath];
 
         if (!imageBase64) {
@@ -707,7 +704,6 @@ class OOXMLConverter {
 
                     // 提取图片
                     const imageIds = this.extractImageIds(node);
-                    console.log(imageIds)
                     for (const embedId of imageIds) {
                         const imgMarkdown = await this.processImage(embedId);
                         if (imgMarkdown) {

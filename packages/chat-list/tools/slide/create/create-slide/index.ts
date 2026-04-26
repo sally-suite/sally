@@ -54,8 +54,8 @@ export const func = async ({
         return `Sorry! I can't generate the slide code.`;
     }
 
-    const resMsg = buildChatMessage(`${explain}\n\`\`\`pptx\n${finalCode}\n\`\`\``, 'text');
-    appendMsg(resMsg);
+    // const resMsg = buildChatMessage(`${explain}\n\`\`\`pptx\n${finalCode}\n\`\`\``, 'text');
+    // appendMsg(resMsg);
 
     try {
         let executableCode = finalCode;

@@ -92,31 +92,31 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     ];
   };
   onQuickReply = async (item: QuickReplyItem) => {
-    if (item.code === 'generate') {
-      const { appendMsg, setMode } = this.context;
-      // const msg = this.buildChatMessage(<CardCalogConfirm />, 'card', '', 'assistant')
-      // appendMsg(msg);
-      setMode(this.action, 'custom');
-    } else if (item.code === 'test') {
-      // const { appendMsg } = this.context;
-      // // const { appendMsg } = this.context;
-      // const msg = this.buildChatMessage(
-      //   <CardSlideRender
-      //     slideData={slides}
-      //     slideImages={imagesList}
-      //     metadata={{
-      //       title: 'Sample',
-      //       author: 'Sally',
-      //     }}
-      //   />, 'card', '', 'assistant');
-      // appendMsg(msg);
-    }
+    // if (item.code === 'generate') {
+    //   const { appendMsg, setMode } = this.context;
+    //   // const msg = this.buildChatMessage(<CardCalogConfirm />, 'card', '', 'assistant')
+    //   // appendMsg(msg);
+    //   setMode(this.action, 'custom');
+    // } else if (item.code === 'test') {
+    //   // const { appendMsg } = this.context;
+    //   // // const { appendMsg } = this.context;
+    //   // const msg = this.buildChatMessage(
+    //   //   <CardSlideRender
+    //   //     slideData={slides}
+    //   //     slideImages={imagesList}
+    //   //     metadata={{
+    //   //       title: 'Sample',
+    //   //       author: 'Sally',
+    //   //     }}
+    //   //   />, 'card', '', 'assistant');
+    //   // appendMsg(msg);
+    // }
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'get_page_content', 'get_selected_slides', 'generate_presentation', 'generate_speaker_notes', 'optimize_slide', 'open_drawio'];
+  tools: any[] = ['search', 'get_page_content', 'get_selected_slides', 'create_slide', 'generate_speaker_notes', 'open_drawio'];
   agents: any[] = ['uml', 'vision', 'python'];
   // injectContext = async () => {
   //   const selectedText = await docApi.getSelectedText();

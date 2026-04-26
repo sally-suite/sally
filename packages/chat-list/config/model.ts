@@ -108,7 +108,43 @@ export interface IProvider {
     baseUrl: string;
     siteUrl?: string;
     apiKey?: string;
+    buildOptions?: (model: string, params: any) => any;
 }
+
+export const buildDefaultOptions = (model: string, params: any) => {
+    return {
+        temperature: params.temperature,
+        max_tokens: params.max_tokens,
+    }
+}
+
+export const buildOpenAIOptions = (model: string, params: any) => {
+    let options: any = {}
+    if (model.includes('o3')) {
+        options = {
+            temperature: 0.7,
+            max_completion_tokens: params.max_tokens,
+        }
+    } else if (model.includes('gpt-5')) {
+        options = {
+            temperature: 1,
+            reasoning_effort: "low",
+            max_completion_tokens: params.max_tokens,
+        }
+    } else if (model.includes('gpt-4')) {
+        options = {
+            temperature: 1,
+            max_completion_tokens: params.max_tokens,
+        }
+    } else {
+        options = {
+            temperature: params.temperature,
+            max_tokens: params.max_tokens,
+        }
+    }
+    return options;
+}
+
 
 export const Providers: IProvider[] = [
 
@@ -135,31 +171,67 @@ export const Providers: IProvider[] = [
         name: 'OpenAI',
         logo: openaiLogo,
         baseUrl: 'https://api.openai.com/v1',
-        siteUrl: 'https://openai.com/'
+        siteUrl: 'https://openai.com/',
+        buildOptions: buildOpenAIOptions
     },
     {
         id: 'openrouter',
         name: 'OpenRouter',
         baseUrl: 'https://openrouter.ai/api/v1',
-        siteUrl: 'https://openrouter.ai/'
+        siteUrl: 'https://openrouter.ai/',
+        buildOptions(model: string, params: any) {
+            const opts = buildOpenAIOptions(model, params);
+            return {
+                ...opts,
+                reasoning: {
+                    effort: "low",
+                    enabled: params.enable_thinking || false
+                }
+            }
+        }
+
     },
     {
         id: 'siliconflow',
         name: 'SiliconFlow',
         baseUrl: 'https://api.siliconflow.cn/v1',
-        siteUrl: 'https://www.siliconflow.cn/'
+        siteUrl: 'https://www.siliconflow.cn/',
+        buildOptions(model: string, params: any) {
+            const enable_thinking = params.enable_thinking || false;
+            return {
+                temperature: params.temperature,
+                max_tokens: params.max_tokens,
+                enable_thinking
+            }
+        }
     },
     {
         id: 'deepseek',
         name: 'DeepSeek',
         baseUrl: 'https://api.deepseek.com',
         siteUrl: 'https://platform.deepseek.com/',
+        buildOptions(model: string, params: any) {
+            const enable_thinking = params.enable_thinking || false;
+            return {
+                temperature: params.temperature,
+                max_tokens: params.max_tokens,
+                thinking: { type: enable_thinking ? "enabled" : "disabled" },
+            }
+        }
     },
     {
         id: 'moonshot',
         name: 'Moonshot',
         baseUrl: 'https://api.moonshot.cn/v1',
-        siteUrl: 'https://platform.moonshot.cn/'
+        siteUrl: 'https://platform.moonshot.cn/',
+        buildOptions(model: string, params: any) {
+            const enable_thinking = params.enable_thinking || false;
+            return {
+                max_tokens: params.max_tokens,
+                temperature: enable_thinking ? 1 : 0.6,
+                thinking: { type: enable_thinking ? "enabled" : "disabled" },
+            }
+        }
     },
     {
         id: 'mistral',
@@ -172,6 +244,14 @@ export const Providers: IProvider[] = [
         name: 'Aliyun',
         baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
         siteUrl: 'https://bailian.console.aliyun.com/',
+        buildOptions(model: string, params: any) {
+            const enable_thinking = params.enable_thinking || false;
+            return {
+                temperature: params.temperature,
+                max_tokens: params.max_tokens,
+                enable_thinking
+            }
+        }
     },
     // {
     //     id: 'ollama',
@@ -191,3 +271,20 @@ export const ProvidersMap = Providers.reduce((acc: any, cur: any) => {
 
 export const TEMPERATURE = 0.7;
 export const MAX_TOKENS = 8000;
+
+export const buildProviderModelOptions = (provider: string, model: string, params: any) => {
+    let optionsBuilder = buildDefaultOptions;
+    if (provider && ProvidersMap[provider] && ProvidersMap[provider].buildOptions) {
+        optionsBuilder = ProvidersMap[provider].buildOptions;
+    } else if (model.includes('gpt') || model.includes('o1') || model.includes('o3')) {
+        optionsBuilder = buildOpenAIOptions;
+    }
+
+    const options = optionsBuilder(model, params) as any;
+
+    // if (params.enable_thinking) {
+    //     options.enable_thinking = true;
+    // }
+
+    return options;
+}

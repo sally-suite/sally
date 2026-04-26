@@ -29,7 +29,7 @@ export interface IMessageBody {
   key?: string | number;
   role: Role;
   tool_call_id?: string;
-  content: string | (IMessagePart[]);
+  content: string | (IMessagePart[]) | "";
   images?: {
     type: 'image_url';
     image_url?: {

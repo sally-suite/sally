@@ -1,10 +1,10 @@
 import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody } from "chat-list/types/chat";
 import gptApi from '@api/gpt';
 
-import { getModel, getModelParams } from 'chat-list/local/local';
+import { getModel, getModelParams, getProvider } from 'chat-list/local/local';
 import { blobToBase64Image, resizeImg, template } from "chat-list/utils";
 import { IChatMessage } from "chat-list/types/message";
-import { MAX_TOKENS, TEMPERATURE } from "chat-list/config/model";
+import { buildProviderModelOptions, MAX_TOKENS, TEMPERATURE } from "chat-list/config/model";
 // import { isProd } from "chat-list/utils";
 
 // export const getMessages = async (
@@ -26,7 +26,7 @@ import { MAX_TOKENS, TEMPERATURE } from "chat-list/config/model";
 
 async function buildModelOptions(params: IChatBody) {
 
-    const { model, temperature, max_tokens, enable_thinking } = params;
+    const { model, temperature, max_tokens, enable_thinking, provider } = params;
     const modelParams = await getModelParams();
 
     let tarTemperature = temperature;
@@ -43,35 +43,11 @@ async function buildModelOptions(params: IChatBody) {
         tarEnableThinking = modelParams.enable_thinking;
     }
 
-    let options: any = {}
-    if (model.includes('o3')) {
-        options = {
-            temperature: 0.7,
-            max_completion_tokens: tarMaxTokens,
-        }
-    } else if (model.includes('gpt-5')) {
-        options = {
-            temperature: 1,
-            reasoning_effort: "low",
-            max_completion_tokens: tarMaxTokens,
-        }
-    } else if (model.includes('gpt-4')) {
-        options = {
-            temperature: 1,
-            max_completion_tokens: tarMaxTokens,
-        }
-    } else {
-        options = {
-            temperature: tarTemperature,
-            max_tokens: tarMaxTokens,
-        }
-    }
-
-    if (tarEnableThinking) {
-        options.enable_thinking = true;
-    }
-
-    return options;
+    return buildProviderModelOptions(provider, model, {
+        temperature: tarTemperature,
+        max_tokens: tarMaxTokens,
+        enable_thinking: tarEnableThinking
+    });
 }
 
 
@@ -81,11 +57,15 @@ export const chat = async (params: IChatBody, callback?: (done: boolean, result:
     // }
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { stream, model, temperature, max_tokens, ...rest } = params;
+    const { stream, model, temperature, max_tokens,provider, ...rest } = params;
 
     let tarModel = model;
     if (!tarModel) {
         tarModel = (await getModel()) || 'gpt-4o-mini';
+    }
+    let tarProvider = provider;
+    if (!tarProvider) {
+        tarProvider = (await getProvider()) || '';
     }
     // let tarTemperature = temperature;
     // if (typeof tarTemperature == 'undefined') {
@@ -97,7 +77,8 @@ export const chat = async (params: IChatBody, callback?: (done: boolean, result:
     // }
     const options = await buildModelOptions({
         ...params,
-        model: tarModel
+        model: tarModel,
+        provider: tarProvider
     });
     const chatBody: IChatBody = {
         ...rest,
@@ -226,7 +207,7 @@ export const completions = async (completionBody: ICompletionsBody) => {
 export const speechToText = async (audio: string) => {
     const result: any = await gptApi.speechToText(audio);
     // if (!isProd()) {
-    console.log('chat output', result);
+    // console.log('chat output', result);
     return result;
 };
 

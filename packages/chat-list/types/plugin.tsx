@@ -349,7 +349,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const tools = this.tools;
 
         let toolList = [] as IAgentToolItem[];
-        const globalToolList = globalTools.map(name => ({ id: name, name:snakeToWords(name), enable: true }));
+        const globalToolList = globalTools.map(name => ({ id: name, name: snakeToWords(name), enable: true }));
         if (plugin.action != this.action) {
             toolList = (tools.map((name) => {
                 return {
@@ -695,12 +695,20 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 tool_call.type = 'function';
             }
         });
-        this.push({
-            role: 'assistant',
-            content: response.content,
-            tool_calls: tool_calls,
-            reasoning_content: response.reasoning_content
-        });
+        if (response.reasoning_content) {
+            this.push({
+                role: 'assistant',
+                content: response.content,
+                tool_calls: tool_calls,
+                reasoning_content: response.reasoning_content
+            });
+        } else {
+            this.push({
+                role: 'assistant',
+                content: response.content,
+                tool_calls: tool_calls
+            });
+        }
 
         for (let i = 0; i < tool_calls.length; i++) {
             const tool_call = tool_calls[i];
@@ -1171,7 +1179,16 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     if (result.images?.length > 0) {
                         this.push({ role: 'assistant', content: result.content, images: result.images });
                     } else {
-                        this.push({ role: 'assistant', content: result.content });
+                        if (result.reasoning_content) {
+                            this.push({
+                                role: 'assistant',
+                                content: result.content || "",
+                                reasoning_content: result.reasoning_content
+                            });
+                        } else {
+                            this.push({ role: 'assistant', content: result.content });
+                        }
+
                     }
 
                     if (!isStream) {
@@ -1669,6 +1686,8 @@ export type ChatState = {
     setMute?: (mute?: boolean) => void;
     model?: GptModel,
     setModel?: (model: GptModel) => void;
+    enableThinking?: boolean;
+    setEnableThinking?: (enable: boolean) => void;
     provider?: string,
     setProvider?: (provider: string) => void;
     setApiKey?: (provider: string, apiKey: string) => void;

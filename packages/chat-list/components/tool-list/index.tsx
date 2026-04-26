@@ -100,7 +100,7 @@ export default function ToolList(props: IToolListProps) {
     const isAgentMode = mode == 'agent';// (agentTools || []).length > 0;
 
     return (
-        <div className={cn('flex flex-row items-center rounded-full border p-1 bg-white gap-1 shadow-sm', className)}
+        <div className={cn('flex flex-row items-center rounded-full  bg-white gap-1 shadow-sm', className)}
             onClick={() => setMode(isAgentMode ? 'chat' : 'agent')}
         >
             <div
@@ -108,7 +108,7 @@ export default function ToolList(props: IToolListProps) {
             >
                 <div className={cn(
                     'rounded-full bg-primary transition-all duration-300 ease-in-out',
-                    isAgentMode ? 'h-4 w-4' : 'h-0 w-0'
+                    isAgentMode ? 'h-3 w-3' : 'h-0 w-0'
                 )}></div>
             </div>
             <span className='text-xs text-gray-500 font-medium cursor-pointer pr-1' >

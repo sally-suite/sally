@@ -22,7 +22,7 @@ export const Action = (props: IconButtonProps) => {
   const { icon, title, className, iconClassName = '', children, ...rest } = props;
   if (!title) {
     return (
-      <div className={cn(["flex flex-row items-center justify-center h-7 w-6 text-gray-500", className])} data-action-icon={props.icon} {...rest}>
+      <div className={cn(["flex flex-row items-center justify-center h-7 px-1 text-gray-500", className])} data-action-icon={props.icon} {...rest}>
         {
           icon && (
             <span className='cursor-pointer ' >
@@ -36,7 +36,7 @@ export const Action = (props: IconButtonProps) => {
   }
   return (
     <Tooltip tip={title}>
-      <div className={cn(["flex flex-row items-center justify-center h-7 w-6 text-gray-500", className])} data-action-icon={props.icon} {...rest}>
+      <div className={cn(["flex flex-row items-center justify-center h-7 px-1 text-gray-500", className])} data-action-icon={props.icon} {...rest}>
         {
           icon && (
             <span className='cursor-pointer ' >
