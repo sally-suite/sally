@@ -46,7 +46,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   //     context.setMode(this.action, 'custom');
   //   }
   // }
-  tools = ['python_interpreter'];
+  tools = ['python_interpreter', 'create_slide'];
   injectContext = async () => {
     return await getSheetInfo();
   };

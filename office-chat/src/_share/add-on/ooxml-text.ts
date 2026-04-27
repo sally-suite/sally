@@ -1,6 +1,7 @@
 /// <reference types="office-js" />
 import { convertFlatOpcToMarkdown } from 'chat-list/utils/word-to-latex'
 import { convertFlatOpcToAnchored } from 'chat-list/utils/ooxml-converter';
+import image from 'chat-list/utils/image';
 
 export interface SelectionData {
     isEmpty: boolean;
@@ -76,7 +77,12 @@ export async function getDocumentAllText(): Promise<string> {
             await context.sync();
 
             const content = await convertFlatOpcToAnchored(ooxml.value, {
-                imageMode: 'skip'
+                imageMode: 'base64',
+                onProcessImage: async ({ base64, path, mimeType, imageName }) => {
+                    const url = await image.set(base64);
+                    return url;
+                }
+
             })
             return content;
         } catch (error) {

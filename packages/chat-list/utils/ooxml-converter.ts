@@ -8,6 +8,17 @@ export interface CommentData {
     date?: string;
 }
 
+export interface OOXMLConverterOptions {
+    showParagraphNumber?: boolean;
+    imageMode?: 'base64' | 'skip';
+    onProcessImage?: (data: {
+        base64: string,
+        path: string,
+        mimeType: string,
+        imageName: string
+    }) => Promise<string>;
+}
+
 /**
  * OOXML to Anchored Format Converter
  * 输出格式: [§N|样式] 内容
@@ -37,6 +48,7 @@ class OOXMLConverter {
     styleMap: Record<string, string>;
     listCounter: number;
     lastListType: string | null;
+    onProcessImage?: OOXMLConverterOptions['onProcessImage'];
 
     constructor() {
         this.images = {};
@@ -256,10 +268,7 @@ class OOXMLConverter {
     // ─────────────────────────────────────────────────────────────
     async convertFromXml(
         ooxml: string,
-        options: {
-            showParagraphNumber?: boolean;
-            imageMode?: 'base64' | 'skip';
-        } = {}
+        options: OOXMLConverterOptions = {}
     ): Promise<string> {
         this.reset();
 
@@ -267,15 +276,18 @@ class OOXMLConverter {
         if (options.showParagraphNumber !== undefined) {
             this.setShowParagraphNumber(options.showParagraphNumber);
         }
+        if (options.onProcessImage) {
+            this.onProcessImage = options.onProcessImage;
+        }
 
         const documentXml = await this.parseFlatOpc(ooxml);
-        return this.convertToAnchored(documentXml);
+        return await this.convertToAnchored(documentXml);
     }
 
     // ─────────────────────────────────────────────────────────────
     // 图片处理（修复路径映射 bug）
     // ─────────────────────────────────────────────────────────────
-    processImage(embedId: string): string {
+    async processImage(embedId: string): Promise<string> {
         if (this.imageOutputMode === 'skip') return '';
 
         // FIX: 直接使用 relationshipMap 中的 target（形如 "media/image1.png"）
@@ -290,21 +302,38 @@ class OOXMLConverter {
             return '';
         }
 
+        const imageName = `image${this.imageCounter}`;
         this.imageCounter++;
 
-        if (this.imageOutputMode === 'base64') {
-            const match = imagePath.match(/\.(\w+)$/);
-            const ext = match ? match[0].toLowerCase() : '.png';
+        const match = imagePath.match(/\.(\w+)$/);
+        const ext = match ? match[0].toLowerCase() : '.png';
 
-            const mimeTypes: Record<string, string> = {
-                '.png': 'image/png',
-                '.jpg': 'image/jpeg',
-                '.jpeg': 'image/jpeg',
-                '.gif': 'image/gif',
-                '.bmp': 'image/bmp',
-                '.webp': 'image/webp',
-            };
-            const mimeType = mimeTypes[ext] ?? 'image/png';
+        const mimeTypes: Record<string, string> = {
+            '.png': 'image/png',
+            '.jpg': 'image/jpeg',
+            '.jpeg': 'image/jpeg',
+            '.gif': 'image/gif',
+            '.bmp': 'image/bmp',
+            '.webp': 'image/webp',
+        };
+        const mimeType = mimeTypes[ext] ?? 'image/png';
+
+        if (this.onProcessImage) {
+            try {
+                const url = await this.onProcessImage({
+                    base64: `data:${mimeType};base64,${imageBase64}`,
+                    path: imagePath,
+                    mimeType,
+                    imageName
+                });
+                return url;
+            } catch (error) {
+                console.error('Custom image processing failed:', error);
+                // 失败后回退到默认逻辑
+            }
+        }
+
+        if (this.imageOutputMode === 'base64') {
             return `data:${mimeType};base64,${imageBase64}`;
         }
 
@@ -710,7 +739,7 @@ class OOXMLConverter {
     // ─────────────────────────────────────────────────────────────
     // 主转换逻辑
     // ─────────────────────────────────────────────────────────────
-    convertToAnchored(xmlContent: string): string {
+    async convertToAnchored(xmlContent: string): Promise<string> {
         try {
             const parser = new DOMParser();
             const doc = parser.parseFromString(xmlContent, 'text/xml');
@@ -759,7 +788,7 @@ class OOXMLConverter {
                         this.listCounter = 0;
                         this.lastListType = null;
                         for (const embedId of imageIds) {
-                            const imgData = this.processImage(embedId);
+                            const imgData = await this.processImage(embedId);
                             if (imgData) {
                                 result += `[${prefix}IMG] ${imgData}\n\n`;
                             } else {
@@ -856,15 +885,12 @@ export default OOXMLConverter;
 
 export async function convertFlatOpcToAnchored(
     xmlContent: string,
-    options: {
-        showParagraphNumber?: boolean;
-        imageMode?: 'base64' | 'skip';
-    } = {}
+    options: OOXMLConverterOptions = {}
 ): Promise<string> {
     if (!xmlContent || !xmlContent.includes('<pkg:package')) {
         return xmlContent;
     }
 
     const converter = new OOXMLConverter();
-    return converter.convertFromXml(xmlContent, options);
+    return await converter.convertFromXml(xmlContent, options);
 }

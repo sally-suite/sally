@@ -28,6 +28,9 @@ export const getSkillInstruction: ITool = {
 
 export const skillList = async (docType: DocType): Promise<{ name: string, description: string, instruction: string }[]> => {
     let builtInSkills: { name: string, description: string, instruction: string }[] = [];
+    let commonSkills = await import('./common').then((module) => {
+        return module.default();
+    });
     if (docType === 'doc') {
         builtInSkills = await import('./doc').then((module) => {
             return module.default();
@@ -44,7 +47,7 @@ export const skillList = async (docType: DocType): Promise<{ name: string, descr
 
     try {
         const userSkills = await getSkills();
-        return [...builtInSkills, ...userSkills];
+        return [...commonSkills, ...builtInSkills, ...userSkills];
     } catch (e) {
         console.error('Failed to load user skills', e);
         return builtInSkills;

@@ -49,7 +49,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools = ['python_interpreter'];
+  tools = ['python_interpreter', 'create_slide'];
   agents = ['analyst'];
   injectContext = async () => {
     return await getSheetInfo();
