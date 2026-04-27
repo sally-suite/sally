@@ -159,6 +159,14 @@ export const Providers: IProvider[] = [
         name: 'Sally',
         baseUrl: '',
         apiKey: '',
+        buildOptions(model: string, params: any) {
+            const enable_thinking = params.enable_thinking || false;
+            return {
+                temperature: params.temperature,
+                max_tokens: params.max_tokens,
+                enable_thinking
+            }
+        }
     },
     {
         id: 'custom',
