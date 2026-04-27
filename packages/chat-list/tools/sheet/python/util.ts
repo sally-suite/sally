@@ -359,7 +359,7 @@ export const runFunction = async (code: string, functionName = 'main', args: any
     } else {
         result = res || '';
     }
-   return truncateStdout(stdout) + '\n\n' + (result || '');
+    return truncateStdout(stdout) + '\n\n' + (result || '');
 };
 
 export const runFunctionWithLog = async (code: string, functionName = 'main', args: any[] = []) => {
@@ -594,19 +594,19 @@ export const convertFileToMark2 = (files: {
 };
 
 // 修改返回类型，新增 modelContent 字段
-export const convertFileToMark = (files: {
+export const convertFileToMark = async (files: {
     type: string;
     name: string;
     path: string;
     data?: string | ({ name: string; data: any[][] }[]);
-}[]): {
+}[]): Promise<{
     type: string;
     path: string;
     name: string;
     content: string;        // 给用户展示（完整）
     modelContent: string;   // 给模型返回（精简）✨ 新增
     data?: string | ({ name: string; data: any[][] }[]);
-}[] => {
+}[]> => {
 
     const results = [];
     for (let i = 0; i < files.length; i++) {
@@ -656,7 +656,7 @@ export const convertFileToMark = (files: {
             });
         }
         else if (type === 'png' || type === 'jpeg') {
-            const url = image.set(data as string, `python.chart/${name}`);
+            const url = await image.set(data as string, `python.chart/${name}`);
             const msg = `**${name}**\n![${name}](${url})`;
             results.push({
                 type,
@@ -758,7 +758,7 @@ export const runScript = async (script: string) => {
             } else if (ext === 'png' || ext == 'jpeg') {
                 // render image
                 const base64Image = await readFileToBase64Image(path);
-                const url = image.set(base64Image);
+                const url = await image.set(base64Image);
                 const msg = `${result}\n\n${fileName}\n![${fileName}](${url})`;
 
                 execResult += `\n\n${msg}`;

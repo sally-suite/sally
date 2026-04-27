@@ -193,7 +193,7 @@ export class CreateChart extends ChatPluginBase implements IChatPlugin {
     // }
     const chartResult = await this.buildByGoogleChart(message, false);
     if (chartResult) {
-      const url = image.set(chartResult.chartImageUrl);
+      const url = await image.set(chartResult.chartImageUrl);
       const msg = `
 Ok, Here is ${chartResult.title} chart :
 

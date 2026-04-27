@@ -96,7 +96,7 @@ export async function parseWord(file: File): Promise<string> {
     const markdown = await convertFlatOpcToMarkdown(ooxml, {
         imageMode: 'base64',
         onProcessImage: async ({ base64, path, mimeType, imageName }) => {
-            const url = image.set(base64);
+            const url = await image.set(base64);
             return url;
         }
     });
@@ -119,7 +119,7 @@ export function parseText(file: File): Promise<string> {
 
 export const parseImage = async (file: File) => {
     const base64 = await blobToBase64Image(file);
-    const url = image.set(base64, file.name);
+    const url = await image.set(base64, file.name);
     return `![${file.name}](${url})`;
 };
 

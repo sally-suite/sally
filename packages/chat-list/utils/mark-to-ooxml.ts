@@ -547,7 +547,6 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
 
     async function processImage(node: HTMLImageElement, inline: boolean): Promise<string> {
         if (!node) return '';
-
         const dataUrl = node.getAttribute('src') || '';
         const title = node.getAttribute('alt') || '';
         const imageHeight = node.getAttribute('height') || "";
@@ -567,6 +566,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
             // 不是 base64，尝试下载图片并转成 base64
             try {
                 const base64Url = await proxyImage(dataUrl);
+                console.log(base64Url);
                 if (base64Url) {
                     imageType = base64Url.split(',')[0].match(/:(.*?);/)?.[1] || '';
                     base64 = base64Url.split(',')[1];
@@ -2224,7 +2224,7 @@ export async function markdownToWordOOXML(markdown: string, style: WordStyleConf
     // console.log('text', text)
     // 转换Markdown为HTML
     const html = await buildHtml(text) as string;
-
+    console.log(html)
     // 转换HTML为OOXML
     const ooxmls = await htmlToOOXML(html, equations, ctx)
 

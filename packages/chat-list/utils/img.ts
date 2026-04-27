@@ -2,7 +2,7 @@ import { Canvg } from 'canvg';
 import { blobToBase64Image } from './common';
 import api from '@api/index';
 import { ImageSearchResult } from 'chat-list/types/search';
-
+import imageApi from './image';
 // export function resizeImg(base64Data: string, newWidth: number, newHeight: number) {
 //     const img = new Image();
 //     img.src = base64Data;
@@ -245,6 +245,12 @@ export const proxyImage = async (url: string): Promise<string> => {
         const timeoutPromise = new Promise<string>((resolve) => {
             setTimeout(() => resolve(''), 10000); // 超时10秒返回空字符串
         });
+        console.log(url)
+        const imageData = imageApi.get(url);
+        console.log(imageData)
+        if (imageData) {
+            return imageData
+        }
 
         const imageProxyPromise = api.imageProxy({
             url

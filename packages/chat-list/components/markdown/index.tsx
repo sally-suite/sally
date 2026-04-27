@@ -112,7 +112,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     setRoot(container.current);
   }, []);
 
-  const content = replaceImageLinks(children)
+  const content = children// replaceImageLinks(children)
     // Complete <function_calls>...</function_calls>
     .replace(/<function_calls>\s*([\s\S]*?)\s*<\/function_calls>/g, (_, p1) => {
       return `\n\`\`\`function_calls\n${p1}\n\`\`\`\n`;

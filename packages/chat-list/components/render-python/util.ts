@@ -87,7 +87,7 @@ export const runScript = async (script: string) => {
             } else if (ext === 'png' || ext == 'jpeg') {
                 // render image
                 const base64Image = await readFileToBase64Image(path);
-                const url = image.set(base64Image);
+                const url = await image.set(base64Image);
                 const msg = `${result}\n\n${fileName}\n![${fileName}](${url})`;
 
                 return msg;

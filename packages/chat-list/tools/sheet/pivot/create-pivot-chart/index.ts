@@ -42,7 +42,7 @@ export async function func(args: ICreatePivotChartParams) {
         let result = `Pivot chart '${chart.title}' created.`;
         if (chart.image) {
             const imgId = Math.random().toString(36).substring(2, 9);
-            const url = image.set(chart.image, `pivot.chart/${imgId}`);
+            const url = await image.set(chart.image, `pivot.chart/${imgId}`);
             result += `\n\n![${chart.title}](${url})`;
         }
         return result;

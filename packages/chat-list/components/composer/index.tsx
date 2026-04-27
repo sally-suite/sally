@@ -164,11 +164,8 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
       ]);
     }
 
-
     return leftActions;
   }, [plugin, rest.leftActions]);
-  console.log(rest.leftActions)
-  console.log(leftActions)
 
   const rightActions: IconButtonProps[] = useMemo(() => {
     const actions: IconButtonProps[] = rest?.rightActions || [];
