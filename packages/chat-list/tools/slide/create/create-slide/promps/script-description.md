@@ -7,7 +7,7 @@ RULES:
 - Do NOT use import/export statements. Write plain JavaScript code.
 - The final return value MUST be the base64 string of the generated PPT: `return await pres.write({ outputType: 'base64' });`
 - Do NOT call `pres.writeFile()`.
-- Wrap all code in an `async function main(pres)`.
+- Do NOT wrap your code in any function. Write the logic directly. The `pres` instance is available globally.
 
 PPTXGENJS BEST PRACTICES:
 
@@ -40,18 +40,16 @@ PPTXGENJS BEST PRACTICES:
 CODE TEMPLATE:
 
 ```javascript
-async function main(pres) {
-    pres.layout = 'LAYOUT_16x9';  // or 'LAYOUT_16x10', 'LAYOUT_4x3', 'LAYOUT_WIDE'
-    pres.author = 'Author Name';
-    pres.title = 'Presentation Title';
+pres.layout = 'LAYOUT_16x9';  // or 'LAYOUT_16x10', 'LAYOUT_4x3', 'LAYOUT_WIDE'
+pres.author = 'Author Name';
+pres.title = 'Presentation Title';
 
-    let slide = pres.addSlide();
-    slide.addText("Hello World!", { x: 0.5, y: 0.5, fontSize: 36, color: "363636" });
+let slide = pres.addSlide();
+slide.addText("Hello World!", { x: 0.5, y: 0.5, fontSize: 36, color: "363636" });
 
-    // Add more slides and elements as needed...
+// Add more slides and elements as needed...
 
-    return await pres.write({ outputType: 'base64' });
-}
+return await pres.write({ outputType: 'base64' });
 ```
 
 TEXT & FORMATTING:

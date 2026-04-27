@@ -36,7 +36,7 @@ export default function useModel(): IUseModel {
     const [model, setModelToLocal] = useState(DEFAULT_MODEL);
     const [provider, setProviderToLocal] = useState('');
     const [models, setModels] = useState<IModel[]>([]);
-    const { value: enableThinking, setValue: setEnableThinking } = useLocalStore<boolean>(ENABLE_THINKING, true)
+    const { value: enableThinking, setValue: setEnableThinking } = useLocalStore<boolean>(ENABLE_THINKING, false)
 
     const setCurrentModel = async (model: GptModel) => {
         await setModel(model);

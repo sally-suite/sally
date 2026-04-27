@@ -13,7 +13,7 @@ import FileList from 'chat-list/components/composer/Composer/FileList';
 import { ChevronDown, ChevronUp, Download, FileOutput, Paperclip, XCircle } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
-import { parseDocument } from 'chat-list/utils/file';
+import { parseDocument, uploadFile } from 'chat-list/utils/file';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import { Label } from '../ui/label';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
@@ -173,23 +173,6 @@ const LatexToWordConverter = () => {
         if (!res.ok) throw new Error(json.error || 'Conversion failed');
         if (!json.data) throw new Error('No data returned from conversion');
         return json.data; // base64 docx
-    };
-
-    const uploadFile = async (blob: Blob, name: string): Promise<string> => {
-        const file = new File([blob], `${name}.docx`, {
-            type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-        });
-        const formData = new FormData();
-        formData.append('file', file);
-        const token = await getToken();
-        const response = await fetch(SHEET_CHAT_SITE + '/api/file/upload', {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${token}` },
-            body: formData,
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Upload failed');
-        return data.downloadUrl;
     };
 
     // After streaming is done, convert the markdown to OOXML and save in task results

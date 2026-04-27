@@ -1193,13 +1193,21 @@ export const setSpeakerNote = async (id: string) => {
 
 export async function insertSlidesFromBase64(base64: string) {
     await PowerPoint.run(async function (context) {
-        context.presentation.insertSlidesFromBase64(base64, {
-            formatting: 'UseDestinationTheme'
-        });
+        // 加载所有 slides 以获取最后一张的 id
+        const slides = context.presentation.slides;
+        slides.load("items");
         await context.sync();
-    })
-}
 
+        const lastSlide = slides.items[slides.items.length - 1];
+
+        context.presentation.insertSlidesFromBase64(base64, {
+            formatting: "UseDestinationTheme",
+            targetSlideId: lastSlide.id,  // 插入到最后一张 slide 之后
+        });
+
+        await context.sync();
+    });
+}
 
 export const openDialog = async (fullUrl: string, options: any = {}, callback?: (result: any) => void): Promise<void> => {
     const { height = 60, width = 30 } = options;

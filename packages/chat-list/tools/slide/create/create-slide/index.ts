@@ -6,8 +6,9 @@ import { Presentation } from 'lucide-react';
 import pptxgen from 'pptxgenjs';
 import slideApi from '@api/slide'
 import images from 'chat-list/utils/image';
+import { uploadFile } from "chat-list/utils/file";
 
-function downloadFile(result: string) {
+async function downloadFile(result: string) {
     const blob = base64ToBlob(result, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -17,20 +18,24 @@ function downloadFile(result: string) {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+
+    const downloadUrl = await uploadFile(blob, 'presentation.pptx');
+    return downloadUrl;
 }
 
 /**
  * Execute pptxgenjs code in the browser to generate PPT slides
  */
+const chunkStore = new Map<string, string[]>();
 export const func = async ({
-    code_chunks,
+    code_chunk,
     is_complete = true,
     chunk_id,
     chunk_index = 0,
     explain = '',
     context
 }: {
-    code_chunks?: string[],
+    code_chunk?: string,
     is_complete?: boolean,
     chunk_id?: string,
     chunk_index?: number,
@@ -41,13 +46,29 @@ export const func = async ({
     // Merge code chunks
     let finalCode = '';
 
-    if (code_chunks && code_chunks.length > 0) {
-        finalCode = code_chunks.join('\n');
-    }
+    if (chunk_id) {
+        if (!chunkStore.has(chunk_id)) {
+            chunkStore.set(chunk_id, []);
+        }
+        const store = chunkStore.get(chunk_id)!;
+        if (code_chunk) {
+            store[chunk_index] = code_chunk;
+        }
 
-    // If code is incomplete, do not execute yet
-    if (is_complete === false) {
-        return `Code chunk ${chunk_index} received. Waiting for remaining code chunks before execution.`;
+        if (is_complete === false) {
+            return `Code chunk ${chunk_index} received. Waiting for remaining code chunks before execution.`;
+        }
+
+        finalCode = store.join('\n');
+    } else {
+        if (code_chunk) {
+            finalCode = code_chunk;
+        }
+
+        // If code is incomplete, do not execute yet
+        if (is_complete === false) {
+            return `Code chunk ${chunk_index} received. Waiting for remaining code chunks before execution.`;
+        }
     }
 
     if (!finalCode) {
@@ -97,17 +118,19 @@ export const func = async ({
 
         if (result && typeof result === 'string') {
             // Trigger download of the generated PPTX file
+            let downloadUrl = '';
             try {
                 if (docType === 'slide') {
                     await slideApi.insertSlidesFromBase64?.(result);
-                } else {
-                    downloadFile(result);
                 }
-
+                downloadUrl = await downloadFile(result);
             } catch (e) {
-               downloadFile(result);
+                downloadUrl = await downloadFile(result);
             }
-            return `Slide generated successfully! The PPT file has been downloaded.`;
+            if (downloadUrl) {
+                return `Slide generated successfully! You can [download it](${downloadUrl})`;
+            }
+            return `Slide generated successfully!`;
         }
 
         return `Slide code executed, but no valid base64 result was returned.`;
@@ -125,13 +148,9 @@ export default {
     parameters: {
         "type": "object",
         "properties": {
-            "code_chunks": {
-                "type": "array",
-                "description": "Array of JavaScript code fragments for pptxgenjs. " + scriptDescription,
-                "items": {
-                    "type": "string",
-                    "description": "pptxgenjs code fragments. Wrap code in async function main(pres) { ... }"
-                }
+            "code_chunk": {
+                "type": "string",
+                "description": "A part of the slide generation script (JavaScript code for pptxgenjs). DO NOT wrap your code in a function. All chunks will be concatenated in order to form the final script body. " + scriptDescription
             },
             "is_complete": {
                 "type": "boolean",
