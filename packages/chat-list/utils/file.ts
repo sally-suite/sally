@@ -208,19 +208,41 @@ export function formatFileSize(fileSizeInBytes: number) {
         return (fileSizeInBytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
     }
 }
+type DocumentType = 'docx' | 'pptx' | 'xlsx';
 
-export const uploadFile = async (blob: Blob, name: string): Promise<string> => {
-    const file = new File([blob], `${name}.docx`, {
-        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-    });
+const DOCUMENT_CONFIG: Record<DocumentType, { extension: string; mimeType: string }> = {
+    docx: {
+        extension: 'docx',
+        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    },
+    pptx: {
+        extension: 'pptx',
+        mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    },
+    xlsx: {
+        extension: 'xlsx',
+        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    },
+};
+
+export const uploadFile = async (
+    blob: Blob,
+    name: string,
+    docType: DocumentType = 'docx'
+): Promise<string> => {
+    const { extension, mimeType } = DOCUMENT_CONFIG[docType];
+
+    const file = new File([blob], `${name}.${extension}`, { type: mimeType });
     const formData = new FormData();
     formData.append('file', file);
+
     const token = await getToken();
     const response = await fetch(SHEET_CHAT_SITE + '/api/file/upload', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
         body: formData,
     });
+
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'Upload failed');
     return data.downloadUrl;

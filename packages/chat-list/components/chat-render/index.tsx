@@ -29,6 +29,7 @@ import Message from '../message';
 import Button from '../button';
 import TextSelectionToolbar from 'chat-list/components/text-selection-toolbar';
 import { PauseCircle } from 'lucide-react';
+import EnalbeThinking from '../enable-thinking';
 
 interface IChatListProps {
   className?: string;
@@ -322,7 +323,14 @@ const App = (props: IChatListProps) => {
           rows: 2,
           disabled: typing,
           autoSize: true,
-        }} />
+        }}
+        rightActions={[
+          {
+            children: <EnalbeThinking />
+          }
+        ]}
+
+      />
       <ChatFooter />
       <LanguageSelect />
       {

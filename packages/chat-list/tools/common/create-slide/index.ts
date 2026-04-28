@@ -8,19 +8,31 @@ import slideApi from '@api/slide'
 import images from 'chat-list/utils/image';
 import { uploadFile } from "chat-list/utils/file";
 
-async function downloadFile(result: string) {
+async function downloadFile(result: string, name: string) {
     const blob = base64ToBlob(result, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'presentation.pptx';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
 
-    const downloadUrl = await uploadFile(blob, 'presentation.pptx');
-    return downloadUrl;
+    // 1. Local browser download
+    try {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${name}.pptx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    } catch (e) {
+        console.error('Browser download failed', e);
+    }
+
+    // 2. Upload to get link
+    try {
+        const downloadUrl = await uploadFile(blob, name, 'pptx');
+        return downloadUrl;
+    } catch (e) {
+        console.error('Upload failed', e);
+        return '';
+    }
 }
 
 /**
@@ -28,6 +40,7 @@ async function downloadFile(result: string) {
  */
 const chunkStore = new Map<string, string[]>();
 export const func = async ({
+    name,
     code_chunk,
     is_complete = true,
     chunk_id,
@@ -35,6 +48,7 @@ export const func = async ({
     explain = '',
     context
 }: {
+    name: string;
     code_chunk?: string,
     is_complete?: boolean,
     chunk_id?: string,
@@ -75,8 +89,8 @@ export const func = async ({
         return `Sorry! I can't generate the slide code.`;
     }
 
-    // const resMsg = buildChatMessage(`${explain}\n\`\`\`pptx\n${finalCode}\n\`\`\``, 'text');
-    // appendMsg(resMsg);
+    const resMsg = buildChatMessage(explain, 'text');
+    appendMsg(resMsg);
 
     try {
         let executableCode = finalCode;
@@ -119,14 +133,21 @@ export const func = async ({
         if (result && typeof result === 'string') {
             // Trigger download of the generated PPTX file
             let downloadUrl = '';
-            try {
-                if (docType === 'slide') {
+
+            if (docType === 'slide') {
+                try {
                     await slideApi.insertSlidesFromBase64?.(result);
+                } catch (e) {
+                    console.error('Failed to insert slides into document:', e);
                 }
-                downloadUrl = await downloadFile(result);
-            } catch (e) {
-                downloadUrl = await downloadFile(result);
             }
+
+            try {
+                downloadUrl = await downloadFile(result, name);
+            } catch (e) {
+                console.error('Failed to process download:', e);
+            }
+
             if (downloadUrl) {
                 return `Slide generated successfully! You can [download it](${downloadUrl})`;
             }
@@ -148,14 +169,9 @@ export default {
     parameters: {
         "type": "object",
         "properties": {
-            "code_chunk": {
+            "name": {
                 "type": "string",
-                "description": "A part of the slide generation script (JavaScript code for pptxgenjs). DO NOT wrap your code in a function. All chunks will be concatenated in order to form the final script body. " + scriptDescription
-            },
-            "is_complete": {
-                "type": "boolean",
-                "description": "Whether the code is complete. Set to false if more code will be generated in next calls. Default is true. Only executes when true.",
-                "default": true
+                "description": "Presentation file name, without extension. Use a concise and descriptive name. Avoid special characters (e.g. \\ / : * ? \" < > |) that are invalid in file systems."
             },
             "chunk_id": {
                 "type": "string",
@@ -166,12 +182,28 @@ export default {
                 "description": "Index of this chunk (0-based). Increment for each new chunk.",
                 "default": 0
             },
+            "code_chunk": {
+                "type": "string",
+                "description": "A part of the slide generation script (JavaScript code for pptxgenjs). DO NOT wrap your code in a function. All chunks will be concatenated in order to form the final script body. " + scriptDescription
+            },
+            "is_complete": {
+                "type": "boolean",
+                "description": "Whether the code is complete. Set to false if more code will be generated in next calls. Default is true. Only executes when true.",
+                "default": true
+            },
             'explain': {
                 "type": "string",
-                "description": "Explain the slide code using user's language"
+                "description": "Slide content explanation."
             },
         },
-        "required": []
+        "required": [
+            "name",
+            "chunk_id",
+            "chunk_index",
+            "code_chunk",
+            "is_complete",
+            "explain"
+        ]
     },
     func
 } as unknown as ITool;

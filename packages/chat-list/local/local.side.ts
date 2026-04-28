@@ -14,6 +14,7 @@ const GPT_LIMIT_NUMBER = 'git-limit-number';
 const USER_LICENSE_KEY = 'user-license-key';
 const USER_SET_LAST_ACCOUNT = 'request-id';
 const USER_SET_MODEL_PARAMS = 'user-set-model-params';
+export const ENABLE_THINKING = 'enable-thinking';
 
 export const USER_TOKEN = 'user-token';
 export const USER_TOKEN_EXPIRE = 'user-token-expire';
@@ -404,13 +405,19 @@ export const getLastAccount = () => {
 }
 
 export const getModelParams = async (): Promise<IModelParams> => {
-  const result = await getChromeStore(USER_SET_MODEL_PARAMS);
+  const result: any = await getChromeStore(USER_SET_MODEL_PARAMS);
+  const enable_thinking: any = await getLocalStore(ENABLE_THINKING);
+
   if (result) {
-    return result as IModelParams;
+    return {
+      ...result,
+      enable_thinking
+    }
   }
   return {
     temperature: TEMPERATURE,
     max_tokens: MAX_TOKENS,
+    enable_thinking
   }
 }
 
