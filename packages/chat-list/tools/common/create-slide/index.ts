@@ -149,7 +149,7 @@ export const func = async ({
             }
 
             if (downloadUrl) {
-                return `Slide generated successfully! You can [download it](${downloadUrl})`;
+                return `Slide generated successfully! You can <a href="${downloadUrl}" target="_blank">download it</a>`;
             }
             return `Slide generated successfully!`;
         }
