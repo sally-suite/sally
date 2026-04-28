@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import docApi from '@api/doc';
 import useChatState from 'chat-list/hook/useChatState';
+import { openUrl } from 'chat-list/utils';
 
 export default function Link(props: any = {}) {
     const { href, children, ...rest } = props;
@@ -12,7 +13,10 @@ export default function Link(props: any = {}) {
     const baseClass =
         "inline-flex items-center gap-1 px-2 py-0.5 rounded-sm " +
         "text-primary font-medium cursor-pointer transition-all";
-
+    const openInNewWindow = (e: Event) => {
+        e.preventDefault();
+        openUrl(decodedHref)
+    }
     if (isAnchor) {
         const onClick = async (e: React.MouseEvent) => {
             e.preventDefault();
@@ -35,9 +39,7 @@ export default function Link(props: any = {}) {
 
     return (
         <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
+            onClick={openInNewWindow}
             className={baseClass}
             {...rest}
         >

@@ -8,7 +8,7 @@ import slideApi from '@api/slide'
 import images from 'chat-list/utils/image';
 import { uploadFile } from "chat-list/utils/file";
 
-async function downloadFile(result: string, name: string) {
+async function downloadFile(result: string, fileName: string, title: string) {
     const blob = base64ToBlob(result, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
 
     // 1. Local browser download
@@ -16,7 +16,7 @@ async function downloadFile(result: string, name: string) {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `${name}.pptx`;
+        a.download = `${title}.pptx`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -27,7 +27,7 @@ async function downloadFile(result: string, name: string) {
 
     // 2. Upload to get link
     try {
-        const downloadUrl = await uploadFile(blob, name, 'pptx');
+        const downloadUrl = await uploadFile(blob, fileName, 'pptx');
         return downloadUrl;
     } catch (e) {
         console.error('Upload failed', e);
@@ -40,7 +40,8 @@ async function downloadFile(result: string, name: string) {
  */
 const chunkStore = new Map<string, string[]>();
 export const func = async ({
-    name,
+    file_name,
+    title,
     code_chunk,
     is_complete = true,
     chunk_id,
@@ -48,7 +49,8 @@ export const func = async ({
     explain = '',
     context
 }: {
-    name: string;
+    file_name: string;
+    title?: string;
     code_chunk?: string,
     is_complete?: boolean,
     chunk_id?: string,
@@ -143,13 +145,15 @@ export const func = async ({
             }
 
             try {
-                downloadUrl = await downloadFile(result, name);
+                downloadUrl = await downloadFile(result, file_name, title || file_name);
             } catch (e) {
                 console.error('Failed to process download:', e);
             }
 
             if (downloadUrl) {
-                return `Slide generated successfully! You can [download it](${encodeURI(downloadUrl)})`;
+                const linkMsg = buildChatMessage(`[Download it](${downloadUrl})`, 'text');
+                appendMsg(linkMsg);
+                return `Slide generated successfully! Show [Download it](${downloadUrl}) to user.`;
             }
             return `Slide generated successfully!`;
         }
@@ -169,9 +173,13 @@ export default {
     parameters: {
         "type": "object",
         "properties": {
-            "name": {
+            "file_name": {
                 "type": "string",
-                "description": "Presentation file name, without extension. Use a concise and descriptive name. Avoid special characters (e.g. \\ / : * ? \" < > |) that are invalid in file systems."
+                "description": "Presentation file name in English, without extension. Use a concise and descriptive name (e.g., 'market-report'). This ensures URL compatibility and avoids encoding issues."
+            },
+            "title": {
+                "type": "string",
+                "description": "Presentation title that will show on the first slide."
             },
             "chunk_id": {
                 "type": "string",
@@ -197,7 +205,8 @@ export default {
             },
         },
         "required": [
-            "name",
+            "file_name",
+            "title",
             "chunk_id",
             "chunk_index",
             "code_chunk",
