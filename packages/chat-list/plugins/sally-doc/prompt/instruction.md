@@ -406,6 +406,13 @@ Always use the `{XREF:bookmarkName:"displayText"}` placeholder inside `new_text`
 
 The placeholder is converted to a live Word `REF` field during `replace_text` / `insert_after` processing.
 
+**Superscript and Subscript Formatting:**
+If the cross-reference needs to be formatted as superscript or subscript, wrap the `{XREF:...}` placeholder in standard HTML `<sup>` or `<sub>` tags:
+```
+<sup>{XREF:_Ref123:"[1]"}</sup>
+<sub>{XREF:_Ref123:"[1]"}</sub>
+```
+
 ---
 
 ## Workflow
@@ -450,6 +457,7 @@ replace_text({ operations: [
 ## Rules
 
 - **Never** output a bare `[1]`, `(2)`, or any static reference string where a cross-reference is intended. Always wrap it in `{XREF:...:"..."}`.
+- If the cross-reference should appear as a superscript or subscript, wrap the entire `{XREF:...}` in HTML tags, e.g., `<sup>{XREF:_Ref123:"[1]"}</sup>`. Do not put tags inside the XREF placeholder.
 - **Always** call `ensure_bookmark` before referencing a paragraph that has no `{MARK:...}` in the anchored view.
 - **Do not** call `ensure_bookmark` on a paragraph that already shows a `{MARK:...}` — use the existing bookmark name directly.
 - The display text inside `{XREF:...: "..."}` should match what the reader expects to see, e.g. `"[1]"`, `"2"`, `"Figure 3"`. It is a cached fallback shown before Word updates the field — keep it accurate.

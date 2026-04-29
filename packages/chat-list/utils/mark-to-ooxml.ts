@@ -879,17 +879,17 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
      * 把一个 {XREF:bookmark:"display"} / {PAGEREF:..} 占位符
      * 还原成 Word 三段式字段 OOXML
      */
-    function buildFieldOoxml(type: string, bookmark: string, display: string): string {
+    function buildFieldOoxml(type: string, bookmark: string, display: string, rPr: string = ''): string {
         const instrText = type === 'PAGEREF'
             ? ` PAGEREF ${bookmark} \\h `
             : ` REF ${bookmark} \\h `;
 
         return `
-            <w:r><w:fldChar w:fldCharType="begin"/></w:r>
-            <w:r><w:instrText xml:space="preserve">${escapeXmlSpecialChars(instrText)}</w:instrText></w:r>
-            <w:r><w:fldChar w:fldCharType="separate"/></w:r>
-            <w:r><w:t xml:space="preserve">${escapeXmlSpecialChars(display)}</w:t></w:r>
-            <w:r><w:fldChar w:fldCharType="end"/></w:r>
+            <w:r>${rPr}<w:fldChar w:fldCharType="begin"/></w:r>
+            <w:r>${rPr}<w:instrText xml:space="preserve">${escapeXmlSpecialChars(instrText)}</w:instrText></w:r>
+            <w:r>${rPr}<w:fldChar w:fldCharType="separate"/></w:r>
+            <w:r>${rPr}<w:t xml:space="preserve">${escapeXmlSpecialChars(display)}</w:t></w:r>
+            <w:r>${rPr}<w:fldChar w:fldCharType="end"/></w:r>
         `.trim();
     }
     type PlaceholderSegment =
@@ -1410,7 +1410,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                                 result += `<w:bookmarkStart w:id="${seg.id}" w:name="${escapeXmlSpecialChars(seg.name)}"/>`;
                                 openBookmarkId = seg.id;
                             } else if (seg.kind === 'xref') {
-                                result += buildFieldOoxml(seg.refType, seg.bookmark, seg.display);
+                                result += buildFieldOoxml(seg.refType, seg.bookmark, seg.display, rPr);
                             } else if (seg.kind === 'text') {
                                 const escaped = escapeXmlSpecialChars(seg.value);
                                 if (escaped) {
