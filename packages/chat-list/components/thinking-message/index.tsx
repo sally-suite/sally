@@ -54,9 +54,9 @@ export default function Thinking(props: IThinkingProps) {
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
-                    {status === 'running' && (
+                    {/* {status === 'running' && (
                         <Loader2 size={14} className="animate-spin text-gray-400" />
-                    )}
+                    )} */}
                     <span className={`text-sm font-medium`}>
                         {status === 'running' ? (elapsed ? `Thinking for ${elapsed}...` : 'Thinking...') : (time || elapsed ? `Thought for ${time || elapsed}` : 'Thinking Process')}
                     </span>

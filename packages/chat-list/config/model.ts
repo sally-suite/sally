@@ -10,6 +10,7 @@ import qwenLogo from 'chat-list/assets/img/qwen.png';
 export const ModelTip: any = {
     'gpt-4o-mini': ['TRIAL'],
     'deepseek-chat': ['TRIAL'],
+    'deepseek-v3.2': ['TRIAL'],
     'deepseek-pro': ['TRIAL'],
     'kimi-k2': ['TRIAL'],
     'qwen-plus': ['TRIAL'],
@@ -37,6 +38,7 @@ export const ModelTip: any = {
 export const ModelIcon: any = {
     'gpt-4o-mini': openaiLogo,
     'deepseek-chat': deepseekLogo,
+    'deepseek-v3.2': deepseekLogo,
     'deepseek-pro': deepseekLogo,
     'kimi-k2.5': moonshotLogo,
     'glm-4.7': zhipuLogo,

@@ -32,6 +32,10 @@ You are a conversation compression specialist. Your task is to compress the foll
 - Agreed-upon approaches or methodologies
 - Established facts or conclusions
 
+## 6. Error & Repair History
+
+- Any code execution exceptions and their corresponding repair processes to prevent repeating the same mistakes
+
 # COMPRESSION GUIDELINES:
 
 **PRESERVE VERBATIM**: All items listed in Critical Preservation Requirements above

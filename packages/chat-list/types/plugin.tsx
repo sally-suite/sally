@@ -645,9 +645,47 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
         return null;
     };
-    summaryHistory = async (memory: IMessageBody[]): Promise<IMessageBody[]> => {
-        // 移除消息里的图片
-        const memoryTextOnly = memory.map(p => {
+    summaryHistory = async (memory: IMessageBody[], maxLength = 30): Promise<IMessageBody[]> => {
+        // 1. 优先摘除所有历史 tool 消息和 tool_calls，减少 Token 消耗
+        // 最近 recentCount 条消息可能包含当前正在进行的工具调用，因此保留它们
+        const recentCount = 6;
+        const cleanedMemory = memory;
+        // const cleanedMemory = memory.map((msg, index) => {
+        //     if (index < memory.length - recentCount) {
+        //         if (msg.role === 'tool') return null; // 移除历史 tool 返回结果
+        //         if (msg.role === 'assistant' && msg.tool_calls) {
+        //             // 移除历史的 tool_calls
+        //             const { tool_calls, ...rest } = msg;
+        //             if (!rest.content) return null; // 如果没有文本内容，整条删除
+        //             return rest;
+        //         }
+        //     }
+        //     return msg;
+        // }).filter(Boolean) as IMessageBody[];
+
+        // 2. 二次清理：移除孤儿 tool 结果（没有对应 assistant tool_calls 的 tool 消息）
+        // 场景：recent 窗口恰好从 tool 结果开始，而对应的 assistant tool_calls 在窗口外已被摘除
+        const safeCleanedMemory = cleanedMemory.reduce<IMessageBody[]>((acc, msg) => {
+            if (msg.role === 'tool') {
+                const prev = acc[acc.length - 1];
+                // 只有前一条是带 tool_calls 的 assistant，才保留此 tool 结果
+                if (prev && prev.role === 'assistant' && Array.isArray((prev as any).tool_calls) && (prev as any).tool_calls.length > 0) {
+                    acc.push(msg);
+                }
+                // 否则：孤儿 tool 结果 → 丢弃
+            } else {
+                acc.push(msg);
+            }
+            return acc;
+        }, []);
+
+        // 3. 移除 tool 消息后，若数量已在阈值以内，直接返回，无需调用 LLM 压缩
+        if (safeCleanedMemory.length <= maxLength) {
+            return safeCleanedMemory;
+        }
+
+        // 4. 移除消息里的图片，用于生成摘要（基于 safeCleanedMemory）
+        const memoryTextOnly = safeCleanedMemory.map(p => {
             if (Array.isArray(p.content)) {
                 return {
                     ...p,
@@ -669,19 +707,38 @@ export abstract class ChatPluginBase implements IChatPlugin {
             });
 
         const contexts = this.context.messages.filter(p => p.context);
-        if (contexts.length > 0) {
-            return [{
-                role: 'assistant',
-                content: `[Context]\n${contexts[contexts.length - 1].context}\n\n[History]\n${result.content}`
-            }]
+
+        // 5. 寻找安全的截断点，确保 tool_call 和 tool 成对出现
+        // 注意：必须使用 safeCleanedMemory（孤儿已清除）而非 cleanedMemory
+        let sliceIndex = safeCleanedMemory.length - recentCount;
+        if (sliceIndex < 0) sliceIndex = 0;
+
+        // 向上寻找，避免在 tool_calls / tool 链中间截断
+        while (sliceIndex > 0) {
+            const msg = safeCleanedMemory[sliceIndex];
+
+            if (msg.role === 'tool') {
+                // 当前是 tool 结果，截断点在 tool 链内部，需要继续往前
+                sliceIndex--;
+            } else if (msg.role === 'assistant' && msg.tool_calls) {
+                // 当前是带 tool_calls 的 assistant，其对应的 tool 消息还在 slice 之外
+                sliceIndex--;
+            } else {
+                break; // 安全截断点
+            }
         }
-        const last4Messages = memory.slice(-4);
+
+        const lastMessages = safeCleanedMemory.slice(sliceIndex);
+
+        // 5. 修复：无论是否有 context，都必须拼接 lastMessages
+        // 原先 contexts 分支直接 return，导致 lastMessages 被丢弃，tool_call 配对校验失败
+        const summaryContent = contexts.length > 0
+            ? `[Context]\n${contexts[contexts.length - 1].context}\n\n[History]\n${result.content}`
+            : `\n[History]\n${result.content}`;
+
         return [
-            {
-                role: 'assistant',
-                content: `\n[History]\n${result.content}`
-            },
-            ...last4Messages,
+            { role: 'assistant', content: summaryContent },
+            ...lastMessages,
         ];
     };
     handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: { [x: string]: ITool }, dataContext: string) => {
@@ -1011,7 +1068,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         // }
 
         if (this.memory.length > (options.maxMemoryLength || 30)) {
-            this.memory = await this.summaryHistory(this.memory);
+            this.memory = await this.summaryHistory(this.memory, options.maxMemoryLength || 30);
         }
         const userMsg = await this.prepareMessage(message);
         this.push({
@@ -1022,12 +1079,36 @@ export abstract class ChatPluginBase implements IChatPlugin {
         // const msgs: any = this.buildContextMessage(message.content);
         let resMsg = this.buildChatMessage('', 'text');
         let isAppend = false;
-
-        let loopCount = 15;
+        let autoResetCount = 0;
+        const maxLoopCount = 15;
+        let loopCount = maxLoopCount;
         let isStream = false;
         // if api dos not support stream,use this var to know if it is stream
         try {
-            while (--loopCount > 0) {
+            while (true) {
+                if (--loopCount <= 0) {
+                    const lastMsg = this.memory[this.memory.length - 1];
+                    const isStillRunning =
+                        lastMsg?.role === 'tool' ||
+                        (lastMsg?.role === 'assistant' &&
+                            Array.isArray((lastMsg as any).tool_calls) &&
+                            (lastMsg as any).tool_calls.length > 0);
+
+                    if (isStillRunning && autoResetCount < 3) {
+                        autoResetCount++;
+                        loopCount = maxLoopCount;
+                        this.memory = await this.summaryHistory(
+                            this.memory,
+                            options.maxMemoryLength || 30
+                        );
+                        console.log(
+                            `[onReceive] Auto reset loopCount, attempt ${autoResetCount}/3`
+                        );
+                    } else {
+                        break;
+                    }
+                }
+
                 if (this.context.mute) {
                     break;
                 }
@@ -1229,6 +1310,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 } else {
                     break;
                 }
+
             }
         } catch (error) {
             if (error.name === 'AbortError') {
@@ -1376,7 +1458,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const tarModel = options.model || model;
 
         if (this.memory.length > (options.maxMemoryLength || 30)) {
-            this.memory = await this.summaryHistory(this.memory);
+            this.memory = await this.summaryHistory(this.memory, options.maxMemoryLength || 30);
         }
         const userMsg = await this.prepareMessage(message);
 
@@ -1403,10 +1485,34 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const taskPrompt = taskExecListPrompt;
         let resMsg = this.buildChatMessage('', 'text');
         let isAppend = false;
-
-        let loopCount = 15;
+        const maxLoopCount = 15;
+        let loopCount = maxLoopCount;
+        let autoResetCount = 0;
         try {
-            while (loopCount-- > 0) {
+            while (true) {
+                if (--loopCount <= 0) {
+                    const lastMsg = this.memory[this.memory.length - 1];
+                    const isStillRunning =
+                        lastMsg?.role === 'tool' ||
+                        (lastMsg?.role === 'assistant' &&
+                            Array.isArray((lastMsg as any).tool_calls) &&
+                            (lastMsg as any).tool_calls.length > 0);
+
+                    if (isStillRunning && autoResetCount < 3) {
+                        autoResetCount++;
+                        loopCount = maxLoopCount;
+                        this.memory = await this.summaryHistory(
+                            this.memory,
+                            options.maxMemoryLength || 30
+                        );
+                        console.log(
+                            `[onReceive] Auto reset loopCount, attempt ${autoResetCount}/3`
+                        );
+                    } else {
+                        break;
+                    }
+                }
+
                 if (this.context.mute) {
                     break;
                 }

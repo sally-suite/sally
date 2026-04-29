@@ -114,7 +114,7 @@ export function latexToOMml(latex: string, options: MathOptions | boolean = {}):
 	if (mathML.startsWith('[Error')) return mathML
 	let omml = mathMLToOMml(mathML)
 	omml = styleFormula(omml, {
-		baseFontSize: (fontSize||14) * 50,
+		baseFontSize: (fontSize || 14) * 50,
 		color: color
 	});
 	const mNS = 'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"'
@@ -127,8 +127,6 @@ export function latexToOMml(latex: string, options: MathOptions | boolean = {}):
 	} else {
 		omml = `<a14:m ${a14NS}>${omml.replace('<m:oMath>', `<m:oMath ${mNS}>`)}</a14:m>`
 	}
-
-	console.log(omml)
 	return omml
 }
 
