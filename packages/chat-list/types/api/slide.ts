@@ -59,6 +59,85 @@ export interface ISlideService {
     getSelectedSlides: () => Promise<{ id: string, num: number, texts: string[] }[]>;
     insertSlidesFromBase64?: (bae64: string) => Promise<void>;
     runScript: (script: string) => Promise<void>;
+    translateDocByGoogle?: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet') => Promise<string>;
+    translateDocByGpt?: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet', style?: string) => Promise<string>;
+    chatWithPrompt?: (messages: any[], options: IChatWithPromptOptions) => Promise<string>;
+    get_slides_overview: () => Promise<{ slides: SlideInfo[] }>;
+    get_slide_detail: (slideId: string) => Promise<SlideInfo>;
+    get_selection: () => Promise<{ slides: string[], shapes: string[] }>;
+    add_slide: (params: {
+        afterSlideId?: string;
+        layoutName?: string;
+        duplicateFromId?: string;
+    }) => Promise<{ slideId: string, num: number }>;
+    delete_slide: (slideId: string) => Promise<{ success: boolean }>;
+    reorder_slides: (slideIds: string[]) => Promise<{ order: string[] }>;
+    add_shape: (slideId: string, params: {
+        type: "textbox" | "rectangle" | "ellipse" | "line" | "image";
+        left: number;
+        top: number;
+        width: number;
+        height: number;
+        text?: string;
+        style?: ShapeStyle;
+    }) => Promise<ShapeInfo>;
+    update_shape: (shapeId: string, params: Partial<ShapeParams>) => Promise<ShapeInfo>;
+    delete_shape: (shapeId: string) => Promise<{ success: boolean }>;
+    set_text: (shapeId: string, text: string) => Promise<ShapeInfo>;
+    set_text_style: (shapeId: string, params: {
+        paragraphIndex?: number;
+        runIndex?: number;
+        font?: {
+            name?: string;
+            size?: number;
+            bold?: boolean;
+            italic?: boolean;
+            color?: string;
+        };
+        alignment?: "left" | "center" | "right" | "justify";
+    }) => Promise<ShapeInfo>;
+    find_replace_text: (params: {
+        find: string;
+        replace: string;
+        slideIds?: string[];
+        matchCase?: boolean;
+    }) => Promise<{ replacedCount: number }>;
+    set_shape_style: (shapeId: string, params: ShapeStyle) => Promise<ShapeInfo>;
+    set_shape_geometry: (shapeId: string, params: {
+        left?: number;
+        top?: number;
+        width?: number;
+        height?: number;
+        rotation?: number;
+    }) => Promise<ShapeInfo>;
+    set_slide_background: (slideId: string, params: {
+        type: "color" | "image" | "none";
+        color?: string;
+        imageBase64?: string;
+    }) => Promise<{ slideId: string }>;
+    insert_image: (slideId: string, params: {
+        base64?: string;
+        url?: string;
+        left: number;
+        top: number;
+        width: number;
+        height: number;
+        altText?: string;
+    }) => Promise<ShapeInfo>;
+    add_table: (slideId: string, params: {
+        rows: number;
+        cols: number;
+        data?: string[][];
+        left: number;
+        top: number;
+        width: number;
+        height: number;
+    }) => Promise<ShapeInfo>;
+    apply_theme: (params: {
+        slideIds?: string[];
+        primaryColor?: string;
+        fontFamily?: string;
+    }) => Promise<{ affected: number }>;
 }
 
 
@@ -208,4 +287,41 @@ export interface Presentation {
     slides: Slide[];
     theme?: Theme;
     metadata?: Metadata;
+}
+
+export interface SlideInfo {
+    slideId: string;
+    num: number;
+    title?: string;
+    shapes?: ShapeInfo[];
+}
+
+export interface ShapeInfo {
+    shapeId: string;
+    type: string;
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    text?: string;
+}
+
+export interface ShapeStyle {
+    fillColor?: string;
+    fillType?: "solid" | "none" | "transparent";
+    borderColor?: string;
+    borderWidth?: number;
+    borderStyle?: "solid" | "dashed" | "none";
+    shadow?: boolean;
+    opacity?: number;
+}
+
+export interface ShapeParams {
+    left?: number;
+    top?: number;
+    width?: number;
+    height?: number;
+    rotation?: number;
+    text?: string;
+    style?: ShapeStyle;
 }
