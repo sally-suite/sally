@@ -102,7 +102,7 @@ export const func = async ({
     if (!fileContents || fileContents.length <= 0) {
         return `Script run completed, here is execution result:\n\n${result}`;
     }
-    let summary = 'Script run completed';
+    let summary = `Script run completed, here is execution result:\n\n${result}`;
     // 找到这段循环，替换内部逻辑
     for (let i = 0; i < fileContents.length; i++) {
         const { type, content, modelContent, data, path, name } = fileContents[i]; // ✨ 解构新增 modelContent

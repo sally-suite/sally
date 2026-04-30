@@ -63,6 +63,7 @@ CODE CONSTRAINT:
 1. do not call `plt.close()` function in chart code
 1. Handles line breaks in code, the script field is a string
 1. Output text in markdown file with extension `.md`
+1. You can use standard `print()` statements to output logs or debugging information. These logs will be returned to you in the tool's execution result.
 
 EXCEPTION HANDLING:
 
