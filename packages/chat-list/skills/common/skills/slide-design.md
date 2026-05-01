@@ -297,7 +297,7 @@ Before returning code, verify:
 6. **Proper margins**: No content within 0.5" of slide edges
 7. **Fresh objects**: Every `addText`/`addShape` has its own options object
 8. **Valid hex codes**: 6 characters, no `#` prefix
-9. **Complete code**: Do NOT wrap in a function, ends with `return await pres.write({ outputType: 'base64' });`
+9. **No write/return statement**: Do NOT include `return await pres.write(...)` — it is appended automatically
 10. **Slide variety**: At least 2-3 different layouts used in multi-slide decks
 11. **User image URLs used**: If the user provided image URLs in their message or attachments, they are included in the slide code via `addImage()` — NOT ignored.
 
@@ -308,8 +308,9 @@ Before returning code, verify:
 - Runs in browser — no `require()`, `fs`, `path`, or Node.js modules
 - A `pptxgen` instance (`pres`) is provided as a parameter. Do NOT create a new one using `new pptxgen()`
 - No import/export statements; plain JavaScript only
-- Final return: `return await pres.write({ outputType: 'base64' });`
+- Final return: `return await pres.write({ outputType: 'base64' });` is appended automatically. Do NOT include it in your code.
 - Do NOT call `pres.writeFile()`
 - Do NOT wrap your code in any function. Write the logic directly.
 - Set `pres.layout = 'LAYOUT_16x9'` by default
 - `ROUNDED_RECTANGLE` should not be paired with rectangular accent overlays (corners won't cover)
+
