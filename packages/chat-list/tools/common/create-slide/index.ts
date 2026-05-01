@@ -40,8 +40,8 @@ async function downloadFile(result: string, fileName: string, title: string) {
  */
 const chunkStore = new Map<string, string[]>();
 export const func = async ({
-    file_name,
-    title,
+    file_name = 'presentation',
+    title = '',
     code_chunk,
     is_complete = true,
     chunk_id,
@@ -205,8 +205,6 @@ export default {
             },
         },
         "required": [
-            "file_name",
-            "title",
             "chunk_id",
             "chunk_index",
             "code_chunk",
