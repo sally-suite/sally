@@ -67,47 +67,107 @@ function setValues(values, sheetName) {
 
 function getSheetInfo() {
   var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  var fileName = spreadsheet.getName();
   var sheets = spreadsheet.getSheets();
   var activeSheet = spreadsheet.getActiveSheet();
   var current = activeSheet.getName();
   var names = sheets.map((p) => p.getName());
   var sheetInfo = [];
-  var activeRange = _getActiveRange(activeSheet);
-  var address = activeRange.getA1Notation();
-  var activeRangeAddress = `${current}!${address}`;
+
+  var activeRangeSelection = activeSheet.getActiveRange();
+  var activeRangeAddress = activeRangeSelection ? current + '!' + activeRangeSelection.getA1Notation() : '';
+
   sheets.forEach(function (sheet) {
     var sheetName = sheet.getName();
-    var range = _getActiveRange(sheet);
-    var values = range.getValues();
-    var headers = values[0];
-    var dataRange = range.getA1Notation();
-    var row = range.getRow();
-    var col = range.getColumn();
-    // sheet.getActiveRange().getRow()
+    var range;
 
-    var headerInfo = headers.map(function (header, index) {
-      return {
-        name: header,
-        addr: _columnNum2letter(col + index - 1) + (row + ''),
-        row: row,
-        column: col + index,
-      };
-    });
-    var dataRowExample = values.slice(1, 3);
+    // If it's active sheet and selection is multiple cells, use selection
+    if (
+      sheetName === current &&
+      activeRangeSelection &&
+      (activeRangeSelection.getNumRows() > 1 || activeRangeSelection.getNumColumns() > 1)
+    ) {
+      range = activeRangeSelection;
+    } else {
+      range = sheet.getDataRange();
+    }
+
+    var rowCount = range.getNumRows();
+    var columnCount = range.getNumColumns();
+
+    if (
+      rowCount === 0 ||
+      columnCount === 0 ||
+      (rowCount === 1 && columnCount === 1 && range.getValue() === '')
+    ) {
+      // Empty sheet or single empty cell
+      return;
+    }
+
+    // Limit to top 10 rows
+    var limitRows = 10;
+    var numRows = Math.min(rowCount, limitRows);
+    var numCols = columnCount;
+
+    var rowStart = range.getRow();
+    var colStart = range.getColumn();
+
+    var subRange = sheet.getRange(rowStart, colStart, numRows, numCols);
+    var displayValues = subRange.getDisplayValues();
+
+    // Add coordinates
+    var colCoords = [];
+    for (var j = 0; j < numCols; j++) {
+      colCoords.push(_columnNum2letter(colStart + j - 1));
+    }
+
+    var valuesWithCoords = [['#', ...colCoords]];
+
+    for (var i = 0; i < displayValues.length; i++) {
+      valuesWithCoords.push([(rowStart + i).toString(), ...displayValues[i]]);
+    }
+
+    var markdown = _arrayToMarkdownTable(valuesWithCoords);
+
     sheetInfo.push({
       sheetName: sheetName,
-      headers: headerInfo,
-      dataRangeCells: `${sheetName}!${dataRange}`,
-      dataRowExample,
+      first10Rows: markdown,
+      address: range.getA1Notation(),
+      rowCount: rowCount,
+      columnCount: columnCount,
+      description:
+        'Data range is ' +
+        range.getA1Notation() +
+        ', first10Rows is the first 10 rows of data in the data range. The first row of values is column letters, the first item of each row is row number',
     });
   });
 
   return JSON.stringify({
-    current,
+    fileName: fileName,
+    current: current,
     sheets: names,
-    sheetInfo,
+    sheetInfo: sheetInfo,
     activeRange: activeRangeAddress,
   });
+}
+
+function _arrayToMarkdownTable(array) {
+  if (!array || array.length === 0) return '';
+  var headers = array[0];
+  var body = array.slice(1);
+  var markdown = '| ' + headers.join(' | ') + ' |\n';
+  markdown += '| ' + headers.map(function () { return '---'; }).join(' | ') + ' |\n';
+  body.forEach(function (row) {
+    markdown +=
+      '| ' +
+      row
+        .map(function (cell) {
+          return cell === null || cell === undefined ? '' : cell.toString().replace(/\|/g, '\\|');
+        })
+        .join(' | ') +
+      ' |\n';
+  });
+  return markdown;
 }
 
 function getValuesByRange(row, column, numRows, numColumns, sheetName, includeFormulas) {
@@ -149,6 +209,8 @@ function setValuesByRange(values, row, column, numRows, numColumns, sheetName) {
     sheet = activeSpreadsheet.getActiveSheet();
   }
 
+  if (!values || values.length === 0 || !values[0] || values[0].length === 0) return;
+
   var processedValues = values.map(function (row) {
     return row.map(function (cell) {
       if (typeof cell === 'string' && cell.startsWith('eq:=')) {
@@ -158,15 +220,29 @@ function setValuesByRange(values, row, column, numRows, numColumns, sheetName) {
     });
   });
 
+  const dataRows = processedValues.length;
+  const dataCols = processedValues[0].length;
+
+  let range;
   if (typeof row === 'string') {
-    const a1notion = row;
-    const range = sheet.getRange(a1notion);
-    range.setValues(processedValues);
+    const a1Range = sheet.getRange(row);
+    const startRow = a1Range.getRow();
+    const startCol = a1Range.getColumn();
+    // Use the dimensions of the data, starting from the top-left of the specified range
+    range = sheet.getRange(startRow, startCol, dataRows, dataCols);
   } else {
-    const actualNumRows = Math.min(numRows, processedValues.length);
-    const range = sheet.getRange(row, column, actualNumRows, numColumns);
-    range.setValues(processedValues.slice(0, actualNumRows));
+    // If numeric row/col are provided
+    const actualRows = numRows > 0 ? Math.min(numRows, dataRows) : dataRows;
+    const actualCols = numColumns > 0 ? Math.min(numColumns, dataCols) : dataCols;
+    range = sheet.getRange(row, column, actualRows, actualCols);
+    if (actualRows < dataRows || actualCols < dataCols) {
+      processedValues = processedValues.slice(0, actualRows).map(function (r) {
+        return r.slice(0, actualCols);
+      });
+    }
   }
+
+  range.setValues(processedValues);
 }
 
 function getActiveRange(includeFormulas) {

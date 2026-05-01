@@ -12,6 +12,7 @@ import Markdown from 'chat-list/components/markdown';
 import docApi from '@api/doc';
 import { Loader2, CheckCircle2, XCircle, Check, ArrowUpRight } from 'lucide-react';
 import { sanitizeText } from 'chat-list/utils';
+import useChatState from 'chat-list/hook/useChatState';
 
 interface Operation {
   anchor: string;
@@ -23,6 +24,7 @@ export default React.memo(function CardReview(
     operations: Operation[];
   }
 ) {
+  const { platform } = useChatState();
   const { t } = useTranslation();
   const { operations } = props;
   const [loading, setLoading] = useState<boolean[]>(new Array(operations.length).fill(false));
@@ -153,18 +155,23 @@ export default React.memo(function CardReview(
             {/* <span className="font-medium text-foreground">{operations.length}</span> */}
           </span>
           <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={onReplaceAllTrack}
-              disabled={isAnyLoading}
-              className="h-7 px-3 text-[10px] font-semibold"
-            >
-              {loadingAllTrack
-                ? <Loader2 className="animate-spin h-3 w-3 mr-1" />
-                : <Check className="h-3 w-3 mr-1" />}
-              {t('review.replace_all_track')}
-            </Button>
+            {
+              (platform == 'office' || platform == 'wps') && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={onReplaceAllTrack}
+                  disabled={isAnyLoading}
+                  className="h-7 px-3 text-[10px] font-semibold"
+                >
+                  {loadingAllTrack
+                    ? <Loader2 className="animate-spin h-3 w-3 mr-1" />
+                    : <Check className="h-3 w-3 mr-1" />}
+                  {t('review.replace_all_track')}
+                </Button>
+              )
+            }
+
             <Button
               size="sm"
               variant="default"
@@ -225,19 +232,23 @@ export default React.memo(function CardReview(
             </CardContent>
 
             <CardFooter className="p-3 pt-0 flex justify-end items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-7 px-3 text-[10px] font-semibold"
-                onClick={() => onReplaceOneTrack(index)}
-                disabled={isItemLoading || isItemTrackLoading || loadingAll || loadingAllTrack}
-                title={t('review.replace_track_tip')}
-              >
-                {isItemTrackLoading
-                  ? <Loader2 className="animate-spin h-3 w-3 mr-1" />
-                  : <Check className="h-3 w-3 mr-1" />}
-                {t('review.replace_track')}
-              </Button>
+              {
+                (platform == 'office' || platform == 'wps') && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 px-3 text-[10px] font-semibold"
+                    onClick={() => onReplaceOneTrack(index)}
+                    disabled={isItemLoading || isItemTrackLoading || loadingAll || loadingAllTrack}
+                    title={t('review.replace_track_tip')}
+                  >
+                    {isItemTrackLoading
+                      ? <Loader2 className="animate-spin h-3 w-3 mr-1" />
+                      : <Check className="h-3 w-3 mr-1" />}
+                    {t('review.replace_track')}
+                  </Button>
+                )
+              }
               <Button
                 variant="default"
                 size="sm"

@@ -6,19 +6,26 @@ import description from './description.md';
 import Review from 'chat-list/components/card-review';
 import React from 'react';
 
+const stripTags = (text: string) => {
+    if (!text) return '';
+    return text
+        .replace(/<del[^>]*>[\s\S]*?<\/del>/g, '')
+        .replace(/<ins[^>]*>([\s\S]*?)<\/ins>/g, '$1');
+};
+
 export const func = async ({ operations, auto_apply = false, context }: { operations: { anchor: string; new_text: string }[], auto_apply?: boolean, context: ChatState }) => {
 
     if (!docApi.executeCommands) {
         return { success: false, message: 'executeCommands API is not available on this platform' };
     }
 
-    const { appendMsg } = context;
+    const { appendMsg, platform } = context;
 
     if (auto_apply) {
         const commands = operations.map(op => ({
             action: 'replace_text' as const,
             anchor: op.anchor,
-            new_text: sanitizeText(op.new_text)
+            new_text: platform == 'google' ? stripTags(sanitizeText(op.new_text)) : sanitizeText(op.new_text)
         }));
         const result = await docApi.executeCommands(commands);
         const hasMultipleParagraphs = operations.some((op: any) => op.new_text && op.new_text.includes('\n'));

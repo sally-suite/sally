@@ -215,14 +215,124 @@ function chatWithPrompt(messages, options) {
   return result;
 }
 
+function getDocumentAllText() {
+  const body = DocumentApp.getActiveDocument().getBody();
+  const numChildren = body.getNumChildren();
+  const lines = [];
+  let anchorIndex = 1;
+  let listCounter = 0;
+  let lastListType = null;
+
+  for (let i = 0; i < numChildren; i++) {
+    const child = body.getChild(i);
+    const type = child.getType();
+
+    if (
+      type === DocumentApp.ElementType.PARAGRAPH ||
+      type === DocumentApp.ElementType.LIST_ITEM
+    ) {
+      const element =
+        type === DocumentApp.ElementType.PARAGRAPH
+          ? child.asParagraph()
+          : child.asListItem();
+
+      // 处理图片
+      const images = [];
+      // 如果是段落，检查子元素
+      if (type === DocumentApp.ElementType.PARAGRAPH) {
+        const numGrandChildren = element.getNumChildren();
+        for (let j = 0; j < numGrandChildren; j++) {
+          const grandchild = element.getChild(j);
+          if (grandchild.getType() === DocumentApp.ElementType.INLINE_IMAGE) {
+            images.push(grandchild.asInlineImage());
+          }
+        }
+      }
+
+      if (images.length > 0) {
+        listCounter = 0;
+        lastListType = null;
+        for (let j = 0; j < images.length; j++) {
+          lines.push(`[§${anchorIndex}|IMG]`);
+        }
+        anchorIndex++;
+        continue;
+      }
+
+      let styleTag = 'P';
+      if (type === DocumentApp.ElementType.LIST_ITEM) {
+        const listItem = child.asListItem();
+        const isOrdered =
+          listItem.getGlyphType() !== DocumentApp.GlyphType.BULLET &&
+          listItem.getGlyphType() !== DocumentApp.GlyphType.HOLLOW_BULLET &&
+          listItem.getGlyphType() !== DocumentApp.GlyphType.SQUARE_BULLET;
+        styleTag = isOrdered ? 'LN' : 'LB';
+
+        if (lastListType === styleTag) {
+          listCounter++;
+        } else {
+          listCounter = 1;
+          lastListType = styleTag;
+        }
+        styleTag = `${styleTag}|${listCounter}`;
+      } else {
+        const heading = element.getHeading();
+        if (heading === DocumentApp.ParagraphHeading.HEADING1)
+          styleTag = 'H1';
+        else if (heading === DocumentApp.ParagraphHeading.HEADING2)
+          styleTag = 'H2';
+        else if (heading === DocumentApp.ParagraphHeading.HEADING3)
+          styleTag = 'H3';
+        else if (heading === DocumentApp.ParagraphHeading.HEADING4)
+          styleTag = 'H4';
+        else if (heading === DocumentApp.ParagraphHeading.HEADING5)
+          styleTag = 'H5';
+        else if (heading === DocumentApp.ParagraphHeading.HEADING6)
+          styleTag = 'H6';
+        else if (heading === DocumentApp.ParagraphHeading.TITLE)
+          styleTag = 'Title';
+        else if (heading === DocumentApp.ParagraphHeading.SUBTITLE)
+          styleTag = 'Subtitle';
+
+        listCounter = 0;
+        lastListType = null;
+      }
+
+      const text = element.getText().trim();
+      if (text || type === DocumentApp.ElementType.LIST_ITEM) {
+        // 列表项即使没文字也显示
+        lines.push(`[§${anchorIndex}|${styleTag}] ${text}`);
+      }
+      anchorIndex++;
+    } else if (type === DocumentApp.ElementType.TABLE) {
+      const table = child.asTable();
+      const numRows = table.getNumRows();
+      const numCols = numRows > 0 ? table.getRow(0).getNumCells() : 0;
+
+      listCounter = 0;
+      lastListType = null;
+
+      // 按照 ooxml-converter 的 Rows x Cols 格式
+      lines.push(`[§${anchorIndex}|TB:${numRows}x${numCols}]`);
+      for (let r = 0; r < numRows; r++) {
+        const row = table.getRow(r);
+        const cellTexts = [];
+        for (let c = 0; c < numCols; c++) {
+          cellTexts.push(row.getCell(c).getText().trim());
+        }
+        const rowTag =
+          r === 0 ? `[§${anchorIndex}-R${r}|H]` : `[§${anchorIndex}-R${r}]`;
+        lines.push(`  ${rowTag} ${cellTexts.join(' | ')}`);
+      }
+      anchorIndex++;
+    }
+  }
+
+  return lines.join('\n');
+}
+
 function getDocumentContent() {
-  const document = DocumentApp.getActiveDocument();
-
-  const body = document.getBody();
-
-  const content = body.getText();
-
-  return content;
+  return getDocumentAllText();
 }
 
 /**

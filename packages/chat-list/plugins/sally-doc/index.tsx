@@ -47,8 +47,8 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   quickReplies = () => {
     return [
       // {
-      //   code: 'readOoxml',
-      //   name: 'readOoxml'
+      //   code: 'insert',
+      //   name: 'insert'
       // },
       // // {
       // //   code: 'ooxmlReplace',
@@ -61,55 +61,21 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     ];
   };
   onQuickReply = async (item: QuickReplyItem) => {
-    const { appendMsg, setPlugins, plugins } = this.context;
-
-
-    // if (item.code == 'readOoxml') {
-    //   const fullContent = await docApi.getDocumentContent();
-    //   console.log(fullContent)
-    //   appendMsg(this.buildChatMessage(fullContent, 'text'))
-    // } else {
-    //   docApi.executeCommands([
-    //     { "action": "replace_text", "anchor": "§19", "new_text": "测试" },
-    //     { "action": "delete", "anchor": "§21" },
-    //     { "action": "insert_after", "anchor": "§22", "text": "阿打发打发", style: 'P' },
-    //     { "action": "replace_cell", "anchor": "§82-R4", "col": 2, "new_text": "5600" },
-    //     { "action": "replace_cell", "anchor": "§82-R5", "col": 2, "new_text": "9000" },
-    //     // { "action": "replace_cell", "anchor": "§22-R6", "col": 2, "new_text": "2400" },
-    //     // { "action": "replace_cell", "anchor": "§22-R7", "col": 2, "new_text": "6000" },
-    //     // { "action": "replace_cell", "anchor": "§22-R8", "col": 2, "new_text": "7000" }
-    //   ]
-    //   )
-    // }
-    // if (item.code == 'readOoxml') {
-    //   const result = await docApi.executeCommands([
-    //     {
-    //       action: 'get_style' as const,
-    //       anchor: '§1',
-    //     }
-    //   ]);
-    //   appendMsg(this.buildChatMessage(JSON.stringify(result, null, 2), 'text'))
-    // } else {
-    //   //{"operations": [{"anchor":"§7","new_text":"<del author=\"User\">\\(A\\)和\\(B\\)分别表示两个\\(n\\)维向量；</del><ins author=\"User\">\\(A\\) and \\(B\\) represent two \\(n\\)-dimensional vectors respectively;</ins>"},{"anchor":"§8","new_text":"<del author=\"User\">\\(A\\cdot B\\)表示向量\\(A\\)与\\(B\\)的点积（内积）；</del><ins author=\"User\">\\(A\\cdot B\\) represents the dot product (inner product) of vectors \\(A\\) and \\(B\\);</ins>"}], "auto_apply": true}
-    //   const result = await docApi.executeCommands([{
-    //     action: "replace_text",
-    //     "anchor": "§1",
-    //     "new_text": "<del author=\"User\">\\(A\\)</del><ins author=\"User\">\\(A\\) and \\(B\\) ;</ins>"
-    //   },
-    //     // {
-    //     //   action: "replace_text",
-    //     //   "anchor": "§2",
-    //     //   "new_text": "<del author=\"User\">\\(A\\cdot B\\)表示向量\\(A\\)与\\(B\\)的点积（内积）；</del><ins author=\"User\">\\(A\\cdot B\\) represents the dot product (inner product) of vectors \\(A\\) and \\(B\\);</ins>"
-    //     // }
-    //   ]);
-    //   appendMsg(this.buildChatMessage(JSON.stringify(result, null, 2), 'text'))
-    // }
+    // const { appendMsg, setPlugins, plugins } = this.context;
+    // const result = await docApi.executeCommands([
+    //   {
+    //     action: "get_style",
+    //     "anchor": "§1"
+    //   }
+    // ]);
+    // appendMsg(this.buildChatMessage(JSON.stringify(result, null, 2), 'text'));
   };
+
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['get_document_map', 'read_document', 'insert_after', 'search', 'search_papers', 'get_page_content', 'open_drawio', 'append_text_chunk', 'commit_text_insert', 'get_comments', 'reply_to_comments', 'delete_comments', 'code_interpreter', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'add_comment', 'replace_text', 'ensure_bookmark', 'create_slide'];
+  tools: any[] = ['get_document_map', 'read_document', 'insert_after', 'search', 'search_papers', 'get_page_content', 'open_drawio', 'append_text_chunk', 'commit_text_insert', 'code_interpreter', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'replace_text', 'create_slide'];
   agents: any[] = ['vision', 'uml', 'formula'];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();

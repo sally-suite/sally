@@ -108,8 +108,10 @@ export interface ISheetInfo {
     activeRange?: string,
     sheetInfo?: {
         sheetName: string,
-        first10Rows: string[][],
+        first10Rows: string,
         address: string,
+        rowCount: number,
+        columnCount: number,
         description: string
     }[],
 

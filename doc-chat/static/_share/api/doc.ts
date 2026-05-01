@@ -6,6 +6,7 @@ const funs = [
   'insertText',
   'getSelectedText',
   'getDocumentContent',
+  'executeCommands',
   'showSidePanel',
   'insertImage',
   'getSelectedImageInfo',
