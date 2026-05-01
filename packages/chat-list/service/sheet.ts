@@ -43,14 +43,18 @@ export const getSheetDataInMarkdown = (data: string[][]) => {
     return markdown;
 };
 
-export const getValues = async (limit?: number, sheetName?: string, options: { range: 'all' | 'default' } = { range: 'default' }): Promise<string[][]> => {
-    const result = await sheetApi.getValues(limit, sheetName, options || { range: 'default' });
+export const getValues = async (limit?: number, sheetName?: string, options?: { range: 'all' | 'default'; includeFormulas?: boolean }): Promise<string[][]> => {
+    const result = await sheetApi.getValues(limit, sheetName, options || { range: 'default', includeFormulas: false });
     return JSON.parse(result);
 };
 
-export const getValuesByRange = async (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number, sheetName?: string): Promise<string[][]> => {
-    const result = await sheetApi.getValuesByRange(rowOrA1Notation, column, numRows, numColumns, sheetName);
+export const getValuesByRange = async (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number, sheetName?: string, includeFormulas?: boolean): Promise<string[][]> => {
+    const result = await sheetApi.getValuesByRange(rowOrA1Notation, column, numRows, numColumns, sheetName, includeFormulas);
     return JSON.parse(result);
+};
+
+export const setValuesByRange = async (values: string[][], rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number, sheetName?: string): Promise<void> => {
+    await sheetApi.setValuesByRange(values, rowOrA1Notation, column, numRows, numColumns, sheetName);
 };
 
 export const getEmailWithCache = memoize(async () => {

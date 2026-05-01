@@ -27,7 +27,7 @@ Output the table json data in the following schema:
     },
     "table_rows": {
       "type": "array",
-      "description": "Table rows, if no data rows then return at least five rows of sample data",
+      "description": "Table rows, if no data rows then return at least five rows of sample data. Formulas are supported, e.g., \"=SUM(A1:A10)\"",
       "items": {
         "type": "array",
         "items": {

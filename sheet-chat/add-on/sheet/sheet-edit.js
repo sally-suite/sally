@@ -1,4 +1,4 @@
-function getValues(limit, sheetName, options = { range: 'default' }) {
+function getValues(limit, sheetName, options = { range: 'default', includeFormulas: false }) {
   const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   let sheet;
   if (sheetName) {
@@ -17,19 +17,23 @@ function getValues(limit, sheetName, options = { range: 'default' }) {
     range = sheet.getDataRange();
   }
 
+  var values = range.getValues();
+  if (options.includeFormulas) {
+    var formulas = range.getFormulas();
+    for (var i = 0; i < formulas.length; i++) {
+      for (var j = 0; j < formulas[i].length; j++) {
+        if (formulas[i][j] && formulas[i][j].startsWith('=')) {
+          values[i][j] = 'eq:' + formulas[i][j];
+        }
+      }
+    }
+  }
+
   if (!limit) {
-    return JSON.stringify(range.getValues());
+    return JSON.stringify(values);
   }
-  // const sheet = SpreadsheetApp.getActiveSheet();
-  // let range = SpreadsheetApp.setActiveRange();
-  const row = range.getRow();
-  const col = range.getColumn();
-  const rowNum = range.getNumRows();
-  const colNum = range.getNumColumns();
-  if (rowNum > limit) {
-    range = sheet.getRange(row, col, limit, colNum);
-  }
-  return JSON.stringify(range.getValues());
+
+  return JSON.stringify(values.slice(0, limit));
 }
 
 function setValues(values, sheetName) {
@@ -47,7 +51,15 @@ function setValues(values, sheetName) {
   const dataRange = sheet.getRange(startRow, startColumn, numRows, numColumns);
   if (numRows > 0 && numColumns > 0) {
     dataRange.clearContent();
-    dataRange.setValues(values);
+    var processedValues = values.map(function (row) {
+      return row.map(function (cell) {
+        if (typeof cell === 'string' && cell.startsWith('eq:=')) {
+          return cell.substring(3);
+        }
+        return cell;
+      });
+    });
+    dataRange.setValues(processedValues);
     // dataRange.activate();
   }
   return dataRange;
@@ -98,7 +110,7 @@ function getSheetInfo() {
   });
 }
 
-function getValuesByRange(row, column, numRows, numColumns, sheetName) {
+function getValuesByRange(row, column, numRows, numColumns, sheetName, includeFormulas) {
   const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   let sheet;
   if (sheetName) {
@@ -107,14 +119,25 @@ function getValuesByRange(row, column, numRows, numColumns, sheetName) {
   if (!sheet) {
     sheet = activeSpreadsheet.getActiveSheet();
   }
+  var range;
   if (typeof row === 'string') {
     const a1notion = row;
-    const values = sheet.getRange(a1notion).getValues();
-    return JSON.stringify(values);
+    range = sheet.getRange(a1notion);
   } else {
-    const values = sheet.getRange(row, column, numRows, numColumns).getValues();
-    return JSON.stringify(values);
+    range = sheet.getRange(row, column, numRows, numColumns);
   }
+  var values = range.getValues();
+  if (includeFormulas) {
+    var formulas = range.getFormulas();
+    for (var i = 0; i < formulas.length; i++) {
+      for (var j = 0; j < formulas[i].length; j++) {
+        if (formulas[i][j] && formulas[i][j].startsWith('=')) {
+          values[i][j] = 'eq:' + formulas[i][j];
+        }
+      }
+    }
+  }
+  return JSON.stringify(values);
 }
 function setValuesByRange(values, row, column, numRows, numColumns, sheetName) {
   const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
@@ -125,28 +148,49 @@ function setValuesByRange(values, row, column, numRows, numColumns, sheetName) {
   if (!sheet) {
     sheet = activeSpreadsheet.getActiveSheet();
   }
+
+  var processedValues = values.map(function (row) {
+    return row.map(function (cell) {
+      if (typeof cell === 'string' && cell.startsWith('eq:=')) {
+        return cell.substring(3);
+      }
+      return cell;
+    });
+  });
+
   if (typeof row === 'string') {
     const a1notion = row;
     const range = sheet.getRange(a1notion);
-    range.setValues(values);
+    range.setValues(processedValues);
   } else {
-    const actualNumRows = Math.min(numRows, values.length);
+    const actualNumRows = Math.min(numRows, processedValues.length);
     const range = sheet.getRange(row, column, actualNumRows, numColumns);
-    range.setValues(values.slice(0, actualNumRows));
+    range.setValues(processedValues.slice(0, actualNumRows));
   }
 }
 
-function getActiveRange() {
+function getActiveRange(includeFormulas) {
   const range = SpreadsheetApp.getActiveSpreadsheet()
     .getActiveSheet()
     .getActiveRange();
+  var values = range.getValues();
+  if (includeFormulas) {
+    var formulas = range.getFormulas();
+    for (var i = 0; i < formulas.length; i++) {
+      for (var j = 0; j < formulas[i].length; j++) {
+        if (formulas[i][j] && formulas[i][j].startsWith('=')) {
+          values[i][j] = 'eq:' + formulas[i][j];
+        }
+      }
+    }
+  }
   return {
     address: range.getA1Notation(),
     row: range.getRow(),
     col: range.getColumn(),
     rowNum: range.getNumRows(),
     colNum: range.getNumColumns(),
-    values: range.getValues(),
+    values: values,
   };
 }
 

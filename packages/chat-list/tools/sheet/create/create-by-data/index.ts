@@ -19,7 +19,7 @@ export default {
         "properties": {
             "table_data": {
                 "type": "array",
-                "description": `Table data,include headers,is a two-dimensional array`,
+                "description": `Table data, include headers, is a two-dimensional array. Formulas are supported, e.g., "=SUM(A1:A10)"`,
                 "items": {
                     "type": "array",
                     "items": {

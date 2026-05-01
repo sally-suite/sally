@@ -378,12 +378,14 @@ export const setDataValidationAfterRow = async (rowIndex: number, colConfigs: Da
     });
 }
 
-export const getValues = async (limit?: number, sheetName = '', options = { range: 'default' }): Promise<string> => {
+export const getValues = async (
+    limit?: number,
+    sheetName = '',
+    options: { range: 'default' | 'all'; includeFormulas?: boolean } = { range: 'default' }
+): Promise<string> => {
     try {
-        // 获取当前应用
         const app = wps.EtApplication();
 
-        // 根据sheetName获取sheet
         let sheet = app.ActiveSheet;
         if (sheetName) {
             sheet = app.Worksheets.Item(sheetName);
@@ -392,16 +394,12 @@ export const getValues = async (limit?: number, sheetName = '', options = { rang
         let range: any = null;
 
         if (options.range === 'default') {
-            // 获取sheet中选中的区域，如果没有选中多个单元格，则获取sheet的已使用区域
             const selection = app.Selection as any;
-
             if (selection.Rows.Count > 1 || selection.Columns.Count > 1) {
-                // 检查选中区域是否在指定的工作表中
                 if (!sheetName || selection.Worksheet.Name === sheetName) {
                     range = selection;
                 }
             }
-
             if (!range) {
                 range = sheet.UsedRange;
             }
@@ -409,24 +407,34 @@ export const getValues = async (limit?: number, sheetName = '', options = { rang
             range = sheet.UsedRange;
         }
 
-        // 获取数据
         const rowCount = range.Rows.Count;
         const columnCount = range.Columns.Count;
-        let values = [];
+        const maxRow = limit ? Math.min(limit, rowCount) : rowCount;
 
-        for (let i = 1; i <= (limit ? Math.min(limit, rowCount) : rowCount); i++) {
-            let row = [];
+        const values = [];
+        for (let i = 1; i <= maxRow; i++) {
+            const row = [];
             for (let j = 1; j <= columnCount; j++) {
                 const cell = range.Cells.Item(i, j);
-                console.log(cell.Value())
-                row.push(cell.Value2 !== undefined ? cell.Value2 : "");
+
+                if (options.includeFormulas) {
+                    const formula = cell.Formula;
+                    // 有公式：返回 "eq:=SUM(A1:A3)"
+                    if (typeof formula === 'string' && formula.startsWith('=')) {
+                        row.push('eq:' + formula);
+                        continue;
+                    }
+                }
+
+                // 无公式或不需要公式：返回原始值
+                row.push(cell.Value2 !== undefined ? cell.Value2 : '');
             }
             values.push(row);
         }
 
         return JSON.stringify(values);
     } catch (error) {
-        console.error("获取数据时发生错误:", error);
+        console.error('获取数据时发生错误:', error);
         return JSON.stringify([]);
     }
 };
@@ -495,7 +503,19 @@ export const setValues = async (values: string[][], sheetName?: string, address?
             for (let i = 0; i < numRows; i++) {
                 for (let j = 0; j < numColumns; j++) {
                     const cell = tarSheet.Cells.Item(startRow + i, startColumn + j) as any;
-                    cell.Value2 = values[i][j];
+                    const val = values[i][j];
+
+                    if (typeof val === 'string') {
+                        if (val.startsWith('eq:=')) {
+                            cell.Formula = val.substring(3);
+                        } else if (val.startsWith('=')) {
+                            cell.Formula = val;
+                        } else {
+                            cell.Value2 = val;
+                        }
+                    } else {
+                        cell.Value2 = val;
+                    }
                 }
             }
 

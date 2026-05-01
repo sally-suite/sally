@@ -292,52 +292,76 @@ export const setDataValidationAfterRow = async (rowIndex: number, colConfigs: Da
     });
 }
 
-export const getValues = async (limit?: number, sheetName = '', options = { range: 'default' }): Promise<string> => {
+export const getValues = async (
+    limit?: number,
+    sheetName = '',
+    options: { range: 'default' | 'all'; includeFormulas?: boolean } = { range: 'default' }
+): Promise<string> => {
     return await Excel.run(async (context) => {
-        // 根据sheetName获取sheet
         let sheet = context.workbook.worksheets.getActiveWorksheet();
         if (sheetName) {
             sheet = context.workbook.worksheets.getItem(sheetName);
         }
+
         let address = '';
         if (options.range === 'default') {
-            // 获取sheet中选的区域，如果没有，获取sheet的使用的区域
             let selectedRange = context.workbook.getSelectedRange();
-            selectedRange.load(['rowCount', 'columnCount', 'address'])
+            selectedRange.load(['rowCount', 'columnCount', 'address']);
             await context.sync();
+
             if (selectedRange.rowCount > 1 || selectedRange.columnCount > 1) {
                 const [name, addr] = selectedRange.address.split('!');
-                if (!sheetName || name == sheetName) {
+                if (!sheetName || name === sheetName) {
                     address = addr;
                 }
             }
             if (!address) {
                 selectedRange = sheet.getUsedRange();
-                selectedRange.load('address')
+                selectedRange.load('address');
                 await context.sync();
-                address = selectedRange.address
+                address = selectedRange.address;
             }
         } else if (options.range === 'all') {
             const selectedRange = sheet.getUsedRange();
-            selectedRange.load('address')
+            selectedRange.load('address');
             await context.sync();
-            address = selectedRange.address
+            address = selectedRange.address;
         }
+
         const range = sheet.getRange(address);
-        range.load(['values', 'numberFormat']);
+        const loadProps = ['values', 'numberFormat'];
+        if (options.includeFormulas) {
+            loadProps.push('formulas');
+        }
+        range.load(loadProps);
         await context.sync();
-        if (range.values) {
-            // 转换日期格式
-            const convertedValues = convertRangeValues(range.values, range.numberFormat);
-            if (!limit) {
-                return JSON.stringify(convertedValues);
-            }
-            return JSON.stringify(convertedValues.slice(0, limit));
-        } else {
+
+        if (!range.values) {
             return JSON.stringify([]);
         }
+
+        const convertedValues = convertRangeValues(range.values, range.numberFormat);
+
+        const result = convertedValues.map((row, rowIdx) =>
+            row.map((value, colIdx) => {
+                if (options.includeFormulas) {
+                    const formula = range.formulas[rowIdx][colIdx];
+                    // 有公式：返回 "eq:=SUM(A1:A3)"，还原时去掉 eq: 即可
+                    if (typeof formula === 'string' && formula.startsWith('=')) {
+                        return 'eq:' + formula;
+                    }
+                }
+                // 无公式或不需要公式：返回原始值
+                return value;
+            })
+        );
+
+        if (!limit) {
+            return JSON.stringify(result);
+        }
+        return JSON.stringify(result.slice(0, limit));
     });
-}
+};
 
 export const setValues = async (values: string[][], sheetName?: string, address?: string) => {
     return await Excel.run(async (context) => {
@@ -373,7 +397,18 @@ export const setValues = async (values: string[][], sheetName?: string, address?
             );
 
             if (numRows > 0 && numColumns > 0) {
-                dataRange.values = values;
+                const formulas = values.map(row => row.map(cell => {
+                    if (typeof cell === 'string') {
+                        if (cell.startsWith('eq:=')) {
+                            return cell.substring(3);
+                        }
+                        if (cell.startsWith('=')) {
+                            return cell;
+                        }
+                    }
+                    return cell;
+                }));
+                dataRange.formulas = formulas;
                 dataRange.select();
             }
             await context.sync();
@@ -1065,7 +1100,7 @@ export async function getSheetInfo() {
  * @param numColumns    列数
  * @returns 
  */
-export const getValuesByRange = async (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number, sheetName?: string): Promise<string> => {
+export const getValuesByRange = async (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number, sheetName?: string, includeFormulas?: boolean): Promise<string> => {
     return Excel.run(async (context) => {
         let sheet
         if (sheetName) {
@@ -1078,16 +1113,42 @@ export const getValuesByRange = async (rowOrA1Notation: number | string, column?
         }
         if (typeof rowOrA1Notation == 'string') {
             const range = sheet.getRange(rowOrA1Notation);
-            range.load(['values', 'numberFormat']);
+            const loadProps = ['values', 'numberFormat', 'formulas'];
 
+            range.load(loadProps);
             await context.sync();
             const convertedValues = convertRangeValues(range.values, range.numberFormat);
+
+            if (includeFormulas) {
+                for (let rowIdx = 0; rowIdx < convertedValues.length; rowIdx++) {
+                    for (let colIdx = 0; colIdx < convertedValues[rowIdx].length; colIdx++) {
+                        const formula = range.formulas[rowIdx][colIdx];
+                        // 有公式：返回 "eq:=SUM(A1:A3)"，还原时去掉 eq: 即可
+                        if (typeof formula === 'string' && formula.startsWith('=')) {
+                            convertedValues[rowIdx][colIdx] = 'eq:' + formula;
+                        }
+                    }
+                }
+            }
             return JSON.stringify(convertedValues);
         } else if (typeof rowOrA1Notation == 'number') {
             const range = sheet.getRangeByIndexes(rowOrA1Notation - 1, column - 1, numRows, numColumns);
-            range.load(['values', 'numberFormat']);
+            const loadProps = ['values', 'numberFormat', 'formulas'];
+
+            range.load(loadProps);
             await context.sync();
             const convertedValues = convertRangeValues(range.values, range.numberFormat);
+            if (includeFormulas) {
+                for (let rowIdx = 0; rowIdx < convertedValues.length; rowIdx++) {
+                    for (let colIdx = 0; colIdx < convertedValues[rowIdx].length; colIdx++) {
+                        const formula = range.formulas[rowIdx][colIdx];
+                        // 有公式：返回 "eq:=SUM(A1:A3)"，还原时去掉 eq: 即可
+                        if (typeof formula === 'string' && formula.startsWith('=')) {
+                            convertedValues[rowIdx][colIdx] = 'eq:' + formula;
+                        }
+                    }
+                }
+            }
             return JSON.stringify(convertedValues);
         }
         return '';

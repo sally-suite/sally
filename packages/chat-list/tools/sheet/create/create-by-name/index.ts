@@ -106,7 +106,7 @@ export default {
             },
             "table_rows": {
                 "type": "array",
-                "description": `Table rows,at least one row`,
+                "description": `Table rows, at least one row. Formulas are supported, e.g., "=SUM(A1:A10)"`,
                 "items": {
                     "type": "array",
                     "items": {

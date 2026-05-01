@@ -1,3 +1,4 @@
+/// <reference types="office-js" />
 // 检测代码中是否包含指定函数名
 const hasFunctionName = (code: string, functionName: string): boolean => {
   // 使用正则表达式匹配函数声明
@@ -60,6 +61,11 @@ const initFunc = (code: string, functionName = 'main') => {
 };
 
 export async function runCode(code: string) {
+  // 启用 Office JS 的扩展错误日志，可以提供更多调试信息
+  if (typeof OfficeExtension !== 'undefined' && OfficeExtension.config) {
+    OfficeExtension.config.extendedErrorLogging = true;
+  }
+
   try {
     const { func, isAsync } = await initFunc(code, 'main');
     
@@ -107,12 +113,37 @@ export async function runCode(code: string) {
         result,
         logs: logs.length > 0 ? logs : undefined
       };
-    } catch (error) {
+    } catch (error: any) {
       // 恢复原始的 console.log
       console.log = originalConsoleLog;
-      throw error;
+      
+      let errorMessage = error.message || String(error);
+      
+      // 如果是 OfficeExtension.Error，提取更多调试信息
+      if (error.debugInfo) {
+        const debugInfo = error.debugInfo;
+        const details = [];
+        
+        if (debugInfo.errorLocation) {
+          details.push(`Location: ${debugInfo.errorLocation}`);
+        }
+        if (debugInfo.surroundingCode) {
+          details.push(`Surrounding Code: ${debugInfo.surroundingCode}`);
+        }
+        if (debugInfo.fullStackTrace) {
+          details.push(`Full Stack Trace: ${debugInfo.fullStackTrace}`);
+        }
+        
+        if (details.length > 0) {
+          errorMessage += '\n\nOffice Debug Details:\n' + details.join('\n');
+        }
+      } else if (error.stack) {
+        errorMessage += '\n\nStack Trace:\n' + error.stack;
+      }
+      
+      throw new Error(errorMessage);
     }
-  } catch (error) {
+  } catch (error: any) {
     throw new Error(`Failed to run code: ${error.message}`);
   }
 }
