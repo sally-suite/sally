@@ -813,7 +813,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
             const index = parseInt((node.textContent || '').replace('EQUATION_', ''));
             if (equations[index]) {
                 if (inline) {
-                    return `<w:br/><w:r> ${equations[index].ooxml} </w:r><w:br/>`;
+                    return `<w:br/><w:r>${equations[index].ooxml}</w:r><w:br/>`;
                 }
                 // return `<w:p>
                 //            <w:pPr>
@@ -1217,8 +1217,11 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                         const isInlineMath = node.getAttribute('math');
                         if (isInlineMath) {
                             const index = parseInt(node.textContent.replace('EQUATION_', ''));
+                            // if (equations[index]) {
+                            //     return `<w:r><w:t xml:space="preserve"> </w:t></w:r><w:r>${equations[index].ooxml}</w:r><w:r><w:t xml:space="preserve"> </w:t></w:r>`;
+                            // }
                             if (equations[index]) {
-                                return `<w:r><w:t xml:space="preserve"> </w:t></w:r><w:r>${equations[index].ooxml} </w:r><w:r><w:t xml:space="preserve"> </w:t></w:r>`;
+                                return `<w:r>${equations[index].ooxml}</w:r>`;
                             }
                         }
                         const escapedSpanText = escapeXmlSpecialChars(node.textContent);
