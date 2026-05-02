@@ -8,7 +8,12 @@ export default function Link(props: any = {}) {
     const { href, children, ...rest } = props;
     const { setDataContext } = useChatState();
 
-    const decodedHref = href ? decodeURIComponent(href) : '';
+    let decodedHref = '';
+    try {
+        decodedHref = href ? decodeURIComponent(href) : '';
+    } catch (e) {
+        decodedHref = href || '';
+    }
     const isAnchor = decodedHref.startsWith('§');
     const baseClass =
         "inline-flex items-center gap-1 px-2 py-0.5 rounded-sm " +

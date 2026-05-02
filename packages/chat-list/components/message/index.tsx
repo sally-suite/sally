@@ -23,11 +23,12 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
     const [isEdit, setIsEdit] = useState(false)
     const [content, setContent] = useState(message.content)
     const textareaRef = React.useRef<HTMLTextAreaElement>(null);
-    const { messages, plugin, resetList, sendMsg, loadPrompts } = useChatState();
+    const { messages, plugin, resetList, sendMsg, loadPrompts, typing, status } = useChatState();
     const { t } = useTranslation(['base']);
     const [copyOk, setCopyOk] = React.useState(false);
     const [modalOpen, setModalOpen] = useState(false);
-
+    const isLast = messages[messages.length - 1]?._id === message._id;
+    const isStreaming = status == 'processing' && isLast && message.role === 'assistant';
     const savePrompt = () => {
         setModalOpen(true);
     }
@@ -114,7 +115,10 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
                     {
                         !isEdit && (
                             <div className='message-inner'>
-                                <ErrorBoundary>
+                                <ErrorBoundary
+                                    resetKeys={[message.content]}
+                                    fallback={isStreaming ? <div className='bubble text whitespace-pre-wrap'>{message.content}</div> : null}
+                                >
                                     {renderMessageContent ? renderMessageContent(message) : <p>{message.content}</p>}
                                 </ErrorBoundary>
                             </div>
