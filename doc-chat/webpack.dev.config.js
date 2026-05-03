@@ -33,19 +33,19 @@ module.exports = {
   output: {
     path: path.resolve(__dirname, `static/${name}/dist`),
     // filename: 'index.js',
-    publicPath: `http://localhost:9000`,
+    publicPath: `http://localhost:9000/`,
     // library: {
     //   name: "JiraVersion2",
     //   type: "umd",
     //   umdNamedDefine: true,
     // },
     filename: '[name].js',
-    // publicPath: dev ? urlDev : urlProd,
-    chunkFilename: '[name].[contenthash].js',
+    chunkFilename: '[name].js',
     assetModuleFilename: 'images/[hash][ext][query]', // 输出的图片文件名
   },
   optimization: {
-    minimize: true,
+    minimize: false,
+    chunkIds: 'named',
     splitChunks: {
       chunks: 'all',
       cacheGroups: {

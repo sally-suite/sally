@@ -646,51 +646,36 @@ export abstract class ChatPluginBase implements IChatPlugin {
         return null;
     };
     summaryHistory = async (memory: IMessageBody[], maxLength = 30): Promise<IMessageBody[]> => {
-        // 1. 优先摘除所有历史 tool 消息和 tool_calls，减少 Token 消耗
-        // 最近 recentCount 条消息可能包含当前正在进行的工具调用，因此保留它们
         const recentCount = 6;
-        const cleanedMemory = memory;
-        // const cleanedMemory = memory.map((msg, index) => {
-        //     if (index < memory.length - recentCount) {
-        //         if (msg.role === 'tool') return null; // 移除历史 tool 返回结果
-        //         if (msg.role === 'assistant' && msg.tool_calls) {
-        //             // 移除历史的 tool_calls
-        //             const { tool_calls, ...rest } = msg;
-        //             if (!rest.content) return null; // 如果没有文本内容，整条删除
-        //             return rest;
-        //         }
-        //     }
-        //     return msg;
-        // }).filter(Boolean) as IMessageBody[];
+        const maxAllowed = recentCount * 2;
 
-        // 2. 二次清理：移除孤儿 tool 结果（没有对应 assistant tool_calls 的 tool 消息）
-        // 场景：recent 窗口恰好从 tool 结果开始，而对应的 assistant tool_calls 在窗口外已被摘除
-        const safeCleanedMemory = cleanedMemory.reduce<IMessageBody[]>((acc, msg) => {
+        // 修复：用 tool_call_id 匹配，避免多个 tool 结果时误删
+        const safeCleanedMemory = memory.reduce<IMessageBody[]>((acc, msg) => {
             if (msg.role === 'tool') {
-                const prev = acc[acc.length - 1];
-                // 只有前一条是带 tool_calls 的 assistant，才保留此 tool 结果
-                if (prev && prev.role === 'assistant' && Array.isArray((prev as any).tool_calls) && (prev as any).tool_calls.length > 0) {
+                const hasMatchingCall = acc.some(
+                    m => m.role === 'assistant' &&
+                        Array.isArray((m as any).tool_calls) &&
+                        (m as any).tool_calls.some((tc: any) => tc.id === (msg as any).tool_call_id)
+                );
+                if (hasMatchingCall) {
                     acc.push(msg);
                 }
-                // 否则：孤儿 tool 结果 → 丢弃
             } else {
                 acc.push(msg);
             }
             return acc;
         }, []);
 
-        // 3. 移除 tool 消息后，若数量已在阈值以内，直接返回，无需调用 LLM 压缩
         if (safeCleanedMemory.length <= maxLength) {
             return safeCleanedMemory;
         }
 
-        // 4. 移除消息里的图片，用于生成摘要（基于 safeCleanedMemory）
         const memoryTextOnly = safeCleanedMemory.map(p => {
             if (Array.isArray(p.content)) {
                 return {
                     ...p,
                     content: p.content.map(c => c.text).join('\n')
-                }
+                };
             }
             return p;
         });
@@ -699,39 +684,40 @@ export abstract class ChatPluginBase implements IChatPlugin {
             input: JSON.stringify(memoryTextOnly, null, 2)
         }) + '\n\n**IMPORTANT**: If there are any important user facts/preferences, update them using `save_memory`. If there are repeatable workflows, save them as permanent skills using `save_as_skill`.';
 
-        const result = await this.context.chat(
-            {
-                messages: [
-                    { role: 'user', content: content }
-                ]
-            });
+        const result = await this.context.chat({
+            messages: [{ role: 'user', content: content }]
+        });
 
         const contexts = this.context.messages.filter(p => p.context);
 
-        // 5. 寻找安全的截断点，确保 tool_call 和 tool 成对出现
-        // 注意：必须使用 safeCleanedMemory（孤儿已清除）而非 cleanedMemory
-        let sliceIndex = safeCleanedMemory.length - recentCount;
-        if (sliceIndex < 0) sliceIndex = 0;
+        const hardLimit = Math.max(0, safeCleanedMemory.length - maxAllowed);
+        let sliceIndex = Math.max(0, safeCleanedMemory.length - recentCount);
 
-        // 向上寻找，避免在 tool_calls / tool 链中间截断
-        while (sliceIndex > 0) {
+        while (sliceIndex > hardLimit) {
             const msg = safeCleanedMemory[sliceIndex];
-
-            if (msg.role === 'tool') {
-                // 当前是 tool 结果，截断点在 tool 链内部，需要继续往前
-                sliceIndex--;
-            } else if (msg.role === 'assistant' && msg.tool_calls) {
-                // 当前是带 tool_calls 的 assistant，其对应的 tool 消息还在 slice 之外
+            if (
+                msg.role === 'tool' ||
+                (msg.role === 'assistant' && Array.isArray((msg as any).tool_calls) && (msg as any).tool_calls.length > 0)
+            ) {
                 sliceIndex--;
             } else {
-                break; // 安全截断点
+                break;
             }
         }
 
-        const lastMessages = safeCleanedMemory.slice(sliceIndex);
+        // 强制兜底
+        sliceIndex = Math.max(sliceIndex, hardLimit);
 
-        // 5. 修复：无论是否有 context，都必须拼接 lastMessages
-        // 原先 contexts 分支直接 return，导致 lastMessages 被丢弃，tool_call 配对校验失败
+        const rawLastMessages = safeCleanedMemory.slice(sliceIndex);
+
+        // 修复：截断后开头可能有孤儿 tool 消息，跳过它们
+        let startIndex = 0;
+        while (startIndex < rawLastMessages.length && rawLastMessages[startIndex].role === 'tool') {
+            startIndex++;
+        }
+
+        const lastMessages = rawLastMessages.slice(startIndex);
+
         const summaryContent = contexts.length > 0
             ? `[Context]\n${contexts[contexts.length - 1].context}\n\n[History]\n${result.content}`
             : `\n[History]\n${result.content}`;

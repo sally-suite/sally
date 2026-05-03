@@ -9,46 +9,81 @@ import { PYODIDE_URL, FONT_URL } from "chat-list/config/urls";
 
 export const createXlsxFile = async (sheetName?: string) => {
     const sheetInfo = await sheetApi.getSheetInfo();
-
     if (!sheetInfo) return;
 
     let sheets = sheetInfo.sheets;
-    if (sheetName) {
-        if (sheets.includes(sheetName)) {
-            sheets = [sheetName];
-        }
+    if (sheetName && sheets.includes(sheetName)) {
+        sheets = [sheetName];
     }
 
-    // Fetch values for all sheets
+    // 同时获取值和公式
     const ps = sheets.map(async (name) => {
-        const values = await getValues(0, name, {
-            range: 'all'
+        const raw = await getValues(0, name, {
+            range: 'all',
+            includeFormulas: true,   // ← 开启公式获取
         });
-        return {
-            name,
-            values
-        };
+        return { name, raw };
     });
     const sheetValues = await Promise.all(ps);
 
-    console.log('Sheet values fetched:', sheetValues);
-
-    // Create new workbook
     const workbook = XLSX.utils.book_new();
 
-    // Create and populate worksheets
-    sheetValues.forEach(({ name, values }) => {
-        // Convert array of arrays to worksheet
-        const worksheet = XLSX.utils.aoa_to_sheet(values);
+    sheetValues.forEach(({ name, raw }) => {
+        const data: string[][] = raw;
 
-        // Add worksheet to workbook
+        if (!Array.isArray(data) || data.length === 0) {
+            // 空表也要追加，保证 sheet 存在
+            XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([]), name);
+            return;
+        }
+
+        // ── CellData 模式：手动构建 worksheet ──
+        const cellData = data as string[][];
+        const worksheet: XLSX.WorkSheet = {};
+
+        let maxCol = 0;
+
+        cellData.forEach((row, rowIdx) => {
+            maxCol = Math.max(maxCol, row.length);
+            row.forEach((cell, colIdx) => {
+                // xlsx 地址：列从 0 开始，行从 1 开始
+                const addr = XLSX.utils.encode_cell({ r: rowIdx, c: colIdx });
+                const xlsxCell: XLSX.CellObject = buildCell(cell);
+                worksheet[addr] = xlsxCell;
+            });
+        });
+
+        // 必须设置 !ref，否则 xlsx 不知道范围
+        worksheet['!ref'] = XLSX.utils.encode_range({
+            s: { r: 0, c: 0 },
+            e: { r: cellData.length - 1, c: maxCol - 1 },
+        });
+
         XLSX.utils.book_append_sheet(workbook, worksheet, name);
     });
 
-    // Generate buffer
-    const wboutArrayBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'buffer' });
+    const wboutArrayBuffer = XLSX.write(workbook, {
+        bookType: 'xlsx',
+        type: 'buffer',
+    });
     return wboutArrayBuffer;
 };
+
+/**
+ * 将一个 CellData 转为 xlsx CellObject
+ * xlsx 公式单元格格式：{ t: 'n'|'s'|..., f: '=SUM(A1:A3)', v: <计算结果缓存> }
+ * v 是可选的缓存值，Excel 打开时若没有 v 会自动重算
+ */
+function buildCell(raw: unknown): XLSX.CellObject {
+    // eq:=SUM(A1:A3) → f: "SUM(A1:A3)"（xlsx 不需要 =）
+    if (typeof raw === 'string' && raw.startsWith('eq:=')) {
+        return { t: 'n', f: raw.slice(4) };
+    }
+    if (raw === null || raw === undefined || raw === '') return { t: 'z', v: '' };
+    if (typeof raw === 'boolean') return { t: 'b', v: raw };
+    if (typeof raw === 'number') return { t: 'n', v: raw };
+    return { t: 's', v: raw as string };
+}
 
 export const readXlsxFileToJson = async (path: string): Promise<{ name: string, data: any[][] }[]> => {
     const pyodide = await initEnv();

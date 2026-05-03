@@ -5,7 +5,7 @@ RULES:
 - The code runs in a browser environment, NOT Node.js. Do NOT use `require()`, `fs`, `path`, or any Node-only modules.
 - A `pptxgen` instance (`pres`) is provided as a parameter. Do NOT create a new one using `new pptxgen()`.
 - Do NOT use import/export statements. Write plain JavaScript code.
-- The final return value MUST be the base64 string of the generated PPT: `return await pres.write({ outputType: 'base64' });`
+- The final `return await pres.write({ outputType: 'base64' })` is appended automatically. Do NOT include it in your code.
 - Do NOT call `pres.writeFile()`.
 - Do NOT wrap your code in any function. Write the logic directly. The `pres` instance is available globally.
 
@@ -49,7 +49,8 @@ slide.addText("Hello World!", { x: 0.5, y: 0.5, fontSize: 36, color: "363636" })
 
 // Add more slides and elements as needed...
 
-return await pres.write({ outputType: 'base64' });
+// NOTE: Do NOT include the write/return statement.
+// It is appended automatically after execution.
 ```
 
 TEXT & FORMATTING:
@@ -265,7 +266,7 @@ IMPORTANT REMINDERS:
 
 - Do NOT use `require("pptxgenjs")` or any import statement.
 - Do NOT use `pres.writeFile()`.
-- Always return `await pres.write({ outputType: 'base64' })`.
+- The `return await pres.write({ outputType: 'base64' })` call is appended automatically. Do NOT include it in your code.
 - Always create fresh option objects for each element call.
 - Use 6-character hex colors without the "#" prefix.
 - Set `margin: 0` for precise text alignment with shapes.

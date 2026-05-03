@@ -75,6 +75,8 @@ export interface IImageEntry {
 }
 
 export interface IDocStructure {
+    title?: string;
+    subtitle?: string;
     headings: IHeadingEntry[];
     tables: ITableEntry[];
     lists: IListEntry[];
@@ -188,7 +190,7 @@ class OoxmlReader {
             if (!parsed) continue;
 
             const { anchor, style, text } = parsed;
-            
+
             const startIdx = Math.max(0, i - 2);
             const endIdx = Math.min(lines.length - 1, i + 50);
             const suggestedRange: [string, string] = [
@@ -196,12 +198,22 @@ class OoxmlReader {
                 this.getAnchorByIndex(lines, endIdx) || '',
             ];
 
-            // 标题 H1~H6
+            // 标题 H1~H6, Title, Subtitle
             const headingMatch = style.match(/^H([1-6])$/);
-            if (headingMatch) {
+            if (headingMatch || style === 'Title' || style === 'Subtitle') {
+                let level = 1;
+                if (headingMatch) {
+                    level = parseInt(headingMatch[1], 10);
+                } else if (style === 'Title') {
+                    level = 0;
+                    structure.title = text;
+                } else if (style === 'Subtitle') {
+                    level = 0.5;
+                    structure.subtitle = text;
+                }
                 structure.headings.push({
                     anchor,
-                    level: parseInt(headingMatch[1], 10),
+                    level,
                     text: text.substring(0, 100),
                     suggested_range: suggestedRange,
                 });
@@ -218,7 +230,7 @@ class OoxmlReader {
             }
 
             // 列表
-            if (style === 'LB' || style === 'LN') {
+            if (style.startsWith('LB') || style.startsWith('LN')) {
                 structure.lists.push({
                     anchor,
                     type: style === 'LN' ? 'ordered' : 'unordered',
@@ -228,7 +240,7 @@ class OoxmlReader {
             }
 
             // 图片
-            if (style === 'IMG') {
+            if (style.startsWith('IMG')) {
                 structure.images.push({ anchor });
                 continue;
             }

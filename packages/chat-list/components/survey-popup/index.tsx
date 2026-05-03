@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import useUserState from 'chat-list/hook/useUserState';
 import React from 'react';
 import request from 'chat-list/utils/request'
+import useChatState from 'chat-list/hook/useChatState';
 
 interface SurveyConfig {
     id: string;
@@ -59,14 +60,18 @@ const popupTranslations = {
 export default function SurveyPopup() {
     const { i18n } = useTranslation();
     const { user, loading } = useUserState();
+    const { platform } = useChatState();
     const [isOpen, setIsOpen] = useState(false);
     const [surveyConfig, setSurveyConfig] = useState<SurveyConfig | null>(null);
     const [isLoadingSurvey, setIsLoadingSurvey] = useState(false);
-    
+
     const locale = i18n.resolvedLanguage;
     const t = popupTranslations[(locale.startsWith('zh') ? 'zh-CN' : 'en-US')];
 
     useEffect(() => {
+        if (platform == 'google') {
+            return;
+        }
         if (
             loading ||
             !user?.email ||
@@ -126,6 +131,10 @@ export default function SurveyPopup() {
         }
     };
 
+    if (platform == 'google') {
+        return null;
+    }
+
     // 数据未准备好时不显示弹窗
     if (!isOpen || !surveyConfig) {
         return null;
@@ -150,10 +159,10 @@ export default function SurveyPopup() {
                 </DialogHeader>
 
                 <div className="mt-2 flex-1 overflow-hidden flex flex-col">
-                    <SurveyForm 
-                        surveyConfig={surveyConfig} 
-                        onComplete={handleComplete} 
-                        hideContainer={true} 
+                    <SurveyForm
+                        surveyConfig={surveyConfig}
+                        onComplete={handleComplete}
+                        hideContainer={true}
                     />
                 </div>
             </DialogContent>

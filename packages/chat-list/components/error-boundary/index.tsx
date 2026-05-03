@@ -4,10 +4,11 @@ import { logEvent } from 'chat-list/service/log';
 export interface ErrorWarperProps {
     children?: React.ReactNode;
     fallback?: string | React.ReactNode;
+    resetKeys?: any[];
 }
 
 export default React.memo(function ErrorWraper(props: ErrorWarperProps) {
-    const { children, fallback } = props;
+    const { children, fallback, resetKeys } = props;
     function fallbackRender({ error, resetErrorBoundary }: any) {
         if (fallback) {
             return fallback;
@@ -24,7 +25,7 @@ export default React.memo(function ErrorWraper(props: ErrorWarperProps) {
 
     // },[children])
     return (
-        <ErrorBoundary fallbackRender={fallbackRender} >
+        <ErrorBoundary fallbackRender={fallbackRender} resetKeys={resetKeys} >
             {children}
         </ErrorBoundary>
     );

@@ -1,18 +1,28 @@
-function convertHtmlToDoc(htmlContent, text) {
+function convertHtmlToDoc(htmlContent, text, targetElement) {
   const doc = DocumentApp.getActiveDocument();
-  const cursor = doc.getCursor();
   let element, parent;
 
-  if (cursor) {
-    // 有光标时使用光标位置
-    element = cursor.getElement();
-    parent = element.getParent();
+  if (targetElement) {
+    if (targetElement.getType() === DocumentApp.ElementType.BODY_SECTION) {
+      element = targetElement;
+      parent = targetElement;
+    } else {
+      element = targetElement;
+      parent = element.getParent();
+    }
   } else {
-    // 没有光标时使用文档末尾
-    const body = doc.getBody();
-    const numChildren = body.getNumChildren();
-    element = numChildren > 0 ? body.getChild(numChildren - 1) : body;
-    parent = body;
+    const cursor = doc.getCursor();
+    if (cursor) {
+      // 有光标时使用光标位置
+      element = cursor.getElement();
+      parent = element.getParent();
+    } else {
+      // 没有光标时使用文档末尾
+      const body = doc.getBody();
+      const numChildren = body.getNumChildren();
+      element = numChildren > 0 ? body.getChild(numChildren - 1) : body;
+      parent = body;
+    }
   }
 
   // 创建插入位置游标
@@ -30,11 +40,10 @@ function convertHtmlToDoc(htmlContent, text) {
     const root = document.getRootElement();
     processElement(root, insertCursor);
   } catch (e) {
-    Logger.log(e.message);
     const lines = text.split('\n');
     for (const line of lines) {
       if (line.trim()) {
-        insertParagraph(insertCursor, line);
+        insertParagraphByCursor(insertCursor, line);
       }
     }
   }
@@ -43,7 +52,6 @@ function convertHtmlToDoc(htmlContent, text) {
 // 处理元素
 function processElement(element, cursor) {
   const tagName = element.getName().toLowerCase();
-
   switch (tagName) {
     case 'h1':
     case 'h2':
@@ -54,12 +62,12 @@ function processElement(element, cursor) {
       const level = parseInt(tagName.substring(1));
       const headingText = getAllText(element);
       if (headingText) {
-        const heading = insertParagraph(cursor, headingText);
+        const heading = insertParagraphByCursor(cursor, headingText);
         heading.setHeading(DocumentApp.ParagraphHeading['HEADING' + level]);
       }
       break;
     case 'p':
-      const para = insertParagraph(cursor, '');
+      const para = insertParagraphByCursor(cursor, '');
       element.getAllContent().forEach((content) => {
         if (content.getType() === XmlService.ContentTypes.TEXT) {
           const textContent = content.getValue();
@@ -128,17 +136,17 @@ function processElement(element, cursor) {
       break;
 
     case 'table':
-      insertTable(element, cursor);
+      insertTableByCursor(element, cursor);
       break;
 
     case 'blockquote':
-      const blockquote = insertParagraph(cursor, '');
+      const blockquote = insertParagraphByCursor(cursor, '');
       const text = blockquote.appendText(getAllText(element));
       text.setItalic(true);
       break;
 
     // case 'pre':
-    //   const preBlock = insertParagraph(cursor, '');
+    //   const preBlock = insertParagraphByCursor(cursor, '');
     //   if (element.getChildren().length > 0) {
     //     element.getChildren().forEach(child => {
     //       processElement(child, {
@@ -153,7 +161,7 @@ function processElement(element, cursor) {
     //   break;
 
     case 'code':
-      const codePara = insertParagraph(cursor, '');
+      const codePara = insertParagraphByCursor(cursor, '');
       const codeText = getAllText(element);
       if (codeText) {
         const text = codePara.appendText('\n' + codeText);
@@ -163,11 +171,11 @@ function processElement(element, cursor) {
       break;
 
     case 'br':
-      insertParagraph(cursor, '');
+      insertParagraphByCursor(cursor, '');
       break;
 
     case 'img':
-      const imgPara = insertParagraph(cursor, '');
+      const imgPara = insertParagraphByCursor(cursor, '');
       insertImageToParagraph(element, imgPara);
       break;
     case 'style':
@@ -188,7 +196,7 @@ function processElement(element, cursor) {
         // 如果没有子节点,提取文本
         const text = getAllText(element);
         if (text.trim()) {
-          insertParagraph(cursor, text);
+          insertParagraphByCursor(cursor, text);
         }
       }
       break;
@@ -311,7 +319,7 @@ function processInlineElement(element, parent) {
 }
 
 // 插入段落并更新游标
-function insertParagraph(cursor, text) {
+function insertParagraphByCursor(cursor, text) {
   if (cursor.parent.getType() === DocumentApp.ElementType.BODY_SECTION) {
     // 如果父元素是body,直接appendParagraph
     const newPara = cursor.parent.appendParagraph(text);
@@ -339,7 +347,7 @@ function insertListItem(cursor, text) {
 }
 
 // 插入表格
-function insertTable(tableElement, cursor) {
+function insertTableByCursor(tableElement, cursor) {
   const table = cursor.parent.insertTable(
     cursor.parent.getChildIndex(cursor.element) + 1
   );
@@ -380,7 +388,6 @@ function insertTable(tableElement, cursor) {
       const cells = row
         .getChildren()
         .filter((cell) => ['td', 'th'].includes(cell.getName().toLowerCase()));
-
       cells.forEach((cell) => {
         const tableCell = tableRow.appendTableCell();
         const cellText = getAllText(cell);
@@ -448,9 +455,9 @@ function cleanHtml(html) {
   return html;
 }
 
-function insertHtml(html, text) {
+function insertHtml(html, text, targetElement) {
   const cleanedHtml = cleanHtml(html);
-  convertHtmlToDoc(cleanedHtml, text);
+  convertHtmlToDoc(cleanedHtml, text, targetElement);
 }
 
 // 测试用例

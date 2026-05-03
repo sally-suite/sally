@@ -153,6 +153,7 @@ class SheetServiceMock implements ISheetService {
         }
 
         return {
+            fileName: file.name,
             current: currentSheetName,
             sheets: sheetNames,
             sheetInfo: sheetInfo,

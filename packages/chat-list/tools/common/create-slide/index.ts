@@ -36,12 +36,30 @@ async function downloadFile(result: string, fileName: string, title: string) {
 }
 
 /**
+ * Strip `return await pres.write(...)` from a code chunk.
+ * When multiple chunks are concatenated, only the LAST chunk should
+ * contain the final write/return statement. If an intermediate chunk
+ * includes it, the function will return early and the remaining slides
+ * will never be generated.
+ */
+function stripWriteReturn(code: string): string {
+    // Match patterns like:
+    //   return await pres.write({ outputType: 'base64' });
+    //   return await pres.write({outputType:"base64"});
+    // Also handles optional semicolons and whitespace variations.
+    return code.replace(
+        /\s*return\s+await\s+pres\.write\s*\(\s*\{[^}]*\}\s*\)\s*;?/g,
+        ''
+    ).trim();
+}
+
+/**
  * Execute pptxgenjs code in the browser to generate PPT slides
  */
 const chunkStore = new Map<string, string[]>();
 export const func = async ({
-    file_name,
-    title,
+    file_name = 'presentation',
+    title = '',
     code_chunk,
     is_complete = true,
     chunk_id,
@@ -75,10 +93,14 @@ export const func = async ({
             return `Code chunk ${chunk_index} received. Waiting for remaining code chunks before execution.`;
         }
 
-        finalCode = store.join('\n');
+        // Strip return/write statements from ALL chunks — we will append
+        // the write call ourselves after concatenation.
+        finalCode = store.map(chunk => stripWriteReturn(chunk)).join('\n');
+        finalCode += "\nreturn await pres.write({ outputType: 'base64' });";
     } else {
         if (code_chunk) {
-            finalCode = code_chunk;
+            finalCode = stripWriteReturn(code_chunk);
+            finalCode += "\nreturn await pres.write({ outputType: 'base64' });";
         }
 
         // If code is incomplete, do not execute yet
@@ -192,7 +214,7 @@ export default {
             },
             "code_chunk": {
                 "type": "string",
-                "description": "A part of the slide generation script (JavaScript code for pptxgenjs). DO NOT wrap your code in a function. All chunks will be concatenated in order to form the final script body. " + scriptDescription
+                "description": "A part of the slide generation script (JavaScript code for pptxgenjs). DO NOT wrap your code in a function. All chunks will be concatenated in order to form the final script body. Do NOT include `return await pres.write(...)` in your code — it will be appended automatically after all chunks are merged. " + scriptDescription
             },
             "is_complete": {
                 "type": "boolean",
@@ -205,8 +227,6 @@ export default {
             },
         },
         "required": [
-            "file_name",
-            "title",
             "chunk_id",
             "chunk_index",
             "code_chunk",

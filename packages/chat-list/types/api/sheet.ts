@@ -39,7 +39,7 @@ export interface ISheetService {
     setDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[], sheetName?: string, address?: string) => Promise<void>
     setFormula: (formula: string) => void;
     transposeTable: () => Promise<void>;
-    getValues: (limit?: number, sheetName?: string, options?: { range: 'all' | 'default' }) => Promise<string>;
+    getValues: (limit?: number, sheetName?: string, options?: { range: 'all' | 'default', includeFormulas?: boolean }) => Promise<string>;
     setValues: (values: string[][], sheetName?: string, address?: string) => Promise<void>;
     insertImage: (dataUrl: string, width?: number, height?: number) => Promise<void>;
     getRowColNum: (sheetName?: string, rangeAddress?: string) => Promise<{ row: number; col: number; rowNum: number, colNum: number }>;
@@ -53,7 +53,7 @@ export interface ISheetService {
     registSelectEvent?: (callback: (args: { address: string, values: string[][] }) => void) => Promise<void>;
     runScript: (code: string, language?: string) => Promise<any>;
     getSheetInfo: () => Promise<ISheetInfo>;
-    getValuesByRange: (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number, sheetName?: string) => Promise<string>;
+    getValuesByRange: (rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number, sheetName?: string, includeFormulas?: boolean) => Promise<string>;
     setValuesByRange: (values: string[][], rowOrA1Notation: number | string, column?: number, numRows?: number, numColumns?: number, sheetName?: string) => Promise<void>;
     showSidePanel: (name: string, type: string) => Promise<void>;
     getActiveRange: () => Promise<IRangeValue>;
@@ -108,8 +108,10 @@ export interface ISheetInfo {
     activeRange?: string,
     sheetInfo?: {
         sheetName: string,
-        first10Rows: string[][],
+        first10Rows: string,
         address: string,
+        rowCount: number,
+        columnCount: number,
         description: string
     }[],
 

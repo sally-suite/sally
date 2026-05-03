@@ -1,18 +1,30 @@
-import { ITool } from "chat-list/types/plugin";
+import { ChatState, ITool } from "chat-list/types/plugin";
 import docApi from '@api/doc';
 import { ArrowDown } from 'lucide-react';
-import { sanitizeText } from 'chat-list/utils';
+import { buildHtml, sanitizeText } from 'chat-list/utils';
 
-export const func = async ({ operations }: { operations: { anchor: string; style: string; text: string }[] }) => {
+export const func = async ({ operations, context }: { operations: { anchor: string; style: string; text: string }[], context: ChatState }) => {
     if (!docApi.executeCommands) {
         return { success: false, message: 'executeCommands API is not available on this platform' };
     }
-
-    const commands = operations.map((op: any) => ({
+    const { platform } = context;
+    let opts = operations;
+    if (platform == 'google') {
+        opts = await Promise.all(operations.map(async (op: any) => {
+            const newText = await buildHtml(sanitizeText(op.text));
+            return { ...op, text: newText };
+        }));
+    } else {
+        opts = operations.map(op => ({
+            ...op,
+            text: sanitizeText(op.text)
+        }))
+    }
+    const commands = opts.map((op: any) => ({
         action: 'insert_after' as const,
         anchor: op.anchor,
         style: op.style,
-        text: sanitizeText(op.text)
+        text: op.text
     }));
 
     const result = await docApi.executeCommands(commands);
@@ -25,7 +37,7 @@ export const func = async ({ operations }: { operations: { anchor: string; style
 export default {
     type: 'function',
     name: 'insert_after',
-    displayName:"Edit Document",
+    displayName: "Edit Document",
     icon: ArrowDown,
     description: 'Insert new text after a paragraph or element. IMPORTANT: Perform ONLY ONE insert operation per call. Each insertion changes document anchors, so you must call read_document or get_document_map to refresh anchors before the next insertion.',
     parameters: {
