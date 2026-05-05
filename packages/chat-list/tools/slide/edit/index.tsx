@@ -22,6 +22,8 @@ import edit_slide from './edit_slide';
 
 export const tools: ITool[] = [
     get_slides_overview,
+    get_slide_detail,
+    get_selection,
     edit_slide,
 ];
 

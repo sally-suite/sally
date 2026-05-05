@@ -1,4 +1,6 @@
 /// <reference types="office-js" />
+import image from 'chat-list/utils/image';
+
 /**
  * Conversion utility: 1 inch = 72 points
  */
@@ -42,8 +44,11 @@ export async function get_slides_overview(): Promise<{
         presentation.load(["pageSetup/slideWidth", "pageSetup/slideHeight"]);
         const slides = presentation.slides;
         slides.load("items");
+        const selectedSlides = presentation.getSelectedSlides();
+        selectedSlides.load("items");
         await context.sync();
 
+        const selectedIds = new Set(selectedSlides.items.map(s => s.id));
         const width = presentation.pageSetup.slideWidth;
         const height = presentation.pageSetup.slideHeight;
         const layout = detectLayout(width, height);
@@ -61,7 +66,8 @@ export async function get_slides_overview(): Promise<{
                 slideId: slide.id,
                 num: i + 1,
                 // title: title || "Slide " + (i + 1),
-                texts: texts
+                texts: texts,
+                selected: selectedIds.has(slide.id)
             });
         }
 
@@ -850,8 +856,19 @@ export async function insert_image(slideId: string, params: {
             const slide = context.presentation.slides.getItem(slideId);
             context.presentation.setSelectedSlides([slideId]);
             await context.sync();
+            let imageData = '';
 
-            const imageData = params.base64 ? params.base64.replace(/^data:image\/\w+;base64,/, "") : params.url;
+            if (params.base64) {
+                imageData = params.base64.replace(/^data:image\/\w+;base64,/, "")
+            } else if (params.url) {
+                const tarData = await image.get(params.url);
+                if (tarData) {
+                    imageData = tarData.replace(/^data:image\/\w+;base64,/, "")
+                } else {
+                    imageData = params.url
+                }
+            }
+
             if (!imageData) {
                 reject(new Error("No image data provided"));
                 return;

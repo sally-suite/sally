@@ -14,7 +14,7 @@ import get_selected_slides from './get_selected_slides';
 // import create_slide from './create-slide';
 
 export const tools: ITool[] = [
-    generate_speaker_notes, python_interpreter_slide, code_interpreter_slide, python_interpreter, python_install
+    generate_ppt_by_step, optimize_slide, get_selected_slides, generate_speaker_notes, python_interpreter_slide, code_interpreter_slide, python_interpreter, python_install
 ];
 
 export default tools;

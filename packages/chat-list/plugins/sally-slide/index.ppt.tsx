@@ -6,11 +6,11 @@ import instruction from './prompt/instruction.md';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 import ContextSlide from 'chat-list/components/context-slide';
-import SlideRender from 'chat-list/components/render-slide';
+// import SlideRender from 'chat-list/components/render-slide';
 import CardPrompts from 'chat-list/components/card-prompts';
 import SlideApiText from 'chat-list/components/slide-api-tester';
-import { main } from './eidt-slide'
-import slideApi from '@api/slide'
+// import { main } from './eidt-slide'
+// import slideApi from '@api/slide'
 // import create from './slide'
 // import pptxgenjs from 'pptxgenjs'
 // import { base64ToBlob } from 'chat-list/utils';
@@ -34,10 +34,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   };
   quickReplies = () => {
     return [
-      {
-        code: 'test',
-        name: 'test'
-      },
+      // {
+      //   code: 'test',
+      //   name: 'test'
+      // },
       // {
       //   code: 'test2',
       //   name: 'test2'
@@ -45,13 +45,13 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     ]
   }
   onQuickReply = async (item: QuickReplyItem) => {
-    const logs: string[] = [];
-    const log = (...args: any[]) => {
-      logs.push(args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' '));
-    };
-    const result = await main(slideApi, log)
-    logs.push(JSON.stringify(result, null, 2));
-    this.context.appendMsg(this.buildChatMessage(logs.join('\n'), 'text'));
+    // const logs: string[] = [];
+    // const log = (...args: any[]) => {
+    //   logs.push(args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' '));
+    // };
+    // const result = await main(slideApi, log)
+    // logs.push(JSON.stringify(result, null, 2));
+    // this.context.appendMsg(this.buildChatMessage(logs.join('\n'), 'text'));
 
   }
   instruction = instruction;
@@ -69,7 +69,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'get_slides_overview', 'get_page_content', 'create_slide', 'edit_slide', 'generate_speaker_notes', 'open_drawio'];
+  tools: any[] = ['search', 'get_slides_overview', 'get_slide_detail', 'get_selection', 'get_page_content', 'create_slide', 'edit_slide', 'open_drawio'];
   agents: any[] = ['uml', 'vision', 'python'];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();

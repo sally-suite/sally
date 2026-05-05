@@ -277,6 +277,7 @@ export interface SlideInfo {
     // title?: string;
     shapes?: ShapeInfo[];
     texts?: string[];
+    selected?: boolean;
 }
 
 export interface ShapeInfo {
