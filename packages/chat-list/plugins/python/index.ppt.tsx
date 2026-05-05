@@ -53,7 +53,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     // const value = await this.getTableImage(sheetInfo);
     // this.uploadFile();
   };
-  tools = ['python_interpreter', 'create_slide'];
+  tools = ['python_interpreter', 'create_slide', 'edit_slide'];
   injectContext = async () => {
     return await getSheetInfo();
   };
