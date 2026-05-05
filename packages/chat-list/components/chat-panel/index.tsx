@@ -119,7 +119,9 @@ const App = (props: IChatListProps) => {
   }
 
   const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
-
+    if (platform == 'wps') {
+      return;
+    }
     // 获取剪贴板数据
     const clipboardData = e.clipboardData || (window as any).clipboardData;
     // const items = clipboardData.items;
