@@ -183,7 +183,9 @@ const App = (props: IChatListProps) => {
   }
 
   const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
-    // 
+    if (platform == 'wps') {
+      return;
+    }
 
     // 获取剪贴板数据
     const clipboardData = e.clipboardData || (window as any).clipboardData;
@@ -327,18 +329,18 @@ const App = (props: IChatListProps) => {
             rows: 2,
             disabled: typing,
             autoSize: true,
-          }} 
+          }}
           // leftActions={[
           //    {
           //     children: <ToolList />
           //    }
           // ]}
           rightActions={[
-             {
+            {
               children: <EnalbeThinking />
-             }
+            }
           ]}
-          />
+        />
       </div>
       <ChatFooter />
       <LanguageSelect />

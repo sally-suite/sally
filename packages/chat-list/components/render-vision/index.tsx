@@ -26,7 +26,7 @@ export interface IVisionRenderProps {
 export default function VisionRender(props: IVisionRenderProps) {
     const { images: sourceImages = [] } = props;
     const { t } = useTranslation(['vision']);
-    const { fileList, model } = useChatState();
+    const { fileList, model, platform } = useChatState();
     // const { plugin } = useContext(ChatContext);
     const [inputValue, setInputValue] = useState('');
     const [result, setResult] = useState('');
@@ -161,6 +161,9 @@ export default function VisionRender(props: IVisionRenderProps) {
     };
 
     const handlePaste = async (e: React.ClipboardEvent<HTMLDivElement>) => {
+        if (platform == 'wps') {
+            return;
+        }
         // 获取剪贴板数据
         const clipboardData = e.clipboardData || (window as any).clipboardData;
         // const items = clipboardData.items;
