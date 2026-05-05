@@ -6,7 +6,8 @@ import Button from 'chat-list/components/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from 'chat-list/components/ui/select';
 import { Textarea } from 'chat-list/components/ui/textarea';
 import { ScrollArea } from 'chat-list/components/ui/scroll-area';
-import { Play, RotateCcw, Copy, Check, Terminal } from 'lucide-react';
+import { Play, RotateCcw, Copy, Check, Terminal, ListTree } from 'lucide-react';
+import { TABLE_CASES } from './table-case';
 
 const METHODS = [
     { name: 'get_slides_overview', args: {} },
@@ -15,18 +16,56 @@ const METHODS = [
     { name: 'add_slide', args: { layoutName: 'Title Slide' } },
     { name: 'delete_slide', args: { slideId: '' } },
     { name: 'reorder_slides', args: { slideIds: [] } },
-    { name: 'add_shape', args: { slideId: '', params: { type: 'rectangle', left: 1, top: 1, width: 2, height: 1, text: 'New Shape' } } },
-    { name: 'update_shape', args: { shapeId: '', params: { left: 2, top: 2 } } },
-    { name: 'delete_shape', args: { shapeId: '' } },
-    { name: 'set_text', args: { shapeId: '', text: 'Updated Text' } },
-    { name: 'set_text_style', args: { shapeId: '', params: { font: { size: 24, bold: true, color: '#FF0000' }, alignment: 'center' } } },
+    {
+        name: 'add_shape', args: {
+            slideId: '',
+            params: {
+                type: 'rectangle',
+                left: 1, top: 1, width: 2, height: 1,
+                text: 'New Shape',
+                style: {
+                    fillColor: '#0078D4',
+                    fillType: 'solid',
+                    borderColor: '#000000',
+                    borderWidth: 1,
+                    borderStyle: 'solid',
+                    opacity: 0.5
+                }
+            }
+        }
+    },
+    {
+        name: 'update_shape', args: {
+            slideId: '',
+            shapeId: '',
+            params: {
+                left: 1,
+                top: 1,
+                width: 2,
+                height: 1,
+                text: 'New Shape 1',
+                style: {
+                    fillColor: '#0078D4',
+                    fillType: 'solid',
+                    borderColor: '#000000',
+                    borderWidth: 1,
+                    borderStyle: 'solid',
+                    opacity: 0.5
+                }
+            }
+        }
+    },
+    { name: 'delete_shape', args: { slideId: '', shapeId: '' } },
+    { name: 'set_text', args: { slideId: '', shapeId: '', text: 'Updated Text' } },
+    { name: 'set_text_style', args: { slideId: '', shapeId: '', params: { font: { size: 24, bold: true, color: '#FF0000', italic: true }, alignment: 'center' } } },
     { name: 'find_replace_text', args: { find: 'text', replace: 'content' } },
-    { name: 'set_shape_style', args: { shapeId: '', params: { fillColor: '#0078D4', opacity: 0.9, borderColor: '#000000', borderWidth: 2 } } },
-    { name: 'set_shape_geometry', args: { shapeId: '', params: { left: 4, top: 4, width: 3, height: 2 } } },
+    { name: 'set_shape_style', args: { slideId: '', shapeId: '', params: { fillColor: '#0078D4', opacity: 0.9, borderColor: '#000000', borderWidth: 2 } } },
+    { name: 'set_shape_geometry', args: { slideId: '', shapeId: '', params: { left: 4, top: 4, width: 3, height: 2 } } },
     { name: 'set_slide_background', args: { slideId: '', params: { type: 'color', color: '#E5E5E5' } } },
     { name: 'insert_image', args: { slideId: '', params: { url: 'https://picsum.photos/400/300', left: 1, top: 1, width: 4, height: 3 } } },
     { name: 'add_table', args: { slideId: '', params: { rows: 4, cols: 3, left: 0.5, top: 2, width: 6, height: 3 } } },
-    { name: 'apply_theme', args: { primaryColor: '#1A1A2E', fontFamily: 'Arial' } },
+    { name: 'update_table', args: { slideId: '', shapeId: '', options: { rows: 4, cols: 3, left: 0.5, top: 2, width: 6, height: 3, data: [] } } },
+    { name: 'apply_theme', args: { slideIds: [], primaryColor: '#1A1A2E', fontFamily: 'Arial' } },
 ];
 
 export default function SlideApiTester() {
@@ -65,11 +104,11 @@ export default function SlideApiTester() {
             // Some methods take multiple arguments, others take one object
             // Based on our implementation, most take individual arguments or one object
             let res;
-            if (selectedMethod === 'add_shape' || selectedMethod === 'update_shape' ||
-                selectedMethod === 'set_text' || selectedMethod === 'set_text_style' ||
-                selectedMethod === 'set_shape_style' || selectedMethod === 'set_shape_geometry' ||
-                selectedMethod === 'set_slide_background' || selectedMethod === 'insert_image' ||
-                selectedMethod === 'add_table') {
+            if (selectedMethod === 'add_shape' || selectedMethod === 'update_shape' || selectedMethod == 'get_slide_detail' ||
+                selectedMethod === 'set_text' || selectedMethod === 'set_text_style' || selectedMethod == 'delete_slide' ||
+                selectedMethod === 'set_shape_style' || selectedMethod === 'set_shape_geometry' || selectedMethod == 'reorder_slides' ||
+                selectedMethod === 'set_slide_background' || selectedMethod === 'insert_image' || selectedMethod === 'delete_shape' ||
+                selectedMethod === 'add_table' || selectedMethod === 'update_table' || selectedMethod === 'apply_theme') {
                 // These take (id, params) or similar
                 const args = Object.values(params);
                 res = await apiFunc(...args);
@@ -82,6 +121,7 @@ export default function SlideApiTester() {
             addLog(`${selectedMethod} executed successfully`, 'success');
         } catch (err: any) {
             addLog(`Error: ${err.message}`, 'error');
+            addLog(JSON.stringify(err, null, 2));
             setResult({ error: err.message });
         } finally {
             setIsLoading(false);
@@ -139,20 +179,47 @@ export default function SlideApiTester() {
                         </div>
 
                         <div className="space-y-2 flex-1 flex flex-col min-h-[200px]">
-                            <label className="text-sm font-medium text-slate-700 flex justify-between items-center">
-                                Parameters (JSON)
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-6 text-xs text-blue-600 hover:text-blue-700 p-0"
-                                    onClick={() => {
-                                        const method = METHODS.find(m => m.name === selectedMethod);
-                                        if (method) setParamsStr(JSON.stringify(method.args, null, 2));
-                                    }}
-                                >
-                                    <RotateCcw className="w-3 h-3 mr-1" /> Reset
-                                </Button>
-                            </label>
+                            <div className="flex justify-between items-center">
+                                <label className="text-sm font-medium text-slate-700">
+                                    Parameters (JSON)
+                                </label>
+                                <div className="flex gap-2">
+                                    <Select 
+                                        onValueChange={(val) => {
+                                            const testCase = TABLE_CASES.find(c => c.name === val);
+                                            if (testCase) {
+                                                setSelectedMethod(testCase.method);
+                                                setParamsStr(JSON.stringify(testCase.args, null, 2));
+                                            }
+                                        }}
+                                    >
+                                        <SelectTrigger className="h-7 text-xs bg-white border-slate-300 w-[180px]">
+                                            <div className="flex items-center gap-1">
+                                                <ListTree className="w-3 h-3" />
+                                                <span>Table Samples</span>
+                                            </div>
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {TABLE_CASES.map(tc => (
+                                                <SelectItem key={tc.name} value={tc.name}>
+                                                    {tc.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-7 text-xs text-blue-600 hover:text-blue-700 p-1"
+                                        onClick={() => {
+                                            const method = METHODS.find(m => m.name === selectedMethod);
+                                            if (method) setParamsStr(JSON.stringify(method.args, null, 2));
+                                        }}
+                                    >
+                                        <RotateCcw className="w-3 h-3 mr-1" /> Reset
+                                    </Button>
+                                </div>
+                            </div>
                             <Textarea
                                 className="flex-1 font-mono text-sm bg-slate-900 text-slate-100 border-none resize-none focus-visible:ring-blue-500 p-4"
                                 value={paramsStr}

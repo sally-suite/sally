@@ -18,26 +18,11 @@ import set_slide_background from './set_slide_background';
 import insert_image from './insert_image';
 import add_table from './add_table';
 import apply_theme from './apply_theme';
+import edit_slide from './edit_slide';
 
 export const tools: ITool[] = [
     get_slides_overview,
-    get_slide_detail,
-    get_selection,
-    add_slide,
-    delete_slide,
-    reorder_slides,
-    add_shape,
-    update_shape,
-    delete_shape,
-    set_text,
-    set_text_style,
-    find_replace_text,
-    set_shape_style,
-    set_shape_geometry,
-    set_slide_background,
-    insert_image,
-    add_table,
-    apply_theme
+    edit_slide,
 ];
 
 export default tools;

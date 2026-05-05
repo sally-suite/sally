@@ -1,5 +1,5 @@
 import { IMessageBody } from 'chat-list/types/chat';
-import { IChatWithPromptOptions, ISlideService } from 'chat-list/types/api/slide'
+import { FriendlyTableUpdateOptions, IChatWithPromptOptions, ISlideService, ShapeInfo } from 'chat-list/types/api/slide'
 import {
   insertText, insertTable, getSelectedText, registSelectEvent, runScript, insertImage,
   getDocumentContent, getSelectedImageInfo, createPage, createCover, createEnd, getSlidesText, setSpeakerNote,
@@ -48,6 +48,7 @@ class SheetServiceMock implements ISlideService {
   set_slide_background = slideEdit.set_slide_background;
   insert_image = slideEdit.insert_image;
   add_table = slideEdit.add_table;
+  update_table = slideEdit.update_table;
   apply_theme = slideEdit.apply_theme;
 }
 export default new SheetServiceMock();

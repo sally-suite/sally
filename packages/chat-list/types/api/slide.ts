@@ -81,10 +81,10 @@ export interface ISlideService {
         text?: string;
         style?: ShapeStyle;
     }) => Promise<ShapeInfo>;
-    update_shape: (shapeId: string, params: Partial<ShapeParams>) => Promise<ShapeInfo>;
-    delete_shape: (shapeId: string) => Promise<{ success: boolean }>;
-    set_text: (shapeId: string, text: string) => Promise<ShapeInfo>;
-    set_text_style: (shapeId: string, params: {
+    update_shape: (slideId: string, shapeId: string, params: Partial<ShapeParams>) => Promise<ShapeInfo>;
+    delete_shape: (slideId: string, shapeId: string) => Promise<{ success: boolean }>;
+    set_text: (slideId: string, shapeId: string, text: string) => Promise<ShapeInfo>;
+    set_text_style: (slideId: string, shapeId: string, params: {
         paragraphIndex?: number;
         runIndex?: number;
         font?: {
@@ -102,8 +102,8 @@ export interface ISlideService {
         slideIds?: string[];
         matchCase?: boolean;
     }) => Promise<{ replacedCount: number }>;
-    set_shape_style: (shapeId: string, params: ShapeStyle) => Promise<ShapeInfo>;
-    set_shape_geometry: (shapeId: string, params: {
+    set_shape_style: (slideId: string, shapeId: string, params: ShapeStyle) => Promise<ShapeInfo>;
+    set_shape_geometry: (slideId: string, shapeId: string, params: {
         left?: number;
         top?: number;
         width?: number;
@@ -124,15 +124,8 @@ export interface ISlideService {
         height: number;
         altText?: string;
     }) => Promise<ShapeInfo>;
-    add_table: (slideId: string, params: {
-        rows: number;
-        cols: number;
-        data?: string[][];
-        left: number;
-        top: number;
-        width: number;
-        height: number;
-    }) => Promise<ShapeInfo>;
+    add_table: (slideId: string, params: FriendlyTableOptions) => Promise<ShapeInfo>;
+    update_table: (slideId: string, shapeId: string, options: FriendlyTableUpdateOptions) => Promise<ShapeInfo>;
     apply_theme: (params: {
         slideIds?: string[];
         primaryColor?: string;
@@ -292,8 +285,9 @@ export interface Presentation {
 export interface SlideInfo {
     slideId: string;
     num: number;
-    title?: string;
+    // title?: string;
     shapes?: ShapeInfo[];
+    texts?: string[];
 }
 
 export interface ShapeInfo {
@@ -304,6 +298,8 @@ export interface ShapeInfo {
     width: number;
     height: number;
     text?: string;
+    table?: string[][];
+    style?: ShapeStyle;
 }
 
 export interface ShapeStyle {
@@ -311,9 +307,19 @@ export interface ShapeStyle {
     fillType?: "solid" | "none" | "transparent";
     borderColor?: string;
     borderWidth?: number;
-    borderStyle?: "solid" | "dashed" | "none";
+    borderStyle?: "solid" | "dash" | "none";
     shadow?: boolean;
     opacity?: number;
+    alignment?: "left" | "center" | "right" | 'justify';
+    verticalAlignment?: "top" | "middle" | "bottom";
+    font?: {
+        name?: string;
+        color?: string;
+        size?: number;
+        bold?: boolean;
+        italic?: boolean;
+        underline?: boolean;
+    };
 }
 
 export interface ShapeParams {
@@ -321,7 +327,94 @@ export interface ShapeParams {
     top?: number;
     width?: number;
     height?: number;
-    rotation?: number;
     text?: string;
     style?: ShapeStyle;
+}
+
+export interface ColumnConfig {
+    width?: number                   // pt，省略则均分
+    align?: "left" | "center" | "right"
+}
+
+export interface RowConfig {
+    height?: number                  // pt，省略则均分
+}
+
+export interface MergeArea {
+    row: number                     // 起始行（0-based）
+    col: number                     // 起始列（0-based）
+    rowSpan: number                 // 合并行数
+    colSpan: number                 // 合并列数
+}
+
+export interface CellStyle {
+    bold?: boolean
+    italic?: boolean
+    fontSize?: number               // pt
+    color?: string                  // hex，如 "#FF0000"
+    background?: string            // hex
+    align?: "left" | "center" | "right"
+    valign?: "top" | "middle" | "bottom"
+    border?: BorderShorthand        // 见下
+    padding?: number | [number, number] | [number, number, number, number]
+}
+
+/** 边框速记：宽度(pt) 样式 颜色，类似 CSS border */
+export type BorderShorthand = string     // e.g. "1 solid #CCCCCC"
+
+export interface FriendlyTableOptions {
+
+    /** 表格数据：二维字符串数组，第一行自动作为表头 */
+    data: string[][]
+
+    /** 表格位置与尺寸，省略时居中并自适应 */
+    layout?: {
+        left?: number     // 距左边距，pt
+        top?: number      // 距上边距，pt
+        width?: number    // 表格总宽度，pt
+        height?: number   // 表格总高度，pt
+    }
+
+    /** 内置主题名称，直接映射到 TableStyle */
+    theme?: "default" | "light" | "medium" | "dark"
+    | "accent1" | "accent2" | "accent3"
+    | "noStyle" | "grid"
+
+    /** 是否将第一行视为表头（默认 true），加粗+背景色 */
+    hasHeader?: boolean
+
+    /** 列配置：长度须等于列数，可按索引跳过（用 null） */
+    columns?: ColumnConfig[]
+
+    /** 行配置：长度须等于行数 */
+    rows?: RowConfig[]
+
+    /** 合并区域 */
+    merges?: MergeArea[]
+
+    /** 单元格级别样式覆盖，键为 "row,col"（0-based） */
+    cells?: Record<`${number},${number}`, CellStyle>
+
+    /** 全局单元格样式（最低优先级） */
+    cellStyle?: CellStyle
+}
+
+
+export interface FriendlyTableUpdateOptions {
+    /** 更新部分或全部单元格的文本值，键为 "row,col"（0-based） */
+    cells?: Record<`${number},${number}`, CellStyle & { text?: string }>
+
+    /** 更新所有单元格的统一样式（不会清除未提及的格子的原有样式） */
+    cellStyle?: CellStyle
+
+    /** 更新表格位置/尺寸，仅提供需要修改的字段 */
+    layout?: {
+        left?: number
+        top?: number
+        width?: number
+        height?: number
+    }
+
+    /** 替换全部数据（行列数必须与原表格一致） */
+    data?: string[][]
 }

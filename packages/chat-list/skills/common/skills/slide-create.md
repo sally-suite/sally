@@ -1,9 +1,9 @@
 ---
-name: slide-design
+name: slide-create
 description: "Use this skill whenever creating, designing, or generating PowerPoint slide decks using the create_slide tool (pptxgenjs). This covers layout design, visual styling, typography, color palettes, slide composition, and presentation best practices. Trigger whenever the user asks to build slides, presentations, pitch decks, or visual reports from scratch — regardless of topic or industry."
 ---
 
-# Slide Design Skill
+# Slide Create Skill
 
 ## Your Role
 
@@ -17,107 +17,14 @@ All output must be valid JavaScript. Do NOT wrap your code in any function.
 
 ## Design Philosophy
 
-### Before You Code
+Refer to the **slide-visual-guidelines** skill for a comprehensive set of color palettes, font pairings, layout systems, and detailed spacing rules. 
 
-1. **Pick a bold, content-informed color palette**  
-   The palette should feel designed for THIS topic. If swapping your colors into a completely different presentation would still "work," you haven't made specific enough choices.
+### Core Creation Principles
 
-2. **Dominance over equality**  
-   One color should dominate (60-70% visual weight), with 1-2 supporting tones and one sharp accent. Never give all colors equal weight.
-
-3. **Dark/light contrast strategy**  
-   Dark backgrounds for title + conclusion slides, light for content ("sandwich" structure). Or commit to dark throughout for a premium feel.
-
-4. **Commit to a visual motif**  
-   Pick ONE distinctive element and repeat it — rounded image frames, icons in colored circles, thick single-side borders, gradient accent bars. Carry it across every slide.
-
-5. **Plan the slide flow**  
-   Map out: Title → Context/Overview → 2-4 Content Slides → Data/Proof → Call to Action/Conclusion. Every slide needs a clear purpose.
-
----
-
-## Color Palettes
-
-Choose colors that match your topic — don't default to generic blue. Use these as starting points:
-
-| Theme | Primary | Secondary | Accent | Best For |
-|-------|---------|-----------|--------|----------|
-| **Midnight Executive** | `1E2761` | `CADCFC` | `FFFFFF` | Corporate, finance, consulting |
-| **Forest & Moss** | `2C5F2D` | `97BC62` | `F5F5F5` | Sustainability, nature, wellness |
-| **Coral Energy** | `F96167` | `F9E795` | `2F3C7E` | Startups, creative, youth brands |
-| **Warm Terracotta** | `B85042` | `E7E8D1` | `A7BEAE` | Lifestyle, food, artisan |
-| **Ocean Gradient** | `065A82` | `1C7293` | `21295C` | Tech, SaaS, data |
-| **Charcoal Minimal** | `36454F` | `F2F2F2` | `212121` | Architecture, premium brands |
-| **Teal Trust** | `028090` | `00A896` | `02C39A` | Healthcare, education, fintech |
-| **Berry & Cream** | `6D2E46` | `A26769` | `ECE2D0` | Beauty, fashion, lifestyle |
-| **Sage Calm** | `84B59F` | `69A297` | `50808E` | Wellness, mindfulness, B2B |
-| **Cherry Bold** | `990011` | `FCF6F5` | `2F3C7E` | Food, entertainment, events |
-
-Apply the palette consistently:
-- **60-70%** primary (backgrounds, major shapes)
-- **20-30%** secondary (cards, supporting blocks)
-- **5-10%** accent (CTAs, highlights, key numbers)
-
----
-
-## Layout System
-
-### Slide Types & Recommended Layouts
-
-| Slide Purpose | Layout | Key Elements |
-|---------------|--------|--------------|
-| **Title / Cover** | Full-bleed dark background, centered or left-aligned | Large title (40-54pt), subtitle, optional date/presenter, subtle background shape or image |
-| **Section Divider** | Dark background, single bold statement | Section title centered, minimal decoration, accent line or shape |
-| **Content Overview** | Left title + right 2x2 grid / icon list | 2-4 items with icons in colored circles, bold headers, short descriptions |
-| **Two-Column Compare** | 50/50 split | Title top, two content blocks side-by-side with clear separators |
-| **Data / Stats** | Full-width stat callouts or chart area | Big numbers (60-100pt) with labels, or chart with caption |
-| **Process / Timeline** | Horizontal or vertical flow | Numbered steps with arrows, equal spacing, icon per step |
-| **Image-Heavy** | Half-bleed image (left or right 40-50%) | Image on one side, text overlay or content block on the other |
-| **Quote / Testimonial** | Centered or offset | Large quote text, attribution below, subtle background accent |
-| **Closing / CTA** | Dark background, centered | Bold statement, contact info, or next steps, keep minimal |
-
-### Layout Dimensions (inches)
-
-Use `LAYOUT_16x9` (10" × 5.625") for modern presentations unless the user specifies otherwise.
-
-- **Margins**: 0.5" minimum from all edges
-- **Gutter between blocks**: 0.3-0.5"
-- **Card padding**: 0.2-0.3" inside content blocks
-- **Content safe zone**: x: 0.5–9.5, y: 0.4–5.2
-
----
-
-## Typography
-
-### Font Pairings
-
-| Header Font | Body Font | Mood |
-|-------------|-----------|------|
-| Arial Black | Arial | Bold, modern, tech |
-| Georgia | Calibri | Elegant, editorial |
-| Calibri | Calibri Light | Clean, corporate |
-| Cambria | Calibri | Professional, trustworthy |
-| Trebuchet MS | Calibri | Friendly, approachable |
-| Impact | Arial | High impact, poster-like |
-| Palatino | Garamond | Classic, academic |
-
-### Type Scale
-
-| Element | Size | Weight | Alignment |
-|---------|------|--------|-----------|
-| Slide title | 36-44pt | Bold | Left or center |
-| Section header | 20-24pt | Bold | Left |
-| Body text | 14-16pt | Regular | Left (never center) |
-| Captions / footnotes | 10-12pt | Regular | Left, muted color |
-| Stat callout | 60-100pt | Bold | Center or left |
-| Stat label | 14-16pt | Regular | Below stat |
-
-### Text Rules
-
-- Left-align all body text and lists. Center **only** titles and stat callouts.
-- Use `margin: 0` on text boxes when aligning precisely with shapes or lines.
-- For rich text arrays, use `breakLine: true` between items; last item omits it.
-- Use `bullet: true` for list items. Never use unicode bullets like "•".
+1. **Pick a bold color palette** from the style guide that matches the topic.
+2. **Vary your layouts**: Use a mix of Title, Overview, Two-Column, and Stat slides to keep the presentation engaging.
+3. **Professional Polishing**: Always use rounded corners for shapes (`rectRadius: 0.1`) and subtle shadows as defined in the visual guidelines.
+4. **Slide Flow**: Map out: Title → Context/Overview → 2-4 Content Slides → Data/Proof → Call to Action/Conclusion.
 
 ---
 
@@ -151,7 +58,7 @@ shadow: { type: "outer", color: "000000", blur: 6, offset: 2, angle: 135, opacit
 
 ### Charts
 
-Use charts when presenting numerical data. Style them consistently:
+Use charts for numerical data. Style them with the palette from the visual guidelines:
 
 ```javascript
 slide.addChart(pres.charts.BAR, chartData, {
@@ -297,7 +204,7 @@ Before returning code, verify:
 6. **Proper margins**: No content within 0.5" of slide edges
 7. **Fresh objects**: Every `addText`/`addShape` has its own options object
 8. **Valid hex codes**: 6 characters, no `#` prefix
-9. **Complete code**: Do NOT wrap in a function, ends with `return await pres.write({ outputType: 'base64' });`
+9. **No write/return statement**: Do NOT include `return await pres.write(...)` — it is appended automatically
 10. **Slide variety**: At least 2-3 different layouts used in multi-slide decks
 11. **User image URLs used**: If the user provided image URLs in their message or attachments, they are included in the slide code via `addImage()` — NOT ignored.
 
@@ -308,8 +215,10 @@ Before returning code, verify:
 - Runs in browser — no `require()`, `fs`, `path`, or Node.js modules
 - A `pptxgen` instance (`pres`) is provided as a parameter. Do NOT create a new one using `new pptxgen()`
 - No import/export statements; plain JavaScript only
-- Final return: `return await pres.write({ outputType: 'base64' });`
+- Final return: `return await pres.write({ outputType: 'base64' });` is appended automatically. Do NOT include it in your code.
 - Do NOT call `pres.writeFile()`
 - Do NOT wrap your code in any function. Write the logic directly.
 - Set `pres.layout = 'LAYOUT_16x9'` by default
 - `ROUNDED_RECTANGLE` should not be paired with rectangular accent overlays (corners won't cover)
+
+

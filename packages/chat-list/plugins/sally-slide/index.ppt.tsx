@@ -9,8 +9,8 @@ import ContextSlide from 'chat-list/components/context-slide';
 import SlideRender from 'chat-list/components/render-slide';
 import CardPrompts from 'chat-list/components/card-prompts';
 import SlideApiText from 'chat-list/components/slide-api-tester';
-
-// import slideApi from '@api/slide'
+import { main } from './eidt-slide'
+import slideApi from '@api/slide'
 // import create from './slide'
 // import pptxgenjs from 'pptxgenjs'
 // import { base64ToBlob } from 'chat-list/utils';
@@ -21,7 +21,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   icon = sallyPng;
   // model = null;
   action = "sally";
-  mode = 'custom';
+  mode = 'chat';
   placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');
   description = "Your AI Assistant, powered by GPT or Gemini.";
   introduce = () => {
@@ -34,10 +34,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   };
   quickReplies = () => {
     return [
-      // {
-      //   code: 'test',
-      //   name: 'test'
-      // },
+      {
+        code: 'test',
+        name: 'test'
+      },
       // {
       //   code: 'test2',
       //   name: 'test2'
@@ -45,36 +45,13 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     ]
   }
   onQuickReply = async (item: QuickReplyItem) => {
-    // const { appendMsg } = this.context;
-    // appendMsg(this.buildChatMessage(mark, 'text'))
-    // docApi.insertText(mark)
-    // if (item.code === 'test') {
-    //   const pres = new pptxgenjs();
-    //   const imageCache = images.values();
-    //   if (imageCache) {
-    //     (pres as any).imageCache = imageCache;
-    //   }
-
-    //   const result = await create(pres);
-    //   // console.log(result)
-
-    //   try {
-    //     await slideApi.insertSlidesFromBase64?.(result);
-    //   } catch (e) {
-    //     const blob = base64ToBlob(result, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
-    //     const url = URL.createObjectURL(blob);
-    //     const a = document.createElement('a');
-    //     a.href = url;
-    //     a.download = 'presentation.pptx';
-    //     document.body.appendChild(a);
-    //     a.click();
-    //     document.body.removeChild(a);
-    //     URL.revokeObjectURL(url);
-    //   }
-    // } else if (item.code === 'test2') {
-    //   alert('test2')
-    // }
-
+    const logs: string[] = [];
+    const log = (...args: any[]) => {
+      logs.push(args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' '));
+    };
+    const result = await main(slideApi, log)
+    logs.push(JSON.stringify(result, null, 2));
+    this.context.appendMsg(this.buildChatMessage(logs.join('\n'), 'text'));
 
   }
   instruction = instruction;
@@ -92,7 +69,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'get_page_content', 'get_selected_slides', 'create_slide', 'generate_speaker_notes', 'open_drawio'];
+  tools: any[] = ['search', 'get_slides_overview', 'get_page_content', 'create_slide', 'edit_slide', 'generate_speaker_notes', 'open_drawio'];
   agents: any[] = ['uml', 'vision', 'python'];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();
