@@ -83,19 +83,8 @@ export interface ISlideService {
     }) => Promise<ShapeInfo>;
     update_shape: (slideId: string, shapeId: string, params: Partial<ShapeParams>) => Promise<ShapeInfo>;
     delete_shape: (slideId: string, shapeId: string) => Promise<{ success: boolean }>;
-    set_text: (slideId: string, shapeId: string, text: string) => Promise<ShapeInfo>;
-    set_text_style: (slideId: string, shapeId: string, params: {
-        paragraphIndex?: number;
-        runIndex?: number;
-        font?: {
-            name?: string;
-            size?: number;
-            bold?: boolean;
-            italic?: boolean;
-            color?: string;
-        };
-        alignment?: "left" | "center" | "right" | "justify";
-    }) => Promise<ShapeInfo>;
+    set_text: (slideId: string, shapeId: string, text: string, style?: TextStyleParams) => Promise<ShapeInfo>;
+    set_text_style: (slideId: string, shapeId: string, params: TextStyleParams) => Promise<ShapeInfo>;
     find_replace_text: (params: {
         find: string;
         replace: string;
@@ -310,8 +299,7 @@ export interface ShapeStyle {
     borderStyle?: "solid" | "dash" | "none";
     shadow?: boolean;
     opacity?: number;
-    alignment?: "left" | "center" | "right" | 'justify';
-    verticalAlignment?: "top" | "middle" | "bottom";
+    align?: "left" | "center" | "right" | 'justify';
     font?: {
         name?: string;
         color?: string;
@@ -329,6 +317,20 @@ export interface ShapeParams {
     height?: number;
     text?: string;
     style?: ShapeStyle;
+}
+
+export interface TextStyleParams {
+    paragraphIndex?: number;
+    runIndex?: number;
+    font?: {
+        name?: string;
+        size?: number;
+        bold?: boolean;
+        italic?: boolean;
+        color?: string;
+        underline?: boolean;
+    };
+    align?: "left" | "center" | "right" | "justify";
 }
 
 export interface ColumnConfig {

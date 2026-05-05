@@ -12,6 +12,14 @@ This is JavaScript code executed in a browser environment to edit PowerPoint sli
 - **Text & Borders (size, borderWidth)**: Uses **Points (pt)** (e.g., `size: 24` for 24pt font, `borderWidth: 1` for 1pt border).
 - **Rotation**: Uses **Degrees** (0-360).
 
+### DESIGN & LAYOUT TIPS:
+- **Vertical Centering**: Native vertical alignment is not supported. To center text vertically within a shape or area, calculate the `top` offset manually:
+  - `textHeight (inches) ≈ (fontSize * 1.2) / 72`
+  - `internalPadding ≈ 3 / 72` (compensation for default textbox margins)
+  - `textboxTop = (containerTop + containerHeight / 2) - (textHeight / 2) - internalPadding`
+- **Shape Text**: Geometric shapes (rectangles, ellipses) can contain text. You don't always need a separate textbox. However, for precise vertical positioning, using a separate textbox with a calculated `top` is recommended.
+
+
 ### slideApi Methods:
 
 #### Overview and Selection
@@ -33,8 +41,8 @@ This is JavaScript code executed in a browser environment to edit PowerPoint sli
 - `set_shape_geometry(slideId, shapeId, params)`: `params: { left?, top?, width?, height?, rotation? }`.
 
 #### Text Operations
-- `set_text(slideId, shapeId, text: string)`: Set content of a shape.
-- `set_text_style(slideId, shapeId, params)`: `params: { paragraphIndex?, runIndex?, font: { name?, size?, bold?, italic?, color? }, alignment? }`.
+- `set_text(slideId, shapeId, text: string, style?: TextStyleParams)`: Set content and optional style of a shape.
+- `set_text_style(slideId, shapeId, params: TextStyleParams)`: Set text styling (can target specific paragraphs/runs if implemented).
 - `find_replace_text(params)`: `params: { find: string, replace: string, slideIds?: string[], matchCase?: boolean }`.
 
 #### Advanced Elements
@@ -48,7 +56,7 @@ This is JavaScript code executed in a browser environment to edit PowerPoint sli
 ### Types Reference:
 - `SlideInfo`: `{ slideId: string, num: number, shapes?: ShapeInfo[], texts?: string[] }`
 - `ShapeInfo`: `{ shapeId: string, type: string, left, top, width, height, text?, style?: ShapeStyle }`
-- `ShapeStyle`: `{ fillColor?, fillType? ("solid"|"none"|"transparent"), borderColor?, borderWidth?, borderStyle? ("solid"|"dash"|"none"), shadow?, opacity? }`
+- `ShapeStyle`: `{ fillColor?, fillType? ("solid"|"none"|"transparent"), borderColor?, borderWidth?, borderStyle? ("solid"|"dash"|"none"), shadow?, opacity?, font?: { name?, color?, size?, bold?, italic?, underline? }, align? ("left"|"center"|"right"|"justify") }`
 - `FriendlyTableOptions`: `{ data: string[][], layout?: { left, top, width, height }, theme?, hasHeader?, columns?: ColumnConfig[], rows?: RowConfig[], merges?: MergeArea[], cells?: Record<string, CellStyle>, cellStyle?: CellStyle }`
 - `FriendlyTableUpdateOptions`: `{ cells?: Record<string, CellStyle & { text? }>, cellStyle?: CellStyle, layout?: Partial<{ left, top, width, height }>, data?: string[][] }`
 - `CellStyle`: `{ bold?, italic?, fontSize? (pt), color?, background?, align?, valign? ("top"|"middle"|"bottom"), border?, padding? }`
@@ -56,6 +64,7 @@ This is JavaScript code executed in a browser environment to edit PowerPoint sli
 - `RowConfig`: `{ height? (inches) }`
 - `MergeArea`: `{ row, col, rowSpan, colSpan }`
 - `BorderShorthand`: `string` (e.g., "1 solid #CCCCCC", units: width in pt, type, color)
+- `TextStyleParams`: `{ paragraphIndex?, runIndex?, font?: { name?, size?, bold?, italic?, color?, underline? }, align? ("left"|"center"|"right"|"justify") }`
 
 ### EXAMPLES:
 
@@ -146,7 +155,47 @@ async function main(slideApi) {
 }
 ```
 
-#### 4. Text Operations
+#### 4. Simulated Vertical Centering
+Native vertical alignment is not supported. Use this calculation to center text within a shape (e.g., a circle):
+```javascript
+async function main(slideApi) {
+  const { slides } = await slideApi.get_slides_overview();
+  const slideId = slides[0].slideId;
+
+  const container = { left: 2, top: 2, width: 1, height: 1 };
+  const fontSize = 18;
+  const internalPadding = 3 / 72; // ~0.0417 inches (compensation for default textbox margins)
+
+  // 1. Draw container (e.g., an ellipse)
+  await slideApi.add_shape(slideId, {
+    type: "ellipse", ...container,
+    style: { fillColor: "#FF5722" }
+  });
+
+  // 2. Calculate top for vertical center
+  // textHeight (inches) ≈ (fontSize * 1.2) / 72
+  const textHeight = (fontSize * 1.2) / 72;
+  const containerCenter = container.top + container.height / 2;
+  const textVisualCenter = textHeight / 2;
+  const textboxTop = containerCenter - textVisualCenter - internalPadding;
+
+  // 3. Add text centered horizontally and vertically
+  await slideApi.add_shape(slideId, {
+    type: "textbox",
+    left: container.left,
+    top: textboxTop,
+    width: container.width,
+    height: textHeight,
+    text: "8",
+    style: { 
+      font: { size: fontSize, color: "#FFFFFF", bold: true },
+      align: "center"
+    }
+  });
+}
+```
+
+#### 5. Text Operations
 ```javascript
 async function main(slideApi) {
   const selection = await slideApi.get_selection();
@@ -155,12 +204,15 @@ async function main(slideApi) {
     const shapeId = selection.shapes[0];
 
     // Change text content
-    await slideApi.set_text(slideId, shapeId, "Updated Heading");
+    await slideApi.set_text(slideId, shapeId, "Updated Heading",{
+      font: { size: 36, bold: true, color: "#222222", name: "Arial" },
+      align: "center"
+    });
 
     // Apply text styling
     await slideApi.set_text_style(slideId, shapeId, {
       font: { size: 36, bold: true, color: "#222222", name: "Arial" },
-      alignment: "center"
+      align: "center"
     });
   }
 
@@ -172,7 +224,7 @@ async function main(slideApi) {
 }
 ```
 
-#### 5. Table Operations
+#### 6. Table Operations
 ```javascript
 async function main(slideApi) {
   const { slides } = await slideApi.get_slides_overview();
@@ -198,7 +250,7 @@ async function main(slideApi) {
 }
 ```
 
-#### 6. Presentation Wide
+#### 7. Presentation Wide
 ```javascript
 async function main(slideApi) {
   // Apply a theme to the entire presentation

@@ -25,7 +25,7 @@ export default {
                     "width": { "type": "number", "description": "Width in inches." },
                     "height": { "type": "number", "description": "Height in inches." },
                     "text": { "type": "string", "description": "Initial text content." },
-                    "style": { "type": "object", "description": "Optional styling (fillColor, borderColor, etc.)" }
+                    "style": { "type": "object", "description": "Optional styling (fillColor, borderColor, font, align, etc.)" }
                 },
                 "required": ["type", "left", "top", "width", "height"]
             }

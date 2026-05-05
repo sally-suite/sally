@@ -4,7 +4,7 @@
  */
 const INCH_TO_POINTS = 72;
 
-import { CellStyle, ColumnConfig, FriendlyTableOptions, FriendlyTableUpdateOptions, ShapeInfo, ShapeParams, ShapeStyle, SlideInfo } from "chat-list/types/api/slide";
+import { CellStyle, ColumnConfig, FriendlyTableOptions, FriendlyTableUpdateOptions, ShapeInfo, ShapeParams, ShapeStyle, SlideInfo, TextStyleParams } from "chat-list/types/api/slide";
 
 function detectLayout(width: number, height: number): string {
     const ratio = width / height;
@@ -150,16 +150,16 @@ export async function get_slide_detail(slideId: string): Promise<SlideInfo> {
                         if (shape.textFrame.textRange.paragraphFormat.horizontalAlignment) {
                             switch (shape.textFrame.textRange.paragraphFormat.horizontalAlignment) {
                                 case PowerPoint.ParagraphHorizontalAlignment.left:
-                                    style.alignment = "left";
+                                    style.align = "left";
                                     break;
                                 case PowerPoint.ParagraphHorizontalAlignment.center:
-                                    style.alignment = "center";
+                                    style.align = "center";
                                     break;
                                 case PowerPoint.ParagraphHorizontalAlignment.right:
-                                    style.alignment = "right";
+                                    style.align = "right";
                                     break;
                                 case PowerPoint.ParagraphHorizontalAlignment.justify:
-                                    style.alignment = "justify";
+                                    style.align = "justify";
                                     break;
                             }
                         }
@@ -480,20 +480,25 @@ export async function add_shape(slideId: string, params: {
 
             if (typeof params.style.borderWidth === 'number') {
                 shape.lineFormat.weight = params.style.borderWidth;
+                if (params.style.borderColor) {
+                    shape.lineFormat.color = params.style.borderColor;
+                }
+                if (params.style.borderStyle === 'dash') {
+                    shape.lineFormat.dashStyle = PowerPoint.ShapeLineDashStyle.dash;
+                } else if (params.style.borderStyle === 'solid') {
+                    shape.lineFormat.dashStyle = PowerPoint.ShapeLineDashStyle.solid;
+                }
+            } else {
+                shape.lineFormat.weight = 0;
+                shape.lineFormat.transparency = 1;
             }
-            if (params.style.borderColor) {
-                shape.lineFormat.color = params.style.borderColor;
+
+            if (params.style.font || params.style.align) {
+                applyTextStyle(shape.textFrame.textRange, {
+                    font: params.style.font,
+                    align: params.style.align
+                });
             }
-            if (params.style.borderStyle === 'dash') {
-                shape.lineFormat.dashStyle = PowerPoint.ShapeLineDashStyle.dash;
-            } else if (params.style.borderStyle === 'solid') {
-                shape.lineFormat.dashStyle = PowerPoint.ShapeLineDashStyle.solid;
-            }
-            // if (params.style.shadow) {
-            //     shape.
-            // }
-            // More styles can be added here
-            // shape.setZOrder(PowerPoint.ShapeZOrder.bringForward)
         }
 
         shape.load(["id", "type", "left", "top", "width", "height"]);
@@ -550,6 +555,12 @@ export async function update_shape(slideId: string, shapeId: string, params: Par
             } else if (params.style.borderStyle === 'none') {
                 shape.lineFormat.visible = false;
             }
+            if (params.style.font || params.style.align) {
+                applyTextStyle(shape.textFrame.textRange, {
+                    font: params.style.font,
+                    align: params.style.align
+                });
+            }
         }
 
         shape.load(["id", "type", "left", "top", "width", "height"]);
@@ -587,13 +598,16 @@ export async function delete_shape(slideId: string, shapeId: string): Promise<{ 
  * 4. Text Operations
  */
 
-export async function set_text(slideId: string, shapeId: string, text: string): Promise<ShapeInfo> {
+export async function set_text(slideId: string, shapeId: string, text: string, style?: TextStyleParams): Promise<ShapeInfo> {
     return await PowerPoint.run(async (context) => {
         const slide = context.presentation.slides.getItem(slideId);
         const shape = slide.shapes.getItem(shapeId);
         if (!shape) throw new Error("Shape not found");
 
         shape.textFrame.textRange.text = text;
+        if (style) {
+            applyTextStyle(shape.textFrame.textRange, style);
+        }
         shape.load(["id", "type", "left", "top", "width", "height"]);
         await context.sync();
 
@@ -609,18 +623,31 @@ export async function set_text(slideId: string, shapeId: string, text: string): 
     });
 }
 
-export async function set_text_style(slideId: string, shapeId: string, params: {
-    paragraphIndex?: number,
-    runIndex?: number,
-    font?: {
-        name?: string,
-        size?: number, // pt
-        bold?: boolean,
-        italic?: boolean,
-        color?: string // hex
-    },
-    alignment?: "left" | "center" | "right" | "justify"
-}): Promise<ShapeInfo> {
+function applyTextStyle(range: PowerPoint.TextRange, params: TextStyleParams) {
+    if (params.font) {
+        if (params.font.name) range.font.name = params.font.name;
+        if (params.font.size) range.font.size = params.font.size;
+        if (params.font.bold !== undefined) range.font.bold = params.font.bold;
+        if (params.font.italic !== undefined) range.font.italic = params.font.italic;
+        if (params.font.color) range.font.color = params.font.color;
+        if (params.font.underline !== undefined) {
+            range.font.underline = params.font.underline ? PowerPoint.ShapeFontUnderlineStyle.single : PowerPoint.ShapeFontUnderlineStyle.none;
+        }
+    }
+
+    if (params.align) {
+        switch (params.align) {
+            case "left": range.paragraphFormat.horizontalAlignment = PowerPoint.ParagraphHorizontalAlignment.left; break;
+            case "center": range.paragraphFormat.horizontalAlignment = PowerPoint.ParagraphHorizontalAlignment.center; break;
+            case "right": range.paragraphFormat.horizontalAlignment = PowerPoint.ParagraphHorizontalAlignment.right; break;
+            case "justify": range.paragraphFormat.horizontalAlignment = PowerPoint.ParagraphHorizontalAlignment.justify; break;
+        }
+    }
+
+}
+
+
+export async function set_text_style(slideId: string, shapeId: string, params: TextStyleParams): Promise<ShapeInfo> {
     return await PowerPoint.run(async (context) => {
         const slide = context.presentation.slides.getItem(slideId);
         const shape = slide.shapes.getItem(shapeId);
@@ -633,22 +660,8 @@ export async function set_text_style(slideId: string, shapeId: string, params: {
             // Actually it has.
         }
 
-        if (params.font) {
-            if (params.font.name) range.font.name = params.font.name;
-            if (params.font.size) range.font.size = params.font.size;
-            if (params.font.bold !== undefined) range.font.bold = params.font.bold;
-            if (params.font.italic !== undefined) range.font.italic = params.font.italic;
-            if (params.font.color) range.font.color = params.font.color;
-        }
+        applyTextStyle(range, params);
 
-        if (params.alignment) {
-            switch (params.alignment) {
-                case "left": range.paragraphFormat.horizontalAlignment = PowerPoint.ParagraphHorizontalAlignment.left; break;
-                case "center": range.paragraphFormat.horizontalAlignment = PowerPoint.ParagraphHorizontalAlignment.center; break;
-                case "right": range.paragraphFormat.horizontalAlignment = PowerPoint.ParagraphHorizontalAlignment.right; break;
-                case "justify": range.paragraphFormat.horizontalAlignment = PowerPoint.ParagraphHorizontalAlignment.justify; break;
-            }
-        }
         await context.sync();
         shape.load(["id", "type", "left", "top", "width", "height"]);
         await context.sync();

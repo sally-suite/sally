@@ -10,7 +10,7 @@ export const func = async ({ shapeId, params }: { shapeId: string, params: any }
 export default {
     type: 'function',
     name: 'set_text_style',
-    description: "Set advanced text styles (font, size, bold, italic, color, alignment) for a shape.",
+    description: "Set advanced text styles (font, size, bold, italic, color, align) for a shape.",
     parameters: {
         "type": "object",
         "properties": {
@@ -30,7 +30,7 @@ export default {
                             "color": { "type": "string", "description": "Hex color code." }
                         }
                     },
-                    "alignment": { "enum": ["left", "center", "right", "justify"] }
+                    "align": { "enum": ["left", "center", "right", "justify"] }
                 }
             }
         },
