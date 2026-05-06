@@ -9,8 +9,8 @@ import ContextSlide from 'chat-list/components/context-slide';
 // import SlideRender from 'chat-list/components/render-slide';
 import CardPrompts from 'chat-list/components/card-prompts';
 import SlideApiText from 'chat-list/components/slide-api-tester';
-// import { main } from './eidt-slide'
-// import slideApi from '@api/slide'
+import { main } from './eidt-slide'
+import slideApi from '@api/slide'
 // import create from './slide'
 // import pptxgenjs from 'pptxgenjs'
 // import { base64ToBlob } from 'chat-list/utils';
@@ -52,7 +52,8 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // const result = await main(slideApi, log)
     // logs.push(JSON.stringify(result, null, 2));
     // this.context.appendMsg(this.buildChatMessage(logs.join('\n'), 'text'));
-
+    // const result = await slideApi.get_slides_overview();
+    // this.context.appendMsg(this.buildChatMessage(JSON.stringify(result), 'text'));
   }
   instruction = instruction;
   fileConfig = {

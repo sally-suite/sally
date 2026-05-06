@@ -431,6 +431,106 @@ export async function reorder_slides(slideIds: string[]): Promise<{ order: strin
 /**
  * Add a new shape to a slide.
  */
+// ─── 内部辅助 ────────────────────────────────────────────────────────────────
+
+function toOptions(params: {
+    left: number; top: number; width: number; height: number;
+}) {
+    return {
+        left: params.left * INCH_TO_POINTS,
+        top: params.top * INCH_TO_POINTS,
+        width: params.width * INCH_TO_POINTS,
+        height: params.height * INCH_TO_POINTS,
+    };
+}
+
+function createShape(
+    slide: PowerPoint.Slide,
+    type: string,
+    text: string | undefined,
+    options: ReturnType<typeof toOptions>,
+): PowerPoint.Shape {
+    switch (type) {
+        case "textbox":
+            return slide.shapes.addTextBox(text ?? "", options);
+        case "rectangle":
+            return slide.shapes.addGeometricShape(PowerPoint.GeometricShapeType.rectangle, options);
+        case "roundRectangle":
+            return slide.shapes.addGeometricShape(PowerPoint.GeometricShapeType.roundRectangle, options);
+        case "ellipse":
+            return slide.shapes.addGeometricShape(PowerPoint.GeometricShapeType.ellipse, options);
+        case "line":
+            return slide.shapes.addLine(PowerPoint.ConnectorType.straight, options);
+        default:
+            return slide.shapes.addGeometricShape(PowerPoint.GeometricShapeType.rectangle, options);
+    }
+}
+
+/** 填充色 + 透明度；textbox 不支持 opacity；line 不支持 fill */
+function applyFill(shape: PowerPoint.Shape, style: ShapeStyle, isTextbox: boolean) {
+    if (style.fillColor) {
+        shape.fill.setSolidColor(style.fillColor);
+    }
+    if (!isTextbox && style.opacity !== undefined) {
+        shape.fill.transparency = 1 - style.opacity;
+    }
+}
+
+/** 边框；line 不支持 */
+function applyBorder(shape: PowerPoint.Shape, style: ShapeStyle) {
+    if (typeof style.borderWidth !== "number") {
+        shape.lineFormat.weight = 0;
+        shape.lineFormat.transparency = 1;
+        return;
+    }
+    shape.lineFormat.weight = style.borderWidth;
+    if (style.borderColor) {
+        shape.lineFormat.color = style.borderColor;
+    }
+    shape.lineFormat.dashStyle = style.borderStyle === "dash"
+        ? PowerPoint.ShapeLineDashStyle.dash
+        : PowerPoint.ShapeLineDashStyle.solid;
+    if (style.opacity !== undefined) {
+        shape.lineFormat.transparency = 1 - style.opacity;
+    }
+}
+
+/** line 专用：透明度通过 lineFormat.transparency 控制 */
+function applyLineStyle(shape: PowerPoint.Shape, style: ShapeStyle) {
+    if (style.fillColor) {
+        shape.fill.setSolidColor(style.fillColor);
+    }
+    if (style.opacity !== undefined) {
+        shape.lineFormat.transparency = 1 - style.opacity;
+    }
+    if (style.borderWidth) {
+        shape.lineFormat.weight = style.borderWidth;
+    }
+    if (style.borderColor) {
+        shape.lineFormat.color = style.borderColor;
+    }
+    if (style.borderStyle) {
+        shape.lineFormat.dashStyle = style.borderStyle === "dash"
+            ? PowerPoint.ShapeLineDashStyle.dash
+            : PowerPoint.ShapeLineDashStyle.solid;
+    }
+}
+/** 文字样式；line 不支持 */
+function applyTextStyle_(shape: PowerPoint.Shape, text: string | undefined, style: ShapeStyle) {
+    if (text && (style.font || style.align)) {
+        applyTextStyle(shape.textFrame.textRange, {
+            font: style.font,
+            align: style.align,
+        });
+    }
+}
+
+/**
+ * Add a new shape to a slide.
+ * @param slideId Slide id
+ * @param params Shape parameters
+ * @returns Shape info
+ */
 export async function add_shape(slideId: string, params: {
     type: "textbox" | "rectangle" | "ellipse" | "line" | "image" | "roundRectangle",
     left: number,
@@ -440,76 +540,36 @@ export async function add_shape(slideId: string, params: {
     text?: string,
     style?: ShapeStyle
 }): Promise<ShapeInfo> {
-    return await PowerPoint.run(async (context) => {
+    return PowerPoint.run(async (context) => {
         const slide = context.presentation.slides.getItem(slideId);
-        let shape: PowerPoint.Shape;
-
-        const options = {
-            left: params.left * INCH_TO_POINTS,
-            top: params.top * INCH_TO_POINTS,
-            width: params.width * INCH_TO_POINTS,
-            height: params.height * INCH_TO_POINTS
-        };
+        const options = toOptions(params);
+        const shape = createShape(slide, params.type, params.text, options);
+        const style = params.style ?? {};
 
         switch (params.type) {
             case "textbox":
-                shape = slide.shapes.addTextBox(params.text || "", options);
+                // 文字已在 addTextBox() 写入，只需应用文字样式；不支持 fill opacity 和 border
+                applyTextStyle_(shape, params.text, style);
                 break;
-            case "rectangle":
-                shape = slide.shapes.addGeometricShape(PowerPoint.GeometricShapeType.rectangle, options);
-                break;
-            case "roundRectangle":
-                shape = slide.shapes.addGeometricShape(PowerPoint.GeometricShapeType.roundRectangle, options);
-                break;
-            case "ellipse":
-                shape = slide.shapes.addGeometricShape(PowerPoint.GeometricShapeType.ellipse, options);
-                break;
+
             case "line":
-                shape = slide.shapes.addLine(PowerPoint.ConnectorType.straight, options);
+                // 支持 fill，透明度通过 lineFormat.transparency 控制
+                applyLineStyle(shape, style);
                 break;
+
+            case "rectangle":
+            case "ellipse":
+            case "roundRectangle":
             case "image":
-                // Image insertion is usually done via insertSlidesFromBase64 or setSelectedDataAsync
-                // But for specific position, it's tricky.
-                // Let's use a placeholder rectangle for now if we can't do it directly.
-                shape = slide.shapes.addGeometricShape(PowerPoint.GeometricShapeType.rectangle, options);
-                break;
             default:
-                shape = slide.shapes.addGeometricShape(PowerPoint.GeometricShapeType.rectangle, options);
-        }
-
-        if (params.text && params.type !== "textbox") {
-            shape.textFrame.textRange.text = params.text;
-        }
-
-        if (params.style) {
-            if (params.style.fillColor) {
-                shape.fill.setSolidColor(params.style.fillColor);
-            }
-            if (params.style.opacity !== undefined) {
-                shape.fill.transparency = 1 - params.style.opacity;
-            }
-
-            if (typeof params.style.borderWidth === 'number') {
-                shape.lineFormat.weight = params.style.borderWidth;
-                if (params.style.borderColor) {
-                    shape.lineFormat.color = params.style.borderColor;
+                // 块形状：支持全部样式
+                if (params.text) {
+                    shape.textFrame.textRange.text = params.text;
                 }
-                if (params.style.borderStyle === 'dash') {
-                    shape.lineFormat.dashStyle = PowerPoint.ShapeLineDashStyle.dash;
-                } else if (params.style.borderStyle === 'solid') {
-                    shape.lineFormat.dashStyle = PowerPoint.ShapeLineDashStyle.solid;
-                }
-            } else {
-                shape.lineFormat.weight = 0;
-                shape.lineFormat.transparency = 1;
-            }
-
-            if (params.style.font || params.style.align) {
-                applyTextStyle(shape.textFrame.textRange, {
-                    font: params.style.font,
-                    align: params.style.align
-                });
-            }
+                applyFill(shape, style, false);
+                applyBorder(shape, style);
+                applyTextStyle_(shape, params.text, style);
+                break;
         }
 
         shape.load(["id", "type", "left", "top", "width", "height"]);
@@ -522,7 +582,7 @@ export async function add_shape(slideId: string, params: {
             top: shape.top / INCH_TO_POINTS,
             width: shape.width / INCH_TO_POINTS,
             height: shape.height / INCH_TO_POINTS,
-            text: params.text
+            text: params.text,
         };
     });
 }
@@ -534,6 +594,8 @@ export async function update_shape(slideId: string, shapeId: string, params: Par
     return await PowerPoint.run(async (context) => {
         const slide = context.presentation.slides.getItem(slideId);
         const shape = slide.shapes.getItem(shapeId);
+        shape.load("type");
+        await context.sync();
 
         if (params.left !== undefined) shape.left = params.left * INCH_TO_POINTS;
         if (params.top !== undefined) shape.top = params.top * INCH_TO_POINTS;
@@ -541,36 +603,74 @@ export async function update_shape(slideId: string, shapeId: string, params: Par
         if (params.height !== undefined) shape.height = params.height * INCH_TO_POINTS;
         // if (params.rotation !== undefined) foundShape.rotation = params.rotation;
 
-        if (params.text !== undefined) {
+        const shapeType = shape.type as string;
+        const isTextBox = shapeType === PowerPoint.ShapeType.textBox || shapeType === 'TextBox';
+        const isLine = shapeType === PowerPoint.ShapeType.line || shapeType === 'Line';
+        const isImage = shapeType === PowerPoint.ShapeType.image || shapeType === 'Image';
+        const isGroup = shapeType === PowerPoint.ShapeType.group || shapeType === 'Group';
+        const isTable = shapeType === PowerPoint.ShapeType.table || shapeType === 'Table';
+
+        if (params.text !== undefined && !isLine && !isImage && !isGroup && !isTable) {
             shape.textFrame.textRange.text = params.text;
         }
 
         if (params.style) {
-            if (params.style.fillColor) {
-                shape.fill.setSolidColor(params.style.fillColor);
-            }
-            if (params.style.opacity !== undefined) {
-                shape.fill.transparency = 1 - params.style.opacity;
-            }
+            if (isTextBox) {
+                if (params.style.font || params.style.align) {
+                    applyTextStyle(shape.textFrame.textRange, {
+                        font: params.style.font,
+                        align: params.style.align
+                    });
+                }
+            } else if (isLine) {
+                if (params.style.fillColor) {
+                    shape.fill.setSolidColor(params.style.fillColor);
+                }
+                if (params.style.opacity !== undefined) {
+                    shape.lineFormat.transparency = 1 - params.style.opacity;
+                }
 
-            if (typeof params.style.borderWidth === 'number') {
-                shape.lineFormat.weight = params.style.borderWidth;
-            }
-            if (params.style.borderColor) {
-                shape.lineFormat.color = params.style.borderColor;
-            }
-            if (params.style.borderStyle === 'dash') {
-                shape.lineFormat.dashStyle = PowerPoint.ShapeLineDashStyle.dash;
-            } else if (params.style.borderStyle === 'solid') {
-                shape.lineFormat.dashStyle = PowerPoint.ShapeLineDashStyle.solid;
-            } else if (params.style.borderStyle === 'none') {
-                shape.lineFormat.visible = false;
-            }
-            if (params.style.font || params.style.align) {
-                applyTextStyle(shape.textFrame.textRange, {
-                    font: params.style.font,
-                    align: params.style.align
-                });
+                if (typeof params.style.borderWidth === 'number') {
+                    shape.lineFormat.weight = params.style.borderWidth;
+                }
+                if (params.style.borderColor) {
+                    shape.lineFormat.color = params.style.borderColor;
+                }
+                if (params.style.borderStyle === 'dash') {
+                    shape.lineFormat.dashStyle = PowerPoint.ShapeLineDashStyle.dash;
+                } else if (params.style.borderStyle === 'solid') {
+                    shape.lineFormat.dashStyle = PowerPoint.ShapeLineDashStyle.solid;
+                } else if (params.style.borderStyle === 'none') {
+                    shape.lineFormat.visible = false;
+                }
+            } else if (!isImage && !isGroup && !isTable) {
+                if (params.style.fillColor) {
+                    shape.fill.setSolidColor(params.style.fillColor);
+                }
+                if (params.style.opacity !== undefined) {
+                    shape.fill.transparency = 1 - params.style.opacity;
+                }
+
+                if (typeof params.style.borderWidth === 'number') {
+                    shape.lineFormat.weight = params.style.borderWidth;
+                }
+                if (params.style.borderColor) {
+                    shape.lineFormat.color = params.style.borderColor;
+                }
+                if (params.style.borderStyle === 'dash') {
+                    shape.lineFormat.dashStyle = PowerPoint.ShapeLineDashStyle.dash;
+                } else if (params.style.borderStyle === 'solid') {
+                    shape.lineFormat.dashStyle = PowerPoint.ShapeLineDashStyle.solid;
+                } else if (params.style.borderStyle === 'none') {
+                    shape.lineFormat.visible = false;
+                }
+
+                if (params.style.font || params.style.align) {
+                    applyTextStyle(shape.textFrame.textRange, {
+                        font: params.style.font,
+                        align: params.style.align
+                    });
+                }
             }
         }
 

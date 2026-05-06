@@ -312,6 +312,7 @@ export interface ShapeStyle {
 }
 
 export interface ShapeParams {
+    type: "textbox" | "rectangle" | "ellipse" | "line" | "image" | 'roundRectangle';
     left?: number;
     top?: number;
     width?: number;

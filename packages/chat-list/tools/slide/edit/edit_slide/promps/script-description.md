@@ -26,6 +26,7 @@ This is JavaScript code executed in a browser environment to edit PowerPoint sli
   - `internalPadding ≈ 3 / 72` (compensation for default textbox margins)
   - `textboxTop = (containerTop + containerHeight / 2) - (textHeight / 2) - internalPadding`
 - **Shape Text**: Geometric shapes (currently only use "rectangle") can contain text. You don't always need a separate textbox. However, for precise vertical positioning, using a separate textbox with a calculated `top` is recommended.
+- **Lines**: The "line" shape does not support text. Its length is the diagonal length of its bounding box defined by `width` and `height`. For a vertical line, set `width: 0`. For a horizontal line, set `height: 0`.
 
 
 ### ICONS:
@@ -202,6 +203,20 @@ await slideApi.set_shape_style(slideId, rect.shapeId, {
 await slideApi.insert_image(slideId, {
   url: "https://example.com/image.png",
   left: 4, top: 1, width: 3, height: 2
+});
+
+// Add a horizontal line
+await slideApi.add_shape(slideId, {
+  type: "line",
+  left: 1, top: 3, width: 2, height: 0,
+  style: { borderColor: "#000000", borderWidth: 2 }
+});
+
+// Add a vertical line
+await slideApi.add_shape(slideId, {
+  type: "line",
+  left: 3.5, top: 1, width: 0, height: 2,
+  style: { borderColor: "#000000", borderWidth: 2 }
 });
 
 // Delete shape
