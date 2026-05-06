@@ -1353,7 +1353,7 @@ export const getValuesByRange = async (rowOrA1Notation: string | number, column:
  * @param {string} [sheetName] - 工作表名称
  * @returns {Promise<void>}
  */
-export const setValuesByRange = (values: string[][], rowOrA1Notation: string | number, column: number, numRows: number, numColumns: number, sheetName?: string) => {
+export const setValuesByRange = (values: string[][], rowOrA1Notation: string | number, column?: number, numRows?: number, numColumns?: number, sheetName?: string) => {
     return new Promise((resolve, reject) => {
         try {
             // 获取当前工作簿
@@ -1378,19 +1378,35 @@ export const setValuesByRange = (values: string[][], rowOrA1Notation: string | n
                 sheet = workbook.ActiveSheet;
             }
 
+            if (!values || values.length === 0 || !values[0] || values[0].length === 0) {
+                resolve(null);
+                return;
+            }
+
+            const dataRows = values.length;
+            const dataCols = values[0].length;
+
             let range;
             if (typeof rowOrA1Notation === 'string') {
-                // 使用A1表示法获取范围
-                range = sheet.Range(rowOrA1Notation);
+                // 使用A1表示法获取起始范围，并根据数据维度扩展
+                const tempRange = sheet.Range(rowOrA1Notation);
+                const startRow = tempRange.Row;
+                const startCol = tempRange.Column;
+                range = sheet.Range(
+                    sheet.Cells.Item(startRow, startCol),
+                    sheet.Cells.Item(startRow + dataRows - 1, startCol + dataCols - 1)
+                );
             } else if (typeof rowOrA1Notation === 'number') {
                 // 使用行列索引获取范围
-                // 计算实际要设置的行数
-                const numRowsToSet = Math.min(numRows, values.length);
+                const actualRows = (numRows && numRows > 0) ? Math.min(numRows, dataRows) : dataRows;
+                const actualCols = (numColumns && numColumns > 0) ? Math.min(numColumns, dataCols) : dataCols;
 
-                // WPS的索引从1开始，所以不需要减1
+                const startRow = rowOrA1Notation;
+                const startCol = column || 1;
+
                 range = sheet.Range(
-                    sheet.Cells.Item(rowOrA1Notation, column),
-                    sheet.Cells.Item(rowOrA1Notation + numRowsToSet - 1, column + numColumns - 1)
+                    sheet.Cells.Item(startRow, startCol),
+                    sheet.Cells.Item(startRow + actualRows - 1, startCol + actualCols - 1)
                 );
             } else {
                 reject("无效的参数类型");
@@ -1398,17 +1414,21 @@ export const setValuesByRange = (values: string[][], rowOrA1Notation: string | n
             }
 
             // 设置值
-            // WPS API不支持直接通过values属性批量设置值，需要逐个单元格设置
+            // 逐个单元格设置以支持公式检测
             for (let i = 0; i < values.length; i++) {
                 const row = values[i];
-                if (i >= range.Rows.Count) break; // 确保不超出范围
+                if (i >= range.Rows.Count) break;
 
                 for (let j = 0; j < row.length; j++) {
-                    if (j >= range.Columns.Count) break; // 确保不超出范围
+                    if (j >= range.Columns.Count) break;
 
-                    // WPS中，单元格索引从1开始
                     const cell = range.Cells.Item(i + 1, j + 1) as any;
-                    cell.Value2 = row[j];
+                    const val = row[j];
+                    if (typeof val === 'string' && (val.startsWith('=') || val.startsWith('eq:='))) {
+                        cell.Formula = val.startsWith('eq:=') ? val.substring(3) : val;
+                    } else {
+                        cell.Value2 = val;
+                    }
                 }
             }
 

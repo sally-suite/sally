@@ -5,7 +5,7 @@ function getValues(limit, sheetName, options = { range: 'default', includeFormul
     sheet = activeSpreadsheet.getSheetByName(sheetName);
   }
   if (!sheet && typeof sheetIndex !== 'undefined') {
-    sheet = activeSpreadsheet.getSheets[sheetIndex];
+    sheet = activeSpreadsheet.getSheets()[sheetIndex];
   }
   if (!sheet) {
     sheet = activeSpreadsheet.getActiveSheet();
@@ -228,13 +228,12 @@ function setValuesByRange(values, row, column, numRows, numColumns, sheetName) {
     const a1Range = sheet.getRange(row);
     const startRow = a1Range.getRow();
     const startCol = a1Range.getColumn();
-    // Use the dimensions of the data, starting from the top-left of the specified range
     range = sheet.getRange(startRow, startCol, dataRows, dataCols);
   } else {
-    // If numeric row/col are provided
-    const actualRows = numRows > 0 ? Math.min(numRows, dataRows) : dataRows;
-    const actualCols = numColumns > 0 ? Math.min(numColumns, dataCols) : dataCols;
-    range = sheet.getRange(row, column, actualRows, actualCols);
+    const actualRows = (numRows && numRows > 0) ? Math.min(numRows, dataRows) : dataRows;
+    const actualCols = (numColumns && numColumns > 0) ? Math.min(numColumns, dataCols) : dataCols;
+    const startCol = column || 1;
+    range = sheet.getRange(row, startCol, actualRows, actualCols);
     if (actualRows < dataRows || actualCols < dataCols) {
       processedValues = processedValues.slice(0, actualRows).map(function (r) {
         return r.slice(0, actualCols);
