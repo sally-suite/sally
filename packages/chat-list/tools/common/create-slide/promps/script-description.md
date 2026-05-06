@@ -172,6 +172,61 @@ slide.addImage({
 });
 ```
 
+ICONS:
+
+Use Lucide icons for visual enhancement. Icons are available in the global `lucide` object as SVG strings (e.g., `lucide.Search`, `lucide.AArrowDown`).
+
+**Why Rasterize to PNG?**
+- **Universal Compatibility**: Ensures icons render correctly across all PowerPoint versions and platforms, avoiding issues with direct SVG rendering.
+- **Dynamic Coloring**: Lucide icons use `currentColor`. By replacing it with a specific hex color in the SVG string before rasterization, we can create icons in any color.
+
+**How to Handle Icons:**
+Use the following helper to convert SVG strings to PNG base64:
+
+```javascript
+/**
+ * Converts a Lucide SVG string to a PNG base64 string
+ * @param {string} svg - The SVG string (e.g., lucide.AArrowDown)
+ * @param {string} color - Hex color WITHOUT # (e.g., "FF0000")
+ * @param {number} size - Resolution (default 256 for crispness)
+ */
+async function iconToPng(svg, color = "000000", size = 256) {
+  return new Promise((resolve, reject) => {
+    // Replace currentColor with the target hex color
+    const styledSvg = svg
+      .replace(/currentColor/g, `#${color}`)
+      .replace(/width="\d+"/, `width="${size}"`)
+      .replace(/height="\d+"/, `height="${size}"`);
+    
+    const blob = new Blob([styledSvg], { type: 'image/svg+xml' });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, size, size);
+      const dataUrl = canvas.toDataURL('image/png');
+      URL.revokeObjectURL(url);
+      resolve(dataUrl);
+    };
+    img.onerror = () => reject(new Error("Failed to render icon"));
+    img.src = url;
+  });
+}
+
+// Example: Add Icon to Slide
+const iconData = await iconToPng(lucide.CheckCircle, "4472C4");
+slide.addImage({
+  data: iconData,
+  x: 1, y: 1, w: 0.5, h: 0.5  // Size in inches
+});
+```
+
+**Note**: Use size 256 or higher for crisp icons. The `size` parameter controls the rasterization resolution, while `w` and `h` control the display size on the slide.
+
+
 TABLES:
 
 ```javascript

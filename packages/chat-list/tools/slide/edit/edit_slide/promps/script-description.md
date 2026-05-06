@@ -4,6 +4,7 @@ This is JavaScript code executed in a browser environment to edit PowerPoint sli
 - The code has access to a `slideApi` object and a `log(...args)` function for debugging.
 - Use `async/await` for all `slideApi` method calls.
 - **DO NOT wrap your code in a function.** Write a block of async code directly.
+- **Shape Restriction**: Although multiple shape types are supported ("textbox", "rectangle", "ellipse", "line", "image", "roundRectangle"), currently generated code should **only use "rectangle"** for geometric shapes.
 - **Immediate Execution**: Call this tool once for each slide or logical group of changes. This ensures the user sees progress slide-by-slide rather than waiting for a long script to finish.
 - If your script returns a value, it will be captured and returned to the AI.
 - Do NOT use `require()` or `import`.
@@ -13,13 +14,70 @@ This is JavaScript code executed in a browser environment to edit PowerPoint sli
 - **Text & Borders (size, borderWidth)**: Uses **Points (pt)** (e.g., `size: 24` for 24pt font, `borderWidth: 1` for 1pt border).
 - **Rotation**: Uses **Degrees** (0-360).
 
+### LAYOUT DIMENSIONS (coordinates in inches):
+- `LAYOUT_16x9`: 10" × 5.625" (default)
+- `LAYOUT_16x10`: 10" × 6.25"
+- `LAYOUT_4x3`: 10" × 7.5"
+- `LAYOUT_WIDE`: 13.3" × 7.5"
+
 ### DESIGN & LAYOUT TIPS:
 - **Vertical Centering**: Native vertical alignment is not supported. To center text vertically within a shape or area, calculate the `top` offset manually:
   - `textHeight (inches) ≈ (fontSize * 1.2) / 72`
   - `internalPadding ≈ 3 / 72` (compensation for default textbox margins)
   - `textboxTop = (containerTop + containerHeight / 2) - (textHeight / 2) - internalPadding`
-- **Shape Text**: Geometric shapes (rectangles, ellipses) can contain text. You don't always need a separate textbox. However, for precise vertical positioning, using a separate textbox with a calculated `top` is recommended.
+- **Shape Text**: Geometric shapes (currently only use "rectangle") can contain text. You don't always need a separate textbox. However, for precise vertical positioning, using a separate textbox with a calculated `top` is recommended.
 
+
+### ICONS:
+
+Use Lucide icons for visual enhancement. Icons are available in the global `lucide` object as SVG strings (e.g., `lucide.Search`, `lucide.AArrowDown`).
+
+**Why Rasterize to PNG?**
+- **Universal Compatibility**: Ensures icons render correctly across all PowerPoint versions and platforms.
+- **Dynamic Coloring**: Lucide icons use `currentColor`. By replacing it in the SVG string before rasterization, we can support any hex color.
+
+**How to Handle Icons:**
+Use the following helper to convert SVG strings to PNG base64:
+
+```javascript
+/**
+ * Converts a Lucide SVG string to a PNG base64 string
+ * @param {string} svg - The SVG string (e.g., lucide.AArrowDown)
+ * @param {string} color - Hex color (e.g., "#FF0000" or "FF0000")
+ * @param {number} size - Resolution (default 256 for crispness)
+ */
+async function iconToPng(svg, color = "000000", size = 256) {
+  return new Promise((resolve, reject) => {
+    const hexColor = color.startsWith('#') ? color : `#${color}`;
+    const styledSvg = svg
+      .replace(/currentColor/g, hexColor)
+      .replace(/width="\d+"/, `width="${size}"`)
+      .replace(/height="\d+"/, `height="${size}"`);
+    const blob = new Blob([styledSvg], { type: 'image/svg+xml' });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, size, size);
+      const dataUrl = canvas.toDataURL('image/png');
+      URL.revokeObjectURL(url);
+      resolve(dataUrl);
+    };
+    img.onerror = () => reject(new Error("Failed to render icon"));
+    img.src = url;
+  });
+}
+
+// Example usage:
+const iconData = await iconToPng(lucide.AArrowDown, "#4472C4");
+await slideApi.insert_image(slideId, {
+  base64: iconData,
+  left: 1, top: 1, width: 0.5, height: 0.5
+});
+```
 
 ### slideApi Methods:
 
@@ -35,7 +93,7 @@ This is JavaScript code executed in a browser environment to edit PowerPoint sli
 - `set_slide_background(slideId: string, params)`: `params: { type: "color" | "image" | "none", color?: string, imageBase64?: string }`.
 
 #### Shape Operations
-- `add_shape(slideId, params)`: `params: { type: "textbox" | "rectangle" | "ellipse" | "line" | "image", left: number, top: number, width: number, height: number, text?: string, style?: ShapeStyle }`. Returns `ShapeInfo`.
+- `add_shape(slideId, params)`: `params: { type: "textbox" | "rectangle" | "ellipse" | "line" | "image" | "roundRectangle", left: number, top: number, width: number, height: number, text?: string, style?: ShapeStyle }`. Returns `ShapeInfo`.
 - `update_shape(slideId, shapeId, params)`: `params: Partial<{ left, top, width, height, text, style }>`.
 - `delete_shape(slideId, shapeId)`: Returns `{ success: boolean }`.
 - `set_shape_style(slideId, shapeId, params: ShapeStyle)`: Set colors and borders.
@@ -160,9 +218,9 @@ const container = { left: 2, top: 2, width: 1, height: 1 };
 const fontSize = 18;
 const internalPadding = 3 / 72; // ~0.0417 inches (compensation for default textbox margins)
 
-// 1. Draw container (e.g., an ellipse)
+// 1. Draw container (using "rectangle" as per restriction)
 await slideApi.add_shape(slideId, {
-  type: "ellipse", ...container,
+  type: "rectangle", ...container,
   style: { fillColor: "#FF5722" }
 });
 

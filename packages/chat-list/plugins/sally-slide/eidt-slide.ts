@@ -1,154 +1,155 @@
 
 async function main(slideApi, log) {
-    const slideId = "263#3613108866";
+    const slideId = "266#2354093777";
 
-    // Slide: 13.33" x 7.5" (16:9), margin = 0.6"
-    const M = 0.6;
-    const SLIDE_W = 13.33;
+    // 设置背景色
+    await slideApi.set_slide_background(slideId, { type: "color", color: "#1E2761" });
 
-    // ===== 1. Background =====
-    await slideApi.set_slide_background(slideId, { type: "color", color: "F7FAFC" });
-
-    // ===== 2. Top accent bar =====
+    // 装饰性半透明几何形状 - 右上角
     await slideApi.add_shape(slideId, {
         type: "rectangle",
-        left: 0, top: 0, width: SLIDE_W, height: 0.06,
-        style: { fillColor: "028090", fillType: "solid" }
+        left: 7.5, top: -0.5, width: 3.5, height: 3.5,
+        style: { fillColor: "#CADCFC", fillType: "solid", opacity: 0.15, rotation: 15 }
     });
 
-    // ===== 3. Title =====
-    await slideApi.add_shape(slideId, {
-        type: "textbox",
-        left: M, top: 0.25, width: SLIDE_W - 2 * M, height: 0.6,
-        text: "关键要点总结",
-        style: { font: { size: 34, bold: true, color: "1A202C", name: "Arial" }, fillType: "none" }
-    });
-
-    // ===== 4. Subtitle =====
-    await slideApi.add_shape(slideId, {
-        type: "textbox",
-        left: M, top: 0.8, width: SLIDE_W - 2 * M, height: 0.32,
-        text: "余弦相似度的四大核心优势",
-        style: { font: { size: 14, color: "718096", name: "Arial" }, fillType: "none" }
-    });
-
-    // ===== 5. Accent dot =====
+    // 装饰性半透明几何形状 - 左下角
     await slideApi.add_shape(slideId, {
         type: "ellipse",
-        left: M, top: 0.97, width: 0.08, height: 0.08,
-        style: { fillColor: "028090", fillType: "solid" }
+        left: -0.8, top: 3.8, width: 2.5, height: 2.5,
+        style: { fillColor: "#CADCFC", fillType: "solid", opacity: 0.10 }
     });
 
-    log("Header elements done.");
+    // 装饰性小圆点 - 模拟量子粒子
+    const dotPositions = [
+        [1.2, 1.0], [2.8, 0.8], [4.5, 1.2], [6.0, 0.7], [7.8, 1.5],
+        [0.9, 2.5], [3.5, 2.8], [5.5, 2.3], [8.0, 2.8],
+        [1.5, 4.0], [3.0, 4.5], [6.5, 4.2], [8.5, 4.0]
+    ];
+    for (const pos of dotPositions) {
+        await slideApi.add_shape(slideId, {
+            type: "ellipse",
+            left: pos[0], top: pos[1], width: 0.08, height: 0.08,
+            style: { fillColor: "#CADCFC", fillType: "solid", opacity: 0.4 }
+        });
+    }
 
-    // ===== 6. 2x2 Grid Cards =====
-    const gridTop = 1.35;
-    const cardW = 5.86;
-    const cardH = 2.15;
-    const gapX = 0.4;
-    const gapY = 0.35;
+    // 底部装饰条
+    await slideApi.add_shape(slideId, {
+        type: "rectangle",
+        left: 0, top: 5.0, width: 10, height: 0.625,
+        style: { fillColor: "#CADCFC", fillType: "solid", opacity: 0.2 }
+    });
 
-    const cards = [
-        { num: "01", title: "方向决定相似度", desc: "余弦相似度只关注向量的方向，不受向量长度影响", icon: "🎯", row: 0, col: 0, color: "028090" },
-        { num: "02", title: "值域直观易懂", desc: "从 -1 到 1，正负号清晰指示相似或相反", icon: "📐", row: 0, col: 1, color: "00A896" },
-        { num: "03", title: "高维空间表现优异", desc: "相比欧几里得距离，在高维数据中更加稳健", icon: "🚀", row: 1, col: 0, color: "02C39A" },
-        { num: "04", title: "广泛应用于AI领域", desc: "NLP、推荐系统、图像检索等核心场景", icon: "🤖", row: 1, col: 1, color: "1B7A6E" }
+    // 主标题
+    await slideApi.add_shape(slideId, {
+        type: "textbox",
+        left: 0.8, top: 1.2, width: 8.4, height: 1.2,
+        text: "量子力学导论",
+        style: { font: { size: 48, bold: true, color: "#FFFFFF", name: "Arial Black" }, align: "left" }
+    });
+
+    // 副标题
+    await slideApi.add_shape(slideId, {
+        type: "textbox",
+        left: 0.8, top: 2.5, width: 8.4, height: 0.6,
+        text: "揭开微观世界的神秘面纱",
+        style: { font: { size: 22, color: "#CADCFC", name: "Arial" }, align: "left" }
+    });
+
+    // 分隔线
+    await slideApi.add_shape(slideId, {
+        type: "rectangle",
+        left: 0.8, top: 3.3, width: 1.2, height: 0.04,
+        style: { fillColor: "#FFFFFF", fillType: "solid", opacity: 0.6 }
+    });
+
+    // ===== 图标转PNG辅助函数 =====
+    async function iconToPng(svg, color = "000000", size = 256) {
+        return new Promise((resolve, reject) => {
+            const styledSvg = svg
+                .replace(/currentColor/g, `#${color}`)
+                .replace(/width="\d+"/, `width="${size}"`)
+                .replace(/height="\d+"/, `height="${size}"`);
+            const blob = new Blob([styledSvg], { type: 'image/svg+xml' });
+            const url = URL.createObjectURL(blob);
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                canvas.width = size; canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, size, size);
+                const dataUrl = canvas.toDataURL('image/png');
+                URL.revokeObjectURL(url);
+                resolve(dataUrl);
+            };
+            img.onerror = () => reject(new Error("Failed to render icon"));
+            img.src = url;
+        });
+    }
+
+    // 生成三个图标
+    const icon1 = await iconToPng(lucide.Waves, "CADCFC");
+    const icon2 = await iconToPng(lucide.Crosshair, "CADCFC");
+    const icon3 = await iconToPng(lucide.GitBranch, "CADCFC");
+
+    // 三个概念卡片
+    const concepts = [
+        { title: "波粒二象性", desc: "微观粒子同时具有\n波动性和粒子性", icon: icon1 },
+        { title: "不确定性原理", desc: "无法同时精确测量\n位置与动量", icon: icon2 },
+        { title: "量子纠缠", desc: "粒子之间超越距离\n的瞬时关联", icon: icon3 }
     ];
 
-    for (const c of cards) {
-        const cx = M + c.col * (cardW + gapX);
-        const cy = gridTop + c.row * (cardH + gapY);
+    const cardColors = ["#065A82", "#1C7293", "#028090"];
+    const startX = 0.8;
 
-        // Card bg
+    for (let i = 0; i < concepts.length; i++) {
+        const c = concepts[i];
+        const cx = startX + i * 3.0;
+        const cy = 3.7;
+
+        // 卡片背景
         await slideApi.add_shape(slideId, {
-            type: "rectangle", left: cx, top: cy, width: cardW, height: cardH,
+            type: "rectangle",
+            left: cx, top: cy, width: 2.6, height: 1.6,
+            text: "",
             style: {
-                fillColor: "FFFFFF", fillType: "solid",
-                shadow: { type: "outer", color: "000000", blur: 8, offset: 2, angle: 135, opacity: 0.08 }
+                fillColor: cardColors[i], fillType: "solid", opacity: 0.6,
+                borderColor: "#CADCFC", borderWidth: 0.5
             }
         });
 
-        // Left accent bar
-        await slideApi.add_shape(slideId, {
-            type: "rectangle", left: cx, top: cy, width: 0.06, height: cardH,
-            style: { fillColor: c.color, fillType: "solid" }
-        });
-        const circle = {
-            top: cy + 0.35,
-            height: 2,
-            width: 2,
-        }
-        const fontSize = 32;
-        const internalPadding = 3 / 72; // ~0.0417 inches
-        const textHeight = (fontSize * 1.2) / 72;
-        const circleCenter = circle.top + circle.height / 2;
-        const textVisualCenter = textHeight / 2;
-        const newTop = circleCenter - textVisualCenter - internalPadding;
-
-        // Number badge
-        await slideApi.add_shape(slideId, {
-            type: "ellipse", left: cx + 0.4, top: circle.top, width: circle.width, height: circle.height,
-            style: { fillColor: c.color, fillType: "solid", opacity: 0.12 }
+        // 图标
+        await slideApi.insert_image(slideId, {
+            base64: c.icon,
+            left: cx + 0.15, top: cy + 0.12, width: 0.32, height: 0.32
         });
 
-        // Number text
+        // 卡片标题
         await slideApi.add_shape(slideId, {
-            type: "textbox", left: cx + 0.4, top: newTop, width: circle.width, height: textHeight,
-            text: c.num,
-            style: { font: { size: fontSize, bold: true, color: c.color, name: "Arial" }, fillType: "none", align: "center" }
-        });
-
-        // Title
-        await slideApi.add_shape(slideId, {
-            type: "textbox", left: cx + 1.2, top: cy + 0.35, width: cardW - 1.8, height: 0.45,
+            type: "textbox",
+            left: cx + 0.55, top: cy + 0.1, width: 1.9, height: 0.4,
             text: c.title,
-            style: { font: { size: 19, bold: true, color: "2D3748", name: "Arial" }, fillType: "none" }
+            style: { font: { size: 14, bold: true, color: "#FFFFFF", name: "Arial" }, align: "left" }
         });
 
-        // Description
+        // 卡片描述
         await slideApi.add_shape(slideId, {
-            type: "textbox", left: cx + 1.2, top: cy + 0.85, width: cardW - 1.8, height: 0.7,
+            type: "textbox",
+            left: cx + 0.15, top: cy + 0.55, width: 2.3, height: 0.9,
             text: c.desc,
-            style: { font: { size: 13.5, color: "718096", name: "Arial" }, fillType: "none" }
-        });
-
-        // Icon
-        await slideApi.add_shape(slideId, {
-            type: "textbox", left: cx + cardW - 0.85, top: cy + cardH - 0.72, width: 0.65, height: 0.55,
-            text: c.icon,
-            style: { font: { size: 26 }, fillType: "none", align: "center" }
+            style: { font: { size: 11, color: "#CADCFC", name: "Arial" }, align: "left" }
         });
     }
 
-    log("4 cards done.");
-
-    // ===== 7. Bottom tagline =====
+    // 底部脚注
     await slideApi.add_shape(slideId, {
-        type: "textbox", left: M, top: 6.35, width: SLIDE_W - 2 * M, height: 0.32,
-        text: "余弦相似度 — 机器学习中衡量向量方向相似性的首选度量",
-        style: { font: { size: 11, italic: true, color: "A0AEC0", name: "Arial" }, fillType: "none" }
+        type: "textbox",
+        left: 0.8, top: 5.1, width: 4, height: 0.4,
+        text: "测试页面 · 量子力学主题",
+        style: { font: { size: 10, color: "#CADCFC", name: "Arial", italic: true }, align: "left", opacity: 0.5 }
     });
 
-    // ===== 8. Bottom decorative line =====
-    await slideApi.add_shape(slideId, {
-        type: "rectangle", left: M, top: 6.75, width: 3, height: 0.03,
-        style: { fillColor: "02C39A", fillType: "solid" }
-    });
-
-    // ===== Verify =====
-    const final = await slideApi.get_slide_detail(slideId);
-    log("Total shapes created:", final.shapes.length);
-
-    // Check rightmost element
-    let maxRight = 0;
-    for (const s of final.shapes) {
-        const r = s.left + s.width;
-        if (r > maxRight) maxRight = r;
-    }
-    log("Rightmost edge:", maxRight.toFixed(2), "in  /  Slide width:", SLIDE_W.toFixed(2), "in");
-    log("Right margin:", (SLIDE_W - maxRight).toFixed(2), "in");
-
-    return { shapeCount: final.shapes.length, rightmost: maxRight, slideWidth: SLIDE_W };
 }
 
 export { main };

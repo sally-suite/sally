@@ -71,7 +71,12 @@ export async function get_slides_overview(): Promise<{
             });
         }
 
-        return { layout, width, height, slides: slideInfos };
+        return {
+            layout,
+            width: `${width / INCH_TO_POINTS}in`,
+            height: `${height / INCH_TO_POINTS}in`,
+            slides: slideInfos
+        };
     });
 }
 
