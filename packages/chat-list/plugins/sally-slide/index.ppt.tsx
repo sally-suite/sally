@@ -21,7 +21,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   icon = sallyPng;
   // model = null;
   action = "sally";
-  mode = 'chat';
+  mode = 'custom';
   placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');
   description = "Your AI Assistant, powered by GPT or Gemini.";
   introduce = () => {
