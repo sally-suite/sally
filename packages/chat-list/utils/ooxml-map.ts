@@ -90,7 +90,7 @@ class OOXMLFileEditor {
      * 精确替换 OOXML 片段
      */
     async ooxml_replace(options: IOOXMLReplaceOptions): Promise<IOOXMLReplaceResponse> {
-        const {
+        let {
             old_str,
             new_str,
             expected_count = null  // 预期匹配数量（用于验证）

@@ -78,17 +78,7 @@ export const insertTable = async (values: string[][], options: ITableOption) => 
 }
 
 export const getSelectedText = async (): Promise<string> => {
-    return new Promise((resolve, reject) => {
-        Office.context.document.getSelectedDataAsync(Office.CoercionType.Text, (asyncResult) => {
-            if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
-                resolve(asyncResult.value as string)
-                return asyncResult.value;
-            } else {
-                resolve('');
-                // reject(asyncResult.error);
-            }
-        })
-    })
+    return "";
 }
 
 export const getDocumentContent = async () => {
@@ -96,19 +86,19 @@ export const getDocumentContent = async () => {
 }
 
 export const registSelectEvent = (callback: (text: string) => void) => {
-    const handler = () => {
-        if (callback) {
-            callback('');
-        }
-    }
-    Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, handler);
+    // const handler = () => {
+    //     if (callback) {
+    //         callback('');
+    //     }
+    // }
+    // Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, handler);
 
 
-    return () => {
-        return Office.context.document.removeHandlerAsync(Office.EventType.DocumentSelectionChanged, {
-            handler: handler
-        });
-    }
+    // return () => {
+    //     return Office.context.document.removeHandlerAsync(Office.EventType.DocumentSelectionChanged, {
+    //         handler: handler
+    //     });
+    // }
 }
 
 export const getSelectedImageInfo = (): Promise<{ title: string, description: string }> => {
@@ -118,27 +108,7 @@ export const getSelectedImageInfo = (): Promise<{ title: string, description: st
 
 export async function generateSlide(elements: Slide[]) {
 
-    const result = await generateSlides(elements);
 
-    await PowerPoint.run(async function (context) {
-
-        context.presentation.slides.load(['items'])
-        await context.sync();
-
-        const items = context.presentation.slides.items;
-        console.log(items.length)
-        let targetSlideId;
-        if (items.length > 0) {
-            const slide = items[items.length - 1]
-            targetSlideId = slide.id;
-        }
-
-        context.presentation.insertSlidesFromBase64(result, {
-            formatting: 'UseDestinationTheme',
-            targetSlideId: targetSlideId
-        });
-        await context.sync();
-    })
 }
 
 
@@ -291,206 +261,31 @@ export function runScript(code: string) {
 }
 
 export const getSelectedSlides = async (): Promise<{ id: string, num: number, texts: string[] }[]> => {
-    return await PowerPoint.run(async context => {
-        const presentation = context.presentation;
-        let allSlides = presentation.slides;
-        allSlides.load(["items"]);
-        await context.sync();
-        let allItems = allSlides.items;
-        let ids = allItems.map(item => item.id);
-        const slides = presentation.getSelectedSlides();
-        slides.load(["items"]);
-        await context.sync();
 
-        const allTexts: { id: string, num: number, texts: string[] }[] = [];
-        slides.load("items");
-        await context.sync();
-        for (let i = 0; i < slides.items.length; i++) {
-            const slide = slides.items[i]
-            const id = slide.id;
-            // const slide = slides.getItem(id);
-            slide.load(["shapes", 'textFrame', 'textRange']);
-            await context.sync();
-            const texts = [];
-            slide.shapes.load('items')
-            await context.sync();
-            for (let i = 0; i < slide.shapes.items.length; i++) {
-
-                const shape = slide.shapes.items[i];
-                if (shape.type !== PowerPoint.ShapeType.geometricShape) {
-                    continue;
-                }
-                try {
-                    shape.textFrame.textRange.load('text')
-                    await context.sync();
-                    const text = shape.textFrame.textRange.text;
-                    texts.push(text);
-                } catch (e) {
-                    continue;
-                }
-
-            }
-
-            const num = ids.indexOf(id) + 1;
-            allTexts.push({
-                num,
-                id,
-                texts
-            });
-        }
-        // return slides.items;
-        return allTexts;
-    });
 }
 
 export const getSlides = async (isSelected: boolean = false) => {
-    return await PowerPoint.run(async context => {
-        const presentation = context.presentation;
-        // let slides = presentation.slides.
-        if (isSelected) {
-            const slides = presentation.getSelectedSlides();
-            slides.load(["items"]);
-            await context.sync();
-            return slides.items.map((item) => {
-                return {
-                    id: item.id
-                }
-            })
-        } else {
-            const slides = presentation.slides;
-            slides.load(["items"]);
-            await context.sync();
-            return slides.items.map((item) => {
-                return {
-                    id: item.id
-                }
-            })
-        }
-        // return slides.items;
-    });
+
 }
 
 export async function getSlidesText(id?: string): Promise<{ id: string, texts: string[] }[]> {
-    return await PowerPoint.run(async context => {
-        const presentation = context.presentation;
-        const slides = presentation.slides;
-
-        slides.load(["items", 'shapes', 'textFrame', 'textRange']);
-
-        await context.sync();
-        if (id) {
-            const slide = slides.getItem(id);
-            slide.load(["shapes", 'textFrame', 'textRange']);
-            await context.sync();
-            const texts = [];
-            for (let i = 0; i < slide.shapes.items.length; i++) {
-                const shape = slide.shapes.items[i];
-                if (shape.type !== PowerPoint.ShapeType.geometricShape) {
-                    continue;
-                }
-                try {
-                    shape.textFrame.textRange.load('text')
-                    await context.sync();
-                    const text = shape.textFrame.textRange.text;
-                    texts.push(text);
-                } catch (e) {
-                    continue;
-                }
-
-            }
-            return [{
-                id,
-                texts
-            }];
-        }
-
-        const allTexts: { id: string, texts: string[] }[] = [];
-
-        for (let i = 0; i < slides.items.length; i++) {
-            const slide = slides.items[i];
-            const texts = [];
-            const id = slide.id;
-            for (let j = 0; j < slide.shapes.items.length; j++) {
-                const shape = slide.shapes.items[j];
-                if (shape.type !== PowerPoint.ShapeType.geometricShape) {
-                    continue;
-                }
-                try {
-                    shape.textFrame.textRange.load('text')
-                    await context.sync();
-                    const text = shape.textFrame.textRange.text;
-                    texts.push(text);
-                } catch (e) {
-                    continue;
-                }
-
-            }
-            allTexts.push({
-                id,
-                texts
-            })
-        }
-        console.log(allTexts)
-        return allTexts;
-    });
+    return [];
 }
 export const setSpeakerNote = async (id: string) => {
     return;
 }
 
 export async function insertSlidesFromBase64(base64: string) {
-    await PowerPoint.run(async function (context) {
-        context.presentation.insertSlidesFromBase64(base64, {
-            formatting: 'UseDestinationTheme'
-        });
-        await context.sync();
-    })
+
 }
 
 
 export const openDialog = async (fullUrl: string, options: any = {}, callback?: (result: any) => void): Promise<void> => {
-    const { height = 60, width = 30 } = options;
-    let loginDialog: Office.Dialog;
-    Office.context.ui.displayDialogAsync(fullUrl, { height, width }, function (result) {
-        console.log("Dialog has initialized. Wiring up events");
-        loginDialog = result.value;
-        loginDialog.addEventHandler(Office.EventType.DialogMessageReceived, (event: {
-            message: string;
-            origin: string;
-        }) => {
 
-            loginDialog.close();
-            if (callback) {
-                callback(event.message);
-            }
-        });
-    });
 }
 
 
 
 export const generatePresentation = async (presentation: Presentation) => {
 
-    const result = await generatePPT(presentation);
-
-    await PowerPoint.run(async function (context) {
-        // context.presentation.slides.load(['items'])
-        // await context.sync();
-        // console.log(context.presentation.slides.items.length)
-        // context.presentation.slides.add();
-        context.presentation.slides.load(['items'])
-        await context.sync();
-
-        const items = context.presentation.slides.items;
-        let targetSlideId = '';
-        if (items.length > 0) {
-            const slide = items[items.length - 1]
-            targetSlideId = slide.id;
-        }
-        context.presentation.insertSlidesFromBase64(result, {
-            formatting: 'UseDestinationTheme',
-            targetSlideId: targetSlideId
-        });
-        await context.sync();
-    })
 }
