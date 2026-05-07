@@ -633,14 +633,37 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
         return null;
     };
-    summaryHistory = async (memory: IMessageBody[]): Promise<IMessageBody[]> => {
-        // 移除消息里的图片
-        const memoryTextOnly = memory.map(p => {
+    summaryHistory = async (memory: IMessageBody[], maxLength = 30): Promise<IMessageBody[]> => {
+        const recentCount = 6;
+        const maxAllowed = recentCount * 2;
+
+        // 修复：用 tool_call_id 匹配，避免多个 tool 结果时误删
+        const safeCleanedMemory = memory.reduce<IMessageBody[]>((acc, msg) => {
+            if (msg.role === 'tool') {
+                const hasMatchingCall = acc.some(
+                    m => m.role === 'assistant' &&
+                        Array.isArray((m as any).tool_calls) &&
+                        (m as any).tool_calls.some((tc: any) => tc.id === (msg as any).tool_call_id)
+                );
+                if (hasMatchingCall) {
+                    acc.push(msg);
+                }
+            } else {
+                acc.push(msg);
+            }
+            return acc;
+        }, []);
+
+        if (safeCleanedMemory.length <= maxLength) {
+            return safeCleanedMemory;
+        }
+
+        const memoryTextOnly = safeCleanedMemory.map(p => {
             if (Array.isArray(p.content)) {
                 return {
                     ...p,
                     content: p.content.map(c => c.text).join('\n')
-                }
+                };
             }
             return p;
         });
@@ -649,27 +672,47 @@ export abstract class ChatPluginBase implements IChatPlugin {
             input: JSON.stringify(memoryTextOnly, null, 2)
         }) + '\n\n**IMPORTANT**: If there are any important user facts/preferences, update them using `save_memory`. If there are repeatable workflows, save them as permanent skills using `save_as_skill`.';
 
-        const result = await this.context.chat(
-            {
-                messages: [
-                    { role: 'user', content: content }
-                ]
-            });
+        const result = await this.context.chat({
+            messages: [{ role: 'user', content: content }]
+        });
 
         const contexts = this.context.messages.filter(p => p.context);
-        if (contexts.length > 0) {
-            return [{
-                role: 'assistant',
-                content: `[Context]\n${contexts[contexts.length - 1].context}\n\n[History]\n${result.content}`
-            }]
+
+        const hardLimit = Math.max(0, safeCleanedMemory.length - maxAllowed);
+        let sliceIndex = Math.max(0, safeCleanedMemory.length - recentCount);
+
+        while (sliceIndex > hardLimit) {
+            const msg = safeCleanedMemory[sliceIndex];
+            if (
+                msg.role === 'tool' ||
+                (msg.role === 'assistant' && Array.isArray((msg as any).tool_calls) && (msg as any).tool_calls.length > 0)
+            ) {
+                sliceIndex--;
+            } else {
+                break;
+            }
         }
-        const last4Messages = memory.slice(-4);
+
+        // 强制兜底
+        sliceIndex = Math.max(sliceIndex, hardLimit);
+
+        const rawLastMessages = safeCleanedMemory.slice(sliceIndex);
+
+        // 修复：截断后开头可能有孤儿 tool 消息，跳过它们
+        let startIndex = 0;
+        while (startIndex < rawLastMessages.length && rawLastMessages[startIndex].role === 'tool') {
+            startIndex++;
+        }
+
+        const lastMessages = rawLastMessages.slice(startIndex);
+
+        const summaryContent = contexts.length > 0
+            ? `[Context]\n${contexts[contexts.length - 1].context}\n\n[History]\n${result.content}`
+            : `\n[History]\n${result.content}`;
+
         return [
-            {
-                role: 'assistant',
-                content: `\n[History]\n${result.content}`
-            },
-            ...last4Messages,
+            { role: 'assistant', content: summaryContent },
+            ...lastMessages,
         ];
     };
     handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: { [x: string]: ITool }, dataContext: string) => {

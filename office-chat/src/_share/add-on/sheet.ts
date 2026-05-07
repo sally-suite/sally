@@ -1175,14 +1175,44 @@ export const setValuesByRange = (values: string[][], rowOrA1Notation: number | s
             sheet = context.workbook.worksheets.getActiveWorksheet();
         }
 
+        if (!values || values.length === 0 || !values[0] || values[0].length === 0) return;
+
+        const formulas = values.map(row => row.map(cell => {
+            if (typeof cell === 'string') {
+                if (cell.startsWith('eq:=')) {
+                    return cell.substring(3);
+                }
+                if (cell.startsWith('=')) {
+                    return cell;
+                }
+            }
+            return cell;
+        }));
+
+        const dataRows = formulas.length;
+        const dataCols = formulas[0].length;
+
         if (typeof rowOrA1Notation == 'string') {
             const range = sheet.getRange(rowOrA1Notation);
-            range.values = values;
+            range.load(['rowIndex', 'columnIndex']);
+            await context.sync();
+
+            const targetRange = sheet.getRangeByIndexes(range.rowIndex, range.columnIndex, dataRows, dataCols);
+            targetRange.formulas = formulas;
             return context.sync();
         } else if (typeof rowOrA1Notation == 'number') {
-            const numRowsToSet = Math.min(numRows, values.length);
-            const range = sheet.getRangeByIndexes(rowOrA1Notation - 1, column - 1, numRowsToSet, numColumns);
-            range.values = values.slice(0, numRowsToSet);
+            const startRow = rowOrA1Notation;
+            const startCol = column || 1;
+            const rowsToSet = (numRows && numRows > 0) ? Math.min(numRows, dataRows) : dataRows;
+            const colsToSet = (numColumns && numColumns > 0) ? Math.min(numColumns, dataCols) : dataCols;
+
+            const range = sheet.getRangeByIndexes(startRow - 1, startCol - 1, rowsToSet, colsToSet);
+
+            let finalFormulas = formulas;
+            if (rowsToSet < dataRows || colsToSet < dataCols) {
+                finalFormulas = formulas.slice(0, rowsToSet).map(r => r.slice(0, colsToSet));
+            }
+            range.formulas = finalFormulas;
             return context.sync();
         }
     });

@@ -2,6 +2,7 @@ import Util from "../js/util.js";
 import SystemDemo from "../js/systemdemo.js";
 import { SITE } from "../config/constants";
 import images from "./images.js";
+import commands from "../writing";
 import util from "../js/util.js";
 
 /* global wps:false */
@@ -30,6 +31,7 @@ var ribbon = {
   openSidePanel: function (id, url) {
     let taskPaneId = "taskpane_" + id;
     let tsId = window.Application.PluginStorage.getItem(taskPaneId);
+
     if (!tsId) {
       let tskpane = window.Application.CreateTaskPane(url);
       let id = tskpane.ID;
@@ -38,6 +40,7 @@ var ribbon = {
     } else {
       let tskpane = window.Application.GetTaskPane(tsId);
       tskpane.Visible = !tskpane.Visible;
+      tskpane.Navigate(url); // 确保每次打开时都加载最新的URL
     }
   },
   executeCommand: async function (name) {
@@ -57,6 +60,12 @@ var ribbon = {
         break;
       case "page":
         this.openSidePanel(name, `${SITE}/${name}/index.html`);
+        break;
+      case "command":
+        this.executeCommand(name);
+        break;
+      case "dev":
+        this.openSidePanel(name, `http://localhost:3001/slide-chat/index.html`);
         break;
       default:
         this.openSidePanel(name, `${util.GetUrlPath()}`);

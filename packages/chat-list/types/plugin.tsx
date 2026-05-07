@@ -1066,7 +1066,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         let resMsg = this.buildChatMessage('', 'text');
         let isAppend = false;
         let autoResetCount = 0;
-        const maxLoopCount = 15;
+        const maxLoopCount = 20;
         let loopCount = maxLoopCount;
         let isStream = false;
         // if api dos not support stream,use this var to know if it is stream
@@ -1471,7 +1471,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const taskPrompt = taskExecListPrompt;
         let resMsg = this.buildChatMessage('', 'text');
         let isAppend = false;
-        const maxLoopCount = 15;
+        const maxLoopCount = 20;
         let loopCount = maxLoopCount;
         let autoResetCount = 0;
         try {

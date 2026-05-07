@@ -2248,10 +2248,10 @@
   dependencies:
     "@types/node" "*"
 
-"@types/office-js@^1.0.531":
-  version "1.0.531"
-  resolved "https://registry.npmjs.org/@types/office-js/-/office-js-1.0.531.tgz"
-  integrity sha512-k1xsJwscON86ydPksrNFtMFh16XtCH4kswxmtCjVCOYY1WnbtwkKhoupuvhQxM1g7sOS/iG6WCfvybo6ov0HIg==
+"@types/office-js@^1.0.589":
+  version "1.0.589"
+  resolved "https://registry.npmjs.org/@types/office-js/-/office-js-1.0.589.tgz"
+  integrity sha512-VN0DL4Px93PsHpwwRjygfvcvrSAGLnvGIrxo1kYaa9YY2qpSgJfQy3jyfqWSJ4LmOP6TMGjil+ZeAbmLFnR4nw==
 
 "@types/office-runtime@^1.0.23":
   version "1.0.33"

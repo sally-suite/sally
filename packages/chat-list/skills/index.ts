@@ -4,27 +4,35 @@ import { getSkills } from "chat-list/service/user-skill";
 export const getSkillInstruction: ITool = {
     name: "get_skill_instruction",
     displayName: "Preparing skill",
-    description: "Get the skill instruction for the specified skill.",
+    description: "Get the skill instruction for the specified skill(s).",
     parameters: {
         type: "object",
         properties: {
-            skill_name: {
-                type: "string",
-                description: "The name of the skill to get instruction for"
+            skill_names: {
+                type: "array",
+                items: {
+                    type: "string"
+                },
+                description: "The name(s) of the skill to get instruction for"
             }
         },
-        required: ["skill_name"]
+        required: ["skill_names"]
     },
-    func: async ({ skill_name, context }) => {
+    func: async ({ skill_names, skill_name, context }) => {
+        const names: string[] = skill_names || (skill_name ? [skill_name] : []);
         const { docType } = context;
         const list = await skillList(docType);
-        const skill = list.find((item) => item.name === skill_name);
-        if (!skill) {
-            return 'skill not found';
-        }
-        return skill.instruction;
+        const results = names.map((name) => {
+            const skill = list.find((item) => item.name === name);
+            if (!skill) {
+                return `Skill "${name}" not found.`;
+            }
+            return `### Skill: ${name}\n\n${skill.instruction}`;
+        });
+        return results.join('\n\n');
     }
 }
+
 
 export const skillList = async (docType: DocType): Promise<{ name: string, description: string, instruction: string }[]> => {
     let builtInSkills: { name: string, description: string, instruction: string }[] = [];
