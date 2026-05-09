@@ -283,6 +283,17 @@ function hexToColorInt(hex: string): number {
     return r + g * 256 + b * 65536;
 }
 
+/**
+ * 将 WPS RGB 十进制整数转为十六进制颜色字符串
+ */
+function colorIntToHex(colorInt: number): string {
+    const r = colorInt & 0xFF;
+    const g = (colorInt >> 8) & 0xFF;
+    const b = (colorInt >> 16) & 0xFF;
+    const toHex = (n: number) => n.toString(16).padStart(2, '0');
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
+}
+
 function getExtensionFromMimeType(mimeType: string) {
     const extensions: any = {
         'image/jpeg': 'jpg',
@@ -1028,6 +1039,23 @@ export async function add_table(
     const shape = await shapes.AddTable(rowCount, colCount, left, top, width, height);
     const table = await shape.Table;
 
+    // 如果没有指定样式，默认使用三线表
+    const isDefaultStyle = !params.cellStyle && !params.cells;
+    if (isDefaultStyle) {
+        // 关闭默认的表格主题样式（如蓝色背景、条纹行等）
+        table.FirstRow = false;
+        table.LastRow = false;
+        table.FirstCol = false;
+        table.LastCol = false;
+        table.HorizBand = false;
+        table.VertBand = false;
+
+        // 设置表格形状本身无填充
+        const shapeFill = await shape.Fill;
+        shapeFill.Visible = 0;
+        // shapeFill.Background();
+    }
+
     // 1. 填充数据并应用基础样式
     for (let r = 0; r < rowCount; r++) {
         for (let c = 0; c < colCount; c++) {
@@ -1044,10 +1072,57 @@ export async function add_table(
             }
 
             // 应用基础样式
-            const baseStyle = params.cellStyle || {
+            const baseStyle: CellStyle = params.cellStyle || {
                 align: 'center',
                 valign: 'middle'
             };
+
+            if (isDefaultStyle) {
+                // 三线表默认样式：清除边框，设置上下粗线和表头细线
+                const cellBorders = await cell.Borders;
+                // 清除所有边框
+                for (let i = 1; i <= 4; i++) {
+                    cellBorders.Item(i).Visible = false;
+                }
+
+                if (r === 0) {
+                    // 第一行顶线（粗）
+                    const top = cellBorders.Item(1); // ppBorderTop
+                    top.Visible = true;
+                    top.Weight = 2.25;
+                    top.ForeColor.RGB = 0;
+                    top.DashStyle = 1;
+                }
+
+                // 标题下方的线：设置第一行底线或第二行顶线
+                if (r === 0 && rowCount > 1) {
+                    const bottom = cellBorders.Item(3); // ppBorderBottom
+                    bottom.Visible = true;
+                    bottom.Weight = 0.75;
+                    bottom.ForeColor.RGB = 0;
+                    bottom.DashStyle = 1;
+                }
+                if (r === 1) {
+                    const top = cellBorders.Item(1); // ppBorderTop
+                    top.Visible = true;
+                    top.Weight = 0.75;
+                    top.ForeColor.RGB = 0;
+                    top.DashStyle = 1;
+                }
+
+                if (r === rowCount - 1) {
+                    // 最后一行底线（粗）
+                    const bottom = cellBorders.Item(3); // ppBorderBottom
+                    bottom.Visible = true;
+                    bottom.Weight = 2.25;
+                    bottom.ForeColor.RGB = 0;
+                    bottom.DashStyle = 1;
+                }
+                // 默认文字颜色黑，背景透明
+                if (!baseStyle.color) baseStyle.color = '#000000';
+                if (!baseStyle.background) baseStyle.background = '#FFFFFF';
+            }
+
             await applyCellStyle(cell, baseStyle);
         }
     }
@@ -1167,6 +1242,94 @@ export async function update_table(
 }
 
 /**
+ * 获取表格的详细样式信息
+ */
+export async function get_table_style(
+    slideId: string,
+    shapeId: string
+): Promise<{
+    tableBackground?: string;
+    rowCount: number;
+    colCount: number;
+    cells: Record<string, CellStyle>;
+}> {
+    const slide = await getSlideById(slideId);
+    const shape = await getShapeById(slide, shapeId);
+    const table = await shape.Table;
+
+    const rowCount = await table.Rows.Count;
+    const colCount = await table.Columns.Count;
+
+    // 表格整体背景
+    let tableBackground = "none";
+    const shapeFill = await shape.Fill;
+
+    if (await shapeFill.Visible) {
+        tableBackground = colorIntToHex(await shapeFill.ForeColor.RGB);
+    }
+
+    const cells: Record<string, CellStyle> = {};
+
+    for (let r = 1; r <= rowCount; r++) {
+        for (let c = 1; c <= colCount; c++) {
+            const cell = await table.Cell(r, c);
+            const cellShape = await cell.Shape;
+            const tf = await cellShape.TextFrame;
+            const tr = await tf.TextRange;
+            const font = await tr.Font;
+
+            const style: CellStyle = {};
+
+            // 字体信息
+            style.fontName = await font.Name;
+            style.fontSize = await font.Size;
+            style.bold = font.Bold == -1;
+            style.italic = font.Italic == -1;
+            style.color = colorIntToHex(font.Color.RGB);
+
+            // 对齐方式
+            const pf = await tr.ParagraphFormat;
+            const alignValue = await pf.Alignment;
+            const alignMap: Record<number, any> = { 1: 'left', 2: 'center', 3: 'right', 4: 'justify' };
+            style.align = alignMap[alignValue] || 'left';
+
+            // 垂直对齐
+            const valignValue = await tf.VerticalAnchor;
+            const valignMap: Record<number, any> = { 2: 'top', 3: 'middle', 4: 'bottom' };
+            style.valign = valignMap[valignValue] || 'middle';
+
+            // 背景色
+            const fill = await cellShape.Fill;
+
+            if (await fill.Visible) {
+                style.background = colorIntToHex(await fill.ForeColor.RGB);
+            } else {
+                style.background = 'none';
+            }
+
+            // 边框信息（取底边作为示例，或组合成字符串）
+            const borders = await cell.Borders;
+            const bottomBorder = await borders.Item(3);
+            if (await bottomBorder.Visible) {
+                const bColor = colorIntToHex(await bottomBorder.ForeColor.RGB);
+                const bWeight = await bottomBorder.Weight;
+                style.border = `${bWeight} solid ${bColor}`;
+            }
+
+            cells[`${r - 1},${c - 1}`] = style;
+        }
+    }
+
+    return {
+        tableBackground,
+        rowCount,
+        colCount,
+        cells
+    };
+}
+
+
+/**
  * 应用单元格样式（内部工具）
  */
 async function applyCellStyle(cell: any, style: CellStyle): Promise<void> {
@@ -1185,10 +1348,29 @@ async function applyCellStyle(cell: any, style: CellStyle): Promise<void> {
             const pf = await tr.ParagraphFormat;
             pf.Alignment = alignMap[style.align] ?? 1;
         }
-        if (style.background) {
+        // if (style.background) {
+        //     const fill = await cellShape.Fill;
+        //     fill.Solid();
+        //     fill.ForeColor.RGB = hexToColorInt(style.background);
+        //     fill.Transparency = 0;
+        // } else {
+        //     const fill = await cellShape.Fill;
+        //     fill.Transparency = 1;
+        // }
+
+        if (style.background !== undefined) {
             const fill = await cellShape.Fill;
-            fill.Solid();
-            fill.ForeColor.RGB = hexToColorInt(style.background);
+            console.log(fill.Type)
+            if (style.background === 'none' || style.background === 'transparent') {
+                fill.Visible = 0;
+            } else {
+                fill.Visible = -1;
+                fill.Solid();
+                // fill.Type = 1;
+                fill.ForeColor.RGB = hexToColorInt(style.background);
+                fill.Transparency = 0;
+            }
+            console.log(fill.Type)
         }
         if (style.valign) {
             const valignMap: Record<string, number> = {

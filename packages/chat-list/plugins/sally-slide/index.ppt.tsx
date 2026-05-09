@@ -98,6 +98,12 @@ export class Start extends ChatPluginBase implements IChatPlugin {
 
     return await super.onReceive(message);
   };
+  // render = () => {
+  //   // return (
+  //   //   <SlideApiText />
+  //   // )
+  // }
+
 }
 
 export default new Start();

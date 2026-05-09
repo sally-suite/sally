@@ -199,7 +199,7 @@ export default React.memo(function Table({
           {t('common.table.set_style')}
         </IconButton>
         {
-          (docType === 'doc' || docType === 'sheet' || docType == 'email') && (
+          (docType === 'doc' || docType === 'sheet' || docType == 'email'|| docType == 'slide') && (
             <>
               {/* <IconButton
                 title={t('common.table.set_style_tip')}

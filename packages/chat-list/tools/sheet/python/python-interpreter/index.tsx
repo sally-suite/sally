@@ -174,7 +174,8 @@ export const func = async ({
 export default {
     type: 'function',
     name: 'python_interpreter',
-    description: "Run Python to analyze your spreadsheet or do other works.",
+    description: "Run Python in an isolated environment for complex data analysis, statistical tasks, and generating visualizations. NOTE: It cannot directly modify the current spreadsheet's formatting or styles (like background colors). Use code_interpreter for formatting tasks.",
+
     parameters: {
         "type": "object",
         "properties": {

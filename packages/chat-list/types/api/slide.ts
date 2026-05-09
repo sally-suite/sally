@@ -115,6 +115,7 @@ export interface ISlideService {
     }) => Promise<ShapeInfo>;
     add_table: (slideId: string, params: FriendlyTableOptions) => Promise<ShapeInfo>;
     update_table: (slideId: string, shapeId: string, options: FriendlyTableUpdateOptions) => Promise<ShapeInfo>;
+    get_table_style: (slideId: string, shapeId: string) => Promise<{ tableBackground?: string; rowCount: number; colCount: number; cells: Record<string, CellStyle> }>;
     apply_theme: (params: {
         slideIds?: string[];
         primaryColor?: string;

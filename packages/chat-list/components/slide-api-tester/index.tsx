@@ -65,6 +65,13 @@ const METHODS = [
             }
         }
     },
+    {
+        name: 'get_table_style',
+        args: {
+            slideId: '256',
+            shapeId: '4'
+        }
+    },
     { name: 'delete_shape', args: { slideId: '', shapeId: '' } },
     { name: 'set_text', args: { slideId: '', shapeId: '', text: 'Updated Text' } },
     { name: 'set_text_style', args: { slideId: '', shapeId: '', params: { font: { size: 24, bold: true, color: '#FF0000', italic: true }, align: 'center' } } },
@@ -118,7 +125,7 @@ export default function SlideApiTester() {
                 selectedMethod === 'set_text' || selectedMethod === 'set_text_style' || selectedMethod == 'delete_slide' ||
                 selectedMethod === 'set_shape_style' || selectedMethod === 'set_shape_geometry' || selectedMethod == 'reorder_slides' ||
                 selectedMethod === 'set_slide_background' || selectedMethod === 'insert_image' || selectedMethod === 'delete_shape' ||
-                selectedMethod === 'add_table' || selectedMethod === 'update_table' || selectedMethod === 'apply_theme') {
+                selectedMethod === 'add_table' || selectedMethod === 'get_table_style' || selectedMethod === 'update_table' || selectedMethod === 'apply_theme') {
                 // These take (id, params) or similar
                 const args = Object.values(params);
                 res = await apiFunc(...args);

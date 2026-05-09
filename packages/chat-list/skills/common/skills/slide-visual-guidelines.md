@@ -82,6 +82,12 @@ These guidelines ensure all slides maintain a professional, premium, and consist
 - **OVAL**: Use for icon containers or accent dots.
 - **SHADOWS**: Keep subtle (opacity: 0.15, blur: 6). Use `shadow: { type: "outer", color: "000000", blur: 6, offset: 2, angle: 135, opacity: 0.15 }`.
 
+## Table Design
+
+- **Background Matching**: Tables do NOT support transparent backgrounds and default to white. You **must** explicitly set the `background` in `cellStyle` to match the color of the slide or the area where the table is placed.
+- **Three-Line Style**: By default, tables use a clean "three-line" professional style. Focus on text alignment and contrast rather than heavy borders.
+- **Text Contrast**: Always ensure the font `color` in `cellStyle` or `cells` has high contrast with the chosen `background` color.
+
 ## Spacing & Alignment
 
 - Maintain a consistent grid across the deck.

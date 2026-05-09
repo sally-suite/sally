@@ -21,12 +21,14 @@ This is JavaScript code executed in a browser environment to edit PowerPoint sli
 - `LAYOUT_WIDE`: 13.3" × 7.5"
 
 ### DESIGN & LAYOUT TIPS:
-- **Vertical Centering**: Native vertical alignment is not supported. To center text vertically within a shape or area, calculate the `top` offset manually:
+- **Vertical Centering (Shapes)**: Native vertical alignment for geometric shapes and textboxes is not supported. To center text vertically within a shape or area, calculate the `top` offset manually:
   - `textHeight (inches) ≈ (fontSize * 1.2) / 72`
   - `internalPadding ≈ 3 / 72` (compensation for default textbox margins)
   - `textboxTop = (containerTop + containerHeight / 2) - (textHeight / 2) - internalPadding`
-- **Shape Text**: Geometric shapes (currently only use "rectangle") can contain text. You don't always need a separate textbox. However, for precise vertical positioning, using a separate textbox with a calculated `top` is recommended.
+- **Vertical Centering (Tables)**: Unlike shapes, table cells **do** support native vertical alignment via the `valign` property (`"top"`, `"middle"`, `"bottom"`). For professional-looking tables, it is recommended to set `valign: "middle"` in the `cellStyle`.
+- **Shape Text**: Geometric shapes (currently only use "rectangle") can contain text. You don't always need a separate textbox. However, for precise vertical positioning in shapes, using a separate textbox with a calculated `top` is recommended.
 - **Lines**: The "line" shape does not support text. Its length is the diagonal length of its bounding box defined by `width` and `height`. For a vertical line, set `width: 0`. For a horizontal line, set `height: 0`.
+- **Table Backgrounds**: Tables do **not** support transparency and default to a white background. If you place a table on a colored background or shape, you **must** set `cellStyle: { background: "..." }` to the matching hex color (without "#") to ensure it blends in.
 
 
 ### ICONS:
@@ -293,21 +295,34 @@ await slideApi.find_replace_text({
 const { slides } = await slideApi.get_slides_overview();
 const slideId = slides[0].slideId;
 
-// Create a styled table
+// Create a styled table on a colored background
+// First, create a background panel
+await slideApi.add_shape(slideId, {
+  type: "rectangle",
+  left: 0.5, top: 1.5, width: 9, height: 3,
+  style: { fillColor: "F2F2F2" } // Light gray background
+});
+
+// Create the table and match its background to the panel color
 const table = await slideApi.add_table(slideId, {
   data: [
     ["Product", "Price", "Stock"],
     ["Widget A", "$10", "In Stock"],
     ["Gadget B", "$20", "Out of Stock"]
   ],
-  theme: "accent1",
-  layout: { left: 0.5, top: 2, width: 7 }
+  layout: { left: 1, top: 2, width: 8 },
+  cellStyle: { 
+    background: "F2F2F2", // Match the background panel color
+    color: "333333",      // Ensure high contrast
+    fontSize: 12,
+    valign: "middle"      // Center text vertically in cells
+  }
 });
 
 // Update specific cells
 await slideApi.update_table(slideId, table.shapeId, {
   cells: {
-    "2,2": { text: "Restocked", color: "#16A34A", bold: true }
+    "2,2": { text: "Restocked", color: "16A34A", bold: true }
   }
 });
 ```

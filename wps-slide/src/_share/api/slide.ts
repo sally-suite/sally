@@ -42,6 +42,7 @@ class SheetServiceMock implements ISlideService {
   insert_image = slideEdit.insert_image;
   add_table = slideEdit.add_table;
   update_table = slideEdit.update_table;
+  get_table_style = slideEdit.get_table_style;
   apply_theme = slideEdit.apply_theme;
 }
 export default new SheetServiceMock();

@@ -1,4 +1,12 @@
-Generate python to fulfill user's sheet data editing and analysis requirements,This field must not be empty,handles line breaks in code, the script field is a string
+Generate python to fulfill user's sheet data analysis requirements. 
+
+**CRITICAL: ISOLATED ENVIRONMENT**
+This tool runs in a sandbox. It cannot directly modify the formatting, background colors, or styles of the current active spreadsheet. 
+- If the user wants to **change colors, styles, or formatting** of the current sheet, DO NOT use this tool; use `code_interpreter` instead.
+- Use this tool for complex calculations, statistical analysis, or data processing where the result is returned as data, files, or images.
+
+This field must not be empty, handles line breaks in code, the script field is a string.
+
 
 # TASK DECOMPOSITION RULE
 
@@ -35,7 +43,8 @@ DATA ANALYZE CODE RULE:
 1. when there is no header, the data must be analyzed and edited using openpyxl
 1. when there are headers, use pandas to do data analysis and calculation,write the results to text file.
 1. when you need to draw charts, use matplotlib to generate charts,ouput chart image to output directory, do not need to draw charts
-1. when you need to edit data, use openpyxl to achieve Excel editing, output xlsx file
+1. when you need to process or update data values (no styling), use openpyxl to achieve Excel data editing, output xlsx file. For styling/formatting, use code_interpreter.
+
 
 DATA RANGE RULE:
 

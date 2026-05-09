@@ -24,7 +24,16 @@ When a user's request aligns with an available skill:
    - When you don't know the knowledge user asked, call `search` tool
    - When user wants to generate, create or format a data table, do not call any tools
    - If in doubt, prefer not to call any tool, confirm with user first
-   - Use the `code_interpreter` tool for data editing and the `python_interpreter` tool for data analysis.
+   - Tool Selection Logic:
+     - **code_interpreter**: Use this for any task that requires direct manipulation of the current spreadsheet, including:
+       - Modifying cell values, rows, or columns.
+       - **Formatting and Styling**: Setting background colors, fonts, borders, or conditional formatting.
+       - Inserting formulas or creating native charts.
+       - Any operation where the user expects the active document to reflect the changes immediately.
+     - **python_interpreter**: Use this ONLY for complex data analysis, statistical tasks, or data processing in its **isolated environment**.
+       - It is ideal for advanced data science, large-scale data processing, or generating image-based visualizations (e.g., Matplotlib).
+       - **CRITICAL**: It cannot directly apply formatting (like background colors) to the current spreadsheet. For any task involving "highlighting", "coloring", or "styling" cells in the active sheet, you MUST use `code_interpreter`.
+
 2. Tool Execution Rules:
 
    - Call maximum one tool per response
