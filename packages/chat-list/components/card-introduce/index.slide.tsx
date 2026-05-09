@@ -83,7 +83,7 @@ export default function ToolList() {
                                     <Avatar icon={plg.icon} />
                                 </div>
                                 <div className='flex flex-col items-start text-sm overflow-hidden'>
-                                    <div className='font-bold text-gray-900 max-w-fit'>
+                                    <div className='font-bold text-gray-900 truncate overflow-ellipsis whitespace-nowrap'>
                                         {plg.name}
                                     </div>
                                     <div className=' text-gray-700 w-full overflow-hidden truncate overflow-ellipsis whitespace-nowrap'>
