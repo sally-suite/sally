@@ -3,7 +3,7 @@
         <tabs>
             <tab id="wpsAddinTab" label="Sally">
                 <group id="sallyHelperGroup" label="Sally助手">
-                    <button id="btn_dev_sally" label="启动 Sally" onAction="ribbon.OnAction"
+                    <button id="btn_agent_sally" label="启动 Sally" onAction="ribbon.OnAction"
                         getImage="ribbon.GetImage" getVisible="ribbon.OnGetVisible" size="large" />
                     <separator id="separator1" />
                 </group>

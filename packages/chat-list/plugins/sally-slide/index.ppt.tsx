@@ -8,9 +8,9 @@ import CardIntroduce from 'chat-list/components/card-introduce';
 import ContextSlide from 'chat-list/components/context-slide';
 // import SlideRender from 'chat-list/components/render-slide';
 import CardPrompts from 'chat-list/components/card-prompts';
-import SlideApiText from 'chat-list/components/slide-api-tester';
-import { main } from './eidt-slide'
-import slideApi from '@api/slide'
+// import SlideApiText from 'chat-list/components/slide-api-tester';
+// import { main } from './eidt-slide'
+// import slideApi from '@api/slide'
 // import create from './slide'
 // import pptxgenjs from 'pptxgenjs'
 // import { base64ToBlob } from 'chat-list/utils';
@@ -21,7 +21,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   icon = sallyPng;
   // model = null;
   action = "sally";
-  mode = 'custom';
+  mode = 'chat';
   placeholder = i18n.t('doc.agent.sally.placeholder', 'Input your message...');
   description = "Your AI Assistant, powered by GPT or Gemini.";
   introduce = () => {
@@ -98,9 +98,6 @@ export class Start extends ChatPluginBase implements IChatPlugin {
 
     return await super.onReceive(message);
   };
-  render() {
-    return <SlideApiText />;
-  }
 }
 
 export default new Start();
