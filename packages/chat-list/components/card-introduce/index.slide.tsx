@@ -9,7 +9,8 @@ import { useNavigate } from 'react-router-dom';
 
 const AGENTS: { [x: string]: string[] } = {
     google: ['vision', 'image', 'uml', 'formula', 'python'],
-    office: ['vision', 'image', 'uml', 'formula', 'python']
+    office: ['vision', 'image', 'uml', 'formula', 'python'],
+    wps: ['vision', 'image', 'uml', 'python']
 };
 
 export default function ToolList() {
