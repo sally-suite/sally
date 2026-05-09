@@ -1,6 +1,14 @@
 /// <reference types="wpp-jsapi-declare" />
 
+declare const wps: any;
+
 import { CellStyle, FriendlyTableOptions, FriendlyTableUpdateOptions, ShapeInfo, ShapeParams, ShapeStyle, SlideInfo, TextStyleParams } from "chat-list/types/api/slide";
+
+/**
+ * Conversion utility: 1 inch = 72 points
+ */
+const INCH_TO_POINTS = 72;
+const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * WPS JS API 迁移实现
@@ -195,8 +203,8 @@ async function applyShapeStyle(shape: any, style: ShapeStyle): Promise<void> {
                 line.Weight = style.borderWidth;
             }
             if (style.borderStyle === "dash") {
-                // WPS LineStyle: msoLineDash = 2
-                line.DashStyle = 2;
+                // WPS LineStyle: msoLineDash = 4
+                line.DashStyle = 4;
             } else {
                 // solid: msoLineSolid = 1
                 line.DashStyle = 1;
@@ -207,6 +215,23 @@ async function applyShapeStyle(shape: any, style: ShapeStyle): Promise<void> {
         // WPS Transparency 0-1，opacity 转换：transparency = 1 - opacity
         const fill = await shape.Fill;
         fill.Transparency = 1 - style.opacity;
+    }
+    if (style.shadow !== undefined) {
+        const shadow = await shape.Shadow;
+        if (style.shadow) {
+            shadow.Visible = true;
+            // 默认设置一个常用的阴影效果 (对应 msoShadow17)
+            shadow.Type = 21;
+            shadow.ForeColor.RGB = hexToColorInt("#000000"); // 黑色
+            shadow.Transparency = 0.6; // 50% 透明度
+            shadow.OffsetX = 2;
+            shadow.OffsetY = 2;
+            shadow.Size = 100; // 1-200
+            shadow.Blur = 4;
+
+        } else {
+            shadow.Visible = false;
+        }
     }
     if (style.font) {
         try {
@@ -258,6 +283,17 @@ function hexToColorInt(hex: string): number {
     return r + g * 256 + b * 65536;
 }
 
+function getExtensionFromMimeType(mimeType: string) {
+    const extensions: any = {
+        'image/jpeg': 'jpg',
+        'image/png': 'png',
+        'image/gif': 'gif',
+        'image/bmp': 'bmp',
+        'image/webp': 'webp'
+    };
+    return extensions[mimeType.toLowerCase()] || 'png';
+}
+
 /**
  * 读取 WPS Shape 信息，返回 ShapeInfo 结构
  */
@@ -290,7 +326,7 @@ async function readShapeInfo(shape: any): Promise<ShapeInfo> {
             typeStr = "rectangle";
         }
     }
-
+    console.log(shape)
     const left = await shape.Left;
     const top = await shape.Top;
     const width = await shape.Width;
@@ -325,10 +361,10 @@ async function readShapeInfo(shape: any): Promise<ShapeInfo> {
     return {
         shapeId: String(id),
         type: typeStr,
-        left,
-        top,
-        width,
-        height,
+        left: round2(left / INCH_TO_POINTS),
+        top: round2(top / INCH_TO_POINTS),
+        width: round2(width / INCH_TO_POINTS),
+        height: round2(height / INCH_TO_POINTS),
         text,
         table,
     };
@@ -340,11 +376,19 @@ async function readShapeInfo(shape: any): Promise<ShapeInfo> {
  * 获取所有幻灯片概览
  * 对应 ISlideService.get_slides_overview
  */
-export async function get_slides_overview(): Promise<{ slides: SlideInfo[] }> {
+export async function get_slides_overview(): Promise<{
+    width: number;
+    height: number;
+    slides: SlideInfo[]
+}> {
     const app = getApp();
     const presentation = await app.ActivePresentation;
     const slides = await presentation.Slides;
     const count = await slides.Count;
+
+    const pageSetup = await presentation.PageSetup;
+    const width = await pageSetup.SlideWidth;
+    const height = await pageSetup.SlideHeight;
 
     const result: SlideInfo[] = [];
     for (let i = 1; i <= count; i++) {
@@ -369,7 +413,11 @@ export async function get_slides_overview(): Promise<{ slides: SlideInfo[] }> {
             texts,
         });
     }
-    return { slides: result };
+    return {
+        width: round2(width / INCH_TO_POINTS),
+        height: round2(height / INCH_TO_POINTS),
+        slides: result
+    };
 }
 
 /**
@@ -547,17 +595,17 @@ export async function add_shape(
     if (params.type === "textbox") {
         shape = await shapes.AddTextbox(
             1, // msoTextOrientationHorizontal
-            params.left,
-            params.top,
-            params.width,
-            params.height
+            params.left * INCH_TO_POINTS,
+            params.top * INCH_TO_POINTS,
+            params.width * INCH_TO_POINTS,
+            params.height * INCH_TO_POINTS
         );
     } else if (params.type === "line") {
         shape = await shapes.AddLine(
-            params.left,
-            params.top,
-            params.left + params.width,
-            params.top + params.height
+            params.left * INCH_TO_POINTS,
+            params.top * INCH_TO_POINTS,
+            (params.left + params.width) * INCH_TO_POINTS,
+            (params.top + params.height) * INCH_TO_POINTS
         );
     } else {
         // 形状类型映射到 WPS MsoAutoShapeType
@@ -569,10 +617,10 @@ export async function add_shape(
         const msoType = shapeTypeMap[params.type] ?? 1;
         shape = await shapes.AddShape(
             msoType,
-            params.left,
-            params.top,
-            params.width,
-            params.height
+            params.left * INCH_TO_POINTS,
+            params.top * INCH_TO_POINTS,
+            params.width * INCH_TO_POINTS,
+            params.height * INCH_TO_POINTS
         );
     }
 
@@ -603,14 +651,14 @@ export async function update_shape(
     const slide = await getSlideById(slideId);
     const shape = await getShapeById(slide, shapeId);
 
-    if (params.left !== undefined) await shape.Left(params.left);
-    if (params.top !== undefined) await shape.Top(params.top);
-    if (params.width !== undefined) await shape.Width(params.width);
-    if (params.height !== undefined) await shape.Height(params.height);
+    if (params.left !== undefined) shape.Left = params.left * INCH_TO_POINTS;
+    if (params.top !== undefined) shape.Top = params.top * INCH_TO_POINTS;
+    if (params.width !== undefined) shape.Width = params.width * INCH_TO_POINTS;
+    if (params.height !== undefined) shape.Height = params.height * INCH_TO_POINTS;
     if (params.text !== undefined) {
         const tf = await shape.TextFrame;
         const tr = await tf.TextRange;
-        await tr.Text(params.text);
+        tr.Text = params.text;
     }
     if (params.style) {
         await applyShapeStyle(shape, params.style);
@@ -652,7 +700,7 @@ export async function set_text(
     const shape = await getShapeById(slide, shapeId);
     const tf = await shape.TextFrame;
     const tr = await tf.TextRange;
-    await tr.Text(text);
+    tr.Text = text;
 
     if (style) {
         await set_text_style(slideId, shapeId, style);
@@ -676,29 +724,29 @@ export async function set_text_style(
     const tr = await tf.TextRange;
 
     // 获取目标段落和文字区间
-    let targetRange: any;
-    if (params.paragraphIndex !== undefined) {
-        const paragraphs = await tr.Paragraphs();
-        const para = await paragraphs.Item(params.paragraphIndex + 1); // 转为 1-based
-        if (params.runIndex !== undefined) {
-            const runs = await para.Runs();
-            targetRange = await runs.Item(params.runIndex + 1);
-        } else {
-            targetRange = para;
-        }
-    } else {
-        targetRange = tr;
-    }
+    const targetRange = tr;
+    // if (params.paragraphIndex !== undefined) {
+    //     const paragraphs = await tr.Paragraphs();
+    //     const para = await paragraphs.Item(params.paragraphIndex + 1); // 转为 1-based
+    //     if (params.runIndex !== undefined) {
+    //         const runs = await para.Runs();
+    //         targetRange = await runs.Item(params.runIndex + 1);
+    //     } else {
+    //         targetRange = para;
+    //     }
+    // } else {
+    //     targetRange = tr;
+    // }
 
     if (params.font) {
         const font = await targetRange.Font;
-        if (params.font.name) await font.Name(params.font.name);
-        if (params.font.size !== undefined) await font.Size(params.font.size);
-        if (params.font.bold !== undefined) await font.Bold(params.font.bold ? -1 : 0);
-        if (params.font.italic !== undefined) await font.Italic(params.font.italic ? -1 : 0);
-        if (params.font.underline !== undefined) await font.Underline(params.font.underline ? 1 : 0);
+        if (params.font.name) font.Name = params.font.name;
+        if (params.font.size !== undefined) font.Size = params.font.size;
+        if (params.font.bold !== undefined) font.Bold = params.font.bold;
+        if (params.font.italic !== undefined) font.Italic = params.font.italic;
+        if (params.font.underline !== undefined) font.Underline = params.font.underline;
         if (params.font.color) {
-            await font.Color.RGB(hexToColorInt(params.font.color));
+            font.Color.RGB = hexToColorInt(params.font.color);
         }
     }
 
@@ -710,7 +758,7 @@ export async function set_text_style(
             justify: 4,
         };
         const pf = await targetRange.ParagraphFormat;
-        await pf.Alignment(alignMap[params.align] ?? 1);
+        pf.Alignment = alignMap[params.align] ?? 1;
     }
 
     return await readShapeInfo(shape);
@@ -759,7 +807,7 @@ export async function find_replace_text(params: {
                 const matches = currentText.match(regex);
                 if (matches) {
                     const newText = currentText.replace(regex, params.replace);
-                    await tr.Text(newText);
+                    tr.Text = newText;
                     replacedCount += matches.length;
                 }
             } catch (_) {
@@ -804,11 +852,11 @@ export async function set_shape_geometry(
     const slide = await getSlideById(slideId);
     const shape = await getShapeById(slide, shapeId);
 
-    if (params.left !== undefined) await shape.Left(params.left);
-    if (params.top !== undefined) await shape.Top(params.top);
-    if (params.width !== undefined) await shape.Width(params.width);
-    if (params.height !== undefined) await shape.Height(params.height);
-    if (params.rotation !== undefined) await shape.Rotation(params.rotation);
+    if (params.left !== undefined) shape.Left = params.left * INCH_TO_POINTS;
+    if (params.top !== undefined) shape.Top = params.top * INCH_TO_POINTS;
+    if (params.width !== undefined) shape.Width = params.width * INCH_TO_POINTS;
+    if (params.height !== undefined) shape.Height = params.height * INCH_TO_POINTS;
+    if (params.rotation !== undefined) shape.Rotation = params.rotation;
 
     return await readShapeInfo(shape);
 }
@@ -834,7 +882,7 @@ export async function set_slide_background(
     } else if (params.type === "color" && params.color) {
         await fill.Solid();
         const colorInt = hexToColorInt(params.color);
-        await fill.ForeColor.RGB(colorInt);
+        fill.ForeColor.RGB = colorInt;
     } else if (params.type === "image" && params.imageBase64) {
         // WPS JS API 暂不直接支持 base64 设置背景图，
         // 需先将 base64 写入临时文件或通过 PictureUserFillURL 方式
@@ -874,17 +922,76 @@ export async function insert_image(
             params.url,
             false, // LinkToFile
             true,  // SaveWithDocument
-            params.left,
-            params.top,
-            params.width,
-            params.height
+            params.left * INCH_TO_POINTS,
+            params.top * INCH_TO_POINTS,
+            params.width * INCH_TO_POINTS,
+            params.height * INCH_TO_POINTS
         );
     } else if (params.base64) {
-        // WPS WebOffice：通过 Presentation.InsertImageByBase64 方式（如可用）
-        // 桌面版 WPS：暂不支持直接 base64 插图，需先保存为文件
-        // 此处提供桌面版回退方案
-        console.warn("insert_image: base64 模式在 WPS WebOffice 中建议先上传获取 URL，再用 url 模式");
-        throw new Error("WPS JS API 不直接支持 base64 图片插入，请先上传获取 URL");
+        try {
+            // 1. 解析Base64数据
+            const parts = params.base64.split(';base64,');
+            const contentType = parts[0].split(':')[1];
+            const extension = getExtensionFromMimeType(contentType);
+
+            const app = getApp();
+            let tempDir;
+            try {
+                // 尝试使用活动演示文稿的路径
+                const presentation = await app.ActivePresentation;
+                tempDir = await presentation.Path;
+                if (!tempDir) {
+                    tempDir = await wps.FileSystem.tmpdir();
+                }
+            } catch (e) {
+                tempDir = await wps.FileSystem.tmpdir();
+            }
+            const tempFilePath = `${tempDir}/wps_temp_img_${Date.now()}.${extension}`;
+
+            // 3. 确保目录存在
+            try {
+                await wps.FileSystem.mkdirSync(tempDir);
+            } catch (e) {
+                // 忽略
+            }
+
+            // 4. 将Base64转换为二进制数据
+            const binaryStr = atob(parts[1]);
+            const bytes = new Uint8Array(binaryStr.length);
+            for (let i = 0; i < binaryStr.length; i++) {
+                bytes[i] = binaryStr.charCodeAt(i);
+            }
+
+            let binaryString = '';
+            bytes.forEach(byte => {
+                binaryString += String.fromCharCode(byte);
+            });
+
+            await wps.FileSystem.writeAsBinaryString(tempFilePath, binaryString);
+
+            // 5. 插入图片到Slide
+            shape = await shapes.AddPicture(
+                tempFilePath,
+                false,
+                true,
+                params.left * INCH_TO_POINTS,
+                params.top * INCH_TO_POINTS,
+                params.width * INCH_TO_POINTS,
+                params.height * INCH_TO_POINTS
+            );
+
+            // 6. 延迟删除临时文件
+            setTimeout(async () => {
+                try {
+                    await wps.FileSystem.Remove(tempFilePath);
+                } catch (e) {
+                    console.warn("删除临时文件失败:", e);
+                }
+            }, 5000);
+        } catch (error: any) {
+            console.error("插入Base64图片失败:", error);
+            throw new Error("插入Base64图片失败: " + error.message);
+        }
     } else {
         throw new Error("insert_image 需提供 url 或 base64 参数");
     }
@@ -912,36 +1019,51 @@ export async function add_table(
     const colCount = data[0]?.length ?? 0;
 
     // 位置和尺寸（pt）
-    const left = params.layout?.left ?? 50;
-    const top = params.layout?.top ?? 100;
-    const width = params.layout?.width ?? 600;
-    const height = params.layout?.height ?? 200;
+    const left = (params.layout?.left ?? 0.7) * INCH_TO_POINTS;
+    const top = (params.layout?.top ?? 1.4) * INCH_TO_POINTS;
+    const width = (params.layout?.width ?? 8.3) * INCH_TO_POINTS;
+    const height = (params.layout?.height ?? 2.8) * INCH_TO_POINTS;
 
     // WPS AddTable(rows, cols, left, top, width, height)
     const shape = await shapes.AddTable(rowCount, colCount, left, top, width, height);
     const table = await shape.Table;
 
-    // 填充数据
+    // 1. 填充数据并应用基础样式
     for (let r = 0; r < rowCount; r++) {
         for (let c = 0; c < colCount; c++) {
             const cell = await table.Cell(r + 1, c + 1);
             const cellTf = await cell.Shape.TextFrame;
             const cellTr = await cellTf.TextRange;
-            await cellTr.Text(data[r][c] ?? "");
+            cellTr.Text = data[r][c] ?? "";
 
             // 表头样式
             if (r === 0 && params.hasHeader !== false) {
-                const font = await cellTr.Font;
-                await font.Bold(-1);
+                cellTr.Font.Bold = true;
+            } else {
+                cellTr.Font.Bold = false;
             }
 
-            // 单元格级样式
-            const cellKey = `${r},${c}` as const;
-            if (params.cells?.[cellKey]) {
-                await applyCellStyle(cell, params.cells[cellKey]);
-            } else if (params.cellStyle) {
-                await applyCellStyle(cell, params.cellStyle);
+            // 应用基础样式
+            const baseStyle = params.cellStyle || {
+                align: 'center',
+                valign: 'middle'
+            };
+            await applyCellStyle(cell, baseStyle);
+        }
+    }
+
+    // 2. 应用特定单元格样式（覆盖基础样式）
+    if (params.cells) {
+        for (const [key, cellStyle] of Object.entries(params.cells)) {
+            const [rStr, cStr] = key.split(",");
+            const r = parseInt(rStr, 10);
+            const c = parseInt(cStr, 10);
+            const cell = await table.Cell(r + 1, c + 1);
+            if ((cellStyle as any).text !== undefined) {
+                const cellTr = await cell.Shape.TextFrame.TextRange;
+                cellTr.Text = (cellStyle as any).text;
             }
+            await applyCellStyle(cell, cellStyle);
         }
     }
 
@@ -950,8 +1072,8 @@ export async function add_table(
         for (let c = 0; c < params.columns.length; c++) {
             const colCfg = params.columns[c];
             if (colCfg?.width) {
-                const col = await table.Columns.Item(c + 1);
-                await col.Width(colCfg.width);
+                const col = table.Columns.Item(c + 1);
+                col.Width = colCfg.width * INCH_TO_POINTS;
             }
         }
     }
@@ -961,8 +1083,8 @@ export async function add_table(
         for (let r = 0; r < params.rows.length; r++) {
             const rowCfg = params.rows[r];
             if (rowCfg?.height) {
-                const row = await table.Rows.Item(r + 1);
-                await row.Height(rowCfg.height);
+                const row = table.Rows.Item(r + 1);
+                row.Height = rowCfg.height * INCH_TO_POINTS;
             }
         }
     }
@@ -997,28 +1119,16 @@ export async function update_table(
         for (let r = 0; r < options.data.length; r++) {
             for (let c = 0; c < options.data[r].length; c++) {
                 const cell = await table.Cell(r + 1, c + 1);
+                if (!cell) {
+                    continue;
+                }
                 const cellTr = await cell.Shape.TextFrame.TextRange;
-                await cellTr.Text(options.data[r][c] ?? "");
+                cellTr.Text = options.data[r][c] ?? "";
             }
         }
     }
 
-    // 更新单元格
-    if (options.cells) {
-        for (const [key, cellStyle] of Object.entries(options.cells)) {
-            const [rStr, cStr] = key.split(",");
-            const r = parseInt(rStr, 10);
-            const c = parseInt(cStr, 10);
-            const cell = await table.Cell(r + 1, c + 1);
-            if (cellStyle.text !== undefined) {
-                const cellTr = await cell.Shape.TextFrame.TextRange;
-                await cellTr.Text(cellStyle.text);
-            }
-            await applyCellStyle(cell, cellStyle);
-        }
-    }
-
-    // 全局样式
+    // 全局样式（基础样式）
     if (options.cellStyle) {
         const rowCount = await table.Rows.Count;
         const colCount = await table.Columns.Count;
@@ -1030,12 +1140,27 @@ export async function update_table(
         }
     }
 
+    // 更新单元格（覆盖基础样式）
+    if (options.cells) {
+        for (const [key, cellStyle] of Object.entries(options.cells)) {
+            const [rStr, cStr] = key.split(",");
+            const r = parseInt(rStr, 10);
+            const c = parseInt(cStr, 10);
+            const cell = await table.Cell(r + 1, c + 1);
+            if (cellStyle.text !== undefined) {
+                const cellTr = await cell.Shape.TextFrame.TextRange;
+                cellTr.Text = cellStyle.text;
+            }
+            await applyCellStyle(cell, cellStyle);
+        }
+    }
+
     // 更新布局
     if (options.layout) {
-        if (options.layout.left !== undefined) await shape.Left(options.layout.left);
-        if (options.layout.top !== undefined) await shape.Top(options.layout.top);
-        if (options.layout.width !== undefined) await shape.Width(options.layout.width);
-        if (options.layout.height !== undefined) await shape.Height(options.layout.height);
+        if (options.layout.left !== undefined) shape.Left = options.layout.left * INCH_TO_POINTS;
+        if (options.layout.top !== undefined) shape.Top = options.layout.top * INCH_TO_POINTS;
+        if (options.layout.width !== undefined) shape.Width = options.layout.width * INCH_TO_POINTS;
+        if (options.layout.height !== undefined) shape.Height = options.layout.height * INCH_TO_POINTS;
     }
 
     return await readShapeInfo(shape);
@@ -1050,28 +1175,63 @@ async function applyCellStyle(cell: any, style: CellStyle): Promise<void> {
         const tf = await cellShape.TextFrame;
         const tr = await tf.TextRange;
         const font = await tr.Font;
-
-        if (style.bold !== undefined) await font.Bold(style.bold ? -1 : 0);
-        if (style.italic !== undefined) await font.Italic(style.italic ? -1 : 0);
-        if (style.fontSize !== undefined) await font.Size(style.fontSize);
-        if (style.color) await font.Color.RGB(hexToColorInt(style.color));
+        if (style.fontName !== undefined) font.Name = style.fontName;
+        if (style.bold !== undefined) font.Bold = style.bold;
+        if (style.italic !== undefined) font.Italic = style.italic;
+        if (style.fontSize !== undefined) font.Size = style.fontSize;
+        if (style.color) font.Color.RGB = hexToColorInt(style.color);
         if (style.align) {
             const alignMap: Record<string, number> = { left: 1, center: 2, right: 3 };
             const pf = await tr.ParagraphFormat;
-            await pf.Alignment(alignMap[style.align] ?? 1);
+            pf.Alignment = alignMap[style.align] ?? 1;
         }
         if (style.background) {
             const fill = await cellShape.Fill;
-            await fill.Solid();
-            await fill.ForeColor.RGB(hexToColorInt(style.background));
+            fill.Solid();
+            fill.ForeColor.RGB = hexToColorInt(style.background);
         }
         if (style.valign) {
             const valignMap: Record<string, number> = {
-                top: 1,    // ppAlignTop
-                middle: 2, // ppAlignMiddle
-                bottom: 3, // ppAlignBottom
+                top: 2,    // ppAlignTop
+                middle: 3, // ppAlignMiddle
+                bottom: 4, // ppAlignBottom
             };
-            await tf.TextRange.ParagraphFormat.Alignment(valignMap[style.valign] ?? 1);
+            tf.VerticalAnchor = valignMap[style.valign] ?? 3;
+        }
+        if (style.border) {
+            const border = style.border;
+            const [widthStr, styleStr, colorStr] = border.split(" ");
+            const width = parseFloat(widthStr);
+            const borderStyle = styleStr;
+            const color = colorStr;
+            const cellBorders = await cell.Borders;
+            const ppBorderBottom = 3;
+            const ppBorderTop = 1;
+            const ppBorderLeft = 2;
+            const ppBorderRight = 4;
+            let dashStyle = 1;
+            if (borderStyle == 'dash') {
+                dashStyle = 4;
+            } else if (borderStyle == 'dot') {
+                dashStyle = 5;
+            }
+
+            cellBorders.Item(ppBorderBottom).ForeColor.RGB = hexToColorInt(color);
+            cellBorders.Item(ppBorderBottom).DashStyle = dashStyle;
+            cellBorders.Item(ppBorderBottom).Weight = width;
+
+            cellBorders.Item(ppBorderTop).ForeColor.RGB = hexToColorInt(color);
+            cellBorders.Item(ppBorderTop).DashStyle = dashStyle;
+            cellBorders.Item(ppBorderTop).Weight = width;
+
+            cellBorders.Item(ppBorderLeft).ForeColor.RGB = hexToColorInt(color);
+            cellBorders.Item(ppBorderLeft).DashStyle = dashStyle;
+            cellBorders.Item(ppBorderLeft).Weight = width;
+
+            cellBorders.Item(ppBorderRight).ForeColor.RGB = hexToColorInt(color);
+            cellBorders.Item(ppBorderRight).DashStyle = dashStyle;
+            cellBorders.Item(ppBorderRight).Weight = width;
+
         }
     } catch (e) {
         console.warn("applyCellStyle 失败:", e);
@@ -1113,9 +1273,10 @@ export async function apply_theme(params: {
                 const tf = await shape.TextFrame;
                 const tr = await tf.TextRange;
                 const font = await tr.Font;
-                if (params.fontFamily) await font.Name(params.fontFamily);
+                if (params.fontFamily)
+                    font.Name = params.fontFamily;
                 if (params.primaryColor) {
-                    await font.Color.RGB(hexToColorInt(params.primaryColor));
+                    font.Color.RGB = hexToColorInt(params.primaryColor);
                 }
             } catch (_) {
                 // 跳过无文本框的形状

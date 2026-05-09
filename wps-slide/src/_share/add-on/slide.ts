@@ -1,7 +1,5 @@
 import { ITableOption } from "chat-list/types/api/sheet";
-import { ISlideItem, PptStructure, Presentation, Slide } from "chat-list/types/api/slide";
-import { generatePPT, generateSlides } from 'chat-list/service/slide'
-import pptxgen from "pptxgenjs";
+import { Presentation, Slide } from "chat-list/types/api/slide";
 
 // Ensure `wps` is globally accessible
 declare const wps: {
@@ -10,56 +8,146 @@ declare const wps: {
     ApiEvent: any;
 };
 
+/**
+ * 获取 WPS Application 对象
+ */
+function getApp(): Wpp.Application {
+    if (typeof window !== "undefined" && (window as any).instance?.Application) {
+        return (window as any).instance.Application;
+    }
+    if (typeof window.Application !== "undefined") {
+        return window.Application as unknown as Wpp.Application;
+    }
+    throw new Error("WPS Application 对象未找到，请确认运行环境");
+}
+
+/**
+ * 将十六进制颜色字符串转为 WPS RGB 十进制整数 (BGR顺序)
+ */
+function hexToColorInt(hex: string): number {
+    const clean = hex.replace(/^#/, "");
+    const r = parseInt(clean.substring(0, 2), 16);
+    const g = parseInt(clean.substring(2, 4), 16);
+    const b = parseInt(clean.substring(4, 6), 16);
+    return r + g * 256 + b * 65536;
+}
+
+function getExtensionFromMimeType(mimeType: string) {
+    const extensions: any = {
+        'image/jpeg': 'jpg',
+        'image/png': 'png',
+        'image/gif': 'gif',
+        'image/bmp': 'bmp',
+        'image/webp': 'webp'
+    };
+    return extensions[mimeType.toLowerCase()] || 'png';
+}
+
 export const insertText = async (text: string, options: {
-    type?: 'text' | 'html' | 'title' | 'paragraph'
+    type?: 'text' | 'html' | 'title' | 'paragraph' | 'svg'
     position?: any
 } = {
         type: 'html',
         position: ''
     }): Promise<void> => {
+    const app = getApp();
+    const slide = await app.ActiveWindow.View.Slide;
+    const shapes = await slide.Shapes;
 
+    // Default position and size for the new textbox
+    const left = 100;
+    const top = 100;
+    const width = 400;
+    const height = 100;
 
-    return new Promise((resolve, reject) => {
-        Office.context.document.setSelectedDataAsync(
-            text,
-            {
-                coercionType: Office.CoercionType.Text
-            },
-            (asyncResult) => {
-                if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
-                    resolve(null);
-                } else {
-                    reject(asyncResult.error);
-                }
-            }
-        );
-    })
-
+    const shape = await shapes.AddTextbox(
+        1, // msoTextOrientationHorizontal
+        left,
+        top,
+        width,
+        height
+    );
+    const textFrame = await shape.TextFrame;
+    const textRange = await textFrame.TextRange;
+    textRange.Text = text;
 }
 
 
-export async function insertImage(base64Image: string) {
-    // Call Office.js to insert the image into the document.
-    // console.log(base64Image)
-    // 获取base64编码的内容
+export async function insertImage(base64: string, width?: number, height?: number, altTitle?: string, altDescription?: string) {
+    const app = getApp();
+    const slide = await app.ActiveWindow.View.Slide;
+    const shapes = await slide.Shapes;
 
-    const base64 = base64Image.split(',')[1];
-    return new Promise((resolve, reject) => {
-        Office.context.document.setSelectedDataAsync(
-            base64,
-            {
-                coercionType: Office.CoercionType.Image
-            },
-            (asyncResult) => {
-                if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
-                    resolve(null);
-                } else {
-                    reject(asyncResult.error);
-                }
+    try {
+        // 1. Parse Base64 data
+        const parts = base64.split(';base64,');
+        if (parts.length < 2) return;
+        const contentType = parts[0].split(':')[1];
+        const extension = getExtensionFromMimeType(contentType);
+
+        // 2. Prepare temp file path
+        let tempDir;
+        try {
+            const presentation = await app.ActivePresentation;
+            tempDir = await presentation.Path;
+            if (!tempDir) {
+                tempDir = await wps.FileSystem.tmpdir();
             }
-        );
-    })
+        } catch (e) {
+            tempDir = await wps.FileSystem.tmpdir();
+        }
+        const tempFilePath = `${tempDir}/wps_temp_img_${Date.now()}.${extension}`;
 
+        // 3. Ensure directory exists
+        try {
+            await wps.FileSystem.mkdirSync(tempDir);
+        } catch (e) { }
+
+        // 4. Convert Base64 to binary and write to file
+        const binaryStr = atob(parts[1]);
+        const bytes = new Uint8Array(binaryStr.length);
+        for (let i = 0; i < binaryStr.length; i++) {
+            bytes[i] = binaryStr.charCodeAt(i);
+        }
+
+        let binaryString = '';
+        bytes.forEach(byte => {
+            binaryString += String.fromCharCode(byte);
+        });
+
+        await wps.FileSystem.writeAsBinaryString(tempFilePath, binaryString);
+
+        // 5. Insert image to Slide
+        const left = 100;
+        const top = 100;
+        const w = width || 300;
+        const h = height || 300;
+
+        const shape = await shapes.AddPicture(
+            tempFilePath,
+            false, // LinkToFile
+            true,  // SaveWithDocument
+            left,
+            top,
+            w,
+            h
+        );
+
+        if (altTitle || altDescription) {
+            try {
+                await shape.AlternativeText(altTitle || altDescription);
+            } catch (e) { }
+        }
+
+        // 6. Delete temp file after a delay
+        setTimeout(async () => {
+            try {
+                await wps.FileSystem.Remove(tempFilePath);
+            } catch (e) { }
+        }, 5000);
+    } catch (error) {
+        console.error("insertImage failed:", error);
+    }
 }
 
 export const insertTable = async (values: string[][], options: ITableOption) => {
@@ -74,10 +162,63 @@ export const insertTable = async (values: string[][], options: ITableOption) => 
         theme = 'LIGHT_GREY',
     } = options;
 
+    const app = getApp();
+    const slide = await app.ActiveWindow.View.Slide;
+    const shapes = await slide.Shapes;
 
+    const rowCount = values.length;
+    const colCount = values[0]?.length ?? 0;
+
+    const left = 100;
+    const top = 100;
+    const width = 500;
+    const height = 200;
+
+    const shape = await shapes.AddTable(rowCount, colCount, left, top, width, height);
+    const table = await shape.Table;
+
+    for (let r = 1; r <= rowCount; r++) {
+        for (let c = 1; c <= colCount; c++) {
+            const cell = await table.Cell(r, c);
+            const cellTr = await cell.Shape.TextFrame.TextRange;
+            cellTr.Text = values[r - 1][c - 1] || "";
+
+            // Apply styling
+            const cellShape = await cell.Shape;
+            const fill = await cellShape.Fill;
+            fill.Solid();
+
+            if (r === 1) {
+                fill.ForeColor.RGB = hexToColorInt(headerRowColor);
+                cellTr.Font.Color.RGB = hexToColorInt(headerFontColor);
+                cellTr.Font.Bold = true;
+            } else {
+                const bgColor = r % 2 === 0 ? secondRowColor : firstRowColor;
+                fill.ForeColor.RGB = hexToColorInt(bgColor);
+                cellTr.Font.Color.RGB = hexToColorInt(rowFontColor);
+            }
+
+            // Borders
+            const cellBorders = await cell.Borders;
+            const borderColorsInt = hexToColorInt(borderColor);
+            for (let i = 1; i <= 4; i++) {
+                const border = await cellBorders.Item(i);
+                border.ForeColor.RGB = borderColorsInt;
+                border.Weight = 1;
+            }
+        }
+    }
 }
 
 export const getSelectedText = async (): Promise<string> => {
+    const app = getApp();
+    const selection = await app.ActiveWindow.Selection;
+    const type = await selection.Type;
+    // ppSelectionText = 3
+    if (type === 3) {
+        const textRange = await selection.TextRange;
+        return await textRange.Text;
+    }
     return "";
 }
 
@@ -102,7 +243,7 @@ export const registSelectEvent = (callback: (text: string) => void) => {
 }
 
 export const getSelectedImageInfo = (): Promise<{ title: string, description: string }> => {
-   
+
     return null;
 }
 
@@ -113,140 +254,16 @@ export async function generateSlide(elements: Slide[]) {
 
 
 export const createNewSlide = async () => {
-    await PowerPoint.run(async function (context) {
-        context.presentation.slides.add();
-        await context.sync();
-    })
+
 }
 
 let slideCount = 0;
 export async function createPage(title: string, text: string, list?: string[], image?: { src: string, height?: number, width?: number }, notes?: string) {
-    
-    let pptx = new pptxgen();
 
-    let slide = pptx.addSlide({
-        sectionTitle: title
-    });
-    let textWidth: any = 8;
-    let isLeft;
-    try {
-        if (image && image.src) {
-            if (slideCount++ % 2 == 0) {
-                isLeft = true;
-                slide.addImage({
-                    x: 0,
-                    y: 0,
-                    w: '38%',
-                    h: '100%',
-                    path: image.src
-                })
-            } else {
-                isLeft = false;
-                slide.addImage({
-                    x: '62%',
-                    y: 0,
-                    w: '38%',
-                    h: '100%',
-                    path: image.src,
-                })
-            }
-        }
-        if (image && image.src) {
-            textWidth = '62%';
-        }
-    } catch (e) { }
-
-    const texts: any = [];
-
-    let x: any;
-    if (isLeft) {
-        x = '38%';
-    } else {
-        x = 0;
-    }
-
-    slide.addText(title, { placeholder: 'Title', x, y: 1, w: textWidth, h: 0.5, fontSize: 36, fill: null, align: "left" });
-
-    if (text) {
-        texts.push({
-            text: text,
-            options: {
-                objectName: 'Content', placeholder: '1',
-                // w: textWidth,
-                h: 1,
-                fontSize: 20, bullet: false, fit: 'resize'
-            }
-        })
-    }
-    if (list && list.length > 0) {
-        texts.push({
-            text: list?.join('\n'),
-            options: {
-                objectName: 'Content',
-                placeholder: '1',
-                // w: textWidth,
-                h: 1,
-                fontSize: 20, bullet: true, fit: 'resize'
-            }
-        })
-    }
-
-    slide.addText(texts, {
-        x, y: 1, w: textWidth, fontSize: 20, h: '60%', fit: 'resize', valign: 'middle'
-    });
-
-
-
-    if (notes) {
-        slide.addNotes(notes);
-    }
-    // pptx.writeFile({ fileName: "react-demo.pptx" });
-    const result = await pptx.write({
-        outputType: 'base64'
-    }) as string;
-
-    await PowerPoint.run(async function (context) {
-        // context.presentation.slides.load(['items'])
-        // await context.sync();
-        // console.log(context.presentation.slides.items.length)
-        // context.presentation.slides.add();
-        context.presentation.slides.load(['items'])
-        await context.sync();
-
-        const items = context.presentation.slides.items;
-        console.log(items.length)
-        const slide = items[items.length - 1]
-        context.presentation.insertSlidesFromBase64(result, {
-            formatting: 'UseDestinationTheme',
-            targetSlideId: slide.id
-        });
-        await context.sync();
-    })
 }
 
 export async function createCover(title: string, subTitle: string) {
-    let pptx = new pptxgen();
 
-    let slide = pptx.addSlide({
-        sectionTitle: title
-    });
-
-    slide.addText(title, { placeholder: 'Title', x: 1, y: 2, w: 8, h: 0.5, fontSize: 56, fill: null, align: "center" });
-
-    slide.addText(subTitle, { placeholder: 'Sub Title', x: 1, y: 3, w: 8, h: 0.5, fontSize: 28, fill: null, align: "center" });
-
-    // pptx.writeFile({ fileName: "react-demo.pptx" });
-    const result = await pptx.write({
-        outputType: 'base64'
-    }) as string;
-
-    await PowerPoint.run(async function (context) {
-
-        context.presentation.insertSlidesFromBase64(result, {
-            formatting: 'UseDestinationTheme'
-        });
-        await context.sync();
-    })
 }
 
 export async function createEnd(endText: string) {

@@ -16,7 +16,6 @@ class SheetServiceMock implements ISlideService {
   getDocumentContent = getDocumentContent;
   getSelectedImageInfo = getSelectedImageInfo;
   registSelectEvent?: (callback: (text: string) => void) => Promise<void> = registSelectEvent;
-  createPage = createPage;
   runScript = runScript;
   deselect = deselect;
   getSlidesText = getSlidesText;

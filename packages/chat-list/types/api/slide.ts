@@ -355,6 +355,7 @@ export interface CellStyle {
     bold?: boolean
     italic?: boolean
     fontSize?: number               // pt
+    fontName?: string
     color?: string                  // hex，如 "#FF0000"
     background?: string            // hex
     align?: "left" | "center" | "right"

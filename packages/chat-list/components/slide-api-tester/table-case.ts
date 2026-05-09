@@ -7,6 +7,16 @@ export const TABLE_CASES = [
         args: {
             slideId: "256#2893880482",
             params: {
+                cellStyle: {
+                    valign: "bottom",
+                    align: "center",
+                    fontSize: 20,
+                    color: "#DC2626",
+                    bold: true,
+                    fontName: "宋体",
+                    border: "1 solid #CCCCCC",
+                    background: "#CCCCCC",
+                },
                 data: [
                     ["姓名", "部门", "绩效"],
                     ["Alice", "工程", "A"],

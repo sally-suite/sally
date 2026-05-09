@@ -36,28 +36,38 @@ const METHODS = [
     },
     {
         name: 'update_shape', args: {
-            slideId: '',
-            shapeId: '',
-            params: {
-                left: 1,
-                top: 1,
-                width: 2,
-                height: 1,
-                text: 'New Shape 1',
-                style: {
-                    fillColor: '#0078D4',
-                    fillType: 'solid',
-                    borderColor: '#000000',
-                    borderWidth: 1,
-                    borderStyle: 'solid',
-                    opacity: 0.5
+            "slideId": "257",
+            "shapeId": "46",
+            "params": {
+                "left": 1,
+                "top": 1,
+                "width": 10,
+                "height": 1,
+                "text": "New Shape 1",
+                "style": {
+                    "fillColor": "#0FFF00",
+                    "fillType": "solid",
+                    "borderColor": "#FFFF00",
+                    "borderWidth": 4,
+                    "borderStyle": "dash",
+                    "opacity": 0.5,
+                    "shadow": true,
+                    "align": "right",
+                    "font": {
+                        "name": "宋体",
+                        "color": "#00FF00",
+                        "size": 120,
+                        "bold": true,
+                        "italic": true,
+                        "underline": true
+                    }
                 }
             }
         }
     },
     { name: 'delete_shape', args: { slideId: '', shapeId: '' } },
     { name: 'set_text', args: { slideId: '', shapeId: '', text: 'Updated Text' } },
-    { name: 'set_text_style', args: { slideId: '', shapeId: '', params: { font: { size: 24, bold: true, color: '#FF0000', italic: true }, alignment: 'center' } } },
+    { name: 'set_text_style', args: { slideId: '', shapeId: '', params: { font: { size: 24, bold: true, color: '#FF0000', italic: true }, align: 'center' } } },
     { name: 'find_replace_text', args: { find: 'text', replace: 'content' } },
     { name: 'set_shape_style', args: { slideId: '', shapeId: '', params: { fillColor: '#0078D4', opacity: 0.9, borderColor: '#000000', borderWidth: 2 } } },
     { name: 'set_shape_geometry', args: { slideId: '', shapeId: '', params: { left: 4, top: 4, width: 3, height: 2 } } },
@@ -184,7 +194,7 @@ export default function SlideApiTester() {
                                     Parameters (JSON)
                                 </label>
                                 <div className="flex gap-2">
-                                    <Select 
+                                    <Select
                                         onValueChange={(val) => {
                                             const testCase = TABLE_CASES.find(c => c.name === val);
                                             if (testCase) {
