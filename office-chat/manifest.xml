@@ -4,7 +4,7 @@
   xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
   xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
   <Id>76C0E0A1-3445-4F1F-8DC9-9D37917FEC4F</Id>
-  <Version>1.15.0.0</Version>
+  <Version>1.16.0.0</Version>
   <ProviderName>Shenzhen Shitu Management Consulting Co., Ltd</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Sally Suite" />
@@ -718,47 +718,7 @@
                   </Action>
                 </Control>
               </Group>
-              <Group id="GenerateSlides">
-                <Label resid="GenerateSlides.Label" />
-                <Icon>
-                  <bt:Image size="16" resid="Icon.16x16" />
-                  <bt:Image size="32" resid="Icon.32x32" />
-                  <bt:Image size="80" resid="Icon.80x80" />
-                </Icon>
-                <Control xsi:type="Button" id="TaskpaneButton2">
-                  <Label resid="GenerateSlides.Label" />
-                  <Supertip>
-                    <Title resid="GenerateSlides.Label" />
-                    <Description resid="GenerateSlides.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="ppt-16" />
-                    <bt:Image size="32" resid="ppt-32" />
-                    <bt:Image size="80" resid="ppt-80" />
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>GeneratePanel</TaskpaneId>
-                    <SourceLocation resid="GenerateSlides.Url" />
-                  </Action>
-                </Control>
-                <Control xsi:type="Button" id="TaskpaneButton3">
-                  <Label resid="CreateSlideByPython.Label" />
-                  <Supertip>
-                    <Title resid="CreateSlideByPython.Label" />
-                    <Description resid="GenerateSlides.Tooltip" />
-                  </Supertip>
-                  <Icon>
 
-                    <bt:Image size="16" resid="python-16" />
-                    <bt:Image size="32" resid="python-32" />
-                    <bt:Image size="80" resid="python-80" />
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>GeneratePanel</TaskpaneId>
-                    <SourceLocation resid="PythonSlide.Url" />
-                  </Action>
-                </Control>
-              </Group>
               <Group id="AgentsGroup">
                 <Label resid="OtherAgentsGroup" />
                 <Icon>
@@ -782,38 +742,7 @@
                     <SourceLocation resid="PPTData.Url" />
                   </Action>
                 </Control>
-                <Control xsi:type="Button" id="FomulaPanelButton2">
-                  <Label resid="Word.Formula.Label" />
-                  <Supertip>
-                    <Title resid="Word.Formula.Label" />
-                    <Description resid="Word.Formula.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="formula-16" />
-                    <bt:Image size="32" resid="formula-32" />
-                    <bt:Image size="80" resid="formula-80" />
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>PowerPointChatPanel</TaskpaneId>
-                    <SourceLocation resid="PPTFormula.Url" />
-                  </Action>
-                </Control>
-                <Control xsi:type="Button" id="FlowPanelButton2">
-                  <Label resid="Word.Info.Label" />
-                  <Supertip>
-                    <Title resid="Word.Info.Label" />
-                    <Description resid="Word.Info.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="flow-16" />
-                    <bt:Image size="32" resid="flow-32" />
-                    <bt:Image size="80" resid="flow-80" />
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>PowerPointChatPanel</TaskpaneId>
-                    <SourceLocation resid="PPTFlow.Url" />
-                  </Action>
-                </Control>
+
                 <Control xsi:type="Button" id="ImagePanelButton2">
                   <Label resid="Image.Label" />
                   <Supertip>
@@ -932,9 +861,7 @@
         <bt:Image id="connect-16" DefaultValue="https://localhost:3001/assets/icons/connect-16.png" />
         <bt:Image id="connect-32" DefaultValue="https://localhost:3001/assets/icons/connect-32.png" />
         <bt:Image id="connect-80" DefaultValue="https://localhost:3001/assets/icons/connect-80.png" />
-        <bt:Image id="python-16" DefaultValue="https://localhost:3001/assets/icons/python-16.png" />
-        <bt:Image id="python-32" DefaultValue="https://localhost:3001/assets/icons/python-32.png" />
-        <bt:Image id="python-80" DefaultValue="https://localhost:3001/assets/icons/python-80.png" />
+
         <bt:Image id="vba-16" DefaultValue="https://localhost:3001/assets/icons/vba-16.png" />
         <bt:Image id="vba-32" DefaultValue="https://localhost:3001/assets/icons/vba-32.png" />
         <bt:Image id="vba-80" DefaultValue="https://localhost:3001/assets/icons/vba-80.png" />
@@ -984,9 +911,7 @@
         <bt:Image id="format-16" DefaultValue="https://localhost:3001/assets/icons/format-16.png" />
         <bt:Image id="format-32" DefaultValue="https://localhost:3001/assets/icons/format-32.png" />
         <bt:Image id="format-80" DefaultValue="https://localhost:3001/assets/icons/format-80.png" />
-        <bt:Image id="ppt-16" DefaultValue="https://localhost:3001/assets/icons/ppt-16.png" />
-        <bt:Image id="ppt-32" DefaultValue="https://localhost:3001/assets/icons/ppt-32.png" />
-        <bt:Image id="ppt-80" DefaultValue="https://localhost:3001/assets/icons/ppt-80.png" />
+
         <bt:Image id="latex-16" DefaultValue="https://localhost:3001/assets/icons/latex-16.png" />
         <bt:Image id="latex-32" DefaultValue="https://localhost:3001/assets/icons/latex-32.png" />
         <bt:Image id="latex-80" DefaultValue="https://localhost:3001/assets/icons/latex-80.png" />
@@ -1007,9 +932,7 @@
           DefaultValue="https://localhost:3001/sheet-chat/index.html?agent=sally" />
         <bt:Url id="Python.Url"
           DefaultValue="https://localhost:3001/sheet-chat/index.html?agent=python" />
-        <bt:Url id="PythonSlide.Url" DefaultValue="https://localhost:3001/python-slide/index.html" />
-        <bt:Url id="GenerateSlides.Url"
-          DefaultValue="https://localhost:3001/generate-slides/index.html" />
+
         <bt:Url id="Vba.Url" DefaultValue="https://localhost:3001/sheet-chat/index.html?agent=vba" />
         <bt:Url id="SheetTranslate.Url"
           DefaultValue="https://localhost:3001/sheet-chat/index.html?agent=translate" />
@@ -1027,12 +950,10 @@
         <bt:Url id="DocCommands.Url" DefaultValue="https://localhost:3001/doc-commands/index.html" />
         <bt:Url id="PPTChat.Url"
           DefaultValue="https://localhost:3001/slide-chat/index.html?agent=sally" />
-        <bt:Url id="PPTFormula.Url"
-          DefaultValue="https://localhost:3001/slide-chat/index.html?agent=formula" />
+
         <bt:Url id="PPTImage.Url"
           DefaultValue="https://localhost:3001/slide-chat/index.html?agent=vision" />
-        <bt:Url id="PPTFlow.Url"
-          DefaultValue="https://localhost:3001/slide-chat/index.html?agent=uml" />
+
         <bt:Url id="PPTData.Url"
           DefaultValue="https://localhost:3001/slide-chat/index.html?agent=python" />
         <bt:Url id="PPTHelpChat.Url"
@@ -1200,29 +1121,6 @@
           <bt:Override Locale="ar-sa" Value="إنشاء حسب الصف" />
         </bt:String>
 
-        <bt:String id="CreateSlideByPython.Label" DefaultValue="Generate by Python">
-          <bt:Override Locale="zh-cn" Value="使用Python生成" />
-          <bt:Override Locale="ja-jp" Value="Pythonで生成" />
-          <bt:Override Locale="es-es" Value="Generar con Python" />
-          <bt:Override Locale="fr-fr" Value="Générer avec Python" />
-          <bt:Override Locale="ru-ru" Value="Генерация с помощью Python" />
-          <bt:Override Locale="ko-kr" Value="Python으로 생성" />
-          <bt:Override Locale="vi-vn" Value="Tạo bằng Python" />
-          <bt:Override Locale="de-de" Value="Mit Python generieren" />
-          <bt:Override Locale="ar-sa" Value="إنشاء باستخدام بايثون" />
-        </bt:String>
-
-        <bt:String id="GenerateSlides.Label" DefaultValue="Generate Presentation">
-          <bt:Override Locale="zh-cn" Value="生成演示文稿" />
-          <bt:Override Locale="ja-jp" Value="プレゼンテーションを生成" />
-          <bt:Override Locale="es-es" Value="Generar presentación" />
-          <bt:Override Locale="fr-fr" Value="Générer une présentation" />
-          <bt:Override Locale="ru-ru" Value="Создать презентацию" />
-          <bt:Override Locale="ko-kr" Value="프레젠테이션 생성" />
-          <bt:Override Locale="vi-vn" Value="Tạo bài thuyết trình" />
-          <bt:Override Locale="de-de" Value="Präsentation erstellen" />
-          <bt:Override Locale="ar-sa" Value="إنشاء عرض تقديمي" />
-        </bt:String>
 
         <bt:String id="Vba.Label" DefaultValue="VBA Assistant">
           <bt:Override Locale="zh-cn" Value="VBA助手" />
@@ -1491,17 +1389,6 @@
           <bt:Override Locale="ar-sa" Value="المراجع" />
         </bt:String>
 
-        <bt:String id="Word.Formula.Label" DefaultValue="Formula">
-          <bt:Override Locale="zh-cn" Value="公式" />
-          <bt:Override Locale="ja-jp" Value="数式" />
-          <bt:Override Locale="es-es" Value="Fórmula" />
-          <bt:Override Locale="fr-fr" Value="Formule" />
-          <bt:Override Locale="ru-ru" Value="Формула" />
-          <bt:Override Locale="ko-kr" Value="수식" />
-          <bt:Override Locale="vi-vn" Value="Công thức" />
-          <bt:Override Locale="de-de" Value="Formel" />
-          <bt:Override Locale="ar-sa" Value="صيغة" />
-        </bt:String>
 
         <bt:String id="Word.EquationNumbering.Label" DefaultValue="Equation Numbering">
           <bt:Override Locale="zh-cn" Value="公式编号" />
@@ -1628,9 +1515,7 @@
         <bt:String id="Word.Refer.Tooltip" DefaultValue="Click to Show References">
           <bt:Override Locale="zh-cn" Value="点击显示参考文献" />
         </bt:String>
-        <bt:String id="Word.Formula.Tooltip" DefaultValue="Click to Show Formulas">
-          <bt:Override Locale="zh-cn" Value="点击显示公式" />
-        </bt:String>
+
         <bt:String id="Word.EquationNumbering.Tooltip"
           DefaultValue="Click to Show Equation Numbering">
           <bt:Override Locale="zh-cn" Value="为公式添加编号" />
@@ -1710,9 +1595,6 @@
         </bt:String>
         <bt:String id="SheetFormula.Tooltip" DefaultValue="Generate Formula for you">
           <bt:Override Locale="zh-cn" Value="为您生成公式" />
-        </bt:String>
-        <bt:String id="GenerateSlides.Tooltip" DefaultValue="Generate Presentation for you">
-          <bt:Override Locale="zh-cn" Value="为您生成演示文稿" />
         </bt:String>
         <bt:String id="Word.Latex.Tooltip" DefaultValue="Convert LaTeX to Word">
           <bt:Override Locale="zh-cn" Value="将 LaTeX 转换为 Word 格式" />

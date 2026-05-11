@@ -4,7 +4,7 @@ import Sally from './sally-sheet';
 import Vision from './vision';
 import Coder from './coder';
 import Python from './python';
-import Jupyter from './jupyter';
+// import Jupyter from './jupyter';
 import Eric from './eric';
 
 export const plugins = [
@@ -12,7 +12,7 @@ export const plugins = [
   Function,
   Coder,
   Python,
-  Jupyter,
+  // Jupyter,
   Vision,
   Translate,
   Eric
