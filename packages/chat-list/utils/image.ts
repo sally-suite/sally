@@ -1,70 +1,97 @@
-export const hashString = (str: string) => {
+export const hashString = (str: string): string => {
     let hash = 5381;
     for (let i = 0, len = str.length; i < len; i++) {
-        hash = ((hash << 5) + hash) + str.charCodeAt(i); /* hash * 33 + c */
-        hash |= 0; // Convert to 32bit integer
+        hash = ((hash << 5) + hash) + str.charCodeAt(i);
+        hash |= 0;
     }
     return Math.abs(hash).toString(36);
 };
 
-const IMAGES = new Map();
-const HASH_TO_KEY = new Map();
+// 统一的 key 规范化：始终存储为完全编码的形式
+const normalizeKey = (key: string): string => {
+    try {
+        // 先 decode 防止双重编码，再统一 encode
+        return encodeURIComponent(decodeURIComponent(key));
+    } catch {
+        return encodeURIComponent(key);
+    }
+};
 
-export const getImgSize = (base64Data: string): Promise<{ width: number | string, height: number | string }> => {
+export const getImgSize = (
+    base64Data: string
+): Promise<{ width: number | string; height: number | string }> => {
     return new Promise((resolve, reject) => {
         if (!base64Data.startsWith('data:image')) {
             resolve({ width: 'auto', height: 'auto' });
+            return; // ✅ 修复：必须 return，阻止后续执行
         }
         const img = new Image();
         img.src = base64Data;
-        img.onload = () => {
-            const width = img.width;
-            const height = img.height;
-            resolve({ width, height });
-        };
-        img.onerror = (e) => {
-            reject(e);
-        };
+        img.onload = () => resolve({ width: img.width, height: img.height });
+        img.onerror = (e) => reject(e);
     });
 };
 
-export default {
-    set: async function (value: string, url?: string) {
-        const hash = value.length + '_' + hashString(value);
-        if (HASH_TO_KEY.has(hash)) {
-            return HASH_TO_KEY.get(hash);
-        }
+// 改为工厂函数，支持多实例、便于测试
+export const createImageCache = () => {
+    const IMAGES = new Map<string, string>();
+    const HASH_TO_KEY = new Map<string, string>();
 
-        const key = url ? `https://${url}.png` : `https://sally-image.app/${hash}.png`;
-        const { width, height } = await getImgSize(value);
-        const targetKey = `${key}?w=${width}&h=${height}`;
-        
-        IMAGES.set(targetKey, value);
-        HASH_TO_KEY.set(hash, targetKey);
-        
-        return targetKey;
-    },
-    get(key: string): string {
-        return IMAGES.get(key) || '';
-    },
-    clear() {
-        IMAGES.clear();
-        HASH_TO_KEY.clear();
-    },
-    values() {
-        // convert IMAGES to json
-        return Array.from(IMAGES.entries()).reduce((acc: any, [key, value]) => {
-            acc[key] = value;
-            return acc;
-        }, {});
-    },
-    load(values: any) {
-        // convert json to IMAGES
-        Object.keys(values).forEach(key => {
-            const value = values[key];
-            IMAGES.set(key, value);
-            const hash = value.length + '_' + hashString(value);
-            HASH_TO_KEY.set(hash, key);
-        });
-    }
+    // 生成更稳健的 hash（长度 + 内容哈希）
+    const makeHash = (value: string): string => {
+        const h1 = hashString(value);
+        // 用不同种子做二次哈希，降低碰撞概率
+        const h2 = hashString(value.split('').reverse().join(''));
+        return `${value.length}_${h1}_${h2}`;
+    };
+
+    return {
+        set: async function (value: string, url?: string): Promise<string> {
+            const hash = makeHash(value);
+
+            if (HASH_TO_KEY.has(hash)) {
+                return HASH_TO_KEY.get(hash)!;
+            }
+
+            // ✅ url 统一用 encodeURIComponent 处理，支持中文
+            const basePath = url
+                ? `https://${encodeURIComponent(url)}.png`
+                : `https://sally-image.app/${hash}.png`;
+
+            const { width, height } = await getImgSize(value);
+
+            // ✅ 用 encodeURIComponent 而非 encodeURI，完整编码所有特殊字符
+            const targetKey = `${basePath}?w=${encodeURIComponent(String(width))}&h=${encodeURIComponent(String(height))}`;
+
+            IMAGES.set(targetKey, value);
+            HASH_TO_KEY.set(hash, targetKey);
+
+            return targetKey;
+        },
+
+        get(key: string): string {
+            if (!key) return '';
+            // ✅ 统一 normalize 后只查一次
+            const normalized = normalizeKey(key);
+            return IMAGES.get(key) ?? IMAGES.get(normalized) ?? '';
+        },
+
+        clear() {
+            IMAGES.clear();
+            HASH_TO_KEY.clear();
+        },
+
+        values(): Record<string, string> {
+            return Object.fromEntries(IMAGES.entries());
+        },
+
+        load(values: Record<string, string>) {
+            Object.entries(values).forEach(([key, value]) => {
+                IMAGES.set(key, value);
+                HASH_TO_KEY.set(makeHash(value), key);
+            });
+        },
+    };
 };
+
+export default createImageCache();

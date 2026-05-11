@@ -10,6 +10,8 @@ import Loading from '../loading';
 import slideApi from '@api/slide';
 import { fail } from 'chat-list/components/ui/use-toast';
 
+const imageCache = new Map<string, string>();
+
 export default function Image(props: any) {
     const { src, ...rest } = props;
     const { docType, plugins, setFileList, setText } = useChatState();
@@ -18,7 +20,10 @@ export default function Image(props: any) {
     const [hover, setHover] = useState(false);
     const [error, setError] = useState('');
     const [hasVision] = useState(plugins.some(p => p.action === 'vision'));
-    const [imageSrc, setImageSrc] = useState(src);
+    const [imageSrc, setImageSrc] = useState<string>(() => {
+        return imageCache.get(src) || src;
+    });
+    const hasTriedProxy = useRef(false);
     const { t } = useTranslation();
 
 
@@ -99,19 +104,22 @@ export default function Image(props: any) {
         if (!imageSrc) {
             return;
         }
-        // const a = document.createElement('a');
-        // a.href = imageSrc;
-        // a.download = 'image.png';
-        // a.click();
+
         await downloadImage(imageSrc);
     }
+
     const loadImage = async () => {
+        console.log('loadImage', props.src);
+        if (hasTriedProxy.current) {
+            setError('Image loading failed');
+            return;
+        }
+        hasTriedProxy.current = true;
         const src = props.src;
         try {
             let imageData;
             if (src.startsWith('http')) {
                 try {
-                    // const file = await base64ToFile(props.src, 'iamge.png');
                     const result = await proxyImage(src);
                     imageData = result || props.src;
                 } catch (e) {
@@ -120,6 +128,7 @@ export default function Image(props: any) {
                     return;
                 }
             }
+            imageCache.set(src, imageData);
             setImageSrc(imageData);
             setLoading(false);
         } catch (e) {
