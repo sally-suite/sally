@@ -6,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Copy, Check } from "lucide-react"
 import React, { useEffect, useState } from 'react'
-
+import macCmdTemplate from './mac-cmd.txt'
+import winCmdTemplate from './win-cmd.txt'
 const CopyableCode = ({ code }: { code: string }) => {
   const [copied, setCopied] = useState(false)
   const handleCopy = () => {
@@ -42,9 +43,9 @@ export default function Manifest() {
     setHostname(url)
   }, [])
 
-  const macCommand = `mkdir -p "$HOME/Library/Containers/com.kingsoft.wpsoffice.mac/Data/.kingsoft/wps/jsaddons" && echo '<?xml version="1.0" encoding="UTF-8"?><jsplugins><jspluginonline name="wps-doc" enable="enable_dev" install="${hostname}" url="${hostname}/wps-doc/entry/" type="wps" debug=""/><jspluginonline name="wps-sheet" enable="enable_dev" install="${hostname}" url="${hostname}/wps-sheet/entry/" type="et"/></jsplugins>' > "$HOME/Library/Containers/com.kingsoft.wpsoffice.mac/Data/.kingsoft/wps/jsaddons/publish.xml" && echo "[SUCCESS] 安装成功，请重启 WPS"`
+  const macCommand = macCmdTemplate.trim().replace(/https:\/\/www\.sally\.bot/g, hostname)
 
-  const winCommand = `powershell -NoProfile -ExecutionPolicy Bypass -Command "$d = $env:APPDATA + '\\kingsoft\\wps\\jsaddons'; New-Item -ItemType Directory -Force -Path $d | Out-Null; $xml = '<?xml version=\\"1.0\\" encoding=\\"UTF-8\\"?><jsplugins><jspluginonline name=\\"wps-doc\\" enable=\\"enable_dev\\" install=\\"${hostname}\\" url=\\"${hostname}/wps-doc/entry/\\" type=\\"wps\\" debug=\\"\\"/><jspluginonline name=\\"wps-sheet\\" enable=\\"enable_dev\\" install=\\"${hostname}\\" url=\\"${hostname}/wps-sheet/entry/\\" type=\\"et\\"/></jsplugins>'; [System.IO.File]::WriteAllText($d + '\\publish.xml', $xml, [System.Text.Encoding]::UTF8); Write-Host '[SUCCESS] 安装成功，请重启WPS'"`
+  const winCommand = winCmdTemplate.trim().replace(/https:\/\/www\.sally\.bot/g, hostname)
 
   return (
     <div className="container mx-auto py-8 max-w-4xl px-4">
