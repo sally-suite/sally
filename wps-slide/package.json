@@ -10,6 +10,7 @@
 	"private": true,
 	"scripts": {
 		"build": "rm -rf ../web-chat/public/wps-slide && node ./script/build-cdn.mjs",
+		"build:desk": "rm -rf ../desk-chat/server/public/wps-slide && node ./script/build-desk.mjs",
 		"dev1": "cross-env NODE_ENV=development webpack serve --config webpack.dev.config.js --mode development --name doc-chat",
 		"mock": "cross-env NODE_ENV=development MOCK=true webpack serve --config webpack.dev.config.js --mode development --name ",
 		"watch": "cross-env NODE_ENV=development webpack --mode development --watch",
