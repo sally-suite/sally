@@ -60,7 +60,7 @@ export const func = async ({ type, keywords, page = 1, pageSize = 10, context }:
         const msg = buildChatMessage(content, 'text', 'assistant');
         appendMsg(msg);
 
-        return `The pictures has been shown to the user. You don't have to return it, Tell the user to select the picture aboved to insert into the document.`;
+        return `${content}\n\nThe pictures has been shown to the user. You don't have to return it, Use the link in conversation or tell the user to select the picture aboved to insert into the document.`;
     }
 
 };

@@ -32,6 +32,8 @@
   "common.create_agent": "創建代理人",
   "common.new_agent_request": "自定義代理請求",
   "common.tools": "工具",
+  "common.skill": "技能",
+  "common.skill_tip": "點擊快速在對話中使用技能。",
   "common.agents": "代理人",
   "common.setting": "設置",
   "common.download": "下載",

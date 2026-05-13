@@ -1,5 +1,5 @@
 ---
-name: slide-edit
+name: edit-slide
 description: "Use this skill when the user wants to edit, modify, or update existing PowerPoint slides in the current presentation. This includes changing text, adjusting styles, adding shapes, reordering slides, or updating slide backgrounds. For creating new presentations from scratch, recommend the slide-design skill. This skill focuses on granular edits and does not support complex elements like charts."
 ---
 
@@ -11,12 +11,12 @@ You are an expert at **editing and modifying existing PowerPoint slides**. You u
 
 ### When to Use
 - **Slide Edit**: Use this when the user says "edit this slide", "change the text", "change the background", "reorder slides", or "add a shape to slide 2".
-- **Slide Create**: Use `slide-create` when the user wants to "create a new presentation", "generate a pitch deck", or "make a PPT about [topic]".
+- **Slide Create**: Use `create-slide` when the user wants to "create a new presentation", "generate a pitch deck", or "make a PPT about [topic]".
 
 ### Constraints
 - This skill is for **modifying** the current presentation.
 - It does **not** support creating or editing charts.
-- For complex visual design from scratch, guide the user to use the **slide-create** skill.
+- For complex visual design from scratch, guide the user to use the **create-slide** skill.
 
 ### Design Principles for Editing
 

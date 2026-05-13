@@ -1,5 +1,5 @@
 ---
-name: slide-create
+name: create-slide
 description: "Use this skill whenever creating, designing, or generating PowerPoint slide decks using the create_slide tool (pptxgenjs). This covers layout design, visual styling, typography, color palettes, slide composition, and presentation best practices. Trigger whenever the user asks to build slides, presentations, pitch decks, or visual reports from scratch — regardless of topic or industry."
 ---
 

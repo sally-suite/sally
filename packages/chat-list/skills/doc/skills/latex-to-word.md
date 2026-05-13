@@ -1,5 +1,5 @@
 ---
-name: late-to-word
+name: latex-to-word
 description: Convert LaTeX documents to Markdown format and insert into Word/Doc.
 ---
 

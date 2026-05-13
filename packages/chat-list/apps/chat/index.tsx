@@ -18,6 +18,7 @@ import 'chat-list/locales/i18n';
 import PythonEditor from 'chat-list/pages/python-editor';
 import Jupyter from 'chat-list/pages/jupyter';
 import PromptManage from 'chat-list/pages/prompt-manage';
+import SkillManage from 'chat-list/pages/skill-manage';
 // import PPTRender from 'chat-list/pages/ppt-render';
 import History from 'chat-list/pages/history';
 import Main from 'chat-list/components/main';
@@ -59,6 +60,10 @@ const router = createHashRouter(
         {
             path: '/prompt-manage',
             element: <PromptManage />
+        },
+        {
+            path: '/skill-manage',
+            element: <SkillManage />
         },
         {
             path: '/:agent/*',

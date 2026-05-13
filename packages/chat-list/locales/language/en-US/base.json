@@ -84,6 +84,8 @@
   "common.analyze_by_vision": "Analyze by Vision",
   "common.chat": "Chat",
   "common.tool": "Tool",
+  "common.skill": "Skill",
+  "common.skill_tip": "Click to quickly use skills in chat.",
   "common.tool_placeholder": "Input your requirements and select the tool you want to use",
   "common.gpt_formulas": "GPT Formulas",
   "common.edit_data": "Edit Range Data",

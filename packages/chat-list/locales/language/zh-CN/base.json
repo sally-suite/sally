@@ -30,6 +30,8 @@
   "common.create_agent": "创建智能体",
   "common.new_agent_request": "申请创建智能体",
   "common.tools": "工具",
+  "common.skill": "技能",
+  "common.skill_tip": "点击快速在对话中使用技能。",
   "common.agents": "智能体",
   "common.setting": "设置",
   "common.openai_setting_notes": "您可以免费使用Sally Chat，只需使用您的OpenAI密钥，您可以在此链接获取一个：<a class='text-blue-700' target='_blank' href='https://platform.openai.com/account/api-keys' rel='noreferrer'>OpenAI</a>。",

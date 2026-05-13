@@ -577,7 +577,7 @@ export function toggleClass(className: string, flag: boolean, el: HTMLElement = 
 
 export function snakeToWords(snakeCase: string, capitalizeAll: boolean = true) {
     // 将下划线替换为空格
-    let words = snakeCase.replace(/_/g, ' ');
+    let words = snakeCase.replace(/(_|-)/g, ' ');
 
     if (capitalizeAll) {
         // 将每个单词的首字母大写
