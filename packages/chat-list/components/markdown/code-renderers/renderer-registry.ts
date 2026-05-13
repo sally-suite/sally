@@ -59,6 +59,10 @@ export function initializeRenderers() {
         registry.register(new ExecutableRenderer());
     });
 
+    import('./drawio-renderer').then(({ DrawioRenderer }) => {
+        registry.register(new DrawioRenderer());
+    });
+
     import('./infographic-renderer').then(({ InfographicCodeRenderer }) => {
         registry.register(new InfographicCodeRenderer());
     });

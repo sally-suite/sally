@@ -1,8 +1,9 @@
 {
     "edit-slide": "编辑PPT",
-    "infographic": "信息图表",
+    "infographic": "生成信息图",
     "slide-visual-guidelines": "PPT设计指南",
     "create-slide": "创建PPT",
     "latex-to-word": "LaTeX 转 Word",
-    "excel-dashboard": "仪表盘"
+    "excel-dashboard": "创建仪表盘",
+    "diagram-generator": "生成图表"
 }

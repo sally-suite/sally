@@ -1621,6 +1621,11 @@
     "@lezer/highlight" "^1.0.0"
     "@lezer/lr" "^1.0.0"
 
+"@maxgraph/core@^0.23.0":
+  version "0.23.0"
+  resolved "https://registry.npmjs.org/@maxgraph/core/-/core-0.23.0.tgz"
+  integrity sha512-/ZbFaMKDJHg3352ANVDct09Rr7k5mLOZO+q3i0Hy2ODQiNvEnbooj4GkwB4Xaozyqfj/Q6JRT+zebdu4WzPyJg==
+
 "@napi-rs/canvas-darwin-arm64@0.1.88":
   version "0.1.88"
   resolved "https://registry.npmjs.org/@napi-rs/canvas-darwin-arm64/-/canvas-darwin-arm64-0.1.88.tgz"
@@ -5065,7 +5070,7 @@ character-reference-invalid@^1.0.0:
     os-browserify "^0.3.0"
     pdfjs-dist "^4.10.38"
     posthog-js "^1.352.0"
-    pptxgenjs "*"
+    pptxgenjs "file:../pptxgenjs"
     pyodide "^0.25.0"
     react "^18.2.0"
     react-audio-visualize "^1.1.3"

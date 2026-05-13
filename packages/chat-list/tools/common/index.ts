@@ -3,7 +3,7 @@ import createImage from './create-image';
 // import searchImage from './search-image';
 import search from './search';
 import readPageContent from './get-page-content'
-import drawio from './drawio'
+// import drawio from './drawio'
 import saveAsSkill from './save-as-skill'
 import saveMemory from './save-memory'
 import createSlide from './create-slide'
@@ -17,7 +17,7 @@ export const tools: ITool[] = [
     // searchImage,
     search,
     readPageContent,
-    drawio,
+    // drawio,
     saveAsSkill,
     saveMemory,
     createSlide
