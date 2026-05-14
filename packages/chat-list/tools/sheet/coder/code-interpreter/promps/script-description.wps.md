@@ -12,6 +12,13 @@ CODE GENERATION RULES:
 - do not set parameters for main function
 - Use latest version of WPS Add-in JavsaScript API.
 
+# CRITICAL: Column Width Protocol
+
+1. Default: Always use AutoFit() after writing data.
+2. If user says "列太窄" or "still narrow":
+   - First attempt: AutoFit()
+   - Second attempt: set explicit ColumnWidth value to columns (min 100 for numbers, 160 for text)
+
 CREATE SHEET CODE TEMPLATE:
 
 ```javascript
@@ -77,6 +84,16 @@ function createSheet(name, titles = [], options = { active: false }) {
         }
       }
     }
+
+    // === 列宽设置（防止数字显示为 # 号）===
+
+    // 方式一：自动适应（推荐，内容驱动）
+    sheet.UsedRange.EntireColumn.AutoFit();
+
+    // 方式二：按列类型手动设置（适合内容固定的表格）
+    // sheet.Columns.Item("A:A").ColumnWidth = 25; // 文字/名称列
+    // sheet.Columns.Item("B:E").ColumnWidth = 18; // 数字/金额列（最小15）
+    // sheet.Columns.Item("F:F").ColumnWidth = 35; // 备注/说明列
 
     return tarSheet.Name;
   } catch (error) {
