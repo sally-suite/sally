@@ -7,7 +7,7 @@ RULES:
 - Do NOT use import/export statements. Write plain JavaScript code.
 - The final `return await pres.write({ outputType: 'base64' })` is appended automatically. Do NOT include it in your code.
 - Do NOT call `pres.writeFile()`.
-- Do NOT wrap your code in any function. Write the logic directly. The `pres` instance is available globally.
+- You MUST wrap each code chunk in an `await (async function() { ... })();` IIFE. This ensures that when multiple chunks are concatenated, any asynchronous operations (like loading icons) execute sequentially in the correct order. The `pres` instance is available globally.
 
 PPTXGENJS BEST PRACTICES:
 
@@ -41,17 +41,20 @@ PPTXGENJS BEST PRACTICES:
 CODE TEMPLATE:
 
 ```javascript
-pres.layout = 'LAYOUT_16x9';  // or 'LAYOUT_16x10', 'LAYOUT_4x3', 'LAYOUT_WIDE'
-pres.author = 'Author Name';
-pres.title = 'Presentation Title';
+await (async function() {
+  pres.layout = 'LAYOUT_16x9';  // or 'LAYOUT_16x10', 'LAYOUT_4x3', 'LAYOUT_WIDE'
+  pres.author = 'Author Name';
+  pres.title = 'Presentation Title';
 
-let slide = pres.addSlide();
-slide.addText("Hello World!", { x: 0.5, y: 0.5, fontSize: 36, color: "363636" });
+  let slide = pres.addSlide();
+  slide.addText("Hello World!", { x: 0.5, y: 0.5, fontSize: 36, color: "363636" });
 
-// Add more slides and elements as needed...
+  // Example async call for icons
+  // const iconData = await iconToPng(lucide.Search, "000000");
 
-// NOTE: Do NOT include the write/return statement.
-// It is appended automatically after execution.
+  // NOTE: Do NOT include the write/return statement.
+  // It is appended automatically after execution.
+})();
 ```
 
 TEXT & FORMATTING:

@@ -224,7 +224,7 @@ Before returning code, verify:
 - No import/export statements; plain JavaScript only
 - Final return: `return await pres.write({ outputType: 'base64' });` is appended automatically. Do NOT include it in your code.
 - Do NOT call `pres.writeFile()`
-- Do NOT wrap your code in any function. Write the logic directly.
+- You MUST wrap each code chunk in an `await (async function() { ... })();` IIFE. This ensures asynchronous operations (like loading icons) execute sequentially.
 - Set `pres.layout = 'LAYOUT_16x9'` by default
 - `ROUNDED_RECTANGLE` should not be paired with rectangular accent overlays (corners won't cover)
 

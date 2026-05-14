@@ -54,6 +54,18 @@ function stripWriteReturn(code: string): string {
 }
 
 /**
+ * Ensure async IIFEs are awaited. If the LLM generates `(async function () { ... })();` 
+ * or `(async () => { ... })();`, it runs concurrently when concatenated. 
+ * This adds `await` to prevent page content loss or execution order issues.
+ */
+function ensureAwait(code: string): string {
+    let result = code.replace(/\(\s*async\s+function/g, 'await (async function');
+    result = result.replace(/\(\s*async\s*\(\s*\)\s*=>/g, 'await (async () =>');
+    result = result.replace(/await\s+await/g, 'await');
+    return result;
+}
+
+/**
  * Execute pptxgenjs code in the browser to generate PPT slides
  */
 const chunkStore = new Map<string, string[]>();
@@ -90,7 +102,31 @@ export const func = async ({
         }
 
         if (is_complete === false) {
-            return `Code chunk ${chunk_index} received. Waiting for remaining code chunks before execution.`;
+            let testCode = store.map(chunk => stripWriteReturn(chunk)).join('\n');
+            let executableCode = testCode.replace(/```(?:javascript|js|typescript|ts)?\n?/g, '').replace(/```\n?/g, '').trim();
+            executableCode = ensureAwait(executableCode);
+            
+            try {
+                const pres = new pptxgen();
+                const imageCache = images.values();
+                if (imageCache) {
+                    (pres as any).imageCache = imageCache;
+                }
+                const hasMainFunc = /async\s+function\s+main\s*\(\s*pres\s*\)/.test(executableCode);
+                if (hasMainFunc) {
+                    const execFunc = new Function('pres', `${executableCode}\nreturn main(pres);`);
+                    await execFunc(pres);
+                } else {
+                    const execFunc = new Function('pres', `return (async function(pres) {\n${executableCode}\n})(pres)`);
+                    await execFunc(pres);
+                }
+            } catch (error: any) {
+                console.error('Test execution error:', error);
+                store.splice(chunk_index, 1);
+                return `Execution error in chunk ${chunk_index}: ${error.message}. Please fix the code and regenerate this chunk (chunk_id: ${chunk_id}, chunk_index: ${chunk_index}).`;
+            }
+
+            return `Code chunk ${chunk_index} received and tested successfully. Waiting for remaining code chunks before execution.`;
         }
 
         // Strip return/write statements from ALL chunks — we will append
@@ -117,13 +153,8 @@ export const func = async ({
     appendMsg(resMsg);
 
     try {
-        let executableCode = finalCode;
-
-        // Remove markdown code block wrapper if present
-        const codeBlockMatch = executableCode.match(/```(?:javascript|js)?\s*([\s\S]*?)```/);
-        if (codeBlockMatch) {
-            executableCode = codeBlockMatch[1].trim();
-        }
+        let executableCode = finalCode.replace(/```(?:javascript|js|typescript|ts)?\n?/g, '').replace(/```\n?/g, '').trim();
+        executableCode = ensureAwait(executableCode);
 
         // Create pptxgen instance and set image cache
         const pres = new pptxgen();
@@ -214,7 +245,7 @@ export default {
             },
             "code_chunk": {
                 "type": "string",
-                "description": "A part of the slide generation script (JavaScript code for pptxgenjs). DO NOT wrap your code in a function. All chunks will be concatenated in order to form the final script body. Do NOT include `return await pres.write(...)` in your code — it will be appended automatically after all chunks are merged. " + scriptDescription
+                "description": "A part of the slide generation script (JavaScript code for pptxgenjs). You MUST wrap your code chunk in an `await (async function() { ... })();` IIFE to ensure proper sequential execution of asynchronous tasks like icon loading. All chunks will be concatenated in order. Do NOT include `return await pres.write(...)` in your code — it will be appended automatically after all chunks are merged. " + scriptDescription
             },
             "is_complete": {
                 "type": "boolean",

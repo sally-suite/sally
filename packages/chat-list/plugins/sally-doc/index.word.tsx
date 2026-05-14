@@ -9,6 +9,7 @@ import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 import CardPrompts from 'chat-list/components/card-prompts';
 import CardSkills from 'chat-list/components/card-skills';
+// import main from './slide-data-code';
 // import { getOoxmlMap } from 'chat-list/utils/ooxml-map'
 // import mark from './mark.txt';
 // import { extractToolJsonDataFromMd } from 'chat-list/utils';
@@ -77,6 +78,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // }
     // ]);
     // appendMsg(this.buildChatMessage(<DrawIo></DrawIo>, 'card'))
+    // await main();
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
