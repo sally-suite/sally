@@ -36,6 +36,7 @@ PPTXGENJS BEST PRACTICES:
 10. Text boxes have internal margin by default. Set `margin: 0` when aligning text precisely with shapes or icons.
 
 11. For multi-line text arrays, the last item does not need `breakLine: true`.
+12. **NEVER use Emojis** (e.g., 🚀, ✅, 💡) in any text or as icons. Always use **Lucide icons** for visual elements.
 
 CODE TEMPLATE:
 
@@ -174,7 +175,7 @@ slide.addImage({
 
 ICONS:
 
-Use Lucide icons for visual enhancement. Icons are available in the global `lucide` object as SVG strings (e.g., `lucide.Search`, `lucide.AArrowDown`).
+Use Lucide icons for visual enhancement. Icons are available in the global `lucide` object as SVG strings (e.g., `lucide.Search`, `lucide.AArrowDown`). **STRICTLY FORBIDDEN**: Never use Emojis (e.g., 🚀, ✅) in slides; always use these Lucide icons instead.
 
 **Why Rasterize to PNG?**
 - **Universal Compatibility**: Ensures icons render correctly across all PowerPoint versions and platforms, avoiding issues with direct SVG rendering.

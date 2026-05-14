@@ -37,6 +37,12 @@ Refer to the **slide-visual-guidelines** skill for a comprehensive set of color 
 - **OVAL**: Icon containers, profile images, accent dots
 - **LINE**: Dividers, underlines (avoid under titles — see "Avoid" section)
 
+### Icons (Lucide)
+
+- **Mandatory**: Use **Lucide icons** for all visual representations.
+- **Strict Prohibition**: **NEVER use Emojis** (e.g., 🚀, ✅, 📊) in slides. They look unprofessional and inconsistent.
+- **Implementation**: Use the `iconToPng` helper function provided in the tool definition to convert Lucide SVG strings to PNG before adding them to the slide via `addImage`.
+
 Always create fresh option objects per element — pptxgenjs mutates objects in-place.
 
 ### Shadows
@@ -184,6 +190,7 @@ slide.addText("Customer satisfaction rate", {
 - **Don't create text-only slides** — add images, icons, charts, or visual elements; avoid plain title + bullets
 - **Don't forget text box padding** — set `margin: 0` when aligning lines or shapes with text edges
 - **Don't use low-contrast elements** — icons AND text need strong contrast against backgrounds
+- **NEVER use Emojis** — avoid all emoji characters (🚀, 💡, etc.); always use professional Lucide icons instead
 - **NEVER use accent lines under titles** — hallmark of AI-generated slides; use whitespace or background color instead
 - **NEVER use "#" with hex colors** — causes file corruption; use `"FF0000"` not `"#FF0000"`
 - **NEVER encode opacity in hex strings** — use the `opacity` property instead

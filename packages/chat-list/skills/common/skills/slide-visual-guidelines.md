@@ -80,6 +80,7 @@ These guidelines ensure all slides maintain a professional, premium, and consist
 - **RECTANGLE**: Use for cards and background panels.
 - **ROUNDED_RECTANGLE**: Use for buttons/badges. **ALWAYS** set `rectRadius: 0.1` or `0.05`.
 - **OVAL**: Use for icon containers or accent dots.
+- **ICONS**: Use **Lucide icons** for all visual highlights. **STRICTLY FORBIDDEN**: Never use Emojis (e.g., 🚀, ✅).
 - **SHADOWS**: Keep subtle (opacity: 0.15, blur: 6). Use `shadow: { type: "outer", color: "000000", blur: 6, offset: 2, angle: 135, opacity: 0.15 }`.
 
 ## Table Design
