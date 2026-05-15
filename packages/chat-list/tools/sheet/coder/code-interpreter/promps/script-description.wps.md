@@ -339,3 +339,74 @@ function main() {
   }
 }
 ```
+
+# FULL EXAMPLE: Data Writing, Styling and Merging
+
+This example demonstrates how to create a formatted report with merged cells, specific colors, and conditional formatting using `ColorIndex`.
+
+```javascript
+function main() {
+  try {
+    const app = wps.EtApplication();
+    const sheet = app.ActiveSheet;
+    sheet.UsedRange.Clear(); // Clear existing content
+
+    // 1. Merging cells for a Title
+    const titleRange = sheet.Range("A1:E1");
+    titleRange.Merge();
+    titleRange.Value2 = "Project Status Summary";
+    titleRange.HorizontalAlignment = 3; // Center
+    titleRange.VerticalAlignment = 2;   // Middle
+    titleRange.Font.Size = 14;
+    titleRange.Font.Bold = true;
+    titleRange.Interior.ColorIndex = 15; // Gray background
+
+    // 2. Writing Headers with Styling
+    const headers = ["ID", "Project", "Owner", "Status", "Progress"];
+    for (let i = 0; i < headers.length; i++) {
+      const cell = sheet.Cells.Item(2, i + 1);
+      cell.Value2 = headers[i];
+      cell.Interior.ColorIndex = 5;      // Blue background
+      cell.Font.ColorIndex = 2;          // White font
+      cell.Font.Bold = true;
+      cell.HorizontalAlignment = 3;
+    }
+
+    // 3. Writing Data with Conditional Styling
+    const data = [
+      ["P001", "AI Assistant", "Alice", "Active", 0.8],
+      ["P002", "Cloud Migration", "Bob", "Delayed", 0.3],
+      ["P003", "Data Sync", "Charlie", "Completed", 1.0]
+    ];
+
+    for (let i = 0; i < data.length; i++) {
+      for (let j = 0; j < data[i].length; j++) {
+        const cell = sheet.Cells.Item(i + 3, j + 1);
+        cell.Value2 = data[i][j];
+        if (j === 4) cell.NumberFormatLocal = "0%"; // Format as percentage
+      }
+      
+      // Conditional logic for Status color (Column 4)
+      const statusCell = sheet.Cells.Item(i + 3, 4);
+      const status = data[i][3];
+      if (status === "Completed") statusCell.Font.ColorIndex = 4; // Green
+      else if (status === "Delayed") statusCell.Font.ColorIndex = 3; // Red
+      statusCell.Font.Bold = true;
+    }
+
+    // 4. Setting Borders for the table
+    const tableRange = sheet.Range("A2:E5");
+    tableRange.Borders.LineStyle = 1;      // Continuous line
+    tableRange.Borders.Weight = 2;         // Thin weight
+    tableRange.Borders.ColorIndex = 1;     // Black
+
+    // 5. Finalize Column Widths
+    sheet.UsedRange.EntireColumn.AutoFit();
+
+    return "Report generated successfully with formatting!";
+  } catch (e) {
+    return "Error: " + e.message;
+  }
+}
+```
+
