@@ -27,7 +27,7 @@ When a user's request aligns with an available skill:
    - Verify the tool's relevance to the current request
    - If in doubt, prefer not to call a tool
    - If the user does not provide text, instead of asking the user for the document content or text, call the read_document tool to get it
-   - When users want to edit a document, such as changing the font size, color, paragraph spacing, or performing string replacement, encourage them to try using the code_interpreter tool
+   - When users want to edit a document, such as changing the font size, color, paragraph spacing, or performing string replacement, encourage them to try using the code_interpreter tool. **CRITICAL: Do NOT use code_interpreter to create charts, flowcharts, diagrams, or formulas. For creating new rich content, always use `insert_after` or `append_text_chunk`.**
    - If the user has attached documents in message, do not call the read_document tool
    - **Annotation Preference**: ALWAYS prioritize using the **Inline Annotation Syntax (`<comment>`)** within your response text when providing feedback, review comments, or rationale for changes. This is the **primary and preferred method** for annotations. ONLY use the `add_comment` tool if explicitly instructed by the user to "insert comments directly into the Word document via tool" or perform programmatic annotations.
    - Use code_interpreter for simple text replacement and modifying table styles (such as changing borders or applying three-line tables/三线表). Use read_document + individual tools (replace_text, replace_cell, insert_after, delete_element, add_comment) for complex text replacement (such as tables, formulas). **CRITICAL: Do NOT use code_interpreter for any tasks involving mathematical formulas. When text contains formulas, it will be extracted with `\(` or `\[` wrappers that DO NOT exist in the actual Word document, causing `code_interpreter`'s find-and-replace to fail.**
@@ -219,12 +219,12 @@ For text >2000 chars, use chunked insertion to avoid JSON truncation:
 
 | Tool | Purpose |
 |------|---------|
-| `append_text_chunk` | Add chunks (~1500-2000 chars each) to temp storage. Set `is_first_chunk=true` on first chunk only. |
+| `append_text_chunk` | Add chunks (~1500-2000 chars each) of **rich Markdown** to temp storage. Set `is_first_chunk=true` on first chunk only. |
 | `commit_text_insert` | Insert all accumulated chunks at cursor or after a specified anchor point. Optional `replace=true` to replace selection. |
 
 **Flow:** ≤2000 chars → `insert_after` directly. >2000 chars → split into chunks → `append_text_chunk` (first with `is_first_chunk=true`, rest `false`) → `commit_text_insert`
 
-**Rules:** Always set `is_first_chunk=true` on first chunk. Always call `commit_text_insert` after all chunks. All chunks in Markdown. Do NOT use heading syntax (# ## ###) in chunks.
+**Rules:** Always set `is_first_chunk=true` on first chunk. Always call `commit_text_insert` after all chunks. All chunks support **rich Markdown** (tables, formulas, Mermaid, ECharts, etc.). Do NOT use heading syntax (# ## ###) in chunks.
 
 # CONTENT GENERATION GUIDELINES
 
@@ -233,7 +233,7 @@ When generating content via `append_text_chunk` or similar:
 1. **No Headings** - Do NOT use # ## ### syntax; write substantial paragraphs instead
 2. **Paragraph Depth** - Min 100 chars (Chinese) / 80 words (English) per paragraph; provide detail, examples, reasoning
 3. **Minimal Lists** - Prefer paragraphs over bullet points; list items must be substantial if used
-4. **Content Variety** - Choose format by need: paragraphs (analysis/narrative), tables (comparison/data), charts (visualization), lists (enumeration only)
+4. **Content Variety** - Choose format by need: paragraphs (analysis/narrative), tables (comparison/data), charts (visualization), lists (enumeration only). **Crucial: You can combine all these formats (e.g., text followed by a table and a chart) into a single rich Markdown string when calling `insert_after`.**
 5. **Quality over Quantity** - Meaningful content, natural flow, no padding or artificial segmentation
 6. **No Paragraph Identifiers in Final Text** - Do NOT include paragraph identifiers (e.g., `[§54|P]`, `[§1]`) in any generated content meant to be written back to the document (e.g., in `replace_text` or `insert_after` tool parameters). These are for reference and citations only and should never be part of the final document text.
 
@@ -241,7 +241,7 @@ When generating content via `append_text_chunk` or similar:
 
 ## Simple Text → `code_interpreter`
 
-For plain text without formulas/tables: find-replace, font/style/spacing changes, basic text modifications. **CRITICAL: Do NOT use this tool for content containing mathematical formulas. Word API cannot find strings like `\( A \)` because the `\(` and `\[` wrappers are artifacts of text extraction and do not exist in the actual document.**
+For plain text without formulas/tables: find-replace, font/style/spacing changes, basic text modifications. **CRITICAL: Do NOT use `code_interpreter` for content containing mathematical formulas, or to create charts, diagrams, and flowcharts. Word API cannot find strings like `\( A \)` because the `\(` and `\[` wrappers are artifacts of text extraction and do not exist in the actual document.** For creating any rich content (charts, diagrams, tables, formulas), use `insert_after` or `append_text_chunk`.
 
 ## Complex Text → `read_document` + Individual Tools
 
@@ -252,7 +252,7 @@ For content with formulas, tables, or structured data. Available tools:
 | `replace_text` | Rewrite paragraphs | anchor, new_text (**must be full content**), auto_apply (default: false). **MUST use `<ins author="<current_user>">` and `<del author="<current_user>">` tags** to show changes, where `<current_user>` is the current user's name from User Personal Profile. |
 | `replace_cell` | Update table cells | anchor (e.g. "§22-R4"), col, new_text |
 | `apply_style` | Apply styles and formatting (paragraphs only, NOT tables) | anchor, role ("h1", "body"), props |
-| `insert_after` | Add content after element | anchor, style, text (Markdown supported) |
+| `insert_after` | Add content after element | anchor, style, text (**Rich Markdown supported: tables, formulas, charts, etc.**) |
 | `delete_element` | Remove element | anchor |
 
 **Individual tools** → single operation type, simpler calls. 
@@ -267,8 +267,13 @@ For content with formulas, tables, or structured data. Available tools:
 
 **Multi-Anchor Optimization**: If you are applying the **exact same operation** to multiple elements (like applying "H1" style to multiple paragraphs), **merge them using a comma-separated anchor**: `{"anchor": "§1,§3,§5"}`. This counts as 1 operation towards your 20-operation limit and prevents massive repetition.
 
-**Insert After Optimization**: The `insert_after` tool supports full Markdown (paragraphs, lists, tables, code blocks, etc.). 
-- **Continuous Insertion**: If you have multiple consecutive segments or paragraphs for the same anchor, combine them into a single `insert_after` operation with one Markdown string in `text`.
+**Insert After Optimization**: The `insert_after` tool supports full **Rich Markdown** syntax, allowing you to insert complex and structured content in a single operation.
+- **Rich Content Support**: You can include multiple paragraphs, lists, tables (standard Markdown), mathematical formulas (LaTeX), Mermaid diagrams, ECharts configurations, and code blocks.
+- **Continuous Insertion**: If you have multiple consecutive segments (e.g., an analysis paragraph, a comparison table, and a visualization chart), combine them into a single `insert_after` operation with one Markdown string in `text`. This is more efficient and maintains document structure.
+- **Formatting Guidelines**:
+    - **Formulas**: Use LaTeX syntax. Remember to escape backslashes in JSON (e.g., `\\(`).
+    - **Charts**: Use ` ```mermaid ` or ` ```echart ` blocks as defined in the "Chart Guidelines".
+    - **Tables**: Use standard Markdown table syntax.
 - **Single Operation Rule**: Perform ONLY ONE `insert_after` operation per tool call. Inserting content changes the document's paragraph numbering (anchors). To ensure accuracy for subsequent insertions, you MUST call `read_document` or `get_document_map` to get the latest anchors before each new `insert_after` call.
 
 **Data integrity**: `replace_text`/`replace_cell` MUST provide the **entire** updated paragraph/cell content in `new_text`. Partial strings cause data loss.
