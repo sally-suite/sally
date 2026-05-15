@@ -14,7 +14,7 @@ const fs = require("fs");
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
 
-const urlDev = "http://localhost:3001/";
+const urlDev = "http://192.168.3.114:3001/";
 const urlProd = `https://www.sally.bot/${package.name}/${name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 
 // async function getHttpsOptions() {
@@ -28,16 +28,9 @@ function getCssLoaders() {
 const isProd = process.env.NODE_ENV === "production";
 
 const ExtConfig = {
-  "sheet-chat": [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".wps.ts", ".wps.tsx"],
-  python: [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".wps.ts", ".wps.tsx"],
-  "python-slide": [".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts", ".wps.ts", ".wps.tsx"],
-  vba: [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".wps.ts", ".wps.tsx"],
-  "doc-chat": [".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts", ".wps.ts", ".wps.tsx"],
-  "slide-chat": [".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts", ".wps.ts", ".wps.tsx"],
-  "generate-slides": [".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts", ".wps.ts", ".wps.tsx"],
-  jupyter: [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".wps.ts", ".wps.tsx"],
-  references: [".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts", ".wps.ts", ".wps.tsx"],
-  latex: [".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts", ".wps.ts", ".wps.tsx"],
+  "sheet-chat": [".wps.ts", ".wps.tsx", ".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
+  python: [".wps.ts", ".wps.tsx", ".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
+  vba: [".wps.ts", ".wps.tsx", ".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
 };
 
 const mockExts = isProd ? [] : [".mock.ts", ".mock.tsx"];

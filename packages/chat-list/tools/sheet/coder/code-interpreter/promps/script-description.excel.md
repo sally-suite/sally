@@ -20,9 +20,10 @@ This is Office add-in javascript code to fulfill user's data editing and data qu
 # CRITICAL: Column Width Protocol
 
 1. Default: Always use autofitColumns() after writing data.
-2. If user says "列太窄" or "still narrow":
+2. **Column width is measured in pixels, NOT character counts.** (e.g., set to 100 pixels, not 10 characters).
+3. If user says "列太窄" or "still narrow":
    - First attempt: autofitColumns()
-   - Second attempt: set explicit widths (min 100 for numbers, 160 for text)
+   - Second attempt: set explicit widths (min 100 pixels for numbers, 160 pixels for text)
 
 # CODE GENERATION TEMPLATE:
 
@@ -42,9 +43,9 @@ function main() {
     // Option A: auto-fit (recommended for most cases)
     sheet.getUsedRange().format.autofitColumns();
 
-    // Option B: explicit widths for mixed-content tables
+    // Option B: explicit widths for mixed-content tables (Width is in pixels)
     // sheet.getRange("A:A").format.columnWidth = 160; // text/label columns
-    // sheet.getRange("B:E").format.columnWidth = 110; // number/currency columns (min 100px)
+    // sheet.getRange("B:E").format.columnWidth = 110; // number/currency columns (min 100 pixels)
     // sheet.getRange("F:F").format.columnWidth = 200; // remark/note columns
 
     await context.sync();

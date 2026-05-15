@@ -66,6 +66,10 @@ function anchorToIndex(anchor: string): number {
 function expandCommands(commands: ICommand[]): ICommand[] {
     const out: ICommand[] = [];
     for (const cmd of commands) {
+        if (!cmd.anchor) {
+            out.push({ ...cmd, anchor: '§0' } as any);
+            continue;
+        }
         const parts = cmd.anchor.split(',').map(s => s.trim()).filter(Boolean);
         if (parts.length <= 1) {
             out.push(cmd);
@@ -960,6 +964,66 @@ async function cmdFocusWithRef(
     range.select(Word.SelectionMode.start)
 }
 
+async function cmdInsertPageBreakWithRef(
+    ctx: Word.RequestContext,
+    cmd: Extract<ICommand, { action: 'insert_page_break' }>,
+    map: ResolvedMap,
+): Promise<void> {
+    const entry = map.get(cmd.anchor);
+    if (!entry) throw new Error(`${cmd.anchor} not found`);
+    if (entry.type !== 'paragraph') throw new Error(`${cmd.anchor} is not a paragraph, it's ${entry.type}`);
+
+    const para = entry.obj;
+    para.insertBreak(Word.BreakType.page, Word.InsertLocation.after);
+}
+
+async function cmdSetPageLayoutWithRef(
+    ctx: Word.RequestContext,
+    cmd: Extract<ICommand, { action: 'set_page_layout' }>,
+): Promise<void> {
+    const sections = ctx.document.sections;
+    sections.load('items');
+    await ctx.sync();
+
+    for (let i = 0; i < sections.items.length; i++) {
+        const section = sections.items[i];
+        const pageSetup = section.pageSetup;
+
+        if (cmd.orientation) {
+            pageSetup.orientation = (cmd.orientation === 'landscape' ? 'Landscape' : 'Portrait') as any;
+        }
+        if (cmd.margin_top !== undefined) pageSetup.topMargin = cmd.margin_top;
+        if (cmd.margin_bottom !== undefined) pageSetup.bottomMargin = cmd.margin_bottom;
+        if (cmd.margin_left !== undefined) pageSetup.leftMargin = cmd.margin_left;
+        if (cmd.margin_right !== undefined) pageSetup.rightMargin = cmd.margin_right;
+
+        if (cmd.paper_size) {
+            const sizeMap: Record<string, string> = {
+                'A3': 'A3',
+                'A4': 'A4',
+                'A5': 'A5',
+                'B4': 'B4',
+                'B5': 'B5',
+                'Letter': 'Letter',
+                'Legal': 'Legal',
+                'Tabloid': 'Tabloid',
+                'Executive': 'Executive',
+            };
+            const sizeStr = cmd.paper_size.charAt(0).toUpperCase() + cmd.paper_size.slice(1).toLowerCase();
+            const normalizedSize = cmd.paper_size.toUpperCase();
+
+            let targetSize = sizeStr;
+            if (sizeMap[normalizedSize]) {
+                targetSize = sizeMap[normalizedSize];
+            } else if (sizeMap[sizeStr]) {
+                targetSize = sizeMap[sizeStr];
+            }
+
+            pageSetup.paperSize = targetSize as any;
+        }
+    }
+}
+
 // ─────────────────────────────────────────────
 // 分发入口
 // ─────────────────────────────────────────────
@@ -985,6 +1049,8 @@ async function executeSingleCommandWithRef(
             map
         );
         case 'focus': return cmdFocusWithRef(ctx, cmd as Extract<ICommand, { action: 'focus' }>, map);
+        case 'insert_page_break': return cmdInsertPageBreakWithRef(ctx, cmd as Extract<ICommand, { action: 'insert_page_break' }>, map);
+        case 'set_page_layout': return cmdSetPageLayoutWithRef(ctx, cmd as Extract<ICommand, { action: 'set_page_layout' }>);
         default: throw new Error(`Unknown action: ${(cmd as any).action}`);
     }
 }

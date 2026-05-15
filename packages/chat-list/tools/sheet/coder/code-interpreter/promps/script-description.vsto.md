@@ -20,9 +20,10 @@ This is VSTO C# code with dynamic types to fulfill user's data editing and data 
 # CRITICAL: Column Width Protocol
 
 1. Default: Always use AutoFit() after writing data.
-2. If user says "列太窄" or "still narrow":
+2. **Column width is measured in characters**, NOT points.
+3. If user says "列太窄" or "still narrow":
    - First attempt: AutoFit()
-   - Second attempt: set explicit ColumnWidth value to columns (min 100 for numbers, 160 for text)
+   - Second attempt: set explicit ColumnWidth value to columns (min 15 for numbers, 25 for text)
 
 # CODE TEMPLATE
 

@@ -68,6 +68,10 @@ function anchorToIndex(anchor: string): number {
 function expandCommands(commands: ICommand[]): ICommand[] {
     const out: ICommand[] = [];
     for (const cmd of commands) {
+        if (!cmd.anchor) {
+            out.push({ ...cmd, anchor: '§0' } as any);
+            continue;
+        }
         const parts = cmd.anchor.split(',').map(s => s.trim()).filter(Boolean);
         if (parts.length <= 1) {
             out.push(cmd);
@@ -1059,6 +1063,62 @@ async function cmdFocusWithRef(
     range.Select();
 }
 
+async function cmdInsertPageBreak(
+    cmd: Extract<ICommand, { action: 'insert_page_break' }>,
+    map: ResolvedMap,
+): Promise<void> {
+    const entry = map.get(cmd.anchor);
+    if (!entry) throw new Error(`${cmd.anchor} not found`);
+    if (entry.type !== 'paragraph') throw new Error(`${cmd.anchor} is not a paragraph, it's ${entry.type}`);
+
+    const range = entry.obj.Range;
+    const document = range.Document;
+
+    // Insert page break after the paragraph
+    const endRange = document.Range(range.End, range.End);
+    endRange.InsertBreak(7); // wdPageBreak = 7
+}
+
+async function cmdSetPageLayout(
+    cmd: Extract<ICommand, { action: 'set_page_layout' }>,
+): Promise<void> {
+    const doc = window.Application.ActiveDocument;
+    const pageSetup = doc.PageSetup;
+
+    if (cmd.orientation) {
+        // wdOrientPortrait = 0, wdOrientLandscape = 1
+        pageSetup.Orientation = cmd.orientation === 'landscape' ? 1 : 0;
+    }
+
+    // WPS expects margins in points.
+    if (cmd.margin_top !== undefined) pageSetup.TopMargin = cmd.margin_top;
+    if (cmd.margin_bottom !== undefined) pageSetup.BottomMargin = cmd.margin_bottom;
+    if (cmd.margin_left !== undefined) pageSetup.LeftMargin = cmd.margin_left;
+    if (cmd.margin_right !== undefined) pageSetup.RightMargin = cmd.margin_right;
+
+    if (cmd.paper_size) {
+        const sizeMap: Record<string, number> = {
+            'A3': 6, // wdPaperA3
+            'A4': 7, // wdPaperA4
+            'A5': 8, // wdPaperA5
+            'B4': 9, // wdPaperB4
+            'B5': 10, // wdPaperB5
+            'Letter': 2, // wdPaperLetter
+            'Legal': 4, // wdPaperLegal
+            'Tabloid': 3, // wdPaperTabloid
+            'Executive': 5, // wdPaperExecutive
+        };
+        const sizeStr = cmd.paper_size.charAt(0).toUpperCase() + cmd.paper_size.slice(1).toLowerCase();
+        const normalizedSize = cmd.paper_size.toUpperCase();
+
+        if (sizeMap[normalizedSize] !== undefined) {
+            pageSetup.PaperSize = sizeMap[normalizedSize];
+        } else if (sizeMap[sizeStr] !== undefined) {
+            pageSetup.PaperSize = sizeMap[sizeStr];
+        }
+    }
+}
+
 // ─────────────────────────────────────────────
 // 分发入口
 // ─────────────────────────────────────────────
@@ -1081,6 +1141,8 @@ async function executeSingleCommand(
             case 'get_style': return cmdGetStyle(cmd as Extract<ICommand, { action: 'get_style' }>, map);
             case 'ensure_bookmark': return cmdEnsureBookmark(cmd as Extract<ICommand, { action: 'ensure_bookmark' }>, map);
             case 'focus': return cmdFocusWithRef(cmd as Extract<ICommand, { action: 'focus' }>, map);
+            case 'insert_page_break': return cmdInsertPageBreak(cmd as Extract<ICommand, { action: 'insert_page_break' }>, map);
+            case 'set_page_layout': return cmdSetPageLayout(cmd as Extract<ICommand, { action: 'set_page_layout' }>);
             default: throw new Error(`Unknown action: ${(cmd as any).action}`);
         }
     } finally {

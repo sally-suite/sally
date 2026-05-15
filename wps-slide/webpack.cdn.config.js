@@ -30,7 +30,7 @@ function getCssLoaders() {
 // const isProd = process.env.NODE_ENV === "production";
 
 const ExtConfig = {
-  "slide-chat": [".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts", ".wps.ts", ".wps.tsx"],
+  "slide-chat": [".wps.ts", ".wps.tsx", ".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts"],
 };
 
 const ExtArray = ExtConfig[name] || [];

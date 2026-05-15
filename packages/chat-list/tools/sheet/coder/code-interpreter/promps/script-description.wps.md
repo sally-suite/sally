@@ -15,9 +15,10 @@ CODE GENERATION RULES:
 # CRITICAL: Column Width Protocol
 
 1. Default: Always use AutoFit() after writing data.
-2. If user says "列太窄" or "still narrow":
+2. **Column width is measured in characters**, NOT points (e.g., set to 20 characters, not 20 points).
+3. If user says "列太窄" or "still narrow":
    - First attempt: AutoFit()
-   - Second attempt: set explicit ColumnWidth value to columns (min 100 for numbers, 160 for text)
+   - Second attempt: set explicit ColumnWidth value to columns (min 15 for numbers, 25 for text)
 
 CREATE SHEET CODE TEMPLATE:
 
@@ -90,7 +91,7 @@ function createSheet(name, titles = [], options = { active: false }) {
     // 方式一：自动适应（推荐，内容驱动）
     sheet.UsedRange.EntireColumn.AutoFit();
 
-    // 方式二：按列类型手动设置（适合内容固定的表格）
+    // 方式二：按列类型手动设置（适合内容固定的表格，单位为字符数）
     // sheet.Columns.Item("A:A").ColumnWidth = 25; // 文字/名称列
     // sheet.Columns.Item("B:E").ColumnWidth = 18; // 数字/金额列（最小15）
     // sheet.Columns.Item("F:F").ColumnWidth = 35; // 备注/说明列

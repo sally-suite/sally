@@ -153,7 +153,18 @@ export type IDocCommand =
     | { action: 'add_comment'; anchor: string; text: string; comment: string }
     | { action: 'get_style'; anchor: string; style?: WordStyleConfig }
     | { action: 'ensure_bookmark'; anchor: string; bookmarkName?: string; existed?: boolean }
-    | { action: 'focus'; anchor: string };
+    | { action: 'focus'; anchor: string }
+    | { action: 'insert_page_break'; anchor: string }
+    | { 
+        action: 'set_page_layout'; 
+        anchor?: string; 
+        orientation?: 'landscape' | 'portrait'; 
+        margin_top?: number; 
+        margin_bottom?: number; 
+        margin_left?: number; 
+        margin_right?: number; 
+        paper_size?: string; 
+      };
 
 export interface IDocCommandResult {
     success: boolean;

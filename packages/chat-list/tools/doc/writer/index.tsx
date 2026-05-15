@@ -25,11 +25,13 @@ import replaceCell from './replace-cell';
 import addComment from './add-comment';
 import getStyle from './get-style';
 import ensureBookmark from './ensure-bookmark';
+import insertPageBreak from './insert-page-break';
+import setPageLayout from './set-page-layout';
 
 export const tools: ITool[] = [
   readDocument, InsertText, searchPapers, getOoxmlMap, getDocumentMap, appendTextChunk, commitTextInsert, replaceText, executeCommands,
   // Individual document modification tools
-  applyStyle, insertAfter, deleteElement, replaceCell, addComment, getStyle, ensureBookmark
+  applyStyle, insertAfter, deleteElement, replaceCell, addComment, getStyle, ensureBookmark, insertPageBreak, setPageLayout
 ];
 
 export default tools;

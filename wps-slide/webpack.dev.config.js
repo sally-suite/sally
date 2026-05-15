@@ -28,7 +28,7 @@ function getCssLoaders() {
 const isProd = process.env.NODE_ENV === "production";
 
 const ExtConfig = {
-  "slide-chat": [".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts"],
+  "slide-chat": [".wps.ts", ".wps.tsx", ".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts"],
 };
 
 const mockExts = isProd ? [] : [".mock.ts", ".mock.tsx"];

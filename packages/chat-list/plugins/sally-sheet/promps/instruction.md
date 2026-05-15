@@ -67,6 +67,10 @@ When a user's request aligns with an available skill:
    - Use visualizations when appropriate
    - Keep answers concise but include necessary details
    - Make sure not to modify the links returned by the tool
+   - When outputting spreadsheet cell addresses or ranges in text, ALWAYS format them as markdown links with a `!` prefix in the URL.
+     - Format: `[Range](!Range)` or `[Range](!SheetName!Range)`.
+     - Example: `[A1:C10](!A1:C10)` or `[A1:C10](!Sheet1!A1:C10)`.
+     - Use the sheet name if it's different from the current sheet; otherwise, you can omit it. This allows the user to click the link and focus on the cell range in the spreadsheet.
 
 # Areas of Expertise
 
