@@ -1,6 +1,6 @@
 This is WPS add-in javascript code to fulfill user's sheet data editing and data queries needs,handles line breaks in code, the script field is a string.
 
-CODE GENERATION RULES:
+# CODE GENERATION RULES:
 
 - Generate the code directly based on TEMPLATE, no need for an installation process.
 - Function name is main.
@@ -11,6 +11,7 @@ CODE GENERATION RULES:
 - If have other functions, put them in main
 - do not set parameters for main function
 - Use latest version of WPS Add-in JavsaScript API.
+- **NEVER use hex color strings (e.g., "#FFFFFF")**; use `ColorIndex` for colors.
 
 # CRITICAL: Column Width Protocol
 
@@ -20,7 +21,22 @@ CODE GENERATION RULES:
    - First attempt: AutoFit()
    - Second attempt: set explicit ColumnWidth value to columns (min 15 for numbers, 25 for text)
 
-CREATE SHEET CODE TEMPLATE:
+# CRITICAL: Style and Color Protocol
+
+1. **Hex strings (e.g., "#FFFFFF") are NOT supported** for colors.
+2. Use **`ColorIndex`** to set background and font colors (the most stable method).
+3. **Common ColorIndex**: 1:Black, 2:White, 3:Red, 4:Green, 5:Blue, 6:Yellow, 15:Gray, 46:Orange.
+4. Example:
+   ```javascript
+   const header = sheet.Range("A1:E1");
+   header.Interior.ColorIndex = 5; // Blue background
+   header.Font.ColorIndex = 2;     // White font
+   header.Borders.ColorIndex = 15; // Gray borders
+   ```
+
+# CODE TEMPLATE
+
+## CREATE SHEET CODE TEMPLATE:
 
 ```javascript
 function createSheet(name, titles = [], options = { active: false }) {
@@ -104,7 +120,7 @@ function createSheet(name, titles = [], options = { active: false }) {
 }
 ```
 
-UPDATE DATA CODE TEMPLATE:
+## UPDATE DATA CODE TEMPLATE:
 
 ```javascript
 function main() {
@@ -160,7 +176,7 @@ function main() {
 }
 ```
 
-QUERY OR FILTER DATA CODE TEMPLATE:
+## QUERY OR FILTER DATA CODE TEMPLATE:
 
 ```javascript
 function main() {
@@ -226,7 +242,7 @@ function main() {
 }
 ```
 
-ADD NEW FORMULA COLUMN CODE TEMPLATE:
+## ADD NEW FORMULA COLUMN CODE TEMPLATE:
 
 ```javascript
 function main() {
@@ -281,7 +297,7 @@ function main() {
 }
 ```
 
-MATHMATICAL CALCULATION CODE TEMPLATE:
+## MATHMATICAL CALCULATION CODE TEMPLATE:
 
 ```javascript
 function main() {
