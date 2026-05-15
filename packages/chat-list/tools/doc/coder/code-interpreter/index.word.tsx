@@ -41,7 +41,7 @@ export default {
             },
             'explain': {
                 "type": "string",
-                "description": `Explain the python code using user's language`
+                "description": `Explain the javascript code using user's language`
 
             },
         },

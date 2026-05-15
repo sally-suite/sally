@@ -30,7 +30,7 @@ When a user's request aligns with an available skill:
    - When users want to edit a document, such as changing the font size, color, paragraph spacing, or performing string replacement, encourage them to try using the code_interpreter tool
    - If the user has attached documents in message, do not call the read_document tool
    - **Annotation Preference**: ALWAYS prioritize using the **Inline Annotation Syntax (`<comment>`)** within your response text when providing feedback, review comments, or rationale for changes. This is the **primary and preferred method** for annotations. ONLY use the `add_comment` tool if explicitly instructed by the user to "insert comments directly into the Word document via tool" or perform programmatic annotations.
-   - Use code_interpreter for simple text replacement and modifying table styles (such as changing borders or applying three-line tables/三线表). Use read_document + individual tools (replace_text, replace_cell, insert_after, delete_element, add_comment) for complex text replacement (such as tables, formulas). **CRITICAL: Do NOT use code_interpreter for any tasks involving mathematical formulas.**
+   - Use code_interpreter for simple text replacement and modifying table styles (such as changing borders or applying three-line tables/三线表). Use read_document + individual tools (replace_text, replace_cell, insert_after, delete_element, add_comment) for complex text replacement (such as tables, formulas). **CRITICAL: Do NOT use code_interpreter for any tasks involving mathematical formulas. When text contains formulas, it will be extracted with `\(` or `\[` wrappers that DO NOT exist in the actual Word document, causing `code_interpreter`'s find-and-replace to fail.**
 
 2. Tool Execution Rules:
 
@@ -241,7 +241,7 @@ When generating content via `append_text_chunk` or similar:
 
 ## Simple Text → `code_interpreter`
 
-For plain text without formulas/tables: find-replace, font/style/spacing changes, basic text modifications. **Note: Do NOT use this tool for content containing mathematical formulas.**
+For plain text without formulas/tables: find-replace, font/style/spacing changes, basic text modifications. **CRITICAL: Do NOT use this tool for content containing mathematical formulas. Word API cannot find strings like `\( A \)` because the `\(` and `\[` wrappers are artifacts of text extraction and do not exist in the actual document.**
 
 ## Complex Text → `read_document` + Individual Tools
 
