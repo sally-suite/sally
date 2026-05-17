@@ -22,7 +22,8 @@ export default function CheckContext({ className = '' }: { className?: string })
     const [status, setStatus] = useState<'uncheck' | 'running' | 'success' | 'failed' | 'suggest'>(memStore.status);
     const { setDataContext, dataContext, messages, plugin } = useChatState();
     //const { value: contextType, setValue: setContextType } = useLocalStore<'sample' | 'full'>('sheet-context-type', 'sample');
-    const contextType = 'sample';
+    // const [contextType, setContextType] = useState<'address' | 'sample'>('sample')
+    const contextType = plugin.memory.length > 0 ? 'address' : 'sample';
     const { t } = useTranslation(['base']);
     const [address, setAddress] = useState('');
     const lastAddress = useRef({ address: '' });
@@ -33,33 +34,19 @@ export default function CheckContext({ className = '' }: { className?: string })
     const initEvent = async () => {
         return sheetApi?.registSelectEvent?.(async () => {
             if (plugin.memory.length > 0) {
+                updateContext('address');
                 return;
             }
-            updateContext(contextType);
+            updateContext('sample');
         });
     };
-    const getSelectRangeInfo = async (info: ISheetInfo): Promise<{
-        current: string,
-        sheets: string[],
-        activeRange?: string,
-        selectedRangeData?: any[]
-    }> => {
-        const range = info.activeRange;
-        const values = await sheetApi.getValuesByRange(range);
-        return {
-            current: info.current,
-            sheets: info.sheets,
-            activeRange: range,
-            selectedRangeData: JSON.parse(values)
-        }
-    };
-    const updateContext = async (contextType: 'sample' | 'full' = 'sample') => {
+
+    const updateContext = async (contextType: 'address' | 'sample' = 'sample') => {
         try {
             setStatus('running');
-            // const address = await sheetApi.getRangeA1Notation();
 
             const sheetInfo = await sheetApi.getSheetInfo();
-      
+
             if (!sheetInfo) {
                 return;
             }
@@ -75,7 +62,9 @@ export default function CheckContext({ className = '' }: { className?: string })
             if (contextType == 'sample') {
                 setDataContext(JSON.stringify(sheetInfo, null, 2));
             } else {
-                const info = await getSelectRangeInfo(sheetInfo);
+                const info = {
+                    activeRange: sheetInfo.activeRange
+                }
                 setDataContext(JSON.stringify(info, null, 2));
             }
             setStatus('success');
@@ -83,11 +72,7 @@ export default function CheckContext({ className = '' }: { className?: string })
             setStatus('success');
         }
     };
-    // const conContextTypeChange = () => {
-    //     lastAddress.current.address = '';
-    //     setContextType(contextType == 'sample' ? 'full' : 'sample');
-    //     updateContext(contextType == 'sample' ? 'full' : 'sample');
-    // };
+
     const init = async () => {
         await updateContext(contextType);
         const unregist = await initEvent();
@@ -103,15 +88,15 @@ export default function CheckContext({ className = '' }: { className?: string })
                 });
             }
         };
-    }, [contextType]);
+    }, []);
 
 
     useEffect(() => {
         if (messages.length == 0) {
             lastAddress.current.address = '';
-            updateContext(contextType);
+            updateContext('sample');
         }
-    }, [messages, contextType]);
+    }, [messages]);
 
     if (!dataContext) {
         return null;

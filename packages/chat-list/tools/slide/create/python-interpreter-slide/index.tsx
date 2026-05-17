@@ -74,7 +74,7 @@ export const func = async ({ script, explain, context }: { script: string, expla
         else if (ext === 'png' || ext == 'jpeg') {
             // render image
             const data = await readFileToBase64Image(path);
-            const url = await image.set(data as string, `python.chart/${name}`);
+            const url = await image.set(data as string);
             const content = `**${name}**\n\n![${name}](${url})`;
             summary += '\n\n' + content;
             const msg = buildChatMessage(content, 'text', 'assistant');

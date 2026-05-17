@@ -55,7 +55,7 @@ export const createImageCache = () => {
 
             // ✅ url 统一用 encodeURIComponent 处理，支持中文
             const basePath = url
-                ? `https://${encodeURIComponent(url)}.png`
+                ? `https://${url.split('/').map(encodeURIComponent).join('/')}.png`
                 : `https://sally-image.app/${hash}.png`;
 
             const { width, height } = await getImgSize(value);

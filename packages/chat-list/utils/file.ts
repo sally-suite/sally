@@ -119,7 +119,7 @@ export function parseText(file: File): Promise<string> {
 
 export const parseImage = async (file: File) => {
     const base64 = await blobToBase64Image(file);
-    const url = await image.set(base64, file.name);
+    const url = await image.set(base64);
     return `![${file.name}](${url})`;
 };
 
