@@ -171,13 +171,6 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   };
   tools: any[] = ['search', 'create_images'];
   agents: any[] = ['vision', 'uml', 'formula'];
-  injectContext = async () => {
-    const text = await docApi.getSelectedText();
-    if (text) {
-      return `I have selected text:\n\n${text}`;
-    }
-    return "I didn't selected some text.";
-  };
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;
     // const text = message.content as string;
@@ -186,14 +179,6 @@ export class Start extends ChatPluginBase implements IChatPlugin {
 
     if (!message.content) {
       return;
-    }
-
-    if (message.type == 'parts') {
-      if (message.files.some(p => p.name.includes('png') || p.name.includes('jpg') || p.name.includes('jpeg'))) {
-        const agent = plugins.find(p => p.action === 'vision');
-        const msg = await agent.onReceive(message);
-        return msg;
-      }
     }
     return await super.onReceive(message);
   };

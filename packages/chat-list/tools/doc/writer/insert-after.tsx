@@ -39,7 +39,7 @@ export default {
     name: 'insert_after',
     displayName: "Edit Document",
     icon: ArrowDown,
-    description: 'Insert rich Markdown content after a paragraph or element. Supports multiple paragraphs, tables, formulas (LaTeX), Mermaid diagrams, and ECharts. IMPORTANT: Perform ONLY ONE insert operation per call. Each insertion changes document anchors, so you must call read_document or get_document_map to refresh the anchors before the next insertion.',
+    description: 'Insert rich Markdown content after a paragraph or element. Supports multiple paragraphs, tables, images (remote URLs like https://xxx.png), formulas (LaTeX), Mermaid diagrams, and ECharts. IMPORTANT: Perform ONLY ONE insert operation per call. Each insertion changes document anchors, so you must call read_document or get_document_map to refresh the anchors before the next insertion.',
     parameters: {
         type: 'object',
         properties: {
@@ -59,7 +59,7 @@ export default {
                         },
                         text: {
                             type: 'string',
-                            description: 'The content to insert. Supports full Rich Markdown syntax, including paragraphs, lists, tables, bold/italic text, code blocks, LaTeX formulas, Mermaid diagrams, and ECharts. You can combine multiple content types in a single string.'
+                            description: 'The content to insert. Supports full Rich Markdown syntax, including paragraphs, lists, tables, images (remote URLs like https://xxx.png), bold/italic text, code blocks, LaTeX formulas, Mermaid diagrams, and ECharts. You can combine multiple content types in a single string.'
                         }
                     },
                     required: ['anchor', 'style', 'text']

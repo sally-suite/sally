@@ -73,14 +73,6 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     if (!message.content) {
       return;
     }
-
-    if (message.type == 'parts') {
-      if (message.files.some(p => p.name.includes('png') || p.name.includes('jpg') || p.name.includes('jpeg'))) {
-        const agent = plugins.find(p => p.action === 'vision');
-        const msg = await agent.onReceive(message);
-        return msg;
-      }
-    }
     return await super.onReceive(message);
   };
 }

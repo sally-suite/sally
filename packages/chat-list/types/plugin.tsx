@@ -1001,24 +1001,25 @@ export abstract class ChatPluginBase implements IChatPlugin {
                             return msg;
                         }
                     }
-                } else if (message.files.some(p => p.name.includes('xls') || p.name.includes('xlsx'))) {
-                    if (this.action !== 'python') {
-                        const agent = plugins.find(p => p.action === 'python');
-                        if (agent) {
-                            const userMsg = await this.prepareMessage(message);
-                            this.push(userMsg);
-                            appendMsg(this.buildChatMessage(`@Python ${message.content}`, 'text', '', 'assistant'));
-                            const msg = await agent.onReceive(message);
-                            if (msg && msg.content) {
-                                this.push({
-                                    role: 'assistant',
-                                    content: msg.content
-                                });
-                            }
-                            return msg;
-                        }
-                    }
                 }
+                //  else if (message.files.some(p => p.name.includes('xls') || p.name.includes('xlsx'))) {
+                //     if (this.action !== 'python') {
+                //         const agent = plugins.find(p => p.action === 'python');
+                //         if (agent) {
+                //             const userMsg = await this.prepareMessage(message);
+                //             this.push(userMsg);
+                //             appendMsg(this.buildChatMessage(`@Python ${message.content}`, 'text', '', 'assistant'));
+                //             const msg = await agent.onReceive(message);
+                //             if (msg && msg.content) {
+                //                 this.push({
+                //                     role: 'assistant',
+                //                     content: msg.content
+                //                 });
+                //             }
+                //             return msg;
+                //         }
+                //     }
+                // }
             }
         }
         // const { tools, toolMap, toolDescription } = this.buildAllTools();

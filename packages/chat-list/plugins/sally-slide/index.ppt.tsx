@@ -72,18 +72,17 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   };
   tools: any[] = ['search', 'get_slides_overview', 'get_slide_detail', 'get_selection', 'get_page_content', 'create_slide', 'edit_slide', 'open_drawio'];
   agents: any[] = ['uml', 'vision', 'python'];
-  // injectContext = async () => {
-  //   const text = await docApi.getSelectedText();
-  //   if (text) {
-  //     return `I HAVE SELECTED TEXT:\n\n"""\n${text}\n"""`
-  //   }
-  //   return "I DIDN'T SELECTED SOME TEXT.";
-  // }
   renderMessageContext = (context: string) => {
-    const data = JSON.parse(context);
-    return (
-      <ContextSlide type={data.type} text={data.text} slides={data.slides} />
-    );
+    try {
+      const data = JSON.parse(context);
+      return (
+        <ContextSlide type={data.type} text={data.text} slides={data.slides} />
+      );
+    } catch (e) {
+      return (
+        <span>{context}</span>
+      );
+    }
   };
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;

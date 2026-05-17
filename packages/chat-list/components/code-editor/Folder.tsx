@@ -199,6 +199,7 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
 
                                                     )
                                                 }
+                                                <IconButton name="Download" onClick={downloadFileByPath.bind(null, path)} />
                                                 <IconButton name="Trash" onClick={removeFileByPath.bind(null, path)} />
                                             </div>
                                         </div>

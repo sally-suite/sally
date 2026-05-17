@@ -31,7 +31,8 @@ import { getUserPrivacyState } from 'chat-list/service/users';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 import { publish, subscribe, unsubscribe } from 'chat-list/msb/public';
-import { parseDocuments } from 'chat-list/utils/file';
+import { parseDocuments, parseImage, formatFileSize } from 'chat-list/utils/file';
+import { uploadService } from 'chat-list/service/upload';
 import { logEvent, pageView } from 'chat-list/service/log';
 import useModel from 'chat-list/hook/useModel';
 import toolMap from 'chat-list/tools';
@@ -199,6 +200,7 @@ const ChatProvider = ({
   const newChat = () => {
     resetList([]);
     imageStore.clear();
+    uploadService.clear();
     try {
       plugins.forEach((plg) => {
         plg.memory = [];
@@ -316,20 +318,7 @@ const ChatProvider = ({
             return;
           }
         }
-        // check select range or text append to message
-        // let appendContent = '';
-        // if (docType === 'sheet') {
-        //   const range = await sheetApi.getActiveRange();
-        //   if (range.colNum > 1 || range.colNum > 1) {
-        //     appendContent = arrayToMarkdownTable(range.values, false);
-        //   }
-        // } else if (docType == 'doc') {
-        //   appendContent = await docApi.getSelectedText();
-        // }
-        // if (appendContent) {
-        //   message.content = message.content + '\n' + appendContent;
-        //   message.text = message.text + '\n' + appendContent;
-        // }
+
         if (dataContext) {
           message.context = dataContext;
           setDataContext('');
@@ -337,34 +326,80 @@ const ChatProvider = ({
         appendMsg(message);
 
       } else if (type === 'file') {
-        const files = message.files;
+        // Upload files to uploadService; inject metadata as context hint.
+        // Images are still converted to base64 for vision-capable models.
         const progress = showProgress();
-        const fileContent = await parseDocuments(message.files, async (file, i) => {
-          await sleep(300);
-          progress(((i + 1) / files.length) * 100);
-        });
-        if (fileContent) {
-          message.content = fileContent;
-          message.text = fileContent;
-        } else {
-          message.text = '';
+        const uploadedMetas = [];
+        const imageParts = [];
+
+        for (let i = 0; i < message.files.length; i++) {
+          const file = message.files[i];
+          if (file.type.startsWith('image/')) {
+            // Keep image as base64 for multimodal models
+            const imgMarkdown = await parseImage(file);
+            imageParts.push(imgMarkdown);
+          } else {
+            const meta = await uploadService.upload(file);
+            uploadedMetas.push(meta);
+          }
+          await sleep(100);
+          progress(((i + 1) / message.files.length) * 100);
+        }
+
+        // Build display content and context hint
+        const fileLines = [
+          ...imageParts,
+          ...uploadedMetas.map(m => `📎 ${m.fileName} (${formatFileSize(m.size)})`)
+        ];
+        message.content = fileLines.join('\n') || '';
+        message.text = message.content;
+
+        if (uploadedMetas.length > 0) {
+          const hint = uploadedMetas
+            .map(m => `- fileId: ${m.fileId} | name: ${m.fileName} | type: ${m.fileType} | size: ${formatFileSize(m.size)}`)
+            .join('\n');
+          message.context = `Uploaded files:
+Use \`read_file_content\` with fileId to read uploaded file content.
+Pass fileId(s) to tools that need them (e.g. python_interpreter input_file_ids):
+${hint}`;
         }
         appendMsg(message);
       } else if (type === 'parts') {
-        const files = message.files;
-        const text = message.text;
+        // Mixed: text + files
         const progress = showProgress();
-        const fileContent = await parseDocuments(message.files, async (file, i) => {
-          await sleep(300);
-          progress(((i + 1) / files.length) * 100);
-        });
-        // const fileNames = message.files.map(p => `1. ${p.name}`).join('\n');
-        if (fileContent) {
-          message.content = 'Reply to me using the attached files below directly:\n\n<files>\n\n' + fileContent + '\n\n</files>\n\n' + text;
-          // message.type = 'text';
-          // message.content = `Here are files:\n${fileNames}\n\n${text}\nlet knowledge handle it.`
-        } else {
-          message.content = text;
+        const uploadedMetas = [];
+        const imageParts = [];
+
+        for (let i = 0; i < message.files.length; i++) {
+          const file = message.files[i];
+          if (file.type.startsWith('image/')) {
+            const imgMarkdown = await parseImage(file);
+            imageParts.push(imgMarkdown);
+          } else {
+            const meta = await uploadService.upload(file);
+            uploadedMetas.push(meta);
+          }
+          await sleep(100);
+          progress(((i + 1) / message.files.length) * 100);
+        }
+
+        const text = message.text || '';
+        const fileLines = [
+          ...imageParts,
+          ...uploadedMetas.map(m => `📎 ${m.fileName} (${formatFileSize(m.size)})`)
+        ];
+        message.content = fileLines.length > 0
+          ? `${fileLines.join('\n')}\n\n${text}`.trim()
+          : text;
+
+        if (uploadedMetas.length > 0) {
+          const hint = uploadedMetas
+            .map(m => `- fileId: ${m.fileId} | name: ${m.fileName} | type: ${m.fileType} | size: ${formatFileSize(m.size)}`)
+            .join('\n');
+          message.context = `Uploaded files:
+Use \`read_file_content\` with fileId to read uploaded file content.
+Pass fileId(s) to tools that need them (e.g. python_interpreter input_file_ids):
+${hint}`;
         }
         appendMsg(message);
       } else {
