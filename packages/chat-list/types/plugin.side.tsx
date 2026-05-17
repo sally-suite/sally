@@ -66,6 +66,7 @@ export interface ITool {
     source?: 'native' | 'mcp';
     /** ID of the MCP server that provides this tool (when source === 'mcp') */
     mcpServerId?: string;
+    formatDisplayName?: (args: any) => string;
 }
 
 export interface IChatPlugin {
@@ -570,8 +571,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
 
         let displayName = tool.displayName || snakeToWords(name, false);
-        if (name === 'siege') {
-            displayName = args.command;
+        if (tool.formatDisplayName) {
+            displayName = tool.formatDisplayName(args);
         }
         const msg = displayName;
 

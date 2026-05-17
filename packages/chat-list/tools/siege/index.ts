@@ -1,5 +1,6 @@
 
 import { ChatState, ITool } from "chat-list/types/plugin";
+import { snakeToWords } from "chat-list/utils";
 import { parseCommand } from "./parser";
 import { handleToolCommand } from "./tool";
 import { handleSkillCommand } from "./skill";
@@ -25,6 +26,21 @@ Syntax:
             }
         },
         required: ["command"]
+    },
+    formatDisplayName: (args: any) => {
+        try {
+            const parsed = parseCommand(args.command);
+            const typeWord = snakeToWords(parsed.type);
+            const actionWord = snakeToWords(parsed.action);
+            
+            if (parsed.args.length > 0) {
+                const targetWord = snakeToWords(parsed.args[0]);
+                return `${actionWord} ${typeWord}: ${targetWord}`;
+            }
+            return `${actionWord} ${typeWord}`;
+        } catch {
+            return snakeToWords(args.command);
+        }
     },
     func: async ({ command, context, plugin }: { command: string, context: ChatState, plugin: any }) => {
         const parsed = parseCommand(command);
