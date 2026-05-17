@@ -19,9 +19,6 @@ function showChatPanelForSheet() {
   showSidePanel('sheet-chat', 'sheet');
 }
 
-function showCoderForSheet() {
-  showSidePanel('coder', 'sheet');
-}
 
 function showPythonForSheet() {
   showSidePanel('python', 'sheet');
@@ -43,7 +40,6 @@ function onSheetOpen() {
     .createMenu(APP_NAME)
     // .addItem('Start', 'showMainPanel')
     .addItem('🚀 Start Chat', 'showChatPanelForSheet')
-    .addItem('👩‍💻 Edit Sheets with Chat', 'showCoderForSheet')
     .addItem('🧑‍🔬 Analyze Data with Python', 'showPythonForSheet')
     // .addItem('📓 Data Analysis Flow', 'showJupyterForSheet')
     .addToUi();

@@ -5,7 +5,7 @@ import search from './search';
 import readPageContent from './get-page-content'
 // import drawio from './drawio'
 import saveAsSkill from './save-as-skill'
-import saveMemory from './save-memory'
+import updateUserProfile from './update-user-profile'
 import createSlide from './create-slide'
 // import createInfographic from './create-infographic'
 // import searchPaper from './search_papers';
@@ -19,7 +19,7 @@ export const tools: ITool[] = [
     readPageContent,
     // drawio,
     saveAsSkill,
-    saveMemory,
+    updateUserProfile,
     createSlide
     // createInfographic
     // searchPaper,

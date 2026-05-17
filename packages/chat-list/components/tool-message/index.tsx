@@ -28,10 +28,10 @@ const TypingText = ({ text }: { text: string }) => {
 
 export default function ToolMessage(props: IToolMessageProps) {
     const { status, content } = props;
-    
+
     return (
-        <div className='flex flex-row items-center p-3 transition-all duration-300 ease-in-out'>
-            <span className='w-5 h-5 shrink-0 flex items-center justify-center'>
+        <div className='flex flex-row items-top p-3 transition-all duration-300 ease-in-out'>
+            <span className='w-5 h-5 my-1 shrink-0 flex items-center justify-center'>
                 {
                     status === 'running' && (
                         <Loader2 height={18} width={18} className='animate-spin text-gray-400' />
@@ -48,7 +48,7 @@ export default function ToolMessage(props: IToolMessageProps) {
                     )
                 }
             </span>
-            <span className='ml-2 text-sm font-medium text-gray-600 dark:text-gray-300'>
+            <span className='ml-2 mt-1 text-sm font-medium text-gray-600 dark:text-gray-300'>
                 <TypingText text={content} />
             </span>
         </div>

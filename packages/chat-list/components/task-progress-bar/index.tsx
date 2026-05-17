@@ -37,7 +37,7 @@ export default function TaskProgressBar() {
     };
 
     return (
-        <div className="mx-1 mb-1">
+        <div className="mx-1">
             {/* Expanded detail panel — slides down above the bar */}
             {isExpanded && (
                 <div className="border border-slate-200 border-b-0 rounded-t-xl bg-white/95 backdrop-blur-md max-h-44 overflow-y-auto">

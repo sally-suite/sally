@@ -14,7 +14,7 @@ Syntax:
 - tool <search|install|uninstall> <query|name>
 - skill <search|install|uninstall> <query|name>
 - task <create|update|list> [description|id status summary]
-- memory <store|retrieve> <content|query>
+- memory <store|retrieve|list|delete> <content|query|page [limit]|indexOrId>
 - help [command]`,
     parameters: {
         type: "object",
@@ -64,7 +64,7 @@ Commands:
 - skill: Manage specialized skills (search, install, uninstall)
 - task: Track multi-step operations (create, update, list)
   Status: pending, running, completed, failed
-- memory: Persistent info storage (store, retrieve)`;
+- memory: Persistent info storage (store, retrieve, list, delete)`;
             default:
                 return `Unknown command type: ${parsed.type}. Try "help".`;
         }
