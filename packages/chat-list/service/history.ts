@@ -16,6 +16,7 @@ export interface Session {
     createdAt: string;
     memory: any[];
     images: any;
+    tasks?: any[];
 }
 
 export interface UserSkill {

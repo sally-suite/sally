@@ -1,6 +1,8 @@
 import React, { useCallback, useContext, useEffect } from 'react';
 import { ChatMessageType, IChatMessage } from 'chat-list/types/message';
 import Composer from 'chat-list/components/composer';
+import TaskProgressBar from 'chat-list/components/task-progress-bar';
+
 import ReactMarkdown from 'chat-list/components/markdown';
 import CardProgress from 'chat-list/components/card-progress';
 import { ChatContext } from '../../store/chatContext';
@@ -302,21 +304,17 @@ const App = (props: IChatListProps) => {
           />
         )
       }
-      {
-        (typing || status == 'processing') && (
-          <div className='flex flex-row-reverse items-center justify-center mt-4 mb-10'>
-            <Button onClick={onAbort} className='w-auto rounded-full pl-0 pr-2' variant='outline'>
-              <PauseCircle className='text-primary h-5 cursor-pointer pulse mr-1' />
-              {t('common.stop_output')}
-            </Button>
-          </div>
-        )
-      }
       {/* <div className=' w-full flex flex-row items-center z-20 relative'>
         <div className='flex flex-row absolute left-1 bottom-0 right-1 justify-between'>
           <ToolList />
         </div>
       </div> */}
+      {/* <div className=' w-full flex flex-row items-center z-20 relative'>
+        <div className='flex flex-row absolute left-1 bottom-0 right-1 justify-between'>
+          <TaskProgressBar />
+        </div>
+      </div> */}
+      <TaskProgressBar />
       <div>
         <Composer
           context={renderInputContext()}

@@ -2,6 +2,7 @@ import React, { useCallback, useContext, useEffect } from 'react';
 
 import { ChatMessageType, IChatMessage } from 'chat-list/types/message';
 import Composer from 'chat-list/components/composer';
+import TaskProgressBar from 'chat-list/components/task-progress-bar';
 import ReactMarkdown from 'chat-list/components/markdown';
 import CardProgress from 'chat-list/components/card-progress';
 import { ChatContext } from '../../store/chatContext';
@@ -258,6 +259,7 @@ const App = (props: IChatListProps) => {
           </div>
         )
       }
+      <TaskProgressBar />
       <div>
         <Composer
           canRecord={platform == 'google'}

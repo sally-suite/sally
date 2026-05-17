@@ -13,7 +13,8 @@ import useLocalStore from 'chat-list/hook/useLocalStore';
 import Tooltip from '../tooltip';
 import { useAlert } from '../ui/use-alert';
 import { Input } from '../ui/input';
-import { debounce } from 'chat-list/utils'
+import { debounce, uuid } from 'chat-list/utils'
+import { setLocalStore } from 'chat-list/local/local';
 import { IChatPlugin } from 'chat-list/types/plugin';
 import Avatar from '../avatars';
 
@@ -28,7 +29,7 @@ export default function ChatHistory() {
     const [page, setPage] = useState(0);
     const [hasMore, setHasMore] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
-    const { plugins, resetList } = useChatState();
+    const { plugins, resetList, setTasks } = useChatState();
     const [agentMap, setAgentMap] = useState<{ [key: string]: IChatPlugin }>({})
     const { value: tipVisible, setValue: setTipVisible } = useLocalStore('sally-chat-history-tip', "1");
     const { showAlert } = useAlert();
@@ -96,6 +97,11 @@ export default function ChatHistory() {
         if (plg) {
             plg.conversationId = session.id;
             plg.memory = session.memory;
+        }
+        if (session.tasks) {
+            setTasks(session.tasks);
+        } else {
+            setTasks([]);
         }
     }
 

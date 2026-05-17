@@ -47,7 +47,8 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
   const { plugin, setText, plugins, docType, mute,
     setMute, resetList, appendMsg, setTyping, replies, quickReply,
-    colAgents, newChat, fileList, setFileList, platform, prompts
+    colAgents, newChat, fileList, setFileList, platform, prompts,
+    typing, status
   } = useContext(ChatContext);
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -137,6 +138,11 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     const filesArray = Array.from(files) as File[];
     setFileList([...fileList, ...filesArray]);
   };
+  const onStop = useCallback(() => {
+    if (plugin) {
+      plugin.stop();
+    }
+  }, [plugin]);
 
   const leftActions: IconButtonProps[] = useMemo(() => {
     let leftActions: IconButtonProps[] = rest?.leftActions || [];
@@ -265,6 +271,8 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           // prompts={[]}
           files={fileList}
           onFilesChange={onFilesChange}
+          isStopping={typing || status === 'processing'}
+          onStop={onStop}
         // onImageSend={onImageSend}
         />
         {/* <div className='flex flex-row p-1 text-sm justify-between'>

@@ -50,6 +50,8 @@ export type ComposerProps = {
   files?: File[];
   onFilesChange?: (files: File[]) => void;
   context?: React.ReactNode;
+  isStopping?: boolean;
+  onStop?: () => void;
 };
 
 export interface ComposerHandle {
@@ -82,7 +84,9 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       fileConfig,
       files = [],
       onFilesChange,
-      context
+      context,
+      isStopping,
+      onStop
     } = props;
     const { t } = useTranslation();
     // const [text, setText] = useState(initialText);
@@ -203,10 +207,14 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
 
     const handleSendBtnClick = useCallback(
       (e: React.MouseEvent<HTMLButtonElement>) => {
-        send();
+        if (isStopping && onStop) {
+          onStop();
+        } else {
+          send();
+        }
         e.preventDefault();
       },
-      [send]
+      [send, isStopping, onStop]
     );
     const inputAt = () => {
       // onSend("text", '@');
@@ -534,6 +542,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
               <SendButton
                 onClick={handleSendBtnClick}
                 disabled={!(text || textOnce)}
+                isStopping={isStopping}
               />
             </div>
           </div>

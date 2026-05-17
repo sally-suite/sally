@@ -6,6 +6,7 @@ import {
   IChatStatus,
   IPreview,
   ModeType,
+  SiegeTask,
 } from 'chat-list/types/plugin';
 import { ChatMessageType, ChatMessageWithoutId, IChatMessage } from 'chat-list/types/message';
 import React, {
@@ -28,6 +29,7 @@ import { extractMentions, platform, removeMentions, sleep, uuid } from 'chat-lis
 import CardPriacy from 'chat-list/components/card-privacy';
 import { getUserPrivacyState } from 'chat-list/service/users';
 import useLocalStore from 'chat-list/hook/useLocalStore';
+import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 import { publish, subscribe, unsubscribe } from 'chat-list/msb/public';
 import { parseDocuments } from 'chat-list/utils/file';
 import { logEvent, pageView } from 'chat-list/service/log';
@@ -110,6 +112,7 @@ const ChatProvider = ({
   const [status, setStatus] = useState<IChatStatus>('done');
   const [placeholder, setPlaceholder] = useState('');
   const [preview, setPreview] = useState<IPreview>(null);
+  const [tasks, setTasks] = useState<SiegeTask[]>(getLocalStore('siege-tasks') || []);
 
   // MCP Integration
   const [mcpGatewayUrl, setMCPGatewayUrl] = useState('ws://localhost:3002');
@@ -203,6 +206,8 @@ const ChatProvider = ({
         plugin.stop();
       });
       plugin.stop();
+      setTasks([]);
+      setLocalStore('siege-tasks', null);
     } catch (e) {
       console.log(e);
     }
@@ -605,6 +610,7 @@ const ChatProvider = ({
           messages: messages.filter(msg => msg.type !== 'card'),
           memory: plugin.memory,
           images: imageStore.values(),
+          tasks: getLocalStore('siege-tasks') || [],
           agent: plugin.action,
           createdAt: new Date().toISOString(),
         }
@@ -678,7 +684,9 @@ const ChatProvider = ({
     prompts,
     loadPrompts,
     mcpRegistry: mcpRegistryRef.current,
-    setMCPGatewayUrl
+    setMCPGatewayUrl,
+    tasks,
+    setTasks
   };
 
   useEffect(() => {
@@ -750,6 +758,10 @@ const ChatProvider = ({
     memStore.privateState = true;
     checkState();
   }, [plugin]);
+
+  useEffect(() => {
+    setLocalStore('siege-tasks', tasks);
+  }, [tasks]);
 
   useEffect(() => {
 
