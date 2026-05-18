@@ -2,7 +2,7 @@ import { IUserOrderState } from 'chat-list/types/license';
 import { IUserService } from 'chat-list/types/api/user'
 import api from '@api/index';
 import { login } from 'chat-list/service/auth'
-import { IUserMessage } from 'chat-list/types/user';
+import { IUserMessage, IUserMonthlyQuota } from 'chat-list/types/user';
 import { IAgent } from 'chat-list/types/agent';
 
 class UserService implements IUserService {
@@ -60,8 +60,16 @@ class UserService implements IUserService {
         await api.updateAgent(agent)
         return Promise.resolve();
     }
+    removeAgent = async (id: number) => {
+        await api.removeAgent({
+            id
+        })
+    }
     getPoints = async () => {
         return await api.getPoints({});
+    }
+    getMonthlyQuota = async (): Promise<IUserMonthlyQuota> => {
+        return await api.getMonthlyQuota({});
     }
     getInviteCode = async (): Promise<string> => {
         return await api.getInviteCode({});
