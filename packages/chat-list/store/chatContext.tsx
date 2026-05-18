@@ -47,6 +47,7 @@ import imageStore from 'chat-list/utils/image';
 import { initDB, saveSession } from 'chat-list/service/history';
 import Thinking from 'chat-list/components/thinking-message';
 import { MCPRegistry } from 'chat-list/mcp';
+import { SHOW_PRIVATE_STATE } from 'chat-list/config/site';
 
 const memStore = {
   privateState: false
@@ -154,22 +155,14 @@ const ChatProvider = ({
     }, [plugin, plugins]);
 
   const checkPrivacyState = useCallback(async () => {
+    if (!SHOW_PRIVATE_STATE) {
+      return true;
+    }
     const privacyState = await getUserPrivacyState();
     if (!privacyState) {
       const msg = buildChatMessage(
         <CardPriacy
           onConfirm={() => {
-            // setTyping(true);
-            // setTimeout(() => {
-            //   appendMsg(
-            //     buildChatMessage(
-            //       `Welcome Aboard! 🚀 Thank you for confirming our Privacy Policy. We're excited to serve you. If you have any questions or need assistance, feel free to reach out. Let's get started!`,
-            //       'text',
-            //       'system'
-            //     )
-            //   );
-            //   setTyping(false)
-            // }, 1000);
             newChat();
           }}
         />,
@@ -752,6 +745,7 @@ const ChatProvider = ({
   }, [user.isAuthenticated]);
 
   useEffect(() => {
+
     if (memStore.privateState) {
       return;
     }
