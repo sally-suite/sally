@@ -49,7 +49,7 @@ export default function ToolMessage(props: IToolMessageProps) {
                 }
             </span>
             <span className='ml-2 mt-1 text-sm font-medium text-gray-600 dark:text-gray-300'>
-                <TypingText text={content} />
+                {status !== 'failed' ? <TypingText text={content} /> : <span>{content}</span>}
             </span>
         </div>
     );

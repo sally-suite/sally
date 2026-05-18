@@ -7,6 +7,7 @@ import CardDownloadFile from 'chat-list/components/card-download-from-python';
 import React from "react";
 import sheetApi from '@api/sheet';
 import slideApi from '@api/slide';
+import { uploadService } from 'chat-list/service/upload';
 
 import CardFolder, { FolderList } from 'chat-list/components/card-folder';
 import i18n from 'chat-list/locales/i18n';
@@ -30,7 +31,8 @@ export const func = async ({
     file_names_in_script,
     explain,
     context,
-    file_name
+    file_name,
+    input_file_ids = []
 }: {
     active_sheet: string,
     code_chunks: string[],
@@ -46,7 +48,8 @@ export const func = async ({
     file_names_in_script: string[],
     explain: string,
     context: ChatState,
-    file_name?: string
+    file_name?: string,
+    input_file_ids?: string[]
 }) => {
     console.log('output_files', file_names_in_script);
 
@@ -84,14 +87,56 @@ export const func = async ({
     //     wboutArrayBuffer = await createXlsxFile();
     // }
 
-    const wboutArrayBuffer = await createXlsxFile();
-
-    // Use the provided file name or default to 'data.xlsx'
-    const inputFileName = file_name || 'data.xlsx';
-
     await prepareFolder(['/input'], false);
     await prepareFolder(['/output'], false);
-    await writeFile(`/input/${inputFileName}`, wboutArrayBuffer);
+
+    // ── Write user-uploaded files into Pyodide /input ────────────────────────
+    // The model specifies which fileIds it needs via `input_file_ids`.
+    // We fetch the buffer from uploadService and write it to /input/<fileName>.
+    if (input_file_ids && input_file_ids.length > 0) {
+        const usedNames = new Set<string>();
+        const missingFileIds: string[] = [];
+
+        const getUniqueName = (fileName: string) => {
+            if (!usedNames.has(fileName)) {
+                usedNames.add(fileName);
+                return fileName;
+            }
+            const dot = fileName.lastIndexOf('.');
+            const base = dot > 0 ? fileName.slice(0, dot) : fileName;
+            const ext = dot > 0 ? fileName.slice(dot) : '';
+            let i = 1;
+            let candidate = `${base} (${i})${ext}`;
+            while (usedNames.has(candidate)) {
+                i += 1;
+                candidate = `${base} (${i})${ext}`;
+            }
+            usedNames.add(candidate);
+            return candidate;
+        };
+
+        for (const fileId of input_file_ids) {
+            const meta = uploadService.getMeta(fileId);
+            const buffer = await uploadService.getBuffer(fileId);
+            if (!meta || !buffer) {
+                missingFileIds.push(fileId);
+                continue;
+            }
+            const targetName = getUniqueName(meta.fileName);
+            await writeFile(`/input/${targetName}`, buffer);
+        }
+
+        if (missingFileIds.length > 0) {
+            return `Some input files are missing in current session: ${missingFileIds.join(', ')}. Please ask user to re-upload and retry.`;
+        }
+    } else {
+        // Fallback: write current spreadsheet data as xlsx (original behaviour)
+        const wboutArrayBuffer = await createXlsxFile();
+        const inputFileName = file_name || 'data.xlsx';
+        await writeFile(`/input/${inputFileName}`, wboutArrayBuffer);
+    }
+    // ─────────────────────────────────────────────────────────────────────────
+
     await prepareFont(i18n.resolvedLanguage);
     const result = await runFunction(code, 'main');
     const fileData = await readFilesToData('/output');
@@ -123,7 +168,7 @@ export const func = async ({
 
         if (type === 'pptx') {
             const base64data = await readFileToBase64(path, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
-            await slideApi.insertSlidesFromBase64(base64data);
+            await slideApi?.insertSlidesFromBase64?.(base64data);
             summary += 'Generating presentation task completed!';
         } else if (type === 'xlsx') {
             for await (const item of data) {
@@ -132,6 +177,7 @@ export const func = async ({
                 if (file?.data?.length > 0 && file?.data[0].length > 0) {
                     const n = await sheetApi.initSheet(sheetName);
                     await sheetApi.setValues(file?.data || [], n);
+                    summary += `\n\nData from ${sheetName} in file ${file.name} is updated to sheet ${n} of the current workbook.`
                 }
             }
             // ✨ summary 用 modelContent（精简），不用 content（完整表格）
@@ -251,10 +297,18 @@ export default {
             },
             'file_name': {
                 "type": "string",
-                "description": `The name of the file provided by the user or from the context. Use this name to access the file in the /input directory (e.g., /input/<file_name>). Defaults to 'data.xlsx'.`
+                "description": `Legacy fallback input file name. Use only when no uploaded files are provided. Defaults to 'data.xlsx'. Ignored when input_file_ids is provided.`
+            },
+            'input_file_ids': {
+                "type": "array",
+                "description": "Primary input method. List of fileIds for uploaded files to analyze. Files are written to /input/<fileName> before execution; duplicate names are auto-renamed to avoid overwrite. Get fileIds from the 'Uploaded files' list in conversation context.",
+                "items": {
+                    "type": "string",
+                    "description": "A fileId returned by the file upload service"
+                }
             }
         },
-        "required": ["active_sheet", 'code_chunks', 'explain', 'file_name', 'file_names_in_script']
+        "required": ["active_sheet", 'code_chunks', 'explain', 'file_names_in_script']
     },
     func
 } as unknown as ITool;

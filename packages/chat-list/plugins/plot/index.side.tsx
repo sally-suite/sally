@@ -26,12 +26,12 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   introduce = introduce;
   fileConfig = {
     accept: {
-      text: false,
+      text: true,
       xlsx: true
     },
-    maxSize: 2048000,
-    maxFiles: 1,
-    multiple: false
+    maxSize: 20 * 1014 * 1024,
+    maxFiles: 5,
+    multiple: true,
   };
   // quickReplies = () => {
   //   return [{
@@ -51,25 +51,6 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   };
   tools = ['pip_install', 'python_interpreter', 'create_slide'];
   agents = ['analyst'];
-  injectContext = async () => {
-    return await getSheetInfo();
-  };
-  initialize = false;
-  async onReceive(message: IChatMessage, options?: { stream: boolean; }): Promise<any> {
-    const { showMessage } = this.context;
-    const { type, files } = message;
-    if (type == 'parts') {
-      window.INPUT_EXCEL_FILE = files[0];
-    }
-    if (!this.initialize) {
-      const toolMsg = showMessage(i18n.t('python:init_env', 'Initializing Python environment.Please wait a moment.'));
-      await initEnv();
-      toolMsg.succeeded(i18n.t('python:init_env_success', 'Python environment initialization completed.'));
-      this.initialize = true;
-    }
-
-    return await super.onReceive(message, options);
-  }
   render = () => {
     return (
       <PythonRender />

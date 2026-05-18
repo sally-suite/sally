@@ -8,7 +8,6 @@ import CardIntroduce from 'chat-list/components/card-introduce';
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 import ContextSheet from "chat-list/components/context-sheet";
 import { ISheetInfo } from "chat-list/types/api/sheet";
-import sheetApi from '@api/sheet';
 import CardPrompts from 'chat-list/components/card-prompts';
 
 /**
@@ -41,7 +40,8 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   fileConfig = {
     accept: {
       text: true,
-      image: true
+      image: true,
+      xlsx: true
     },
     maxSize: 20 * 1014 * 1024,
     maxFiles: 5,
@@ -236,14 +236,11 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   //   return await getSheetInfo()
   // }
   renderMessageContext = (context: string) => {
-    const sheetInfo: ISheetInfo = JSON.parse(context);
-    return (
-      <ContextSheet address={sheetInfo.activeRange} />
-    );
+     const sheetInfo: ISheetInfo = JSON.parse(context);
+      return (
+        <ContextSheet address={sheetInfo.activeRange} />
+      );
   };
-  // getTableImage: () => Promise<any>;
-  // analyzeDataRange: (content: string) => Promise<void>;
-  // showSheetInfo: (message: IChatMessage) => void;
   onReceive = async (message: IChatMessage) => {
 
     const { setTyping } = this.context;
@@ -254,18 +251,6 @@ export class Main extends ChatPluginBase implements IChatPlugin {
       return;
     }
 
-    // if (message.mentions.length == 0 && this.memory.length == 0) {
-    //   setTyping(true);
-    //   if ((this as any).showSheetInfo) {
-    //     await (this as any).showSheetInfo(message);
-    //     return;
-    //   }
-    // }
-    // const sheetInfo = await sheetApi.getSheetInfo();
-    // if (sheetInfo) {
-    //   const activeRange = sheetInfo.activeRange;
-    //   await sheetApi.activeSheet(sheetInfo.current, activeRange);
-    // }
     return await super.onReceive(message);
   };
 }

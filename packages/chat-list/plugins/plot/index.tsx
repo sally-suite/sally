@@ -28,12 +28,12 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   introduce = i18n.t('agent:python_introduction', "How can I assist you today?");
   fileConfig = {
     accept: {
-      text: false,
-      xlsx: false
+      text: true,
+      xlsx: true
     },
-    maxSize: 9999,
-    maxFiles: 1,
-    multiple: false
+    maxSize: 20 * 1014 * 1024,
+    maxFiles: 5,
+    multiple: true,
   };
   quickReplies = () => {
     // return [{
@@ -54,24 +54,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   tools = ['pip_install', 'python_interpreter'];
-  // agents = [];
-  // injectContext = async () => {
-  //   return await getSheetInfo()
-  // }
-  initialize = false;
-  // async onReceive(message: IChatMessage, options?: { stream: boolean; }): Promise<any> {
-  //   const { showMessage } = this.context;
-  //   if (!this.initialize) {
-  //     const toolMsg = showMessage(i18n.t('python:init_env', 'Initializing Python environment.Please wait a moment.'));
-  //     await initEnv();
-  //     toolMsg.succeeded(i18n.t('python:init_env_success', 'Python environment initialization completed.'));
-  //     this.initialize = true;
-  //   }
 
-  //   return await super.onReceive(message, options)
-  // }
-  // analyzeDataRange: (content: string) => Promise<void>;
-  // showSheetInfo: (message: IChatMessage) => void;
   renderMessageContext = (context: string) => {
     const sheetInfo: ISheetInfo = JSON.parse(context);
     return (
@@ -83,23 +66,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     if (!message.content) {
       return;
     }
-    setTyping(true);
-    const { showMessage } = this.context;
-    if (!this.initialize) {
-      const toolMsg = showMessage(i18n.t('python:init_env', 'Initializing Python environment.Please wait a moment.'));
-      await initEnv();
-      toolMsg.succeeded(i18n.t('python:init_env_success', 'Python environment initialization completed.'));
-      this.initialize = true;
-    }
-
-    if (message.mentions.length == 0 && this.memory.length == 0) {
-      setTyping(true);
-      await prepareFolder(['/output'], true);
-      await (this as any).showSheetInfo(message);
-      return;
-    }
     return await super.onReceive(message);
-    // return await super.handleByReact(message, { stream: false });
   };
   render = () => {
     return (

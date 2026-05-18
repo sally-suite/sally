@@ -134,10 +134,16 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   //   return data;
   // }
   renderMessageContext = (context: string) => {
-    const data = JSON.parse(context);
-    return (
-      <ContextSlide type={data.type} text={data.text} slides={data.slides} />
-    );
+    try {
+      const data = JSON.parse(context);
+      return (
+        <ContextSlide type={data.type} text={data.text} slides={data.slides} />
+      );
+    } catch (e) {
+      return (
+        <span>{context}</span>
+      );
+    }
   };
   onReceive = async (message: IChatMessage) => {
     const { setTyping } = this.context;

@@ -5,10 +5,8 @@ import React from "react";
 import instruction from './promps/instruction.md';
 import PythonRender from 'chat-list/components/render-python';
 // import { tools } from 'chat-list/tools/sheet/coder';
-import { getSheetInfo } from "chat-list/service/sheet";
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
-import { initEnv } from "chat-list/tools/sheet/python/util";
 import avatarPng from 'chat-list/assets/img/python-32.png';
 
 /**
@@ -29,9 +27,9 @@ export class Code extends ChatPluginBase implements IChatPlugin {
       text: false,
       xlsx: true
     },
-    maxSize: 2048000,
-    maxFiles: 1,
-    multiple: false
+    maxSize: 20 * 1014 * 1024,
+    maxFiles: 5,
+    multiple: true,
   };
   // quickReplies = () => {
   //   return [{
@@ -51,25 +49,6 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   };
   tools = ['python_interpreter', 'create_slide'];
   agents = ['analyst'];
-  injectContext = async () => {
-    return await getSheetInfo();
-  };
-  initialize = false;
-  async onReceive(message: IChatMessage, options?: { stream: boolean; }): Promise<any> {
-    const { showMessage } = this.context;
-    const { type, files } = message;
-    if (type == 'parts') {
-      window.INPUT_EXCEL_FILE = files[0];
-    }
-    if (!this.initialize) {
-      const toolMsg = showMessage(i18n.t('python:init_env', 'Initializing Python environment.Please wait a moment.'));
-      await initEnv();
-      toolMsg.succeeded(i18n.t('python:init_env_success', 'Python environment initialization completed.'));
-      this.initialize = true;
-    }
-
-    return await super.onReceive(message, options);
-  }
   render = () => {
     return (
       <PythonRender />

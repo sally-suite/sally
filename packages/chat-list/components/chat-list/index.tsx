@@ -112,12 +112,20 @@ const App = (props: IChatListProps) => {
     }
 
     if (msg.context) {
-      contentNode = (
-        <div className='flex flex-col items-start context'>
-          {plugin.renderMessageContext(msg.context)}
-          {contentNode}
-        </div>
-      );
+      let ContextElement;
+      try {
+        ContextElement = plugin?.renderMessageContext?.(msg.context);
+      } catch (e) {
+        console.error(e);
+      }
+      if (ContextElement) {
+        contentNode = (
+          <div className='flex flex-col items-start context'>
+            {ContextElement}
+            {contentNode}
+          </div>
+        );
+      }
     }
     if (msg?.from?.icon) {
       return (
