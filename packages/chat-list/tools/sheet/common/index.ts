@@ -4,7 +4,7 @@ import { ITool } from 'chat-list/types/plugin';
 import getValuesByRange from './get-values-by-range';
 import setValuesByRange from './set-values-by-range';
 // import createByCondition from './create-by-condition'
-import search from 'chat-list/tools/common/search';
+// import search from 'chat-list/tools/common/search';
 
 export const tools: ITool[] = [
     getValuesByRange,
@@ -12,6 +12,6 @@ export const tools: ITool[] = [
     // getValues,
     // setValues,
     // createByCondition
-    search
+    // search
 ];
 export default tools;
