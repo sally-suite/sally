@@ -370,8 +370,8 @@ function getTableEntry(map: ResolvedMap, anchor: string): Word.Table {
 
 async function loadParaStyle(ctx: Word.RequestContext, para: Word.Paragraph): Promise<Partial<WordStyleConfig>> {
     para.load(['font/size', 'font/name', 'font/bold', 'font/color',
-        'alignment', 'spaceBeforeParagraph',
-        'spaceAfterParagraph', 'lineSpacing', 'lineSpacingRule',
+        'alignment', 'spaceBefore',
+        'spaceAfter', 'lineSpacing', 'lineSpacingRule',
         'firstLineIndent']);
 
     await ctx.sync();
