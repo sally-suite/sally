@@ -45,27 +45,31 @@ export const func = async ({
         const resMsg = buildChatMessage(`${explain || ""}\n\`\`\`javascript\n${finalScript}\n\`\`\``, 'text');
         context.appendMsg(resMsg);
 
-        const result = await sheetApi.runScript(finalScript);
-        if (result) {
-            // 检查是否包含日志
-            const logs = result.logs;
-            const executionResult = result.result;
+        try {
+            const result = await sheetApi.runScript(finalScript);
+            if (result) {
+                // 检查是否包含日志
+                const logs = result.logs;
+                const executionResult = result.result;
 
-            let message = 'Task done';
+                let message = 'Task done';
 
-            // 如果有执行结果，添加到消息中
-            if (executionResult !== undefined) {
-                message += `, the script execution result is ${JSON.stringify(executionResult)}`;
+                // 如果有执行结果，添加到消息中
+                if (executionResult !== undefined) {
+                    message += `, the script execution result is ${JSON.stringify(executionResult)}`;
+                }
+
+                // 如果有日志，添加到消息中
+                if (logs && logs.length > 0) {
+                    message += `\n\nConsole logs:\n${logs.map((log: string, index: number) => `${index + 1}. ${log}`).join('\n')}`;
+                }
+
+                return message + '.';
             }
-
-            // 如果有日志，添加到消息中
-            if (logs && logs.length > 0) {
-                message += `\n\nConsole logs:\n${logs.map((log: string, index: number) => `${index + 1}. ${log}`).join('\n')}`;
-            }
-
-            return message + '.';
+            return 'Task done, the script run completed.';
+        } catch (error: any) {
+            return `Error executing script: ${error.message}`;
         }
-        return 'Task done, the script run completed.';
 
     } else {
         return `Sorry! I can't generate the script code`;

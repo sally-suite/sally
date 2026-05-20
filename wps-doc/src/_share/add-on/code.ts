@@ -56,8 +56,49 @@ export async function runCode(code: string) {
   try {
     const functionName = detectMainFunctionName(code) || 'main';
     const func = await initFunc(code, functionName);
-    return await func();
-  } catch (error) {
+    
+    // 保存原始的 console.log
+    const originalConsoleLog = console.log;
+    
+    // 存储日志数组
+    const logs: any[] = [];
+    
+    // 重写 console.log 来捕获日志
+    console.log = (...args: any[]) => {
+      // 调用原始 console.log 保持控制台输出
+      originalConsoleLog.apply(console, args);
+      
+      // 将参数转换为字符串并存入数组
+      const logMessages = args.map(arg => {
+        if (typeof arg === 'object') {
+          try {
+            return JSON.stringify(arg, null, 2);
+          } catch (e) {
+            return String(arg);
+          }
+        }
+        return String(arg);
+      });
+      logs.push(logMessages.join(' '));
+    };
+
+    try {
+      const result = await func();
+      
+      // 恢复原始的 console.log
+      console.log = originalConsoleLog;
+      
+      // 返回结果和日志
+      return {
+        result,
+        logs: logs.length > 0 ? logs : undefined
+      };
+    } catch (error: any) {
+      // 恢复原始的 console.log
+      console.log = originalConsoleLog;
+      throw error;
+    }
+  } catch (error: any) {
     throw new Error(`Failed to run code: ${error.message}`);
   }
 }
