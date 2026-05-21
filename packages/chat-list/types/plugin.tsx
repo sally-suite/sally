@@ -2,8 +2,8 @@ import { ChatMessageType, ChatMessageWithoutId, IChatMessage, IChatOptions, Quic
 import { ReactNode } from "react";
 import { adaptToolArguments, blobToBase64Image, extractToolJsonDataFromMd, memoize, removeMentions, resizeImg, sleep, snakeToWords, template, uuid } from "chat-list/utils";
 import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody, Role, ToolFunctinCall, ToolFunction } from "./chat";
-import React from "react";
 import { IUserState } from "./user";
+import { IProject } from "./api/user";
 import { AGENT_AGENT, getLocalStore } from "chat-list/local/local";
 import i18n from 'chat-list/locales/i18n';
 import ContextText from 'chat-list/components/context-text';
@@ -1810,6 +1810,10 @@ export type ChatState = {
     setMute?: (mute?: boolean) => void;
     model?: GptModel,
     setModel?: (model: GptModel) => void;
+    currentProject?: IProject | null;
+    setCurrentProject?: (project: IProject | null) => void;
+    projects?: IProject[];
+    setProjects?: (projects: IProject[]) => void;
     enableThinking?: boolean;
     setEnableThinking?: (enable: boolean) => void;
     provider?: string,

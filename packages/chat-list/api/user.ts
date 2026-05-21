@@ -1,8 +1,9 @@
 import { IUserOrderState } from 'chat-list/types/license';
-import { IUserService } from '../types/api/user';
+import { IUserService, IProject } from '../types/api/user';
 import { IApiLimit, IPlan, IUserMessage, IUserMonthlyQuota } from 'chat-list/types/user';
 import { IAgent } from 'chat-list/types/agent';
 import { IConversation } from 'chat-list/types/conversation';
+import api from './index';
 
 class UserServiceMock implements IUserService {
     login: (license: string) => Promise<string>;
@@ -49,6 +50,15 @@ class UserServiceMock implements IUserService {
     getInviteCode = async (): Promise<string> => {
         return "";
     }
+    getProjects = async (): Promise<IProject[]> => {
+        return api.getProjects(null);
+    };
+    addProject = async (project: Partial<IProject>): Promise<IProject> => {
+        return api.addProject(project);
+    };
+    removeProject = async (id: number): Promise<void> => {
+        return api.removeProject({ id });
+    };
 }
 
 export default new UserServiceMock();

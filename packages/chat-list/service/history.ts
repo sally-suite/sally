@@ -17,6 +17,7 @@ export interface Session {
     memory: any[];
     images: any;
     tasks?: any[];
+    projectId?: number;
 }
 
 export interface UserSkill {
@@ -143,7 +144,7 @@ class SessionDB {
         await tx.objectStore(STORE_NAME).clear();
         await tx.done;
     }
-    async getSessionsPaginated(offset: number, limit: number): Promise<Session[]> {
+    async getSessionsPaginated(offset: number, limit: number, projectId?: number): Promise<Session[]> {
         if (!this.enabled) return;
         const db = await this.dbPromise;
         const tx = db.transaction(STORE_NAME, 'readonly');
@@ -155,16 +156,20 @@ class SessionDB {
         let cursor = await index.openCursor(null, 'prev'); // 逆序遍历
 
         while (cursor && result.length < limit) {
-            if (count >= offset) {
-                result.push(cursor.value);
+            const session = cursor.value;
+            const isMatch = !projectId || session.projectId === projectId;
+            if (isMatch) {
+                if (count >= offset) {
+                    result.push(session);
+                }
+                count++;
             }
-            count++;
             cursor = await cursor.continue();
         }
 
         return result;
     }
-    async searchSessions(keyword: string, field: keyof Session): Promise<Session[]> {
+    async searchSessions(keyword: string, field: keyof Session, projectId?: number): Promise<Session[]> {
         if (!this.enabled) return;
         const db = await this.dbPromise;
         const tx = db.transaction(STORE_NAME, 'readonly');
@@ -173,11 +178,13 @@ class SessionDB {
 
         let cursor = await store.openCursor();
         while (cursor) {
-            const value = cursor.value[field];
+            const session = cursor.value;
+            const value = session[field];
+            const isProjectMatch = !projectId || session.projectId === projectId;
 
             // 仅对字符串字段执行模糊搜索
-            if (typeof value === 'string' && value.includes(keyword)) {
-                result.push(cursor.value);
+            if (isProjectMatch && typeof value === 'string' && value.includes(keyword)) {
+                result.push(session);
             }
             cursor = await cursor.continue();
         }
@@ -253,8 +260,8 @@ export const getSession = (id: string) => sessionDB.getSession(id);
 export const getAllSessions = () => sessionDB.getAllSessions();
 export const deleteSession = (id: string) => sessionDB.deleteSession(id);
 export const clearAllSessions = () => sessionDB.clearAllSessions();
-export const getSessionsPaginated = (offset: number, limit: number) => sessionDB.getSessionsPaginated(offset, limit);
-export const searchSessions = (keyword: string, field: keyof Session) => sessionDB.searchSessions(keyword, field);
+export const getSessionsPaginated = (offset: number, limit: number, projectId?: number) => sessionDB.getSessionsPaginated(offset, limit, projectId);
+export const searchSessions = (keyword: string, field: keyof Session, projectId?: number) => sessionDB.searchSessions(keyword, field, projectId);
 
 export const saveUserSkill = (skill: UserSkill) => sessionDB.saveUserSkill(skill);
 export const getUserSkill = (name: string) => sessionDB.getUserSkill(name);

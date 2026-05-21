@@ -35,6 +35,7 @@ import { parseDocuments, parseImage, formatFileSize } from 'chat-list/utils/file
 import { uploadService } from 'chat-list/service/upload';
 import { logEvent, pageView } from 'chat-list/service/log';
 import useModel from 'chat-list/hook/useModel';
+import useProject from 'chat-list/hook/useProject';
 import toolMap from 'chat-list/tools';
 import useAgentTools from 'chat-list/hook/useAgentTools';
 import CardMute from 'chat-list/components/card-mute';
@@ -71,6 +72,8 @@ const ChatContext = createContext<Partial<ChatState>>({
   dataContext: '',
   tools: [],
   preview: null,
+  currentProject: null,
+  projects: [],
 });
 
 const ChatProvider = ({
@@ -105,6 +108,7 @@ const ChatProvider = ({
   const { value: mode, setValue: setMode } = useLocalStore<{ [x: string]: ModeType }>('sally-chat-mode', {});
   const [mute, setMute] = useState(false);
   const { model, setModel, provider, setProvider, setApiKey, setBaseUrl, getApiKey, getBaseUrl, enableThinking, setEnableThinking } = useModel();
+  const { currentProject, setCurrentProject, projects, setProjects } = useProject();
   const { prompts, loadPrompts } = usePrompts(docType);
   const { value: dataAsContext, setValue: setDataAsContext } = useLocalStore<boolean>('sheet-chat-data-context', true);
   const [dataContext, setDataContext] = useState('');
@@ -641,6 +645,7 @@ ${hint}`;
           tasks: getLocalStore('siege-tasks') || [],
           agent: plugin.action,
           createdAt: new Date().toISOString(),
+          projectId: currentProject?.id,
         }
         saveSession(session);
       }
@@ -714,7 +719,11 @@ ${hint}`;
     mcpRegistry: mcpRegistryRef.current,
     setMCPGatewayUrl,
     tasks,
-    setTasks
+    setTasks,
+    currentProject,
+    setCurrentProject,
+    projects,
+    setProjects
   };
 
   useEffect(() => {
