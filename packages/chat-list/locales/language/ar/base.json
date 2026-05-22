@@ -121,7 +121,7 @@
   "common.no_active_project": "لا يوجد مشروع نشط",
   "common.no_bookmarks": "لا توجد إشارات مرجعية",
   "common.no_files": "لا توجد ملفات في هذا المشروع",
-  "common.no_files_desc": "تحميل مستندات أو جداول إكسل أو شرائح.",
+  "common.no_files_desc": "قم بتحميل ملفات Word أو Excel أو PDF أو مستندات نصية أخرى",
   "common.no_history": "لا يوجد سجل",
   "common.no_projects": "لا توجد مشاريع",
   "common.no_prompt": "لم يتم العثور على أي موجهات",

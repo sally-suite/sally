@@ -53,7 +53,7 @@
   "common.multi_file_support": "Supports multi-file upload",
   "common.no_active_project": "No Active Project",
   "common.no_files": "No files in this project",
-  "common.no_files_desc": "Upload documents, excel tables, or slides.",
+  "common.no_files_desc": "Upload Word, Excel, PDF, or other text documents",
   "common.no_projects": "No projects",
   "common.project_description": "Description",
   "common.project_files": "Project Files",

@@ -122,7 +122,7 @@
   "common.no_active_project": "アクティブなプロジェクトがありません",
   "common.no_bookmarks": "ブックマークはありません",
   "common.no_files": "このプロジェクトにはファイルがありません",
-  "common.no_files_desc": "ドキュメント、Excelテーブル、またはスライドをアップロードしてください。",
+  "common.no_files_desc": "Word、Excel、PDF、またはその他のテキスト文書をアップロード",
   "common.no_history": "履歴なし",
   "common.no_projects": "プロジェクトがありません",
   "common.no_prompt": "プロンプトが見つかりません",
