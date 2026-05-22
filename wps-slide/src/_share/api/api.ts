@@ -29,6 +29,7 @@ const api = {
   removeAgent: 'POST /agent/remove_agent',
   getPoints: "POST /user/get_points",
   search: 'POST /search/web_pages',
+  getPageContent: 'POST /search/page_content',
   searchImages: 'POST /search/images',
   generateImages: 'POST /images/generations',
   getModels: 'POST /models/get_models',
@@ -42,15 +43,21 @@ const api = {
   addBookmark: 'POST /bookmark/add_bookmark',
   getBookmarkList: 'POST /bookmark/get_bookmarks',
   removeBookmark: 'POST /bookmark/remove_bookmark',
-  searchPapers: 'POST /search/scholar/search_papers_v2',
+  addProject: 'POST /project/add_project',
+  getProjects: 'POST /project/get_projects',
+  removeProject: 'POST /project/remove_project',
+  searchPapers: 'POST /search/scholar/search_papers',
   searchScholar: 'POST /search/scholar/search_scholar',
-  getCitation: 'POST /search/scholar/get_citation_v2',
+  getCitation: 'POST /search/scholar/get_citation',
   getProviderModels: 'POST /models/get_provider_models',
   getUserPrompts: 'POST /prompts/get_prompts',
   addUserPrompt: 'POST /prompts/add_prompt',
   removeUserPrompt: 'POST /prompts/remove_prompt',
   getMonthlyQuota: 'POST /user/get_monthly_quota',
-  getInviteCode: 'GET /user/invite_code'
+  getInviteCode: 'GET /user/invite_code',
+
+  sendSms: 'POST /auth/sms/send',
+  verifySms: 'POST /auth/sms/verify'
 };
 
 export default api;

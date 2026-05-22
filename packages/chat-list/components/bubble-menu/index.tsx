@@ -218,7 +218,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
           </IconButton>
         )
       }
-      {
+      {/* {
         showBookmark && (
           <IconButton
             title={t('common.bookmark')}
@@ -229,7 +229,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
           >
           </IconButton>
         )
-      }
+      } */}
       {
         showDownload && (
           <DropdownMenu open={downloadPopoverOpen} onOpenChange={setDownloadPopoverOpen}>
