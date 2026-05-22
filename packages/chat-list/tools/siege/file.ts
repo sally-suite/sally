@@ -1,6 +1,7 @@
 import { ChatState } from 'chat-list/types/plugin';
 import { getProjectFileService } from 'chat-list/service/file';
 import { formatFileSize, parseWord, parsePDF } from 'chat-list/utils/file';
+import imageCache from 'chat-list/utils/image';
 import XLSX from 'xlsx';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -15,6 +16,8 @@ const TEXT_EXTENSIONS = new Set([
     'h', 'hpp', 'css', 'scss', 'less', 'sql', 'sh', 'bash', 'zsh', 'toml',
     'ini', 'cfg', 'env', 'gitignore', 'log', 'svg',
 ]);
+
+const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico']);
 
 interface FileArgs {
     path: string;
@@ -52,6 +55,20 @@ const CONVERTIBLE_EXTENSIONS = new Set(['docx', 'pdf', 'xlsx', 'xls']);
 function isReadableFile(fileName: string): boolean {
     const ext = fileName.split('.').pop()?.toLowerCase() ?? '';
     return TEXT_EXTENSIONS.has(ext) || CONVERTIBLE_EXTENSIONS.has(ext);
+}
+
+function isImageFile(fileName: string): boolean {
+    const ext = fileName.split('.').pop()?.toLowerCase() ?? '';
+    return IMAGE_EXTENSIONS.has(ext);
+}
+
+function bufferToBase64(buffer: Uint8Array): string {
+    let binary = '';
+    const chunk = 8192;
+    for (let i = 0; i < buffer.length; i += chunk) {
+        binary += String.fromCharCode(...buffer.slice(i, i + chunk));
+    }
+    return btoa(binary);
 }
 
 function bufferToMarkdownTable(buffer: Uint8Array, maxRows = MAX_EXCEL_ROWS): string {
@@ -721,6 +738,16 @@ export const handleFileCommand = async (
     if (meta.isDirectory) {
         console.log('[file] path is a directory, redirecting');
         return `"${path}" is a directory. Use **file --map ${path}** to list contents.`;
+    }
+
+    if (isImageFile(meta.name)) {
+        console.log('[file] image file detected', { path });
+        const buffer = await fs.readBinary(path);
+        const ext = meta.name.split('.').pop()?.toLowerCase() ?? 'png';
+        const mimeType = meta.mimeType || `image/${ext === 'jpg' ? 'jpeg' : ext}`;
+        const base64Url = `data:${mimeType};base64,${bufferToBase64(buffer)}`;
+        const url = await imageCache.set(base64Url);
+        return `**${meta.name}** (${formatFileSize(meta.size)})\n\n${url}`;
     }
 
     const text = await readFileAsText(fs, path, meta.name, meta.mimeType);

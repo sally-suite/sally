@@ -52,8 +52,8 @@ export default function ProjectPanel(props: IProjectPanelProps) {
     // Form states
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
-    const [storage, setStorage] = useState('local');
-    const [path, setPath] = useState('');
+    const [storage, setStorage] = useState('indexeddb');
+    const [path, setPath] = useState('/files');
     const [creating, setCreating] = useState(false);
     const [deletingId, setDeletingId] = useState<number | null>(null);
 
@@ -265,7 +265,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                 required
                             />
                         </div>
-                        <div className="space-y-1">
+                        {/* <div className="space-y-1">
                             <Label htmlFor="description" className="text-right">
                                 {t('common.project_description', 'Description')}
                             </Label>
@@ -275,8 +275,8 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                 onChange={(e) => setDescription(e.target.value)}
                                 placeholder={t('common.project_description_placeholder', "Describe the purpose of this project...")}
                             />
-                        </div>
-                        <div className="space-y-1">
+                        </div> */}
+                        {/* <div className="space-y-1">
                             <Label htmlFor="storage" className="text-right">
                                 {t('common.storage_type', 'Storage Type')}
                             </Label>
@@ -291,8 +291,8 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                 <option value="google">{t('common.storage_google', 'Google Drive')}</option>
                                 <option value="indexeddb">{t('common.storage_indexeddb', 'IndexedDB (Browser)')}</option>
                             </select>
-                        </div>
-                        <div className="space-y-1">
+                        </div> */}
+                        {/* <div className="space-y-1">
                             <Label htmlFor="path" className="text-right">
                                 {t('common.storage_path', 'Storage Path')}
                             </Label>
@@ -302,7 +302,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                 onChange={(e) => setPath(e.target.value)}
                                 placeholder={t('common.storage_path_placeholder', '/documents/projects/my-great-project')}
                             />
-                        </div>
+                        </div> */}
                         <DialogFooter className="pt-2">
                             <Button
                                 type="button"
