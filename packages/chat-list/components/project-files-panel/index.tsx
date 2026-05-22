@@ -49,6 +49,30 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
         return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
     };
 
+    // Allowed file extensions for upload validation
+    const ALLOWED_EXTENSIONS = new Set([
+        // Text & code files
+        'txt', 'md', 'csv', 'json', 'xml', 'yaml', 'yml', 'log', 'ini', 'cfg', 'conf',
+        'js', 'ts', 'jsx', 'tsx', 'py', 'java', 'c', 'cpp', 'h', 'hpp', 'cs', 'go', 'rs',
+        'rb', 'php', 'swift', 'kt', 'scala', 'sh', 'bash', 'zsh', 'ps1', 'bat',
+        'sql', 'html', 'css', 'scss', 'less', 'vue', 'svelte',
+        'toml', 'gradle', 'cmake', 'makefile',
+        // Word documents
+        'doc', 'docx',
+        // PDF
+        'pdf',
+        // Images
+        'jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico',
+    ]);
+
+    const isAllowedFile = (file: File): boolean => {
+        const ext = file.name.split('.').pop()?.toLowerCase() || '';
+        if (ALLOWED_EXTENSIONS.has(ext)) return true;
+        if (file.type.startsWith('text/') || file.type.startsWith('image/')) return true;
+        if (file.type === 'application/pdf' || file.type.includes('wordprocessingml') || file.type === 'application/msword') return true;
+        return false;
+    };
+
     const loadFiles = async () => {
         const service = getProjectFileService();
         if (!service) {
@@ -87,7 +111,18 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
         setDragOver(false);
         try {
             const fileList = Array.from(e.target.files);
-            for (const file of fileList) {
+            const allowedFiles = fileList.filter(isAllowedFile);
+            const rejectedCount = fileList.length - allowedFiles.length;
+
+            if (rejectedCount > 0) {
+                showAlert({
+                    title: t('common.file_type_not_allowed', 'File type not allowed'),
+                    description: t('common.video_files_not_supported', '{{count}} file(s) were skipped. Only text files, Word documents, PDFs, and images are allowed.', { count: rejectedCount }),
+                    confirmText: t('common.got_it', 'Got it'),
+                });
+            }
+
+            for (const file of allowedFiles) {
                 const blob = new Blob([file], { type: file.type });
                 await service.writeBinary(`/${file.name}`, blob);
             }
@@ -257,6 +292,7 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
                                     type="file"
                                     multiple
                                     className="hidden"
+                                    accept="image/*,.pdf,.doc,.docx,.txt,.md,.csv,.json,.xml"
                                     onChange={(e) => handleFileUpload(e)}
                                     disabled={uploading}
                                 />

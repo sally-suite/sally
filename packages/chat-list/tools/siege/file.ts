@@ -24,6 +24,13 @@ interface FileArgs {
     flags: Record<string, string | boolean>;
 }
 
+function stripQuotes(s: string): string {
+    if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+        return s.slice(1, -1);
+    }
+    return s;
+}
+
 function parseFileArgs(args: string[]): FileArgs {
     const flags: Record<string, string | boolean> = {};
     let path = '';
@@ -43,7 +50,7 @@ function parseFileArgs(args: string[]): FileArgs {
         } else if (arg === '--tail') {
             flags.tail = args[++i] || '';
         } else if (!arg.startsWith('-') && !path) {
-            path = arg;
+            path = stripQuotes(arg);
         }
     }
 
@@ -205,11 +212,14 @@ function formatDirTree(entries: { name: string; isDirectory: boolean; size?: num
     const lines: string[] = [basePath || '/'];
     const all = [...dirs, ...files];
 
+    const displayPath = basePath === '/' ? '' : basePath;
+
     all.forEach((entry, i) => {
         const prefix = i === all.length - 1 ? '└── ' : '├── ';
         const name = entry.isDirectory ? `${entry.name}/` : entry.name;
         const size = entry.size && !entry.isDirectory ? ` (${formatFileSize(entry.size)})` : '';
-        lines.push(`${prefix}${name}${size}`);
+        const fullPath = `${displayPath}/${name}`;
+        lines.push(`${prefix}${fullPath}${size}`);
     });
 
     lines.push(`\n${dirs.length} directories, ${files.length} files`);
