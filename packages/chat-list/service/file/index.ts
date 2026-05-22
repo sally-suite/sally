@@ -6,6 +6,30 @@ export * from './indexeddb';
 export * from './wps';
 export * from './onedrive';
 
+import { IndexedDBFileService } from './indexeddb';
+import { ScopedFileService } from './scoped';
+
+/**
+ * Get a project-scoped file service for the currently active project.
+ * Reads the active project from localStorage ('current_project').
+ * Returns null if no project is selected.
+ */
+export function getProjectFileService(): IFileService | null {
+    const saved = localStorage.getItem('current_project');
+    if (!saved) return null;
+    let project: { id: number };
+    try { project = JSON.parse(saved); } catch { return null; }
+    if (!project?.id) return null;
+
+    let baseService: IFileService;
+    try {
+        baseService = FileServiceFactory.get();
+    } catch {
+        baseService = new IndexedDBFileService();
+    }
+    return new ScopedFileService(baseService, `projects/${project.id}`);
+}
+
 /**
  * Global factory and registry for the active File Service.
  * Allows bootstrapping the application with different implementations (OSS, local fs, IndexedDB)

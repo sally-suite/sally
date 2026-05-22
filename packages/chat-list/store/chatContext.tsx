@@ -32,7 +32,7 @@ import useLocalStore from 'chat-list/hook/useLocalStore';
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 import { publish, subscribe, unsubscribe } from 'chat-list/msb/public';
 import { parseDocuments, parseImage, formatFileSize } from 'chat-list/utils/file';
-import { uploadService } from 'chat-list/service/upload';
+import { getProjectFileService } from 'chat-list/service/file';
 import { logEvent, pageView } from 'chat-list/service/log';
 import useModel from 'chat-list/hook/useModel';
 import useProject from 'chat-list/hook/useProject';
@@ -108,7 +108,7 @@ const ChatProvider = ({
   const { value: mode, setValue: setMode } = useLocalStore<{ [x: string]: ModeType }>('sally-chat-mode', {});
   const [mute, setMute] = useState(false);
   const { model, setModel, provider, setProvider, setApiKey, setBaseUrl, getApiKey, getBaseUrl, enableThinking, setEnableThinking } = useModel();
-  const { currentProject, setCurrentProject, projects, setProjects } = useProject();
+  const { currentProject, setCurrentProject, projects, setProjects, loading: projectsLoading } = useProject();
   const { prompts, loadPrompts } = usePrompts(docType);
   const { value: dataAsContext, setValue: setDataAsContext } = useLocalStore<boolean>('sheet-chat-data-context', true);
   const [dataContext, setDataContext] = useState('');
@@ -197,7 +197,6 @@ const ChatProvider = ({
   const newChat = () => {
     resetList([]);
     imageStore.clear();
-    uploadService.clear();
     try {
       plugins.forEach((plg) => {
         plg.memory = [];
@@ -323,11 +322,12 @@ const ChatProvider = ({
         appendMsg(message);
 
       } else if (type === 'file') {
-        // Upload files to uploadService; inject metadata as context hint.
+        // Upload files to project-scoped file service; inject metadata as context hint.
         // Images are still converted to base64 for vision-capable models.
         const progress = showProgress();
-        const uploadedMetas = [];
+        const uploadedMetas: { path: string; fileName: string; fileType: string; size: number }[] = [];
         const imageParts = [];
+        const fs = getProjectFileService();
 
         for (let i = 0; i < message.files.length; i++) {
           const file = message.files[i];
@@ -335,9 +335,10 @@ const ChatProvider = ({
             // Keep image as base64 for multimodal models
             const imgMarkdown = await parseImage(file);
             imageParts.push(imgMarkdown);
-          } else {
-            const meta = await uploadService.upload(file);
-            uploadedMetas.push(meta);
+          } else if (fs) {
+            const path = `/${file.name}`;
+            await fs.writeBinary(path, file);
+            uploadedMetas.push({ path, fileName: file.name, fileType: file.type, size: file.size });
           }
           await sleep(100);
           progress(((i + 1) / message.files.length) * 100);
@@ -353,28 +354,30 @@ const ChatProvider = ({
 
         if (uploadedMetas.length > 0) {
           const hint = uploadedMetas
-            .map(m => `- fileId: ${m.fileId} | name: ${m.fileName} | type: ${m.fileType} | size: ${formatFileSize(m.size)}`)
+            .map(m => `- path: ${m.path} | name: ${m.fileName} | type: ${m.fileType} | size: ${formatFileSize(m.size)}`)
             .join('\n');
           message.context = `Uploaded files:
-Use \`read_file_content\` with fileId to read uploaded file content.
-Pass fileId(s) to tools that need them (e.g. python_interpreter input_file_ids):
+Use \`file <path>\` to read file content (--lines <N|S-E>, --tail <N>, --grep <pattern>).
+Pass file paths to tools that need them (e.g. python_interpreter input_file_paths):
 ${hint}`;
         }
         appendMsg(message);
       } else if (type === 'parts') {
         // Mixed: text + files
         const progress = showProgress();
-        const uploadedMetas = [];
+        const uploadedMetas: { path: string; fileName: string; fileType: string; size: number }[] = [];
         const imageParts = [];
+        const fs = getProjectFileService();
 
         for (let i = 0; i < message.files.length; i++) {
           const file = message.files[i];
           if (file.type.startsWith('image/')) {
             const imgMarkdown = await parseImage(file);
             imageParts.push(imgMarkdown);
-          } else {
-            const meta = await uploadService.upload(file);
-            uploadedMetas.push(meta);
+          } else if (fs) {
+            const path = `/${file.name}`;
+            await fs.writeBinary(path, file);
+            uploadedMetas.push({ path, fileName: file.name, fileType: file.type, size: file.size });
           }
           await sleep(100);
           progress(((i + 1) / message.files.length) * 100);
@@ -391,11 +394,11 @@ ${hint}`;
 
         if (uploadedMetas.length > 0) {
           const hint = uploadedMetas
-            .map(m => `- fileId: ${m.fileId} | name: ${m.fileName} | type: ${m.fileType} | size: ${formatFileSize(m.size)}`)
+            .map(m => `- path: ${m.path} | name: ${m.fileName} | type: ${m.fileType} | size: ${formatFileSize(m.size)}`)
             .join('\n');
           message.context = `Uploaded files:
-Use \`read_file_content\` with fileId to read uploaded file content.
-Pass fileId(s) to tools that need them (e.g. python_interpreter input_file_ids):
+Use \`file <path>\` to read file content (--lines <N|S-E>, --tail <N>, --grep <pattern>).
+Pass file paths to tools that need them (e.g. python_interpreter input_file_paths):
 ${hint}`;
         }
         appendMsg(message);
@@ -723,7 +726,8 @@ ${hint}`;
     currentProject,
     setCurrentProject,
     projects,
-    setProjects
+    setProjects,
+    projectsLoading
   };
 
   useEffect(() => {

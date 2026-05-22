@@ -9,6 +9,7 @@ import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 import CardPrompts from 'chat-list/components/card-prompts';
 import CardSkills from 'chat-list/components/card-skills';
+import { siegeTool } from 'chat-list/tools/siege';
 // import main from './slide-data-code';
 // import { getOoxmlMap } from 'chat-list/utils/ooxml-map'
 // import mark from './mark.txt';
@@ -49,8 +50,8 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   quickReplies = () => {
     return [
       // {
-      //   code: 'insert',
-      //   name: 'insert'
+      //   code: 'test-file',
+      //   name: 'test'
       // },
       // // {
       // //   code: 'ooxmlReplace',
@@ -79,12 +80,31 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // ]);
     // appendMsg(this.buildChatMessage(<DrawIo></DrawIo>, 'card'))
     // await main();
+    if (item.code == 'test-file') {
+      const mockPlugin = { dynamicTools: [], dynamicSkills: [] };
+
+      // Test file --map (list directory)
+      // const mapResult = await siegeTool.func({
+      //   command: 'file /余弦相似度的数学基础与理论分析.docx  --lines 37-39',
+      //   context: this.context,
+      //   plugin: mockPlugin,
+      // });
+      // console.log('file --map result:', mapResult);
+
+      // Test file--grep
+      // const grepResult = await siegeTool.func({
+      //   command: 'file --grep 向量 /余弦相似度的数学基础与理论分析.docx',
+      //   context: this.context,
+      //   plugin: mockPlugin,
+      // });
+      // console.log('file --grep result:', grepResult);
+    }
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['get_document_map', 'read_document', 'insert_after', 'search', 'search_papers', 'get_page_content', 'append_text_chunk', 'commit_text_insert', 'get_comments', 'reply_to_comments', 'delete_comments', 'code_interpreter', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'add_comment', 'replace_text', 'ensure_bookmark', 'insert_page_break', 'set_page_layout', 'create_slide','python_interpreter'];
+  tools: any[] = ['get_document_map', 'read_document', 'insert_after', 'search', 'search_papers', 'get_page_content', 'append_text_chunk', 'commit_text_insert', 'get_comments', 'reply_to_comments', 'delete_comments', 'code_interpreter', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'add_comment', 'replace_text', 'ensure_bookmark', 'insert_page_break', 'set_page_layout', 'create_slide', 'python_interpreter'];
   agents: any[] = ['vision', 'uml', 'formula'];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();

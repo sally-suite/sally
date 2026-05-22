@@ -44,11 +44,10 @@ export default function ProjectPanel(props: IProjectPanelProps) {
     const { onProjectSelect, className } = props;
     const { t } = useTranslation(['base']);
 
-    const { currentProject, setCurrentProject, projects, setProjects } = useChatState();
+    const { currentProject, setCurrentProject, projects, setProjects, projectsLoading } = useChatState();
     const { showAlert } = useAlert();
     const [open, setOpen] = useState(false);
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
-    const [loading, setLoading] = useState(false);
 
     // Form states
     const [name, setName] = useState('');
@@ -158,8 +157,19 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                         <span className='flex flex-row justify-center items-center text-gray-500'>
                             <Folder height={14} width={14} className="mx-0.5" />
                         </span>
-                        <span className='text-sm ml-0.5 truncate max-w-[80px] font-medium'>
-                            {currentProject ? currentProject.name : t('common.select_project', 'Select Project')}
+                        <span className={cn(
+                            'text-sm ml-0.5 truncate max-w-[80px] font-medium',
+                            projectsLoading && 'text-gray-400',
+                            !projectsLoading && (!projects || projects.length === 0) && 'text-gray-400'
+                        )}>
+                            {projectsLoading
+                                ? t('common.loading', 'Loading...')
+                                : !projects || projects.length === 0
+                                    ? t('common.no_projects', 'No projects')
+                                    : currentProject
+                                        ? currentProject.name
+                                        : t('common.select_project', 'Select Project')
+                            }
                         </span>
                         <span>
                             <ChevronUp height={16} width={16} className={cn(
@@ -174,7 +184,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                     <div>
                         <DropdownMenuLabel className="flex flex-row justify-between items-center py-1.5 px-2">
                             <span className="text-sm font-semibold">{t('common.projects', 'Projects')}</span>
-                            {loading && <Loader2 className="animate-spin h-3.5 w-3.5 text-gray-400" />}
+                            {projectsLoading && <Loader2 className="animate-spin h-3.5 w-3.5 text-gray-400" />}
                         </DropdownMenuLabel>
                         <DropdownMenuSeparator />
                         <DropdownMenuGroup className='max-h-60 overflow-y-auto py-1'>
@@ -251,7 +261,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                 id="name"
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
-                                placeholder="My Great Project"
+                                placeholder={t('common.project_name_placeholder', "My Great Project")}
                                 required
                             />
                         </div>
@@ -263,7 +273,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                 id="description"
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
-                                placeholder="Describe the purpose of this project..."
+                                placeholder={t('common.project_description_placeholder', "Describe the purpose of this project...")}
                             />
                         </div>
                         <div className="space-y-1">
@@ -276,10 +286,10 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                 onChange={(e) => setStorage(e.target.value)}
                                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                                <option value="local">Local Filesystem</option>
-                                <option value="onedrive">OneDrive</option>
-                                <option value="google">Google Drive</option>
-                                <option value="indexeddb">IndexedDB (Browser)</option>
+                                <option value="local">{t('common.storage_local', 'Local Filesystem')}</option>
+                                <option value="onedrive">{t('common.storage_onedrive', 'OneDrive')}</option>
+                                <option value="google">{t('common.storage_google', 'Google Drive')}</option>
+                                <option value="indexeddb">{t('common.storage_indexeddb', 'IndexedDB (Browser)')}</option>
                             </select>
                         </div>
                         <div className="space-y-1">
@@ -290,7 +300,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                 id="path"
                                 value={path}
                                 onChange={(e) => setPath(e.target.value)}
-                                placeholder="/documents/projects/my-great-project"
+                                placeholder={t('common.storage_path_placeholder', '/documents/projects/my-great-project')}
                             />
                         </div>
                         <DialogFooter className="pt-2">

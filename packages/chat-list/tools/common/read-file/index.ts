@@ -1,5 +1,5 @@
 import { ITool } from 'chat-list/types/plugin';
-import { uploadService } from 'chat-list/service/upload';
+import { getProjectFileService } from 'chat-list/service/file';
 import { formatFileSize, parseWord, parsePDF } from 'chat-list/utils/file';
 import XLSX from 'xlsx';
 
@@ -48,19 +48,19 @@ function bufferToMarkdownTable(buffer: Uint8Array, sheetName?: string, maxRows =
 
 const readFileContent: ITool = {
     name: 'read_file_content',
-    description: `Read the content of a previously uploaded file by its fileId.
+    description: `Read the content of a project file by its path.
 - Text files (txt, md, csv, json): returns raw text (truncated if very large).
 - Excel files (xlsx, xls): returns a Markdown table preview (first ${MAX_ROWS} rows per sheet).
 - Word documents (.docx): returns extracted Markdown text.
 - PDF files (.pdf): returns extracted plain text.
 - Images: returns a data-URI for vision-capable models.
-Use fileIds from the "Uploaded files" list in the conversation context.`,
+Use file paths from the project files list (relative to project root, e.g. /report.xlsx).`,
     parameters: {
         type: 'object',
         properties: {
-            fileId: {
+            path: {
                 type: 'string',
-                description: 'The fileId from the uploaded files list in the conversation context.'
+                description: 'The file path from the project files list (e.g. /report.xlsx).'
             },
             sheet_name: {
                 type: 'string',
@@ -71,21 +71,26 @@ Use fileIds from the "Uploaded files" list in the conversation context.`,
                 description: `(Optional) For tabular files: max rows to return (default ${MAX_ROWS}).`
             }
         },
-        required: ['fileId']
+        required: ['path']
     },
-    func: async ({ fileId, sheet_name, max_rows = MAX_ROWS }) => {
-        const id = fileId as string;
-        const meta = uploadService.getMeta(id);
-        if (!meta) {
-            return `File not found: fileId=${id}. Make sure the file was uploaded in this session.`;
+    func: async ({ path: filePath, sheet_name, max_rows = MAX_ROWS }) => {
+        const fs = getProjectFileService();
+        if (!fs) {
+            return `No project selected. Please select a project first.`;
         }
 
-        const buffer = await uploadService.getBuffer(id);
+        const meta = await fs.stat(filePath as string);
+        if (!meta || meta.isDirectory) {
+            return `File not found: ${filePath}. Make sure the file exists in the project files list.`;
+        }
+
+        const buffer = await fs.readBinary(filePath as string);
         if (!buffer) {
-            return `Failed to read file: fileId=${id}`;
+            return `Failed to read file: ${filePath}`;
         }
 
-        const { fileName, fileType } = meta;
+        const fileName = meta.name;
+        const fileType = meta.mimeType ?? '';
         const ext = fileName.split('.').pop()?.toLowerCase() ?? '';
 
         // ── Excel / CSV ──────────────────────────────────────────────────────

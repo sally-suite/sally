@@ -38,7 +38,11 @@ export class ScopedFileService implements IFileService {
     if (cleanPath.startsWith('/')) {
       cleanPath = cleanPath.slice(1);
     }
-    
+
+    if (!cleanPath || cleanPath === '.') {
+      return this.projectPrefix;
+    }
+
     return this.projectPrefix ? `${this.projectPrefix}/${cleanPath}` : cleanPath;
   }
 

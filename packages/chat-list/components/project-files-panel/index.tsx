@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
     FolderOpen,
-    Upload,
     Trash2,
     Loader2,
     FileText,
@@ -13,19 +12,15 @@ import {
 import {
     Sheet,
     SheetContent,
-    SheetDescription,
-    SheetHeader,
-    SheetTitle,
     SheetTrigger,
 } from "chat-list/components/ui/sheet";
 import { Button } from "chat-list/components/ui/button";
 import Tooltip from 'chat-list/components/tooltip';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
-import { IndexedDBFileService } from 'chat-list/service/file/indexeddb';
-import { ScopedFileService } from 'chat-list/service/file/scoped';
-import { FileServiceFactory, IFileService, FileEntry } from 'chat-list/service/file';
-import { IProject } from 'chat-list/types/api/user';
+import { getProjectFileService, FileEntry } from 'chat-list/service/file';
+import useChatState from 'chat-list/hook/useChatState';
+import { useAlert } from 'chat-list/components/ui/use-alert';
 
 interface IProjectFilesPanelProps {
     className?: string;
@@ -34,12 +29,15 @@ interface IProjectFilesPanelProps {
 export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
     const { className } = props;
     const { t } = useTranslation(['base']);
+    const { setFileList, setText, currentProject } = useChatState();
+    const { showAlert } = useAlert();
     const [sheetOpen, setSheetOpen] = useState(false);
-    const [activeProject, setActiveProject] = useState<IProject | null>(null);
     const [files, setFiles] = useState<FileEntry[]>([]);
     const [loading, setLoading] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
+    const [dragOver, setDragOver] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     // Helper to format file size
     const formatBytes = (bytes?: number, decimals = 2) => {
@@ -51,30 +49,8 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
         return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
     };
 
-    // Instantiate scoped file service for the current project
-    const getFileService = (): IFileService | null => {
-        if (!activeProject) return null;
-        let baseService: IFileService;
-        try {
-            baseService = FileServiceFactory.get();
-        } catch (e) {
-            baseService = new IndexedDBFileService();
-        }
-        // Scope all files to: projects/{projectId}
-        return new ScopedFileService(baseService, `projects/${activeProject.id}`);
-    };
-
-    const loadActiveProject = () => {
-        const saved = localStorage.getItem('current_project');
-        if (saved) {
-            setActiveProject(JSON.parse(saved));
-        } else {
-            setActiveProject(null);
-        }
-    };
-
     const loadFiles = async () => {
-        const service = getFileService();
+        const service = getProjectFileService();
         if (!service) {
             setFiles([]);
             return;
@@ -93,42 +69,26 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
         }
     };
 
-    // Load active project & listen to changes
+    // Load files when currentProject changes or sheet opens
     useEffect(() => {
-        loadActiveProject();
-
-        const handleProjectChange = (e: any) => {
-            const project = e.detail;
-            setActiveProject(project);
-            setSelectedFiles(new Set());
-        };
-
-        window.addEventListener('project_changed', handleProjectChange);
-        return () => {
-            window.removeEventListener('project_changed', handleProjectChange);
-        };
-    }, []);
-
-    // Load files when active project changes or sheet opens
-    useEffect(() => {
-        if (activeProject) {
+        if (currentProject) {
             loadFiles();
         } else {
             setFiles([]);
         }
-    }, [activeProject, sheetOpen]);
+        setSelectedFiles(new Set());
+    }, [currentProject, sheetOpen]);
 
-    const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const service = getFileService();
+    const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement> | { target: { files: FileList | null } }) => {
+        const service = getProjectFileService();
         if (!service || !e.target.files) return;
 
         setUploading(true);
+        setDragOver(false);
         try {
             const fileList = Array.from(e.target.files);
             for (const file of fileList) {
-                // Read file as Blob
                 const blob = new Blob([file], { type: file.type });
-                // Write binary content directly to the project scoped workspace
                 await service.writeBinary(`/${file.name}`, blob);
             }
             await loadFiles();
@@ -136,31 +96,51 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
             console.error('File upload failed:', error);
         } finally {
             setUploading(false);
-            e.target.value = ''; // Reset input
+            if (fileInputRef.current) fileInputRef.current.value = '';
         }
+    };
+
+    const handleDragOver = (e: React.DragEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setDragOver(true);
+    };
+
+    const handleDragLeave = (e: React.DragEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setDragOver(false);
+    };
+
+    const handleDrop = (e: React.DragEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        handleFileUpload({ target: { files: e.dataTransfer.files } });
     };
 
     const handleDeleteFile = async (path: string, e: React.MouseEvent) => {
         e.stopPropagation();
-        const service = getFileService();
+        const service = getProjectFileService();
         if (!service) return;
 
-        if (!window.confirm(t('common.confirm_delete_file', 'Are you sure you want to delete this file?'))) {
-            return;
-        }
-
-        try {
-            await service.deleteFile(path);
-            // Remove from selected set
-            if (selectedFiles.has(path)) {
-                const updated = new Set(selectedFiles);
-                updated.delete(path);
-                setSelectedFiles(updated);
-            }
-            await loadFiles();
-        } catch (error) {
-            console.error('Failed to delete file:', error);
-        }
+        showAlert({
+            title: t('common.delete_file', 'Delete File'),
+            description: t('common.confirm_delete_file', 'Are you sure you want to delete this file?'),
+            confirmText: t('common.delete', 'Delete'),
+            onConfirm: async () => {
+                try {
+                    await service.deleteFile(path);
+                    if (selectedFiles.has(path)) {
+                        const updated = new Set(selectedFiles);
+                        updated.delete(path);
+                        setSelectedFiles(updated);
+                    }
+                    await loadFiles();
+                } catch (error) {
+                    console.error('Failed to delete file:', error);
+                }
+            },
+        });
     };
 
     const toggleFileSelection = (path: string) => {
@@ -173,12 +153,33 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
         setSelectedFiles(updated);
     };
 
-    const onConfirmSelection = () => {
+    const onConfirmSelection = async () => {
         const selectedList = Array.from(selectedFiles);
-        // Custom window event to notify other modules about the selected files
+        const service = getProjectFileService();
+
+        if (service && selectedList.length > 0) {
+            const newFiles: File[] = [];
+            let strPath = '';
+            for (const path of selectedList) {
+                // try {
+                //     const blob = await service.readBlob(path);
+                //     const fileName = path.split('/').pop() || 'file';
+                //     const file = new File([blob], fileName, { type: blob.type || 'application/octet-stream' });
+                //     newFiles.push(file);
+                // } catch (error) {
+                //     console.error('Failed to read project file:', path, error);
+                // }
+                strPath += path + '\n';
+            }
+            // if (newFiles.length > 0) {
+            //     //setFileList(prev => [...(prev || []), ...newFiles]);
+            // }
+            setText?.(strPath);
+        }
+
         window.dispatchEvent(new CustomEvent('project_files_selected', {
             detail: {
-                project: activeProject,
+                project: currentProject,
                 files: selectedList
             }
         }));
@@ -197,43 +198,52 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
                 </div>
             </SheetTrigger>
 
-            <SheetContent side="right" className="p-2 w-80 sm:w-96 flex flex-col h-full pointer-events-auto">
-                <SheetHeader className="pb-2 border-b">
-                    <SheetTitle className="flex items-center gap-1.5 text-base">
+            <SheetContent side="right" className="p-0 w-80 sm:w-96 flex flex-col h-full pointer-events-auto">
+                {/* Header */}
+                <div className="flex items-center justify-between px-3 py-2.5 border-b shrink-0">
+                    <div className="flex items-center gap-2">
                         <button
                             onClick={() => setSheetOpen(false)}
                             className="p-1 rounded-md text-gray-400 hover:text-primary hover:bg-primary/8 transition-colors"
                             title={t('common.close', 'Close')}
                         >
-                            <ChevronLeft className="h-4.5 w-4.5" />
+                            <ChevronLeft className="h-4 w-4" />
                         </button>
-                        {t('common.project_files', 'Project Files')}
-                    </SheetTitle>
-                    <SheetDescription className="text-xs">
-                        {activeProject ? (
-                            <span className="font-semibold text-gray-700 truncate block max-w-full">
-                                {t('common.project_workspace', 'Workspace')}: {activeProject.name}
-                            </span>
-                        ) : (
-                            <span className="text-red-500 font-medium">
-                                {t('common.no_project_selected', 'Please select a project first')}
+                        <span className="text-sm font-semibold text-gray-800">
+                            {t('common.project_files', 'Project Files')}
+                        </span>
+                        {currentProject && (
+                            <span className="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-primary/8 text-primary text-[10px] font-medium">
+                                <FolderOpen className="h-2.5 w-2.5" />
+                                {currentProject.name}
                             </span>
                         )}
-                    </SheetDescription>
-                </SheetHeader>
+                    </div>
+                </div>
 
-                {activeProject ? (
-                    <div className="flex flex-col flex-1 overflow-hidden mt-3 space-y-3">
+                {currentProject ? (
+                    <div className="flex flex-col flex-1 overflow-hidden px-3 pt-3 space-y-3">
                         {/* File Upload Section */}
                         <div className="flex-shrink-0">
-                            <label className={cn(
-                                "flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-lg py-3 px-2 cursor-pointer hover:bg-gray-50 hover:border-primary transition-all",
-                                uploading ? "pointer-events-none opacity-60" : ""
-                            )}>
+                            <label
+                                className={cn(
+                                    "flex flex-col items-center justify-center border-2 border-dashed rounded-lg py-3 px-2 cursor-pointer transition-all",
+                                    uploading ? "pointer-events-none opacity-60 border-gray-300" : "",
+                                    dragOver ? "border-primary bg-primary/5" : "border-gray-300 hover:bg-gray-50 hover:border-primary"
+                                )}
+                                onDragOver={handleDragOver}
+                                onDragLeave={handleDragLeave}
+                                onDrop={handleDrop}
+                            >
                                 {uploading ? (
                                     <>
                                         <Loader2 className="h-6 w-6 text-primary animate-spin mb-1" />
                                         <span className="text-xs font-medium text-gray-600">{t('common.uploading', 'Uploading files...')}</span>
+                                    </>
+                                ) : dragOver ? (
+                                    <>
+                                        <FileUp className="h-6 w-6 text-primary mb-1" />
+                                        <span className="text-xs font-semibold text-primary">{t('common.drop_files_here', 'Drop files here')}</span>
                                     </>
                                 ) : (
                                     <>
@@ -243,10 +253,11 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
                                     </>
                                 )}
                                 <input
+                                    ref={fileInputRef}
                                     type="file"
                                     multiple
                                     className="hidden"
-                                    onChange={handleFileUpload}
+                                    onChange={(e) => handleFileUpload(e)}
                                     disabled={uploading}
                                 />
                             </label>

@@ -7,7 +7,7 @@ import CardDownloadFile from 'chat-list/components/card-download-from-python';
 import React from "react";
 import sheetApi from '@api/sheet';
 import slideApi from '@api/slide';
-import { uploadService } from 'chat-list/service/upload';
+import { getProjectFileService } from 'chat-list/service/file';
 
 import CardFolder, { FolderList } from 'chat-list/components/card-folder';
 import i18n from 'chat-list/locales/i18n';
@@ -32,7 +32,7 @@ export const func = async ({
     explain,
     context,
     file_name,
-    input_file_ids = []
+    input_file_paths = []
 }: {
     active_sheet: string,
     code_chunks: string[],
@@ -49,7 +49,7 @@ export const func = async ({
     explain: string,
     context: ChatState,
     file_name?: string,
-    input_file_ids?: string[]
+    input_file_paths?: string[]
 }) => {
     console.log('output_files', file_names_in_script);
 
@@ -91,11 +91,16 @@ export const func = async ({
     await prepareFolder(['/output'], false);
 
     // ── Write user-uploaded files into Pyodide /input ────────────────────────
-    // The model specifies which fileIds it needs via `input_file_ids`.
-    // We fetch the buffer from uploadService and write it to /input/<fileName>.
-    if (input_file_ids && input_file_ids.length > 0) {
+    // The model specifies which file paths it needs via `input_file_paths`.
+    // We fetch the buffer from the project file service and write it to /input/<fileName>.
+    if (input_file_paths && input_file_paths.length > 0) {
         const usedNames = new Set<string>();
-        const missingFileIds: string[] = [];
+        const missingFiles: string[] = [];
+
+        const fs = getProjectFileService();
+        if (!fs) {
+            return "No project selected. Please select a project first.";
+        }
 
         const getUniqueName = (fileName: string) => {
             if (!usedNames.has(fileName)) {
@@ -115,19 +120,19 @@ export const func = async ({
             return candidate;
         };
 
-        for (const fileId of input_file_ids) {
-            const meta = uploadService.getMeta(fileId);
-            const buffer = await uploadService.getBuffer(fileId);
+        for (const filePath of input_file_paths) {
+            const meta = await fs.stat(filePath);
+            const buffer = await fs.readBinary(filePath);
             if (!meta || !buffer) {
-                missingFileIds.push(fileId);
+                missingFiles.push(filePath);
                 continue;
             }
-            const targetName = getUniqueName(meta.fileName);
+            const targetName = getUniqueName(meta.name);
             await writeFile(`/input/${targetName}`, buffer);
         }
 
-        if (missingFileIds.length > 0) {
-            return `Some input files are missing in current session: ${missingFileIds.join(', ')}. Please ask user to re-upload and retry.`;
+        if (missingFiles.length > 0) {
+            return `Some input files are missing in current session: ${missingFiles.join(', ')}. Please ask user to re-upload and retry.`;
         }
     } else {
         // Fallback: write current spreadsheet data as xlsx (original behaviour)
@@ -297,14 +302,14 @@ export default {
             },
             'file_name': {
                 "type": "string",
-                "description": `Legacy fallback input file name. Use only when no uploaded files are provided. Defaults to 'data.xlsx'. Ignored when input_file_ids is provided.`
+                "description": `Legacy fallback input file name. Use only when no uploaded files are provided. Defaults to 'data.xlsx'. Ignored when input_file_paths is provided.`
             },
-            'input_file_ids': {
+            'input_file_paths': {
                 "type": "array",
-                "description": "Primary input method. List of fileIds for uploaded files to analyze. Files are written to /input/<fileName> before execution; duplicate names are auto-renamed to avoid overwrite. Get fileIds from the 'Uploaded files' list in conversation context.",
+                "description": "Primary input method. List of file paths for uploaded files to analyze. Files are written to /input/<fileName> before execution; duplicate names are auto-renamed to avoid overwrite. Get file paths from the 'Uploaded files' list in conversation context.",
                 "items": {
                     "type": "string",
-                    "description": "A fileId returned by the file upload service"
+                    "description": "A file path from the uploaded files list (e.g. /uploads/report.xlsx)"
                 }
             }
         },

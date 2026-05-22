@@ -1814,6 +1814,7 @@ export type ChatState = {
     setCurrentProject?: (project: IProject | null) => void;
     projects?: IProject[];
     setProjects?: (projects: IProject[]) => void;
+    projectsLoading?: boolean;
     enableThinking?: boolean;
     setEnableThinking?: (enable: boolean) => void;
     provider?: string,

@@ -1,6 +1,6 @@
 
 export interface SiegeCommand {
-    type: 'tool' | 'skill' | 'task' | 'memory' | 'help';
+    type: 'tool' | 'skill' | 'task' | 'memory' | 'file' | 'session' | 'help';
     action: string;
     args: string[];
 }

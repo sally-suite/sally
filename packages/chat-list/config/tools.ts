@@ -1,1 +1,1 @@
-export const globalTools = ['update_user_profile', 'save_as_skill','read_file_content'] as string[];
+export const globalTools = ['update_user_profile', 'save_as_skill'] as string[];

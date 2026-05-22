@@ -6,15 +6,19 @@ import { handleToolCommand } from "./tool";
 import { handleSkillCommand } from "./skill";
 import { handleTaskCommand } from "./task";
 import { handleMemoryCommand } from "./memory";
+import { handleFileCommand, formatFileDisplayName } from "./file";
+import { handleSessionCommand, formatSessionDisplayName } from "./session";
 
 export const siegeTool: ITool = {
     name: "siege",
     displayName: "Siege Meta-Management",
-    description: `Execute management commands for tools, skills, tasks, and memory.
+    description: `Execute management commands for tools, skills, tasks, memory, and sessions.
 Syntax:
 - tool <search|install|uninstall> <query|name>
 - skill <search|install|uninstall> <query|name>
 - task <create|update|list> [description|id status summary]
+- file <read|--map|--grep> [path] [--lines <range|n>] [--tail <n>]
+- session <--map|id> [--keywords <k1,k2>] [--summary|--messages]
 - memory <store|retrieve|list|delete> <content|query|page [limit]|indexOrId>
 - help [command]`,
     parameters: {
@@ -30,9 +34,15 @@ Syntax:
     formatDisplayName: (args: any) => {
         try {
             const parsed = parseCommand(args.command);
+            if (parsed.type === 'file') {
+                return formatFileDisplayName(args.command);
+            }
+            if (parsed.type === 'session') {
+                return formatSessionDisplayName(args.command);
+            }
             const typeWord = snakeToWords(parsed.type);
             const actionWord = snakeToWords(parsed.action);
-            
+
             if (parsed.args.length > 0) {
                 const targetWord = snakeToWords(parsed.args[0]);
                 return `${actionWord} ${typeWord}: ${targetWord}`;
@@ -72,6 +82,10 @@ Syntax:
                 return await handleTaskCommand(parsed.action, parsed.args, context);
             case 'memory':
                 return await handleMemoryCommand(parsed.action, parsed.args);
+            case 'file':
+                return await handleFileCommand(parsed.action, parsed.args, context);
+            case 'session':
+                return await handleSessionCommand(parsed.action, parsed.args, context);
             case 'help':
                 return `Siege Help:
 Use this tool to manage your environment.
@@ -80,7 +94,14 @@ Commands:
 - skill: Manage specialized skills (search, install, uninstall)
 - task: Track multi-step operations (create, update, list)
   Status: pending, running, completed, failed
-- memory: Persistent info storage (store, retrieve, list, delete)`;
+- memory: Persistent info storage (store, retrieve, list, delete)
+- file: Project file operations (read, --map, --grep)
+  file <path> [--lines <N|S-E>] [--tail <N>]
+  file --map [path] [--keywords <k1,k2>] [--interval <n>]
+  file --grep <pattern> [path] [--lines <N>]
+- session: Chat history search & retrieval (--map, <id>)
+  session --map [--keywords <k1,k2>] [--limit <n>]
+  session <id> [--summary|--messages]`;
             default:
                 return `Unknown command type: ${parsed.type}. Try "help".`;
         }
