@@ -382,7 +382,7 @@ ${hint}`;
           await sleep(100);
           progress(((i + 1) / message.files.length) * 100);
         }
-
+        console.log('uploadedMetas', uploadedMetas);
         const text = message.text || '';
         const fileLines = [
           ...imageParts,

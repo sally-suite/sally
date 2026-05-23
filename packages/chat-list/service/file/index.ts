@@ -9,17 +9,27 @@ export * from './onedrive';
 import { IndexedDBFileService } from './indexeddb';
 import { ScopedFileService } from './scoped';
 
+const DEFAULT_PROJECT_ID = 0;
+
 /**
  * Get a project-scoped file service for the currently active project.
  * Reads the active project from localStorage ('current_project').
- * Returns null if no project is selected.
+ * Falls back to a default project scope when no project is selected.
  */
-export function getProjectFileService(): IFileService | null {
+export function getProjectFileService(): IFileService {
     const saved = localStorage.getItem('current_project');
-    if (!saved) return null;
-    let project: { id: number };
-    try { project = JSON.parse(saved); } catch { return null; }
-    if (!project?.id) return null;
+    let projectId = DEFAULT_PROJECT_ID;
+
+    if (saved) {
+        try {
+            const project = JSON.parse(saved) as { id?: number };
+            if (project?.id) {
+                projectId = project.id;
+            }
+        } catch {
+            // Ignore invalid saved project and use default id
+        }
+    }
 
     let baseService: IFileService;
     try {
@@ -27,7 +37,8 @@ export function getProjectFileService(): IFileService | null {
     } catch {
         baseService = new IndexedDBFileService();
     }
-    return new ScopedFileService(baseService, `projects/${project.id}`);
+
+    return new ScopedFileService(baseService, `projects/${projectId}`);
 }
 
 /**

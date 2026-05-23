@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
     Folder,
     FolderPlus,
     ChevronUp,
-    Plus,
     Trash2,
     Loader2,
     Check
@@ -127,8 +126,15 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                         if (list && list.length > 0) {
                             onSelectProject(list[0]);
                         } else {
-                            setCurrentProject(null);
-                            window.dispatchEvent(new CustomEvent('project_changed', { detail: null }));
+                            const defaultProject = {
+                                id: 0,
+                                name: t('common.default_project', 'Default Project'),
+                                email: '',
+                                storage: 'indexeddb',
+                                path: '/'
+                            };
+                            setCurrentProject(defaultProject);
+                            window.dispatchEvent(new CustomEvent('project_changed', { detail: defaultProject }));
                         }
                     }
                 } catch (error) {
@@ -139,6 +145,15 @@ export default function ProjectPanel(props: IProjectPanelProps) {
             }
         });
     };
+
+    const defaultProjectLabel = t('common.default_project', 'Default Project');
+    const projectDisplayName = projectsLoading
+        ? t('common.loading', 'Loading...')
+        : currentProject
+            ? currentProject.id === 0
+                ? defaultProjectLabel
+                : currentProject.name
+            : t('common.select_project', 'Select Project');
 
     return (
         <>
@@ -162,14 +177,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                             projectsLoading && 'text-gray-400',
                             !projectsLoading && (!projects || projects.length === 0) && 'text-gray-400'
                         )}>
-                            {projectsLoading
-                                ? t('common.loading', 'Loading...')
-                                : !projects || projects.length === 0
-                                    ? t('common.no_projects', 'No projects')
-                                    : currentProject
-                                        ? currentProject.name
-                                        : t('common.select_project', 'Select Project')
-                            }
+                            {projectDisplayName}
                         </span>
                         <span>
                             <ChevronUp height={16} width={16} className={cn(
@@ -196,6 +204,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                 projects.map((item) => {
                                     const isActive = currentProject && currentProject.id === item.id;
                                     const isDeleting = deletingId === item.id;
+                                    const itemName = item.id === 0 ? defaultProjectLabel : item.name;
                                     return (
                                         <div
                                             key={item.id}
@@ -207,21 +216,23 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                         >
                                             <div className="flex flex-row items-center truncate mr-2">
                                                 <Folder className={cn("h-4 w-4 mr-2 flex-shrink-0", isActive ? "text-primary" : "text-gray-400")} />
-                                                <span className="truncate">{item.name}</span>
+                                                <span className="truncate">{itemName}</span>
                                             </div>
                                             <div className="flex flex-row items-center gap-1">
                                                 {isActive && <Check className="h-4 w-4 text-primary" />}
-                                                <button
-                                                    onClick={(e) => onDeleteProject(item.id, e)}
-                                                    className="p-1 hover:bg-gray-200 rounded text-gray-400 hover:text-red-500 transition-colors"
-                                                    disabled={isDeleting}
-                                                >
-                                                    {isDeleting ? (
-                                                        <Loader2 className="animate-spin h-3.5 w-3.5" />
-                                                    ) : (
-                                                        <Trash2 className="h-3.5 w-3.5" />
-                                                    )}
-                                                </button>
+                                                {item.id !== 0 && (
+                                                    <button
+                                                        onClick={(e) => onDeleteProject(item.id, e)}
+                                                        className="p-1 hover:bg-gray-200 rounded text-gray-400 hover:text-red-500 transition-colors"
+                                                        disabled={isDeleting}
+                                                    >
+                                                        {isDeleting ? (
+                                                            <Loader2 className="animate-spin h-3.5 w-3.5" />
+                                                        ) : (
+                                                            <Trash2 className="h-3.5 w-3.5" />
+                                                        )}
+                                                    </button>
+                                                )}
                                             </div>
                                         </div>
                                     );

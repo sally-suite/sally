@@ -125,6 +125,7 @@
   "common.no_files_desc": "上传 Word、Excel、PDF 或其他文字文件",
   "common.no_history": "无历史记录",
   "common.no_projects": "暂无项目",
+  "common.default_project": "默认项目",
   "common.no_prompt": "未找到提示词",
   "common.none": "无",
   "common.not_set_api_key": "No API key has been set for the current model. Please verify and set it up.",
