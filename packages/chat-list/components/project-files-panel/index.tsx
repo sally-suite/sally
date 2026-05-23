@@ -52,13 +52,15 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
     // Allowed file extensions for upload validation
     const ALLOWED_EXTENSIONS = new Set([
         // Text & code files
-        'txt', 'md', 'csv', 'json', 'xml', 'yaml', 'yml', 'log', 'ini', 'cfg', 'conf',
+        'txt', 'md', 'json', 'xml', 'yaml', 'yml', 'log', 'ini', 'cfg', 'conf',
         'js', 'ts', 'jsx', 'tsx', 'py', 'java', 'c', 'cpp', 'h', 'hpp', 'cs', 'go', 'rs',
         'rb', 'php', 'swift', 'kt', 'scala', 'sh', 'bash', 'zsh', 'ps1', 'bat',
         'sql', 'html', 'css', 'scss', 'less', 'vue', 'svelte',
         'toml', 'gradle', 'cmake', 'makefile',
         // Word documents
         'doc', 'docx',
+        // Excel files
+        'xls', 'xlsx', 'csv',
         // PDF
         'pdf',
         // Images
@@ -70,6 +72,7 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
         if (ALLOWED_EXTENSIONS.has(ext)) return true;
         if (file.type.startsWith('text/') || file.type.startsWith('image/')) return true;
         if (file.type === 'application/pdf' || file.type.includes('wordprocessingml') || file.type === 'application/msword') return true;
+        if (file.type === 'application/vnd.ms-excel' || file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || file.type === 'text/csv') return true;
         return false;
     };
 
@@ -292,7 +295,7 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
                                     type="file"
                                     multiple
                                     className="hidden"
-                                    accept="image/*,.pdf,.doc,.docx,.txt,.md,.csv,.json,.xml"
+                                    accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.md,.json,.xml"
                                     onChange={(e) => handleFileUpload(e)}
                                     disabled={uploading}
                                 />

@@ -326,5 +326,8 @@
   "invite.reward_subscribe": "If your friend subscribes, both of you get <span class='text-primary font-bold'>1 extra month free</span>!",
   "invite.copy_link": "Copy Link",
   "invite.copy_success": "Link copied to clipboard",
-  "invite.link_label": "Your Exclusive Referral Link"
+  "invite.link_label": "Your Exclusive Referral Link",
+  "common.file_type_not_allowed": "File type not allowed",
+  "common.video_files_not_supported": "{{count}} files were skipped. Only text files, Word, Excel, PDFs, and images are supported.",
+  "common.got_it": "Got it"
 }
