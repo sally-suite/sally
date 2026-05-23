@@ -1,5 +1,5 @@
 import { IUserOrderState } from 'chat-list/types/license';
-import { IUserService } from 'chat-list/types/api/user'
+import { IProject, IUserService } from 'chat-list/types/api/user'
 import api from '@api/index';
 import { login } from 'chat-list/service/auth'
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
@@ -83,6 +83,15 @@ class UserServiceMock implements IUserService {
     getInviteCode = async (): Promise<string> => {
         return await api.getInviteCode({});
     }
+        getProjects = async (): Promise<IProject[]> => {
+        return api.getProjects(null);
+    };
+    addProject = async (project: Partial<IProject>): Promise<IProject> => {
+        return api.addProject(project);
+    };
+    removeProject = async (id: number): Promise<void> => {
+        return api.removeProject({ id });
+    };
 
 }
 
