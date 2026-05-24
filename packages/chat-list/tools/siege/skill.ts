@@ -1,6 +1,7 @@
 
 import { ChatState } from 'chat-list/types/plugin';
 import { skillList } from 'chat-list/skills';
+import { deleteUserSkill } from 'chat-list/service/history';
 
 export const handleSkillCommand = async (action: string, args: string[], context: ChatState): Promise<{ result: string, instruction?: string }> => {
     const { docType } = context;
@@ -8,13 +9,13 @@ export const handleSkillCommand = async (action: string, args: string[], context
 
     if (action === 'search') {
         const query = args.join(' ').toLowerCase();
-        const results = skills.filter(s => 
-            s.name.toLowerCase().includes(query) || 
+        const results = skills.filter(s =>
+            s.name.toLowerCase().includes(query) ||
             s.description.toLowerCase().includes(query)
         );
         if (results.length === 0) return { result: 'No skills found matching your query.' };
-        return { 
-            result: 'Available skills:\n' + results.map(s => `- ${s.name}: ${s.description}`).join('\n') 
+        return {
+            result: 'Available skills:\n' + results.map(s => `- ${s.name}: ${s.description}`).join('\n')
         };
     }
 
@@ -22,8 +23,8 @@ export const handleSkillCommand = async (action: string, args: string[], context
         const name = args[0];
         const skill = skills.find(s => s.name === name);
         if (!skill) return { result: `Skill "${name}" not found.` };
-        
-        return { 
+
+        return {
             result: `Skill "${name}" installed. Its instructions have been added to your context.`,
             instruction: `### Skill: ${skill.name}\n\n${skill.instruction}`
         };
@@ -34,5 +35,12 @@ export const handleSkillCommand = async (action: string, args: string[], context
         return { result: `Skill "${name}" uninstalled (context cleared).` };
     }
 
-    return { result: `Unknown skill action: ${action}. Available: search, install, uninstall.` };
+    if (action === 'delete') {
+        const name = args[0];
+        if (!name) return { result: 'Please provide the skill name to delete.' };
+        await deleteUserSkill(name);
+        return { result: `Skill "${name}" has been deleted permanently.` };
+    }
+
+    return { result: `Unknown skill action: ${action}. Available: search, install, uninstall, delete.` };
 };

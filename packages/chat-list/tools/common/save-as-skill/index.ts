@@ -1,12 +1,12 @@
 import { ITool } from "chat-list/types/plugin";
-import { saveSkill } from "chat-list/service/user-skill";
+import { saveSkill, getSkill } from "chat-list/service/user-skill";
 
 const cache = new Map<string, { description: string, instruction: string }>();
 
 export const saveAsSkill: ITool = {
     name: "save_as_skill",
     displayName: "Save as skill",
-    description: "Capture and persist a reusable skill — a workflow, domain knowledge, a decision process, or a set of step-by-step instructions — so it can be reliably invoked in future conversations. Accepts long content via multi-chunk streaming (set is_last=false until the final chunk). Use this whenever the user says 'save this as a skill', 'remember how to do this', 'create a skill from this workflow', or asks to make something reusable.",
+    description: "Capture and persist a reusable skill — a workflow, domain knowledge, a decision process, or a set of step-by-step instructions — so it can be reliably invoked in future conversations. Accepts long content via multi-chunk streaming (set is_last=false until the final chunk). Use this whenever the user says 'save this as a skill', 'remember how to do this', 'create a skill from this workflow', 'update a skill', or asks to make something reusable. If a skill with the same name already exists, it will be updated (upsert).",
     parameters: {
         type: "object",
         properties: {
@@ -56,14 +56,18 @@ export const saveAsSkill: ITool = {
                 cache.delete(skillName);
             }
 
+            const existing = await getSkill(skillName);
+
             await saveSkill({
                 name: skillName,
                 description: finalDescription,
                 instruction: finalInstruction,
-                createdAt: new Date().toISOString()
+                createdAt: existing?.createdAt || new Date().toISOString()
             });
 
-            return `Skill '${skillName}' has been saved successfully. It is now available in your skill list.`;
+            return existing
+                ? `Skill '${skillName}' has been updated successfully.`
+                : `Skill '${skillName}' has been saved successfully. It is now available in your skill list.`;
         }
     }
 };

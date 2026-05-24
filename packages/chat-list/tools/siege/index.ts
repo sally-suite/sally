@@ -15,7 +15,7 @@ export const siegeTool: ITool = {
     description: `Execute management commands for tools, skills, tasks, memory, and sessions.
 Syntax:
 - tool <search|install|uninstall> <query|name>
-- skill <search|install|uninstall> <query|name>
+- skill <search|install|uninstall|delete> <query|name>
 - task <create|update|list> [description|id status summary]
 - file <read|--map|--grep> [path] [--lines <range|n>] [--tail <n>]
 - session <--map|id> [--keywords <k1,k2>] [--summary|--messages]
@@ -73,6 +73,9 @@ Syntax:
                         plugin.dynamicSkills = [...plugin.dynamicSkills, { name, instruction }];
                     }
                 } else if (parsed.action === 'uninstall' && plugin) {
+                    const name = parsed.args[0];
+                    plugin.dynamicSkills = plugin.dynamicSkills.filter((s: any) => s.name !== name);
+                } else if (parsed.action === 'delete' && plugin) {
                     const name = parsed.args[0];
                     plugin.dynamicSkills = plugin.dynamicSkills.filter((s: any) => s.name !== name);
                 }
