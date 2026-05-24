@@ -64,7 +64,7 @@ export interface ISlideService {
     chatWithPrompt?: (messages: any[], options: IChatWithPromptOptions) => Promise<string>;
     get_slides_overview: () => Promise<{ slides: SlideInfo[] }>;
     get_slide_detail: (slideId: string) => Promise<SlideInfo>;
-    get_selection: () => Promise<{ slides: string[], shapes: string[] }>;
+    get_selection: () => Promise<{ slides: string[], shapes: string[], width?: string, height?: string }>;
     add_slide: (params: {
         afterSlideId?: string;
         layoutName?: string;
@@ -279,6 +279,8 @@ export interface SlideInfo {
     shapes?: ShapeInfo[];
     texts?: string[];
     selected?: boolean;
+    width?: string;
+    height?: string;
 }
 
 export interface ShapeInfo {

@@ -94,7 +94,9 @@ export async function get_slide_detail(slideId: string): Promise<SlideInfo> {
     }
     return await PowerPoint.run(async (context) => {
         console.log('[get_slide_detail] fetching slide');
-        const slide = context.presentation.slides.getItem(slideId);
+        const presentation = context.presentation;
+        presentation.load(["pageSetup/slideWidth", "pageSetup/slideHeight"]);
+        const slide = presentation.slides.getItem(slideId);
         slide.load(["id", 'shapes']);
         const shapes = slide.shapes;
         shapes.load("items");
@@ -272,6 +274,8 @@ export async function get_slide_detail(slideId: string): Promise<SlideInfo> {
             slideId: slide.id,
             num,
             shapes: shapeInfos,
+            width: `${presentation.pageSetup.slideWidth / INCH_TO_POINTS}in`,
+            height: `${presentation.pageSetup.slideHeight / INCH_TO_POINTS}in`,
             // texts,
         };
     });
@@ -280,8 +284,10 @@ export async function get_slide_detail(slideId: string): Promise<SlideInfo> {
 /**
  * Get current selected slides and shapes.
  */
-export async function get_selection(): Promise<{ slides: string[], shapes: string[] }> {
+export async function get_selection(): Promise<{ slides: string[], shapes: string[], width?: string, height?: string }> {
     return await PowerPoint.run(async (context) => {
+        const presentation = context.presentation;
+        presentation.load(["pageSetup/slideWidth", "pageSetup/slideHeight"]);
         const selectedSlides = context.presentation.getSelectedSlides();
         const selectedShapes = context.presentation.getSelectedShapes();
         selectedSlides.load("items");
@@ -291,6 +297,8 @@ export async function get_selection(): Promise<{ slides: string[], shapes: strin
         return {
             slides: selectedSlides.items.map(s => s.id),
             shapes: selectedShapes.items.map(s => s.id),
+            width: `${presentation.pageSetup.slideWidth / INCH_TO_POINTS}in`,
+            height: `${presentation.pageSetup.slideHeight / INCH_TO_POINTS}in`,
         };
     });
 }

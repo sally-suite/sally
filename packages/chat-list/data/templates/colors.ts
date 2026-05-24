@@ -19,7 +19,7 @@ export default [
     headerFontColor: '#000000',
     firstRowColor: '#ffffff',
     secondRowColor: '#f3f3f3',
-    footerRowColor: '#fffff',
+    footerRowColor: '#ffffff',
     theme: 'LIGHT_GREY',
   },
   {

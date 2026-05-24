@@ -436,6 +436,12 @@ export async function get_slides_overview(): Promise<{
  * 对应 ISlideService.get_slide_detail
  */
 export async function get_slide_detail(slideId: string): Promise<SlideInfo> {
+    const app = getApp();
+    const presentation = await app.ActivePresentation;
+    const pageSetup = await presentation.PageSetup;
+    const slideWidth = await pageSetup.SlideWidth;
+    const slideHeight = await pageSetup.SlideHeight;
+
     const slide = await getSlideById(slideId);
     const num = await slide.SlideIndex;
     const shapes = await slide.Shapes;
@@ -455,6 +461,8 @@ export async function get_slide_detail(slideId: string): Promise<SlideInfo> {
         num,
         shapes: shapeInfos,
         texts,
+        width: `${round2(slideWidth / INCH_TO_POINTS)}in`,
+        height: `${round2(slideHeight / INCH_TO_POINTS)}in`,
     };
 }
 
@@ -462,8 +470,13 @@ export async function get_slide_detail(slideId: string): Promise<SlideInfo> {
  * 获取当前选区（选中的幻灯片和形状 ID）
  * 对应 ISlideService.get_selection
  */
-export async function get_selection(): Promise<{ slides: string[]; shapes: ShapeInfo[] }> {
+export async function get_selection(): Promise<{ slides: string[]; shapes: ShapeInfo[], width?: string, height?: string }> {
     const app = getApp();
+    const presentation = await app.ActivePresentation;
+    const pageSetup = await presentation.PageSetup;
+    const slideWidth = await pageSetup.SlideWidth;
+    const slideHeight = await pageSetup.SlideHeight;
+
     const selection = await app.ActiveWindow.Selection;
     const selType = await selection.Type;
     console.log(selType)
@@ -495,7 +508,12 @@ export async function get_selection(): Promise<{ slides: string[]; shapes: Shape
         slideIds.push(String(sid));
     }
 
-    return { slides: slideIds, shapes };
+    return {
+        slides: slideIds,
+        shapes,
+        width: `${round2(slideWidth / INCH_TO_POINTS)}in`,
+        height: `${round2(slideHeight / INCH_TO_POINTS)}in`,
+    };
 }
 
 /**

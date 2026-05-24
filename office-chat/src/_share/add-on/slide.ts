@@ -18,32 +18,6 @@ export const insertText = async (text: string, options: {
     }): Promise<void> => {
     const { type = 'text', } = options;
 
-    // try {
-    //     await PowerPoint.run(async (context) => {
-    //         const slide = context.presentation.getSelectedSlides().getItemAt(0);
-    //         const shapes = context.presentation.getSelectedShapes();
-    //         shapes.load(['items'])
-    //         await context.sync();
-    //         const count = shapes.items.length;
-    //         if (count > 0) {
-    //             for (let i = 0; i < count; i++) {
-    //                 const shape = shapes.getItemAt(i);
-    //                 shape.textFrame.textRange.text = text;
-    //             }
-    //             await context.sync();
-    //             return;
-    //         }
-    //         const textBox = slide.shapes.addTextBox(text);
-    //         textBox.fill.setSolidColor("white");
-    //         textBox.lineFormat.color = "black";
-    //         textBox.lineFormat.weight = 1;
-    //         textBox.lineFormat.dashStyle = PowerPoint.ShapeLineDashStyle.solid;
-    //         await context.sync();
-    //     });
-    // } catch (error) {
-    //     console.log("Error: " + error);
-    // }
-    // const type = options.type;
     if (type == 'svg') {
         return new Promise((resolve, reject) => {
             Office.context.document.setSelectedDataAsync(
@@ -141,23 +115,79 @@ export const insertTable = async (values: string[][], options: ITableOption) => 
         footerRowColor = '#bbe7cc',
         borderColor = '#EDEDED',
         rowFontColor = '#000000',
-        theme = 'LIGHT_GREY',
     } = options;
-    // Office.context.document.setSelectedDataAsync(
-    //     text,
-    //     {
-    //         coercionType: Office.CoercionType.Html,
+    console.log(values)
+    console.log(options)
 
-    //     },
-    //     (asyncResult) => {
-    //         if (asyncResult.status === Office.AsyncResultStatus.Succeeded) {
-    //             resolve(null);
-    //         } else {
-    //             reject(asyncResult.error);
-    //         }
-    //     }
-    // );
+    return await PowerPoint.run(async (context) => {
+        const selectedSlides = context.presentation.getSelectedSlides();
+        selectedSlides.load("items");
+        await context.sync();
 
+        if (selectedSlides.items.length === 0) {
+            throw new Error("No slide selected");
+        }
+
+        const slide = selectedSlides.items[0];
+        const rowCount = values.length;
+        const colCount = values[0]?.length ?? 0;
+
+        if (rowCount === 0 || colCount === 0) {
+            throw new Error("Table must have at least one row and one column");
+        }
+
+        const borderProps = {
+            color: borderColor,
+            weight: 1,
+            dashStyle: PowerPoint.ShapeLineDashStyle.solid,
+            transparency: 0,
+        };
+
+        const specificCellProperties: PowerPoint.TableCellProperties[][] = values.map((row, r) =>
+            row.map(() => {
+                const isHeader = r === 0;
+                const isFooter = rowCount > 1 && r === rowCount - 1;
+                const isEvenRow = r % 2 === 1;
+
+                let fillColor: string;
+                let fontColor: string;
+                const bold = isHeader;
+
+                if (isHeader) {
+                    fillColor = headerRowColor;
+                    fontColor = headerFontColor;
+                } else if (isFooter) {
+                    fillColor = footerRowColor;
+                    fontColor = rowFontColor;
+                } else if (isEvenRow) {
+                    fillColor = secondRowColor;
+                    fontColor = rowFontColor;
+                } else {
+                    fillColor = firstRowColor;
+                    fontColor = rowFontColor;
+                }
+
+                return {
+                    fill: { color: fillColor },
+                    font: { color: fontColor, bold },
+                    borders: {
+                        left: borderProps,
+                        right: borderProps,
+                        top: borderProps,
+                        bottom: borderProps,
+                    },
+                };
+            })
+        );
+
+        const shape = slide.shapes.addTable(rowCount, colCount, {
+            values,
+            specificCellProperties,
+        });
+
+        shape.load(["id", "type", "left", "top", "width", "height"]);
+        await context.sync();
+    });
 }
 
 export const getSelectedText = async (): Promise<string> => {
