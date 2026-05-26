@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from 'chat-list/components/ui/dialog';
-import { Cable, Wrench, Loader2, Settings2, Plus, Trash2, Globe } from "lucide-react";
+import { Cable, Wrench, Loader2, Settings2, Plus, Trash2, Globe, AlertTriangle } from "lucide-react";
 import React, { useState, useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from 'react-i18next';
 import { Input } from "../ui/input";
@@ -301,6 +301,25 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
 
     return (
       <div className="p-2 border-t space-y-2" onClick={(e) => e.stopPropagation()}>
+        {server.authRequired && !configs[serverId]?.secret && (
+          <div className="flex items-start gap-1.5 p-2 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+            <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0 mt-0.5" />
+            <div>
+              {t('mcp.auth_required_warning', 'This server requires authentication. Please set your API key below.')}
+              {server.authWebsite && (
+                <a
+                  href={server.authWebsite}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block mt-0.5 text-blue-600 underline hover:text-blue-800"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {t('mcp.get_api_key', 'Get API key')} →
+                </a>
+              )}
+            </div>
+          </div>
+        )}
         <div>
           <div className="text-xs mb-1 text-gray-500">Auth Type</div>
           <select
@@ -570,6 +589,18 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
                               >
                                 <Trash2 className="h-4 w-4" />
                               </UIButton>
+                            )}
+                            {server.authRequired && !configs[server.id]?.secret && (
+                              <span
+                                className="text-amber-500 flex-shrink-0"
+                                title={t('mcp.auth_required_warning', 'Authentication required. Click settings to configure.')}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setExpandedSettings((prev) => new Set(prev).add(server.id));
+                                }}
+                              >
+                                <AlertTriangle className="h-4 w-4" />
+                              </span>
                             )}
                             <UIButton
                               variant='ghost'

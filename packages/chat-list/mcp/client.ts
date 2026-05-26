@@ -24,6 +24,10 @@ export interface MCPServerInfo {
     };
     enabled?: boolean;
     source?: 'builtin' | 'user';
+    /** Whether this server requires authentication (API key / token) */
+    authRequired?: boolean;
+    /** URL where users can obtain the API key / token */
+    authWebsite?: string;
 }
 
 export interface UserMCPServerConfig {
@@ -34,6 +38,10 @@ export interface UserMCPServerConfig {
     locale?: string | null;
     url: string;
     createdAt: number;
+    /** Whether this server requires authentication (API key / token) */
+    authRequired?: boolean;
+    /** URL where users can obtain the API key / token */
+    authWebsite?: string;
 }
 
 export interface MCPTool {

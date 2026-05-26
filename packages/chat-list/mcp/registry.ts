@@ -86,6 +86,8 @@ export class MCPRegistry {
             status: 'connected',
             source: 'user' as const,
             url: us.url,
+            authRequired: us.authRequired,
+            authWebsite: us.authWebsite,
         }));
         // Tag gateway servers as builtin
         const gatewayServers = this.servers.map((s) => ({
