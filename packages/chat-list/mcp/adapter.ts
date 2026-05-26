@@ -20,7 +20,9 @@ export function adaptMCPTool(mcpTool: MCPTool, registry: MCPRegistry): ITool {
         mcpServerId: mcpTool.serverId,
         // func is a fallback — handleTools() will use registry.callTool() directly
         func: async (args) => {
-            const { from, context, message, ...toolArgs } = args as any;
+            // Strip runtime-only UI objects before sending JSON-RPC payload.
+            // `plugin/context` can contain circular refs (e.g. context.plugins -> plugin -> context).
+            const { from, context, message, plugin, ...toolArgs } = args as any;
             return registry.callTool(mcpTool.serverId, mcpTool.name, toolArgs);
         },
     };

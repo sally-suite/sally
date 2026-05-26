@@ -732,6 +732,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     };
     handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: { [x: string]: ITool }, dataContext: string) => {
         const { tool_calls } = response;
+        let currentToolMap = { ...toolMap };
         // 检查tool_calls里的tool id，如果为空，设置一个随机值
         tool_calls.forEach(tool_call => {
             if (!tool_call.id) {
@@ -761,8 +762,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
             const name = tool_call.function.name;
             try {
                 let res;
-                if (typeof toolMap[name] !== 'undefined') {
-                    res = await this.handleTools(tool_call, toolMap, message, dataContext);
+                if (typeof currentToolMap[name] !== 'undefined') {
+                    res = await this.handleTools(tool_call, currentToolMap, message, dataContext);
                 }
                 if (!res) {
                     this.push({
@@ -794,6 +795,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         "name": name,
                         "content": JSON.stringify(res),
                     });
+                }
+
+                // siege can install/uninstall tools; refresh tool map immediately
+                // so subsequent tool_calls in the same assistant turn can use new tools.
+                if (name === 'siege') {
+                    const { toolMap: refreshedToolMap = {} } = await this.buildAllTools();
+                    currentToolMap = { ...refreshedToolMap };
                 }
 
             } catch (e) {
@@ -1857,4 +1865,3 @@ export type ChatState = {
     tasks?: SiegeTask[];
     setTasks?: React.Dispatch<React.SetStateAction<SiegeTask[]>>;
 };
-

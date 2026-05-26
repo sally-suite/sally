@@ -1,8 +1,8 @@
-import { MCPClient, MCPServerConfig, MCPServerInfo, MCPTool } from './client';
+import { MCPClient, MCPServerInfo, MCPTool } from './client';
 
 /**
  * MCPRegistry
- * Manages connections to MCP Gateway servers and caches discovered tools.
+ * Manages MCP Gateway HTTP client and caches discovered tools.
  * Provides a unified interface for the Agent framework to discover and call MCP tools.
  */
 export class MCPRegistry {
@@ -10,6 +10,7 @@ export class MCPRegistry {
     private servers: MCPServerInfo[] = [];
     private toolCache = new Map<string, MCPTool[]>(); // serverId → tools
     private cacheExpiry = new Map<string, number>();  // serverId → timestamp
+    private serverAuthHeaders = new Map<string, Record<string, string>>(); // serverId -> auth headers
     private readonly cacheTTL: number;
 
     constructor(
@@ -22,10 +23,9 @@ export class MCPRegistry {
             reconnectInterval: options.reconnectInterval,
         });
 
-        // Listen for gateway push updates
+        // Keep compatibility with callback updates.
         this.client.onServerList((servers) => {
             this.servers = servers;
-            console.log(servers)
             // Invalidate tool cache for servers that changed status
             for (const s of servers) {
                 if (s.status !== 'running' && s.status !== 'connected') {
@@ -52,6 +52,28 @@ export class MCPRegistry {
         return this.servers;
     }
 
+    setPassthroughAuthHeaders(headers: Record<string, string>) {
+        this.client.setPassthroughAuthHeaders(headers);
+    }
+
+    setServerAuthHeaders(serverId: string, headers: Record<string, string>) {
+        if (!serverId) return;
+        if (!headers || Object.keys(headers).length === 0) {
+            this.serverAuthHeaders.delete(serverId);
+            return;
+        }
+        this.serverAuthHeaders.set(serverId, { ...headers });
+        this.invalidateCache(serverId);
+    }
+
+    getServerAuthHeaders(serverId: string): Record<string, string> {
+        return { ...(this.serverAuthHeaders.get(serverId) || {}) };
+    }
+
+    async listTools(serverId: string): Promise<MCPTool[]> {
+        return this._getToolsForServer(serverId, true);
+    }
+
     /**
      * Discover all tools from all running MCP servers.
      * Results are cached per-server for `cacheTTL` ms.
@@ -66,13 +88,12 @@ export class MCPRegistry {
                 allTools.push(...tools);
             })
         );
-        console.log(allTools)
         return allTools;
     }
 
     /** Call a tool on the appropriate MCP server. */
     async callTool(serverId: string, toolName: string, args: Record<string, unknown>): Promise<string> {
-        return this.client.callTool(serverId, toolName, args);
+        return this.client.callTool(serverId, toolName, args, this.getServerAuthHeaders(serverId));
     }
 
     /** Invalidate the tool cache for a server (e.g. after reconnect). */
@@ -88,15 +109,14 @@ export class MCPRegistry {
 
     // ─── Private ─────────────────────────────────────────────────────────────────
 
-    private async _getToolsForServer(serverId: string): Promise<MCPTool[]> {
+    private async _getToolsForServer(serverId: string, forceRefresh = false): Promise<MCPTool[]> {
         const expiry = this.cacheExpiry.get(serverId) ?? 0;
-        if (Date.now() < expiry && this.toolCache.has(serverId)) {
+        if (!forceRefresh && Date.now() < expiry && this.toolCache.has(serverId)) {
             return this.toolCache.get(serverId)!;
         }
 
         try {
-            const tools = await this.client.listTools(serverId);
-            console.log(tools)
+            const tools = await this.client.listTools(serverId, this.getServerAuthHeaders(serverId));
             this.toolCache.set(serverId, tools);
             this.cacheExpiry.set(serverId, Date.now() + this.cacheTTL);
             return tools;

@@ -1,8 +1,31 @@
 
 import { ChatState } from 'chat-list/types/plugin';
+import { adaptMCPTools } from 'chat-list/mcp';
+
+const buildAvailableTools = async (context: ChatState) => {
+    const localTools = context.tools || [];
+    const registry = context.mcpRegistry;
+
+    if (!registry?.client?.isConnected) {
+        return localTools;
+    }
+
+    try {
+        const discovered = await registry.discoverTools();
+        const mcpTools = adaptMCPTools(discovered, registry);
+        const merged = [...localTools, ...mcpTools];
+        const unique = new Map<string, any>();
+        merged.forEach((tool) => {
+            if (tool?.name) unique.set(tool.name, tool);
+        });
+        return Array.from(unique.values());
+    } catch {
+        return localTools;
+    }
+};
 
 export const handleToolCommand = async (action: string, args: string[], context: ChatState, dynamicTools: string[]): Promise<{ result: string, newDynamicTools?: string[] }> => {
-    const { tools } = context;
+    const tools = await buildAvailableTools(context);
     
     if (action === 'search') {
         const query = args.join(' ').toLowerCase();
@@ -23,6 +46,10 @@ export const handleToolCommand = async (action: string, args: string[], context:
         
         if (dynamicTools.includes(name)) return { result: `Tool "${name}" is already installed.` };
         
+        if (dynamicTools.length >= 5) {
+            return { result: 'You can only install up to 5 dynamic tools. Please uninstall one first.' };
+        }
+
         const newTools = [...dynamicTools, name];
         return { 
             result: `Tool "${name}" installed successfully. You can now call it directly.`,

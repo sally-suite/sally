@@ -54,6 +54,7 @@ import { SHOW_PRIVATE_STATE } from 'chat-list/config/site';
 const memStore = {
   privateState: false
 };
+const MCP_SERVER_CONFIG_KEY = 'mcp-server-config';
 const ChatContext = createContext<Partial<ChatState>>({
   platform: 'office',
   text: '',
@@ -121,8 +122,34 @@ const ChatProvider = ({
   const [tasks, setTasks] = useState<SiegeTask[]>(getLocalStore('siege-tasks') || []);
 
   // MCP Integration
-  const [mcpGatewayUrl, setMCPGatewayUrl] = useState('ws://localhost:3002');
+  const [mcpGatewayUrl, setMCPGatewayUrl] = useState('https://mcp.sally.bot');
   const mcpRegistryRef = useRef<MCPRegistry | null>(null);
+
+  const applyStoredMCPAuthHeaders = useCallback((registry: MCPRegistry | null) => {
+    if (!registry || typeof window === 'undefined') return;
+    try {
+      const raw = localStorage.getItem(MCP_SERVER_CONFIG_KEY);
+      const configs = raw ? JSON.parse(raw) : {};
+      Object.entries(configs || {}).forEach(([serverId, conf]: [string, any]) => {
+        if (!serverId) return;
+        // backward compatible: { headerName, secret } and new shape { server }
+        const serverConf = conf?.server || conf;
+        if (!serverConf?.secret) return;
+        let headerName = String(serverConf.headerName || 'authorization').trim();
+        if (/^apikey$/i.test(headerName) || /^x-apikey$/i.test(headerName)) {
+          headerName = 'x-api-key';
+        }
+        let headerValue = String(serverConf.secret || '').trim();
+        if (!headerValue) return;
+        if (headerName.toLowerCase() === 'authorization' && !/^bearer\s+/i.test(headerValue)) {
+          headerValue = `Bearer ${headerValue}`;
+        }
+        registry.setServerAuthHeaders(serverId, { [headerName]: headerValue });
+      });
+    } catch (err) {
+      console.warn('[ChatContext] Failed to restore MCP auth headers from localStorage:', err);
+    }
+  }, []);
 
   // Initialize registry once (or when url changes)
   if (!mcpRegistryRef.current || mcpRegistryRef.current.client['url'] !== mcpGatewayUrl) {
@@ -130,6 +157,7 @@ const ChatProvider = ({
       mcpRegistryRef.current.disconnect();
     }
     mcpRegistryRef.current = new MCPRegistry(mcpGatewayUrl);
+    applyStoredMCPAuthHeaders(mcpRegistryRef.current);
   }
 
   const handleAt = useCallback(
@@ -811,19 +839,20 @@ ${hint}`;
 
   }, [messages, plugin, model]);
 
-  // MCP Connection Effect
-  // useEffect(() => {
-  //   const registry = mcpRegistryRef.current;
-  //   if (registry) {
-  //     console.log('[ChatContext] Connecting to MCP Gateway:', mcpGatewayUrl);
-  //     registry.connect().catch(err => {
-  //       console.warn('[ChatContext] Failed to connect to MCP Gateway:', err);
-  //     });
-  //     return () => {
-  //       registry.disconnect();
-  //     };
-  //   }
-  // }, [mcpGatewayUrl]);
+  // MCP Connection Effect (HTTP JSON-RPC)
+  useEffect(() => {
+    const registry = mcpRegistryRef.current;
+    if (!registry) {
+      return;
+    }
+    applyStoredMCPAuthHeaders(registry);
+    registry.connect().catch(err => {
+      console.warn('[ChatContext] Failed to connect to MCP Gateway:', err);
+    });
+    return () => {
+      registry.disconnect();
+    };
+  }, [mcpGatewayUrl, applyStoredMCPAuthHeaders]);
 
   // console.log('agent_tools', agentTools)
 

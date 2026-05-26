@@ -22,21 +22,19 @@ import CheckContext from 'chat-list/components/check-context';
 import SelectText from 'chat-list/components/selected-text';
 import Avatar from 'chat-list/components/avatars';
 import ChatHeader from 'chat-list/components/chat-header';
-import ToolList from 'chat-list/components/tool-list';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import LanguageSelect from 'chat-list/components/language-select';
 import Message from '../message';
 import TextSelectionToolbar from 'chat-list/components/text-selection-toolbar';
-import SurveyPopup from 'chat-list/components/survey-popup'
-import Button from '../button';
-import { PauseCircle } from 'lucide-react';
+import SurveyPopup from 'chat-list/components/survey-popup';
 import EnalbeThinking from '../enable-thinking';
-
+import MCPManagerAction from 'chat-list/components/mcp-manager';
 
 interface IChatListProps {
   className?: string;
 }
+
 
 const App = (props: IChatListProps) => {
   const { className } = props;
@@ -69,7 +67,8 @@ const App = (props: IChatListProps) => {
     loadPrompts,
     platform,
     setFileList,
-    fileList
+    fileList,
+    mcpRegistry
   } = context;
 
   const renderMessageContent = useCallback(function (msg: IChatMessage) {
@@ -329,6 +328,11 @@ const App = (props: IChatListProps) => {
           rightActions={[
             {
               children: <EnalbeThinking />
+            }
+          ]}
+          leftActions={[
+            {
+              children: <MCPManagerAction context={{ mcpRegistry }} />
             }
           ]}
         />
