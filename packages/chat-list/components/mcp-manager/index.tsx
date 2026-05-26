@@ -29,6 +29,7 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
   const [testingServerId, setTestingServerId] = useState('');
   const [serverStatus, setServerStatus] = useState<Record<string, MCPServerStatus>>({});
   const [expandedSettings, setExpandedSettings] = useState<Set<string>>(new Set());
+  const [isNarrowScreen, setIsNarrowScreen] = useState(false);
   const [configs, setConfigs] = useState<Record<string, MCPServerConfig>>(() => {
     try {
       const raw = JSON.parse(localStorage.getItem(MCP_SERVER_CONFIG_KEY) || '{}');
@@ -45,6 +46,14 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
       return {};
     }
   });
+
+  useEffect(() => {
+    const mql = window.matchMedia('(max-width: 768px)');
+    const update = () => setIsNarrowScreen(mql.matches);
+    update();
+    mql.addEventListener?.('change', update);
+    return () => mql.removeEventListener?.('change', update);
+  }, []);
 
   // Add-server form state
   const [showAddForm, setShowAddForm] = useState(false);
@@ -363,14 +372,6 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
           >
             {testingServerId === serverId ? t('common.loading', 'Testing...') : t('mcp.test_key_load_tools', 'Test Key & Load Tools')}
           </UIButton>
-          <UIButton
-            className="h-7 text-xs"
-            variant="outline"
-            onClick={() => loadToolsByServer(serverId)}
-            disabled={loadingTools}
-          >
-            {loadingTools ? t('common.loading', 'Loading...') : t('mcp.reload_tools', 'Reload Tools')}
-          </UIButton>
         </div>
 
         {serverStatus[serverId] && (
@@ -380,7 +381,38 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
         )}
       </div>
     );
-  }, [configs, setConfigField, applyServerAuth, loadToolsByServer, onTestSecret, testingServerId, loadingTools, serverStatus]);
+  }, [configs, setConfigField, applyServerAuth, loadToolsByServer, onTestSecret, testingServerId, loadingTools, serverStatus, t]);
+
+  const renderInlineTools = useCallback((server: any) => {
+    if (!isNarrowScreen || server.id !== activeServerId) {
+      return null;
+    }
+
+    return (
+      <div className="p-3 border-y bg-gray-50 space-y-3" onClick={(e) => e.stopPropagation()}>
+        <div className='text-sm font-medium'>
+          {t('common.tools', 'Tools')} ({tools.length})
+        </div>
+        {loadingTools ? (
+          <div className='text-sm text-gray-500 flex items-center gap-2'>
+            <Loader2 className='h-4 w-4 animate-spin' />
+            {t('mcp.loading_tools', 'Loading tools...')}
+          </div>
+        ) : tools.length === 0 ? (
+          <div className='text-sm text-gray-500'>{t('mcp.no_tools_loaded', 'No tools loaded for this server.')}</div>
+        ) : (
+          <div className='space-y-2'>
+            {tools.map((tool) => (
+              <div key={`${tool.serverId}:${tool.name}`} className='border rounded p-2'>
+                <div className='text-sm font-medium'>{tool.name}</div>
+                <div className='text-xs text-gray-500 mt-1'>{tool.description || '-'}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }, [activeServerId, isNarrowScreen, loadingTools, tools, t]);
 
   return (
     <>
@@ -402,16 +434,17 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
           </DialogHeader>
 
           <div className='flex flex-col sm:flex-row gap-3 h-[72vh] min-h-0'>
-            <div className='w-full sm:w-[32%] border rounded-md overflow-hidden flex flex-col min-h-[220px] sm:min-h-0'>
-              <div className='flex-1 overflow-auto'>
+            <div className='w-full sm:w-[32%] rounded-md overflow-hidden flex flex-col min-h-[220px] sm:min-h-0'>
+              <div className='flex-1 overflow-auto p-1'>
                 {/* Tag filter */}
                 {!loadingServers && !error && serverTags.length > 1 && (
-                  <div className='p-2 border-b flex gap-2 flex-wrap'>
+                  <div className='py-2 flex gap-2 flex-wrap'>
                     {serverTags.map((tag) => (
                       <button
                         key={tag}
                         className={`px-2 py-1 rounded text-xs border ${activeTag === tag ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
                         onClick={() => setActiveTag(tag)}
+                        autoFocus={false}
                       >
                         {tag === 'all' ? t('common.all', 'All') : tag}
                       </button>
@@ -420,15 +453,18 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
                 )}
 
                 {/* Add server button */}
-                <div className='p-2 border-b'>
+                <div className='py-2'>
                   {!showAddForm ? (
-                    <button
-                      className='w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded text-xs border border-dashed border-gray-300 text-gray-500 hover:border-gray-400 hover:text-gray-700 hover:bg-gray-50 transition-colors'
+                    <UIButton
+                      variant='outline'
+                      size='sm'
+                      className='w-full flex items-center justify-center gap-1.5 rounded text-xs border-dashed border-gray-300 text-gray-500 hover:border-gray-400 hover:text-gray-700 hover:bg-gray-50 transition-colors'
                       onClick={() => setShowAddForm(true)}
+                      autoFocus={false}
                     >
                       <Plus className='h-3.5 w-3.5' />
                       {t('mcp.add_server', 'Add Server')}
-                    </button>
+                    </UIButton>
                   ) : (
                     <div className='space-y-2' onClick={(e) => e.stopPropagation()}>
                       <div className='text-xs font-medium text-gray-700'>{t('mcp.add_mcp_server', 'Add MCP Server')}</div>
@@ -492,87 +528,100 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
                 {!loadingServers && !error && visibleServers.length === 0 && (
                   <div className='p-3 text-sm text-gray-500'>{t('mcp.no_servers_found', 'No MCP servers found.')}</div>
                 )}
-                {visibleServers.map((server) => (
-                  <div key={server.id}>
+                {visibleServers.map((server) => {
+                  const selected = server.id === activeServerId;
+                  return (
                     <div
-                      className={`w-full text-left p-3 border-b hover:bg-gray-50 cursor-pointer ${server.id === activeServerId ? 'bg-gray-50' : ''}`}
-                      onClick={() => setActiveServerId(server.id)}
+                      key={server.id}
+                      className={`mb-3 overflow-hidden rounded-2xl border bg-white transition ${selected ? 'border-primary/60 bg-primary/10 shadow-sm ring-1 ring-primary/20' : 'border-gray-200 hover:border-gray-300'}`}
                     >
-                      <div className="flex items-center justify-between">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className='text-sm font-medium truncate'>{server.name}</span>
+                      <div
+                        className={`w-full text-left p-4 cursor-pointer ${selected ? 'bg-primary/10' : 'hover:bg-gray-50'} transition-colors`}
+                        onClick={() => setActiveServerId(server.id)}
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className='text-sm font-semibold truncate'>{server.name}</span>
+                              {server.source === 'user' && (
+                                <span className='text-[10px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 flex-shrink-0'>User</span>
+                              )}
+                              {!server.locale ? (
+                                <span className='text-[10px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 flex-shrink-0 flex items-center gap-1'>
+                                  <Globe className='h-2.5 w-2.5' />Global
+                                </span>
+                              ) : (
+                                <span className='text-[10px] px-2 py-0.5 rounded-full bg-green-50 text-green-700 flex-shrink-0'>{server.locale}</span>
+                              )}
+                            </div>
+                            <div className='text-xs text-gray-600 mt-2 line-clamp-2'>{server.description || '-'}</div>
                             {server.source === 'user' && (
-                              <span className='text-[10px] px-1 py-0.5 rounded bg-blue-100 text-blue-600 flex-shrink-0'>User</span>
-                            )}
-                            {!server.locale ? (
-                              <span className='text-[10px] px-1 py-0.5 rounded bg-gray-100 text-gray-500 flex-shrink-0 flex items-center gap-0.5'>
-                                <Globe className='h-2.5 w-2.5' />Global
-                              </span>
-                            ) : (
-                              <span className='text-[10px] px-1 py-0.5 rounded bg-green-50 text-green-600 flex-shrink-0'>{server.locale}</span>
+                              <div className='text-[10px] text-gray-500 mt-2 truncate'>{server.url || server.id}</div>
                             )}
                           </div>
-                          <div className='text-xs text-gray-500 mt-1 line-clamp-2'>{server.description || '-'}</div>
-                          {server.source === 'user' && (
-                            <div className='text-[10px] text-gray-400 mt-0.5 truncate'>{server.url || server.id}</div>
-                          )}
-                        </div>
-                        <div className="flex items-center ml-2 flex-shrink-0">
-                          {server.source === 'user' && (
-                            <button
-                              className="p-1 rounded hover:bg-red-100"
-                              onClick={(e) => handleRemoveServer(server.id, e)}
-                              title={t('mcp.remove_server', 'Remove server')}
+                          <div className="flex items-center gap-1 flex-shrink-0">
+                            {server.source === 'user' && (
+                              <UIButton
+                                variant='ghost'
+                                size='icon'
+                                className='text-red-500 hover:bg-red-100'
+                                onClick={(e) => handleRemoveServer(server.id, e)}
+                                title={t('mcp.remove_server', 'Remove server')}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </UIButton>
+                            )}
+                            <UIButton
+                              variant='ghost'
+                              size='icon'
+                              className='text-gray-500 hover:bg-gray-200'
+                              onClick={(e) => toggleSettings(server.id, e)}
+                              title={t('mcp.server_settings', 'Server Settings')}
                             >
-                              <Trash2 className="h-4 w-4 text-red-400 hover:text-red-600" />
-                            </button>
-                          )}
-                          <button
-                            className="p-1 rounded hover:bg-gray-200"
-                            onClick={(e) => toggleSettings(server.id, e)}
-                            title={t('mcp.server_settings', 'Server Settings')}
-                          >
-                            <Settings2 className="h-4 w-4 text-gray-500" />
-                          </button>
+                              <Settings2 className="h-4 w-4" />
+                            </UIButton>
+                          </div>
                         </div>
                       </div>
+                      {expandedSettings.has(server.id) && renderServerConfig(server)}
+                      {renderInlineTools(server)}
                     </div>
-                    {expandedSettings.has(server.id) && renderServerConfig(server)}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
-            <div className='flex-1 border rounded-md overflow-hidden flex flex-col min-h-[280px]'>
-              {!activeServer && <div className='text-sm text-gray-500 p-3'>{t('mcp.select_server_view_tools', 'Select a server to view tools.')}</div>}
-              {activeServer && (
-                <div className='p-3 min-h-0 flex-1 overflow-auto'>
-                  <div className='text-sm font-medium mb-2'>
-                    {t('common.tools', 'Tools')} ({tools.length})
+            {!isNarrowScreen && (
+              <div className='flex-1 rounded-md overflow-hidden flex flex-col min-h-[280px]'>
+                {!activeServer && <div className='text-sm text-gray-500 p-3'>{t('mcp.select_server_view_tools', 'Select a server to view tools.')}</div>}
+                {activeServer && (
+                  <div className='p-3 min-h-0 flex-1 overflow-auto'>
+                    <div className='text-sm font-medium mb-2'>
+                      {t('common.tools', 'Tools')} ({tools.length})
+                    </div>
+                    {loadingTools && (
+                      <div className='text-sm text-gray-500 flex items-center gap-2'>
+                        <Loader2 className='h-4 w-4 animate-spin' />
+                        {t('mcp.loading_tools', 'Loading tools...')}
+                      </div>
+                    )}
+                    {!loadingTools && tools.length === 0 && (
+                      <div className='text-sm text-gray-500'>{t('mcp.no_tools_loaded', 'No tools loaded for this server.')}</div>
+                    )}
+                    {!loadingTools && tools.length > 0 && (
+                      <div className='space-y-2'>
+                        {tools.map((tool) => (
+                          <div key={`${tool.serverId}:${tool.name}`} className='border rounded p-2'>
+                            <div className='text-sm font-medium'>{tool.name}</div>
+                            <div className='text-xs text-gray-500 mt-1'>{tool.description || '-'}</div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  {loadingTools && (
-                    <div className='text-sm text-gray-500 flex items-center gap-2'>
-                      <Loader2 className='h-4 w-4 animate-spin' />
-                      {t('mcp.loading_tools', 'Loading tools...')}
-                    </div>
-                  )}
-                  {!loadingTools && tools.length === 0 && (
-                    <div className='text-sm text-gray-500'>{t('mcp.no_tools_loaded', 'No tools loaded for this server.')}</div>
-                  )}
-                  {!loadingTools && tools.length > 0 && (
-                    <div className='space-y-2'>
-                      {tools.map((tool) => (
-                        <div key={`${tool.serverId}:${tool.name}`} className='border rounded p-2'>
-                          <div className='text-sm font-medium'>{tool.name}</div>
-                          <div className='text-xs text-gray-500 mt-1'>{tool.description || '-'}</div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </div>
         </DialogContent>
       </Dialog>
