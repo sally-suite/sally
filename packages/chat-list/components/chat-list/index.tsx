@@ -32,6 +32,7 @@ import SurveyPopup from 'chat-list/components/survey-popup'
 import Button from '../button';
 import { PauseCircle } from 'lucide-react';
 import EnalbeThinking from '../enable-thinking';
+import MCPManagerAction from 'chat-list/components/mcp-manager';
 
 
 interface IChatListProps {
@@ -69,7 +70,10 @@ const App = (props: IChatListProps) => {
     loadPrompts,
     platform,
     setFileList,
-    fileList
+    fileList,
+    mcpRegistry,
+    addUserMCPServer,
+    removeUserMCPServer
   } = context;
 
   const renderMessageContent = useCallback(function (msg: IChatMessage) {
@@ -344,6 +348,11 @@ const App = (props: IChatListProps) => {
           rightActions={[
             {
               children: <EnalbeThinking />
+            }
+          ]}
+          leftActions={[
+            {
+              children: <MCPManagerAction context={{ mcpRegistry, addUserMCPServer, removeUserMCPServer }} />
             }
           ]}
         />

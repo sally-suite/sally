@@ -68,7 +68,9 @@ const App = (props: IChatListProps) => {
     platform,
     setFileList,
     fileList,
-    mcpRegistry
+    mcpRegistry,
+    addUserMCPServer,
+    removeUserMCPServer
   } = context;
 
   const renderMessageContent = useCallback(function (msg: IChatMessage) {
@@ -332,7 +334,7 @@ const App = (props: IChatListProps) => {
           ]}
           leftActions={[
             {
-              children: <MCPManagerAction context={{ mcpRegistry }} />
+              children: <MCPManagerAction context={{ mcpRegistry, addUserMCPServer, removeUserMCPServer }} />
             }
           ]}
         />

@@ -49,7 +49,7 @@ import imageStore from 'chat-list/utils/image';
 import { initDB, saveSession } from 'chat-list/service/history';
 import Thinking from 'chat-list/components/thinking-message';
 import { MCPRegistry } from 'chat-list/mcp';
-import { SHOW_PRIVATE_STATE } from 'chat-list/config/site';
+import { SHOW_PRIVATE_STATE, SHEET_CHAT_SITE } from 'chat-list/config/site';
 
 const memStore = {
   privateState: false
@@ -156,9 +156,21 @@ const ChatProvider = ({
     if (mcpRegistryRef.current) {
       mcpRegistryRef.current.disconnect();
     }
-    mcpRegistryRef.current = new MCPRegistry(mcpGatewayUrl);
+    mcpRegistryRef.current = new MCPRegistry(mcpGatewayUrl, { proxyBaseUrl: SHEET_CHAT_SITE || undefined });
     applyStoredMCPAuthHeaders(mcpRegistryRef.current);
   }
+
+  const addUserMCPServer = useCallback((config: { name: string; description?: string; tag?: string; locale?: string | null; url: string }) => {
+    if (!mcpRegistryRef.current) return null;
+    const server = mcpRegistryRef.current.addUserServer(config);
+    // Apply any stored auth for this server ID
+    applyStoredMCPAuthHeaders(mcpRegistryRef.current);
+    return server;
+  }, [applyStoredMCPAuthHeaders]);
+
+  const removeUserMCPServer = useCallback((serverId: string) => {
+    mcpRegistryRef.current?.removeUserServer(serverId);
+  }, []);
 
   const handleAt = useCallback(
     (text: string, messages: any) => {
@@ -749,6 +761,8 @@ ${hint}`;
     loadPrompts,
     mcpRegistry: mcpRegistryRef.current,
     setMCPGatewayUrl,
+    addUserMCPServer,
+    removeUserMCPServer,
     tasks,
     setTasks,
     currentProject,

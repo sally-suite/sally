@@ -1,3 +1,4 @@
+import { getToken } from 'chat-list/local/local';
 import { uuid } from 'chat-list/utils';
 
 export interface MCPServerConfig {
@@ -14,6 +15,7 @@ export interface MCPServerInfo {
     name: string;
     description?: string;
     tag?: string;
+    locale?: string | null;
     type?: 'stdio' | 'streamable-http' | string;
     status: 'running' | 'stopped' | 'error' | 'connected' | 'disconnected';
     capabilities?: {
@@ -21,6 +23,17 @@ export interface MCPServerInfo {
         resources?: boolean | any;
     };
     enabled?: boolean;
+    source?: 'builtin' | 'user';
+}
+
+export interface UserMCPServerConfig {
+    id: string;
+    name: string;
+    description?: string;
+    tag?: string;
+    locale?: string | null;
+    url: string;
+    createdAt: number;
 }
 
 export interface MCPTool {
@@ -208,5 +221,146 @@ export class MCPClient {
             result[`x-mcp-auth-${key}`] = String(value);
         }
         return result;
+    }
+}
+
+/**
+ * DirectMCPClient connects directly to a user-specified MCP server URL
+ * without going through the gateway. Used for user-added servers.
+ */
+export class DirectMCPClient {
+    private url: string;
+    private authHeaders: Record<string, string> = {};
+    private initialized = false;
+    private proxyBaseUrl: string;
+
+    constructor(url: string, proxyBaseUrl?: string) {
+        this.url = url.replace(/\/+$/, '');
+        this.proxyBaseUrl = (proxyBaseUrl || '').replace(/\/+$/, '');
+    }
+
+    setAuthHeaders(headers: Record<string, string>) {
+        this.authHeaders = { ...(headers || {}) };
+    }
+
+    async initialize(): Promise<void> {
+        if (this.initialized) return;
+        await this._request('initialize', {
+            protocolVersion: '2024-11-05',
+            capabilities: { tools: {}, resources: {} },
+            clientInfo: { name: 'mate-chat', version: '1.0.0' },
+        });
+        this.initialized = true;
+    }
+
+    async listTools(serverId: string): Promise<MCPTool[]> {
+        await this.initialize();
+        const result = await this._request('tools/list', {});
+        const tools: any[] = result?.tools ?? [];
+        return tools.map((t: any) => ({ ...t, serverId }));
+    }
+
+    async callTool(
+        _serverId: string,
+        toolName: string,
+        args: Record<string, unknown>
+    ): Promise<string> {
+        await this.initialize();
+        const result = await this._request('tools/call', {
+            name: toolName,
+            arguments: args,
+        });
+        const content: Array<{ type: string; text?: string }> = result?.content ?? [];
+        return content
+            .filter((c) => c.type === 'text')
+            .map((c) => c.text ?? '')
+            .join('\n') || JSON.stringify(result);
+    }
+
+    private async _request(method: string, params: unknown): Promise<any> {
+        const id = uuid();
+        const body = { jsonrpc: '2.0', id, method, params };
+
+        if (this.proxyBaseUrl) {
+            return this._requestViaProxy(body);
+        }
+
+        const headers: Record<string, string> = {
+            'content-type': 'application/json',
+            accept: 'application/json',
+            ...this.authHeaders,
+        };
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 30_000);
+        try {
+            const response = await fetch(this.url, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify(body),
+                signal: controller.signal,
+            });
+
+            if (!response.ok) {
+                const text = await response.text();
+                throw new Error(`MCP request "${method}" failed: HTTP ${response.status} ${text}`);
+            }
+
+            const payload = await response.json();
+            if (payload.error) {
+                throw new Error(`MCP error ${payload.error.code}: ${payload.error.message}`);
+            }
+            return payload.result;
+        } catch (e: any) {
+            if (e?.name === 'AbortError') {
+                throw new Error(`MCP request "${method}" timed out after 30s`);
+            }
+            throw e;
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    private async _requestViaProxy(body: { jsonrpc: string; id: string; method: string; params: unknown }): Promise<any> {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 30_000);
+        try {
+            const token = await getToken();
+            const response = await fetch(`${this.proxyBaseUrl}/api/mcp_proxy`, {
+                method: 'POST',
+                headers: {
+                    'content-type': 'application/json',
+                    'authorization': token ? `Bearer ${token}` : '',
+                },
+                body: JSON.stringify({
+                    url: this.url,
+                    body,
+                    headers: {
+                        'content-type': 'application/json',
+                        accept: 'application/json, text/event-stream',
+                        ...this.authHeaders,
+                    },
+                }),
+                signal: controller.signal,
+            });
+
+            if (!response.ok) {
+                const text = await response.text();
+                throw new Error(`MCP proxy request failed: HTTP ${response.status} ${text}`);
+            }
+
+            const payload = await response.json();
+            if (payload.error) {
+                throw new Error(`MCP error ${payload.error.code}: ${payload.error.message}`);
+            }
+            return payload.result;
+        } catch (e: any) {
+            if (e?.name === 'AbortError') {
+                throw new Error(`MCP proxy request timed out after 30s`);
+            }
+            throw e;
+        } finally {
+            clearTimeout(timer);
+        }
     }
 }

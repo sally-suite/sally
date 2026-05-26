@@ -36,7 +36,11 @@ export interface MCPServerRecord {
  * Recommended: backend should authenticate user/session and then call mcp-server /admin endpoints.
  */
 export class MCPAdminClient {
-    constructor(private readonly baseUrl = '/api/mcp-admin') { }
+    private readonly baseUrl: string;
+
+    constructor(baseUrl = '/api/mcp-admin') {
+        this.baseUrl = baseUrl;
+    }
 
     async listServers(): Promise<MCPServerRecord[]> {
         const payload = await this.request<{ servers: MCPServerRecord[] }>('/servers', { method: 'GET' });

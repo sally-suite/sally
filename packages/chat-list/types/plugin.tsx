@@ -1862,6 +1862,10 @@ export type ChatState = {
     mcpRegistry?: MCPRegistry;
     /** Update the MCP Gateway URL and reconnect */
     setMCPGatewayUrl?: (url: string) => void;
+    /** Add a user-specified MCP server (direct connection, persisted to localStorage) */
+    addUserMCPServer?: (config: { name: string; description?: string; tag?: string; locale?: string | null; url: string }) => any;
+    /** Remove a user-added MCP server */
+    removeUserMCPServer?: (serverId: string) => void;
     tasks?: SiegeTask[];
     setTasks?: React.Dispatch<React.SetStateAction<SiegeTask[]>>;
 };

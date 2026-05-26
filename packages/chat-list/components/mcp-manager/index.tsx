@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from 'chat-list/components/ui/dialog';
-import { Cable, Wrench, Loader2, Settings2 } from "lucide-react";
+import { Cable, Wrench, Loader2, Settings2, Plus, Trash2, Globe } from "lucide-react";
 import React, { useState, useCallback, useEffect, useMemo } from "react";
+import { useTranslation } from 'react-i18next';
 import { Input } from "../ui/input";
 import { Button as UIButton } from 'chat-list/components/ui/button';
 
@@ -45,7 +46,21 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
     }
   });
 
+  // Add-server form state
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newServerName, setNewServerName] = useState('');
+  const [newServerUrl, setNewServerUrl] = useState('');
+  const [newServerDesc, setNewServerDesc] = useState('');
+  const [newServerTag, setNewServerTag] = useState('');
+  const [addingServer, setAddingServer] = useState(false);
+
+  const { t, i18n } = useTranslation('base');
+
   const mcpRegistry = context?.mcpRegistry;
+  const addUserMCPServer = context?.addUserMCPServer;
+  const removeUserMCPServer = context?.removeUserMCPServer;
+
+  const currentLocale = useMemo(() => i18n?.language || 'en', [i18n?.language]);
 
   const persistConfigs = useCallback((next: Record<string, MCPServerConfig>) => {
     setConfigs(next);
@@ -93,7 +108,7 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
     setLoadingServers(true);
     setError('');
     try {
-      const list = await mcpRegistry.client.listServers();
+      const list = mcpRegistry.getServers();
       setServers(list || []);
       if ((list || []).length > 0) {
         setActiveServerId((old: string) => old || list[0].id);
@@ -156,9 +171,18 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
   }, [servers]);
 
   const visibleServers = useMemo(() => {
-    if (activeTag === 'all') return servers;
-    return servers.filter((s) => (s.tag || 'default') === activeTag);
-  }, [servers, activeTag]);
+    let list = servers;
+    // Filter by locale: show matching locale + Global (null/undefined)
+    list = list.filter((s) => {
+      const serverLocale = s.locale || null;
+      if (!serverLocale) return true; // Global
+      return serverLocale === currentLocale;
+    });
+    if (activeTag !== 'all') {
+      list = list.filter((s) => (s.tag || 'default') === activeTag);
+    }
+    return list;
+  }, [servers, activeTag, currentLocale]);
 
   useEffect(() => {
     if (activeTag === 'all') return;
@@ -203,11 +227,10 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
     try {
       applyServerAuth(serverId);
       mcpRegistry.invalidateCache?.(serverId);
-      const list = await mcpRegistry.client.listTools(serverId, mcpRegistry.getServerAuthHeaders(serverId));
+      const list = await mcpRegistry.listTools(serverId);
       if (activeServerId === serverId) {
         setTools(list || []);
       }
-      await mcpRegistry.listTools(serverId);
       setServerStatus((old) => ({
         ...old,
         [serverId]: { type: 'success', message: `Credential test passed. Loaded ${list?.length || 0} tool(s).` }
@@ -221,6 +244,43 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
       setTestingServerId('');
     }
   }, [mcpRegistry, activeServerId, applyServerAuth]);
+
+  const handleAddServer = useCallback(async () => {
+    if (!newServerName.trim() || !newServerUrl.trim()) return;
+    if (!addUserMCPServer) return;
+    setAddingServer(true);
+    try {
+      const server = addUserMCPServer({
+        name: newServerName.trim(),
+        url: newServerUrl.trim(),
+        description: newServerDesc.trim() || undefined,
+        tag: newServerTag.trim() || undefined,
+      });
+      setNewServerName('');
+      setNewServerUrl('');
+      setNewServerDesc('');
+      setNewServerTag('');
+      setShowAddForm(false);
+      // Refresh server list
+      await loadServers();
+      setActiveServerId(server.id);
+    } catch (e: any) {
+      setError(e?.message || 'Failed to add server');
+    } finally {
+      setAddingServer(false);
+    }
+  }, [newServerName, newServerUrl, newServerDesc, newServerTag, addUserMCPServer, loadServers]);
+
+  const handleRemoveServer = useCallback(async (serverId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!removeUserMCPServer) return;
+    removeUserMCPServer(serverId);
+    // Clean up stored auth config
+    const next = { ...configs };
+    delete next[serverId];
+    persistConfigs(next);
+    await loadServers();
+  }, [removeUserMCPServer, configs, persistConfigs, loadServers]);
 
   const renderServerConfig = useCallback((server: any) => {
     const serverId = server.id;
@@ -288,12 +348,12 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
               applyServerAuth(serverId);
               setServerStatus((old) => ({
                 ...old,
-                [serverId]: { type: 'success', message: 'Credential saved. Loading tools...' }
+                [serverId]: { type: 'success', message: t('mcp.credential_saved_loading_tools', 'Credential saved. Loading tools...') }
               }));
               await loadToolsByServer(serverId);
             }}
           >
-            Save
+            {t('common.save', 'Save')}
           </UIButton>
           <UIButton
             className="h-7 text-xs"
@@ -301,7 +361,7 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
             onClick={() => onTestSecret(serverId)}
             disabled={testingServerId === serverId}
           >
-            {testingServerId === serverId ? 'Testing...' : 'Test Key & Load Tools'}
+            {testingServerId === serverId ? t('common.loading', 'Testing...') : t('mcp.test_key_load_tools', 'Test Key & Load Tools')}
           </UIButton>
           <UIButton
             className="h-7 text-xs"
@@ -309,7 +369,7 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
             onClick={() => loadToolsByServer(serverId)}
             disabled={loadingTools}
           >
-            {loadingTools ? 'Loading...' : 'Reload Tools'}
+            {loadingTools ? t('common.loading', 'Loading...') : t('mcp.reload_tools', 'Reload Tools')}
           </UIButton>
         </div>
 
@@ -325,25 +385,26 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
   return (
     <>
       <div
-        className='flex flex-row items-center rounded-full bg-white gap-1 shadow-sm px-2 py-1 cursor-pointer'
+        className='flex flex-row items-center rounded-full bg-white gap-1 shadow-sm py-1 cursor-pointer'
         onClick={() => setOpen(true)}
-        title='MCP Tools'
+        title={t('mcp.title', 'MCP Tools')}
       >
         <Cable className='h-4 w-4 text-gray-600' />
-        <span className='text-xs text-gray-500 font-medium'>MCP</span>
+        <span className='text-xs text-gray-500 font-medium'>{t('mcp.label', 'MCP')}</span>
       </div>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className='max-w-5xl w-[96vw] max-h-[88vh] overflow-hidden p-4'>
           <DialogHeader>
             <DialogTitle className='flex items-center gap-2'>
               <Wrench className='h-4 w-4' />
-              MCP Server Manager
+              {t('mcp.manager_title', 'MCP Server Manager')}
             </DialogTitle>
           </DialogHeader>
 
-          <div className='flex flex-col lg:flex-row gap-3 h-[72vh] min-h-0'>
-            <div className='w-full lg:w-[32%] border rounded-md overflow-hidden flex flex-col min-h-[220px] lg:min-h-0'>
+          <div className='flex flex-col sm:flex-row gap-3 h-[72vh] min-h-0'>
+            <div className='w-full sm:w-[32%] border rounded-md overflow-hidden flex flex-col min-h-[220px] sm:min-h-0'>
               <div className='flex-1 overflow-auto'>
+                {/* Tag filter */}
                 {!loadingServers && !error && serverTags.length > 1 && (
                   <div className='p-2 border-b flex gap-2 flex-wrap'>
                     {serverTags.map((tag) => (
@@ -352,20 +413,84 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
                         className={`px-2 py-1 rounded text-xs border ${activeTag === tag ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
                         onClick={() => setActiveTag(tag)}
                       >
-                        {tag === 'all' ? '全部' : tag}
+                        {tag === 'all' ? t('common.all', 'All') : tag}
                       </button>
                     ))}
                   </div>
                 )}
+
+                {/* Add server button */}
+                <div className='p-2 border-b'>
+                  {!showAddForm ? (
+                    <button
+                      className='w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded text-xs border border-dashed border-gray-300 text-gray-500 hover:border-gray-400 hover:text-gray-700 hover:bg-gray-50 transition-colors'
+                      onClick={() => setShowAddForm(true)}
+                    >
+                      <Plus className='h-3.5 w-3.5' />
+                      {t('mcp.add_server', 'Add Server')}
+                    </button>
+                  ) : (
+                    <div className='space-y-2' onClick={(e) => e.stopPropagation()}>
+                      <div className='text-xs font-medium text-gray-700'>{t('mcp.add_mcp_server', 'Add MCP Server')}</div>
+                      <Input
+                        className='h-8 text-xs'
+                        placeholder={t('mcp.server_name', 'Server name *')}
+                        value={newServerName}
+                        onChange={(e) => setNewServerName(e.target.value)}
+                      />
+                      <Input
+                        className='h-8 text-xs'
+                        placeholder={t('mcp.server_url', 'Server URL * (e.g. https://example.com/mcp)')}
+                        value={newServerUrl}
+                        onChange={(e) => setNewServerUrl(e.target.value)}
+                      />
+                      <Input
+                        className='h-8 text-xs'
+                        placeholder={t('mcp.server_description_optional', 'Description (optional)')}
+                        value={newServerDesc}
+                        onChange={(e) => setNewServerDesc(e.target.value)}
+                      />
+                      <Input
+                        className='h-8 text-xs'
+                        placeholder={t('mcp.server_tag_optional', 'Tag (optional)')}
+                        value={newServerTag}
+                        onChange={(e) => setNewServerTag(e.target.value)}
+                      />
+                      <div className='flex gap-1.5'>
+                        <UIButton
+                          className='h-7 text-xs flex-1'
+                          onClick={handleAddServer}
+                          disabled={addingServer || !newServerName.trim() || !newServerUrl.trim()}
+                        >
+                          {addingServer ? t('mcp.adding', 'Adding...') : t('common.confirm', 'Confirm')}
+                        </UIButton>
+                        <UIButton
+                          className='h-7 text-xs flex-1'
+                          variant='outline'
+                          onClick={() => {
+                            setShowAddForm(false);
+                            setNewServerName('');
+                            setNewServerUrl('');
+                            setNewServerDesc('');
+                            setNewServerTag('');
+                          }}
+                        >
+                          {t('common.cancel', 'Cancel')}
+                        </UIButton>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 {loadingServers && (
                   <div className='p-3 text-sm text-gray-500 flex items-center gap-2'>
                     <Loader2 className='h-4 w-4 animate-spin' />
-                    Loading servers...
+                    {t('mcp.loading_servers', 'Loading servers...')}
                   </div>
                 )}
                 {!loadingServers && error && <div className='p-3 text-sm text-red-500'>{error}</div>}
                 {!loadingServers && !error && visibleServers.length === 0 && (
-                  <div className='p-3 text-sm text-gray-500'>No MCP servers found.</div>
+                  <div className='p-3 text-sm text-gray-500'>{t('mcp.no_servers_found', 'No MCP servers found.')}</div>
                 )}
                 {visibleServers.map((server) => (
                   <div key={server.id}>
@@ -375,16 +500,42 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex-1 min-w-0">
-                          <div className='text-sm font-medium truncate'>{server.name}</div>
+                          <div className="flex items-center gap-1.5">
+                            <span className='text-sm font-medium truncate'>{server.name}</span>
+                            {server.source === 'user' && (
+                              <span className='text-[10px] px-1 py-0.5 rounded bg-blue-100 text-blue-600 flex-shrink-0'>User</span>
+                            )}
+                            {!server.locale ? (
+                              <span className='text-[10px] px-1 py-0.5 rounded bg-gray-100 text-gray-500 flex-shrink-0 flex items-center gap-0.5'>
+                                <Globe className='h-2.5 w-2.5' />Global
+                              </span>
+                            ) : (
+                              <span className='text-[10px] px-1 py-0.5 rounded bg-green-50 text-green-600 flex-shrink-0'>{server.locale}</span>
+                            )}
+                          </div>
                           <div className='text-xs text-gray-500 mt-1 line-clamp-2'>{server.description || '-'}</div>
+                          {server.source === 'user' && (
+                            <div className='text-[10px] text-gray-400 mt-0.5 truncate'>{server.url || server.id}</div>
+                          )}
                         </div>
-                        <button
-                          className="ml-2 p-1 rounded hover:bg-gray-200 flex-shrink-0"
-                          onClick={(e) => toggleSettings(server.id, e)}
-                          title="Server Settings"
-                        >
-                          <Settings2 className="h-4 w-4 text-gray-500" />
-                        </button>
+                        <div className="flex items-center ml-2 flex-shrink-0">
+                          {server.source === 'user' && (
+                            <button
+                              className="p-1 rounded hover:bg-red-100"
+                              onClick={(e) => handleRemoveServer(server.id, e)}
+                              title={t('mcp.remove_server', 'Remove server')}
+                            >
+                              <Trash2 className="h-4 w-4 text-red-400 hover:text-red-600" />
+                            </button>
+                          )}
+                          <button
+                            className="p-1 rounded hover:bg-gray-200"
+                            onClick={(e) => toggleSettings(server.id, e)}
+                            title={t('mcp.server_settings', 'Server Settings')}
+                          >
+                            <Settings2 className="h-4 w-4 text-gray-500" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                     {expandedSettings.has(server.id) && renderServerConfig(server)}
@@ -394,18 +545,20 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
             </div>
 
             <div className='flex-1 border rounded-md overflow-hidden flex flex-col min-h-[280px]'>
-              {!activeServer && <div className='text-sm text-gray-500 p-3'>Select a server to view tools.</div>}
+              {!activeServer && <div className='text-sm text-gray-500 p-3'>{t('mcp.select_server_view_tools', 'Select a server to view tools.')}</div>}
               {activeServer && (
                 <div className='p-3 min-h-0 flex-1 overflow-auto'>
-                  <div className='text-sm font-medium mb-2'>Tools ({tools.length})</div>
+                  <div className='text-sm font-medium mb-2'>
+                    {t('common.tools', 'Tools')} ({tools.length})
+                  </div>
                   {loadingTools && (
                     <div className='text-sm text-gray-500 flex items-center gap-2'>
                       <Loader2 className='h-4 w-4 animate-spin' />
-                      Loading tools...
+                      {t('mcp.loading_tools', 'Loading tools...')}
                     </div>
                   )}
                   {!loadingTools && tools.length === 0 && (
-                    <div className='text-sm text-gray-500'>No tools loaded for this server.</div>
+                    <div className='text-sm text-gray-500'>{t('mcp.no_tools_loaded', 'No tools loaded for this server.')}</div>
                   )}
                   {!loadingTools && tools.length > 0 && (
                     <div className='space-y-2'>
