@@ -3,7 +3,7 @@ import { ITool } from 'chat-list/types/plugin';
 import readDocument from './read-document';
 // import generateArticle from './generate_article';
 import InsertText from './insert-text';
-import searchPapers from './search_papers';
+// import searchPapers from './search_papers';
 import getOoxmlMap from './get-ooxml-map';
 import getDocumentMap from './get-document-map';
 // import readOoxml from './read-ooxml';
@@ -29,7 +29,7 @@ import insertPageBreak from './insert-page-break';
 import setPageLayout from './set-page-layout';
 
 export const tools: ITool[] = [
-  readDocument, InsertText, searchPapers, getOoxmlMap, getDocumentMap, appendTextChunk, commitTextInsert, replaceText, executeCommands,
+  readDocument, InsertText, getOoxmlMap, getDocumentMap, appendTextChunk, commitTextInsert, replaceText, executeCommands,
   // Individual document modification tools
   applyStyle, insertAfter, deleteElement, replaceCell, addComment, getStyle, ensureBookmark, insertPageBreak, setPageLayout
 ];
