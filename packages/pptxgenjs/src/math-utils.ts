@@ -112,40 +112,44 @@ export function latexToOMml(latex: string, options: MathOptions | boolean = {}):
 
 	const mathML = latexToMathML(latex, isDisplayMode)
 	if (mathML.startsWith('[Error')) return mathML
-	// let omml = mathMLToOMml(mathML)
-	// omml = styleFormula(omml, {
-	// 	baseFontSize: (fontSize || 14) * 50,
-	// 	color: color
-	// });
-	// const mNS = 'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"'
-	// const aNS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
-	// const a14NS = 'xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main"'
-
-
-	// if (isDisplayMode) {
-	// 	omml = `<a14:m ${a14NS}><m:oMathPara ${mNS}><m:oMathParaPr><m:jc m:val="centerGroup"/></m:oMathParaPr>${omml}</m:oMathPara></a14:m>`
-	// } else {
-	// 	omml = `<a14:m ${a14NS}>${omml.replace('<m:oMath>', `<m:oMath ${mNS}>`)}</a14:m>`
-	// }
-	// return omml
 
 	let omml = mathMLToOMml(mathML)
 	omml = styleFormula(omml, {
 		baseFontSize: (fontSize || 14) * 50,
 		color: color
 	})
-	const mNS = 'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"'
-	const aNS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
-	const a14NS = 'xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main"'
 
+	const mNS = 'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"'
+	const a14NS = 'xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main"'
+	const mcNS = 'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"'
+
+	// Wrap the a14:m element in mc:AlternateContent for compatibility.
+	// PowerPoint itself generates this structure when inserting equations.
+	// Applications that do not support the a14 namespace (older Office versions,
+	// LibreOffice, Google Slides) will use the mc:Fallback text run instead.
+	let a14m: string
 	if (isDisplayMode) {
-		const mNS = 'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"'
-		omml = `<a14:m ${a14NS}><m:oMathPara ${mNS}><m:oMathParaPr><m:jc m:val="centerGroup"/></m:oMathParaPr>${omml}</m:oMathPara></a14:m>`
+		a14m = `<a14:m ${a14NS}><m:oMathPara ${mNS}><m:oMathParaPr><m:jc m:val="centerGroup"/></m:oMathParaPr>${omml}</m:oMathPara></a14:m>`
 	} else {
-		// styleFormula 已经在 m:oMath 上注入了 xmlns:m，直接包裹即可
-		omml = `<a14:m ${a14NS}>${omml}</a14:m>`
+		// styleFormula already injects xmlns:m onto m:oMath; just wrap it
+		a14m = `<a14:m ${a14NS}>${omml}</a14:m>`
 	}
-	return omml
+
+	// Build a plain-text fallback run using the original LaTeX source.
+	// Encode XML special characters so the raw LaTeX is safe inside <a:t>.
+	const escapedLatex = latex
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;')
+	const fallback = `<a:r xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:rPr lang="en-US" dirty="0"/><a:t>${escapedLatex}</a:t></a:r>`
+
+	return (
+		`<mc:AlternateContent ${mcNS}>` +
+		`<mc:Choice Requires="a14">${a14m}</mc:Choice>` +
+		`<mc:Fallback>${fallback}</mc:Fallback>` +
+		`</mc:AlternateContent>`
+	)
 }
 
 /**
