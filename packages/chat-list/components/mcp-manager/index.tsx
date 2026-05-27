@@ -29,6 +29,7 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
   const [testingServerId, setTestingServerId] = useState('');
   const [serverStatus, setServerStatus] = useState<Record<string, MCPServerStatus>>({});
   const [expandedSettings, setExpandedSettings] = useState<Set<string>>(new Set());
+  const [explicitSettings, setExplicitSettings] = useState<Set<string>>(new Set());
   const [isNarrowScreen, setIsNarrowScreen] = useState(false);
   const [configs, setConfigs] = useState<Record<string, MCPServerConfig>>(() => {
     try {
@@ -134,7 +135,7 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
   const loadToolsByServer = useCallback(async (serverId: string) => {
     if (!mcpRegistry || !serverId) {
       setTools([]);
-      return;
+      return false;
     }
     setLoadingTools(true);
     setError('');
@@ -146,6 +147,7 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
         ...old,
         [serverId]: { type: 'success', message: `Loaded ${list?.length || 0} tool(s).` }
       }));
+      return true;
     } catch (e: any) {
       setError(e?.message || 'Failed to load MCP tools');
       setTools([]);
@@ -153,6 +155,7 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
         ...old,
         [serverId]: { type: 'error', message: e?.message || 'Failed to load MCP tools.' }
       }));
+      return false;
     } finally {
       setLoadingTools(false);
     }
@@ -190,6 +193,12 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
     if (activeTag !== 'all') {
       list = list.filter((s) => (s.tag || 'default') === activeTag);
     }
+    // Sort so user-added servers (source === 'user') are placed at the top
+    list = [...list].sort((a, b) => {
+      const aUser = a.source === 'user' ? 1 : 0;
+      const bUser = b.source === 'user' ? 1 : 0;
+      return bUser - aUser;
+    });
     return list;
   }, [servers, activeTag, currentLocale]);
 
@@ -213,9 +222,24 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
     }
   }, [open, visibleServers, activeServerId]);
 
+  useEffect(() => {
+    if (!activeServerId) {
+      setExpandedSettings(new Set());
+      setExplicitSettings(new Set());
+      return;
+    }
+    setExpandedSettings(new Set([activeServerId]));
+    setExplicitSettings(new Set());
+  }, [activeServerId]);
+
   const toggleSettings = useCallback((serverId: string, e: React.MouseEvent) => {
     e.stopPropagation();
     setExpandedSettings((prev) => {
+      const next = new Set(prev);
+      next.add(serverId);
+      return next;
+    });
+    setExplicitSettings((prev) => {
       const next = new Set(prev);
       if (next.has(serverId)) {
         next.delete(serverId);
@@ -378,7 +402,14 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
                 ...old,
                 [serverId]: { type: 'success', message: t('mcp.credential_saved_loading_tools', 'Credential saved. Loading tools...') }
               }));
-              await loadToolsByServer(serverId);
+              const success = await loadToolsByServer(serverId);
+              if (success) {
+                setExpandedSettings((prev) => {
+                  const next = new Set(prev);
+                  next.delete(serverId);
+                  return next;
+                });
+              }
             }}
           >
             {t('common.save', 'Save')}
@@ -556,7 +587,21 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
                     >
                       <div
                         className={`w-full text-left p-4 cursor-pointer ${selected ? 'bg-primary/10' : 'hover:bg-gray-50'} transition-colors`}
-                        onClick={() => setActiveServerId(server.id)}
+                        onClick={(e) => {
+                          if (activeServerId === server.id) {
+                            setExpandedSettings((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(server.id)) {
+                                next.delete(server.id);
+                              } else {
+                                next.add(server.id);
+                              }
+                              return next;
+                            });
+                          } else {
+                            setActiveServerId(server.id);
+                          }
+                        }}
                       >
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex-1 min-w-0">
@@ -590,10 +635,10 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
                                 <Trash2 className="h-4 w-4" />
                               </UIButton>
                             )}
-                            {server.authRequired && !configs[server.id]?.secret && (
+                            {(server.authRequired || server.source === 'user') && !configs[server.id]?.secret && (
                               <span
                                 className="text-amber-500 flex-shrink-0"
-                                title={t('mcp.auth_required_warning', 'Authentication required. Click settings to configure.')}
+                                title={t('mcp.auth_required_tooltip', 'Authentication required. Click settings to configure.')}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setExpandedSettings((prev) => new Set(prev).add(server.id));
@@ -602,20 +647,26 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
                                 <AlertTriangle className="h-4 w-4" />
                               </span>
                             )}
-                            <UIButton
-                              variant='ghost'
-                              size='icon'
-                              className='text-gray-500 hover:bg-gray-200'
-                              onClick={(e) => toggleSettings(server.id, e)}
-                              title={t('mcp.server_settings', 'Server Settings')}
-                            >
-                              <Settings2 className="h-4 w-4" />
-                            </UIButton>
+                            {(server.authRequired || server.source === 'user') && (
+                              <UIButton
+                                variant='ghost'
+                                size='icon'
+                                className='text-gray-500 hover:bg-gray-200'
+                                onClick={(e) => toggleSettings(server.id, e)}
+                                title={t('mcp.server_settings', 'Server Settings')}
+                              >
+                                <Settings2 className="h-4 w-4" />
+                              </UIButton>
+                            )}
                           </div>
                         </div>
                       </div>
-                      {expandedSettings.has(server.id) && renderServerConfig(server)}
-                      {renderInlineTools(server)}
+                      {expandedSettings.has(server.id) && (
+                        <>
+                          {(server.authRequired || server.source === 'user') && (!configs[server.id]?.secret || explicitSettings.has(server.id)) && renderServerConfig(server)}
+                          {renderInlineTools(server)}
+                        </>
+                      )}
                     </div>
                   );
                 })}

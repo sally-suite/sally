@@ -354,5 +354,8 @@
   "mcp.no_tools_loaded": "No tools loaded for this server.",
   "mcp.loading_servers": "Loading servers...",
   "mcp.remove_server": "Remove server",
-  "mcp.server_settings": "Server Settings"
+  "mcp.server_settings": "Server Settings",
+  "mcp.auth_required_warning": "This server requires authentication. Please set your API key below.",
+  "mcp.auth_required_tooltip": "Authentication required. Click settings to configure.",
+  "mcp.get_api_key": "Get API key"
 }
