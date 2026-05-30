@@ -153,6 +153,8 @@ export const func = async ({
         return `Script run completed, here is execution result:\n\n${result}`;
     }
     let summary = `Script run completed, here is execution result:\n\n${result}`;
+    let hasImages = false;
+    let hasSheetData = false;
     // 找到这段循环，替换内部逻辑
     for (let i = 0; i < fileContents.length; i++) {
         const { type, content, modelContent, data, path, name } = fileContents[i]; // ✨ 解构新增 modelContent
@@ -176,6 +178,7 @@ export const func = async ({
             await slideApi?.insertSlidesFromBase64?.(base64data);
             summary += 'Generating presentation task completed!';
         } else if (type === 'xlsx') {
+            hasSheetData = true;
             for await (const item of data) {
                 const file = item as { name: string; data: any[][]; };
                 const { name: sheetName } = file;
@@ -187,10 +190,31 @@ export const func = async ({
             }
             // ✨ summary 用 modelContent（精简），不用 content（完整表格）
             summary += `\n\nTask completed.\n${modelContent}`;
+        } else if (type === 'png' || type === 'jpeg') {
+            hasImages = true;
+            // ✨ 其他类型也用 modelContent
+            summary += `\n\nTask completed, result:\n\n${modelContent}`;
         } else {
             // ✨ 其他类型也用 modelContent
             summary += `\n\nTask completed, result:\n\n${modelContent}`;
         }
+    }
+
+    // Build usage hint for generated files
+    const usageHintParts: string[] = [];
+    if (hasSheetData) {
+        usageHintParts.push(
+            '> **Notice:** xlsx/csv data has been auto-inserted into the current sheet. ' +
+            'This tool runs in an isolated environment — do NOT call other APIs to insert data. Focus on analysis and results.'
+        );
+    }
+    if (hasImages) {
+        usageHintParts.push(
+            '> **Image URL Notice:** Use the exact image URLs from `![name](url)` above when referencing images in subsequent tool calls — do NOT fabricate or guess URLs.'
+        );
+    }
+    if (usageHintParts.length > 0) {
+        summary += '\n\n' + usageHintParts.join('\n\n');
     }
 
     if (fileData.length > 0) {

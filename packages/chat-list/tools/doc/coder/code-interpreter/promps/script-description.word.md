@@ -1,7 +1,6 @@
 This is Office add-in javascript code to fulfill user's word editing needs.
 
 RULE:
-
 - Generate the code directly based on TEMPLATE, no need for an installation process.
 - Do not generate the Office.onReady code.
 - Function name is main,put Excel.run code in main function.
@@ -15,6 +14,11 @@ RULE:
 - By default, content is inserted at the cursor position
 - Don't use Promise.all to execute in parallel, use a for loop to execute serially.
 - Use `async` and `await` syntax to implement the code.
+
+DOCUMENT ANCHOR TO API INDEX MAPPING:
+When the user refers to document anchors (visible in `read_document` output), map them to Office JS API collection indices as follows:
+- **Paragraph anchor `§N`** → `context.document.body.paragraphs.items[N - 1]` (e.g., `§5` = `paragraphs.items[4]`)
+- **Table anchor `TN`** → `context.document.body.tables.items[N - 1]` (e.g., `T2` = `tables.items[1]`)
 
 UPDATE TEXT FONT STYLE CODE TEMPLATE:
 
@@ -490,6 +494,108 @@ function main(){
       }
 
       await context.sync();
+  });
+}
+```
+
+SET PAGE HEADING AND PAGE FOOTER
+
+```javascript
+function main() {
+  return Word.run(async (context) => {
+    // --- config ---
+    const headerText          = "Technical Report · 2024"; // set "" to skip header
+    const footerText          = "© 2024 All rights reserved"; // set "" to skip
+    const pageNumberPosition  = "right";   // "left" | "center" | "right"
+    const showTotalPages      = true;      // true → "Page X / Y", false → "Page X"
+    const startingPageNumber  = 1;         // page number shown on first page
+    const differentFirstPage  = false;     // true → hide header/footer on page 1 (desktop only)
+    // --- end config ---
+
+    const section = context.document.sections.getFirst();
+
+    // first page: requires WordApiDesktop 1.3
+    if (differentFirstPage) {
+      section.pageSetup.differentFirstPageHeaderFooter = true;
+      section.getHeader(Word.HeaderFooterType.firstPage).clear();
+      section.getFooter(Word.HeaderFooterType.firstPage).clear();
+    }
+
+    // header with bottom border
+    if (headerText) {
+      const header = section.getHeader(Word.HeaderFooterType.primary);
+      header.clear();
+      header.insertHtml(
+        `<p style="font-family:Arial;font-size:10pt;color:#333;
+                   margin:0;padding-bottom:4px;border-bottom:1pt solid #AAA;">
+           ${headerText}
+         </p>`,
+        Word.InsertLocation.start
+      );
+    }
+
+    // unique tokens to locate where fields will be inserted
+    const PAGE_TOKEN  = "XPAGETOKEN";
+    const TOTAL_TOKEN = "XTOTALTOKEN";
+
+    const pageNumText = showTotalPages
+      ? `Page ${PAGE_TOKEN} / ${TOTAL_TOKEN}`
+      : `Page ${PAGE_TOKEN}`;
+
+    const baseStyle = `font-family:Arial;font-size:9pt;color:#666;
+                       margin:0;padding-top:4px;border-top:1pt solid #AAA;`;
+
+    // footer layout by position
+    let footerHtml;
+    if (pageNumberPosition === "center") {
+      footerHtml = footerText
+        ? `<p style="${baseStyle}">${footerText}</p>
+           <p style="font-family:Arial;font-size:9pt;color:#666;text-align:center;margin:0;">${pageNumText}</p>`
+        : `<p style="${baseStyle}text-align:center;">${pageNumText}</p>`;
+    } else if (pageNumberPosition === "left") {
+      const right = footerText ? `<span style="float:right;">${footerText}</span>` : "";
+      footerHtml = `<p style="${baseStyle}">${pageNumText}${right}</p>`;
+    } else { // right
+      footerHtml = `<p style="${baseStyle}">${footerText}
+                      <span style="float:right;">${pageNumText}</span></p>`;
+    }
+
+    const footer = section.getFooter(Word.HeaderFooterType.primary);
+    footer.clear();
+    footer.insertHtml(footerHtml, Word.InsertLocation.start);
+    await context.sync();
+
+    // replace PAGE_TOKEN with PAGE field (or formula field if startingPageNumber != 1)
+    const footer2 = section.getFooter(Word.HeaderFooterType.primary);
+    const pageSearch = footer2.search(PAGE_TOKEN, { matchWholeWord: false });
+    pageSearch.load("items");
+    await context.sync();
+
+    if (pageSearch.items.length > 0) {
+      if (startingPageNumber === 1) {
+        pageSearch.items[0].insertField(Word.InsertLocation.replace, "PAGE", "", false);
+      } else {
+        // e.g. startingPageNumber=3 → { = PAGE + 2 }
+        const offset = startingPageNumber - 1;
+        pageSearch.items[0].insertField(Word.InsertLocation.replace, "Expression", `PAGE + ${offset}`, false);
+      }
+    }
+    await context.sync();
+
+    // replace TOTAL_TOKEN with NUMPAGES field
+    if (showTotalPages) {
+      const footer3 = section.getFooter(Word.HeaderFooterType.primary);
+      const totalSearch = footer3.search(TOTAL_TOKEN, { matchWholeWord: false });
+      totalSearch.load("items");
+      await context.sync();
+
+      if (totalSearch.items.length > 0) {
+        totalSearch.items[0].insertField(Word.InsertLocation.replace, "NUMPAGES", "", false);
+      }
+      await context.sync();
+    }
+
+    console.log("header/footer added");
   });
 }
 ```

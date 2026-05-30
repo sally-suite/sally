@@ -63,17 +63,18 @@ export const createImageCache = () => {
             // ✅ 用 encodeURIComponent 而非 encodeURI，完整编码所有特殊字符
             const targetKey = `${basePath}?w=${encodeURIComponent(String(width))}&h=${encodeURIComponent(String(height))}`;
 
-            IMAGES.set(targetKey, value);
-            HASH_TO_KEY.set(hash, targetKey);
+            IMAGES.set(basePath, value);
+            HASH_TO_KEY.set(hash, basePath);
 
             return targetKey;
         },
 
         get(key: string): string {
             if (!key) return '';
-            // ✅ 统一 normalize 后只查一次
-            const normalized = normalizeKey(key);
-            return IMAGES.get(key) ?? IMAGES.get(normalized) ?? '';
+            // ✅ 提取 basePath 作为查找 key（去掉 query 参数）
+            const basePath = key.split('?')[0];
+            const normalized = normalizeKey(basePath);
+            return IMAGES.get(basePath) ?? IMAGES.get(normalized) ?? '';
         },
 
         clear() {

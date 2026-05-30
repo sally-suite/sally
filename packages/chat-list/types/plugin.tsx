@@ -1090,6 +1090,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     if (isStillRunning && autoResetCount < 3) {
                         autoResetCount++;
                         loopCount = maxLoopCount;
+                        setTyping(true);
+                        setStatus('typing');
                         this.memory = await this.summaryHistory(
                             this.memory,
                             options.maxMemoryLength || 30
@@ -1511,6 +1513,8 @@ You have a single meta-tool \`siege(command: string)\` to manage your environmen
                     if (isStillRunning && autoResetCount < 3) {
                         autoResetCount++;
                         loopCount = maxLoopCount;
+                        setTyping(true);
+                        setStatus('typing');
                         this.memory = await this.summaryHistory(
                             this.memory,
                             options.maxMemoryLength || 30

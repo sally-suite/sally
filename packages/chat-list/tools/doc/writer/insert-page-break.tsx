@@ -36,7 +36,7 @@ export default {
                     properties: {
                         anchor: {
                             type: 'string',
-                            description: 'The anchor identifier of the paragraph or element after which to insert the page break, e.g., "§1", "§2-R1". Use read_document or get_document_map to find the anchor.'
+                            description: 'The anchor identifier of the paragraph after which to insert the page break, e.g., "§1", "§2". Use read_document or get_document_map to find the anchor.'
                         }
                     },
                     required: ['anchor']

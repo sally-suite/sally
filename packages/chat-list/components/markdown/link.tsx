@@ -15,7 +15,7 @@ export default function Link(props: any = {}) {
     } catch (e) {
         decodedHref = href || '';
     }
-    const isAnchor = decodedHref.startsWith('§');
+    const isAnchor = decodedHref.startsWith('§') || /^T\d+/.test(decodedHref);
     const isCellRef = decodedHref.startsWith('!');
     const baseClass =
         "inline-flex items-center gap-1 px-2 py-0.5 rounded-sm " +
@@ -28,7 +28,17 @@ export default function Link(props: any = {}) {
         const onClick = async (e: React.MouseEvent) => {
             e.preventDefault();
             if (isAnchor) {
-                await docApi.executeCommands([{ action: 'focus', anchor: decodedHref }]);
+                // 解析表格单元格锚点: T1-R0-C2 → anchor: "T1-R0", col: 2
+                const cellMatch = decodedHref.match(/^(T\d+-R\d+)-C(\d+)$/);
+                if (cellMatch) {
+                    await docApi.executeCommands([{
+                        action: 'focus',
+                        anchor: cellMatch[1],
+                        col: parseInt(cellMatch[2], 10),
+                    }]);
+                } else {
+                    await docApi.executeCommands([{ action: 'focus', anchor: decodedHref }]);
+                }
             } else if (isCellRef) {
                 const cellAddr = decodedHref.substring(1);
                 if (cellAddr.includes('!')) {

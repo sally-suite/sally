@@ -37,7 +37,7 @@ export default {
                         },
                         "anchor": {
                             "type": "string",
-                            "description": "The anchor of the paragraph or cell, e.g., '§1', '§2-R1'. Supports comma-separated multi-anchor: '§1,§3,§5' applies the exact same operation to all listed paragraphs, reducing total command count."
+                            "description": "The anchor of the paragraph or table, e.g., '§1', '§2' for paragraphs, 'T1' for tables, 'T1-R0' for table cells. Supports comma-separated multi-anchor: '§1,§3,§5' applies the exact same operation to all listed paragraphs, reducing total command count."
                         },
                         "new_text": {
                             "type": "string",

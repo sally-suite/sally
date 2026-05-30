@@ -39,7 +39,7 @@ export default {
     name: 'insert_after',
     displayName: "Edit Document",
     icon: ArrowDown,
-    description: 'Insert rich Markdown content after a paragraph or element. Supports multiple paragraphs, tables, images (remote URLs like https://xxx.png), formulas (LaTeX), Mermaid diagrams, and ECharts. IMPORTANT: Perform ONLY ONE insert operation per call. Each insertion changes document anchors, so you must call read_document or get_document_map to refresh the anchors before the next insertion.',
+    description: 'Insert rich Markdown content after a paragraph or table. Supports multiple paragraphs, tables, images (remote URLs like https://xxx.png), formulas (LaTeX), Mermaid diagrams, and ECharts. IMPORTANT: Perform ONLY ONE insert operation per call. Each insertion changes document anchors, so you must call read_document or get_document_map to refresh the anchors before the next insertion.',
     parameters: {
         type: 'object',
         properties: {
@@ -51,7 +51,7 @@ export default {
                     properties: {
                         anchor: {
                             type: 'string',
-                            description: 'The anchor identifier of the paragraph or element after which to insert, e.g., "§1", "§2-R1". Use read_document or get_document_map to find the anchor. If the document is empty or you want to insert at the very beginning, use "§0".'
+                            description: 'The anchor identifier after which to insert. For paragraphs: "§1", "§2" (paragraph index + 1). For tables: "T1", "T2" (insert after the entire table, NOT after a specific row). If the document is empty or you want to insert at the very beginning, use "§0". Use read_document or get_document_map to find anchors.'
                         },
                         style: {
                             type: 'string',

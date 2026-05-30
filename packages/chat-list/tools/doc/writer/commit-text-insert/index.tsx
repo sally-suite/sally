@@ -50,7 +50,7 @@ export const main: ITool['func'] = async ({ replace, context, anchor, style }: {
 
 export default {
     "name": "commit_text_insert",
-    "description": "Insert all accumulated text chunks at the cursor position or after a specified anchor point, then clear the chunk store. Call this after all append_text_chunk calls are done for a single insertion operation.",
+    "description": "Insert all accumulated text chunks at the cursor position or after a specified anchor point (paragraph or table), then clear the chunk store. Call this after all append_text_chunk calls are done for a single insertion operation.",
     "parameters": {
         "type": "object",
         "properties": {
@@ -60,7 +60,7 @@ export default {
             },
             "anchor": {
                 "type": "string",
-                "description": "Optional: The anchor identifier (e.g., '§1') after which to insert the text. Use read_document or get_document_map to find the anchor, If the document is empty or you want to insert at the very beginning, use '§0'. If not provided, text is inserted at current cursor position."
+                "description": "Optional: The anchor identifier after which to insert the text. For paragraphs: '§1', '§2' (paragraph index + 1). For tables: 'T1', 'T2' (after the entire table). If the document is empty or you want to insert at the very beginning, use '§0'. If not provided, text is inserted at current cursor position."
             },
             "style": {
                 "type": "string",

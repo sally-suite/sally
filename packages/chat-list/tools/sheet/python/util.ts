@@ -90,7 +90,7 @@ export const readXlsxFileToJson = async (path: string): Promise<{ name: string, 
 
     const modifiedFileData = pyodide.FS.readFile(path, { encoding: "binary" });
     const workbook = XLSX.read(modifiedFileData, { type: "array" });
-    // 遍历 workbook.SheetNames，获取二维数组数据 
+    // 遍历 workbook.SheetNames，获取二维数组数据
     const results: { name: string, data: any[][] }[] = [];
     for (let i = 0; i < workbook.SheetNames.length; i++) {
         const name = workbook.SheetNames[i];
@@ -98,14 +98,25 @@ export const readXlsxFileToJson = async (path: string): Promise<{ name: string, 
 
         // 获取工作表的范围
         const range = XLSX.utils.decode_range(worksheet['!ref']);
-        // 定义范围以包括数据之前和左面的空白单元格
-        const newRange = {
-            s: { r: 0, c: 0 },
-            e: range.e
-        };
-        // 更新工作表的范围
-        worksheet['!ref'] = XLSX.utils.encode_range(newRange);
-        const jsonData: any[][] = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: true, defval: null });
+        // 手动遍历单元格以保留公式：公式单元格返回 =FORMULA，普通单元格返回原始值
+        const jsonData: any[][] = [];
+        for (let r = 0; r <= range.e.r; r++) {
+            const row: any[] = [];
+            for (let c = 0; c <= range.e.c; c++) {
+                const addr = XLSX.utils.encode_cell({ r, c });
+                const cell = worksheet[addr];
+                if (!cell) {
+                    row.push(null);
+                } else if (cell.f) {
+                    // 公式单元格：返回带等号的公式字符串
+                    row.push(`=${cell.f}`);
+                } else {
+                    // 普通单元格：返回原始值
+                    row.push(cell.v !== undefined ? cell.v : (cell.w || null));
+                }
+            }
+            jsonData.push(row);
+        }
 
         results.push({
             name,
@@ -610,13 +621,14 @@ export const convertFileToMark = async (files: {
         }
         else if (type === 'png' || type === 'jpeg') {
             const url = await image.set(data as string, `python.chart/${name}`);
+            console.log('image url', url);
             const msg = `**${name}**\n![${name}](${url})`;
             results.push({
                 type,
                 path,
                 name,
                 content: msg,
-                modelContent: `${msg} (image generated, displayed to user)`, // ✨ 图片不传给模型
+                modelContent: `${msg}\n> Use this exact URL when referencing the image — do NOT fabricate or guess.`,
             });
         }
         else if (type === 'txt') {

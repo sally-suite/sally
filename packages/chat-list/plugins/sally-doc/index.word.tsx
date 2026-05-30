@@ -9,7 +9,7 @@ import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 import CardPrompts from 'chat-list/components/card-prompts';
 import CardSkills from 'chat-list/components/card-skills';
-import { siegeTool } from 'chat-list/tools/siege';
+// import { siegeTool } from 'chat-list/tools/siege';
 // import main from './slide-data-code';
 // import { getOoxmlMap } from 'chat-list/utils/ooxml-map'
 // import mark from './mark.txt';
@@ -17,6 +17,9 @@ import { siegeTool } from 'chat-list/tools/siege';
 // import introduction from './prompt/introduction.md'
 // import { skillList } from 'chat-list/skills/';
 // import DrawIo from 'chat-list/components/card-drawio'
+// import { update, getMap, getNodeOoxml } from './ooxml';
+// import docApi from '@api/doc';
+// import runAlignmentTest from './anchor';
 export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
   icon = sallyPng;
@@ -50,13 +53,17 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   quickReplies = () => {
     return [
       // {
-      //   code: 'test-file',
-      //   name: 'test'
+      //   code: 'update',
+      //   name: 'update'
       // },
-      // // {
-      // //   code: 'ooxmlReplace',
-      // //   name: 'ooxmlReplace'
-      // // },
+      // {
+      //   code: 'getMap',
+      //   name: 'getMap'
+      // },
+      // {
+      //   code: 'getNodeOoxml',
+      //   name: 'getNodeOoxml'
+      // },
       // {
       //   code: 'getDocumentMap',
       //   name: 'getDocumentMap'
@@ -66,45 +73,24 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   onQuickReply = async (item: QuickReplyItem) => {
     const { appendMsg, setPlugins, plugins } = this.context;
 
-    // const result = await docApi.executeCommands([{
-    //   action: "insert_after",
-    //   "anchor": "§1",
-    //   "text": "<p>123</p><p></p><p>456</p><table style='width:400px' border='1'><tr><td>11</td><td>22</td></tr><tr><td>33</td><td>44</td></tr></table>",
-    //   style: "P",
-    // },
-    // {
-    //   action: "replace_text",
-    //   "anchor": "§2",
-    //   "new_text": "<del author=\"User\">\\(A\\cdot B\\)表示向量\\(A\\)与\\(B\\)的点积（内积）；</del><ins author=\"User\">\\(A\\cdot B\\) represents the dot product (inner product) of vectors \\(A\\) and \\(B\\);</ins>"
+    // if (item.code == 'update') {
+    //   await update();
+    // } else if (item.code == 'getMap') {
+    //   await getMap();
+    // } else if (item.code == 'getNodeOoxml') {
+    //   await getNodeOoxml()
+    // } else {
+    //   const result = await docApi.getDocumentContent();
+    //   console.log(result);
+    //   await runAlignmentTest(result)
     // }
-    // ]);
-    // appendMsg(this.buildChatMessage(<DrawIo></DrawIo>, 'card'))
-    // await main();
-    if (item.code == 'test-file') {
-      const mockPlugin = { dynamicTools: [], dynamicSkills: [] };
-
-      // Test file --map (list directory)
-      // const mapResult = await siegeTool.func({
-      //   command: 'file /余弦相似度的数学基础与理论分析.docx  --lines 37-39',
-      //   context: this.context,
-      //   plugin: mockPlugin,
-      // });
-      // console.log('file --map result:', mapResult);
-
-      // Test file--grep
-      // const grepResult = await siegeTool.func({
-      //   command: 'file --grep 向量 /余弦相似度的数学基础与理论分析.docx',
-      //   context: this.context,
-      //   plugin: mockPlugin,
-      // });
-      // console.log('file --grep result:', grepResult);
-    }
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['get_document_map', 'read_document', 'insert_after', 'search','get_page_content', 'append_text_chunk', 'commit_text_insert', 'get_comments', 'reply_to_comments', 'delete_comments', 'code_interpreter', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'add_comment', 'replace_text', 'ensure_bookmark', 'insert_page_break', 'set_page_layout', 'create_slide', 'python_interpreter'];
+  // tools: any[] = ['run_ooxml_code', 'find_replace_text', 'get_ooxml_map', 'read_ooxml', 'insert_ooxml', 'get_node_ooxml', 'code_interpreter'];
+  tools: any[] = ['get_document_map', 'read_document', 'insert_after', 'search', 'get_page_content', 'append_text_chunk', 'commit_text_insert', 'get_comments', 'reply_to_comments', 'delete_comments', 'code_interpreter', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'add_comment', 'replace_text', 'ensure_bookmark', 'insert_page_break', 'set_page_layout', 'create_slide', 'python_interpreter','insert_toc'];
   agents: any[] = ['vision', 'uml', 'formula'];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();

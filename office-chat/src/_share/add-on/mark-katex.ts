@@ -103,7 +103,6 @@ export async function insertMarkdown(markdown: string, style?: WordStyleConfig) 
                 //     currentRange = currentRange.insertHtml(html, Word.InsertLocation.after);
                 //     await context.sync();
                 // }
-
                 currentRange = await insertBlockSafe(ooxml, html, currentRange, context);
 
                 if (i < validBlocks.length - 1) {

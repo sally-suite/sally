@@ -66,9 +66,9 @@ function processEquations(text: string) {
         equations.push({
             type: 'block',
             ooxml,
-            placeholder: `  <p math="true">EQUATION_${equations.length}</p>\n\n`
+            placeholder: `<p math="true">EQUATION_${equations.length}</p>`
         });
-        return `  <p math="true">EQUATION_${equations.length - 1}</p> \n\n`;
+        return `<p math="true">EQUATION_${equations.length - 1}</p>`;
     });
 
     // 处理行内公式 (\(...\))
@@ -94,9 +94,9 @@ function processEquations(text: string) {
         equations.push({
             type: 'block',
             ooxml,
-            placeholder: `  <p math="true">EQUATION_${equations.length}</p>\n\n `
+            placeholder: `<p math="true">EQUATION_${equations.length}</p>`
         });
-        return `  <p math="true">EQUATION_${equations.length - 1}</p>\n\n `;
+        return `<p math="true">EQUATION_${equations.length - 1}</p>`;
     });
 
     // 处理行内公式 ($...$)，但排除货币格式
@@ -278,7 +278,6 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
   `;
 
         return `
-    <w:p/>
     <w:tbl>
       <w:tblPr>
         <w:tblStyle w:val="TableGrid"/>
@@ -293,7 +292,6 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
       </w:tblGrid>
       ${tableStr}
     </w:tbl>
-    <w:p/>
   `;
     }
 

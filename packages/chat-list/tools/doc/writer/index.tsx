@@ -27,11 +27,15 @@ import getStyle from './get-style';
 import ensureBookmark from './ensure-bookmark';
 import insertPageBreak from './insert-page-break';
 import setPageLayout from './set-page-layout';
+import editOoxml from './edit-ooxml'
+import queryOoxml from './query-ooxml'
+import insertToc from './insert-toc'
 
 export const tools: ITool[] = [
   readDocument, InsertText, getOoxmlMap, getDocumentMap, appendTextChunk, commitTextInsert, replaceText, executeCommands,
   // Individual document modification tools
-  applyStyle, insertAfter, deleteElement, replaceCell, addComment, getStyle, ensureBookmark, insertPageBreak, setPageLayout
+  applyStyle, insertAfter, deleteElement, replaceCell, addComment, getStyle, ensureBookmark, insertPageBreak, setPageLayout,
+  editOoxml, queryOoxml, insertToc
 ];
 
 export default tools;

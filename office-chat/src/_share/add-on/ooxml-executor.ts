@@ -48,15 +48,25 @@ const STYLE_TAG_TO_WORD: Record<string, string> = {
 // ─────────────────────────────────────────────
 
 /**
- * §N → 0-based 索引
- * "§3" → 2
- * "§0" → -1  (sentinel: insert before everything / into empty doc)
+ * 解析锚点
+ * "§3" -> type: 'paragraph', index: 2
+ * "T1" -> type: 'table', index: 0
+ * "§0" -> type: 'document_start'
  */
-function anchorToIndex(anchor: string): number {
-    const n = parseInt(anchor.replace('§', ''), 10);
-    if (isNaN(n) || n < 0) throw new Error(`Invalid anchor: ${anchor}`);
-    if (n === 0) return -1; // sentinel for "before everything"
-    return n - 1;
+function resolveAnchor(anchor: string): { type: 'paragraph' | 'table', index: number } | { type: 'document_start' } {
+    if (anchor === '§0') return { type: 'document_start' };
+
+    if (anchor.startsWith('T')) {
+        const n = parseInt(anchor.substring(1), 10);
+        if (isNaN(n) || n < 1) throw new Error(`Invalid table anchor: ${anchor}`);
+        return { type: 'table', index: n - 1 };
+    } else if (anchor.startsWith('§')) {
+        const n = parseInt(anchor.substring(1), 10);
+        if (isNaN(n) || n < 1) throw new Error(`Invalid paragraph anchor: ${anchor}`);
+        return { type: 'paragraph', index: n - 1 };
+    }
+
+    throw new Error(`Invalid anchor format: ${anchor}`);
 }
 
 /**
@@ -80,55 +90,6 @@ function expandCommands(commands: ICommand[]): ICommand[] {
         }
     }
     return out;
-}
-
-
-type BlockInfo =
-    | { type: 'paragraph'; paraIndex: number }   // body 直属段落，在 paragraphs.items 中的序号
-    | { type: 'table'; tableIndex: number };
-
-/**
- * 解析 OOXML，返回 body 直属块的有序列表
- * 只计 <w:p> 和 <w:tbl>，跳过 <w:sectPr> 等
- * 
- * 注意：paraIndex 只计 body 直属的 <w:p>，不含表格内段落
- * 这样才能和 body.paragraphs 对齐——不对，body.paragraphs 包含单元格段落
- * 所以这里记录的是"第几个直属 p"，需要另外处理
- */
-function parseBodyBlocks(xml: string): BlockInfo[] {
-    const doc = new DOMParser().parseFromString(xml, 'application/xml');
-    // w:body 在命名空间下，用 getElementsByTagNameNS 或直接 querySelector
-    const bodyEl = doc.getElementsByTagNameNS(
-        'http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'body'
-    )[0];
-    if (!bodyEl) throw new Error('No w:body found in OOXML');
-
-    const blocks: BlockInfo[] = [];
-    let paraIndex = 0;
-    let tableIndex = 0;
-
-    for (const child of Array.from(bodyEl.children)) {
-        const tag = child.localName;
-        if (tag === 'p') {
-            blocks.push({ type: 'paragraph', paraIndex: paraIndex++ });
-        } else if (tag === 'tbl') {
-            blocks.push({ type: 'table', tableIndex: tableIndex++ });
-            // 表格内段落 tableNestingLevel > 0，已被 directParas 过滤，无需计入 paraIndex
-        } else if (tag === 'sdt') {
-            // SDT（如目录）内的段落会出现在 body.paragraphs 且 tableNestingLevel === 0
-            // 不产生 block（converter 也跳过 sdt），但需要计入 paraIndex 偏移
-            // 否则 directParas[block.paraIndex] 会取到 SDT 内的段落而非正文段落
-            const sdtContent = Array.from(child.children)
-                .find(c => c.localName === 'sdtContent');
-            if (sdtContent) {
-                for (const c of Array.from(sdtContent.children)) {
-                    if (c.localName === 'p') paraIndex++;
-                }
-            }
-        }
-        // sectPr、commentRangeEnd 等跳过
-    }
-    return blocks;
 }
 
 
@@ -227,45 +188,39 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
             tables.load('items');
             await ctx.sync();
 
-            paragraphs.items.forEach(p => p.load('tableNestingLevel'));
-            await ctx.sync();
-
-            const directParas = paragraphs.items.filter(p => p.tableNestingLevel === 0);
-            const blocks = parseBodyBlocks(ooxml.value);
-
             // ── 构建 ResolvedMap ──────────────────────────────
             const map: ResolvedMap = new Map();
 
             for (const cmd of commands) {
-                // replace_cell 的锚点是 §N-RX，提取基础锚点 §N
+                // replace_cell 的锚点是 T1-R0 格式，提取基础锚点 T1
                 const baseAnchor = cmd.anchor.replace(/-R\d+$/, '');
                 if (map.has(baseAnchor)) continue;
 
-                const idx = anchorToIndex(baseAnchor);
+                let resolved;
+                try {
+                    resolved = resolveAnchor(baseAnchor);
+                } catch (e: any) {
+                    failed.push({ command: cmd, reason: e.message });
+                    continue;
+                }
 
                 // ── §0：文档开头（空文档或插入最前面）──────────
-                if (idx === -1) {
+                if (resolved.type === 'document_start') {
                     map.set(baseAnchor, { type: 'document_start', body });
                     continue;
                 }
 
-                if (idx >= blocks.length) {
-                    failed.push({ command: cmd, reason: `${baseAnchor} out of range (${blocks.length} blocks)` });
-                    continue;
-                }
-
-                const block = blocks[idx];
-                if (block.type === 'paragraph') {
-                    const obj = directParas[block.paraIndex];
+                if (resolved.type === 'paragraph') {
+                    const obj = paragraphs.items[resolved.index];
                     if (!obj) {
-                        failed.push({ command: cmd, reason: `${baseAnchor} paragraph not found` });
+                        failed.push({ command: cmd, reason: `${baseAnchor} paragraph not found (out of range)` });
                         continue;
                     }
                     map.set(baseAnchor, { type: 'paragraph', obj });
-                } else {
-                    const obj = tables.items[block.tableIndex];
+                } else if (resolved.type === 'table') {
+                    const obj = tables.items[resolved.index];
                     if (!obj) {
-                        failed.push({ command: cmd, reason: `${baseAnchor} table not found` });
+                        failed.push({ command: cmd, reason: `${baseAnchor} table not found (out of range)` });
                         continue;
                     }
                     map.set(baseAnchor, { type: 'table', obj });
@@ -395,45 +350,25 @@ async function loadCellStyle(ctx: Word.RequestContext, table: Word.Table, row = 
 // ─────────────────────────────────────────────
 
 /**
- * 扫描 OOXML，返回第 blockIndex（0-based）个直属 w:p 段落上已有的书签名
+ * 扫描 OOXML，返回第 paragraphIndex（0-based）个 w:p 段落上已有的书签名
  * 找不到返回 null
  */
-function findExistingBookmarkInBlock(ooxml: string, blockIndex: number): string | null {
+function findExistingBookmarkInParagraph(ooxml: string, paragraphIndex: number): string | null {
     const doc = new DOMParser().parseFromString(ooxml, 'application/xml');
-    const bodyEl = doc.getElementsByTagNameNS(
-        'http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'body'
-    )[0];
-    if (!bodyEl) return null;
+    const pNodes = doc.getElementsByTagNameNS(
+        'http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'p'
+    );
+    if (paragraphIndex < 0 || paragraphIndex >= pNodes.length) return null;
 
-    let idx = 0;
-    for (const child of Array.from(bodyEl.children)) {
-        const tag = child.localName;
-        if (tag === 'p') {
-            if (idx === blockIndex) {
-                // 在这个段落里找 w:bookmarkStart
-                const marks = child.getElementsByTagNameNS(
-                    'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
-                    'bookmarkStart'
-                );
-                for (let i = 0; i < marks.length; i++) {
-                    const name = marks[i].getAttribute('w:name');
-                    // 过滤掉 Word 内部的匿名书签（_GoBack 等）
-                    if (name && !name.startsWith('_GoBack')) return name;
-                }
-                return null;
-            }
-            idx++;
-        } else if (tag === 'tbl') {
-            if (idx === blockIndex) return null; // 表格不支持书签
-            idx++;
-        } else if (tag === 'sdt') {
-            const sdtContent = Array.from(child.children).find(c => c.localName === 'sdtContent');
-            if (sdtContent) {
-                for (const c of Array.from(sdtContent.children)) {
-                    if (c.localName === 'p') idx++;
-                }
-            }
-        }
+    const p = pNodes[paragraphIndex];
+    const marks = p.getElementsByTagNameNS(
+        'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
+        'bookmarkStart'
+    );
+    for (let i = 0; i < marks.length; i++) {
+        const name = marks[i].getAttribute('w:name');
+        // 过滤掉 Word 内部的匿名书签（_GoBack 等）
+        if (name && !name.startsWith('_GoBack')) return name;
     }
     return null;
 }
@@ -512,7 +447,6 @@ async function cmdReplaceTextWithRef(
     const rawStyle = await loadParaStyle(ctx, para);
     const style = mergeStyleWithFallback(rawStyle);
     const ooxmls = await markdownToWordOOXML(cmd.new_text || '', style);
-
     let range = para.getRange(Word.RangeLocation.content);
     if (ooxmls?.length > 0) {
         let currentRange = range.insertOoxml(ooxmls[0].ooxml, Word.InsertLocation.replace);
@@ -678,6 +612,7 @@ async function cmdInsertAtDocumentStart(
     }
 }
 
+
 async function cmdInsertAfterWithRef(
     ctx: Word.RequestContext,
     cmd: Extract<ICommand, { action: 'insert_after' }>,
@@ -700,7 +635,6 @@ async function cmdInsertAfterWithRef(
     const style = mergeStyleWithFallback(rawStyle);
     const ooxmls = await markdownToWordOOXML(cmd.text || '', style);
 
-    // 若同一锚点已有之前插入的尾部 range，接在它后面；否则重新建立起点
     const tailRange = insertionTail.get(cmd.anchor);
 
     if (entry.type === 'paragraph') {
@@ -709,14 +643,37 @@ async function cmdInsertAfterWithRef(
         if (tailRange) {
             currentRange = tailRange;
         } else {
-            // 统一用 insertParagraph(after) 作为插入起点，避免 getRange(after)
-            // 在文档末尾段落（包括文档只有唯一段落时）上失败的问题。
-            // 该占位段落会在所有命令执行完后统一删除。
-            const anchor = entry.obj.insertParagraph('', Word.InsertLocation.after);
-            dummyParas.push(anchor);
-            currentRange = anchor.getRange(Word.RangeLocation.whole);
+            // ── 修复核心 ──────────────────────────────────────────
+            // 直接在段落后插入空段落作为 buffer，拿到它的 Range
+            // 然后把内容插入 buffer 的 content 位置（replace），
+            // 而不是 buffer 的 after（after 仍然可能被表格吸附）
+            const bufferPara = entry.obj.insertParagraph('', Word.InsertLocation.after);
+            await ctx.sync();
+
+            if (ooxmls?.length > 0) {
+                // 把第一块内容直接 replace 进 bufferPara 的 content
+                let contentRange = bufferPara.getRange(Word.RangeLocation.content);
+                currentRange = contentRange.insertOoxml(ooxmls[0].ooxml, Word.InsertLocation.replace);
+
+                for (let i = 1; i < ooxmls.length; i++) {
+                    const sep = currentRange.insertParagraph('', Word.InsertLocation.after);
+                    dummyParas.push(sep);
+                    currentRange = sep.getRange(Word.RangeLocation.whole);
+                    currentRange = currentRange.insertOoxml(ooxmls[i].ooxml, Word.InsertLocation.after);
+                }
+            } else {
+                bufferPara.insertText(cmd.text || '', Word.InsertLocation.replace);
+                bufferPara.styleBuiltIn = wordStyle as any;
+                currentRange = bufferPara.getRange(Word.RangeLocation.whole);
+            }
+
+            const sep = currentRange.insertParagraph('', Word.InsertLocation.after);
+            dummyParas.push(sep);
+            insertionTail.set(cmd.anchor, sep.getRange(Word.RangeLocation.whole));
+            return;
         }
 
+        // tailRange 存在时的链式追加路径（不变）
         if (ooxmls?.length > 0) {
             for (const item of ooxmls) {
                 currentRange = currentRange.insertOoxml(item.ooxml, Word.InsertLocation.after);
@@ -733,7 +690,7 @@ async function cmdInsertAfterWithRef(
             insertionTail.set(cmd.anchor, sep.getRange(Word.RangeLocation.whole));
         }
     } else {
-        // entry.type === 'table'
+        // entry.type === 'table'（原有逻辑不变）
         let currentRange: Word.Range;
 
         if (tailRange) {
@@ -830,18 +787,131 @@ async function cmdAddCommentWithRef(
     }
 }
 
+/**
+ * 从 OOXML 中解析指定表格、指定行的逻辑列 → 物理列映射
+ * 返回 physicalCol（传给 table.getCell 的第二个参数）
+ * 返回 -1 表示该逻辑列是 [MERGE:V]（纵向合并延续格，不可写）
+ *
+ * 修复：所有 getElementsByTagNameNS 改为只查直接子节点，
+ * 避免递归命中嵌套表格的 tblGrid/tcPr/gridSpan/vMerge。
+ */
+function resolveLogicalToPhysicalCol(
+    ooxml: string,
+    tableIndex: number,
+    rowIndex: number,
+    logicalCol: number,
+): number {
+    const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+    const doc = new DOMParser().parseFromString(ooxml, 'application/xml');
+
+    function directChild(parent: Node, localName: string): Element | undefined {
+        for (const n of Array.from(parent.childNodes)) {
+            if ((n as Element).localName === localName) return n as Element;
+        }
+        return undefined;
+    }
+
+    function directChildren(parent: Node, localName: string): Element[] {
+        return Array.from(parent.childNodes).filter(
+            n => (n as Element).localName === localName
+        ) as Element[];
+    }
+
+    const allTbls = Array.from(doc.getElementsByTagNameNS(W, 'tbl'));
+    const topTbls = allTbls.filter(t => {
+        let p = t.parentNode;
+        while (p) {
+            if ((p as Element).localName === 'tc') return false;
+            p = p.parentNode;
+        }
+        return true;
+    });
+
+    const tbl = topTbls[tableIndex];
+    if (!tbl) return 0;
+
+    const tblGrid = directChild(tbl, 'tblGrid');
+    const totalCols = tblGrid ? directChildren(tblGrid, 'gridCol').length : 16;
+    const rows = directChildren(tbl, 'tr');
+
+    // physIdx 在 Office JS 中的含义：
+    // vMerge 延续格不占 physIdx（getCell 跳过它们）
+    // vMerge restart / 普通格 才占 physIdx
+    for (let r = 0; r <= rowIndex && r < rows.length; r++) {
+        const cells = directChildren(rows[r], 'tc');
+
+        let logCol = 0;
+        let physIdx = 0;
+        const logicalToPhysical: Map<number, number> = new Map();
+        const vMergeCols: Set<number> = new Set();
+
+        for (const cell of cells) {
+            if (logCol >= totalCols) break;
+
+            const tcPr = directChild(cell, 'tcPr');
+            const gridSpanNode = tcPr ? directChild(tcPr, 'gridSpan') : undefined;
+            const colSpan = gridSpanNode
+                ? Math.max(1, parseInt(gridSpanNode.getAttribute('w:val') ?? '1', 10) || 1)
+                : 1;
+
+            const vMergeNode = tcPr ? directChild(tcPr, 'vMerge') : undefined;
+            const vMergeVal = vMergeNode?.getAttribute('w:val');
+            const isVMergeContinue = vMergeNode !== undefined && vMergeVal !== 'restart';
+
+            if (isVMergeContinue) {
+                if (r === rowIndex) {
+                    for (let dc = 0; dc < colSpan; dc++) vMergeCols.add(logCol + dc);
+                }
+                // physIdx 不增加
+            } else {
+                if (r === rowIndex) {
+                    for (let dc = 0; dc < colSpan; dc++) {
+                        logicalToPhysical.set(logCol + dc, physIdx);
+                    }
+                }
+                physIdx++;
+            }
+
+            logCol += colSpan;
+        }
+
+        if (r === rowIndex) {
+            if (vMergeCols.has(logicalCol)) return -1;
+            return logicalToPhysical.get(logicalCol) ?? 0;
+        }
+    }
+
+    return 0;
+}
+
 async function cmdReplaceCellWithRef(
     ctx: Word.RequestContext,
     cmd: Extract<ICommand, { action: 'replace_cell' }>,
     map: ResolvedMap,
     dummyParas: Word.Paragraph[],
 ): Promise<void> {
-    const m = cmd.anchor.match(/^§(\d+)-R(\d+)$/);
+    const m = cmd.anchor.match(/^T(\d+)-R(\d+)$/);
     if (!m) throw new Error(`Invalid cell anchor: ${cmd.anchor}`);
+    const tableIdx = parseInt(m[1], 10) - 1;
     const rowIndex = parseInt(m[2], 10);
 
-    const table = getTableEntry(map, `§${m[1]}`);
-    const cell = table.getCell(rowIndex, cmd.col);
+    const table = getTableEntry(map, `T${m[1]}`);
+
+    // ── 读取 OOXML，计算逻辑列 → 物理列映射 ─────────────────
+    const body = ctx.document.body;
+    const ooxmlResult = body.getOoxml();
+    await ctx.sync();
+
+    const physicalCol = resolveLogicalToPhysicalCol(
+        ooxmlResult.value, tableIdx, rowIndex, cmd.col
+    );
+
+    if (physicalCol === -1) {
+        throw new Error(`Logical col ${cmd.col} in T${tableIdx + 1}-R${rowIndex} is a merged cell ([MERGE:V]), cannot write`);
+    }
+
+    // ── 用物理列索引拿到单元格 ───────────────────────────────
+    const cell = table.getCell(rowIndex, physicalCol);
     cell.load('body');
     await ctx.sync();
 
@@ -861,7 +931,6 @@ async function cmdReplaceCellWithRef(
             const sep = currentRange.insertParagraph('', Word.InsertLocation.after);
             dummyParas.push(sep);
             currentRange = sep.getRange(Word.RangeLocation.whole);
-
             currentRange = currentRange.insertOoxml(ooxmls[i].ooxml, Word.InsertLocation.after);
         }
     } else {
@@ -911,8 +980,9 @@ async function cmdEnsureBookmarkWithRef(
     const ooxmlResult = body.getOoxml();
     await ctx.sync();
 
-    const blockIndex = anchorToIndex(cmd.anchor); // §N → N-1
-    const existing = findExistingBookmarkInBlock(ooxmlResult.value, blockIndex);
+    const resolved = resolveAnchor(cmd.anchor);
+    if (resolved.type !== 'paragraph') throw new Error(`Cannot add bookmark to non-paragraph`);
+    const existing = findExistingBookmarkInParagraph(ooxmlResult.value, resolved.index);
 
     if (existing) {
         // 已有书签，把书签名写回 cmd 供调用方读取
@@ -948,20 +1018,58 @@ async function cmdFocusWithRef(
     cmd: Extract<ICommand, { action: 'focus' }>,
     map: ResolvedMap,
 ): Promise<void> {
-    const entry = map.get(cmd.anchor);
+    // Strip row suffix to get base anchor for map lookup (map keys are "T1" not "T1-R0")
+    const baseAnchor = cmd.anchor.replace(/-R\d+$/, '');
+    const entry = map.get(baseAnchor);
     if (!entry) throw new Error(`${cmd.anchor} not found`);
 
     let range: Word.Range;
 
     if (entry.type === 'document_start') {
         range = ctx.document.body.getRange(Word.RangeLocation.start);
+    } else if (entry.type === 'table') {
+        // ── 单元格级 / 行级 focus ──────────────────────────
+        const rowMatch = cmd.anchor.match(/^T\d+-R(\d+)$/);
+        if (rowMatch) {
+            const rowIndex = parseInt(rowMatch[1], 10);
+
+            if (cmd.col !== undefined) {
+                // ── 聚焦单元格：需要 OOXML 做 logical→physical 列映射 ──
+                const body = ctx.document.body;
+                const ooxmlResult = body.getOoxml();
+                await ctx.sync();
+
+                const tableIdx = parseInt(cmd.anchor.match(/^T(\d+)/)![1], 10) - 1;
+                const physicalCol = resolveLogicalToPhysicalCol(
+                    ooxmlResult.value, tableIdx, rowIndex, cmd.col
+                );
+                if (physicalCol === -1) {
+                    throw new Error(
+                        `Column ${cmd.col} in ${cmd.anchor} is a merged cell ([MERGE:V]), cannot focus`
+                    );
+                }
+                const cell = entry.obj.getCell(rowIndex, physicalCol);
+                cell.load('body');
+                await ctx.sync();
+                range = cell.body.getRange(Word.RangeLocation.start);
+            } else {
+                // ── 聚焦整行：定位到该行第一个可访问单元格 ──
+                const cell = entry.obj.getCell(rowIndex, 0);
+                cell.load('body');
+                await ctx.sync();
+                range = cell.body.getRange(Word.RangeLocation.start);
+            }
+        } else {
+            // ── 聚焦整表（无 -R 后缀）──
+            range = entry.obj.getRange(Word.RangeLocation.whole);
+        }
     } else {
         range = entry.obj.getRange(Word.RangeLocation.whole);
     }
-    range.select()
+    range.select();
     await ctx.sync();
     await new Promise(resolve => setTimeout(resolve, 1000));
-    range.select(Word.SelectionMode.start)
+    range.select(Word.SelectionMode.start);
 }
 
 async function cmdInsertPageBreakWithRef(
@@ -1025,6 +1133,128 @@ async function cmdSetPageLayoutWithRef(
 }
 
 // ─────────────────────────────────────────────
+// insert_toc 实现
+// ─────────────────────────────────────────────
+
+function escapeXml(str: string): string {
+    return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+}
+
+/**
+ * 生成 TOC 域代码 OOXML (Flat OPC 格式)
+ * 标准 Word TOC 域：{ TOC \o "1-3" \h \z \u }
+ *   \o "1-3"  → 使用内置 Heading 样式 1~3 级
+ *   \h        → 超链接跳转
+ *   \z        → Web 视图下隐藏制表符和页码
+ *   \u        → 使用段落大纲级别
+ */
+function buildTocOoxml(minLevel = 1, maxLevel = 3, title?: string): string {
+    const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+
+    const tocSwitch = `\\o "${minLevel}-${maxLevel}" \\h \\z \\u`;
+
+    // 目录域代码段落
+    const tocFieldXml = `
+<w:p xmlns:w="${W}">
+  <w:pPr>
+    <w:pStyle w:val="TOC1"/>
+  </w:pPr>
+  <w:r>
+    <w:fldChar w:fldCharType="begin" w:dirty="true"/>
+  </w:r>
+  <w:r>
+    <w:instrText xml:space="preserve"> TOC ${tocSwitch} </w:instrText>
+  </w:r>
+  <w:r>
+    <w:fldChar w:fldCharType="separate"/>
+  </w:r>
+  <w:r>
+    <w:t>（After opening the document, please right-click the table of contents → Update Field.）</w:t>
+  </w:r>
+  <w:r>
+    <w:fldChar w:fldCharType="end"/>
+  </w:r>
+</w:p>`.trim();
+
+    // 可选的目录标题段落
+    const titleXml = title !== undefined && title !== ''
+        ? `<w:p xmlns:w="${W}">
+             <w:pPr><w:pStyle w:val="Heading1"/></w:pPr>
+             <w:r><w:t>${escapeXml(title)}</w:t></w:r>
+           </w:p>`
+        : '';
+
+    return `<pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage">
+  <pkg:part pkg:name="/_rels/.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml">
+    <pkg:xmlData><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+    </Relationships></pkg:xmlData>
+  </pkg:part>
+  <pkg:part pkg:name="/word/document.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml">
+    <pkg:xmlData>
+      <w:document xmlns:w="${W}">
+        <w:body>
+          ${titleXml}
+          ${tocFieldXml}
+        </w:body>
+      </w:document>
+    </pkg:xmlData>
+  </pkg:part>
+</pkg:package>`;
+}
+
+async function cmdInsertTocWithRef(
+    ctx: Word.RequestContext,
+    cmd: Extract<ICommand, { action: 'insert_toc' }>,
+    map: ResolvedMap,
+    insertionTail: Map<string, Word.Range>,
+    dummyParas: Word.Paragraph[],
+): Promise<void> {
+    const entry = map.get(cmd.anchor);
+    if (!entry) throw new Error(`${cmd.anchor} not found`);
+
+    const tocOoxml = buildTocOoxml(
+        cmd.min_level ?? 1,
+        cmd.max_level ?? 3,
+        cmd.title,
+    );
+
+    let insertTarget: Word.Range;
+
+    if (entry.type === 'document_start') {
+        const paragraphs = entry.body.paragraphs;
+        paragraphs.load('items');
+        await ctx.sync();
+
+        insertTarget = paragraphs.items.length > 0
+            ? paragraphs.items[0].getRange(Word.RangeLocation.whole)
+            : entry.body.getRange(Word.RangeLocation.start);
+
+        insertTarget.insertOoxml(tocOoxml, Word.InsertLocation.before);
+    } else if (entry.type === 'paragraph') {
+        const tailRange = insertionTail.get(cmd.anchor);
+        const base = tailRange ?? entry.obj.getRange(Word.RangeLocation.whole);
+        const inserted = base.insertOoxml(tocOoxml, Word.InsertLocation.after);
+        const sep = inserted.insertParagraph('', Word.InsertLocation.after);
+        dummyParas.push(sep);
+        insertionTail.set(cmd.anchor, sep.getRange(Word.RangeLocation.whole));
+    } else {
+        // table anchor
+        const tailRange = insertionTail.get(cmd.anchor);
+        const base = tailRange ?? entry.obj.getRange(Word.RangeLocation.whole);
+        const inserted = base.insertOoxml(tocOoxml, Word.InsertLocation.after);
+        const sep = inserted.insertParagraph('', Word.InsertLocation.after);
+        dummyParas.push(sep);
+        insertionTail.set(cmd.anchor, sep.getRange(Word.RangeLocation.whole));
+    }
+}
+
+// ─────────────────────────────────────────────
 // 分发入口
 // ─────────────────────────────────────────────
 
@@ -1051,6 +1281,13 @@ async function executeSingleCommandWithRef(
         case 'focus': return cmdFocusWithRef(ctx, cmd as Extract<ICommand, { action: 'focus' }>, map);
         case 'insert_page_break': return cmdInsertPageBreakWithRef(ctx, cmd as Extract<ICommand, { action: 'insert_page_break' }>, map);
         case 'set_page_layout': return cmdSetPageLayoutWithRef(ctx, cmd as Extract<ICommand, { action: 'set_page_layout' }>);
+        case 'insert_toc': return cmdInsertTocWithRef(
+            ctx,
+            cmd as Extract<ICommand, { action: 'insert_toc' }>,
+            map,
+            insertionTail ?? new Map(),
+            dummyParas ?? [],
+        );
         default: throw new Error(`Unknown action: ${(cmd as any).action}`);
     }
 }

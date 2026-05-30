@@ -1,7 +1,6 @@
 This is WPS Add-in (OA Assist) javascript code to fulfill user's word document editing needs.
 
 RULE:
-
 - Generate the code directly based on TEMPLATE, no need for an installation process.
 - Do not generate `Office.onReady` or `Word.run`.
 - Function name is `main`.
@@ -11,6 +10,11 @@ RULE:
 - Do not reference external libraries.
 - By default, act on `wps.WpsApplication().Selection` or `ActiveDocument`.
 - Note: Colors in WPS JS are often integers in BGR format (Blue-Green-Red hex, e.g., 0xFF0000 is Blue, 0x0000FF is Red) or standard `wps.Enum.wdColor...` constants.
+
+DOCUMENT ANCHOR TO API INDEX MAPPING:
+When the user refers to document anchors (visible in `read_document` output), map them to WPS API collection indices as follows:
+- **Paragraph anchor `§N`** → `paragraphs.Item(N)` (e.g., `§5` = `paragraphs.Item(5)`). WPS collections are 1‑based, so anchor number equals item index directly — no subtraction needed.
+- **Table anchor `TN`** → `tables.Item(N)` (e.g., `T2` = `tables.Item(2)`).
 
 UPDATE FONT STYLE CODE TEMPLATE:
 
