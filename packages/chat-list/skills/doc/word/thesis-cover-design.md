@@ -32,16 +32,12 @@ description: >
 // ❌ Wrong — paragraphFormat is a read-only proxy; assigning sub-properties directly throws undefined errors
 p.paragraphFormat.spaceBefore = 12;
 p.paragraphFormat.spaceAfter  = 12;
-p.paragraphFormat.lineSpacingRule = Word.LineSpacingRule.multiple;
 
-// ✅ Correct — spaceBefore/spaceAfter/lineSpacing/lineSpacingRule/alignment
-//           are all direct properties of Paragraph; write them all at once via set()
+// ✅ Correct — write all at once via set()
 p.set({
-  alignment:        Word.Alignment.centered,
-  spaceBefore:      12,
-  spaceAfter:       12,
-  lineSpacingRule:  Word.LineSpacingRule.multiple,
-  lineSpacing:      1.5,
+  alignment:   Word.Alignment.centered,
+  spaceBefore: 12,
+  spaceAfter:  12,
 });
 ```
 
@@ -59,7 +55,7 @@ range.font.set({ name: "黑体", size: 14, bold: true, color: "1F3864" });
 ### 3. Page Margins: Via `sections.items[0].set({ pageSetup: {...} })`
 
 ```js
-// ❌ Wrong — body.parentSection.properties is a read-only object
+// ❌ Wrong — body.parentSection.properties is read-only
 const pageSetup = body.parentSection.properties;
 pageSetup.topMargin = 72;  // throws error
 
@@ -73,43 +69,85 @@ sections.items[0].set({
 await context.sync();
 ```
 
-### 4. Paragraph Borders (Dividers): Must Use OOXML Injection
+### 4. No Divider Lines
 
-The Word JS API does not support setting paragraph borders via JS objects directly.
-You must use `body.insertOoxml(ooxmlString, Word.InsertLocation.end)` to inject OOXML.
-See the `insertDivider` helper function below.
+Do NOT generate any divider / separator lines of any kind — no dashes, no OOXML borders, no horizontal rules.
+The cover layout uses spacing (spaceBefore / spaceAfter) alone to separate sections.
 
-### 5. Overall Structure: Clear + Sync First → Set Page Margins + Sync → Write Content → Final Sync
+### 5. Default Parameters: Use Guard Pattern, Not ES6 Defaults
+
+ES6 default parameters (`opts = {}`) may not be supported in all Script Lab environments.
 
 ```js
-await Word.run(async (context) => {
-  const body = context.document.body;
-  body.clear();
-  await context.sync();          // ← Must sync here
+// ❌ Risky
+function addPara(text, opts = {}) { ... }
 
-  // Set page margins
-  const sections = context.document.sections;
-  sections.load("items");
-  await context.sync();          // ← Must sync after load
-  sections.items[0].set({ pageSetup: { ... } });
-  await context.sync();          // ← Sync after set
+// ✅ Safe
+function addPara(text, opts) {
+  if (!opts) opts = {};
+  ...
+}
+```
 
-  // Insert content... (can batch; one final sync)
-  await context.sync();
-});
+### 6. Template Literals and Destructuring: Use Compatible Syntax
+
+```js
+// ❌ Risky
+setFont(row, `${label}：${value}`, ...);
+for (const [label, value] of infoItems) { ... }
+
+// ✅ Safe
+setFont(row, item[0] + "：" + item[1], ...);
+for (const item of infoItems) { ... }
+```
+
+### 7. Entry Point: Wrap in `function main()` + Call Pattern
+
+```js
+// ❌ Wrong for Script Lab
+(async () => { await Word.run(...); })();
+
+// ✅ Correct
+function main() {
+  return Word.run(async function (context) {
+    ...
+  });
+}
+```
+
+### 8. ⚠️ Inserting Cover at Document Beginning: Anchor + `beforeSelf`
+
+Never call `body.insertParagraph(text, Word.InsertLocation.start)` in a loop —
+each call inserts at the very top, reversing the order.
+
+```js
+// Step 1: Insert page break at start → pushes existing content to page 2
+body.insertBreak(Word.BreakType.page, Word.InsertLocation.start);
+await context.sync();
+
+// Step 2: Load paragraphs to get a reference to the anchor
+const paragraphs = body.paragraphs;
+paragraphs.load("items");
+await context.sync();
+const anchorPara = paragraphs.items[0]; // ← the page-break paragraph
+
+// Step 3: All cover content uses beforeSelf — written in natural top-to-bottom order
+// Step 4: No extra page break needed — the anchor IS the separator
 ```
 
 ---
 
 ## Helper Functions (Thesis Cover)
 
-All thesis cover code should include the following three helper functions; call them as needed.
+All thesis cover code includes these two helper functions.
+`anchorPara` must be in scope before they are called.
 
-### addPara — Insert a Normal Paragraph
+### addPara — Insert a Paragraph Before the Anchor
 
 ```js
-function addPara(text, opts = {}) {
-  const p = body.insertParagraph(text, Word.InsertLocation.end);
+function addPara(text, opts) {
+  if (!opts) opts = {};
+  const p = anchorPara.insertParagraph(text, Word.InsertLocation.beforeSelf);
   const props = {};
   if (opts.alignment   !== undefined) props.alignment       = opts.alignment;
   if (opts.spaceBefore !== undefined) props.spaceBefore     = opts.spaceBefore;
@@ -126,7 +164,8 @@ function addPara(text, opts = {}) {
 ### setFont — Write Text into a Paragraph and Set Font
 
 ```js
-function setFont(p, text, f = {}) {
+function setFont(p, text, f) {
+  if (!f) f = {};
   const r = p.insertText(text, Word.InsertLocation.replace);
   const fp = {};
   if (f.name)              fp.name   = f.name;
@@ -139,116 +178,71 @@ function setFont(p, text, f = {}) {
 }
 ```
 
-### insertDivider — Divider Paragraph with Bottom Border (OOXML)
-
-```js
-function insertDivider(color, szEighthPt, beforePt, afterPt) {
-  // szEighthPt: line width (1/8 pt), recommended 8–16; beforePt/afterPt in pt
-  const ooxml = `
-<pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage">
-  <pkg:part pkg:name="/_rels/.rels"
-    pkg:contentType="application/vnd.openxmlformats-package.relationships+xml">
-    <pkg:xmlData>
-      <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-        <Relationship Id="rId1"
-          Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"
-          Target="word/document.xml"/>
-      </Relationships>
-    </pkg:xmlData>
-  </pkg:part>
-  <pkg:part pkg:name="/word/document.xml"
-    pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml">
-    <pkg:xmlData>
-      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-        <w:body>
-          <w:p>
-            <w:pPr>
-              <w:spacing w:before="${beforePt * 20}" w:after="${afterPt * 20}"/>
-              <w:pBdr>
-                <w:bottom w:val="single" w:sz="${szEighthPt}" w:space="1" w:color="${color}"/>
-              </w:pBdr>
-            </w:pPr>
-          </w:p>
-        </w:body>
-      </w:document>
-    </pkg:xmlData>
-  </pkg:part>
-</pkg:package>`;
-  body.insertOoxml(ooxml, Word.InsertLocation.end);
-}
-```
-
 ---
 
 ## Page Setup Templates
 
-Unit: pt (1pt = 1/72 inch; 1cm ≈ 28.35pt)
+Unit: pt (1 pt = 1/72 inch; 1 cm ≈ 28.35 pt)
 
 | Scenario | topMargin | bottomMargin | leftMargin | rightMargin |
 |----------|-----------|--------------|------------|-------------|
-| Thesis standard (top/bottom 2.54cm, left/right 3cm) | 72 | 72 | 85 | 85 |
+| Thesis standard (top/bottom 2.54 cm, left/right 3 cm) | 72 | 72 | 85 | 85 |
 
 ---
 
 ## Cover Type Selection Guide
 
-Choose the appropriate style based on the user's request.
+| Type | Style Characteristics | Primary Color |
+|------|-----------------------|---------------|
+| **Undergraduate Thesis** | Clean, pure text layout, no decorative elements | Black / Dark Gray |
+| **Master's Thesis** | Moderately formal | Dark Blue `1F3864` |
+| **PhD Dissertation** | Most formal, bilingual labels | Dark Blue `1F3864` + Medium Blue `2F5496` |
 
-| Type | Style Characteristics | Primary Color | Reference |
-|------|-----------------------|---------------|-----------|
-| **Undergraduate Thesis** | Clean and structured, no decorative lines, pure text layout | Black / Dark Gray | See code template below |
-| **Master's Thesis** | Moderately formal, single divider line, space reserved for university logo | Dark Blue `1F3864` | See code template below |
-| **PhD Dissertation** | Most formal, double divider lines, bilingual (Chinese + English) labels | Dark Blue `1F3864` + Medium Blue `2F5496` | See code template below |
+**Required Fields:**
+University name, department, thesis type, title, author name, advisor, major, submission date.
 
-**Required Fields for Thesis Cover:**
-- University name, department/school name
-- Thesis type (Undergraduate / Master's / PhD)
-- Thesis title (Chinese + English)
-- Author name, advisor name, major, research direction, submission date
-
-**Thesis Cover Layout Rhythm (top to bottom):**
+**Layout Rhythm (top → bottom):**
 ```
 Whitespace 48pt
-University Name (26pt Heiti)
-Department (16pt Songti)
-─── Divider ───
+University Name (22–26pt Heiti, bold)
+Department (14–16pt Songti)
+[larger spaceBefore gap]
 Thesis Type Label (18–20pt Heiti, bold)
-Thesis Title (28pt Heiti, bold)
-English Title (12pt Times New Roman)
+[English subtitle — PhD/Master's only]
+Thesis Title (24–28pt Heiti, bold)
+[English Title — PhD only]
 Whitespace
-Author Info Lines (each 14pt Songti)
-─── Divider ───
-Year & City (12pt Songti, gray)
+Author Info Lines (12–14pt Songti)
+[larger spaceBefore gap]
+Year & City footer (12pt Songti, gray)
 ```
 
 **Variations by Degree Level:**
 
 | Feature | Undergraduate | Master's | PhD |
 |---------|--------------|----------|-----|
-| Divider lines | Single | Single | Double |
 | English type subtitle | None | Optional | Required |
-| Font sizes | 2–4pt smaller than baseline | Baseline | Baseline |
+| Font sizes | 2–4 pt smaller | Baseline | Baseline |
 | Color scheme | Black / Dark Gray | Academic Blue | Academic Blue (dual-tone) |
 
 ---
 
 ## Color Schemes
 
-### Academic Blue (Thesis)
+### Academic Blue (Master's / PhD)
 ```
-Primary:   #1F3864  Deep Navy Blue (title, dividers)
+Primary:   #1F3864  Deep Navy Blue (title)
 Secondary: #2F5496  Medium Blue (thesis type label)
 Text:      #1F1F1F  Near-Black (body info)
 Auxiliary: #7F7F7F  Medium Gray (subtitles, year)
 ```
 
-### Black & Gray (Undergraduate — Simplified)
+### Black & Gray (Undergraduate)
 ```
 Primary:   #000000  Black (title)
-Secondary: #333333  Dark Gray (type label)
+Secondary: #333333  Dark Gray (type label, department)
 Text:      #1F1F1F  Near-Black (body info)
-Auxiliary: #7F7F7F  Medium Gray (subtitles, year)
-Divider:   #333333  Dark Gray (divider lines)
+Auxiliary: #7F7F7F  Medium Gray (year footer)
 ```
 
 ---
@@ -257,30 +251,62 @@ Divider:   #333333  Dark Gray (divider lines)
 
 | Usage | Chinese Font | English Font | Size (pt) |
 |-------|-------------|--------------|-----------|
-| University Name | Heiti (黑体) | Calibri Bold | 26 → **22** (undergrad) |
-| Department / School | Songti (宋体) | Times New Roman | 16 → **14** (undergrad) |
-| Thesis Type Label | Heiti (黑体) | Times New Roman | 18–20 → **18** (undergrad) |
-| Thesis Title (Chinese) | Heiti (黑体) | — | 28 → **24** (undergrad) |
+| University Name | 黑体 (Heiti) | Calibri Bold | 26 → **22** (undergrad) |
+| Department | 宋体 (Songti) | Times New Roman | 16 → **14** (undergrad) |
+| Thesis Type Label | 黑体 (Heiti) | Times New Roman | 18–20 → **18** (undergrad) |
+| Thesis Title (Chinese) | 黑体 (Heiti) | — | 28 → **24** (undergrad) |
 | Thesis Title (English) | — | Times New Roman | 12 (omit for undergrad) |
-| Author Info Lines | Songti (宋体) | Times New Roman | 14 → **12** (undergrad) |
-| Year & City Footer | Songti (宋体) | Times New Roman | 12 |
+| Author Info Lines | 宋体 (Songti) | Times New Roman | 14 → **12** (undergrad) |
+| Year & City Footer | 宋体 (Songti) | Times New Roman | 12 |
 
 ---
 
 ## Reference Code
 
-### Undergraduate Thesis Cover (Full Example)
+### Fixed Skeleton (Script Lab compatible)
+
+```js
+function main() {
+  return Word.run(async function (context) {
+    const body = context.document.body;
+
+    // 1. Page margins
+    const sections = context.document.sections;
+    sections.load("items");
+    await context.sync();
+    sections.items[0].set({
+      pageSetup: { topMargin: 72, bottomMargin: 72, leftMargin: 85, rightMargin: 85 }
+    });
+    await context.sync();
+
+    // 2. Anchor: push existing content to page 2
+    body.insertBreak(Word.BreakType.page, Word.InsertLocation.start);
+    await context.sync();
+    const paragraphs = body.paragraphs;
+    paragraphs.load("items");
+    await context.sync();
+    const anchorPara = paragraphs.items[0];
+
+    // 3. Helper functions (addPara / setFont) — paste here
+
+    // 4. Cover content in natural top-to-bottom order
+
+    await context.sync();
+    console.log("✅ Cover prepended");
+  });
+}
+```
+
+---
+
+### Undergraduate Thesis Cover — Verified Working Example
+
+This is the **canonical reference implementation**. All other cover types should be derived from this.
 
 ```javascript
-/**
- * Undergraduate Thesis Cover Generator - Office JavaScript API
- * Style: Black & Gray color scheme, single divider, no English subtitle, smaller font sizes
- */
-async function createUndergraduateCover() {
-  await Word.run(async (context) => {
+function main() {
+  return Word.run(async function (context) {
     const body = context.document.body;
-    body.clear();
-    await context.sync();
 
     // ── Page Margins ──────────────────────────────────────────────────────
     const sections = context.document.sections;
@@ -294,164 +320,23 @@ async function createUndergraduateCover() {
     });
     await context.sync();
 
-    // ── Helper: Insert paragraph ──────────────────────────────────────────
-    function addPara(text, opts = {}) {
-      const p = body.insertParagraph(text, Word.InsertLocation.end);
+    // ── Anchor: push existing content to page 2 ───────────────────────────
+    body.insertBreak(Word.BreakType.page, Word.InsertLocation.start);
+    await context.sync();
+
+    const paragraphs = body.paragraphs;
+    paragraphs.load("items");
+    await context.sync();
+    const anchorPara = paragraphs.items[0]; // page-break anchor
+
+    // ── Helper: Insert paragraph before anchor ────────────────────────────
+    function addPara(text, opts) {
+      if (!opts) opts = {};
+      const p = anchorPara.insertParagraph(text, Word.InsertLocation.beforeSelf);
       const props = {};
-      if (opts.alignment   !== undefined) props.alignment       = opts.alignment;
-      if (opts.spaceBefore !== undefined) props.spaceBefore     = opts.spaceBefore;
-      if (opts.spaceAfter  !== undefined) props.spaceAfter      = opts.spaceAfter;
-      if (opts.lineSpacing !== undefined) {
-        props.lineSpacingRule = Word.LineSpacingRule.multiple;
-        props.lineSpacing     = opts.lineSpacing;
-      }
-      if (Object.keys(props).length) p.set(props);
-      return p;
-    }
-
-    // ── Helper: Write text and set font ───────────────────────────────────
-    function setFont(p, text, f = {}) {
-      const r = p.insertText(text, Word.InsertLocation.replace);
-      const fp = {};
-      if (f.name)              fp.name   = f.name;
-      if (f.size)              fp.size   = f.size;
-      if (f.bold  !== undefined) fp.bold = f.bold;
-      if (f.color)             fp.color  = f.color;
-      if (f.italic !== undefined) fp.italic = f.italic;
-      if (Object.keys(fp).length) r.font.set(fp);
-      return r;
-    }
-
-    // ── Helper: Divider line via OOXML ────────────────────────────────────
-    function insertDivider(color, szEighthPt, beforePt, afterPt) {
-      const ooxml = `
-<pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage">
-  <pkg:part pkg:name="/_rels/.rels"
-    pkg:contentType="application/vnd.openxmlformats-package.relationships+xml">
-    <pkg:xmlData>
-      <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-        <Relationship Id="rId1"
-          Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"
-          Target="word/document.xml"/>
-      </Relationships>
-    </pkg:xmlData>
-  </pkg:part>
-  <pkg:part pkg:name="/word/document.xml"
-    pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml">
-    <pkg:xmlData>
-      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-        <w:body>
-          <w:p>
-            <w:pPr>
-              <w:jc w:val="center"/>
-              <w:spacing w:before="${beforePt * 20}" w:after="${afterPt * 20}"/>
-              <w:pBdr>
-                <w:bottom w:val="single" w:sz="${szEighthPt}" w:space="1" w:color="${color}"/>
-              </w:pBdr>
-            </w:pPr>
-          </w:p>
-        </w:body>
-      </w:document>
-    </pkg:xmlData>
-  </pkg:part>
-</pkg:package>`;
-      body.insertOoxml(ooxml, Word.InsertLocation.end);
-    }
-
-    // ════════════════════════════════════════════════════════════
-    // Cover Content — Undergraduate
-    // Color scheme: Black & Gray (no blue)
-    // Font sizes: 2–4pt smaller than PhD baseline
-    // Dividers: single only
-    // English type subtitle: omitted
-    // ════════════════════════════════════════════════════════════
-
-    // Top whitespace
-    addPara("", { spaceAfter: 48 });
-
-    // University name (22pt, reduced from PhD's 26pt)
-    const uniPara = addPara("", { alignment: Word.Alignment.centered, spaceAfter: 4 });
-    setFont(uniPara, "北京大学", { name: "黑体", size: 22, bold: true, color: "000000" });
-
-    // Department (14pt, reduced from PhD's 16pt)
-    const deptPara = addPara("", { alignment: Word.Alignment.centered, spaceAfter: 16 });
-    setFont(deptPara, "计算机科学与技术学院", { name: "宋体", size: 14, color: "333333" });
-
-    // Single divider — dark gray
-    insertDivider("333333", 10, 4, 32);
-
-    // Thesis type label (18pt, no English subtitle)
-    const typePara = addPara("", { alignment: Word.Alignment.centered, spaceAfter: 48 });
-    setFont(typePara, "本  科  毕  业  论  文", { name: "黑体", size: 18, bold: true, color: "333333" });
-
-    // Chinese thesis title (24pt, reduced from PhD's 28pt)
-    const titlePara = addPara("", { alignment: Word.Alignment.centered, spaceAfter: 56 });
-    setFont(titlePara, "基于深度学习的自然语言处理研究", { name: "黑体", size: 24, bold: true, color: "000000" });
-
-    // Author info (12pt, reduced from PhD's 14pt; no English subtitle row)
-    const infoItems = [
-      ["作  者  姓  名", "张  三"],
-      ["指导教师姓名", "李教授"],
-      ["专          业", "计算机科学与技术"],
-      ["论文提交日期", "二〇二五年六月"],
-    ];
-    for (const [label, value] of infoItems) {
-      const row = addPara("", { alignment: Word.Alignment.centered, spaceBefore: 5, spaceAfter: 5 });
-      setFont(row, `${label}：${value}`, { name: "宋体", size: 12, color: "1F1F1F" });
-    }
-
-    // Single lower divider
-    insertDivider("333333", 10, 44, 12);
-
-    // Year & city footer
-    const yearPara = addPara("", { alignment: Word.Alignment.centered, spaceAfter: 0 });
-    setFont(yearPara, "二〇二五年六月  ·  北京", { name: "宋体", size: 12, color: "7F7F7F" });
-
-    // Page break
-    body.insertBreak(Word.BreakType.page, Word.InsertLocation.end);
-
-    await context.sync();
-    console.log("✅ Undergraduate thesis cover generated");
-  });
-}
-
-createUndergraduateCover().catch(console.error);
-```
-
----
-
-### PhD Dissertation Cover (Full Example)
-
-```javascript
-/**
- * Thesis Cover Generator - Office JavaScript API
- * Fixed: All paragraph properties written via p.set({}), never accessing paragraphFormat sub-properties
- */
-async function createThesisCover() {
-  await Word.run(async (context) => {
-    const body = context.document.body;
-    body.clear();
-    await context.sync();
-
-    // ── Page Margins (set via first section) ──────────────────────────────
-    const sections = context.document.sections;
-    sections.load("items");
-    await context.sync();
-    sections.items[0].set({
-      pageSetup: {
-        topMargin: 72, bottomMargin: 72,
-        leftMargin: 85, rightMargin: 85,
-      }
-    });
-    await context.sync();
-
-    // ── Helper: Insert paragraph; all properties written at once via p.set() ─
-    function addPara(text, opts = {}) {
-      const p = body.insertParagraph(text, Word.InsertLocation.end);
-      const props = {};
-      if (opts.alignment    !== undefined) props.alignment        = opts.alignment;
-      if (opts.spaceBefore  !== undefined) props.spaceBefore      = opts.spaceBefore;
-      if (opts.spaceAfter   !== undefined) props.spaceAfter       = opts.spaceAfter;
+      if (opts.alignment    !== undefined) props.alignment    = opts.alignment;
+      if (opts.spaceBefore  !== undefined) props.spaceBefore  = opts.spaceBefore;
+      if (opts.spaceAfter   !== undefined) props.spaceAfter   = opts.spaceAfter;
       if (opts.lineSpacing  !== undefined) {
         props.lineSpacingRule = Word.LineSpacingRule.multiple;
         props.lineSpacing     = opts.lineSpacing;
@@ -460,8 +345,9 @@ async function createThesisCover() {
       return p;
     }
 
-    // ── Helper: Write text into a paragraph and set font ──────────────────
-    function setFont(p, text, f = {}) {
+    // ── Helper: Write text and set font ───────────────────────────────────
+    function setFont(p, text, f) {
+      if (!f) f = {};
       const r = p.insertText(text, Word.InsertLocation.replace);
       const fp = {};
       if (f.name)              fp.name   = f.name;
@@ -473,148 +359,89 @@ async function createThesisCover() {
       return r;
     }
 
-    // ── Helper: Insert divider paragraph with bottom border via OOXML ─────
-    function insertDivider(color, szEighthPt, beforePt, afterPt) {
-      const ooxml = `
-<pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage">
-  <pkg:part pkg:name="/_rels/.rels"
-    pkg:contentType="application/vnd.openxmlformats-package.relationships+xml">
-    <pkg:xmlData>
-      <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-        <Relationship Id="rId1"
-          Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"
-          Target="word/document.xml"/>
-      </Relationships>
-    </pkg:xmlData>
-  </pkg:part>
-  <pkg:part pkg:name="/word/document.xml"
-    pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml">
-    <pkg:xmlData>
-      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-        <w:body>
-          <w:p>
-            <w:pPr>
-              <w:jc w:val="center"/>
-              <w:spacing w:before="${beforePt * 20}" w:after="${afterPt * 20}"/>
-              <w:pBdr>
-                <w:bottom w:val="single" w:sz="${szEighthPt}" w:space="1" w:color="${color}"/>
-              </w:pBdr>
-            </w:pPr>
-          </w:p>
-        </w:body>
-      </w:document>
-    </pkg:xmlData>
-  </pkg:part>
-</pkg:package>`;
-      body.insertOoxml(ooxml, Word.InsertLocation.end);
-    }
-
     // ════════════════════════════════════════════════════════════
-    // Cover Content
+    // Cover Content — Undergraduate
+    // Written in natural top-to-bottom order.
+    // Sections separated by spaceBefore/spaceAfter — no divider lines.
     // ════════════════════════════════════════════════════════════
 
     // Top whitespace
     addPara("", { spaceAfter: 48 });
 
-    // University name
+    // University name (22pt Heiti)
     const uniPara = addPara("", { alignment: Word.Alignment.centered, spaceAfter: 4 });
-    setFont(uniPara, "北京大学", { name: "黑体", size: 26, bold: true, color: "1F3864" });
+    setFont(uniPara, "北京大学", { name: "黑体", size: 22, bold: true, color: "000000" });
 
-    // Department
+    // Department (14pt Songti)
     const deptPara = addPara("", { alignment: Word.Alignment.centered, spaceAfter: 16 });
-    setFont(deptPara, "计算机科学与技术学院", { name: "宋体", size: 16, color: "1F3864" });
+    setFont(deptPara, "计算机科学与技术学院", { name: "宋体", size: 14, color: "333333" });
 
-    // Upper divider
-    insertDivider("1F3864", 12, 4, 32);
+    // Thesis type label (18pt Heiti) — spaceBefore creates section gap
+    const typePara = addPara("", { alignment: Word.Alignment.centered, spaceBefore: 32, spaceAfter: 48 });
+    setFont(typePara, "本  科  毕  业  论  文", { name: "黑体", size: 18, bold: true, color: "333333" });
 
-    // Thesis type
-    const typePara = addPara("", { alignment: Word.Alignment.centered, spaceAfter: 6 });
-    setFont(typePara, "博  士  学  位  论  文", { name: "黑体", size: 20, bold: true, color: "2F5496" });
+    // Chinese thesis title (24pt Heiti)
+    const titlePara = addPara("", { alignment: Word.Alignment.centered, spaceAfter: 56 });
+    setFont(titlePara, "基于深度学习的自然语言处理研究", { name: "黑体", size: 24, bold: true, color: "000000" });
 
-    // English type subtitle
-    const typeEnPara = addPara("", { alignment: Word.Alignment.centered, spaceAfter: 48 });
-    setFont(typeEnPara, "Doctor of Philosophy Dissertation", { name: "Times New Roman", size: 12, color: "7F7F7F" });
-
-    // Chinese thesis title
-    const titlePara = addPara("", { alignment: Word.Alignment.centered, spaceAfter: 8 });
-    setFont(titlePara, "基于深度学习的自然语言处理研究", { name: "黑体", size: 28, bold: true, color: "1F3864" });
-
-    // English thesis title
-    const titleEnPara = addPara("", { alignment: Word.Alignment.centered, spaceAfter: 56 });
-    setFont(titleEnPara, "Research on Natural Language Processing Based on Deep Learning",
-      { name: "Times New Roman", size: 12, color: "404040" });
-
-    // Author info
+    // Author info (12pt Songti)
     const infoItems = [
       ["作  者  姓  名", "张  三"],
-      ["导  师  姓  名", "李教授"],
-      ["专        业", "计算机科学与技术"],
-      ["研  究  方  向", "自然语言处理 · 机器学习"],
-      ["论文提交日期", "二〇二五年六月"],
+      ["指导教师姓名", "李教授"],
+      ["专          业", "计算机科学与技术"],
+      ["论文提交日期", "二〇二六年六月"],
     ];
-    for (const [label, value] of infoItems) {
+    for (const item of infoItems) {
       const row = addPara("", { alignment: Word.Alignment.centered, spaceBefore: 5, spaceAfter: 5 });
-      setFont(row, `${label}：${value}`, { name: "宋体", size: 14, color: "1F1F1F" });
+      setFont(row, item[0] + "：" + item[1], { name: "宋体", size: 12, color: "1F1F1F" });
     }
 
-    // Lower divider
-    insertDivider("1F3864", 12, 44, 12);
+    // Year & city footer — spaceBefore creates section gap
+    const yearPara = addPara("", { alignment: Word.Alignment.centered, spaceBefore: 44, spaceAfter: 0 });
+    setFont(yearPara, "二〇二六年六月  ·  北京", { name: "宋体", size: 12, color: "7F7F7F" });
 
-    // Year
-    const yearPara = addPara("", { alignment: Word.Alignment.centered, spaceAfter: 0 });
-    setFont(yearPara, "二〇二五年六月  ·  北京", { name: "宋体", size: 12, color: "7F7F7F" });
-
-    // Page break
-    body.insertBreak(Word.BreakType.page, Word.InsertLocation.end);
+    // ── No extra page break — anchorPara IS the page separator ───────────
 
     await context.sync();
-    console.log("✅ Thesis cover generated");
+    console.log("✅ 本科论文封面已成功添加");
   });
 }
 
-createThesisCover().catch(console.error);
 ```
 
 ---
 
-### How to Adapt for Master's Thesis
+### PhD Dissertation Cover — Derived from Verified Pattern
 
-Master's differs from PhD in only a few places; no separate full example is needed:
+Adapt the undergraduate example above with these changes:
 
-- Change thesis type text: `"硕  士  学  位  论  文"`
-- Change English subtitle (optional): `"Master's Degree Dissertation"`
-- Remove the **upper** `insertDivider` call (keep only the lower one)
-- Keep font sizes and Academic Blue color scheme identical to PhD
+- University name: 26pt, color `1F3864`
+- Department: 16pt, color `1F3864`
+- Thesis type: `"博  士  学  位  论  文"`, 20pt, color `2F5496`, `spaceBefore: 32`
+- Add English subtitle after type: `"Doctor of Philosophy Dissertation"`, Times New Roman 12pt, color `7F7F7F`, `spaceAfter: 48`
+- Chinese title: 28pt, color `1F3864`
+- Add English title after Chinese title: Times New Roman 12pt, color `404040`, `spaceAfter: 56`
+- Author info: 14pt (not 12pt)
+- Add research direction row: `["研  究  方  向", "自然语言处理 · 机器学习"]`
+- Year footer: `spaceBefore: 44` (same as undergrad)
 
-### Fixed Skeleton for Generated Code
+### Master's Thesis Cover — Derived from Verified Pattern
 
-```js
-async function createThesisCover() {
-  await Word.run(async (context) => {
-    const body = context.document.body;
-    body.clear();
-    await context.sync();
+- Thesis type: `"硕  士  学  位  论  文"`, 20pt, color `2F5496`
+- English subtitle (optional): `"Master's Degree Dissertation"`, `spaceAfter: 48`
+- Font sizes and Academic Blue colors same as PhD
+- No English title after Chinese title (unlike PhD)
 
-    // 1. Page margins — thesis standard
-    const sections = context.document.sections;
-    sections.load("items");
-    await context.sync();
-    sections.items[0].set({ pageSetup: { topMargin:72, bottomMargin:72, leftMargin:85, rightMargin:85 } });
-    await context.sync();
+---
 
-    // 2. Define helper functions (addPara / setFont / insertDivider)
-    // ... paste the three helper functions ...
+### How to Adapt for Different Universities / Fields
 
-    // 3. Insert content following the layout rhythm
-    // ...
+Only these values need changing — the structure and helpers remain identical:
 
-    // 4. Page break (end of cover)
-    body.insertBreak(Word.BreakType.page, Word.InsertLocation.end);
-
-    await context.sync();
-    console.log("✅ Thesis cover generated");
-  });
-}
-
-createThesisCover().catch(console.error);
-```
+| Field | Where to change |
+|-------|----------------|
+| University name | `setFont(uniPara, "YOUR_UNIVERSITY", ...)` |
+| Department | `setFont(deptPara, "YOUR_DEPARTMENT", ...)` |
+| Thesis title | `setFont(titlePara, "YOUR_TITLE", ...)` |
+| Author / advisor / major / date | values in `infoItems` array |
+| Footer date & city | `setFont(yearPara, "YOUR_DATE · YOUR_CITY", ...)` |

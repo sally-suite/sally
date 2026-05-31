@@ -139,15 +139,14 @@ function addMetaLine(label, value) {
 | `wdStory` | 6 | `selection.EndOf(6, 0)` — move to end of document |
 | `wdPageBreak` | 7 | `selection.InsertBreak(7)` — insert page break |
 
-### 8. Overall Structure: Clear → Set Page Setup → Insert Content → Page Break
+### 8. Overall Structure: Preserve Existing Content → Set Page Setup → Insert Content → Page Break
 
 ```js
 const app = wps.WpsApplication();
 const doc = app.ActiveDocument;
 const selection = doc.Application.Selection;
 
-// 1. Clear document
-doc.Content.Delete();
+// 1. Preserve existing content; do not clear the document
 
 // 2. Set page margins
 doc.PageSetup.TopMargin = 48;
@@ -155,7 +154,7 @@ doc.PageSetup.BottomMargin = 48;
 doc.PageSetup.LeftMargin = 72;
 doc.PageSetup.RightMargin = 72;
 
-// 3. Move to end (document is now empty)
+// 3. Move to the insertion point where the cover should be created
 selection.EndOf(6, 0);
 
 // 4. Insert cover content using helper functions...
@@ -473,8 +472,7 @@ function createBusinessReportCover() {
     return (b << 16) | (g << 8) | r;
   }
 
-  // ── 1. Clear document ────────────────────────────────────────────────
-  doc.Content.Delete();
+  // ── 1. Preserve existing content; do not clear the document ─────────
 
   // ── 2. Page Margins — business report standard ───────────────────────
   doc.PageSetup.TopMargin = 48;
@@ -771,8 +769,7 @@ function createBusinessReportCover() {
     return (b << 16) | (g << 8) | r;
   }
 
-  // 1. Clear + set page margins
-  doc.Content.Delete();
+  // 1. Preserve existing content; do not clear the document
   doc.PageSetup.TopMargin = 48;
   doc.PageSetup.BottomMargin = 48;
   doc.PageSetup.LeftMargin = 72;
@@ -793,4 +790,3 @@ function createBusinessReportCover() {
 
 createBusinessReportCover();
 ```
-

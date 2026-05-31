@@ -427,7 +427,6 @@ async function loadNormalParaStyle(ctx: Word.RequestContext): Promise<WordStyleC
         const sName = (p as any).style ?? '';
         return /^normal$/i.test(s) || /^normal$/i.test(sName) || s === 'normal';
     });
-    console.log('normalPara', normalPara)
 
     if (normalPara) {
         const raw = await loadParaStyle(ctx, normalPara);
@@ -783,7 +782,6 @@ async function cmdInsertAfterWithRef(
         const resolved = resolveAnchor(cmd.anchor);
         const idx = resolved.type === 'paragraph' ? resolved.index : 0;
         const cached = paragraphStyleCache.get(idx);
-        console.log('isInsertHeading', isInsertHeading, 'cached', cached)
         if (isInsertHeading) {
             // 插入标题：直接用锚点样式
             style = cached
@@ -794,18 +792,15 @@ async function cmdInsertAfterWithRef(
             style = (cached && !cached.isHeading)
                 ? mergeStyleWithFallback(cached.rawStyle)
                 : normalStyle;
-
-            console.log('normalStyle', normalStyle)
         }
     } else {
         // table cell 仍需实时读取（表格不在 cache 里）
         const rawStyle = await loadCellStyle(ctx, entry.obj);
         style = mergeStyleWithFallback(rawStyle);
     }
-    console.log('style', style)
-    console.log(cmd.text)
+
     const ooxmls = await markdownToWordOOXML(cmd.text || '', style);
-    console.log(ooxmls[0].ooxml)
+
     const tailRange = insertionTail.get(cmd.anchor);
     const isBefore = cmd.position === 'before';
 

@@ -118,8 +118,10 @@ export default function SessionList({ trigger }: ISessionListProps) {
     }, [currentProject]);
 
     useEffect(() => {
-        loadSessions();
-    }, [loadSessions]);
+        if (open) {
+            loadSessions();
+        }
+    }, [open, loadSessions]);
 
     // ── Infinite scroll ────────────────────────────────────────────────────
     const loadMore = useCallback(async () => {

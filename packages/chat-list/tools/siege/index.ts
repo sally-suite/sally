@@ -55,12 +55,16 @@ Syntax:
     func: async ({ command, context, plugin }: { command: string, context: ChatState, plugin: any }) => {
         const parsed = parseCommand(command);
         const dynamicTools = plugin?.dynamicTools || [];
+        const dynamicToolMeta = plugin?.dynamicToolMeta || {};
 
         switch (parsed.type) {
             case 'tool': {
-                const { result, newDynamicTools } = await handleToolCommand(parsed.action, parsed.args, context, dynamicTools);
+                const { result, newDynamicTools, newDynamicToolMeta } = await handleToolCommand(parsed.action, parsed.args, context, dynamicTools, dynamicToolMeta);
                 if (newDynamicTools && plugin) {
                     plugin.dynamicTools = newDynamicTools;
+                }
+                if (newDynamicToolMeta && plugin) {
+                    plugin.dynamicToolMeta = newDynamicToolMeta;
                 }
                 return result;
             }

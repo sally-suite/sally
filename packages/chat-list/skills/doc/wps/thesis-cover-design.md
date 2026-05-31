@@ -123,7 +123,7 @@ function hexToBGR(hex) {
 | `wdCollapseEnd` | 0 | `selection.Collapse(0)` — collapse to end of selection |
 | `wdPageBreak` | 7 | `selection.InsertBreak(7)` — insert page break |
 
-### 8. Overall Structure: Clear → Set Page Setup → Insert Content → Page Break
+### 8. Overall Structure: Preserve Existing Content → Set Page Setup → Insert Content → Page Break
 
 ```js
 const wps = window.wps || (window as any).wps;
@@ -131,8 +131,7 @@ const app = wps.WpsApplication();
 const doc = app.ActiveDocument;
 const selection = doc.Application.Selection;
 
-// 1. Clear document
-doc.Content.Delete();
+// 1. Preserve existing content; do not clear the document
 
 // 2. Set page margins
 doc.PageSetup.TopMargin = 72;
@@ -140,7 +139,7 @@ doc.PageSetup.BottomMargin = 72;
 doc.PageSetup.LeftMargin = 85;
 doc.PageSetup.RightMargin = 85;
 
-// 3. Move to end (document is now empty, but good practice)
+// 3. Move to the insertion point where the cover should be created
 selection.EndOf(6, 0);
 
 // 4. Insert cover content using helper functions...
@@ -340,8 +339,7 @@ function createUndergraduateCover() {
     return (b << 16) | (g << 8) | r;
   }
 
-  // ── 1. Clear document ────────────────────────────────────────────────
-  doc.Content.Delete();
+  // ── 1. Preserve existing content; do not clear the document ─────────
 
   // ── 2. Page Margins ──────────────────────────────────────────────────
   doc.PageSetup.TopMargin = 72;
@@ -349,7 +347,7 @@ function createUndergraduateCover() {
   doc.PageSetup.LeftMargin = 85;
   doc.PageSetup.RightMargin = 85;
 
-  // Move to end (document is now empty)
+  // Move to the insertion point where the cover should be created
   selection.EndOf(6, 0);
 
   // ── 3. Helper: Insert paragraph with formatting ──────────────────────
@@ -478,8 +476,7 @@ function createPhDCover() {
     return (b << 16) | (g << 8) | r;
   }
 
-  // ── 1. Clear document ────────────────────────────────────────────────
-  doc.Content.Delete();
+  // ── 1. Preserve existing content; do not clear the document ─────────
 
   // ── 2. Page Margins ──────────────────────────────────────────────────
   doc.PageSetup.TopMargin = 72;
@@ -627,8 +624,7 @@ function createThesisCover() {
     return (b << 16) | (g << 8) | r;
   }
 
-  // 1. Clear + set page margins
-  doc.Content.Delete();
+  // 1. Preserve existing content; do not clear the document
   doc.PageSetup.TopMargin = 72;
   doc.PageSetup.BottomMargin = 72;
   doc.PageSetup.LeftMargin = 85;
@@ -658,7 +654,7 @@ createThesisCover();
 |-----------|--------------|-----------|
 | **Get document** | `context.document` | `wps.WpsApplication().ActiveDocument` |
 | **Get selection** | N/A (use ranges) | `doc.Application.Selection` |
-| **Clear document** | `body.clear()` + `context.sync()` | `doc.Content.Delete()` |
+| **Preserve document content** | Keep existing body and insert cover without wiping content | Omit `doc.Content.Delete()` |
 | **Set page margins** | `sections.items[0].set({ pageSetup: {...} })` | `doc.PageSetup.TopMargin = 72` etc. |
 | **Insert paragraph** | `body.insertParagraph(text, loc)` | `selection.TypeParagraph()` + `selection.TypeText(text)` |
 | **Set font** | `range.font.set({...})` | `range.Font.Name = "..."`, `range.Font.Size = 12`, etc. |

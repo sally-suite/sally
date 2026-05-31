@@ -2,6 +2,11 @@
 import { ChatState } from 'chat-list/types/plugin';
 import { adaptMCPTools } from 'chat-list/mcp';
 
+type DynamicToolMeta = {
+    installedAt: number;
+    lastUsedAt: number;
+};
+
 const buildAvailableTools = async (context: ChatState) => {
     const localTools = context.tools || [];
     const registry = context.mcpRegistry;
@@ -24,7 +29,13 @@ const buildAvailableTools = async (context: ChatState) => {
     }
 };
 
-export const handleToolCommand = async (action: string, args: string[], context: ChatState, dynamicTools: string[]): Promise<{ result: string, newDynamicTools?: string[] }> => {
+export const handleToolCommand = async (
+    action: string,
+    args: string[],
+    context: ChatState,
+    dynamicTools: string[],
+    dynamicToolMeta: Record<string, DynamicToolMeta> = {}
+): Promise<{ result: string, newDynamicTools?: string[], newDynamicToolMeta?: Record<string, DynamicToolMeta> }> => {
     const tools = await buildAvailableTools(context);
     
     if (action === 'search') {
@@ -45,15 +56,37 @@ export const handleToolCommand = async (action: string, args: string[], context:
         if (!tool) return { result: `Tool "${name}" not found.` };
         
         if (dynamicTools.includes(name)) return { result: `Tool "${name}" is already installed.` };
-        
-        if (dynamicTools.length >= 5) {
-            return { result: 'You can only install up to 5 dynamic tools. Please uninstall one first.' };
+
+        const now = Date.now();
+        let nextTools = [...dynamicTools];
+        let nextMeta = { ...dynamicToolMeta };
+        let evictedTool = '';
+
+        if (nextTools.length >= 5) {
+            const removable = nextTools
+                .map((toolName) => ({
+                    name: toolName,
+                    score: nextMeta[toolName]?.lastUsedAt ?? nextMeta[toolName]?.installedAt ?? 0,
+                }))
+                .sort((a, b) => a.score - b.score);
+            evictedTool = removable[0]?.name || '';
+            if (evictedTool) {
+                nextTools = nextTools.filter((toolName) => toolName !== evictedTool);
+                delete nextMeta[evictedTool];
+            }
         }
 
-        const newTools = [...dynamicTools, name];
+        nextTools = [...nextTools, name];
+        nextMeta[name] = {
+            installedAt: now,
+            lastUsedAt: now,
+        };
         return { 
-            result: `Tool "${name}" installed successfully. You can now call it directly.`,
-            newDynamicTools: newTools
+            result: evictedTool
+                ? `Tool "${name}" installed successfully. Auto-uninstalled least recently used tool "${evictedTool}". You can now call it directly.`
+                : `Tool "${name}" installed successfully. You can now call it directly.`,
+            newDynamicTools: nextTools,
+            newDynamicToolMeta: nextMeta
         };
     }
 
@@ -62,9 +95,12 @@ export const handleToolCommand = async (action: string, args: string[], context:
         if (!dynamicTools.includes(name)) return { result: `Tool "${name}" is not installed.` };
         
         const newTools = dynamicTools.filter(t => t !== name);
+        const nextMeta = { ...dynamicToolMeta };
+        delete nextMeta[name];
         return { 
             result: `Tool "${name}" uninstalled successfully.`,
-            newDynamicTools: newTools
+            newDynamicTools: newTools,
+            newDynamicToolMeta: nextMeta
         };
     }
 

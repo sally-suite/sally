@@ -47,6 +47,11 @@ export type ModeType = 'chat' | 'custom' | 'mixed' | string;
 
 export type Platform = 'google' | 'office' | 'only' | 'chrome' | 'wps' | 'other';
 
+type DynamicToolMeta = {
+    installedAt: number;
+    lastUsedAt: number;
+};
+
 export interface FileAccept {
     image?: boolean;
     xlsx?: boolean;
@@ -268,9 +273,49 @@ export abstract class ChatPluginBase implements IChatPlugin {
     };
     tools: string[] = [];
     dynamicTools: string[] = [];
+    dynamicToolMeta: Record<string, DynamicToolMeta> = {};
     dynamicSkills: { name: string, instruction: string }[] = [];
     agents: string[] = [];
     injectContext: () => Promise<string>;
+    touchDynamicTool(name: string) {
+        const now = Date.now();
+        const meta = this.dynamicToolMeta[name];
+        this.dynamicToolMeta = {
+            ...this.dynamicToolMeta,
+            [name]: {
+                installedAt: meta?.installedAt ?? now,
+                lastUsedAt: now,
+            }
+        };
+    }
+    removeDynamicToolMeta(name: string) {
+        if (!this.dynamicToolMeta[name]) {
+            return;
+        }
+        const nextMeta = { ...this.dynamicToolMeta };
+        delete nextMeta[name];
+        this.dynamicToolMeta = nextMeta;
+    }
+    buildToolRegistryInstruction(args: {
+        installedToolDescription?: string;
+        availableToolDescription?: string;
+        skillDescription?: string;
+    }) {
+        const { installedToolDescription, availableToolDescription, skillDescription } = args;
+        const sections: string[] = [];
+
+        if (skillDescription) {
+            sections.push(`## Available skills to install:\n${skillDescription}\n\n**IMPORTANT RULES**:\n- To use a skill, call \`siege "skill install <name>"\` to load its instructions.\n- To uninstall a skill, call \`siege "skill uninstall <name>"\`.`);
+        }
+
+        if (this.dynamicSkills && this.dynamicSkills.length > 0) {
+            sections.push(`## Installed Skills (SOPs):\n${this.dynamicSkills.map(s => `### ${s.name}\n${s.instruction}`).join('\n\n')}`);
+        }
+
+        sections.push(`## Tool Registry State:\n- Installed tools: ${installedToolDescription || 'None'}\n- Available tools not installed: ${availableToolDescription || 'None'}\n\n**IMPORTANT RULES**:\n- Only call tools in the installed list directly.\n- For a tool that is not installed, call \`siege "tool install <name>"\` first.\n- Do not uninstall tools unless the user explicitly asks or the system needs to free capacity.\n- The host may auto-uninstall the least recently used tool if the installed tool cap is reached.`);
+
+        return sections.join('\n\n');
+    }
     buildChatMessage(content: string | React.ReactNode, type: ChatMessageType = 'text', to?: string, role?: Role, alt?: string): IChatMessage {
         // let msgContent = content;
 
@@ -449,7 +494,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     buildTools = async (agentTools: IAgentToolItem[]) => {
         const { tools, mcpRegistry, docType } = this.context;
         if (agentTools.length <= 0) {
-            return { toolMap: {}, tools: void 0 };
+            return { toolMap: {}, tools: void 0, toolDescription: '', skillDescription: '', installedToolDescription: '', availableToolDescription: '' };
         }
 
         const enableToolMap: { [x: string]: boolean } = agentTools
@@ -484,6 +529,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
             return acc;
         }, {} as Record<string, any>);
 
+        const installedDynamicToolSet = new Set(this.dynamicTools);
+
         // ✅ 前两个作为默认工具，直接加载
         const defaultTools = deduplicatedAllTools.slice(0, 2);
         // ✅ 第三个起走动态加载
@@ -517,6 +564,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 };
             }).filter(Boolean);
 
+            const installedToolDescription = deduplicatedAllTools
+                .filter(tool => defaultToolMap[tool.name] || installedDynamicToolSet.has(tool.name))
+                .map(t => `*${t.name}*: ${t.description}`)
+                .join('\n');
+            const availableToolDescription = deduplicatedAllTools
+                .filter(tool => !defaultToolMap[tool.name] && !installedDynamicToolSet.has(tool.name))
+                .map(t => `*${t.name}*: ${t.description}`)
+                .join('\n');
+
             const lazyTools = [siegeTool];
             const lazyToolMap = lazyTools.reduce((acc, tool) => {
                 if (tool.name) acc[tool.name] = tool;
@@ -548,20 +604,26 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     ...lazyToolMap,      // siege tool
                 },
                 toolDescription,
-                skillDescription
+                skillDescription,
+                installedToolDescription,
+                availableToolDescription
             };
         }
 
         // 所有工具都在前两个以内，全部直接加载
         return {
             toolMap,
-            tools: defaultToolList.length === 0 ? undefined : defaultToolList
+            tools: defaultToolList.length === 0 ? undefined : defaultToolList,
+            toolDescription: defaultToolList.map(t => `*${t.function.name}*: ${t.function.description}`).join('\n'),
+            skillDescription: '',
+            installedToolDescription: defaultTools.map(t => `*${t.name}*: ${t.description}`).join('\n'),
+            availableToolDescription: ''
         };
     };
     buildAllTools = async () => {
         const agentTools: IAgentToolItem[] = this.getTools();
 
-        const { toolMap = {}, tools = [], toolDescription, skillDescription } = await this.buildTools(agentTools);
+        const { toolMap = {}, tools = [], toolDescription, skillDescription, installedToolDescription, availableToolDescription } = await this.buildTools(agentTools);
 
         return {
             tools: tools,
@@ -569,7 +631,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 ...toolMap,
             },
             toolDescription,
-            skillDescription
+            skillDescription,
+            installedToolDescription,
+            availableToolDescription
         };
     };
     handleTools = async (tool_call: ToolFunctinCall, toolMap: { [x: string]: ITool }, message: any, dataContext: any) => {
@@ -580,6 +644,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const tool = toolMap[name];
         if (!tool) {
             return `Tool '${name}' is not registered. Call 'siege' tool with command 'tool install ${name}' first.`;
+        }
+        if (this.dynamicTools.includes(name)) {
+            this.touchDynamicTool(name);
         }
         if (tool.parameters) {
             console.log('tool.parameters', tool.parameters)
@@ -1109,20 +1176,14 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
 
                 // ------------------ Moved inside ------------------
-                const { tools, toolMap, toolDescription, skillDescription } = await this.buildAllTools();
+                const { tools, toolMap, installedToolDescription, availableToolDescription, skillDescription } = await this.buildAllTools();
                 let instruction = this.instruction;
 
-                if (skillDescription) {
-                    instruction += `\n\n## Available skills to install:\n${skillDescription}\n\n**IMPORTANT RULES**:\n- To use a skill, call \`siege "skill install <name>"\` to load its instructions.\n- To uninstall a skill, call \`siege "skill uninstall <name>"\`.`;
-                }
-
-                if (this.dynamicSkills && this.dynamicSkills.length > 0) {
-                    instruction += `\n\n## Installed Skills (SOPs):\n${this.dynamicSkills.map(s => `### ${s.name}\n${s.instruction}`).join('\n\n')}`;
-                }
-
-                if (toolDescription) {
-                    instruction += `\n\n## Available tools to install:\n${toolDescription}\n\n**IMPORTANT RULES**:\n- To use a tool not in your current list, call \`siege "tool install <name>"\`.\n- To remove a tool, call \`siege "tool uninstall <name>"\`. \n- **You can only have up to 5 dynamic tools installed at once.**`;
-                }
+                instruction += `\n\n${this.buildToolRegistryInstruction({
+                    installedToolDescription,
+                    availableToolDescription,
+                    skillDescription
+                })}`;
 
                 if (dataContext) {
                     instruction += `\n\n${dataContext}`;
@@ -1533,17 +1594,14 @@ You have a single meta-tool \`siege(command: string)\` to manage your environmen
                 setTyping(true);
                 setStatus('typing');
 
-                const { tools = [], toolMap, toolDescription, skillDescription } = await this.buildAllTools();
+                const { tools = [], toolMap, installedToolDescription, availableToolDescription, skillDescription } = await this.buildAllTools();
                 let instruction = this.instruction;
 
-
-                if (skillDescription) {
-                    instruction += `\n\n## All available skills:\n${skillDescription}\n\n**IMPORTANT RULES**:\n\n- If you want to use a skill that is not in the list, you must use the 'siege' tool with command 'skill install <skill_name>' to load its instructions first.\n- You can use the \`save_as_skill\` tool to save repeatable complex workflows or technical instructions as a permanent skill tool.`;
-                }
-
-                if (toolDescription) {
-                    instruction += `\n\n## All available tools:\n${toolDescription}\n\n**IMPORTANT RULES**:\n\nIf you want to use a tool that is not in tools, you must use the 'siege' tool with command 'tool install <tool_name>' to load the schema first. \n**You can only use 3 tools at the same time.**`;
-                }
+                instruction += `\n\n${this.buildToolRegistryInstruction({
+                    installedToolDescription,
+                    availableToolDescription,
+                    skillDescription
+                })}`;
 
                 if (dataContext) {
                     instruction += `\n\n${dataContext}`;
