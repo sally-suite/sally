@@ -24,7 +24,7 @@ export const func = async ({ operations }: {
 
     const result = await docApi.executeCommands(commands);
     if (result.success) {
-        result.message = (result.message || '') + '\n\nIMPORTANT: The TOC field has been inserted but may show placeholder text. The user needs to right-click the TOC → "Update Field" (or save and re-open the document) to populate it with actual headings. After insertion, document anchors have changed — call read_document or get_document_map to refresh them before any other operation.';
+        result.message = (result.message || '') + '\n\nIMPORTANT: The TOC field has been inserted but may show placeholder text. The user needs to right-click the TOC → "Update Field" (or save and re-open the document) to populate it with actual headings. After insertion, document anchors have changed — call read_document or get_document_map to refresh them before any other operation.\n\nPAGE LAYOUT: The table of contents should occupy its own separate page. Use insert_page_break to add a page break before the TOC title (if a title was provided) or before the TOC field itself, and another page break after the TOC field, so the TOC is isolated on a single page.';
     }
     return result;
 };

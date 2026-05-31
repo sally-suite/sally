@@ -86,8 +86,8 @@ When the conversion is complete, use the following tools to insert the content i
    - After all chunks are sent, call `commit_text_insert(anchor?: string, style?: string)` to finalize the insertion. Use `anchor` (e.g., '§1') to specify the location.
 
 2. **For Short Content (<=2000 characters)**:
-   - Use `insert_after(operations: { anchor: string, style: string, text: string }[])` to insert the content directly.
-   - Example: `insert_after({ operations: [{ anchor: '§1', style: 'P', text: '...' }] })`.
+   - Use `insert_element(operations: { anchor: string, style: string, text: string }[])` to insert the content directly.
+   - Example: `insert_element({ operations: [{ anchor: '§1', style: 'P', text: '...' }] })`.
 
 ## Additional Instructions:
 

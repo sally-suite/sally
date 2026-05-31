@@ -536,6 +536,18 @@ class OOXMLConverter {
                 if (fldChar) { i++; continue; }
 
                 // ── 普通 run ────────────────────────────────────
+                // 检测分页符/换行符
+                const brNodes = child.getElementsByTagName('w:br');
+                for (let k = 0; k < brNodes.length; k++) {
+                    const brType = brNodes[k].getAttribute('w:type');
+                    if (brType === 'page') {
+                        text += '{PAGEBREAK}';
+                    } else {
+                        // 普通换行符
+                        text += '\n';
+                    }
+                }
+
                 const textNodes = child.getElementsByTagName('w:t');
                 let runText = '';
                 for (let j = 0; j < textNodes.length; j++) {
@@ -1015,10 +1027,10 @@ class OOXMLConverter {
                     }
 
                     if (inTOC) {
-                        // 输出占位符（只输出一次）
+                        // 输出 TOC-START（只输出一次）
                         if (!tocMarkerOutput) {
-                            const prefix = this.showParagraphNumber ? `§${paragraphIndex}|` : '';
-                            result += `[${prefix}TOC]\n\n`;
+                            const tocPrefix = this.showParagraphNumber ? `§${paragraphIndex}|` : '';
+                            result += `[${tocPrefix}TOC-START]\n\n`;
                             tocMarkerOutput = true;
                         }
 
@@ -1033,6 +1045,13 @@ class OOXMLConverter {
                         }
 
                         if (exitTOC) {
+                            // 输出 TOC-END 标记
+                            // - field 模式：end 所在段落属于 TOC，使用当前索引
+                            // - 非 field 模式：当前段落已非 TOC，上一个段落才是 TOC 末尾
+                            const tocEndIndex = tocByField ? paragraphIndex : paragraphIndex - 1;
+                            const tocEndPrefix = this.showParagraphNumber ? `§${tocEndIndex}|` : '';
+                            result += `[${tocEndPrefix}TOC-END]\n\n`;
+
                             inTOC = false;
                             tocByField = false;
                             tocDepth = 0;

@@ -47,7 +47,7 @@ export class Paper extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['get_document_map', 'read_document', 'search', 'get_page_content', 'append_text_chunk', 'commit_text_insert', 'get_comments', 'reply_to_comments', 'code_interpreter', 'apply_style', 'insert_after', 'delete_element', 'replace_cell', 'add_comment', 'replace_text', 'ensure_bookmark', 'create_slide'];
+  tools: any[] = ['get_document_map', 'read_document', 'search', 'get_page_content', 'append_text_chunk', 'commit_text_insert', 'get_comments', 'reply_to_comments', 'code_interpreter', 'apply_style', 'insert_element', 'delete_element', 'replace_cell', 'add_comment', 'replace_text', 'ensure_bookmark', 'create_slide'];
 
   agents: any[] = [];
   // injectContext = async () => {

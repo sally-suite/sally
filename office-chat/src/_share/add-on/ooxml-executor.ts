@@ -119,6 +119,8 @@ function buildRawStyleFromParagraph(para: Word.Paragraph): Partial<WordStyleConf
             fontSize,
             fontFamily: para.font?.name || undefined,
             bold: (para.font?.bold === undefined) ? undefined : para.font.bold,
+            italic: (para.font?.italic === undefined) ? undefined : para.font.italic,
+            underline: (para.font?.underline === undefined) ? undefined : (para.font.underline !== Word.UnderlineType.none),
             color: para.font?.color || undefined,
             alignment: para ? mapAlignment(para.alignment) : undefined,
             spaceBefore: para ? safeNum(para.spaceBefore) : undefined,
@@ -142,6 +144,8 @@ function mergeStyleWithFallback(raw: Partial<WordStyleConfig> | null): WordStyle
             fontSize: p.fontSize ?? f.fontSize,
             fontFamily: p.fontFamily ?? f.fontFamily,
             bold: p.bold ?? f.bold ?? false,
+            italic: p.italic ?? f.italic ?? false,
+            underline: p.underline ?? f.underline ?? false,
             color: p.color ?? f.color,
             alignment: p.alignment ?? f.alignment,
             spaceBefore: p.spaceBefore ?? f.spaceBefore,
@@ -150,6 +154,33 @@ function mergeStyleWithFallback(raw: Partial<WordStyleConfig> | null): WordStyle
             firstLineIndent: p.firstLineIndent ?? f.firstLineIndent,
         } as ParagraphStyle,
     };
+}
+
+/**
+ * 从候选样式中取出现频率最高的（按 fontSize + fontFamily 组合分组）
+ */
+function pickMostFrequentStyle(candidates: Partial<WordStyleConfig>[]): Partial<WordStyleConfig> | null {
+    if (candidates.length === 0) return null;
+
+    const freq = new Map<string, { count: number; style: Partial<WordStyleConfig> }>();
+    for (const s of candidates) {
+        const key = `${s.paragraph?.fontSize ?? ''}_${s.paragraph?.fontFamily ?? ''}`;
+        const existing = freq.get(key);
+        if (existing) {
+            existing.count++;
+        } else {
+            freq.set(key, { count: 1, style: s });
+        }
+    }
+
+    let best: { count: number; style: Partial<WordStyleConfig> } | null = null;
+    const entries = Array.from(freq.values());
+    for (const entry of entries) {
+        if (!best || entry.count > best.count) {
+            best = entry;
+        }
+    }
+    return best?.style ?? null;
 }
 
 /**
@@ -176,7 +207,9 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
 
     const applied: ICommand[] = [];
     const failed: Array<{ command: ICommand; reason: string }> = [];
-
+    if (typeof OfficeExtension !== 'undefined' && OfficeExtension.config) {
+        OfficeExtension.config.extendedErrorLogging = true;
+    }
     try {
         await Word.run(async (ctx) => {
             // ── 一次性解析所有锚点 ────────────────────────────
@@ -187,6 +220,46 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
             paragraphs.load('items');
             tables.load('items');
             await ctx.sync();
+
+            // 批量加载所有段落的样式属性（在预缓存阶段完成所有 sync，避免后续多次 sync 导致 proxy 引用失效）
+            for (const para of paragraphs.items) {
+                para.load([
+                    'styleBuiltIn', 'style',
+                    'font/size', 'font/name', 'font/bold', 'font/color','font/italic', 'font/underline',
+                    'alignment', 'spaceBefore', 'spaceAfter',
+                    'lineSpacing', 'lineSpacingRule', 'firstLineIndent',
+                    
+                ]);
+            }
+            await ctx.sync();
+
+            // 构建 paragraphStyleCache (index → rawStyle + isHeading)，并确定 normalStyle
+            const paragraphStyleCache: ParagraphStyleCache = new Map();
+            // 收集所有非标题段落的样式，取出现频率最高的作为 normalStyle
+            const normalCandidates: Partial<WordStyleConfig>[] = [];
+
+            for (let i = 0; i < paragraphs.items.length; i++) {
+                const para = paragraphs.items[i];
+                const builtIn = (para as any).styleBuiltIn ?? '';
+                const styleName = (para as any).style ?? '';
+                const isHeading = isHeadingStyle(builtIn) || isHeadingStyle(styleName);
+                const rawStyle = buildRawStyleFromParagraph(para);
+
+                paragraphStyleCache.set(i, { rawStyle, isHeading });
+
+                if (!isHeading) {
+                    // 过滤掉空段落（没有字体信息的）
+                    if (rawStyle.paragraph?.fontSize) {
+                        normalCandidates.push(rawStyle);
+                    }
+                }
+            }
+
+            // 取众数：按 fontSize + fontFamily 组合分组，找出现最多的
+            const mostFrequentRaw = pickMostFrequentStyle(normalCandidates);
+            const normalStyle: WordStyleConfig = mostFrequentRaw
+                ? mergeStyleWithFallback(mostFrequentRaw)
+                : getStyleConfig(i18n.resolvedLanguage || 'en-US');
 
             // ── 构建 ResolvedMap ──────────────────────────────
             const map: ResolvedMap = new Map();
@@ -228,8 +301,8 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
             }
 
             // ── 逐条执行 ──────────────────────────────────────
-            // insertionTail: 记录每个锚点最后一次 insert_after 插入的末尾 Range
-            // 用于保证多条 insert_after 到同一锚点时，顺序正确（链式追加）
+            // insertionTail: 记录每个锚点最后一次 insert_element 插入的末尾 Range
+            // 用于保证多条 insert_element 到同一锚点时，顺序正确（链式追加）
             const insertionTail: Map<string, Word.Range> = new Map();
             const dummyParas: Word.Paragraph[] = []; // 存储临时隔离段落
 
@@ -239,10 +312,14 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
                 if (!map.has(baseAnchor)) continue;
 
                 try {
-                    await executeSingleCommandWithRef(ctx, cmd, map, insertionTail, dummyParas);
+                    await executeSingleCommandWithRef(ctx, cmd, map, paragraphStyleCache, normalStyle, insertionTail, dummyParas);
                     await ctx.sync();
                     applied.push(cmd);
                 } catch (e: any) {
+                    console.log("Error: " + e);
+                    if (e instanceof OfficeExtension.Error) {
+                        console.log("Debug info: " + JSON.stringify(e.debugInfo));
+                    }
                     failed.push({ command: cmd, reason: e.message });
                 }
             }
@@ -254,6 +331,10 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
             await ctx.sync();
         });
     } catch (e: any) {
+        console.log("Error: " + e);
+        if (e instanceof OfficeExtension.Error) {
+            console.log("Debug info: " + JSON.stringify(e.debugInfo));
+        }
         // Word.run 本身抛出的异常（如文档不可用）
         const optimizeCmd = (c: ICommand) => {
             return { action: c.action, anchor: c.anchor } as ICommand;
@@ -305,6 +386,12 @@ type ResolvedEntry =
 
 type ResolvedMap = Map<string, ResolvedEntry>;
 
+type StyleCacheEntry = {
+    rawStyle: Partial<WordStyleConfig>;
+    isHeading: boolean;
+};
+type ParagraphStyleCache = Map<number, StyleCacheEntry>;
+
 function getParaEntry(map: ResolvedMap, anchor: string): Word.Paragraph {
     const entry = map.get(anchor);
     if (!entry) throw new Error(`${anchor} not found`);
@@ -319,20 +406,54 @@ function getTableEntry(map: ResolvedMap, anchor: string): Word.Table {
     return entry.obj;
 }
 
+/**
+ * 从文档中读取第一个 Normal（正文）段落的实际样式
+ * 找不到时才降级到 getStyleConfig fallback
+ */
+async function loadNormalParaStyle(ctx: Word.RequestContext): Promise<WordStyleConfig> {
+    const body = ctx.document.body;
+    const paragraphs = body.paragraphs;
+    paragraphs.load('items');
+    await ctx.sync();
+
+    // 加载所有段落的 style/styleBuiltIn，找第一个 Normal
+    for (const para of paragraphs.items) {
+        para.load(['styleBuiltIn', 'style']);
+    }
+    await ctx.sync();
+
+    const normalPara = paragraphs.items.find(p => {
+        const s = (p as any).styleBuiltIn ?? '';
+        const sName = (p as any).style ?? '';
+        return /^normal$/i.test(s) || /^normal$/i.test(sName) || s === 'normal';
+    });
+    console.log('normalPara', normalPara)
+
+    if (normalPara) {
+        const raw = await loadParaStyle(ctx, normalPara);
+        return mergeStyleWithFallback(raw);
+    }
+
+    // 文档中没有 Normal 段落，降级用 getStyleConfig
+    return getStyleConfig(i18n.resolvedLanguage || 'en-US');
+}
+
 // ─────────────────────────────────────────────
 // 样式工具
 // ─────────────────────────────────────────────
 
-async function loadParaStyle(ctx: Word.RequestContext, para: Word.Paragraph): Promise<Partial<WordStyleConfig>> {
-    para.load(['font/size', 'font/name', 'font/bold', 'font/color',
+async function loadParaStyle(ctx: Word.RequestContext, para: Word.Paragraph): Promise<Partial<WordStyleConfig> & { _builtInStyle?: string }> {
+    para.load(['font/size', 'font/name', 'font/bold', 'font/color', 'font/italic', 'font/underline',
         'alignment', 'spaceBefore',
         'spaceAfter', 'lineSpacing', 'lineSpacingRule',
-        'firstLineIndent']);
+        'firstLineIndent', 'styleBuiltIn', 'style']);  // 新增 styleBuiltIn, style
 
     await ctx.sync();
-    return buildRawStyleFromParagraph(para);
-}
 
+    const raw = buildRawStyleFromParagraph(para);
+    // 把样式名透传出去，供调用方判断
+    return { ...raw, _builtInStyle: (para as any).styleBuiltIn ?? (para as any).style ?? '' };
+}
 async function loadCellStyle(ctx: Word.RequestContext, table: Word.Table, row = 0, col = 0): Promise<Partial<WordStyleConfig> | null> {
     const cell = table.getCell(row, col);
     cell.load('body');
@@ -441,11 +562,17 @@ async function cmdReplaceTextWithRef(
     ctx: Word.RequestContext,
     cmd: Extract<ICommand, { action: 'replace_text' }>,
     map: ResolvedMap,
+    paragraphStyleCache: ParagraphStyleCache,
+    normalStyle: WordStyleConfig,
     dummyParas: Word.Paragraph[],
 ): Promise<void> {
     const para = getParaEntry(map, cmd.anchor);
-    const rawStyle = await loadParaStyle(ctx, para);
-    const style = mergeStyleWithFallback(rawStyle);
+    const resolved = resolveAnchor(cmd.anchor);
+    const idx = resolved.type === 'paragraph' ? resolved.index : 0;
+    const cached = paragraphStyleCache.get(idx);
+    const style = cached
+        ? mergeStyleWithFallback(cached.rawStyle)
+        : normalStyle;
     const ooxmls = await markdownToWordOOXML(cmd.new_text || '', style);
     let range = para.getRange(Word.RangeLocation.content);
     if (ooxmls?.length > 0) {
@@ -532,7 +659,7 @@ async function cmdApplyStyleWithRef(
  */
 async function cmdInsertAtDocumentStart(
     ctx: Word.RequestContext,
-    cmd: Extract<ICommand, { action: 'insert_after' }>,
+    cmd: Extract<ICommand, { action: 'insert_element' }>,
     body: Word.Body,
     insertionTail: Map<string, Word.Range>,
     dummyParas: Word.Paragraph[],
@@ -612,11 +739,28 @@ async function cmdInsertAtDocumentStart(
     }
 }
 
+const HEADING_BUILTIN_STYLES = new Set([
+    'Heading1', 'Heading2', 'Heading3', 'Heading4', 'Heading5', 'Heading6',
+    'heading1', 'heading2', 'heading3', 'heading4', 'heading5', 'heading6',
+    'Title', 'Subtitle',
+    // styleBuiltIn 枚举值（Office JS 用驼峰）
+    'heading1', 'heading2', 'heading3', 'heading4', 'heading5', 'heading6',
+]);
+
+function isHeadingStyle(builtIn: string | undefined): boolean {
+    if (!builtIn) return false;
+    // Office JS styleBuiltIn 返回如 "heading1"，style 返回如 "Heading 1"
+    return /^heading\d$/i.test(builtIn)
+        || /^Heading\s*\d$/i.test(builtIn)
+        || /^(title|subtitle)$/i.test(builtIn);
+}
 
 async function cmdInsertAfterWithRef(
     ctx: Word.RequestContext,
-    cmd: Extract<ICommand, { action: 'insert_after' }>,
+    cmd: Extract<ICommand, { action: 'insert_element' }>,
     map: ResolvedMap,
+    paragraphStyleCache: ParagraphStyleCache,
+    normalStyle: WordStyleConfig,
     insertionTail: Map<string, Word.Range>,
     dummyParas: Word.Paragraph[],
 ): Promise<void> {
@@ -629,13 +773,41 @@ async function cmdInsertAfterWithRef(
     }
 
     const wordStyle = STYLE_TAG_TO_WORD[cmd.style] ?? cmd.style;
-    const rawStyle = entry.type === 'paragraph'
-        ? await loadParaStyle(ctx, entry.obj)
-        : await loadCellStyle(ctx, entry.obj);
-    const style = mergeStyleWithFallback(rawStyle);
-    const ooxmls = await markdownToWordOOXML(cmd.text || '', style);
+    // 根据 cmd.style 判断 LLM 要插入的是标题还是正文
+    // 正文插入到标题下方时，不能继承标题样式
+    const isInsertHeading = isHeadingStyle(wordStyle);
 
+    // 从预构建缓存取样式，零额外 sync
+    let style: WordStyleConfig;
+    if (entry.type === 'paragraph') {
+        const resolved = resolveAnchor(cmd.anchor);
+        const idx = resolved.type === 'paragraph' ? resolved.index : 0;
+        const cached = paragraphStyleCache.get(idx);
+        console.log('isInsertHeading', isInsertHeading, 'cached', cached)
+        if (isInsertHeading) {
+            // 插入标题：直接用锚点样式
+            style = cached
+                ? mergeStyleWithFallback(cached.rawStyle)
+                : normalStyle;
+        } else {
+            // 插入正文：锚点是标题时用 normalStyle 代替，避免正文继承标题样式
+            style = (cached && !cached.isHeading)
+                ? mergeStyleWithFallback(cached.rawStyle)
+                : normalStyle;
+
+            console.log('normalStyle', normalStyle)
+        }
+    } else {
+        // table cell 仍需实时读取（表格不在 cache 里）
+        const rawStyle = await loadCellStyle(ctx, entry.obj);
+        style = mergeStyleWithFallback(rawStyle);
+    }
+    console.log('style', style)
+    console.log(cmd.text)
+    const ooxmls = await markdownToWordOOXML(cmd.text || '', style);
+    console.log(ooxmls[0].ooxml)
     const tailRange = insertionTail.get(cmd.anchor);
+    const isBefore = cmd.position === 'before';
 
     if (entry.type === 'paragraph') {
         let currentRange: Word.Range;
@@ -644,10 +816,11 @@ async function cmdInsertAfterWithRef(
             currentRange = tailRange;
         } else {
             // ── 修复核心 ──────────────────────────────────────────
-            // 直接在段落后插入空段落作为 buffer，拿到它的 Range
+            // 直接在段落前/后插入空段落作为 buffer，拿到它的 Range
             // 然后把内容插入 buffer 的 content 位置（replace），
             // 而不是 buffer 的 after（after 仍然可能被表格吸附）
-            const bufferPara = entry.obj.insertParagraph('', Word.InsertLocation.after);
+            const insertLoc = isBefore ? Word.InsertLocation.before : Word.InsertLocation.after;
+            const bufferPara = entry.obj.insertParagraph('', insertLoc);
             await ctx.sync();
 
             if (ooxmls?.length > 0) {
@@ -690,7 +863,7 @@ async function cmdInsertAfterWithRef(
             insertionTail.set(cmd.anchor, sep.getRange(Word.RangeLocation.whole));
         }
     } else {
-        // entry.type === 'table'（原有逻辑不变）
+        // entry.type === 'table'
         let currentRange: Word.Range;
 
         if (tailRange) {
@@ -699,16 +872,23 @@ async function cmdInsertAfterWithRef(
             currentRange = entry.obj.getRange(Word.RangeLocation.whole);
         }
 
+        // First insert direction: use before/after based on position; chain inserts always use after
+        const firstDir = !tailRange && isBefore ? Word.InsertLocation.before : Word.InsertLocation.after;
+
         if (ooxmls?.length > 0) {
-            for (const item of ooxmls) {
-                currentRange = currentRange.insertOoxml(item.ooxml, Word.InsertLocation.after);
+            currentRange = currentRange.insertOoxml(ooxmls[0].ooxml, firstDir);
+            const sep = currentRange.insertParagraph('', Word.InsertLocation.after);
+            dummyParas.push(sep);
+            currentRange = sep.getRange(Word.RangeLocation.whole);
+            for (let i = 1; i < ooxmls.length; i++) {
+                currentRange = currentRange.insertOoxml(ooxmls[i].ooxml, Word.InsertLocation.after);
                 const sep = currentRange.insertParagraph('', Word.InsertLocation.after);
                 dummyParas.push(sep);
                 currentRange = sep.getRange(Word.RangeLocation.whole);
             }
             insertionTail.set(cmd.anchor, currentRange);
         } else {
-            const newPara = currentRange.insertParagraph(cmd.text || '', Word.InsertLocation.after);
+            const newPara = currentRange.insertParagraph(cmd.text || '', firstDir);
             newPara.styleBuiltIn = wordStyle as any;
             const sep = newPara.insertParagraph('', Word.InsertLocation.after);
             dummyParas.push(sep);
@@ -942,6 +1122,7 @@ async function cmdGetStyleWithRef(
     ctx: Word.RequestContext,
     cmd: Extract<ICommand, { action: 'get_style' }>,
     map: ResolvedMap,
+    paragraphStyleCache: ParagraphStyleCache,
 ): Promise<void> {
     const entry = map.get(cmd.anchor);
     if (!entry) throw new Error(`${cmd.anchor} not found`);
@@ -949,13 +1130,14 @@ async function cmdGetStyleWithRef(
         cmd.style = undefined;
         return;
     }
-    const rawStyle = entry.type === 'paragraph'
-        ? await loadParaStyle(ctx, entry.obj)
-        : await loadCellStyle(ctx, entry.obj, 0, 0);
-    if (rawStyle) {
-        cmd.style = rawStyle as WordStyleConfig;
+    if (entry.type === 'paragraph') {
+        const resolved = resolveAnchor(cmd.anchor);
+        const idx = resolved.type === 'paragraph' ? resolved.index : 0;
+        const cached = paragraphStyleCache.get(idx);
+        cmd.style = cached ? (cached.rawStyle as WordStyleConfig) : undefined;
     } else {
-        cmd.style = undefined;
+        const rawStyle = await loadCellStyle(ctx, entry.obj, 0, 0);
+        cmd.style = rawStyle ? (rawStyle as WordStyleConfig) : undefined;
     }
 }
 
@@ -1082,7 +1264,8 @@ async function cmdInsertPageBreakWithRef(
     if (entry.type !== 'paragraph') throw new Error(`${cmd.anchor} is not a paragraph, it's ${entry.type}`);
 
     const para = entry.obj;
-    para.insertBreak(Word.BreakType.page, Word.InsertLocation.after);
+    const location = cmd.position === 'before' ? Word.InsertLocation.before : Word.InsertLocation.after;
+    para.insertBreak(Word.BreakType.page, location);
 }
 
 async function cmdSetPageLayoutWithRef(
@@ -1262,17 +1445,19 @@ async function executeSingleCommandWithRef(
     ctx: Word.RequestContext,
     cmd: ICommand,
     map: ResolvedMap,
+    paragraphStyleCache: ParagraphStyleCache,
+    normalStyle: WordStyleConfig,
     insertionTail?: Map<string, Word.Range>,
     dummyParas?: Word.Paragraph[],
 ): Promise<void> {
     switch (cmd.action) {
-        case 'replace_text': return cmdReplaceTextWithRef(ctx, cmd, map, dummyParas ?? []);
+        case 'replace_text': return cmdReplaceTextWithRef(ctx, cmd, map, paragraphStyleCache, normalStyle, dummyParas ?? []);
         case 'apply_style': return cmdApplyStyleWithRef(ctx, cmd as any, map);
-        case 'insert_after': return cmdInsertAfterWithRef(ctx, cmd, map, insertionTail ?? new Map(), dummyParas ?? []);
+        case 'insert_element': return cmdInsertAfterWithRef(ctx, cmd, map, paragraphStyleCache, normalStyle, insertionTail ?? new Map(), dummyParas ?? []);
         case 'delete': return cmdDeleteWithRef(ctx, cmd, map);
         case 'replace_cell': return cmdReplaceCellWithRef(ctx, cmd, map, dummyParas ?? []);
         case 'add_comment': return cmdAddCommentWithRef(ctx, cmd, map);
-        case 'get_style': return cmdGetStyleWithRef(ctx, cmd as Extract<ICommand, { action: 'get_style' }>, map);
+        case 'get_style': return cmdGetStyleWithRef(ctx, cmd as Extract<ICommand, { action: 'get_style' }>, map, paragraphStyleCache);
         case 'ensure_bookmark': return cmdEnsureBookmarkWithRef(
             ctx,
             cmd as Extract<ICommand, { action: 'ensure_bookmark' }>,

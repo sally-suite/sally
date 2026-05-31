@@ -67,6 +67,10 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
       // {
       //   code: 'getDocumentMap',
       //   name: 'getDocumentMap'
+      // },
+      // {
+      //   code: 'insert',
+      //   name: 'insert'
       // }
     ];
   };
@@ -80,9 +84,29 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // } else if (item.code == 'getNodeOoxml') {
     //   await getNodeOoxml()
     // } else {
+
+    // }
+    // if (item.code === 'getDocumentMap') {
     //   const result = await docApi.getDocumentContent();
     //   console.log(result);
     //   await runAlignmentTest(result)
+    // } else if (item.code === 'insert') {
+    //   const result = await docApi.executeCommands?.([
+    //     {
+    //       action: 'insert_element' as const,
+    //       anchor: '§59',
+    //       style: "P",
+    //       text: "测试",
+    //       position: 'after',
+    //     }
+    //   ]);
+    //   console.log(result);
+    //   // const insertResult = await docApi.insertTextAtBookmark('test-bookmark', 'Hello from Sally!');
+    //   // console.log('Insert Result:', insertResult);
+    //   // appendMsg({
+    //   //   type: 'text',
+    //   //   content: `Insert Result: ${JSON.stringify(insertResult)}`,
+    //   // });
     // }
   };
   onSend = (input: IChatMessage) => {
@@ -90,7 +114,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   // tools: any[] = ['run_ooxml_code', 'find_replace_text', 'get_ooxml_map', 'read_ooxml', 'insert_ooxml', 'get_node_ooxml', 'code_interpreter'];
-  tools: any[] = ['get_document_map', 'read_document', 'insert_after', 'search', 'get_page_content', 'append_text_chunk', 'commit_text_insert', 'get_comments', 'reply_to_comments', 'delete_comments', 'code_interpreter', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'add_comment', 'replace_text', 'ensure_bookmark', 'insert_page_break', 'set_page_layout', 'create_slide', 'python_interpreter','insert_toc'];
+  tools: any[] = ['get_document_map', 'read_document', 'insert_element', 'search', 'get_page_content', 'append_text_chunk', 'commit_text_insert', 'get_comments', 'reply_to_comments', 'delete_comments', 'code_interpreter', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'add_comment', 'replace_text', 'ensure_bookmark', 'insert_page_break', 'set_page_layout', 'create_slide', 'python_interpreter', 'insert_toc'];
   agents: any[] = ['vision', 'uml', 'formula'];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();

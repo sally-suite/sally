@@ -14,7 +14,7 @@ export const main: ITool['func'] = async ({ context, text, is_first_chunk }: any
 
 export default {
     "name": "append_text_chunk",
-    "description": "Append a chunk of rich Markdown text (supporting tables, formulas, Mermaid, ECharts, etc.) to temporary store. Use this when content is too long (>2000 characters) for insert_after. Call append_text_chunk multiple times for different chunks, then call commit_text_insert to insert all chunks at once. Set is_first_chunk=true only on the first chunk of a new operation.",
+    "description": "Append a chunk of rich Markdown text (supporting tables, formulas, Mermaid, ECharts, etc.) to temporary store. Use this when content is too long (>2000 characters) for insert_element. Call append_text_chunk multiple times for different chunks, then call commit_text_insert to insert all chunks at once. Set is_first_chunk=true only on the first chunk of a new operation.",
     "parameters": {
         "type": "object",
         "properties": {

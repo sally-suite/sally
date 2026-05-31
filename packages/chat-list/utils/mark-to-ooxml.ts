@@ -765,13 +765,21 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
         }
 
         // 加粗
+        //<w:b w:val="false"/>
+        //<w:bCs w:val="false"/>
         if (paragraphStyle.bold) {
             props.push('<w:b/>');
+            props.push('<w:bCs/>');
+        }else{
+            props.push('<w:b w:val="false"/>');
+            props.push('<w:bCs w:val="false"/>');
         }
 
         // 斜体
         if (paragraphStyle.italic) {
             props.push('<w:i/>');
+        }else{
+            props.push('<w:i w:val="false"/>');
         }
 
         // 下划线
@@ -2224,6 +2232,7 @@ export async function markdownToWordOOXML(markdown: string, style: WordStyleConf
     // console.log('text', text)
     // 转换Markdown为HTML
     const html = await buildHtml(text) as string;
+    console.log(html)
     // 转换HTML为OOXML
     const ooxmls = await htmlToOOXML(html, equations, ctx)
 

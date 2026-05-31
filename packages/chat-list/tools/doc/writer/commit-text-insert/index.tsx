@@ -4,7 +4,7 @@ import { ChatState } from "chat-list/types/plugin";
 import { buildChatMessage, buildHtml } from 'chat-list/utils';
 import { getTextChunks, clearTextChunks } from '../text-chunk-store';
 
-export const main: ITool['func'] = async ({ replace, context, anchor, style }: { replace?: boolean, context: ChatState, anchor?: string, style?: string }): Promise<any> => {
+export const main: ITool['func'] = async ({ replace, context, anchor, style, position: insertPosition }: { replace?: boolean, context: ChatState, anchor?: string, style?: string, position?: 'before' | 'after' }): Promise<any> => {
     const text = getTextChunks();
 
     if (!text) {
@@ -19,10 +19,11 @@ export const main: ITool['func'] = async ({ replace, context, anchor, style }: {
         if (platform == 'office' || platform == 'wps') {
             if (anchor && docApi.executeCommands) {
                 const result = await docApi.executeCommands([{
-                    action: 'insert_after',
+                    action: 'insert_element',
                     anchor: anchor,
                     style: style || 'P',
-                    text: text
+                    text: text,
+                    position: insertPosition || 'after',
                 }]);
                 if (result.success) {
                     clearTextChunks();
@@ -50,7 +51,7 @@ export const main: ITool['func'] = async ({ replace, context, anchor, style }: {
 
 export default {
     "name": "commit_text_insert",
-    "description": "Insert all accumulated text chunks at the cursor position or after a specified anchor point (paragraph or table), then clear the chunk store. Call this after all append_text_chunk calls are done for a single insertion operation.",
+    "description": "Insert all accumulated text chunks at the cursor position or before/after a specified anchor point (paragraph or table), then clear the chunk store. Call this after all append_text_chunk calls are done for a single insertion operation.",
     "parameters": {
         "type": "object",
         "properties": {
@@ -60,7 +61,12 @@ export default {
             },
             "anchor": {
                 "type": "string",
-                "description": "Optional: The anchor identifier after which to insert the text. For paragraphs: '§1', '§2' (paragraph index + 1). For tables: 'T1', 'T2' (after the entire table). If the document is empty or you want to insert at the very beginning, use '§0'. If not provided, text is inserted at current cursor position."
+                "description": "Optional: The anchor identifier to insert relative to. For paragraphs: '§1', '§2' (paragraph index + 1). For tables: 'T1', 'T2' (relative to the entire table). If the document is empty or you want to insert at the very beginning, use '§0'. If not provided, text is inserted at current cursor position."
+            },
+            "position": {
+                "type": "string",
+                "enum": ["before", "after"],
+                "description": "Optional: Where to insert relative to the anchor. 'before' inserts before the anchor (pushing it down), 'after' (default) inserts after it. Only used when anchor is provided."
             },
             "style": {
                 "type": "string",

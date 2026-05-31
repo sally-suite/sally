@@ -625,7 +625,7 @@ async function cmdApplyStyle(
  * 取文档第一个段落的 Start 位置，在其 before 插入；若文档为空则用 Content.Start。
  */
 async function cmdInsertAtDocumentStart(
-    cmd: Extract<ICommand, { action: 'insert_after' }>,
+    cmd: Extract<ICommand, { action: 'insert_element' }>,
     doc: any,
     insertionTail: Map<string, number>,
     dummyParas: any[]
@@ -717,7 +717,7 @@ async function cmdInsertAtDocumentStart(
 }
 
 async function cmdInsertAfter(
-    cmd: Extract<ICommand, { action: 'insert_after' }>,
+    cmd: Extract<ICommand, { action: 'insert_element' }>,
     map: ResolvedMap,
     insertionTail: Map<string, number>,
     dummyParas: any[]
@@ -741,6 +741,7 @@ async function cmdInsertAfter(
     const document = range.Document;
 
     const tailPos = insertionTail.get(cmd.anchor);
+    const isBefore = cmd.position === 'before';
 
     if (entry.type === 'paragraph') {
         if (tailPos !== undefined) {
@@ -784,7 +785,7 @@ async function cmdInsertAfter(
         } else {
             // ── 首次插入：创建 buffer 段落，把内容替换进去 ──
             // 避免在 buffer 的 after 位置插入（可能被表格吸附到首单元格）
-            const bufferStart = range.End;
+            const bufferStart = isBefore ? range.Start : range.End;
             const bufferRange = document.Range(bufferStart, bufferStart);
             bufferRange.InsertAfter('\r');
             const bufferPara = document.Range(bufferStart, bufferRange.End).Paragraphs.Item(1);
@@ -829,7 +830,7 @@ async function cmdInsertAfter(
         if (tailPos !== undefined) {
             insertPos = tailPos;
         } else {
-            insertPos = range.End;
+            insertPos = isBefore ? range.Start : range.End;
         }
 
         if (ooxmls?.length > 0) {
@@ -1242,9 +1243,10 @@ async function cmdInsertPageBreak(
     const range = entry.obj.Range;
     const document = range.Document;
 
-    // Insert page break after the paragraph
-    const endRange = document.Range(range.End, range.End);
-    endRange.InsertBreak(7); // wdPageBreak = 7
+    // Insert page break before or after the paragraph
+    const pos = cmd.position === 'before' ? range.Start : range.End;
+    const insertRange = document.Range(pos, pos);
+    insertRange.InsertBreak(7); // wdPageBreak = 7
 }
 
 // ─────────────────────────────────────────────
@@ -1450,7 +1452,7 @@ async function executeSingleCommand(
         switch (cmd.action) {
             case 'replace_text': return cmdReplaceText(cmd, map, dummyParas ?? []);
             case 'apply_style': return cmdApplyStyle(cmd as any, map);
-            case 'insert_after': return cmdInsertAfter(cmd, map, insertionTail ?? new Map(), dummyParas ?? []);
+            case 'insert_element': return cmdInsertAfter(cmd, map, insertionTail ?? new Map(), dummyParas ?? []);
             case 'delete': return cmdDelete(cmd, map);
             case 'replace_cell': return cmdReplaceCell(cmd, map, dummyParas ?? []);
             case 'add_comment': return cmdAddComment(cmd, map);

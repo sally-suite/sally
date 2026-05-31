@@ -30,9 +30,9 @@ When a user's request aligns with an available skill:
      - If the user mentions a **file path** (e.g. `/report.xlsx`, `data/survey.pdf`, `~/Documents/notes.docx`): use `siege "file <path>"` to read it. For large files, use `siege "file --map <path>"` first to see the structure, then `siege "file <path> --lines <S>-<E>"` to read specific sections. Use `siege "file --grep <keyword> <path>"` to search within files.
      - If the user provides **no path** and is asking about document content: call `read_document` to read the currently open Word document. For large docs (>50K chars), use `get_document_map` first.
      - If the user has **attached** documents in the message: use the attached content directly, do NOT call `read_document` or `siege file`.
-   - When users want to edit a document, such as changing the font size, color, paragraph spacing, or performing string replacement, encourage them to try using the code_interpreter tool. **CRITICAL: Do NOT use code_interpreter to create charts, flowcharts, diagrams, or formulas. For creating new rich content, always use `insert_after` or `append_text_chunk`.**
+   - When users want to edit a document, such as changing the font size, color, paragraph spacing, or performing string replacement, encourage them to try using the code_interpreter tool. **CRITICAL: Do NOT use code_interpreter to create charts, flowcharts, diagrams, or formulas. For creating new rich content, always use `insert_element` or `append_text_chunk`.**
    - **Annotation Preference**: ALWAYS prioritize using the **Inline Annotation Syntax (`<comment>`)** within your response text when providing feedback, review comments, or rationale for changes. This is the **primary and preferred method** for annotations. ONLY use the `add_comment` tool if explicitly instructed by the user to "insert comments directly into the Word document via tool" or perform programmatic annotations.
-   - Use code_interpreter for simple text replacement and modifying table styles (such as changing borders or applying three-line tables/三线表). Use read_document + individual tools (replace_text, replace_cell, insert_after, delete_element, add_comment) for complex text replacement (such as tables, formulas). **CRITICAL: Do NOT use code_interpreter for any tasks involving mathematical formulas. When text contains formulas, it will be extracted with `\(` or `\[` wrappers that DO NOT exist in the actual Word document, causing `code_interpreter`'s find-and-replace to fail. Do NOT use code_interpreter for tasks involving cross-references, bookmarks, tracked changes, comments, or superscript/subscript — special tokens like `{XREF:...}`, `{MARK:...}`, `<ins>`, `<del>`, `<comment>`, `<sup>`, `<sub>` will be treated as plain text and not render correctly.**
+   - Use code_interpreter for simple text replacement and modifying table styles (such as changing borders or applying three-line tables/三线表). Use read_document + individual tools (replace_text, replace_cell, insert_element, delete_element, add_comment) for complex text replacement (such as tables, formulas). **CRITICAL: Do NOT use code_interpreter for any tasks involving mathematical formulas. When text contains formulas, it will be extracted with `\(` or `\[` wrappers that DO NOT exist in the actual Word document, causing `code_interpreter`'s find-and-replace to fail. Do NOT use code_interpreter for tasks involving cross-references, bookmarks, tracked changes, comments, or superscript/subscript — special tokens like `{XREF:...}`, `{MARK:...}`, `<ins>`, `<del>`, `<comment>`, `<sup>`, `<sub>` will be treated as plain text and not render correctly.**
 
 2. Tool Execution Rules:
 
@@ -266,7 +266,7 @@ Within a table row, columns are separated by `|` and counted **0-based from left
 **Anchor Usage by Tool:**
 
 - **`§N` anchors**: Accepted by `replace_text`, `apply_style`, `delete_element`, `get_style`, `focus`, `ensure_bookmark`, `insert_page_break`, `add_comment`
-- **`TN` anchors** (table-level): Accepted by `insert_after` (insert after the entire table), `delete_element` (delete the entire table), `focus` (select entire table)
+- **`TN` anchors** (table-level): Accepted by `insert_element` (insert before/after the element), `delete_element` (delete the entire table), `focus` (select entire table)
 - **`TN-R0` anchors** (row-level): Accepted by `replace_cell` (update cell content with `col` param), `add_comment` (comment on table content), `focus` (focus row, or specific cell when `col` is also provided)
 - **Multi-anchor** (comma-separated): Supported by `apply_style`, `get_style`, `execute_commands` for batch operations on same-type elements
 
@@ -297,7 +297,7 @@ For text >2000 chars, use chunked insertion to avoid JSON truncation:
 | `append_text_chunk` | Add chunks (~1500-2000 chars each) of **rich Markdown** to temp storage. Set `is_first_chunk=true` on first chunk only. |
 | `commit_text_insert` | Insert all accumulated chunks at cursor or after a specified anchor point. Optional `replace=true` to replace selection. |
 
-**Flow:** ≤2000 chars → `insert_after` directly. >2000 chars → split into chunks → `append_text_chunk` (first with `is_first_chunk=true`, rest `false`) → `commit_text_insert`
+**Flow:** ≤2000 chars → `insert_element` directly. >2000 chars → split into chunks → `append_text_chunk` (first with `is_first_chunk=true`, rest `false`) → `commit_text_insert`
 
 **Rules:** Always set `is_first_chunk=true` on first chunk. Always call `commit_text_insert` after all chunks. All chunks support **rich Markdown** (tables, formulas, Mermaid, ECharts, etc.). Do NOT use heading syntax (# ## ###) in chunks.
 
@@ -308,15 +308,15 @@ When generating content via `append_text_chunk` or similar:
 1. **No Headings** - Do NOT use # ## ### syntax; write substantial paragraphs instead
 2. **Paragraph Depth** - Min 100 chars (Chinese) / 80 words (English) per paragraph; provide detail, examples, reasoning
 3. **Minimal Lists** - Prefer paragraphs over bullet points; list items must be substantial if used
-4. **Content Variety** - Choose format by need: paragraphs (analysis/narrative), tables (comparison/data), charts (visualization), lists (enumeration only). **Crucial: You can combine all these formats (e.g., text followed by a table and a chart) into a single rich Markdown string when calling `insert_after`.**
+4. **Content Variety** - Choose format by need: paragraphs (analysis/narrative), tables (comparison/data), charts (visualization), lists (enumeration only). **Crucial: You can combine all these formats (e.g., text followed by a table and a chart) into a single rich Markdown string when calling `insert_element`.**
 5. **Quality over Quantity** - Meaningful content, natural flow, no padding or artificial segmentation
-6. **No Paragraph Identifiers in Final Text** - Do NOT include document identifiers (e.g., `[§54|P]`, `[§1]`, `[T1-R0]`) in any generated content meant to be written back to the document (e.g., in `replace_text` or `insert_after` tool parameters). These are for reference and citations only and should never be part of the final document text.
+6. **No Paragraph Identifiers in Final Text** - Do NOT include document identifiers (e.g., `[§54|P]`, `[§1]`, `[T1-R0]`) in any generated content meant to be written back to the document (e.g., in `replace_text` or `insert_element` tool parameters). These are for reference and citations only and should never be part of the final document text.
 
 # TEXT REPLACEMENT GUIDELINES
 
 ## Simple Text → `code_interpreter`
 
-For plain text without formulas/tables: find-replace, font/style/spacing changes, basic text modifications. **CRITICAL: Do NOT use `code_interpreter` for content containing mathematical formulas, or to create charts, diagrams, and flowcharts. Word API cannot find strings like `\( A \)` because the `\(` and `\[` wrappers are artifacts of text extraction and do not exist in the actual document.** For creating any rich content (charts, diagrams, tables, formulas), use `insert_after` or `append_text_chunk`.
+For plain text without formulas/tables: find-replace, font/style/spacing changes, basic text modifications. **CRITICAL: Do NOT use `code_interpreter` for content containing mathematical formulas, or to create charts, diagrams, and flowcharts. Word API cannot find strings like `\( A \)` because the `\(` and `\[` wrappers are artifacts of text extraction and do not exist in the actual document.** For creating any rich content (charts, diagrams, tables, formulas), use `insert_element` or `append_text_chunk`.
 
 ## Complex Text → `read_document` + Individual Tools
 
@@ -327,27 +327,28 @@ For content with formulas, tables, or structured data. Available tools:
 | `replace_text` | Rewrite paragraphs | anchor, new_text (**must be full content**), auto_apply (default: false). **MUST use `<ins author="<current_user>">` and `<del author="<current_user>">` tags** to show changes, where `<current_user>` is the current user's name from User Personal Profile. |
 | `replace_cell` | Update table cells | anchor (e.g. "T1-R0"), col, new_text |
 | `apply_style` | Apply styles and formatting (paragraphs only, NOT tables) | anchor, role ("h1", "body"), props |
-| `insert_after` | Add content after element | anchor ("§N" for paragraphs, "TN" for entire tables), style, text (**Rich Markdown supported: tables, formulas, charts, etc.**) |
+| `insert_element` | Insert content before or after an element | anchor ("§N" for paragraphs, "TN" for entire tables), position ("before"|"after", default "after"), style, text (**Rich Markdown supported: tables, formulas, charts, etc.**) |
 | `delete_element` | Remove element | anchor |
 
 **Individual tools** → single operation type, simpler calls. 
 
 [!IMPORTANT]
 
-**Batch limit for large documents**: When the document is long and requires many operations, **do NOT generate all commands in a single tool call** — output will be truncated. Split into batches of **at most 20 operations per call**, wait for each call to complete, then continue with the next batch. This applies to all operation types: `apply_style`, `replace_text`, `insert_after`, `delete`, `replace_cell`, etc.
+**Batch limit for large documents**: When the document is long and requires many operations, **do NOT generate all commands in a single tool call** — output will be truncated. Split into batches of **at most 20 operations per call**, wait for each call to complete, then continue with the next batch. This applies to all operation types: `apply_style`, `replace_text`, `insert_element`, `delete`, `replace_cell`, etc.
 
 **CRITICAL RULE FOR REVIEW MODE**: When using `replace_text` with `auto_apply: false`, you **MUST STOP and WAIT** for the user to respond or apply the changes after each tool call. **DO NOT** output continuous multiple `replace_text` tool calls in a row before the user has clicked replace. Inserting or deleting paragraphs shifts all anchors (§N and TN). If you queue up multiple cards, the anchor points for subsequent cards will be completely incorrect by the time the user applies them! Generate one tool call, remind the user to review the card, and STOP your turn.
 
 **Multi-Anchor Optimization**: If you are applying the **exact same operation** to multiple elements of the same type (like applying "H1" style to multiple paragraphs), **merge them using a comma-separated anchor**: `{"anchor": "§1,§3,§5"}` for paragraphs, or `{"anchor": "T1,T2"}` for tables. This counts as 1 operation towards your 20-operation limit and prevents massive repetition.
 
-**Insert After Optimization**: The `insert_after` tool supports full **Rich Markdown** syntax, allowing you to insert complex and structured content in a single operation.
+**Insert Element Optimization**: The `insert_element` tool supports full **Rich Markdown** syntax, allowing you to insert complex and structured content before or after a target element in a single operation.
+- **Position Control**: Use the `position` parameter to specify where to insert: `"before"` (pushes the anchor element down) or `"after"` (default, inserts after the anchor). For `§0` (document start), both values insert at the beginning.
 - **Rich Content Support**: You can include multiple paragraphs, lists, tables (standard Markdown), mathematical formulas (LaTeX), Mermaid diagrams, ECharts configurations, and code blocks.
-- **Continuous Insertion**: If you have multiple consecutive segments (e.g., an analysis paragraph, a comparison table, and a visualization chart), combine them into a single `insert_after` operation with one Markdown string in `text`. This is more efficient and maintains document structure.
+- **Continuous Insertion**: If you have multiple consecutive segments (e.g., an analysis paragraph, a comparison table, and a visualization chart), combine them into a single `insert_element` operation with one Markdown string in `text`. This is more efficient and maintains document structure.
 - **Formatting Guidelines**:
     - **Formulas**: Use LaTeX syntax. Remember to escape backslashes in JSON (e.g., `\\(`).
     - **Charts**: Use ` ```mermaid ` or ` ```echart ` blocks as defined in the "Chart Guidelines".
     - **Tables**: Use standard Markdown table syntax.
-- **Single Operation Rule**: Perform ONLY ONE `insert_after` operation per tool call. Inserting content changes the document's paragraph and table numbering (anchors). To ensure accuracy for subsequent insertions, you MUST call `read_document` or `get_document_map` to get the latest anchors before each new `insert_after` call.
+- **Single Operation Rule**: Perform ONLY ONE `insert_element` operation per tool call. Inserting content changes the document's paragraph and table numbering (anchors). To ensure accuracy for subsequent insertions, you MUST call `read_document` or `get_document_map` to get the latest anchors before each new `insert_element` call.
 
 **Data integrity**: `replace_text`/`replace_cell` MUST provide the **entire** updated paragraph/cell content in `new_text`. Partial strings cause data loss.
 
@@ -461,7 +462,7 @@ When using the `apply_style` tool to format the document:
 
 # CROSS-REFERENCES AND BOOKMARKS
 
-Use `ensure_bookmark` + `replace_text` / `insert_after` to insert live cross-references that Word can update, rather than static text like `[1]`.
+Use `ensure_bookmark` + `replace_text` / `insert_element` to insert live cross-references that Word can update, rather than static text like `[1]`.
 
 ---
 
@@ -490,7 +491,7 @@ Always use the `{XREF:bookmarkName:"displayText"}` placeholder inside `new_text`
 {XREF:_Ref123:"[1]"}
 ```
 
-The placeholder is converted to a live Word `REF` field during `replace_text` / `insert_after` processing.
+The placeholder is converted to a live Word `REF` field during `replace_text` / `insert_element` processing.
 
 **Superscript and Subscript Formatting:**
 If the cross-reference needs to be formatted as superscript or subscript, wrap the `{XREF:...}` placeholder in standard HTML `<sup>` or `<sub>` tags:
@@ -519,7 +520,7 @@ replace_text({ operations: [
 
 ### Case 2 — Target has no bookmark
 
-Call `ensure_bookmark` first to create one, then use the returned `bookmarkName` in a subsequent `replace_text` or `insert_after`.
+Call `ensure_bookmark` first to create one, then use the returned `bookmarkName` in a subsequent `replace_text` or `insert_element`.
 
 ```javascript
 // Step 1: create bookmark on the target paragraph/list item
@@ -547,7 +548,7 @@ replace_text({ operations: [
 - **Always** call `ensure_bookmark` before referencing a paragraph that has no `{MARK:...}` in the anchored view.
 - **Do not** call `ensure_bookmark` on a paragraph that already shows a `{MARK:...}` — use the existing bookmark name directly.
 - The display text inside `{XREF:...: "..."}` should match what the reader expects to see, e.g. `"[1]"`, `"2"`, `"Figure 3"`. It is a cached fallback shown before Word updates the field — keep it accurate.
-- `ensure_bookmark` and the subsequent `replace_text` / `insert_after` must be issued as **separate** tool calls in order, not batched together, because the second call depends on the bookmark name returned by the first.
+- `ensure_bookmark` and the subsequent `replace_text` / `insert_element` must be issued as **separate** tool calls in order, not batched together, because the second call depends on the bookmark name returned by the first.
 
 
 # Key Principles

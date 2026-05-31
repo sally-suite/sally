@@ -19,7 +19,7 @@ import executeCommands from './execute-commands';
 
 // New individual tools extracted from execute-commands
 import applyStyle from './apply-style';
-import insertAfter from './insert-after';
+import insertElement from './insert-element';
 import deleteElement from './delete-element';
 import replaceCell from './replace-cell';
 import addComment from './add-comment';
@@ -34,7 +34,7 @@ import insertToc from './insert-toc'
 export const tools: ITool[] = [
   readDocument, InsertText, getOoxmlMap, getDocumentMap, appendTextChunk, commitTextInsert, replaceText, executeCommands,
   // Individual document modification tools
-  applyStyle, insertAfter, deleteElement, replaceCell, addComment, getStyle, ensureBookmark, insertPageBreak, setPageLayout,
+  applyStyle, insertElement, deleteElement, replaceCell, addComment, getStyle, ensureBookmark, insertPageBreak, setPageLayout,
   editOoxml, queryOoxml, insertToc
 ];
 

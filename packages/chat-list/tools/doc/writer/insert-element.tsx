@@ -3,7 +3,7 @@ import docApi from '@api/doc';
 import { ArrowDown } from 'lucide-react';
 import { buildHtml, sanitizeText } from 'chat-list/utils';
 
-export const func = async ({ operations, context }: { operations: { anchor: string; style: string; text: string }[], context: ChatState }) => {
+export const func = async ({ operations, context }: { operations: { anchor: string; style: string; text: string; position?: 'before' | 'after' }[], context: ChatState }) => {
     if (!docApi.executeCommands) {
         return { success: false, message: 'executeCommands API is not available on this platform' };
     }
@@ -21,10 +21,11 @@ export const func = async ({ operations, context }: { operations: { anchor: stri
         }))
     }
     const commands = opts.map((op: any) => ({
-        action: 'insert_after' as const,
+        action: 'insert_element' as const,
         anchor: op.anchor,
         style: op.style,
-        text: op.text
+        text: op.text,
+        position: op.position || 'after',
     }));
 
     const result = await docApi.executeCommands(commands);
@@ -36,10 +37,10 @@ export const func = async ({ operations, context }: { operations: { anchor: stri
 
 export default {
     type: 'function',
-    name: 'insert_after',
+    name: 'insert_element',
     displayName: "Edit Document",
     icon: ArrowDown,
-    description: 'Insert rich Markdown content after a paragraph or table. Supports multiple paragraphs, tables, images (remote URLs like https://xxx.png), formulas (LaTeX), Mermaid diagrams, and ECharts. IMPORTANT: Perform ONLY ONE insert operation per call. Each insertion changes document anchors, so you must call read_document or get_document_map to refresh the anchors before the next insertion.',
+    description: 'Insert rich Markdown content before or after a paragraph or table. Supports multiple paragraphs, tables, images (remote URLs like https://xxx.png), formulas (LaTeX), Mermaid diagrams, and ECharts. Use position "before" to insert content before the anchor (pushing the anchor element down), or "after" (default) to insert after it. IMPORTANT: Perform ONLY ONE insert operation per call. Each insertion changes document anchors, so you must call read_document or get_document_map to refresh the anchors before the next insertion.',
     parameters: {
         type: 'object',
         properties: {
@@ -51,7 +52,12 @@ export default {
                     properties: {
                         anchor: {
                             type: 'string',
-                            description: 'The anchor identifier after which to insert. For paragraphs: "§1", "§2" (paragraph index + 1). For tables: "T1", "T2" (insert after the entire table, NOT after a specific row). If the document is empty or you want to insert at the very beginning, use "§0". Use read_document or get_document_map to find anchors.'
+                            description: 'The anchor identifier to insert relative to. For paragraphs: "§1", "§2" (paragraph index + 1). For tables: "T1", "T2" (insert relative to the entire table, NOT a specific row). If the document is empty or you want to insert at the very beginning, use "§0". Use read_document or get_document_map to find anchors.'
+                        },
+                        position: {
+                            type: 'string',
+                            enum: ['before', 'after'],
+                            description: 'Where to insert content relative to the anchor. "before" inserts before the anchor (pushing the anchor element down). "after" (default) inserts after the anchor. For §0 (document start), both values insert at the beginning.'
                         },
                         style: {
                             type: 'string',
