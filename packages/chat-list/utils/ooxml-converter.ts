@@ -952,6 +952,137 @@ class OOXMLConverter {
         return /^TOC\b/i.test(style) || /^目录\s*\d/.test(style);
     }
 
+    // 检测 w:sdt 是否包含 TOC（通过 w:docPartGallery 判断）
+    private isSdtTOC(sdtNode: Element): boolean {
+        const sdtPrNodes = sdtNode.getElementsByTagName('w:sdtPr');
+        if (sdtPrNodes.length === 0) return false;
+
+        const sdtPr = sdtPrNodes[0];
+        const docPartObjNodes = sdtPr.getElementsByTagName('w:docPartObj');
+        if (docPartObjNodes.length === 0) return false;
+
+        const docPartObj = docPartObjNodes[0];
+        const docPartGalleryNodes = docPartObj.getElementsByTagName('w:docPartGallery');
+        if (docPartGalleryNodes.length === 0) return false;
+
+        const val = docPartGalleryNodes[0].getAttribute('w:val') || '';
+        return val === 'Table of Contents';
+    }
+
+    // 处理 sdtContent 内的块级子节点（w:p / w:tbl），复用主循环逻辑
+    private async processSdtContent(
+        sdtContent: Element,
+        result: string,
+        paragraphIndex: number,
+        tableIndex: number,
+        doc: Document,
+    ): Promise<{ result: string; paragraphIndex: number; tableIndex: number }> {
+        const children = sdtContent.childNodes;
+        let out = result;
+        let pIdx = paragraphIndex;
+        let tIdx = tableIndex;
+
+        for (let i = 0; i < children.length; i++) {
+            const node = children[i] as Element;
+            if (node.nodeType !== 1) continue;
+
+            const nodeName = node.nodeName;
+
+            if (nodeName === 'w:tbl') {
+                this.listCounter = 0;
+                this.lastListType = null;
+
+                const innerPCount = this.countParagraphs(node);
+                const tableDisplayIndex = pIdx + 1;
+                pIdx += innerPCount;
+
+                out += this.parseTable(node, tableDisplayIndex, tIdx) + '\n';
+                tIdx++;
+            } else if (nodeName === 'w:p') {
+                const processed = await this.processParagraph(node, pIdx + 1, doc);
+                if (processed) {
+                    out += processed + '\n\n';
+                }
+                pIdx++;
+            }
+        }
+
+        return { result: out, paragraphIndex: pIdx, tableIndex: tIdx };
+    }
+
+    // 处理单个段落节点，返回格式化后的文本行（不含尾部换行）
+    private async processParagraph(node: Element, displayIndex: number, doc: Document): Promise<string> {
+        const prefix = this.showParagraphNumber ? `§${displayIndex}|` : '';
+
+        // 处理图片段落
+        const imageIds = this.extractImageIds(node);
+        if (imageIds.length > 0) {
+            this.listCounter = 0;
+            this.lastListType = null;
+            for (const embedId of imageIds) {
+                const imgData = await this.processImage(embedId);
+                if (imgData) {
+                    return `[${prefix}IMG] ${imgData}`;
+                } else {
+                    return `[${prefix}IMG:placeholder]`;
+                }
+            }
+            return '';
+        }
+
+        // 样式名
+        const styleNodes = node.getElementsByTagName('w:pStyle');
+        let style = styleNodes.length > 0
+            ? styleNodes[0].getAttribute('w:val') ?? ''
+            : '';
+
+        // 如果 style 是 ID，尝试从 styleMap 解析出展示名
+        if (this.styleMap[style]) {
+            style = this.styleMap[style];
+        }
+
+        // 如果没有明确匹配到 Heading，尝试读取 outlineLvl
+        if (!/^heading\s*[1-9]$/i.test(style) && !/^标题\s*[1-9]$/.test(style) && !/^[1-9]$/.test(style)) {
+            const outlineLvlNodes = node.getElementsByTagName('w:outlineLvl');
+            if (outlineLvlNodes.length > 0) {
+                const val = outlineLvlNodes[0].getAttribute('w:val');
+                if (val !== null) {
+                    const level = parseInt(val, 10);
+                    if (!isNaN(level) && level >= 0 && level <= 8) {
+                        style = `Heading ${level + 1}`;
+                    }
+                }
+            }
+        }
+
+        const numFmt = this.extractNumFmt(node, doc);
+        const styleTag = this.resolveStyleTag(style, numFmt);
+
+        // ── 列表序号逻辑 ──────────────────────────────
+        let listNumber: number | null = null;
+        let finalTag: string;
+        if (styleTag === 'LB' || styleTag === 'LN') {
+            if (this.lastListType === styleTag) {
+                this.listCounter++;
+            } else {
+                this.listCounter = 1;
+                this.lastListType = styleTag;
+            }
+            listNumber = this.listCounter;
+            finalTag = `${styleTag}|${this.listCounter}`;
+        } else {
+            this.listCounter = 0;
+            this.lastListType = null;
+            finalTag = styleTag;
+        }
+
+        // 提取文本（传入列表编号，用于书签信息）
+        const text = this.extractParagraphText(node, listNumber).trim();
+        if (!text) return '';
+
+        return `[${prefix}${finalTag}] ${text}`;
+    }
+
     // ─────────────────────────────────────────────────────────────
     // 主转换逻辑
     // ─────────────────────────────────────────────────────────────
@@ -982,8 +1113,37 @@ class OOXMLConverter {
 
                 const nodeName = node.nodeName;
 
-                // 白名单：w:p 和 w:tbl，其余全部跳过
-                if (nodeName !== 'w:p' && nodeName !== 'w:tbl') continue;
+                // 白名单：w:p、w:tbl、w:sdt，其余全部跳过
+                if (nodeName !== 'w:p' && nodeName !== 'w:tbl' && nodeName !== 'w:sdt') continue;
+
+                // ── 结构化文档标签 (sdt) ────────────────────────
+                if (nodeName === 'w:sdt') {
+                    if (this.isSdtTOC(node)) {
+                        // TOC sdt：输出 TOC-START / TOC-END 标记，跳过内部内容
+                        const innerPCount = this.countParagraphs(node);
+                        const tocStartIndex = paragraphIndex + 1;
+                        paragraphIndex += innerPCount;
+                        const tocEndIndex = paragraphIndex;
+
+                        const tocStartPrefix = this.showParagraphNumber ? `§${tocStartIndex}|` : '';
+                        const tocEndPrefix = this.showParagraphNumber ? `§${tocEndIndex}|` : '';
+                        result += `[${tocStartPrefix}TOC-START]\n\n`;
+                        result += `[${tocEndPrefix}TOC-END]\n\n`;
+                    } else {
+                        // 非 TOC sdt：处理 sdtContent 内的内容
+                        const sdtContentNodes = node.getElementsByTagName('w:sdtContent');
+                        if (sdtContentNodes.length > 0) {
+                            const sdtContent = sdtContentNodes[0];
+                            const r = await this.processSdtContent(
+                                sdtContent, result, paragraphIndex, tableIndex, doc as unknown as Document,
+                            );
+                            result = r.result;
+                            paragraphIndex = r.paragraphIndex;
+                            tableIndex = r.tableIndex;
+                        }
+                    }
+                    continue;
+                }
 
                 // ── 表格 ──────────────────────────────────────────
                 if (nodeName === 'w:tbl') {
@@ -1063,79 +1223,12 @@ class OOXMLConverter {
                         }
                     }
 
-                    const prefix = this.showParagraphNumber ? `§${paragraphIndex}|` : '';
+                    const processed = await this.processParagraph(
+                        node, paragraphIndex, doc as unknown as Document,
+                    );
+                    if (!processed) continue;
 
-                    // 处理图片段落
-                    const imageIds = this.extractImageIds(node);
-                    if (imageIds.length > 0) {
-                        this.listCounter = 0;
-                        this.lastListType = null;
-                        for (const embedId of imageIds) {
-                            const imgData = await this.processImage(embedId);
-                            if (imgData) {
-                                result += `[${prefix}IMG] ${imgData}\n\n`;
-                            } else {
-                                result += `[${prefix}IMG:placeholder]\n\n`;
-                            }
-                        }
-                        continue;
-                    }
-
-                    // 样式名
-                    const styleNodes = node.getElementsByTagName('w:pStyle');
-
-                    let style =
-                        styleNodes.length > 0
-                            ? styleNodes[0].getAttribute('w:val') ?? ''
-                            : '';
-
-                    // 如果 style 是 ID，尝试从 styleMap 解析出展示名
-                    if (this.styleMap[style]) {
-                        style = this.styleMap[style];
-                    }
-
-                    // 如果没有明确匹配到 Heading，尝试读取 outlineLvl
-                    if (!/^heading\s*[1-9]$/i.test(style) && !/^标题\s*[1-9]$/.test(style) && !/^[1-9]$/.test(style)) {
-                        const outlineLvlNodes = node.getElementsByTagName('w:outlineLvl');
-                        if (outlineLvlNodes.length > 0) {
-                            const val = outlineLvlNodes[0].getAttribute('w:val');
-                            if (val !== null) {
-                                const level = parseInt(val, 10);
-                                if (!isNaN(level) && level >= 0 && level <= 8) {
-                                    style = `Heading ${level + 1}`;
-                                }
-                            }
-                        }
-                    }
-
-                    // FIX: 提取 numFmt 以准确区分有序/无序列表
-                    const numFmt = this.extractNumFmt(node, doc as unknown as Document);
-
-                    const styleTag = this.resolveStyleTag(style, numFmt);
-
-                    // ── 列表序号逻辑 ──────────────────────────────
-                    let listNumber: number | null = null;
-                    let finalTag: string;
-                    if (styleTag === 'LB' || styleTag === 'LN') {
-                        if (this.lastListType === styleTag) {
-                            this.listCounter++;
-                        } else {
-                            this.listCounter = 1;
-                            this.lastListType = styleTag;
-                        }
-                        listNumber = this.listCounter;
-                        finalTag = `${styleTag}|${this.listCounter}`;
-                    } else {
-                        this.listCounter = 0;
-                        this.lastListType = null;
-                        finalTag = styleTag;
-                    }
-
-                    // 提取文本（传入列表编号，用于书签信息）
-                    const text = this.extractParagraphText(node, listNumber).trim();
-                    if (!text) continue;
-
-                    result += `[${prefix}${finalTag}] ${text}\n\n`;
+                    result += processed + '\n\n';
                 }
             }
 
