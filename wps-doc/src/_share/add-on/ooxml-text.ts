@@ -86,6 +86,7 @@ export async function getDocumentAllText(): Promise<string> {
         try {
             const content = await convertFlatOpcToAnchored(xmlContent, {
                 imageMode: 'base64',
+                includeTableParagraphs:false,
                 onProcessImage: async ({ base64, path, mimeType, imageName }) => {
                     const url = await image.set(base64);
                     return url;

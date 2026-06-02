@@ -200,6 +200,65 @@ export async function readDocument(): Promise<string> {
     });
 }
 
+/**
+ * 根据锚点获取段落或表格对象
+ * 使用场景：调试、手动编辑、测试
+ * 
+ * 支持的锚点格式：
+ * - §N: 获取第N个段落（e.g., '§5'）
+ * - TN: 获取第N个表格（e.g., 'T2'）
+ */
+export async function getObjectByAnchor(anchor: string): Promise<Word.Paragraph | Word.Table> {
+    if (!anchor) throw new Error('Invalid anchor: empty');
+
+    return Word.run(async (ctx) => {
+        const body = ctx.document.body;
+        const paragraphs = body.paragraphs;
+        const tables = body.tables;
+        
+        // 处理 §N 格式
+        if (anchor.startsWith('§')) {
+            const n = parseInt(anchor.substring(1), 10);
+            if (isNaN(n) || n < 1) throw new Error(`Invalid paragraph anchor: ${anchor}`);
+            
+            paragraphs.load('items');
+            await ctx.sync();
+            
+            const para = paragraphs.items[n - 1]; // §N is 1-based, items array is 0-based
+            if (!para) throw new Error(`Paragraph ${anchor} not found in document`);
+            
+            return para;
+        }
+        
+        // 处理 T# 格式（表格）
+        if (anchor.startsWith('T')) {
+            const n = parseInt(anchor.substring(1), 10);
+            if (isNaN(n) || n < 1) throw new Error(`Invalid table anchor: ${anchor}`);
+            
+            tables.load('items');
+            await ctx.sync();
+            
+            const table = tables.items[n - 1]; // TN is 1-based, items array is 0-based
+            if (!table) throw new Error(`Table ${anchor} not found in document`);
+            
+            return table;
+        }
+        
+        throw new Error(`Unknown anchor format: ${anchor}`);
+    });
+}
+
+// ── 挂载到window全局作用域 ──────────────────────────────
+declare global {
+    interface Window {
+        getObjectByAnchor: typeof getObjectByAnchor;
+    }
+}
+
+if (typeof window !== 'undefined') {
+    (window as any).getObjectByAnchor = getObjectByAnchor;
+}
+
 
 export async function executeCommands(commands: ICommand[]): Promise<ICommandResult> {
     // 展开多 anchor 命令（如 "§1,§3" → 两条独立命令）

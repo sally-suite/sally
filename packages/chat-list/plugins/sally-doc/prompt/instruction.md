@@ -251,7 +251,7 @@ User did NOT provide a path? → Use read_document / get_document_map (section 1
 
 # DOCUMENT ANCHOR FORMATS
 
-When reading a document, each element is prefixed with an anchor pattern. Anchors map indices: paragraph index = `§N - 1`, table index = `Tn - 1`.
+When reading a document, each element is prefixed with an anchor pattern. 
 
 | Prefix | Meaning | Example |
 |--------|---------|---------|

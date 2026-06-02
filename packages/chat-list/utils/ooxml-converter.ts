@@ -11,6 +11,7 @@ export interface CommentData {
 export interface OOXMLConverterOptions {
     showParagraphNumber?: boolean;
     imageMode?: 'base64' | 'skip';
+    includeTableParagraphs?: boolean;
     onProcessImage?: (data: {
         base64: string,
         path: string,
@@ -22,24 +23,38 @@ export interface OOXMLConverterOptions {
 /**
  * OOXML to Anchored Format Converter
  * 输出格式: [§N|样式] 段落内容，[TN:MxK] / [TN-R0|H] / [TN-R1] 表格
- * §N 为 paragraph 索引（从 1 开始，= paragraph index + 1）
+ * §N 为 paragraph 索引（从 1 开始）
+ *   - 当 includeTableParagraphs=true（默认）：计数所有段落（含表格内段落）
+ *   - 当 includeTableParagraphs=false：只计数表格外的段落，表格内段落不参与计数
  * TN 为 table 索引（从 1 开始，= table index + 1），-R0 为表头行，-R1 为数据行
  *
- * 示例:
+ * 示例（includeTableParagraphs=true）:
  *   [§1|H1] 第一章 标题
  *   [§2|H2] 1.1 小节
  *   [§3|P] 普通正文
  *   [§4|P] 普通文字 **加粗文字** _斜体文字_ 普通文字
- *   [§5|LB|1] 无序列表项第一项
- *   [§6|LB|2] 无序列表项第二项
- *   [§7|LN|1] 有序列表项第一项
  *   [T1:3x2]
  *     [T1-R0|H] 列A | 列B | 列C
  *     [T1-R1] 数据1 | 数据2 | 数据3
- *   合并单元格标记：
- *     [MERGE:H] 横向合并跳过（该位置被左侧单元格 gridSpan 占用，不可写入）
- *     [MERGE:V] 纵向合并跳过（该位置被上方单元格 vMerge 占用，不可写入）
- *   [§8|IMG] data:image/png;base64,...
+ *   [§5|P] 表格后的段落
+ *
+ * 示例（includeTableParagraphs=false）:
+ *   [§1|H1] 第一章 标题
+ *   [§2|H2] 1.1 小节
+ *   [§3|P] 普通正文
+ *   [T1:3x2]
+ *     [T1-R0|H] 列A | 列B | 列C
+ *     [T1-R1] 数据1 | 数据2 | 数据3
+ *   [§4|P] 表格后的段落（段落编号不跳过表格内的段落）
+ *
+ * 合并单元格标记：
+ *   [MERGE:H] 横向合并跳过（该位置被左侧单元格 gridSpan 占用，不可写入）
+ *   [MERGE:V] 纵向合并跳过（该位置被上方单元格 vMerge 占用，不可写入）
+ *
+ * 其他标记：
+ *   [§N|IMG] data:image/png;base64,...  图片段落
+ *   [§N|TOC-START]  目录开始
+ *   [§N|TOC-END]    目录结束
  */
 class OOXMLConverter {
     images: Record<string, string>;
@@ -49,6 +64,7 @@ class OOXMLConverter {
     bookmarkCounter: number;
     imageOutputMode: 'base64' | 'skip';
     showParagraphNumber: boolean;
+    includeTableParagraphs: boolean;
     styleMap: Record<string, string>;
     listCounter: number;
     lastListType: string | null;
@@ -63,6 +79,7 @@ class OOXMLConverter {
         this.bookmarkCounter = 1;
         this.imageOutputMode = 'base64';
         this.showParagraphNumber = true;
+        this.includeTableParagraphs = true;
         this.listCounter = 0;
         this.lastListType = null;
     }
@@ -73,6 +90,10 @@ class OOXMLConverter {
 
     setShowParagraphNumber(show: boolean) {
         this.showParagraphNumber = show;
+    }
+
+    setIncludeTableParagraphs(include: boolean) {
+        this.includeTableParagraphs = include;
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -279,6 +300,9 @@ class OOXMLConverter {
         if (options.imageMode) this.setImageMode(options.imageMode);
         if (options.showParagraphNumber !== undefined) {
             this.setShowParagraphNumber(options.showParagraphNumber);
+        }
+        if (options.includeTableParagraphs !== undefined) {
+            this.setIncludeTableParagraphs(options.includeTableParagraphs);
         }
         if (options.onProcessImage) {
             this.onProcessImage = options.onProcessImage;
@@ -880,7 +904,8 @@ class OOXMLConverter {
     }
 
     // 统计节点内所有 w:p 的数量（含嵌套），用于让 paragraphIndex 与 body.paragraphs 对齐
-    private countParagraphs(node: Element): number {
+    // @param skipTableContent 是否跳过表格内的段落（true = 不计入表格内段落）
+    private countParagraphs(node: Element, skipTableContent = false): number {
         let count = 0;
         const children = node.childNodes;
         for (let i = 0; i < children.length; i++) {
@@ -888,8 +913,10 @@ class OOXMLConverter {
             if (child.nodeType !== 1) continue;
             if (child.nodeName === 'w:p') {
                 count++;
+            } else if (child.nodeName === 'w:tbl' && skipTableContent) {
+                continue; // ← 只跳过子节点里出现的 w:tbl（嵌套表格），对自身无效
             } else {
-                count += this.countParagraphs(child);
+                count += this.countParagraphs(child, skipTableContent);
             }
         }
         return count;
@@ -992,9 +1019,11 @@ class OOXMLConverter {
                 this.listCounter = 0;
                 this.lastListType = null;
 
-                const innerPCount = this.countParagraphs(node);
                 const tableDisplayIndex = pIdx + 1;
-                pIdx += innerPCount;
+                if (this.includeTableParagraphs) {
+                    const innerPCount = this.countParagraphs(node);
+                    pIdx += innerPCount;
+                }
 
                 out += this.parseTable(node, tableDisplayIndex, tIdx) + '\n';
                 tIdx++;
@@ -1101,8 +1130,8 @@ class OOXMLConverter {
             let paragraphIndex = 0;
             let tableIndex = 0;
             let inTOC = false;
-            let tocDepth = 0;       // >0 表示处于 field 模式的 TOC 内；0 表示非 field 模式
-            let tocByField = false; // 是否通过 fldChar begin 进入 TOC
+            let tocDepth = 0;
+            let tocByField = false;
             let tocMarkerOutput = false;
 
             const children = body.childNodes;
@@ -1113,14 +1142,14 @@ class OOXMLConverter {
 
                 const nodeName = node.nodeName;
 
-                // 白名单：w:p、w:tbl、w:sdt，其余全部跳过
                 if (nodeName !== 'w:p' && nodeName !== 'w:tbl' && nodeName !== 'w:sdt') continue;
 
                 // ── 结构化文档标签 (sdt) ────────────────────────
                 if (nodeName === 'w:sdt') {
                     if (this.isSdtTOC(node)) {
-                        // TOC sdt：输出 TOC-START / TOC-END 标记，跳过内部内容
-                        const innerPCount = this.countParagraphs(node);
+                        const innerPCount = this.includeTableParagraphs
+                            ? this.countParagraphs(node)
+                            : this.countParagraphs(node, true);
                         const tocStartIndex = paragraphIndex + 1;
                         paragraphIndex += innerPCount;
                         const tocEndIndex = paragraphIndex;
@@ -1130,7 +1159,6 @@ class OOXMLConverter {
                         result += `[${tocStartPrefix}TOC-START]\n\n`;
                         result += `[${tocEndPrefix}TOC-END]\n\n`;
                     } else {
-                        // 非 TOC sdt：处理 sdtContent 内的内容
                         const sdtContentNodes = node.getElementsByTagName('w:sdtContent');
                         if (sdtContentNodes.length > 0) {
                             const sdtContent = sdtContentNodes[0];
@@ -1150,9 +1178,11 @@ class OOXMLConverter {
                     this.listCounter = 0;
                     this.lastListType = null;
 
-                    const innerPCount = this.countParagraphs(node);
                     const tableDisplayIndex = paragraphIndex + 1;
-                    paragraphIndex += innerPCount;
+                    if (this.includeTableParagraphs) {
+                        const innerPCount = this.countParagraphs(node);
+                        paragraphIndex += innerPCount;
+                    }
 
                     result += this.parseTable(node, tableDisplayIndex, tableIndex) + '\n';
                     tableIndex++;
@@ -1167,12 +1197,10 @@ class OOXMLConverter {
                     const hasTOC = isTOCStart || this.hasTOCStyle(node);
                     const fieldDepth = this.scanTOCFieldDepth(node);
 
-                    // ── 进入 TOC ──────────────────────────────────
                     if (!inTOC) {
                         if (isTOCStart) {
                             inTOC = true;
                             tocByField = true;
-                            // begin - end 得到本段落处理后的净深度（通常为 1）
                             tocDepth = fieldDepth.begin - fieldDepth.end;
                             tocMarkerOutput = false;
                         } else if (this.hasTOCStyle(node)) {
@@ -1182,32 +1210,24 @@ class OOXMLConverter {
                             tocMarkerOutput = false;
                         }
                     } else if (tocByField) {
-                        // 已在 field 模式 TOC 内，持续累加深度
                         tocDepth += fieldDepth.begin - fieldDepth.end;
                     }
 
                     if (inTOC) {
-                        // 输出 TOC-START（只输出一次）
                         if (!tocMarkerOutput) {
                             const tocPrefix = this.showParagraphNumber ? `§${paragraphIndex}|` : '';
                             result += `[${tocPrefix}TOC-START]\n\n`;
                             tocMarkerOutput = true;
                         }
 
-                        // ── 判断退出条件 ──────────────────────────
                         let exitTOC = false;
                         if (tocByField) {
-                            // field 模式：深度归零才退出
                             exitTOC = tocDepth <= 0;
                         } else {
-                            // 非 field 模式：遇到非 TOC 样式的段落退出
                             exitTOC = !hasTOC;
                         }
 
                         if (exitTOC) {
-                            // 输出 TOC-END 标记
-                            // - field 模式：end 所在段落属于 TOC，使用当前索引
-                            // - 非 field 模式：当前段落已非 TOC，上一个段落才是 TOC 末尾
                             const tocEndIndex = tocByField ? paragraphIndex : paragraphIndex - 1;
                             const tocEndPrefix = this.showParagraphNumber ? `§${tocEndIndex}|` : '';
                             result += `[${tocEndPrefix}TOC-END]\n\n`;
@@ -1215,11 +1235,8 @@ class OOXMLConverter {
                             inTOC = false;
                             tocByField = false;
                             tocDepth = 0;
-                            // 不 continue：
-                            // - field 模式下，触发退出的是 end 所在段落，通常无实际内容，正常处理也无害
-                            // - 非 field 模式下，触发退出的是第一个非 TOC 段落，需要正常输出
                         } else {
-                            continue; // TOC 内部段落全部跳过
+                            continue;
                         }
                     }
 
@@ -1251,6 +1268,7 @@ class OOXMLConverter {
         this.bookmarkCounter = 1;
         this.listCounter = 0;
         this.lastListType = null;
+        this.includeTableParagraphs = true;
     }
 }
 

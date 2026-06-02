@@ -171,9 +171,100 @@ function mergeStyleWithFallback(raw: Partial<WordStyleConfig> | null): WordStyle
 }
 
 /**
- * 读取当前 Word 文档，返回锚点格式文本
- * 每次操作前调用，§N 始终反映当前文档状态
+ * 从候选样式中取出现频率最高的（按 fontSize + fontFamily 组合分组）
+ * 用于自动推断文档的"真实"正文样式
  */
+function pickMostFrequentStyle(candidates: Partial<WordStyleConfig>[]): Partial<WordStyleConfig> | null {
+    if (candidates.length === 0) return null;
+
+    const freq = new Map<string, { count: number; style: Partial<WordStyleConfig> }>();
+    for (const s of candidates) {
+        const key = `${s.paragraph?.fontSize ?? ''}_${s.paragraph?.fontFamily ?? ''}`;
+        const existing = freq.get(key);
+        if (existing) {
+            existing.count++;
+        } else {
+            freq.set(key, { count: 1, style: s });
+        }
+    }
+
+    let best: { count: number; style: Partial<WordStyleConfig> } | null = null;
+    const entries = Array.from(freq.values());
+    for (const entry of entries) {
+        if (!best || entry.count > best.count) {
+            best = entry;
+        }
+    }
+    return best?.style ?? null;
+}
+
+/**
+ * 根据锚点获取段落对象
+ * 使用场景：调试、手动编辑、测试
+ */
+export function getObjectByAnchor(anchor: string): any {
+    if (!anchor) throw new Error('Invalid anchor: empty');
+    
+    const doc = window.Application.ActiveDocument;
+    if (!doc) throw new Error('No active document');
+    
+    // 处理 §N 格式
+    if (anchor.startsWith('§')) {
+        const n = parseInt(anchor.substring(1), 10);
+        if (isNaN(n) || n < 1) throw new Error(`Invalid paragraph anchor: ${anchor}`);
+        
+        const mapping = buildOOXMLToWPSMapping(false);
+        const para = mapping.get(n);
+        if (!para) throw new Error(`Paragraph ${anchor} not found in document`);
+        
+        return para;
+    }
+    
+    // 处理 T# 格式（表格）
+    if (anchor.startsWith('T')) {
+        const n = parseInt(anchor.substring(1), 10);
+        if (isNaN(n) || n < 1) throw new Error(`Invalid table anchor: ${anchor}`);
+        
+        const table = doc.Tables.Item(n);
+        if (!table) throw new Error(`Table ${anchor} not found`);
+        
+        return table;
+    }
+    
+    throw new Error(`Unknown anchor format: ${anchor}`);
+}
+
+/**
+ * 过滤段落文本：移除特殊字符和空格
+ */
+function filterParagraphText(para: any): string {
+    const text = String(para?.Range?.Text ?? '')
+         .replace(/[\r\x07]/g, '')
+        .trim();
+    return text;
+}
+
+/**
+ * 检查段落是否为空（使用过滤后的文本）
+ */
+function isParagraphEmpty(para: any): boolean {
+    const filtered = filterParagraphText(para);
+    return filtered.length === 0;
+}
+
+
+// ── 挂载到window全局作用域 ──────────────────────────────
+declare global {
+    interface Window {
+        getObjectByAnchor: typeof getObjectByAnchor;
+    }
+}
+
+if (typeof window !== 'undefined') {
+    (window as any).getObjectByAnchor = getObjectByAnchor;
+}
+
+
 export async function readDocument(): Promise<string> {
     const doc = window.Application.ActiveDocument;
     const range = doc.Content;
@@ -216,6 +307,40 @@ async function forceRepaint(applied: ICommand[], map: ResolvedMap): Promise<void
 }
 
 
+/**
+ * 构建OOXML§N到WPS Paragraphs的映射
+ * 考虑WPS中表格每一行末尾的额外空段落
+ * 
+ * OOXML: w:p 段落、w:tbl 表格（表格内包含段落）
+ * WPS: Paragraphs（包括表格内段落 + 每行末尾的空段落）
+ * 
+ * 映射关系：
+ *   - OOXML中的w:p → WPS中的段落（1个）
+ *   - OOXML中表格的单元格段落 → WPS中的段落（1个）
+ *   - OOXML中表格的每一行 → WPS中额外多1个空段落
+ */
+function buildOOXMLToWPSMapping(includeTableParagraphs: boolean = false): Map<number, any> {
+    const doc = window.Application.ActiveDocument;
+    const allParaCount = doc.Paragraphs.Count;
+    const mapping = new Map<number, any>(); // §N (1-based) -> WPS段落对象
+    
+    let index = 1;
+    for (let i = 1; i <= allParaCount; i++) {
+        const para = doc.Paragraphs.Item(i);
+        const inTable = para.Range.Information(12); // wdWithInTable
+        
+        // 根据参数决定是否跳过表格内的段落
+        if (inTable && !includeTableParagraphs) {
+            continue;
+        }
+        
+        mapping.set(index, para);
+        index++;
+    }
+    
+    return mapping;
+}
+
 export async function executeCommands(commands: ICommand[]): Promise<ICommandResult> {
     // 展开多 anchor 命令（如 "§1,§3" → 两条独立命令）
     commands = expandCommands(commands);
@@ -226,24 +351,38 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
     try {
         const doc = window.Application.ActiveDocument;
 
-        // ── 收集 body 直属段落（排除表格内段落）──────────
-        // WPS 的 Paragraphs 包含所有段落（含表格内），
-        // 需要筛选 body 直属段落
-        const allParaCount = doc.Paragraphs.Count;
-        const directParas: any[] = [];
-        for (let i = 1; i <= allParaCount; i++) {
-            const p = doc.Paragraphs.Item(i);
-            try {
-                // wdWithInTable = 12, 返回 true/false
-                const inTable = p.Range.Information(12);
-                if (!inTable) {
-                    directParas.push(p);
+        // ── 预扫描段落样式，确定 normalStyle ─────────────────
+        const allParas = doc.Paragraphs;
+        const paraCount = allParas.Count;
+        const normalCandidates: Partial<WordStyleConfig>[] = [];
+
+        for (let i = 1; i <= paraCount; i++) {
+            const para = allParas.Item(i);
+            const styleName = String(para.Style ?? '');
+            const isHeading = /^标题\s*\d?$/.test(styleName)
+                || /^heading\s*\d?$/i.test(styleName)
+                || styleName === '标题'
+                || styleName === '副标题';
+
+            if (!isHeading) {
+                const filteredText = filterParagraphText(para);
+                if (filteredText.length > 0) {
+                    const rawStyle = buildRawStyleFromParagraph(para);
+                    if (rawStyle.paragraph?.fontSize) {
+                        normalCandidates.push(rawStyle);
+                    }
                 }
-            } catch {
-                // 如果获取信息失败，假设不在表格中
-                directParas.push(p);
             }
         }
+
+        const mostFrequentRaw = pickMostFrequentStyle(normalCandidates);
+        const normalStyle: WordStyleConfig = mostFrequentRaw
+            ? mergeStyleWithFallback(mostFrequentRaw)
+            : getStyleConfig(i18n.resolvedLanguage || 'en-US');
+
+        // ── 构建OOXML到WPS的精确映射 ───────────────────────
+        // 考虑WPS表格每行末尾的额外空段落
+        const mapping = buildOOXMLToWPSMapping(false);
 
         // ── 构建 ResolvedMap ──────────────────────────────
         const map: ResolvedMap = new Map();
@@ -267,9 +406,10 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
             }
 
             if (resolved.type === 'paragraph') {
-                const obj = directParas[resolved.index];
+                // §N（1-based）从mapping中查找对应的WPS段落
+                const obj = mapping.get(resolved.index + 1); // mapping用1-based索引
                 if (!obj) {
-                    failed.push({ command: cmd, reason: `${baseAnchor} paragraph not found (out of range)` });
+                    failed.push({ command: cmd, reason: `${baseAnchor} paragraph not found (mapping索引 ${resolved.index + 1})` });
                     continue;
                 }
                 map.set(baseAnchor, { type: 'paragraph', obj });

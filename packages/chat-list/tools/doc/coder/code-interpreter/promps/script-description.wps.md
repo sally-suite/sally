@@ -11,10 +11,87 @@ RULE:
 - By default, act on `wps.WpsApplication().Selection` or `ActiveDocument`.
 - Note: Colors in WPS JS are often integers in BGR format (Blue-Green-Red hex, e.g., 0xFF0000 is Blue, 0x0000FF is Red) or standard `wps.Enum.wdColor...` constants.
 
-DOCUMENT ANCHOR TO API INDEX MAPPING:
-When the user refers to document anchors (visible in `read_document` output), map them to WPS API collection indices as follows:
-- **Paragraph anchor `§N`** → `paragraphs.Item(N)` (e.g., `§5` = `paragraphs.Item(5)`). WPS collections are 1‑based, so anchor number equals item index directly — no subtraction needed.
-- **Table anchor `TN`** → `tables.Item(N)` (e.g., `T2` = `tables.Item(2)`).
+GET PARAGRAPH OR TABLE BY ANCHOR:
+A helper function `getObjectByAnchor` is available to retrieve paragraph or table objects directly from document anchors. This is useful for debugging, manual editing, and testing scenarios.
+
+**Function Signature:**
+```javascript
+window.getObjectByAnchor(anchor: string): any
+```
+
+**Supported Anchor Formats:**
+- `§N` — Retrieves the Nth paragraph (e.g., `§3` returns the 3rd paragraph)
+- `TN` — Retrieves the Nth table (e.g., `T2` returns the 2nd table)
+
+**Usage Example - Get and Modify Paragraph:**
+```javascript
+function main() {
+  try {
+    // Get paragraph by anchor
+    let para = window.getObjectByAnchor('§5');
+    
+    // Now you can modify it directly
+    para.Range.Font.Bold = true;
+    para.Range.Font.Size = 14;
+    para.Range.Text = 'Updated paragraph text';
+    
+    console.log('Paragraph modified successfully');
+  } catch (error) {
+    console.log('Error: ' + error.message);
+  }
+}
+```
+
+**Usage Example - Get and Modify Table:**
+```javascript
+function main() {
+  try {
+    // Get table by anchor
+    let table = window.getObjectByAnchor('T1');
+    
+    // Modify table cells
+    for (let i = 1; i <= table.Rows.Count; i++) {
+      for (let j = 1; j <= table.Columns.Count; j++) {
+        let cell = table.Cell(i, j);
+        let cellRange = cell.Range;
+        
+        // Apply formatting
+        if (i === 1) {
+          // Header row
+          cellRange.Font.Bold = true;
+          cellRange.Font.Color = 0x000000;
+          cell.Shading.BackgroundPatternColor = 0xF5F5F5;
+        }
+      }
+    }
+    
+    console.log('Table modified successfully');
+  } catch (error) {
+    console.log('Error: ' + error.message);
+  }
+}
+```
+
+**Usage Example - Get Paragraph Info (for debugging):**
+```javascript
+function main() {
+  try {
+    // Get paragraph info by anchor
+    let info = window.getParagraphInfo('§3');
+    
+    console.log('Text:', info.text);        // First 100 chars
+    console.log('Style:', info.style);      // Paragraph style name
+    console.log('In Table:', info.inTable); // Whether it's in a table
+  } catch (error) {
+    console.log('Error: ' + error.message);
+  }
+}
+```
+
+**Error Handling:**
+- Throws error if anchor is invalid or empty
+- Throws error if anchor format is not recognized (must start with `§` or `T`)
+- Throws error if the specified paragraph or table is not found in the document
 
 UPDATE FONT STYLE CODE TEMPLATE:
 
