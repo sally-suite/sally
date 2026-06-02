@@ -18,8 +18,8 @@ import CardSkills from 'chat-list/components/card-skills';
 // import { skillList } from 'chat-list/skills/';
 // import DrawIo from 'chat-list/components/card-drawio'
 // import { update, getMap, getNodeOoxml } from './ooxml';
-import docApi from '@api/doc';
-import runAlignmentTest from './anchor';
+// import docApi from '@api/doc';
+// import runAlignmentTest from './anchor';
 export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
   icon = sallyPng;
