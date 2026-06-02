@@ -13,8 +13,8 @@ import CardSkills from 'chat-list/components/card-skills';
 // import docApi from '@api/doc';
 // import mark from './mark.txt';
 // import introduction from './prompt/introduction.md'
-import docApi from '@api/doc';
-import runAlignmentTest, { listAllParagraphs } from './anchor-wps';
+// import docApi from '@api/doc';
+// import runAlignmentTest, { listAllParagraphs } from './anchor-wps';
 
 export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -60,17 +60,17 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
       //   code: 'getDocumentMap',
       //   name: 'getDocumentMap'
       // }
-      {
-        code: 'getDocumentMap',
-        name: 'getDocumentMap'
-      },
-      {
-        code: 'insert',
-        name: 'insert'
-      }, {
-        code: 'list',
-        name: 'list'
-      }
+      // {
+      //   code: 'getDocumentMap',
+      //   name: 'getDocumentMap'
+      // },
+      // {
+      //   code: 'insert',
+      //   name: 'insert'
+      // }, {
+      //   code: 'list',
+      //   name: 'list'
+      // }
     ];
   };
   onQuickReply = async (item: QuickReplyItem) => {
@@ -123,30 +123,30 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     //   ]);
     // }
 
-    if (item.code === 'getDocumentMap') {
-      const result = await docApi.getDocumentContent();
-      console.log(result);
-      await runAlignmentTest(result)
-    } else if (item.code === 'insert') {
-      const result = await docApi.executeCommands?.([
-        {
-          action: 'insert_element' as const,
-          anchor: '§59',
-          style: "P",
-          text: "测试",
-          position: 'after',
-        }
-      ]);
-      console.log(result);
-      // const insertResult = await docApi.insertTextAtBookmark('test-bookmark', 'Hello from Sally!');
-      // console.log('Insert Result:', insertResult);
-      // appendMsg({
-      //   type: 'text',
-      //   content: `Insert Result: ${JSON.stringify(insertResult)}`,
-      // });
-    } else {
-      await listAllParagraphs();
-    }
+    // if (item.code === 'getDocumentMap') {
+    //   const result = await docApi.getDocumentContent();
+    //   console.log(result);
+    //   await runAlignmentTest(result)
+    // } else if (item.code === 'insert') {
+    //   const result = await docApi.executeCommands?.([
+    //     {
+    //       action: 'insert_element' as const,
+    //       anchor: '§59',
+    //       style: "P",
+    //       text: "测试",
+    //       position: 'after',
+    //     }
+    //   ]);
+    //   console.log(result);
+    //   // const insertResult = await docApi.insertTextAtBookmark('test-bookmark', 'Hello from Sally!');
+    //   // console.log('Insert Result:', insertResult);
+    //   // appendMsg({
+    //   //   type: 'text',
+    //   //   content: `Insert Result: ${JSON.stringify(insertResult)}`,
+    //   // });
+    // } else {
+    //   await listAllParagraphs();
+    // }
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
