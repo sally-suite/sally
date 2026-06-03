@@ -2,6 +2,7 @@ import { ChatState, ITool } from "chat-list/types/plugin";
 import docApi from '@api/doc';
 import { ArrowDown } from 'lucide-react';
 import { buildHtml, sanitizeText } from 'chat-list/utils';
+import React from "react";
 
 export const func = async ({ operations, context }: { operations: { anchor: string; style: string; text: string; position?: 'before' | 'after' }[], context: ChatState }) => {
     if (!docApi.executeCommands) {
@@ -39,6 +40,14 @@ export default {
     type: 'function',
     name: 'insert_element',
     displayName: "Edit Document",
+    formatDisplayName: (args: any) => {
+        const { operations } = args;
+        if (!operations || operations.length === 0) return `Insert Element`;
+
+        const { position = 'after', anchor } = operations[0];
+  
+        return `Insert content ${position} [${anchor}](${anchor})`;
+    },
     icon: ArrowDown,
     description: 'Insert rich Markdown content before or after a paragraph or table. Supports multiple paragraphs, tables, images (remote URLs like https://xxx.png), formulas (LaTeX), Mermaid diagrams, and ECharts. Use position "before" to insert content before the anchor (pushing the anchor element down), or "after" (default) to insert after it. IMPORTANT: Perform ONLY ONE insert operation per call. Each insertion changes document anchors, so you must call read_document or get_document_map to refresh the anchors before the next insertion.',
     parameters: {

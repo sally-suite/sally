@@ -18,7 +18,7 @@ export default function Link(props: any = {}) {
     const isAnchor = decodedHref.startsWith('§') || /^T\d+/.test(decodedHref);
     const isCellRef = decodedHref.startsWith('!');
     const baseClass =
-        "inline-flex items-center gap-1 px-2 py-0.5 rounded-sm " +
+        "inline-flex items-center py-0.5 rounded-sm " +
         "text-primary font-medium cursor-pointer transition-all";
     const openInNewWindow = (e: Event) => {
         e.preventDefault();

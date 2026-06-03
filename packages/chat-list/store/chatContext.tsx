@@ -612,26 +612,20 @@ ${hint}`;
         }
       };
     } else if (role === 'tool') {
-      const msg = buildChatMessage(<ToolMessage status='running' content={`${message}`} />, 'card', 'assistant');
+      const msg = buildChatMessage('', 'tool', 'assistant', undefined, undefined, undefined, { status: 'running', text: `${message}` });
       appendMsg(msg);
       return {
         delete() {
           deleteMsg(msg._id);
         },
         update(message: string) {
-          const result = buildChatMessage(<ToolMessage status='running' content={`${message}`} />, 'card', 'assistant',);
-          result._id = msg._id;
-          updateMsg(msg._id, result);
+          updateMsg(msg._id, buildChatMessage('', 'tool', 'assistant', undefined, undefined, undefined, { status: 'running', text: `${message}` }));
         },
         succeeded(message: string) {
-          const result = buildChatMessage(<ToolMessage status='success' content={`${message}`} />, 'card', 'assistant',);
-          result._id = msg._id;
-          updateMsg(msg._id, result);
+          updateMsg(msg._id, buildChatMessage('', 'tool', 'assistant', undefined, undefined, undefined, { status: 'success', text: `${message}` }));
         },
         failed(error: string) {
-          const result = buildChatMessage(<ToolMessage status='failed' content={`${error}`} />, 'card', 'assistant',);
-          result._id = msg._id;
-          updateMsg(msg._id, result);
+          updateMsg(msg._id, buildChatMessage('', 'tool', 'assistant', undefined, undefined, undefined, { status: 'failed', text: `${error}` }));
         }
       };
     } else if (role === 'assistant') {

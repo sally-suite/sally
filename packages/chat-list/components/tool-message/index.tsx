@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import ReactMarkdown from 'chat-list/components/markdown';
 
 interface IToolMessageProps {
     status: 'running' | 'success' | 'failed';
@@ -29,6 +30,22 @@ const TypingText = ({ text }: { text: string }) => {
 export default function ToolMessage(props: IToolMessageProps) {
     const { status, content } = props;
 
+    const renderContent = () => {
+        if (status === 'running') {
+            return <TypingText text={content} />;
+        }
+        // success or failed: render markdown
+        return (
+            <ReactMarkdown
+                copyContentBtn={false}
+                className="text-sm"
+                showTableMenu={false}
+            >
+                {content}
+            </ReactMarkdown>
+        );
+    };
+
     return (
         <div className='flex flex-row items-top p-3 transition-all duration-300 ease-in-out'>
             <span className='w-5 h-5 my-1 shrink-0 flex items-center justify-center'>
@@ -49,7 +66,7 @@ export default function ToolMessage(props: IToolMessageProps) {
                 }
             </span>
             <span className='ml-2 mt-1 text-sm font-medium text-gray-600 dark:text-gray-300'>
-                {status !== 'failed' ? <TypingText text={content} /> : <span>{content}</span>}
+                {renderContent()}
             </span>
         </div>
     );

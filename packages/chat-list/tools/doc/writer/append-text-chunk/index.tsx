@@ -1,5 +1,5 @@
 import { ITool } from 'chat-list/types/plugin';
-import { appendTextChunk, clearTextChunks } from '../text-chunk-store';
+import { appendTextChunk, clearTextChunks, getTextChunks } from '../text-chunk-store';
 import { sanitizeText } from 'chat-list/utils';
 
 export const main: ITool['func'] = async ({ context, text, is_first_chunk }: any): Promise<any> => {
@@ -14,6 +14,11 @@ export const main: ITool['func'] = async ({ context, text, is_first_chunk }: any
 
 export default {
     "name": "append_text_chunk",
+    formatDisplayName: (args: any) => {
+        const { text } = args;
+        const total = getTextChunks().length;
+        return `Append text chunk: "${text.slice(0, 10)}${text.length > 10 ? '...' : ''}" (Total: ${total})`;
+    },
     "description": "Append a chunk of rich Markdown text (supporting tables, formulas, Mermaid, ECharts, etc.) to temporary store. Use this when content is too long (>2000 characters) for insert_element. Call append_text_chunk multiple times for different chunks, then call commit_text_insert to insert all chunks at once. Set is_first_chunk=true only on the first chunk of a new operation.",
     "parameters": {
         "type": "object",

@@ -24,6 +24,14 @@ export default {
     type: 'function',
     name: 'insert_page_break',
     displayName: "Insert Page Break",
+    formatDisplayName: (args:any) => {
+        const { operations } = args;
+        if (!operations || operations.length === 0) return `Insert Element`;
+
+        const { position = 'after', anchor } = operations[0];
+
+        return `Insert Page Break ${position} [${anchor}](${anchor})`;
+    },
     icon: Scissors,
     description: 'Insert a page break before or after a specific paragraph. Pass an array of operations - for single operation, pass an array with one element. Each insertion changes document anchors, so refresh anchors before the next operation. Use position "before" to insert the break before the anchor paragraph (pushing it to the next page), or "after" (default) to insert after it.',
     parameters: {

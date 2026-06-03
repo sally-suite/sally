@@ -35,7 +35,8 @@ export const buildChatMessage = (
     role: Role = 'assistant',
     from?: Sender,
     mentions?: string[],
-    alt?: string
+    alt?: string,
+    tool?: { status: 'running' | 'success' | 'failed'; text: string }
 ): IChatMessage => {
     let text = '', files: File[] = [], card;
     if (type === 'parts') {
@@ -56,6 +57,7 @@ export const buildChatMessage = (
         text,
         files,
         card,
+        tool,
         position: (role == 'assistant' || role == 'system') ? 'left' : 'right',
         role,
         from,

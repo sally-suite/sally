@@ -33,6 +33,7 @@ import Button from '../button';
 import { PauseCircle } from 'lucide-react';
 import EnalbeThinking from '../enable-thinking';
 import MCPManagerAction from 'chat-list/components/mcp-manager';
+import ToolMessage from 'chat-list/components/tool-message';
 
 
 interface IChatListProps {
@@ -84,6 +85,14 @@ const App = (props: IChatListProps) => {
 
     if (type === 'progress') {
       contentNode = <CardProgress percentage={msg.content}></CardProgress>;
+    }
+
+    if (type === 'tool') {
+      contentNode = (
+        <Bubble className="bubble" type="card">
+          <ToolMessage status={msg.tool?.status || 'running'} content={msg.tool?.text || ''} />
+        </Bubble>
+      );
     }
 
     if (type === 'card') {

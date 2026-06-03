@@ -51,6 +51,17 @@ export const main: ITool['func'] = async ({ replace, context, anchor, style, pos
 
 export default {
     "name": "commit_text_insert",
+    formatDisplayName: (args: any) => {
+        const { anchor, position = 'after', replace } = args;
+
+        if (replace) {
+            return `Commit & Replace selection`;
+        }
+        if (anchor) {
+            return `Commit & Insert ${position} [${anchor}](${anchor})`;
+        }
+        return `Commit & Insert at cursor`;
+    },
     "description": "Insert all accumulated text chunks at the cursor position or before/after a specified anchor point (paragraph or table), then clear the chunk store. Call this after all append_text_chunk calls are done for a single insertion operation.",
     "parameters": {
         "type": "object",
