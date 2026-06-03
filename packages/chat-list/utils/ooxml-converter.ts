@@ -1094,7 +1094,7 @@ class OOXMLConverter {
         return val === 'Table of Contents';
     }
 
-    // 处理 sdtContent 内的块级子节点（w:p / w:tbl），复用主循环逻辑
+    // 处理 sdtContent 内的块级子节点（w:p / w:tbl / w:sdt / w:ins / w:moveTo / w:customXml），复用主循环逻辑
     private async processSdtContent(
         sdtContent: Element,
         result: string,
@@ -1131,7 +1131,18 @@ class OOXMLConverter {
                     out += processed + '\n\n';
                 }
                 pIdx++;
+            } else if (
+                nodeName === 'w:ins' ||
+                nodeName === 'w:moveTo' ||
+                nodeName === 'w:customXml'
+            ) {
+                // Office JS body.paragraphs 包含这些容器内的段落，透明递归处理
+                const r = await this.processSdtContent(node, out, pIdx, tIdx, doc);
+                out = r.result;
+                pIdx = r.paragraphIndex;
+                tIdx = r.tableIndex;
             }
+            // w:del / w:moveFrom：Office JS 不计入其段落，直接跳过
         }
 
         return { result: out, paragraphIndex: pIdx, tableIndex: tIdx };
@@ -1240,6 +1251,24 @@ class OOXMLConverter {
 
                 const nodeName = node.nodeName;
 
+                // w:ins / w:moveTo / w:customXml：Office JS body.paragraphs 包含其内部段落
+                // 透明容器，递归处理（复用 processSdtContent）
+                if (
+                    nodeName === 'w:ins' ||
+                    nodeName === 'w:moveTo' ||
+                    nodeName === 'w:customXml'
+                ) {
+                    const r = await this.processSdtContent(
+                        node, result, paragraphIndex, tableIndex, doc as unknown as Document,
+                    );
+                    result = r.result;
+                    paragraphIndex = r.paragraphIndex;
+                    tableIndex = r.tableIndex;
+                    continue;
+                }
+
+                // w:del / w:moveFrom：Office JS 不计入其段落，直接跳过
+                // w:bookmarkStart / w:bookmarkEnd / w:sectPr 等：不含段落，跳过
                 if (nodeName !== 'w:p' && nodeName !== 'w:tbl' && nodeName !== 'w:sdt') continue;
 
                 // ── 结构化文档标签 (sdt) ────────────────────────

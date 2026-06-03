@@ -31,6 +31,10 @@ import useChatState from 'chat-list/hook/useChatState';
 import { cn } from 'chat-list/lib/utils';
 import FunctionCalls from './function-calls';
 import Comment from './comment';
+import Footnote from './footnote';
+import Endnote from './endnote';
+import { FootnoteProvider } from './footnote-context';
+import FootnoteList from './footnote-list';
 
 interface IMarkdownProps {
   docType?: string;
@@ -139,70 +143,73 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
   }
 
   return (
-    <div className={cn(
-      `relative group w-full`,
-      className,
-      copyContentBtn ? 'mb-6' : ''
-    )}>
-      <div ref={container}>
-        <ReactMarkdown
-          className={`markdown`}
-          children={content}
-          components={{
-            ...comps,
-            pre: (props: any) => {
-              const child = Array.isArray(props.children) ? props.children[0] : props.children;
-              if (child?.props?.className === 'language-function_calls') {
-                const script = Array.isArray(child.props.children) ? child.props.children[0] : child.props.children;
-                return <FunctionCalls>{script}</FunctionCalls>;
-              }
-              return <Code {...props} />;
-            },
-            code: CodeInline,
-            a: ({ node, ...props }: any) => {
-              const url = props.href as string;
-              if (isImageLink(url)) {
-                return <Image src={url} />;
-              }
-              return <Link target='_blank' {...props}></Link>;
-            },
-            img: ({ node, ...props }: any) => {
-              // console.log(props)
-              return <Image {...props}></Image>;
-            },
-            table: ({ node, ...props }: any) => {
-              return <Table showMenu={showTableMenu} {...props}></Table>;
-            },
-            span: ({ node, ...props }: any) => {
-              // 如果class名为katex-display，则不渲染
-              if (props.className === 'katex-display') {
-                return <Katex {...props}></Katex>;
-              }
-              if (props.className === 'katex') {
-                return <Katex {...props}></Katex>;
-              }
-              return <span {...props}></span>;
-            },
-            function_calls: FunctionCalls,
-            comment: Comment,
-            // 'function-calls': FunctionCalls,
-            ...components
-          }}
-          remarkPlugins={remarkPlugins}
-          rehypePlugins={rehypePlugins}
-
-        />
-
+    <FootnoteProvider>
+      <div className={cn(
+        `relative group w-full`,
+        className,
+        copyContentBtn ? 'mb-6' : ''
+      )}>
+        <div ref={container}>
+          <ReactMarkdown
+            className={`markdown`}
+            children={content}
+            components={{
+              ...comps,
+              pre: (props: any) => {
+                const child = Array.isArray(props.children) ? props.children[0] : props.children;
+                if (child?.props?.className === 'language-function_calls') {
+                  const script = Array.isArray(child.props.children) ? child.props.children[0] : child.props.children;
+                  return <FunctionCalls>{script}</FunctionCalls>;
+                }
+                return <Code {...props} />;
+              },
+              code: CodeInline,
+              a: ({ node, ...props }: any) => {
+                const url = props.href as string;
+                if (isImageLink(url)) {
+                  return <Image src={url} />;
+                }
+                return <Link target='_blank' {...props}></Link>;
+              },
+              img: ({ node, ...props }: any) => {
+                // console.log(props)
+                return <Image {...props}></Image>;
+              },
+              table: ({ node, ...props }: any) => {
+                return <Table showMenu={showTableMenu} {...props}></Table>;
+              },
+              span: ({ node, ...props }: any) => {
+                // 如果class名为katex-display，则不渲染
+                if (props.className === 'katex-display') {
+                  return <Katex {...props}></Katex>;
+                }
+                if (props.className === 'katex') {
+                  return <Katex {...props}></Katex>;
+                }
+                return <span {...props}></span>;
+              },
+              function_calls: FunctionCalls,
+              comment: Comment,
+              footnote: Footnote,
+              endnote: Endnote,
+              // 'function-calls': FunctionCalls,
+              ...components
+            }}
+            remarkPlugins={remarkPlugins}
+            rehypePlugins={rehypePlugins}
+          />
+          <FootnoteList />
+        </div>
+        {copyContentBtn && (
+          <BubbleMenu
+            className="absolute -bottom-[28px] left-1 "
+            element={root}
+            content={content}
+            showBookmark={showBookmark}
+            showDownload={showDownload}
+          />
+        )}
       </div>
-      {copyContentBtn && (
-        <BubbleMenu
-          className="absolute -bottom-[28px] left-1 "
-          element={root}
-          content={content}
-          showBookmark={showBookmark}
-          showDownload={showDownload}
-        />
-      )}
-    </div>
+    </FootnoteProvider>
   );
 });
