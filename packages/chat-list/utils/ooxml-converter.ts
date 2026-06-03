@@ -8,6 +8,11 @@ export interface CommentData {
     date?: string;
 }
 
+export interface NoteData {
+    id: string;
+    text: string;
+}
+
 export interface OOXMLConverterOptions {
     showParagraphNumber?: boolean;
     imageMode?: 'base64' | 'skip';
@@ -60,6 +65,8 @@ class OOXMLConverter {
     images: Record<string, string>;
     relationshipMap: Record<string, string>;
     commentsMap: Record<string, CommentData>;
+    footnoteMap: Record<string, NoteData>;
+    endnoteMap: Record<string, NoteData>;
     imageCounter: number;
     bookmarkCounter: number;
     imageOutputMode: 'base64' | 'skip';
@@ -75,6 +82,8 @@ class OOXMLConverter {
         this.relationshipMap = {};
         this.styleMap = {};
         this.commentsMap = {};
+        this.footnoteMap = {};
+        this.endnoteMap = {};
         this.imageCounter = 1;
         this.bookmarkCounter = 1;
         this.imageOutputMode = 'base64';
@@ -160,8 +169,39 @@ class OOXMLConverter {
     }
 
     // ─────────────────────────────────────────────────────────────
-    // 样式定义解析
+    // 脚注 / 尾注提取解析（footnotes.xml / endnotes.xml）
+    // Word 会自动插入 id="0"（分隔线）和 id="-1"（续表分隔线），跳过这两个
     // ─────────────────────────────────────────────────────────────
+    parseNotes(notesXml: string, tagName: 'w:footnote' | 'w:endnote'): Record<string, NoteData> {
+        try {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(notesXml, 'text/xml');
+            const notes = doc.getElementsByTagName(tagName);
+            const map: Record<string, NoteData> = {};
+
+            for (let i = 0; i < notes.length; i++) {
+                const note = notes[i];
+                const id = note.getAttribute('w:id');
+                // 跳过 Word 自动插入的分隔线条目
+                if (!id || id === '0' || id === '-1') continue;
+
+                let text = '';
+                const tNodes = note.getElementsByTagName('w:t');
+                for (let j = 0; j < tNodes.length; j++) {
+                    text += tNodes[j].textContent || '';
+                }
+
+                map[id] = { id, text };
+            }
+
+            return map;
+        } catch (error) {
+            console.error(`Parse ${tagName} failed:`, error);
+            return {};
+        }
+    }
+
+
     parseStyles(stylesXml: string): Record<string, string> {
         try {
             const parser = new DOMParser();
@@ -206,6 +246,8 @@ class OOXMLConverter {
             let relsXml = '';
             let stylesXml = '';
             let commentsXml = '';
+            let footnotesXml = '';
+            let endnotesXml = '';
             this.images = {};
 
             for (let i = 0; i < parts.length; i++) {
@@ -228,6 +270,26 @@ class OOXMLConverter {
                         for (let j = 0; j < xmlData.childNodes.length; j++) {
                             if (xmlData.childNodes[j].nodeType === 1) {
                                 commentsXml = new XMLSerializer().serializeToString(xmlData.childNodes[j]);
+                                break;
+                            }
+                        }
+                    }
+                } else if (name === '/word/footnotes.xml') {
+                    const xmlData = part.getElementsByTagNameNS(pkgNs, 'xmlData')[0];
+                    if (xmlData) {
+                        for (let j = 0; j < xmlData.childNodes.length; j++) {
+                            if (xmlData.childNodes[j].nodeType === 1) {
+                                footnotesXml = new XMLSerializer().serializeToString(xmlData.childNodes[j]);
+                                break;
+                            }
+                        }
+                    }
+                } else if (name === '/word/endnotes.xml') {
+                    const xmlData = part.getElementsByTagNameNS(pkgNs, 'xmlData')[0];
+                    if (xmlData) {
+                        for (let j = 0; j < xmlData.childNodes.length; j++) {
+                            if (xmlData.childNodes[j].nodeType === 1) {
+                                endnotesXml = new XMLSerializer().serializeToString(xmlData.childNodes[j]);
                                 break;
                             }
                         }
@@ -279,6 +341,14 @@ class OOXMLConverter {
 
             if (commentsXml) {
                 this.commentsMap = this.parseComments(commentsXml);
+            }
+
+            if (footnotesXml) {
+                this.footnoteMap = this.parseNotes(footnotesXml, 'w:footnote');
+            }
+
+            if (endnotesXml) {
+                this.endnoteMap = this.parseNotes(endnotesXml, 'w:endnote');
             }
 
             return documentXml;
@@ -558,6 +628,34 @@ class OOXMLConverter {
 
                 // ── 跳过非 begin 的 fldChar run（separate/end 的残留）────────
                 if (fldChar) { i++; continue; }
+
+                // ── 脚注引用 ─────────────────────────────────────
+                const footnoteRef = child.getElementsByTagName('w:footnoteReference')[0];
+                if (footnoteRef) {
+                    const refId = footnoteRef.getAttribute('w:id');
+                    if (refId && this.footnoteMap[refId]) {
+                        const noteText = this.footnoteMap[refId].text;
+                        text += `<footnote id="${refId}">${noteText}</footnote>`;
+                    } else if (refId) {
+                        text += `<footnote id="${refId}"/>`;
+                    }
+                    i++;
+                    continue;
+                }
+
+                // ── 尾注引用 ─────────────────────────────────────
+                const endnoteRef = child.getElementsByTagName('w:endnoteReference')[0];
+                if (endnoteRef) {
+                    const refId = endnoteRef.getAttribute('w:id');
+                    if (refId && this.endnoteMap[refId]) {
+                        const noteText = this.endnoteMap[refId].text;
+                        text += `<endnote id="${refId}">${noteText}</endnote>`;
+                    } else if (refId) {
+                        text += `<endnote id="${refId}"/>`;
+                    }
+                    i++;
+                    continue;
+                }
 
                 // ── 普通 run ────────────────────────────────────
                 // 检测分页符/换行符
@@ -1264,6 +1362,8 @@ class OOXMLConverter {
         this.relationshipMap = {};
         this.styleMap = {};
         this.commentsMap = {};
+        this.footnoteMap = {};
+        this.endnoteMap = {};
         this.imageCounter = 1;
         this.bookmarkCounter = 1;
         this.listCounter = 0;

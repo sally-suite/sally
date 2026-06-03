@@ -1,4 +1,3 @@
-
 import katex from 'katex';
 import { mml2omml } from "./mathml2omml";
 import { buildHtml } from './mark';
@@ -1279,6 +1278,19 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                         return `<w:r><w:t xml:space="preserve"> ${escapedLinkText} </w:t></w:r>`;
                     case 'img':
                         return processImage(node as HTMLImageElement, inline);
+                    case 'footnote':
+                    case 'endnote': {
+                        const noteKind = node.tagName.toLowerCase() as 'footnote' | 'endnote';
+                        const existingId = node.getAttribute('id');
+                        // 如果引用的是文档中已有的脚注/尾注 id，直接生成引用标记，不重复写入内容
+                        const noteText = node.textContent || '';
+                        const noteId = ctx.addNote(noteKind, existingId, noteText);
+                        if (noteKind === 'footnote') {
+                            return `<w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:footnoteReference w:id="${noteId}"/></w:r>`;
+                        } else {
+                            return `<w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:endnoteReference w:id="${noteId}"/></w:r>`;
+                        }
+                    }
                     case 'comment':
                         let commentId = node.getAttribute('id');
                         if (!commentId) {
@@ -1758,6 +1770,62 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
         `;
     }
 
+    function generateFootnotesXml(): string {
+        const notes = ctx.getFootnotes();
+        if (notes.length === 0) return '';
+        const builtins = `
+            <w:footnote w:type="separator" w:id="-1">
+                <w:p><w:r><w:separator/></w:r></w:p>
+            </w:footnote>
+            <w:footnote w:type="continuationSeparator" w:id="0">
+                <w:p><w:r><w:continuationSeparator/></w:r></w:p>
+            </w:footnote>`;
+        const notesStr = notes.map(n => `
+            <w:footnote w:id="${n.id}">
+                <w:p>
+                    <w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>
+                    <w:r>
+                        <w:rPr><w:vertAlign w:val="superscript"/></w:rPr>
+                        <w:footnoteRef/>
+                    </w:r>
+                    <w:r><w:t xml:space="preserve">${escapeXmlSpecialChars(n.text)}</w:t></w:r>
+                </w:p>
+            </w:footnote>`).join('');
+        return `
+            <w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+                ${builtins}
+                ${notesStr}
+            </w:footnotes>`;
+    }
+
+    function generateEndnotesXml(): string {
+        const notes = ctx.getEndnotes();
+        if (notes.length === 0) return '';
+        const builtins = `
+            <w:endnote w:type="separator" w:id="-1">
+                <w:p><w:r><w:separator/></w:r></w:p>
+            </w:endnote>
+            <w:endnote w:type="continuationSeparator" w:id="0">
+                <w:p><w:r><w:continuationSeparator/></w:r></w:p>
+            </w:endnote>`;
+        const notesStr = notes.map(n => `
+            <w:endnote w:id="${n.id}">
+                <w:p>
+                    <w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>
+                    <w:r>
+                        <w:rPr><w:vertAlign w:val="superscript"/></w:rPr>
+                        <w:endnoteRef/>
+                    </w:r>
+                    <w:r><w:t xml:space="preserve">${escapeXmlSpecialChars(n.text)}</w:t></w:r>
+                </w:p>
+            </w:endnote>`).join('');
+        return `
+            <w:endnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+                ${builtins}
+                ${notesStr}
+            </w:endnotes>`;
+    }
+
     function generateNumberingXml(hasLists: boolean): string {
         let allAbstractNumStr = '';
         let allNumStr = '';
@@ -2047,6 +2115,8 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                         <Relationship Id="rId5Ids" Type="http://schemas.microsoft.com/office/2016/09/relationships/commentsIds" Target="commentsIds.xml"/>
                         <Relationship Id="rId6Cex" Type="http://schemas.microsoft.com/office/2018/relationships/commentsExtensible" Target="commentsExtensible.xml"/>
                     ` : ''}
+                    ${ctx.getFootnotes().length > 0 ? '<Relationship Id="rIdFn" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes" Target="footnotes.xml"/>' : ''}
+                    ${ctx.getEndnotes().length > 0 ? '<Relationship Id="rIdEn" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/endnotes" Target="endnotes.xml"/>' : ''}
                     ${imgRelationships}
                     ${hyperlinks.map(link => `
                         <Relationship 
@@ -2102,6 +2172,20 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
             </pkg:xmlData>
         </pkg:part>` : '';
 
+        const footnotesPart = ctx.getFootnotes().length > 0 ? `
+        <pkg:part pkg:name="/word/footnotes.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml">
+            <pkg:xmlData>
+                ${generateFootnotesXml()}
+            </pkg:xmlData>
+        </pkg:part>` : '';
+
+        const endnotesPart = ctx.getEndnotes().length > 0 ? `
+        <pkg:part pkg:name="/word/endnotes.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.endnotes+xml">
+            <pkg:xmlData>
+                ${generateEndnotesXml()}
+            </pkg:xmlData>
+        </pkg:part>` : '';
+
         const pageStyle = generateOOXMLSectionProperties(ctx.getStyle().page)
 
         return `
@@ -2120,6 +2204,8 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
           ${commentsExtendedPart}
           ${commentsIdsPart}
           ${commentsExtensiblePart}
+          ${footnotesPart}
+          ${endnotesPart}
           <pkg:part pkg:name="/word/document.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml">
             <pkg:xmlData>
             <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
@@ -2232,10 +2318,9 @@ export async function markdownToWordOOXML(markdown: string, style: WordStyleConf
     // console.log('text', text)
     // 转换Markdown为HTML
     const html = await buildHtml(text) as string;
-    console.log(html)
+    // console.log(html)
     // 转换HTML为OOXML
     const ooxmls = await htmlToOOXML(html, equations, ctx)
 
     return ooxmls;
 }
-
