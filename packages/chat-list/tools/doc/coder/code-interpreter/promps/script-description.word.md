@@ -599,3 +599,46 @@ function main() {
   });
 }
 ```
+
+BATCH PROCESS FIELDS BY CODE / TEXT
+```javascript
+function main() {
+  return Word.run(async (context) => {
+    const paragraphs = context.document.body.paragraphs;
+    paragraphs.load('items');
+    await context.sync();
+
+    const targetPara = paragraphs.items[194];
+
+    const fields = targetPara.fields;
+    fields.load('items');
+    await context.sync();
+
+    for (let i = 0; i < fields.items.length; i++) {
+      const field = fields.items[i];
+      // 同时加载 code、result 及 result 的 text 属性
+      // result 是 Range 对象，text 需单独声明才能读取
+      field.load(['code', 'result']);
+      field.result.load('text');
+      await context.sync();
+
+      // 方式一：按域代码（code）匹配
+      // field.code 是原始域指令字符串，如 " REF _Ref231472857 \h "
+      if (field.code && field.code.indexOf('_Ref231472857') !== -1) {
+        field.result.font.superscript = true;
+        console.log('matched by code:', field.code);
+      }
+
+      // 方式二：按域结果文本（text）匹配
+      // field.result.text 是域当前显示的内容，如 "[1]"、"图 3" 等
+      if (field.result.text && field.result.text.indexOf('[1]') !== -1) {
+        field.result.font.bold = true;
+        console.log('matched by text:', field.result.text);
+      }
+    }
+
+    await context.sync();
+    console.log('Done.');
+  });
+}
+```

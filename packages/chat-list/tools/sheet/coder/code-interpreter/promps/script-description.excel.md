@@ -256,3 +256,36 @@ function main() {
     });
 }
 ```
+
+## ADD COLUMN GROUPING
+
+```javascript
+async function main() {
+  await Excel.run(async (context) => {
+    const sheet = context.workbook.worksheets.getActiveWorksheet();
+
+    // Clear all existing column groups
+    const used = sheet.getUsedRange();
+    used.load("columnCount");
+    await context.sync();
+
+    for (let round = 0; round < 3; round++) {
+      for (let i = 0; i < used.columnCount; i++) {
+        sheet.getRangeByIndexes(0, i, 1, 1).ungroup(Excel.GroupOption.byColumns);
+      }
+      await context.sync();
+    }
+
+    // Group detail columns only, leaving one ungrouped summary column between each group.
+    // Sync after each group() call — Excel merges adjacent same-level groups in one sync.
+    sheet.getRange("C:E").group(Excel.GroupOption.byColumns);
+    await context.sync();
+
+    sheet.getRange("G:Q").group(Excel.GroupOption.byColumns);
+    await context.sync();
+
+    sheet.getUsedRange().format.autofitColumns();
+    await context.sync();
+  });
+}
+```

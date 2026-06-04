@@ -422,3 +422,24 @@ newRange.Value2 = transformedData;
 
 return null;
 ```
+
+## ADD COLUMN GROUPING
+
+```csharp
+// Use the provided globals: Application, Workbook, Worksheet
+dynamic sheet = Worksheet;
+
+// Clear all existing column groups
+sheet.Cells.ClearOutline();
+
+// Group detail columns only, leaving one ungrouped summary column between each group.
+// Set one group at a time to prevent Excel from merging adjacent groups.
+sheet.Range["C:E"].Group();
+sheet.Range["G:Q"].Group();
+
+// Collapse groups by hiding detail columns
+sheet.Range["C:E"].EntireColumn.Hidden = true;
+sheet.Range["G:Q"].EntireColumn.Hidden = true;
+
+sheet.UsedRange.EntireColumn.AutoFit();
+```

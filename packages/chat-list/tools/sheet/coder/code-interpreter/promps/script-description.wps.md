@@ -340,7 +340,7 @@ function main() {
 }
 ```
 
-# FULL EXAMPLE: Data Writing, Styling and Merging
+## FULL EXAMPLE: Data Writing, Styling and Merging
 
 This example demonstrates how to create a formatted report with merged cells, specific colors, and conditional formatting using `ColorIndex`.
 
@@ -410,3 +410,24 @@ function main() {
 }
 ```
 
+## ADD COLUMN GROUPING
+
+```javascript
+async function main() {
+  const sheet = wps.EtApplication().ActiveSheet;
+
+  // Clear all existing column groups
+  sheet.Cells.ClearOutline();
+
+  // Group detail columns only, leaving one ungrouped summary column between each group.
+  // Set one group at a time to prevent WPS from merging adjacent groups.
+  sheet.Range("C:E").Group();
+  sheet.Range("G:Q").Group();
+
+  // Collapse groups by hiding detail columns
+  sheet.Range("C:E").EntireColumn.Hidden = true;
+  sheet.Range("G:Q").EntireColumn.Hidden = true;
+
+  sheet.UsedRange.EntireColumn.AutoFit();
+}
+```

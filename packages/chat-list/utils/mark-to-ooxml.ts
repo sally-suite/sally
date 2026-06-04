@@ -880,7 +880,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
     }
 
     /**
-     * 把一个 {XREF:bookmark:"display"} / {PAGEREF:..} 占位符
+     * 把一个 {REF:bookmark:"display"} / {PAGEREF:..} 占位符
      * 还原成 Word 三段式字段 OOXML
      */
     function buildFieldOoxml(type: string, bookmark: string, display: string, rPr: string = ''): string {
@@ -898,14 +898,14 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
     }
     type PlaceholderSegment =
         | { kind: 'text'; value: string }
-        | { kind: 'xref'; refType: string; bookmark: string; display: string }
+        | { kind: 'ref'; refType: string; bookmark: string; display: string }
         | { kind: 'mark'; name: string; id: string };
 
     /**
-     * 把含有占位符的文本拆成 [ {type:'text'|'xref'|'mark', ...} ] 片段
+     * 把含有占位符的文本拆成 [ {type:'text'|'ref'|'mark', ...} ] 片段
      */
     function splitPlaceholders(text: string): PlaceholderSegment[] {
-        const pattern = /\{(?:(XREF|PAGEREF):([^:]+):"([^"]*)"|(MARK):([^:]+):(\d+))\}/g;
+        const pattern = /\{(?:(REF|PAGEREF):([^:]+):"([^"]*)"|(MARK):([^:]+):(\d+))\}/g;
         const segments: PlaceholderSegment[] = [];
 
         let lastIndex = 0;
@@ -917,9 +917,9 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
             }
 
             if (match[1]) {
-                // XREF | PAGEREF
+                // REF | PAGEREF
                 segments.push({
-                    kind: 'xref',
+                    kind: 'ref',
                     refType: match[1],
                     bookmark: match[2],
                     display: match[3],
@@ -1411,7 +1411,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                     }
 
                     // ── 检测是否含交叉引用或书签占位符 ──────────────────────
-                    const PLACEHOLDER_RE = /\{(?:(?:XREF|PAGEREF):[^:]+:"[^"]*"|MARK:[^:]+:\d+)\}/;
+                    const PLACEHOLDER_RE = /\{(?:(?:REF|PAGEREF):[^:]+:"[^"]*"|MARK:[^:]+:\d+)\}/;
                     if (PLACEHOLDER_RE.test(text)) {
                         const segments = splitPlaceholders(text);
                         const rPr = buildParagraphTextProperties({
@@ -1429,7 +1429,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                                 }
                                 result += `<w:bookmarkStart w:id="${seg.id}" w:name="${escapeXmlSpecialChars(seg.name)}"/>`;
                                 openBookmarkId = seg.id;
-                            } else if (seg.kind === 'xref') {
+                            } else if (seg.kind === 'ref') {
                                 result += buildFieldOoxml(seg.refType, seg.bookmark, seg.display, rPr);
                             } else if (seg.kind === 'text') {
                                 const escaped = escapeXmlSpecialChars(seg.value);

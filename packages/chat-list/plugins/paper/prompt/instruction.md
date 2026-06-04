@@ -424,7 +424,7 @@ When a list item already has a bookmark, it appears inline at the start of the i
 [§4|LN|2] {MARK:_Ref45454545:2} Second item text
 ```
 
-- `_Ref123` — the bookmark name to use in `{XREF:...}`
+- `_Ref123` — the bookmark name to use in `{REF:...}`
 - `:1` — the display number for that list item
 
 When a list item has **no** `{MARK:...}` prefix, it has no bookmark yet — you must create one with `ensure_bookmark` before referencing it.
@@ -433,20 +433,20 @@ When a list item has **no** `{MARK:...}` prefix, it has no bookmark yet — you 
 
 ## Inserting a cross-reference
 
-Always use the `{XREF:bookmarkName:"displayText"}` placeholder inside `new_text` or `text`. **Never write static text like `[1]` or `(1)` as a reference** — it will not update when the document changes.
+Always use the `{REF:bookmarkName:"displayText"}` placeholder inside `new_text` or `text`. **Never write static text like `[1]` or `(1)` as a reference** — it will not update when the document changes.
 
 **Format:**
 ```
-{XREF:_Ref123:"[1]"}
+{REF:_Ref123:"[1]"}
 ```
 
 The placeholder is converted to a live Word `REF` field during `replace_text` / `insert_element` processing.
 
 **Superscript and Subscript Formatting:**
-If the cross-reference needs to be formatted as superscript or subscript, wrap the `{XREF:...}` placeholder in standard HTML `<sup>` or `<sub>` tags:
+If the cross-reference needs to be formatted as superscript or subscript, wrap the `{REF:...}` placeholder in standard HTML `<sup>` or `<sub>` tags:
 ```
-<sup>{XREF:_Ref123:"[1]"}</sup>
-<sub>{XREF:_Ref123:"[1]"}</sub>
+<sup>{REF:_Ref123:"[1]"}</sup>
+<sub>{REF:_Ref123:"[1]"}</sub>
 ```
 
 ---
@@ -455,14 +455,14 @@ If the cross-reference needs to be formatted as superscript or subscript, wrap t
 
 ### Case 1 — Target already has a bookmark
 
-Read the bookmark name directly from the `{MARK:...}` prefix and use it in `{XREF:...}`. No additional tool call needed.
+Read the bookmark name directly from the `{MARK:...}` prefix and use it in `{REF:...}`. No additional tool call needed.
 
 ```javascript
 // §3 already shows {MARK:_Ref123:1} in the anchored view
 replace_text({ operations: [
   {
     "anchor": "§9",
-    "new_text": "As shown in item {XREF:_Ref123:\"[1]\"}, the result follows."
+    "new_text": "As shown in item {REF:_Ref123:\"[1]\"}, the result follows."
   }
 ]})
 ```
@@ -481,7 +481,7 @@ ensure_bookmark({ operations: [
 replace_text({ operations: [
   {
     "anchor": "§9",
-    "new_text": "As shown in item {XREF:_Ref_3:\"[1]\"}, the result follows."
+    "new_text": "As shown in item {REF:_Ref_3:\"[1]\"}, the result follows."
   }
 ]})
 ```
@@ -492,11 +492,11 @@ replace_text({ operations: [
 
 ## Rules
 
-- **Never** output a bare `[1]`, `(2)`, or any static reference string where a cross-reference is intended. Always wrap it in `{XREF:...:"..."}`.
-- If the cross-reference should appear as a superscript or subscript, wrap the entire `{XREF:...}` in HTML tags, e.g., `<sup>{XREF:_Ref123:"[1]"}</sup>`. Do not put tags inside the XREF placeholder.
+- **Never** output a bare `[1]`, `(2)`, or any static reference string where a cross-reference is intended. Always wrap it in `{REF:...:"..."}`.
+- If the cross-reference should appear as a superscript or subscript, wrap the entire `{REF:...}` in HTML tags, e.g., `<sup>{REF:_Ref123:"[1]"}</sup>`. Do not put tags inside the REF placeholder.
 - **Always** call `ensure_bookmark` before referencing a paragraph that has no `{MARK:...}` in the anchored view.
 - **Do not** call `ensure_bookmark` on a paragraph that already shows a `{MARK:...}` — use the existing bookmark name directly.
-- The display text inside `{XREF:...: "..."}` should match what the reader expects to see, e.g. `"[1]"`, `"2"`, `"Figure 3"`. It is a cached fallback shown before Word updates the field — keep it accurate.
+- The display text inside `{REF:...: "..."}` should match what the reader expects to see, e.g. `"[1]"`, `"2"`, `"Figure 3"`. It is a cached fallback shown before Word updates the field — keep it accurate.
 - `ensure_bookmark` and the subsequent `replace_text` / `insert_element` must be issued as **separate** tool calls in order, not batched together, because the second call depends on the bookmark name returned by the first.
 
 
