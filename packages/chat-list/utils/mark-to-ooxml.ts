@@ -1282,8 +1282,8 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                     case 'endnote': {
                         const noteKind = node.tagName.toLowerCase() as 'footnote' | 'endnote';
                         const existingId = node.getAttribute('id');
-                        // 如果引用的是文档中已有的脚注/尾注 id，直接生成引用标记，不重复写入内容
-                        const noteText = node.textContent || '';
+                        // 保留 innerHTML 以支持富文本格式（斜体、加粗等）
+                        const noteText = node.innerHTML || '';
                         const noteId = ctx.addNote(noteKind, existingId, noteText);
                         if (noteKind === 'footnote') {
                             return `<w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:footnoteReference w:id="${noteId}"/></w:r>`;
@@ -1770,7 +1770,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
         `;
     }
 
-    function generateFootnotesXml(): string {
+    async function generateFootnotesXml(): Promise<string> {
         const notes = ctx.getFootnotes();
         if (notes.length === 0) return '';
         const builtins = `
@@ -1780,7 +1780,14 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
             <w:footnote w:type="continuationSeparator" w:id="0">
                 <w:p><w:r><w:continuationSeparator/></w:r></w:p>
             </w:footnote>`;
-        const notesStr = notes.map(n => `
+        const notesStr = (await Promise.all(notes.map(async n => {
+            // 将 innerHTML 解析为 DOM 节点，复用 processNode 生成带格式的 runs
+            const tmpDiv = document.createElement('div');
+            tmpDiv.innerHTML = n.text;
+            const runs = await mapJoinAsync(Array.from(tmpDiv.childNodes), (child) =>
+                processNode(child as HTMLElement, true, 0)
+            );
+            return `
             <w:footnote w:id="${n.id}">
                 <w:p>
                     <w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>
@@ -1788,9 +1795,10 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                         <w:rPr><w:vertAlign w:val="superscript"/></w:rPr>
                         <w:footnoteRef/>
                     </w:r>
-                    <w:r><w:t xml:space="preserve">${escapeXmlSpecialChars(n.text)}</w:t></w:r>
+                    ${runs}
                 </w:p>
-            </w:footnote>`).join('');
+            </w:footnote>`;
+        }))).join('');
         return `
             <w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
                 ${builtins}
@@ -1798,7 +1806,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
             </w:footnotes>`;
     }
 
-    function generateEndnotesXml(): string {
+    async function generateEndnotesXml(): Promise<string> {
         const notes = ctx.getEndnotes();
         if (notes.length === 0) return '';
         const builtins = `
@@ -1808,7 +1816,14 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
             <w:endnote w:type="continuationSeparator" w:id="0">
                 <w:p><w:r><w:continuationSeparator/></w:r></w:p>
             </w:endnote>`;
-        const notesStr = notes.map(n => `
+        const notesStr = (await Promise.all(notes.map(async n => {
+            // 将 innerHTML 解析为 DOM 节点，复用 processNode 生成带格式的 runs
+            const tmpDiv = document.createElement('div');
+            tmpDiv.innerHTML = n.text;
+            const runs = await mapJoinAsync(Array.from(tmpDiv.childNodes), (child) =>
+                processNode(child as HTMLElement, true, 0)
+            );
+            return `
             <w:endnote w:id="${n.id}">
                 <w:p>
                     <w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>
@@ -1816,9 +1831,10 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                         <w:rPr><w:vertAlign w:val="superscript"/></w:rPr>
                         <w:endnoteRef/>
                     </w:r>
-                    <w:r><w:t xml:space="preserve">${escapeXmlSpecialChars(n.text)}</w:t></w:r>
+                    ${runs}
                 </w:p>
-            </w:endnote>`).join('');
+            </w:endnote>`;
+        }))).join('');
         return `
             <w:endnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
                 ${builtins}
@@ -2081,7 +2097,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
     /**
      * 修改后的buildOOXML函数
      */
-    function buildOOXML(ooxml: string, hyperlinks: Array<{ id: string, url: string }> = [], hasLists: boolean = false, images: Array<{ id: string, base64: string, imageType: string }> = []) {
+    async function buildOOXML(ooxml: string, hyperlinks: Array<{ id: string, url: string }> = [], hasLists: boolean = false, images: Array<{ id: string, base64: string, imageType: string }> = []) {
         let tarOoxml = ooxml.trim();
         if (tarOoxml.startsWith('<w:r>')) {
             tarOoxml = `<w:p>${ooxml}</w:p>`;
@@ -2175,14 +2191,14 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
         const footnotesPart = ctx.getFootnotes().length > 0 ? `
         <pkg:part pkg:name="/word/footnotes.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml">
             <pkg:xmlData>
-                ${generateFootnotesXml()}
+                ${await generateFootnotesXml()}
             </pkg:xmlData>
         </pkg:part>` : '';
 
         const endnotesPart = ctx.getEndnotes().length > 0 ? `
         <pkg:part pkg:name="/word/endnotes.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.endnotes+xml">
             <pkg:xmlData>
-                ${generateEndnotesXml()}
+                ${await generateEndnotesXml()}
             </pkg:xmlData>
         </pkg:part>` : '';
 
@@ -2271,7 +2287,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
 
     return [
         {
-            ooxml: buildOOXML(ooxml, ctx.getHyperlinks(), hasLists, ctx.getImages()),
+            ooxml: await buildOOXML(ooxml, ctx.getHyperlinks(), hasLists, ctx.getImages()),
             html: div.outerHTML
         }
     ]
