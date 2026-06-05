@@ -13,7 +13,8 @@ import { Code } from 'lucide-react';
 export const func = async ({ code, explain, context }: { code: string, explain: string, context: ChatState }) => {
     // const code = extractCodeFromMd(script);
     if (code) {
-        const resMsg = buildChatMessage(`${explain}\n\`\`\`javascript\n${code}\n\`\`\``, 'text');
+
+        const resMsg = buildChatMessage(`${explain || ''}\n\`\`\`javascript\n${code}\n\`\`\``, 'text');
         context.appendMsg(resMsg);
 
         try {

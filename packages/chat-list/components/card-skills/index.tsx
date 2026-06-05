@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import useChatState from 'chat-list/hook/useChatState';
 import { useTranslation } from 'react-i18next';
-import { buildChatMessage, snakeToWords } from 'chat-list/utils';
-import Button from '../button';
-import { HelpCircle, Plus } from 'lucide-react';
+import { snakeToWords } from 'chat-list/utils';
+import { HelpCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Tooltip from '../tooltip';
-import { getSkills } from 'chat-list/service/user-skill';
 import { UserSkill } from 'chat-list/service/history';
 import { skillList } from 'chat-list/skills'
 export default function CardSkills() {
@@ -17,10 +15,9 @@ export default function CardSkills() {
     const [skills, setSkills] = useState<UserSkill[]>([]);
 
     const loadData = async () => {
-        const insideSkillList = await skillList(docType) as any;
-        const result = await getSkills();
-        const customSkills = (result || []).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-        setSkills([...insideSkillList, ...customSkills]);
+        const skills = await skillList(docType) as any;
+        console.log('skills', skills);
+        setSkills(skills);
     };
 
     useEffect(() => {
@@ -51,7 +48,7 @@ export default function CardSkills() {
                             key={i}
                             onClick={onSelect.bind(null, item)}
                         >
-                            {t(`skill:${item.name}`, snakeToWords(item.name))}
+                            {item.displayName || t(`skill:${item.name}`, snakeToWords(item.name))}
                         </div>
                     ))}
                 </div>

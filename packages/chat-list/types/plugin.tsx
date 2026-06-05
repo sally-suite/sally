@@ -715,13 +715,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
         return null;
     };
-    summaryHistory = async (memory: IMessageBody[], maxLength = 30): Promise<IMessageBody[]> => {
-        const recentCount = 6;
-        const maxAllowed = recentCount * 2;
-
-        // 修复：用 tool_call_id 匹配，避免多个 tool 结果时误删
-        const safeCleanedMemory = memory.reduce<IMessageBody[]>((acc, msg) => {
+    /**
+     * Remove orphaned tool messages that don't have a matching assistant message with tool_calls
+     */
+    cleanOrphanedToolMessages = (memory: IMessageBody[]): IMessageBody[] => {
+        return memory.reduce<IMessageBody[]>((acc, msg) => {
             if (msg.role === 'tool') {
+                // Check if there's a preceding assistant message with matching tool_calls
                 const hasMatchingCall = acc.some(
                     m => m.role === 'assistant' &&
                         Array.isArray((m as any).tool_calls) &&
@@ -730,11 +730,20 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 if (hasMatchingCall) {
                     acc.push(msg);
                 }
+                // If no matching call found, drop this orphaned tool message
             } else {
                 acc.push(msg);
             }
             return acc;
         }, []);
+    };
+
+    summaryHistory = async (memory: IMessageBody[], maxLength = 30): Promise<IMessageBody[]> => {
+        const recentCount = 6;
+        const maxAllowed = recentCount * 2;
+
+        // 修复：用 tool_call_id 匹配，避免多个 tool 结果时误删
+        const safeCleanedMemory = this.cleanOrphanedToolMessages(memory);
 
         if (safeCleanedMemory.length <= maxLength) {
             return safeCleanedMemory;
@@ -1229,6 +1238,8 @@ You have a single meta-tool \`siege(command: string)\` to manage your environmen
 
                 setTyping(true);
                 setStatus('typing');
+                // Clean orphaned tool messages before sending to API to prevent 400 errors
+                this.memory = this.cleanOrphanedToolMessages(this.memory);
                 const messages = this.removeMessageKey(context.concat(this.memory));
                 const stream: boolean = options.stream;
                 const tarTools = options.tools || tools;

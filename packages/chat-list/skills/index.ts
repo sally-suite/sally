@@ -34,8 +34,8 @@ export const getSkillInstruction: ITool = {
 }
 
 
-export const skillList = async (docType: DocType): Promise<{ name: string, description: string, instruction: string }[]> => {
-    let builtInSkills: { name: string, description: string, instruction: string }[] = [];
+export const skillList = async (docType: DocType): Promise<{ name: string, displayName?: string, description: string, instruction: string }[]> => {
+    let builtInSkills: { name: string, displayName?: string, description: string, instruction: string }[] = [];
     let commonSkills = await import('./common').then((module) => {
         return module.default();
     });

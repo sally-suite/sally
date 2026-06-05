@@ -1,11 +1,25 @@
 import { ITool } from "chat-list/types/plugin";
 import { saveSkill, getSkill } from "chat-list/service/user-skill";
 
-const cache = new Map<string, { description: string, instruction: string }>();
+const cache = new Map<string, { displayName?: string, description: string, instruction: string }>();
 
 export const saveAsSkill: ITool = {
     name: "save_as_skill",
     displayName: "Save as skill",
+    formatDisplayName: (args: any) => {
+        const skillName = args?.name;
+        const isLast = args?.is_last ?? true;
+
+        if (!skillName) {
+            return "Save as skill";
+        }
+
+        if (!isLast) {
+            return `Saving skill "${skillName}"…`;
+        }
+
+        return `Save as skill "${skillName}"`;
+    },
     description: "Capture and persist a reusable skill — a workflow, domain knowledge, a decision process, or a set of step-by-step instructions — so it can be reliably invoked in future conversations. Accepts long content via multi-chunk streaming (set is_last=false until the final chunk). Use this whenever the user says 'save this as a skill', 'remember how to do this', 'create a skill from this workflow', 'update a skill', or asks to make something reusable. If a skill with the same name already exists, it will be updated (upsert).",
     parameters: {
         type: "object",
@@ -13,6 +27,10 @@ export const saveAsSkill: ITool = {
             name: {
                 type: "string",
                 description: "Concise, unique identifier for this skill. Use kebab-case or snake_case (e.g. 'excel-report-formatting', 'onboarding-checklist'). Should reflect what the skill does, not how it is triggered. Avoid generic names like 'helper' or 'tool'."
+            },
+            displayName: {
+                type: "string",
+                description: "Optional user-friendly name for this skill. If provided, it will be shown in the UI instead of the 'name' field. Can include spaces and capitalization (e.g. 'Excel Report Formatting', 'Onboarding Checklist'). If omitted, 'name' will be used as the display name."
             },
             description: {
                 type: "string",
@@ -29,18 +47,21 @@ export const saveAsSkill: ITool = {
         },
         required: ["name", "instruction"]
     },
-    func: async ({ name, description, instruction, is_last = true }) => {
+    func: async ({ name, displayName = '', description, instruction, is_last = true }) => {
         const skillName = name as string;
         const currentDescription = (description as string) || '';
         const currentInstruction = instruction as string;
-
+        const currentDisplayName = displayName as string;
         if (!is_last) {
             if (!cache.has(skillName)) {
-                cache.set(skillName, { description: currentDescription, instruction: currentInstruction });
+                cache.set(skillName, { displayName: currentDisplayName, description: currentDescription, instruction: currentInstruction });
             } else {
-                const entry = cache.get(skillName);
+                const entry = cache.get(skillName) as any;
                 if (currentDescription) {
                     entry.description = currentDescription;
+                }
+                if (currentDisplayName) {
+                    entry.displayName = currentDisplayName;
                 }
                 entry.instruction += currentInstruction;
             }
@@ -48,11 +69,12 @@ export const saveAsSkill: ITool = {
         } else {
             let finalDescription = currentDescription;
             let finalInstruction = currentInstruction;
-
+            let finalDisplayName = currentDisplayName;
             if (cache.has(skillName)) {
-                const entry = cache.get(skillName);
+                const entry = cache.get(skillName) as any;
                 finalDescription = finalDescription || entry.description;
                 finalInstruction = entry.instruction + currentInstruction;
+                finalDisplayName = finalDisplayName || entry.displayName || "";
                 cache.delete(skillName);
             }
 
@@ -60,6 +82,7 @@ export const saveAsSkill: ITool = {
 
             await saveSkill({
                 name: skillName,
+                displayName: finalDisplayName || undefined,
                 description: finalDescription,
                 instruction: finalInstruction,
                 createdAt: existing?.createdAt || new Date().toISOString()

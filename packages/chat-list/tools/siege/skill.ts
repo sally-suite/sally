@@ -11,7 +11,8 @@ export const handleSkillCommand = async (action: string, args: string[], context
         const query = args.join(' ').toLowerCase();
         const results = skills.filter(s =>
             s.name.toLowerCase().includes(query) ||
-            s.description.toLowerCase().includes(query)
+            (s?.description && s?.description?.toLowerCase().includes(query)) ||
+            (s?.displayName && s?.displayName?.toLowerCase().includes(query))
         );
         if (results.length === 0) return { result: 'No skills found matching your query.' };
         return {

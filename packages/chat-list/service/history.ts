@@ -22,6 +22,7 @@ export interface Session {
 
 export interface UserSkill {
     name: string;
+    displayName?: string;
     description: string;
     instruction: string;
     createdAt: string;
@@ -208,7 +209,7 @@ class SessionDB {
     }
 
     async getAllUserSkills(): Promise<UserSkill[]> {
-        if (!this.enabled) return;
+        if (!this.enabled) return [];
         const db = await this.dbPromise;
         return db.getAll(SKILL_STORE_NAME);
     }
