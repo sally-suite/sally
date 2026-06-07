@@ -666,7 +666,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
         console.log('this.dynamicTools', this.dynamicTools)
 
-        const toolMsg = showMessage(msg);
+        const toolMsg = showMessage?.(msg) as any;
         await sleep(100);
         try {
             const res = await tool?.func({

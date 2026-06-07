@@ -231,13 +231,13 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools = ['get_values_by_range', 'set_values_by_range', 'code_interpreter', 'create_pivot_table', 'create_pivot_chart', 'get_pivot_tables', 'create_slicer', 'search', 'get_page_content', 'python_interpreter', 'create_slide'];
+  tools = ['get_values_by_range', 'set_values_by_range', 'code_interpreter', 'create_pivot_table', 'create_pivot_chart', 'get_pivot_tables', 'create_slicer', 'search', 'get_page_content', 'create_slide', 'python_interpreter'];
   agents = ['intelligent', 'translate', 'vision', 'python', 'vba'];
   renderMessageContext = (context: string) => {
-     const sheetInfo: ISheetInfo = JSON.parse(context);
-      return (
-        <ContextSheet address={sheetInfo.activeRange} />
-      );
+    const sheetInfo: ISheetInfo = JSON.parse(context);
+    return (
+      <ContextSheet address={sheetInfo.activeRange} />
+    );
   };
   onReceive = async (message: IChatMessage) => {
 

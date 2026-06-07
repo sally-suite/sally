@@ -1261,6 +1261,7 @@ export async function getSheetInfo() {
             // 返回结果
             resolve({
                 fileName,
+                filePath:`/input/${fileName}`,
                 current,
                 sheets: names,
                 sheetInfo,

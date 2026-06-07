@@ -78,15 +78,6 @@ export const func = async ({
     const resMsg = buildChatMessage(`${explain}\n\`\`\`python\n${code}\n\`\`\``, 'text');
     appendMsg(resMsg);
 
-    // let wboutArrayBuffer
-    // if (window.INPUT_EXCEL_FILE) {
-    //     // 把 File 转成 ArrayBuffer
-    //     const buffer = await window.INPUT_EXCEL_FILE.arrayBuffer();
-    //     wboutArrayBuffer = new Uint8Array(buffer)
-    // } else {
-    //     wboutArrayBuffer = await createXlsxFile();
-    // }
-
     await prepareFolder(['/input'], false);
     await prepareFolder(['/output'], false);
 
@@ -121,8 +112,17 @@ export const func = async ({
         };
 
         for (const filePath of input_file_paths) {
+            if (filePath.startsWith('/input/')) {
+                const fileName = filePath.split('/').pop() || ""
+                if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls') || fileName.endsWith('.xlsm') || fileName.endsWith('.csv')) {
+                    const wboutArrayBuffer = await createXlsxFile();
+                    const inputFileName = fileName || 'data.xlsx';
+                    await writeFile(`/input/${inputFileName}`, wboutArrayBuffer);
+                    continue;
+                }
+            }
             const meta = await fs.stat(filePath);
-            const buffer = await fs.readBinary(filePath);
+            const buffer = await fs.readBinary(filePath) as unknown as ArrayBuffer;
             if (!meta || !buffer) {
                 missingFiles.push(filePath);
                 continue;
@@ -135,10 +135,11 @@ export const func = async ({
             return `Some input files are missing in current session: ${missingFiles.join(', ')}. Please ask user to re-upload and retry.`;
         }
     } else {
-        // Fallback: write current spreadsheet data as xlsx (original behaviour)
-        const wboutArrayBuffer = await createXlsxFile();
-        const inputFileName = file_name || 'data.xlsx';
-        await writeFile(`/input/${inputFileName}`, wboutArrayBuffer);
+        if (docType == 'sheet') {
+            const sheetInfo = await sheetApi.getSheetInfo();
+            const wboutArrayBuffer = await createXlsxFile();
+            await writeFile(sheetInfo.filePath || '/input/data.xlsx', wboutArrayBuffer);
+        }
     }
     // ─────────────────────────────────────────────────────────────────────────
 
@@ -219,7 +220,7 @@ export const func = async ({
 
     if (fileData.length > 0) {
         if (docType == 'chat') {
-            setPreview({
+            setPreview?.({
                 title: i18n.t('coder:folder', 'Folder'),
                 component: (
                     <FolderList folders={['/output']} expand={true} />
@@ -254,10 +255,6 @@ export default {
     parameters: {
         "type": "object",
         "properties": {
-            "active_sheet": {
-                "type": "string",
-                "description": "Active sheet name",
-            },
             "packages": {
                 "type": "array",
                 "description": `Python packages required by the script`,
@@ -324,20 +321,17 @@ export default {
                 "type": "string",
                 "description": `Explain the python code using user's language`
             },
-            'file_name': {
-                "type": "string",
-                "description": `Legacy fallback input file name. Use only when no uploaded files are provided. Defaults to 'data.xlsx'. Ignored when input_file_paths is provided.`
-            },
             'input_file_paths': {
                 "type": "array",
-                "description": "Primary input method. List of file paths for uploaded files to analyze. Files are written to /input/<fileName> before execution; duplicate names are auto-renamed to avoid overwrite. Get file paths from the 'Uploaded files' list in conversation context.",
+                "description": "Primary input method. List of file paths for uploaded files or current files to analyze. Files are written to /input/<fileName> before execution; duplicate names are auto-renamed to avoid overwrite. Get file paths from the 'Uploaded files' or list in conversation context, default is empty array.",
                 "items": {
                     "type": "string",
-                    "description": "A file path from the uploaded files list (e.g. /uploads/report.xlsx)"
-                }
+                    "description": "A file path from the uploaded files list (e.g. /report.xlsx) or current file path (e.g. /input/report.xlsx)"
+                },
+                "default": []
             }
         },
-        "required": ["active_sheet", 'code_chunks', 'explain', 'file_names_in_script']
+        "required": ['code_chunks', 'explain', 'input_file_paths', 'file_names_in_script']
     },
     func
 } as unknown as ITool;

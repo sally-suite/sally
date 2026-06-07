@@ -396,7 +396,7 @@ const ChatProvider = ({
           const hint = uploadedMetas
             .map(m => `- path: ${m.path} | name: ${m.fileName} | type: ${m.fileType} | size: ${formatFileSize(m.size)}`)
             .join('\n');
-          message.context = `Uploaded files:
+          message.context = `Uploaded files to document library:
 Use \`file <path>\` to read file content (--lines <N|S-E>, --tail <N>, --grep <pattern>).
 Pass file paths to tools that need them (e.g. python_interpreter input_file_paths):
 ${hint}`;
@@ -436,7 +436,7 @@ ${hint}`;
           const hint = uploadedMetas
             .map(m => `- path: ${m.path} | name: ${m.fileName} | type: ${m.fileType} | size: ${formatFileSize(m.size)}`)
             .join('\n');
-          message.context = `Uploaded files:
+          message.context = `Uploaded files to document library:
 Use \`file <path>\` to read file content (--lines <N|S-E>, --tail <N>, --grep <pattern>).
 Pass file paths to tools that need them (e.g. python_interpreter input_file_paths):
 ${hint}`;

@@ -1084,6 +1084,7 @@ export async function getSheetInfo() {
         const fileName = getFileName();
         return {
             fileName,
+            filePath:`/input/${fileName}`,
             current,
             sheets: names,
             sheetInfo,

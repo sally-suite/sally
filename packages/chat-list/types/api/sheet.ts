@@ -103,6 +103,7 @@ export interface ISheetHead {
 }
 export interface ISheetInfo {
     fileName?: string,
+    filePath?: string,
     current: string,
     sheets: string[],
     activeRange?: string,

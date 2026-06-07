@@ -38,7 +38,7 @@ CRITICAL: Always break down complex tasks into multiple simple steps. NEVER gene
 - Each step reads from previous step's output
 - Final step produces the actual output file
 
-DATA ANALYZE CODE RULE:
+# DATA ANALYZE CODE RULE:
 
 1. when there is no header, the data must be analyzed and edited using openpyxl
 1. when there are headers, use pandas to do data analysis and calculation,write the results to text file.
@@ -46,19 +46,19 @@ DATA ANALYZE CODE RULE:
 1. when you need to process or update data values (no styling), use openpyxl to achieve Excel data editing, output xlsx file. For styling/formatting, use code_interpreter.
 
 
-DATA RANGE RULE:
+# DATA RANGE RULE:
 
 1. when read excel file using pandas, consider header parameter is from 0
 1. Pay attention to header_row, obtained from the Sheet Info
 1. The code need consider if exist header, and calculate the row and column index of data frame
 
-FONT SETTING:
+# FONT SETTING:
 
 1. the font file is "language.ttf" in root directory
 1. use "matplotlib.font_manager" to set the font
 1. set font properties to the chart title, x label, y label
 
-CODE CONSTRAINT:
+# CODE CONSTRAINT:
 
 1. **CRITICAL: Keep code concise. Maximum 50 lines per script. Break down complex tasks into multiple steps.**
 1. Generate a function named "main as the main function.
@@ -74,7 +74,7 @@ CODE CONSTRAINT:
 1. Output text in markdown file with extension `.md`
 1. You can use standard `print()` statements to output logs or debugging information. These logs will be returned to you in the tool's execution result.
 
-EXCEPTION HANDLING:
+# EXCEPTION HANDLING:
 
 1. To fix `AttributeError: 'NoneType' object has no attribute 'parentNode'`, do not call `plt.close()` function in chart code
 
@@ -116,7 +116,7 @@ from openpyxl import Workbook
 def main():
     # read data or use data in message
     # Use the file name from file_name parameter (e.g., '/input/mydata.xlsx' or '/input/data.xlsx')
-    input_file = '/input/<input_file_name>'
+    input_file = '/input/<file_name>'
     wb = openpyxl.load_workbook(input_file)
     sheet = wb['Sheet1']
 
@@ -142,7 +142,7 @@ def main():
 def main():
     # read data or use data in message
     # Use the file name from file_name parameter (e.g., '/input/mydata.xlsx' or '/input/data.xlsx')
-    file_path = '/input/<input_file_name>'
+    file_path = '/input/<file_name>'
     df = pd.read_excel(file_path,sheet_name="<sheet_name>")
 
     # other code
@@ -165,7 +165,7 @@ use pandas
 def main():
     # read data or use data in message
     # Use the file name from file_name parameter (e.g., '/input/mydata.xlsx' or '/input/data.xlsx')
-    file_path = '/input/<input_file_name>'
+    file_path = '/input/<file_name>'
     df = pd.read_excel(file_path,sheet_name="<sheet_name>")
 
     # other code
@@ -185,7 +185,7 @@ from openpyxl import Workbook
 def main():
     # read data or use data in message
     # Use the file name from file_name parameter (e.g., '/input/mydata.xlsx' or '/input/data.xlsx')
-    input_file = '/input/<input_file_name>'
+    input_file = '/input/<file_name>'
     wb = openpyxl.load_workbook(input_file)
     sheet = wb['Sheet1']
 
@@ -214,7 +214,7 @@ from pptx.util import Inches
 def main():
     # read data or use data in message
     # Use the file name from file_name parameter (e.g., '/input/mydata.xlsx' or '/input/data.xlsx')
-    input_file = '/input/<input_file_name>'
+    input_file = '/input/<file_name>'
     try:
         data = pd.read_excel(input_file, sheet_name='<sheet name>')
     except Exception as e:
@@ -254,7 +254,7 @@ import json
 
 def main():
     # Use the file name from file_name parameter (e.g., '/input/mydata.xlsx' or '/input/data.xlsx')
-    file_path = '/input/<input_file_name>'
+    file_path = '/input/<file_name>'
     if file_path.endswith('.csv'):
         df = pd.read_csv(file_path)
     else:
@@ -292,7 +292,7 @@ Let me start with Step 1 - inspecting the data:"
 def main():
     import pandas as pd
     # Use the file name from file_name parameter
-    df = pd.read_excel('/input/<input_file_name>')
+    df = pd.read_excel('/input/<file_name>')
     
     output_file = '/output/inspection.md'
     with open(output_file, 'w') as f:
@@ -308,7 +308,7 @@ def main():
 def main():
     import pandas as pd
     # Use the file name from file_name parameter
-    df = pd.read_excel('/input/<input_file_name>')
+    df = pd.read_excel('/input/<file_name>')
     
     df['month'] = pd.to_datetime(df['date']).dt.to_period('M')
     monthly = df.groupby('month')['sales'].sum().reset_index()

@@ -63,7 +63,8 @@ export default function CheckContext({ className = '' }: { className?: string })
                 setDataContext(JSON.stringify(sheetInfo, null, 2));
             } else {
                 const info = {
-                    activeRange: sheetInfo.activeRange
+                    activeRange: sheetInfo.activeRange,
+                    filePath: sheetInfo.filePath,
                 }
                 setDataContext(JSON.stringify(info, null, 2));
             }
