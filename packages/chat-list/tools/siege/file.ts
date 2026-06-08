@@ -761,6 +761,7 @@ export const handleFileCommand = async (
     }
 
     const text = await readFileAsText(fs, path, meta.name, meta.mimeType);
+    console.log(text)
     console.log('[file] read result', { hasContent: !!(text || text === ''), length: text?.length });
     if (!text && text !== '') {
         console.warn('[file] failed to read file', { path });

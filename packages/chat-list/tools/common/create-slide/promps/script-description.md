@@ -38,7 +38,7 @@ CODE TEMPLATE:
 
 ```javascript
 await (async function() {
-  pres.layout = 'LAYOUT_16x9';  // or 'LAYOUT_16x10', 'LAYOUT_4x3', 'LAYOUT_WIDE'
+  pres.layout = 'LAYOUT_WIDE';  // or 'LAYOUT_16x9', 'LAYOUT_16x10', 'LAYOUT_4x3', 'LAYOUT_WIDE'
   pres.author = 'Author Name';
   pres.title = 'Presentation Title';
 
@@ -165,6 +165,34 @@ slide.addImage({
   x: 1, y: 1, w: 5, h: 3
 });
 ```
+
+IMAGES WITH ASPECT RATIO
+
+When an image URL contains `w` and `h` query parameters indicating the original pixel dimensions (e.g., `https://sally-image.app/79762_82jky6_hesqxe.png?w=779&h=464`), you should maintain the aspect ratio when displaying it on the slide. These images are guaranteed to exist — use them directly without validation.
+
+**How to handle:**
+- Extract `w` and `h` from the URL query parameters.
+- Compute the aspect ratio, then set the display size proportionally.
+- Pass the full URL (including query parameters) directly to the `path` parameter.
+
+```javascript
+// Example: Image with w=800&h=600 in URL
+const imageUrl = "https://sally-image.app/79762_82jky6_hesqxe.png?w=800&h=600";
+const imgW = 800, imgH = 600; // extracted from URL query params
+const aspectRatio = imgW / imgH; // 800/600 ≈ 1.333
+const displayWidth = 4; // desired width in inches
+const displayHeight = displayWidth / aspectRatio; // ≈ 3 inches
+
+slide.addImage({
+  path: imageUrl,
+  x: 0.5, y: 0.8, w: displayWidth, h: displayHeight
+});
+```
+
+**Key points:**
+- Do NOT try to fetch or validate the image URL — just use it directly.
+- Always compute display dimensions from the aspect ratio to avoid distortion.
+- The `w` and `h` in the URL are the original image pixel dimensions, NOT the slide dimensions.
 
 ICONS:
 

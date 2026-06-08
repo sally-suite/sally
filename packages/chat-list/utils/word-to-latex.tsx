@@ -302,6 +302,7 @@ class OOXMLConverter {
                     mimeType,
                     imageName
                 });
+                console.log(url)
                 return `![${altText || imageName}](${url})`;
             } catch (error) {
                 console.error('Custom image processing failed:', error);

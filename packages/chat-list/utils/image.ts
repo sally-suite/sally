@@ -64,7 +64,7 @@ export const createImageCache = () => {
             const targetKey = `${basePath}?w=${encodeURIComponent(String(width))}&h=${encodeURIComponent(String(height))}`;
 
             IMAGES.set(basePath, value);
-            HASH_TO_KEY.set(hash, basePath);
+            HASH_TO_KEY.set(hash, targetKey);
 
             return targetKey;
         },

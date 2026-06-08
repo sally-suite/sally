@@ -27,7 +27,7 @@ async function downloadFile(result: string, fileName: string, title: string) {
 
     // 2. Upload to get link
     try {
-        const downloadUrl = await uploadFile(blob, fileName, 'pptx','user-slides');
+        const downloadUrl = await uploadFile(blob, fileName, 'pptx', 'user-slides');
         return downloadUrl;
     } catch (e) {
         console.error('Upload failed', e);
@@ -105,12 +105,17 @@ export const func = async ({
             let testCode = store.map(chunk => stripWriteReturn(chunk)).join('\n');
             let executableCode = testCode.replace(/```(?:javascript|js|typescript|ts)?\n?/g, '').replace(/```\n?/g, '').trim();
             executableCode = ensureAwait(executableCode);
-            
+
             try {
                 const pres = new pptxgen();
-                const imageCache = images.values();
-                if (imageCache) {
-                    (pres as any).imageCache = imageCache;
+                pres.imageCache = (path: string) => {
+                    const cache = images.get(path);
+                    if (cache) {
+                        return cache;
+                    } else {
+                        console.warn(`Image not found in cache for path: ${path}`);
+                        return undefined;
+                    }
                 }
                 const hasMainFunc = /async\s+function\s+main\s*\(\s*pres\s*\)/.test(executableCode);
                 if (hasMainFunc) {
@@ -158,11 +163,15 @@ export const func = async ({
 
         // Create pptxgen instance and set image cache
         const pres = new pptxgen();
-        const imageCache = images.values();
-        if (imageCache) {
-            (pres as any).imageCache = imageCache;
+        pres.imageCache = (path: string) => {
+            const cache = images.get(path);
+            if (cache) {
+                return cache;
+            } else {
+                console.warn(`Image not found in cache for path: ${path}`);
+                return undefined;
+            }
         }
-
         // Check if the code contains an async function main(pres) definition
         const hasMainFunc = /async\s+function\s+main\s*\(\s*pres\s*\)/.test(executableCode);
 

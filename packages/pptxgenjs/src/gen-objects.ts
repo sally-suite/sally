@@ -402,8 +402,9 @@ export function addImageDefinition(target: PresSlide, opt: ImageProps): void {
 	const strImagePath = opt.path || ''
 
 	// STEP 0: Check for image in cache (if any)
-	if (strImagePath && target._imageCache && target._imageCache[strImagePath]) {
-		strImageData = target._imageCache[strImagePath]
+	if (strImagePath && target._imageCache) {
+		const cached = target._imageCache(strImagePath)
+		if (cached) strImageData = cached
 	}
 
 	let imageRelId = getNewRelId(target)
@@ -1162,8 +1163,9 @@ export function addBackgroundDefinition(props: BackgroundProps, target: SlideLay
 	// B: Handle media
 	if (props && (props.path || props.data)) {
 		// B-1: Check for image in cache (if any)
-		if (props.path && target._imageCache && target._imageCache[props.path]) {
-			props.data = target._imageCache[props.path]
+		if (props.path && target._imageCache) {
+			const cached = target._imageCache(props.path)
+			if (cached) props.data = cached
 		}
 
 		// Allow the use of only the data key (`path` isnt reqd)

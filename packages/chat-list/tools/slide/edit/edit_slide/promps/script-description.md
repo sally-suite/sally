@@ -29,7 +29,10 @@ This is JavaScript code executed in a browser environment to edit PowerPoint sli
 - **Shape Text**: Geometric shapes (currently only use "rectangle") can contain text. You don't always need a separate textbox. However, for precise vertical positioning in shapes, using a separate textbox with a calculated `top` is recommended.
 - **Lines**: Use "rectangle" shapes to create lines. For a horizontal line, use a thin rectangle (e.g., `height: 0.02`). For a vertical line, use a narrow rectangle (e.g., `width: 0.02`). Set `fillColor` to the desired line color and `borderWidth: 0` to avoid double borders.
 - **Table Backgrounds**: Tables do **not** support transparency and default to a white background. If you place a table on a colored background or shape, you **must** set `cellStyle: { background: "..." }` to the matching hex color (without "#") to ensure it blends in.
-
+- **Image Aspect Ratio**: When inserting images via URL (e.g., `https://sally-image.app/79762_82jky6_hesqxe.png?w=800&h=600`), the `w` and `h` query parameters indicate the image's intrinsic dimensions. To display the image without distortion, calculate `width` and `height` that preserve the original aspect ratio:
+  - `aspectRatio = w / h`
+  - Choose a base dimension (e.g., `width: 4`), then compute `height = width / aspectRatio`
+  - Or choose a `height`, then compute `width = height * aspectRatio`
 
 ### ICONS:
 
@@ -205,10 +208,19 @@ await slideApi.set_shape_style(slideId, rect.shapeId, {
   borderStyle: "solid"
 });
 
-// Insert an image
+// Insert an image from URL with aspect ratio preservation
+// URL format: https://sally-image.app/{id}.png?w={width}&h={height}
+// Parse w and h from the URL to calculate dimensions that preserve the aspect ratio
+const imageUrl = "https://sally-image.app/79762_82jky6_hesqxe.png?w=800&h=600";
+const imgW = 800, imgH = 600; // extracted from URL query params
+const aspectRatio = imgW / imgH; // 800/600 ≈ 1.333
+const displayWidth = 4; // desired width in inches
+const displayHeight = displayWidth / aspectRatio; // ≈ 3 inches
 await slideApi.insert_image(slideId, {
-  url: "https://example.com/image.png",
-  left: 4, top: 1, width: 3, height: 2
+  url: imageUrl,
+  left: 4, top: 1,
+  width: displayWidth,
+  height: displayHeight
 });
 
 // Add a horizontal line (using a thin rectangle)
