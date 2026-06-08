@@ -323,7 +323,7 @@ export async function add_slide(params: {
         console.log('[add_slide] running in context', params);
         let newSlide: PowerPoint.Slide;
         let layoutId: string | undefined;
-        let afterSlideId = params.afterSlideId;
+        const afterSlideId = params.afterSlideId;
         if (params.duplicateFromId) {
             console.log('[add_slide] duplicating from id:', params.duplicateFromId);
             const sourceSlide = context.presentation.slides.getItem(params.duplicateFromId);
@@ -332,7 +332,7 @@ export async function add_slide(params: {
             layoutId = sourceSlide.layout.id;
             console.log('[add_slide] source layout id:', layoutId);
         } else {
-            // Try to use selected slide's layout
+            // Try to use selected slide's layout (only for layout, not for position)
             const selectedSlides = context.presentation.getSelectedSlides();
             selectedSlides.load("items");
             await context.sync();
@@ -343,7 +343,6 @@ export async function add_slide(params: {
                 targetSlide.layout.load("id");
                 await context.sync();
                 layoutId = targetSlide.layout.id;
-                afterSlideId = targetSlide.id;
             } else {
                 // Try to use last slide's layout
                 const allSlides = context.presentation.slides;
@@ -395,6 +394,16 @@ export async function add_slide(params: {
 
         console.log('[add_slide] new slide ready, id:', newSlide.id);
 
+        // Clear all built-in placeholder shapes (e.g., title, content placeholders)
+        // from the newly created slide so it starts as a blank canvas.
+        const shapes = newSlide.shapes;
+        shapes.load("items");
+        await context.sync();
+        for (const shape of shapes.items) {
+            shape.delete();
+        }
+        await context.sync();
+
         // Get final slide number
         const finalSlides = context.presentation.slides;
         finalSlides.load("items");
@@ -414,6 +423,26 @@ export async function delete_slide(slideId: string): Promise<{ success: boolean 
         const slide = context.presentation.slides.getItem(slideId);
         slide.delete();
         await context.sync();
+        return { success: true };
+    });
+}
+
+/**
+ * Clear all content (shapes) from a slide.
+ * This removes all shapes on the slide while keeping the slide itself.
+ */
+export async function clear_slide(slideId: string): Promise<{ success: boolean }> {
+    return await PowerPoint.run(async (context) => {
+        const slide = context.presentation.slides.getItem(slideId);
+        const shapes = slide.shapes;
+        shapes.load("items");
+        await context.sync();
+
+        for (const shape of shapes.items) {
+            shape.delete();
+        }
+        await context.sync();
+
         return { success: true };
     });
 }
@@ -492,6 +521,10 @@ function applyBorder(shape: PowerPoint.Shape, style: ShapeStyle) {
         return;
     }
     shape.lineFormat.weight = style.borderWidth;
+    if(style.borderWidth === 0) {
+        shape.lineFormat.transparency = 1;
+        return;
+    }
     if (style.borderColor) {
         shape.lineFormat.color = style.borderColor;
     }

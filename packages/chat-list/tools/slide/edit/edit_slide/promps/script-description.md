@@ -4,7 +4,7 @@ This is JavaScript code executed in a browser environment to edit PowerPoint sli
 - The code has access to a `slideApi` object and a `log(...args)` function for debugging.
 - Use `async/await` for all `slideApi` method calls.
 - **DO NOT wrap your code in a function.** Write a block of async code directly.
-- **Shape Restriction**: Although multiple shape types are supported ("textbox", "rectangle", "ellipse", "line", "image", "roundRectangle"), currently generated code should **only use "rectangle"** for geometric shapes.
+- **Shape Restriction**: Although multiple shape types are supported ("textbox", "rectangle", "ellipse", "image", "roundRectangle"), currently generated code should **only use "rectangle"** for geometric shapes.
 - **Immediate Execution**: Call this tool once for each slide or logical group of changes. This ensures the user sees progress slide-by-slide rather than waiting for a long script to finish.
 - If your script returns a value, it will be captured and returned to the AI.
 - Do NOT use `require()` or `import`.
@@ -27,7 +27,7 @@ This is JavaScript code executed in a browser environment to edit PowerPoint sli
   - `textboxTop = (containerTop + containerHeight / 2) - (textHeight / 2) - internalPadding`
 - **Vertical Centering (Tables)**: Unlike shapes, table cells **do** support native vertical alignment via the `valign` property (`"top"`, `"middle"`, `"bottom"`). For professional-looking tables, it is recommended to set `valign: "middle"` in the `cellStyle`.
 - **Shape Text**: Geometric shapes (currently only use "rectangle") can contain text. You don't always need a separate textbox. However, for precise vertical positioning in shapes, using a separate textbox with a calculated `top` is recommended.
-- **Lines**: The "line" shape does not support text. Its length is the diagonal length of its bounding box defined by `width` and `height`. For a vertical line, set `width: 0`. For a horizontal line, set `height: 0`.
+- **Lines**: Use "rectangle" shapes to create lines. For a horizontal line, use a thin rectangle (e.g., `height: 0.02`). For a vertical line, use a narrow rectangle (e.g., `width: 0.02`). Set `fillColor` to the desired line color and `borderWidth: 0` to avoid double borders.
 - **Table Backgrounds**: Tables do **not** support transparency and default to a white background. If you place a table on a colored background or shape, you **must** set `cellStyle: { background: "..." }` to the matching hex color (without "#") to ensure it blends in.
 
 
@@ -92,11 +92,12 @@ await slideApi.insert_image(slideId, {
 #### Slide Operations
 - `add_slide(params)`: `params: { afterSlideId?: string, layoutName?: string, duplicateFromId?: string }`. Returns `{ slideId: string, num: number }`.
 - `delete_slide(slideId: string)`: Returns `{ success: boolean }`.
+- `clear_slide(slideId: string)`: Clears all shapes from a slide. Returns `{ success: boolean }`.
 - `reorder_slides(slideIds: string[])`: Reorders slides based on the provided IDs. Returns `{ order: string[] }`.
 - `set_slide_background(slideId: string, params)`: `params: { type: "color" | "image" | "none", color?: string, imageBase64?: string }`.
 
 #### Shape Operations
-- `add_shape(slideId, params)`: `params: { type: "textbox" | "rectangle" | "ellipse" | "line" | "image" | "roundRectangle", left: number, top: number, width: number, height: number, text?: string, style?: ShapeStyle }`. Returns `ShapeInfo`.
+- `add_shape(slideId, params)`: `params: { type: "textbox" | "rectangle" | "ellipse" | "image" | "roundRectangle", left: number, top: number, width: number, height: number, text?: string, style?: ShapeStyle }`. Returns `ShapeInfo`.
 - `update_shape(slideId, shapeId, params)`: `params: Partial<{ left, top, width, height, text, style }>`.
 - `delete_shape(slideId, shapeId)`: Returns `{ success: boolean }`.
 - `set_shape_style(slideId, shapeId, params: ShapeStyle)`: Set colors and borders.
@@ -154,6 +155,9 @@ const newSlide = await slideApi.add_slide({
   layoutName: "TITLE_AND_CONTENT"
 });
 
+// Clear all shapes from the new slide (e.g., to start from a blank slate)
+await slideApi.clear_slide(newSlide.slideId);
+
 // Set background color
 await slideApi.set_slide_background(newSlide.slideId, {
   type: "color",
@@ -207,18 +211,18 @@ await slideApi.insert_image(slideId, {
   left: 4, top: 1, width: 3, height: 2
 });
 
-// Add a horizontal line
+// Add a horizontal line (using a thin rectangle)
 await slideApi.add_shape(slideId, {
-  type: "line",
-  left: 1, top: 3, width: 2, height: 0,
-  style: { borderColor: "#000000", borderWidth: 2 }
+  type: "rectangle",
+  left: 1, top: 3, width: 2, height: 0.02,
+  style: { fillColor: "#000000", borderWidth: 0 }
 });
 
-// Add a vertical line
+// Add a vertical line (using a narrow rectangle)
 await slideApi.add_shape(slideId, {
-  type: "line",
-  left: 3.5, top: 1, width: 0, height: 2,
-  style: { borderColor: "#000000", borderWidth: 2 }
+  type: "rectangle",
+  left: 3.5, top: 1, width: 0.02, height: 2,
+  style: { fillColor: "#000000", borderWidth: 0 }
 });
 
 // Delete shape

@@ -228,14 +228,15 @@ const DOCUMENT_CONFIG: Record<DocumentType, { extension: string; mimeType: strin
 export const uploadFile = async (
     blob: Blob,
     name: string,
-    docType: DocumentType = 'docx'
+    docType: DocumentType = 'docx',
+    folder = 'user-files'
 ): Promise<string> => {
     const { extension, mimeType } = DOCUMENT_CONFIG[docType];
 
     const file = new File([blob], `${name}.${extension}`, { type: mimeType });
     const formData = new FormData();
     formData.append('file', file);
-
+    formData.append('folder', folder);
     const token = await getToken();
     const response = await fetch(SHEET_CHAT_SITE + '/api/file/upload', {
         method: 'POST',

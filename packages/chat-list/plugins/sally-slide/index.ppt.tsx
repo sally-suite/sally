@@ -15,7 +15,7 @@ import CardPrompts from 'chat-list/components/card-prompts';
 // import pptxgenjs from 'pptxgenjs'
 // import { base64ToBlob } from 'chat-list/utils';
 // import images from 'chat-list/utils/image';
-
+// import { slides } from './eidt-slide'
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
   icon = sallyPng;
@@ -49,8 +49,12 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // const log = (...args: any[]) => {
     //   logs.push(args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' '));
     // };
-    // const result = await main(slideApi, log)
-    // logs.push(JSON.stringify(result, null, 2));
+    // for (const slideFunc of slides) {
+    //   const result = await slideFunc(slideApi, log);
+    //   logs.push(JSON.stringify(result, null, 2));
+    // }
+    // // const result = await main(slideApi, log)
+    // // logs.push(JSON.stringify(result, null, 2));
     // this.context.appendMsg(this.buildChatMessage(logs.join('\n'), 'text'));
     // const result = await slideApi.get_slides_overview();
     // this.context.appendMsg(this.buildChatMessage(JSON.stringify(result), 'text'));

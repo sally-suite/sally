@@ -191,7 +191,7 @@ async function applyShapeStyle(shape: any, style: ShapeStyle): Promise<void> {
     }
     if (style.borderColor !== undefined || style.borderWidth !== undefined || style.borderStyle !== undefined) {
         const line = await shape.Line;
-        if (style.borderStyle === "none") {
+        if (style.borderStyle === "none" || style.borderWidth === 0) {
             line.Visible = false;
         } else {
             line.Visible = true;
@@ -559,6 +559,15 @@ export async function add_slide(params: {
 
     const newSlide = await slides.Item(insertIndex);
     const newId = await newSlide.SlideID;
+
+    // 清除默认占位符元素（如标题框、内容框等），提供空白画布
+    const shapes = await newSlide.Shapes;
+    const shapeCount = await shapes.Count;
+    for (let i = shapeCount; i >= 1; i--) {
+        const shape = await shapes.Item(i);
+        await shape.Delete();
+    }
+
     return { slideId: String(newId), num: insertIndex };
 }
 
@@ -573,6 +582,29 @@ export async function delete_slide(slideId: string): Promise<{ success: boolean 
         return { success: true };
     } catch (e) {
         console.error("delete_slide 失败:", e);
+        return { success: false };
+    }
+}
+
+/**
+ * 清空幻灯片中的所有内容（删除所有形状，保留幻灯片本身）
+ * 对应 ISlideService.clear_slide
+ */
+export async function clear_slide(slideId: string): Promise<{ success: boolean }> {
+    try {
+        const slide = await getSlideById(slideId);
+        const shapes = await slide.Shapes;
+        const count = await shapes.Count;
+
+        // 从后往前遍历删除，避免索引变化问题
+        for (let i = count; i >= 1; i--) {
+            const shape = await shapes.Item(i);
+            await shape.Delete();
+        }
+
+        return { success: true };
+    } catch (e) {
+        console.error("clear_slide 失败:", e);
         return { success: false };
     }
 }

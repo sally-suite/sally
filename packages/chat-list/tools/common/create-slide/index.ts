@@ -27,7 +27,7 @@ async function downloadFile(result: string, fileName: string, title: string) {
 
     // 2. Upload to get link
     try {
-        const downloadUrl = await uploadFile(blob, fileName, 'pptx');
+        const downloadUrl = await uploadFile(blob, fileName, 'pptx','user-slides');
         return downloadUrl;
     } catch (e) {
         console.error('Upload failed', e);

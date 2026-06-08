@@ -121,6 +121,7 @@ export interface ISlideService {
         primaryColor?: string;
         fontFamily?: string;
     }) => Promise<{ affected: number }>;
+    clear_slide: (slideId: string) => Promise<{ success: boolean }>;
 }
 
 

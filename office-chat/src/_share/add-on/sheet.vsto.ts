@@ -316,7 +316,7 @@ export const runScript = async (code: string, language?: string): Promise<any> =
 export const getSheetInfo = async (): Promise<ISheetInfo> => {
     const excel = getSheetHost();
     const result = await excel.getSheetInfo();
-    const sheetInfo= JSON.parse(result);
+    const sheetInfo = JSON.parse(result);
 
     return {
         filePath: `/input/${sheetInfo.fileName}`,
@@ -341,6 +341,8 @@ export const getValuesByRange = async (
     sheetName = '',
     includeFormulas = false
 ): Promise<string> => {
+    console.log('getValuesByRange')
+    console.log(rowOrA1Notation, column, numRows, numColumns, sheetName, includeFormulas)
     const excel = getSheetHost();
     const result = await excel.getValuesByRange(
         typeof rowOrA1Notation === 'string' ? rowOrA1Notation : String(rowOrA1Notation),
@@ -350,6 +352,7 @@ export const getValuesByRange = async (
         sheetName || '',
         includeFormulas
     );
+    console.log(result)
     return result;
 }
 
@@ -370,6 +373,8 @@ export const setValuesByRange = async (
     numColumns?: number,
     sheetName?: string
 ): Promise<void> => {
+    console.log('setValuesByRange')
+    console.log(values, rowOrA1Notation, column, numRows, numColumns, sheetName)
     const excel = getSheetHost();
     await excel.setValuesByRange(
         JSON.stringify(values),

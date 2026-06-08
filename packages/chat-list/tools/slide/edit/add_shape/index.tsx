@@ -19,7 +19,7 @@ export default {
             "params": {
                 "type": "object",
                 "properties": {
-                    "type": { "enum": ["textbox", "rectangle", "ellipse", "line", "image"] },
+                    "type": { "enum": ["textbox", "rectangle", "ellipse", "image"] },
                     "left": { "type": "number", "description": "Position from left in inches." },
                     "top": { "type": "number", "description": "Position from top in inches." },
                     "width": { "type": "number", "description": "Width in inches." },
