@@ -168,8 +168,10 @@ function formatSessionDetail(session: Session, flags: Record<string, string | bo
 
 // ── display name ───────────────────────────────────────────────────────────────
 
+import { splitCommandArgs } from './parser';
+
 export function formatSessionDisplayName(command: string): string {
-    const parts = command.trim().split(/\s+/);
+    const parts = splitCommandArgs(command);
     const rest = parts.slice(1);
     if (rest.length === 0) return 'Session';
 

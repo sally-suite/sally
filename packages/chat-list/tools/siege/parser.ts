@@ -5,8 +5,35 @@ export interface SiegeCommand {
     args: string[];
 }
 
+export function splitCommandArgs(command: string): string[] {
+    const args: string[] = [];
+    let current = '';
+    let inDoubleQuotes = false;
+    let inSingleQuotes = false;
+
+    for (let i = 0; i < command.length; i++) {
+        const char = command[i];
+        if (char === '"' && !inSingleQuotes) {
+            inDoubleQuotes = !inDoubleQuotes;
+        } else if (char === "'" && !inDoubleQuotes) {
+            inSingleQuotes = !inSingleQuotes;
+        } else if (/\s/.test(char) && !inDoubleQuotes && !inSingleQuotes) {
+            if (current) {
+                args.push(current);
+                current = '';
+            }
+        } else {
+            current += char;
+        }
+    }
+    if (current) {
+        args.push(current);
+    }
+    return args;
+}
+
 export function parseCommand(command: string): SiegeCommand {
-    const parts = command.trim().split(/\s+/);
+    const parts = splitCommandArgs(command);
     if (parts.length === 0) {
         return { type: 'help', action: '', args: [] };
     }

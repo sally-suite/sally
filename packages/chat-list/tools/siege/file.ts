@@ -3,6 +3,7 @@ import { getProjectFileService } from 'chat-list/service/file';
 import { formatFileSize, parseWord, parsePDF } from 'chat-list/utils/file';
 import imageCache from 'chat-list/utils/image';
 import XLSX from 'xlsx';
+import { splitCommandArgs } from './parser';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -33,7 +34,7 @@ function stripQuotes(s: string): string {
 
 function parseFileArgs(args: string[]): FileArgs {
     const flags: Record<string, string | boolean> = {};
-    let path = '';
+    const pathSegments: string[] = [];
 
     for (let i = 0; i < args.length; i++) {
         const arg = args[i];
@@ -49,12 +50,12 @@ function parseFileArgs(args: string[]): FileArgs {
             flags.lines = args[++i] || '';
         } else if (arg === '--tail') {
             flags.tail = args[++i] || '';
-        } else if (!arg.startsWith('-') && !path) {
-            path = stripQuotes(arg);
+        } else if (!arg.startsWith('-')) {
+            pathSegments.push(stripQuotes(arg));
         }
     }
 
-    return { path, flags };
+    return { path: pathSegments.join(' '), flags };
 }
 
 const CONVERTIBLE_EXTENSIONS = new Set(['docx', 'pdf', 'xlsx', 'xls']);
@@ -519,18 +520,16 @@ function formatDocMap(map: DocMap, filePath: string): string {
 // ── display name ─────────────────────────────────────────────────────────────
 
 export function formatFileDisplayName(command: string): string {
-    const parts = command.trim().split(/\s+/);
+    const parts = splitCommandArgs(command);
     // parts[0] is "file", skip it
     const rest = parts.slice(1);
     if (rest.length === 0) return 'File';
 
-    const first = rest[0];
+    const { path, flags } = parseFileArgs(rest);
+    const leaf = path.split('/').pop() || path;
 
     // file --map [path]
-    if (first === '--map') {
-        const target = rest[1] || '';
-        const leaf = target.split('/').pop() || target;
-
+    if (flags.map) {
         const kwIdx = rest.indexOf('--keywords');
         const keywords = kwIdx !== -1 && rest[kwIdx + 1] ? rest[kwIdx + 1] : '';
 
@@ -550,16 +549,12 @@ export function formatFileDisplayName(command: string): string {
     }
 
     // file --grep <pattern> [path]
-    if (first === '--grep') {
-        const pattern = rest[1] || '';
-        const target = rest[2] ? rest[2].split('/').pop() : '';
-        return target ? `Grep "${pattern}" in ${target}` : `Grep: "${pattern}"`;
+    if (flags.grep) {
+        const pattern = flags.grep as string;
+        return leaf ? `Grep "${pattern}" in ${leaf}` : `Grep: "${pattern}"`;
     }
 
     // file <path> [flags]
-    const path = first;
-    const leaf = path.split('/').pop() || path;
-
     const linesIdx = rest.indexOf('--lines');
     const tailIdx = rest.indexOf('--tail');
 
