@@ -25,6 +25,8 @@ export interface OOXMLConverterOptions {
     }) => Promise<string>;
 }
 
+const ONOFF_FALSE = new Set(['0', 'false', 'off']);
+
 /**
  * OOXML to Anchored Format Converter
  * 输出格式: [§N|样式] 段落内容，[TN:MxK] / [TN-R0|H] / [TN-R1] 表格
@@ -540,6 +542,15 @@ class OOXMLConverter {
         return { placeholder, nextIndex: j };
     }
 
+    isOnOff(nodes: ArrayLike<Element>, tagName: string): boolean {
+        return Array.from(nodes)
+            .filter(n => n.nodeName === tagName)
+            .some(n => {
+                const val = n.getAttribute('w:val');
+                return val === null || !ONOFF_FALSE.has(val);
+            });
+    }
+
     // ─────────────────────────────────────────────────────────────
     // 段落文本提取（run 级别保留行内格式标记）
     // FIX: 不再在段落级别笼统标注 B/I/U，改为对每个 run 单独包裹标记
@@ -679,21 +690,27 @@ class OOXMLConverter {
                 if (runText.trim()) {
                     const rPr = child.getElementsByTagName('w:rPr')[0];
                     if (rPr) {
-                        const bold = rPr.getElementsByTagName('w:b').length > 0;
-                        const italic = rPr.getElementsByTagName('w:i').length > 0;
+                        const bold = this.isOnOff(rPr.getElementsByTagName('w:b'), 'w:b')
+                            || this.isOnOff(rPr.getElementsByTagName('w:bCs'), 'w:bCs');
+                        const italic = this.isOnOff(rPr.getElementsByTagName('w:i'), 'w:i')
+                            || this.isOnOff(rPr.getElementsByTagName('w:iCs'), 'w:iCs');
+                        const strike = this.isOnOff(rPr.getElementsByTagName('w:strike'), 'w:strike')
+                            || this.isOnOff(rPr.getElementsByTagName('w:dstrike'), 'w:dstrike');
+
                         const uNodes = rPr.getElementsByTagName('w:u');
                         const underline = uNodes.length > 0;
-                        const strike = rPr.getElementsByTagName('w:strike').length > 0 || rPr.getElementsByTagName('w:dstrike').length > 0;
 
                         if (bold) runText = ` **${runText}** `;
                         if (italic) runText = ` _${runText}_ `;
                         if (underline) {
                             const uNode = uNodes[0] as Element;
                             const uType = uNode.getAttribute('w:val');
-                            if (uType && uType !== 'none' && uType !== 'single') {
-                                runText = `<u type="${uType}">${runText}</u>`;
-                            } else {
-                                runText = `<u>${runText}</u>`;
+                            if (uType !== 'none') {
+                                if (uType && uType !== 'single') {
+                                    runText = `<u type="${uType}">${runText}</u>`;
+                                } else {
+                                    runText = `<u>${runText}</u>`;
+                                }
                             }
                         }
                         if (strike) runText = `<s>${runText}</s>`;
