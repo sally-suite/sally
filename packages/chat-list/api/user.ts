@@ -1,5 +1,5 @@
 import { IUserOrderState } from 'chat-list/types/license';
-import { IUserService, IProject } from '../types/api/user';
+import { IUserService, IProject, IUserSkill } from '../types/api/user';
 import { IApiLimit, IPlan, IUserMessage, IUserMonthlyQuota } from 'chat-list/types/user';
 import { IAgent } from 'chat-list/types/agent';
 import { IConversation } from 'chat-list/types/conversation';
@@ -58,6 +58,15 @@ class UserServiceMock implements IUserService {
     };
     removeProject = async (id: number): Promise<void> => {
         return api.removeProject({ id });
+    };
+    getSkills = async (): Promise<IUserSkill[]> => {
+        return api.getSkills(null);
+    };
+    addSkill = async (skill: Partial<IUserSkill>): Promise<IUserSkill> => {
+        return api.addSkill(skill);
+    };
+    removeSkill = async (name: string): Promise<void> => {
+        return api.removeSkill({ name });
     };
 }
 

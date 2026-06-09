@@ -5,8 +5,7 @@ import { Edit, Plus, Trash2 } from 'lucide-react';
 import IconButton from 'chat-list/components/icon-button';
 import Loading from 'chat-list/components/loading';
 import SkillFormModal from './SkillFormModal';
-import { getSkills, removeSkill } from 'chat-list/service/user-skill';
-import { UserSkill } from 'chat-list/service/history';
+import { getSkills, removeSkill, UserSkill } from 'chat-list/service/user-skill';
 
 const SkillManagement = () => {
     const [skills, setSkills] = useState<UserSkill[]>([]);
@@ -17,7 +16,7 @@ const SkillManagement = () => {
     const loadData = async () => {
         setLoading(true);
         const result = await getSkills();
-        setSkills((result || []).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+        setSkills((result || []).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')));
         setLoading(false);
     };
 

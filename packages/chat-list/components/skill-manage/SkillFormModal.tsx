@@ -3,8 +3,7 @@ import { Input } from 'chat-list/components/ui/input';
 import { Textarea } from 'chat-list/components/ui/textarea';
 import Modal from 'chat-list/components/modal';
 import { useTranslation } from 'react-i18next';
-import { saveSkill } from 'chat-list/service/user-skill';
-import { UserSkill } from 'chat-list/service/history';
+import { saveSkill, UserSkill } from 'chat-list/service/user-skill';
 
 interface SkillFormModalProps {
     open: boolean;

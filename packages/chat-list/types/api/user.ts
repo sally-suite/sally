@@ -14,6 +14,17 @@ export interface IProject {
     updatedAt?: string;
 }
 
+export interface IUserSkill {
+    id?: number;
+    name: string;
+    displayName?: string;
+    description?: string;
+    instruction?: string;
+    email?: string;
+    createdAt?: string;
+    updatedAt?: string;
+}
+
 export interface IUserService {
     login: (license: string) => Promise<string>;
     getEmail: () => Promise<string>;
@@ -38,4 +49,8 @@ export interface IUserService {
     getProjects?: () => Promise<IProject[]>;
     addProject?: (project: Partial<IProject>) => Promise<IProject>;
     removeProject?: (id: number) => Promise<void>;
+    getSkills?: () => Promise<IUserSkill[]>;
+    addSkill?: (skill: Partial<IUserSkill>) => Promise<IUserSkill>;
+    removeSkill?: (name: string) => Promise<void>;
 }
+
