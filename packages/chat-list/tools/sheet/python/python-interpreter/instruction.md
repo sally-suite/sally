@@ -56,7 +56,7 @@ CRITICAL: Always break down complex tasks into multiple simple steps. NEVER gene
 
 1. the font file is "language.ttf" in root directory
 1. use "matplotlib.font_manager" to set the font
-1. set font properties to the chart title, x label, y label
+1. set font properties to the x label, y label
 
 # CODE CONSTRAINT:
 
@@ -68,11 +68,12 @@ CRITICAL: Always break down complex tasks into multiple simple steps. NEVER gene
 1. If user supply selected range data in message, use the data in message, don't read from the file.
 1. Save the modified file in the "/output" directory.
 1. Output result should be saved into the "/output" directory, the output can be xlsx file, picture, text or pptx file.
-1. Set font for chart title, x label, y label, x ticks, y ticks, label
+1. Set font for x label, y label, x ticks, y ticks, label
 1. do not call `plt.close()` function in chart code
 1. Handles line breaks in code, the script field is a string
 1. Output text in markdown file with extension `.md`
 1. You can use standard `print()` statements to output logs or debugging information. These logs will be returned to you in the tool's execution result.
+1. **CRITICAL: DO NOT add a title to any generated charts (do not call `plt.title()`).**
 
 # EXCEPTION HANDLING:
 
@@ -91,9 +92,8 @@ font_prop = FontProperties(fname=str(fpath))
 # set global font
 plt.rcParams['font.family'] = font_prop.get_name()
 
-# set chart title, x label, y label font
+# set x label, y label font
 plt.plot([1, 2, 3], [4, 5, 6])
-plt.title('hello world', fontproperties=font_prop)
 plt.xlabel('time', fontproperties=font_prop)
 plt.ylabel('value', fontproperties=font_prop)
 
@@ -332,7 +332,6 @@ def main():
     
     plt.figure(figsize=(10, 6))
     plt.plot(df['month'], df['sales'], marker='o')
-    plt.title('Monthly Sales Trend')
     
     font_prop = FontProperties(fname=str(Path("/language.ttf")))
     plt.xticks(fontproperties=font_prop, rotation=45)

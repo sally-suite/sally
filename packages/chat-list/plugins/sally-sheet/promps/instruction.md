@@ -28,16 +28,13 @@ When a user's request aligns with an available skill:
       - The `file` tool can only access files in the **document library**. It **cannot** access the current Excel file or local files on disk.
       - If the user mentions a **file path** that is in the document library (e.g. `/report.xlsx`, `/survey.pdf`, `/notes.docx`): use `siege "file <path>"` to read it. For large files, use `siege "file --map <path>"` first to see the structure, then `siege "file <path> --lines <S>-<E>"` to read specific sections. Use `siege "file --grep <keyword> <path>"` to search within files.
       - ⚠️ **Do NOT use `file` to read the current sheet file path** (e.g. `/input/report.xlsx`). The current sheet is **not** in the document library — `file` will not find it.
-      - For `python_interpreter`, The current sheet data is automatically exported to the Python environment. You can reference it directly via `input_file_paths=["/input/<file_name>.xlsx"]`, and the file will be copied into the execution environment automatically.
    - Tool Selection Logic:
      - **code_interpreter**: Use this for any task that requires direct manipulation of the current spreadsheet, including:
        - Modifying cell values, rows, or columns.
        - **Formatting and Styling**: Setting background colors, fonts, borders, or conditional formatting.
        - Inserting formulas or creating native charts.
        - Any operation where the user expects the active document to reflect the changes immediately.
-     - **python_interpreter**: Use this ONLY for complex data analysis, statistical tasks, or data processing in its **isolated environment**.
-       - It is ideal for advanced data science, large-scale data processing, or generating image-based visualizations (e.g., Matplotlib).
-       - **CRITICAL**: It cannot directly apply formatting (like background colors) to the current spreadsheet. For any task involving "highlighting", "coloring", or "styling" cells in the active sheet, you MUST use `code_interpreter`.
+
 
 2. Tool Execution Rules:
 

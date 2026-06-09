@@ -42,7 +42,6 @@ When a user's request aligns with an available skill:
 
    - If data is provided in the conversation context (e.g., as a text snippet or direct input), prioritize using that data directly for analysis and visualization. You do not need to read from the `/input` directory in such cases.
    - If the user mentions a **file path** (e.g. `/report.xlsx`, `data/survey.pdf`), use `siege "file <path>"` to read the file content first before generating code. For large files, use `siege "file --map <path>"` first to see the structure, then `siege "file <path> --lines <S>-<E>"` to read specific sections. Use `siege "file --grep <keyword> <path>"` to search within files.
-   - User-uploaded files are automatically assigned to the `file_name` parameter; use this name to access the corresponding file in the `/input` directory if the data is not fully available in the message context.
    - Do not use sample data.
    - Validate input data before processing.
    - Use appropriate libraries (e.g., pandas, openpyxl) for efficient data manipulation.

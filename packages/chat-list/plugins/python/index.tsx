@@ -2,7 +2,7 @@ import { QuickReplyItem } from "chat-list/types/message";
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
 import React from "react";
-import instruction from './promps/instruction.md';
+import instruction from './promps/instruction.excel.md';
 import PythonRender from 'chat-list/components/render-python';
 // import { tools } from 'chat-list/tools/sheet/coder';
 import description from './promps/description.md';
@@ -52,7 +52,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools = ['python_interpreter', 'get_values_by_range', 'set_values_by_range', 'code_interpreter', 'create_slide'];
+  tools = ['python_interpreter', 'get_values_by_range', 'set_values_by_range', 'create_slide'];
   renderMessageContext = (context: string) => {
     const sheetInfo: ISheetInfo = JSON.parse(context);
     return (
