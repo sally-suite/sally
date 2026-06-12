@@ -2,15 +2,17 @@
 import { ChatState } from 'chat-list/types/plugin';
 import { skillList } from 'chat-list/skills';
 import { deleteUserSkill } from 'chat-list/service/history';
+import { removeSkill } from 'chat-list/service/user-skill';
 
 export const handleSkillCommand = async (action: string, args: string[], context: ChatState): Promise<{ result: string, instruction?: string }> => {
-    const { docType } = context;
+    const { docType = 'doc' } = context;
     const skills = await skillList(docType);
 
     if (action === 'search') {
         const query = args.join(' ').toLowerCase();
+        console.log(skills)
         const results = skills.filter(s =>
-            s.name.toLowerCase().includes(query) ||
+            (s?.name && s?.name?.toLowerCase().includes(query)) ||
             (s?.description && s?.description?.toLowerCase().includes(query)) ||
             (s?.displayName && s?.displayName?.toLowerCase().includes(query))
         );
@@ -40,6 +42,7 @@ export const handleSkillCommand = async (action: string, args: string[], context
         const name = args[0];
         if (!name) return { result: 'Please provide the skill name to delete.' };
         await deleteUserSkill(name);
+        await removeSkill(name);
         return { result: `Skill "${name}" has been deleted permanently.` };
     }
 

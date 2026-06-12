@@ -1,4 +1,4 @@
-import { ITool } from "chat-list/types/plugin";
+import { ChatState, ITool } from "chat-list/types/plugin";
 import { saveSkill, getSkill } from "chat-list/service/user-skill";
 
 const cache = new Map<string, { displayName?: string, description: string, instruction: string }>();
@@ -47,11 +47,12 @@ export const saveAsSkill: ITool = {
         },
         required: ["name", "instruction"]
     },
-    func: async ({ name, displayName = '', description, instruction, is_last = true }) => {
+    func: async ({ name, displayName = '', description, instruction, is_last = true, context }) => {
         const skillName = name as string;
         const currentDescription = (description as string) || '';
         const currentInstruction = instruction as string;
         const currentDisplayName = displayName as string;
+        const { docType } = context as ChatState;
         if (!is_last) {
             if (!cache.has(skillName)) {
                 cache.set(skillName, { displayName: currentDisplayName, description: currentDescription, instruction: currentInstruction });
@@ -81,6 +82,7 @@ export const saveAsSkill: ITool = {
             const existing = await getSkill(skillName);
 
             await saveSkill({
+                type: docType,
                 name: skillName,
                 displayName: finalDisplayName || undefined,
                 description: finalDescription,

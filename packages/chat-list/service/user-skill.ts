@@ -1,8 +1,9 @@
 import userApi from '@api/user';
-import { getAllUserSkills, deleteUserSkill } from './history';
+import { getAllUserSkills, deleteUserSkill, saveUserSkill } from './history';
 
 export interface UserSkill {
     name: string;
+    type?: string;
     displayName?: string;
     description: string;
     instruction: string;
@@ -29,6 +30,7 @@ export const syncLocalSkills = async () => {
 
 export const saveSkill = async (skill: UserSkill) => {
     return await userApi.addSkill(skill);
+//    await saveUserSkill(skill);
 };
 
 export const getSkill = async (name: string) => {
@@ -36,9 +38,9 @@ export const getSkill = async (name: string) => {
     return list.find((item) => item.name === name);
 };
 
-export const getSkills = async () => {
+export const getSkills = async (type?: string) => {
     await syncLocalSkills();
-    return await userApi.getSkills();
+    return await userApi.getSkills(type);
 };
 
 export const removeSkill = async (name: string) => {

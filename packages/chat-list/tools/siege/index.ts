@@ -98,7 +98,7 @@ Syntax:
 Use this tool to manage your environment.
 Commands:
 - tool: Manage business tools (search, install, uninstall)
-- skill: Manage specialized skills (search, install, uninstall)
+- skill: Manage specialized skills (search, install, uninstall, delete)
 - task: Track multi-step operations (create, update, list)
   Status: pending, running, completed, failed
 - memory: Persistent info storage (store, retrieve, list, delete)

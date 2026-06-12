@@ -876,6 +876,13 @@ export function extractFrontMatter(markdownContent: string): Record<string, any>
         frontMatter[currentKey] = arrayItems;
     }
 
+    // 将所有数组值转换为字符串（用逗号+空格连接）
+    for (const key of Object.keys(frontMatter)) {
+        if (Array.isArray(frontMatter[key])) {
+            frontMatter[key] = frontMatter[key].join(', ');
+        }
+    }
+
     return frontMatter;
 }
 
