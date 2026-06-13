@@ -55,6 +55,9 @@ const api = {
   removeUserPrompt: 'POST /prompts/remove_prompt',
   getMonthlyQuota: 'POST /user/get_monthly_quota',
   getInviteCode: 'GET /user/invite_code',
+  addSkill: 'POST /user/add_skill',
+  getSkills: 'POST /user/get_skills',
+  removeSkill: 'POST /user/remove_skill',
 
   sendSms: 'POST /auth/sms/send',
   verifySms: 'POST /auth/sms/verify'

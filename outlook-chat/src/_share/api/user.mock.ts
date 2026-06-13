@@ -1,5 +1,5 @@
 import { IUserOrderState } from 'chat-list/types/license';
-import { IProject, IUserService } from 'chat-list/types/api/user'
+import { IProject, IUserService, IUserSkill } from 'chat-list/types/api/user'
 import api from '@api/index';
 import { login } from 'chat-list/service/auth'
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
@@ -83,7 +83,7 @@ class UserServiceMock implements IUserService {
     getInviteCode = async (): Promise<string> => {
         return await api.getInviteCode({});
     }
-        getProjects = async (): Promise<IProject[]> => {
+    getProjects = async (): Promise<IProject[]> => {
         return api.getProjects(null);
     };
     addProject = async (project: Partial<IProject>): Promise<IProject> => {
@@ -91,6 +91,15 @@ class UserServiceMock implements IUserService {
     };
     removeProject = async (id: number): Promise<void> => {
         return api.removeProject({ id });
+    };
+    getSkills = async (type?: string): Promise<IUserSkill[]> => {
+        return api.getSkills({ type });
+    };
+    addSkill = async (skill: Partial<IUserSkill>): Promise<IUserSkill> => {
+        return api.addSkill(skill);
+    };
+    removeSkill = async (name: string): Promise<void> => {
+        return api.removeSkill({ name });
     };
 
 }
