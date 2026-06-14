@@ -27,11 +27,12 @@ export const Code = (props: any) => {
     }, [codeProps.className]);
 
     const { docType, appendMsg, status, setPreview, sendMsg } = useChatState();
-    const [expand, setExpand] = useState(true);
+    const [expand, setExpand] = useState(false);
     const [isGenerating, setIsGenerating] = useState(true);
     const [prevContent, setPrevContent] = useState(script);
-    const codeBodyRef = useRef<HTMLDivElement | null>(null);
+    const codeBodyRef = useRef<HTMLPreElement | null>(null);
     const isGeneratingRef = useRef(isGenerating);
+    const MAX_HEIGHT = 100;
 
     // Get specialized renderer if available
     const renderer = registry.getRenderer(language);
@@ -47,7 +48,6 @@ export const Code = (props: any) => {
             setPrevContent(script);
             if (!wasGenerating) {
                 setExpand(true);
-                codeBodyRef.current?.scrollTo({ top: 0, behavior: 'auto' });
             }
         } else {
             const timer = setTimeout(() => {
@@ -85,7 +85,7 @@ export const Code = (props: any) => {
 
     return (
         <div className="relative py-2 rounded" style={{ width: 'auto' }}>
-            <pre className='p-1 rounded bg-[#f6f8fa] border border-gray-200 overflow-hidden'>
+            <div className='p-1 rounded bg-[#f6f8fa] border border-gray-200'>
                 <CodeHeader
                     language={language}
                     expand={expand}
@@ -95,17 +95,30 @@ export const Code = (props: any) => {
                     rendererProps={rendererProps}
                 />
 
-                <div
-                    ref={codeBodyRef}
-                    className='transition-all bg-white overflow-auto'
-                    style={{
-                        maxHeight: expand ? 'none' : '0',
-                        overflowY: expand ? 'visible' : 'hidden',
-                    }}
-                >
-                    <code>{children[0].props.children}</code>
+                <div className='relative overflow-hidden' style={{ maxHeight: expand ? 'none' : MAX_HEIGHT }}>
+                    <pre
+                        ref={codeBodyRef}
+                        className='bg-white m-0'
+                        style={{
+                            position: expand ? 'static' : 'absolute',
+                            bottom: 0,
+                            left: 0,
+                            right: 0,
+                            maxHeight: expand ? 'none' : 'none',
+                            overflow: expand ? 'visible' : 'hidden',
+                        }}
+                        onClick={() => !expand && setExpand(true)}
+                    >
+                        <code>{children[0].props.children}</code>
+                    </pre>
+                    {/* 占位元素，确保容器高度 */}
+                    {!expand && (
+                        <div style={{ visibility: 'hidden' }}>
+                            <code>{children[0].props.children}</code>
+                        </div>
+                    )}
                 </div>
-            </pre>
+            </div>
 
             {expand && (
                 <div className='flex flex-row mt-1'>
