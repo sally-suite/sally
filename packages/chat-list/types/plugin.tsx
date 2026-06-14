@@ -404,6 +404,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const { docType, agentTools, plugin } = this.context;
 
         const tools = this.tools;
+        // 如果tools是空数组，那么不加任何工具
+        if (Array.isArray(tools) && tools.length == 0) {
+            return [];
+        }
 
         let toolList = [] as IAgentToolItem[];
         const globalToolList = globalTools.map(name => ({ id: name, name: snakeToWords(name), enable: true }));

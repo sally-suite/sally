@@ -40,10 +40,10 @@ export default function ToolList() {
                 prompt: 'rephrase_email',
                 icon: '',
             },
-            {
-                code: 'add_emoji',
-                icon: '',
-            },
+            // {
+            //     code: 'add_emoji',
+            //     icon: '',
+            // },
             {
                 code: 'convert_to_table',
                 icon: '',
