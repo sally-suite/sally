@@ -14,11 +14,11 @@ const remarkMermaid = (options) => (ast, file) => {
       mermaid.initialize({
         theme: options.theme || 'default',
       });
-      const result = mermaid.render(`remark-mermaid-${counter}`, node.value);
+      const { svg } = mermaid.render(`remark-mermaid-${counter}`, node.value);
       counter += 1;
       return {
         success: true,
-        result,
+        result: svg,
         code: node.value,
       };
     } catch (error) {

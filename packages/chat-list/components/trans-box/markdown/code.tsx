@@ -218,7 +218,7 @@ export const Code = React.memo((props: any) => {
                         startOnLoad: false,
                     });
 
-                    const svg = await mermaid.render('mermaid-diagram', script);
+                    const { svg } = await mermaid.render('mermaid-diagram', script);
                     setMermaidSvg(svg);
                 } catch (error) {
                     console.error('Mermaid rendering error:', error);

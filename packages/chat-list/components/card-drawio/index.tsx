@@ -108,7 +108,7 @@ async function renderMermaid(container: HTMLDivElement, content: string, id: str
     });
 
     container.innerHTML = "";
-    const svg = await mermaid.render(`mermaid-${id}`, content.trim());
+    const { svg } = await mermaid.render(`mermaid-${id}`, content.trim());
     container.innerHTML = svg;
 
     // 让 SVG 自适应宽度

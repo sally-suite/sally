@@ -11,11 +11,11 @@ const remarkMermaid = (options) => (ast, file) => {
   const results = instances.map(([node]) => {
     try {
       // @ts-expect-error The mermaid types are wrong.
-      const result = mermaid.render(`remark-mermaid-${counter}`, node.value);
+      const { svg } = mermaid.render(`remark-mermaid-${counter}`, node.value);
       counter += 1;
       return {
         success: true,
-        result,
+        result: svg,
         code: node.value,
       };
     } catch (error) {

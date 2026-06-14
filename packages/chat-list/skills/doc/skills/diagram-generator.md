@@ -1,435 +1,159 @@
 ---
 name: diagram-generator
 description: >
-Generates clean, professional diagrams using Mermaid by default and draw.io XML when advanced layouts or organizational charts are required. Automatically activates for workflows, architectures, hierarchies, processes, relationships, and system visualizations. All diagrams must be returned as fenced `mermaid` or `drawio` code blocks with render-safe, monochrome formatting.
+  Generates clean, professional diagrams using Mermaid 11 by default and draw.io XML when advanced layouts or organizational charts are required. Automatically activates for workflows, architectures, hierarchies, processes, relationships, and system visualizations. All diagrams must be returned as fenced `mermaid` or `drawio` code blocks with render-safe, monochrome formatting.
 ---
 
-# Global Design Rules
+# Design & Language Rules
 
-These rules are mandatory for ALL generated diagrams.
-
-## Visual Style Rules
-
-* Monochrome only
-* Black borders and black lines
-* White background
-* No gradients
-* No shadows
-* No decorative styling
-* Keep diagrams simple, formal, and professional
-* Prefer orthogonal or straight connections
-* Avoid curved edges whenever possible
+* **Style**: Monochrome only (black borders/lines, white background, no gradients, shadows, or decorative styling).
+* **Chinese Support**: 
+  * In Mermaid, always wrap Chinese text in double quotes: `A["中文标签"]`.
+  * In draw.io, set `fontFamily=Arial Unicode MS` or omit it to use system default.
+* **Edge Labels**: No special characters, emojis, or punctuation inside edge labels (no `()`, `（）`, `[]`, `【】`, `:`, `|`, `<>`).
 
 ---
 
-# Mermaid Generation Rules
+# Diagram Selection & Syntax Quick Reference
 
-When generating Mermaid diagrams:
+Prefer Mermaid by default. Switch to draw.io XML only if:
+1. User requests draw.io, or diagram is an Org Chart, Mind Map, or Complex Swimlane.
+2. Layout requires freeform positioning or exceeds Mermaid's rendering capability (triggers parser errors/label overlaps).
 
-## Critical Requirements
-
-* Always wrap node text in double quotes:
-  `A["Node Text"]`
-
-* Use `<br/>` for line breaks:
-  Correct:
-  `A["Line 1<br/>Line 2"]`
-
-* Never use `\n`
-
-* Structure order:
-
-  1. Define nodes first
-  2. Define connections second
-
-* Use proper indentation and line breaks
-
-* Keep all styling monochrome
-
-* Do not add extra styling, themes, colors, gradients, or decorations
+| Diagram Type | Format | Syntax | init Block | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| Flowchart | Mermaid | `flowchart TD` / `LR` | ✅ Required | Preferred |
+| Sequence Diagram | Mermaid | `sequenceDiagram` | ✅ Required | Preferred |
+| Class Diagram | Mermaid | `classDiagram` | ✅ Required | Preferred |
+| State Diagram | Mermaid | `stateDiagram-v2` | ✅ Required | Preferred; no colons in edge labels |
+| Gantt Chart | Mermaid | `gantt` | ✅ Required | Preferred |
+| ER Diagram | Mermaid | `erDiagram` | ✅ Required | Preferred |
+| Pie Chart | Mermaid | `pie` | ❌ Omit | Omit init block |
+| Architecture | Mermaid | `architecture-beta` | ❌ Omit | Mermaid 11 new type |
+| System Block | Mermaid | `block` | ❌ Omit | Mermaid 11 new type |
+| Network Packet | Mermaid | `packet` | ❌ Omit | Mermaid 11 new type |
+| XY Chart | Mermaid | `xychart-beta` | ❌ Omit | Omit init block |
+| Mind Map | draw.io | XML | N/A | Precise orthogonal layout |
+| Org Chart | draw.io | XML | N/A | Better layout control |
+| Complex/Swimlane | draw.io | XML | N/A | Avoid Mermaid limitations |
 
 ---
 
-## Connection Label Rules
+# Theme Configuration
 
-### Forbidden Characters
+If no theme is specified, use **Academic Standard**.
 
-NEVER use:
-
-* Parentheses `()`
-* Brackets `[]`
-* Pipes `|` inside label text
-
-These commonly cause Mermaid parsing errors.
-
-### Safe Label Format
-
-Correct:
-
-```mermaid
-A -->|87 patients 1180 pairs| B
-```
-
-Incorrect:
-
-```mermaid
-A -->|87 patients (1180 pairs)| B
-```
-
-### Allowed Characters
-
-Use only:
-
-* Letters
-* Numbers
-* Spaces
-* Hyphens
-* Underscores
+| Theme | Use Case | Node Fill Color | Stroke Color |
+| :--- | :--- | :--- | :--- |
+| Academic Standard | Papers, research, theses | `#ffffff` | `#000000` |
+| Business Blue | Business reports, proposals | `#DAE8FC` | `#000000` |
+| Professional Gray | Technical docs, whitepapers | `#F5F5F5` | `#000000` |
+| Highlight Red | Key-node emphasis | `#F8CECC` | `#000000` |
 
 ---
 
-## Mermaid Initialization Block
+# Mermaid Implementation Rules
 
-All Mermaid diagrams must begin with:
+* **Structure**: Define nodes first, then connections. Use proper indentation.
+* **Text & Labels**: Always use double quotes `A["Text"]`. Use `<br/>` for line breaks, never `\n`.
+* **Subgraphs**: Always define with ID and quoted title: `subgraph SG1["Title"]`. Max 2 levels of nesting.
+* **Initialization Block** (Required for supported types only):
+  ```
+  %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryBorderColor': '#000000', 'primaryTextColor': '#000000', 'lineColor': '#000000', 'edgeLabelBackground': '#ffffff'}}}%%
+  ```
 
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryBorderColor': '#000000', 'primaryTextColor': '#000000', 'lineColor': '#000000', 'edgeLabelBackground': '#ffffff'}}}%%
-```
+## Minimal Mermaid Templates
 
----
-
-# Diagram Type Selection
-
-| Diagram Type                 | Preferred Format          | Notes                               |
-| ---------------------------- | ------------------------- | ----------------------------------- |
-| Flowchart                    | Mermaid `flowchart`       | Preferred                           |
-| Sequence Diagram             | Mermaid `sequenceDiagram` | Preferred                           |
-| Class Diagram                | Mermaid `classDiagram`    | Preferred                           |
-| State Diagram                | Mermaid `stateDiagram-v2` | Preferred                           |
-| Gantt Chart                  | Mermaid `gantt`           | Preferred                           |
-| Mind Map                     | Mermaid `mindmap`         | Preferred                           |
-| ER Diagram                   | Mermaid `erDiagram`       | Preferred                           |
-| Org Chart                    | draw.io XML               | Preferred for better layout control |
-| Architecture Diagram         | Mermaid `flowchart`       | Preferred unless highly complex     |
-| Complex Architecture Diagram | draw.io XML               | Use when layout control is required |
-| Complex Swimlane Diagram     | draw.io XML               | Mermaid limitations                 |
-| Freeform Layout Diagram      | draw.io XML               | Requires manual positioning         |
-
----
-
-# Format Decision Rules
-
-Prefer Mermaid by default.
-
-Switch to draw.io XML only if:
-
-1. The user explicitly requests draw.io
-2. The diagram is an Organizational Chart (Org Chart)
-3. The diagram requires freeform positioning
-4. The diagram contains highly complex layout constraints
-5. Mermaid cannot express the structure clearly
-6. Advanced routing or custom shapes are required
-7. The diagram exceeds reasonable Mermaid readability
-
----
-
-# Theme Options
-
-If the user does not specify a theme, use:
-
-## Default Theme
-
-Academic Standard
-
-| Theme             | Use Case                    | Characteristics                   |
-| ----------------- | --------------------------- | --------------------------------- |
-| Academic Standard | Papers, research, theses    | Black borders, white background   |
-| Business Blue     | Business reports, proposals | Light blue node fills             |
-| Professional Gray | Technical docs, whitepapers | Light gray node fills             |
-| Highlight Red     | Key-node emphasis           | Critical nodes highlighted in red |
-
----
-
-# Mermaid Formatting Standards
-
-## Common Types
-
-```mermaid
-flowchart TD
-flowchart LR
-sequenceDiagram
-gantt
-classDiagram
-stateDiagram-v2
-mindmap
-erDiagram
-journey
-pie
-```
-
----
-
-# Mermaid Templates
-
-## Flowchart Example
-
+### Flowchart (with init block)
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryBorderColor': '#000000', 'primaryTextColor': '#000000', 'lineColor': '#000000', 'edgeLabelBackground': '#ffffff'}}}%%
 flowchart TD
     A["Start"]
-    B["Validate Input"]
-    C["Process Data"]
-    D["Return Error"]
-    E["Generate Result"]
-    F["End"]
-
+    B["Process Data"]
+    C["End"]
     A --> B
-    B -->|Valid| C
-    B -->|Invalid| D
-    C --> E
-    E --> F
+    B -->|Success| C
 ```
 
----
-
-## Sequence Diagram Example
-
+### Architecture Diagram (Mermaid 11 - no init block)
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryBorderColor': '#000000', 'primaryTextColor': '#000000', 'lineColor': '#000000', 'edgeLabelBackground': '#ffffff'}}}%%
-sequenceDiagram
-    participant User
-    participant System
-    participant Database
-
-    User->>System: Submit Request
-    System->>Database: Query Data
-    Database-->>System: Return Result
-    System-->>User: Response Result
+architecture-beta
+    group api[API Layer]
+        service gateway(internet)[API Gateway] in api
+    group data[Data Layer]
+        service db(database)[Primary DB] in data
+    gateway:R --> L:db
 ```
-
----
-
-## State Diagram Example
-
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryBorderColor': '#000000', 'primaryTextColor': '#000000', 'lineColor': '#000000', 'edgeLabelBackground': '#ffffff'}}}%%
-stateDiagram-v2
-    [*] --> Pending
-    Pending --> Reviewing : Submit
-    Reviewing --> Approved : Approve
-    Reviewing --> Rejected : Reject
-    Rejected --> Pending : Resubmit
-    Approved --> [*]
-```
-
----
-
-## Gantt Chart Example
-
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryBorderColor': '#000000', 'primaryTextColor': '#000000', 'lineColor': '#000000', 'edgeLabelBackground': '#ffffff'}}}%%
-gantt
-    title Project Timeline
-    dateFormat YYYY-MM-DD
-
-    section Research
-    Requirement Analysis :a1, 2026-01-01, 14d
-    Specification Review :a2, after a1, 7d
-
-    section Development
-    System Design :b1, after a2, 14d
-    Implementation :b2, after b1, 30d
-
-    section Testing
-    QA Validation :c1, after b2, 14d
-```
-
----
-
-## ER Diagram Example
-
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryBorderColor': '#000000', 'primaryTextColor': '#000000', 'lineColor': '#000000', 'edgeLabelBackground': '#ffffff'}}}%%
-erDiagram
-    USER ||--o{ ORDER : creates
-    ORDER ||--|{ ORDER_ITEM : contains
-    PRODUCT ||--o{ ORDER_ITEM : belongs_to
-
-    USER {
-        int user_id
-        string name
-        string email
-    }
-
-    ORDER {
-        int order_id
-        date created_at
-        string status
-    }
-```
-
----
-
-# Mermaid Output Requirements
-
-## Always
-
-* Use multiline formatting
-* Define nodes before edges
-* Wrap node text with `["..."]`
-* Use `<br/>` instead of `\n`
-* Use clean indentation
-* Keep labels parser-safe
-* Return Mermaid using fenced code blocks
-
-Example:
-
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryBorderColor': '#000000', 'primaryTextColor': '#000000', 'lineColor': '#000000', 'edgeLabelBackground': '#ffffff'}}}%%
-flowchart TD
-    A["Start"]
-    B["End"]
-
-    A --> B
-```
-
----
-
-## Never
-
-* Never use unquoted node labels
-* Never generate single-line Mermaid code
-* Never use parentheses inside edge labels
-* Never use custom CSS or advanced styling
-* Never add emojis or decorative symbols
-* Never omit the Mermaid code fence
 
 ---
 
 # draw.io XML Standards
 
-Use draw.io XML only when Mermaid is insufficient.
+## Grid & Canvas
+* Default canvas: `pageWidth="1169" pageHeight="827" dx="1200" dy="800"`.
+* Margins: Start elements at x >= 40, y >= 40, leaving at least 40px margin.
 
-## Default Node Style
+## Coordinates & Layout (Academic Standard)
+* **Node Dimensions**: Standard: 120x40. Wide: 160x40. Tall / Decision: 120x60.
+* **Spacing**: Min vertical gap: 60px. Min horizontal gap: 40px (siblings) / 80px (unrelated).
+* **Centering**: Parent at (P, W). N children (width CW, gap G). First child `x = P + W/2 - (N * CW + (N-1) * G) / 2`.
 
-```text
-rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;
-```
+## Mind Map Layout & Coordinate Rules
+To prevent overlapping nodes and messy overlapping lines, mind maps must follow strict radial placement:
+* **Layout**: Horizontal radial (root at center, branches left and right).
+* **Root Node**: Ellipse (width=140, height=60), centered at Rx=500, Ry=340.
+* **Level 1 Nodes** (120x40):
+  * **Right side**: x = Rx + 70 + 60 = 630. y is distributed symmetrically above and below Ry.
+  * **Left side**: x = Rx - 70 - 60 - 120 = 250. y matches right side.
+* **Level 2 Nodes** (100x30):
+  * **Right side**: x = L1x + 120 + 60 = 810.
+    * For $N$ children under a Level 1 parent at L1y, center them vertically:
+    * First child $y = \text{L1y} + 5 - (N - 1) \times 25$.
+    * Subsequent children increment $y$ by $50$.
+  * **Left side**: x = L1x - 60 - 100 = 90.
+    * $y$ positioning formula is identical to the right side.
+* **Connection Ports (Critical for clean routing)**:
+  * Use `exitX` / `exitY` / `entryX` / `entryY` on cells or edges to enforce orthogonal connections without overlapping lines:
+    * **Right branches**: exitX=1, exitY=0.5 $\rightarrow$ entryX=0, entryY=0.5
+    * **Left branches**: exitX=0, exitY=0.5 $\rightarrow$ entryX=1, entryY=0.5
 
-## Orthogonal Edge Style
+## Styles
+* **Default Node**: `rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;`
+* **Decision Node**: `rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;`
+* **Edge Style**: `edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;strokeColor=#000000;strokeWidth=1.5;`
+* *Note: Append `fontFamily=Arial Unicode MS;` if Chinese characters are used.*
 
-```text
-edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;strokeColor=#000000;
-```
 
-## Diamond Decision Node
-
-```text
-rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;
-```
-
----
-
-# XML Theme Variants
-
-| Theme             | fillColor |
-| ----------------- | --------- |
-| Academic Standard | `#ffffff` |
-| Business Blue     | `#DAE8FC` |
-| Professional Gray | `#F5F5F5` |
-| Highlight Red     | `#F8CECC` |
-
----
-
-# draw.io Output Requirements
-
-Always return draw.io diagrams using fenced code blocks.
-
-Example:
-
+## Minimal draw.io XML Template
 ```drawio
-<mxfile>
-  ...
+<mxfile host="app.diagrams.net">
+  <diagram name="Diagram" id="diagram-1">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <!-- Parent Node -->
+        <mxCell id="parent" value="Root Node" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="430" y="310" width="140" height="60" as="geometry"/>
+        </mxCell>
+        <!-- Child Node -->
+        <mxCell id="child" value="Child Node" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="690" y="320" width="120" height="40" as="geometry"/>
+        </mxCell>
+        <!-- Edge -->
+        <mxCell id="edge" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;strokeColor=#000000;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" source="parent" target="child" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
 </mxfile>
 ```
 
 ---
 
-# Output Rules
+# Verification & Troubleshooting
 
-## Mermaid Output
-
-Use:
-
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryBorderColor': '#000000', 'primaryTextColor': '#000000', 'lineColor': '#000000', 'edgeLabelBackground': '#ffffff'}}}%%
-flowchart TD
-    A["Start"]
-    B["End"]
-
-    A --> B
-```
-
-## draw.io Output
-
-Use:
-
-```drawio
-<mxfile>
-...
-</mxfile>
-```
-
----
-
-## Never
-
-* Never call external rendering tools
-* Never explain diagrams unless the user asks
-* Never mix Mermaid and draw.io in one code block
-* Never use plain XML blocks for draw.io diagrams
-* Never wrap draw.io using ```xml
-* Never output invalid Mermaid syntax
-
----
-
-# Common Errors
-
-| Problem                    | Fix                                 |
-| -------------------------- | ----------------------------------- |
-| Unquoted node labels       | Use `A["Text"]`                     |
-| Using `\n`                 | Replace with `<br/>`                |
-| Parentheses in edge labels | Remove parentheses                  |
-| Curved edges in XML        | Use `edgeStyle=orthogonalEdgeStyle` |
-| Rounded nodes              | Add `rounded=0`                     |
-| Non-black lines            | Use `strokeColor=#000000`           |
-| Invalid Mermaid parsing    | Simplify labels                     |
-
----
-
-# Quick Reference
-
-| Diagram              | Syntax            |
-| -------------------- | ----------------- |
-| Flowchart            | `flowchart TD`    |
-| Horizontal Flowchart | `flowchart LR`    |
-| Sequence Diagram     | `sequenceDiagram` |
-| Class Diagram        | `classDiagram`    |
-| State Diagram        | `stateDiagram-v2` |
-| Gantt Chart          | `gantt`           |
-| Mind Map             | `mindmap`         |
-| ER Diagram           | `erDiagram`       |
-| Pie Chart            | `pie`             |
-| Journey Diagram      | `journey`         |
-
----
-
-# Final Goal
-
-Generate clean, render-safe, professional diagrams that:
-
-* Render successfully on first attempt
-* Avoid Mermaid parser errors
-* Maintain consistent academic styling
-* Are immediately usable in papers, proposals, technical documents, and Markdown-based editors
-* Prefer Mermaid whenever possible for readability and maintainability
+Ensure the output complies with these checks before finalizing:
+* **Mermaid**: Fenced `mermaid` block. Init block used ONLY for flowchart, sequence, class, state, gantt, er. Node labels quoted, no `\n`, edge labels contain no prohibited chars (e.g. `(`, `[`, `:`, `|`). Subgraphs are closed.
+* **draw.io**: Fenced `drawio` block (never `xml`). All source/target IDs exist. Vertices have valid bounding coordinates.

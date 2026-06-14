@@ -228,46 +228,14 @@ const remarkMermaidPlugin: Plugin = function () {
 
                         const id = `mermaid-${Date.now()}-${__mermaid_id_counter++}`;
 
-                        if (typeof document !== 'undefined' && mermaid && (mermaid as any).mermaidAPI && typeof (mermaid as any).mermaidAPI.render === 'function') {
-                            const temp = document.createElement('div');
-                            temp.style.position = 'absolute';
-                            temp.style.left = '-9999px';
-                            temp.style.top = '0';
-                            temp.style.width = `${desiredWidth}px`;
-                            temp.style.height = 'auto';
-                            document.body.appendChild(temp);
-
-                            try {
-                                await new Promise<void>((resolve, reject) => {
-                                    try {
-                                        (mermaid as any).mermaidAPI.render(id, code, (svgCode: string) => {
-                                            try {
-                                                const finalSvg = processSvg(svgCode);
-                                                node.type = 'html';
-                                                node.value = finalSvg;
-                                                node.lang = undefined;
-                                                resolve();
-                                            } catch (e) {
-                                                reject(e);
-                                            }
-                                        }, temp);
-                                    } catch (e) {
-                                        reject(e);
-                                    }
-                                });
-                            } finally {
-                                document.body.removeChild(temp);
-                            }
-                        } else {
-                            try {
-                                const raw = await (mermaid as any).render(id, code);
-                                const svg = processSvg(raw);
-                                node.type = 'html';
-                                node.value = svg;
-                                node.lang = undefined;
-                            } catch (e) {
-                                console.error('Mermaid render fallback error:', e);
-                            }
+                        try {
+                            const { svg: svgCode } = await mermaid.render(id, code);
+                            const finalSvg = processSvg(svgCode);
+                            node.type = 'html';
+                            node.value = finalSvg;
+                            node.lang = undefined;
+                        } catch (e) {
+                            console.error('Mermaid rendering error:', e);
                         }
                     } catch (error) {
                         console.error('Mermaid rendering error:', error);

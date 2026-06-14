@@ -110,42 +110,12 @@ const MermaidDiagram: React.FC<CodeRendererProps> = ({ script, isGenerating, doc
 
                 const uid = uidRef.current;
 
-                if (typeof document !== 'undefined' && mermaid && (mermaid as any).mermaidAPI && typeof (mermaid as any).mermaidAPI.render === 'function') {
-                    const temp = document.createElement('div');
-                    temp.style.position = 'absolute';
-                    temp.style.left = '-9999px';
-                    temp.style.top = '0';
-                    temp.style.width = `${desiredWidth}px`;
-                    temp.style.height = 'auto';
-                    document.body.appendChild(temp);
-
-                    try {
-                        await new Promise<void>(async (resolve, reject) => {
-                            try {
-                                (mermaid as any).mermaidAPI.render(uid, script, (svgCode: string) => {
-                                    try {
-                                        if (cancelled) return resolve();
-                                        const finalSvg = processSvg(svgCode);
-                                        if (!cancelled) setMermaidSvg(finalSvg);
-                                        resolve();
-                                    } catch (e) {
-                                        reject(e);
-                                    }
-                                }, temp);
-                                resolve();
-                            } catch (e) {
-                                console.error('Mermaid rendering error:', e);
-                                reject(e);
-                            }
-                        });
-                    } finally {
-                        document.body.removeChild(temp);
-                    }
-                } else {
-                    // fallback
-                    const raw = await mermaid.render(uid, script);
-                    const svg = processSvg(raw);
-                    if (!cancelled) setMermaidSvg(svg);
+                try {
+                    const { svg: svgCode } = await mermaid.render(uid, script);
+                    const finalSvg = processSvg(svgCode);
+                    if (!cancelled) setMermaidSvg(finalSvg);
+                } catch (error) {
+                    console.error('Mermaid rendering error:', error);
                 }
             } catch (error) {
                 console.error('Mermaid rendering error:', error);
