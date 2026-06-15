@@ -28,7 +28,8 @@ export interface IChatRequest {
   functions?: any[];
   tools?: ToolFunction[];
   stream?: boolean;
-  response_format?: { type: string }
+  response_format?: { type: string };
+  enable_thinking?: boolean;
 }
 
 

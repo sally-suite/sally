@@ -50,6 +50,7 @@ import { initDB, saveSession } from 'chat-list/service/history';
 import Thinking from 'chat-list/components/thinking-message';
 import { MCPRegistry } from 'chat-list/mcp';
 import { SHOW_PRIVATE_STATE, SHEET_CHAT_SITE } from 'chat-list/config/site';
+import { GATEWAY_URL } from 'chat-list/config/mcp';
 
 const memStore = {
   privateState: false
@@ -122,7 +123,7 @@ const ChatProvider = ({
   const [tasks, setTasks] = useState<SiegeTask[]>(getLocalStore('siege-tasks') || []);
 
   // MCP Integration
-  const [mcpGatewayUrl, setMCPGatewayUrl] = useState('https://mcp.sally.bot');
+  const [mcpGatewayUrl, setMCPGatewayUrl] = useState(GATEWAY_URL);
   const mcpRegistryRef = useRef<MCPRegistry | null>(null);
 
   const applyStoredMCPAuthHeaders = useCallback((registry: MCPRegistry | null) => {
@@ -160,44 +161,44 @@ const ChatProvider = ({
     applyStoredMCPAuthHeaders(mcpRegistryRef.current);
   }
 
-  const addUserMCPServer = useCallback((config: { name: string; description?: string; tag?: string; locale?: string | null; url: string }) => {
+  const addUserMCPServer = useCallback(async (config: { name: string; description?: string; tag?: string; locale?: string | null; url: string }) => {
     if (!mcpRegistryRef.current) return null;
-    const server = mcpRegistryRef.current.addUserServer(config);
+    const server = await mcpRegistryRef.current.addUserServer(config);
     // Apply any stored auth for this server ID
     applyStoredMCPAuthHeaders(mcpRegistryRef.current);
     return server;
   }, [applyStoredMCPAuthHeaders]);
 
-  const removeUserMCPServer = useCallback((serverId: string) => {
-    mcpRegistryRef.current?.removeUserServer(serverId);
+  const removeUserMCPServer = useCallback(async (serverId: string) => {
+    await mcpRegistryRef.current?.removeUserServer(serverId);
   }, []);
 
-  const handleAt = useCallback(
-    (text: string, messages: any) => {
-      const input = text.trimEnd().replace(/^[@/]/g, '');
-      // const command = extractCommand(text);
-      const result = findPlugin(plugins, input);
-      if (result.exact) {
-        if (plugin && plugin.action === result.plugin.action) {
-          return true;
-        }
-        if (plugin) {
-          (plugin as any)['messages'] = messages;
-        }
-        const msgs = (result.plugin as any)['messages'];
-        if (msgs) {
-          resetList(msgs);
-        } else {
-          resetList([]);
-        }
-        // if exact match set default prompt
-        pageView(result.plugin.action);
-        setPlugin(result.plugin as IChatPlugin);
+  // const handleAt = useCallback(
+  //   (text: string, messages: any) => {
+  //     const input = text.trimEnd().replace(/^[@/]/g, '');
+  //     // const command = extractCommand(text);
+  //     const result = findPlugin(plugins, input);
+  //     if (result.exact) {
+  //       if (plugin && plugin.action === result.plugin.action) {
+  //         return true;
+  //       }
+  //       if (plugin) {
+  //         (plugin as any)['messages'] = messages;
+  //       }
+  //       const msgs = (result.plugin as any)['messages'];
+  //       if (msgs) {
+  //         resetList(msgs);
+  //       } else {
+  //         resetList([]);
+  //       }
+  //       // if exact match set default prompt
+  //       pageView(result.plugin.action);
+  //       setPlugin(result.plugin as IChatPlugin);
 
-        return true;
-      }
-      return false;
-    }, [plugin, plugins]);
+  //       return true;
+  //     }
+  //     return false;
+  //   }, [plugin, plugins]);
 
   const checkPrivacyState = useCallback(async () => {
     if (!SHOW_PRIVATE_STATE) {
@@ -348,12 +349,12 @@ const ChatProvider = ({
           return;
         }
 
-        if (text.startsWith('@') || text.startsWith('/')) {
-          const pass = handleAt(text, messages);
-          if (pass) {
-            return;
-          }
-        }
+        // if (text.startsWith('@') || text.startsWith('/')) {
+        //   const pass = handleAt(text, messages);
+        //   if (pass) {
+        //     return;
+        //   }
+        // }
 
         if (dataContext) {
           message.context = dataContext;

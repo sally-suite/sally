@@ -283,7 +283,7 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
     if (!addUserMCPServer) return;
     setAddingServer(true);
     try {
-      const server = addUserMCPServer({
+      const server = await addUserMCPServer({
         name: newServerName.trim(),
         url: newServerUrl.trim(),
         description: newServerDesc.trim() || undefined,
@@ -307,7 +307,7 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
   const handleRemoveServer = useCallback(async (serverId: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (!removeUserMCPServer) return;
-    removeUserMCPServer(serverId);
+    await removeUserMCPServer(serverId);
     // Clean up stored auth config
     const next = { ...configs };
     delete next[serverId];

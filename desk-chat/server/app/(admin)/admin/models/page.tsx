@@ -405,7 +405,7 @@ export default function Component() {
                             >
                                 <CardContent className="p-3">
                                     <div className="flex items-center justify-between">
-                                        <div className="flex-1">
+                                        <div className="flex-1 overflow-hidden">
                                             <h3 className="font-medium">{provider.name}</h3>
                                             <p className="text-sm text-muted-foreground truncate">{provider.baseUrl}</p>
                                         </div>

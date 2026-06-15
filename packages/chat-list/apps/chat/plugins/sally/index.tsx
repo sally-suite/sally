@@ -10,6 +10,8 @@ import CardAgents from 'chat-list/components/card-agents';
 import React from 'react';
 import { getSheetInfo } from 'chat-list/service/sheet';
 import SearchTest from 'chat-list/components/search-test';
+import CardPrompts from 'chat-list/components/card-prompts';
+import CardSkills from 'chat-list/components/card-skills';
 // import mark from './mark.txt';
 
 export class Start extends ChatPluginBase implements IChatPlugin {
@@ -25,7 +27,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return (
       <>
         {/* <CardTools introduction={''} /> */}
-        <CardAgents introduction={''} />
+        {/* <CardAgents introduction={''} />
+        <CardPrompts />
+        <CardSkills /> */}
       </>
     );
   };
@@ -77,27 +81,27 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       return;
     }
 
-    if (message.type == 'parts') {
-      if (message.files.some(p => p.name.includes('xlsx') || p.name.includes('xls'))) {
+    // if (message.type == 'parts') {
+    //   if (message.files.some(p => p.name.includes('xlsx') || p.name.includes('xls'))) {
 
-        const { type, files } = message;
-        if (type == 'parts') {
-          window.INPUT_EXCEL_FILE = files[0];
-        }
+    //     const { type, files } = message;
+    //     if (type == 'parts') {
+    //       window.INPUT_EXCEL_FILE = files[0];
+    //     }
 
-        if (!this.initialize) {
-          const toolMsg = showMessage(i18n.t('python:init_env', 'Initializing Python environment.Please wait a moment.'));
-          await initEnv();
-          toolMsg.succeeded(i18n.t('python:init_env_success', 'Python environment initialization completed.'));
-          this.initialize = true;
-        }
-        if (this.memory.length == 0) {
-          setTyping(true);
-          await (this as any).showSheetInfo(message);
-          return;
-        }
-      }
-    }
+    //     if (!this.initialize) {
+    //       const toolMsg = showMessage(i18n.t('python:init_env', 'Initializing Python environment.Please wait a moment.'));
+    //       await initEnv();
+    //       toolMsg.succeeded(i18n.t('python:init_env_success', 'Python environment initialization completed.'));
+    //       this.initialize = true;
+    //     }
+    //     if (this.memory.length == 0) {
+    //       setTyping(true);
+    //       await (this as any).showSheetInfo(message);
+    //       return;
+    //     }
+    //   }
+    // }
     // else if (window.INPUT_EXCEL_FILE) {
     //   // 判断 file 是否是xlsx文件
     //   const file = window.INPUT_EXCEL_FILE as File;

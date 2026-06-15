@@ -225,7 +225,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     };
     const inputSlash = () => {
       // onSend("text", '@');
-      onChange('/', null);
+      onChange(text+' /', null);
       setCursorPosition(1);
       if (inputRef.current)
         inputRef.current.focus();
@@ -468,11 +468,11 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
             )
           }
           <div className="w-full relative">
-            <Prompts
+            {/* <Prompts
               prompts={prompts}
               input={text}
               onSelect={onPromptSelect}
-            />
+            /> */}
             <Mentions
               mentions={mentions}
               input={text}
@@ -493,17 +493,11 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
           <div className="flex flex-row w-full h-7 justify-between bg-white rounded-md overflow-hidden">
             <div className="flex flex-row">
               {recorder.canRecord && <Recorder {...recorder} />}
-              {
-                prompts.length > 0 && (
-                  <Action
-                    // className=" ml-1"
-                    icon={Wand2}
-                    title="Prompts"
-                    onClick={inputSlash}
-                  />
-                )
-              }
-
+              <Action
+                // className=" ml-1"
+                icon={Wand2}
+                onClick={inputSlash}
+              />
               {
                 mentions.length > 0 && (
                   <Action

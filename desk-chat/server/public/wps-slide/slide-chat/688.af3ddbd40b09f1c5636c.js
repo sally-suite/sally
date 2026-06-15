@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkwps_slide=self.webpackChunkwps_slide||[]).push([[688],{30688:(e,s,c)=>{c.d(s,{createArchitectureServices:()=>r.S});var r=c(24134);c(59728)}}]);

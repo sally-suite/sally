@@ -19,7 +19,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 // import i18n from 'chat-list/locales/i18n';
 import GoogleDrive from 'chat-list/components/drive-google';
-// import Commands from 'chat-list/components/commands';
+import Commands from 'chat-list/components/commands';
 // import PluginSetting from 'chat-list/components/plugin-setting'
 // eslint-disable-next-line @typescript-eslint/ban-types
 type ChatComposerExtProps = {
@@ -236,17 +236,19 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   // }, [plugins])
 
   return (
-    <div className=' pt-1'>
-      {/* <Commands
-        input={text}
-        className=" absolute left-0 right-0"
-      onSelect={onCommandSelect}
-      /> */}
+    <div className='pt-1'>
       {/* <PluginSetting onChange={() => void 0} /> */}
       <div className='px-1 relative'>
         <QuickReply items={replies} quickReply={onQuickReply} />
       </div>
-      < div ref={inputPanelRef} className='p-1 pt-0'>
+      <div ref={inputPanelRef} className='ChatFooter p-1 pt-0 relative'>
+        <Commands
+          input={text}
+          className="absolute left-0 right-0"
+          style={{
+            bottom: '100%',
+          }}
+        />
         <Composer
           ref={inputRef}
           {...rest}

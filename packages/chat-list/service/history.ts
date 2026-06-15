@@ -18,6 +18,7 @@ export interface Session {
     images: any;
     tasks?: any[];
     projectId?: number;
+    pinned?: boolean;
 }
 
 export interface UserSkill {
@@ -100,10 +101,21 @@ class SessionDB {
 
         // Check if session exists before putting
         const existingSession = await store.get(session.id);
+        if (existingSession) {
+            if (existingSession.createdAt) {
+                session.createdAt = existingSession.createdAt;
+            }
+            if (existingSession.pinned !== undefined) {
+                session.pinned = existingSession.pinned;
+            }
+        }
         await store.put(session);
         await tx.done;
 
         console.log(`Session ${existingSession ? 'updated' : 'created'}: ${session.id}`);
+        if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('chat_history_changed', { detail: { id: session.id, existing: !!existingSession } }));
+        }
     }
 
     async getSession(id: string): Promise<Session | undefined> {
@@ -146,29 +158,34 @@ class SessionDB {
         await tx.done;
     }
     async getSessionsPaginated(offset: number, limit: number, projectId?: number): Promise<Session[]> {
-        if (!this.enabled) return;
+        if (!this.enabled) return [];
         const db = await this.dbPromise;
         const tx = db.transaction(STORE_NAME, 'readonly');
         const store = tx.objectStore(STORE_NAME);
         const index = store.index('createdAt' as never);
 
-        const result: Session[] = [];
-        let count = 0;
+        const allSessions: Session[] = [];
         let cursor = await index.openCursor(null, 'prev'); // 逆序遍历
 
-        while (cursor && result.length < limit) {
+        while (cursor) {
             const session = cursor.value;
             const isMatch = !projectId || session.projectId === projectId;
             if (isMatch) {
-                if (count >= offset) {
-                    result.push(session);
-                }
-                count++;
+                allSessions.push(session);
             }
             cursor = await cursor.continue();
         }
 
-        return result;
+        // Sort: pinned first, then createdAt descending
+        allSessions.sort((a, b) => {
+            const aPinned = !!a.pinned;
+            const bPinned = !!b.pinned;
+            if (aPinned && !bPinned) return -1;
+            if (!aPinned && bPinned) return 1;
+            return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        });
+
+        return allSessions.slice(offset, offset + limit);
     }
     async searchSessions(keyword: string, field: keyof Session, projectId?: number): Promise<Session[]> {
         if (!this.enabled) return;

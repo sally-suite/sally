@@ -5,7 +5,6 @@ import UserPrompts from "@/models/user_prompts";
 export async function POST(req: Request) {
   const userEmail: string = req.headers.get('user-email') || req.headers.get('email') || '';
   const body = await req.json();
-
   const {
     type
   } = body;

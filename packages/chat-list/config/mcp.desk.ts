@@ -1,0 +1,1 @@
+export const GATEWAY_URL = '/api/mcp-gateway';

@@ -79,6 +79,18 @@ export const Providers: Provider[] = [
         siteUrl: 'https://www.moonshot.cn/',
     },
     {
+        id: 'aliyun',
+        name: 'Aliyun',
+        baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+        siteUrl: 'https://bailian.console.aliyun.com/',
+    },
+    // {
+    //     id: 'xiaomi',
+    //     name: 'XiaoMi',
+    //     baseUrl: 'https://api.xiaomimimo.com/v1',
+    //     siteUrl: 'https://platform.xiaomimimo.com/',
+    // },
+    {
         id: 'ollama',
         name: 'Ollama',
         baseUrl: 'http://127.0.0.1:11434/v1',

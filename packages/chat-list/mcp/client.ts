@@ -42,6 +42,8 @@ export interface UserMCPServerConfig {
     authRequired?: boolean;
     /** URL where users can obtain the API key / token */
     authWebsite?: string;
+    /** Auth headers (e.g. API key) stored as key-value pairs */
+    authHeaders?: Record<string, string>;
 }
 
 export interface MCPTool {
@@ -119,22 +121,13 @@ export class MCPClient {
     }
 
     async listTools(serverId: string, passthroughAuthHeaders?: Record<string, string>): Promise<MCPTool[]> {
-        const passthroughHeaders = this._toGatewayPassthroughHeaders({
-            ...this.passthroughAuthHeaders,
-            ...(passthroughAuthHeaders || {}),
-        });
-        const response = await this._fetchWithTimeout(`${this.url}/servers/${encodeURIComponent(serverId)}/tools`, {
-            method: 'GET',
-            headers: { accept: 'application/json', ...passthroughHeaders },
-        });
-
-        if (!response.ok) {
-            const text = await response.text();
-            throw new Error(`MCP listTools failed: HTTP ${response.status} ${text}`);
-        }
-
-        const payload = await response.json();
-        const tools = payload?.tools ?? [];
+        const result = await this._request(
+            'gateway/list_tools',
+            { serverId },
+            serverId,
+            passthroughAuthHeaders
+        );
+        const tools: any[] = (result as any)?.tools ?? [];
         return tools.map((t: any) => ({ ...t, serverId }));
     }
 

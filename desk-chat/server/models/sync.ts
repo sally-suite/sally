@@ -14,6 +14,8 @@ import './user_models'
 import './user_providers'
 // import './user_plans'
 import './user_prompts'
+import './projects'
+import './user_skills'
 
 // sequelize.sync({ alter: true }) // 使用 `alter: true` 来修改表结构而不是重新创建
 //     .then(() => {

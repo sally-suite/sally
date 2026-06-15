@@ -30,6 +30,8 @@ import TextSelectionToolbar from 'chat-list/components/text-selection-toolbar';
 import SurveyPopup from 'chat-list/components/survey-popup';
 import EnalbeThinking from '../enable-thinking';
 import MCPManagerAction from 'chat-list/components/mcp-manager';
+import ProjectFilesPanel from 'chat-list/components/project-files-panel';
+import SkillAction from 'chat-list/components/skill-action';
 
 interface IChatListProps {
   className?: string;
@@ -292,54 +294,107 @@ const App = (props: IChatListProps) => {
 
   }
 
+  const hasMessages = messages.length > 0;
+
   return (
     <div
       className={cn('flex flex-col h-screen relative bg-white', className)}
       onPaste={handlePaste}
       onDrop={handleDrop}
     >
-      <ChatHeader />
-      {messages.length == 0 && (
-        <div className='flex-1 flex flex-col overflow-auto'>
-          <Message key={plugin.action} timestamp='' message={{ _id: "0", type: 'text', content: '' }} renderMessageContent={renderIntroduction} />
+      {/* <ChatHeader /> */}
+
+      {!hasMessages ? (
+        /* ── Empty state: vertically centered composer with welcome heading ── */
+        <div className='flex-1 flex flex-col items-center justify-center px-4'>
+          <div className='w-full max-w-2xl flex flex-col items-center gap-6'>
+            <div className='text-center'>
+              <h1 className='text-2xl font-semibold text-gray-800 tracking-tight'>
+                Hi, I&apos;m Sally, Welcome. 👋
+              </h1>
+            </div>
+            <div className='w-full'>
+              <Message
+                key={plugin.action}
+                timestamp=''
+                message={{ _id: "0", type: 'text', content: '' }}
+                renderMessageContent={renderIntroduction}
+              />
+            </div>
+            <div className='w-full'>
+              <TaskProgressBar />
+              <Composer
+                context={renderInputContext()}
+                canRecord={false}
+                text={text}
+                placeholder={placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.'}
+                onSend={onSendMsg}
+                onChange={setText}
+                inputOptions={{
+                  rows: 2,
+                  disabled: typing,
+                  autoSize: true,
+                }}
+                rightActions={[
+                  {
+                    children: <EnalbeThinking />
+                  }
+                ]}
+                leftActions={[
+                  {
+                    children: <ProjectFilesPanel />
+                  },
+                  {
+                    children: <MCPManagerAction context={{ mcpRegistry, addUserMCPServer, removeUserMCPServer }} />
+                  }
+                ]}
+              />
+              <ChatFooter />
+            </div>
+          </div>
         </div>
-      )}
-      {
-        messages.length > 0 && (
+      ) : (
+        /* ── Messages present: list grows, composer pinned to bottom ── */
+        <>
           <MessageList
             className='flex-1 flex flex-col overflow-auto'
             messages={messages}
             renderMessageContent={renderMessageContent}
           />
-        )
-      }
-      <TaskProgressBar />
-      <div>
-        <Composer
-          context={renderInputContext()}
-          canRecord={false}
-          text={text}
-          placeholder={placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.'}
-          onSend={onSendMsg}
-          onChange={setText}
-          inputOptions={{
-            rows: 2,
-            disabled: typing,
-            autoSize: true,
-          }}
-          rightActions={[
-            {
-              children: <EnalbeThinking />
-            }
-          ]}
-          leftActions={[
-            {
-              children: <MCPManagerAction context={{ mcpRegistry, addUserMCPServer, removeUserMCPServer }} />
-            }
-          ]}
-        />
-      </div>
-      <ChatFooter />
+          <TaskProgressBar />
+          <div>
+            <Composer
+              context={renderInputContext()}
+              canRecord={false}
+              text={text}
+              placeholder={placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.'}
+              onSend={onSendMsg}
+              onChange={setText}
+              inputOptions={{
+                rows: 2,
+                disabled: typing,
+                autoSize: true,
+              }}
+              rightActions={[
+                {
+                  children: <EnalbeThinking />
+                }
+              ]}
+              leftActions={[
+                {
+                  children: <ProjectFilesPanel />
+                },
+                {
+                  children: <MCPManagerAction context={{ mcpRegistry, addUserMCPServer, removeUserMCPServer }} />
+                }
+              ]}
+            />
+            <ChatFooter />
+          </div>
+        </>
+      )}
+
+
       <LanguageSelect />
       <SurveyPopup />
       {

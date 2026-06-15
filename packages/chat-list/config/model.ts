@@ -91,6 +91,7 @@ export const IsSupportToolCallModel = (model = '', provider = '') => {
         || name.includes('minimax')
         || name.includes('glm')
         || name.includes('qwen')
+        || name.includes('mimo')
     ) {
         return true;
     }
@@ -263,6 +264,20 @@ export const Providers: IProvider[] = [
             }
         }
     },
+    // {
+    //     id: 'xiaomi',
+    //     name: 'XiaoMi',
+    //     baseUrl: 'https://api.xiaomimimo.com/v1',
+    //     siteUrl: 'https://platform.xiaomimimo.com/',
+    //     buildOptions(model: string, params: any) {
+    //         const enable_thinking = params.enable_thinking || false;
+    //         return {
+    //             temperature: params.temperature,
+    //             max_tokens: params.max_tokens,
+    //             thinking: { type: enable_thinking ? "enabled" : "disabled" },
+    //         }
+    //     }
+    // },
     // {
     //     id: 'ollama',
     //     name: 'Ollama',

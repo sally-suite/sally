@@ -9,10 +9,10 @@ import Sally from './sally';
 
 export const plugins = [
     Sally,
-    Python,
+    // Python,
     Vision,
     Image,
-    Infographic,
+    // Infographic,
     Eric
 ];
 

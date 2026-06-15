@@ -1113,7 +1113,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
         // const { tools, toolMap, toolDescription } = this.buildAllTools();
 
         const tarModel = options.model || model;
-
         if (!IsSupportToolCallModel(tarModel, provider) && this.tools.length > 0) {
             // if (tarModel.toLowerCase().indexOf('deepseek') >= 0) {
             //     return await this.handleByReactForDeepseek(message, options);
