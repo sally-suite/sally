@@ -1,0 +1,114 @@
+{
+    "allowCustomDataForDataTypeAny": true,
+    "functions": [
+        {
+            "description": "Join values into a single string, and send it to LLM.",
+            "id": "ASK",
+            "name": "ASK",
+            "parameters": [
+                {
+                    "description": "First value (required)",
+                    "name": "value1",
+                    "type": "string"
+                },
+                {
+                    "description": "Second value (optional)",
+                    "name": "value2",
+                    "optional": true,
+                    "type": "string"
+                },
+                {
+                    "description": "Third value (optional)",
+                    "name": "value3",
+                    "optional": true,
+                    "type": "string"
+                },
+                {
+                    "description": "Fourth value (optional)",
+                    "name": "value4",
+                    "optional": true,
+                    "type": "string"
+                },
+                {
+                    "description": "Fifth value (optional)",
+                    "name": "value5",
+                    "optional": true,
+                    "type": "string"
+                },
+                {
+                    "description": "Sixth value (optional)",
+                    "name": "value6",
+                    "optional": true,
+                    "type": "string"
+                },
+                {
+                    "description": "Seventh value (optional)",
+                    "name": "value7",
+                    "optional": true,
+                    "type": "string"
+                },
+                {
+                    "description": "Eighth value (optional)",
+                    "name": "value8",
+                    "optional": true,
+                    "type": "string"
+                },
+                {
+                    "description": "Ninth value (optional)",
+                    "name": "value9",
+                    "optional": true,
+                    "type": "string"
+                },
+                {
+                    "description": "Tenth value (optional)",
+                    "name": "value10",
+                    "optional": true,
+                    "type": "string"
+                }
+            ],
+            "result": {
+                "type": "string"
+            }
+        },
+        {
+            "description": "Extract the target value from the value.",
+            "id": "EXTRACT",
+            "name": "EXTRACT",
+            "parameters": [
+                {
+                    "description": "value",
+                    "name": "value",
+                    "type": "any"
+                },
+                {
+                    "description": "the target value to extract",
+                    "name": "target",
+                    "type": "any"
+                }
+            ],
+            "result": {
+                "type": "string"
+            }
+        },
+        {
+            "description": "Translate the value to the target language.",
+            "id": "TRANS",
+            "name": "TRANS",
+            "parameters": [
+                {
+                    "description": "value",
+                    "name": "value",
+                    "type": "any"
+                },
+                {
+                    "description": "target language",
+                    "name": "language",
+                    "type": "any"
+                }
+            ],
+            "result": {
+                "type": "string"
+            }
+        }
+    ]
+}

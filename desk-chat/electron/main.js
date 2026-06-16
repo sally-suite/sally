@@ -2,6 +2,7 @@
 const { app, BrowserWindow } = require('electron');
 const path = require('path');
 const { createWindow } = require('./window');
+const { registerPdfParser } = require('./pdf-parser');
 const { createMenu } = require('./menu');
 const { createTray } = require('./tray');
 const { setupDualServer } = require('./server');
@@ -47,6 +48,9 @@ async function createMainWindow() {
 
 // 忽略证书错误
 app.commandLine.appendSwitch('ignore-certificate-errors');
+
+// 注册全局 IPC handler（只需 ipcMain，不需要等待 app ready，避免重复注册）
+registerPdfParser();
 
 app.whenReady().then(createMainWindow);
 

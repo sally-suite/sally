@@ -29,9 +29,12 @@ import Message from '../message';
 import TextSelectionToolbar from 'chat-list/components/text-selection-toolbar';
 import SurveyPopup from 'chat-list/components/survey-popup';
 import EnalbeThinking from '../enable-thinking';
+import ToolMessage from 'chat-list/components/tool-message';
 import MCPManagerAction from 'chat-list/components/mcp-manager';
 import ProjectFilesPanel from 'chat-list/components/project-files-panel';
-import SkillAction from 'chat-list/components/skill-action';
+import InputContext from 'chat-list/components/input-context';
+import ModelSelect from 'chat-list/components/model-select/selector';
+import ModelConfig from 'chat-list/components/model-config';
 
 interface IChatListProps {
   className?: string;
@@ -85,6 +88,14 @@ const App = (props: IChatListProps) => {
       contentNode = <CardProgress percentage={msg.content}></CardProgress>;
     }
 
+    if (type === 'tool') {
+      contentNode = (
+        <Bubble className="bubble" type="card">
+          <ToolMessage status={msg.tool?.status || 'running'} content={msg.tool?.text || ''} />
+        </Bubble>
+      );
+    }
+
     if (type === 'card') {
       contentNode = <Bubble className="bubble" type="card" content={card || content} />;
     }
@@ -92,6 +103,7 @@ const App = (props: IChatListProps) => {
     if (type === 'text') {
       contentNode = (
         <ReactMarkdown
+          showDownload={true}
           docType={docType}
           copyContentBtn={role === 'assistant'}
           className="bubble text"
@@ -184,6 +196,10 @@ const App = (props: IChatListProps) => {
     } else if (docType == 'sheet') {
       return (
         <CheckContext />
+      );
+    } else if (docType == 'chat') {
+      return (
+        <InputContext />
       );
     }
     return null;
@@ -337,6 +353,12 @@ const App = (props: IChatListProps) => {
                 }}
                 rightActions={[
                   {
+                    children: <ModelSelect />
+                  },
+                  {
+                    children: <ModelConfig />
+                  },
+                  {
                     children: <EnalbeThinking />
                   }
                 ]}
@@ -346,10 +368,16 @@ const App = (props: IChatListProps) => {
                   },
                   {
                     children: <MCPManagerAction context={{ mcpRegistry, addUserMCPServer, removeUserMCPServer }} />
-                  }
+                  },
+                  // {
+                  //   children: <ModelSelect />
+                  // }, {
+                  //   children: <ModelConfig />
+                  // }
                 ]}
               />
-              <ChatFooter />
+              <p className="text-xs text-gray-400 text-center py-1">AI-generated, for reference only</p>
+              {/* <ChatFooter /> */}
             </div>
           </div>
         </div>
@@ -377,6 +405,12 @@ const App = (props: IChatListProps) => {
               }}
               rightActions={[
                 {
+                  children: <ModelSelect />
+                },
+                {
+                  children: <ModelConfig />
+                },
+                {
                   children: <EnalbeThinking />
                 }
               ]}
@@ -386,17 +420,19 @@ const App = (props: IChatListProps) => {
                 },
                 {
                   children: <MCPManagerAction context={{ mcpRegistry, addUserMCPServer, removeUserMCPServer }} />
-                }
+                },
+
               ]}
             />
-            <ChatFooter />
+            <p className="text-xs text-gray-400 text-center py-1">AI-generated, for reference only</p>
+            {/* <ChatFooter /> */}
           </div>
         </>
       )}
 
 
       <LanguageSelect />
-      <SurveyPopup />
+      {/* <SurveyPopup /> */}
       {
         (docType == 'doc' || docType == 'side' || docType == 'email' || docType == 'slide') && (
           <TextSelectionToolbar />

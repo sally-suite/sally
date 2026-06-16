@@ -52,7 +52,7 @@ export const Code = (props: any) => {
         } else {
             const timer = setTimeout(() => {
                 setIsGenerating(false);
-            }, 2000);
+            }, 500);
             return () => clearTimeout(timer);
         }
     }, [script, prevContent]);

@@ -62,7 +62,7 @@ export default React.memo(function Commands(props: ICommandsProps) {
   };
 
   const loadData = useCallback(async () => {
-    if (skills.length > 0 || files.length > 0) {
+    if (skills.length > 0 && files.length > 0) {
       return;
     }
     setLoading(true);
@@ -255,6 +255,12 @@ export default React.memo(function Commands(props: ICommandsProps) {
     onInputChange();
   }, [input]);
 
+  // Reset files when project changes so loadData re-fetches for the new project
+  useEffect(() => {
+    setFiles([]);
+    setFilteredFiles([]);
+  }, [currentProject]);
+
   useEffect(() => {
     onInputChange();
   }, [skills, files]);
@@ -280,10 +286,10 @@ export default React.memo(function Commands(props: ICommandsProps) {
 
   return (
     <div
-      className={`markdown ml-3 mr-3 shadow shadow-gray-500 rounded overflow-hidden bg-white ${className}`}
+      className={`markdown shadow shadow-gray-500 rounded overflow-hidden bg-white ${className}`}
       style={{
         width: "auto",
-        margin: "0 1px 4px 1px",
+        margin: "0 5px 4px 5px",
         zIndex: 200,
         maxHeight: "40vh",
         overflowY: "auto",

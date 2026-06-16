@@ -162,7 +162,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
         <div className="w-full max-w-md">
             <Popover open={open} onOpenChange={setOpen}>
                 <PopoverTrigger asChild >
-                    <Button variant="outline" className={cn("flex items-center justify-start h-6 px-2 min-w-[90px] max-w-[140px] rounded-full", className)}>
+                    <Button variant="ghost" className={cn("flex items-center justify-start h-6 px-2 min-w-[90px] max-w-[140px] rounded-full", className)}>
                         <Tooltip tip={model} className='flex-1'>
                             <span className="truncate text-left">
                                 {selectedModel ? `${selectedModel}` : "Select a model"}

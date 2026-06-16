@@ -51,6 +51,10 @@ export const skillList = async (docType: DocType): Promise<{ name: string, displ
         builtInSkills = await import('./sheet').then((module) => {
             return module.default();
         });
+    }else if (docType === 'chat') {
+        builtInSkills = await import('./chat').then((module) => {
+            return module.default();
+        });
     }
 
     try {

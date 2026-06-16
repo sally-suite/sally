@@ -32,6 +32,21 @@ export function chunkText(text: string, chunkSize: number) {
 }
 
 export async function parsePDF(file: File): Promise<string> {
+    // Electron environment: parse via IPC in the main process (pure Node.js, no Webpack issues)
+    const electronAPI = (window as any).electronAPI;
+    if (electronAPI?.parsePdf) {
+        try {
+            const arrayBuffer = await file.arrayBuffer();
+            const buffer = new Uint8Array(arrayBuffer);
+            const text = await electronAPI.parsePdf(buffer);
+            if (text) {
+                return text;
+            }
+        } catch (e) {
+            console.error('Electron PDF parsing failed, fallback to server/client parsing', e);
+        }
+    }
+
     try {
         const fd = new FormData();
         fd.append('document', file);

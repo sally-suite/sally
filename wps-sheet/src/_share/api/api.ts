@@ -60,7 +60,22 @@ const api = {
   removeSkill: 'POST /user/remove_skill',
 
   sendSms: 'POST /auth/sms/send',
-  verifySms: 'POST /auth/sms/verify'
+  verifySms: 'POST /auth/sms/verify',
+
+  fileRead: 'POST /file/read',
+  fileWrite: 'POST /file/write',
+  fileList: 'POST /file/list',
+  fileDelete: 'POST /file/delete',
+  fileStat: 'POST /file/stat',
+  fileExists: 'POST /file/exists',
+  fileMkdir: 'POST /file/mkdir',
+  fileRmdir: 'POST /file/rmdir',
+  fileDownloadUrl: 'POST /file/download_url',
+  execute: 'POST /cli/execute',
+
+  addMemory: 'POST /user/add_memory',
+  getMemories: 'POST /user/get_memories',
+  removeMemory: 'POST /user/remove_memory',
 };
 
 export default api;

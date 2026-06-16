@@ -583,7 +583,9 @@ export const handleFileCommand = async (
         return 'No project selected. Please select a project first.';
     }
 
-    const allArgs = action ? [action, ...args] : args;
+    // action is the subcommand (e.g. "read", "write"), do NOT include it as part of the path
+    // args already contains the remaining arguments (path + flags)
+    const allArgs = args.length > 0 ? args : (action ? [action] : []);
     const { path, flags } = parseFileArgs(allArgs);
     console.log('[file] parsed args', { path, flags });
 

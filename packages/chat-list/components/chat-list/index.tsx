@@ -34,6 +34,7 @@ import { PauseCircle } from 'lucide-react';
 import EnalbeThinking from '../enable-thinking';
 import MCPManagerAction from 'chat-list/components/mcp-manager';
 import ToolMessage from 'chat-list/components/tool-message';
+import ProjectFilesPanel from '../project-files-panel';
 
 
 interface IChatListProps {
@@ -360,6 +361,9 @@ const App = (props: IChatListProps) => {
             }
           ]}
           leftActions={[
+            {
+              children: <ProjectFilesPanel />
+            },
             {
               children: <MCPManagerAction context={{ mcpRegistry, addUserMCPServer, removeUserMCPServer }} />
             }

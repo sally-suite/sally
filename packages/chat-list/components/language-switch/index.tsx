@@ -44,7 +44,7 @@ export default function LanguageSwitch() {
         <>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Globe2 width={16} height={16} className="ml-2 cursor-pointer" />
+                    <Globe2 width={16} height={16} className="ml-2 cursor-pointer text-gray-500" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent >
                     {

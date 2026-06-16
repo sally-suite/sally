@@ -67,6 +67,22 @@ export class MCPRegistry {
         }));
     }
 
+    /**
+     * Refresh the server list from the gateway.
+     * Use this instead of getServers() when you need up-to-date data
+     * (e.g. when the user opens the MCP Manager dialog) to avoid
+     * loading stale/empty data if connect() hasn't finished yet.
+     */
+    async refreshServers(): Promise<MCPServerInfo[]> {
+        try {
+            const fresh = await this.client.listServers();
+            this.servers = fresh;
+        } catch (err) {
+            console.warn('[MCPRegistry] Failed to refresh server list:', err);
+        }
+        return this.getServers();
+    }
+
     // ─── User server management ──────────────────────────────────────────────────
 
     /** Load user servers from backend API. */

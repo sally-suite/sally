@@ -1,1 +1,0 @@
-export const GATEWAY_URL ='https://mcp.sally.bot';

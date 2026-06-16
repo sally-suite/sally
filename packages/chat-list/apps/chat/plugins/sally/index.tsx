@@ -1,17 +1,11 @@
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import { dataRangeAnalyzeMixin } from 'chat-list/plugins/_mixins/sheet';
-import { initEnv } from "chat-list/tools/sheet/python/util";
 // import CardTools from 'chat-list/components/card-tools';
-import CardAgents from 'chat-list/components/card-agents';
 import React from 'react';
-import { getSheetInfo } from 'chat-list/service/sheet';
-import SearchTest from 'chat-list/components/search-test';
-import CardPrompts from 'chat-list/components/card-prompts';
-import CardSkills from 'chat-list/components/card-skills';
+import ContextChat from 'chat-list/components/context-chat';
 // import mark from './mark.txt';
 
 export class Start extends ChatPluginBase implements IChatPlugin {
@@ -65,11 +59,13 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // const { appendMsg, setPlugins, plugins } = this.context;
     // appendMsg(this.buildChatMessage(mark, 'text'))
   };
-  tools: any[] = ['search', 'get_page_content', 'open_drawio', 'python_interpreter', 'create_slide'];
+  tools: any[] = ['run_cli', 'create_slide'];
   agents: any[] = ['vision'];
   initialize = false;
-  injectContext = async () => {
-    return await getSheetInfo();
+  renderMessageContext = (context: string) => {
+    return (
+      <ContextChat content={context} />
+    );
   };
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins, showMessage } = this.context;

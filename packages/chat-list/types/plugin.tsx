@@ -961,9 +961,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
     };
     renderMessageContext = (context: string) => {
-        return (
-            <ContextText text={context} />
-        );
+        return  null;
     };
     // handleCall = async (message: IChatMessage, result: IChatResult, toolMap: any, dataContext: string) => {
     //     const toolCalls = result.tool_calls.filter(p => this.tools.includes(p.function.name));
@@ -976,15 +974,16 @@ export abstract class ChatPluginBase implements IChatPlugin {
     //     }
     // }
     prependContext = (message: IChatMessage): IMessageBody => {
-        const content = message.context ? message.context + '\n\n' + message.content : message.content;
+        const content = message.content;
         // 加上时间戳
         const datetime = new Date().toLocaleString();
         // 获取对应的时区
         const timeZoneName = new Intl.DateTimeFormat().resolvedOptions().timeZone;
         const timestamp = `(For reference only: system time = ${datetime}, ${timeZoneName})`
+        const context = `(For reference:\n<context>\n\n${message.context})\n\n</context>`
         return {
             role: 'user',
-            content: content + '\n\n' + timestamp
+            content: content + '\n\n' + context + '\n\n' + timestamp
         };
     }
     convertMessage = async (message: IChatMessage): Promise<IMessageBody> => {

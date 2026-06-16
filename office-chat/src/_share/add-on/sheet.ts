@@ -1081,10 +1081,10 @@ export async function getSheetInfo() {
                 description: `Data range is ${range.address}, first10Rows is the first 10 rows of data in the data range. The first row of values is column letters, the first item of each row is row number`
             });
         }
-        const fileName = getFileName();
+        // const fileName = getFileName();
         return {
-            fileName,
-            filePath:`/input/${fileName}`,
+            fileName:'data.xlsx',
+            filePath:`curren opened file, no real path, just use path:/input/data.xlsx in python.`,
             current,
             sheets: names,
             sheetInfo,

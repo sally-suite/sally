@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
     Folder,
     FolderPlus,
     ChevronUp,
     Trash2,
     Loader2,
-    Check
+    Check,
+    FolderOpen,
+    FileText
 } from "lucide-react";
 import {
     DropdownMenu,
@@ -51,10 +53,44 @@ export default function ProjectPanel(props: IProjectPanelProps) {
     // Form states
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
-    const [storage, setStorage] = useState('indexeddb');
-    const [path, setPath] = useState('/files');
+    // Default storage is 'local' for desktop version
+    const [storage, setStorage] = useState('local');
+    const [path, setPath] = useState('');
     const [creating, setCreating] = useState(false);
     const [deletingId, setDeletingId] = useState<number | null>(null);
+    const folderInputRef = useRef<HTMLInputElement>(null);
+
+    // Handle native folder selection via Electron IPC
+    const handleFolderSelected = async () => {
+        // Use Electron's native dialog via preload script if available
+        const electronAPI = (window as any).electronAPI;
+        if (electronAPI?.selectFolder) {
+            const folderPath = await electronAPI.selectFolder();
+            if (folderPath) {
+                setPath(folderPath);
+            }
+        } else {
+            // Fallback: try webkitdirectory (limited - only gets folder name)
+            if (folderInputRef.current) {
+                folderInputRef.current.click();
+            }
+        }
+    };
+
+    // Fallback handler for webkitdirectory input
+    const handleWebkitFolderSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = e.target.files;
+        if (files && files.length > 0) {
+            const firstFile = files[0] as File & { webkitRelativePath?: string };
+            if (firstFile.webkitRelativePath) {
+                const folderName = firstFile.webkitRelativePath.split('/')[0];
+                setPath(folderName);
+            }
+            if (folderInputRef.current) {
+                folderInputRef.current.value = '';
+            }
+        }
+    };
 
     const onToggle = () => {
         setOpen(!open);
@@ -276,44 +312,58 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                 required
                             />
                         </div>
-                        {/* <div className="space-y-1">
-                            <Label htmlFor="description" className="text-right">
-                                {t('common.project_description', 'Description')}
-                            </Label>
-                            <Input
-                                id="description"
-                                value={description}
-                                onChange={(e) => setDescription(e.target.value)}
-                                placeholder={t('common.project_description_placeholder', "Describe the purpose of this project...")}
-                            />
-                        </div> */}
-                        {/* <div className="space-y-1">
-                            <Label htmlFor="storage" className="text-right">
+                        {/* Local Storage Configuration */}
+                        <div className="space-y-1">
+                            <Label className="text-right">
                                 {t('common.storage_type', 'Storage Type')}
                             </Label>
-                            <select
-                                id="storage"
-                                value={storage}
-                                onChange={(e) => setStorage(e.target.value)}
-                                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                                <option value="local">{t('common.storage_local', 'Local Filesystem')}</option>
-                                <option value="onedrive">{t('common.storage_onedrive', 'OneDrive')}</option>
-                                <option value="google">{t('common.storage_google', 'Google Drive')}</option>
-                                <option value="indexeddb">{t('common.storage_indexeddb', 'IndexedDB (Browser)')}</option>
-                            </select>
-                        </div> */}
-                        {/* <div className="space-y-1">
-                            <Label htmlFor="path" className="text-right">
-                                {t('common.storage_path', 'Storage Path')}
+                            <div className="flex items-center gap-2 p-2.5 rounded-md border bg-gray-50/50">
+                                <FolderOpen className="h-4 w-4 text-primary" />
+                                <span className="text-sm font-medium text-gray-700">
+                                    {t('common.storage_local', 'Local Folder')}
+                                </span>
+                                <span className="text-[10px] text-gray-400 ml-auto">Desktop</span>
+                            </div>
+                        </div>
+
+                        <div className="space-y-1">
+                            <Label htmlFor="localPath" className="text-right">
+                                {t('common.storage_path', 'Folder Path')}
                             </Label>
-                            <Input
-                                id="path"
-                                value={path}
-                                onChange={(e) => setPath(e.target.value)}
-                                placeholder={t('common.storage_path_placeholder', '/documents/projects/my-great-project')}
-                            />
-                        </div> */}
+                            <div className="flex gap-2">
+                                <Input
+                                    id="localPath"
+                                    value={path}
+                                    onChange={(e) => setPath(e.target.value)}
+                                    placeholder={t('common.storage_path_placeholder', 'Select or type folder path...')}
+                                    className="flex-1"
+                                />
+                                <input
+                                    ref={folderInputRef}
+                                    type="file"
+                                    {...({ webkitdirectory: '', directory: '' } as any)}
+                                    className="hidden"
+                                    onChange={handleWebkitFolderSelected}
+                                />
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={handleFolderSelected}
+                                    className="flex-shrink-0"
+                                    title={t('common.browse_folder', 'Browse Folder')}
+                                >
+                                    <FolderOpen className="h-4 w-4 mr-1" />
+                                    {t('common.browse', 'Browse')}
+                                </Button>
+                            </div>
+                            {path && (
+                                <p className="text-[11px] text-gray-400 flex items-center gap-1 mt-1">
+                                    <FileText className="h-3 w-3" />
+                                    {t('common.folder_selected_hint', 'Files in this folder will be accessible as project files.')}
+                                </p>
+                            )}
+                        </div>
                         <DialogFooter className="pt-2">
                             <Button
                                 type="button"

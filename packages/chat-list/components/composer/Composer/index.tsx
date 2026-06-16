@@ -23,6 +23,7 @@ import ActionSheet from 'chat-list/components/action-sheet';
 import { toggleClass } from "chat-list/utils";
 import { useTranslation } from "react-i18next";
 import { FileList } from './FileList'; // Add this import
+import { cn } from "chat-list/lib/utils";
 export type InputType = "voice" | "text";
 
 export type ComposerProps = {
@@ -52,6 +53,7 @@ export type ComposerProps = {
   context?: React.ReactNode;
   isStopping?: boolean;
   onStop?: () => void;
+  className?: string;
 };
 
 export interface ComposerHandle {
@@ -86,7 +88,8 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       onFilesChange,
       context,
       isStopping,
-      onStop
+      onStop,
+      className,
     } = props;
     const { t } = useTranslation();
     // const [text, setText] = useState(initialText);
@@ -428,7 +431,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       };
       actions.push(
         <Action
-          // className=" ml-1"
+          className="sm:h-9 sm:px-1"
           title={t('base:common.upload_file_tip')}
         >
           <FileSelector icon={Paperclip} config={config} onSelect={onFileSelect} />
@@ -459,7 +462,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
 
     return (
       <>
-        <div id="message-input" className="p-0 pb-0 flex flex-col bg-white border border-primary rounded-md">
+        <div id="message-input" className={cn("p-0 pb-0 flex flex-col bg-white border border-primary rounded-md", className)}>
           {
             !!context && (
               <div className="text-sm p-0">
@@ -481,7 +484,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
             />
             <ComposerInput invisible={false} {...inputProps} />
             {text && (
-              <XCircle onClick={handleClear} className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 cursor-pointer" />
+              <XCircle onClick={handleClear} className=" absolute top-1 w-5 h-5 right-1 sm:top-2 sm:right-2 opacity-50 text-gray-500 cursor-pointer" />
             )}
           </div>
 
@@ -490,18 +493,18 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
             onFileRemove={onFileRemove}
           />
 
-          <div className="flex flex-row w-full h-7 justify-between bg-white rounded-md overflow-hidden">
+          <div className="flex flex-row w-full h-7 sm:h-9 justify-between bg-white rounded-md overflow-hidden">
             <div className="flex flex-row">
               {recorder.canRecord && <Recorder {...recorder} />}
               <Action
-                // className=" ml-1"
+                className="sm:h-9 sm:px-1 sm:ml-1"
                 icon={Wand2}
                 onClick={inputSlash}
               />
               {
                 mentions.length > 0 && (
                   <Action
-                    // className=" ml-1"
+                    className="sm:h-9 sm:px-1"
                     icon={AtSign}
                     title="@ Agent"
                     onClick={inputAt}
@@ -510,7 +513,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
               }
               {hasToolbar && (
                 <Action
-                  // className=" ml-1"
+                  className="sm:h-9 sm:px-1"
                   icon={Bot}
                   title={t('base:common.show_agents')}
                   onClick={handleAccessoryToggle}
@@ -526,17 +529,18 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
                 renderFileSelector(fileConfig)
               }
               {leftActions.map((action, index: number) => (
-                <Action key={index} className="" {...action} />
+                <Action key={index} className="sm:h-9 sm:px-1" {...action} />
               ))}
             </div>
             <div className="flex flex-row">
               {rightActions.map((action, index: number) => (
-                <Action key={index} className=" mr-1" {...action} />
+                <Action key={index} className="mr-1 sm:h-9 sm:px-1" {...action} />
               ))}
               <SendButton
                 onClick={handleSendBtnClick}
                 disabled={!(text || textOnce)}
                 isStopping={isStopping}
+                className="sm:h-9 sm:w-9"
               />
             </div>
           </div>

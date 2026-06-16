@@ -116,7 +116,7 @@ export const func = async ({
                 const fileName = filePath.split('/').pop() || ""
                 if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls') || fileName.endsWith('.xlsm') || fileName.endsWith('.csv')) {
                     const wboutArrayBuffer = await createXlsxFile();
-                    const inputFileName = fileName || 'data.xlsx';
+                    const inputFileName = 'data.xlsx';
                     await writeFile(`/input/${inputFileName}`, wboutArrayBuffer);
                     continue;
                 }
@@ -136,9 +136,9 @@ export const func = async ({
         }
     } else {
         if (docType == 'sheet') {
-            const sheetInfo = await sheetApi.getSheetInfo();
+            // const sheetInfo = await sheetApi.getSheetInfo();
             const wboutArrayBuffer = await createXlsxFile();
-            await writeFile(sheetInfo.filePath || '/input/data.xlsx', wboutArrayBuffer);
+            await writeFile('/input/data.xlsx', wboutArrayBuffer);
         }
     }
     // ─────────────────────────────────────────────────────────────────────────
@@ -326,7 +326,7 @@ export default {
                 "description": "Primary input method. List of file paths for uploaded files or current files to analyze. Files are written to /input/<fileName> before execution; duplicate names are auto-renamed to avoid overwrite. Get file paths from the 'Uploaded files' or list in conversation context, default is empty array.",
                 "items": {
                     "type": "string",
-                    "description": "A file path from the uploaded files list (e.g. /report.xlsx) or current file path (e.g. /input/report.xlsx)"
+                    "description": "A file path from the uploaded files list (e.g. /report.xlsx) or current file path (e.g. /input/data.xlsx)"
                 },
                 "default": []
             }

@@ -1,0 +1,134 @@
+import { IFileService, FileMetadata, FileEntry, ReadOptions, WriteOptions, ListOptions } from './types';
+import api from '@api/index';
+
+/**
+ * A LocalFileService that communicates with the desk-chat backend via HTTP APIs.
+ * The backend uses Node.js fs module to operate on the local filesystem.
+ * This is the desktop version's file service for projects with storage type 'local'.
+ */
+export class LocalFileService implements IFileService {
+    private projectId: number;
+
+    constructor(projectId: number) {
+        this.projectId = projectId;
+    }
+
+    async exists(path: string): Promise<boolean> {
+        const res = await api.fileExists({ projectId: this.projectId, filePath: path });
+        return res?.exists ?? false;
+    }
+
+    async readText(path: string, options?: ReadOptions): Promise<string> {
+        const res = await api.fileRead({
+            projectId: this.projectId,
+            filePath: path,
+            encoding: options?.encoding || 'utf-8'
+        });
+        return res?.content ?? '';
+    }
+
+    async readBinary(path: string): Promise<Uint8Array> {
+        const res = await api.fileRead({
+            projectId: this.projectId,
+            filePath: path,
+            encoding: 'base64'
+        });
+        const base64 = res?.content ?? '';
+        const binaryStr = atob(base64);
+        const bytes = new Uint8Array(binaryStr.length);
+        for (let i = 0; i < binaryStr.length; i++) {
+            bytes[i] = binaryStr.charCodeAt(i);
+        }
+        return bytes;
+    }
+
+    async readBlob(path: string): Promise<Blob> {
+        const base64 = await this.readText(path, { encoding: 'base64' });
+        const binaryStr = atob(base64);
+        const bytes = new Uint8Array(binaryStr.length);
+        for (let i = 0; i < binaryStr.length; i++) {
+            bytes[i] = binaryStr.charCodeAt(i);
+        }
+        return new Blob([bytes]);
+    }
+
+    async writeText(path: string, content: string, options?: WriteOptions): Promise<void> {
+        await api.fileWrite({
+            projectId: this.projectId,
+            filePath: path,
+            content,
+            encoding: options?.encoding || 'utf-8'
+        });
+    }
+
+    async writeBinary(path: string, content: Uint8Array | Blob, options?: WriteOptions): Promise<void> {
+        let base64: string;
+        if (content instanceof Blob) {
+            const buffer = await content.arrayBuffer();
+            const bytes = new Uint8Array(buffer);
+            base64 = btoa(String.fromCharCode(...bytes));
+        } else {
+            base64 = btoa(String.fromCharCode(...content));
+        }
+        await api.fileWrite({
+            projectId: this.projectId,
+            filePath: path,
+            content: base64,
+            encoding: 'base64'
+        });
+    }
+
+    async deleteFile(path: string): Promise<void> {
+        await api.fileDelete({
+            projectId: this.projectId,
+            filePath: path
+        });
+    }
+
+    async stat(path: string): Promise<FileMetadata> {
+        const res = await api.fileStat({
+            projectId: this.projectId,
+            filePath: path
+        });
+        return res as FileMetadata;
+    }
+
+    async readDir(path: string, options?: ListOptions): Promise<FileEntry[]> {
+        const res = await api.fileList({
+            projectId: this.projectId,
+            dirPath: path,
+            recursive: options?.recursive ?? false
+        });
+        return res?.entries ?? [];
+    }
+
+    async mkdir(path: string): Promise<void> {
+        await api.fileMkdir({
+            projectId: this.projectId,
+            dirPath: path
+        });
+    }
+
+    async rmdir(path: string, recursive?: boolean): Promise<void> {
+        await api.fileRmdir({
+            projectId: this.projectId,
+            dirPath: path,
+            recursive: recursive ?? false
+        });
+    }
+
+    async getDownloadUrl(path: string): Promise<string> {
+        const res = await api.fileDownloadUrl({
+            projectId: this.projectId,
+            filePath: path
+        });
+        // Fallback: return a data URL by reading the file content
+        if (!res?.url) {
+            const base64 = await this.readText(path, { encoding: 'base64' });
+            return `data:application/octet-stream;base64,${base64}`;
+        }
+        return res?.url as string;
+    }
+}
+
+export default LocalFileService;

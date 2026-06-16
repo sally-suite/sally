@@ -4,6 +4,7 @@ import React, { useState, useCallback, useEffect, useMemo, useRef } from "react"
 import { useTranslation } from 'react-i18next';
 import { Input } from "../ui/input";
 import { Button as UIButton } from 'chat-list/components/ui/button';
+import { openUrl } from 'chat-list/utils/common';
 
 interface MCPServerAuthForm {
   headerName: string;
@@ -104,7 +105,10 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
     setLoadingServers(true);
     setError('');
     try {
-      const list = mcpRegistry.getServers();
+      // Use refreshServers() to fetch fresh data from the gateway,
+      // avoiding race condition where getServers() returns empty []
+      // because connect() hasn't finished yet.
+      const list = await mcpRegistry.refreshServers();
       setServers(list || []);
 
       // Restore auth forms from persisted auth headers (from mcp-auth-headers.json)
@@ -366,15 +370,15 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
             <div>
               {t('mcp.auth_required_warning', 'This server requires authentication. Please set your API key below.')}
               {server.authWebsite && (
-                <a
-                  href={server.authWebsite}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block mt-0.5 text-blue-600 underline hover:text-blue-800"
-                  onClick={(e) => e.stopPropagation()}
+                <span
+                  className="block mt-0.5 text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openUrl(server.authWebsite);
+                  }}
                 >
                   {t('mcp.get_api_key', 'Get API key')} →
-                </a>
+                </span>
               )}
             </div>
           </div>

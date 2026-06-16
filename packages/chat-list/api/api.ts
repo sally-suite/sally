@@ -45,6 +45,9 @@ const api = {
   addProject: 'POST /project/add_project',
   getProjects: 'POST /project/get_projects',
   removeProject: 'POST /project/remove_project',
+  updateProject: 'POST /project/update_project',
+
+  selectFolder: 'POST /project/select_folder',
   addSkill: 'POST /user/add_skill',
   getSkills: 'POST /user/get_skills',
   removeSkill: 'POST /user/remove_skill',
@@ -58,8 +61,24 @@ const api = {
   getMonthlyQuota: 'POST /user/get_monthly_quota',
   getInviteCode: 'GET /user/invite_code',
 
+  addMemory: 'POST /user/add_memory',
+  getMemories: 'POST /user/get_memories',
+  removeMemory: 'POST /user/remove_memory',
+
   sendSms: 'POST /auth/sms/send',
-  verifySms: 'POST /auth/sms/verify'
+  verifySms: 'POST /auth/sms/verify',
+
+  fileRead: 'POST /file/read',
+  fileWrite: 'POST /file/write',
+  fileList: 'POST /file/list',
+  fileDelete: 'POST /file/delete',
+  fileStat: 'POST /file/stat',
+  fileExists: 'POST /file/exists',
+  fileMkdir: 'POST /file/mkdir',
+  fileRmdir: 'POST /file/rmdir',
+  fileDownloadUrl: 'POST /file/download_url',
+  execute: 'POST /cli/execute',
+  executeStream: 'STREAM /cli/stream',
 };
 
 export default api;

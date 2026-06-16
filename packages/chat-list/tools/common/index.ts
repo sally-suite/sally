@@ -7,6 +7,7 @@ import readPageContent from './get-page-content'
 import saveAsSkill from './save-as-skill'
 import updateUserProfile from './update-user-profile'
 import createSlide from './create-slide'
+import execute from './cli'
 // import readFileContent from './read-file'
 // import createInfographic from './create-infographic'
 // import searchPaper from './search_papers';
@@ -22,6 +23,7 @@ export const tools: ITool[] = [
     saveAsSkill,
     updateUserProfile,
     createSlide,
+    execute,
     // readFileContent
     // createInfographic
     // searchPaper,

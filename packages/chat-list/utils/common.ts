@@ -850,11 +850,13 @@ export async function generateHashName(text: string) {
 }
 
 export function openUrl(url: string) {
-    // if ((window as any).wps != null) {
-    //     (window as any).wps.OAAssist.ShellExecute(url);
-    // } else {
-    //     window.open(url, '_blank');
-    // }
+    // Electron 环境中调用 preload 暴露的 API，用系统浏览器打开
+    // @ts-ignore
+    if (window.electronAPI?.openExternal) {
+        // @ts-ignore
+        window.electronAPI.openExternal(url);
+        return;
+    }
 
     // @ts-ignore
     if (typeof window.wps !== 'undefined' || typeof window.Application !== 'undefined') {

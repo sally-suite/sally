@@ -26,6 +26,13 @@ export interface IUserSkill {
     updatedAt?: string;
 }
 
+export interface IUserMemory {
+    name: string;
+    content: string;
+    createdAt?: string;
+    updatedAt?: string;
+}
+
 export interface IUserService {
     login: (license: string) => Promise<string>;
     getEmail: () => Promise<string>;

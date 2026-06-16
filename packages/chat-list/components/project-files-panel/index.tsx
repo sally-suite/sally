@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
     FolderOpen,
     Trash2,
@@ -8,6 +8,7 @@ import {
     Inbox,
     FileUp,
     ChevronLeft,
+    HardDrive,
 } from "lucide-react";
 import {
     Sheet,
@@ -38,6 +39,11 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
     const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
     const [dragOver, setDragOver] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    // Determine if the current project uses local filesystem storage
+    const isLocalStorage = useMemo(() => {
+        return currentProject?.storage === 'local';
+    }, [currentProject?.storage]);
 
     // Helper to format file size
     const formatBytes = (bytes?: number, decimals = 2) => {
@@ -261,46 +267,48 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
 
                 {currentProject ? (
                     <div className="flex flex-col flex-1 overflow-hidden px-3 pt-3 space-y-3">
-                        {/* File Upload Section */}
-                        <div className="flex-shrink-0">
-                            <label
-                                className={cn(
-                                    "flex flex-col items-center justify-center border-2 border-dashed rounded-lg py-3 px-2 cursor-pointer transition-all",
-                                    uploading ? "pointer-events-none opacity-60 border-gray-300" : "",
-                                    dragOver ? "border-primary bg-primary/5" : "border-gray-300 hover:bg-gray-50 hover:border-primary"
-                                )}
-                                onDragOver={handleDragOver}
-                                onDragLeave={handleDragLeave}
-                                onDrop={handleDrop}
-                            >
-                                {uploading ? (
-                                    <>
-                                        <Loader2 className="h-6 w-6 text-primary animate-spin mb-1" />
-                                        <span className="text-xs font-medium text-gray-600">{t('common.uploading', 'Uploading files...')}</span>
-                                    </>
-                                ) : dragOver ? (
-                                    <>
-                                        <FileUp className="h-6 w-6 text-primary mb-1" />
-                                        <span className="text-xs font-semibold text-primary">{t('common.drop_files_here', 'Drop files here')}</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <FileUp className="h-6 w-6 text-gray-400 mb-1 group-hover:text-primary" />
-                                        <span className="text-xs font-semibold text-gray-600">{t('common.upload_files', 'Click to upload files')}</span>
-                                        <span className="text-[10px] text-gray-400">{t('common.multi_file_support', 'Supports multi-file upload')}</span>
-                                    </>
-                                )}
-                                <input
-                                    ref={fileInputRef}
-                                    type="file"
-                                    multiple
-                                    className="hidden"
-                                    accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.md,.json,.xml"
-                                    onChange={(e) => handleFileUpload(e)}
-                                    disabled={uploading}
-                                />
-                            </label>
-                        </div>
+                        {/* File Upload Section - hidden for local storage projects */}
+                        {!isLocalStorage && (
+                            <div className="flex-shrink-0">
+                                <label
+                                    className={cn(
+                                        "flex flex-col items-center justify-center border-2 border-dashed rounded-lg py-3 px-2 cursor-pointer transition-all",
+                                        uploading ? "pointer-events-none opacity-60 border-gray-300" : "",
+                                        dragOver ? "border-primary bg-primary/5" : "border-gray-300 hover:bg-gray-50 hover:border-primary"
+                                    )}
+                                    onDragOver={handleDragOver}
+                                    onDragLeave={handleDragLeave}
+                                    onDrop={handleDrop}
+                                >
+                                    {uploading ? (
+                                        <>
+                                            <Loader2 className="h-6 w-6 text-primary animate-spin mb-1" />
+                                            <span className="text-xs font-medium text-gray-600">{t('common.uploading', 'Uploading files...')}</span>
+                                        </>
+                                    ) : dragOver ? (
+                                        <>
+                                            <FileUp className="h-6 w-6 text-primary mb-1" />
+                                            <span className="text-xs font-semibold text-primary">{t('common.drop_files_here', 'Drop files here')}</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <FileUp className="h-6 w-6 text-gray-400 mb-1 group-hover:text-primary" />
+                                            <span className="text-xs font-semibold text-gray-600">{t('common.upload_files', 'Click to upload files')}</span>
+                                            <span className="text-[10px] text-gray-400">{t('common.multi_file_support', 'Supports multi-file upload')}</span>
+                                        </>
+                                    )}
+                                    <input
+                                        ref={fileInputRef}
+                                        type="file"
+                                        multiple
+                                        className="hidden"
+                                        accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.md,.json,.xml"
+                                        onChange={(e) => handleFileUpload(e)}
+                                        disabled={uploading}
+                                    />
+                                </label>
+                            </div>
+                        )}
 
                         {/* File List Section */}
                         <div className="flex-1 overflow-y-auto min-h-0 pr-1">
@@ -359,7 +367,7 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
 
                         {/* Footer Selected Action */}
                         {selectedFiles.size > 0 && (
-                            <div className="flex-shrink-0 pt-2 border-t space-y-1.5">
+                            <div className="flex-shrink-0 py-2 border-t space-y-1.5">
                                 <div className="text-xs text-gray-500 font-medium">
                                     {t('common.selected_count', 'Selected {{count}} files', { count: selectedFiles.size })}
                                 </div>

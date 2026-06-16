@@ -4,6 +4,7 @@ import React, { useState, useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from 'react-i18next';
 import { Input } from "../ui/input";
 import { Button as UIButton } from 'chat-list/components/ui/button';
+import { openUrl } from 'chat-list/utils';
 
 interface MCPServerConfig {
   headerName: string;
@@ -331,15 +332,16 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
             <div>
               {t('mcp.auth_required_warning', 'This server requires authentication. Please set your API key below.')}
               {server.authWebsite && (
-                <a
-                  href={server.authWebsite}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block mt-0.5 text-blue-600 underline hover:text-blue-800"
-                  onClick={(e) => e.stopPropagation()}
+                <span
+                  className="block mt-0.5 text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    console.log('=========')
+                    openUrl(server.authWebsite);
+                  }}
                 >
                   {t('mcp.get_api_key', 'Get API key')} →
-                </a>
+                </span>
               )}
             </div>
           </div>

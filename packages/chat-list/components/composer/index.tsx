@@ -241,7 +241,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
       <div className='px-1 relative'>
         <QuickReply items={replies} quickReply={onQuickReply} />
       </div>
-      <div ref={inputPanelRef} className='ChatFooter p-1 pt-0 relative'>
+      <div ref={inputPanelRef} className='p-1 pt-0 sm:p-0 relative'>
         <Commands
           input={text}
           className="absolute left-0 right-0"

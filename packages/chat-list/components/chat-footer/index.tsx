@@ -49,24 +49,8 @@ export default function index() {
                 <ModelConfig />
             </div>
             <div className='flex flex-row items-center'>
-                {/* {
-                    userInfoLoading && (
-                        <Loading className='h-6 w-6' />
-                    )
-                }
-                {
-                    !userInfoLoading && (
-                        <LicenseSetting />
-                    )
-                } */}
                 <InviteEarn />
                 <LicenseSetting />
-
-                {/* <Tooltip tip={t('common.technical_support', 'Technical Support')}>
-                    <div onClick={onFeedback}>
-                        <Headphones width={16} height={16} className="ml-2" />
-                    </div>
-                </Tooltip> */}
                 <Tooltip tip={t('common.change_language', 'Change Language')}>
                     <LanguageSwitch />
                 </Tooltip>

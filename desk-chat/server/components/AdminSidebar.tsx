@@ -33,18 +33,18 @@ const items = [
     //     description: "",
     //     icon: Bot,
     // },
-    {
-        title: "Text Search",
-        url: "/admin/search_text",
-        description: "",
-        icon: Search,
-    },
-    {
-        title: "Image Search",
-        url: "/admin/search_image",
-        description: "",
-        icon: Image,
-    },
+    // {
+    //     title: "Text Search",
+    //     url: "/admin/search_text",
+    //     description: "",
+    //     icon: Search,
+    // },
+    // {
+    //     title: "Image Search",
+    //     url: "/admin/search_image",
+    //     description: "",
+    //     icon: Image,
+    // },
     // {
     //     title: "Authentication",
     //     url: "/admin/authentication",

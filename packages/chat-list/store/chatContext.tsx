@@ -17,7 +17,6 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { findPlugin } from 'chat-list/plugins';
 import {
   IChatBody,
   IChatResult,
@@ -31,9 +30,9 @@ import { getUserPrivacyState } from 'chat-list/service/users';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 import { publish, subscribe, unsubscribe } from 'chat-list/msb/public';
-import { parseDocuments, parseImage, formatFileSize } from 'chat-list/utils/file';
+import { parseImage, formatFileSize } from 'chat-list/utils/file';
 import { getProjectFileService } from 'chat-list/service/file';
-import { logEvent, pageView } from 'chat-list/service/log';
+import { logEvent } from 'chat-list/service/log';
 import useModel from 'chat-list/hook/useModel';
 import useProject from 'chat-list/hook/useProject';
 import toolMap from 'chat-list/tools';
@@ -42,15 +41,13 @@ import CardMute from 'chat-list/components/card-mute';
 import userApi from '@api/user';
 import CustomAgent from 'chat-list/plugins/custom';
 import { IAgent } from 'chat-list/types/agent';
-import ToolMessage from 'chat-list/components/tool-message';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
 import usePrompts from 'chat-list/hook/usePrompts';
 import imageStore from 'chat-list/utils/image';
 import { initDB, saveSession } from 'chat-list/service/history';
 import Thinking from 'chat-list/components/thinking-message';
 import { MCPRegistry } from 'chat-list/mcp';
-import { SHOW_PRIVATE_STATE, SHEET_CHAT_SITE } from 'chat-list/config/site';
-import { GATEWAY_URL } from 'chat-list/config/mcp';
+import { SHOW_PRIVATE_STATE, SHEET_CHAT_SITE, MCP_GATEWAY_URL } from 'chat-list/config/site';
 
 const memStore = {
   privateState: false
@@ -123,7 +120,7 @@ const ChatProvider = ({
   const [tasks, setTasks] = useState<SiegeTask[]>(getLocalStore('siege-tasks') || []);
 
   // MCP Integration
-  const [mcpGatewayUrl, setMCPGatewayUrl] = useState(GATEWAY_URL);
+  const [mcpGatewayUrl, setMCPGatewayUrl] = useState(MCP_GATEWAY_URL);
   const mcpRegistryRef = useRef<MCPRegistry | null>(null);
 
   const applyStoredMCPAuthHeaders = useCallback((registry: MCPRegistry | null) => {
@@ -357,7 +354,7 @@ const ChatProvider = ({
         // }
 
         if (dataContext) {
-          message.context = dataContext;
+          message.context = dataContext;//`(For reference only: prject folder = ${dataContext})\n\n---`;
           setDataContext('');
         }
         appendMsg(message);

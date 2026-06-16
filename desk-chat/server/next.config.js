@@ -36,6 +36,8 @@ const nextConfig = {
       },
     ];
   },
+  // 让 Next.js 用 Node.js 原生 require 加载这些包，避免 Webpack 打包 pdfjs-dist 导致 RSC 错误
+  serverExternalPackages: ['pdf-parse', 'pdfjs-dist'],
   webpack: (config) => {
     config.module.rules.push({
       test: /\.(txt|xml)$/,
