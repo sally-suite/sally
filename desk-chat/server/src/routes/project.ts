@@ -4,9 +4,9 @@ import Project from '../models/projects';
 export async function projectRoutes(fastify: FastifyInstance) {
   // POST /api/project/add_project
   fastify.post('/add_project', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || 'empty';
+    const email = request.userEmail;
     if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized: Missing email header' });
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized: Missing email' });
     }
     const { name, description, storage = 'local', path } = request.body as any;
     if (!name) {
@@ -18,7 +18,7 @@ export async function projectRoutes(fastify: FastifyInstance) {
 
   // POST /api/project/get_projects
   fastify.post('/get_projects', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || 'empty';
+    const email = request.userEmail;
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
@@ -36,7 +36,7 @@ export async function projectRoutes(fastify: FastifyInstance) {
 
   // GET /api/project/get_projects
   fastify.get('/get_projects', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || '';
+    const email = request.userEmail;
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
@@ -49,7 +49,7 @@ export async function projectRoutes(fastify: FastifyInstance) {
 
   // POST /api/project/remove_project
   fastify.post('/remove_project', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || 'empty';
+    const email = request.userEmail;
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
@@ -66,7 +66,7 @@ export async function projectRoutes(fastify: FastifyInstance) {
 
   // POST /api/project/update_project
   fastify.post('/update_project', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || 'empty';
+    const email = request.userEmail;
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
@@ -95,7 +95,7 @@ export async function projectRoutes(fastify: FastifyInstance) {
 
   // POST /api/project/select_folder
   fastify.post('/select_folder', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || '';
+    const email = request.userEmail;
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }

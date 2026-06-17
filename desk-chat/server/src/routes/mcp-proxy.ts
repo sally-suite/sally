@@ -1,11 +1,12 @@
 import { FastifyInstance } from 'fastify';
 import { getAccessKey } from '../service/access';
 import { verifyLicense } from '../utils/license';
+import { SYSTEM_ACTIVATION_KEY } from '../plugins/auth';
 
 export async function mcpProxyRoutes(fastify: FastifyInstance) {
   // POST /api/mcp_proxy/check_state
   fastify.post('/check_state', async (request, reply) => {
-    const token = await getAccessKey('empty');
+    const token = await getAccessKey(SYSTEM_ACTIVATION_KEY);
     if (!token) {
       return reply.code(401).send({ code: 401, data: '', message: 'access key error' });
     }

@@ -7,7 +7,7 @@ export async function plansRoutes(fastify: FastifyInstance) {
 
   // POST /api/plans/add_plan
   fastify.post('/add_plan', async (request) => {
-    const email = request.headers['email'] || request.headers['user-email'] || '';
+    const email = request.userEmail;
     const { name, tasks = [] } = request.body as any;
     if (!name) {
       return { code: 1, data: null, message: 'name is required' };
@@ -36,7 +36,7 @@ export async function plansRoutes(fastify: FastifyInstance) {
 
   // POST /api/plans/get_plans
   fastify.post('/get_plans', async (request) => {
-    const userEmail = request.headers['email'] || request.headers['user-email'] || '';
+    const userEmail = request.userEmail;
     const list = await Models.findAll({ where: { email: userEmail } });
     const result = list.map(({ dataValues }) => ({
       ...dataValues,
@@ -49,7 +49,7 @@ export async function plansRoutes(fastify: FastifyInstance) {
 
   // POST /api/plans/remove_plan
   fastify.post('/remove_plan', async (request) => {
-    const email = request.headers['email'] || request.headers['user-email'] || '';
+    const email = request.userEmail;
     const { id } = request.body as any;
     const deletedRows = await Models.destroy({ where: { id, email } });
     return { code: 0, data: deletedRows, message: 'delete success' };

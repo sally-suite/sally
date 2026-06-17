@@ -5,8 +5,8 @@ import { generateImage } from '../llm/image_deepbricks';
 export async function imagesRoutes(fastify: FastifyInstance) {
   // POST /api/images/generations
   fastify.post('/generations', async (request) => {
-    const email = request.headers['email'] || '';
-    const version = request.headers['version'] || '';
+    const email = request.userEmail;
+    const version = request.userVersion;
     const body = request.body as any;
     const { model = 'dall-e-3', prompt = '', n = 1, size = '1024x1024', quality = 'standard', response_format = 'b64_json', style = 'vivid' } = body;
 

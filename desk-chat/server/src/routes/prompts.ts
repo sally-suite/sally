@@ -4,7 +4,8 @@ import UserPrompts from '../models/user_prompts';
 export async function promptsRoutes(fastify: FastifyInstance) {
   // POST /api/prompts/add_prompt
   fastify.post('/add_prompt', async (request) => {
-    const email = request.headers['email'] || request.headers['user-email'] || '';
+    const email = request.userEmail;
+    console.log('add_prompt request body:',typeof request.body, request.body);
     const { id, name, prompt, type } = request.body as any;
     if (!prompt) {
       return { code: 1, data: null, message: 'prompt is required' };
@@ -23,7 +24,7 @@ export async function promptsRoutes(fastify: FastifyInstance) {
 
   // POST /api/prompts/get_prompts
   fastify.post('/get_prompts', async (request) => {
-    const userEmail = request.headers['email'] || request.headers['user-email'] || '';
+    const userEmail = request.userEmail;
     const { type } = request.body as any;
     const list = await UserPrompts.findAll({ where: { type, email: userEmail } });
     return { code: 0, data: list, message: '' };
@@ -33,7 +34,7 @@ export async function promptsRoutes(fastify: FastifyInstance) {
 
   // POST /api/prompts/remove_prompt
   fastify.post('/remove_prompt', async (request) => {
-    const email = request.headers['email'] || request.headers['user-email'] || '';
+    const email = request.userEmail;
     const { id } = request.body as any;
     const deletedRows = await UserPrompts.destroy({ where: { id, email } });
     return { code: 0, data: deletedRows, message: 'delete success' };

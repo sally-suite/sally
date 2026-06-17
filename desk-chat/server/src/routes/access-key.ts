@@ -2,8 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { getAccessKey, insertAccessKey } from '../service/access';
 
 function getEmail(request: any): string {
-  const email = request.headers['email'] || request.headers['user-email'] || '';
-  return typeof email === 'string' ? email : email[0] || '';
+  return request.userEmail;
 }
 
 export async function accessKeyRoutes(fastify: FastifyInstance) {

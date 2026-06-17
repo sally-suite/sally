@@ -10,7 +10,7 @@ const execAsync = promisify(exec);
 export async function pandocRoutes(fastify: FastifyInstance) {
   // POST /api/pandoc/convert
   fastify.post('/convert', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || '';
+    const email = request.userEmail;
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }

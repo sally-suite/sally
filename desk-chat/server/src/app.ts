@@ -7,8 +7,9 @@ import { config } from 'dotenv';
 import path from 'path';
 import fs from 'fs';
 import { initDatabase } from './plugins/database';
-import { authPlugin } from './plugins/auth';
+import authPlugin from './plugins/auth';
 import { registerRoutes } from './routes/index';
+import { authRoutes } from './routes/auth';
 
 // Load .env
 config();
@@ -38,12 +39,20 @@ async function buildApp() {
     },
   });
 
-  // Handle empty JSON body - convert to empty object to avoid FST_ERR_CTP_EMPTY_JSON_BODY
-  app.addHook('preHandler', async (request, reply) => {
+  // Normalize request body: empty JSON → {} / string body → try JSON.parse
+  app.addHook('preHandler', async (request) => {
     if (request.method === 'POST' || request.method === 'PUT') {
       const contentType = request.headers['content-type'] || '';
       if (contentType.includes('application/json') && request.body === undefined) {
         (request as any).body = {};
+      }
+      // If body is a raw string (e.g. missing Content-Type), try to parse it as JSON
+      if (typeof request.body === 'string') {
+        try {
+          (request as any).body = JSON.parse(request.body as string);
+        } catch {
+          // keep as string if not valid JSON
+        }
       }
     }
   });
@@ -59,8 +68,11 @@ async function buildApp() {
   // ── Database ─────────────────────────────────────────
   await initDatabase();
 
-  // ── Auth Plugin (JWT) ────────────────────────────────
+  // ── Auth Plugin (checks system activation on every request) ──
   app.register(authPlugin);
+
+  // ── Auth routes (/auth/activate, /auth/status) ───────────
+  app.register(authRoutes, { prefix: '/auth' });
 
   // ── Routes ───────────────────────────────────────────
   app.register(registerRoutes, { prefix: '/api' });

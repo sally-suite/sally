@@ -17,6 +17,8 @@ async function readDirRecursive(dir: string, root: string): Promise<FileEntry[]>
   const entries: FileEntry[] = [];
   const items = await fs.readdir(dir, { withFileTypes: true });
   for (const item of items) {
+    // skip hidden files/directories
+    if (item.name.startsWith('.')) continue;
     const fullPath = path.join(dir, item.name);
     const relativePath = '/' + path.relative(root, fullPath);
     const entry: FileEntry = { name: item.name, path: relativePath, isDirectory: item.isDirectory() };
@@ -39,7 +41,7 @@ async function readDirRecursive(dir: string, root: string): Promise<FileEntry[]>
 export async function fileRoutes(fastify: FastifyInstance) {
   // POST /api/file/delete
   fastify.post('/delete', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || 'empty';
+    const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { projectId, filePath } = request.body as any;
     if (!projectId || !filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
@@ -55,7 +57,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
   // POST /api/file/download_url
   fastify.post('/download_url', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || 'empty';
+    const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { projectId, filePath } = request.body as any;
     if (!projectId || !filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
@@ -70,7 +72,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
   // POST /api/file/exists
   fastify.post('/exists', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || 'empty';
+    const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { projectId, filePath } = request.body as any;
     if (!projectId || !filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
@@ -89,7 +91,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
   // POST /api/file/list
   fastify.post('/list', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || 'empty';
+    const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { projectId, dirPath = '/', recursive = false } = request.body as any;
     if (!projectId) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
@@ -105,26 +107,28 @@ export async function fileRoutes(fastify: FastifyInstance) {
       entries = await readDirRecursive(resolvedPath, root);
     } else {
       const items = await fs.readdir(resolvedPath, { withFileTypes: true });
-      entries = items.map((item) => {
-        const fullPath = path.join(resolvedPath, item.name);
-        const relativePath = '/' + path.relative(root, fullPath);
-        const entry: FileEntry = { name: item.name, path: relativePath, isDirectory: item.isDirectory() };
-        if (!item.isDirectory()) {
-          try {
-            const s = fsSync.statSync(fullPath);
-            entry.size = s.size;
-            entry.lastModified = s.mtimeMs;
-          } catch { /* ignore */ }
-        }
-        return entry;
-      });
+      entries = items
+        .filter((item) => !item.name.startsWith('.'))
+        .map((item) => {
+          const fullPath = path.join(resolvedPath, item.name);
+          const relativePath = '/' + path.relative(root, fullPath);
+          const entry: FileEntry = { name: item.name, path: relativePath, isDirectory: item.isDirectory() };
+          if (!item.isDirectory()) {
+            try {
+              const s = fsSync.statSync(fullPath);
+              entry.size = s.size;
+              entry.lastModified = s.mtimeMs;
+            } catch { /* ignore */ }
+          }
+          return entry;
+        });
     }
     return { code: 0, data: { entries }, message: '' };
   });
 
   // POST /api/file/mkdir
   fastify.post('/mkdir', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || 'empty';
+    const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { projectId, dirPath } = request.body as any;
     if (!projectId || !dirPath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or dirPath' });
@@ -139,7 +143,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
   // POST /api/file/rmdir
   fastify.post('/rmdir', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || 'empty';
+    const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { projectId, dirPath, recursive = false } = request.body as any;
     if (!projectId || !dirPath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or dirPath' });
@@ -156,7 +160,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
   // POST /api/file/stat
   fastify.post('/stat', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || 'empty';
+    const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { projectId, filePath } = request.body as any;
     if (!projectId || !filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
@@ -183,7 +187,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
   // POST /api/file/read
   fastify.post('/read', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || 'empty';
+    const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { projectId, filePath, encoding = 'utf-8' } = request.body as any;
     if (!projectId || !filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
@@ -204,7 +208,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
   // POST /api/file/write
   fastify.post('/write', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || 'empty';
+    const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { projectId, filePath, content, encoding = 'utf-8' } = request.body as any;
     if (!projectId || !filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });

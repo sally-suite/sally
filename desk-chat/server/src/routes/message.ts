@@ -50,7 +50,7 @@ export async function messageRoutes(fastify: FastifyInstance) {
 
   // POST /api/message/sent_message
   fastify.post('/sent_message', async (request) => {
-    const email = request.headers['email'] || '';
+    const email = request.userEmail;
     const { conversationId, receiverId, content, senderId, model, agent, platform = '' } = request.body as any;
 
     await m.create({

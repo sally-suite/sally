@@ -4,63 +4,103 @@ import { promisify } from 'util';
 
 const execAsync = promisify(exec);
 
+const dangerousPatterns = [
+  /rm\s+-rf/,
+  /sudo/,
+  />\s*\/dev\/(?!null)/,
+  /mkfs/,
+  /dd\s+if=/,
+  /:(){ :\|:& };:/,
+];
+
+function isDangerousCommand(command: string): boolean {
+  for (const pattern of dangerousPatterns) {
+    if (pattern.test(command)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export async function cliRoutes(fastify: FastifyInstance) {
   // POST /api/cli/stream - SSE stream of command execution
   fastify.post('/stream', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || '';
+    const email = request.userEmail;
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
-    const { command, cwd } = request.body as any;
-    if (!command) {
-      return reply.code(400).send({ code: 400, data: null, message: 'Missing command' });
+    const { command, cwd, timeout = 30000 } = request.body as any;
+    if (!command || typeof command !== 'string') {
+      return reply.code(400).send({ code: -1, message: "Missing or invalid 'command' parameter" });
+    }
+
+    // Security: disallow dangerous commands
+    if (isDangerousCommand(command)) {
+      return reply.code(403).send({ code: -1, message: 'Command rejected for security reasons' });
     }
 
     reply.raw.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
       Connection: 'keep-alive',
-      'X-Accel-Buffering': 'no',
     });
 
-    const child = spawn(command, [], {
+    const abortController = new AbortController();
+    const timer = setTimeout(() => {
+      abortController.abort();
+      child.kill('SIGTERM');
+    }, timeout);
+
+    // Auto-detect node command and use the process's own Node.js executable
+    let resolvedCommand = command;
+    let resolvedArgs: string[] = [];
+
+    if (/^node\b/.test(command.trim())) {
+      const parts = command.trim().split(/\s+/);
+      resolvedCommand = process.execPath;
+      resolvedArgs = parts.slice(1);
+    }
+
+    const child = spawn(resolvedCommand, resolvedArgs, {
       shell: true,
       cwd: cwd || process.cwd(),
+      signal: abortController.signal,
     });
 
-    let stdout = '';
-    let stderr = '';
+    const push = (type: string, data: any) => {
+      const line = JSON.stringify({ type, data }) + '\n';
+      reply.raw.write(line);
+    };
 
-    child.stdout?.on('data', (data: Buffer) => {
-      const text = data.toString();
-      stdout += text;
-      reply.raw.write(`data: ${JSON.stringify({ type: 'stdout', text })}\n\n`);
+    child.stdout?.on('data', (chunk: Buffer) => {
+      push('stdout', chunk.toString());
     });
 
-    child.stderr?.on('data', (data: Buffer) => {
-      const text = data.toString();
-      stderr += text;
-      reply.raw.write(`data: ${JSON.stringify({ type: 'stderr', text })}\n\n`);
+    child.stderr?.on('data', (chunk: Buffer) => {
+      push('stderr', chunk.toString());
     });
 
-    child.on('close', (code: number | null) => {
-      reply.raw.write(`data: ${JSON.stringify({ type: 'close', code, stdout, stderr })}\n\n`);
+    child.on('close', (exitCode) => {
+      clearTimeout(timer);
+      push('done', { exitCode });
       reply.raw.end();
     });
 
-    child.on('error', (err: Error) => {
-      reply.raw.write(`data: ${JSON.stringify({ type: 'error', message: err.message })}\n\n`);
+    child.on('error', (err) => {
+      clearTimeout(timer);
+      push('error', err.message);
       reply.raw.end();
     });
 
     request.raw.on('close', () => {
+      clearTimeout(timer);
       child.kill();
     });
   });
 
   // POST /api/cli/exec
   fastify.post('/exec', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || '';
+    const email = request.userEmail;
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }

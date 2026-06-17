@@ -13,7 +13,7 @@ import { imagesRoutes } from './images';
 import { fileRoutes } from './file';
 import { adminRoutes } from './admin';
 import { cliRoutes } from './cli';
-import { mcpProxyRoutes } from './mcp-proxy';
+// import { mcpProxyRoutes } from './mcp-proxy';
 import { pandocRoutes } from './pandoc';
 import { accessKeyRoutes } from './access-key';
 import { chatProxyRoutes } from './chat-proxy';
@@ -34,7 +34,7 @@ export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(fileRoutes, { prefix: '/file' });
   await fastify.register(adminRoutes, { prefix: '/admin' });
   await fastify.register(cliRoutes, { prefix: '/cli' });
-  await fastify.register(mcpProxyRoutes, { prefix: '/mcp_proxy' });
+  // await fastify.register(mcpProxyRoutes, { prefix: '/mcp_proxy' });
   await fastify.register(pandocRoutes, { prefix: '/pandoc' });
   await fastify.register(accessKeyRoutes, { prefix: '/access-key' });
   await fastify.register(chatProxyRoutes, { prefix: '/' });

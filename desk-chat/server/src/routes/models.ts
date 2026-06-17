@@ -16,9 +16,10 @@ export async function modelsRoutes(fastify: FastifyInstance) {
       await Models.update({ model, provider, baseUrl }, { where: { id } });
       result = await Models.findByPk(id);
     } else {
+      const email = request.userEmail;
       [result] = await Models.findOrCreate({
-        where: { provider, email: '', model, baseUrl },
-        defaults: { provider, email: '', model, baseUrl },
+        where: { provider, email, model, baseUrl },
+        defaults: { provider, email, model, baseUrl },
       });
     }
     return { code: 0, data: result, message: '' };
@@ -36,7 +37,7 @@ export async function modelsRoutes(fastify: FastifyInstance) {
 
   // POST /api/models/add_provider
   fastify.post('/add_provider', async (request) => {
-    const email = request.headers['email'] || '';
+    const email = request.userEmail;
     const { id, name, baseUrl, apiKey } = request.body as any;
     if (!apiKey) {
       return { code: 1, data: null, message: 'api key is required' };
@@ -92,7 +93,7 @@ export async function modelsRoutes(fastify: FastifyInstance) {
 
   // POST /api/models/remove_model
   fastify.post('/remove_model', async (request) => {
-    const email = request.headers['email'] || '';
+    const email = request.userEmail;
     const { id, model, provider = '' } = request.body as any;
     if (id) {
       const deletedRows = await Models.destroy({ where: { id } });

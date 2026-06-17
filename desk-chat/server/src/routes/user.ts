@@ -7,6 +7,7 @@ import UserSkill from '../models/user_skills';
 import { iniDatabase } from '../service/database';
 import { getAccessKey } from '../service/access';
 import { verifyLicense } from '../utils/license';
+import { SYSTEM_ACTIVATION_KEY } from '../plugins/auth';
 
 const MEMORIES_DIR = path.join(os.homedir(), '.Sally', 'memories');
 const SKILLS_DIR = path.join(os.homedir(), '.Sally', 'skills');
@@ -45,7 +46,7 @@ export async function userRoutes(fastify: FastifyInstance) {
     }
 
     await iniDatabase();
-    const token = await getAccessKey('empty');
+    const token = await getAccessKey(SYSTEM_ACTIVATION_KEY);
     if (!token) {
       return reply.code(401).send({ code: 401, data: '', message: 'access key error' });
     }
@@ -56,7 +57,7 @@ export async function userRoutes(fastify: FastifyInstance) {
         data: {
           type: 1,
           state: 'paid',
-          email: 'anonym@desk.chat',
+          email: result.data.user,
           version: 'forever',
           interval: 'day',
           points: 999999,
@@ -74,9 +75,9 @@ export async function userRoutes(fastify: FastifyInstance) {
 
   // POST /api/user/add_memory
   fastify.post('/add_memory', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || 'empty';
+    const email = request.userEmail;
     if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized: Missing email header' });
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized: Missing email' });
     }
     const { name, content } = request.body as any;
     if (!name) return reply.code(400).send({ code: 400, data: null, message: 'Missing memory name' });
@@ -109,7 +110,7 @@ export async function userRoutes(fastify: FastifyInstance) {
 
   // POST /api/user/get_memories
   fastify.post('/get_memories', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || 'empty';
+    const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
 
     const { name } = request.body as any;
@@ -146,7 +147,7 @@ export async function userRoutes(fastify: FastifyInstance) {
 
   // POST /api/user/remove_memory
   fastify.post('/remove_memory', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || 'empty';
+    const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { name } = request.body as any;
     if (!name) return reply.code(400).send({ code: 400, data: null, message: 'Missing memory name' });
@@ -165,7 +166,7 @@ export async function userRoutes(fastify: FastifyInstance) {
 
   // POST /api/user/add_skill
   fastify.post('/add_skill', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || 'empty';
+    const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { name, type, displayName, description, instruction } = request.body as any;
     if (!name) return reply.code(400).send({ code: 400, data: null, message: 'Missing skill name' });
@@ -183,7 +184,7 @@ export async function userRoutes(fastify: FastifyInstance) {
 
   // POST /api/user/get_skills
   fastify.post('/get_skills', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || 'empty';
+    const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
 
     let skillDirs: string[];
@@ -237,7 +238,7 @@ export async function userRoutes(fastify: FastifyInstance) {
 
   // POST /api/user/remove_skill
   fastify.post('/remove_skill', async (request, reply) => {
-    const email = request.headers['email'] || request.headers['user-email'] || 'empty';
+    const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { name } = request.body as any;
     if (!name) return reply.code(400).send({ code: 400, data: null, message: 'Missing skill name' });
