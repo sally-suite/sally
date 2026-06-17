@@ -1,0 +1,42 @@
+import { FastifyInstance } from 'fastify';
+import { authRoutes } from './auth';
+import { registRoutes } from './regist';
+import { messageRoutes } from './message';
+import { modelsRoutes } from './models';
+import { agentRoutes } from './agent';
+import { bookmarkRoutes } from './bookmark';
+import { plansRoutes } from './plans';
+import { projectRoutes } from './project';
+import { promptsRoutes } from './prompts';
+import { userRoutes } from './user';
+import { imagesRoutes } from './images';
+import { fileRoutes } from './file';
+import { adminRoutes } from './admin';
+import { cliRoutes } from './cli';
+import { mcpProxyRoutes } from './mcp-proxy';
+import { pandocRoutes } from './pandoc';
+import { accessKeyRoutes } from './access-key';
+import { chatProxyRoutes } from './chat-proxy';
+import { mcpGatewayRoutes } from './mcp-gateway';
+
+export async function registerRoutes(fastify: FastifyInstance) {
+  await fastify.register(authRoutes, { prefix: '/auth' });
+  await fastify.register(registRoutes, { prefix: '/regist' });
+  await fastify.register(messageRoutes, { prefix: '/message' });
+  await fastify.register(modelsRoutes, { prefix: '/models' });
+  await fastify.register(agentRoutes, { prefix: '/agent' });
+  await fastify.register(bookmarkRoutes, { prefix: '/bookmark' });
+  await fastify.register(plansRoutes, { prefix: '/plans' });
+  await fastify.register(projectRoutes, { prefix: '/project' });
+  await fastify.register(promptsRoutes, { prefix: '/prompts' });
+  await fastify.register(userRoutes, { prefix: '/user' });
+  await fastify.register(imagesRoutes, { prefix: '/images' });
+  await fastify.register(fileRoutes, { prefix: '/file' });
+  await fastify.register(adminRoutes, { prefix: '/admin' });
+  await fastify.register(cliRoutes, { prefix: '/cli' });
+  await fastify.register(mcpProxyRoutes, { prefix: '/mcp_proxy' });
+  await fastify.register(pandocRoutes, { prefix: '/pandoc' });
+  await fastify.register(accessKeyRoutes, { prefix: '/access-key' });
+  await fastify.register(chatProxyRoutes, { prefix: '/' });
+  await fastify.register(mcpGatewayRoutes, { prefix: '/mcp-gateway' });
+}

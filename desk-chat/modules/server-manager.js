@@ -6,7 +6,7 @@ const { app } = require('electron');
 
 let nextProcess = null;
 const NEXT_PORT = 3000;
-const NEXT_URL = 'https://localhost:' + NEXT_PORT;
+const NEXT_URL = 'http://localhost:' + NEXT_PORT;
 
 // 获取服务器路径
 function getServerPath(logMessage) {
@@ -34,9 +34,9 @@ function getServerPath(logMessage) {
   return serverPath;
 }
 
-// 启动 Next.js 服务器
+// 启动 Fastify 服务器
 function startNextServer(logMessage, npmUtils, portUtils) {
-  logMessage('INFO', 'Starting Next.js server...');
+  logMessage('INFO', 'Starting Fastify server...');
 
   return new Promise(function (resolve, reject) {
     var serverPath = getServerPath(logMessage);
@@ -150,18 +150,18 @@ function startNextServer(logMessage, npmUtils, portUtils) {
 
         nextProcess.stdout.on('data', function (data) {
           var output = data.toString();
-          logMessage('INFO', 'Next.js stdout: ' + output.trim());
+          logMessage('INFO', 'Server stdout: ' + output.trim());
 
           // 检查服务器就绪标志
           if (
+            output.includes('Server running at') ||
+            output.includes('localhost:' + NEXT_PORT) ||
             output.includes('Ready on') ||
             output.includes('started server') ||
-            output.includes('localhost:' + NEXT_PORT) ||
-            output.includes('ready - started server') ||
-            output.includes('🚀 Ready on')
+            output.includes('ready - started server')
           ) {
             serverReady = true;
-            logMessage('INFO', 'Next.js server is ready!');
+            logMessage('INFO', 'Fastify server is ready!');
 
             if (!resolved) {
               resolved = true;
@@ -244,7 +244,7 @@ function checkServerReady(logMessage, maxRetries, useHttp) {
     maxRetries = 15;
   }
   if (useHttp === void 0) {
-    useHttp = false;
+    useHttp = true;
   }
 
   var testUrl = useHttp ? 'http://localhost:' + NEXT_PORT : NEXT_URL;

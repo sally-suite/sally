@@ -63,8 +63,8 @@ const TextInput = React.forwardRef<InputRef, InputProps>(function Input(props, r
         'resize-none',
         'border',
         'rounded',
-        'py-1',
-        'px-1',
+        // 'py-1',
+        // 'px-1',
         'text-sm',
         {
             'border-gray-300': variant === InputVariant.Default,
@@ -79,7 +79,7 @@ const TextInput = React.forwardRef<InputRef, InputProps>(function Input(props, r
             return;
         }
         if (!inputValue) {
-            inputRef.current.style.height = '48px';
+            inputRef.current.style.height = '56px';
             return;
         }
         inputRef.current.style.height = 'auto';
@@ -117,7 +117,6 @@ const TextInput = React.forwardRef<InputRef, InputProps>(function Input(props, r
         <div className="flex flex-col">
             {multiline ? (
                 <textarea
-
                     ref={inputRef}
                     rows={rows}
                     maxLength={maxLength}

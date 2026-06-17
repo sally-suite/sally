@@ -25,7 +25,16 @@
     "dist:linux": "npm run prebuild && electron-builder --linux",
     "pack:mac": "npm run dist:mac && node script/pack.js mac",
     "pack:win": "npm run dist:win && node script/pack.js windows",
-    "run:linux": "docker compose -f docker-compose.postgres.yml up -d"
+    "run:linux": "docker compose -f docker-compose.postgres.yml up -d",
+    "clean:modules": "node script/clean-node-modules.js",
+    "dist:mac:optimized": "npm run prebuild && node script/clean-node-modules.js && electron-builder --mac",
+    "dist:win:optimized": "del /s /q dist && npm run prebuild && node script/clean-node-modules.js && electron-builder --win",
+    "dist:linux:optimized": "npm run prebuild && node script/clean-node-modules.js && electron-builder --linux",
+    "pack:mac:optimized": "npm run dist:mac:optimized && node script/pack.js mac",
+    "pack:win:optimized": "npm run dist:win:optimized && node script/pack.js windows",
+    "analyze:modules": "cd server && npx du -sh node_modules/*/ | sort -rh | head -30",
+    "analyze:modules:size": "cd server && du -sh node_modules && find node_modules -maxdepth 2 -type d | xargs -I{} sh -c 'echo \"$(du -sh \"{}\" 2>/dev/null | cut -f1)\t{}\"' 2>/dev/null | sort -rh | head -30"
+
   },
   "repository": {
     "type": "git",
@@ -34,7 +43,6 @@
   "author": "Sally Team <sally-suite@hotmail.com>",
   "license": "ISC",
   "dependencies": {
-    "next": "^15.3.5",
     "pdf-parse": "^2.4.5",
     "wait-on": "^8.0.3"
   },
@@ -51,18 +59,62 @@
     ],
     "extraResources": [
       {
-        "from": "server/.next/standalone",
-        "to": "server",
+        "from": "server/dist",
+        "to": "server/dist",
         "filter": [
           "**/*"
         ]
       },
       {
-        "from": "server/.next/static",
-        "to": "server/.next/static",
+        "from": "server/node_modules",
+        "to": "server/node_modules",
         "filter": [
-          "**/*"
+          "**/*",
+          "!**/node_modules/**/@types/**",
+          "!**/node_modules/**/*.d.ts",
+          "!**/node_modules/**/*.map",
+          "!**/node_modules/**/*.ts",
+          "!**/node_modules/**/*.md",
+          "!**/node_modules/**/CHANGELOG*",
+          "!**/node_modules/**/CHANGE_LOG*",
+          "!**/node_modules/**/HISTORY*",
+          "!**/node_modules/**/README*",
+          "!**/node_modules/**/readme*",
+          "!**/node_modules/**/LICENSE*",
+          "!**/node_modules/**/LICENCE*",
+          "!**/node_modules/**/CONTRIBUTING*",
+          "!**/node_modules/**/AUTHORS*",
+          "!**/node_modules/**/CHANGES*",
+          "!**/node_modules/**/TODO*",
+          "!**/node_modules/**/UPGRADING*",
+          "!**/node_modules/**/test/**",
+          "!**/node_modules/**/tests/**",
+          "!**/node_modules/**/__tests__/**",
+          "!**/node_modules/**/examples/**",
+          "!**/node_modules/**/example/**",
+          "!**/node_modules/**/demo/**",
+          "!**/node_modules/**/demos/**",
+          "!**/node_modules/**/benchmark/**",
+          "!**/node_modules/**/benchmarks/**",
+          "!**/node_modules/**/*.png",
+          "!**/node_modules/**/*.jpg",
+          "!**/node_modules/**/*.jpeg",
+          "!**/node_modules/**/*.gif",
+          "!**/node_modules/**/*.ico",
+          "!**/node_modules/**/*.svg",
+          "!**/node_modules/**/*.woff",
+          "!**/node_modules/**/*.woff2",
+          "!**/node_modules/**/*.ttf",
+          "!**/node_modules/**/*.eot",
+          "!**/node_modules/**/*.yaml",
+          "!**/node_modules/**/*.yml",
+          "!**/node_modules/**/*.log"
         ]
+      },
+
+      {
+        "from": "server/package.json",
+        "to": "server/package.json"
       },
       {
         "from": "server/public",
@@ -77,10 +129,6 @@
         "filter": [
           "**/*"
         ]
-      },
-      {
-        "from": "server/next.config.js",
-        "to": "server/next.config.js"
       },
       {
         "from": "server/database.sqlite",
@@ -107,7 +155,6 @@
         {
           "target": "dmg",
           "arch": [
-            "x64",
             "arm64"
           ]
         }

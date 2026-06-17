@@ -1,18 +1,119 @@
-// electron/modules/server.js
+// electron/server.js
 const { createServer: createHttpsServer } = require('https');
-const { createServer: createHttpServer } = require('http');
-const { parse } = require('url');
 const fs = require('fs');
 const path = require('path');
-const { app } = require('electron');
+const { spawn } = require('child_process');
 
-let nextApp;
-let handle;
-let httpServer;
-let httpsServer;
+let fastifyProcess = null;
+let httpsServer = null;
+
+/**
+ * Start the Fastify server as a child process.
+ * In development, runs src/app.ts via tsx.
+ * In production, runs the compiled dist/app.js via node.
+ */
+function startFastifyServer(serverDir, port) {
+  return new Promise((resolve, reject) => {
+    const isDev = process.env.NODE_ENV === 'development';
+    let runner, args;
+
+    if (isDev) {
+      // Development: use tsx to run TypeScript source
+      const tsxPath = path.join(serverDir, 'node_modules', '.bin', 'tsx');
+      const appPath = path.join(serverDir, 'src', 'app.ts');
+      const tsxExists = fs.existsSync(tsxPath) || fs.existsSync(tsxPath + '.cmd');
+      runner = tsxExists ? tsxPath : 'npx';
+      args = tsxExists ? [appPath] : ['tsx', appPath];
+    } else {
+      // Production: use node to run compiled JavaScript
+      const appPath = path.join(serverDir, 'dist', 'app.js');
+      runner = 'node';
+      // --experimental-specifier-resolution=node allows ESM imports without .js extension
+      args = ['--experimental-specifier-resolution=node', appPath];
+    }
+
+    console.log(`Starting Fastify server: ${runner} ${args.join(' ')}`);
+    console.log(`Server directory: ${serverDir}`);
+    console.log(`Mode: ${isDev ? 'development (tsx)' : 'production (node)'}`);
+
+    fastifyProcess = spawn(runner, args, {
+      cwd: serverDir,
+      env: {
+        ...process.env,
+        PORT: String(port),
+        NODE_ENV: process.env.NODE_ENV || 'production',
+      },
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+
+    let started = false;
+    const timeout = setTimeout(() => {
+      if (!started) {
+        reject(new Error('Fastify server startup timed out'));
+      }
+    }, 30000);
+
+    fastifyProcess.stdout.on('data', (data) => {
+      const output = data.toString();
+      console.log(`[Fastify] ${output.trim()}`);
+
+      // Detect server ready message
+      if (!started && output.includes('Server running at')) {
+        started = true;
+        clearTimeout(timeout);
+        resolve();
+      }
+    });
+
+    fastifyProcess.stderr.on('data', (data) => {
+      console.error(`[Fastify Error] ${data.toString().trim()}`);
+    });
+
+    fastifyProcess.on('error', (err) => {
+      clearTimeout(timeout);
+      reject(err);
+    });
+
+    fastifyProcess.on('exit', (code) => {
+      if (!started) {
+        clearTimeout(timeout);
+        reject(new Error(`Fastify server exited with code ${code} before ready`));
+      }
+    });
+  });
+}
+
+/**
+ * Create an HTTPS proxy server that forwards requests to the internal Fastify HTTP server.
+ */
+function createHttpsProxy(httpsOptions, targetPort) {
+  return createHttpsServer(httpsOptions, (req, res) => {
+    const http = require('http');
+    const options = {
+      hostname: '127.0.0.1',
+      port: targetPort,
+      path: req.url,
+      method: req.method,
+      headers: { ...req.headers },
+    };
+
+    const proxyReq = http.request(options, (proxyRes) => {
+      res.writeHead(proxyRes.statusCode, proxyRes.headers);
+      proxyRes.pipe(res);
+    });
+
+    proxyReq.on('error', (err) => {
+      console.error('HTTPS proxy error:', err);
+      res.statusCode = 500;
+      res.end('Internal Server Error');
+    });
+
+    req.pipe(proxyReq);
+  });
+}
 
 async function setupServer(serverDir, options = {}) {
-  console.log('Setting up server...', serverDir);
+  console.log('Setting up Fastify server...', serverDir);
 
   // 默认配置
   const config = {
@@ -54,85 +155,36 @@ async function setupServer(serverDir, options = {}) {
     }
   }
 
+  // Start the Fastify server (handles HTTP directly)
   try {
-    // 加载 Next.js 配置和模块
-    const conf = require(path.join(serverDir, 'next.config.js'));
-    const next = require('next');
-    console.log('Next.js config:', conf);
-
-    const dev = process.env.NODE_ENV === 'development';
-    console.log('Server directory:', serverDir);
-    console.log('Development mode:', dev);
-    process.env['NEXTAUTH_SECRET'] =
-      process.env.NEXTAUTH_SECRET || 'SOME_RANDOM_SECRET';
-    nextApp = next({
-      dev,
-      dir: serverDir,
-      conf,
-    });
-
-    handle = nextApp.getRequestHandler();
-
-    await nextApp.prepare();
-    console.log('✅ Next.js prepared successfully');
+    await startFastifyServer(serverDir, config.httpPort);
+    console.log('✅ Fastify server started successfully');
   } catch (error) {
-    console.error('❌ Failed to prepare Next.js:', error);
+    console.error('❌ Failed to start Fastify server:', error);
     throw error;
   }
-
-  // 请求处理函数
-  const requestHandler = async (req, res) => {
-    try {
-      const parsedUrl = parse(req.url, true);
-      await handle(req, res, parsedUrl);
-    } catch (err) {
-      console.error('Error occurred handling', req.url, err);
-      res.statusCode = 500;
-      res.end('internal server error');
-    }
-  };
 
   const servers = [];
   const serverInfo = [];
 
-  // 创建 HTTP 服务器
-  if (config.enableHttp) {
-    httpServer = createHttpServer(requestHandler);
+  // Fastify already listens on HTTP, so we just record it
+  serverInfo.push({
+    type: 'HTTP (Fastify)',
+    port: config.httpPort,
+    url: `http://localhost:${config.httpPort}`,
+  });
 
-    await new Promise((resolve, reject) => {
-      httpServer.listen(config.httpPort, (error) => {
-        if (error) {
-          console.error('❌ Failed to start HTTP server:', error);
-          reject(error);
-        } else {
-          console.log(
-            `> HTTP Server ready on http://localhost:${config.httpPort}`
-          );
-          servers.push(httpServer);
-          serverInfo.push({
-            type: 'HTTP',
-            port: config.httpPort,
-            url: `http://localhost:${config.httpPort}`,
-          });
-          resolve();
-        }
-      });
-    });
-  }
-
-  // 创建 HTTPS 服务器
+  // Create HTTPS proxy server (proxies to the internal Fastify HTTP server)
   if (config.enableHttps && httpsOptions) {
-    httpsServer = createHttpsServer(httpsOptions, requestHandler);
+    httpsServer = createHttpsProxy(httpsOptions, config.httpPort);
 
     await new Promise((resolve, reject) => {
       httpsServer.listen(config.httpsPort, (error) => {
         if (error) {
-          console.error('❌ Failed to start HTTPS server:', error);
+          console.error('❌ Failed to start HTTPS proxy server:', error);
           reject(error);
         } else {
-          console.log(
-            `> HTTPS Server ready on https://localhost:${config.httpsPort}`
-          );
+          console.log(`> HTTPS Server ready on https://localhost:${config.httpsPort}`);
           servers.push(httpsServer);
           serverInfo.push({
             type: 'HTTPS',
@@ -145,12 +197,6 @@ async function setupServer(serverDir, options = {}) {
     });
   }
 
-  if (servers.length === 0) {
-    throw new Error(
-      'No servers were started. Please check your configuration.'
-    );
-  }
-
   console.log('\n🚀 Server(s) started successfully:');
   serverInfo.forEach((info) => {
     console.log(`   ${info.type}: ${info.url}`);
@@ -159,23 +205,25 @@ async function setupServer(serverDir, options = {}) {
   return {
     servers,
     serverInfo,
-    httpServer,
+    httpServer: null, // Fastify handles HTTP directly
     httpsServer,
     close: async () => {
       console.log('Closing servers...');
-      const closePromises = servers.map(
-        (server) =>
-          new Promise((resolve) => {
-            server.close(() => {
-              console.log('Server closed');
-              resolve();
-            });
-          })
-      );
-      await Promise.all(closePromises);
-      if (nextApp) {
-        await nextApp.close();
-        console.log('Next.js app closed');
+
+      // Close HTTPS proxy server
+      if (httpsServer) {
+        await new Promise((resolve) => {
+          httpsServer.close(() => {
+            console.log('HTTPS proxy server closed');
+            resolve();
+          });
+        });
+      }
+
+      // Kill the Fastify process
+      if (fastifyProcess) {
+        fastifyProcess.kill('SIGTERM');
+        console.log('Fastify server process terminated');
       }
     },
   };

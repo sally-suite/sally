@@ -24,7 +24,7 @@ export const gen = (option: string) => {
         url = apiPrefix + url;
     }
 
-    return function (params: { [x: string]: any }, config: RequestConfig | StreamRequestConfig = {}, callback?: StreamCallback) {
+    return function (params?: { [x: string]: any }, config: RequestConfig | StreamRequestConfig = {}, callback?: StreamCallback) {
         let tarUrl = url;
         let body;
         if (method === 'GET') {
@@ -36,6 +36,8 @@ export const gen = (option: string) => {
         } else {
             if (params) {
                 body = JSON.stringify(params);
+            } else {
+                body = JSON.stringify({});
             }
         }
 

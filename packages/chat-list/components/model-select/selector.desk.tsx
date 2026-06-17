@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { memoize } from 'chat-list/utils';
 import Loading from '../loading';
 import Tooltip from '../tooltip';
+import { useNavigate } from 'react-router-dom';
 interface Pricing {
     prompt: number;
     completion: number;
@@ -36,6 +37,7 @@ interface Model {
 
 const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className?: string }) => {
     const { t } = useTranslation('base');
+    const navigate = useNavigate();
 
     const [open, setOpen] = useState(false);
     const [selectedModel, setSelectedModel] = useState(null);
@@ -188,15 +190,18 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                                 >
                                     <RefreshCw className="h-3.5 w-3.5" />
                                 </Button>
-                                <a href="/admin/models" target='_blank'>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="h-6 w-6 rounded-full"
-                                    >
-                                        <Settings className="h-3.5 w-3.5" />
-                                    </Button>
-                                </a>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-6 w-6 rounded-full"
+                                    onClick={() => {
+                                        // window.location.href = "/admin/models";
+                                        // onClose();
+                                        navigate('/models');
+                                    }}
+                                >
+                                    <Settings className="h-3.5 w-3.5" />
+                                </Button>
                                 <Button
                                     variant="ghost"
                                     size="icon"

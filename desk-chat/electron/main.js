@@ -1,14 +1,45 @@
 // electron/main.js
 const { app, BrowserWindow } = require('electron');
 const path = require('path');
+const net = require('net');
 const { createWindow } = require('./window');
 const { registerPdfParser } = require('./pdf-parser');
 const { createMenu } = require('./menu');
 const { createTray } = require('./tray');
 const { setupDualServer } = require('./server');
-const port = 5893;
-const httpsPort = 5894;
+const DEFAULT_PORT = 5893;
+const DEFAULT_HTTPS_PORT = 5894;
 const dev = process.env.NODE_ENV === 'development';
+
+/**
+ * Try to find an available port starting from the preferred port.
+ * If the preferred port is occupied, use a random available port.
+ */
+function findAvailablePort(preferredPort) {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.unref();
+    server.on('error', (err) => {
+      if (err.code === 'EADDRINUSE') {
+        // Preferred port is occupied, let the OS assign a random port
+        const fallbackServer = net.createServer();
+        fallbackServer.unref();
+        fallbackServer.on('error', reject);
+        fallbackServer.listen(0, '127.0.0.1', () => {
+          const port = fallbackServer.address().port;
+          fallbackServer.close(() => resolve(port));
+        });
+      } else {
+        reject(err);
+      }
+    });
+    server.listen(preferredPort, '127.0.0.1', () => {
+      const port = server.address().port;
+      server.close(() => resolve(port));
+    });
+  });
+}
+
 
 let mainWindow;
 let tray;
@@ -23,6 +54,11 @@ async function createMainWindow() {
   console.log('Development mode:', dev);
 
   try {
+    // 查找可用端口：默认 5893，被占用则使用随机端口
+    const port = await findAvailablePort(DEFAULT_PORT);
+    const httpsPort = port === DEFAULT_PORT ? DEFAULT_HTTPS_PORT : port + 1;
+    console.log(`🔍 Using HTTP port: ${port}, HTTPS port: ${httpsPort}`);
+
     // 设置服务器
     await setupDualServer(serverDir, port, httpsPort);
     console.log('✅ Server setup completed');
@@ -45,6 +81,7 @@ async function createMainWindow() {
     process.exit(1);
   }
 }
+
 
 // 忽略证书错误
 app.commandLine.appendSwitch('ignore-certificate-errors');

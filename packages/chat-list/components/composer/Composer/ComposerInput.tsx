@@ -28,7 +28,7 @@ export const ComposerInput = ({
   return (
     // <div >
     <Input
-      className="composer-input overflow-auto rounded-md sm:p-2"
+      className="composer-input overflow-auto rounded-md p-2"
       rows={4}
       autoSize
       enterKeyHint="send"

@@ -86,7 +86,7 @@ class UserServiceMock implements IUserService {
         return await api.getMonthlyQuota({});
     }
     getProjects = async (): Promise<IProject[]> => {
-        return api.getProjects(null);
+        return api.getProjects({});
     };
     addProject = async (project: Partial<IProject>): Promise<IProject> => {
         return api.addProject(project);

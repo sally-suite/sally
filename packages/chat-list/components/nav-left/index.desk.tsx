@@ -119,8 +119,9 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     };
 
     const setting = () => {
-        window.location.href = "/admin/models";
-        onOpen?.(false);
+        // window.location.href = "/admin/models";
+        // onOpen?.(false);
+        navigate('/admin');
     };
 
     return (

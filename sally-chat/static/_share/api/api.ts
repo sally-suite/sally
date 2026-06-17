@@ -35,6 +35,22 @@ const api = {
   getModels: 'POST /models/get_models',
   addModel: 'POST /models/add_model',
   removeModel: 'POST /models/remove_model',
+
+  getProviderModels: 'POST /models/get_provider_models',
+  getProviders: 'POST /models/get_providers',
+  addProvider: 'POST /models/add_provider',
+  removeProvider: 'POST /models/remove_provider',
+
+  // getAdminModels: 'POST /models/get_admin_models',
+  // addAdminModel: 'POST /models/add_model',
+  // removeAdminModel: 'POST /models/remove_model',
+
+    // admin
+  getAdminModels: 'POST /admin/models/get_models',
+  addAdminModel: 'POST /admin/models/add_model',
+  removeAdminModel: 'POST /admin/models/remove_model',
+
+
   addPlan: 'POST /plans/add_plan',
   getPlan: 'POST /plans/get_plan',
   getPlanList: 'POST /plans/get_plans',
