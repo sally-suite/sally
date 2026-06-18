@@ -936,10 +936,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
             // let other agent do this work
             const mentions = message.mentions;
             let allMsg = '';
-            this.push({
-                role: 'user',
-                content: message.context ? message.context + '\n\n' + message.content : message.content
-            });
+            let foundAgents = false;
+
             for (let i = 0; i < mentions.length; i++) {
                 const agentName = mentions[i];
                 if (agentName === plugin.action) {
@@ -949,24 +947,44 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 if (!agent) {
                     continue;
                 }
+                foundAgents = true;
 
                 const msg = await agent.onReceive({
                     ...message,
                     mentions: []
                 });
-                // appendMsg(msg);
                 if (!msg) {
                     continue;
                 }
-                allMsg += removeMentions(msg.content) + '\n';
+                const replyContent = removeMentions(msg.content);
+                allMsg += replyContent + '\n';
+                // Display the agent's response in the chat UI
+                appendMsg(this.buildChatMessage(replyContent, 'text', '', 'assistant'));
             }
+
             if (allMsg) {
+                this.push({
+                    role: 'user',
+                    content: message.context ? message.context + '\n\n' + message.content : message.content
+                });
                 this.push({
                     role: 'assistant',
                     content: allMsg
                 });
+                return;
             }
-            return;
+
+            if (foundAgents) {
+                // Found matching agent(s) but no response returned, still record in memory
+                this.push({
+                    role: 'user',
+                    content: message.context ? message.context + '\n\n' + message.content : message.content
+                });
+                return;
+            }
+
+            // No matching agents found, fall through to normal processing
+            message.mentions = [];
         }
         if (message.mentions && message.mentions.length == 0) {
             if (message.type == 'parts') {
