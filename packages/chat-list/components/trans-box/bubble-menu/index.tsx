@@ -9,7 +9,7 @@ import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import remarkMath from 'remark-math'
 import rehypeMathjax from 'rehype-mathjax'
-import remarkMermaid from 'remark-mermaidjs'
+// import remarkMermaid from '../markdown/remark-mermaidjs/browser'
 
 import remarkGfm from 'remark-gfm';
 import { unified } from 'unified';
@@ -64,7 +64,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
       .use(remarkParse)
       .use(remarkGfm)
       .use(remarkMath)
-      .use(remarkMermaid)
+      // .use(remarkMermaid)
       .use(remarkRehype, {
         allowDangerousHtml: true,
       })

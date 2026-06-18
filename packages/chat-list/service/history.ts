@@ -16,10 +16,14 @@ export interface Session {
     createdAt: string;
     memory: any[];
     images: any;
+    tasks?: any[];
+    projectId?: number;
+    pinned?: boolean;
 }
 
 export interface UserSkill {
     name: string;
+    displayName?: string;
     description: string;
     instruction: string;
     createdAt: string;
@@ -97,10 +101,21 @@ class SessionDB {
 
         // Check if session exists before putting
         const existingSession = await store.get(session.id);
+        if (existingSession) {
+            if (existingSession.createdAt) {
+                session.createdAt = existingSession.createdAt;
+            }
+            if (existingSession.pinned !== undefined) {
+                session.pinned = existingSession.pinned;
+            }
+        }
         await store.put(session);
         await tx.done;
 
         console.log(`Session ${existingSession ? 'updated' : 'created'}: ${session.id}`);
+        if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('chat_history_changed', { detail: { id: session.id, existing: !!existingSession } }));
+        }
     }
 
     async getSession(id: string): Promise<Session | undefined> {
@@ -142,28 +157,37 @@ class SessionDB {
         await tx.objectStore(STORE_NAME).clear();
         await tx.done;
     }
-    async getSessionsPaginated(offset: number, limit: number): Promise<Session[]> {
-        if (!this.enabled) return;
+    async getSessionsPaginated(offset: number, limit: number, projectId?: number): Promise<Session[]> {
+        if (!this.enabled) return [];
         const db = await this.dbPromise;
         const tx = db.transaction(STORE_NAME, 'readonly');
         const store = tx.objectStore(STORE_NAME);
         const index = store.index('createdAt' as never);
 
-        const result: Session[] = [];
-        let count = 0;
+        const allSessions: Session[] = [];
         let cursor = await index.openCursor(null, 'prev'); // 逆序遍历
 
-        while (cursor && result.length < limit) {
-            if (count >= offset) {
-                result.push(cursor.value);
+        while (cursor) {
+            const session = cursor.value;
+            const isMatch = !projectId || session.projectId === projectId;
+            if (isMatch) {
+                allSessions.push(session);
             }
-            count++;
             cursor = await cursor.continue();
         }
 
-        return result;
+        // Sort: pinned first, then createdAt descending
+        allSessions.sort((a, b) => {
+            const aPinned = !!a.pinned;
+            const bPinned = !!b.pinned;
+            if (aPinned && !bPinned) return -1;
+            if (!aPinned && bPinned) return 1;
+            return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        });
+
+        return allSessions.slice(offset, offset + limit);
     }
-    async searchSessions(keyword: string, field: keyof Session): Promise<Session[]> {
+    async searchSessions(keyword: string, field: keyof Session, projectId?: number): Promise<Session[]> {
         if (!this.enabled) return;
         const db = await this.dbPromise;
         const tx = db.transaction(STORE_NAME, 'readonly');
@@ -172,11 +196,13 @@ class SessionDB {
 
         let cursor = await store.openCursor();
         while (cursor) {
-            const value = cursor.value[field];
+            const session = cursor.value;
+            const value = session[field];
+            const isProjectMatch = !projectId || session.projectId === projectId;
 
             // 仅对字符串字段执行模糊搜索
-            if (typeof value === 'string' && value.includes(keyword)) {
-                result.push(cursor.value);
+            if (isProjectMatch && typeof value === 'string' && value.includes(keyword)) {
+                result.push(session);
             }
             cursor = await cursor.continue();
         }
@@ -200,7 +226,7 @@ class SessionDB {
     }
 
     async getAllUserSkills(): Promise<UserSkill[]> {
-        if (!this.enabled) return;
+        if (!this.enabled) return [];
         const db = await this.dbPromise;
         return db.getAll(SKILL_STORE_NAME);
     }
@@ -252,8 +278,8 @@ export const getSession = (id: string) => sessionDB.getSession(id);
 export const getAllSessions = () => sessionDB.getAllSessions();
 export const deleteSession = (id: string) => sessionDB.deleteSession(id);
 export const clearAllSessions = () => sessionDB.clearAllSessions();
-export const getSessionsPaginated = (offset: number, limit: number) => sessionDB.getSessionsPaginated(offset, limit);
-export const searchSessions = (keyword: string, field: keyof Session) => sessionDB.searchSessions(keyword, field);
+export const getSessionsPaginated = (offset: number, limit: number, projectId?: number) => sessionDB.getSessionsPaginated(offset, limit, projectId);
+export const searchSessions = (keyword: string, field: keyof Session, projectId?: number) => sessionDB.searchSessions(keyword, field, projectId);
 
 export const saveUserSkill = (skill: UserSkill) => sessionDB.saveUserSkill(skill);
 export const getUserSkill = (name: string) => sessionDB.getUserSkill(name);

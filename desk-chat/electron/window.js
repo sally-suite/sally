@@ -1,5 +1,6 @@
 // electron/modules/window.js
-const { BrowserWindow, app } = require('electron');
+const { BrowserWindow, app, ipcMain, dialog } = require('electron');
+const path = require('path');
 const { createContextMenu } = require('./contextMenu');
 
 async function createWindow(port) {
@@ -12,7 +13,35 @@ async function createWindow(port) {
       webSecurity: false,
       allowRunningInsecureContent: true,
       experimentalFeatures: true,
+      preload: path.join(__dirname, 'preload.js'),
     },
+  });
+
+  // Register IPC handler: open URL in system browser
+  ipcMain.handle('shell:openExternal', async (event, url) => {
+    const { shell } = require('electron');
+    if (typeof url === 'string' && (url.startsWith('http://') || url.startsWith('https://'))) {
+      await shell.openExternal(url);
+    }
+  });
+
+  // Register IPC handler: open a local file/directory path in system file manager
+  ipcMain.handle('shell:openPath', async (event, filePath) => {
+    const { shell } = require('electron');
+    if (typeof filePath === 'string' && filePath.length > 0) {
+      await shell.openPath(filePath);
+    }
+  });
+
+  // Register IPC handler for native folder selection dialog
+  ipcMain.handle('dialog:selectFolder', async () => {
+    const result = await dialog.showOpenDialog(mainWindow, {
+      properties: ['openDirectory'],
+    });
+    if (result.canceled || result.filePaths.length === 0) {
+      return null;
+    }
+    return result.filePaths[0];
   });
 
   // 设置右键菜单
@@ -57,7 +86,8 @@ async function createWindow(port) {
   });
 
   // 加载应用
-  mainWindow.loadURL(`http://localhost:${port}/chat`);
+  mainWindow.loadURL(`http://localhost:${port}/`);
+  // mainWindow.loadURL(`http://localhost:9000/`);
 
   return mainWindow;
 }

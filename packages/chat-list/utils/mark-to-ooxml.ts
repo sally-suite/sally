@@ -1,4 +1,3 @@
-
 import katex from 'katex';
 import { mml2omml } from "./mathml2omml";
 import { buildHtml } from './mark';
@@ -66,9 +65,9 @@ function processEquations(text: string) {
         equations.push({
             type: 'block',
             ooxml,
-            placeholder: `  <p math="true">EQUATION_${equations.length}</p>\n\n`
+            placeholder: `<p math="true">EQUATION_${equations.length}</p>`
         });
-        return `  <p math="true">EQUATION_${equations.length - 1}</p> \n\n`;
+        return `<p math="true">EQUATION_${equations.length - 1}</p>`;
     });
 
     // 处理行内公式 (\(...\))
@@ -94,9 +93,9 @@ function processEquations(text: string) {
         equations.push({
             type: 'block',
             ooxml,
-            placeholder: `  <p math="true">EQUATION_${equations.length}</p>\n\n `
+            placeholder: `<p math="true">EQUATION_${equations.length}</p>`
         });
-        return `  <p math="true">EQUATION_${equations.length - 1}</p>\n\n `;
+        return `<p math="true">EQUATION_${equations.length - 1}</p>`;
     });
 
     // 处理行内公式 ($...$)，但排除货币格式
@@ -278,7 +277,6 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
   `;
 
         return `
-    <w:p/>
     <w:tbl>
       <w:tblPr>
         <w:tblStyle w:val="TableGrid"/>
@@ -293,7 +291,6 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
       </w:tblGrid>
       ${tableStr}
     </w:tbl>
-    <w:p/>
   `;
     }
 
@@ -767,13 +764,21 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
         }
 
         // 加粗
+        //<w:b w:val="false"/>
+        //<w:bCs w:val="false"/>
         if (paragraphStyle.bold) {
             props.push('<w:b/>');
+            props.push('<w:bCs/>');
+        }else{
+            props.push('<w:b w:val="false"/>');
+            props.push('<w:bCs w:val="false"/>');
         }
 
         // 斜体
         if (paragraphStyle.italic) {
             props.push('<w:i/>');
+        }else{
+            props.push('<w:i w:val="false"/>');
         }
 
         // 下划线
@@ -875,7 +880,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
     }
 
     /**
-     * 把一个 {XREF:bookmark:"display"} / {PAGEREF:..} 占位符
+     * 把一个 {REF:bookmark:"display"} / {PAGEREF:..} 占位符
      * 还原成 Word 三段式字段 OOXML
      */
     function buildFieldOoxml(type: string, bookmark: string, display: string, rPr: string = ''): string {
@@ -893,14 +898,14 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
     }
     type PlaceholderSegment =
         | { kind: 'text'; value: string }
-        | { kind: 'xref'; refType: string; bookmark: string; display: string }
+        | { kind: 'ref'; refType: string; bookmark: string; display: string }
         | { kind: 'mark'; name: string; id: string };
 
     /**
-     * 把含有占位符的文本拆成 [ {type:'text'|'xref'|'mark', ...} ] 片段
+     * 把含有占位符的文本拆成 [ {type:'text'|'ref'|'mark', ...} ] 片段
      */
     function splitPlaceholders(text: string): PlaceholderSegment[] {
-        const pattern = /\{(?:(XREF|PAGEREF):([^:]+):"([^"]*)"|(MARK):([^:]+):(\d+))\}/g;
+        const pattern = /\{(?:(REF|PAGEREF):([^:]+):"([^"]*)"|(MARK):([^:]+):(\d+))\}/g;
         const segments: PlaceholderSegment[] = [];
 
         let lastIndex = 0;
@@ -912,9 +917,9 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
             }
 
             if (match[1]) {
-                // XREF | PAGEREF
+                // REF | PAGEREF
                 segments.push({
-                    kind: 'xref',
+                    kind: 'ref',
                     refType: match[1],
                     bookmark: match[2],
                     display: match[3],
@@ -1273,6 +1278,19 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                         return `<w:r><w:t xml:space="preserve"> ${escapedLinkText} </w:t></w:r>`;
                     case 'img':
                         return processImage(node as HTMLImageElement, inline);
+                    case 'footnote':
+                    case 'endnote': {
+                        const noteKind = node.tagName.toLowerCase() as 'footnote' | 'endnote';
+                        const existingId = node.getAttribute('id');
+                        // 保留 innerHTML 以支持富文本格式（斜体、加粗等）
+                        const noteText = node.innerHTML || '';
+                        const noteId = ctx.addNote(noteKind, existingId, noteText);
+                        if (noteKind === 'footnote') {
+                            return `<w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:footnoteReference w:id="${noteId}"/></w:r>`;
+                        } else {
+                            return `<w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:endnoteReference w:id="${noteId}"/></w:r>`;
+                        }
+                    }
                     case 'comment':
                         let commentId = node.getAttribute('id');
                         if (!commentId) {
@@ -1393,7 +1411,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                     }
 
                     // ── 检测是否含交叉引用或书签占位符 ──────────────────────
-                    const PLACEHOLDER_RE = /\{(?:(?:XREF|PAGEREF):[^:]+:"[^"]*"|MARK:[^:]+:\d+)\}/;
+                    const PLACEHOLDER_RE = /\{(?:(?:REF|PAGEREF):[^:]+:"[^"]*"|MARK:[^:]+:\d+)\}/;
                     if (PLACEHOLDER_RE.test(text)) {
                         const segments = splitPlaceholders(text);
                         const rPr = buildParagraphTextProperties({
@@ -1411,7 +1429,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                                 }
                                 result += `<w:bookmarkStart w:id="${seg.id}" w:name="${escapeXmlSpecialChars(seg.name)}"/>`;
                                 openBookmarkId = seg.id;
-                            } else if (seg.kind === 'xref') {
+                            } else if (seg.kind === 'ref') {
                                 result += buildFieldOoxml(seg.refType, seg.bookmark, seg.display, rPr);
                             } else if (seg.kind === 'text') {
                                 const escaped = escapeXmlSpecialChars(seg.value);
@@ -1752,6 +1770,78 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
         `;
     }
 
+    async function generateFootnotesXml(): Promise<string> {
+        const notes = ctx.getFootnotes();
+        if (notes.length === 0) return '';
+        const builtins = `
+            <w:footnote w:type="separator" w:id="-1">
+                <w:p><w:r><w:separator/></w:r></w:p>
+            </w:footnote>
+            <w:footnote w:type="continuationSeparator" w:id="0">
+                <w:p><w:r><w:continuationSeparator/></w:r></w:p>
+            </w:footnote>`;
+        const notesStr = (await Promise.all(notes.map(async n => {
+            // 将 innerHTML 解析为 DOM 节点，复用 processNode 生成带格式的 runs
+            const tmpDiv = document.createElement('div');
+            tmpDiv.innerHTML = n.text;
+            const runs = await mapJoinAsync(Array.from(tmpDiv.childNodes), (child) =>
+                processNode(child as HTMLElement, true, 0)
+            );
+            return `
+            <w:footnote w:id="${n.id}">
+                <w:p>
+                    <w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>
+                    <w:r>
+                        <w:rPr><w:vertAlign w:val="superscript"/></w:rPr>
+                        <w:footnoteRef/>
+                    </w:r>
+                    ${runs}
+                </w:p>
+            </w:footnote>`;
+        }))).join('');
+        return `
+            <w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+                ${builtins}
+                ${notesStr}
+            </w:footnotes>`;
+    }
+
+    async function generateEndnotesXml(): Promise<string> {
+        const notes = ctx.getEndnotes();
+        if (notes.length === 0) return '';
+        const builtins = `
+            <w:endnote w:type="separator" w:id="-1">
+                <w:p><w:r><w:separator/></w:r></w:p>
+            </w:endnote>
+            <w:endnote w:type="continuationSeparator" w:id="0">
+                <w:p><w:r><w:continuationSeparator/></w:r></w:p>
+            </w:endnote>`;
+        const notesStr = (await Promise.all(notes.map(async n => {
+            // 将 innerHTML 解析为 DOM 节点，复用 processNode 生成带格式的 runs
+            const tmpDiv = document.createElement('div');
+            tmpDiv.innerHTML = n.text;
+            const runs = await mapJoinAsync(Array.from(tmpDiv.childNodes), (child) =>
+                processNode(child as HTMLElement, true, 0)
+            );
+            return `
+            <w:endnote w:id="${n.id}">
+                <w:p>
+                    <w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>
+                    <w:r>
+                        <w:rPr><w:vertAlign w:val="superscript"/></w:rPr>
+                        <w:endnoteRef/>
+                    </w:r>
+                    ${runs}
+                </w:p>
+            </w:endnote>`;
+        }))).join('');
+        return `
+            <w:endnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+                ${builtins}
+                ${notesStr}
+            </w:endnotes>`;
+    }
+
     function generateNumberingXml(hasLists: boolean): string {
         let allAbstractNumStr = '';
         let allNumStr = '';
@@ -2007,7 +2097,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
     /**
      * 修改后的buildOOXML函数
      */
-    function buildOOXML(ooxml: string, hyperlinks: Array<{ id: string, url: string }> = [], hasLists: boolean = false, images: Array<{ id: string, base64: string, imageType: string }> = []) {
+    async function buildOOXML(ooxml: string, hyperlinks: Array<{ id: string, url: string }> = [], hasLists: boolean = false, images: Array<{ id: string, base64: string, imageType: string }> = []) {
         let tarOoxml = ooxml.trim();
         if (tarOoxml.startsWith('<w:r>')) {
             tarOoxml = `<w:p>${ooxml}</w:p>`;
@@ -2041,6 +2131,8 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                         <Relationship Id="rId5Ids" Type="http://schemas.microsoft.com/office/2016/09/relationships/commentsIds" Target="commentsIds.xml"/>
                         <Relationship Id="rId6Cex" Type="http://schemas.microsoft.com/office/2018/relationships/commentsExtensible" Target="commentsExtensible.xml"/>
                     ` : ''}
+                    ${ctx.getFootnotes().length > 0 ? '<Relationship Id="rIdFn" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes" Target="footnotes.xml"/>' : ''}
+                    ${ctx.getEndnotes().length > 0 ? '<Relationship Id="rIdEn" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/endnotes" Target="endnotes.xml"/>' : ''}
                     ${imgRelationships}
                     ${hyperlinks.map(link => `
                         <Relationship 
@@ -2096,6 +2188,20 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
             </pkg:xmlData>
         </pkg:part>` : '';
 
+        const footnotesPart = ctx.getFootnotes().length > 0 ? `
+        <pkg:part pkg:name="/word/footnotes.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml">
+            <pkg:xmlData>
+                ${await generateFootnotesXml()}
+            </pkg:xmlData>
+        </pkg:part>` : '';
+
+        const endnotesPart = ctx.getEndnotes().length > 0 ? `
+        <pkg:part pkg:name="/word/endnotes.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.endnotes+xml">
+            <pkg:xmlData>
+                ${await generateEndnotesXml()}
+            </pkg:xmlData>
+        </pkg:part>` : '';
+
         const pageStyle = generateOOXMLSectionProperties(ctx.getStyle().page)
 
         return `
@@ -2114,6 +2220,8 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
           ${commentsExtendedPart}
           ${commentsIdsPart}
           ${commentsExtensiblePart}
+          ${footnotesPart}
+          ${endnotesPart}
           <pkg:part pkg:name="/word/document.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml">
             <pkg:xmlData>
             <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
@@ -2179,7 +2287,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
 
     return [
         {
-            ooxml: buildOOXML(ooxml, ctx.getHyperlinks(), hasLists, ctx.getImages()),
+            ooxml: await buildOOXML(ooxml, ctx.getHyperlinks(), hasLists, ctx.getImages()),
             html: div.outerHTML
         }
     ]
@@ -2226,9 +2334,9 @@ export async function markdownToWordOOXML(markdown: string, style: WordStyleConf
     // console.log('text', text)
     // 转换Markdown为HTML
     const html = await buildHtml(text) as string;
+    // console.log(html)
     // 转换HTML为OOXML
     const ooxmls = await htmlToOOXML(html, equations, ctx)
 
     return ooxmls;
 }
-

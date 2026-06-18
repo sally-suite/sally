@@ -4,13 +4,8 @@ import { IChatMessage } from "chat-list/types/message";
 import React from "react";
 import instruction from './promps/instruction.md';
 import PythonRender from 'chat-list/components/render-python';
-import { getSheetInfo } from "chat-list/service/sheet";
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
-import { initEnv, prepareFolder } from "chat-list/tools/sheet/python/util";
-import CardUpload from 'chat-list/components/card-upload';
-import { blobToBase64Image, resizeImg } from "chat-list/utils";
-import { IMessageBody } from "chat-list/types/chat";
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 import avatarPng from 'chat-list/assets/img/bar-chart.png';
 
@@ -28,12 +23,12 @@ export class Code extends ChatPluginBase implements IChatPlugin {
   introduce = i18n.t('agent:excel_introduction', "How can I assist you today?");
   fileConfig = {
     accept: {
-      text: false,
+      text: true,
       xlsx: true
     },
-    maxSize: 99999999,
-    maxFiles: 1,
-    multiple: false
+    maxSize: 20 * 1014 * 1024,
+    maxFiles: 5,
+    multiple: true,
   };
   quickReplies = () => {
     // return [{
@@ -54,71 +49,10 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     // this.uploadFile();
   };
   tools = ['python_interpreter', 'create_slide', 'edit_slide'];
-  injectContext = async () => {
-    return await getSheetInfo();
-  };
-  initialize = false;
-  uploadFile = async (): Promise<File> => {
-    const { appendMsg, setMode } = this.context;
-    return new Promise((resolve, reject) => {
-      appendMsg(this.buildChatMessage(<CardUpload onUpload={async (files) => {
-        window.INPUT_EXCEL_FILE = files[0];
-        // const wboutArrayBuffer = await window.INPUT_EXCEL_FILE.arrayBuffer();
-        // await prepareFolder(['/input'], false)
-        // await prepareFolder(['/output'], true)
-        // await writeFile('/input/data.xlsx', new Uint8Array(wboutArrayBuffer));
-        // setMode('custom');
-        resolve(files[0]);
-      }} />, 'card'));
-    });
-  };
-  convertMessage = async (message: IChatMessage): Promise<IMessageBody> => {
-    const { text, files } = message;
-    const ps = files.filter(p => p.type.startsWith('image')).map(async (file) => {
-      const base64 = await blobToBase64Image(file);
-      const url = await resizeImg(base64, 1024, 1024);
-      // console.log(url)
-      return {
-        type: 'image_url',
-        image_url: {
-          url
-        }
-      };
-    });
-
-    const images = await Promise.all(ps);
-    const msgs: any = [{ type: 'text', text: text }, ...images];
-    return {
-      role: 'user',
-      content: msgs
-    };
-  };
   onReceive = async (message: IChatMessage) => {
     const { setTyping } = this.context;
     setTyping(true);
     if (!message.content) {
-      return;
-    }
-    const { showMessage } = this.context;
-    const { type, files } = message;
-    if (type == 'parts') {
-      window.INPUT_EXCEL_FILE = files[0];
-    }
-    if (!window.INPUT_EXCEL_FILE) {
-      window.INPUT_EXCEL_FILE = await this.uploadFile();
-    }
-
-    if (!this.initialize) {
-      const toolMsg = showMessage(i18n.t('python:init_env', 'Initializing Python environment.Please wait a moment.'));
-      await initEnv();
-      toolMsg.succeeded(i18n.t('python:init_env_success', 'Python environment initialization completed.'));
-      this.initialize = true;
-    }
-
-    if (message.mentions.length == 0 && this.memory.length == 0) {
-      setTyping(true);
-      await prepareFolder(['/output'], true);
-      await (this as any).showSheetInfo(message);
       return;
     }
     return await super.onReceive(message);

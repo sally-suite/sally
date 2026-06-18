@@ -147,13 +147,31 @@ export interface IApplyStyleCommand {
 export type IDocCommand =
     | { action: 'replace_text'; anchor: string; new_text: string }
     | IApplyStyleCommand
-    | { action: 'insert_after'; anchor: string; style: string; text: string }
+    | { action: 'insert_element'; anchor: string; style: string; text: string; position?: 'before' | 'after' }
     | { action: 'delete'; anchor: string }
     | { action: 'replace_cell'; anchor: string; col: number; new_text: string }
     | { action: 'add_comment'; anchor: string; text: string; comment: string }
     | { action: 'get_style'; anchor: string; style?: WordStyleConfig }
     | { action: 'ensure_bookmark'; anchor: string; bookmarkName?: string; existed?: boolean }
-    | { action: 'focus'; anchor: string };
+    | { action: 'focus'; anchor: string; col?: number }
+    | { action: 'insert_page_break'; anchor: string; position?: 'before' | 'after' }
+    | {
+        action: 'set_page_layout';
+        anchor?: string;
+        orientation?: 'landscape' | 'portrait';
+        margin_top?: number;
+        margin_bottom?: number;
+        margin_left?: number;
+        margin_right?: number;
+        paper_size?: string;
+      }
+    | {
+        action: 'insert_toc';
+        anchor: string;
+        min_level?: number;
+        max_level?: number;
+        title?: string;
+      };
 
 export interface IDocCommandResult {
     success: boolean;

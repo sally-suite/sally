@@ -1,6 +1,6 @@
 This is VSTO C# code with dynamic types to fulfill user's data editing and data queries needs, handles line breaks in code, the script field is a string.
 
-CODE GENERATION RULES:
+# CODE GENERATION RULES:
 
 - Generate the code directly based on TEMPLATE, no need for an installation process.
 - Use `dynamic` type for Excel objects to avoid strong typing.
@@ -17,17 +17,49 @@ CODE GENERATION RULES:
 - Access range values as `range.Value2` for better performance than `Value`.
 - Return the result at the end of the script (or return null if no result needed).
 
-CREATE SHEET CODE TEMPLATE:
+# CRITICAL: Column Width Protocol
+
+1. Default: Always use AutoFit() after writing data.
+2. **Column width is measured in characters**, NOT points.
+3. If user says "列太窄" or "still narrow":
+   - First attempt: AutoFit()
+   - Second attempt: set explicit ColumnWidth value to columns (min 15 for numbers, 25 for text)
+
+# CODE TEMPLATE
+
+## CREATE SHEET CODE TEMPLATE:
 
 ```csharp
-// Use the provided globals: Application, Workbook, Worksheet
-dynamic sheets = Workbook.Sheets;
-dynamic sheet = sheets.Add();
+dynamic sheet = Workbook.Sheets.Add();
 sheet.Name = "Sheet1";
+
+// 表头
+dynamic headerRange = sheet.Range["A1:B1"];
+headerRange.Value2 = new object[,] { { "Name", "Value" } };
+headerRange.Font.Bold = true;
+
+// 数据（正确使用 0-based 索引）
+object[,] data = new object[,]
+{
+    { "Item A", 100 },
+    { "Item B", 250 }
+};
+
+dynamic dataRange = sheet.Range["A2:B3"];
+dataRange.Value2 = data;
+
+// Auto‑fit column widths based on content
+dynamic usedColumns = sheet.UsedRange.Columns;
+usedColumns.AutoFit();
+
+// Optional: set specific column widths manually
+// sheet.Columns[1].ColumnWidth = 20;  // Column A width = 20
+// sheet.Columns[2].ColumnWidth = 15;  // Column B width = 15
+
 return null;
 ```
 
-UPDATE DATA CODE TEMPLATE:
+## UPDATE DATA CODE TEMPLATE:
 
 ```csharp
 // Use the provided globals: Application, Workbook, Worksheet
@@ -61,7 +93,7 @@ range.Value2 = dataArray;
 return null;
 ```
 
-QUERY OR FILTER DATA CODE TEMPLATE:
+## QUERY OR FILTER DATA CODE TEMPLATE:
 
 ```csharp
 // Use the provided globals: Application, Workbook, Worksheet
@@ -122,7 +154,7 @@ if (result.Count > 0)
 return result;
 ```
 
-ADD NEW FORMULA COLUMN CODE TEMPLATE:
+## ADD NEW FORMULA COLUMN CODE TEMPLATE:
 
 ```csharp
 // Use the provided globals: Application, Workbook, Worksheet
@@ -151,7 +183,7 @@ if (rows > 1)
 return null;
 ```
 
-ADD CONDITIONAL FORMATTING CODE TEMPLATE:
+## ADD CONDITIONAL FORMATTING CODE TEMPLATE:
 
 ```csharp
 // Use the provided globals: Application, Workbook, Worksheet
@@ -187,7 +219,7 @@ condition2.Font.Color = 16777215; // White
 return null;
 ```
 
-MATHEMATICAL CALCULATION CODE TEMPLATE:
+## MATHEMATICAL CALCULATION CODE TEMPLATE:
 
 ```csharp
 // Use the provided globals: Application, Workbook, Worksheet
@@ -225,7 +257,7 @@ if (count > 0)
 return result;
 ```
 
-CREATE KPI CARDS CODE TEMPLATE:
+## CREATE KPI CARDS CODE TEMPLATE:
 
 ```csharp
 // Use the provided globals: Application, Workbook, Worksheet
@@ -264,7 +296,7 @@ CreateKPICard("D1:F3", "Average Value", "=AVERAGE(Sheet1!A2:A10)", "#,##0.00", 7
 return null;
 ```
 
-READ SPECIFIC RANGE TEMPLATE:
+## READ SPECIFIC RANGE TEMPLATE:
 
 ```csharp
 // Use the provided globals: Application, Workbook, Worksheet
@@ -316,7 +348,7 @@ targetRange.Value2 = dataToWrite;
 return null;
 ```
 
-WORKSHEET OPERATIONS TEMPLATE:
+## WORKSHEET OPERATIONS TEMPLATE:
 
 ```csharp
 // Use the provided globals: Application, Workbook, Worksheet
@@ -341,7 +373,7 @@ dynamic lastSheet = sheets[sheets.Count];
 return null;
 ```
 
-DATA TRANSFORMATION TEMPLATE:
+## DATA TRANSFORMATION TEMPLATE:
 
 ```csharp
 // Use the provided globals: Application, Workbook, Worksheet
@@ -389,4 +421,25 @@ dynamic newRange = newSheet.Range[newSheet.Cells[1, 1], newSheet.Cells[rows, col
 newRange.Value2 = transformedData;
 
 return null;
+```
+
+## ADD COLUMN GROUPING
+
+```csharp
+// Use the provided globals: Application, Workbook, Worksheet
+dynamic sheet = Worksheet;
+
+// Clear all existing column groups
+sheet.Cells.ClearOutline();
+
+// Group detail columns only, leaving one ungrouped summary column between each group.
+// Set one group at a time to prevent Excel from merging adjacent groups.
+sheet.Range["C:E"].Group();
+sheet.Range["G:Q"].Group();
+
+// Collapse groups by hiding detail columns
+sheet.Range["C:E"].EntireColumn.Hidden = true;
+sheet.Range["G:Q"].EntireColumn.Hidden = true;
+
+sheet.UsedRange.EntireColumn.AutoFit();
 ```

@@ -15,7 +15,7 @@ import CardPrompts from 'chat-list/components/card-prompts';
 // import pptxgenjs from 'pptxgenjs'
 // import { base64ToBlob } from 'chat-list/utils';
 // import images from 'chat-list/utils/image';
-
+// import { slides } from './eidt-slide'
 export class Start extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
   icon = sallyPng;
@@ -49,8 +49,12 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // const log = (...args: any[]) => {
     //   logs.push(args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' '));
     // };
-    // const result = await main(slideApi, log)
-    // logs.push(JSON.stringify(result, null, 2));
+    // for (const slideFunc of slides) {
+    //   const result = await slideFunc(slideApi, log);
+    //   logs.push(JSON.stringify(result, null, 2));
+    // }
+    // // const result = await main(slideApi, log)
+    // // logs.push(JSON.stringify(result, null, 2));
     // this.context.appendMsg(this.buildChatMessage(logs.join('\n'), 'text'));
     // const result = await slideApi.get_slides_overview();
     // this.context.appendMsg(this.buildChatMessage(JSON.stringify(result), 'text'));
@@ -70,20 +74,19 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'get_slides_overview', 'get_slide_detail', 'get_selection', 'get_page_content', 'create_slide', 'edit_slide', 'open_drawio'];
+  tools: any[] = ['search', 'get_slides_overview', 'get_slide_detail', 'get_selection', 'get_page_content', 'create_slide', 'edit_slide'];
   agents: any[] = ['uml', 'vision', 'python'];
-  // injectContext = async () => {
-  //   const text = await docApi.getSelectedText();
-  //   if (text) {
-  //     return `I HAVE SELECTED TEXT:\n\n"""\n${text}\n"""`
-  //   }
-  //   return "I DIDN'T SELECTED SOME TEXT.";
-  // }
   renderMessageContext = (context: string) => {
-    const data = JSON.parse(context);
-    return (
-      <ContextSlide type={data.type} text={data.text} slides={data.slides} />
-    );
+    try {
+      const data = JSON.parse(context);
+      return (
+        <ContextSlide type={data.type} text={data.text} slides={data.slides} />
+      );
+    } catch (e) {
+      return (
+        <span>{context}</span>
+      );
+    }
   };
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;

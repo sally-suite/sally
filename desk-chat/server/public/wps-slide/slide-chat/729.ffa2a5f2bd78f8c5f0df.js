@@ -1,1 +1,0 @@
-(self.webpackChunkwps_slide=self.webpackChunkwps_slide||[]).push([[729],{26729:()=>{}}]);

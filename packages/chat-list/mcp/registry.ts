@@ -1,8 +1,24 @@
-import { MCPClient, MCPServerConfig, MCPServerInfo, MCPTool } from './client';
+import { MCPClient, MCPServerInfo, MCPTool, DirectMCPClient, UserMCPServerConfig } from './client';
+
+const USER_SERVERS_KEY = 'mcp-user-servers';
+
+function loadUserServers(): UserMCPServerConfig[] {
+    try {
+        const raw = localStorage.getItem(USER_SERVERS_KEY);
+        return raw ? JSON.parse(raw) : [];
+    } catch {
+        return [];
+    }
+}
+
+function saveUserServers(servers: UserMCPServerConfig[]) {
+    localStorage.setItem(USER_SERVERS_KEY, JSON.stringify(servers));
+}
 
 /**
  * MCPRegistry
- * Manages connections to MCP Gateway servers and caches discovered tools.
+ * Manages MCP Gateway HTTP client and caches discovered tools.
+ * Also manages user-added MCP servers with direct connections.
  * Provides a unified interface for the Agent framework to discover and call MCP tools.
  */
 export class MCPRegistry {
@@ -10,22 +26,28 @@ export class MCPRegistry {
     private servers: MCPServerInfo[] = [];
     private toolCache = new Map<string, MCPTool[]>(); // serverId → tools
     private cacheExpiry = new Map<string, number>();  // serverId → timestamp
+    private serverAuthHeaders = new Map<string, Record<string, string>>(); // serverId -> auth headers
     private readonly cacheTTL: number;
+    private readonly proxyBaseUrl: string;
+
+    // User-added servers
+    private userServers: UserMCPServerConfig[] = [];
+    private directClients = new Map<string, DirectMCPClient>(); // serverId → client
 
     constructor(
         gatewayUrl: string,
-        options: { cacheTTL?: number; requestTimeout?: number; reconnectInterval?: number } = {}
+        options: { cacheTTL?: number; requestTimeout?: number; reconnectInterval?: number; proxyBaseUrl?: string } = {}
     ) {
         this.cacheTTL = options.cacheTTL ?? 5 * 60 * 1000; // 5 min default
+        this.proxyBaseUrl = options.proxyBaseUrl || '';
         this.client = new MCPClient(gatewayUrl, {
             requestTimeout: options.requestTimeout,
             reconnectInterval: options.reconnectInterval,
         });
 
-        // Listen for gateway push updates
+        // Keep compatibility with callback updates.
         this.client.onServerList((servers) => {
             this.servers = servers;
-            console.log(servers)
             // Invalidate tool cache for servers that changed status
             for (const s of servers) {
                 if (s.status !== 'running' && s.status !== 'connected') {
@@ -34,6 +56,12 @@ export class MCPRegistry {
                 }
             }
         });
+
+        // Load persisted user servers
+        this.userServers = loadUserServers();
+        for (const us of this.userServers) {
+            this.directClients.set(us.id, new DirectMCPClient(us.url, this.proxyBaseUrl));
+        }
     }
 
     /** Connect to the gateway and fetch initial server list. */
@@ -47,17 +75,102 @@ export class MCPRegistry {
         this.client.disconnect();
     }
 
-    /** Get the current list of MCP servers. */
+    /** Get the current list of MCP servers (gateway + user-added). */
     getServers(): MCPServerInfo[] {
-        return this.servers;
+        const userServerInfos: MCPServerInfo[] = this.userServers.map((us) => ({
+            id: us.id,
+            name: us.name,
+            description: us.description,
+            tag: us.tag || 'default',
+            type: 'streamable-http',
+            status: 'connected',
+            source: 'user' as const,
+            url: us.url,
+            authRequired: us.authRequired,
+            authWebsite: us.authWebsite,
+        }));
+        // Tag gateway servers as builtin
+        const gatewayServers = this.servers.map((s) => ({
+            ...s,
+            source: 'builtin' as const,
+        }));
+        return [...gatewayServers, ...userServerInfos];
+    }
+
+    // ─── User server management ──────────────────────────────────────────────────
+
+    /** Add a user-specified MCP server (persisted to localStorage). */
+    addUserServer(config: Omit<UserMCPServerConfig, 'id' | 'createdAt'>): UserMCPServerConfig {
+        const id = `user-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        const server: UserMCPServerConfig = {
+            ...config,
+            id,
+            createdAt: Date.now(),
+        };
+        this.userServers.push(server);
+        this.directClients.set(id, new DirectMCPClient(server.url, this.proxyBaseUrl));
+        saveUserServers(this.userServers);
+        return server;
+    }
+
+    /** Remove a user-added MCP server. */
+    removeUserServer(serverId: string) {
+        this.userServers = this.userServers.filter((s) => s.id !== serverId);
+        this.directClients.delete(serverId);
+        this.toolCache.delete(serverId);
+        this.cacheExpiry.delete(serverId);
+        this.serverAuthHeaders.delete(serverId);
+        saveUserServers(this.userServers);
+    }
+
+    /** Get user-added server configs. */
+    getUserServers(): UserMCPServerConfig[] {
+        return [...this.userServers];
+    }
+
+    /** Check if a server is user-added. */
+    isUserServer(serverId: string): boolean {
+        return this.userServers.some((s) => s.id === serverId);
+    }
+
+    // ─── Auth headers ────────────────────────────────────────────────────────────
+
+    setPassthroughAuthHeaders(headers: Record<string, string>) {
+        this.client.setPassthroughAuthHeaders(headers);
+    }
+
+    setServerAuthHeaders(serverId: string, headers: Record<string, string>) {
+        if (!serverId) return;
+        if (!headers || Object.keys(headers).length === 0) {
+            this.serverAuthHeaders.delete(serverId);
+        } else {
+            this.serverAuthHeaders.set(serverId, { ...headers });
+        }
+        // Apply to direct client for user servers
+        const dc = this.directClients.get(serverId);
+        if (dc) {
+            dc.setAuthHeaders(headers || {});
+        }
+        this.invalidateCache(serverId);
+    }
+
+    getServerAuthHeaders(serverId: string): Record<string, string> {
+        return { ...(this.serverAuthHeaders.get(serverId) || {}) };
+    }
+
+    async listTools(serverId: string): Promise<MCPTool[]> {
+        return this._getToolsForServer(serverId, true);
     }
 
     /**
-     * Discover all tools from all running MCP servers.
+     * Discover all tools from all MCP servers (gateway + user).
      * Results are cached per-server for `cacheTTL` ms.
      */
     async discoverTools(): Promise<MCPTool[]> {
-        const runningServers = this.servers.filter((s) => s.status === 'running' || s.status === 'connected');
+        const all = this.getServers();
+        const runningServers = all.filter(
+            (s) => s.status === 'running' || s.status === 'connected'
+        );
         const allTools: MCPTool[] = [];
 
         await Promise.allSettled(
@@ -66,13 +179,16 @@ export class MCPRegistry {
                 allTools.push(...tools);
             })
         );
-        console.log(allTools)
         return allTools;
     }
 
     /** Call a tool on the appropriate MCP server. */
     async callTool(serverId: string, toolName: string, args: Record<string, unknown>): Promise<string> {
-        return this.client.callTool(serverId, toolName, args);
+        const dc = this.directClients.get(serverId);
+        if (dc) {
+            return dc.callTool(serverId, toolName, args);
+        }
+        return this.client.callTool(serverId, toolName, args, this.getServerAuthHeaders(serverId));
     }
 
     /** Invalidate the tool cache for a server (e.g. after reconnect). */
@@ -88,15 +204,21 @@ export class MCPRegistry {
 
     // ─── Private ─────────────────────────────────────────────────────────────────
 
-    private async _getToolsForServer(serverId: string): Promise<MCPTool[]> {
+    private async _getToolsForServer(serverId: string, forceRefresh = false): Promise<MCPTool[]> {
         const expiry = this.cacheExpiry.get(serverId) ?? 0;
-        if (Date.now() < expiry && this.toolCache.has(serverId)) {
+        if (!forceRefresh && Date.now() < expiry && this.toolCache.has(serverId)) {
             return this.toolCache.get(serverId)!;
         }
 
         try {
-            const tools = await this.client.listTools(serverId);
-            console.log(tools)
+            const dc = this.directClients.get(serverId);
+            let tools: MCPTool[];
+            if (dc) {
+                dc.setAuthHeaders(this.getServerAuthHeaders(serverId));
+                tools = await dc.listTools(serverId);
+            } else {
+                tools = await this.client.listTools(serverId, this.getServerAuthHeaders(serverId));
+            }
             this.toolCache.set(serverId, tools);
             this.cacheExpiry.set(serverId, Date.now() + this.cacheTTL);
             return tools;

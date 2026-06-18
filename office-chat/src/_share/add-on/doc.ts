@@ -1330,9 +1330,18 @@ export const getOoxml = async () => {
 
 export const updateOoxml = async (ooxml: string) => {
     return Word.run(async (context) => {
-        await context.document.body.insertOoxml(ooxml, Word.InsertLocation.replace);
-        await context.sync();
+        OfficeExtension.config.extendedErrorLogging = true;
+        try {
+            await context.document.body.insertOoxml(ooxml, Word.InsertLocation.replace);
+            await context.sync();
+        } catch (error) {
+            console.error("Error updating OOXML:", error);
+            if (error instanceof OfficeExtension.Error) {
+                console.error("Debug info:", JSON.stringify(error.debugInfo));
+            }
+        }
     });
+
 }
 
 export interface ReplacementResult {

@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { memoize } from 'chat-list/utils';
 import Loading from '../loading';
 import Tooltip from '../tooltip';
+import { useNavigate } from 'react-router-dom';
 interface Pricing {
     prompt: number;
     completion: number;
@@ -36,6 +37,7 @@ interface Model {
 
 const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className?: string }) => {
     const { t } = useTranslation('base');
+    const navigate = useNavigate();
 
     const [open, setOpen] = useState(false);
     const [selectedModel, setSelectedModel] = useState(null);
@@ -69,19 +71,19 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
     const renderModelList = (item: any) => {
         return (
             <div key={item.id}
-                className={cn("cursor-pointer rounded-md border transition-all duration-200 hover:bg-blue-50 hover:border-blue-300 p-2",
+                className={cn("cursor-pointer transition-all duration-200 hover:bg-primary/10 px-3 py-2 border-b border-slate-100 last:border-b-0",
                     selectedModel === item.name
-                        ? 'bg-blue-50 border-blue-300 shadow-sm'
-                        : 'bg-white border-gray-200',
+                        ? 'bg-primary/10'
+                        : 'bg-white',
                     item.disabled && 'opacity-50 cursor-not-allowed'
                 )}
                 onClick={() => handleModelSelect(item)}
             >
-                <div className="flex flex-row items-center px-2 font-bold text-sm select-none  justify-between">
+                <div className="flex flex-row items-center font-bold text-sm select-none justify-between">
                     <span className='flex-1 flex flex-row items-center'>
                         {item.name || item.model}
                     </span>
-                    <Badge variant="outline" className=" ml-2">
+                    <Badge variant="outline" className="ml-2">
                         {item.provider}
                     </Badge>
                 </div>
@@ -162,7 +164,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
         <div className="w-full max-w-md">
             <Popover open={open} onOpenChange={setOpen}>
                 <PopoverTrigger asChild >
-                    <Button variant="outline" className={cn("flex items-center justify-start h-6 px-2 min-w-[90px] max-w-[140px] rounded-full", className)}>
+                    <Button variant="ghost" className={cn("flex items-center justify-start h-6 px-2 min-w-[90px] max-w-[140px] rounded-full", className)}>
                         <Tooltip tip={model} className='flex-1'>
                             <span className="truncate text-left">
                                 {selectedModel ? `${selectedModel}` : "Select a model"}
@@ -175,35 +177,38 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                             )} />
                     </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-full p-2 relative shadow-xl" align="start">
-                    <div className="flex flex-col space-y-2 min-h-[500px] max-h-[500px] w-[280px]">
-                        <div className="flex items-center justify-between px-2 pb-2 border-b">
-                            <h2 className="text-xl font-semibold">Model</h2>
+                <PopoverContent className="w-full p-0 relative shadow-xl" align="start" collisionPadding={12}>
+                    <div className="flex flex-col max-h-[40vh] min-h-[160px] w-[280px]">
+                        <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100">
+                            <h2 className="text-sm font-semibold">Model</h2>
                             <div className="flex items-center gap-2">
                                 <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="h-8 w-8 rounded-full"
+                                    className="h-6 w-6 rounded-full"
                                     onClick={refresh}
                                 >
-                                    <RefreshCw className="h-4 w-4" />
+                                    <RefreshCw className="h-3.5 w-3.5" />
                                 </Button>
-                                <a href="/admin/models" target='_blank'>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="h-8 w-8 rounded-full"
-                                    >
-                                        <Settings className="h-4 w-4" />
-                                    </Button>
-                                </a>
                                 <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="h-8 w-8 rounded-full"
+                                    className="h-6 w-6 rounded-full"
+                                    onClick={() => {
+                                        // window.location.href = "/admin/models";
+                                        // onClose();
+                                        navigate('/models');
+                                    }}
+                                >
+                                    <Settings className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-6 w-6 rounded-full"
                                     onClick={onClose}
                                 >
-                                    <X className="h-4 w-4" />
+                                    <X className="h-3.5 w-3.5" />
                                 </Button>
                             </div>
                         </div>
@@ -224,7 +229,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                         }
                         {
                             (!loading && models.length > 0) && (
-                                <div className="pt-0 space-y-2 flex-1 overflow-auto">
+                                <div className="pt-0 flex-1 overflow-auto">
                                     {models.map((model) => (
                                         renderModelList(model)
                                     ))}

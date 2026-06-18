@@ -8,9 +8,15 @@ export interface CommentData {
     date?: string;
 }
 
+export interface NoteData {
+    id: string;
+    text: string;
+}
+
 export interface OOXMLConverterOptions {
     showParagraphNumber?: boolean;
     imageMode?: 'base64' | 'skip';
+    includeTableParagraphs?: boolean;
     onProcessImage?: (data: {
         base64: string,
         path: string,
@@ -19,32 +25,55 @@ export interface OOXMLConverterOptions {
     }) => Promise<string>;
 }
 
+const ONOFF_FALSE = new Set(['0', 'false', 'off']);
+
 /**
  * OOXML to Anchored Format Converter
- * 输出格式: [§N|样式] 内容
- * §N 为段落在 body 中的顺序索引（从 1 开始），用于精确定位 Word 段落
+ * 输出格式: [§N|样式] 段落内容，[TN:MxK] / [TN-R0|H] / [TN-R1] 表格
+ * §N 为 paragraph 索引（从 1 开始）
+ *   - 当 includeTableParagraphs=true（默认）：计数所有段落（含表格内段落）
+ *   - 当 includeTableParagraphs=false：只计数表格外的段落，表格内段落不参与计数
+ * TN 为 table 索引（从 1 开始，= table index + 1），-R0 为表头行，-R1 为数据行
  *
- * 示例:
+ * 示例（includeTableParagraphs=true）:
  *   [§1|H1] 第一章 标题
  *   [§2|H2] 1.1 小节
  *   [§3|P] 普通正文
  *   [§4|P] 普通文字 **加粗文字** _斜体文字_ 普通文字
- *   [§5|LB|1] 无序列表项第一项
- *   [§6|LB|2] 无序列表项第二项
- *   [§7|LN|1] 有序列表项第一项
- *   [§8|TB:3x2]
- *     [§8-R0|H] 列A | 列B | 列C
- *     [§8-R1] 数据1 | 数据2 | 数据3
- *   [§9|IMG] data:image/png;base64,...
+ *   [T1:3x2]
+ *     [T1-R0|H] 列A | 列B | 列C
+ *     [T1-R1] 数据1 | 数据2 | 数据3
+ *   [§5|P] 表格后的段落
+ *
+ * 示例（includeTableParagraphs=false）:
+ *   [§1|H1] 第一章 标题
+ *   [§2|H2] 1.1 小节
+ *   [§3|P] 普通正文
+ *   [T1:3x2]
+ *     [T1-R0|H] 列A | 列B | 列C
+ *     [T1-R1] 数据1 | 数据2 | 数据3
+ *   [§4|P] 表格后的段落（段落编号不跳过表格内的段落）
+ *
+ * 合并单元格标记：
+ *   [MERGE:H] 横向合并跳过（该位置被左侧单元格 gridSpan 占用，不可写入）
+ *   [MERGE:V] 纵向合并跳过（该位置被上方单元格 vMerge 占用，不可写入）
+ *
+ * 其他标记：
+ *   [§N|IMG] data:image/png;base64,...  图片段落
+ *   [§N|TOC-START]  目录开始
+ *   [§N|TOC-END]    目录结束
  */
 class OOXMLConverter {
     images: Record<string, string>;
     relationshipMap: Record<string, string>;
     commentsMap: Record<string, CommentData>;
+    footnoteMap: Record<string, NoteData>;
+    endnoteMap: Record<string, NoteData>;
     imageCounter: number;
     bookmarkCounter: number;
     imageOutputMode: 'base64' | 'skip';
     showParagraphNumber: boolean;
+    includeTableParagraphs: boolean;
     styleMap: Record<string, string>;
     listCounter: number;
     lastListType: string | null;
@@ -55,10 +84,13 @@ class OOXMLConverter {
         this.relationshipMap = {};
         this.styleMap = {};
         this.commentsMap = {};
+        this.footnoteMap = {};
+        this.endnoteMap = {};
         this.imageCounter = 1;
         this.bookmarkCounter = 1;
         this.imageOutputMode = 'base64';
         this.showParagraphNumber = true;
+        this.includeTableParagraphs = true;
         this.listCounter = 0;
         this.lastListType = null;
     }
@@ -69,6 +101,10 @@ class OOXMLConverter {
 
     setShowParagraphNumber(show: boolean) {
         this.showParagraphNumber = show;
+    }
+
+    setIncludeTableParagraphs(include: boolean) {
+        this.includeTableParagraphs = include;
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -135,8 +171,39 @@ class OOXMLConverter {
     }
 
     // ─────────────────────────────────────────────────────────────
-    // 样式定义解析
+    // 脚注 / 尾注提取解析（footnotes.xml / endnotes.xml）
+    // Word 会自动插入 id="0"（分隔线）和 id="-1"（续表分隔线），跳过这两个
     // ─────────────────────────────────────────────────────────────
+    parseNotes(notesXml: string, tagName: 'w:footnote' | 'w:endnote'): Record<string, NoteData> {
+        try {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(notesXml, 'text/xml');
+            const notes = doc.getElementsByTagName(tagName);
+            const map: Record<string, NoteData> = {};
+
+            for (let i = 0; i < notes.length; i++) {
+                const note = notes[i];
+                const id = note.getAttribute('w:id');
+                // 跳过 Word 自动插入的分隔线条目
+                if (!id || id === '0' || id === '-1') continue;
+
+                let text = '';
+                const tNodes = note.getElementsByTagName('w:t');
+                for (let j = 0; j < tNodes.length; j++) {
+                    text += tNodes[j].textContent || '';
+                }
+
+                map[id] = { id, text };
+            }
+
+            return map;
+        } catch (error) {
+            console.error(`Parse ${tagName} failed:`, error);
+            return {};
+        }
+    }
+
+
     parseStyles(stylesXml: string): Record<string, string> {
         try {
             const parser = new DOMParser();
@@ -181,6 +248,8 @@ class OOXMLConverter {
             let relsXml = '';
             let stylesXml = '';
             let commentsXml = '';
+            let footnotesXml = '';
+            let endnotesXml = '';
             this.images = {};
 
             for (let i = 0; i < parts.length; i++) {
@@ -203,6 +272,26 @@ class OOXMLConverter {
                         for (let j = 0; j < xmlData.childNodes.length; j++) {
                             if (xmlData.childNodes[j].nodeType === 1) {
                                 commentsXml = new XMLSerializer().serializeToString(xmlData.childNodes[j]);
+                                break;
+                            }
+                        }
+                    }
+                } else if (name === '/word/footnotes.xml') {
+                    const xmlData = part.getElementsByTagNameNS(pkgNs, 'xmlData')[0];
+                    if (xmlData) {
+                        for (let j = 0; j < xmlData.childNodes.length; j++) {
+                            if (xmlData.childNodes[j].nodeType === 1) {
+                                footnotesXml = new XMLSerializer().serializeToString(xmlData.childNodes[j]);
+                                break;
+                            }
+                        }
+                    }
+                } else if (name === '/word/endnotes.xml') {
+                    const xmlData = part.getElementsByTagNameNS(pkgNs, 'xmlData')[0];
+                    if (xmlData) {
+                        for (let j = 0; j < xmlData.childNodes.length; j++) {
+                            if (xmlData.childNodes[j].nodeType === 1) {
+                                endnotesXml = new XMLSerializer().serializeToString(xmlData.childNodes[j]);
                                 break;
                             }
                         }
@@ -256,6 +345,14 @@ class OOXMLConverter {
                 this.commentsMap = this.parseComments(commentsXml);
             }
 
+            if (footnotesXml) {
+                this.footnoteMap = this.parseNotes(footnotesXml, 'w:footnote');
+            }
+
+            if (endnotesXml) {
+                this.endnoteMap = this.parseNotes(endnotesXml, 'w:endnote');
+            }
+
             return documentXml;
         } catch (error: unknown) {
             const msg = error instanceof Error ? error.message : String(error);
@@ -275,6 +372,9 @@ class OOXMLConverter {
         if (options.imageMode) this.setImageMode(options.imageMode);
         if (options.showParagraphNumber !== undefined) {
             this.setShowParagraphNumber(options.showParagraphNumber);
+        }
+        if (options.includeTableParagraphs !== undefined) {
+            this.setIncludeTableParagraphs(options.includeTableParagraphs);
         }
         if (options.onProcessImage) {
             this.onProcessImage = options.onProcessImage;
@@ -433,13 +533,22 @@ class OOXMLConverter {
         const bookmarkName = refMatch[2];
         const display = cacheText || bookmarkName;
 
-        // 输出占位符，格式: {XREF:书签名:"缓存值"}
+        // 输出占位符，格式: {REF:书签名:"缓存值"}
         // PAGEREF 加上类型标注，方便还原时区分
         const placeholder = refType === 'PAGEREF'
             ? `{PAGEREF:${bookmarkName}:"${display}"}`
-            : `{XREF:${bookmarkName}:"${display}"}`;
+            : `{REF:${bookmarkName}:"${display}"}`;
 
         return { placeholder, nextIndex: j };
+    }
+
+    isOnOff(nodes: ArrayLike<Element>, tagName: string): boolean {
+        return Array.from(nodes)
+            .filter(n => n.nodeName === tagName)
+            .some(n => {
+                const val = n.getAttribute('w:val');
+                return val === null || !ONOFF_FALSE.has(val);
+            });
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -531,7 +640,47 @@ class OOXMLConverter {
                 // ── 跳过非 begin 的 fldChar run（separate/end 的残留）────────
                 if (fldChar) { i++; continue; }
 
+                // ── 脚注引用 ─────────────────────────────────────
+                const footnoteRef = child.getElementsByTagName('w:footnoteReference')[0];
+                if (footnoteRef) {
+                    const refId = footnoteRef.getAttribute('w:id');
+                    if (refId && this.footnoteMap[refId]) {
+                        const noteText = this.footnoteMap[refId].text;
+                        text += `<footnote id="${refId}">${noteText}</footnote>`;
+                    } else if (refId) {
+                        text += `<footnote id="${refId}"/>`;
+                    }
+                    i++;
+                    continue;
+                }
+
+                // ── 尾注引用 ─────────────────────────────────────
+                const endnoteRef = child.getElementsByTagName('w:endnoteReference')[0];
+                if (endnoteRef) {
+                    const refId = endnoteRef.getAttribute('w:id');
+                    if (refId && this.endnoteMap[refId]) {
+                        const noteText = this.endnoteMap[refId].text;
+                        text += `<endnote id="${refId}">${noteText}</endnote>`;
+                    } else if (refId) {
+                        text += `<endnote id="${refId}"/>`;
+                    }
+                    i++;
+                    continue;
+                }
+
                 // ── 普通 run ────────────────────────────────────
+                // 检测分页符/换行符
+                const brNodes = child.getElementsByTagName('w:br');
+                for (let k = 0; k < brNodes.length; k++) {
+                    const brType = brNodes[k].getAttribute('w:type');
+                    if (brType === 'page') {
+                        text += '{PAGEBREAK}';
+                    } else {
+                        // 普通换行符
+                        text += '\n';
+                    }
+                }
+
                 const textNodes = child.getElementsByTagName('w:t');
                 let runText = '';
                 for (let j = 0; j < textNodes.length; j++) {
@@ -541,21 +690,27 @@ class OOXMLConverter {
                 if (runText.trim()) {
                     const rPr = child.getElementsByTagName('w:rPr')[0];
                     if (rPr) {
-                        const bold = rPr.getElementsByTagName('w:b').length > 0;
-                        const italic = rPr.getElementsByTagName('w:i').length > 0;
+                        const bold = this.isOnOff(rPr.getElementsByTagName('w:b'), 'w:b')
+                            || this.isOnOff(rPr.getElementsByTagName('w:bCs'), 'w:bCs');
+                        const italic = this.isOnOff(rPr.getElementsByTagName('w:i'), 'w:i')
+                            || this.isOnOff(rPr.getElementsByTagName('w:iCs'), 'w:iCs');
+                        const strike = this.isOnOff(rPr.getElementsByTagName('w:strike'), 'w:strike')
+                            || this.isOnOff(rPr.getElementsByTagName('w:dstrike'), 'w:dstrike');
+
                         const uNodes = rPr.getElementsByTagName('w:u');
                         const underline = uNodes.length > 0;
-                        const strike = rPr.getElementsByTagName('w:strike').length > 0 || rPr.getElementsByTagName('w:dstrike').length > 0;
 
                         if (bold) runText = ` **${runText}** `;
                         if (italic) runText = ` _${runText}_ `;
                         if (underline) {
                             const uNode = uNodes[0] as Element;
                             const uType = uNode.getAttribute('w:val');
-                            if (uType && uType !== 'none' && uType !== 'single') {
-                                runText = `<u type="${uType}">${runText}</u>`;
-                            } else {
-                                runText = `<u>${runText}</u>`;
+                            if (uType !== 'none') {
+                                if (uType && uType !== 'single') {
+                                    runText = `<u type="${uType}">${runText}</u>`;
+                                } else {
+                                    runText = `<u>${runText}</u>`;
+                                }
                             }
                         }
                         if (strike) runText = `<s>${runText}</s>`;
@@ -601,45 +756,172 @@ class OOXMLConverter {
 
         return parts.join(' ') || ' ';
     }
-
-    // ─────────────────────────────────────────────────────────────
-    // 表格解析（修复：只取直接子 w:tr，避免嵌套表格行混入）
-    // ─────────────────────────────────────────────────────────────
-    parseTable(tableNode: Element, paragraphIndex: number): string {
-        // FIX: 只取直接子节点中的 w:tr，防止嵌套表格行混入导致行数错乱
+    parseTable(tableNode: Element, paragraphIndex: number, tableIndex: number): string {
         const directRows = Array.from(tableNode.childNodes).filter(
             (n) => n.nodeName === 'w:tr'
         ) as Element[];
 
         if (directRows.length === 0) return '';
 
-        const columnCount = Array.from(directRows[0].childNodes).filter(
-            (n) => n.nodeName === 'w:tc'
-        ).length;
-
-        const prefix = this.showParagraphNumber ? `§${paragraphIndex}|` : '';
-        let result = `[${prefix}TB:${directRows.length}x${columnCount}]\n`;
-
-        for (let i = 0; i < directRows.length; i++) {
-            const row = directRows[i];
-            // 同样只取直接子 w:tc
-            const cells = Array.from(row.childNodes).filter(
-                (n) => n.nodeName === 'w:tc'
-            ) as Element[];
-
-            const cellTexts = cells.map((c) => this.extractCellText(c));
-            const rowPrefix = this.showParagraphNumber ? `§${paragraphIndex}-R${i}` : `R${i}`;
-            const isHeader = i === 0;
-            const rowTag = isHeader
-                ? rowPrefix ? `[${rowPrefix}|H]` : `[H]`
-                : rowPrefix ? `[${rowPrefix}]` : `[]`;
-
-            result += `  ${rowTag} ${cellTexts.join(' | ')}\n`;
+        // ── 用第一行实际展开确定列数 ──────────────────────────
+        const firstRowCells = Array.from(directRows[0].childNodes)
+            .filter(n => n.nodeName === 'w:tc') as Element[];
+        let totalCols = 0;
+        for (const cell of firstRowCells) {
+            const gs = cell.getElementsByTagName('w:gridSpan')[0] as Element | undefined;
+            const span = gs ? Math.max(1, parseInt(gs.getAttribute('w:val') ?? '1', 10) || 1) : 1;
+            totalCols += span;
         }
 
+        if (totalCols === 0) return '';
+
+        //console.log(`[parseTable] T${tableIndex + 1}: ${directRows.length} rows x ${totalCols} cols`);
+
+        const grid: string[][] = Array.from({ length: directRows.length }, () =>
+            new Array(totalCols).fill('')
+        );
+        const vMergeActive: boolean[] = new Array(totalCols).fill(false);
+        const vMergeColSpan: number[] = new Array(totalCols).fill(1);
+
+        for (let r = 0; r < directRows.length; r++) {
+            const row = directRows[r];
+            const cells = Array.from(row.childNodes).filter(n => n.nodeName === 'w:tc') as Element[];
+
+            // ── 预扫描：确定本行哪些逻辑列有真实的 vMerge 延续格 ──
+            const rowVMergeContinueCols: Set<number> = new Set();
+            {
+                let scanCol = 0;
+                let scanPhysIdx = 0;
+                while (scanCol < totalCols && scanPhysIdx < cells.length) {
+                    if (vMergeActive[scanCol]) {
+                        // 这列被标记为 active，看物理格是否是延续格
+                        const cell = cells[scanPhysIdx];
+                        const tcPr = cell.getElementsByTagName('w:tcPr')[0] as Element | undefined;
+                        const vMergeNode = tcPr?.getElementsByTagName('w:vMerge')[0] as Element | undefined;
+                        const vMergeVal = vMergeNode?.getAttribute('w:val');
+                        const isContinue = vMergeNode !== undefined && vMergeVal !== 'restart';
+
+                        if (isContinue) {
+                            // 真实延续格，记录它覆盖的所有逻辑列
+                            const inheritSpan = vMergeColSpan[scanCol];
+                            for (let dc = 0; dc < inheritSpan; dc++) {
+                                if (scanCol + dc < totalCols) rowVMergeContinueCols.add(scanCol + dc);
+                            }
+                            scanPhysIdx++;
+                            scanCol += inheritSpan;
+                        } else {
+                            // 物理格不是延续格，说明这列的 vMerge 在本行结束
+                            scanCol++;
+                        }
+                    } else {
+                        // 非 active 列，消费一个物理格
+                        const cell = cells[scanPhysIdx];
+                        const tcPr = cell.getElementsByTagName('w:tcPr')[0] as Element | undefined;
+                        const gs = tcPr?.getElementsByTagName('w:gridSpan')[0] as Element | undefined;
+                        const colSpan = gs ? Math.max(1, parseInt(gs.getAttribute('w:val') ?? '1', 10) || 1) : 1;
+                        const effectiveSpan = Math.min(colSpan, totalCols - scanCol);
+                        scanPhysIdx++;
+                        scanCol += effectiveSpan;
+                    }
+                }
+            }
+
+            //console.log(`[parseTable] r=${r} rowVMergeContinueCols: [${Array.from(rowVMergeContinueCols).join(', ')}]`);
+
+            // ── 主循环 ────────────────────────────────────────
+            const newVMergeActive: boolean[] = new Array(totalCols).fill(false);
+            let col = 0;
+            let physIdx = 0;
+
+            while (col < totalCols) {
+                if (vMergeActive[col] && rowVMergeContinueCols.has(col)) {
+                    // 本行有真实延续格，填 MERGE:V
+                    const inheritSpan = vMergeColSpan[col];
+                    //console.log(`[parseTable] r=${r} col=${col} → MERGE:V (inheritSpan=${inheritSpan})`);
+                    for (let dc = 0; dc < inheritSpan; dc++) {
+                        if (col + dc < totalCols) {
+                            grid[r][col + dc] = '[MERGE:V]';
+                            newVMergeActive[col + dc] = true;
+                        }
+                    }
+                    // 消费对应的物理格
+                    physIdx++;
+                    col += inheritSpan;
+
+                } else if (vMergeActive[col] && !rowVMergeContinueCols.has(col)) {
+                    // vMerge 在本行结束，不填 MERGE:V，不消费物理格，让下面正常处理
+                    //console.log(`[parseTable] r=${r} col=${col} → vMerge ends`);
+                    vMergeActive[col] = false;
+                    // 不推进 col，继续走到 else 分支
+
+                } else {
+                    // 普通格：消费物理格（跳过 spurious vMerge continue）
+                    while (
+                        physIdx < cells.length &&
+                        (() => {
+                            const c = cells[physIdx];
+                            const tcPr = c.getElementsByTagName('w:tcPr')[0] as Element | undefined;
+                            const vm = tcPr?.getElementsByTagName('w:vMerge')[0] as Element | undefined;
+                            return vm !== undefined && vm.getAttribute('w:val') !== 'restart';
+                        })() &&
+                        !vMergeActive[col]
+                    ) {
+                        //console.log(`[parseTable] r=${r} col=${col} physIdx=${physIdx} → skip spurious vMerge continue`);
+                        physIdx++;
+                    }
+
+                    if (physIdx >= cells.length) break;
+
+                    const cell = cells[physIdx];
+                    const tcPr = cell.getElementsByTagName('w:tcPr')[0] as Element | undefined;
+                    const gs = tcPr?.getElementsByTagName('w:gridSpan')[0] as Element | undefined;
+                    const colSpan = gs ? Math.max(1, parseInt(gs.getAttribute('w:val') ?? '1', 10) || 1) : 1;
+                    const effectiveSpan = Math.min(colSpan, totalCols - col);
+                    const vMergeNode = tcPr?.getElementsByTagName('w:vMerge')[0] as Element | undefined;
+                    const vMergeVal = vMergeNode?.getAttribute('w:val');
+                    const isVMergeRestart = vMergeNode !== undefined && vMergeVal === 'restart';
+                    const cellText = this.extractCellText(cell);
+
+                    //console.log(`[parseTable] r=${r} col=${col} physIdx=${physIdx} vMerge=${vMergeVal ?? 'none'} colSpan=${colSpan} text="${cellText.slice(0, 20)}"`);
+
+                    grid[r][col] = cellText;
+                    for (let dc = 1; dc < effectiveSpan; dc++) {
+                        if (col + dc < totalCols) grid[r][col + dc] = '[MERGE:H]';
+                    }
+                    if (isVMergeRestart) {
+                        for (let dc = 0; dc < effectiveSpan; dc++) {
+                            if (col + dc < totalCols) {
+                                vMergeColSpan[col + dc] = effectiveSpan;
+                                newVMergeActive[col + dc] = true;
+                            }
+                        }
+                    }
+
+                    physIdx++;
+                    col += effectiveSpan;
+                }
+            }
+
+            for (let c = 0; c < totalCols; c++) {
+                vMergeActive[c] = newVMergeActive[c];
+            }
+
+            //console.log(`[parseTable] r=${r} grid: ${grid[r].join(' | ')}`);
+            //console.log(`[parseTable] r=${r} newVMergeActive: [${newVMergeActive.join(', ')}]`);
+        }
+
+        // ── 输出 ──────────────────────────────────────────────
+        let result = `[T${tableIndex + 1}:${directRows.length}x${totalCols}]\n`;
+        for (let r = 0; r < directRows.length; r++) {
+            const rowTag = r === 0
+                ? `[T${tableIndex + 1}-R${r}|H]`
+                : `[T${tableIndex + 1}-R${r}]`;
+            result += `  ${rowTag} ${grid[r].join(' | ')}\n`;
+        }
+
+        //console.log(`[parseTable] result:\n${result}`);
         return result;
     }
-
     // ─────────────────────────────────────────────────────────────
     // 样式映射（修复：正则匹配，覆盖含空格/大小写/中文等变体）
     // ─────────────────────────────────────────────────────────────
@@ -736,6 +1018,226 @@ class OOXMLConverter {
         return '';
     }
 
+    // 统计节点内所有 w:p 的数量（含嵌套），用于让 paragraphIndex 与 body.paragraphs 对齐
+    // @param skipTableContent 是否跳过表格内的段落（true = 不计入表格内段落）
+    private countParagraphs(node: Element, skipTableContent = false): number {
+        let count = 0;
+        const children = node.childNodes;
+        for (let i = 0; i < children.length; i++) {
+            const child = children[i] as Element;
+            if (child.nodeType !== 1) continue;
+            if (child.nodeName === 'w:p') {
+                count++;
+            } else if (child.nodeName === 'w:tbl' && skipTableContent) {
+                continue; // ← 只跳过子节点里出现的 w:tbl（嵌套表格），对自身无效
+            } else {
+                count += this.countParagraphs(child, skipTableContent);
+            }
+        }
+        return count;
+    }
+
+    // 检测段落是否是多段落 TOC 字段的起始标记
+    private isTOCFieldStart(paragraph: Element): boolean {
+        let hasBegin = false;
+        let hasTOCInstr = false;
+        let hasEnd = false;
+
+        const runs = paragraph.getElementsByTagName('w:r');
+        for (let i = 0; i < runs.length; i++) {
+            const fldChar = runs[i].getElementsByTagName('w:fldChar')[0];
+            const instrText = runs[i].getElementsByTagName('w:instrText')[0];
+
+            if (fldChar) {
+                const type = fldChar.getAttribute('w:fldCharType');
+                if (type === 'begin') hasBegin = true;
+                if (type === 'end') hasEnd = true;
+            }
+            if (instrText) {
+                if (/^TOC\b/.test((instrText.textContent || '').trim())) {
+                    hasTOCInstr = true;
+                }
+            }
+        }
+
+        // 多段落 TOC：有 begin + TOC 指令，但 end 在别的段落
+        return hasBegin && hasTOCInstr && !hasEnd;
+    }
+
+    // 统计单个段落内所有 fldChar 的 begin/end 数量，用于跟踪嵌套深度
+    private scanTOCFieldDepth(paragraph: Element): { begin: number; end: number } {
+        let begin = 0;
+        let end = 0;
+        const runs = paragraph.getElementsByTagName('w:r');
+        for (let i = 0; i < runs.length; i++) {
+            const fldChar = runs[i].getElementsByTagName('w:fldChar')[0];
+            if (!fldChar) continue;
+            const type = fldChar.getAttribute('w:fldCharType');
+            if (type === 'begin') begin++;
+            else if (type === 'end') end++;
+        }
+        return { begin, end };
+    }
+
+    // 检测段落样式是否为 TOC 样式（如 TOC1, TOC2, 目录 1, 目录 2 等）
+    private hasTOCStyle(paragraph: Element): boolean {
+        const styleNodes = paragraph.getElementsByTagName('w:pStyle');
+        if (styleNodes.length === 0) return false;
+
+        let style = styleNodes[0].getAttribute('w:val') ?? '';
+
+        // 尝试从 styleMap 解析出展示名
+        if (this.styleMap[style]) {
+            style = this.styleMap[style];
+        }
+
+        return /^TOC\b/i.test(style) || /^目录\s*\d/.test(style);
+    }
+
+    // 检测 w:sdt 是否包含 TOC（通过 w:docPartGallery 判断）
+    private isSdtTOC(sdtNode: Element): boolean {
+        const sdtPrNodes = sdtNode.getElementsByTagName('w:sdtPr');
+        if (sdtPrNodes.length === 0) return false;
+
+        const sdtPr = sdtPrNodes[0];
+        const docPartObjNodes = sdtPr.getElementsByTagName('w:docPartObj');
+        if (docPartObjNodes.length === 0) return false;
+
+        const docPartObj = docPartObjNodes[0];
+        const docPartGalleryNodes = docPartObj.getElementsByTagName('w:docPartGallery');
+        if (docPartGalleryNodes.length === 0) return false;
+
+        const val = docPartGalleryNodes[0].getAttribute('w:val') || '';
+        return val === 'Table of Contents';
+    }
+
+    // 处理 sdtContent 内的块级子节点（w:p / w:tbl / w:sdt / w:ins / w:moveTo / w:customXml），复用主循环逻辑
+    private async processSdtContent(
+        sdtContent: Element,
+        result: string,
+        paragraphIndex: number,
+        tableIndex: number,
+        doc: Document,
+    ): Promise<{ result: string; paragraphIndex: number; tableIndex: number }> {
+        const children = sdtContent.childNodes;
+        let out = result;
+        let pIdx = paragraphIndex;
+        let tIdx = tableIndex;
+
+        for (let i = 0; i < children.length; i++) {
+            const node = children[i] as Element;
+            if (node.nodeType !== 1) continue;
+
+            const nodeName = node.nodeName;
+
+            if (nodeName === 'w:tbl') {
+                this.listCounter = 0;
+                this.lastListType = null;
+
+                const tableDisplayIndex = pIdx + 1;
+                if (this.includeTableParagraphs) {
+                    const innerPCount = this.countParagraphs(node);
+                    pIdx += innerPCount;
+                }
+
+                out += this.parseTable(node, tableDisplayIndex, tIdx) + '\n';
+                tIdx++;
+            } else if (nodeName === 'w:p') {
+                const processed = await this.processParagraph(node, pIdx + 1, doc);
+                if (processed) {
+                    out += processed + '\n\n';
+                }
+                pIdx++;
+            } else if (
+                nodeName === 'w:ins' ||
+                nodeName === 'w:moveTo' ||
+                nodeName === 'w:customXml'
+            ) {
+                // Office JS body.paragraphs 包含这些容器内的段落，透明递归处理
+                const r = await this.processSdtContent(node, out, pIdx, tIdx, doc);
+                out = r.result;
+                pIdx = r.paragraphIndex;
+                tIdx = r.tableIndex;
+            }
+            // w:del / w:moveFrom：Office JS 不计入其段落，直接跳过
+        }
+
+        return { result: out, paragraphIndex: pIdx, tableIndex: tIdx };
+    }
+
+    // 处理单个段落节点，返回格式化后的文本行（不含尾部换行）
+    private async processParagraph(node: Element, displayIndex: number, doc: Document): Promise<string> {
+        const prefix = this.showParagraphNumber ? `§${displayIndex}|` : '';
+
+        // 处理图片段落
+        const imageIds = this.extractImageIds(node);
+        if (imageIds.length > 0) {
+            this.listCounter = 0;
+            this.lastListType = null;
+            for (const embedId of imageIds) {
+                const imgData = await this.processImage(embedId);
+                if (imgData) {
+                    return `[${prefix}IMG] ${imgData}`;
+                } else {
+                    return `[${prefix}IMG:placeholder]`;
+                }
+            }
+            return '';
+        }
+
+        // 样式名
+        const styleNodes = node.getElementsByTagName('w:pStyle');
+        let style = styleNodes.length > 0
+            ? styleNodes[0].getAttribute('w:val') ?? ''
+            : '';
+
+        // 如果 style 是 ID，尝试从 styleMap 解析出展示名
+        if (this.styleMap[style]) {
+            style = this.styleMap[style];
+        }
+
+        // 如果没有明确匹配到 Heading，尝试读取 outlineLvl
+        if (!/^heading\s*[1-9]$/i.test(style) && !/^标题\s*[1-9]$/.test(style) && !/^[1-9]$/.test(style)) {
+            const outlineLvlNodes = node.getElementsByTagName('w:outlineLvl');
+            if (outlineLvlNodes.length > 0) {
+                const val = outlineLvlNodes[0].getAttribute('w:val');
+                if (val !== null) {
+                    const level = parseInt(val, 10);
+                    if (!isNaN(level) && level >= 0 && level <= 8) {
+                        style = `Heading ${level + 1}`;
+                    }
+                }
+            }
+        }
+
+        const numFmt = this.extractNumFmt(node, doc);
+        const styleTag = this.resolveStyleTag(style, numFmt);
+
+        // ── 列表序号逻辑 ──────────────────────────────
+        let listNumber: number | null = null;
+        let finalTag: string;
+        if (styleTag === 'LB' || styleTag === 'LN') {
+            if (this.lastListType === styleTag) {
+                this.listCounter++;
+            } else {
+                this.listCounter = 1;
+                this.lastListType = styleTag;
+            }
+            listNumber = this.listCounter;
+            finalTag = `${styleTag}|${this.listCounter}`;
+        } else {
+            this.listCounter = 0;
+            this.lastListType = null;
+            finalTag = styleTag;
+        }
+
+        // 提取文本（传入列表编号，用于书签信息）
+        const text = this.extractParagraphText(node, listNumber).trim();
+        if (!text) return '';
+
+        return `[${prefix}${finalTag}] ${text}`;
+    }
+
     // ─────────────────────────────────────────────────────────────
     // 主转换逻辑
     // ─────────────────────────────────────────────────────────────
@@ -752,6 +1254,11 @@ class OOXMLConverter {
             this.listCounter = 0;
             this.lastListType = null;
             let paragraphIndex = 0;
+            let tableIndex = 0;
+            let inTOC = false;
+            let tocDepth = 0;
+            let tocByField = false;
+            let tocMarkerOutput = false;
 
             const children = body.childNodes;
 
@@ -761,101 +1268,128 @@ class OOXMLConverter {
 
                 const nodeName = node.nodeName;
 
-                // 白名单：只计 w:p 和 w:tbl，其余（w:sectPr、w:sdt、w:commentRangeEnd 等）全部跳过
-                // executor 的 parseBodyBlocks 采用相同策略，保证 §N 编号严格对齐
-                if (nodeName !== 'w:p' && nodeName !== 'w:tbl') continue;
-
-                paragraphIndex++;
-                const prefix = this.showParagraphNumber ? `§${paragraphIndex}|` : '';
-
-                // ── 表格 ──────────────────────────────────────────
-                if (nodeName === 'w:tbl') {
-                    // 表格打断列表序号
-                    this.listCounter = 0;
-                    this.lastListType = null;
-                    result += this.parseTable(node, paragraphIndex) + '\n';
+                // w:ins / w:moveTo / w:customXml：Office JS body.paragraphs 包含其内部段落
+                // 透明容器，递归处理（复用 processSdtContent）
+                if (
+                    nodeName === 'w:ins' ||
+                    nodeName === 'w:moveTo' ||
+                    nodeName === 'w:customXml'
+                ) {
+                    const r = await this.processSdtContent(
+                        node, result, paragraphIndex, tableIndex, doc as unknown as Document,
+                    );
+                    result = r.result;
+                    paragraphIndex = r.paragraphIndex;
+                    tableIndex = r.tableIndex;
                     continue;
                 }
 
+                // w:del / w:moveFrom：Office JS 不计入其段落，直接跳过
+                // w:bookmarkStart / w:bookmarkEnd / w:sectPr 等：不含段落，跳过
+                if (nodeName !== 'w:p' && nodeName !== 'w:tbl' && nodeName !== 'w:sdt') continue;
 
+                // ── 结构化文档标签 (sdt) ────────────────────────
+                if (nodeName === 'w:sdt') {
+                    if (this.isSdtTOC(node)) {
+                        const innerPCount = this.includeTableParagraphs
+                            ? this.countParagraphs(node)
+                            : this.countParagraphs(node, true);
+                        const tocStartIndex = paragraphIndex + 1;
+                        paragraphIndex += innerPCount;
+                        const tocEndIndex = paragraphIndex;
+
+                        const tocStartPrefix = this.showParagraphNumber ? `§${tocStartIndex}|` : '';
+                        const tocEndPrefix = this.showParagraphNumber ? `§${tocEndIndex}|` : '';
+                        result += `[${tocStartPrefix}TOC-START]\n\n`;
+                        result += `[${tocEndPrefix}TOC-END]\n\n`;
+                    } else {
+                        const sdtContentNodes = node.getElementsByTagName('w:sdtContent');
+                        if (sdtContentNodes.length > 0) {
+                            const sdtContent = sdtContentNodes[0];
+                            const r = await this.processSdtContent(
+                                sdtContent, result, paragraphIndex, tableIndex, doc as unknown as Document,
+                            );
+                            result = r.result;
+                            paragraphIndex = r.paragraphIndex;
+                            tableIndex = r.tableIndex;
+                        }
+                    }
+                    continue;
+                }
+
+                // ── 表格 ──────────────────────────────────────────
+                if (nodeName === 'w:tbl') {
+                    this.listCounter = 0;
+                    this.lastListType = null;
+
+                    const tableDisplayIndex = paragraphIndex + 1;
+                    if (this.includeTableParagraphs) {
+                        const innerPCount = this.countParagraphs(node);
+                        paragraphIndex += innerPCount;
+                    }
+
+                    result += this.parseTable(node, tableDisplayIndex, tableIndex) + '\n';
+                    tableIndex++;
+                    continue;
+                }
 
                 // ── 段落 ──────────────────────────────────────────
                 if (nodeName === 'w:p') {
-                    // 处理图片段落
-                    const imageIds = this.extractImageIds(node);
-                    if (imageIds.length > 0) {
-                        // 图片打断列表序号
-                        this.listCounter = 0;
-                        this.lastListType = null;
-                        for (const embedId of imageIds) {
-                            const imgData = await this.processImage(embedId);
-                            if (imgData) {
-                                result += `[${prefix}IMG] ${imgData}\n\n`;
-                            } else {
-                                result += `[${prefix}IMG:placeholder]\n\n`;
-                            }
+                    paragraphIndex++;
+
+                    const isTOCStart = this.isTOCFieldStart(node);
+                    const hasTOC = isTOCStart || this.hasTOCStyle(node);
+                    const fieldDepth = this.scanTOCFieldDepth(node);
+
+                    if (!inTOC) {
+                        if (isTOCStart) {
+                            inTOC = true;
+                            tocByField = true;
+                            tocDepth = fieldDepth.begin - fieldDepth.end;
+                            tocMarkerOutput = false;
+                        } else if (this.hasTOCStyle(node)) {
+                            inTOC = true;
+                            tocByField = false;
+                            tocDepth = 0;
+                            tocMarkerOutput = false;
                         }
-                        continue;
+                    } else if (tocByField) {
+                        tocDepth += fieldDepth.begin - fieldDepth.end;
                     }
 
-                    // 样式名
-                    const styleNodes = node.getElementsByTagName('w:pStyle');
-
-                    let style =
-                        styleNodes.length > 0
-                            ? styleNodes[0].getAttribute('w:val') ?? ''
-                            : '';
-
-                    // 如果 style 是 ID，尝试从 styleMap 解析出展示名
-                    if (this.styleMap[style]) {
-                        style = this.styleMap[style];
-                    }
-
-                    // 如果没有明确匹配到 Heading，尝试读取 outlineLvl
-                    if (!/^heading\s*[1-9]$/i.test(style) && !/^标题\s*[1-9]$/.test(style) && !/^[1-9]$/.test(style)) {
-                        const outlineLvlNodes = node.getElementsByTagName('w:outlineLvl');
-                        if (outlineLvlNodes.length > 0) {
-                            const val = outlineLvlNodes[0].getAttribute('w:val');
-                            if (val !== null) {
-                                const level = parseInt(val, 10);
-                                if (!isNaN(level) && level >= 0 && level <= 8) {
-                                    style = `Heading ${level + 1}`;
-                                }
-                            }
+                    if (inTOC) {
+                        if (!tocMarkerOutput) {
+                            const tocPrefix = this.showParagraphNumber ? `§${paragraphIndex}|` : '';
+                            result += `[${tocPrefix}TOC-START]\n\n`;
+                            tocMarkerOutput = true;
                         }
-                    }
 
-                    // FIX: 提取 numFmt 以准确区分有序/无序列表
-                    const numFmt = this.extractNumFmt(node, doc as unknown as Document);
-
-                    const styleTag = this.resolveStyleTag(style, numFmt);
-
-                    // ── 列表序号逻辑 ──────────────────────────────
-                    // 先计算列表编号，再提取文本（以便将编号传递给书签）
-                    let listNumber: number | null = null;
-                    let finalTag: string;
-                    if (styleTag === 'LB' || styleTag === 'LN') {
-                        // 同类型列表连续时累加，切换类型或从非列表进入时重置
-                        if (this.lastListType === styleTag) {
-                            this.listCounter++;
+                        let exitTOC = false;
+                        if (tocByField) {
+                            exitTOC = tocDepth <= 0;
                         } else {
-                            this.listCounter = 1;
-                            this.lastListType = styleTag;
+                            exitTOC = !hasTOC;
                         }
-                        listNumber = this.listCounter;
-                        finalTag = `${styleTag}|${this.listCounter}`;
-                    } else {
-                        // 非列表段落，重置列表状态
-                        this.listCounter = 0;
-                        this.lastListType = null;
-                        finalTag = styleTag;
+
+                        if (exitTOC) {
+                            const tocEndIndex = tocByField ? paragraphIndex : paragraphIndex - 1;
+                            const tocEndPrefix = this.showParagraphNumber ? `§${tocEndIndex}|` : '';
+                            result += `[${tocEndPrefix}TOC-END]\n\n`;
+
+                            inTOC = false;
+                            tocByField = false;
+                            tocDepth = 0;
+                        } else {
+                            continue;
+                        }
                     }
 
-                    // 提取文本（传入列表编号，用于书签信息）
-                    const text = this.extractParagraphText(node, listNumber).trim();
-                    if (!text) continue;
+                    const processed = await this.processParagraph(
+                        node, paragraphIndex, doc as unknown as Document,
+                    );
+                    if (!processed) continue;
 
-                    result += `[${prefix}${finalTag}] ${text}\n\n`;
+                    result += processed + '\n\n';
                 }
             }
 
@@ -874,10 +1408,13 @@ class OOXMLConverter {
         this.relationshipMap = {};
         this.styleMap = {};
         this.commentsMap = {};
+        this.footnoteMap = {};
+        this.endnoteMap = {};
         this.imageCounter = 1;
         this.bookmarkCounter = 1;
         this.listCounter = 0;
         this.lastListType = null;
+        this.includeTableParagraphs = true;
     }
 }
 

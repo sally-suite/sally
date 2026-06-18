@@ -7,7 +7,7 @@ RULES:
 - Do NOT use import/export statements. Write plain JavaScript code.
 - The final `return await pres.write({ outputType: 'base64' })` is appended automatically. Do NOT include it in your code.
 - Do NOT call `pres.writeFile()`.
-- Do NOT wrap your code in any function. Write the logic directly. The `pres` instance is available globally.
+- You MUST wrap each code chunk in an `await (async function() { ... })();` IIFE. This ensures that when multiple chunks are concatenated, any asynchronous operations (like loading icons) execute sequentially in the correct order. The `pres` instance is available globally.
 
 PPTXGENJS BEST PRACTICES:
 
@@ -27,30 +27,30 @@ PPTXGENJS BEST PRACTICES:
 
 6. The presentation instance (`pres`) is already initialized. Use it directly.
 
-7. `ROUNDED_RECTANGLE` should not be paired with rectangular accent overlays — they won't cover rounded corners. Use `RECTANGLE` instead.
+7. Shadow `offset` must be non-negative. To cast a shadow upward, use `angle: 270` with a positive offset — do NOT use a negative offset.
 
-8. When using `ROUNDED_RECTANGLE`, ALWAYS specify a `rectRadius` (e.g., `rectRadius: 0.1` or `0.05`). Omitting it or using extreme values results in poor design.
+8. Text boxes have internal margin by default. Set `margin: 0` when aligning text precisely with shapes or icons.
 
-9. Shadow `offset` must be non-negative. To cast a shadow upward, use `angle: 270` with a positive offset — do NOT use a negative offset.
-
-10. Text boxes have internal margin by default. Set `margin: 0` when aligning text precisely with shapes or icons.
-
-11. For multi-line text arrays, the last item does not need `breakLine: true`.
+9. For multi-line text arrays, the last item does not need `breakLine: true`.
+10. **NEVER use Emojis** (e.g., 🚀, ✅, 💡) in any text or as icons. Always use **Lucide icons** for visual elements.
 
 CODE TEMPLATE:
 
 ```javascript
-pres.layout = 'LAYOUT_16x9';  // or 'LAYOUT_16x10', 'LAYOUT_4x3', 'LAYOUT_WIDE'
-pres.author = 'Author Name';
-pres.title = 'Presentation Title';
+await (async function() {
+  pres.layout = 'LAYOUT_WIDE';  // or 'LAYOUT_16x9', 'LAYOUT_16x10', 'LAYOUT_4x3', 'LAYOUT_WIDE'
+  pres.author = 'Author Name';
+  pres.title = 'Presentation Title';
 
-let slide = pres.addSlide();
-slide.addText("Hello World!", { x: 0.5, y: 0.5, fontSize: 36, color: "363636" });
+  let slide = pres.addSlide();
+  slide.addText("Hello World!", { x: 0.5, y: 0.5, fontSize: 36, color: "363636" });
 
-// Add more slides and elements as needed...
+  // Example async call for icons
+  // const iconData = await iconToPng(lucide.Search, "000000");
 
-// NOTE: Do NOT include the write/return statement.
-// It is appended automatically after execution.
+  // NOTE: Do NOT include the write/return statement.
+  // It is appended automatically after execution.
+})();
 ```
 
 TEXT & FORMATTING:
@@ -139,12 +139,6 @@ slide.addShape(pres.shapes.LINE, {
   x: 1, y: 3, w: 5, h: 0, line: { color: "FF0000", width: 3, dashType: "dash" }
 });
 
-// Rounded rectangle (always set rectRadius)
-slide.addShape(pres.shapes.ROUNDED_RECTANGLE, {
-  x: 1, y: 1, w: 3, h: 2, fill: { color: "0088CC" },
-  rectRadius: 0.1 // Set a reasonable corner radius
-});
-
 // With transparency
 slide.addShape(pres.shapes.RECTANGLE, {
   x: 1, y: 1, w: 3, h: 2,
@@ -172,9 +166,37 @@ slide.addImage({
 });
 ```
 
+IMAGES WITH ASPECT RATIO
+
+When an image URL contains `w` and `h` query parameters indicating the original pixel dimensions (e.g., `https://sally-image.app/79762_82jky6_hesqxe.png?w=779&h=464`), you should maintain the aspect ratio when displaying it on the slide. These images are guaranteed to exist — use them directly without validation.
+
+**How to handle:**
+- Extract `w` and `h` from the URL query parameters.
+- Compute the aspect ratio, then set the display size proportionally.
+- Pass the full URL (including query parameters) directly to the `path` parameter.
+
+```javascript
+// Example: Image with w=800&h=600 in URL
+const imageUrl = "https://sally-image.app/79762_82jky6_hesqxe.png?w=800&h=600";
+const imgW = 800, imgH = 600; // extracted from URL query params
+const aspectRatio = imgW / imgH; // 800/600 ≈ 1.333
+const displayWidth = 4; // desired width in inches
+const displayHeight = displayWidth / aspectRatio; // ≈ 3 inches
+
+slide.addImage({
+  path: imageUrl,
+  x: 0.5, y: 0.8, w: displayWidth, h: displayHeight
+});
+```
+
+**Key points:**
+- Do NOT try to fetch or validate the image URL — just use it directly.
+- Always compute display dimensions from the aspect ratio to avoid distortion.
+- The `w` and `h` in the URL are the original image pixel dimensions, NOT the slide dimensions.
+
 ICONS:
 
-Use Lucide icons for visual enhancement. Icons are available in the global `lucide` object as SVG strings (e.g., `lucide.Search`, `lucide.AArrowDown`).
+Use Lucide icons for visual enhancement. Icons are available in the global `lucide` object as SVG strings (e.g., `lucide.Search`, `lucide.AArrowDown`). **STRICTLY FORBIDDEN**: Never use Emojis (e.g., 🚀, ✅) in slides; always use these Lucide icons instead.
 
 **Why Rasterize to PNG?**
 - **Universal Compatibility**: Ensures icons render correctly across all PowerPoint versions and platforms, avoiding issues with direct SVG rendering.
@@ -305,7 +327,6 @@ AVAILABLE SHAPES:
 - `pres.shapes.RECTANGLE`
 - `pres.shapes.OVAL`
 - `pres.shapes.LINE`
-- `pres.shapes.ROUNDED_RECTANGLE`
 
 AVAILABLE CHARTS:
 

@@ -67,7 +67,8 @@ export function encodeSlideMediaRels(layout: PresSlide | SlideLayout): Array<Pro
 							candidateRels
 								.filter(dupe => dupe.isDuplicate && dupe.path === rel.path)
 								.forEach(dupe => (dupe.data = rel.data))
-							throw new Error(`ERROR: Unable to read media: "${rel.path}"\n${String(ex)}`)
+							console.error(`ERROR: Unable to read media: "${rel.path}"\n${String(ex)}`)
+							return 'done'
 						}
 					}
 
@@ -90,7 +91,8 @@ export function encodeSlideMediaRels(layout: PresSlide | SlideLayout): Array<Pro
 									candidateRels
 										.filter(dupe => dupe.isDuplicate && dupe.path === rel.path)
 										.forEach(dupe => (dupe.data = rel.data))
-									reject(new Error(`ERROR! Unable to load image (https.get): ${rel.path}`))
+									console.error(`ERROR! Unable to load image (https.get): ${rel.path}`)
+									resolve('done')
 								})
 							})
 						})
@@ -122,7 +124,8 @@ export function encodeSlideMediaRels(layout: PresSlide | SlideLayout): Array<Pro
 							candidateRels
 								.filter(dupe => dupe.isDuplicate && dupe.path === rel.path)
 								.forEach(dupe => (dupe.data = rel.data))
-							reject(new Error(`ERROR! Unable to load image (xhr.onerror): ${rel.path}`))
+							console.error(`ERROR! Unable to load image (xhr.onerror): ${rel.path}`)
+							resolve('done')
 						}
 						// B: execute request
 						xhr.open('GET', rel.path)
@@ -160,7 +163,7 @@ export function encodeSlideMediaRels(layout: PresSlide | SlideLayout): Array<Pro
  * @return {Promise} promise
  */
 async function createSvgPngPreview(rel: ISlideRelMedia): Promise<string> {
-	return await new Promise((resolve, reject) => {
+	return await new Promise((resolve) => {
 		// A: Create
 		const image = new Image()
 
@@ -188,7 +191,8 @@ async function createSvgPngPreview(rel: ISlideRelMedia): Promise<string> {
 		}
 		image.onerror = () => {
 			rel.data = IMG_BROKEN
-			reject(new Error(`ERROR! Unable to load image (image.onerror): ${rel.path}`))
+			console.error(`ERROR! Unable to load image (image.onerror): ${rel.path}`)
+			resolve('done')
 		}
 
 		// C: Load image

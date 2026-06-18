@@ -15,6 +15,22 @@ export const login = async (licenseKey: string) => {
     }
 };
 
+export const activate = async (licenseKey: string) => {
+    const response = await fetch(`${SHEET_CHAT_SITE}/auth/activate`, {
+        method: 'POST',
+        body: JSON.stringify({
+            licenseKey
+        })
+    });
+    const result = await response.json();
+    if (result.code === 0) {
+        return result.data;
+    } else {
+        throw new Error(result.message);
+    }
+};
+
+
 export const sendSms = async (phone: string) => {
     const response = await fetch(`${SHEET_CHAT_SITE}/auth/sms/send`, {
         method: 'POST',

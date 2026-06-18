@@ -40,7 +40,7 @@ export interface ISlideItem {
 
 export interface ISlideService {
     insertTable: (value: string[][], options: ITableOption) => Promise<void>;
-    insertText: (value: string, options?: { type: 'svg' }) => Promise<void>;
+    insertText: (value: string, options?: { type: 'svg'|"html"|"text" }) => Promise<void>;
     insertImage: (base64: string, width?: number, height?: number, altTitle?: string, altDescription?: string) => Promise<void>;
     getSelectedText: () => Promise<string>;
     getDocumentContent: () => Promise<string>;
@@ -64,7 +64,7 @@ export interface ISlideService {
     chatWithPrompt?: (messages: any[], options: IChatWithPromptOptions) => Promise<string>;
     get_slides_overview: () => Promise<{ slides: SlideInfo[] }>;
     get_slide_detail: (slideId: string) => Promise<SlideInfo>;
-    get_selection: () => Promise<{ slides: string[], shapes: string[] }>;
+    get_selection: () => Promise<{ slides: string[], shapes: string[], width?: string, height?: string }>;
     add_slide: (params: {
         afterSlideId?: string;
         layoutName?: string;
@@ -121,6 +121,7 @@ export interface ISlideService {
         primaryColor?: string;
         fontFamily?: string;
     }) => Promise<{ affected: number }>;
+    clear_slide: (slideId: string) => Promise<{ success: boolean }>;
 }
 
 
@@ -279,6 +280,8 @@ export interface SlideInfo {
     shapes?: ShapeInfo[];
     texts?: string[];
     selected?: boolean;
+    width?: string;
+    height?: string;
 }
 
 export interface ShapeInfo {

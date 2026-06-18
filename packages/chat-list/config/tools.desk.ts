@@ -1,0 +1,1 @@
+export const globalTools = ['update_user_profile'] as string[];

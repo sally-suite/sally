@@ -11,8 +11,8 @@ import { IsSupportSystemRoleModel, IsSupportToolCallModel } from "chat-list/conf
 import taskExecListPrompt from 'chat-list/service/react/task_exec_list.md';
 import userApi from '@api/user';
 import conversationCompressionPrompt from './prompts/conversation_compression_prompt.md'
-import getToolSchema from "chat-list/tools/tool/get-tool-schema";
-import { getSkillInstruction, skillList } from 'chat-list/skills';
+import siegeTool from "chat-list/tools/siege";
+import { skillList } from 'chat-list/skills';
 import { MCPRegistry, adaptMCPTools } from 'chat-list/mcp';
 
 import { getMemory } from "chat-list/service/user-memory";
@@ -50,6 +50,7 @@ export type IToolFunction = (args: {
     from?: Sender,
     dataContext?: string,
     context?: ChatState,
+    plugin?: any,
     message?: IChatMessage,
     [x: string]: unknown
 }) => Promise<string | IChatMessage>;
@@ -65,6 +66,7 @@ export interface ITool {
     source?: 'native' | 'mcp';
     /** ID of the MCP server that provides this tool (when source === 'mcp') */
     mcpServerId?: string;
+    formatDisplayName?: (args: any) => string;
 }
 
 export interface IChatPlugin {
@@ -254,6 +256,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     };
     tools: string[] = [];
     dynamicTools: string[] = [];
+    dynamicSkills: { name: string, instruction: string }[] = [];
     agents: string[] = [];
     injectContext: () => Promise<string>;
     buildChatMessage(content: string | React.ReactNode, type: ChatMessageType = 'text', to?: string, role?: Role, alt?: string): IChatMessage {
@@ -487,7 +490,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }, {} as Record<string, any>);
 
         if (lazySourceTools.length > 0) {
-            // 第三个起：动态工具需要先 get_tool_schema
             const dynamicToolMap = this.dynamicTools.reduce((acc, toolName) => {
                 const found = toolMap[toolName];
                 if (found) acc[toolName] = found;
@@ -503,7 +505,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 };
             }).filter(Boolean);
 
-            const lazyTools = [getToolSchema, getSkillInstruction];
+            const lazyTools = [siegeTool];
             const lazyToolMap = lazyTools.reduce((acc, tool) => {
                 if (tool.name) acc[tool.name] = tool;
                 return acc;
@@ -531,7 +533,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 toolMap: {
                     ...defaultToolMap,   // 默认工具始终在 map 里
                     ...dynamicToolMap,   // 动态加载的工具
-                    ...lazyToolMap,      // get_tool_schema / get_skill_instruction
+                    ...lazyToolMap,      // siege tool
                 },
                 toolDescription,
                 skillDescription
@@ -565,24 +567,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const name = tool_call.function.name;
         const tool = toolMap[name];
         if (!tool) {
-            return `Tool '${name}' is not registered. Call 'get_tool_schema' with tool_names=['${name}'] first.`;
+            return `Tool '${name}' is not registered. Call 'siege' tool with command 'tool install ${name}' first.`;
         }
 
-        const displayName = tool.displayName || snakeToWords(name, false);
+        let displayName = tool.displayName || snakeToWords(name, false);
+        if (tool.formatDisplayName) {
+            displayName = tool.formatDisplayName(args);
+        }
         const msg = displayName;
 
-        if (name === 'get_tool_schema') {
-            const toolNames = args.tool_names as string[];
-            // add new tools to dynamicTools
-            // if dynamicTools.length > 3, remove old tools
-            const newTools = toolNames.filter(p => !this.dynamicTools.includes(p));
-            this.dynamicTools = this.dynamicTools.concat(newTools);
-            if (this.dynamicTools.length > 5) {
-                this.dynamicTools = this.dynamicTools.slice(this.dynamicTools.length - 5);
-            }
-            // clear buildTools cache
-            // this.buildTools.cache.clear();
-        }
         console.log('this.dynamicTools', this.dynamicTools)
 
         const toolMsg = showMessage(msg);
@@ -596,6 +589,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 },
                 message,
                 context: this.context,
+                plugin: this
                 // dataContext
             });
             if (typeof res == 'object' && res?.type == 'card') {
@@ -633,13 +627,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
         return null;
     };
-    summaryHistory = async (memory: IMessageBody[], maxLength = 30): Promise<IMessageBody[]> => {
-        const recentCount = 6;
-        const maxAllowed = recentCount * 2;
-
-        // 修复：用 tool_call_id 匹配，避免多个 tool 结果时误删
-        const safeCleanedMemory = memory.reduce<IMessageBody[]>((acc, msg) => {
+    /**
+     * Remove orphaned tool messages that don't have a matching assistant message with tool_calls
+     */
+    cleanOrphanedToolMessages = (memory: IMessageBody[]): IMessageBody[] => {
+        return memory.reduce<IMessageBody[]>((acc, msg) => {
             if (msg.role === 'tool') {
+                // Check if there's a preceding assistant message with matching tool_calls
                 const hasMatchingCall = acc.some(
                     m => m.role === 'assistant' &&
                         Array.isArray((m as any).tool_calls) &&
@@ -648,11 +642,20 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 if (hasMatchingCall) {
                     acc.push(msg);
                 }
+                // If no matching call found, drop this orphaned tool message
             } else {
                 acc.push(msg);
             }
             return acc;
         }, []);
+    };
+
+    summaryHistory = async (memory: IMessageBody[], maxLength = 30): Promise<IMessageBody[]> => {
+        const recentCount = 6;
+        const maxAllowed = recentCount * 2;
+
+        // 修复：用 tool_call_id 匹配，避免多个 tool 结果时误删
+        const safeCleanedMemory = this.cleanOrphanedToolMessages(memory);
 
         if (safeCleanedMemory.length <= maxLength) {
             return safeCleanedMemory;
@@ -670,7 +673,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
         const content = template(conversationCompressionPrompt, {
             input: JSON.stringify(memoryTextOnly, null, 2)
-        }) + '\n\n**IMPORTANT**: If there are any important user facts/preferences, update them using `save_memory`. If there are repeatable workflows, save them as permanent skills using `save_as_skill`.';
+        }) + '\n\n**IMPORTANT**: If there are any important user facts/preferences, update them using `update_user_profile`. If there are repeatable workflows, save them as permanent skills using `save_as_skill`.';
 
         const result = await this.context.chat({
             messages: [{ role: 'user', content: content }]
@@ -1017,11 +1020,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
             return await this.handleByReact(message, options);
         }
 
-        // let instruction = this.instruction;
-        // if (toolDescription) {
-        //     instruction += `\n\n## All available tools:\n${toolDescription}\n\nIMPORTANT RULES:\n\nRemember **call get_tool_schema to get tools schema**,then **call execute_tool to use tools**`;
-        // }
-
         let dataContext = '';
         if (this.injectContext) {
             const additionalContext = await this.injectContext();
@@ -1068,11 +1066,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 let instruction = this.instruction;
 
                 if (skillDescription) {
-                    instruction += `\n\n## All available skills:\n${skillDescription}\n\n**IMPORTANT RULES**:\n\n- If you want to use a skill that is not in the list, you must first call **get_skill_instruction** to get instruction of it.\n- You can use the \`save_as_skill\` tool to save repeatable complex workflows or technical instructions as a permanent skill tool.`;
+                    instruction += `\n\n## Available skills to install:\n${skillDescription}\n\n**IMPORTANT RULES**:\n- To use a skill, call \`siege "skill install <name>"\` to load its instructions.\n- To uninstall a skill, call \`siege "skill uninstall <name>"\`.`;
+                }
+
+                if (this.dynamicSkills && this.dynamicSkills.length > 0) {
+                    instruction += `\n\n## Installed Skills (SOPs):\n${this.dynamicSkills.map(s => `### ${s.name}\n${s.instruction}`).join('\n\n')}`;
                 }
 
                 if (toolDescription) {
-                    instruction += `\n\n## All available tools:\n${toolDescription}\n\n**IMPORTANT RULES**:\n\nIf you want to use a tool that is not in tools, you must first call **get_tool_schema** to get scheme of it. \n**You can only use 3 tools at the same time.**`;
+                    instruction += `\n\n## Available tools to install:\n${toolDescription}\n\n**IMPORTANT RULES**:\n- To use a tool not in your current list, call \`siege "tool install <name>"\`.\n- To remove a tool, call \`siege "tool uninstall <name>"\`. \n- **You can only have up to 5 dynamic tools installed at once.**`;
                 }
 
                 if (dataContext) {
@@ -1090,7 +1092,18 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
 
                 // 注入记忆行为指南
-                instruction += `\n\n## Memory Management Guide:\n- Use the \`save_memory\` tool to store and update long-term user facts and preferences (this updates the \`user_personal_profile\`).\n- **CRITICAL**: When the user says "remember this", "save this to memory", "please remember" (or in Chinese "请记住", "记住它", "保存到记忆"), you **MUST** call the \`save_memory\` tool to persist this information. Do not just acknowledge it verbally.\n- Use the \`save_as_skill\` tool specifically for repeatable complex workflows or technical instructions to save them as permanent tools.`;
+                instruction += `\n\n## Siege Meta-Management Guide:
+You have a single meta-tool \`siege(command: string)\` to manage your environment.
+- **Tools**: \`siege "tool search <query>"\`, \`siege "tool install <name>"\`, \`siege "tool uninstall <name>"\`.
+- **Skills**: \`siege "skill search <query>"\`, \`siege "skill install <name>"\`, \`siege "skill uninstall <name>"\`.
+- **Tasks**: \`siege "task create <description>"\`, \`siege "task update <id> <status> [summary]"\`, \`siege "task list [status]"\`.
+- **Memory**: \`siege "memory store <content>"\`, \`siege "memory retrieve <query>"\`, \`siege "memory list [page] [limit]"\`, \`siege "memory delete <index_or_id>"\`.
+
+## Memory Management Guide:
+- **User Profile**: When the user mentions permanent preferences, habits, or personal facts (e.g. "I prefer Python", "I am a frontend developer"), you **MUST** call \`update_user_profile\` to make it globally persistent.
+- **Dynamic Facts**: For unstructured, context-specific history, facts, or task notes that don't belong in a profile, use \`siege "memory store <content>"\`.
+- **Retrieval**: When you need to look up past historical context or temporary stored facts, use \`siege "memory retrieve <query>"\`.
+- Use \`siege "task create ..."\` for multi-step workflows.`;
 
                 const context: IMessageBody[] = []
                 if (IsSupportSystemRoleModel(tarModel)) {
@@ -1194,7 +1207,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         const invalidNames = invalidCalls.map(p => p.function.name).join(', ');
                         this.push({
                             role: 'user',
-                            content: `You can't use tool ${invalidNames} before you get schema of it, you must use 'get_tool_schema' to load schema first.`
+                            content: `You can't use tool ${invalidNames} before you get schema of it, you must use the 'siege' tool with command 'tool install <tool_name>' to load the schema first.`
                         });
                     }
                     const toolCalls = result.tool_calls.filter(p => toolMap[p.function.name]);
@@ -1246,7 +1259,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         const invalidNames = invalidCalls.map(p => p.function.name).join(', ');
                         this.push({
                             role: 'user',
-                            content: `You can't use tool ${invalidNames} before you get schema of it, you must use 'get_tool_schema' to load schema first.`
+                            content: `You can't use tool ${invalidNames} before you get schema of it, you must use the 'siege' tool with command 'tool install <tool_name>' to load the schema first.`
                         });
                     }
                     const toolCalls = result.tool_calls.filter(p => toolMap[p.function.name]);
@@ -1449,11 +1462,11 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
 
                 if (skillDescription) {
-                    instruction += `\n\n## All available skills:\n${skillDescription}\n\n**IMPORTANT RULES**:\n\n- If you want to use a skill that is not in the list, you must first call **get_skill_instruction** to get instruction of it.\n- You can use the \`save_as_skill\` tool to save repeatable complex workflows or technical instructions as a permanent skill tool.`;
+                    instruction += `\n\n## All available skills:\n${skillDescription}\n\n**IMPORTANT RULES**:\n\n- If you want to use a skill that is not in the list, you must use the 'siege' tool with command 'skill install <skill_name>' to load its instructions first.\n- You can use the \`save_as_skill\` tool to save repeatable complex workflows or technical instructions as a permanent skill tool.`;
                 }
 
                 if (toolDescription) {
-                    instruction += `\n\n## All available tools:\n${toolDescription}\n\n**IMPORTANT RULES**:\n\nIf you want to use a tool that is not in tools, you must first call **get_tool_schema** to get scheme of it. \n**You can only use 3 tools at the same time.**`;
+                    instruction += `\n\n## All available tools:\n${toolDescription}\n\n**IMPORTANT RULES**:\n\nIf you want to use a tool that is not in tools, you must use the 'siege' tool with command 'tool install <tool_name>' to load the schema first. \n**You can only use 3 tools at the same time.**`;
                 }
 
                 if (dataContext) {
@@ -1470,7 +1483,18 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
 
                 // 注入记忆行为指南
-                instruction += `\n\n## Memory Management Guide:\n- Use the \`save_memory\` tool to store and update long-term user facts and preferences (this updates the \`user_personal_profile\`).\n- **CRITICAL**: When the user says "remember this", "save this to memory", "please remember" (or in Chinese "请记住", "记住它", "保存到记忆"), you **MUST** call the \`save_memory\` tool to persist this information. Do not just acknowledge it verbally.\n- Use the \`save_as_skill\` tool specifically for repeatable complex workflows or technical instructions to save them as permanent tools.`;
+                instruction += `\n\n## Siege Meta-Management Guide:
+You have a single meta-tool \`siege(command: string)\` to manage your environment.
+- **Tools**: \`siege "tool search <query>"\`, \`siege "tool install <name>"\`, \`siege "tool uninstall <name>"\`.
+- **Skills**: \`siege "skill search <query>"\`, \`siege "skill install <name>"\`, \`siege "skill uninstall <name>"\`.
+- **Tasks**: \`siege "task create <description>"\`, \`siege "task update <id> <status> [summary]"\`, \`siege "task list [status]"\`.
+- **Memory**: \`siege "memory store <content>"\`, \`siege "memory retrieve <query>"\`, \`siege "memory list [page] [limit]"\`, \`siege "memory delete <index_or_id>"\`.
+
+## Memory Management Guide:
+- **User Profile**: When the user mentions permanent preferences, habits, or personal facts (e.g. "I prefer Python", "I am a frontend developer"), you **MUST** call \`update_user_profile\` to make it globally persistent.
+- **Dynamic Facts**: For unstructured, context-specific history, facts, or task notes that don't belong in a profile, use \`siege "memory store <content>"\`.
+- **Retrieval**: When you need to look up past historical context or temporary stored facts, use \`siege "memory retrieve <query>"\`.
+- Use \`siege "task create ..."\` for multi-step workflows.`;
 
                 const context: IMessageBody[] = []
                 // if (IsSupportSystemRoleModel(tarModel)) {
@@ -1635,7 +1659,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         const invalidNames = invalidCalls.map(p => p.function.name).join(', ');
                         this.push({
                             role: 'user',
-                            content: `You can't use tool ${invalidNames} before you get schema of it, you must use 'get_tool_schema' to load schema first.`
+                            content: `You can't use tool ${invalidNames} before you get schema of it, you must use the 'siege' tool with command 'tool install <tool_name>' to load the schema first.`
                         });
                     }
 
@@ -1756,5 +1780,9 @@ export type ChatState = {
     mcpRegistry?: MCPRegistry;
     /** Update the MCP Gateway URL and reconnect */
     setMCPGatewayUrl?: (url: string) => void;
+    /** Add a user-specified MCP server (direct connection, persisted to localStorage) */
+    addUserMCPServer?: (config: { name: string; description?: string; tag?: string; locale?: string | null; url: string }) => any;
+    /** Remove a user-added MCP server */
+    removeUserMCPServer?: (serverId: string) => void;
 };
 

@@ -9,7 +9,7 @@ export const main: ITool['func'] = async ({ commands }: { commands: IDocCommand[
     const result = await docApi.executeCommands(commands);
 
     const altersStructure = commands.some((cmd: any) => {
-        if (cmd.action === 'insert_after' || cmd.action === 'delete') return true;
+        if (cmd.action === 'insert_element' || cmd.action === 'delete') return true;
         if (cmd.action === 'replace_text' && cmd.new_text && cmd.new_text.includes('\n')) return true;
         return false;
     });
@@ -22,7 +22,7 @@ export const main: ITool['func'] = async ({ commands }: { commands: IDocCommand[
 
 export default {
     "name": "execute_commands",
-    "description": "Execute multiple document modification commands in a single batch operation. NOTE: For single operations, consider using the individual tools: apply_style, insert_after, delete_element, replace_cell, add_comment. Use this batch tool when you need to perform multiple operations at once. Commands support replace_text, apply_style, insert_after, delete, replace_cell, and add_comment. IMPORTANT: Process at most 20 commands per call to prevent output truncation. For long documents with many operations, split into multiple sequential calls and wait for each result before sending the next batch.",
+    "description": "Execute multiple document modification commands in a single batch operation. NOTE: For single operations, consider using the individual tools: apply_style, insert_element, delete_element, replace_cell, add_comment. Use this batch tool when you need to perform multiple operations at once. Commands support replace_text, apply_style, insert_element, delete, replace_cell, and add_comment. IMPORTANT: Process at most 20 commands per call to prevent output truncation. For long documents with many operations, split into multiple sequential calls and wait for each result before sending the next batch.",
     "parameters": {
         "type": "object",
         "properties": {
@@ -33,11 +33,11 @@ export default {
                     "properties": {
                         "action": {
                             "type": "string",
-                            "enum": ["replace_text", "apply_style", "insert_after", "delete", "replace_cell", "add_comment"]
+                            "enum": ["replace_text", "apply_style", "insert_element", "delete", "replace_cell", "add_comment"]
                         },
                         "anchor": {
                             "type": "string",
-                            "description": "The anchor of the paragraph or cell, e.g., '§1', '§2-R1'. Supports comma-separated multi-anchor: '§1,§3,§5' applies the exact same operation to all listed paragraphs, reducing total command count."
+                            "description": "The anchor of the paragraph or table, e.g., '§1', '§2' for paragraphs, 'T1' for tables, 'T1-R0' for table cells. Supports comma-separated multi-anchor: '§1,§3,§5' applies the exact same operation to all listed paragraphs, reducing total command count."
                         },
                         "new_text": {
                             "type": "string",
@@ -71,11 +71,11 @@ export default {
                         },
                         "style": {
                             "type": "string",
-                            "description": "Required for insert_after (e.g., 'H1', 'P')"
+                            "description": "Required for insert_element (e.g., 'H1', 'P')"
                         },
                         "text": {
                             "type": "string",
-                            "description": "Required for insert_after and add_comment. For add_comment, this is the text to search and annotate."
+                            "description": "Required for insert_element and add_comment. For add_comment, this is the text to search and annotate."
                         },
                         "comment": {
                             "type": "string",

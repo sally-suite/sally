@@ -49,7 +49,13 @@ const api = {
   addUserPrompt: 'POST /prompts/add_prompt',
   removeUserPrompt: 'POST /prompts/remove_prompt',
   getMonthlyQuota: 'POST /user/get_monthly_quota',
-  getInviteCode: 'GET /user/invite_code'
+  getInviteCode: 'GET /user/invite_code',
+  addSkill: 'POST /user/add_skill',
+  getSkills: 'POST /user/get_skills',
+  removeSkill: 'POST /user/remove_skill',
+  addProject: 'POST /project/add_project',
+  getProjects: 'POST /project/get_projects',
+  removeProject: 'POST /project/remove_project',
 };
 
 export default api;

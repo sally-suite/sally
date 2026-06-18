@@ -1,1 +1,0 @@
-export const SITE= "http://localhost:3001/doc-chat/index.html";

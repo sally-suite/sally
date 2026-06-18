@@ -5,7 +5,7 @@ import createByName from './create-by-name';
 // import createByData from './create-by-data'
 // import createByCondition from './create-by-condition'
 export const tools: ITool[] = [
-  createByName,
+  // createByName,
   // createByData,
   // createByCondition
 ];

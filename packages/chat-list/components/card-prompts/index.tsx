@@ -18,7 +18,7 @@ export default function CardPrompts() {
         navigate('/prompt-manage');
     }
     return (
-        <div className='flex flex-col text-sm mt-4 mb-96'>
+        <div className='flex flex-col text-sm mt-4 mb-2'>
             <h3 className='py-1 text-base flex flex-row items-center'>
                 {t('common.prompt')}
                 <Tooltip className='' tip={t('common.prompt_tip', 'Here are your saved prompts. Click to quickly send them to Sally.')}>

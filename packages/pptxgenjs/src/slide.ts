@@ -11,6 +11,7 @@ import {
 	IChartOpts,
 	IChartOptsLib,
 	IOptsChartData,
+	ImageResolver,
 	ISlideObject,
 	ISlideRel,
 	ISlideRelChart,
@@ -46,7 +47,7 @@ export default class Slide {
 	public _slideNumberProps: SlideNumberProps
 	public _slideObjects: ISlideObject[]
 	public _newAutoPagedSlides: PresSlide[]
-	public _imageCache: { [key: string]: string }
+	public _imageCache: ImageResolver
 
 	constructor(params: {
 		addSlide: (options?: AddSlideProps) => PresSlide
@@ -57,7 +58,7 @@ export default class Slide {
 		slideRId: number
 		slideNumber: number
 		slideLayout?: SlideLayout
-		imageCache?: { [key: string]: string }
+		imageCache?: ImageResolver
 	}) {
 		this.addSlide = params.addSlide
 		this.getSlide = params.getSlide

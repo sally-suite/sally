@@ -245,7 +245,7 @@ export const proxyImage = async (url: string): Promise<string> => {
         const timeoutPromise = new Promise<string>((resolve) => {
             setTimeout(() => resolve(''), 10000); // 超时10秒返回空字符串
         });
-        console.log(url)
+        console.log('proxyImage url', url);
         const imageData = imageApi.get(url);
         console.log(imageData)
         if (imageData) {

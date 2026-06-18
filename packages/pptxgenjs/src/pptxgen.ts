@@ -79,6 +79,7 @@ import {
 } from './core-enums'
 import {
 	AddSlideProps,
+	ImageResolver,
 	IPresentationProps,
 	PresLayout,
 	PresSlide,
@@ -226,15 +227,16 @@ export default class PptxGenJS implements IPresentationProps {
 	}
 
 	/**
-	 * Image cache (key: path, value: base64)
-	 * @type {{ [key: string]: string }}
+	 * Image resolver function
+	 * - Takes an image path/URL and returns the cached base64 data, or undefined if not cached
+	 * @type {ImageResolver}
 	 */
-	private _imageCache: { [key: string]: string }
-	public set imageCache(value: { [key: string]: string }) {
+	private _imageCache: ImageResolver
+	public set imageCache(value: ImageResolver) {
 		this._imageCache = value
 	}
 
-	public get imageCache(): { [key: string]: string } {
+	public get imageCache(): ImageResolver {
 		return this._imageCache
 	}
 

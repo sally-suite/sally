@@ -43,6 +43,9 @@ const api = {
   addBookmark: 'POST /bookmark/add_bookmark',
   getBookmarkList: 'POST /bookmark/get_bookmarks',
   removeBookmark: 'POST /bookmark/remove_bookmark',
+  addProject: 'POST /project/add_project',
+  getProjects: 'POST /project/get_projects',
+  removeProject: 'POST /project/remove_project',
   searchPapers: 'POST /search/scholar/search_papers',
   searchScholar: 'POST /search/scholar/search_scholar',
   getCitation: 'POST /search/scholar/get_citation',
@@ -51,7 +54,29 @@ const api = {
   addUserPrompt: 'POST /prompts/add_prompt',
   removeUserPrompt: 'POST /prompts/remove_prompt',
   getMonthlyQuota: 'POST /user/get_monthly_quota',
-  getInviteCode: 'GET /user/invite_code'
+  getInviteCode: 'GET /user/invite_code',
+  addSkill: 'POST /user/add_skill',
+  getSkills: 'POST /user/get_skills',
+  removeSkill: 'POST /user/remove_skill',
+
+  sendSms: 'POST /auth/sms/send',
+  verifySms: 'POST /auth/sms/verify',
+
+  fileRead: 'POST /file/read',
+  fileWrite: 'POST /file/write',
+  fileList: 'POST /file/list',
+  fileDelete: 'POST /file/delete',
+  fileStat: 'POST /file/stat',
+  fileExists: 'POST /file/exists',
+  fileMkdir: 'POST /file/mkdir',
+  fileRmdir: 'POST /file/rmdir',
+  fileDownloadUrl: 'POST /file/download_url',
+  execute: 'POST /cli/execute',
+  executeStream: 'STREAM /cli/stream',
+
+  addMemory: 'POST /user/add_memory',
+  getMemories: 'POST /user/get_memories',
+  removeMemory: 'POST /user/remove_memory',
 };
 
 export default api;

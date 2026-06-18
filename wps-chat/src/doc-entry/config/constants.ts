@@ -1,1 +1,0 @@
-export const SITE = "https://www.sally.bot/wps-chat";

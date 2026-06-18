@@ -39,16 +39,28 @@ const api = {
   getPlan: 'POST /plans/get_plan',
   getPlanList: 'POST /plans/get_plans',
   removePlan: 'POST /plans/remove_plan',
+  imageProxy: 'PROXY /images/proxy',
   addBookmark: 'POST /bookmark/add_bookmark',
   getBookmarkList: 'POST /bookmark/get_bookmarks',
   removeBookmark: 'POST /bookmark/remove_bookmark',
+  addProject: 'POST /project/add_project',
+  getProjects: 'POST /project/get_projects',
+  removeProject: 'POST /project/remove_project',
+  searchPapers: 'POST /search/scholar/search_papers',
+  searchScholar: 'POST /search/scholar/search_scholar',
+  getCitation: 'POST /search/scholar/get_citation',
   getProviderModels: 'POST /models/get_provider_models',
   getUserPrompts: 'POST /prompts/get_prompts',
   addUserPrompt: 'POST /prompts/add_prompt',
   removeUserPrompt: 'POST /prompts/remove_prompt',
   getMonthlyQuota: 'POST /user/get_monthly_quota',
-  getInviteCode: 'GET /user/invite_code'
-
+  getInviteCode: 'GET /user/invite_code',
+  addSkill: 'POST /user/add_skill',
+  getSkills: 'POST /user/get_skills',
+  removeSkill: 'POST /user/remove_skill',
+  
+  sendSms: 'POST /auth/sms/send',
+  verifySms: 'POST /auth/sms/verify'
 };
 
 export default api;

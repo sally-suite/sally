@@ -191,7 +191,7 @@ async function applyShapeStyle(shape: any, style: ShapeStyle): Promise<void> {
     }
     if (style.borderColor !== undefined || style.borderWidth !== undefined || style.borderStyle !== undefined) {
         const line = await shape.Line;
-        if (style.borderStyle === "none") {
+        if (style.borderStyle === "none" || style.borderWidth === 0) {
             line.Visible = false;
         } else {
             line.Visible = true;
@@ -436,6 +436,12 @@ export async function get_slides_overview(): Promise<{
  * 对应 ISlideService.get_slide_detail
  */
 export async function get_slide_detail(slideId: string): Promise<SlideInfo> {
+    const app = getApp();
+    const presentation = await app.ActivePresentation;
+    const pageSetup = await presentation.PageSetup;
+    const slideWidth = await pageSetup.SlideWidth;
+    const slideHeight = await pageSetup.SlideHeight;
+
     const slide = await getSlideById(slideId);
     const num = await slide.SlideIndex;
     const shapes = await slide.Shapes;
@@ -455,6 +461,8 @@ export async function get_slide_detail(slideId: string): Promise<SlideInfo> {
         num,
         shapes: shapeInfos,
         texts,
+        width: `${round2(slideWidth / INCH_TO_POINTS)}in`,
+        height: `${round2(slideHeight / INCH_TO_POINTS)}in`,
     };
 }
 
@@ -462,8 +470,13 @@ export async function get_slide_detail(slideId: string): Promise<SlideInfo> {
  * 获取当前选区（选中的幻灯片和形状 ID）
  * 对应 ISlideService.get_selection
  */
-export async function get_selection(): Promise<{ slides: string[]; shapes: ShapeInfo[] }> {
+export async function get_selection(): Promise<{ slides: string[]; shapes: ShapeInfo[], width?: string, height?: string }> {
     const app = getApp();
+    const presentation = await app.ActivePresentation;
+    const pageSetup = await presentation.PageSetup;
+    const slideWidth = await pageSetup.SlideWidth;
+    const slideHeight = await pageSetup.SlideHeight;
+
     const selection = await app.ActiveWindow.Selection;
     const selType = await selection.Type;
     console.log(selType)
@@ -495,7 +508,12 @@ export async function get_selection(): Promise<{ slides: string[]; shapes: Shape
         slideIds.push(String(sid));
     }
 
-    return { slides: slideIds, shapes };
+    return {
+        slides: slideIds,
+        shapes,
+        width: `${round2(slideWidth / INCH_TO_POINTS)}in`,
+        height: `${round2(slideHeight / INCH_TO_POINTS)}in`,
+    };
 }
 
 /**
@@ -541,6 +559,15 @@ export async function add_slide(params: {
 
     const newSlide = await slides.Item(insertIndex);
     const newId = await newSlide.SlideID;
+
+    // 清除默认占位符元素（如标题框、内容框等），提供空白画布
+    const shapes = await newSlide.Shapes;
+    const shapeCount = await shapes.Count;
+    for (let i = shapeCount; i >= 1; i--) {
+        const shape = await shapes.Item(i);
+        await shape.Delete();
+    }
+
     return { slideId: String(newId), num: insertIndex };
 }
 
@@ -555,6 +582,29 @@ export async function delete_slide(slideId: string): Promise<{ success: boolean 
         return { success: true };
     } catch (e) {
         console.error("delete_slide 失败:", e);
+        return { success: false };
+    }
+}
+
+/**
+ * 清空幻灯片中的所有内容（删除所有形状，保留幻灯片本身）
+ * 对应 ISlideService.clear_slide
+ */
+export async function clear_slide(slideId: string): Promise<{ success: boolean }> {
+    try {
+        const slide = await getSlideById(slideId);
+        const shapes = await slide.Shapes;
+        const count = await shapes.Count;
+
+        // 从后往前遍历删除，避免索引变化问题
+        for (let i = count; i >= 1; i--) {
+            const shape = await shapes.Item(i);
+            await shape.Delete();
+        }
+
+        return { success: true };
+    } catch (e) {
+        console.error("clear_slide 失败:", e);
         return { success: false };
     }
 }

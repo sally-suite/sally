@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Button from "chat-list/components/button";
 import { Textarea } from "chat-list/components/ui/textarea";
-import { StreamingMarkdownProcessor } from 'chat-list/utils';
+import { StreamingMarkdownProcessor, platform, openUrl } from 'chat-list/utils';
 import { chatByTemplate } from 'chat-list/service/message';
 import prompt from './prompt.md';
 import Markdown from 'chat-list/components/markdown';
@@ -363,12 +363,18 @@ const LatexToWordConverter = () => {
         const result = taskResults[name];
         if (!result) return;
 
+        const isWps = platform() === 'wps';
+
         if (result.dataUrl) {
-            const a = document.createElement('a');
-            a.href = result.dataUrl;
-            a.target = '_blank';
-            a.download = `${name}.docx`;
-            a.click();
+            if (isWps) {
+                openUrl(result.dataUrl);
+            } else {
+                const a = document.createElement('a');
+                a.href = result.dataUrl;
+                a.target = '_blank';
+                a.download = `${name}.docx`;
+                a.click();
+            }
             return;
         }
 
@@ -392,11 +398,15 @@ const LatexToWordConverter = () => {
                 [name]: { ...prev[name], dataUrl }
             }));
 
-            const a = document.createElement('a');
-            a.href = dataUrl;
-            a.target = '_blank';
-            a.download = `${name}.docx`;
-            a.click();
+            if (isWps) {
+                openUrl(dataUrl);
+            } else {
+                const a = document.createElement('a');
+                a.href = dataUrl;
+                a.target = '_blank';
+                a.download = `${name}.docx`;
+                a.click();
+            }
         } catch (err: any) {
             console.error('Download failed:', err);
             setError(err.message || 'Download failed');

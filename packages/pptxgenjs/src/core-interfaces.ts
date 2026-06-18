@@ -9,6 +9,14 @@ import { CHART_NAME, PLACEHOLDER_TYPE, SHAPE_NAME, SLIDE_OBJECT_TYPES, TEXT_HALI
 // ==========
 
 /**
+ * Image resolver function
+ * - Takes an image path/URL and returns the cached base64 data, or undefined if not cached
+ * @param path - image path or URL
+ * @returns base64 data string, or undefined if not cached
+ */
+export type ImageResolver = (path: string) => string | undefined
+
+/**
  * Coordinate number - either:
  * - Inches (0-n)
  * - Percentage (0-100)
@@ -1801,10 +1809,11 @@ export interface SlideBaseProps {
 
 	background?: BackgroundProps
 	/**
-	 * Image cache (key: path, value: base64)
+	 * Image resolver function
+	 * - Takes an image path/URL and returns the cached base64 data, or undefined if not cached
 	 * @since v4.0.2
 	 */
-	_imageCache?: { [key: string]: string }
+	_imageCache?: ImageResolver
 	/**
 	 * @deprecated v3.3.0 - use `background`
 	 */
@@ -1881,10 +1890,11 @@ export interface PresentationProps {
 	theme: ThemeProps
 	title: string
 	/**
-	 * Image cache (key: path, value: base64)
+	 * Image resolver function
+	 * - Takes an image path/URL and returns the cached base64 data, or undefined if not cached
 	 * @since v4.0.2
 	 */
-	imageCache?: { [key: string]: string }
+	imageCache?: ImageResolver
 }
 // PRIVATE interface
 export interface IPresentationProps extends PresentationProps {

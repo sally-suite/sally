@@ -91,7 +91,7 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
             <div className={cn([
                 "message",
                 message.position,
-                "transition-all duration-300 ease-out transform",
+                "transition-[transform,opacity] duration-300 ease-out",
                 isVisible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
             ])}>
                 <div className='message-main'>
@@ -108,7 +108,7 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
             <div className={cn([
                 "message",
                 message.position,
-                "transition-all duration-300 ease-out transform",
+                "transition-[transform,opacity] duration-300 ease-out",
                 isVisible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
             ])}>
                 <div className='message-main group'>

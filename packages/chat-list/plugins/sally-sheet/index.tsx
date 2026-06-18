@@ -1,8 +1,6 @@
 import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage } from "chat-list/types/message";
-import { IMessageBody } from "chat-list/types/chat";
 import instruction from './promps/instruction.md';
-import CardFormulaInfo from "chat-list/components/card-sheet-info";
 import React from "react";
 import i18n from 'chat-list/locales/i18n';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
@@ -10,7 +8,6 @@ import CardIntroduce from 'chat-list/components/card-introduce';
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 import ContextSheet from "chat-list/components/context-sheet";
 import { ISheetInfo } from "chat-list/types/api/sheet";
-import sheetApi from '@api/sheet';
 
 /**
  * Main service, task split ,plan
@@ -33,7 +30,8 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   fileConfig = {
     accept: {
       text: true,
-      image: true
+      image: true,
+      xlsx: true,
     },
     maxSize: 20 * 1014 * 1024,
     maxFiles: 5,
@@ -95,26 +93,8 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  conversationMemory: IMessageBody[] = [];
-  currentTask: { name: string, requirement: string };
-  step = 0;
-
-  confirmSheetInfo = async (): Promise<string> => {
-    return new Promise((resolve) => {
-      this.context.appendMsg(this.buildChatMessage(
-        <CardFormulaInfo onSubmit={(content) => {
-          resolve(content);
-        }} />, 'card'));
-    });
-  };
-  tools = ['get_values_by_range', 'set_values_by_range', 'code_interpreter', 'create_table', 'create_pivot_table', 'create_pivot_chart', 'get_pivot_tables', 'search', 'get_page_content', 'python_interpreter', 'create_slide'];
+  tools = ['get_values_by_range', 'set_values_by_range', 'code_interpreter', 'create_pivot_table', 'create_pivot_chart', 'get_pivot_tables', 'search', 'get_page_content', 'python_interpreter', 'create_slide'];
   agents = ['intelligent', 'translate', 'vision', 'coder', 'python'];
-  // injectContext = async () => {
-  //   return await getSheetInfo()
-  // }
-  // getTableImage: () => Promise<any>;
-  // analyzeDataRange: (content: string) => Promise<void>;
-  // showSheetInfo: (message: IChatMessage) => void;
   renderMessageContext = (context: string) => {
     const sheetInfo: ISheetInfo = JSON.parse(context);
     return (
@@ -127,17 +107,6 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     if (!message.content) {
       setTyping(false);
       return;
-    }
-    // if (message.mentions.length == 0 && this.memory.length == 0) {
-    //   setTyping(true);
-
-    //   await (this as any).showSheetInfo(message);
-    //   return;
-    // }
-    const sheetInfo = await sheetApi.getSheetInfo();
-    if (sheetInfo) {
-      const activeRange = sheetInfo.activeRange;
-      await sheetApi.activeSheet(sheetInfo.current, activeRange);
     }
     return await super.onReceive(message);
   };

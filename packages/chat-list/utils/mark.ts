@@ -30,6 +30,129 @@ mermaid.initialize({
 
 let __mermaid_id_counter = 0;
 
+function isDrawioXml(script: string): boolean {
+    const content = script?.trim();
+    if (!content) return false;
+    return content.startsWith('<mxGraphModel') || content.includes('<mxfile');
+}
+
+function normalizeMxGraphXml(content: string): string {
+    const xml = content.trim();
+    if (!xml) return xml;
+    if (xml.startsWith('<mxGraphModel')) return xml;
+    if (!xml.includes('<mxfile')) return xml;
+
+    try {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(xml, 'text/xml');
+        const graphModel = doc.querySelector('mxGraphModel');
+        if (graphModel) {
+            return graphModel.outerHTML;
+        }
+    } catch (error) {
+        console.error('[Drawio] normalize xml error:', error);
+    }
+
+    return xml;
+}
+
+// 自定义 remark 插件：在 mdast 中将 ```drawio 代码块渲染为内联 SVG HTML
+const remarkDrawioPlugin: Plugin = function () {
+    return async function transformer(tree) {
+        const promises: Promise<void>[] = [];
+
+        visit(tree, 'code', (node: any) => {
+            const language = (node.lang || '').toLowerCase();
+            const code = node.value || '';
+            const isDrawioLanguage = ['drawio', 'draw-io', 'mxgraph'].includes(language);
+            const canRenderAsXml = isDrawioLanguage || (language === 'xml' && isDrawioXml(code));
+
+            if (!canRenderAsXml || !code.trim()) {
+                return;
+            }
+
+            promises.push((async () => {
+                try {
+                    const { Graph, ModelXmlSerializer, FitPlugin } = await import('@maxgraph/core');
+                    const host = document.createElement('div');
+                    host.style.position = 'fixed';
+                    host.style.left = '-2000px';
+                    host.style.top = '-2000px';
+                    host.style.overflow = 'visible';
+                    host.style.width = '1200px';
+                    host.style.height = '800px';
+                    host.style.background = '#ffffff';
+                    document.body.appendChild(host);
+
+                    let graph: any = null;
+                    try {
+                        graph = new Graph(host);
+                        graph.setEnabled(false);
+                        graph.popupMenuHandler?.setEnabled(false);
+
+                        const serializer = new ModelXmlSerializer((graph as any).model);
+                        serializer.import(normalizeMxGraphXml(code));
+
+                        const fitPlugin = graph.getPlugin<InstanceType<typeof FitPlugin>>('FitPlugin');
+                        if (fitPlugin && typeof (fitPlugin as any).fit === 'function') {
+                            (fitPlugin as any).fit();
+                        } else if (typeof (graph as any).fit === 'function') {
+                            (graph as any).fit();
+                            (graph as any).center?.();
+                        }
+
+                        const bounds = graph.getGraphBounds?.();
+                        if (bounds && Number.isFinite(bounds.width) && Number.isFinite(bounds.height) && bounds.width > 0 && bounds.height > 0) {
+                            const padding = 24;
+                            const exportWidth = Math.ceil(bounds.width + padding * 2);
+                            const exportHeight = Math.ceil(bounds.height + padding * 2);
+                            host.style.width = `${Math.max(320, exportWidth)}px`;
+                            host.style.height = `${Math.max(240, exportHeight)}px`;
+
+                            const dx = padding - bounds.x;
+                            const dy = padding - bounds.y;
+                            if (graph.view?.scaleAndTranslate) {
+                                graph.view.scaleAndTranslate(1, dx, dy);
+                            } else if (graph.view?.setTranslate) {
+                                graph.view.setTranslate(dx, dy);
+                                graph.view.setScale?.(1);
+                            }
+                        }
+
+                        const captureWidth = Math.max(host.scrollWidth, host.clientWidth, 320);
+                        const captureHeight = Math.max(host.scrollHeight, host.clientHeight, 240);
+                        const canvas = await html2canvas(host, {
+                            backgroundColor: '#ffffff',
+                            width: captureWidth,
+                            height: captureHeight,
+                            windowWidth: captureWidth,
+                            windowHeight: captureHeight,
+                            scrollX: 0,
+                            scrollY: 0
+                        });
+
+                        const dataUrl = canvas.toDataURL('image/png');
+                        node.type = 'html';
+                        node.value = `<img src="${dataUrl}" width="${canvas.width}" height="${canvas.height}" alt="drawio" />`;
+                        node.lang = undefined;
+                    } finally {
+                        try {
+                            graph?.destroy?.();
+                        } catch (error) {
+                            console.error('[Drawio] destroy error:', error);
+                        }
+                        document.body.removeChild(host);
+                    }
+                } catch (error) {
+                    console.error('[Drawio] rendering error:', error);
+                }
+            })());
+        });
+
+        await Promise.all(promises);
+    };
+};
+
 // 自定义 remark 插件：在 mdast 中将 ```mermaid 代码块渲染为内联 SVG HTML
 const remarkMermaidPlugin: Plugin = function () {
     return async function transformer(tree) {
@@ -105,46 +228,14 @@ const remarkMermaidPlugin: Plugin = function () {
 
                         const id = `mermaid-${Date.now()}-${__mermaid_id_counter++}`;
 
-                        if (typeof document !== 'undefined' && mermaid && (mermaid as any).mermaidAPI && typeof (mermaid as any).mermaidAPI.render === 'function') {
-                            const temp = document.createElement('div');
-                            temp.style.position = 'absolute';
-                            temp.style.left = '-9999px';
-                            temp.style.top = '0';
-                            temp.style.width = `${desiredWidth}px`;
-                            temp.style.height = 'auto';
-                            document.body.appendChild(temp);
-
-                            try {
-                                await new Promise<void>((resolve, reject) => {
-                                    try {
-                                        (mermaid as any).mermaidAPI.render(id, code, (svgCode: string) => {
-                                            try {
-                                                const finalSvg = processSvg(svgCode);
-                                                node.type = 'html';
-                                                node.value = finalSvg;
-                                                node.lang = undefined;
-                                                resolve();
-                                            } catch (e) {
-                                                reject(e);
-                                            }
-                                        }, temp);
-                                    } catch (e) {
-                                        reject(e);
-                                    }
-                                });
-                            } finally {
-                                document.body.removeChild(temp);
-                            }
-                        } else {
-                            try {
-                                const raw = await (mermaid as any).render(id, code);
-                                const svg = processSvg(raw);
-                                node.type = 'html';
-                                node.value = svg;
-                                node.lang = undefined;
-                            } catch (e) {
-                                console.error('Mermaid render fallback error:', e);
-                            }
+                        try {
+                            const { svg: svgCode } = await mermaid.render(id, code);
+                            const finalSvg = processSvg(svgCode);
+                            node.type = 'html';
+                            node.value = finalSvg;
+                            node.lang = undefined;
+                        } catch (e) {
+                            console.error('Mermaid rendering error:', e);
                         }
                     } catch (error) {
                         console.error('Mermaid rendering error:', error);
@@ -326,6 +417,7 @@ const buildHtmlWithKatex = async (text: string): Promise<string> => {
         .use(remarkMath)
         .use(remarkMathSlash)
         .use(remarkMermaidPlugin as any)
+        .use(remarkDrawioPlugin as any)
         .use(remarkEchart, {
             renderEchart: renderEChart,
             inlineImages: true,
@@ -361,6 +453,7 @@ const buildHtmlWithMathjax = async (text: string) => {
         .use(remarkMath)
         .use(remarkMathSlash)
         .use(remarkMermaidPlugin as any)
+        .use(remarkDrawioPlugin as any)
         .use(remarkEchart, {
             renderEchart: renderEChart,
             inlineImages: true,
@@ -749,6 +842,13 @@ export function extractFrontMatter(markdownContent: string): Record<string, any>
     // 处理最后可能剩余的数组
     if (currentKey && arrayItems.length > 0) {
         frontMatter[currentKey] = arrayItems;
+    }
+
+    // 将所有数组值转换为字符串（用逗号+空格连接）
+    for (const key of Object.keys(frontMatter)) {
+        if (Array.isArray(frontMatter[key])) {
+            frontMatter[key] = frontMatter[key].join(', ');
+        }
     }
 
     return frontMatter;

@@ -3,7 +3,7 @@ import { ITool } from 'chat-list/types/plugin';
 import readDocument from './read-document';
 // import generateArticle from './generate_article';
 import InsertText from './insert-text';
-import searchPapers from './search_papers';
+// import searchPapers from './search_papers';
 import getOoxmlMap from './get-ooxml-map';
 import getDocumentMap from './get-document-map';
 // import readOoxml from './read-ooxml';
@@ -19,17 +19,23 @@ import executeCommands from './execute-commands';
 
 // New individual tools extracted from execute-commands
 import applyStyle from './apply-style';
-import insertAfter from './insert-after';
+import insertElement from './insert-element';
 import deleteElement from './delete-element';
 import replaceCell from './replace-cell';
 import addComment from './add-comment';
 import getStyle from './get-style';
 import ensureBookmark from './ensure-bookmark';
+import insertPageBreak from './insert-page-break';
+import setPageLayout from './set-page-layout';
+import editOoxml from './edit-ooxml'
+import queryOoxml from './query-ooxml'
+import insertToc from './insert-toc'
 
 export const tools: ITool[] = [
-  readDocument, InsertText, searchPapers, getOoxmlMap, getDocumentMap, appendTextChunk, commitTextInsert, replaceText, executeCommands,
+  readDocument, InsertText, getOoxmlMap, getDocumentMap, appendTextChunk, commitTextInsert, replaceText, executeCommands,
   // Individual document modification tools
-  applyStyle, insertAfter, deleteElement, replaceCell, addComment, getStyle, ensureBookmark
+  applyStyle, insertElement, deleteElement, replaceCell, addComment, getStyle, ensureBookmark, insertPageBreak, setPageLayout,
+  editOoxml, queryOoxml, insertToc
 ];
 
 export default tools;

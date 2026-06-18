@@ -7,6 +7,7 @@ import CardDownloadFile from 'chat-list/components/card-download-from-python';
 import React from "react";
 import sheetApi from '@api/sheet';
 import slideApi from '@api/slide';
+import { getProjectFileService } from 'chat-list/service/file';
 
 import CardFolder, { FolderList } from 'chat-list/components/card-folder';
 import i18n from 'chat-list/locales/i18n';
@@ -30,7 +31,8 @@ export const func = async ({
     file_names_in_script,
     explain,
     context,
-    file_name
+    file_name,
+    input_file_paths = []
 }: {
     active_sheet: string,
     code_chunks: string[],
@@ -46,7 +48,8 @@ export const func = async ({
     file_names_in_script: string[],
     explain: string,
     context: ChatState,
-    file_name?: string
+    file_name?: string,
+    input_file_paths?: string[]
 }) => {
     console.log('output_files', file_names_in_script);
 
@@ -75,23 +78,71 @@ export const func = async ({
     const resMsg = buildChatMessage(`${explain}\n\`\`\`python\n${code}\n\`\`\``, 'text');
     appendMsg(resMsg);
 
-    // let wboutArrayBuffer
-    // if (window.INPUT_EXCEL_FILE) {
-    //     // 把 File 转成 ArrayBuffer
-    //     const buffer = await window.INPUT_EXCEL_FILE.arrayBuffer();
-    //     wboutArrayBuffer = new Uint8Array(buffer)
-    // } else {
-    //     wboutArrayBuffer = await createXlsxFile();
-    // }
-
-    const wboutArrayBuffer = await createXlsxFile();
-
-    // Use the provided file name or default to 'data.xlsx'
-    const inputFileName = file_name || 'data.xlsx';
-
     await prepareFolder(['/input'], false);
     await prepareFolder(['/output'], false);
-    await writeFile(`/input/${inputFileName}`, wboutArrayBuffer);
+
+    // ── Write user-uploaded files into Pyodide /input ────────────────────────
+    // The model specifies which file paths it needs via `input_file_paths`.
+    // We fetch the buffer from the project file service and write it to /input/<fileName>.
+    if (input_file_paths && input_file_paths.length > 0) {
+        const usedNames = new Set<string>();
+        const missingFiles: string[] = [];
+
+        const fs = getProjectFileService();
+        if (!fs) {
+            return "No project selected. Please select a project first.";
+        }
+
+        const getUniqueName = (fileName: string) => {
+            if (!usedNames.has(fileName)) {
+                usedNames.add(fileName);
+                return fileName;
+            }
+            const dot = fileName.lastIndexOf('.');
+            const base = dot > 0 ? fileName.slice(0, dot) : fileName;
+            const ext = dot > 0 ? fileName.slice(dot) : '';
+            let i = 1;
+            let candidate = `${base} (${i})${ext}`;
+            while (usedNames.has(candidate)) {
+                i += 1;
+                candidate = `${base} (${i})${ext}`;
+            }
+            usedNames.add(candidate);
+            return candidate;
+        };
+
+        for (const filePath of input_file_paths) {
+            if (filePath.startsWith('/input/')) {
+                const fileName = filePath.split('/').pop() || ""
+                if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls') || fileName.endsWith('.xlsm') || fileName.endsWith('.csv')) {
+                    const wboutArrayBuffer = await createXlsxFile();
+                    const inputFileName = 'data.xlsx';
+                    await writeFile(`/input/${inputFileName}`, wboutArrayBuffer);
+                    continue;
+                }
+            }
+            const meta = await fs.stat(filePath);
+            const buffer = await fs.readBinary(filePath) as unknown as ArrayBuffer;
+            if (!meta || !buffer) {
+                missingFiles.push(filePath);
+                continue;
+            }
+            const targetName = getUniqueName(meta.name);
+            await writeFile(`/input/${targetName}`, buffer);
+        }
+
+        if (missingFiles.length > 0) {
+            return `Some input files are missing in current session: ${missingFiles.join(', ')}. Please ask user to re-upload and retry.`;
+        }
+    } else {
+        if (docType == 'sheet') {
+            // const sheetInfo = await sheetApi.getSheetInfo();
+            const wboutArrayBuffer = await createXlsxFile();
+            await writeFile('/input/data.xlsx', wboutArrayBuffer);
+        }
+    }
+    // ─────────────────────────────────────────────────────────────────────────
+
     await prepareFont(i18n.resolvedLanguage);
     const result = await runFunction(code, 'main');
     const fileData = await readFilesToData('/output');
@@ -103,6 +154,8 @@ export const func = async ({
         return `Script run completed, here is execution result:\n\n${result}`;
     }
     let summary = `Script run completed, here is execution result:\n\n${result}`;
+    let hasImages = false;
+    // let hasSheetData = false;
     // 找到这段循环，替换内部逻辑
     for (let i = 0; i < fileContents.length; i++) {
         const { type, content, modelContent, data, path, name } = fileContents[i]; // ✨ 解构新增 modelContent
@@ -123,28 +176,51 @@ export const func = async ({
 
         if (type === 'pptx') {
             const base64data = await readFileToBase64(path, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
-            await slideApi.insertSlidesFromBase64(base64data);
+            await slideApi?.insertSlidesFromBase64?.(base64data);
             summary += 'Generating presentation task completed!';
         } else if (type === 'xlsx') {
-            for await (const item of data) {
-                const file = item as { name: string; data: any[][]; };
-                const { name: sheetName } = file;
-                if (file?.data?.length > 0 && file?.data[0].length > 0) {
-                    const n = await sheetApi.initSheet(sheetName);
-                    await sheetApi.setValues(file?.data || [], n);
-                }
-            }
+            // hasSheetData = true;
+            // for await (const item of data) {
+            //     const file = item as { name: string; data: any[][]; };
+            //     const { name: sheetName } = file;
+            //     if (file?.data?.length > 0 && file?.data[0].length > 0) {
+            //         const n = await sheetApi.initSheet(sheetName);
+            //         await sheetApi.setValues(file?.data || [], n);
+            //         summary += `\n\nData from ${sheetName} in file ${file.name} is updated to sheet ${n} of the current workbook.`
+            //     }
+            // }
             // ✨ summary 用 modelContent（精简），不用 content（完整表格）
             summary += `\n\nTask completed.\n${modelContent}`;
+        } else if (type === 'png' || type === 'jpeg') {
+            hasImages = true;
+            // ✨ 其他类型也用 modelContent
+            summary += `\n\nTask completed, result:\n\n${modelContent}`;
         } else {
             // ✨ 其他类型也用 modelContent
             summary += `\n\nTask completed, result:\n\n${modelContent}`;
         }
     }
 
+    // Build usage hint for generated files
+    const usageHintParts: string[] = [];
+    // if (hasSheetData) {
+    //     usageHintParts.push(
+    //         '> **Notice:** xlsx/csv data has been auto-inserted into the current sheet. ' +
+    //         'This tool runs in an isolated environment — do NOT call other APIs to insert data. Focus on analysis and results.'
+    //     );
+    // }
+    if (hasImages) {
+        usageHintParts.push(
+            '> **Image URL Notice:** Use the exact image URLs from `![name](url)` above when referencing images in subsequent tool calls — do NOT fabricate or guess URLs.'
+        );
+    }
+    if (usageHintParts.length > 0) {
+        summary += '\n\n' + usageHintParts.join('\n\n');
+    }
+
     if (fileData.length > 0) {
         if (docType == 'chat') {
-            setPreview({
+            setPreview?.({
                 title: i18n.t('coder:folder', 'Folder'),
                 component: (
                     <FolderList folders={['/output']} expand={true} />
@@ -179,10 +255,6 @@ export default {
     parameters: {
         "type": "object",
         "properties": {
-            "active_sheet": {
-                "type": "string",
-                "description": "Active sheet name",
-            },
             "packages": {
                 "type": "array",
                 "description": `Python packages required by the script`,
@@ -249,12 +321,17 @@ export default {
                 "type": "string",
                 "description": `Explain the python code using user's language`
             },
-            'file_name': {
-                "type": "string",
-                "description": `The name of the file provided by the user or from the context. Use this name to access the file in the /input directory (e.g., /input/<file_name>). Defaults to 'data.xlsx'.`
+            'input_file_paths': {
+                "type": "array",
+                "description": "Primary input method. List of file paths for uploaded files or current files to analyze. Files are written to /input/<fileName> before execution; duplicate names are auto-renamed to avoid overwrite. Get file paths from the 'Uploaded files' or list in conversation context, default is empty array.",
+                "items": {
+                    "type": "string",
+                    "description": "A file path from the uploaded files list (e.g. /report.xlsx) or current file path (e.g. /input/data.xlsx)"
+                },
+                "default": []
             }
         },
-        "required": ["active_sheet", 'code_chunks', 'explain', 'file_name', 'file_names_in_script']
+        "required": ['code_chunks', 'explain', 'input_file_paths', 'file_names_in_script']
     },
     func
 } as unknown as ITool;

@@ -9,10 +9,9 @@
 - [Google Workspace Marketplace](https://workspace.google.com/u/0/marketplace/app/sally_suite/502322973058)
 - [Microsoft AppSource](https://appsource.microsoft.com/en-us/product/office/WA200006772?tab=Reviews)
 
-提交评价后，通过 Discord 或电子邮件联系我们，获取 7 天的免费试用！
+提交评价后，通微信或电子邮件联系我们，获取 7 天的免费试用！
 
 **随时与我们联系：**
 
-- Wechat: sally-suite
-- Discord: [https://discord.gg/txPgpZmv36](https://discord.gg/txPgpZmv36)
+- 微信: sally-suite
 - 邮箱：[sally-suite@hotmail.com](mailto:sally-suite@hotmail.com)

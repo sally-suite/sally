@@ -4,9 +4,9 @@
 
 ## 前置要求
 
-1. **Node.js 和 npm** - 确保已安装 Node.js (推荐 v16 或更高版本)
+1. **Node.js 和 npm** - 确保已安装 Node.js (推荐 v18 或更高版本)
 2. **依赖安装** - 运行 `npm install` 安装所有依赖
-3. **服务器构建** - 确保 server 目录下的 Next.js 应用已构建
+3. **服务器构建** - 确保 server 目录下的 Fastify 应用已构建（TypeScript 编译为 JavaScript）
 
 ## 快速开始
 
@@ -55,18 +55,41 @@ npm run dist:linux
 
 ### macOS
 
-- `Sally Desktop Chat-1.0.0.dmg` - DMG 安装包
-- `Sally Desktop Chat-1.0.0-mac.zip` - ZIP 压缩包
+- `Sally-1.13.0.dmg` - DMG 安装包
+- `Sally-1.13.0-mac.zip` - ZIP 压缩包
 
 ### Windows
 
-- `Sally Desktop Chat Setup 1.0.0.exe` - NSIS 安装程序
-- `Sally Desktop Chat 1.0.0.exe` - 便携版
+- `Sally Setup 1.13.0.exe` - NSIS 安装程序
 
 ### Linux
 
-- `Sally Desktop Chat-1.0.0.AppImage` - AppImage 格式
-- `sally_1.0.0_amd64.deb` - Debian 包
+- `Sally-1.13.0.AppImage` - AppImage 格式
+- `sally_1.13.0_amd64.deb` - Debian 包
+
+## 构建说明
+
+### 服务器构建流程
+
+服务器代码已从 Next.js 迁移到 Fastify，构建流程如下：
+
+1. **TypeScript 编译**：`npm run build:server` 会执行 `cd server && npm run build`，即 `tsc`
+2. **编译产物**：TypeScript 源码从 `server/src/` 编译到 `server/dist/` 目录
+3. **生产运行**：打包后的应用使用 `node server/dist/src/app.js` 启动（而非开发时的 `tsx`）
+
+### 打包内容
+
+打包时 `electron-builder` 会将以下内容作为 `extraResources` 包含到应用中：
+
+| 资源 | 说明 |
+|------|------|
+| `server/dist/` | 编译后的 Fastify 服务器代码 |
+| `server/node_modules/` | 服务器运行时依赖 |
+| `server/package.json` | 服务器元信息 |
+| `server/public/` | 静态资源文件 |
+| `server/certificates/` | SSL 证书 |
+| `server/database.sqlite` | SQLite 数据库文件（如存在） |
+| `assets/` | 应用图标等资源 |
 
 ## 高级配置
 
@@ -93,7 +116,7 @@ npm run dist:linux
 
 - 确保所有依赖都已正确安装
 - 检查 Node.js 版本是否兼容
-- 确保 server 目录下的应用已构建
+- 确保 server 目录下的 Fastify 应用已构建（`npm run build:server`）
 
 ### 2. 图标不显示
 
@@ -120,10 +143,83 @@ npm run dist:linux
 
 ## 脚本说明
 
-- `npm run build:server` - 仅构建服务器端代码
+### 基础脚本
+
+- `npm run build:server` - 编译 Fastify 服务器 TypeScript 代码到 `server/dist/`
 - `npm run prebuild` - 预构建步骤（构建服务器）
 - `npm run build` - 仅打包，不构建服务器
 - `npm run dist` - 完整流程：构建 + 打包
 - `npm run dist:win/mac/linux` - 特定平台的完整流程
 
+### 优化脚本（推荐）
+
+- `npm run clean:modules` - 单独运行 node_modules 瘦身脚本
+- `npm run dist:mac:optimized` - macOS 优化打包（构建 + 瘦身 + 打包）
+- `npm run dist:win:optimized` - Windows 优化打包
+- `npm run dist:linux:optimized` - Linux 优化打包
+- `npm run pack:mac:optimized` - macOS 优化打包 + 压缩为 zip
+- `npm run pack:win:optimized` - Windows 优化打包 + 压缩为 zip
+
+### 分析脚本
+
+- `npm run analyze:modules` - 查看 node_modules 中最大的 30 个包
+- `npm run analyze:modules:size` - 查看 node_modules 总大小及各包大小
+
+## node_modules 瘦身优化
+
+### 问题
+
+Electron 打包时，`server/node_modules` 会被完整拷贝到安装包中。node_modules 包含大量运行时不需要的文件：
+- 类型定义（`@types/*`、`*.d.ts`）
+- 文档（README、CHANGELOG、LICENSE 等）
+- 源码映射（`*.map`）
+- TypeScript 源码（`*.ts`）
+- 测试文件
+- 图片、字体等资源
+
+### 优化方案
+
+#### 方案一：electron-builder filter（自动过滤）
+
+在 `package.json` 的 `build.extraResources` 中已配置 filter 规则，electron-builder 打包时会自动排除以下文件：
+- `@types/` 目录
+- `*.d.ts`、`*.map`、`*.ts` 文件
+- README、CHANGELOG、LICENSE 等文档
+- test、tests、__tests__、examples 等目录
+- 图片、字体等资源文件
+
+**优点**：无需额外步骤，直接运行 `npm run dist:mac` 即可生效
+**缺点**：electron-builder 的 filter 匹配可能不完全，部分文件仍可能被打包
+
+#### 方案二：clean-node-modules 脚本（推荐）
+
+运行 `node script/clean-node-modules.js` 直接删除 node_modules 中的无用文件。
+
+**优点**：彻底清理，效果最好
+**缺点**：会修改 node_modules，下次 `npm install` 后需要重新运行
+
+#### 方案三：组合使用（最佳实践）
+
+使用优化打包脚本 `npm run dist:mac:optimized`，流程为：
+1. 构建服务器代码（`npm run build:server`）
+2. 运行瘦身脚本（`node script/clean-node-modules.js`）
+3. 执行 electron-builder 打包（含 filter 规则）
+
+### 预期效果
+
+根据项目依赖情况，优化后可减少 30%~50% 的 node_modules 体积：
+
+| 项目 | 优化前 | 优化后 | 节省 |
+|------|--------|--------|------|
+| node_modules | ~300MB | ~150-200MB | ~30-50% |
+| 最终安装包 | ~200MB | ~120-150MB | ~30-40% |
+
+### 注意事项
+
+1. **瘦身后不要运行 `npm install`**，否则会重新下载完整依赖
+2. 如果打包后运行出错，检查是否误删了必要的运行时文件
+3. `sqlite3` 等 native 模块的二进制文件不会被删除
+4. 建议在 CI/CD 流程中使用优化脚本
+
 选择合适的脚本根据你的需求进行打包。
+

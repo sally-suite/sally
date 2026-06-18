@@ -302,6 +302,7 @@ class OOXMLConverter {
                     mimeType,
                     imageName
                 });
+                console.log(url)
                 return `![${altText || imageName}](${url})`;
             } catch (error) {
                 console.error('Custom image processing failed:', error);
@@ -427,11 +428,11 @@ class OOXMLConverter {
         const bookmarkName = refMatch[2];
         const display = cacheText || bookmarkName;
 
-        // 输出占位符，格式: {XREF:书签名:"缓存值"}
+        // 输出占位符，格式: {REF:书签名:"缓存值"}
         // PAGEREF 加上类型标注，方便还原时区分
         const placeholder = refType === 'PAGEREF'
             ? `{PAGEREF:${bookmarkName}:"${display}"}`
-            : `{XREF:${bookmarkName}:"${display}"}`;
+            : `{REF:${bookmarkName}:"${display}"}`;
 
         return { placeholder, nextIndex: j };
     }

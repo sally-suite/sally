@@ -36,7 +36,7 @@ export default {
                     properties: {
                         anchor: {
                             type: 'string',
-                            description: 'The anchor identifier of the table row, e.g., "§1", "§2-R1". Use read_document or get_document_map to find the anchor.'
+                            description: 'The anchor identifier of the table cell, e.g., "T1-R0" (table 1, row 0). Use read_document or get_document_map to find the anchor.'
                         },
                         col: {
                             type: 'number',

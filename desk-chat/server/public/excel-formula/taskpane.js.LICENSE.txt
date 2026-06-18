@@ -11,10 +11,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 */
 
 /*!
-   * Wait for document loaded before starting the execution
-   */
-
-/*!
  * Determine if an object is a Buffer
  *
  * @author   Feross Aboukhadijeh <https://feross.org>
@@ -75,9 +71,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     PERFORMANCE OF THIS SOFTWARE.
     ***************************************************************************** */
 
-/*! @license DOMPurify 2.4.3 | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla Public License 2.0 | github.com/cure53/DOMPurify/blob/2.4.3/LICENSE */
-
-/*! Check if previously processed */
+/*! @license DOMPurify 3.3.1 | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla Public License 2.0 | github.com/cure53/DOMPurify/blob/3.3.1/LICENSE */
 
 /*! http://mths.be/fromcodepoint v0.1.0 by @mathias */
 

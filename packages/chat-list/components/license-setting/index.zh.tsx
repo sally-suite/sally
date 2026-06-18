@@ -255,9 +255,15 @@ export default function LicenseSetting({ className = '' }: { className?: string 
                                 登录 / 注册
                             </Button>
 
-                            <p className="text-center text-xs text-gray-400 mt-4">
-                                未注册手机号验证后将自动创建账户
-                            </p>
+                            <div className="flex justify-between items-center text-xs mt-4">
+                                <span className="text-gray-400">未注册手机号验证后将自动创建账户</span>
+                                <span
+                                    className="text-primary cursor-pointer hover:underline"
+                                    onClick={() => setLoginMode('license')}
+                                >
+                                    使用密钥登录
+                                </span>
+                            </div>
                         </div>
                     ) : (
                         <div className="space-y-4 animate-in fade-in slide-in-from-left-4 duration-300">
@@ -288,6 +294,15 @@ export default function LicenseSetting({ className = '' }: { className?: string 
                                 <Key size={16} className="mr-2 text-gray-500" />
                                 {t('common.login_with_license_key')}
                             </Button>
+
+                            <div className="flex justify-start text-xs mt-2">
+                                <span
+                                    className="text-primary cursor-pointer hover:underline"
+                                    onClick={() => setLoginMode('phone')}
+                                >
+                                    使用手机号登录
+                                </span>
+                            </div>
 
                             {/* 注册提示 */}
                             <div className="flex items-start gap-2 p-3 bg-gradient-to-r from-primary/10 to-primary/5 rounded-lg border border-primary/10">

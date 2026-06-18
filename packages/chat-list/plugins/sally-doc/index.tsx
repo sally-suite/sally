@@ -8,12 +8,14 @@ import instruction from './prompt/instruction.md';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 import CardPrompts from 'chat-list/components/card-prompts';
-import docApi from '@api/doc';
+import CardSkills from 'chat-list/components/card-skills';
+// import docApi from '@api/doc';
 // import { getOoxmlMap } from 'chat-list/utils/ooxml-map'
 // import mark from './mark.txt';
 // import { extractToolJsonDataFromMd } from 'chat-list/utils';
 // import introduction from './prompt/introduction.md'
 // import { skillList } from 'chat-list/skills/';
+
 
 export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -29,6 +31,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
       <>
         <CardIntroduce />
         <CardPrompts />
+        <CardSkills />
       </>
     )
   };
@@ -75,7 +78,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['get_document_map', 'read_document', 'insert_after', 'search', 'search_papers', 'get_page_content', 'open_drawio', 'append_text_chunk', 'commit_text_insert', 'code_interpreter', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'replace_text', 'create_slide'];
+  tools: any[] = ['get_document_map', 'read_document', 'insert_element', 'search', 'get_page_content', 'append_text_chunk', 'commit_text_insert', 'code_interpreter', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'replace_text', 'create_slide'];
   agents: any[] = ['vision', 'uml', 'formula'];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();

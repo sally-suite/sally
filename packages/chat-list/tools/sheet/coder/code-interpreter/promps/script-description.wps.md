@@ -1,6 +1,6 @@
 This is WPS add-in javascript code to fulfill user's sheet data editing and data queries needs,handles line breaks in code, the script field is a string.
 
-CODE GENERATION RULES:
+# CODE GENERATION RULES:
 
 - Generate the code directly based on TEMPLATE, no need for an installation process.
 - Function name is main.
@@ -11,8 +11,32 @@ CODE GENERATION RULES:
 - If have other functions, put them in main
 - do not set parameters for main function
 - Use latest version of WPS Add-in JavsaScript API.
+- **NEVER use hex color strings (e.g., "#FFFFFF")**; use `ColorIndex` for colors.
 
-CREATE SHEET CODE TEMPLATE:
+# CRITICAL: Column Width Protocol
+
+1. Default: Always use AutoFit() after writing data.
+2. **Column width is measured in characters**, NOT points (e.g., set to 20 characters, not 20 points).
+3. If user says "列太窄" or "still narrow":
+   - First attempt: AutoFit()
+   - Second attempt: set explicit ColumnWidth value to columns (min 15 for numbers, 25 for text)
+
+# CRITICAL: Style and Color Protocol
+
+1. **Hex strings (e.g., "#FFFFFF") are NOT supported** for colors.
+2. Use **`ColorIndex`** to set background and font colors (the most stable method).
+3. **Common ColorIndex**: 1:Black, 2:White, 3:Red, 4:Green, 5:Blue, 6:Yellow, 15:Gray, 46:Orange.
+4. Example:
+   ```javascript
+   const header = sheet.Range("A1:E1");
+   header.Interior.ColorIndex = 5; // Blue background
+   header.Font.ColorIndex = 2;     // White font
+   header.Borders.ColorIndex = 15; // Gray borders
+   ```
+
+# CODE TEMPLATE
+
+## CREATE SHEET CODE TEMPLATE:
 
 ```javascript
 function createSheet(name, titles = [], options = { active: false }) {
@@ -78,6 +102,16 @@ function createSheet(name, titles = [], options = { active: false }) {
       }
     }
 
+    // === 列宽设置（防止数字显示为 # 号）===
+
+    // 方式一：自动适应（推荐，内容驱动）
+    sheet.UsedRange.EntireColumn.AutoFit();
+
+    // 方式二：按列类型手动设置（适合内容固定的表格，单位为字符数）
+    // sheet.Columns.Item("A:A").ColumnWidth = 25; // 文字/名称列
+    // sheet.Columns.Item("B:E").ColumnWidth = 18; // 数字/金额列（最小15）
+    // sheet.Columns.Item("F:F").ColumnWidth = 35; // 备注/说明列
+
     return tarSheet.Name;
   } catch (error) {
     console.error('创建工作表时发生错误:', error);
@@ -86,7 +120,7 @@ function createSheet(name, titles = [], options = { active: false }) {
 }
 ```
 
-UPDATE DATA CODE TEMPLATE:
+## UPDATE DATA CODE TEMPLATE:
 
 ```javascript
 function main() {
@@ -142,7 +176,7 @@ function main() {
 }
 ```
 
-QUERY OR FILTER DATA CODE TEMPLATE:
+## QUERY OR FILTER DATA CODE TEMPLATE:
 
 ```javascript
 function main() {
@@ -208,7 +242,7 @@ function main() {
 }
 ```
 
-ADD NEW FORMULA COLUMN CODE TEMPLATE:
+## ADD NEW FORMULA COLUMN CODE TEMPLATE:
 
 ```javascript
 function main() {
@@ -263,7 +297,7 @@ function main() {
 }
 ```
 
-MATHMATICAL CALCULATION CODE TEMPLATE:
+## MATHMATICAL CALCULATION CODE TEMPLATE:
 
 ```javascript
 function main() {
@@ -303,5 +337,97 @@ function main() {
     console.error('处理数学计算时发生错误:', error);
     return null;
   }
+}
+```
+
+## FULL EXAMPLE: Data Writing, Styling and Merging
+
+This example demonstrates how to create a formatted report with merged cells, specific colors, and conditional formatting using `ColorIndex`.
+
+```javascript
+function main() {
+  try {
+    const app = wps.EtApplication();
+    const sheet = app.ActiveSheet;
+    sheet.UsedRange.Clear(); // Clear existing content
+
+    // 1. Merging cells for a Title
+    const titleRange = sheet.Range("A1:E1");
+    titleRange.Merge();
+    titleRange.Value2 = "Project Status Summary";
+    titleRange.HorizontalAlignment = 3; // Center
+    titleRange.VerticalAlignment = 2;   // Middle
+    titleRange.Font.Size = 14;
+    titleRange.Font.Bold = true;
+    titleRange.Interior.ColorIndex = 15; // Gray background
+
+    // 2. Writing Headers with Styling
+    const headers = ["ID", "Project", "Owner", "Status", "Progress"];
+    for (let i = 0; i < headers.length; i++) {
+      const cell = sheet.Cells.Item(2, i + 1);
+      cell.Value2 = headers[i];
+      cell.Interior.ColorIndex = 5;      // Blue background
+      cell.Font.ColorIndex = 2;          // White font
+      cell.Font.Bold = true;
+      cell.HorizontalAlignment = 3;
+    }
+
+    // 3. Writing Data with Conditional Styling
+    const data = [
+      ["P001", "AI Assistant", "Alice", "Active", 0.8],
+      ["P002", "Cloud Migration", "Bob", "Delayed", 0.3],
+      ["P003", "Data Sync", "Charlie", "Completed", 1.0]
+    ];
+
+    for (let i = 0; i < data.length; i++) {
+      for (let j = 0; j < data[i].length; j++) {
+        const cell = sheet.Cells.Item(i + 3, j + 1);
+        cell.Value2 = data[i][j];
+        if (j === 4) cell.NumberFormatLocal = "0%"; // Format as percentage
+      }
+      
+      // Conditional logic for Status color (Column 4)
+      const statusCell = sheet.Cells.Item(i + 3, 4);
+      const status = data[i][3];
+      if (status === "Completed") statusCell.Font.ColorIndex = 4; // Green
+      else if (status === "Delayed") statusCell.Font.ColorIndex = 3; // Red
+      statusCell.Font.Bold = true;
+    }
+
+    // 4. Setting Borders for the table
+    const tableRange = sheet.Range("A2:E5");
+    tableRange.Borders.LineStyle = 1;      // Continuous line
+    tableRange.Borders.Weight = 2;         // Thin weight
+    tableRange.Borders.ColorIndex = 1;     // Black
+
+    // 5. Finalize Column Widths
+    sheet.UsedRange.EntireColumn.AutoFit();
+
+    return "Report generated successfully with formatting!";
+  } catch (e) {
+    return "Error: " + e.message;
+  }
+}
+```
+
+## ADD COLUMN GROUPING
+
+```javascript
+async function main() {
+  const sheet = wps.EtApplication().ActiveSheet;
+
+  // Clear all existing column groups
+  sheet.Cells.ClearOutline();
+
+  // Group detail columns only, leaving one ungrouped summary column between each group.
+  // Set one group at a time to prevent WPS from merging adjacent groups.
+  sheet.Range("C:E").Group();
+  sheet.Range("G:Q").Group();
+
+  // Collapse groups by hiding detail columns
+  sheet.Range("C:E").EntireColumn.Hidden = true;
+  sheet.Range("G:Q").EntireColumn.Hidden = true;
+
+  sheet.UsedRange.EntireColumn.AutoFit();
 }
 ```

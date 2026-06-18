@@ -60,7 +60,7 @@ export const func = async ({ type, keywords, page = 1, pageSize = 10, context }:
         const msg = buildChatMessage(content, 'text', 'assistant');
         appendMsg(msg);
 
-        return `The pictures has been shown to the user. You don't have to return it, Tell the user to select the picture aboved to insert into the document.`;
+        return `${content}\n\nThe pictures has been shown to the user. You don't have to return it, Use the link in conversation or tell the user to select the picture aboved to insert into the document.`;
     }
 
 };
@@ -68,6 +68,20 @@ export const func = async ({ type, keywords, page = 1, pageSize = 10, context }:
 export default {
     type: 'function',
     name: 'search',
+    formatDisplayName: (args: any) => {
+        const { type, keywords } = args;
+        const map = {
+            'web_page': 'Search Web',
+            'image': 'Search Images',
+            'news': 'Search News',
+        } as Record<string, string>;
+
+        const typeLabel = map[type] ?? 'Search';
+
+        const preview = keywords //? ` "${keywords.slice(0, 15)}${keywords.length > 15 ? '...' : ''}"` : '';
+
+        return `${typeLabel} ${preview}`;
+    },
     description: "Perform web search and return a list of pages, news or images with titles, URLs, and snippets. Use this first to find relevant pages. Then select specific URLs from the results to pass to get_page_content for detailed reading.",
     parameters: {
         "type": "object",

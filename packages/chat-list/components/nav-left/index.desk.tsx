@@ -1,12 +1,19 @@
-import React from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import useUserState from 'chat-list/hook/useUserState';
-import { Settings, History } from 'lucide-react';
+import { Settings, X, Plus, MessageSquare, Trash2, Check, Loader2, Pin } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
 import { IChatPlugin } from 'chat-list/types/plugin';
 import { useNavigate } from 'react-router-dom';
+import ProjectList from './project-list';
 import Tooltip from '../tooltip';
 import Avatar from '../avatars';
 import { cn } from 'chat-list/lib/utils';
+import { getSessionsPaginated, Session, deleteSession, sessionDB } from 'chat-list/service/history';
+import imageStore from 'chat-list/utils/image';
+import { useTranslation } from 'react-i18next';
+import InviteEarn from '../invite-earn';
+import LicenseSetting from '../license-setting';
+import LanguageSwitch from '../language-switch';
 
 interface ILeftNavigationProps {
     onOpen: (open: boolean) => void;
@@ -14,12 +21,60 @@ interface ILeftNavigationProps {
 
 const LeftNavigation = (props: ILeftNavigationProps) => {
     const { onOpen } = props;
-    const { user, } = useUserState();
-    const { plugin, setPlugin, resetList, messages, setMode, plugins } = useChatState();
+    const { user } = useUserState();
+    const { t } = useTranslation(['base']);
+    const {
+        plugin,
+        setPlugin,
+        resetList,
+        messages,
+        setMode,
+        plugins,
+        newChat,
+        currentProject,
+        setTasks
+    } = useChatState();
+
     const navigate = useNavigate();
-    const toggleNavigation = () => {
+    const [sessions, setSessions] = useState<Session[]>([]);
+    const [loadingSessions, setLoadingSessions] = useState(false);
+
+    // ── Load Sessions ──────────────────────────────────────────────────
+    const loadSessions = useCallback(async () => {
+        if (!user?.email) return;
+        setLoadingSessions(true);
+        try {
+            const result = await getSessionsPaginated(0, 15, currentProject?.id);
+            setSessions(result ?? []);
+        } catch (e) {
+            console.error('nav-left: failed to load sessions', e);
+        } finally {
+            setLoadingSessions(false);
+        }
+    }, [currentProject?.id, user?.email]);
+
+    useEffect(() => {
+        loadSessions();
+    }, [loadSessions, plugin?.conversationId, messages.length]);
+
+    useEffect(() => {
+        const handleHistoryChange = () => {
+            loadSessions();
+        };
+        window.addEventListener('chat_history_changed', handleHistoryChange);
+        window.addEventListener('project_changed', handleHistoryChange);
+        return () => {
+            window.removeEventListener('chat_history_changed', handleHistoryChange);
+            window.removeEventListener('project_changed', handleHistoryChange);
+        };
+    }, [loadSessions]);
+
+    const handleNewSession = () => {
+        newChat?.();
+        navigate('/');
         onOpen?.(false);
     };
+
     const onAgentSelect = (plg: IChatPlugin) => {
         if (plugin) {
             (plugin as any)['messages'] = messages;
@@ -31,100 +86,171 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
             resetList([]);
         }
         setMode(plg.action, 'chat');
-        // setPlugin(plg)
         navigate(`/${plg.action}`);
         onOpen?.(false);
     };
 
-    const back = () => {
-        window.location.href = "/";
+    const restoreSession = (session: Session) => {
+        navigate(`/${session.agent}`);
+        resetList(session.messages);
+        imageStore.load(session.images);
+        const plg = plugins?.find((p) => p.action === session.agent);
+        if (plg) {
+            plg.conversationId = session.id;
+            plg.memory = session.memory;
+        }
+        setTasks?.(session.tasks ?? []);
+        onOpen?.(false);
     };
+
+    const removeSession = async (sessionId: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        await deleteSession(sessionId);
+        loadSessions();
+    };
+
+    const togglePinSession = async (sess: Session, e: React.MouseEvent) => {
+        e.stopPropagation();
+        const updated = {
+            ...sess,
+            pinned: !sess.pinned
+        };
+        await sessionDB.saveSession(updated);
+    };
+
     const setting = () => {
-        window.location.href = "/admin/models";
+        // window.location.href = "/admin/models";
+        // onOpen?.(false);
+        navigate('/admin');
     };
-    const history = () => {
-        navigate(`/history/${plugin.action}`);
-    }
 
     return (
-        <div className="flex flex-col h-full overflow-y-auto w-auto">
-            {/* <div className="flex justify-between items-center px-4 py-2 ">
-                <div className=" flex flex-row items-center cursor-pointer" onClick={back}>
-                    <Icon
-                        name="logo"
-                        style={{
-                            height: 28,
-                            width: 28,
-                        }}
-                    />
-                    <span className='ml-2'>
-                        Sally Chat
-                    </span>
-                </div>
-                <div className="py-2 px-0 rounded focus:outline-none focus:shadow-outline sm:hidden" onClick={toggleNavigation}>
-                    <X />
-                </div>
-            </div> */}
-            <div className="px-4 flex-1 flex flex-col justify-center">
-                <div className='grid grid-cols-1 p-0  pt-0 shadow-md items-center border rounded-md overflow-hidden '>
-                    {/* <div className={cn(
-                        'flex flex-row items-center h-16 w-16 justify-center hover:bg-gray-100 cursor-pointer '
-                    )}
-                        onClick={back}
-
+        <div className="flex flex-col h-full w-full bg-gray-50 border-r border-gray-200">
+            {/* Top Header & New Session Button */}
+            <div className="p-4 flex-shrink-0 flex flex-col gap-3">
+                <div className="flex flex-row justify-between items-center">
+                    <span className="text-sm font-semibold text-gray-800 tracking-wide">Sally</span>
+                    <Tooltip tip={t('common.change_language', 'Change Language')}>
+                        <LanguageSwitch />
+                    </Tooltip>
+                    <button
+                        className="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 sm:hidden transition-colors"
+                        onClick={() => onOpen?.(false)}
                     >
-                        <Icon
-                            name="logo"
-                            style={{
-                                height: 32,
-                                width: 32,
-                            }}
-                        />
-                    </div> */}
-                    {plugins.map((item) => {
-                        return (
-                            <Tooltip key={item.conversationId} tip={item.name} side="right" align='center'>
-                                <div key={item.conversationId} className={cn(
-                                    'flex flex-row items-center h-16 w-16 justify-center hover:bg-gray-100 cursor-pointer ',
-                                    plugin.action == item.action ? 'bg-gray-100 ' : ''
-                                )}
-                                    onClick={onAgentSelect.bind(null, item)}
-                                >
-
-                                    <Avatar icon={item.icon} height={28} width={28} className=' hover:scale-125 transition-all duration-300 ease-in-out' />
-
-
-                                </div>
-                            </Tooltip>
-                        );
-                    })}
-                    <div className={cn(
-                        'flex flex-row items-center h-16 w-16 justify-center hover:bg-gray-100 cursor-pointer '
-                    )}
-                        onClick={history}
-                    >
-
-                        <History height={20} width={20} />
-                    </div>
-                    <div className={cn(
-                        'flex flex-row items-center h-16 w-16 justify-center hover:bg-gray-100 cursor-pointer '
-                    )}
-                        onClick={setting}
-                    >
-
-                        <Settings height={20} width={20} />
-                    </div>
+                        <X size={16} />
+                    </button>
                 </div>
-
+                <button
+                    onClick={handleNewSession}
+                    className="flex flex-row items-center justify-center gap-2 w-full h-10 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-medium rounded-lg text-sm transition-all duration-150 shadow-sm"
+                >
+                    <Plus size={16} className="text-gray-500" />
+                    <span>{t('base:common.new_chat', 'New Chat')}</span>
+                </button>
             </div>
-            {/* <div className="flex items-center p-4 border-t whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer " onClick={profile}>
-                <div className="h-10 w-10 rounded-full flex shrink-0 justify-center items-center border bg-gray-200 text-xl "  >
-                    {user.email.charAt(0).toUpperCase()}
+
+            {/* Scrollable Content */}
+            <div className="flex-1 overflow-y-auto px-3 py-2 flex flex-col gap-6">
+
+                {/* Agent Menu */}
+                <div className="flex flex-col gap-1">
+                    <span className="px-2 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Agents</span>
+                    <div className="flex flex-col gap-0.5 mt-1">
+                        {plugins.map((item) => {
+                            const isActive = plugin?.action === item.action;
+                            return (
+                                <button
+                                    key={item.action}
+                                    onClick={() => onAgentSelect(item)}
+                                    className={cn(
+                                        "flex flex-row items-center gap-3 w-full px-2.5 py-2 rounded-lg text-sm text-left transition-all duration-150 group",
+                                        isActive ? "bg-gray-200/70 text-gray-900 font-medium" : "text-gray-600 hover:bg-gray-150 hover:text-gray-900"
+                                    )}
+                                >
+                                    <Avatar icon={item.icon} height={20} width={20} className="transition-transform group-hover:scale-105" />
+                                    <span className="truncate flex-1">{item.name}</span>
+                                    {isActive && <Check size={14} className="text-primary flex-shrink-0" />}
+                                </button>
+                            );
+                        })}
+                    </div>
                 </div>
-                <div className="ml-2 whitespace-nowrap overflow-hidden text-ellipsis text-gray-500">
-                    {user.email}
+
+                {/* Project List */}
+                <ProjectList onOpen={onOpen} />
+
+                {/* Session List */}
+                <div className="flex flex-col gap-1">
+                    <span className="px-2 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
+                        {t('common.chat_history', 'Chat History')}
+                    </span>
+                    <div className="flex flex-col gap-0.5 mt-1">
+                        {loadingSessions && sessions.length === 0 ? (
+                            <div className="flex items-center justify-center py-4">
+                                <Loader2 className="animate-spin h-4 w-4 text-gray-400" />
+                            </div>
+                        ) : sessions.length === 0 ? (
+                            <span className="px-2 py-2 text-xs text-gray-400 italic">No history</span>
+                        ) : (
+                            sessions.map((sess) => {
+                                const firstMessage = typeof sess.messages[0]?.content === 'string'
+                                    ? sess.messages[0].content
+                                    : 'New conversation';
+                                const isActive = plugin?.conversationId === sess.id;
+                                return (
+                                    <div
+                                        key={sess.id}
+                                        onClick={() => restoreSession(sess)}
+                                        className={cn(
+                                            "group flex flex-row items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-left cursor-pointer transition-all duration-150",
+                                            isActive ? "bg-gray-200/70 text-gray-900 font-medium" : "text-gray-600 hover:bg-gray-150 hover:text-gray-900"
+                                        )}
+                                    >
+                                        <MessageSquare size={13} className="text-gray-400 flex-shrink-0 mt-0.5" />
+                                        <span className="truncate flex-1 leading-tight">{firstMessage}</span>
+                                        <div className="flex flex-row items-center gap-0.5 flex-shrink-0">
+                                            <button
+                                                onClick={(e) => togglePinSession(sess, e)}
+                                                className={cn(
+                                                    "p-0.5 rounded hover:bg-gray-200 transition-all",
+                                                    sess.pinned ? "opacity-100 text-primary" : "opacity-0 group-hover:opacity-100 text-gray-400 hover:text-gray-600"
+                                                )}
+                                                title={sess.pinned ? "Unpin" : "Pin"}
+                                            >
+                                                <Pin size={11} className={cn(sess.pinned ? "fill-primary rotate-45" : "")} />
+                                            </button>
+                                            <button
+                                                onClick={(e) => removeSession(sess.id, e)}
+                                                className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-red-50 hover:text-red-500 transition-all"
+                                                title="Delete"
+                                            >
+                                                <Trash2 size={11} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                );
+                            })
+                        )}
+                    </div>
                 </div>
-            </div> */}
+            </div>
+
+            {/* Bottom Settings Link */}
+            <div className="flex flex-row items-center p-2 border-t border-gray-200 flex-shrink-0">
+                <button
+                    onClick={setting}
+                    className="flex flex-row items-center gap-3 w-full px-2.5 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-150 hover:text-gray-900 text-left transition-all duration-150"
+                >
+                    <Settings size={18} className="text-gray-500" />
+                    <span>{t('common.setting', 'Settings')}</span>
+                </button>
+                <InviteEarn />
+                <LicenseSetting />
+                {/* <Tooltip tip={t('common.change_language', 'Change Language')}>
+                    <LanguageSwitch />
+                </Tooltip> */}
+            </div>
+
         </div>
     );
 };

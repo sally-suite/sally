@@ -6,6 +6,7 @@ import {
   IChatStatus,
   IPreview,
   ModeType,
+  SiegeTask,
 } from 'chat-list/types/plugin';
 import { ChatMessageType, ChatMessageWithoutId, IChatMessage } from 'chat-list/types/message';
 import React, {
@@ -16,7 +17,6 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { findPlugin } from 'chat-list/plugins';
 import {
   IChatBody,
   IChatResult,
@@ -28,27 +28,31 @@ import { extractMentions, platform, removeMentions, sleep, uuid } from 'chat-lis
 import CardPriacy from 'chat-list/components/card-privacy';
 import { getUserPrivacyState } from 'chat-list/service/users';
 import useLocalStore from 'chat-list/hook/useLocalStore';
+import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 import { publish, subscribe, unsubscribe } from 'chat-list/msb/public';
-import { parseDocuments } from 'chat-list/utils/file';
-import { logEvent, pageView } from 'chat-list/service/log';
+import { parseImage, formatFileSize } from 'chat-list/utils/file';
+import { getProjectFileService } from 'chat-list/service/file';
+import { logEvent } from 'chat-list/service/log';
 import useModel from 'chat-list/hook/useModel';
+import useProject from 'chat-list/hook/useProject';
 import toolMap from 'chat-list/tools';
 import useAgentTools from 'chat-list/hook/useAgentTools';
 import CardMute from 'chat-list/components/card-mute';
 import userApi from '@api/user';
 import CustomAgent from 'chat-list/plugins/custom';
 import { IAgent } from 'chat-list/types/agent';
-import ToolMessage from 'chat-list/components/tool-message';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
 import usePrompts from 'chat-list/hook/usePrompts';
 import imageStore from 'chat-list/utils/image';
 import { initDB, saveSession } from 'chat-list/service/history';
 import Thinking from 'chat-list/components/thinking-message';
 import { MCPRegistry } from 'chat-list/mcp';
+import { SHOW_PRIVATE_STATE, SHEET_CHAT_SITE, MCP_GATEWAY_URL } from 'chat-list/config/site';
 
 const memStore = {
   privateState: false
 };
+const MCP_SERVER_CONFIG_KEY = 'mcp-server-config';
 const ChatContext = createContext<Partial<ChatState>>({
   platform: 'office',
   text: '',
@@ -67,6 +71,8 @@ const ChatContext = createContext<Partial<ChatState>>({
   dataContext: '',
   tools: [],
   preview: null,
+  currentProject: null,
+  projects: [],
 });
 
 const ChatProvider = ({
@@ -101,6 +107,7 @@ const ChatProvider = ({
   const { value: mode, setValue: setMode } = useLocalStore<{ [x: string]: ModeType }>('sally-chat-mode', {});
   const [mute, setMute] = useState(false);
   const { model, setModel, provider, setProvider, setApiKey, setBaseUrl, getApiKey, getBaseUrl, enableThinking, setEnableThinking } = useModel();
+  const { currentProject, setCurrentProject, projects, setProjects, loading: projectsLoading } = useProject();
   const { prompts, loadPrompts } = usePrompts(docType);
   const { value: dataAsContext, setValue: setDataAsContext } = useLocalStore<boolean>('sheet-chat-data-context', true);
   const [dataContext, setDataContext] = useState('');
@@ -110,63 +117,95 @@ const ChatProvider = ({
   const [status, setStatus] = useState<IChatStatus>('done');
   const [placeholder, setPlaceholder] = useState('');
   const [preview, setPreview] = useState<IPreview>(null);
+  const [tasks, setTasks] = useState<SiegeTask[]>(getLocalStore('siege-tasks') || []);
 
   // MCP Integration
-  const [mcpGatewayUrl, setMCPGatewayUrl] = useState('ws://localhost:3002');
+  const [mcpGatewayUrl, setMCPGatewayUrl] = useState(MCP_GATEWAY_URL);
   const mcpRegistryRef = useRef<MCPRegistry | null>(null);
+
+  const applyStoredMCPAuthHeaders = useCallback((registry: MCPRegistry | null) => {
+    if (!registry || typeof window === 'undefined') return;
+    try {
+      const raw = localStorage.getItem(MCP_SERVER_CONFIG_KEY);
+      const configs = raw ? JSON.parse(raw) : {};
+      Object.entries(configs || {}).forEach(([serverId, conf]: [string, any]) => {
+        if (!serverId) return;
+        // backward compatible: { headerName, secret } and new shape { server }
+        const serverConf = conf?.server || conf;
+        if (!serverConf?.secret) return;
+        let headerName = String(serverConf.headerName || 'authorization').trim();
+        if (/^apikey$/i.test(headerName) || /^x-apikey$/i.test(headerName)) {
+          headerName = 'x-api-key';
+        }
+        let headerValue = String(serverConf.secret || '').trim();
+        if (!headerValue) return;
+        if (headerName.toLowerCase() === 'authorization' && !/^bearer\s+/i.test(headerValue)) {
+          headerValue = `Bearer ${headerValue}`;
+        }
+        registry.setServerAuthHeaders(serverId, { [headerName]: headerValue });
+      });
+    } catch (err) {
+      console.warn('[ChatContext] Failed to restore MCP auth headers from localStorage:', err);
+    }
+  }, []);
 
   // Initialize registry once (or when url changes)
   if (!mcpRegistryRef.current || mcpRegistryRef.current.client['url'] !== mcpGatewayUrl) {
     if (mcpRegistryRef.current) {
       mcpRegistryRef.current.disconnect();
     }
-    mcpRegistryRef.current = new MCPRegistry(mcpGatewayUrl);
+    mcpRegistryRef.current = new MCPRegistry(mcpGatewayUrl, { proxyBaseUrl: SHEET_CHAT_SITE || undefined });
+    applyStoredMCPAuthHeaders(mcpRegistryRef.current);
   }
 
-  const handleAt = useCallback(
-    (text: string, messages: any) => {
-      const input = text.trimEnd().replace(/^[@/]/g, '');
-      // const command = extractCommand(text);
-      const result = findPlugin(plugins, input);
-      if (result.exact) {
-        if (plugin && plugin.action === result.plugin.action) {
-          return true;
-        }
-        if (plugin) {
-          (plugin as any)['messages'] = messages;
-        }
-        const msgs = (result.plugin as any)['messages'];
-        if (msgs) {
-          resetList(msgs);
-        } else {
-          resetList([]);
-        }
-        // if exact match set default prompt
-        pageView(result.plugin.action);
-        setPlugin(result.plugin as IChatPlugin);
+  const addUserMCPServer = useCallback(async (config: { name: string; description?: string; tag?: string; locale?: string | null; url: string }) => {
+    if (!mcpRegistryRef.current) return null;
+    const server = await mcpRegistryRef.current.addUserServer(config);
+    // Apply any stored auth for this server ID
+    applyStoredMCPAuthHeaders(mcpRegistryRef.current);
+    return server;
+  }, [applyStoredMCPAuthHeaders]);
 
-        return true;
-      }
-      return false;
-    }, [plugin, plugins]);
+  const removeUserMCPServer = useCallback(async (serverId: string) => {
+    await mcpRegistryRef.current?.removeUserServer(serverId);
+  }, []);
+
+  // const handleAt = useCallback(
+  //   (text: string, messages: any) => {
+  //     const input = text.trimEnd().replace(/^[@/]/g, '');
+  //     // const command = extractCommand(text);
+  //     const result = findPlugin(plugins, input);
+  //     if (result.exact) {
+  //       if (plugin && plugin.action === result.plugin.action) {
+  //         return true;
+  //       }
+  //       if (plugin) {
+  //         (plugin as any)['messages'] = messages;
+  //       }
+  //       const msgs = (result.plugin as any)['messages'];
+  //       if (msgs) {
+  //         resetList(msgs);
+  //       } else {
+  //         resetList([]);
+  //       }
+  //       // if exact match set default prompt
+  //       pageView(result.plugin.action);
+  //       setPlugin(result.plugin as IChatPlugin);
+
+  //       return true;
+  //     }
+  //     return false;
+  //   }, [plugin, plugins]);
 
   const checkPrivacyState = useCallback(async () => {
+    if (!SHOW_PRIVATE_STATE) {
+      return true;
+    }
     const privacyState = await getUserPrivacyState();
     if (!privacyState) {
       const msg = buildChatMessage(
         <CardPriacy
           onConfirm={() => {
-            // setTyping(true);
-            // setTimeout(() => {
-            //   appendMsg(
-            //     buildChatMessage(
-            //       `Welcome Aboard! 🚀 Thank you for confirming our Privacy Policy. We're excited to serve you. If you have any questions or need assistance, feel free to reach out. Let's get started!`,
-            //       'text',
-            //       'system'
-            //     )
-            //   );
-            //   setTyping(false)
-            // }, 1000);
             newChat();
           }}
         />,
@@ -203,6 +242,8 @@ const ChatProvider = ({
         plugin.stop();
       });
       plugin.stop();
+      setTasks([]);
+      setLocalStore('siege-tasks', null);
     } catch (e) {
       console.log(e);
     }
@@ -305,61 +346,98 @@ const ChatProvider = ({
           return;
         }
 
-        if (text.startsWith('@') || text.startsWith('/')) {
-          const pass = handleAt(text, messages);
-          if (pass) {
-            return;
-          }
-        }
-        // check select range or text append to message
-        // let appendContent = '';
-        // if (docType === 'sheet') {
-        //   const range = await sheetApi.getActiveRange();
-        //   if (range.colNum > 1 || range.colNum > 1) {
-        //     appendContent = arrayToMarkdownTable(range.values, false);
+        // if (text.startsWith('@') || text.startsWith('/')) {
+        //   const pass = handleAt(text, messages);
+        //   if (pass) {
+        //     return;
         //   }
-        // } else if (docType == 'doc') {
-        //   appendContent = await docApi.getSelectedText();
         // }
-        // if (appendContent) {
-        //   message.content = message.content + '\n' + appendContent;
-        //   message.text = message.text + '\n' + appendContent;
-        // }
+
         if (dataContext) {
-          message.context = dataContext;
+          message.context = dataContext;//`(For reference only: prject folder = ${dataContext})\n\n---`;
           setDataContext('');
         }
         appendMsg(message);
 
       } else if (type === 'file') {
-        const files = message.files;
+        // Upload files to project-scoped file service; inject metadata as context hint.
+        // Images are still converted to base64 for vision-capable models.
         const progress = showProgress();
-        const fileContent = await parseDocuments(message.files, async (file, i) => {
-          await sleep(300);
-          progress(((i + 1) / files.length) * 100);
-        });
-        if (fileContent) {
-          message.content = fileContent;
-          message.text = fileContent;
-        } else {
-          message.text = '';
+        const uploadedMetas: { path: string; fileName: string; fileType: string; size: number }[] = [];
+        const imageParts = [];
+        const fs = getProjectFileService();
+
+        for (let i = 0; i < message.files.length; i++) {
+          const file = message.files[i];
+          if (file.type.startsWith('image/')) {
+            // Keep image as base64 for multimodal models
+            const imgMarkdown = await parseImage(file);
+            imageParts.push(imgMarkdown);
+          } else if (fs) {
+            const path = `/${file.name}`;
+            await fs.writeBinary(path, file);
+            uploadedMetas.push({ path, fileName: file.name, fileType: file.type, size: file.size });
+          }
+          await sleep(100);
+          progress(((i + 1) / message.files.length) * 100);
+        }
+
+        // Build display content and context hint
+        const fileLines = [
+          ...imageParts,
+          ...uploadedMetas.map(m => `📎 ${m.fileName} (${formatFileSize(m.size)})`)
+        ];
+        message.content = fileLines.join('\n') || '';
+        message.text = message.content;
+
+        if (uploadedMetas.length > 0) {
+          const hint = uploadedMetas
+            .map(m => `- path: ${m.path} | name: ${m.fileName} | type: ${m.fileType} | size: ${formatFileSize(m.size)}`)
+            .join('\n');
+          message.context = `Uploaded files to document library:
+Use \`file <path>\` to read file content (--lines <N|S-E>, --tail <N>, --grep <pattern>).
+Pass file paths to tools that need them (e.g. python_interpreter input_file_paths):
+${hint}`;
         }
         appendMsg(message);
       } else if (type === 'parts') {
-        const files = message.files;
-        const text = message.text;
+        // Mixed: text + files
         const progress = showProgress();
-        const fileContent = await parseDocuments(message.files, async (file, i) => {
-          await sleep(300);
-          progress(((i + 1) / files.length) * 100);
-        });
-        // const fileNames = message.files.map(p => `1. ${p.name}`).join('\n');
-        if (fileContent) {
-          message.content = 'Reply to me using the attached files below directly:\n\n<files>\n\n' + fileContent + '\n\n</files>\n\n' + text;
-          // message.type = 'text';
-          // message.content = `Here are files:\n${fileNames}\n\n${text}\nlet knowledge handle it.`
-        } else {
-          message.content = text;
+        const uploadedMetas: { path: string; fileName: string; fileType: string; size: number }[] = [];
+        const imageParts = [];
+        const fs = getProjectFileService();
+
+        for (let i = 0; i < message.files.length; i++) {
+          const file = message.files[i];
+          if (file.type.startsWith('image/')) {
+            const imgMarkdown = await parseImage(file);
+            imageParts.push(imgMarkdown);
+          } else if (fs) {
+            const path = `/${file.name}`;
+            await fs.writeBinary(path, file);
+            uploadedMetas.push({ path, fileName: file.name, fileType: file.type, size: file.size });
+          }
+          await sleep(100);
+          progress(((i + 1) / message.files.length) * 100);
+        }
+        console.log('uploadedMetas', uploadedMetas);
+        const text = message.text || '';
+        const fileLines = [
+          ...imageParts,
+          ...uploadedMetas.map(m => `📎 ${m.fileName} (${formatFileSize(m.size)})`)
+        ];
+        message.content = fileLines.length > 0
+          ? `${fileLines.join('\n')}\n\n${text}`.trim()
+          : text;
+
+        if (uploadedMetas.length > 0) {
+          const hint = uploadedMetas
+            .map(m => `- path: ${m.path} | name: ${m.fileName} | type: ${m.fileType} | size: ${formatFileSize(m.size)}`)
+            .join('\n');
+          message.context = `Uploaded files to document library:
+Use \`file <path>\` to read file content (--lines <N|S-E>, --tail <N>, --grep <pattern>).
+Pass file paths to tools that need them (e.g. python_interpreter input_file_paths):
+${hint}`;
         }
         appendMsg(message);
       } else {
@@ -532,26 +610,20 @@ const ChatProvider = ({
         }
       };
     } else if (role === 'tool') {
-      const msg = buildChatMessage(<ToolMessage status='running' content={`${message}`} />, 'card', 'assistant');
+      const msg = buildChatMessage('', 'tool', 'assistant', undefined, undefined, undefined, { status: 'running', text: `${message}` });
       appendMsg(msg);
       return {
         delete() {
           deleteMsg(msg._id);
         },
         update(message: string) {
-          const result = buildChatMessage(<ToolMessage status='running' content={`${message}`} />, 'card', 'assistant',);
-          result._id = msg._id;
-          updateMsg(msg._id, result);
+          updateMsg(msg._id, buildChatMessage('', 'tool', 'assistant', undefined, undefined, undefined, { status: 'running', text: `${message}` }));
         },
         succeeded(message: string) {
-          const result = buildChatMessage(<ToolMessage status='success' content={`${message}`} />, 'card', 'assistant',);
-          result._id = msg._id;
-          updateMsg(msg._id, result);
+          updateMsg(msg._id, buildChatMessage('', 'tool', 'assistant', undefined, undefined, undefined, { status: 'success', text: `${message}` }));
         },
         failed(error: string) {
-          const result = buildChatMessage(<ToolMessage status='failed' content={`${error}`} />, 'card', 'assistant',);
-          result._id = msg._id;
-          updateMsg(msg._id, result);
+          updateMsg(msg._id, buildChatMessage('', 'tool', 'assistant', undefined, undefined, undefined, { status: 'failed', text: `${error}` }));
         }
       };
     } else if (role === 'assistant') {
@@ -605,8 +677,10 @@ const ChatProvider = ({
           messages: messages.filter(msg => msg.type !== 'card'),
           memory: plugin.memory,
           images: imageStore.values(),
+          tasks: getLocalStore('siege-tasks') || [],
           agent: plugin.action,
           createdAt: new Date().toISOString(),
+          projectId: currentProject?.id,
         }
         saveSession(session);
       }
@@ -678,7 +752,16 @@ const ChatProvider = ({
     prompts,
     loadPrompts,
     mcpRegistry: mcpRegistryRef.current,
-    setMCPGatewayUrl
+    setMCPGatewayUrl,
+    addUserMCPServer,
+    removeUserMCPServer,
+    tasks,
+    setTasks,
+    currentProject,
+    setCurrentProject,
+    projects,
+    setProjects,
+    projectsLoading
   };
 
   useEffect(() => {
@@ -744,6 +827,7 @@ const ChatProvider = ({
   }, [user.isAuthenticated]);
 
   useEffect(() => {
+
     if (memStore.privateState) {
       return;
     }
@@ -752,24 +836,29 @@ const ChatProvider = ({
   }, [plugin]);
 
   useEffect(() => {
+    setLocalStore('siege-tasks', tasks);
+  }, [tasks]);
+
+  useEffect(() => {
 
     saveChatHistory();
 
   }, [messages, plugin, model]);
 
-  // MCP Connection Effect
-  // useEffect(() => {
-  //   const registry = mcpRegistryRef.current;
-  //   if (registry) {
-  //     console.log('[ChatContext] Connecting to MCP Gateway:', mcpGatewayUrl);
-  //     registry.connect().catch(err => {
-  //       console.warn('[ChatContext] Failed to connect to MCP Gateway:', err);
-  //     });
-  //     return () => {
-  //       registry.disconnect();
-  //     };
-  //   }
-  // }, [mcpGatewayUrl]);
+  // MCP Connection Effect (HTTP JSON-RPC)
+  useEffect(() => {
+    const registry = mcpRegistryRef.current;
+    if (!registry) {
+      return;
+    }
+    applyStoredMCPAuthHeaders(registry);
+    registry.connect().catch(err => {
+      console.warn('[ChatContext] Failed to connect to MCP Gateway:', err);
+    });
+    return () => {
+      registry.disconnect();
+    };
+  }, [mcpGatewayUrl, applyStoredMCPAuthHeaders]);
 
   // console.log('agent_tools', agentTools)
 

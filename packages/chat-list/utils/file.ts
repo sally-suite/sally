@@ -32,6 +32,21 @@ export function chunkText(text: string, chunkSize: number) {
 }
 
 export async function parsePDF(file: File): Promise<string> {
+    // Electron environment: parse via IPC in the main process (pure Node.js, no Webpack issues)
+    const electronAPI = (window as any).electronAPI;
+    if (electronAPI?.parsePdf) {
+        try {
+            const arrayBuffer = await file.arrayBuffer();
+            const buffer = new Uint8Array(arrayBuffer);
+            const text = await electronAPI.parsePdf(buffer);
+            if (text) {
+                return text;
+            }
+        } catch (e) {
+            console.error('Electron PDF parsing failed, fallback to server/client parsing', e);
+        }
+    }
+
     try {
         const fd = new FormData();
         fd.append('document', file);
@@ -119,7 +134,7 @@ export function parseText(file: File): Promise<string> {
 
 export const parseImage = async (file: File) => {
     const base64 = await blobToBase64Image(file);
-    const url = await image.set(base64, file.name);
+    const url = await image.set(base64);
     return `![${file.name}](${url})`;
 };
 
@@ -228,14 +243,15 @@ const DOCUMENT_CONFIG: Record<DocumentType, { extension: string; mimeType: strin
 export const uploadFile = async (
     blob: Blob,
     name: string,
-    docType: DocumentType = 'docx'
+    docType: DocumentType = 'docx',
+    folder = 'user-files'
 ): Promise<string> => {
     const { extension, mimeType } = DOCUMENT_CONFIG[docType];
 
     const file = new File([blob], `${name}.${extension}`, { type: mimeType });
     const formData = new FormData();
     formData.append('file', file);
-
+    formData.append('folder', folder);
     const token = await getToken();
     const response = await fetch(SHEET_CHAT_SITE + '/api/file/upload', {
         method: 'POST',

@@ -13,14 +13,32 @@ import { Code } from 'lucide-react';
 export const func = async ({ code, explain, context }: { code: string, explain: string, context: ChatState }) => {
     // const code = extractCodeFromMd(script);
     if (code) {
-        const resMsg = buildChatMessage(`${explain}\n\`\`\`javascript\n${code}\n\`\`\``, 'text');
+
+        const resMsg = buildChatMessage(`${explain || ''}\n\`\`\`javascript\n${code}\n\`\`\``, 'text');
         context.appendMsg(resMsg);
 
-        const result = await api.runScript(code);
-        if (result) {
-            return `Task done, the script execution result is ${JSON.stringify(result)}.`;
+        try {
+            const result = await api.runScript(code);
+            if (result) {
+                const logs = result.logs;
+                const executionResult = result.result;
+
+                let message = 'Task done';
+
+                if (executionResult !== undefined) {
+                    message += `, the script execution result is ${JSON.stringify(executionResult)}`;
+                }
+
+                if (logs && logs.length > 0) {
+                    message += `\n\nConsole logs:\n${logs.map((log: string, index: number) => `${index + 1}. ${log}`).join('\n')}`;
+                }
+
+                return message + '.';
+            }
+            return 'Task done, script run completed.';
+        } catch (error: any) {
+            return `Error executing script: ${error.message}`;
         }
-        return 'Task done, script run completed.';
 
     } else {
         return `Sorry! I can't generate the script code`;
@@ -41,7 +59,7 @@ export default {
             },
             'explain': {
                 "type": "string",
-                "description": `Explain the python code using user's language`
+                "description": `Explain the javascript code using user's language`
 
             },
         },

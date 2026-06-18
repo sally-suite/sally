@@ -1254,13 +1254,14 @@ export async function getSheetInfo() {
                     description: `Data range is ${rangeAddr}, first10Rows is the first 10 rows of data in the data range. The first row of values is column letters, the first item of each row is row number`
                 });
             }
-            let fileName = workbook?.Name;
-            if (!fileName.endsWith('.xlsx') || !fileName.endsWith('.xls') || !fileName.endsWith('.xlsm')) {
-                fileName = `${fileName}.xlsx`;
-            }
+            // let fileName = workbook?.Name;
+            // if (!fileName.endsWith('.xlsx') || !fileName.endsWith('.xls') || !fileName.endsWith('.xlsm')) {
+            //     fileName = `${fileName}.xlsx`;
+            // }
             // 返回结果
             resolve({
-                fileName,
+                fileName:'data.xlsx',
+                filePath:`curren opened file, no real path, just use path:/input/data.xlsx in python.`,
                 current,
                 sheets: names,
                 sheetInfo,

@@ -1,9 +1,9 @@
 import React from 'react';
 
 import { createRoot } from 'react-dom/client';
-import { plugins } from 'chat-list/apps/chat/plugins';
+import { plugins } from 'chat-list/plugins/chat';
 import { init } from 'chat-list/service/log';
-import { createHashRouter } from 'react-router-dom';
+import { createHashRouter, Navigate } from 'react-router-dom';
 import 'chat-list/components/icon/svg-icons-register';
 import 'chat-list/assets/css/global.css';
 import 'chat-list/assets/css/common.less';
@@ -18,6 +18,11 @@ import 'chat-list/locales/i18n';
 import PythonEditor from 'chat-list/pages/python-editor';
 import Jupyter from 'chat-list/pages/jupyter';
 import PromptManage from 'chat-list/pages/prompt-manage';
+import SkillManage from 'chat-list/pages/skill-manage';
+import Models from 'chat-list/pages/models';
+import Admin from 'chat-list/pages/admin';
+import OfficeManifest from 'chat-list/pages/add-in-office';
+import WpsAddinPage from 'chat-list/pages/add-in-wps';
 // import PPTRender from 'chat-list/pages/ppt-render';
 import History from 'chat-list/pages/history';
 import Main from 'chat-list/components/main';
@@ -59,6 +64,36 @@ const router = createHashRouter(
         {
             path: '/prompt-manage',
             element: <PromptManage />
+        },
+        {
+            path: '/skill-manage',
+            element: <SkillManage />
+        },
+        {
+            path: '/models',
+            element: <Models />
+        },
+        {
+            path: '/admin',
+            element: <Admin />,
+            children: [
+                {
+                    index: true,
+                    element: <Navigate to="/admin/models" replace />,
+                },
+                {
+                    path: 'models',
+                    element: <Models />
+                },
+                {
+                    path: 'add-in-office',
+                    element: <OfficeManifest />
+                },
+                {
+                    path: 'add-in-wps',
+                    element: <WpsAddinPage />
+                },
+            ]
         },
         {
             path: '/:agent/*',

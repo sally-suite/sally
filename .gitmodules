@@ -17,3 +17,6 @@
 [submodule "mcp-server"]
 	path = mcp-server
 	url = git@github.com:hongyin163/mcp-server.git
+[submodule "paper-search-mcp"]
+	path = paper-search-mcp
+	url = git@github.com:hongyin163/paper-search-mcp.git

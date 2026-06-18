@@ -2,7 +2,7 @@ import { clearFolder, removeFile, readFilesToData, downloadFile, readFileToBase6
 import React, { useEffect, useImperativeHandle, useState } from 'react';
 import Markdown from '../markdown/plain';
 import Loading from '../loading';
-import { ChevronRight, ChevronUp, FileImage, FolderClosed, FolderOpen, FileSpreadsheet, FileText } from 'lucide-react';
+import { ChevronRight, ChevronUp, FileImage, FolderClosed, FolderOpen, FileSpreadsheet, FileText, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from 'chat-list/lib/utils';
 import DataSheet from '../data-sheet';
@@ -129,24 +129,34 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
     // console.log('folderStatus', folderStatus, expand);
     return (
         <div className='flex flex-col text-sm'>
-            <div className='flex flex-row items-center justify-start p-1 cursor-pointer hover:bg-gray-100 border-b ' onClick={onFolderExpand}>
-                <ChevronRight height={16} width={16} className={cn(
-                    'text-gray-500 cursor-pointer transition-all pointer-events-auto',
-                    folderStatus ? 'rotate-90' : ''
-                )} />
-                {
-                    folderStatus && (
-                        <FolderOpen height={16} width={16} />
-                    )
-                }
-                {
-                    !folderStatus && (
-                        <FolderClosed height={16} width={16} />
-                    )
-                }
-                <span className='ml-1'>
-                    {folderName || folder}
-                </span>
+            <div className='flex flex-row items-center justify-between p-1 cursor-pointer hover:bg-gray-100 border-b ' onClick={onFolderExpand}>
+                <div className='flex flex-row items-center'>
+                    <ChevronRight height={16} width={16} className={cn(
+                        'text-gray-500 cursor-pointer transition-all pointer-events-auto',
+                        folderStatus ? 'rotate-90' : ''
+                    )} />
+                    {
+                        folderStatus && (
+                            <FolderOpen height={16} width={16} />
+                        )
+                    }
+                    {
+                        !folderStatus && (
+                            <FolderClosed height={16} width={16} />
+                        )
+                    }
+                    <span className='ml-1'>
+                        {folderName || folder}
+                    </span>
+                </div>
+                <RefreshCw
+                    size={14}
+                    className='cursor-pointer text-gray-500 hover:text-gray-700 mr-1'
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        refresh();
+                    }}
+                />
             </div>
             {
                 folderStatus && (
@@ -193,12 +203,7 @@ export default React.forwardRef(function Folder(props: IFolderProps, ref) {
                                                         <IconButton name="FileOutput" onClick={insertToSlide.bind(null, path)} />
                                                     )
                                                 }
-                                                {
-                                                    platform != 'office' && (
-                                                        <IconButton name="Download" onClick={downloadFileByPath.bind(null, path)} />
-
-                                                    )
-                                                }
+                                                <IconButton name="Download" onClick={downloadFileByPath.bind(null, path)} />
                                                 <IconButton name="Trash" onClick={removeFileByPath.bind(null, path)} />
                                             </div>
                                         </div>

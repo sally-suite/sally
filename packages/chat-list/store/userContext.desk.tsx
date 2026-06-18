@@ -3,6 +3,7 @@ import userApi from '@api/user';
 import React, { createContext, useCallback, useLayoutEffect, useState } from 'react';
 import { IUserContextState, IUserState } from 'chat-list/types/user';
 import { setLicenseConfig, setToken } from 'chat-list/local/local';
+import { activate } from 'chat-list/service/auth';
 const UserContext = createContext<IUserContextState>(null);
 const UserProvider = ({ children }: any) => {
   const [user, setUser] = useState<IUserState>({});
@@ -71,7 +72,7 @@ const UserProvider = ({ children }: any) => {
   const checkLicense = async (licenseKey: string) => {
     try {
       setLoading(true);
-      await userApi.login(licenseKey);
+      await activate(licenseKey);
 
       const userState = await userApi.checkUser();
       const { state, email, version, exp, interval, type, points } = userState;

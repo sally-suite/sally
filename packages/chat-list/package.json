@@ -39,6 +39,7 @@
     "@emoji-mart/data": "^1.1.2",
     "@emoji-mart/react": "^1.1.1",
     "@hookform/resolvers": "^3.3.4",
+    "@maxgraph/core": "^0.23.0",
     "@radix-ui/react-alert-dialog": "^1.1.6",
     "@radix-ui/react-checkbox": "^1.0.4",
     "@radix-ui/react-dialog": "^1.0.4",
@@ -94,7 +95,7 @@
     "match-sorter": "^6.3.1",
     "mathlive": "^0.107.0",
     "mathml-to-latex": "^1.5.0",
-    "mermaid": "^9.4.3",
+    "mermaid": "^11.15.0",
     "node-fetch": "2",
     "openai": "^4.57.0",
     "openai-edge": "^1.2.2",
@@ -126,7 +127,6 @@
     "rehype-stringify": "^9.0.4",
     "remark-gfm": "^3.0.1",
     "remark-math": "^5.1.1",
-    "remark-mermaidjs": "^4.1.1",
     "remark-stringify": "10",
     "sort-by": "^0.0.2",
     "styled-jsx": "^5.1.2",
@@ -140,6 +140,7 @@
     "url-loader": "^4.1.1",
     "vector-storage": "^1.0.55",
     "xlsx": "^0.18.5",
+    "xpath": "^0.0.34",
     "zod": "^3.22.4"
   },
   "devDependencies": {

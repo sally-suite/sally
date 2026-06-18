@@ -3,6 +3,35 @@ import { IApiLimit, IPlan, IUserMessage, IUserMonthlyQuota } from "chat-list/typ
 import { IAgent } from "../agent";
 import { IConversation } from "../conversation";
 
+export interface IProject {
+    id: number;
+    name: string;
+    description?: string;
+    email: string;
+    storage: string;
+    path?: string;
+    createdAt?: string;
+    updatedAt?: string;
+}
+
+export interface IUserSkill {
+    id?: number;
+    name: string;
+    type?: string;
+    displayName?: string;
+    description?: string;
+    instruction?: string;
+    email?: string;
+    createdAt?: string;
+    updatedAt?: string;
+}
+
+export interface IUserMemory {
+    name: string;
+    content: string;
+    createdAt?: string;
+    updatedAt?: string;
+}
 
 export interface IUserService {
     login: (license: string) => Promise<string>;
@@ -25,4 +54,11 @@ export interface IUserService {
     getPlanList?: () => Promise<IPlan[]>;
     getMonthlyQuota?: () => Promise<IUserMonthlyQuota>;
     getInviteCode?: () => Promise<string>;
+    getProjects?: () => Promise<IProject[]>;
+    addProject?: (project: Partial<IProject>) => Promise<IProject>;
+    removeProject?: (id: number) => Promise<void>;
+    getSkills?: (type?: string) => Promise<IUserSkill[]>;
+    addSkill?: (skill: Partial<IUserSkill>) => Promise<IUserSkill>;
+    removeSkill?: (name: string) => Promise<void>;
 }
+

@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronUp, Copy, FileOutput, Loader2 } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ChevronUp, Copy, FileOutput } from 'lucide-react';
 import IconButton from 'chat-list/components/icon-button';
 import { cn } from 'chat-list/lib/utils';
 import useChatState from 'chat-list/hook/useChatState';
@@ -30,6 +30,9 @@ export const Code = (props: any) => {
     const [expand, setExpand] = useState(false);
     const [isGenerating, setIsGenerating] = useState(true);
     const [prevContent, setPrevContent] = useState(script);
+    const codeBodyRef = useRef<HTMLPreElement | null>(null);
+    const isGeneratingRef = useRef(isGenerating);
+    const MAX_HEIGHT = 100;
 
     // Get specialized renderer if available
     const renderer = registry.getRenderer(language);
@@ -40,15 +43,23 @@ export const Code = (props: any) => {
     // Track generation state
     useEffect(() => {
         if (script !== prevContent) {
+            const wasGenerating = isGeneratingRef.current;
             setIsGenerating(true);
             setPrevContent(script);
+            if (!wasGenerating) {
+                setExpand(true);
+            }
         } else {
             const timer = setTimeout(() => {
                 setIsGenerating(false);
-            }, 2000);
+            }, 500);
             return () => clearTimeout(timer);
         }
     }, [script, prevContent]);
+
+    useEffect(() => {
+        isGeneratingRef.current = isGenerating;
+    }, [isGenerating]);
 
     // Special case for bash/shell/excel with multiple lines
     if (['bash', 'shell', 'sh', 'excel'].includes(language)) {
@@ -74,7 +85,7 @@ export const Code = (props: any) => {
 
     return (
         <div className="relative py-2 rounded" style={{ width: 'auto' }}>
-            <pre className='p-1 rounded bg-[#f6f8fa] border border-gray-200 '>
+            <div className='p-1 rounded bg-[#f6f8fa] border border-gray-200'>
                 <CodeHeader
                     language={language}
                     expand={expand}
@@ -84,10 +95,30 @@ export const Code = (props: any) => {
                     rendererProps={rendererProps}
                 />
 
-                <div className='transition-all bg-white overflow-auto' style={{ height: expand ? 'auto' : '0' }}>
-                    <code>{children[0].props.children}</code>
+                <div className='relative overflow-y-hidden' style={{ maxHeight: expand ? 'none' : MAX_HEIGHT, backgroundColor: expand ? undefined : '#ffffff' }}>
+                    <pre
+                        ref={codeBodyRef}
+                        className='bg-[#f6f8fa] m-0'
+                        style={{
+                            position: expand ? 'static' : 'absolute',
+                            bottom: 0,
+                            left: 0,
+                            right: 0,
+                            maxHeight: expand ? 'none' : 'none',
+                            overflow: expand ? 'visible' : 'auto',
+                        }}
+                        onClick={() => !expand && setExpand(true)}
+                    >
+                        <code>{children[0].props.children}</code>
+                    </pre>
+                    {/* 占位元素，确保容器高度 */}
+                    {!expand && (
+                        <div style={{ visibility: 'hidden' }}>
+                            <code>{children[0].props.children}</code>
+                        </div>
+                    )}
                 </div>
-            </pre>
+            </div>
 
             {expand && (
                 <div className='flex flex-row mt-1'>
@@ -97,7 +128,9 @@ export const Code = (props: any) => {
             )}
 
             {/* Render special content if renderer exists */}
-            {!isGenerating && renderer && renderer.renderContent(rendererProps)}
+            <div className={cn('transition-opacity', isGenerating ? 'opacity-0 pointer-events-none h-0 overflow-hidden' : 'opacity-100')}>
+                {renderer && renderer.renderContent(rendererProps)}
+            </div>
         </div>
     );
 };
@@ -112,7 +145,7 @@ const CodeHeader: React.FC<{
     onToggle: () => void;
     isExecutable: boolean;
     rendererProps: CodeRendererProps;
-}> = ({ language, expand, isGenerating, onToggle, isExecutable, rendererProps }) => {
+}> = ({ language, expand, onToggle, isExecutable, rendererProps }) => {
     const { copyOk, handleCopy, handleInsert, docType } = useCodeActions(
         rendererProps.script,
         language
@@ -122,10 +155,7 @@ const CodeHeader: React.FC<{
         <div className='flex flex-row justify-between hover:bg-gray-50 transition-colors duration-200'>
             <div className='flex flex-row items-center flex-1 cursor-pointer' onClick={onToggle}>
                 <span className='h-5 w-5 border border-slate-200 rounded-[4px] flex justify-center items-center'>
-                    {!isGenerating && (
-                        <ChevronUp className={cn('text-[#1f2937] transition-transform', expand ? 'rotate-180' : '')} />
-                    )}
-                    {isGenerating && <Loader2 height={14} width={14} className='rotate text-[#1f2937]' />}
+                    <ChevronUp className={cn('text-[#1f2937] transition-transform', expand ? 'rotate-180' : '')} />
                 </span>
                 <span className='text-[#1f2937] ml-1'>{language || 'code'}</span>
             </div>

@@ -1,1 +1,1 @@
-export const globalTools = ['save_memory', 'save_as_skill'] as string[];
+export const globalTools = ['update_user_profile', 'save_as_skill'] as string[];

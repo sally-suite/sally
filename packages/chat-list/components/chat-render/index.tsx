@@ -1,7 +1,8 @@
-
 import React, { useCallback, useContext, useEffect } from 'react';
 import { ChatMessageType, IChatMessage } from 'chat-list/types/message';
 import Composer from 'chat-list/components/composer';
+import TaskProgressBar from 'chat-list/components/task-progress-bar';
+
 import ReactMarkdown from 'chat-list/components/markdown';
 import CardProgress from 'chat-list/components/card-progress';
 import { ChatContext } from '../../store/chatContext';
@@ -9,40 +10,47 @@ import Bubble from 'chat-list/components/bubble';
 
 import { buildChatMessage } from 'chat-list/utils';
 import FilesCard from 'chat-list/components/card-files';
+import Header from 'chat-list/components/header';
 import MessageList from 'chat-list/components/message-list';
 import ChatFooter from 'chat-list/components/chat-footer';
 import { cn } from 'chat-list/lib/utils';
 
-import { useNavigate, useParams } from 'react-router-dom';
 import Loading from '../loading-logo';
 import ErrorBoundary from 'chat-list/components/error-boundary';
 import { pageView } from 'chat-list/service/log';
 import CheckContext from 'chat-list/components/check-context';
 import SelectText from 'chat-list/components/selected-text';
-import Header from '../header';
 import Avatar from 'chat-list/components/avatars';
-import ChatHeader from '../chat-header';
-import ToolList from 'chat-list/components/tool-list';
+import ChatHeader from 'chat-list/components/chat-header';
 import { useTranslation } from 'react-i18next';
-import LanguageSelect from '../language-select';
+import { useNavigate, useParams } from 'react-router-dom';
+import LanguageSelect from 'chat-list/components/language-select';
 import Message from '../message';
-import Button from '../button';
 import TextSelectionToolbar from 'chat-list/components/text-selection-toolbar';
-import { PauseCircle } from 'lucide-react';
+import SurveyPopup from 'chat-list/components/survey-popup';
 import EnalbeThinking from '../enable-thinking';
+import ToolMessage from 'chat-list/components/tool-message';
+import MCPManagerAction from 'chat-list/components/mcp-manager';
+import ProjectFilesPanel from 'chat-list/components/project-files-panel';
+import InputContext from 'chat-list/components/input-context';
+import ModelSelect from 'chat-list/components/model-select/selector';
+import ModelConfig from 'chat-list/components/model-config';
 
 interface IChatListProps {
   className?: string;
 }
 
+
 const App = (props: IChatListProps) => {
   const { className } = props;
   const { t } = useTranslation('base');
-
-  // const [mode, setMode] = useState<ModeType>('chat-list')
   const navigate = useNavigate();
   const { agent } = useParams();
 
+
+  // const [loading, setLoading] = useState(true);
+  // const { user } = useContext(UserContext);
+  // const navigate = useNavigate();
   const context = useContext(ChatContext);
   const {
     messages,
@@ -55,19 +63,23 @@ const App = (props: IChatListProps) => {
     plugin,
     setPlugin,
     plugins,
-    setPlugins,
     docType,
-    platform,
     newChat,
     mode,
     setMode,
     placeholder,
+    status,
+    loadPrompts,
+    platform,
     setFileList,
     fileList,
-    loadPrompts
+    mcpRegistry,
+    addUserMCPServer,
+    removeUserMCPServer
   } = context;
 
-  function renderMessageContent(msg: IChatMessage) {
+  const renderMessageContent = useCallback(function (msg: IChatMessage) {
+
     const { type, content, card, files, text, role, } = msg;
 
     let contentNode;
@@ -76,12 +88,30 @@ const App = (props: IChatListProps) => {
       contentNode = <CardProgress percentage={msg.content}></CardProgress>;
     }
 
+    if (type === 'tool') {
+      contentNode = (
+        <Bubble className="bubble" type="card">
+          <ToolMessage status={msg.tool?.status || 'running'} content={msg.tool?.text || ''} />
+        </Bubble>
+      );
+    }
+
     if (type === 'card') {
       contentNode = <Bubble className="bubble" type="card" content={card || content} />;
     }
 
     if (type === 'text') {
-      contentNode = <ReactMarkdown docType={docType} showDownload={docType == 'chat'} copyContentBtn={role === 'assistant'} className="bubble text">{(content || text) + ''}</ReactMarkdown>;
+      contentNode = (
+        <ReactMarkdown
+          showDownload={true}
+          docType={docType}
+          copyContentBtn={role === 'assistant'}
+          className="bubble text"
+          mathRender={(platform == 'google' || docType == 'slide') ? 'mathjax' : 'katex'}
+        >
+          {(content || text) + ''}
+        </ReactMarkdown>
+      )
     }
 
     if (type === 'file') {
@@ -97,18 +127,25 @@ const App = (props: IChatListProps) => {
     }
 
     if (msg.context) {
-      contentNode = (
-        <div className='flex flex-col items-start context'>
-          {plugin.renderMessageContext(msg.context)}
-          {contentNode}
-        </div>
-      );
+      let ContextElement;
+      try {
+        ContextElement = plugin?.renderMessageContext?.(msg.context);
+      } catch (e) {
+        console.error(e);
+      }
+      if (ContextElement) {
+        contentNode = (
+          <div className='flex flex-col items-start context'>
+            {ContextElement}
+            {contentNode}
+          </div>
+        );
+      }
     }
-
     if (msg?.from?.icon) {
       return (
         <div className=' w-full'>
-          <div className='flex flex-row'>
+          <div className='flex flex-row items-center '>
             <Avatar icon={msg?.from?.icon} name={msg?.from?.name} />
           </div>
           {contentNode}
@@ -116,10 +153,16 @@ const App = (props: IChatListProps) => {
       );
     }
     return contentNode;
-  }
+  }, [platform, docType]);
+
   const onSendMsg = useCallback(async (type: ChatMessageType, content: string) => {
     await sendMsg(buildChatMessage(content, type as ChatMessageType, 'user', { name: user.username }));
   }, [sendMsg]);
+
+
+  const onClearMessage = () => {
+    newChat();
+  };
 
   const renderIntroduction = () => {
     let content: string | React.ReactNode = "";
@@ -131,22 +174,36 @@ const App = (props: IChatListProps) => {
     }
     if (typeof content === 'string') {
       return (
-        <div className='message-list flex-1 flex flex-col overflow-auto p-2 '>
-          <Avatar icon={plugin.icon} name={plugin.name} />
+        <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white'>
+          {/* <Avatar icon={plugin.icon} name={plugin.name} /> */}
           <ReactMarkdown showTableMenu={false} copyContentBtn={false} className="bubble text">{(content || text) + ''}</ReactMarkdown>
         </div>
       );
     }
     return (
-      <div className='message-list flex-1 flex flex-col overflow-auto p-2 '>
-        <Avatar icon={plugin.icon} name={plugin.name} />
+      <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white'>
+        {/* <Avatar icon={plugin.icon} name={plugin.name} /> */}
         {content}
       </div>
     );
   };
-  const onClearMessage = () => {
-    newChat();
-  };
+
+  function renderInputContext() {
+    if (docType == 'doc' || docType == 'slide' || docType == 'side' || docType == 'email') {
+      return (
+        <SelectText />
+      );
+    } else if (docType == 'sheet') {
+      return (
+        <CheckContext />
+      );
+    } else if (docType == 'chat') {
+      return (
+        <InputContext />
+      );
+    }
+    return null;
+  }
 
   function onAbort() {
     if (plugin) {
@@ -158,6 +215,7 @@ const App = (props: IChatListProps) => {
     if (platform == 'wps') {
       return;
     }
+
     // 获取剪贴板数据
     const clipboardData = e.clipboardData || (window as any).clipboardData;
     // const items = clipboardData.items;
@@ -169,6 +227,7 @@ const App = (props: IChatListProps) => {
     }
   };
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    // e.preventDefault();
     const files = e.dataTransfer.files;
     const filesArray = Array.from(files) as File[];
     if (filesArray.length > 0) {
@@ -176,20 +235,6 @@ const App = (props: IChatListProps) => {
       setFileList([...fileList, ...filesArray]);
     }
   };
-
-
-  function renderInputContext() {
-    if (docType == 'doc' || docType == 'slide' || docType == 'side') {
-      return (
-        <SelectText />
-      );
-    } else if (docType == 'sheet') {
-      return (
-        <CheckContext />
-      );
-    }
-    return null;
-  }
 
   useEffect(() => {
     if (!loading) {
@@ -229,118 +274,172 @@ const App = (props: IChatListProps) => {
     loadPrompts();
   }, [user.isAuthenticated]);
 
+
   if (loading) {
     return (
-      <Loading />
+      <div className={cn('flex fixed flex-col h-screen top-0 bottom-0 right-0 left-0 z-50 bg-white items-center justify-center', className)}>
+        <Loading />
+      </div>
     );
   }
 
-  if (mode[plugin.action] === 'custom' && plugin.render) {
-    if (plugin.render) {
-      pageView(plugin.action);
-      return (
-        <div className={cn('flex flex-col h-screen bg-white', className)}>
-          <Header
-            onBack={() => {
-              navigate(`/`);
-              setMode(plugin.action, 'chat');
-            }} >
-            <Avatar icon={plugin.icon} name={plugin.name} />
-          </Header>
-          <div className='flex-1 overflow-auto'>
-            <ErrorBoundary>
-              {plugin.render()}
-            </ErrorBoundary>
-          </div>
+  if (mode[plugin.action] == 'custom' && plugin.render) {
+    pageView(plugin.action);
+    return (
+      <div className={cn('flex flex-col h-screen relative bg-white', className)}>
+        {/* <ChatHeader /> */}
+        <Header
+          onBack={() => {
+            navigate(`/`);
+            setPlugin(plugins[0]);
+            setMode(plugins[0].action, 'chat');
+          }}
+        >
+          <Avatar icon={plugin.icon} name={plugin.name} />
+        </Header>
+
+
+
+        <div className='flex-1 overflow-auto'>
+          <ErrorBoundary>
+            {plugin.render()}
+          </ErrorBoundary>
         </div>
-      );
-    }
+      </div>
+    );
+
   }
 
+  const hasMessages = messages.length > 0;
+
   return (
-    <div className={cn('flex flex-col h-screen relative bg-white', className)}
+    <div
+      className={cn('flex flex-col h-screen relative bg-white', className)}
       onPaste={handlePaste}
       onDrop={handleDrop}
     >
-      {
-        docType !== 'chat' && (
-          <ChatHeader />
-        )
-      }
+      {/* <ChatHeader /> */}
 
-      {/* {
-        messages.length == 0 && (renderIntroduction())
-      } */}
-      {messages.length == 0 && (
-        <div className='flex-1 flex flex-col overflow-auto'>
-          <Message key={plugin.action} timestamp='' message={{ _id: "0", type: 'text', content: '' }} renderMessageContent={renderIntroduction} />
+      {!hasMessages ? (
+        /* ── Empty state: vertically centered composer with welcome heading ── */
+        <div className='flex-1 flex flex-col items-center justify-center px-4'>
+          <div className='w-full max-w-2xl flex flex-col items-center gap-6'>
+            <div className='text-center'>
+              <h1 className='text-2xl font-semibold text-gray-800 tracking-tight'>
+                Hi, I&apos;m Sally, Welcome. 👋
+              </h1>
+            </div>
+            <div className='w-full'>
+              <Message
+                key={plugin.action}
+                timestamp=''
+                message={{ _id: "0", type: 'text', content: '' }}
+                renderMessageContent={renderIntroduction}
+              />
+            </div>
+            <div className='w-full'>
+              <TaskProgressBar />
+              <Composer
+                context={renderInputContext()}
+                canRecord={false}
+                text={text}
+                placeholder={placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.'}
+                onSend={onSendMsg}
+                onChange={setText}
+                inputOptions={{
+                  rows: 2,
+                  disabled: typing,
+                  autoSize: true,
+                }}
+                rightActions={[
+                  {
+                    children: <ModelSelect />
+                  },
+                  {
+                    children: <ModelConfig />
+                  },
+                  {
+                    children: <EnalbeThinking />
+                  }
+                ]}
+                leftActions={[
+                  {
+                    children: <ProjectFilesPanel />
+                  },
+                  {
+                    children: <MCPManagerAction context={{ mcpRegistry, addUserMCPServer, removeUserMCPServer }} />
+                  },
+                  // {
+                  //   children: <ModelSelect />
+                  // }, {
+                  //   children: <ModelConfig />
+                  // }
+                ]}
+              />
+              <p className="text-xs text-gray-400 text-center py-1">AI-generated, for reference only</p>
+              {/* <ChatFooter /> */}
+            </div>
+          </div>
         </div>
-      )}
-
-      {
-        messages.length > 0 && (
+      ) : (
+        /* ── Messages present: list grows, composer pinned to bottom ── */
+        <>
           <MessageList
             className='flex-1 flex flex-col overflow-auto'
             messages={messages}
             renderMessageContent={renderMessageContent}
           />
-        )
-      }
-      {
-        (typing || status == 'processing') && (
-          <div className='flex flex-row-reverse items-center justify-center mt-4 mb-10'>
-            <Button onClick={onAbort} className='w-auto rounded-full pl-0 pr-2' variant='outline'>
-              <PauseCircle className='text-primary h-5 cursor-pointer pulse mr-1' />
-              {t('common.stop_output')}
-            </Button>
+          <TaskProgressBar />
+          <div>
+            <Composer
+              context={renderInputContext()}
+              canRecord={false}
+              text={text}
+              placeholder={placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.'}
+              onSend={onSendMsg}
+              onChange={setText}
+              inputOptions={{
+                rows: 2,
+                disabled: typing,
+                autoSize: true,
+              }}
+              rightActions={[
+                {
+                  children: <ModelSelect />
+                },
+                {
+                  children: <ModelConfig />
+                },
+                {
+                  children: <EnalbeThinking />
+                }
+              ]}
+              leftActions={[
+                {
+                  children: <ProjectFilesPanel />
+                },
+                {
+                  children: <MCPManagerAction context={{ mcpRegistry, addUserMCPServer, removeUserMCPServer }} />
+                },
+
+              ]}
+            />
+            <p className="text-xs text-gray-400 text-center py-1">AI-generated, for reference only</p>
+            {/* <ChatFooter /> */}
           </div>
-        )
-      }
-      {/* {
-        docType == 'chat' && (
-          <NewChatButton />
-        )
-      } */}
-      <div className=' w-full flex flex-row items-center z-20 relative'>
-        <div className='flex flex-row absolute left-1 bottom-0 right-1 justify-between'>
-          <ToolList />
+        </>
+      )}
 
-          {
-            docType == 'chat' && (
-              <Button className='w-20 h-6' variant='secondary' onClick={newChat} >
-                {t('base:common.new_chat')}
-              </Button>
-            )
-          }
-        </div>
-      </div>
-      <Composer
-        context={renderInputContext()}
-        canRecord={false}
-        text={text}
-        placeholder={placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.'}
-        onSend={onSendMsg}
-        onChange={setText}
-        inputOptions={{
-          rows: 2,
-          disabled: typing,
-          autoSize: true,
-        }}
-        rightActions={[
-          {
-            children: <EnalbeThinking />
-          }
-        ]}
 
-      />
-      <ChatFooter />
       <LanguageSelect />
+      {/* <SurveyPopup /> */}
       {
-        (docType == 'doc' || docType == 'side' || docType == 'email') && (
+        (docType == 'doc' || docType == 'side' || docType == 'email' || docType == 'slide') && (
           <TextSelectionToolbar />
         )
       }
     </div>
+
   );
 };
 

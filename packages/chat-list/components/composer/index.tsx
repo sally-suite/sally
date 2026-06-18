@@ -19,7 +19,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 // import i18n from 'chat-list/locales/i18n';
 import GoogleDrive from 'chat-list/components/drive-google';
-// import Commands from 'chat-list/components/commands';
+import Commands from 'chat-list/components/commands';
 // import PluginSetting from 'chat-list/components/plugin-setting'
 // eslint-disable-next-line @typescript-eslint/ban-types
 type ChatComposerExtProps = {
@@ -47,7 +47,8 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
   const { plugin, setText, plugins, docType, mute,
     setMute, resetList, appendMsg, setTyping, replies, quickReply,
-    colAgents, newChat, fileList, setFileList, platform, prompts
+    colAgents, newChat, fileList, setFileList, platform, prompts,
+    typing, status
   } = useContext(ChatContext);
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -137,6 +138,11 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     const filesArray = Array.from(files) as File[];
     setFileList([...fileList, ...filesArray]);
   };
+  const onStop = useCallback(() => {
+    if (plugin) {
+      plugin.stop();
+    }
+  }, [plugin]);
 
   const leftActions: IconButtonProps[] = useMemo(() => {
     let leftActions: IconButtonProps[] = rest?.leftActions || [];
@@ -230,17 +236,19 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   // }, [plugins])
 
   return (
-    <div className=' pt-1'>
-      {/* <Commands
-        input={text}
-        className=" absolute left-0 right-0"
-      onSelect={onCommandSelect}
-      /> */}
+    <div className='pt-1'>
       {/* <PluginSetting onChange={() => void 0} /> */}
       <div className='px-1 relative'>
         <QuickReply items={replies} quickReply={onQuickReply} />
       </div>
-      < div ref={inputPanelRef} className='p-1 pt-0'>
+      <div ref={inputPanelRef} className='p-1 pt-0 relative'>
+        <Commands
+          input={text}
+          className="absolute left-0 right-0"
+          style={{
+            bottom: '100%',
+          }}
+        />
         <Composer
           ref={inputRef}
           {...rest}
@@ -265,6 +273,8 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           // prompts={[]}
           files={fileList}
           onFilesChange={onFilesChange}
+          isStopping={typing || status === 'processing'}
+          onStop={onStop}
         // onImageSend={onImageSend}
         />
         {/* <div className='flex flex-row p-1 text-sm justify-between'>

@@ -43,9 +43,8 @@ export default React.memo(function index(props: IBubbleMenuProps) {
     if (docType === 'sheet') {
       await sheetApi.insertText(result);
     } else if (docType === 'slide') {
-      await slideApi.insertText(result);
+      await slideApi.insertText(result, { type: 'text' });
     } else {
-      console.log(platform)
       if (platform == 'office' || platform == 'wps') {
         await docApi.insertText(result, {
           text: result,
@@ -218,7 +217,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
           </IconButton>
         )
       }
-      {
+      {/* {
         showBookmark && (
           <IconButton
             title={t('common.bookmark')}
@@ -229,7 +228,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
           >
           </IconButton>
         )
-      }
+      } */}
       {
         showDownload && (
           <DropdownMenu open={downloadPopoverOpen} onOpenChange={setDownloadPopoverOpen}>

@@ -112,22 +112,44 @@ export function latexToOMml(latex: string, options: MathOptions | boolean = {}):
 
 	const mathML = latexToMathML(latex, isDisplayMode)
 	if (mathML.startsWith('[Error')) return mathML
+
 	let omml = mathMLToOMml(mathML)
 	omml = styleFormula(omml, {
 		baseFontSize: (fontSize || 14) * 50,
 		color: color
-	});
+	})
+
 	const mNS = 'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"'
-	const aNS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
 	const a14NS = 'xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main"'
+	const mcNS = 'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"'
 
-
+	// Wrap the a14:m element in mc:AlternateContent for compatibility.
+	// PowerPoint itself generates this structure when inserting equations.
+	// Applications that do not support the a14 namespace (older Office versions,
+	// LibreOffice, Google Slides) will use the mc:Fallback text run instead.
+	let a14m: string
 	if (isDisplayMode) {
-		omml = `<a14:m ${a14NS}><m:oMathPara ${mNS}><m:oMathParaPr><m:jc m:val="centerGroup"/></m:oMathParaPr>${omml}</m:oMathPara></a14:m>`
+		a14m = `<a14:m ${a14NS}><m:oMathPara ${mNS}><m:oMathParaPr><m:jc m:val="centerGroup"/></m:oMathParaPr>${omml}</m:oMathPara></a14:m>`
 	} else {
-		omml = `<a14:m ${a14NS}>${omml.replace('<m:oMath>', `<m:oMath ${mNS}>`)}</a14:m>`
+		// styleFormula already injects xmlns:m onto m:oMath; just wrap it
+		a14m = `<a14:m ${a14NS}>${omml}</a14:m>`
 	}
-	return omml
+
+	// Build a plain-text fallback run using the original LaTeX source.
+	// Encode XML special characters so the raw LaTeX is safe inside <a:t>.
+	const escapedLatex = latex
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;')
+	const fallback = `<a:r xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:rPr lang="en-US" dirty="0"/><a:t>${escapedLatex}</a:t></a:r>`
+
+	return (
+		`<mc:AlternateContent ${mcNS}>` +
+		`<mc:Choice Requires="a14">${a14m}</mc:Choice>` +
+		`<mc:Fallback>${fallback}</mc:Fallback>` +
+		`</mc:AlternateContent>`
+	)
 }
 
 /**
@@ -578,31 +600,31 @@ function applyFontSizeToRun(rElement, sizeInHalfPoints, aNamespace, xmlDoc) {
 function styleFormula(formulaXml, options = {}) {
 	const {
 		// 字号相关
-		baseFontSize,           // 基础字号（磅值），如 16
-		supScale = 0.65,        // 上标缩放比例
-		subScale = 0.65,        // 下标缩放比例
-		subSupScale = 0.65,     // 同时上下标缩放比例
-		limScale = 0.70,        // 极限（积分、求和）上下标缩放比例
-		radScale = 0.70,        // 根式内部缩放比例
-		fractionNumScale = 0.65, // 分式分子缩放比例
-		fractionDenScale = 0.65, // 分式分母缩放比例
+		baseFontSize,             // 基础字号（磅值），如 16
+		supScale = 0.65,          // 上标缩放比例
+		subScale = 0.65,          // 下标缩放比例
+		subSupScale = 0.65,       // 同时上下标缩放比例
+		limScale = 0.70,          // 极限（积分、求和）上下限缩放比例
+		radScale = 0.70,          // 根式内容（m:e）缩放比例
+		fractionNumScale = 0.65,  // 分式分子缩放比例
+		fractionDenScale = 0.65,  // 分式分母缩放比例
 
 		// 颜色相关
-		color,                  // 全局颜色，如 '#FF0000'
-		variableColor,          // 变量颜色
-		numberColor,            // 数字颜色
-		operatorColor,          // 运算符颜色
+		color,                    // 全局颜色，如 '#FF0000'
+		variableColor,            // 变量颜色
+		numberColor,              // 数字颜色
+		operatorColor,            // 运算符颜色
 
 		// 其他视觉样式
-		fontFace,               // 字体族，如 'Arial'
-		bold,                   // 全局加粗
-		italic,                 // 全局斜体
-		transparency           // 透明度 0-1
+		fontFace,                 // 字体族，如 'Arial'
+		bold,                     // 全局加粗
+		italic,                   // 全局斜体
+		transparency              // 透明度 0-1
 	} = options;
 
 	// 如果没有配置任何样式，直接返回
 	if (!baseFontSize && !color && !variableColor && !numberColor &&
-		!operatorColor && !fontFace && !bold && !italic && !transparency) {
+		!operatorColor && !fontFace && !bold && !italic && transparency === undefined) {
 		return formulaXml;
 	}
 
@@ -616,252 +638,330 @@ function styleFormula(formulaXml, options = {}) {
 	}
 
 	const mNamespace = 'http://schemas.openxmlformats.org/officeDocument/2006/math';
-	const aNamespace = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+	const aNamespace  = 'http://schemas.openxmlformats.org/drawingml/2006/main';
 
-	// 获取文本内容的类型
+	// -------------------------------------------------------------------------
+	// 工具函数：用 localName + namespaceURI 安全操作子节点
+	// 避免带命名空间前缀的 querySelector 在 XML DOM 中兼容性差的问题
+	// -------------------------------------------------------------------------
+	const findDirectChild = (parent, localName, ns = null) => {
+		for (const child of parent.childNodes) {
+			if (child.localName === localName && (ns === null || child.namespaceURI === ns)) {
+				return child;
+			}
+		}
+		return null;
+	};
+
+	const removeDirectChild = (parent, localName, ns = null) => {
+		const el = findDirectChild(parent, localName, ns);
+		if (el) el.parentNode.removeChild(el);
+	};
+
+	// -------------------------------------------------------------------------
+	// 文本类型识别
+	// -------------------------------------------------------------------------
+	const OPERATOR_REGEX = /^[+\-−±×÷=<>≤≥≠≈·∑∏∫∬∭∮∂∇∞√∝∠∟⊥∥∴∵∈∉⊂⊃⊆⊇∪∩∧∨¬∀∃→←↔⇒⇔\^|%,.:;!()\[\]{}'"]$/;
+
 	const getTextType = (text) => {
-		if (/^[a-zA-Z]$/.test(text) && !/^\d$/.test(text)) {
-			return 'variable';
-		}
-		if (/^\d+(\.\d+)?$/.test(text)) {
-			return 'number';
-		}
-		if (/^[±−+×÷=<>≤≥≠≈]$/.test(text)) {
-			return 'operator';
-		}
+		if (!text || text.length === 0) return 'default';
+		if (/^[a-zA-Z]$/.test(text)) return 'variable';
+		if (/^\d+(\.\d+)?$/.test(text)) return 'number';
+		if (OPERATOR_REGEX.test(text)) return 'operator';
 		return 'default';
 	};
 
-	// 获取元素应该使用的颜色
+	// 优先级：全局 color > 分类色 > null
 	const getColorForText = (text) => {
 		if (color) return color;
 		const type = getTextType(text);
 		if (type === 'variable' && variableColor) return variableColor;
-		if (type === 'number' && numberColor) return numberColor;
+		if (type === 'number'   && numberColor)   return numberColor;
 		if (type === 'operator' && operatorColor) return operatorColor;
 		return null;
 	};
 
-	// 应用样式到 m:r 元素
-	const applyStyleToRun = (rElement, fontSizeInHalfPoints, currentColor) => {
-		// 查找或创建 a:rPr
-		let aRpr = null;
-		for (const child of rElement.childNodes) {
-			if (child.nodeName === 'a:rPr' ||
-				(child.localName === 'rPr' && child.namespaceURI === aNamespace)) {
-				aRpr = child;
-				break;
-			}
-		}
+	// 特殊符号节点（nary、rad 的符号字符）统一用 operatorColor 或全局 color
+	const getSymbolColor = () => color || operatorColor || null;
 
+	// -------------------------------------------------------------------------
+	// 核心：将样式写入 m:r 节点
+	// -------------------------------------------------------------------------
+	const applyStyleToRun = (rElement, fontSizeInHalfPoints, currentColor) => {
+		// 1. 找到或创建 a:rPr，插到 m:t 之前（规范顺序：m:rPr → a:rPr → m:t）
+		let aRpr = findDirectChild(rElement, 'rPr', aNamespace);
 		if (!aRpr) {
 			aRpr = xmlDoc.createElementNS(aNamespace, 'a:rPr');
-			if (rElement.firstChild) {
-				rElement.insertBefore(aRpr, rElement.firstChild);
-			} else {
-				rElement.appendChild(aRpr);
-			}
+			const mT = findDirectChild(rElement, 't', mNamespace);
+			mT ? rElement.insertBefore(aRpr, mT) : rElement.appendChild(aRpr);
 		}
 
-		// 设置字号（如果提供）
+		// 2. 字号
 		if (fontSizeInHalfPoints) {
-			aRpr.setAttribute('sz', fontSizeInHalfPoints.toString());
+			aRpr.setAttribute('sz', String(fontSizeInHalfPoints));
 		}
 
-		// 设置字体（如果提供）
+		// 3. 字体
 		if (fontFace) {
-			// 移除现有的字体设置
-			const existingLatin = aRpr.querySelector(':scope > a\\:latin');
-			const existingCs = aRpr.querySelector(':scope > a\\:cs');
-			if (existingLatin) existingLatin.remove();
-			if (existingCs) existingCs.remove();
-
+			removeDirectChild(aRpr, 'latin', aNamespace);
+			removeDirectChild(aRpr, 'cs',    aNamespace);
 			const latin = xmlDoc.createElementNS(aNamespace, 'a:latin');
 			latin.setAttribute('typeface', fontFace);
 			aRpr.appendChild(latin);
-
 			const cs = xmlDoc.createElementNS(aNamespace, 'a:cs');
 			cs.setAttribute('typeface', fontFace);
 			aRpr.appendChild(cs);
 		}
 
-		// 设置颜色（如果提供）
+		// 4. 颜色（含透明度，alpha 挂在 srgbClr 下）
 		if (currentColor) {
-			const existingFill = aRpr.querySelector(':scope > a\\:solidFill');
-			if (existingFill) existingFill.remove();
-
+			removeDirectChild(aRpr, 'solidFill', aNamespace);
 			const solidFill = xmlDoc.createElementNS(aNamespace, 'a:solidFill');
-			const srgbClr = xmlDoc.createElementNS(aNamespace, 'a:srgbClr');
+			const srgbClr   = xmlDoc.createElementNS(aNamespace, 'a:srgbClr');
 			srgbClr.setAttribute('val', currentColor.replace('#', ''));
+			if (transparency !== undefined && transparency !== null) {
+				const alpha = xmlDoc.createElementNS(aNamespace, 'a:alpha');
+				alpha.setAttribute('val', String(Math.round((1 - transparency) * 100000)));
+				srgbClr.appendChild(alpha);
+			}
 			solidFill.appendChild(srgbClr);
 			aRpr.appendChild(solidFill);
-		}
-
-		// 设置透明度（如果提供）
-		if (transparency !== undefined && transparency !== null) {
-			const existingAlpha = aRpr.querySelector(':scope > a\\:alpha');
-			if (existingAlpha) existingAlpha.remove();
-
-			const alpha = xmlDoc.createElementNS(aNamespace, 'a:alpha');
-			const alphaValue = Math.round((1 - transparency) * 100000);
-			alpha.setAttribute('val', alphaValue.toString());
-			aRpr.appendChild(alpha);
-		}
-
-		// 设置加粗/斜体（通过 m:rPr，不干预数学语义）
-		if (bold || italic) {
-			let mRpr = null;
-			for (const child of rElement.childNodes) {
-				if (child.nodeName === 'm:rPr' ||
-					(child.localName === 'rPr' && child.namespaceURI === mNamespace)) {
-					mRpr = child;
-					break;
+		} else if (transparency !== undefined && transparency !== null) {
+			// 无指定颜色但有透明度：修改已有颜色的 alpha
+			const sf = findDirectChild(aRpr, 'solidFill', aNamespace);
+			if (sf) {
+				const sc = findDirectChild(sf, 'srgbClr', aNamespace);
+				if (sc) {
+					removeDirectChild(sc, 'alpha', aNamespace);
+					const alpha = xmlDoc.createElementNS(aNamespace, 'a:alpha');
+					alpha.setAttribute('val', String(Math.round((1 - transparency) * 100000)));
+					sc.appendChild(alpha);
 				}
 			}
+		}
 
+		// 5. 加粗 / 斜体（写在 m:rPr 中，必须在 a:rPr 之前）
+		if (bold || italic) {
+			let mRpr = findDirectChild(rElement, 'rPr', mNamespace);
 			if (!mRpr) {
 				mRpr = xmlDoc.createElementNS(mNamespace, 'm:rPr');
-				if (aRpr) {
-					// 插在 a:rPr 后面
-					if (aRpr.nextSibling) {
-						rElement.insertBefore(mRpr, aRpr.nextSibling);
-					} else {
-						rElement.appendChild(mRpr);
-					}
-				} else if (rElement.firstChild) {
-					rElement.insertBefore(mRpr, rElement.firstChild);
-				} else {
-					rElement.appendChild(mRpr);
-				}
+				rElement.insertBefore(mRpr, aRpr);
 			}
-
-			if (bold) {
-				const bElement = xmlDoc.createElementNS(mNamespace, 'm:b');
-				mRpr.appendChild(bElement);
+			if (bold   && !findDirectChild(mRpr, 'b', mNamespace)) {
+				mRpr.appendChild(xmlDoc.createElementNS(mNamespace, 'm:b'));
 			}
-			if (italic) {
-				const iElement = xmlDoc.createElementNS(mNamespace, 'm:i');
-				mRpr.appendChild(iElement);
+			if (italic && !findDirectChild(mRpr, 'i', mNamespace)) {
+				mRpr.appendChild(xmlDoc.createElementNS(mNamespace, 'm:i'));
 			}
 		}
 	};
 
-	// 递归处理节点，根据上下文计算字号
-	const processNode = (node, parentScale = 1.0) => {
-		const nodeName = node.localName || node.nodeName;
+	// -------------------------------------------------------------------------
+	// 为"不通过 m:r 渲染的特殊符号"注入样式
+	//
+	// 这类符号的字符存储在属性节点（如 m:naryPr/m:chr、m:radPr）中，
+	// 渲染时由 Office 引擎直接画出，没有对应的 m:r 节点，
+	// 因此必须通过向 *Pr 节点写入 m:ctrlPr（控制属性）来传递样式。
+	//
+	// m:ctrlPr 结构：
+	//   <m:ctrlPr>
+	//     <a:rPr .../>   ← 与普通 m:r 中的 a:rPr 完全相同
+	//   </m:ctrlPr>
+	// -------------------------------------------------------------------------
+	const applyStyleToCtrlPr = (prElement, fontSizeInHalfPoints, currentColor) => {
+		// 找到或创建 m:ctrlPr
+		let ctrlPr = findDirectChild(prElement, 'ctrlPr', mNamespace);
+		if (!ctrlPr) {
+			ctrlPr = xmlDoc.createElementNS(mNamespace, 'm:ctrlPr');
+			prElement.appendChild(ctrlPr);
+		}
 
-		// 处理 m:r 节点 - 应用样式
-		if (nodeName === 'r' || nodeName === 'm:r') {
-			const tElement = node.querySelector(':scope > m\\:t, :scope > t');
-			const text = tElement ? tElement.textContent : '';
-			const currentColor = getColorForText(text);
-			const currentSize = baseFontSize ? Math.round(baseFontSize * parentScale * 2) : null;
-			applyStyleToRun(node, currentSize, currentColor);
+		// 找到或创建 ctrlPr 内的 a:rPr
+		let aRpr = findDirectChild(ctrlPr, 'rPr', aNamespace);
+		if (!aRpr) {
+			aRpr = xmlDoc.createElementNS(aNamespace, 'a:rPr');
+			ctrlPr.appendChild(aRpr);
+		}
+
+		// 字号
+		if (fontSizeInHalfPoints) {
+			aRpr.setAttribute('sz', String(fontSizeInHalfPoints));
+		}
+
+		// 字体
+		if (fontFace) {
+			removeDirectChild(aRpr, 'latin', aNamespace);
+			removeDirectChild(aRpr, 'cs',    aNamespace);
+			const latin = xmlDoc.createElementNS(aNamespace, 'a:latin');
+			latin.setAttribute('typeface', fontFace);
+			aRpr.appendChild(latin);
+			const cs = xmlDoc.createElementNS(aNamespace, 'a:cs');
+			cs.setAttribute('typeface', fontFace);
+			aRpr.appendChild(cs);
+		}
+
+		// 颜色
+		if (currentColor) {
+			removeDirectChild(aRpr, 'solidFill', aNamespace);
+			const solidFill = xmlDoc.createElementNS(aNamespace, 'a:solidFill');
+			const srgbClr   = xmlDoc.createElementNS(aNamespace, 'a:srgbClr');
+			srgbClr.setAttribute('val', currentColor.replace('#', ''));
+			if (transparency !== undefined && transparency !== null) {
+				const alpha = xmlDoc.createElementNS(aNamespace, 'a:alpha');
+				alpha.setAttribute('val', String(Math.round((1 - transparency) * 100000)));
+				srgbClr.appendChild(alpha);
+			}
+			solidFill.appendChild(srgbClr);
+			aRpr.appendChild(solidFill);
+		}
+
+		// 加粗 / 斜体
+		if (bold)   aRpr.setAttribute('b',   '1');
+		if (italic) aRpr.setAttribute('i',   '1');
+	};
+
+	// -------------------------------------------------------------------------
+	// 递归处理节点
+	// -------------------------------------------------------------------------
+	const processNode = (node, parentScale = 1.0) => {
+		if (node.nodeType !== 1) return; // 只处理元素节点
+
+		const nodeName = node.localName;
+
+		// ── m:r：普通文字 run，直接应用样式 ──────────────────────────────────
+		if (nodeName === 'r') {
+			const tEl  = findDirectChild(node, 't', mNamespace);
+			const text = tEl ? tEl.textContent : '';
+			const sz   = baseFontSize ? Math.round(baseFontSize * parentScale * 2) : null;
+			applyStyleToRun(node, sz, getColorForText(text));
 			return;
 		}
 
-		// 根据公式结构类型确定子节点缩放比例
-		let childScale = parentScale;
-
-		switch (nodeName) {
-			case 'sSup':      // 上标: base + sup
-			case 'm:sSup':
-				for (const child of node.childNodes) {
-					const childName = child.localName || child.nodeName;
-					if (childName === 'sup' || childName === 'm:sup') {
-						processNode(child, parentScale * supScale);
-					} else {
-						processNode(child, parentScale);
-					}
+		// ── nary（∑ ∫ ∏ 等）────────────────────────────────────────────────
+		// 结构：m:nary > m:naryPr（含符号字符）+ m:sub + m:sup + m:e
+		// 符号字符在 m:naryPr/m:chr 中，用 m:ctrlPr 注入样式
+		if (nodeName === 'nary') {
+			const naryPr = findDirectChild(node, 'naryPr', mNamespace);
+			if (naryPr) {
+				const sz = baseFontSize ? Math.round(baseFontSize * parentScale * 2) : null;
+				applyStyleToCtrlPr(naryPr, sz, getSymbolColor());
+			}
+			// 子节点：上下限缩放，内容保持
+			for (const child of node.childNodes) {
+				if (child.nodeType !== 1) continue;
+				const cn = child.localName;
+				if (cn === 'sub' || cn === 'sup') {
+					processNode(child, parentScale * limScale);
+				} else if (cn !== 'naryPr') {
+					processNode(child, parentScale);
 				}
-				return;
-
-			case 'sSub':      // 下标: base + sub
-			case 'm:sSub':
-				for (const child of node.childNodes) {
-					const childName = child.localName || child.nodeName;
-					if (childName === 'sub' || childName === 'm:sub') {
-						processNode(child, parentScale * subScale);
-					} else {
-						processNode(child, parentScale);
-					}
-				}
-				return;
-
-			case 'sSubSup':   // 同时上下标: base + sub + sup
-			case 'm:sSubSup':
-				for (const child of node.childNodes) {
-					const childName = child.localName || child.nodeName;
-					if (childName === 'sub' || childName === 'm:sub' ||
-						childName === 'sup' || childName === 'm:sup') {
-						processNode(child, parentScale * subSupScale);
-					} else {
-						processNode(child, parentScale);
-					}
-				}
-				return;
-
-			case 'nary':      // 积分、求和等
-			case 'm:nary':
-				for (const child of node.childNodes) {
-					const childName = child.localName || child.nodeName;
-					if (childName === 'sub' || childName === 'm:sub' ||
-						childName === 'sup' || childName === 'm:sup') {
-						processNode(child, parentScale * limScale);
-					} else {
-						processNode(child, parentScale);
-					}
-				}
-				return;
-
-			case 'f':         // 分式
-			case 'm:f':
-				for (const child of node.childNodes) {
-					const childName = child.localName || child.nodeName;
-					if (childName === 'num' || childName === 'm:num') {
-						processNode(child, parentScale * fractionNumScale);
-					} else if (childName === 'den' || childName === 'm:den') {
-						processNode(child, parentScale * fractionDenScale);
-					} else {
-						processNode(child, parentScale);
-					}
-				}
-				return;
-
-			case 'rad':       // 根式
-			case 'm:rad':
-				for (const child of node.childNodes) {
-					const childName = child.localName || child.nodeName;
-					if (childName === 'deg' || childName === 'm:deg') {
-						processNode(child, parentScale * radScale);
-					} else {
-						processNode(child, parentScale);
-					}
-				}
-				return;
-
-			case 'limLow':    // 极限下标
-			case 'limUpp':
-			case 'm:limLow':
-			case 'm:limUpp':
-				for (const child of node.childNodes) {
-					const childName = child.localName || child.nodeName;
-					if (childName === 'lim' || childName === 'm:lim') {
-						processNode(child, parentScale * limScale);
-					} else {
-						processNode(child, parentScale);
-					}
-				}
-				return;
+			}
+			return;
 		}
 
-		// 默认：继续递归处理子节点
+		// ── rad（根号 √）─────────────────────────────────────────────────────
+		// 结构：m:rad > m:radPr（含根号符号）+ m:deg（根指数）+ m:e（根号内容）
+		// 根号符号通过 m:radPr 的 m:ctrlPr 注入样式
+		if (nodeName === 'rad') {
+			const radPr = findDirectChild(node, 'radPr', mNamespace);
+			if (radPr) {
+				const sz = baseFontSize ? Math.round(baseFontSize * parentScale * 2) : null;
+				applyStyleToCtrlPr(radPr, sz, getSymbolColor());
+			}
+			for (const child of node.childNodes) {
+				if (child.nodeType !== 1) continue;
+				const cn = child.localName;
+				if (cn === 'e') {
+					// 根号内容缩放
+					processNode(child, parentScale * radScale);
+				} else if (cn !== 'radPr') {
+					// deg（根指数）保持父级比例
+					processNode(child, parentScale);
+				}
+			}
+			return;
+		}
+
+		// ── f（分式）──────────────────────────────────────────────────────────
+		// 分数线是纯几何绘制，没有字符节点。
+		// 但 Office 会读取 m:fPr > m:ctrlPr > a:rPr 的颜色来绘制分数线，
+		// 所以通过写入 ctrlPr 来控制分数线颜色。
+		if (nodeName === 'f') {
+			const symColor = getSymbolColor();
+			const sz = baseFontSize ? Math.round(baseFontSize * parentScale * 2) : null;
+			if (symColor || sz) {
+				// 找到或创建 m:fPr
+				let fPr = findDirectChild(node, 'fPr', mNamespace);
+				if (!fPr) {
+					fPr = xmlDoc.createElementNS(mNamespace, 'm:fPr');
+					// fPr 必须是 f 的第一个子节点（在 num/den 之前）
+					node.insertBefore(fPr, node.firstChild);
+				}
+				applyStyleToCtrlPr(fPr, sz, symColor);
+			}
+			for (const child of node.childNodes) {
+				if (child.nodeType !== 1) continue;
+				const cn = child.localName;
+				if (cn === 'num') {
+					processNode(child, parentScale * fractionNumScale);
+				} else if (cn === 'den') {
+					processNode(child, parentScale * fractionDenScale);
+				} else if (cn !== 'fPr') {
+					processNode(child, parentScale);
+				}
+			}
+			return;
+		}
+
+		// ── limLow / limUpp（极限 lim↓ / lim↑）───────────────────────────────
+		// 结构：m:limLow > m:e（主体，如 "lim"）+ m:lim（下限表达式）
+		// "lim" 文字本身是普通 m:r，会被正常处理
+		// m:lim 内的表达式缩放
+		if (nodeName === 'limLow' || nodeName === 'limUpp') {
+			for (const child of node.childNodes) {
+				if (child.nodeType !== 1) continue;
+				processNode(child, child.localName === 'lim' ? parentScale * limScale : parentScale);
+			}
+			return;
+		}
+
+		// ── sSup（上标）──────────────────────────────────────────────────────
+		if (nodeName === 'sSup') {
+			for (const child of node.childNodes) {
+				if (child.nodeType !== 1) continue;
+				processNode(child, child.localName === 'sup' ? parentScale * supScale : parentScale);
+			}
+			return;
+		}
+
+		// ── sSub（下标）──────────────────────────────────────────────────────
+		if (nodeName === 'sSub') {
+			for (const child of node.childNodes) {
+				if (child.nodeType !== 1) continue;
+				processNode(child, child.localName === 'sub' ? parentScale * subScale : parentScale);
+			}
+			return;
+		}
+
+		// ── sSubSup（同时上下标）─────────────────────────────────────────────
+		if (nodeName === 'sSubSup') {
+			for (const child of node.childNodes) {
+				if (child.nodeType !== 1) continue;
+				const cn = child.localName;
+				processNode(child, (cn === 'sub' || cn === 'sup') ? parentScale * subSupScale : parentScale);
+			}
+			return;
+		}
+
+		// ── 其他节点：继续递归，保持当前缩放 ────────────────────────────────
 		for (const child of node.childNodes) {
 			processNode(child, parentScale);
 		}
 	};
 
-	// 查找所有 oMath 元素并开始处理
+	// -------------------------------------------------------------------------
+	// 入口：处理所有 oMath 元素
+	// -------------------------------------------------------------------------
 	const oMathElements = xmlDoc.getElementsByTagNameNS(mNamespace, 'oMath');
 	for (const oMath of oMathElements) {
 		processNode(oMath, 1.0);

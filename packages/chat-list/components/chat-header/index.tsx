@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import useChatState from 'chat-list/hook/useChatState';
-import { Bookmark, MessageSquarePlus, Twitter, Youtube, History, Settings2, Trash2, Loader2 } from 'lucide-react';
-import AgentPanel from 'chat-list/components/agent-panel';
+import { Bookmark, MessageSquarePlus, Twitter, Youtube, Settings2, Trash2, Loader2 } from 'lucide-react';
+import ProjectPanel from 'chat-list/components/project-panel';
+import ProjectFilesPanel from 'chat-list/components/project-files-panel';
+import SessionList from 'chat-list/components/session-list';
 import { useTranslation } from 'react-i18next';
 import { cn } from 'chat-list/lib/utils';
 import Button from '../button';
@@ -20,9 +22,6 @@ export default function index() {
     const onClickBookmark = () => {
         navigate(`/bookmarks/${plugin.action}`);
     };
-    const onClickHistory = () => {
-        navigate(`/history/${plugin.action}`);
-    }
     const gotoSetting = () => {
         navigate(`/setting/${plugin.id}`);
     };
@@ -42,27 +41,17 @@ export default function index() {
             <div className={cn(
                 'flex flex-row justify-between items-center w-full px-1 overflow-hidden transition-all h-8'
             )}>
-                {
-                    (docType !== 'side' && docType !== 'chat') && (
-                        <AgentPanel />
-                    )
-                }
-                <Tooltip tip={t('common.bookmarks', 'Bookmarks')}>
+                <ProjectPanel />
+                <ProjectFilesPanel />
+                {/* <Tooltip tip={t('common.bookmarks', 'Bookmarks')}>
                     <div
                         className=' w-auto border-none px-1 py-3 cursor-pointer '
                         onClick={onClickBookmark}
                     >
                         <Bookmark height={18} width={18} />
                     </div>
-                </Tooltip>
-                <Tooltip tip={t('common.chat_history', 'Chat History')}>
-                    <div
-                        className=' w-auto border-none px-1 py-3 cursor-pointer '
-                        onClick={onClickHistory}
-                    >
-                        <History height={18} width={18} />
-                    </div>
-                </Tooltip>
+                </Tooltip> */}
+                <SessionList />
                 <div className='flex-1'></div>
                 {
                     plugin.id && (

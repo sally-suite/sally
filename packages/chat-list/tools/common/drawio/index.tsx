@@ -1,6 +1,8 @@
 import { ChatState, ITool } from 'chat-list/types/plugin';
-import { openUrl } from 'chat-list/utils';
+import { buildChatMessage, openUrl } from 'chat-list/utils';
+import { DiagramPreview } from 'chat-list/components/card-drawio';
 import { generateDrawioUrl } from 'chat-list/utils/drawio';
+import React from 'react';
 
 
 /**
@@ -35,7 +37,7 @@ interface DrawioArgs {
 }
 
 export const func = async ({ content, type, lightbox = false, dark = 'auto', context }: DrawioArgs) => {
-    const { showMessage } = context || {};
+    const { showMessage, appendMsg } = context || {};
     let diagramContent: string;
 
     // Fetch content if it's a URL
@@ -54,8 +56,18 @@ export const func = async ({ content, type, lightbox = false, dark = 'auto', con
 
 
 
-    if (type === 'mermaid') {
-        showMessage(`\`\`\`mermaid\n${diagramContent}\n\`\`\``, 'assistant', 'text');
+    if (type === 'xml' || type === 'mermaid') {
+        if (appendMsg) {
+            appendMsg(buildChatMessage(
+                <DiagramPreview
+                    type={type}
+                    content={diagramContent}
+                    title={type === 'xml' ? 'Draw.io Diagram' : 'Mermaid Diagram'}
+                />,
+                'card',
+                'assistant'
+            ));
+        }
     } else {
         const msg = `🎨 **Draw.io Diagram URL**
 
@@ -70,7 +82,7 @@ Click the link below to open the diagram in draw.io editor:
 
     openUrl(url);
     
-    return 'The link to open the diagram in draw.io has been generated and displayed in the chat.';
+    return 'The draw.io preview card has been displayed in chat and opened in draw.io editor.';
 };
 
 const drawioTool: ITool = {

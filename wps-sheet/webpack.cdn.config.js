@@ -30,25 +30,9 @@ function getCssLoaders() {
 // const isProd = process.env.NODE_ENV === "production";
 
 const ExtConfig = {
-  "sheet-chat": [
-    ".wpssheet.ts",
-    ".wpssheet.tsx",
-    ".wps.ts",
-    ".wps.tsx",
-    ".excel.tsx",
-    ".excel.ts",
-    ".sheet.tsx",
-    ".sheet.ts",
-  ],
+  "sheet-chat": [".wps.ts", ".wps.tsx", ".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
   python: [".wps.ts", ".wps.tsx", ".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
-  "python-slide": [".wps.ts", ".wps.tsx", ".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts"],
   vba: [".wps.ts", ".wps.tsx", ".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
-  "doc-chat": [".wps.ts", ".wps.tsx", ".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts"],
-  "slide-chat": [".wps.ts", ".wps.tsx", ".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts"],
-  "generate-slides": [".wps.ts", ".wps.tsx", ".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts"],
-  jupyter: [".wps.ts", ".wps.tsx", ".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts"],
-  references: [".wps.ts", ".wps.tsx", ".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts"],
-  latex: [".wps.ts", ".wps.tsx", ".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts"],
 };
 
 const ExtArray = ExtConfig[name] || [];

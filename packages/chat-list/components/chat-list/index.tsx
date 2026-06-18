@@ -1,6 +1,8 @@
 import React, { useCallback, useContext, useEffect } from 'react';
 import { ChatMessageType, IChatMessage } from 'chat-list/types/message';
 import Composer from 'chat-list/components/composer';
+import TaskProgressBar from 'chat-list/components/task-progress-bar';
+
 import ReactMarkdown from 'chat-list/components/markdown';
 import CardProgress from 'chat-list/components/card-progress';
 import { ChatContext } from '../../store/chatContext';
@@ -30,6 +32,9 @@ import SurveyPopup from 'chat-list/components/survey-popup'
 import Button from '../button';
 import { PauseCircle } from 'lucide-react';
 import EnalbeThinking from '../enable-thinking';
+import MCPManagerAction from 'chat-list/components/mcp-manager';
+import ToolMessage from 'chat-list/components/tool-message';
+import ProjectFilesPanel from '../project-files-panel';
 
 
 interface IChatListProps {
@@ -67,7 +72,10 @@ const App = (props: IChatListProps) => {
     loadPrompts,
     platform,
     setFileList,
-    fileList
+    fileList,
+    mcpRegistry,
+    addUserMCPServer,
+    removeUserMCPServer
   } = context;
 
   const renderMessageContent = useCallback(function (msg: IChatMessage) {
@@ -78,6 +86,14 @@ const App = (props: IChatListProps) => {
 
     if (type === 'progress') {
       contentNode = <CardProgress percentage={msg.content}></CardProgress>;
+    }
+
+    if (type === 'tool') {
+      contentNode = (
+        <Bubble className="bubble" type="card">
+          <ToolMessage status={msg.tool?.status || 'running'} content={msg.tool?.text || ''} />
+        </Bubble>
+      );
     }
 
     if (type === 'card') {
@@ -110,12 +126,20 @@ const App = (props: IChatListProps) => {
     }
 
     if (msg.context) {
-      contentNode = (
-        <div className='flex flex-col items-start context'>
-          {plugin.renderMessageContext(msg.context)}
-          {contentNode}
-        </div>
-      );
+      let ContextElement;
+      try {
+        ContextElement = plugin?.renderMessageContext?.(msg.context);
+      } catch (e) {
+        console.error(e);
+      }
+      if (ContextElement) {
+        contentNode = (
+          <div className='flex flex-col items-start context'>
+            {ContextElement}
+            {contentNode}
+          </div>
+        );
+      }
     }
     if (msg?.from?.icon) {
       return (
@@ -302,21 +326,17 @@ const App = (props: IChatListProps) => {
           />
         )
       }
-      {
-        (typing || status == 'processing') && (
-          <div className='flex flex-row-reverse items-center justify-center mt-4 mb-10'>
-            <Button onClick={onAbort} className='w-auto rounded-full pl-0 pr-2' variant='outline'>
-              <PauseCircle className='text-primary h-5 cursor-pointer pulse mr-1' />
-              {t('common.stop_output')}
-            </Button>
-          </div>
-        )
-      }
       {/* <div className=' w-full flex flex-row items-center z-20 relative'>
         <div className='flex flex-row absolute left-1 bottom-0 right-1 justify-between'>
           <ToolList />
         </div>
       </div> */}
+      {/* <div className=' w-full flex flex-row items-center z-20 relative'>
+        <div className='flex flex-row absolute left-1 bottom-0 right-1 justify-between'>
+          <TaskProgressBar />
+        </div>
+      </div> */}
+      <TaskProgressBar />
       <div>
         <Composer
           context={renderInputContext()}
@@ -338,6 +358,14 @@ const App = (props: IChatListProps) => {
           rightActions={[
             {
               children: <EnalbeThinking />
+            }
+          ]}
+          leftActions={[
+            {
+              children: <ProjectFilesPanel />
+            },
+            {
+              children: <MCPManagerAction context={{ mcpRegistry, addUserMCPServer, removeUserMCPServer }} />
             }
           ]}
         />

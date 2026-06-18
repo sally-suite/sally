@@ -1,5 +1,5 @@
 import { IUserOrderState } from 'chat-list/types/license';
-import { IUserService } from '../types/api/user';
+import { IUserService, IProject } from '../types/api/user';
 import { sleep } from 'chat-list/utils';
 import { login } from 'chat-list/service/auth';
 import { IApiLimit, IPlan, IUserMessage, IUserMonthlyQuota } from 'chat-list/types/user';
@@ -7,6 +7,19 @@ import { IAgent } from 'chat-list/types/agent';
 import { IConversation } from 'chat-list/types/conversation';
 
 class UserServiceMock implements IUserService {
+    mockProjects: IProject[] = [
+        {
+            id: 1,
+            name: "Default Project",
+            description: "This is a default mock project",
+            email: "hongyin163@gmail.com",
+            storage: "local",
+            path: "/users/local/project-1",
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+        }
+    ];
+
     login: (license: string) => Promise<string> = async (licenseKey: string) => {
         const token = await login(licenseKey);
         return token;
@@ -81,7 +94,33 @@ class UserServiceMock implements IUserService {
     getMonthlyQuota = async (): Promise<IUserMonthlyQuota> => {
         return {};
     }
-
+    getInviteCode = async (): Promise<string> => {
+        return "";
+    }
+    getProjects = async (): Promise<IProject[]> => {
+        await sleep();
+        return this.mockProjects;
+    };
+    addProject = async (project: Partial<IProject>): Promise<IProject> => {
+        await sleep();
+        const newProj: IProject = {
+            id: this.mockProjects.length + 1,
+            name: project.name || "Untitled Project",
+            description: project.description || "",
+            email: "hongyin163@gmail.com",
+            storage: project.storage || "local",
+            path: project.path || "",
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+        };
+        this.mockProjects.push(newProj);
+        return newProj;
+    };
+    removeProject = async (id: number): Promise<void> => {
+        await sleep();
+        this.mockProjects = this.mockProjects.filter(p => p.id !== id);
+        return Promise.resolve();
+    };
 }
 
 export default new UserServiceMock();

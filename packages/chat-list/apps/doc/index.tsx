@@ -94,6 +94,7 @@ const router = createMemoryRouter(
       <Route path="/history/:agent" lazy={() => import('chat-list/components/chat-history').then(m => ({ Component: m.default }))} />
       <Route path="/search-paper" lazy={() => import('chat-list/pages/search-paper').then(m => ({ Component: m.default }))} />
       <Route path="/prompt-manage" lazy={() => import('chat-list/pages/prompt-manage').then(m => ({ Component: m.default }))} />
+      <Route path="/skill-manage" lazy={() => import('chat-list/pages/skill-manage').then(m => ({ Component: m.default }))} />
       <Route path="/:agent/*" element={<ChatList />} />
       {/* <Route path="/agent-store" lazy={() => import('chat-list/pages/agent-store').then(m => ({ Component: m.default }))} /> */}
     </>

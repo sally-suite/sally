@@ -3,10 +3,12 @@ import createImage from './create-image';
 // import searchImage from './search-image';
 import search from './search';
 import readPageContent from './get-page-content'
-import drawio from './drawio'
+// import drawio from './drawio'
 import saveAsSkill from './save-as-skill'
-import saveMemory from './save-memory'
+import updateUserProfile from './update-user-profile'
 import createSlide from './create-slide'
+import execute from './cli'
+// import readFileContent from './read-file'
 // import createInfographic from './create-infographic'
 // import searchPaper from './search_papers';
 // import searchNews from './search-news';
@@ -17,10 +19,12 @@ export const tools: ITool[] = [
     // searchImage,
     search,
     readPageContent,
-    drawio,
+    // drawio,
     saveAsSkill,
-    saveMemory,
-    createSlide
+    updateUserProfile,
+    createSlide,
+    execute,
+    // readFileContent
     // createInfographic
     // searchPaper,
     // searchNews,
