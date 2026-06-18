@@ -23,7 +23,6 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
       max_tokens,
       enable_thinking,
     });
-    console.log('modelOptions', modelOptions);
 
     // tools can not be empty array []
     if (stream) {

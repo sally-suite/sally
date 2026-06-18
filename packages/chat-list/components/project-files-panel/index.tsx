@@ -9,6 +9,10 @@ import {
     FileUp,
     ChevronLeft,
     HardDrive,
+    Image,
+    Code,
+    FileSpreadsheet,
+    Search,
 } from "lucide-react";
 import {
     Sheet,
@@ -23,9 +27,20 @@ import { getProjectFileService, FileEntry } from 'chat-list/service/file';
 import useChatState from 'chat-list/hook/useChatState';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 
+type FileCategory = 'all' | 'image' | 'code' | 'excel' | 'word' | 'pdf';
+
 interface IProjectFilesPanelProps {
     className?: string;
 }
+
+const CATEGORIES: { key: FileCategory; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { key: 'all', label: 'All', icon: FolderOpen },
+    { key: 'image', label: 'Image', icon: Image },
+    { key: 'code', label: 'Code', icon: Code },
+    { key: 'excel', label: 'Excel', icon: FileSpreadsheet },
+    { key: 'word', label: 'Word', icon: FileText },
+    { key: 'pdf', label: 'PDF', icon: FileText },
+];
 
 export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
     const { className } = props;
@@ -38,7 +53,10 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
     const [uploading, setUploading] = useState(false);
     const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
     const [dragOver, setDragOver] = useState(false);
+    const [fileFilter, setFileFilter] = useState<FileCategory>('all');
+    const [searchQuery, setSearchQuery] = useState('');
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const searchInputRef = useRef<HTMLInputElement>(null);
 
     // Determine if the current project uses local filesystem storage
     const isLocalStorage = useMemo(() => {
@@ -53,6 +71,65 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
         const sizes = ['Bytes', 'KB', 'MB', 'GB'];
         const i = Math.floor(Math.log(bytes) / Math.log(k));
         return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+    };
+
+    // Categorize a file by its extension
+    const getFileCategory = (filename: string): FileCategory => {
+        const ext = filename.split('.').pop()?.toLowerCase() || '';
+        const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico'];
+        const codeExts = ['js', 'ts', 'jsx', 'tsx', 'py', 'java', 'c', 'cpp', 'h', 'hpp', 'cs', 'go', 'rs', 'rb', 'php', 'swift', 'kt', 'scala', 'sh', 'bash', 'zsh', 'ps1', 'bat', 'sql', 'html', 'css', 'scss', 'less', 'vue', 'svelte', 'gradle', 'cmake', 'makefile'];
+        const dataExts = ['json', 'xml', 'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf'];
+        const wordExts = ['doc', 'docx'];
+        const excelExts = ['xls', 'xlsx', 'csv'];
+        const pdfExts = ['pdf'];
+
+        if (imageExts.includes(ext)) return 'image';
+        if (codeExts.includes(ext) || dataExts.includes(ext)) return 'code';
+        if (excelExts.includes(ext)) return 'excel';
+        if (wordExts.includes(ext)) return 'word';
+        if (pdfExts.includes(ext)) return 'pdf';
+        return 'word'; // txt, md, log etc. default to word group
+    };
+
+    // Map file extensions to icons
+    const getFileIcon = (filename: string) => {
+        const ext = filename.split('.').pop()?.toLowerCase() || '';
+        const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico'];
+        const codeExts = ['js', 'ts', 'jsx', 'tsx', 'py', 'java', 'c', 'cpp', 'h', 'hpp', 'cs', 'go', 'rs', 'rb', 'php', 'swift', 'kt', 'scala', 'sh', 'bash', 'zsh', 'ps1', 'bat', 'sql', 'html', 'css', 'scss', 'less', 'vue', 'svelte', 'gradle', 'cmake', 'makefile'];
+        const dataExts = ['json', 'xml', 'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf'];
+        const excelExts = ['xls', 'xlsx', 'csv'];
+
+        if (imageExts.includes(ext)) return Image;
+        if (codeExts.includes(ext) || dataExts.includes(ext)) return Code;
+        if (excelExts.includes(ext)) return FileSpreadsheet;
+        return FileText;
+    };
+
+    // Filtered files based on selected category and search query
+    const filteredFiles = useMemo(() => {
+        let result = files;
+        // Apply category filter
+        if (fileFilter !== 'all') {
+            result = result.filter(f => getFileCategory(f.name) === fileFilter);
+        }
+        // Apply search query filter
+        if (searchQuery.trim()) {
+            const q = searchQuery.trim().toLowerCase();
+            result = result.filter(f => f.name.toLowerCase().includes(q));
+        }
+        return result;
+    }, [files, fileFilter, searchQuery]);
+
+    const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setSearchQuery(e.target.value);
+        if (e.target.value.trim()) {
+            setFileFilter('all');
+        }
+    };
+
+    const handleFilterClick = (key: FileCategory) => {
+        setFileFilter(key);
+        setSearchQuery('');
     };
 
     // Allowed file extensions for upload validation
@@ -110,6 +187,8 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
             setFiles([]);
         }
         setSelectedFiles(new Set());
+        setFileFilter('all');
+        setSearchQuery('');
     }, [currentProject, sheetOpen]);
 
     const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement> | { target: { files: FileList | null } }) => {
@@ -242,9 +321,9 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
                 </div>
             </SheetTrigger>
 
-            <SheetContent side="right" className="p-0 w-80 sm:w-96 flex flex-col h-full pointer-events-auto">
+            <SheetContent side="right" className="p-0 w-80 sm:w-96 flex flex-col h-full pointer-events-auto gap-0">
                 {/* Header */}
-                <div className="flex items-center justify-between px-3 py-2.5 border-b shrink-0">
+                <div className="flex items-center justify-between px-2 py-2 border-b shrink-0">
                     <div className="flex items-center gap-2">
                         <button
                             onClick={() => setSheetOpen(false)}
@@ -312,15 +391,54 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
 
                         {/* File List Section */}
                         <div className="flex-1 overflow-y-auto min-h-0 pr-1">
+                            {/* Search Input */}
+                            <div className="relative mb-2">
+                                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
+                                <input
+                                    ref={searchInputRef}
+                                    type="text"
+                                    value={searchQuery}
+                                    onChange={handleSearchChange}
+                                    placeholder="Search files..."
+                                    className="w-full pl-8 pr-3 py-1.5 rounded-md border border-gray-300 text-xs placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+                                />
+                            </div>
+
+                            {/* Category Filter Labels */}
+                            <div className="flex items-center gap-1 mb-2 flex-wrap">
+                                {CATEGORIES.map((cat) => {
+                                    const count = cat.key === 'all'
+                                        ? files.length
+                                        : files.filter(f => getFileCategory(f.name) === cat.key).length;
+                                    const Icon = cat.icon;
+                                    return (
+                                        <button
+                                            key={cat.key}
+                                            onClick={() => handleFilterClick(cat.key)}
+                                            className={cn(
+                                                "flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-colors",
+                                                fileFilter === cat.key && !searchQuery.trim()
+                                                    ? "bg-primary/10 text-primary"
+                                                    : "text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+                                            )}
+                                        >
+                                            <Icon className="h-3.5 w-3.5" />
+                                            <span>{cat.label}</span>
+                                            <span className="text-[10px] opacity-60">({count})</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
                             <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1.5">
-                                {t('common.files', 'Files')} ({files.length})
+                                {t('common.files', 'Files')} ({filteredFiles.length})
                             </div>
 
                             {loading ? (
                                 <div className="flex justify-center items-center py-12">
                                     <Loader2 className="animate-spin h-6 w-6 text-primary" />
                                 </div>
-                            ) : files.length === 0 ? (
+                            ) : filteredFiles.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center py-16 text-center">
                                     <Inbox className="h-10 w-10 text-gray-300 mb-2" />
                                     <span className="text-sm text-gray-500 font-medium">{t('common.no_files', 'No files in this project')}</span>
@@ -328,7 +446,7 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
                                 </div>
                             ) : (
                                 <div className="space-y-2">
-                                    {files.map((item) => {
+                                    {filteredFiles.map((item) => {
                                         const isSelected = selectedFiles.has(item.path);
                                         return (
                                             <div
@@ -343,12 +461,20 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
                                                     <input
                                                         type="checkbox"
                                                         checked={isSelected}
-                                                        onChange={() => { }} // Controlled by outer div click
+                                                        onChange={(e) => {
+                                                            e.stopPropagation();
+                                                            toggleFileSelection(item.path);
+                                                        }}
                                                         className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer flex-shrink-0"
                                                     />
-                                                    <FileText className={cn("h-4.5 w-4.5 flex-shrink-0", isSelected ? "text-primary" : "text-gray-400")} />
+                                                    {(() => {
+                                                        const Icon = getFileIcon(item.name);
+                                                        return <Icon className={cn("h-4.5 w-4.5 flex-shrink-0", isSelected ? "text-primary" : "text-gray-400")} />;
+                                                    })()}
                                                     <div className="flex flex-col truncate">
-                                                        <span className="text-sm font-medium text-gray-700 truncate">{item.name}</span>
+                                                        <Tooltip tip={item.name}>
+                                                            <span className="text-sm font-medium text-gray-700 truncate">{item.name}</span>
+                                                        </Tooltip>
                                                         <span className="text-xs text-gray-400">{formatBytes(item.size)}</span>
                                                     </div>
                                                 </div>

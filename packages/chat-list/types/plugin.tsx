@@ -961,7 +961,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
     };
     renderMessageContext = (context: string) => {
-        return  null;
+        return null;
     };
     // handleCall = async (message: IChatMessage, result: IChatResult, toolMap: any, dataContext: string) => {
     //     const toolCalls = result.tool_calls.filter(p => this.tools.includes(p.function.name));
@@ -1027,7 +1027,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     }
     async onReceive(message: IChatMessage, options: IChatOptions = { stream: true, maxMemoryLength: 30 }) {
 
-        const { setTyping, setStatus, platform, model, plugin, plugins, user, chat, appendMsg, updateMsg, provider, showMessage } = this.context;
+        const { setTyping, setStatus, platform, model, plugin, plugins, user, chat, appendMsg, updateMsg, provider, showMessage, currentProject } = this.context;
         setTyping(true);
         setStatus('typing');
 
@@ -1189,6 +1189,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 // ------------------ Moved inside ------------------
                 const { tools, toolMap, installedToolDescription, availableToolDescription, skillDescription } = await this.buildAllTools();
                 let instruction = this.instruction;
+
+                instruction += `\n\n##Current Project:${currentProject?.name}, Path: ${currentProject?.path}`
 
                 instruction += `\n\n${this.buildToolRegistryInstruction({
                     installedToolDescription,
@@ -1531,7 +1533,7 @@ You have a single meta-tool \`siege(command: string)\` to manage your environmen
         return result.content;
     }
     async handleByReact(message: IChatMessage, options: IChatOptions = { stream: true, maxMemoryLength: 30 }) {
-        const { setTyping, setStatus, platform, showMessage, model, plugin, plugins, user, chat, appendMsg, updateMsg } = this.context;
+        const { setTyping, setStatus, platform, showMessage, model, plugin, plugins, user, chat, appendMsg, updateMsg, currentProject } = this.context;
         setTyping(true);
         setStatus('typing');
         const { tools: initTools = [] } = await this.buildAllTools();
@@ -1609,6 +1611,9 @@ You have a single meta-tool \`siege(command: string)\` to manage your environmen
 
                 const { tools = [], toolMap, installedToolDescription, availableToolDescription, skillDescription } = await this.buildAllTools();
                 let instruction = this.instruction;
+
+                instruction += `\n\n##Current Project:${currentProject?.name}, Path: ${currentProject?.path}`
+
 
                 instruction += `\n\n${this.buildToolRegistryInstruction({
                     installedToolDescription,

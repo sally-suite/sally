@@ -12,7 +12,7 @@ let httpsServer = null;
  * In development, runs src/app.ts via tsx.
  * In production, runs the compiled dist/app.js via node.
  */
-function startFastifyServer(serverDir, port) {
+function startFastifyServer(serverDir, port, httpsPort) {
   return new Promise((resolve, reject) => {
     const isDev = process.env.NODE_ENV === 'development';
     let runner, args;
@@ -25,11 +25,14 @@ function startFastifyServer(serverDir, port) {
       runner = tsxExists ? tsxPath : 'npx';
       args = tsxExists ? [appPath] : ['tsx', appPath];
     } else {
-      // Production: use node to run compiled JavaScript
+      // Production: use the Node.js bundled inside Electron (process.execPath).
+      // IMPORTANT: Do NOT use bare 'node' here. When the app is launched by clicking
+      // the .app icon, macOS gives Electron a minimal PATH that does NOT include
+      // Homebrew/nvm/pyenv paths, so 'node' would fail with ENOENT. process.execPath
+      // always points to the correct binary regardless of how the app was launched.
       const appPath = path.join(serverDir, 'dist', 'app.js');
-      runner = 'node';
-      // --experimental-specifier-resolution=node allows ESM imports without .js extension
-      args = ['--experimental-specifier-resolution=node', appPath];
+      runner = process.execPath;
+      args = [appPath];
     }
 
     console.log(`Starting Fastify server: ${runner} ${args.join(' ')}`);
@@ -40,7 +43,12 @@ function startFastifyServer(serverDir, port) {
       cwd: serverDir,
       env: {
         ...process.env,
+        // When runner is process.execPath (the Electron binary), this flag makes
+        // it behave as plain Node.js instead of launching a new Electron window.
+        // Without this, each spawn would create a new Electron instance → infinite loop.
+        ELECTRON_RUN_AS_NODE: '1',
         PORT: String(port),
+        HTTPS_PORT: String(httpsPort || port + 1),
         NODE_ENV: process.env.NODE_ENV || 'production',
       },
       stdio: ['pipe', 'pipe', 'pipe'],
@@ -157,7 +165,7 @@ async function setupServer(serverDir, options = {}) {
 
   // Start the Fastify server (handles HTTP directly)
   try {
-    await startFastifyServer(serverDir, config.httpPort);
+    await startFastifyServer(serverDir, config.httpPort, config.httpsPort);
     console.log('✅ Fastify server started successfully');
   } catch (error) {
     console.error('❌ Failed to start Fastify server:', error);

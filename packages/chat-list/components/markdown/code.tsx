@@ -95,17 +95,17 @@ export const Code = (props: any) => {
                     rendererProps={rendererProps}
                 />
 
-                <div className='relative overflow-hidden' style={{ maxHeight: expand ? 'none' : MAX_HEIGHT }}>
+                <div className='relative overflow-y-hidden' style={{ maxHeight: expand ? 'none' : MAX_HEIGHT, backgroundColor: expand ? undefined : '#ffffff' }}>
                     <pre
                         ref={codeBodyRef}
-                        className='bg-white m-0'
+                        className='bg-[#f6f8fa] m-0'
                         style={{
                             position: expand ? 'static' : 'absolute',
                             bottom: 0,
                             left: 0,
                             right: 0,
                             maxHeight: expand ? 'none' : 'none',
-                            overflow: expand ? 'visible' : 'hidden',
+                            overflow: expand ? 'visible' : 'auto',
                         }}
                         onClick={() => !expand && setExpand(true)}
                     >

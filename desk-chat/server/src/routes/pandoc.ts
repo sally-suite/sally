@@ -4,6 +4,11 @@ import { promisify } from 'util';
 import fs from 'fs/promises';
 import path from 'path';
 import os from 'os';
+// pdfjs-dist is a pure ES Module. TypeScript (module: CommonJS) would convert
+// a plain import() into require(), which fails for .mjs files. Using a
+// Function-wrapped import prevents that transformation so the native ESM
+// loader is used at runtime.
+const _esmImport = new Function('specifier', 'return import(specifier)') as (s: string) => Promise<any>;
 
 const execAsync = promisify(exec);
 
@@ -37,4 +42,57 @@ export async function pandocRoutes(fastify: FastifyInstance) {
   });
 
   fastify.get('/convert', async () => ({ code: 0, data: '', message: '' }));
+
+  // POST /api/pandoc/pdf-to-text
+  fastify.post('/pdf-to-text', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) {
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    }
+
+    const file = await request.file();
+    if (!file) {
+      return reply.code(400).send({ code: -1, data: null, message: 'No PDF file provided' });
+    }
+
+    try {
+      // Read file as Uint8Array
+      const chunks: Uint8Array[] = [];
+      for await (const chunk of file.file) {
+        chunks.push(chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk));
+      }
+      const totalLength = chunks.reduce((sum, c) => sum + c.length, 0);
+      const data = new Uint8Array(totalLength);
+      let offset = 0;
+      for (const chunk of chunks) {
+        data.set(chunk, offset);
+        offset += chunk.length;
+      }
+
+      // Parse PDF using pdfjs-dist (native ESM import via Function wrapper)
+      const pdfjsLib = await _esmImport('pdfjs-dist/legacy/build/pdf.mjs');
+      const doc = await pdfjsLib.getDocument({ data }).promise;
+      const textPages: string[] = [];
+
+      for (let i = 1; i <= doc.numPages; i++) {
+        const page = await doc.getPage(i);
+        const textContent = await page.getTextContent();
+        const items = textContent.items as Array<{ str: string }>;
+        const pageText = items.map((item) => item.str).join(' ');
+        textPages.push(pageText);
+      }
+
+      await doc.destroy();
+
+      return { code: 0, data: null, text: textPages.join('\n') };
+    } catch (error: unknown) {
+      console.error('PDF parsing error:', error);
+      const message = error instanceof Error ? error.message : 'Failed to parse PDF';
+      return reply.code(500).send({
+        code: -1,
+        data: null,
+        message,
+      });
+    }
+  });
 }

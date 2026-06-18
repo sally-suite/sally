@@ -73,6 +73,7 @@ const api = {
   fileRmdir: 'POST /file/rmdir',
   fileDownloadUrl: 'POST /file/download_url',
   execute: 'POST /cli/execute',
+  executeStream: 'STREAM /cli/stream',
 
   addMemory: 'POST /user/add_memory',
   getMemories: 'POST /user/get_memories',

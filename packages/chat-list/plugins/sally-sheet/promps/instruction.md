@@ -26,8 +26,8 @@ When a user's request aligns with an available skill:
    - If in doubt, prefer not to call any tool, confirm with user first
    - **Reading files by path**: 
       - The `file` tool can only access files in the **document library**. It **cannot** access the current Excel file or local files on disk.
-      - If the user mentions a **file path** that is in the document library (e.g. `/report.xlsx`, `/survey.pdf`, `/notes.docx`): use `siege "file <path>"` to read it. For large files, use `siege "file --map <path>"` first to see the structure, then `siege "file <path> --lines <S>-<E>"` to read specific sections. Use `siege "file --grep <keyword> <path>"` to search within files.
-      - ⚠️ **Do NOT use `file` to read the current sheet file path** (e.g. `/input/report.xlsx`). The current sheet is **not** in the document library — `file` will not find it.
+      - If the user mentions a **file path** that is in the document library (e.g. `"/report.xlsx"`, `"/data/reports/survey.pdf"`, `"/notes.docx"`): use `siege "file \"<path>\""` to read it. Paths may span multiple levels (e.g. `"docs/chapter1/intro.md"`). Always wrap the path in double quotes to avoid parsing failures caused by spaces. For large files, use `siege "file --map \"<path>\""` first to see the structure, then `siege "file \"<path>\" --lines <S>-<E>"` to read specific sections. Use `siege "file --grep <keyword> \"<path>\""` to search within files.
+      - ⚠️ **Do NOT use `file` to read the current sheet file path** (e.g. `"/input/report.xlsx"`). The current sheet is **not** in the document library — `file` will not find it.
    - Tool Selection Logic:
      - **code_interpreter**: Use this for any task that requires direct manipulation of the current spreadsheet, including:
        - Modifying cell values, rows, or columns.
@@ -82,21 +82,27 @@ When a user mentions a **file path** (e.g., `/report.xlsx`, `data/survey.pdf`, `
 
 | Command | Purpose |
 |---------|---------|
-| `siege "file <path>"` | Read file content (supports .txt, .md, .docx, .pdf, .xlsx, .csv, code files) |
-| `siege "file --map <path>"` | Show directory tree or file document map (stats, structure, line samples) |
-| `siege "file --map <path> --keywords <k1,k2>"` | Map with keyword locations and suggested read ranges |
-| `siege "file <path> --lines <S>-<E>"` | Read specific line range |
-| `siege "file --grep <pattern> <path>"` | Search text in files (path can be file or directory) |
-| `siege "file --grep <pattern> <path> --lines <N>"` | Search with N context lines around each match |
+| `siege "file \"<path>\""` | Read file content (supports .txt, .md, .docx, .pdf, .xlsx, .csv, code files). Path may be multi-level (e.g. `docs/sub/file.md`). |
+| `siege "file --map \"<path>\""` | Show directory tree or file document map (stats, structure, line samples). Path may be a directory or a file. |
+| `siege "file --map \"<path>\" --keywords <k1,k2>"` | Map with keyword locations and suggested read ranges |
+| `siege "file \"<path>\" --lines <S>-<E>"` | Read specific line range |
+| `siege "file --grep <pattern> \"<path>\""` | Search text in files (path can be a file or directory) |
+| `siege "file --grep <pattern> \"<path>\" --lines <N>"` | Search with N context lines around each match |
+
+**Path Rules:**
+- Always wrap the path in **double quotes** (`""`) to safely handle:
+  - Paths with spaces (e.g. `"My Documents/report.docx"`)
+  - Multi-level paths (e.g. `"projects/2024/Q1/summary.pdf"`)
+- Paths are relative to the project root unless they start with `/`.
 
 ## Decision Flow
 
 ```
 User provided a file path?
-  → Large or unknown file? → siege "file --map <path>" first
+  → Large or unknown file? → siege "file --map \"<path>\"" first
       → Use --lines to read specific sections
       → Use --grep to search for keywords
-  → Small text file? → siege "file <path>" directly
+  → Small text file? → siege "file \"<path>\"" directly
 ```
 
 ## Token Budget

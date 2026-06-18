@@ -7,6 +7,7 @@ const { registerPdfParser } = require('./pdf-parser');
 const { createMenu } = require('./menu');
 const { createTray } = require('./tray');
 const { setupDualServer } = require('./server');
+const { ensureUserDir } = require('./init-user-dir');
 const DEFAULT_PORT = 5893;
 const DEFAULT_HTTPS_PORT = 5894;
 const dev = process.env.NODE_ENV === 'development';
@@ -43,6 +44,7 @@ function findAvailablePort(preferredPort) {
 
 let mainWindow;
 let tray;
+let server;
 
 // 使用 extraResources 的路径
 const serverDir = app.isPackaged
@@ -54,13 +56,18 @@ async function createMainWindow() {
   console.log('Development mode:', dev);
 
   try {
+    // 初始化用户目录 ~/.Sally（首次启动时从 seed 复制）
+    const userDir = await ensureUserDir(app);
+    process.env.SALLY_USER_DIR = userDir;
+    console.log(`📁 User directory: ${userDir}`);
+
     // 查找可用端口：默认 5893，被占用则使用随机端口
     const port = await findAvailablePort(DEFAULT_PORT);
     const httpsPort = port === DEFAULT_PORT ? DEFAULT_HTTPS_PORT : port + 1;
     console.log(`🔍 Using HTTP port: ${port}, HTTPS port: ${httpsPort}`);
 
     // 设置服务器
-    await setupDualServer(serverDir, port, httpsPort);
+    server = await setupDualServer(serverDir, port, httpsPort);
     console.log('✅ Server setup completed');
 
     // 创建窗口
@@ -110,7 +117,7 @@ app.on('activate', () => {
 });
 
 // 处理应用退出前的清理
-app.on('before-quit', () => {
+app.on('before-quit', async () => {
   // 移除关闭事件监听器，允许真正退出
   if (mainWindow) {
     mainWindow.removeAllListeners('close');
@@ -119,6 +126,12 @@ app.on('before-quit', () => {
   // 销毁托盘
   if (tray) {
     tray.destroy();
+  }
+
+  // 关闭服务器（杀死子进程 + 关闭 HTTPS 服务器）
+  if (server) {
+    await server.close();
+    console.log('✅ Server closed');
   }
 });
 

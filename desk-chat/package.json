@@ -140,6 +140,13 @@
         "filter": [
           "**/*"
         ]
+      },
+      {
+        "from": "seed",
+        "to": "seed",
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "extraMetadata": {

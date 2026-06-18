@@ -1,39 +1,25 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Settings, FileCode, Puzzle, ChevronLeft } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
-import ModelsPage from 'chat-list/pages/models';
-import Manifest from 'chat-list/pages/add-in-office';
-import WpsAddinPage from 'chat-list/pages/add-in-wps';
+import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 
-type AdminTab = 'models' | 'admin-in-office' | 'add-in-wps';
+type AdminTab = 'models' | 'add-in-office' | 'add-in-wps';
 
 interface NavItem {
     id: AdminTab;
     label: string;
     icon: React.ReactNode;
+    path: string;
 }
 
 const navItems: NavItem[] = [
-    { id: 'models', label: 'Models', icon: <Settings className="h-5 w-5" /> },
-    { id: 'admin-in-office', label: 'Admin In Office', icon: <FileCode className="h-5 w-5" /> },
-    { id: 'add-in-wps', label: 'Add In WPS', icon: <Puzzle className="h-5 w-5" /> },
+    { id: 'models', label: '模型', icon: <Settings className="h-5 w-5" />, path: '/admin/models' },
+    { id: 'add-in-office', label: 'Office 插件', icon: <FileCode className="h-5 w-5" />, path: '/admin/add-in-office' },
+    { id: 'add-in-wps', label: 'WPS 插件', icon: <Puzzle className="h-5 w-5" />, path: '/admin/add-in-wps' },
 ];
 
 export default function AdminPage() {
-    const [activeTab, setActiveTab] = useState<AdminTab>('models');
-
-    const renderContent = () => {
-        switch (activeTab) {
-            case 'models':
-                return <ModelsPage hideBack={true} />;
-            case 'admin-in-office':
-                return <Manifest />;
-            case 'add-in-wps':
-                return <WpsAddinPage hideBack={true} />;
-            default:
-                return null;
-        }
-    };
+    const navigate = useNavigate();
 
     return (
         <div className="flex h-screen w-full bg-background overflow-hidden">
@@ -42,38 +28,40 @@ export default function AdminPage() {
                 {/* Sidebar Header */}
                 <div className="p-4 border-b flex items-center gap-2">
                     <button
-                        onClick={() => window.history.back()}
+                        onClick={() => navigate('/')}
                         className="p-1 rounded-md hover:bg-accent hover:text-accent-foreground transition-colors"
                         title="Back"
                     >
                         <ChevronLeft className="h-5 w-5" />
                     </button>
-                    <h2 className="text-lg font-semibold">Admin</h2>
+                    <h2 className="text-lg font-semibold">设置</h2>
                 </div>
 
                 {/* Navigation */}
                 <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
                     {navItems.map((item) => (
-                        <button
+                        <NavLink
                             key={item.id}
-                            onClick={() => setActiveTab(item.id)}
-                            className={cn(
-                                "flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm text-left transition-colors",
-                                activeTab === item.id
-                                    ? "bg-primary/10 text-primary font-medium"
-                                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                            )}
+                            to={item.path}
+                            className={({ isActive }) =>
+                                cn(
+                                    "flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm text-left transition-colors",
+                                    isActive
+                                        ? "bg-primary/10 text-primary font-medium"
+                                        : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                                )
+                            }
                         >
                             {item.icon}
                             <span>{item.label}</span>
-                        </button>
+                        </NavLink>
                     ))}
                 </nav>
             </aside>
 
             {/* Right Content Area */}
             <main className="flex-1 flex flex-col overflow-hidden">
-                {renderContent()}
+                <Outlet />
             </main>
         </div>
     );

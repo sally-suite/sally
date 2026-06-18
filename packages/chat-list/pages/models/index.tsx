@@ -338,7 +338,7 @@ export default function ModelsPage(props: { hideBack?: boolean }) {
 
     return (
         <div className="flex flex-col w-full h-screen">
-            <Header title="Models" onBack={displayBack ? onBack : undefined} />
+            {/* <Header title="Models" onBack={displayBack ? onBack : undefined} /> */}
             <div className="flex flex-1 bg-background overflow-hidden">
                 {/* Left Sidebar - Providers */}
                 <div className="w-80 border-r bg-muted/30 p-4 pt-6 flex flex-col">

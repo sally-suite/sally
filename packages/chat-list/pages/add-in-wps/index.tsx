@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react'
-import { Copy, Check } from "lucide-react"
+import { Copy, Check, Loader2, CheckCircle2, XCircle } from "lucide-react"
 import { Button } from "chat-list/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "chat-list/components/ui/card"
 import { Input } from "chat-list/components/ui/input"
 import { Label } from "chat-list/components/ui/label"
+import { Alert, AlertTitle, AlertDescription } from "chat-list/components/ui/alert"
 import Header from 'chat-list/components/header';
 import { useNavigate } from 'react-router-dom';
 import macCmdTemplate from './mac-cmd.txt'
 import winCmdTemplate from './win-cmd.txt'
+import { SHEET_CHAT_SITE } from 'chat-list/config/site'
 
 const CopyableCode = ({ code }: { code: string }) => {
     const [copied, setCopied] = useState(false)
@@ -33,11 +35,15 @@ const CopyableCode = ({ code }: { code: string }) => {
     )
 }
 
+type InstallStatus = 'idle' | 'installing' | 'success' | 'error'
+
 export default function WpsAddinPage(props: { hideBack?: boolean }) {
     const { hideBack } = props;
     const navigate = useNavigate();
     const [displayBack] = useState(!hideBack);
     const [hostname, setHostname] = useState('http://localhost:3000')
+    const [installStatus, setInstallStatus] = useState<InstallStatus>('idle')
+    const [installMessage, setInstallMessage] = useState('')
 
     useEffect(() => {
         const hostname = window.location.hostname;
@@ -51,6 +57,34 @@ export default function WpsAddinPage(props: { hideBack?: boolean }) {
 
     const winCommand = winCmdTemplate.trim().replace(/https:\/\/www\.sally\.bot/g, hostname)
 
+    const handleOneClickInstall = async () => {
+        setInstallStatus('installing')
+        setInstallMessage('')
+
+        try {
+            const res = await fetch(`${SHEET_CHAT_SITE}/api/wps-addin/install`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ hostname }),
+            })
+
+            const result = await res.json()
+
+            if (result.data?.result === 'success') {
+                setInstallStatus('success')
+                setInstallMessage(result.data?.message || '安装完成！')
+            } else if (result.data?.result === 'script_required') {
+                setInstallStatus('error')
+                setInstallMessage(result.data?.message || '此平台不支持自动安装，请使用下方的脚本手动安装。')
+            } else {
+                setInstallStatus('error')
+                setInstallMessage(result.message || '安装失败，请尝试下方的手动安装步骤。')
+            }
+        } catch (err: any) {
+            setInstallStatus('error')
+            setInstallMessage(err.message || '网络错误，请确保服务器正在运行，然后尝试下方的手动安装步骤。')
+        }
+    }
 
     return (
         <div className="flex flex-col w-full h-screen">
@@ -64,9 +98,59 @@ export default function WpsAddinPage(props: { hideBack?: boolean }) {
                     </div>
 
                     <div className='flex flex-col space-y-8'>
+
+                        {/* One-click Install Section */}
+                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
+                            <h2 className="text-xl font-semibold text-blue-800 mb-2">{'\u{1F680}'} 一键安装</h2>
+                            <p className="text-blue-600 text-sm mb-4">
+                                自动将 WPS 加载项写入 publish.xml。请先确认上方的域名/端口配置正确。
+                            </p>
+                            <Button
+                                onClick={handleOneClickInstall}
+                                disabled={installStatus === 'installing'}
+                                className="bg-blue-600 hover:bg-blue-700 text-white"
+                            >
+                                {installStatus === 'installing' ? (
+                                    <>
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                        正在安装...
+                                    </>
+                                ) : (
+                                    '立即安装'
+                                )}
+                            </Button>
+
+                            {installStatus === 'installing' && (
+                                <div className="mt-4 text-sm text-blue-600">
+                                    <Loader2 className="inline mr-1 h-3 w-3 animate-spin" />
+                                    正在写入 publish.xml ...
+                                </div>
+                            )}
+
+                            {installStatus === 'success' && (
+                                <Alert className="mt-4 bg-green-50 border-green-200">
+                                    <CheckCircle2 className="h-4 w-4 text-green-600" />
+                                    <AlertTitle className="text-green-800">安装成功</AlertTitle>
+                                    <AlertDescription className="text-green-700 text-sm whitespace-pre-line">
+                                        {installMessage}
+                                    </AlertDescription>
+                                </Alert>
+                            )}
+
+                            {installStatus === 'error' && (
+                                <Alert className="mt-4 bg-yellow-50 border-yellow-200">
+                                    <XCircle className="h-4 w-4 text-yellow-600" />
+                                    <AlertTitle className="text-yellow-800">自动安装不可用</AlertTitle>
+                                    <AlertDescription className="text-yellow-700 text-sm">
+                                        {installMessage}
+                                    </AlertDescription>
+                                </Alert>
+                            )}
+                        </div>
+
                         <Card className="shadow-sm">
                             <CardHeader>
-                                <CardTitle className="text-xl">参数配置</CardTitle>
+                                <CardTitle className="text-xl">在线安装</CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-6">
                                 <div className="space-y-2">

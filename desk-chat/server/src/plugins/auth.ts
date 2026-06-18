@@ -66,11 +66,9 @@ async function authPlugin(fastify: FastifyInstance) {
   fastify.addHook('onRequest', async (request: FastifyRequest, reply: FastifyReply) => {
     const url = request.url;
 
-    // Skip auth routes and static assets
-    if (url.startsWith('/auth/') || url.startsWith('/api/auth/')) {
-      return;
-    }
-    if (url.startsWith('/static/') || url.startsWith('/public/')) {
+    // Only check activation for API routes (/api/*)
+    // Skip auth routes, static assets, health check, and the SPA homepage
+    if (!url.startsWith('/api/') || url.startsWith('/api/auth/')) {
       return;
     }
 

@@ -45,7 +45,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
     const { onProjectSelect, className } = props;
     const { t } = useTranslation(['base']);
 
-    const { currentProject, setCurrentProject, projects, setProjects, projectsLoading } = useChatState();
+    const { currentProject, setCurrentProject, projects, setProjects, projectsLoading, docType } = useChatState();
     const { showAlert } = useAlert();
     const [open, setOpen] = useState(false);
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -345,17 +345,21 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                     className="hidden"
                                     onChange={handleWebkitFolderSelected}
                                 />
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={handleFolderSelected}
-                                    className="flex-shrink-0"
-                                    title={t('common.browse_folder', 'Browse Folder')}
-                                >
-                                    <FolderOpen className="h-4 w-4 mr-1" />
-                                    {t('common.browse', 'Browse')}
-                                </Button>
+                                {
+                                    docType == 'chat' && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={handleFolderSelected}
+                                            className="flex-shrink-0"
+                                            title={t('common.browse_folder', 'Browse Folder')}
+                                        >
+                                            <FolderOpen className="h-4 w-4 mr-1" />
+                                            {t('common.browse', 'Browse')}
+                                        </Button>
+                                    )
+                                }
                             </div>
                             {path && (
                                 <p className="text-[11px] text-gray-400 flex items-center gap-1 mt-1">

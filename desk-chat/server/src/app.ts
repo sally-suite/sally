@@ -98,6 +98,17 @@ async function buildApp() {
     return reply.type('text/html').send(indexHtml);
   });
 
+  // ── Server config — exposes active ports to frontend ──
+  app.get('/api/server-config', async () => {
+    const httpPort = parseInt(process.env.PORT || '5893', 10);
+    const httpsPort = parseInt(process.env.HTTPS_PORT || String(httpPort + 1), 10);
+    return {
+      httpPort,
+      httpsPort,
+      serverUrl: `http://127.0.0.1:${httpPort}`,
+    };
+  });
+
   // ── Health check ─────────────────────────────────────
   app.get('/health', async () => {
     return { status: 'ok', timestamp: new Date().toISOString() };
