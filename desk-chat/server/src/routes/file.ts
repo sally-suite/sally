@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import Project from '../models/projects';
+import { spawn } from 'child_process';
 import fs from 'fs/promises';
 import fsSync from 'fs';
 import path from 'path';
@@ -11,6 +12,35 @@ interface FileEntry {
   isDirectory: boolean;
   size?: number;
   lastModified?: number;
+}
+
+function sendSse(raw: any, type: string, data: any) {
+  raw.write(`event: ${type}\n`);
+  raw.write(`data: ${JSON.stringify(data)}\n\n`);
+}
+
+function openWithSystemApp(filePath: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const command = process.platform === 'darwin'
+      ? 'open'
+      : process.platform === 'win32'
+        ? 'rundll32.exe'
+        : 'xdg-open';
+    const args = process.platform === 'win32'
+      ? ['url.dll,FileProtocolHandler', filePath]
+      : [filePath];
+    const child = spawn(command, args, {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+
+    child.once('error', reject);
+    child.once('spawn', () => {
+      child.unref();
+      resolve();
+    });
+  });
 }
 
 async function readDirRecursive(dir: string, root: string): Promise<FileEntry[]> {
@@ -39,6 +69,80 @@ async function readDirRecursive(dir: string, root: string): Promise<FileEntry[]>
 }
 
 export async function fileRoutes(fastify: FastifyInstance) {
+  // GET /api/file/watch?projectId=1
+  fastify.get('/watch', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    const { projectId } = request.query as any;
+    if (!projectId) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
+    const project = await Project.findOne({ where: { id: projectId, email } });
+    if (!project) return reply.code(404).send({ code: 404, data: null, message: 'Project not found' });
+    if (!project.path) return reply.code(400).send({ code: 400, data: null, message: 'Project has no local storage path configured' });
+
+    const root = getProjectRoot(project);
+    const stat = await fs.stat(root);
+    if (!stat.isDirectory()) return reply.code(400).send({ code: 400, data: null, message: 'Project path is not a directory' });
+
+    reply.raw.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+    });
+    reply.raw.flushHeaders?.();
+
+    let closed = false;
+    let watcher: fsSync.FSWatcher | null = null;
+    const heartbeat = setInterval(() => {
+      if (!closed) sendSse(reply.raw, 'ping', { time: Date.now() });
+    }, 25000);
+
+    const close = () => {
+      closed = true;
+      clearInterval(heartbeat);
+      watcher?.close();
+      watcher = null;
+    };
+
+    try {
+      watcher = fsSync.watch(root, { recursive: true }, (eventType, filename) => {
+        if (closed) return;
+        const relativePath = filename ? '/' + filename.toString().replace(/\\/g, '/') : '/';
+        if (relativePath.split('/').some((part) => part.startsWith('.'))) return;
+        sendSse(reply.raw, 'change', {
+          eventType,
+          path: relativePath,
+          time: Date.now(),
+        });
+      });
+      sendSse(reply.raw, 'ready', { time: Date.now() });
+    } catch (error) {
+      close();
+      sendSse(reply.raw, 'error', { message: error instanceof Error ? error.message : 'Failed to watch project files' });
+      reply.raw.end();
+      return;
+    }
+
+    request.raw.on('close', close);
+  });
+
+  // POST /api/file/open
+  fastify.post('/open', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    const { projectId, filePath } = request.body as any;
+    if (!projectId || !filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
+    const project = await Project.findOne({ where: { id: projectId, email } });
+    if (!project) return reply.code(404).send({ code: 404, data: null, message: 'Project not found' });
+    if (!project.path) return reply.code(400).send({ code: 400, data: null, message: 'Project has no local storage path configured' });
+    const root = getProjectRoot(project);
+    const resolvedPath = resolveProjectPath(root, filePath);
+    const safePath = validateRealPathWithinProject(root, resolvedPath);
+    const stat = await fs.stat(safePath);
+    if (stat.isDirectory()) return reply.code(400).send({ code: 400, data: null, message: 'Path is a directory' });
+    await openWithSystemApp(safePath);
+    return { code: 0, data: null, message: 'File opened successfully' };
+  });
+
   // POST /api/file/delete
   fastify.post('/delete', async (request, reply) => {
     const email = request.userEmail;

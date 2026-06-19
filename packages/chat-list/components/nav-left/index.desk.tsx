@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import useUserState from 'chat-list/hook/useUserState';
-import { Settings, X, Plus, MessageSquare, Trash2, Check, Loader2, Pin } from 'lucide-react';
+import { Settings, X, Plus, MessageSquare, Trash2, Check, Loader2, Pin, PanelLeftClose } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
 import { IChatPlugin } from 'chat-list/types/plugin';
 import { useNavigate } from 'react-router-dom';
@@ -14,13 +14,16 @@ import { useTranslation } from 'react-i18next';
 import InviteEarn from '../invite-earn';
 import LicenseSetting from '../license-setting';
 import LanguageSwitch from '../language-switch';
+import { ModeToggle } from '../mode-toggle';
 
 interface ILeftNavigationProps {
     onOpen: (open: boolean) => void;
+    onToggleCollapse?: () => void;
+    filePanelOpen?: boolean;
 }
 
 const LeftNavigation = (props: ILeftNavigationProps) => {
-    const { onOpen } = props;
+    const { onOpen, onToggleCollapse, filePanelOpen } = props;
     const { user } = useUserState();
     const { t } = useTranslation(['base']);
     const {
@@ -125,26 +128,42 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     };
 
     return (
-        <div className="flex flex-col h-full w-full bg-gray-50 border-r border-gray-200">
+        <div className="flex flex-col h-full w-full bg-gray-50 text-gray-900 border-r border-gray-200 dark:bg-black dark:text-slate-100 dark:border-slate-800">
             {/* Top Header & New Session Button */}
             <div className="p-4 flex-shrink-0 flex flex-col gap-3">
                 <div className="flex flex-row justify-between items-center">
-                    <span className="text-sm font-semibold text-gray-800 tracking-wide">Sally</span>
-                    <Tooltip tip={t('common.change_language', 'Change Language')}>
-                        <LanguageSwitch />
-                    </Tooltip>
-                    <button
-                        className="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 sm:hidden transition-colors"
-                        onClick={() => onOpen?.(false)}
-                    >
-                        <X size={16} />
-                    </button>
+                    <div className="flex items-center gap-1">
+                        <button
+                            onClick={onToggleCollapse}
+                            className="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 hover:text-primary transition-colors hidden sm:block dark:hover:bg-slate-800 dark:text-slate-400 dark:hover:text-slate-100"
+                            title="Collapse sidebar"
+                        >
+                            <PanelLeftClose size={15} />
+                        </button>
+                        <span className="text-sm font-semibold text-gray-800 tracking-wide dark:text-slate-100">Sally</span>
+                    </div>
+                    <div className="flex items-center gap-0.5">
+                        <Tooltip tip={t('common.theme', 'Theme')}>
+                            <div className="p-1.5 rounded-lg hover:bg-gray-200 transition-colors dark:hover:bg-slate-800">
+                                <ModeToggle />
+                            </div>
+                        </Tooltip>
+                        <Tooltip tip={t('common.change_language', 'Change Language')}>
+                            <LanguageSwitch />
+                        </Tooltip>
+                        <button
+                            className="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 sm:hidden transition-colors dark:hover:bg-slate-800 dark:text-slate-400"
+                            onClick={() => onOpen?.(false)}
+                        >
+                            <X size={16} />
+                        </button>
+                    </div>
                 </div>
                 <button
                     onClick={handleNewSession}
-                    className="flex flex-row items-center justify-center gap-2 w-full h-10 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-medium rounded-lg text-sm transition-all duration-150 shadow-sm"
+                    className="flex flex-row items-center justify-center gap-2 w-full h-10 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-medium rounded-lg text-sm transition-all duration-150 shadow-sm dark:bg-slate-900 dark:border-slate-800 dark:hover:bg-slate-800 dark:text-slate-100 dark:shadow-none"
                 >
-                    <Plus size={16} className="text-gray-500" />
+                    <Plus size={16} className="text-gray-500 dark:text-slate-400" />
                     <span>{t('base:common.new_chat', 'New Chat')}</span>
                 </button>
             </div>
@@ -154,7 +173,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
 
                 {/* Agent Menu */}
                 <div className="flex flex-col gap-1">
-                    <span className="px-2 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Agents</span>
+                    <span className="px-2 text-[11px] font-semibold text-gray-400 uppercase tracking-wider dark:text-slate-500">Agents</span>
                     <div className="flex flex-col gap-0.5 mt-1">
                         {plugins.map((item) => {
                             const isActive = plugin?.action === item.action;
@@ -164,12 +183,12 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                                     onClick={() => onAgentSelect(item)}
                                     className={cn(
                                         "flex flex-row items-center gap-3 w-full px-2.5 py-2 rounded-lg text-sm text-left transition-all duration-150 group",
-                                        isActive ? "bg-gray-200/70 text-gray-900 font-medium" : "text-gray-600 hover:bg-gray-150 hover:text-gray-900"
+                                        isActive ? "bg-gray-200/70 text-gray-900 font-medium dark:bg-slate-950 dark:text-slate-100" : "text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                                     )}
                                 >
                                     <Avatar icon={item.icon} height={20} width={20} className="transition-transform group-hover:scale-105" />
                                     <span className="truncate flex-1">{item.name}</span>
-                                    {isActive && <Check size={14} className="text-primary flex-shrink-0" />}
+                                    {isActive && <Check size={14} className="text-primary flex-shrink-0 dark:text-cyan-400" />}
                                 </button>
                             );
                         })}
@@ -177,20 +196,20 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                 </div>
 
                 {/* Project List */}
-                <ProjectList onOpen={onOpen} />
+                <ProjectList onOpen={onOpen} filePanelOpen={filePanelOpen} />
 
                 {/* Session List */}
                 <div className="flex flex-col gap-1">
-                    <span className="px-2 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
+                    <span className="px-2 text-[11px] font-semibold text-gray-400 uppercase tracking-wider dark:text-slate-500">
                         {t('common.chat_history', 'Chat History')}
                     </span>
                     <div className="flex flex-col gap-0.5 mt-1">
                         {loadingSessions && sessions.length === 0 ? (
                             <div className="flex items-center justify-center py-4">
-                                <Loader2 className="animate-spin h-4 w-4 text-gray-400" />
+                                <Loader2 className="animate-spin h-4 w-4 text-gray-400 dark:text-slate-500" />
                             </div>
                         ) : sessions.length === 0 ? (
-                            <span className="px-2 py-2 text-xs text-gray-400 italic">No history</span>
+                            <span className="px-2 py-2 text-xs text-gray-400 italic dark:text-slate-500">No history</span>
                         ) : (
                             sessions.map((sess) => {
                                 const firstMessage = typeof sess.messages[0]?.content === 'string'
@@ -203,25 +222,25 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                                         onClick={() => restoreSession(sess)}
                                         className={cn(
                                             "group flex flex-row items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-left cursor-pointer transition-all duration-150",
-                                            isActive ? "bg-gray-200/70 text-gray-900 font-medium" : "text-gray-600 hover:bg-gray-150 hover:text-gray-900"
+                                            isActive ? "bg-gray-200/70 text-gray-900 font-medium dark:bg-slate-950 dark:text-slate-100" : "text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                                         )}
                                     >
-                                        <MessageSquare size={13} className="text-gray-400 flex-shrink-0 mt-0.5" />
+                                        <MessageSquare size={13} className="text-gray-400 flex-shrink-0 mt-0.5 dark:text-slate-500" />
                                         <span className="truncate flex-1 leading-tight">{firstMessage}</span>
                                         <div className="flex flex-row items-center gap-0.5 flex-shrink-0">
                                             <button
                                                 onClick={(e) => togglePinSession(sess, e)}
                                                 className={cn(
-                                                    "p-0.5 rounded hover:bg-gray-200 transition-all",
-                                                    sess.pinned ? "opacity-100 text-primary" : "opacity-0 group-hover:opacity-100 text-gray-400 hover:text-gray-600"
+                                                    "p-0.5 rounded hover:bg-gray-200 transition-all dark:hover:bg-slate-700",
+                                                    sess.pinned ? "opacity-100 text-primary dark:text-cyan-400" : "opacity-0 group-hover:opacity-100 text-gray-400 hover:text-gray-600 dark:text-slate-500 dark:hover:text-slate-300"
                                                 )}
                                                 title={sess.pinned ? "Unpin" : "Pin"}
                                             >
-                                                <Pin size={11} className={cn(sess.pinned ? "fill-primary rotate-45" : "")} />
+                                                <Pin size={11} className={cn(sess.pinned ? "fill-primary rotate-45 dark:fill-cyan-400" : "")} />
                                             </button>
                                             <button
                                                 onClick={(e) => removeSession(sess.id, e)}
-                                                className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-red-50 hover:text-red-500 transition-all"
+                                                className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-red-50 hover:text-red-500 transition-all dark:hover:bg-red-950/40"
                                                 title="Delete"
                                             >
                                                 <Trash2 size={11} />
@@ -236,12 +255,12 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
             </div>
 
             {/* Bottom Settings Link */}
-            <div className="flex flex-row items-center p-2 border-t border-gray-200 flex-shrink-0">
+            <div className="flex flex-row items-center p-2 border-t border-gray-200 flex-shrink-0 dark:border-slate-800">
                 <button
                     onClick={setting}
-                    className="flex flex-row items-center gap-3 w-full px-2.5 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-150 hover:text-gray-900 text-left transition-all duration-150"
+                    className="flex flex-row items-center gap-3 w-full px-2.5 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-150 hover:text-gray-900 text-left transition-all duration-150 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                 >
-                    <Settings size={18} className="text-gray-500" />
+                    <Settings size={18} className="text-gray-500 dark:text-slate-400" />
                     <span>{t('common.setting', 'Settings')}</span>
                 </button>
                 <InviteEarn />

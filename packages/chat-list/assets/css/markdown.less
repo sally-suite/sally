@@ -465,3 +465,66 @@
     background-color: var(--side-bar-bg-color);
   }
 }
+
+/* ===== Dark mode overrides for markdown content ===== */
+.dark .markdown {
+  @apply text-slate-300;
+}
+.dark .markdown h1 {
+  border-bottom-color: #334155;
+}
+.dark .markdown h2 {
+  border-bottom-color: #334155;
+}
+.dark .markdown h6 {
+  color: #94a3b8;
+}
+.dark .markdown hr {
+  background-color: #475569;
+}
+.dark .markdown blockquote {
+  border-left-color: #475569;
+  color: #94a3b8;
+}
+.dark .markdown table {
+  background: #000;
+}
+.dark .markdown table tr {
+  border-top-color: #475569;
+}
+.dark .markdown table tr:nth-child(2n) td {
+  background-color: #1a1a2e;
+}
+.dark .markdown table tr th {
+  background-color: #475569;
+  color: #f1f5f9;
+  border-color: #64748b;
+}
+.dark .markdown table tr td {
+  background-color: #000;
+  border-color: #64748b;
+}
+.dark .markdown code {
+  background: #334155;
+  color: #e2e8f0;
+}
+.dark .markdown ins {
+  background-color: #064e3b;
+  color: #6ee7b7;
+}
+.dark .markdown del {
+  background-color: #991b1b;
+  color: #fca5a5;
+}
+.dark .markdown .md-fences {
+  background-color: #000;
+}
+.dark .markdown .md-image > .md-meta {
+  color: #94a3b8;
+}
+.dark .markdown a {
+  color: #60a5fa;
+}
+.dark .markdown a:hover {
+  color: #fbbf24;
+}

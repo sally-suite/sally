@@ -172,7 +172,7 @@ export default function SurveyForm({ surveyConfig, onComplete, className, hideCo
                         {Math.round(progress)}%
                     </span>
                 </div>
-                <div className="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div className="w-full h-2 bg-slate-200 dark:bg-slate-950 rounded-full overflow-hidden">
                     <div
                         className="h-full bg-gradient-to-r from-primary to-blue-500 transition-all duration-500 ease-out"
                         style={{ width: `${progress}%` }}

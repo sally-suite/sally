@@ -5,6 +5,7 @@ import { matchTextWithWeight } from "chat-list/utils/search";
 import { skillList } from "chat-list/skills";
 import { getProjectFileService, FileEntry } from "chat-list/service/file";
 import { Loader2, FileText, Wand2, MessageSquare } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 interface ICommandsProps {
   input: string;
@@ -26,6 +27,7 @@ interface IFlatItem {
 
 export default React.memo(function Commands(props: ICommandsProps) {
   const { input, className = "", style = {} } = props;
+   const { t } = useTranslation(['base']);
   const [visible, setVisible] = useState(false);
   const [skills, setSkills] = useState<
     { name: string; displayName?: string; description: string; instruction: string }[]
@@ -101,7 +103,7 @@ export default React.memo(function Commands(props: ICommandsProps) {
       if (!setText || !anchor) return;
       const prefix = input.slice(0, anchor.pos);
       if (item.type === "skill" && item.skill) {
-        setText(`${prefix}${anchor.trigger}${item.skill.name} `);
+        setText(`${prefix}/${item.skill.name} `);
       } else if (item.type === "file" && item.file) {
         setText(`${prefix}${item.file.path} `);
       } else if (item.type === "prompt" && item.prompt) {
@@ -116,7 +118,7 @@ export default React.memo(function Commands(props: ICommandsProps) {
   const onSelectSkill = (item: { name: string }) => {
     if (!setText || !anchor) return;
     const prefix = input.slice(0, anchor.pos);
-    setText(`${prefix}${anchor.trigger}${item.name} `);
+    setText(`${prefix}/${item.name} `);
     setVisible(false);
   };
 
@@ -226,7 +228,7 @@ export default React.memo(function Commands(props: ICommandsProps) {
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
         setSelectedIndex((prev) => (prev - 1 + flatList.length) % flatList.length);
-      } else if (e.key === "Enter") {
+      } else if (e.key === "Enter" || e.key === "Tab") {
         e.preventDefault();
         e.stopPropagation();
         selectItem(flatList[selectedIndex]);
@@ -286,7 +288,7 @@ export default React.memo(function Commands(props: ICommandsProps) {
 
   return (
     <div
-      className={`markdown shadow shadow-gray-500 rounded overflow-hidden bg-white ${className}`}
+      className={`markdown shadow shadow-gray-500 dark:shadow-slate-900 rounded overflow-hidden bg-white dark:bg-black dark:border dark:border-slate-800 ${className}`}
       style={{
         width: "auto",
         margin: "0 5px 4px 5px",
@@ -304,9 +306,11 @@ export default React.memo(function Commands(props: ICommandsProps) {
 
       {!loading && hasSkills && (
         <>
-          <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-gray-400 uppercase tracking-wider border-b border-gray-100">
-            <Wand2 className="h-3 w-3" />
-            <span>Skills</span>
+          <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider border-b border-gray-100 dark:border-slate-800">
+            <Wand2 className="h-3 w-3 dark:text-slate-500" />
+            <span>
+                {t("common.skill","Skills")}
+            </span>
           </div>
           <div>
             {filteredSkills.map((item) => {
@@ -314,12 +318,12 @@ export default React.memo(function Commands(props: ICommandsProps) {
               const idx = globalIdx;
               return (
                 <div
-                  className={`flex flex-row items-center h-8 px-3 cursor-pointer ${idx === selectedIndex ? "bg-gray-100" : "hover:bg-gray-100"}`}
+                  className={`flex flex-row items-center h-8 px-3 cursor-pointer ${idx === selectedIndex ? "bg-gray-100 dark:bg-slate-800" : "hover:bg-gray-100 dark:hover:bg-slate-800 dark:text-slate-300"}`}
                   key={item.name}
                   onClick={onSelectSkill.bind(null, item)}
                   onMouseEnter={() => setSelectedIndex(idx)}
                 >
-                  <code className="bg-transparent" style={{ background: 'transparent', padding: 0 }}>{item.name}</code>
+                  <code className="bg-transparent dark:text-slate-300" style={{ background: 'transparent', padding: 0 }}>{item.name}</code>
                 </div>
               );
             })}
@@ -329,9 +333,9 @@ export default React.memo(function Commands(props: ICommandsProps) {
 
       {!loading && hasPrompts && (
         <>
-          <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-gray-400 uppercase tracking-wider border-b border-gray-100">
-            <MessageSquare className="h-3 w-3" />
-            <span>Prompts</span>
+          <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider border-b border-gray-100 dark:border-slate-800">
+            <MessageSquare className="h-3 w-3 dark:text-slate-500" />
+            <span>{t("common.prompt","Prompts")}</span>
           </div>
           <div>
             {filteredPrompts.map((item) => {
@@ -339,12 +343,12 @@ export default React.memo(function Commands(props: ICommandsProps) {
               const idx = globalIdx;
               return (
                 <div
-                  className={`flex flex-row items-center h-8 px-3 cursor-pointer ${idx === selectedIndex ? "bg-gray-100" : "hover:bg-gray-100"}`}
+                  className={`flex flex-row items-center h-8 px-3 cursor-pointer ${idx === selectedIndex ? "bg-gray-100 dark:bg-slate-800" : "hover:bg-gray-100 dark:hover:bg-slate-800 dark:text-slate-300"}`}
                   key={item.name}
                   onClick={onSelectPrompt.bind(null, item)}
                   onMouseEnter={() => setSelectedIndex(idx)}
                 >
-                  <code className="bg-transparent" style={{ background: 'transparent', padding: 0 }}>{item.name}</code>
+                  <code className="bg-transparent dark:text-slate-300" style={{ background: 'transparent', padding: 0 }}>{item.name}</code>
                 </div>
               );
             })}
@@ -354,9 +358,11 @@ export default React.memo(function Commands(props: ICommandsProps) {
 
       {!loading && hasFiles && (
         <>
-          <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-gray-400 uppercase tracking-wider border-b border-gray-100">
-            <FileText className="h-3 w-3" />
-            <span>Files</span>
+          <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider border-b border-gray-100 dark:border-slate-800">
+            <FileText className="h-3 w-3 dark:text-slate-500" />
+            <span>
+              {t("common.files","Files")}
+            </span>
           </div>
           <div>
             {filteredFiles.map((item) => {
@@ -364,12 +370,12 @@ export default React.memo(function Commands(props: ICommandsProps) {
               const idx = globalIdx;
               return (
                 <div
-                  className={`flex flex-row items-center h-8 px-3 cursor-pointer ${idx === selectedIndex ? "bg-gray-100" : "hover:bg-gray-100"}`}
+                  className={`flex flex-row items-center h-8 px-3 cursor-pointer ${idx === selectedIndex ? "bg-gray-100 dark:bg-slate-800" : "hover:bg-gray-100 dark:hover:bg-slate-800 dark:text-slate-300"}`}
                   key={item.path}
                   onClick={onSelectFile.bind(null, item)}
                   onMouseEnter={() => setSelectedIndex(idx)}
                 >
-                  <code className="truncate bg-transparent" style={{ background: 'transparent', padding: 0 }}>{item.path}</code>
+                  <code className="truncate bg-transparent dark:text-slate-300" style={{ background: 'transparent', padding: 0 }}>{item.path}</code>
                 </div>
               );
             })}

@@ -21,13 +21,13 @@ export const FileList: React.FC<FileListProps> = ({ fileList, onFileRemove }) =>
       <div className="flex flex-row justify-start w-full my-1 max-h-40 overflow-auto px-1">
         {fileList.filter((file) => file.type.startsWith('image/')).map((file, i) => (
           <div
-            className="flex flex-row flex-shrink-0 text-sm h-16 text-gray-600 items-center justify-between overflow-hidden relative"
+            className="flex flex-row flex-shrink-0 text-sm h-16 text-gray-600 dark:text-slate-300 items-center justify-between overflow-hidden relative"
             key={file.name}
           >
-            <div className="relative flex-shrink-0 w-16 h-16 mr-1 rounded-sm overflow-hidden border">
+              <div className="relative flex-shrink-0 w-16 h-16 mr-1 rounded-sm overflow-hidden border dark:border-slate-700">
               <img src={URL.createObjectURL(file)} alt={file.name} className="w-full h-full object-cover" style={{ borderRadius: 5 }} />
               <span
-                className="absolute top-1 right-1 p-1 cursor-pointer text-white bg-gray-800 rounded-full"
+                className="absolute top-1 right-1 p-1 cursor-pointer text-white bg-gray-800 dark:bg-slate-700 rounded-full"
                 onClick={() => onFileRemove(i)}
               >
                 <Trash2 height={14} width={14} />
@@ -39,10 +39,10 @@ export const FileList: React.FC<FileListProps> = ({ fileList, onFileRemove }) =>
       <div className="flex flex-col justify-start w-full my-1 max-h-40 overflow-auto">
         {fileList.filter((file) => !file.type.startsWith('image/')).map((file, i) => (
           <div
-            className="flex flex-row flex-shrink-0 text-sm p-1 h-8 text-gray-600 items-center justify-between overflow-hidden hover:bg-secondary relative"
+            className="flex flex-row flex-shrink-0 text-sm p-1 h-8 text-gray-600 dark:text-slate-300 items-center justify-between overflow-hidden hover:bg-secondary dark:hover:bg-slate-800 relative"
             key={file.name}
           >
-            <div className="flex flex-row flex-shrink-0 text-sm p-1 h-6 text-gray-600 items-center justify-between overflow-hidden hover:bg-secondary w-full">
+              <div className="flex flex-row flex-shrink-0 text-sm p-1 h-6 text-gray-600 dark:text-slate-300 items-center justify-between overflow-hidden hover:bg-secondary dark:hover:bg-slate-800 w-full">
               <span className="flex flex-row overflow-hidden">
                 <span className="flex justify-center items-center w-4 mr-1">
                   {renderFileIcon(file)}

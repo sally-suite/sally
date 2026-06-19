@@ -10,7 +10,7 @@ export interface BubbleProps {
 export default React.memo(function Bubble(props: BubbleProps) {
   const { type, content, children } = props;
   return (
-    <div className={cn(`bubble`, type)}>
+    <div className={cn(`bubble`, `dark:text-slate-100 dark:bg-slate-900`, type)}>
       {content && <p>{content}</p>}
       {children}
     </div>

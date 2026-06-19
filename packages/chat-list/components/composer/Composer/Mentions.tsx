@@ -126,12 +126,12 @@ export default React.memo(function Commands(props: ICommandsProps) {
                 ...style,
             }}
         >
-            <div className=" absolute left-0 shadow-md border bg-popover rounded-md bottom-4 transition-all right-0 max-h-96 overflow-auto">
+            <div className=" absolute left-0 shadow-md border bg-popover dark:bg-black dark:border-slate-700 rounded-md bottom-4 transition-all right-0 max-h-96 overflow-auto">
                 {list.map((item) => {
 
                     return (
                         <div
-                            className={` markdown cursor-pointer hover:bg-gray-100 p-1 ${list.length == 1 ? "bg-gray-200" : ""
+                            className={` markdown cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-800 p-1 ${list.length == 1 ? "bg-gray-200 dark:bg-slate-950" : ""
                                 }`}
                             key={item.name}
                             onClick={onSelectCommand.bind(this, item)}

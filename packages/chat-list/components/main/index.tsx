@@ -13,7 +13,7 @@ import { Toaster } from "chat-list/components/ui/toaster";
 import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import { AlertProvider } from 'chat-list/components/ui/use-alert';
 import { useTranslation } from 'react-i18next';
-// import { ThemeProvider } from "chat-list/components/theme-provider"
+import { ThemeProvider } from "chat-list/components/theme-provider"
 interface IMainProps {
     docType: DocType;
     plugins: IChatPlugin[];
@@ -34,30 +34,30 @@ export default function Main({ router, docType, plugins }: IMainProps) {
     }, []);
     return (
         <React.StrictMode>
-            {/* <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme"> */}
-            <TooltipProvider>
-                <AlertProvider>
-                    <UserProvider>
-                        <ChatProvider key={i18n.resolvedLanguage} docType={docType} plugins={plugins}>
-                            {
-                                wellcome && (
-                                    <RouterProvider router={router} />
-                                )
-                            }
-                            {
-                                !wellcome && (
-                                    <Wellcome onStart={() => {
-                                        setLocalStore('sheet-chat-wellcome', '1');
-                                        setWellcome('1');
-                                    }} />
-                                )
-                            }
-                            <Toaster />
-                        </ChatProvider>
-                    </UserProvider>
-                </AlertProvider>
-            </TooltipProvider>
-            {/* </ThemeProvider> */}
+            <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
+                <TooltipProvider>
+                    <AlertProvider>
+                        <UserProvider>
+                            <ChatProvider key={i18n.resolvedLanguage} docType={docType} plugins={plugins}>
+                                {
+                                    wellcome && (
+                                        <RouterProvider router={router} />
+                                    )
+                                }
+                                {
+                                    !wellcome && (
+                                        <Wellcome onStart={() => {
+                                            setLocalStore('sheet-chat-wellcome', '1');
+                                            setWellcome('1');
+                                        }} />
+                                    )
+                                }
+                                <Toaster />
+                            </ChatProvider>
+                        </UserProvider>
+                    </AlertProvider>
+                </TooltipProvider>
+            </ThemeProvider>
         </React.StrictMode>
     );
 }

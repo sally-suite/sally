@@ -37,7 +37,7 @@ export default function IconButton(props: IconButtonProps) {
     const child = (
         <span
             className={cn([
-                `flex justify-center items-center w-5 h-5 flex-shrink-0 border bg-white rounded hover:bg-gray-100`,
+                `flex justify-center items-center w-5 h-5 flex-shrink-0 border bg-white dark:bg-black dark:border-slate-700 rounded hover:bg-gray-100 dark:hover:bg-slate-800`,
                 className,
                 disabled ? "cursor-not-allowed" : "cursor-pointer"
             ])}

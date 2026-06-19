@@ -11,7 +11,7 @@ interface HeaderProps {
 
 const Header: React.FC<HeaderProps> = ({ title, onBack, className, children }) => {
     return (
-        <header className={cn([" p-1  flex items-center justify-between bg-gray-100 rounded-br-sm rounded-bl-sm ", className])}>
+        <header className={cn([" p-1  flex items-center justify-between bg-gray-100 dark:bg-gray-800 rounded-br-sm rounded-bl-sm dark:text-gray-100", className])}>
             {
                 onBack && (
                     <div className='mr-2'>
