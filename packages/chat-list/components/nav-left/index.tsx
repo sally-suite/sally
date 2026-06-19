@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import useUserState from 'chat-list/hook/useUserState';
-import { Settings, X, Folder, Plus, MessageSquare, Trash2, Check, Loader2, Pin } from 'lucide-react';
+import { Settings, X, Folder, FolderOpen, Plus, MessageSquare, Trash2, Check, Loader2, Pin, PanelRightOpen, PanelLeftClose } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
 import { IChatPlugin } from 'chat-list/types/plugin';
 import { useNavigate } from 'react-router-dom';
@@ -25,10 +25,12 @@ import { Button } from "chat-list/components/ui/button";
 
 interface ILeftNavigationProps {
     onOpen: (open: boolean) => void;
+    onToggleCollapse?: () => void;
+    filePanelOpen?: boolean;
 }
 
 const LeftNavigation = (props: ILeftNavigationProps) => {
-    const { onOpen } = props;
+    const { onOpen, onToggleCollapse, filePanelOpen } = props;
     const { user } = useUserState();
     const { t } = useTranslation(['base']);
     const {
@@ -170,6 +172,10 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
         await sessionDB.saveSession(updated);
     };
 
+    const toggleFilePanel = () => {
+        window.dispatchEvent(new CustomEvent('toggle_file_panel'));
+    };
+
     const gotoSetting = () => {
         if (plugin?.id) {
             navigate(`/setting/${plugin.id}`);
@@ -184,13 +190,31 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
             {/* Top Header & New Session Button */}
             <div className="p-4 flex-shrink-0 flex flex-col gap-3">
                 <div className="flex flex-row justify-between items-center">
-                    <span className="text-sm font-semibold text-gray-800 tracking-wide">Sally Chat</span>
-                    <button
-                        className="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 sm:hidden transition-colors"
-                        onClick={() => onOpen?.(false)}
-                    >
-                        <X size={16} />
-                    </button>
+                    <div className="flex items-center gap-1">
+                        <button
+                            onClick={onToggleCollapse}
+                            className="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 hover:text-primary transition-colors hidden sm:block"
+                            title="Collapse sidebar"
+                        >
+                            <PanelLeftClose size={15} />
+                        </button>
+                        <span className="text-sm font-semibold text-gray-800 tracking-wide">Sally Chat</span>
+                    </div>
+                    <div className="flex items-center gap-0.5">
+                        <button
+                            onClick={toggleFilePanel}
+                            className="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 hover:text-primary transition-colors"
+                            title={t('common.project_files', 'Project Files')}
+                        >
+                            <PanelRightOpen size={15} />
+                        </button>
+                        <button
+                            className="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 sm:hidden transition-colors"
+                            onClick={() => onOpen?.(false)}
+                        >
+                            <X size={16} />
+                        </button>
+                    </div>
                 </div>
                 <button
                     onClick={handleNewSession}
@@ -259,7 +283,11 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                                             isActive ? "bg-gray-200/70 text-gray-900 font-medium" : "text-gray-600 hover:bg-gray-150 hover:text-gray-900"
                                         )}
                                     >
-                                        <Folder size={14} className={cn(isActive ? "text-primary" : "text-gray-400")} />
+                                        {isActive && filePanelOpen ? (
+                                            <FolderOpen size={14} className="text-primary" />
+                                        ) : (
+                                            <Folder size={14} className={cn(isActive ? "text-primary" : "text-gray-400")} />
+                                        )}
                                         <span className="truncate flex-1">{proj.id === 0 ? t('common.default_project', 'Default Project') : proj.name}</span>
                                         {isActive && <Check size={12} className="text-primary flex-shrink-0" />}
                                     </button>

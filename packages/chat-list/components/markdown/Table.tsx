@@ -57,6 +57,7 @@ export default React.memo(function Table({
     footerRowColor,
     headerFontColor,
   }: ITableOption) => {
+    const isDark = document.documentElement.classList.contains('dark');
     const tb = table.current;
     const thead = tb.tHead;
     if (thead) {
@@ -66,10 +67,10 @@ export default React.memo(function Table({
 
         for (let j = 0; j < row.cells.length; j++) {
           const cell = row.cells[j];
-          cell.style.border = '1px solid #cccccc';
+          cell.style.border = isDark ? '1px solid #475569' : '1px solid #cccccc';
           cell.style.fontWeight = 'bold';
-          cell.style.backgroundColor = headerRowColor;
-          cell.style.color = headerFontColor;
+          cell.style.backgroundColor = isDark ? '#334155' : headerRowColor;
+          cell.style.color = isDark ? '#f1f5f9' : headerFontColor;
           if (cell.innerText) {
             haveHeader = true;
           }
@@ -85,14 +86,10 @@ export default React.memo(function Table({
         const row = tbody.rows[i];
         for (let j = 0; j < row.cells.length; j++) {
           const cell = row.cells[j];
-          cell.style.border = '1px solid #cccccc';
-          cell.style.color = '#586e75';
+          cell.style.border = isDark ? '1px solid #475569' : '1px solid #cccccc';
+          cell.style.color = isDark ? '#e2e8f0' : '#586e75';
           cell.style.padding = '5px';
-          if (i % 2 == 0) {
-            cell.style.backgroundColor = secondRowColor;
-          } else {
-            cell.style.backgroundColor = firstRowColor;
-          }
+          cell.style.backgroundColor = isDark ? '#000' : (i % 2 == 0 ? secondRowColor : firstRowColor);
         }
       }
     }
@@ -103,8 +100,8 @@ export default React.memo(function Table({
         const row = tfoot.rows[i];
         for (let j = 0; j < row.cells.length; j++) {
           const cell = row.cells[j];
-          cell.style.border = '1px solid #cccccc';
-          cell.style.backgroundColor = footerRowColor;
+          cell.style.border = isDark ? '1px solid #475569' : '1px solid #cccccc';
+          cell.style.backgroundColor = isDark ? '#1e293b' : footerRowColor;
         }
       }
     }
@@ -167,9 +164,9 @@ export default React.memo(function Table({
 
   if (!showMenu) {
     return (
-      <div className={cn("w-full", showScroll ? "overflow-auto" : "")}
+      <div className={cn("w-full dark:bg-slate-900", showScroll ? "overflow-auto" : "")}
       >
-        <table ref={table} className={className} {...props}>
+        <table ref={table} className={cn(className, 'dark:text-slate-300')} {...props}>
           {children}
         </table>
       </div>
@@ -178,9 +175,9 @@ export default React.memo(function Table({
   return (
     <>
       <div
-        className={cn("w-full", showScroll ? "overflow-auto" : "")}
+        className={cn("w-full dark:bg-slate-900", showScroll ? "overflow-auto" : "")}
       >
-        <table ref={table} className={className} {...props}>
+        <table ref={table} className={cn(className, 'dark:text-slate-300')} {...props}>
           {children}
         </table>
       </div>

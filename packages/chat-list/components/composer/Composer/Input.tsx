@@ -66,6 +66,7 @@ const TextInput = React.forwardRef<InputRef, InputProps>(function Input(props, r
         // 'py-1',
         // 'px-1',
         'text-sm',
+        'bg-transparent',
         {
             'border-gray-300': variant === InputVariant.Default,
         },

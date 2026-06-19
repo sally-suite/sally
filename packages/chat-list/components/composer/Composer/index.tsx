@@ -462,7 +462,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
 
     return (
       <>
-        <div id="message-input" className={cn("p-0 pb-0 flex flex-col bg-white border border-primary rounded-md", className)}>
+        <div id="message-input" className={cn("p-0 pb-0 flex flex-col bg-white dark:bg-black border border-primary dark:border-slate-700 rounded-md", className)}>
           {
             !!context && (
               <div className="text-sm p-0">
@@ -484,7 +484,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
             />
             <ComposerInput invisible={false} {...inputProps} />
             {text && (
-              <XCircle onClick={handleClear} className=" absolute top-1 w-5 h-5 right-1 sm:top-2 sm:right-2 opacity-50 text-gray-500 cursor-pointer" />
+              <XCircle onClick={handleClear} className=" absolute top-1 w-5 h-5 right-1 sm:top-2 sm:right-2 opacity-50 text-gray-500 dark:text-slate-400 cursor-pointer" />
             )}
           </div>
 
@@ -493,7 +493,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
             onFileRemove={onFileRemove}
           />
 
-          <div className="flex flex-row w-full h-7 sm:h-9 justify-between bg-white rounded-md overflow-hidden">
+          <div className="flex flex-row w-full h-7 sm:h-9 justify-between bg-white dark:bg-black rounded-md overflow-hidden">
             <div className="flex flex-row">
               {recorder.canRecord && <Recorder {...recorder} />}
               <Action

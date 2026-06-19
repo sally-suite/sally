@@ -31,13 +31,13 @@ export const BaseToolbar: React.FC<BaseToolbarProps> = ({
                 {extraActions}
                 <IconButton
                     onClick={handleCopy}
-                    className='h-5 w-5 ml-1 bg-transparent hover:bg-transparent text-[#1f2937]'
+                    className='h-5 w-5 ml-1 bg-transparent hover:bg-transparent text-[#1f2937] dark:text-slate-300'
                     icon={copyOk ? Check : Copy}
                 />
                 {docType !== 'chat' && (
                     <IconButton
                         onClick={handleInsert}
-                        className='h-5 w-5 ml-1 bg-transparent hover:bg-transparent text-[#1f2937]'
+                        className='h-5 w-5 ml-1 bg-transparent hover:bg-transparent text-[#1f2937] dark:text-slate-300'
                         icon={FileOutput}
                     />
                 )}

@@ -174,14 +174,14 @@ const App = (props: IChatListProps) => {
     }
     if (typeof content === 'string') {
       return (
-        <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white'>
+        <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white dark:to-slate-950'>
           {/* <Avatar icon={plugin.icon} name={plugin.name} /> */}
           <ReactMarkdown showTableMenu={false} copyContentBtn={false} className="bubble text">{(content || text) + ''}</ReactMarkdown>
         </div>
       );
     }
     return (
-      <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white'>
+      <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white dark:to-slate-950'>
         {/* <Avatar icon={plugin.icon} name={plugin.name} /> */}
         {content}
       </div>
@@ -277,7 +277,7 @@ const App = (props: IChatListProps) => {
 
   if (loading) {
     return (
-      <div className={cn('flex fixed flex-col h-screen top-0 bottom-0 right-0 left-0 z-50 bg-white items-center justify-center', className)}>
+      <div className={cn('flex fixed flex-col h-screen top-0 bottom-0 right-0 left-0 z-50 bg-white dark:bg-black items-center justify-center', className)}>
         <Loading />
       </div>
     );
@@ -286,7 +286,7 @@ const App = (props: IChatListProps) => {
   if (mode[plugin.action] == 'custom' && plugin.render) {
     pageView(plugin.action);
     return (
-      <div className={cn('flex flex-col h-screen relative bg-white', className)}>
+      <div className={cn('flex flex-col h-screen relative bg-white dark:bg-black', className)}>
         {/* <ChatHeader /> */}
         <Header
           onBack={() => {
@@ -314,7 +314,7 @@ const App = (props: IChatListProps) => {
 
   return (
     <div
-      className={cn('flex flex-col h-screen relative bg-white', className)}
+      className={cn('flex flex-col h-screen relative bg-white dark:bg-black', className)}
       onPaste={handlePaste}
       onDrop={handleDrop}
     >
@@ -325,7 +325,7 @@ const App = (props: IChatListProps) => {
         <div className='flex-1 flex flex-col items-center justify-center px-4'>
           <div className='w-full max-w-2xl flex flex-col items-center gap-6'>
             <div className='text-center'>
-              <h1 className='text-2xl font-semibold text-gray-800 tracking-tight'>
+              <h1 className='text-2xl font-semibold text-gray-800 dark:text-slate-100 tracking-tight'>
                 Hi, I&apos;m Sally, Welcome. 👋
               </h1>
             </div>
@@ -376,7 +376,7 @@ const App = (props: IChatListProps) => {
                   // }
                 ]}
               />
-              <p className="text-xs text-gray-400 text-center py-1">AI-generated, for reference only</p>
+              <p className="text-xs text-gray-400 dark:text-slate-500 text-center py-1">AI-generated, for reference only</p>
               {/* <ChatFooter /> */}
             </div>
           </div>
@@ -424,7 +424,7 @@ const App = (props: IChatListProps) => {
 
               ]}
             />
-            <p className="text-xs text-gray-400 text-center py-1">AI-generated, for reference only</p>
+            <p className="text-xs text-gray-400 dark:text-slate-500 text-center py-1">AI-generated, for reference only</p>
             {/* <ChatFooter /> */}
           </div>
         </>

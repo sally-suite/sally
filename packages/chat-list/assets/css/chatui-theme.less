@@ -41,6 +41,13 @@
   background: #f3f4f6;
   color:#1f2937;
 }
+.dark .bubble {
+  @apply bg-slate-900;
+  color: #e2e8f0;
+}
+.dark .text{
+   @apply text-slate-400;
+}
 .bubble.typing {
   @apply flex flex-row justify-center  w-14;
 }
@@ -49,6 +56,9 @@
 }
 .card {
   background: #fff;
+}
+.dark .card {
+  @apply bg-slate-900;
 }
 .bubble.card {
   @apply w-full whitespace-normal;

@@ -19,10 +19,11 @@ import { Button } from "chat-list/components/ui/button";
 
 interface IProjectListProps {
     onOpen?: (open: boolean) => void;
+    filePanelOpen?: boolean;
 }
 
 export default function ProjectList(props: IProjectListProps) {
-    const { onOpen } = props;
+    const { onOpen, filePanelOpen } = props;
     const { t } = useTranslation(['base']);
     const {
         currentProject,
@@ -170,12 +171,12 @@ export default function ProjectList(props: IProjectListProps) {
         <>
             <div className="flex flex-col gap-1">
                 <div className="flex flex-row justify-between items-center px-2">
-                    <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
+                    <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider dark:text-slate-500">
                         {t('common.projects', 'Projects')}
                     </span>
                     <button
                         onClick={() => setCreateDialogOpen(true)}
-                        className="p-0.5 rounded hover:bg-gray-200 text-gray-400 hover:text-gray-600 transition-colors"
+                        className="p-0.5 rounded hover:bg-gray-200 text-gray-400 hover:text-gray-600 transition-colors dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-300"
                         title={t('common.create_project', 'Create Project')}
                     >
                         <Plus size={13} />
@@ -184,10 +185,10 @@ export default function ProjectList(props: IProjectListProps) {
                 <div className="flex flex-col gap-0.5 mt-1 max-h-36 overflow-y-auto">
                     {projectsLoading ? (
                         <div className="flex items-center justify-center py-4">
-                            <Loader2 className="animate-spin h-4 w-4 text-gray-400" />
+                            <Loader2 className="animate-spin h-4 w-4 text-gray-400 dark:text-slate-500" />
                         </div>
                     ) : projList.length === 0 ? (
-                        <span className="px-2 py-2 text-xs text-gray-400 italic">
+                        <span className="px-2 py-2 text-xs text-gray-400 italic dark:text-slate-500">
                             {t('common.no_projects', 'No projects')}
                         </span>
                     ) : (
@@ -204,14 +205,21 @@ export default function ProjectList(props: IProjectListProps) {
                                     className={cn(
                                         "group flex flex-row items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs text-left cursor-pointer transition-all duration-150",
                                         isActive
-                                            ? "bg-gray-200/70 text-gray-900 font-medium"
-                                            : "text-gray-600 hover:bg-gray-150 hover:text-gray-900"
+                                            ? "bg-gray-200/70 text-gray-900 font-medium dark:bg-slate-950 dark:text-slate-100"
+                                            : "text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                                     )}
                                 >
-                                    <Folder
-                                        size={14}
-                                        className={cn(isActive ? "text-primary" : "text-gray-400")}
-                                    />
+                                    {isActive && filePanelOpen ? (
+                                        <FolderOpen
+                                            size={14}
+                                            className="text-primary"
+                                        />
+                                    ) : (
+                                        <Folder
+                                            size={14}
+                                            className={cn(isActive ? "text-primary" : "text-gray-400 dark:text-slate-500")}
+                                        />
+                                    )}
                                     <span className="truncate flex-1">{itemName}</span>
                                     <div className="flex flex-row items-center gap-0.5 flex-shrink-0">
                                         {isActive && (
@@ -220,7 +228,7 @@ export default function ProjectList(props: IProjectListProps) {
                                         {proj.id !== 0 && (
                                             <button
                                                 onClick={(e) => onDeleteProject(proj.id, e)}
-                                                className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-red-50 hover:text-red-500 transition-all"
+                                                className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-red-50 hover:text-red-500 transition-all dark:hover:bg-red-950/40"
                                                 disabled={isDeleting}
                                                 title={t('common.remove', 'Remove')}
                                             >

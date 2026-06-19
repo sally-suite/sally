@@ -104,7 +104,7 @@ export default function CheckContext({ className = '' }: { className?: string })
     }
 
     return (
-        <div className={cn('flex flex-row items-center h-6 mb-1 px-1 w-auto text-sm bg-white border-b justify-start sm:w-auto  rounded-t-sm relative', className)}>
+        <div className={cn('flex flex-row items-center h-6 mb-1 px-1 w-auto text-sm bg-white dark:bg-black border-b dark:border-slate-800 justify-start sm:w-auto  rounded-t-sm relative', className)}>
             <div
                 className='flex flex-row items-center text-sm ml-1 space-x-1 cursor-pointer flex-1 overflow-hidden'
                 onClick={() => {
@@ -112,8 +112,8 @@ export default function CheckContext({ className = '' }: { className?: string })
                 }}
             >
 
-                <LucideMousePointerSquareDashed className='h-4 w-4' />
-                <span>
+                <LucideMousePointerSquareDashed className='h-4 w-4 dark:text-slate-400' />
+                <span className='dark:text-slate-400'>
                     {address}
                 </span>
                 <span className={cn(
@@ -125,7 +125,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                     }}
                 >
                     <RefreshCw className={cn(
-                        'h-4 w-4',
+                        'h-4 w-4 dark:text-slate-400',
                         status == 'running' ? "rotate" : ""
                     )} />
                 </span>
@@ -197,7 +197,7 @@ export default function CheckContext({ className = '' }: { className?: string })
             </div> */}
 
             <span className='cursor-pointer mr-1' onClick={onDeselect}>
-                <X height={16} width={16} className='text-gray-500' />
+                <X height={16} width={16} className='text-gray-500 dark:text-slate-400' />
             </span>
         </div >
     );

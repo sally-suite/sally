@@ -36,7 +36,7 @@ export const ExecutableToolbar: React.FC<ExecutableToolbarProps> = ({
                     loading={running}
                     onClick={handleRun}
                     className={cn(
-                        'h-5 w-5 bg-transparent hover:bg-transparent text-[#1f2937] text-[10px]',
+                        'h-5 w-5 bg-transparent hover:bg-transparent text-[#1f2937] dark:text-slate-300 text-[10px]',
                         running ? 'w-auto px-1' : ''
                     )}
                     icon={Play}
@@ -45,7 +45,7 @@ export const ExecutableToolbar: React.FC<ExecutableToolbarProps> = ({
                 </IconButton>
                 <IconButton
                     onClick={handleEdit}
-                    className='h-5 w-5 ml-1 bg-transparent hover:bg-transparent text-[#1f2937]'
+                    className='h-5 w-5 ml-1 bg-transparent hover:bg-transparent text-[#1f2937] dark:text-slate-300'
                     icon={Edit}
                 />
             </>

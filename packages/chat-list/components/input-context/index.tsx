@@ -12,9 +12,13 @@ export default function index() {
     const handleClick = useCallback(() => {
         const electronAPI = (window as any).electronAPI;
         if (dataContext && electronAPI?.openPath) {
-            electronAPI.openPath(dataContext);
+            electronAPI.openPath(currentProject?.path);
         }
     }, [dataContext]);
+
+    const onDeselect = async () => {
+        setDataContext?.('');
+    };
 
     useEffect(() => {
         if (messages.length == 0 && currentProject && currentProject.storage === 'local' && currentProject.path) {
@@ -37,15 +41,18 @@ export default function index() {
     }
 
     return (
-        <div className='flex flex-row items-center h-6 mb-1 px-1 w-auto text-sm bg-white border-b justify-start sm:w-auto  rounded-t-sm '>
-            <Folder height={14} width={14} className='text-gray-500 flex-shrink-0' />
+        <div className='flex flex-row items-center h-6 mb-1 px-1 w-auto text-sm bg-white dark:bg-black border-b dark:border-slate-800 justify-start sm:w-auto  rounded-t-sm '>
+            <Folder height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />
             <div
-                className='flex-1 ml-1 text-gray-500 whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer hover:underline'
+                className='flex-1 ml-1 text-gray-500 dark:text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer hover:underline'
                 onClick={handleClick}
                 title='Open in file manager'
             >
                 {dataContext}
             </div>
+            <span className='cursor-pointer' onClick={onDeselect}>
+                <X height={16} width={16} className='text-gray-500 dark:text-slate-400' />
+            </span>
         </div>
     );
 }

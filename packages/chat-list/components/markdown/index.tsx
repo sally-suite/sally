@@ -144,11 +144,11 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
 
   return (
     <FootnoteProvider>
-      <div className={cn(
-        `relative group w-full`,
-        className,
-        copyContentBtn ? 'mb-6' : ''
-      )}>
+        <div className={cn(
+          `relative group w-full dark:text-slate-100`,
+          className,
+          copyContentBtn ? 'mb-6' : ''
+        )}>
         <div ref={container}>
           <ReactMarkdown
             className={`markdown`}

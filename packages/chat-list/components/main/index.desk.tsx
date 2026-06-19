@@ -11,6 +11,7 @@ import { Toaster } from "chat-list/components/ui/toaster";
 import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import { AlertProvider } from 'chat-list/components/ui/use-alert';
 import { useTranslation } from 'react-i18next';
+import { ThemeProvider } from "chat-list/components/theme-provider"
 
 interface IMainProps {
     docType: DocType;
@@ -31,16 +32,18 @@ export default function Main({ router, docType, plugins }: IMainProps) {
     }, []);
     return (
         <React.StrictMode>
-            <TooltipProvider>
-                <AlertProvider>
-                    <UserProvider>
-                        <ChatProvider key={i18n.resolvedLanguage} docType={docType} plugins={plugins}>
-                            <RouterProvider router={router} />
-                            <Toaster />
-                        </ChatProvider>
-                    </UserProvider>
-                </AlertProvider>
-            </TooltipProvider>
+            <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
+                <TooltipProvider>
+                    <AlertProvider>
+                        <UserProvider>
+                            <ChatProvider key={i18n.resolvedLanguage} docType={docType} plugins={plugins}>
+                                <RouterProvider router={router} />
+                                <Toaster />
+                            </ChatProvider>
+                        </UserProvider>
+                    </AlertProvider>
+                </TooltipProvider>
+            </ThemeProvider>
         </React.StrictMode>
     );
 }
