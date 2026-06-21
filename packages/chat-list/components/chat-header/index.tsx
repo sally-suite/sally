@@ -13,6 +13,7 @@ import { useNavigate } from "react-router-dom";
 import userApi from '@api/user'
 
 import { ModeToggle } from 'chat-list/components/mode-toggle';
+import { ViewModeIcon } from 'chat-list/components/view-toggle/view-mode-icon';
 
 export default function index() {
     const { plugin, newChat, messages, docType, loadAgents, setPlugin, plugins } = useChatState();
@@ -55,9 +56,9 @@ export default function index() {
                     </div>
                 </Tooltip> */}
                 <SessionList />
-                <ModeToggle />
+
                 <div className='flex-1'></div>
-                <ViewToggle />
+
                 {
                     plugin.id && (
                         <>
@@ -89,12 +90,20 @@ export default function index() {
 
                 {
                     messages.length > 0 && (
-                        <Button icon={MessageSquarePlus} className='w-auto sm:w-auto h-6' variant='secondary' onClick={newChat} >
-                            {t('base:common.new_chat')}
-                        </Button>
+                        <>
+                            <ViewModeIcon />
+                            <Button icon={MessageSquarePlus} className='w-auto sm:w-auto h-6 ml-1 px-2' variant='secondary' onClick={newChat} >
+                                {t('base:common.new_chat')}
+                            </Button>
+                        </>
                     )
                 }
-               
+                {
+                    messages?.length == 0 && (
+                        <ModeToggle />
+                    )
+                }
+
                 {
                     messages.length === 0 && i18n.resolvedLanguage !== 'zh-CN' && (
                         <>

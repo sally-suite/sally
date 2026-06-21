@@ -315,9 +315,9 @@ const App = (props: IChatListProps) => {
       onDrop={handleDrop}
     >
       <ChatHeader />
-      <div className="absolute top-8 left-1/2 -translate-x-1/2 z-20">
+      {/* <div className="absolute top-8 left-1/2 -translate-x-1/2 z-20">
         <ViewToggle />
-      </div>
+      </div> */}
       {viewMode === 'tree' ? (
         <TreeView className="flex-1" direction="vertical" />
       ) : messages.length == 0 ? (

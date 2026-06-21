@@ -53,6 +53,12 @@ export default function TreeView({ className }: TreeViewProps) {
   const dragging = useRef(false);
   const lastMouse = useRef({ x: 0, y: 0 });
 
+  // ── 缩放 ──
+  const [scale, setScale] = useState(1);
+  const zoomIn = useCallback(() => setScale(s => Math.min(s + 0.1, 3)), []);
+  const zoomOut = useCallback(() => setScale(s => Math.max(s - 0.1, 0.2)), []);
+  const zoomReset = useCallback(() => setScale(1), []);
+
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     // 只在画布背景上拖拽，不拦截节点点击
     if ((e.target as HTMLElement).closest('[data-node]')) return;
@@ -79,6 +85,36 @@ export default function TreeView({ className }: TreeViewProps) {
       window.removeEventListener('mouseup', handleMouseUp);
     };
   }, []);
+
+  // ── 键盘缩放 ──
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey)) return;
+      if (e.key === '=' || e.key === '+') {
+        e.preventDefault();
+        zoomIn();
+      } else if (e.key === '-') {
+        e.preventDefault();
+        zoomOut();
+      } else if (e.key === '0') {
+        e.preventDefault();
+        zoomReset();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [zoomIn, zoomOut, zoomReset]);
+
+  // ── 鼠标滚轮缩放 ──
+  const handleWheel = useCallback(
+    (e: React.WheelEvent) => {
+      if (!(e.metaKey || e.ctrlKey)) return;
+      e.preventDefault();
+      const delta = -e.deltaY;
+      setScale(s => Math.min(3, Math.max(0.2, s + delta * 0.005)));
+    },
+    []
+  );
 
   const layout = useMemo(
     () => (chatTree ? computeLayout(chatTree) : {}),
@@ -120,7 +156,7 @@ export default function TreeView({ className }: TreeViewProps) {
   const canvasH = Math.max((maxRow + 1) * ROW_H + PAD * 2, 400);
 
   return (
-    <div className={cn('flex flex-col min-h-0', className)}>
+    <div className={cn('flex flex-col min-h-0 relative', className)}>
       {/* 工具栏 */}
       {/* <div className="flex items-center justify-between px-3 py-2 border-b border-gray-100 dark:border-slate-800 shrink-0">
         <span className="text-xs text-gray-400 dark:text-slate-500">
@@ -138,15 +174,17 @@ export default function TreeView({ className }: TreeViewProps) {
       {/* 画布容器：overflow-auto 内部滚动 */}
       <div
         ref={containerRef}
-        className="flex-1 overflow-auto cursor-grab active:cursor-grabbing select-none"
+        className="flex-1 overflow-auto cursor-grab active:cursor-grabbing select-none relative"
         onMouseDown={handleMouseDown}
+        onWheel={handleWheel}
       >
         <div
           className="relative"
           style={{
             width: canvasW,
             height: canvasH,
-            transform: `translate(${pan.x}px, ${pan.y}px)`,
+            transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})`,
+            transformOrigin: '0 0',
           }}
         >
           {/* SVG 连线 */}
@@ -238,6 +276,36 @@ export default function TreeView({ className }: TreeViewProps) {
               </div>
             );
           })}
+        </div>
+
+      </div>
+
+      {/* 缩放控件 */}
+      <div className="absolute bottom-3 right-3 flex items-center gap-1 z-10 pointer-events-auto">
+        <div className="flex items-center rounded-lg border border-gray-200 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 backdrop-blur shadow-sm">
+          <button
+            onClick={zoomOut}
+            disabled={scale <= 0.2}
+            className="w-7 h-7 flex items-center justify-center text-xs text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-l-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            title="缩小 (Cmd+-)"
+          >
+            −
+          </button>
+          <button
+            onClick={zoomReset}
+            className="w-9 h-7 flex items-center justify-center text-[10px] text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 border-l border-r border-gray-200 dark:border-slate-700 transition-colors"
+            title="重置缩放 (Cmd+0)"
+          >
+            {Math.round(scale * 100)}%
+          </button>
+          <button
+            onClick={zoomIn}
+            disabled={scale >= 3}
+            className="w-7 h-7 flex items-center justify-center text-xs text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-r-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            title="放大 (Cmd++)"
+          >
+            +
+          </button>
         </div>
       </div>
 

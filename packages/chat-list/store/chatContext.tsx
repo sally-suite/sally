@@ -712,20 +712,44 @@ ${hint}`;
     try {
       await initDB(docType)
       if (messages.length > 0) {
+        // 当树存在时，从树的所有节点（包括所有 fork 分支）收集完整的消息和记忆，
+        // 否则仅保存当前活跃路径的消息/记忆会导致其他分支的 ID 引用失效。
+        let persistedMessages: IChatMessage[];
+        let persistedMemory: IMessageBody[];
+
+        const tree = treeRef.current;
+        if (tree) {
+          const msgMap = new Map<string, IChatMessage>();
+          const memMap = new Map<string | number, IMessageBody>();
+          for (const node of Object.values(tree.nodes)) {
+            for (const m of node.msgRefs) {
+              msgMap.set(m._id, m);
+            }
+            for (const m of node.memoryRefs) {
+              if (m.key != null) memMap.set(m.key, m);
+            }
+          }
+          persistedMessages = [...msgMap.values()].filter(msg => msg.type !== 'card');
+          persistedMemory = [...memMap.values()];
+        } else {
+          persistedMessages = messages.filter(msg => msg.type !== 'card');
+          persistedMemory = plugin.memory;
+        }
+
         // store session to index db
         const session = {
           id: plugin.conversationId,
           model,
           input: messages[0].content,
-          messages: messages.filter(msg => msg.type !== 'card'),
-          memory: plugin.memory,
+          messages: persistedMessages,
+          memory: persistedMemory,
           images: imageStore.values(),
           tasks: getLocalStore('siege-tasks') || [],
           agent: plugin.action,
           createdAt: new Date().toISOString(),
           projectId: currentProject?.id,
-          tree: treeRef.current
-            ? serializeTree(treeRef.current)
+          tree: tree
+            ? serializeTree(tree)
             : undefined,
         }
         saveSession(session);

@@ -16,6 +16,7 @@ import {
 import { IChatTree, IChatTreeSnapshot } from '../types/tree';
 import { IChatMessage } from '../types/message';
 import { IMessageBody } from '../types/chat';
+import { uuid } from '../utils';
 
 interface UseChatTreeOptions {
   resetList: (msgs: IChatMessage[]) => void;
@@ -107,6 +108,12 @@ export function useChatTree(options: UseChatTreeOptions) {
     const tree = treeRef.current;
     if (!tree) return;
 
+    // 为没有 key 的 memory 条目分配 UUID，确保序列化时不被丢弃
+    // (serializeTree 会通过 filter(Boolean) 过滤掉 key 为 undefined/null 的条目)
+    if (memory.key == null) {
+      memory.key = uuid();
+    }
+
     appendToCurrentTurn(tree, null, memory);
 
     treeRef.current = { ...tree };
@@ -160,8 +167,17 @@ export function useChatTree(options: UseChatTreeOptions) {
       node.msgRefs.forEach(m => msgNodeMap.current.set(m._id, node.id));
     }
     setChatTree({ ...tree });
+
+    // 同步线性视图到树当前活跃路径
+    const path = getPathToRoot(tree, tree.activeNodeId);
+    resetList(rebuildMessagesFromPath(path));
+    const plugin = getPlugin();
+    if (plugin) {
+      plugin.setMemory(rebuildMemoryFromPath(path));
+    }
+
     return tree;
-  }, []);
+  }, [resetList, getPlugin]);
 
   const activePathIds = useCallback((): Set<string> => {
     if (!chatTree) return new Set<string>();
