@@ -122,11 +122,12 @@ const ChatProvider = ({
   // ─── 树形视图 ───────────────────────────────
   const pluginRef = useRef(plugin);
   pluginRef.current = plugin;
-  const getPlugin = useCallback((): { memory: IMessageBody[]; conversationId: string; stop: () => void } | null => {
+  const getPlugin = useCallback((): { memory: IMessageBody[]; setMemory: (m: IMessageBody[]) => void; conversationId: string; stop: () => void } | null => {
     const p = pluginRef.current;
     if (!p) return null;
     return {
       memory: p.memory,
+      setMemory: (m: IMessageBody[]) => { p.memory = m; },
       conversationId: p.conversationId || '',
       stop: () => p.stop(),
     };
@@ -278,6 +279,7 @@ const ChatProvider = ({
       plugin.stop();
       setTasks([]);
       setLocalStore('siege-tasks', null);
+      setViewMode('linear');
     } catch (e) {
       console.log(e);
     }
@@ -722,7 +724,7 @@ ${hint}`;
           agent: plugin.action,
           createdAt: new Date().toISOString(),
           projectId: currentProject?.id,
-          tree: viewMode === 'tree' && treeRef.current
+          tree: treeRef.current
             ? serializeTree(treeRef.current)
             : undefined,
         }
@@ -744,7 +746,7 @@ ${hint}`;
     if (chatTree) {
       if (!plugin?._onMemoryPush) {
         plugin!._onMemoryPush = (memMsg: IMessageBody) => {
-          if (memMsg.role === 'tool') {
+          if (memMsg.role === 'tool' || memMsg.role === 'assistant') {
             onToolResult(null, memMsg);
           }
         };
@@ -935,7 +937,7 @@ ${hint}`;
 
     saveChatHistory();
 
-  }, [messages, plugin, model]);
+  }, [messages, plugin, model, viewMode, treeRef.current]);
 
   // MCP Connection Effect (HTTP JSON-RPC)
   useEffect(() => {

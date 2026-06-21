@@ -96,18 +96,19 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     };
 
     const restoreSession = (session: Session) => {
-        navigate(`/${session.agent}`);
-        resetList(session.messages);
-        imageStore.load(session.images);
         const plg = plugins?.find((p) => p.action === session.agent);
         if (plg) {
             plg.conversationId = session.id;
             plg.memory = session.memory;
+            setPlugin?.(plg);
+            setMode?.(plg.action, 'chat');
         }
+        resetList(session.messages);
+        imageStore.load(session.images);
         setTasks?.(session.tasks ?? []);
         if (session.tree && restoreTree) {
             restoreTree(session.tree, session.messages, session.memory);
-            setViewMode?.('tree');
+            // setViewMode?.('tree');
         }
         onOpen?.(false);
     };

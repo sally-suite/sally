@@ -36,6 +36,7 @@ import EnalbeThinking from '../enable-thinking';
 import MCPManagerAction from 'chat-list/components/mcp-manager';
 import ToolMessage from 'chat-list/components/tool-message';
 import ProjectFilesPanel from '../project-files-panel';
+import ViewToggle from '../view-toggle';
 
 
 interface IChatListProps {
@@ -314,8 +315,11 @@ const App = (props: IChatListProps) => {
       onDrop={handleDrop}
     >
       <ChatHeader />
+      <div className="absolute top-8 left-1/2 -translate-x-1/2 z-20">
+        <ViewToggle />
+      </div>
       {viewMode === 'tree' ? (
-        <TreeView className="flex-1" />
+        <TreeView className="flex-1" direction="vertical" />
       ) : messages.length == 0 ? (
         <div className='flex-1 flex flex-col overflow-auto'>
           <Message key={plugin.action} timestamp='' message={{ _id: "0", type: 'text', content: '' }} renderMessageContent={renderIntroduction} />

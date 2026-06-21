@@ -120,7 +120,7 @@ export default function TreeView({ className }: TreeViewProps) {
   const canvasH = Math.max((maxRow + 1) * ROW_H + PAD * 2, 400);
 
   return (
-    <div className={cn('flex flex-col h-full', className)}>
+    <div className={cn('flex flex-col min-h-0', className)}>
       {/* 工具栏 */}
       {/* <div className="flex items-center justify-between px-3 py-2 border-b border-gray-100 dark:border-slate-800 shrink-0">
         <span className="text-xs text-gray-400 dark:text-slate-500">

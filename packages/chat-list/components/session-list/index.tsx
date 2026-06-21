@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import useChatState from 'chat-list/hook/useChatState';
 import Loading from 'chat-list/components/loading';
@@ -71,8 +70,7 @@ const ITEMS_PER_PAGE = 20;
 export default function SessionList({ trigger }: ISessionListProps) {
     const [open, setOpen] = useState(false);
     const { t } = useTranslation('base');
-    const navigate = useNavigate();
-    const { plugins, resetList, setTasks, currentProject } = useChatState();
+    const { plugins, resetList, setTasks, currentProject, restoreTree, setViewMode, setPlugin, setMode } = useChatState();
 
     const [sessions, setSessions] = useState<Session[]>([]);
     const [loading, setLoading] = useState(true);
@@ -185,15 +183,20 @@ export default function SessionList({ trigger }: ISessionListProps) {
 
     // ── Restore session ────────────────────────────────────────────────────
     const restore = (session: Session) => {
-        navigate(`/${session.agent}`);
-        resetList(session.messages);
-        imageStore.load(session.images);
         const plg = plugins?.find((p) => p.action === session.agent);
         if (plg) {
             plg.conversationId = session.id;
             plg.memory = session.memory;
+            setPlugin?.(plg);
+            setMode?.(plg.action, 'chat');
         }
+        resetList(session.messages);
+        imageStore.load(session.images);
         setTasks?.(session.tasks ?? []);
+        if (session.tree && restoreTree) {
+            restoreTree(session.tree, session.messages, session.memory);
+            // setViewMode?.('tree');
+        }
         setOpen(false);
     };
 

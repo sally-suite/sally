@@ -19,7 +19,7 @@ import { IMessageBody } from '../types/chat';
 
 interface UseChatTreeOptions {
   resetList: (msgs: IChatMessage[]) => void;
-  getPlugin: () => { memory: IMessageBody[]; conversationId: string; stop: () => void } | null;
+  getPlugin: () => { memory: IMessageBody[]; setMemory: (m: IMessageBody[]) => void; conversationId: string; stop: () => void } | null;
 }
 
 export function useChatTree(options: UseChatTreeOptions) {
@@ -133,7 +133,7 @@ export function useChatTree(options: UseChatTreeOptions) {
     plugin.stop();
 
     const path = getPathToRoot(tree, nodeId);
-    plugin.memory = rebuildMemoryFromPath(path);
+    plugin.setMemory(rebuildMemoryFromPath(path));
     const msgs = rebuildMessagesFromPath(path);
     resetList(msgs);
 
