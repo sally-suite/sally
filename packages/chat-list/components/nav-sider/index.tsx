@@ -36,7 +36,7 @@ const LeftNavigation = () => {
     };
 
     return (
-        <div className="flex flex-col h-full overflow-y-auto w-10 ">
+        <div className="flex flex-col h-full overflow-y-auto w-10 dark:bg-gray-900 dark:text-gray-300">
             <div className="flex flex-row justify-center items-center w-full h-10 ">
                 <a href="https://www.sally.bot/" target='_blank' rel="noreferrer">
                     <Icon
@@ -65,8 +65,8 @@ const LeftNavigation = () => {
                 {plugins.map((item) => {
                     return (
                         <div key={item.conversationId} className={cn(
-                            'flex flex-row items-center justify-center hover:bg-gray-100 cursor-pointer w-full h-10',
-                            plugin.action == item.action ? 'bg-gray-100 ' : ''
+                            'flex flex-row items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer w-full h-10',
+                            plugin.action == item.action ? 'bg-gray-100 dark:bg-gray-700' : ''
                         )}
                             onClick={onSelect.bind(null, item)}
                         >
@@ -78,15 +78,15 @@ const LeftNavigation = () => {
                 })}
 
                 <div className={cn(
-                    'flex flex-row items-center justify-center hover:bg-gray-100 cursor-pointer w-full h-10'
+                    'flex flex-row items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer w-full h-10'
                 )}
                     onClick={onCreate}
                 >
                     <Avatar icon={Plus} height={20} width={20} />
                 </div>
             </div>
-            <div className="flex items-center justify-center py-1 border-t whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer " >
-                <div title={user?.email} className="h-6 w-6 rounded-full flex shrink-0 justify-center items-center border bg-gray-200 text-sm "  >
+            <div className="flex items-center justify-center py-1 border-t dark:border-gray-700 whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer " >
+                <div title={user?.email} className="h-6 w-6 rounded-full flex shrink-0 justify-center items-center border dark:border-gray-600 bg-gray-200 dark:bg-gray-700 text-sm dark:text-gray-300"  >
                     <a target='_blank' href={`${OFFICIAL_URL}/profile`} rel="noreferrer">
                         {user?.email?.charAt(0).toUpperCase() || ''}
                     </a>

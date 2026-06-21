@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import useChatState from 'chat-list/hook/useChatState';
 import { Bookmark, MessageSquarePlus, Twitter, Youtube, Settings2, Trash2, Loader2 } from 'lucide-react';
+import ViewToggle from 'chat-list/components/view-toggle';
 import ProjectPanel from 'chat-list/components/project-panel';
 import ProjectFilesPanel from 'chat-list/components/project-files-panel';
 import SessionList from 'chat-list/components/session-list';
@@ -10,7 +11,8 @@ import Button from '../button';
 import Tooltip from 'chat-list/components/tooltip';
 import { useNavigate } from "react-router-dom";
 import userApi from '@api/user'
-// import { ModeToggle } from 'chat-list/components/mode-toggle';
+
+import { ModeToggle } from 'chat-list/components/mode-toggle';
 
 export default function index() {
     const { plugin, newChat, messages, docType, loadAgents, setPlugin, plugins } = useChatState();
@@ -43,6 +45,7 @@ export default function index() {
             )}>
                 <ProjectPanel />
                 <ProjectFilesPanel />
+
                 {/* <Tooltip tip={t('common.bookmarks', 'Bookmarks')}>
                     <div
                         className=' w-auto border-none px-1 py-3 cursor-pointer '
@@ -52,7 +55,9 @@ export default function index() {
                     </div>
                 </Tooltip> */}
                 <SessionList />
+                <ModeToggle />
                 <div className='flex-1'></div>
+                <ViewToggle />
                 {
                     plugin.id && (
                         <>
@@ -89,7 +94,7 @@ export default function index() {
                         </Button>
                     )
                 }
-                {/* <ModeToggle /> */}
+               
                 {
                     messages.length === 0 && i18n.resolvedLanguage !== 'zh-CN' && (
                         <>

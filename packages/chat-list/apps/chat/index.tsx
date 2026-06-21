@@ -21,6 +21,9 @@ import PromptManage from 'chat-list/pages/prompt-manage';
 import SkillManage from 'chat-list/pages/skill-manage';
 import Models from 'chat-list/pages/models';
 import Admin from 'chat-list/pages/admin';
+import Skills from 'chat-list/pages/skills';
+import Memories from 'chat-list/pages/memories';
+import Config from 'chat-list/pages/config';
 import OfficeManifest from 'chat-list/pages/add-in-office';
 import WpsAddinPage from 'chat-list/pages/add-in-wps';
 // import PPTRender from 'chat-list/pages/ppt-render';
@@ -92,6 +95,18 @@ const router = createHashRouter(
                 {
                     path: 'add-in-wps',
                     element: <WpsAddinPage />
+                },
+                {
+                    path: 'skills',
+                    element: <Skills />
+                },
+                {
+                    path: 'memories',
+                    element: <Memories />
+                },
+                {
+                    path: 'config',
+                    element: <Config />
                 },
             ]
         },

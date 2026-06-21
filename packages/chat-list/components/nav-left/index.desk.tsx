@@ -35,7 +35,9 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
         plugins,
         newChat,
         currentProject,
-        setTasks
+        setTasks,
+        restoreTree,
+        setViewMode,
     } = useChatState();
 
     const navigate = useNavigate();
@@ -103,6 +105,10 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
             plg.memory = session.memory;
         }
         setTasks?.(session.tasks ?? []);
+        if (session.tree && restoreTree) {
+            restoreTree(session.tree, session.messages, session.memory);
+            setViewMode?.('tree');
+        }
         onOpen?.(false);
     };
 

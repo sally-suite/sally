@@ -230,7 +230,7 @@ export default function SessionList({ trigger }: ISessionListProps) {
             <div
                 key={session.id}
                 onClick={() => restore(session)}
-                className="group relative flex flex-col gap-1.5 p-3 rounded-xl border border-transparent bg-gray-50 hover:bg-white hover:border-primary/20 hover:shadow-sm transition-all duration-150 cursor-pointer"
+                className="group relative flex flex-col gap-1.5 p-3 rounded-xl border border-transparent dark:border-gray-700/50 bg-gray-50 dark:bg-gray-800/50 hover:bg-white dark:hover:bg-gray-800 hover:border-primary/20 hover:shadow-sm transition-all duration-150 cursor-pointer"
             >
                 {/* Top row: agent avatar + model */}
                 <div className="flex items-center justify-between gap-2">
@@ -241,24 +241,24 @@ export default function SessionList({ trigger }: ISessionListProps) {
                             height={16}
                             width={16}
                         />
-                        <span className="text-xs font-medium text-gray-600 truncate">
+                        <span className="text-xs font-medium text-gray-600 dark:text-gray-400 truncate">
                             {agent?.name ?? session.agent}
                         </span>
                     </div>
-                    <span className="text-[10px] text-gray-400 shrink-0">{session.model}</span>
+                    <span className="text-[10px] text-gray-400 dark:text-gray-500 shrink-0">{session.model}</span>
                 </div>
 
                 {/* Message preview */}
-                <p className="text-xs text-gray-700 line-clamp-2 leading-relaxed">
+                <p className="text-xs text-gray-700 dark:text-gray-300 line-clamp-2 leading-relaxed">
                     {firstMessage}
                 </p>
 
                 {/* Bottom row: date + delete */}
-                <div className="flex items-center justify-between text-[10px] text-gray-400">
+                <div className="flex items-center justify-between text-[10px] text-gray-400 dark:text-gray-500">
                     <span>{new Date(session.createdAt).toLocaleDateString()}</span>
                     <button
                         onClick={(e) => removeSession(session.id, e)}
-                        className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-red-50 hover:text-red-500 transition-all"
+                        className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-500 transition-all"
                         title={t('common.delete', 'Delete')}
                     >
                         <Trash2 className="h-3 w-3" />
@@ -280,18 +280,18 @@ export default function SessionList({ trigger }: ISessionListProps) {
 
     // ── Panel content ──────────────────────────────────────────────────────
     const panel = (
-        <div className="flex flex-col h-full overflow-hidden bg-white">
+        <div className="flex flex-col h-full overflow-hidden bg-white dark:bg-gray-900">
             {/* Header */}
-            <div className="flex items-center justify-between px-3 py-2.5 border-b shrink-0">
+            <div className="flex items-center justify-between px-3 py-2.5 border-b dark:border-gray-700 shrink-0">
                 <div className="flex items-center gap-2">
                     <button
                         onClick={() => setOpen(false)}
-                        className="p-1 rounded-md text-gray-400 hover:text-primary hover:bg-primary/8 transition-colors"
+                        className="p-1 rounded-md text-gray-400 dark:text-gray-500 hover:text-primary hover:bg-primary/8 transition-colors"
                         title={t('common.close', 'Close')}
                     >
                         <ChevronLeft className="h-4 w-4" />
                     </button>
-                    <span className="text-sm font-semibold text-gray-800">
+                    <span className="text-sm font-semibold text-gray-800 dark:text-slate-100">
                         {t('common.chat_history', 'Chat History')}
                     </span>
                     {currentProject && (
@@ -304,7 +304,7 @@ export default function SessionList({ trigger }: ISessionListProps) {
                 <Tooltip tip={t('common.clear_all_history', 'Clear all history')}>
                     <button
                         onClick={clearHistory}
-                        className="p-1.5 rounded-md text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                        className="p-1.5 rounded-md text-gray-400 dark:text-gray-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
                     >
                         <Eraser className="h-3.5 w-3.5" />
                     </button>
@@ -314,9 +314,9 @@ export default function SessionList({ trigger }: ISessionListProps) {
             {/* Search */}
             <div className="px-3 py-2 shrink-0">
                 <div className="relative">
-                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400 pointer-events-none" />
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400 dark:text-gray-500 pointer-events-none" />
                     <Input
-                        className="h-8 pl-8 text-xs bg-gray-50 border-gray-200 focus:bg-white"
+                        className="h-8 pl-8 text-xs bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus:bg-white dark:focus:bg-gray-800"
                         placeholder={t('common.search', 'Search conversations…')}
                         value={searchValue}
                         onChange={onSearchChange}
@@ -327,14 +327,14 @@ export default function SessionList({ trigger }: ISessionListProps) {
             {/* Local-storage tip banner */}
             {tipVisible === '1' && (
                 <div className="px-3 pb-1 shrink-0">
-                    <Alert className="relative items-start p-2 text-xs bg-amber-50 border-amber-200">
+                    <Alert className="relative items-start p-2 text-xs bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800">
                         <AlertCircle className="h-3.5 w-3.5 shrink-0 mr-1.5 text-amber-500" />
-                        <AlertDescription className="pr-5 text-[10px] leading-tight text-amber-700">
+                        <AlertDescription className="pr-5 text-[10px] leading-tight text-amber-700 dark:text-amber-300">
                             {t('common.history_alert')}
                         </AlertDescription>
                         <button
                             onClick={() => setTipVisible('2')}
-                            className="absolute top-1.5 right-1.5 text-amber-400 hover:text-amber-600"
+                            className="absolute top-1.5 right-1.5 text-amber-400 dark:text-amber-300 hover:text-amber-600 dark:hover:text-amber-200"
                         >
                             <XCircle className="h-3.5 w-3.5" />
                         </button>
@@ -347,11 +347,11 @@ export default function SessionList({ trigger }: ISessionListProps) {
                 {loading ? (
                     <Loading className="h-32" />
                 ) : sessions.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-40 text-gray-400 gap-2">
-                        <MessageSquare className="h-8 w-8 text-gray-200" />
-                        <span className="text-xs">{t('common.no_history', 'No conversations yet')}</span>
+                    <div className="flex flex-col items-center justify-center h-40 text-gray-400 dark:text-gray-500 gap-2">
+                        <MessageSquare className="h-8 w-8 text-gray-200 dark:text-gray-700" />
+                        <span className="text-xs dark:text-gray-400">{t('common.no_history', 'No conversations yet')}</span>
                         {currentProject && (
-                            <span className="text-[10px] text-gray-300">
+                            <span className="text-[10px] text-gray-300 dark:text-gray-600">
                                 {t('common.no_history_in_project', 'in')} {currentProject.name}
                             </span>
                         )}
@@ -360,7 +360,7 @@ export default function SessionList({ trigger }: ISessionListProps) {
                     <div className="flex flex-col gap-4 pt-1">
                         {grouped.map(({ label, items }) => (
                             <div key={label}>
-                                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-1 mb-1.5">
+                                <p className="text-[10px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider px-1 mb-1.5">
                                     {label}
                                 </p>
                                 <div className="flex flex-col gap-1.5">

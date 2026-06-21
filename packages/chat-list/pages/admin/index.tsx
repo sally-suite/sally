@@ -1,9 +1,9 @@
 import React from 'react';
-import { Settings, FileCode, Puzzle, ChevronLeft } from 'lucide-react';
+import { Settings, FileCode, Puzzle, Wand2, BrainCircuit, ChevronLeft, Sliders } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 
-type AdminTab = 'models' | 'add-in-office' | 'add-in-wps';
+type AdminTab = 'models' | 'add-in-office' | 'add-in-wps' | 'skills' | 'memories' | 'config';
 
 interface NavItem {
     id: AdminTab;
@@ -14,6 +14,9 @@ interface NavItem {
 
 const navItems: NavItem[] = [
     { id: 'models', label: '模型', icon: <Settings className="h-5 w-5" />, path: '/admin/models' },
+    { id: 'skills', label: '技能', icon: <Wand2 className="h-5 w-5" />, path: '/admin/skills' },
+    { id: 'memories', label: '记忆', icon: <BrainCircuit className="h-5 w-5" />, path: '/admin/memories' },
+    { id: 'config', label: '配置', icon: <Sliders className="h-5 w-5" />, path: '/admin/config' },
     { id: 'add-in-office', label: 'Office 插件', icon: <FileCode className="h-5 w-5" />, path: '/admin/add-in-office' },
     { id: 'add-in-wps', label: 'WPS 插件', icon: <Puzzle className="h-5 w-5" />, path: '/admin/add-in-wps' },
 ];

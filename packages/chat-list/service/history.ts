@@ -1,6 +1,7 @@
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
 import { debounce } from 'chat-list/utils'
 import { IChatMessage } from 'chat-list/types/message';
+import { IChatTreeSnapshot } from 'chat-list/types/tree';
 declare global {
     interface Window {
         indexedDB: IDBFactory;
@@ -19,6 +20,7 @@ export interface Session {
     tasks?: any[];
     projectId?: number;
     pinned?: boolean;
+    tree?: IChatTreeSnapshot;
 }
 
 export interface UserSkill {

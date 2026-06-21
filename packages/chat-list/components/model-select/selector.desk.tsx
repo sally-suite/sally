@@ -2,11 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from 'chat-list/components/ui/popover';
 import { Button } from 'chat-list/components/ui/button';
 import { ChevronDown, RefreshCw, Settings, X } from 'lucide-react';
-import { IProvider } from 'chat-list/config/model';
 import { Badge } from '../ui/badge';
 import { cn } from 'chat-list/lib/utils';
 import useChatState from 'chat-list/hook/useChatState';
-import { models as getModels } from 'chat-list/service/open-ai';
 import gptApi from '@api/gpt';
 
 import {
@@ -15,7 +13,6 @@ import {
 
 } from 'chat-list/local/local';
 import { useTranslation } from 'react-i18next';
-import { memoize } from 'chat-list/utils';
 import Loading from '../loading';
 import Tooltip from '../tooltip';
 import { useNavigate } from 'react-router-dom';
@@ -136,6 +133,9 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
             let mod;
             if (model) {
                 mod = list.find(m => m.name === model);
+                if (!mod) {
+                    mod = list[0];
+                }
             } else {
                 mod = list[0];
             }
@@ -197,7 +197,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                                     onClick={() => {
                                         // window.location.href = "/admin/models";
                                         // onClose();
-                                        navigate('/models');
+                                        navigate('/admin/models');
                                     }}
                                 >
                                     <Settings className="h-3.5 w-3.5" />

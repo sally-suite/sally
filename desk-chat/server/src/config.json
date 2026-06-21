@@ -5,13 +5,39 @@
             "name": "Paper Search MCP",
             "description": "Research Paper Search & Download(arXiv / PubMed / Semantic Scholar, etc.)",
             "tag": "Research",
+            "type": "builtin",
+            "autoStart": true,
+            "enabled": true
+        },
+        {
+            "id": "zotero-mcp",
+            "name": "Zotero MCP (Local)",
+            "description": "Search and retrieve metadata/fulltext from your Zotero library",
+            "tag": "Research",
+            "type": "builtin",
+            "autoStart": true,
+            "enabled": true,
+            "env": {
+                "ZOTERO_LIBRARY_ID": "",
+                "ZOTERO_LIBRARY_TYPE": "user",
+                "ZOTERO_API_KEY": "",
+                "ZOTERO_LOCAL": "true",
+                "ZOTERO_LOCAL_API_URL": "http://127.0.0.1:23119/api",
+                "ZOTERO_LOCAL_PORT": "23119"
+            }
+        },
+        {
+            "id": "tavily-search-mcp",
+            "name": "Tavily Search MCP",
+            "description": "Web search via Tavily API",
+            "tag": "Search",
             "type": "streamable-http",
-            "url": "http://47.119.42.41:5896/mcp",
+            "url": "https://mcp.tavily.com/mcp/",
             "auth": {
                 "envHeaders": {}
             },
-            "authRequired": false,
-            "authWebsite": "",
+            "authRequired": true,
+            "authWebsite": "https://www.tavily.com/",
             "autoStart": true,
             "enabled": true
         },
@@ -24,8 +50,7 @@
             "type": "streamable-http",
             "url": "https://apim-gateway.pkulaw.com/mcp-law",
             "auth": {
-                "envHeaders": {
-                }
+                "envHeaders": {}
             },
             "authRequired": true,
             "authWebsite": "https://mcp.pkulaw.com/",
@@ -41,8 +66,7 @@
             "type": "streamable-http",
             "url": "https://apim-gateway.pkulaw.com/mcp-case",
             "auth": {
-                "envHeaders": {
-                }
+                "envHeaders": {}
             },
             "authRequired": true,
             "authWebsite": "https://mcp.pkulaw.com/",
@@ -58,26 +82,10 @@
             "type": "streamable-http",
             "url": "https://apim-gateway.pkulaw.com/mcp-fatiao",
             "auth": {
-                "envHeaders": {
-                }
-            },
-            "authRequired": true,
-            "authWebsite": "https://mcp.pkulaw.com/",
-            "autoStart": true,
-            "enabled": true
-        },
-        {
-            "id": "tavily-search-mcp",
-            "name": "Tavily Search MCP",
-            "description": "Web search via Tavily API",
-            "tag": "Search",
-            "type": "streamable-http",
-            "url": "https://mcp.tavily.com/mcp/",
-            "auth": {
                 "envHeaders": {}
             },
             "authRequired": true,
-            "authWebsite": "https://www.tavily.com/",
+            "authWebsite": "https://mcp.pkulaw.com/",
             "autoStart": true,
             "enabled": true
         }
