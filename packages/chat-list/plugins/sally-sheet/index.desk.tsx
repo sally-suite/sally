@@ -9,6 +9,7 @@ import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 import ContextSheet from "chat-list/components/context-sheet";
 import { ISheetInfo } from "chat-list/types/api/sheet";
 import CardPrompts from 'chat-list/components/card-prompts';
+import CardSkills from "chat-list/components/card-skills";
 
 /**
  * Main service, task split ,plan
@@ -32,8 +33,9 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   introduce = () => {
     return (
       <>
-        <CardIntroduce />
+        {/* <CardIntroduce /> */}
         <CardPrompts />
+        <CardSkills />
       </>
     )
   };

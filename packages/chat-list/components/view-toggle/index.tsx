@@ -19,7 +19,6 @@ export default function ViewToggle() {
         title="线性视图"
       >
         <LayoutList size={13} />
-        <span className="hidden sm:inline">线性</span>
       </button>
       <button
         onClick={() => setViewMode?.('tree')}
@@ -32,7 +31,6 @@ export default function ViewToggle() {
         title="树形视图"
       >
         <GitFork size={13} />
-        <span className="hidden sm:inline">树形</span>
       </button>
     </div>
   );

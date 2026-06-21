@@ -12,7 +12,6 @@ import { buildChatMessage } from 'chat-list/utils';
 import FilesCard from 'chat-list/components/card-files';
 import Header from 'chat-list/components/header';
 import MessageList from 'chat-list/components/message-list';
-import ChatFooter from 'chat-list/components/chat-footer';
 import { cn } from 'chat-list/lib/utils';
 import TreeView from 'chat-list/components/tree-view';
 import ViewToggle from 'chat-list/components/view-toggle';
@@ -21,19 +20,15 @@ import Loading from '../loading-logo';
 import ErrorBoundary from 'chat-list/components/error-boundary';
 import { pageView } from 'chat-list/service/log';
 import CheckContext from 'chat-list/components/check-context';
-import SelectText from 'chat-list/components/selected-text';
 import Avatar from 'chat-list/components/avatars';
-import ChatHeader from 'chat-list/components/chat-header';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import LanguageSelect from 'chat-list/components/language-select';
 import Message from '../message';
 import TextSelectionToolbar from 'chat-list/components/text-selection-toolbar';
-import SurveyPopup from 'chat-list/components/survey-popup';
 import EnalbeThinking from '../enable-thinking';
 import ToolMessage from 'chat-list/components/tool-message';
 import MCPManagerAction from 'chat-list/components/mcp-manager';
-import ProjectFilesPanel from 'chat-list/components/project-files-panel';
 import InputContext from 'chat-list/components/input-context';
 import ModelSelect from 'chat-list/components/model-select/selector';
 import ModelConfig from 'chat-list/components/model-config';
@@ -193,9 +188,7 @@ const App = (props: IChatListProps) => {
 
   function renderInputContext() {
     if (docType == 'doc' || docType == 'slide' || docType == 'side' || docType == 'email') {
-      return (
-        <SelectText />
-      );
+      return  null;
     } else if (docType == 'sheet') {
       return (
         <CheckContext />

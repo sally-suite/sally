@@ -119,7 +119,7 @@ export default React.memo(function ToolList(props: IToolListProps) {
                     agents.map((plg) => {
                         return (
                             <div
-                                className='flex items-center py-2 px-4 cursor-pointer rounded-2xl border border-slate-200 bg-white select-none hover:bg-slate-100 hover:border-slate-100 transform transition-transform duration-200 hover:scale-102 active:scale-[98%] overflow-hidden'
+                                className='flex items-center py-2 px-4 cursor-pointer rounded-2xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-gray-800 select-none hover:bg-slate-100 dark:hover:bg-gray-700 hover:border-slate-100 dark:hover:border-slate-600 transform transition-transform duration-200 hover:scale-102 active:scale-[98%] overflow-hidden'
 
                                 key={plg.action}
                                 onClick={onSelectAgent.bind(null, plg)}
@@ -129,10 +129,10 @@ export default React.memo(function ToolList(props: IToolListProps) {
                                     <Avatar icon={plg.icon} />
                                 </div>
                                 <div className='flex flex-col items-start text-sm overflow-hidden'>
-                                    <div className='font-bold text-gray-900 max-w-fit'>
+                                    <div className='font-bold text-gray-900 dark:text-gray-100 max-w-fit'>
                                         {plg.name}
                                     </div>
-                                    <div className=' text-gray-700 w-full overflow-hidden truncate overflow-ellipsis whitespace-nowrap'>
+                                    <div className=' text-gray-700 dark:text-gray-300 w-full overflow-hidden truncate overflow-ellipsis whitespace-nowrap'>
                                         {plg.shortDescription || plg.description}
                                     </div>
                                 </div>

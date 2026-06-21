@@ -3,18 +3,27 @@ import { IChatTree, TreeNodeKind } from 'chat-list/types/tree';
 import { getActivePathIds, getPathToRoot, serializePathAsSkill } from 'chat-list/utils/tree';
 import { cn } from 'chat-list/lib/utils';
 import useChatState from 'chat-list/hook/useChatState';
-import { Bookmark } from 'lucide-react';
+import { Bookmark, MessageSquare, Play, GitCommitHorizontal, Pencil, X, Copy } from 'lucide-react';
 
 const COL_W = 180;
 const ROW_H = 80;
 const COL_GAP = 30;
 const PAD = 24;
 
-const KIND_STYLE: Record<TreeNodeKind, { label: string; bg: string; activeRing: string }> = {
-  root: { label: 'START', bg: 'bg-muted dark:bg-slate-800 border-muted-foreground/20 dark:border-slate-700 text-muted-foreground dark:text-slate-300', activeRing: '' },
-  turn: { label: 'TURN', bg: 'bg-primary/10 dark:bg-primary/30 border-primary/30 dark:border-primary/50 text-primary dark:text-slate-100', activeRing: 'ring-2 ring-primary' },
-  placeholder: { label: 'INPUT', bg: 'border-dashed border-muted-foreground/30 dark:border-slate-600 text-muted-foreground dark:text-slate-400 bg-transparent', activeRing: 'ring-2 ring-primary/60' },
+const KIND_STYLE: Record<TreeNodeKind, { bg: string; activeRing: string }> = {
+  root: { bg: 'bg-muted dark:bg-slate-800 border-muted-foreground/20 dark:border-slate-700 text-muted-foreground dark:text-slate-300', activeRing: '' },
+  turn: { bg: 'bg-primary/10 dark:bg-primary/30 border-primary/30 dark:border-primary/50 text-primary dark:text-slate-100', activeRing: 'ring-2 ring-primary' },
+  placeholder: { bg: 'border-dashed border-muted-foreground/30 dark:border-slate-600 text-muted-foreground dark:text-slate-400 bg-transparent', activeRing: 'ring-2 ring-primary/60' },
 };
+
+function KindIcon({ kind }: { kind: TreeNodeKind }) {
+  const cls = 'w-3 h-3';
+  switch (kind) {
+    case 'root': return <Play className={cls} />;
+    case 'turn': return <GitCommitHorizontal className={cls} />;
+    case 'placeholder': return <Pencil className={cls} />;
+  }
+}
 
 interface LayoutPos { col: number; row: number }
 
@@ -43,18 +52,22 @@ interface TreeViewProps {
 }
 
 export default function TreeView({ className }: TreeViewProps) {
-  const { chatTree, switchBranch } = useChatState();
+  const { chatTree, switchBranch, status, setViewMode } = useChatState();
   const [showSkill, setShowSkill] = useState(false);
   const [skillText, setSkillText] = useState('');
 
   // ── 拖拽平移 ──
   const containerRef = useRef<HTMLDivElement>(null);
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  const panRef = useRef(pan);
+  panRef.current = pan;
   const dragging = useRef(false);
   const lastMouse = useRef({ x: 0, y: 0 });
 
   // ── 缩放 ──
   const [scale, setScale] = useState(1);
+  const scaleRef = useRef(scale);
+  scaleRef.current = scale;
   const zoomIn = useCallback(() => setScale(s => Math.min(s + 0.1, 3)), []);
   const zoomOut = useCallback(() => setScale(s => Math.max(s - 0.1, 0.2)), []);
   const zoomReset = useCallback(() => setScale(1), []);
@@ -125,6 +138,50 @@ export default function TreeView({ className }: TreeViewProps) {
     () => (chatTree ? getActivePathIds(chatTree) : new Set<string>()),
     [chatTree]
   );
+
+  const isGenerating = status !== 'done';
+  const generatingNodeId = isGenerating ? chatTree?.currentTurnId : null;
+
+  // ── 自动滚动到活跃节点 ──
+  const scrollTarget = chatTree?.currentTurnId || (chatTree ? chatTree.activeNodeId : null);
+  const prevScrollTarget = useRef<string | null>(null);
+  useEffect(() => {
+    const nodeId = scrollTarget;
+    if (!nodeId || !containerRef.current) return;
+    // 首次进入树视图时也滚动；后续只在节点变化时滚动
+    if (prevScrollTarget.current === nodeId) return;
+    prevScrollTarget.current = nodeId;
+
+    // 等 layout 更新以及 DOM 就绪
+    const tryScroll = () => {
+      const p = layout[nodeId];
+      if (!p || !containerRef.current) {
+        // layout 可能还没算好，再等一帧
+        requestAnimationFrame(tryScroll);
+        return;
+      }
+
+      const curScale = scaleRef.current;
+      const curPan = panRef.current;
+      const x = PAD + p.col * (COL_W + COL_GAP);
+      const y = PAD + p.row * ROW_H;
+
+      // 考虑缩放和平移，计算节点在容器内的实际位置
+      const scaledX = x * curScale + curPan.x;
+      const scaledY = y * curScale + curPan.y;
+
+      const container = containerRef.current;
+      const targetLeft = scaledX - container.clientWidth / 2 + (COL_W * curScale) / 2;
+      const targetTop = scaledY - container.clientHeight / 2 + (ROW_H * curScale) / 2;
+
+      container.scrollTo({
+        left: Math.max(0, targetLeft),
+        top: Math.max(0, targetTop),
+        behavior: 'smooth',
+      });
+    };
+    requestAnimationFrame(() => requestAnimationFrame(tryScroll));
+  }, [scrollTarget]);
 
   const handleNodeClick = useCallback(
     (nodeId: string) => {
@@ -234,10 +291,10 @@ export default function TreeView({ className }: TreeViewProps) {
             const isOnPath = activePathIds.has(node.id);
             const style = KIND_STYLE[node.kind];
             const summary = node.kind === 'root'
-              ? '会话开始'
+              ? 'START'
               : node.kind === 'placeholder'
-                ? '— 点击此处，输入追问 —'
-                : (node.summary || '（空回合）');
+                ? '— INPUT —'
+                : (node.summary || '(EMPTY)');
 
             return (
               <div
@@ -251,6 +308,9 @@ export default function TreeView({ className }: TreeViewProps) {
                 onClick={() => {
                   if (node.kind !== 'placeholder') handleNodeClick(node.id);
                 }}
+                onDoubleClick={() => {
+                  if (node.kind !== 'placeholder') setViewMode?.('linear');
+                }}
               >
                 <div
                   className={cn(
@@ -260,16 +320,29 @@ export default function TreeView({ className }: TreeViewProps) {
                     !isOnPath && !isActive && 'opacity-60'
                   )}
                 >
-                  <div className="font-semibold text-[10px] tracking-wide mb-1 opacity-60">
-                    {style.label}
+                  <div className="flex items-center gap-1 mb-1 opacity-60">
+                    <KindIcon kind={node.kind} />
                   </div>
                   <div className="truncate leading-snug text-[11px] max-h-10 overflow-hidden">
                     {summary?.substring(0, 60)}
                     {(summary?.length ?? 0) > 60 ? '…' : ''}
                   </div>
                   {node.kind === 'turn' && node.msgRefs.length > 1 && (
-                    <div className="text-[10px] text-gray-400 dark:text-slate-500 mt-0.5">
-                      {node.msgRefs.length} 条消息
+                    <div className="flex items-center gap-0.5 text-[10px] text-gray-400 dark:text-slate-500 mt-0.5">
+                      <MessageSquare size={10} />
+                      <span>{node.msgRefs.length}</span>
+                    </div>
+                  )}
+                  {/* 生成中指示器 */}
+                  {node.id === generatingNodeId && (
+                    <div className="flex items-center gap-1 mt-1.5 pt-1 border-t border-primary/20 dark:border-primary/30">
+                      <span className="relative flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#1D9E75] opacity-75" />
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-[#1D9E75]" />
+                      </span>
+                      <span className="text-[10px] text-[#1D9E75] dark:text-emerald-400 font-medium animate-pulse">
+                        生成中…
+                      </span>
                     </div>
                   )}
                 </div>
@@ -321,18 +394,20 @@ export default function TreeView({ className }: TreeViewProps) {
           >
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-medium dark:text-slate-100">Skill 路径</h3>
-              <button onClick={() => setShowSkill(false)} className="text-gray-400 hover:text-gray-700 dark:hover:text-slate-300 text-xs">
-                关闭
+              <button onClick={() => setShowSkill(false)} className="text-gray-400 hover:text-gray-700 dark:hover:text-slate-300" title="关闭">
+                <X size={16} />
               </button>
             </div>
             <pre className="flex-1 overflow-auto text-xs whitespace-pre-wrap text-gray-700 dark:text-slate-300 bg-gray-50 dark:bg-slate-800 rounded-lg p-3 font-mono">
               {skillText}
             </pre>
             <button
-              className="mt-3 text-xs border border-gray-200 dark:border-slate-700 rounded-lg py-2 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors dark:text-slate-200"
+              className="mt-3 text-xs border border-gray-200 dark:border-slate-700 rounded-lg py-2 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors dark:text-slate-200 flex items-center justify-center gap-1"
               onClick={() => navigator.clipboard.writeText(skillText)}
+              title="复制到剪贴板"
             >
-              复制到剪贴板
+              <Copy size={12} />
+              <span>复制</span>
             </button>
           </div>
         </div>
