@@ -26,5 +26,14 @@ import './user_skills'
 //     });
 
 export const sync = async (force: boolean = false) => {
+    // SQLite alter 过程可能残留 _backup 表（上次 sync 被中断导致），先清理
+    if (!force) {
+        const tables = await sequelize.getQueryInterface().showAllTables();
+        const backupTables = tables.filter((t: string) => t.endsWith('_backup'));
+        for (const table of backupTables) {
+            console.log(`🧹 Cleaning up stale backup table: ${table}`);
+            await sequelize.getQueryInterface().dropTable(table);
+        }
+    }
     await sequelize.sync({ alter: true, force }) // 使用 `alter: true` 来修改表结构而不是重新创建
 }

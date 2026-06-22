@@ -275,6 +275,34 @@ export async function fileRoutes(fastify: FastifyInstance) {
     const resolvedPath = resolveProjectPath(root, filePath);
     const stat = await fs.stat(resolvedPath);
     const relativePath = '/' + path.relative(root, resolvedPath);
+    if (stat.isDirectory()) {
+      const items = await fs.readdir(resolvedPath, { withFileTypes: true });
+      const entries: FileEntry[] = items
+        .filter((item) => !item.name.startsWith('.'))
+        .map((item) => {
+          const fullPath = path.join(resolvedPath, item.name);
+          const relPath = '/' + path.relative(root, fullPath);
+          const entry: FileEntry = { name: item.name, path: relPath, isDirectory: item.isDirectory() };
+          if (!item.isDirectory()) {
+            try {
+              const s = fsSync.statSync(fullPath);
+              entry.size = s.size;
+              entry.lastModified = s.mtimeMs;
+            } catch { /* ignore */ }
+          }
+          return entry;
+        });
+      return {
+        code: 0,
+        data: {
+          name: path.basename(resolvedPath),
+          path: relativePath,
+          isDirectory: true,
+          entries,
+        },
+        message: '',
+      };
+    }
     return {
       code: 0,
       data: {
@@ -282,8 +310,8 @@ export async function fileRoutes(fastify: FastifyInstance) {
         path: relativePath,
         size: stat.size,
         lastModified: stat.mtimeMs,
-        isDirectory: stat.isDirectory(),
-        mimeType: stat.isDirectory() ? undefined : 'application/octet-stream',
+        isDirectory: false,
+        mimeType: 'application/octet-stream',
       },
       message: '',
     };
