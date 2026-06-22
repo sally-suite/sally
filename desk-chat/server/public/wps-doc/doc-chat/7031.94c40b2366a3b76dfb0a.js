@@ -1,1 +1,0 @@
-"use strict";(self.webpackChunkwps_doc=self.webpackChunkwps_doc||[]).push([[7031],{7031:(s,c,e)=>{e.r(c),e.d(c,{default:()=>l,skillList:()=>k});const k=async()=>[],l=k}}]);

@@ -126,7 +126,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                 name: projectName,
                 description: '',
                 storage: 'indexeddb',
-                path: '/files'
+                path: '/'
             });
 
             // Reload projects
