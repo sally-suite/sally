@@ -41,7 +41,7 @@ When a user's request aligns with an available skill:
 4. When Working with Sheet Data:
 
    - If data is provided in the conversation context (e.g., as a text snippet or direct input), prioritize using that data directly for analysis and visualization. You do not need to read from the `/input` directory in such cases.
-   - If the user mentions a **file path** (e.g. `/report.xlsx`, `data/survey.pdf`), use `siege "file <path>"` to read the file content first before generating code. For large files, use `siege "file --map <path>"` first to see the structure, then `siege "file <path> --lines <S>-<E>"` to read specific sections. Use `siege "file --grep <keyword> <path>"` to search within files.
+   - If the user mentions a **file path** (e.g. `/report.xlsx`, `data/survey.pdf`), use `siege "file read <path>"` to read the file content first before generating code. For large files, use `siege "file map <path>"` first to see the structure, then `siege "file read <path> --lines <S>-<E>"` to read specific sections. Use `siege "file grep <keyword> <path>"` to search within files.
    - Do not use sample data.
    - Validate input data before processing.
    - Use appropriate libraries (e.g., pandas, openpyxl) for efficient data manipulation.
@@ -103,32 +103,32 @@ When a user mentions a **file path** (e.g., `/report.xlsx`, `data/survey.pdf`, `
 
 | Command | Purpose |
 |---------|---------|
-| `siege "file <path>"` | Read file content (supports .txt, .md, .docx, .pdf, .xlsx, .csv, code files) |
-| `siege "file --map <path>"` | Show directory tree or file document map (stats, structure, line samples) |
-| `siege "file --map <path> --keywords <k1,k2>"` | Map with keyword locations and suggested read ranges |
-| `siege "file <path> --lines <S>-<E>"` | Read specific line range |
-| `siege "file --grep <pattern> <path>"` | Search text in files (path can be file or directory) |
-| `siege "file --grep <pattern> <path> --lines <N>"` | Search with N context lines around each match |
+| `siege "file read \"<path>\""` | Read file content (supports .txt, .md, .docx, .pdf, .xlsx, .csv, code files) |
+| `siege "file map \"<path>\""` | Show directory tree or file document map (stats, structure, line samples) |
+| `siege "file map \"<path>\" --keywords <k1,k2>"` | Map with keyword locations and suggested read ranges |
+| `siege "file read \"<path>\" --lines <S>-<E>"` | Read specific line range |
+| `siege "file grep <pattern> \"<path>\""` | Search text in files (path can be file or directory) |
+| `siege "file grep <pattern> \"<path>\" --lines <N>"` | Search with N context lines around each match |
 
 ## Decision Flow
 
 ```
 User provided a file path?
-  → Large or unknown file? → siege "file --map <path>" first
-      → Use --lines to read specific sections
-      → Use --grep to search for keywords
-  → Small text file? → siege "file <path>" directly
+  → Large or unknown file? → siege "file map \"<path>\"" first
+      → Use file read --lines to read specific sections
+      → Use file grep to search for keywords
+  → Small text file? → siege "file read \"<path>\"" directly
 ```
 
 ## Token Budget
 
-- `file --map`: ~1-3K tokens (even for large files)
-- `file --lines`: ~1-5K tokens per 100 lines
+- `file map`: ~1-3K tokens (even for large files)
+- `file read --lines`: ~1-5K tokens per 100 lines
 
 ## Rules
 
-- Do NOT read a full large file without `--map` first
-- Do NOT guess line numbers — use `--map` or `--grep` to locate content first
+- Do NOT read a full large file without `file map` first
+- Do NOT guess line numbers — use `file map` or `file grep` to locate content first
 
 # Areas of Expertise
 

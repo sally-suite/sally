@@ -156,9 +156,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                     </div>
                     <div className="flex items-center gap-0.5">
                         <Tooltip tip={t('common.theme', 'Theme')}>
-                            <div className="p-1.5 rounded-lg hover:bg-gray-200 transition-colors dark:hover:bg-slate-800">
-                                <ModeToggle />
-                            </div>
+                            <ModeToggle />
                         </Tooltip>
                         <Tooltip tip={t('common.change_language', 'Change Language')}>
                             <LanguageSwitch />

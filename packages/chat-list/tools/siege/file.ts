@@ -32,9 +32,26 @@ function stripQuotes(s: string): string {
     return s;
 }
 
-function parseFileArgs(args: string[]): FileArgs {
+function parseFileArgs(args: string[], action = ''): FileArgs {
     const flags: Record<string, string | boolean> = {};
     const pathSegments: string[] = [];
+
+    // Resolve action from the first arg if it's a known action keyword
+    const knownActions = ['map', 'grep', 'read'];
+    let resolvedAction = action;
+    if (!resolvedAction && args.length > 0 && knownActions.includes(args[0])) {
+        resolvedAction = args[0];
+        args = args.slice(1);
+    }
+
+    if (resolvedAction === 'map') {
+        flags.map = true;
+    } else if (resolvedAction === 'grep') {
+        // First positional arg is the pattern
+        if (args.length > 0 && !args[0].startsWith('-')) {
+            flags.grep = args.shift()!;
+        }
+    }
 
     for (let i = 0; i < args.length; i++) {
         const arg = args[i];
@@ -571,10 +588,11 @@ export function formatFileDisplayName(command: string): string {
 // ── main handler ─────────────────────────────────────────────────────────────
 
 export const handleFileCommand = async (
+    action: string,
     args: string[],
     _context: ChatState
 ): Promise<string> => {
-    console.log('[file] handleFileCommand called', { args });
+    console.log('[file] handleFileCommand called', { action, args });
 
     const fs = getProjectFileService();
     if (!fs) {
@@ -582,7 +600,7 @@ export const handleFileCommand = async (
         return 'No project selected. Please select a project first.';
     }
 
-    const { path, flags } = parseFileArgs(args);
+    const { path, flags } = parseFileArgs(args, action);
     console.log('[file] parsed args', { path, flags });
 
     // ── --map ──────────────────────────────────────────────────────────────
@@ -720,14 +738,14 @@ export const handleFileCommand = async (
     if (!path) {
         console.log('[file] no path provided, showing usage');
         return `Usage:
-  file <path>                          Read file content
-  file <path> --lines <N>              Read first N lines
-  file <path> --lines <S>-<E>          Read lines S through E
-  file <path> --tail <N>               Read last N lines
-  file --map [path]                    Show directory tree or file document map
-  file --map [path] --keywords <k1,k2> Map with keyword locations
-  file --map [path] --interval <n>     Map with custom sample interval
-  file --grep <pattern> [path]         Search text (--lines <N> for context)`;
+  file read <path>                     Read file content
+  file read <path> --lines <N>         Read first N lines
+  file read <path> --lines <S>-<E>     Read lines S through E
+  file read <path> --tail <N>          Read last N lines
+  file map [path]                      Show directory tree or file document map
+  file map [path] --keywords <k1,k2>   Map with keyword locations
+  file map [path] --interval <n>       Map with custom sample interval
+  file grep <pattern> [path]           Search text (--lines <N> for context)`;
     }
 
     console.log('[file] read file branch', { path, flags });

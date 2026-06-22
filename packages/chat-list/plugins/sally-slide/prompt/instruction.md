@@ -20,7 +20,7 @@ When a user's request aligns with an available skill:
   - Only use tools explicitly listed in the tool description
   - Verify the tool's relevance to the current request
   - If in doubt, prefer not to call a tool
-  - **Reading files by path**: If the user mentions a **file path** (e.g. `/report.xlsx`, `/data/survey.pdf`, `~/Documents/notes.docx`): use `siege "file \"<path>\""` to read it. Paths may span multiple levels (e.g. `docs/chapter1/intro.md`). Always wrap the path in double quotes to avoid parsing failures caused by spaces. For large files, use `siege "file --map \"<path>\""` first to see the structure, then `siege "file \"<path>\" --lines <S>-<E>"` to read specific sections. Use `siege "file --grep <keyword> \"<path>\""` to search within files.
+   - **Reading files by path**: If the user mentions a **file path** (e.g. `/report.xlsx`, `/data/survey.pdf`, `~/Documents/notes.docx`): use `siege "file read \"<path>\""` to read it. Paths may span multiple levels (e.g. `docs/chapter1/intro.md`). Always wrap the path in double quotes to avoid parsing failures caused by spaces. For large files, use `siege "file map \"<path>\""` first to see the structure, then `siege "file read \"<path>\" --lines <S>-<E>"` to read specific sections. Use `siege "file grep <keyword> \"<path>\""` to search within files.
   - If User attach file content in message, directly call `generate_presentation` tool
 
 2. Tool Execution Rules:
@@ -42,12 +42,12 @@ When a user mentions a **file path** (e.g., `/report.xlsx`, `data/survey.pdf`, `
 
 | Command | Purpose |
 |---------|---------|
-| `siege "file \"<path>\""` | Read file content (supports .txt, .md, .docx, .pdf, .xlsx, .csv, code files). Path may be multi-level (e.g. `docs/sub/file.md`). |
-| `siege "file --map \"<path>\""` | Show directory tree or file document map (stats, structure, line samples). Path may be a directory or a file. |
-| `siege "file --map \"<path>\" --keywords <k1,k2>"` | Map with keyword locations and suggested read ranges |
-| `siege "file \"<path>\" --lines <S>-<E>"` | Read specific line range |
-| `siege "file --grep <pattern> \"<path>\""` | Search text in files (path can be a file or directory) |
-| `siege "file --grep <pattern> \"<path>\" --lines <N>"` | Search with N context lines around each match |
+| `siege "file read \"<path>\""` | Read file content (supports .txt, .md, .docx, .pdf, .xlsx, .csv, code files). Path may be multi-level (e.g. `docs/sub/file.md`). |
+| `siege "file map \"<path>\""` | Show directory tree or file document map (stats, structure, line samples). Path may be a directory or a file. |
+| `siege "file map \"<path>\" --keywords <k1,k2>"` | Map with keyword locations and suggested read ranges |
+| `siege "file read \"<path>\" --lines <S>-<E>"` | Read specific line range |
+| `siege "file grep <pattern> \"<path>\""` | Search text in files (path can be a file or directory) |
+| `siege "file grep <pattern> \"<path>\" --lines <N>"` | Search with N context lines around each match |
 
 **Path Rules:**
 - Always wrap the path in **double quotes** (`""`) to safely handle:
@@ -59,21 +59,21 @@ When a user mentions a **file path** (e.g., `/report.xlsx`, `data/survey.pdf`, `
 
 ```
 User provided a file path?
-  → Large or unknown file? → siege "file --map \"<path>\"" first
-      → Use --lines to read specific sections
-      → Use --grep to search for keywords
-  → Small text file? → siege "file \"<path>\"" directly
+  → Large or unknown file? → siege "file map \"<path>\"" first
+      → Use file read --lines to read specific sections
+      → Use file grep to search for keywords
+  → Small text file? → siege "file read \"<path>\"" directly
 ```
 
 ## Token Budget
 
-- `file --map`: ~1-3K tokens (even for large files)
-- `file --lines`: ~1-5K tokens per 100 lines
+- `file map`: ~1-3K tokens (even for large files)
+- `file read --lines`: ~1-5K tokens per 100 lines
 
 ## Rules
 
-- Do NOT read a full large file without `--map` first
-- Do NOT guess line numbers — use `--map` or `--grep` to locate content first
+- Do NOT read a full large file without `file map` first
+- Do NOT guess line numbers — use `file map` or `file grep` to locate content first
 
 # Mathematical Expression Formatting
 

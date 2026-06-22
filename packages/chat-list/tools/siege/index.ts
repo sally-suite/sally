@@ -17,8 +17,8 @@ Syntax:
 - tool <search|install|uninstall> <query|name>
 - skill <search|install|uninstall|delete> <query|name>
 - task <create|update|list> [description|id status summary]
-- file <--map|--grep> [path] [--lines <range|n>] [--tail <n>]
-- session <--map|id> [--keywords <k1,k2>] [--summary|--messages]
+- file <read|map|grep> [path|pattern] [path] [--lines <range|n>] [--tail <n>] [--keywords <k1,k2>] [--interval <n>]
+- session <map|id> [--keywords <k1,k2>] [--limit <n>] [--summary|--messages]
 - memory <store|retrieve|list|delete> <content|query|page [limit]|indexOrId>
 - help [command]`,
     parameters: {
@@ -89,10 +89,8 @@ Syntax:
                 return await handleTaskCommand(parsed.action, parsed.args, context);
             case 'memory':
                 return await handleMemoryCommand(parsed.action, parsed.args);
-            case 'file': {
-                const allArgs = parsed.action ? [parsed.action, ...parsed.args] : parsed.args;
-                return await handleFileCommand(allArgs, context);
-            }
+            case 'file':
+                return await handleFileCommand(parsed.action, parsed.args, context);
             case 'session':
                 return await handleSessionCommand(parsed.action, parsed.args, context);
             case 'help':
@@ -104,12 +102,12 @@ Commands:
 - task: Track multi-step operations (create, update, list)
   Status: pending, running, completed, failed
 - memory: Persistent info storage (store, retrieve, list, delete)
-- file: Project file operations (read, --map, --grep)
-  file <path> [--lines <N|S-E>] [--tail <N>]
-  file --map [path] [--keywords <k1,k2>] [--interval <n>]
-  file --grep <pattern> [path] [--lines <N>]
-- session: Chat history search & retrieval (--map, <id>)
-  session --map [--keywords <k1,k2>] [--limit <n>]
+- file: Project file operations (read, map, grep)
+  file read <path> [--lines <N|S-E>] [--tail <N>]
+  file map [path] [--keywords <k1,k2>] [--interval <n>]
+  file grep <pattern> [path] [--lines <N>]
+- session: Chat history search & retrieval (map, <id>)
+  session map [--keywords <k1,k2>] [--limit <n>]
   session <id> [--summary|--messages]`;
             default:
                 return `Unknown command type: ${parsed.type}. Try "help".`;

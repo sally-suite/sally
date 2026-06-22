@@ -13,9 +13,21 @@ interface SessionArgs {
     flags: Record<string, string | boolean>;
 }
 
-function parseSessionArgs(args: string[]): SessionArgs {
+function parseSessionArgs(args: string[], action = ''): SessionArgs {
     const flags: Record<string, string | boolean> = {};
     let id = '';
+
+    // Resolve action from the first arg if it's a known action keyword
+    const knownActions = ['map'];
+    let resolvedAction = action;
+    if (!resolvedAction && args.length > 0 && knownActions.includes(args[0])) {
+        resolvedAction = args[0];
+        args = args.slice(1);
+    }
+
+    if (resolvedAction === 'map') {
+        flags.map = true;
+    }
 
     for (let i = 0; i < args.length; i++) {
         const arg = args[i];
@@ -177,7 +189,7 @@ export function formatSessionDisplayName(command: string): string {
 
     const first = rest[0];
 
-    if (first === '--map') {
+    if (first === '--map' || first === 'map') {
         const kwIdx = rest.indexOf('--keywords');
         const keywords = kwIdx !== -1 && rest[kwIdx + 1] ? rest[kwIdx + 1] : '';
         if (keywords) return `Session Map: "${keywords}"`;
@@ -198,8 +210,7 @@ export const handleSessionCommand = async (
     args: string[],
     context: ChatState
 ): Promise<string> => {
-    const allArgs = action ? [action, ...args] : args;
-    const { id, flags } = parseSessionArgs(allArgs);
+    const { id, flags } = parseSessionArgs(args, action);
     const projectId = context.currentProject?.id;
 
     // ── --map ──────────────────────────────────────────────────────────────
