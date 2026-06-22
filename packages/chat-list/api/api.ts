@@ -84,6 +84,7 @@ const api = {
   fileRmdir: 'POST /file/rmdir',
   fileDownloadUrl: 'POST /file/download_url',
   fileOpen: 'POST /file/open',
+  fileProjectPath: 'POST /file/project-path',
   execute: 'POST /cli/execute',
   executeStream: 'STREAM /cli/stream',
 

@@ -45,7 +45,7 @@ const api = {
   // addAdminModel: 'POST /models/add_model',
   // removeAdminModel: 'POST /models/remove_model',
 
-    // admin
+  // admin
   getAdminModels: 'POST /admin/models/get_models',
   addAdminModel: 'POST /admin/models/add_model',
   removeAdminModel: 'POST /admin/models/remove_model',
@@ -86,6 +86,7 @@ const api = {
   fileMkdir: 'POST /file/mkdir',
   fileRmdir: 'POST /file/rmdir',
   fileDownloadUrl: 'POST /file/download_url',
+  fileProjectPath: 'POST /file/project-path',
   fileOpen: 'POST /file/open',
   execute: 'POST /cli/execute',
   executeStream: 'STREAM /cli/stream',

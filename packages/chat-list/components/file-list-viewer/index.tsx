@@ -316,6 +316,27 @@ export default function FileListViewer(props: IFileListViewerProps) {
         }
     };
 
+    // Build a context string that includes the project root path
+    // so the LLM knows the absolute location of selected files.
+    const buildDataContext = (paths: string[]): string => {
+        const rootLine = currentProject?.path
+            ? `Project root: ${currentProject.path}`
+            : '';
+        if (paths.length === 0) return rootLine;
+        const fileLines = paths.map(p => `- ${p}`).join('\n');
+        return rootLine
+            ? `${rootLine}\nSelected files:\n${fileLines}`
+            : `Selected files:\n${fileLines}`;
+    };
+
+    const buildTextContext = (paths: string[]): string => {
+        const rootLine = currentProject?.path
+            ? `Project root: ${currentProject.path}\n`
+            : '';
+        if (paths.length === 0) return '';
+        return rootLine + paths.join('\n');
+    };
+
     const toggleFileSelection = (path: string) => {
         const updated = new Set(selectedFiles);
         if (updated.has(path)) {
@@ -324,7 +345,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
             updated.add(path);
         }
         const list = Array.from(updated).join(',')
-        setDataContext?.(list)
+        setDataContext?.(buildDataContext(Array.from(updated)))
         setSelectedFiles(updated);
     };
 
@@ -333,11 +354,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
         const service = getProjectFileService();
 
         if (service && selectedList.length > 0) {
-            let strPath = '';
-            for (const path of selectedList) {
-                strPath += path + '\n';
-            }
-            setText?.(strPath);
+            setText?.(buildTextContext(selectedList));
         }
 
         window.dispatchEvent(new CustomEvent('project_files_selected', {

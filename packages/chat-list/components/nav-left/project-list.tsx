@@ -1,9 +1,10 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import useChatState from 'chat-list/hook/useChatState';
 import { Folder, Plus, Loader2, Check, Trash2, FolderOpen, FileText } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
+import api from '@api/index';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import {
     Dialog,
@@ -73,26 +74,46 @@ export default function ProjectList(props: IProjectListProps) {
         }
     };
 
-    const selectProject = (proj: any) => {
-        if (setCurrentProject) {
-            setCurrentProject(proj);
+    const selectProject = async (proj: any) => {
+        let resolved = proj;
+        // When selecting the default project, fetch its real filesystem path
+        // since it may not have come with one from the projects list.
+        if (proj.id === 0 && !proj.path) {
+            const realPath = await fetchDefaultProjectPath();
+            resolved = { ...proj, path: realPath };
         }
-        window.dispatchEvent(new CustomEvent('project_changed', { detail: proj }));
+        if (setCurrentProject) {
+            setCurrentProject(resolved);
+        }
+        window.dispatchEvent(new CustomEvent('project_changed', { detail: resolved }));
         if (onOpen) {
             onOpen(false);
         }
     };
 
+    const DEFAULT_PROJECT_BASE = {
+        id: 0,
+        name: t('common.default_project', 'Default Project'),
+        email: '',
+        storage: 'local',
+        path: ''
+    };
+
+    /**
+     * Fetch the real filesystem path for the default project from the backend.
+     */
+    const fetchDefaultProjectPath = useCallback(async (): Promise<string> => {
+        try {
+            const res = await api.fileProjectPath({ projectId: 0 });
+            return res?.path ?? '';
+        } catch {
+            return '';
+        }
+    }, []);
+
     const normalizeProjectList = (list: any[]) => {
-        const DEFAULT_PROJECT = {
-            id: 0,
-            name: t('common.default_project', 'Default Project'),
-            email: '',
-            storage: 'indexeddb',
-            path: '/'
-        };
         const filtered = (list || []).filter((project: any) => project.id !== 0);
-        return [DEFAULT_PROJECT, ...filtered];
+        return [{ ...DEFAULT_PROJECT_BASE }, ...filtered];
     };
 
     const onDeleteProject = (id: number, e: React.MouseEvent) => {
@@ -115,8 +136,14 @@ export default function ProjectList(props: IProjectListProps) {
                     // If active project was deleted, select another one
                     if (currentProject && currentProject.id === id) {
                         if (normalizedList.length > 0 && setCurrentProject) {
-                            setCurrentProject(normalizedList[0]);
-                            window.dispatchEvent(new CustomEvent('project_changed', { detail: normalizedList[0] }));
+                            let target = normalizedList[0];
+                            // If auto-selecting default project, fetch its real path
+                            if (target.id === 0 && !target.path) {
+                                const realPath = await fetchDefaultProjectPath();
+                                target = { ...target, path: realPath };
+                            }
+                            setCurrentProject(target);
+                            window.dispatchEvent(new CustomEvent('project_changed', { detail: target }));
                         }
                     }
                 } catch (error) {

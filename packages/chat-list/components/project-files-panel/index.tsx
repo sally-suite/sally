@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
     FolderOpen,
     ChevronLeft,
+    ExternalLink,
 } from "lucide-react";
 import {
     Sheet,
@@ -23,6 +24,14 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
     const { t } = useTranslation(['base']);
     const { currentProject } = useChatState();
     const [sheetOpen, setSheetOpen] = useState(false);
+
+    const handleOpenProjectFolder = () => {
+        if (!currentProject?.path) return;
+        const electronAPI = (window as any).electronAPI;
+        if (electronAPI?.openPath) {
+            electronAPI.openPath(currentProject.path);
+        }
+    };
 
     return (
         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
@@ -58,6 +67,18 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
                         )}
                     </div>
                 </div>
+
+                {/* Project path bar — click to open in Finder/file-manager */}
+                {currentProject?.path && (
+                    <div
+                        className="flex items-center gap-1 px-3 py-1.5 border-b text-[11px] text-gray-500 dark:text-slate-400 cursor-pointer hover:text-primary hover:bg-primary/5 transition-colors"
+                        onClick={handleOpenProjectFolder}
+                        title={t('common.open_project_folder', 'Open project folder')}
+                    >
+                        <span className="truncate flex-1 font-mono">{currentProject.path}</span>
+                        <ExternalLink className="h-3 w-3 flex-shrink-0" />
+                    </div>
+                )}
 
                 <FileListViewer hideHeader hideUpload={false} />
             </SheetContent>

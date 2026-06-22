@@ -4,7 +4,16 @@ import { spawn } from 'child_process';
 import fs from 'fs/promises';
 import fsSync from 'fs';
 import path from 'path';
-import { getProjectRoot, resolveProjectPath, validateRealPathWithinProject, assertNotProjectRoot } from '../utils/file-utils';
+import os from 'os';
+import {
+  getProjectRoot,
+  resolveProjectPath,
+  validateRealPathWithinProject,
+  assertNotProjectRoot
+} from '../utils/file-utils';
+
+const DEFAULT_PROJECT_ID = 0;
+const DEFAULT_PROJECT_ROOT = path.join(os.homedir(), '.Sally', 'data');
 
 interface FileEntry {
   name: string;
@@ -12,6 +21,39 @@ interface FileEntry {
   isDirectory: boolean;
   size?: number;
   lastModified?: number;
+}
+
+/**
+ * Resolve the project root directory for a given project.
+ *
+ * - For the default project (id === 0), returns `~/.Sally/data/` directly
+ *   without querying the database. This allows the "Default Project" to work
+ *   out of the box even when no project record exists in the DB.
+ * - For real projects (id > 0), looks up the project in the database and
+ *   returns its configured path.
+ *
+ * @returns The project root directory path (always absolute, already existing)
+ * @throws with statusCode property for HTTP error codes
+ */
+async function resolveProjectRoot(projectId: number, email: string): Promise<string> {
+  if (projectId === DEFAULT_PROJECT_ID) {
+    // Ensure the default project directory exists
+    await fs.mkdir(DEFAULT_PROJECT_ROOT, { recursive: true });
+    return DEFAULT_PROJECT_ROOT;
+  }
+
+  const project = await Project.findOne({ where: { id: projectId, email } });
+  if (!project) {
+    const err: any = new Error('Project not found');
+    err.statusCode = 404;
+    throw err;
+  }
+  if (!project.path) {
+    const err: any = new Error('Project has no local storage path configured');
+    err.statusCode = 400;
+    throw err;
+  }
+  return project.path;
 }
 
 function sendSse(raw: any, type: string, data: any) {
@@ -74,14 +116,17 @@ export async function fileRoutes(fastify: FastifyInstance) {
     const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { projectId } = request.query as any;
-    if (!projectId) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
-    const project = await Project.findOne({ where: { id: projectId, email } });
-    if (!project) return reply.code(404).send({ code: 404, data: null, message: 'Project not found' });
-    if (!project.path) return reply.code(400).send({ code: 400, data: null, message: 'Project has no local storage path configured' });
+    if (projectId === undefined || projectId === null || projectId === '') return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
 
-    const root = getProjectRoot(project);
-    const stat = await fs.stat(root);
-    if (!stat.isDirectory()) return reply.code(400).send({ code: 400, data: null, message: 'Project path is not a directory' });
+    let root: string;
+    try {
+      root = await resolveProjectRoot(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+
+    const rootStat = await fs.stat(root);
+    if (!rootStat.isDirectory()) return reply.code(400).send({ code: 400, data: null, message: 'Project path is not a directory' });
 
     reply.raw.writeHead(200, {
       'Content-Type': 'text/event-stream',
@@ -130,11 +175,15 @@ export async function fileRoutes(fastify: FastifyInstance) {
     const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { projectId, filePath } = request.body as any;
-    if (!projectId || !filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
-    const project = await Project.findOne({ where: { id: projectId, email } });
-    if (!project) return reply.code(404).send({ code: 404, data: null, message: 'Project not found' });
-    if (!project.path) return reply.code(400).send({ code: 400, data: null, message: 'Project has no local storage path configured' });
-    const root = getProjectRoot(project);
+    if ((projectId === undefined || projectId === null || projectId === '') || !filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
+
+    let root: string;
+    try {
+      root = await resolveProjectRoot(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+
     const resolvedPath = resolveProjectPath(root, filePath);
     const safePath = validateRealPathWithinProject(root, resolvedPath);
     const stat = await fs.stat(safePath);
@@ -148,11 +197,15 @@ export async function fileRoutes(fastify: FastifyInstance) {
     const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { projectId, filePath } = request.body as any;
-    if (!projectId || !filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
-    const project = await Project.findOne({ where: { id: projectId, email } });
-    if (!project) return reply.code(404).send({ code: 404, data: null, message: 'Project not found' });
-    if (!project.path) return reply.code(400).send({ code: 400, data: null, message: 'Project has no local storage path configured' });
-    const root = getProjectRoot(project);
+    if ((projectId === undefined || projectId === null || projectId === '') || !filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
+
+    let root: string;
+    try {
+      root = await resolveProjectRoot(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+
     const resolvedPath = resolveProjectPath(root, filePath);
     const safePath = validateRealPathWithinProject(root, resolvedPath);
     await fs.unlink(safePath);
@@ -164,11 +217,15 @@ export async function fileRoutes(fastify: FastifyInstance) {
     const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { projectId, filePath } = request.body as any;
-    if (!projectId || !filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
-    const project = await Project.findOne({ where: { id: projectId, email } });
-    if (!project) return reply.code(404).send({ code: 404, data: null, message: 'Project not found' });
-    if (!project.path) return reply.code(400).send({ code: 400, data: null, message: 'Project has no local storage path configured' });
-    const root = getProjectRoot(project);
+    if ((projectId === undefined || projectId === null || projectId === '') || !filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
+
+    let root: string;
+    try {
+      root = await resolveProjectRoot(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+
     const resolvedPath = resolveProjectPath(root, filePath);
     await fs.access(resolvedPath);
     return { code: 0, data: { url: `file://${resolvedPath}` }, message: '' };
@@ -179,11 +236,15 @@ export async function fileRoutes(fastify: FastifyInstance) {
     const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { projectId, filePath } = request.body as any;
-    if (!projectId || !filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
-    const project = await Project.findOne({ where: { id: projectId, email } });
-    if (!project) return reply.code(404).send({ code: 404, data: null, message: 'Project not found' });
-    if (!project.path) return reply.code(400).send({ code: 400, data: null, message: 'Project has no local storage path configured' });
-    const root = getProjectRoot(project);
+    if ((projectId === undefined || projectId === null || projectId === '') || !filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
+
+    let root: string;
+    try {
+      root = await resolveProjectRoot(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+
     const resolvedPath = resolveProjectPath(root, filePath);
     try {
       await fs.access(resolvedPath);
@@ -198,11 +259,15 @@ export async function fileRoutes(fastify: FastifyInstance) {
     const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { projectId, dirPath = '/', recursive = false } = request.body as any;
-    if (!projectId) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
-    const project = await Project.findOne({ where: { id: projectId, email } });
-    if (!project) return reply.code(404).send({ code: 404, data: null, message: 'Project not found' });
-    if (!project.path) return reply.code(400).send({ code: 400, data: null, message: 'Project has no local storage path configured' });
-    const root = getProjectRoot(project);
+    if (projectId === undefined || projectId === null || projectId === '') return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
+
+    let root: string;
+    try {
+      root = await resolveProjectRoot(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+
     const resolvedPath = resolveProjectPath(root, dirPath);
     const stat = await fs.stat(resolvedPath);
     if (!stat.isDirectory()) return reply.code(400).send({ code: 400, data: null, message: 'Path is not a directory' });
@@ -235,11 +300,15 @@ export async function fileRoutes(fastify: FastifyInstance) {
     const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { projectId, dirPath } = request.body as any;
-    if (!projectId || !dirPath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or dirPath' });
-    const project = await Project.findOne({ where: { id: projectId, email } });
-    if (!project) return reply.code(404).send({ code: 404, data: null, message: 'Project not found' });
-    if (!project.path) return reply.code(400).send({ code: 400, data: null, message: 'Project has no local storage path configured' });
-    const root = getProjectRoot(project);
+    if ((projectId === undefined || projectId === null || projectId === '') || !dirPath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or dirPath' });
+
+    let root: string;
+    try {
+      root = await resolveProjectRoot(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+
     const resolvedPath = resolveProjectPath(root, dirPath);
     await fs.mkdir(resolvedPath, { recursive: true });
     return { code: 0, data: null, message: 'Directory created successfully' };
@@ -250,11 +319,15 @@ export async function fileRoutes(fastify: FastifyInstance) {
     const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { projectId, dirPath, recursive = false } = request.body as any;
-    if (!projectId || !dirPath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or dirPath' });
-    const project = await Project.findOne({ where: { id: projectId, email } });
-    if (!project) return reply.code(404).send({ code: 404, data: null, message: 'Project not found' });
-    if (!project.path) return reply.code(400).send({ code: 400, data: null, message: 'Project has no local storage path configured' });
-    const root = getProjectRoot(project);
+    if ((projectId === undefined || projectId === null || projectId === '') || !dirPath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or dirPath' });
+
+    let root: string;
+    try {
+      root = await resolveProjectRoot(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+
     const resolvedPath = resolveProjectPath(root, dirPath);
     const safePath = validateRealPathWithinProject(root, resolvedPath);
     assertNotProjectRoot(root, safePath);
@@ -267,11 +340,15 @@ export async function fileRoutes(fastify: FastifyInstance) {
     const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { projectId, filePath } = request.body as any;
-    if (!projectId || !filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
-    const project = await Project.findOne({ where: { id: projectId, email } });
-    if (!project) return reply.code(404).send({ code: 404, data: null, message: 'Project not found' });
-    if (!project.path) return reply.code(400).send({ code: 400, data: null, message: 'Project has no local storage path configured' });
-    const root = getProjectRoot(project);
+    if ((projectId === undefined || projectId === null || projectId === '') || !filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
+
+    let root: string;
+    try {
+      root = await resolveProjectRoot(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+
     const resolvedPath = resolveProjectPath(root, filePath);
     const stat = await fs.stat(resolvedPath);
     const relativePath = '/' + path.relative(root, resolvedPath);
@@ -322,11 +399,15 @@ export async function fileRoutes(fastify: FastifyInstance) {
     const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { projectId, filePath, encoding = 'utf-8' } = request.body as any;
-    if (!projectId || !filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
-    const project = await Project.findOne({ where: { id: projectId, email } });
-    if (!project) return reply.code(404).send({ code: 404, data: null, message: 'Project not found' });
-    if (!project.path) return reply.code(400).send({ code: 400, data: null, message: 'Project has no local storage path configured' });
-    const root = getProjectRoot(project);
+    if ((projectId === undefined || projectId === null || projectId === '') || !filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
+
+    let root: string;
+    try {
+      root = await resolveProjectRoot(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+
     const resolvedPath = resolveProjectPath(root, filePath);
     if (encoding === 'base64') {
       const buffer = await fs.readFile(resolvedPath);
@@ -338,17 +419,39 @@ export async function fileRoutes(fastify: FastifyInstance) {
     }
   });
 
+  // POST /api/file/project-path
+  fastify.post('/project-path', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    const { projectId } = request.body as any;
+    if (projectId === undefined || projectId === null || projectId === '') return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
+
+    let root: string;
+    try {
+      root = await resolveProjectRoot(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+
+    const resolved = path.resolve(root);
+    return { code: 0, data: { path: resolved }, message: '' };
+  });
+
   // POST /api/file/write
   fastify.post('/write', async (request, reply) => {
     const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { projectId, filePath, content, encoding = 'utf-8' } = request.body as any;
-    if (!projectId || !filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
+    if ((projectId === undefined || projectId === null || projectId === '') || !filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
     if (content === undefined || content === null) return reply.code(400).send({ code: 400, data: null, message: 'Missing content' });
-    const project = await Project.findOne({ where: { id: projectId, email } });
-    if (!project) return reply.code(404).send({ code: 404, data: null, message: 'Project not found' });
-    if (!project.path) return reply.code(400).send({ code: 400, data: null, message: 'Project has no local storage path configured' });
-    const root = getProjectRoot(project);
+
+    let root: string;
+    try {
+      root = await resolveProjectRoot(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+
     const resolvedPath = resolveProjectPath(root, filePath);
     await fs.mkdir(path.dirname(resolvedPath), { recursive: true });
     if (encoding === 'base64') {
