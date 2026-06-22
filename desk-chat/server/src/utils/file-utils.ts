@@ -7,8 +7,8 @@ function isSubPath(parent: string, child: string): boolean {
     const normalizedParent = path.resolve(parent);
     const normalizedChild = path.resolve(child);
 
-    if (process.platform === 'darwin') {
-        // On macOS, filesystem is case-insensitive by default.
+    if (process.platform === 'darwin' || process.platform === 'win32') {
+        // On macOS and Windows, filesystem is case-insensitive by default.
         // Try to get the real path of the parent (which is known to exist) for case-normalized comparison.
         let realParent: string;
         try {
@@ -61,8 +61,8 @@ export function resolveProjectPath(root: string, filePath: string): string {
     if (path.isAbsolute(filePath) && rootNormalized.length > 0) {
         const resolved = path.resolve(filePath);
         // Check if this looks like a real absolute path (i.e., it starts with the project root).
-        // Use case-insensitive comparison on macOS to handle different casing.
-        const isLikelyAbsolutePath = process.platform === 'darwin'
+        // Use case-insensitive comparison on macOS and Windows to handle different casing.
+        const isLikelyAbsolutePath = (process.platform === 'darwin' || process.platform === 'win32')
             ? resolved.toLowerCase().startsWith(rootNormalized.toLowerCase())
             : resolved.startsWith(rootNormalized);
 
@@ -130,7 +130,7 @@ export function validateRealPathWithinProject(root: string, resolvedPath: string
 export function assertNotProjectRoot(root: string, resolvedPath: string): void {
     const rootNormalized = path.resolve(root);
     const realPath = path.resolve(resolvedPath);
-    if (process.platform === 'darwin') {
+    if (process.platform === 'darwin' || process.platform === 'win32') {
         if (realPath.toLowerCase() === rootNormalized.toLowerCase()) {
             throw new Error('Cannot delete the project root directory itself.');
         }
