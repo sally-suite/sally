@@ -142,7 +142,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     return (
         <div className="flex flex-col h-full w-full bg-gray-50 text-gray-900 border-r border-gray-200 dark:bg-black dark:text-slate-100 dark:border-slate-800">
             {/* Top Header & New Session Button */}
-            <div className="p-4 flex-shrink-0 flex flex-col gap-3">
+            <div className="px-4 flex-shrink-0 flex flex-col">
                 <div className="flex flex-row justify-between items-center">
                     <div className="flex items-center gap-1">
                         <button
