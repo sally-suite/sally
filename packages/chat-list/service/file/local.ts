@@ -61,14 +61,28 @@ export class LocalFileService implements IFileService {
         });
     }
 
+    /**
+     * Converts a Uint8Array to a base64 string by processing in chunks
+     * to avoid "Maximum call stack size exceeded" for large files.
+     */
+    private uint8ArrayToBase64(bytes: Uint8Array): string {
+        let binary = '';
+        const chunkSize = 8192; // 8KB per chunk to stay safely within call stack limits
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+            const chunk = bytes.slice(i, i + chunkSize);
+            binary += String.fromCharCode.apply(null, Array.from(chunk));
+        }
+        return btoa(binary);
+    }
+
     async writeBinary(path: string, content: Uint8Array | Blob, options?: WriteOptions): Promise<void> {
         let base64: string;
         if (content instanceof Blob) {
             const buffer = await content.arrayBuffer();
             const bytes = new Uint8Array(buffer);
-            base64 = btoa(String.fromCharCode(...bytes));
+            base64 = this.uint8ArrayToBase64(bytes);
         } else {
-            base64 = btoa(String.fromCharCode(...content));
+            base64 = this.uint8ArrayToBase64(content);
         }
         await api.fileWrite({
             projectId: this.projectId,
