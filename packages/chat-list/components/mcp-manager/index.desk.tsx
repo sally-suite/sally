@@ -498,7 +498,7 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
         title={t('mcp.title', 'MCP Tools')}
       >
         <Cable className='h-4 w-4 text-gray-600 dark:text-slate-400' />
-        <span className='text-xs text-gray-500 dark:text-slate-400 font-medium'>{t('mcp.label', 'MCP')}</span>
+        {/* <span className='text-xs text-gray-500 dark:text-slate-400 font-medium'>{t('mcp.label', 'MCP')}</span> */}
       </div>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className='max-w-5xl w-[96vw] max-h-[88vh] overflow-hidden p-4 dark:bg-black dark:border-slate-800'>

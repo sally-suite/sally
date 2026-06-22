@@ -202,10 +202,10 @@ export default function ProjectPanel(props: IProjectPanelProps) {
             <DropdownMenu open={open} mask={true} onOpenChange={onToggle}>
                 <DropdownMenuTrigger asChild onClick={onToggle}>
                     <div className={cn(
-                        'flex flex-row items-center h-6 pl-1 pr-2 w-auto mx-1 bg-white border justify-start sm:w-auto rounded-full cursor-pointer hover:bg-gray-50',
+                        'flex flex-row items-center h-6 pl-1 pr-2 w-auto mx-1 bg-white dark:bg-gray-800 border dark:border-gray-700 justify-start sm:w-auto rounded-full cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700',
                         className
                     )}>
-                        <span className='flex flex-row justify-center items-center text-gray-500'>
+                        <span className='flex flex-row justify-center items-center text-gray-500 dark:text-gray-400'>
                             <Folder height={14} width={14} className="mx-0.5" />
                         </span>
                         <span className={cn(
@@ -217,7 +217,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                         </span>
                         <span>
                             <ChevronUp height={16} width={16} className={cn(
-                                'text-gray-500 cursor-pointer transition-all ml-0.5',
+                                'text-gray-500 dark:text-gray-400 cursor-pointer transition-all ml-0.5',
                                 open ? 'rotate-180' : ''
                             )} />
                         </span>
@@ -228,12 +228,12 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                     <div>
                         <DropdownMenuLabel className="flex flex-row justify-between items-center py-1.5 px-2">
                             <span className="text-sm font-semibold">{t('common.projects', 'Projects')}</span>
-                            {projectsLoading && <Loader2 className="animate-spin h-3.5 w-3.5 text-gray-400" />}
+                            {projectsLoading && <Loader2 className="animate-spin h-3.5 w-3.5 text-gray-400 dark:text-gray-500" />}
                         </DropdownMenuLabel>
                         <DropdownMenuSeparator />
                         <DropdownMenuGroup className='max-h-60 overflow-y-auto py-1'>
                             {projects.length === 0 ? (
-                                <div className="text-xs text-gray-400 text-center py-4">
+                                <div className="text-xs text-gray-400 dark:text-gray-500 text-center py-4">
                                     {t('common.no_projects', 'No projects found')}
                                 </div>
                             ) : (
@@ -246,12 +246,12 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                             key={item.id}
                                             onClick={(e) => onSelectProject(item, e)}
                                             className={cn(
-                                                "flex flex-row items-center justify-between px-2 py-1.5 text-sm rounded-sm cursor-pointer select-none hover:bg-gray-100 transition-colors",
-                                                isActive ? "bg-primary/5 text-primary font-medium" : "text-gray-700"
+                                                "flex flex-row items-center justify-between px-2 py-1.5 text-sm rounded-sm cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors",
+                                                isActive ? "bg-primary/5 text-primary font-medium" : "text-gray-700 dark:text-gray-300"
                                             )}
                                         >
                                             <div className="flex flex-row items-center truncate mr-2">
-                                                <Folder className={cn("h-4 w-4 mr-2 flex-shrink-0", isActive ? "text-primary" : "text-gray-400")} />
+                                                <Folder className={cn("h-4 w-4 mr-2 flex-shrink-0", isActive ? "text-primary" : "text-gray-400 dark:text-gray-500")} />
                                                 <span className="truncate">{itemName}</span>
                                             </div>
                                             <div className="flex flex-row items-center gap-1">
@@ -259,7 +259,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                                 {item.id !== 0 && (
                                                     <button
                                                         onClick={(e) => onDeleteProject(item.id, e)}
-                                                        className="p-1 hover:bg-gray-200 rounded text-gray-400 hover:text-red-500 transition-colors"
+                                                        className="p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded text-gray-400 dark:text-gray-500 hover:text-red-500 dark:hover:text-red-400 transition-colors"
                                                         disabled={isDeleting}
                                                     >
                                                         {isDeleting ? (
@@ -282,9 +282,9 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                             setCreateDialogOpen(true);
                             setOpen(false);
                         }}
-                        className="cursor-pointer py-2"
+                        className="cursor-pointer py-2 dark:hover:bg-gray-700"
                     >
-                        <FolderPlus className="mr-2 h-4 w-4 text-gray-500" />
+                        <FolderPlus className="mr-2 h-4 w-4 text-gray-500 dark:text-gray-400" />
                         <span className="font-medium">{t('common.create_project', 'New Project')}</span>
                     </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -317,12 +317,12 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                             <Label className="text-right">
                                 {t('common.storage_type', 'Storage Type')}
                             </Label>
-                            <div className="flex items-center gap-2 p-2.5 rounded-md border bg-gray-50/50">
+                            <div className="flex items-center gap-2 p-2.5 rounded-md border dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50">
                                 <FolderOpen className="h-4 w-4 text-primary" />
-                                <span className="text-sm font-medium text-gray-700">
+                                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                                     {t('common.storage_local', 'Local Folder')}
                                 </span>
-                                <span className="text-[10px] text-gray-400 ml-auto">Desktop</span>
+                                <span className="text-[10px] text-gray-400 dark:text-gray-500 ml-auto">Desktop</span>
                             </div>
                         </div>
 
@@ -362,7 +362,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                 }
                             </div>
                             {path && (
-                                <p className="text-[11px] text-gray-400 flex items-center gap-1 mt-1">
+                                <p className="text-[11px] text-gray-400 dark:text-gray-500 flex items-center gap-1 mt-1">
                                     <FileText className="h-3 w-3" />
                                     {t('common.folder_selected_hint', 'Files in this folder will be accessible as project files.')}
                                 </p>

@@ -5,13 +5,19 @@ const { showWindow, hideWindow } = require('./window');
 
 function createTray(mainWindow) {
   const assettsPath = app.isPackaged ? path.join(process.resourcesPath, 'assets') : path.join(__dirname, '../assets');
-  // 创建托盘图标 - 你需要准备一个16x16或32x32的图标文件
+  // 创建托盘图标 - macOS 菜单栏标准大小为 16x16 (非 Retina) / 32x32 (Retina @2x)
   const iconPath = path.join(assettsPath, 'tray-icon.png');
 
   // 如果没有图标文件，创建一个简单的默认图标
   let trayIcon;
   try {
     trayIcon = nativeImage.createFromPath(iconPath);
+    // macOS 菜单栏图标需要缩放到合适的尺寸，默认为 16x16
+    if (process.platform === 'darwin') {
+      trayIcon = trayIcon.resize({ width: 16, height: 16 });
+      // 设置为模板图像，macOS 会自动处理亮/暗模式的显示
+      trayIcon.setTemplateImage(true);
+    }
   } catch (error) {
     // 创建一个简单的默认图标
     trayIcon = nativeImage.createFromDataURL(

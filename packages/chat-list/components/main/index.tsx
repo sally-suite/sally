@@ -34,7 +34,7 @@ export default function Main({ router, docType, plugins }: IMainProps) {
     }, []);
     return (
         <React.StrictMode>
-            <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
+            <ThemeProvider defaultTheme="system" storageKey="vite-ui-theme">
                 <TooltipProvider>
                     <AlertProvider>
                         <UserProvider>

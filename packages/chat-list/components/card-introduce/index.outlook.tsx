@@ -173,7 +173,7 @@ export default function ToolList() {
             <h3 className='py-1 text-base flex flex-row items-center'>
                 {t('common.tools')}
                 <Tooltip className='' tip={t('common.inside_tool_tip', 'Select the text in the document and use the following tools.')}>
-                    <HelpCircle className='text-gray-500 ml-1' height={16} width={16} />
+                    <HelpCircle className='text-gray-500 dark:text-gray-400 ml-1' height={16} width={16} />
                 </Tooltip>
             </h3>
             <div className='grid grid-cols-1 gap-2 mt-1'>
@@ -182,7 +182,7 @@ export default function ToolList() {
                         tooList.map((tool, i) => {
                             return (
                                 <div
-                                    className='flex items-center justify-center py-1 px-1 text-center cursor-pointer rounded-xl border border-slate-200 bg-white select-none hover:bg-slate-100 hover:border-slate-100 transform transition-transform duration-200 hover:scale-102 active:scale-[98%] overflow-hidden'
+                                    className='flex items-center justify-center py-1 px-1 text-center cursor-pointer rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-gray-800 select-none hover:bg-slate-100 dark:hover:bg-gray-700 hover:border-slate-100 dark:hover:border-slate-600 transform transition-transform duration-200 hover:scale-102 active:scale-[98%] overflow-hidden'
                                     key={i}
                                     onClick={callTool.bind(null, tool)}
                                 >

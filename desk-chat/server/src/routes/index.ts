@@ -11,6 +11,7 @@ import { promptsRoutes } from './prompts';
 import { userRoutes } from './user';
 import { imagesRoutes } from './images';
 import { fileRoutes } from './file';
+import { sallyFileRoutes } from './sally-file';
 import { adminRoutes } from './admin';
 import { cliRoutes } from './cli';
 import { officeAddinRoutes } from './office-addin';
@@ -43,4 +44,5 @@ export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(accessKeyRoutes, { prefix: '/access-key' });
   await fastify.register(chatProxyRoutes, { prefix: '/' });
   await fastify.register(mcpGatewayRoutes, { prefix: '/mcp-gateway' });
+  await fastify.register(sallyFileRoutes, { prefix: '/sally-file' });
 }

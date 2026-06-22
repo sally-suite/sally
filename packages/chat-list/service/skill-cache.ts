@@ -18,7 +18,7 @@ class SkillCache {
     private pendingRequests = new Map<string, Promise<any[]>>();
 
     /** 缓存有效期（毫秒），默认 5 分钟 */
-    private ttl = 5 * 60 * 1000;
+    private ttl = 0.5 * 60 * 1000;
 
     constructor(ttl?: number) {
         if (ttl !== undefined) {

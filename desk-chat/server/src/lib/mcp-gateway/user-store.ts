@@ -3,9 +3,31 @@ import path from 'path';
 import fs from 'fs/promises';
 import { getManager } from './manager';
 import type { ServerConfig } from './manager';
-import serverConfig from '../../config.json';
 
 const APP_DIR = path.join(os.homedir(), '.Sally');
+const MCP_CONFIG_PATH = path.join(APP_DIR, 'config', 'mcp.json');
+
+/**
+ * Load the MCP server config from the Sally user directory (~/.Sally/config/mcp.json).
+ */
+async function loadMCPConfig(): Promise<{ servers: any[] }> {
+  try {
+    await fs.access(MCP_CONFIG_PATH);
+    const raw = await fs.readFile(MCP_CONFIG_PATH, 'utf-8');
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed.servers)) {
+      return parsed;
+    }
+    console.warn(`[user-store] Invalid mcp.json format at ${MCP_CONFIG_PATH}; expected { servers: [] }`);
+  } catch (err: any) {
+    if (err.code === 'ENOENT') {
+      console.warn(`[user-store] MCP config not found at ${MCP_CONFIG_PATH}`);
+    } else {
+      console.warn(`[user-store] Failed to read MCP config from ${MCP_CONFIG_PATH}: ${err.message}`);
+    }
+  }
+  return { servers: [] };
+}
 const USER_SERVERS_FILE = path.join(APP_DIR, 'mcp-user-servers.json');
 
 export interface UserMCPServerConfig {
@@ -81,12 +103,12 @@ export async function setServerAuthHeaders(serverId: string, headers: Record<str
 }
 
 /**
- * Initialize builtin server auth headers from config.json into the auth headers store.
+ * Initialize builtin server auth headers from config into the auth headers store.
  * This ensures builtin servers that have auth configured via envHeaders or headers
- * in config.json are persisted, so the frontend can read them back.
+ * in the config file are persisted, so the frontend can read them back.
  */
 export async function initBuiltinServerAuthHeaders(): Promise<void> {
-    const servers = (serverConfig as any).servers;
+    const { servers } = await loadMCPConfig();
     if (!Array.isArray(servers)) return;
 
     const store = await loadAuthHeaders();
@@ -99,7 +121,7 @@ export async function initBuiltinServerAuthHeaders(): Promise<void> {
         // If this builtin server already has auth headers in the store, skip
         if (store[serverId] && Object.keys(store[serverId]).length > 0) continue;
 
-        // Resolve auth headers from config.json
+        // Resolve auth headers from config
         const headers: Record<string, string> = { ...(s.auth?.headers || {}) };
         const envHeaders = s.auth?.envHeaders || {};
         for (const [headerName, envName] of Object.entries(envHeaders)) {

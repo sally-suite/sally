@@ -9,6 +9,9 @@ import {
   SiegeTask,
 } from 'chat-list/types/plugin';
 import { ChatMessageType, ChatMessageWithoutId, IChatMessage } from 'chat-list/types/message';
+import { useChatTree } from 'chat-list/hook/useChatTree';
+import { IChatTree, IChatTreeSnapshot } from 'chat-list/types/tree';
+import { serializeTree } from 'chat-list/utils/tree';
 import React, {
   createContext,
   useCallback,
@@ -20,6 +23,7 @@ import React, {
 import {
   IChatBody,
   IChatResult,
+  IMessageBody,
 } from 'chat-list/types/chat';
 import { UserContext } from 'chat-list/store/userContext';
 import { chat, completions } from 'chat-list/service/message';
@@ -113,6 +117,35 @@ const ChatProvider = ({
   const [dataContext, setDataContext] = useState('');
   const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useAgentTools(plugin, plugins, docType, tools);
   const [replies, setReplies] = useState([]);
+  const [viewMode, setViewMode] = useState<'linear' | 'tree'>('linear');
+
+  // ─── 树形视图 ───────────────────────────────
+  const pluginRef = useRef(plugin);
+  pluginRef.current = plugin;
+  const getPlugin = useCallback((): { memory: IMessageBody[]; setMemory: (m: IMessageBody[]) => void; conversationId: string; stop: () => void } | null => {
+    const p = pluginRef.current;
+    if (!p) return null;
+    return {
+      memory: p.memory,
+      setMemory: (m: IMessageBody[]) => { p.memory = m; },
+      conversationId: p.conversationId || '',
+      stop: () => p.stop(),
+    };
+  }, []);
+
+  const {
+    chatTree,
+    initTree,
+    initTreeFromMessages,
+    onUserSend,
+    onAssistantMsg,
+    onAssistantMsgUpdate,
+    onToolResult,
+    onTurnComplete,
+    switchBranch: treeSwitchBranch,
+    clearTree,
+    restoreTree,
+  } = useChatTree({ resetList, getPlugin });
   const [fileList, setFileList] = useState<File[]>([]);
   const [status, setStatus] = useState<IChatStatus>('done');
   const [placeholder, setPlaceholder] = useState('');
@@ -235,15 +268,18 @@ const ChatProvider = ({
   const newChat = () => {
     resetList([]);
     imageStore.clear();
+    const newId = uuid();
+    clearTree(newId);
     try {
       plugins.forEach((plg) => {
         plg.memory = [];
-        plg.conversationId = uuid();
+        plg.conversationId = newId;
         plugin.stop();
       });
       plugin.stop();
       setTasks([]);
       setLocalStore('siege-tasks', null);
+      setViewMode('linear');
     } catch (e) {
       console.log(e);
     }
@@ -324,7 +360,13 @@ const ChatProvider = ({
     };
   };
 
+  // ─── 动态 ref，供内部闭包使用包装后的版本 ───────────────────────
+  const appendMsgRef = useRef<(msg: IChatMessage) => void>(appendMsg);
+  const updateMsgRef = useRef<(messageId: string, msg: ChatMessageWithoutId) => void>(updateMsg);
+
   const sendMsg = useCallback(async (message: IChatMessage) => {
+    const currentAppend = appendMsgRef.current;
+    const currentUpdate = updateMsgRef.current;
     if (!message.role || message.role === 'user') {
       // role is null or role is user
       const privacyState = await checkPrivacyState();
@@ -357,7 +399,7 @@ const ChatProvider = ({
           message.context = dataContext;//`(For reference only: prject folder = ${dataContext})\n\n---`;
           setDataContext('');
         }
-        appendMsg(message);
+        currentAppend(message);
 
       } else if (type === 'file') {
         // Upload files to project-scoped file service; inject metadata as context hint.
@@ -399,7 +441,7 @@ Use \`file <path>\` to read file content (--lines <N|S-E>, --tail <N>, --grep <p
 Pass file paths to tools that need them (e.g. python_interpreter input_file_paths):
 ${hint}`;
         }
-        appendMsg(message);
+        currentAppend(message);
       } else if (type === 'parts') {
         // Mixed: text + files
         const progress = showProgress();
@@ -439,9 +481,9 @@ Use \`file <path>\` to read file content (--lines <N|S-E>, --tail <N>, --grep <p
 Pass file paths to tools that need them (e.g. python_interpreter input_file_paths):
 ${hint}`;
         }
-        appendMsg(message);
+        currentAppend(message);
       } else {
-        appendMsg(message);
+        currentAppend(message);
       }
     }
     setTimeout(() => {
@@ -581,10 +623,12 @@ ${hint}`;
   };
 
   const showMessage = (message: string | React.ReactNode, role: 'tool' | 'assistant' | 'thinking' = 'tool', type: ChatMessageType = 'text') => {
+    const doAppend = (m: IChatMessage) => appendMsgRef.current(m);
+    const doUpdate = (id: string, m: ChatMessageWithoutId) => updateMsgRef.current(id, m);
     if (role === 'thinking') {
       const startTime = Date.now();
       const msg = buildChatMessage(<Thinking status='running' content={`${message}`} startTime={startTime} />, 'card', 'assistant');
-      appendMsg(msg);
+      doAppend(msg);
       return {
         delete() {
           deleteMsg(msg._id);
@@ -611,19 +655,19 @@ ${hint}`;
       };
     } else if (role === 'tool') {
       const msg = buildChatMessage('', 'tool', 'assistant', undefined, undefined, undefined, { status: 'running', text: `${message}` });
-      appendMsg(msg);
+      doAppend(msg);
       return {
         delete() {
           deleteMsg(msg._id);
         },
         update(message: string) {
-          updateMsg(msg._id, buildChatMessage('', 'tool', 'assistant', undefined, undefined, undefined, { status: 'running', text: `${message}` }));
+          doUpdate(msg._id, buildChatMessage('', 'tool', 'assistant', undefined, undefined, undefined, { status: 'running', text: `${message}` }));
         },
         succeeded(message: string) {
-          updateMsg(msg._id, buildChatMessage('', 'tool', 'assistant', undefined, undefined, undefined, { status: 'success', text: `${message}` }));
+          doUpdate(msg._id, buildChatMessage('', 'tool', 'assistant', undefined, undefined, undefined, { status: 'success', text: `${message}` }));
         },
         failed(error: string) {
-          updateMsg(msg._id, buildChatMessage('', 'tool', 'assistant', undefined, undefined, undefined, { status: 'failed', text: `${error}` }));
+          doUpdate(msg._id, buildChatMessage('', 'tool', 'assistant', undefined, undefined, undefined, { status: 'failed', text: `${error}` }));
         }
       };
     } else if (role === 'assistant') {
@@ -634,23 +678,22 @@ ${hint}`;
         setTyping(true);
       } else {
         isAppend = true;
-        appendMsg(msg);
+        doAppend(msg);
       }
       return {
         delete() {
           deleteMsg(msg._id);
         },
         update(message: string | React.ReactNode) {
-          // msg.content = message;
           if (isAppend) {
             const result = buildChatMessage(message, type, 'assistant',);
             result._id = msg._id;
-            updateMsg(msg._id, result);
+            doUpdate(msg._id, result);
           } else {
             isAppend = true;
             const result = buildChatMessage(message, type, 'assistant',);
             result._id = msg._id;
-            appendMsg(msg);
+            doAppend(result);
           }
         }
       };
@@ -669,18 +712,45 @@ ${hint}`;
     try {
       await initDB(docType)
       if (messages.length > 0) {
+        // 当树存在时，从树的所有节点（包括所有 fork 分支）收集完整的消息和记忆，
+        // 否则仅保存当前活跃路径的消息/记忆会导致其他分支的 ID 引用失效。
+        let persistedMessages: IChatMessage[];
+        let persistedMemory: IMessageBody[];
+
+        const tree = treeRef.current;
+        if (tree) {
+          const msgMap = new Map<string, IChatMessage>();
+          const memMap = new Map<string | number, IMessageBody>();
+          for (const node of Object.values(tree.nodes)) {
+            for (const m of node.msgRefs) {
+              msgMap.set(m._id, m);
+            }
+            for (const m of node.memoryRefs) {
+              if (m.key != null) memMap.set(m.key, m);
+            }
+          }
+          persistedMessages = [...msgMap.values()].filter(msg => msg.type !== 'card');
+          persistedMemory = [...memMap.values()];
+        } else {
+          persistedMessages = messages.filter(msg => msg.type !== 'card');
+          persistedMemory = plugin.memory;
+        }
+
         // store session to index db
         const session = {
           id: plugin.conversationId,
           model,
           input: messages[0].content,
-          messages: messages.filter(msg => msg.type !== 'card'),
-          memory: plugin.memory,
+          messages: persistedMessages,
+          memory: persistedMemory,
           images: imageStore.values(),
           tasks: getLocalStore('siege-tasks') || [],
           agent: plugin.action,
           createdAt: new Date().toISOString(),
           projectId: currentProject?.id,
+          tree: tree
+            ? serializeTree(tree)
+            : undefined,
         }
         saveSession(session);
       }
@@ -688,6 +758,48 @@ ${hint}`;
       console.log(e);
     }
   }
+
+  // ─── 将 treeRef 暴露出来让包装函数能用 ───────────────────────────────
+  const treeRef = useRef<IChatTree | null>(null);
+  useEffect(() => {
+    treeRef.current = chatTree as IChatTree | null;
+  }, [chatTree]);
+
+  // ─── 树：包装 sendMsg，拦截用户消息 ───────────────────────────────
+  const sendMsgWithTree = useCallback(async (message: IChatMessage) => {
+    if (chatTree) {
+      if (!plugin?._onMemoryPush) {
+        plugin!._onMemoryPush = (memMsg: IMessageBody) => {
+          if (memMsg.role === 'tool' || memMsg.role === 'assistant') {
+            onToolResult(null, memMsg);
+          }
+        };
+      }
+      onUserSend(message, {
+        role: 'user',
+        content: typeof message.content === 'string' ? message.content : '',
+        key: message._id,
+      });
+    }
+    await sendMsg(message);
+  }, [chatTree, sendMsg, onUserSend, plugin, onToolResult]);
+
+  // ─── 树：包装 appendMsg ───────────────────────────────
+  const appendMsgWithTree = useCallback((msg: IChatMessage) => {
+    appendMsg(msg);
+    if (!treeRef.current) return;
+    if ((msg.role === 'assistant' && msg.type === 'text') || msg.type === 'tool') {
+      onAssistantMsg(msg, null);
+    }
+  }, [appendMsg, onAssistantMsg]);
+
+  // ─── 树：包装 updateMsg ───────────────────────────────
+  const updateMsgWithTree = useCallback((messageId: string, msg: ChatMessageWithoutId) => {
+    updateMsg(messageId, msg);
+    if (chatTree) {
+      onAssistantMsgUpdate(messageId, msg as IChatMessage);
+    }
+  }, [chatTree, updateMsg, onAssistantMsgUpdate]);
 
   context.current = {
     platform: PLATFORM,
@@ -701,13 +813,13 @@ ${hint}`;
     setPlaceholder,
     setPlugin,
     setPlugins,
-    appendMsg,
+    appendMsg: appendMsgWithTree,
     resetList,
     setTyping,
     prependMsgs,
-    updateMsg,
+    updateMsg: updateMsgWithTree,
     deleteMsg,
-    sendMsg,
+    sendMsg: sendMsgWithTree,
     quickReply,
     text,
     setText,
@@ -761,8 +873,30 @@ ${hint}`;
     setCurrentProject,
     projects,
     setProjects,
-    projectsLoading
+    projectsLoading,
+
+    // ─── 树形视图 ───────────────────────────────
+    chatTree: chatTree as IChatTree | null | undefined,
+    viewMode,
+    setViewMode,
+    switchBranch: treeSwitchBranch,
+    initTree,
+    clearTree,
+    restoreTree,
   };
+
+  // ─── 树：初始化，只要有 conversationId 且无树就创建 ───────────────
+  useEffect(() => {
+    if (plugin?.conversationId && !chatTree) {
+      if (messages.length > 0) {
+        // 有现有消息 → 从消息构建树
+        initTreeFromMessages(plugin.conversationId || uuid(), messages, plugin.memory);
+      } else {
+        // 无消息 → 空树
+        initTree(plugin.conversationId || uuid());
+      }
+    }
+  }, [plugin?.conversationId, chatTree, initTree, initTreeFromMessages, messages, plugin?.memory]);
 
   useEffect(() => {
     plugin.context = context.current;
@@ -778,22 +912,6 @@ ${hint}`;
     if (placeholder) {
       setPlaceholder(placeholder);
     }
-
-    // if (plugin.tools && plugin.tools.length > 0) {
-    //   plugin.tools = plugin.tools.filter(name => tools.some(tool => tool.name == name));
-    //   const list = plugin.tools.map((id) => {
-    //     return {
-    //       id,
-    //       name: id,
-    //       enable: true
-    //     };
-    //   });
-
-    //   setAgentTools(list);
-    // } else {
-    //   setAgentTools([]);
-    // }
-
   }, [plugin]);
 
   useEffect(() => {
@@ -843,7 +961,7 @@ ${hint}`;
 
     saveChatHistory();
 
-  }, [messages, plugin, model]);
+  }, [messages, plugin, model, viewMode, treeRef.current]);
 
   // MCP Connection Effect (HTTP JSON-RPC)
   useEffect(() => {

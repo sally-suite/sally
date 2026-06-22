@@ -86,6 +86,13 @@ const api = {
   fileOpen: 'POST /file/open',
   execute: 'POST /cli/execute',
   executeStream: 'STREAM /cli/stream',
+
+  sallyFileList: 'POST /sally-file/list',
+  sallyFileRead: 'POST /sally-file/read',
+  sallyFileWrite: 'POST /sally-file/write',
+  sallyFileDelete: 'POST /sally-file/delete',
+  sallyFileMkdir: 'POST /sally-file/mkdir',
+  sallyFileExists: 'POST /sally-file/exists',
 };
 
 export default api;

@@ -13,7 +13,7 @@ export function ModeToggle() {
     const { setTheme, theme } = useTheme()
 
     return (
-        <div className="cursor-pointer group">
+            <div className="group w-auto border-none px-1 py-3 cursor-pointer hover:text-primary transition-colors">
             {
                 theme == 'dark' && (
                     <Sun

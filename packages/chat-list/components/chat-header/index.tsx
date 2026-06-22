@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import useChatState from 'chat-list/hook/useChatState';
 import { Bookmark, MessageSquarePlus, Twitter, Youtube, Settings2, Trash2, Loader2 } from 'lucide-react';
+import ViewToggle from 'chat-list/components/view-toggle';
 import ProjectPanel from 'chat-list/components/project-panel';
 import ProjectFilesPanel from 'chat-list/components/project-files-panel';
 import SessionList from 'chat-list/components/session-list';
@@ -10,7 +11,9 @@ import Button from '../button';
 import Tooltip from 'chat-list/components/tooltip';
 import { useNavigate } from "react-router-dom";
 import userApi from '@api/user'
-// import { ModeToggle } from 'chat-list/components/mode-toggle';
+
+import { ModeToggle } from 'chat-list/components/mode-toggle';
+import { ViewModeIcon } from 'chat-list/components/view-toggle/view-mode-icon';
 
 export default function index() {
     const { plugin, newChat, messages, docType, loadAgents, setPlugin, plugins } = useChatState();
@@ -43,6 +46,7 @@ export default function index() {
             )}>
                 <ProjectPanel />
                 <ProjectFilesPanel />
+
                 {/* <Tooltip tip={t('common.bookmarks', 'Bookmarks')}>
                     <div
                         className=' w-auto border-none px-1 py-3 cursor-pointer '
@@ -52,7 +56,9 @@ export default function index() {
                     </div>
                 </Tooltip> */}
                 <SessionList />
+
                 <div className='flex-1'></div>
+
                 {
                     plugin.id && (
                         <>
@@ -84,12 +90,20 @@ export default function index() {
 
                 {
                     messages.length > 0 && (
-                        <Button icon={MessageSquarePlus} className='w-auto sm:w-auto h-6' variant='secondary' onClick={newChat} >
-                            {t('base:common.new_chat')}
-                        </Button>
+                        <>
+                            <ViewModeIcon />
+                            <Button icon={MessageSquarePlus} className='w-auto sm:w-auto h-6 ml-1 px-2' variant='secondary' onClick={newChat} >
+                                {t('base:common.new_chat')}
+                            </Button>
+                        </>
                     )
                 }
-                {/* <ModeToggle /> */}
+                {
+                    messages?.length == 0 && (
+                        <ModeToggle />
+                    )
+                }
+
                 {
                     messages.length === 0 && i18n.resolvedLanguage !== 'zh-CN' && (
                         <>

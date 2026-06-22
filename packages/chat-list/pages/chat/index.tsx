@@ -176,7 +176,7 @@ const App = () => {
                     <span className="font-semibold text-sm dark:text-slate-100">Sally Chat</span>
                 </div>
                 <ChatRender className={cn(
-                    'h-full flex-1 max-w-[700px] pt-12 sm:pt-0'
+                    'h-full flex-1 pt-12 sm:pt-0 overflow-hidden'
                 )} />
                 <PreviewRender />
             </div>

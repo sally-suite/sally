@@ -5,7 +5,7 @@ import React, { useEffect, useState, memo } from 'react';
 import ErrorBoundary from 'chat-list/components/error-boundary';
 import { useTranslation } from 'react-i18next';
 import IconButton from 'chat-list/components/icon-button';
-import { Check, Copy, Edit2, Plus } from 'lucide-react';
+import { Check, Copy, Edit2, GitFork, Plus } from 'lucide-react';
 import { Textarea } from '../ui/textarea';
 import { Button } from '../ui/button';
 import useChatState from 'chat-list/hook/useChatState';
@@ -23,7 +23,7 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
     const [isEdit, setIsEdit] = useState(false)
     const [content, setContent] = useState(message.content)
     const textareaRef = React.useRef<HTMLTextAreaElement>(null);
-    const { messages, plugin, resetList, sendMsg, loadPrompts, typing, status } = useChatState();
+    const { messages, plugin, resetList, sendMsg, loadPrompts, typing, status, switchBranch, viewMode } = useChatState();
     const { t } = useTranslation(['base']);
     const [copyOk, setCopyOk] = React.useState(false);
     const [modalOpen, setModalOpen] = useState(false);
@@ -182,6 +182,14 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
                                     className='ml-1 w-auto sm:w-auto px-1 h-6'
                                     icon={Edit2}
                                 />
+                                {viewMode === 'tree' && message.role === 'user' && switchBranch && (
+                                    <IconButton
+                                        title="在树形视图中选中此节点"
+                                        onClick={() => switchBranch(message._id)}
+                                        className='ml-1 w-auto sm:w-auto px-1 h-6'
+                                        icon={GitFork}
+                                    />
+                                )}
                             </div>
                         )
                     }

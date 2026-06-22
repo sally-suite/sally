@@ -46,7 +46,9 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
         projects,
         setProjects,
         projectsLoading,
-        setTasks
+        setTasks,
+        restoreTree,
+        setViewMode,
     } = useChatState();
     
     const navigate = useNavigate();
@@ -146,14 +148,23 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
 
     const restoreSession = (session: Session) => {
         navigate(`/${session.agent}`);
-        resetList(session.messages);
         imageStore.load(session.images);
         const plg = plugins?.find((p) => p.action === session.agent);
         if (plg) {
             plg.conversationId = session.id;
-            plg.memory = session.memory;
         }
         setTasks?.(session.tasks ?? []);
+        if (session.tree && restoreTree) {
+            // restoreTree 内部会同步线性视图的 messages 和 plugin.memory 到活跃路径
+            restoreTree(session.tree, session.messages, session.memory);
+            setViewMode?.('tree');
+        } else {
+            // 无树的情况保持原有线性恢复逻辑
+            if (plg) {
+                plg.memory = session.memory;
+            }
+            resetList(session.messages);
+        }
         onOpen?.(false);
     };
 

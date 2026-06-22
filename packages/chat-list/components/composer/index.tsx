@@ -195,13 +195,13 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     // }
 
     if (!hideNewChat) {
-      actions.push({
-        icon: MessageSquarePlus as any,
-        title: t('base:common.new_chat'),
-        onClick: () => {
-          newChat?.();
-        },
-      });
+      // actions.push({
+      //   icon: MessageSquarePlus as any,
+      //   title: t('base:common.new_chat'),
+      //   onClick: () => {
+      //     newChat?.();
+      //   },
+      // });
     }
     return actions;
   }, [mute, plugin,rest?.rightActions]);

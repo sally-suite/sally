@@ -1,9 +1,12 @@
 import { spawn, ChildProcess } from 'child_process';
 import path from 'path';
+import fs from 'fs/promises';
+import os from 'os';
 import { v4 as uuidv4 } from 'uuid';
 import config from './config';
-import serverConfig from '../../config.json';
 import { syncUserServersToManager, initBuiltinServerAuthHeaders, getServerAuthHeaders } from './user-store';
+import { initBuiltinServices, getBuiltinService, isBuiltinService, listBuiltinServices } from '../../builtin-mcp/index';
+import type { BuiltinMCPService } from '../../builtin-mcp/types';
 
 const DEFAULT_TIMEOUT = 30000;
 const PASSTHROUGH_ALLOWED_HEADERS = config.passthroughAuthHeaders;
@@ -14,7 +17,7 @@ export interface ServerConfig {
   description?: string;
   tag?: string;
   locale?: string | null;
-  type?: 'stdio' | 'streamable-http';
+  type?: 'stdio' | 'streamable-http' | 'builtin';
   command?: string;
   args?: string[];
   url?: string;
@@ -138,6 +141,10 @@ class MCPServerManager {
       await this._startStreamableHttp(serverId, entry, options);
       return;
     }
+    if (type === 'builtin') {
+      await this._startBuiltin(serverId, entry);
+      return;
+    }
     throw new Error(`Unsupported server type "${type}" for "${serverId}"`);
   }
 
@@ -175,6 +182,9 @@ class MCPServerManager {
     }
     if (entry.config.type === 'streamable-http') {
       return this._sendRequestToHttp(serverId, method, params, timeout, options);
+    }
+    if (entry.config.type === 'builtin') {
+      return this._sendRequestToBuiltin(serverId, method, params);
     }
     throw new Error(`Unsupported server type "${entry.config.type}" for "${serverId}"`);
   }
@@ -267,6 +277,21 @@ class MCPServerManager {
     await this._initializeServer(serverId, options);
   }
 
+  private async _startBuiltin(serverId: string, entry: ServerEntry): Promise<void> {
+    // Ensure builtin services are initialized
+    initBuiltinServices();
+    // Verify the builtin service exists
+    if (!isBuiltinService(serverId)) {
+      throw new Error(`Builtin MCP service "${serverId}" not found in registry`);
+    }
+    entry.status = 'running';
+    const service = getBuiltinService(serverId)!;
+    entry.capabilities = {
+      tools: { listChanged: true },
+    };
+    console.log(`[manager] Builtin server "${serverId}" started. Type: builtin`);
+  }
+
   private async _initializeServer(serverId: string, options: Record<string, any> = {}): Promise<void> {
     const entry = this.servers.get(serverId);
     if (!entry) return;
@@ -357,6 +382,40 @@ class MCPServerManager {
     }
   }
 
+  private async _sendRequestToBuiltin(
+    serverId: string,
+    method: string,
+    params: Record<string, any>
+  ): Promise<any> {
+    const entry = this.servers.get(serverId);
+    const service = getBuiltinService(serverId);
+    if (!service) {
+      throw new Error(`Builtin MCP service "${serverId}" not found`);
+    }
+
+    if (method === 'initialize') {
+      return {
+        protocolVersion: '2024-11-05',
+        capabilities: { tools: { listChanged: true } },
+        serverInfo: { name: service.name, version: '1.0.0' },
+      };
+    }
+
+    if (method === 'tools/list') {
+      return { tools: service.tools };
+    }
+
+    if (method === 'tools/call') {
+      const toolName = params?.name;
+      const toolArgs = params?.arguments || {};
+      // Pass config.env to builtin services so they can read credentials from config.json
+      const env = entry?.config?.env;
+      return await service.handleToolCall(toolName, toolArgs, env);
+    }
+
+    throw new Error(`Unsupported method "${method}" for builtin server "${serverId}"`);
+  }
+
   private _buildAuthHeaders(config: ServerConfig): Record<string, string> {
     const headers: Record<string, string> = { ...(config.auth?.headers || {}) };
     const envHeaders = config.auth?.envHeaders || {};
@@ -442,7 +501,36 @@ class MCPServerManager {
 }
 
 /**
- * Load builtin servers from the imported config.json and register them with the manager.
+ * Path to the MCP config file in the user's Sally data directory.
+ * Seed files are synced to ~/.Sally/, so config lives at ~/.Sally/config/mcp.json.
+ */
+const MCP_CONFIG_PATH = path.join(os.homedir(), '.Sally', 'config', 'mcp.json');
+
+/**
+ * Load the MCP server config from the Sally user directory.
+ * Falls back to the original config.json path if the file doesn't exist.
+ */
+async function loadMCPConfig(): Promise<{ servers: any[] }> {
+  try {
+    await fs.access(MCP_CONFIG_PATH);
+    const raw = await fs.readFile(MCP_CONFIG_PATH, 'utf-8');
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed.servers)) {
+      return parsed;
+    }
+    console.warn(`[manager] Invalid mcp.json format at ${MCP_CONFIG_PATH}; expected { servers: [] }`);
+  } catch (err: any) {
+    if (err.code === 'ENOENT') {
+      console.warn(`[manager] MCP config not found at ${MCP_CONFIG_PATH}, will not load builtin servers`);
+    } else {
+      console.warn(`[manager] Failed to read MCP config from ${MCP_CONFIG_PATH}: ${err.message}`);
+    }
+  }
+  return { servers: [] };
+}
+
+/**
+ * Load builtin servers from config and register them with the manager.
  */
 async function loadBuiltinServers(): Promise<void> {
   if (config.disableAutoRegister) {
@@ -450,13 +538,13 @@ async function loadBuiltinServers(): Promise<void> {
     return;
   }
 
-  const servers = (serverConfig as any).servers;
-  if (!Array.isArray(servers)) {
-    console.warn('[manager] Invalid config.json format; expected { servers: [] }');
+  const { servers } = await loadMCPConfig();
+  if (!Array.isArray(servers) || servers.length === 0) {
+    console.warn('[manager] No MCP servers found in config');
     return;
   }
 
-  // Initialize builtin server auth headers from config.json into the auth headers store
+  // Initialize builtin server auth headers from config into the auth headers store
   try {
     await initBuiltinServerAuthHeaders();
   } catch (err: any) {
@@ -464,12 +552,12 @@ async function loadBuiltinServers(): Promise<void> {
   }
 
   const manager = getManager();
-  for (const serverConfig of servers) {
-    if (serverConfig.enabled !== false) {
+  for (const svConfig of servers) {
+    if (svConfig.enabled !== false) {
       try {
         // Merge persisted auth headers from mcp-auth-headers.json
-        const persistedHeaders = await getServerAuthHeaders(serverConfig.id);
-        const mergedConfig = { ...serverConfig };
+        const persistedHeaders = await getServerAuthHeaders(svConfig.id);
+        const mergedConfig = { ...svConfig };
         if (Object.keys(persistedHeaders).length > 0) {
           mergedConfig.auth = {
             ...(mergedConfig.auth || {}),
@@ -481,7 +569,7 @@ async function loadBuiltinServers(): Promise<void> {
         }
         await manager.register(mergedConfig);
       } catch (err: any) {
-        console.warn(`[manager] Failed to register server "${serverConfig.id}": ${err.message}`);
+        console.warn(`[manager] Failed to register server "${svConfig.id}": ${err.message}`);
       }
     }
   }

@@ -84,16 +84,16 @@ export default function index() {
 
     if (loading) {
         return (
-            <div className={'flex fixed flex-col h-screen top-0 bottom-0 right-0 left-0 z-50 bg-white items-center justify-center'}>
+            <div className={'flex fixed flex-col h-screen top-0 bottom-0 right-0 left-0 z-50 bg-white dark:bg-black items-center justify-center'}>
                 <Loading />
             </div>
         );
     }
     return (
-        <div className='flex flex-row h-screen overflow-hidden pt-8'>
+        <div className='flex flex-row h-screen overflow-hidden pt-8 dark:bg-black dark:text-gray-300'>
             <PageHeader className=' fixed top-0 right-0 left-0 z-20 ' onBack={onBack} title='Create Agent' />
-            <AgentForm docType={docType} value={agent} className='w-full sm:w-1/2 p-0 shrink-0 h-auto bg-white' onSubmit={onSubmit} onChange={onFormChange} />
-            <ChatList className='sm:w-1/2 p-0 shrink-0 h-auto border-l hidden sm:inline-flex' />
+            <AgentForm docType={docType} value={agent} className='w-full sm:w-1/2 p-0 shrink-0 h-auto bg-white dark:bg-gray-900' onSubmit={onSubmit} onChange={onFormChange} />
+            <ChatList className='sm:w-1/2 p-0 shrink-0 h-auto border-l dark:border-gray-700 hidden sm:inline-flex' />
         </div>
     );
 }

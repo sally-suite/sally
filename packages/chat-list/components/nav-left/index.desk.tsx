@@ -35,7 +35,9 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
         plugins,
         newChat,
         currentProject,
-        setTasks
+        setTasks,
+        restoreTree,
+        setViewMode,
     } = useChatState();
 
     const navigate = useNavigate();
@@ -94,15 +96,25 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     };
 
     const restoreSession = (session: Session) => {
-        navigate(`/${session.agent}`);
-        resetList(session.messages);
-        imageStore.load(session.images);
         const plg = plugins?.find((p) => p.action === session.agent);
         if (plg) {
             plg.conversationId = session.id;
-            plg.memory = session.memory;
+            setPlugin?.(plg);
+            setMode?.(plg.action, 'chat');
         }
+        imageStore.load(session.images);
         setTasks?.(session.tasks ?? []);
+        if (session.tree && restoreTree) {
+            // restoreTree 内部会同步线性视图的 messages 和 plugin.memory 到活跃路径
+            restoreTree(session.tree, session.messages, session.memory);
+            // setViewMode?.('tree');
+        } else {
+            // 无树的情况保持原有线性恢复逻辑
+            if (plg) {
+                plg.memory = session.memory;
+            }
+            resetList(session.messages);
+        }
         onOpen?.(false);
     };
 
@@ -130,7 +142,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     return (
         <div className="flex flex-col h-full w-full bg-gray-50 text-gray-900 border-r border-gray-200 dark:bg-black dark:text-slate-100 dark:border-slate-800">
             {/* Top Header & New Session Button */}
-            <div className="p-4 flex-shrink-0 flex flex-col gap-3">
+            <div className="px-4 flex-shrink-0 flex flex-col">
                 <div className="flex flex-row justify-between items-center">
                     <div className="flex items-center gap-1">
                         <button

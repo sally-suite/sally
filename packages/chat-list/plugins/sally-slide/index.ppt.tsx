@@ -8,6 +8,7 @@ import CardIntroduce from 'chat-list/components/card-introduce';
 import ContextSlide from 'chat-list/components/context-slide';
 // import SlideRender from 'chat-list/components/render-slide';
 import CardPrompts from 'chat-list/components/card-prompts';
+import CardSkills from 'chat-list/components/card-skills';
 // import SlideApiText from 'chat-list/components/slide-api-tester';
 // import { main } from './eidt-slide'
 // import slideApi from '@api/slide'
@@ -27,8 +28,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   introduce = () => {
     return (
       <>
-        <CardIntroduce />
+        {/* <CardIntroduce /> */}
         <CardPrompts />
+        <CardSkills />
       </>
     )
   };

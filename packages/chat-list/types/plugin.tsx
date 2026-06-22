@@ -2,6 +2,7 @@ import { ChatMessageType, ChatMessageWithoutId, IChatMessage, IChatOptions, Quic
 import { ReactNode } from "react";
 import { adaptToolArguments, blobToBase64Image, extractToolJsonDataFromMd, memoize, removeMentions, resizeImg, sleep, snakeToWords, template, uuid } from "chat-list/utils";
 import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody, Role, ToolFunctinCall, ToolFunction } from "./chat";
+import { IChatTree, IChatTreeSnapshot } from "./tree";
 import { IUserState } from "./user";
 import { IProject } from "./api/user";
 import { AGENT_AGENT, getLocalStore } from "chat-list/local/local";
@@ -255,8 +256,12 @@ export abstract class ChatPluginBase implements IChatPlugin {
     onLoad?: () => void;
     transfer?: (message: IChatMessage) => Promise<IChatMessage>;
     memory: IMessageBody[] = [];
+    /** 内存写入钩子，由树系统设置，每次 push 到 memory 时通知 */
+    _onMemoryPush: ((msg: IMessageBody) => void) | null = null;
+
     push = (message: IMessageBody) => {
         this.memory.push(message);
+        this._onMemoryPush?.(message);
         if (process.env.NODE_ENV === 'development') {
             console.log(this.action, this.memory);
         }
@@ -1966,4 +1971,22 @@ export type ChatState = {
     removeUserMCPServer?: (serverId: string) => void;
     tasks?: SiegeTask[];
     setTasks?: React.Dispatch<React.SetStateAction<SiegeTask[]>>;
+
+    // ─── 树形视图 ───────────────────────────────
+    /** 当前会话的树结构（null 表示尚未启用树模式） */
+    chatTree?: IChatTree | null;
+    setChatTree?: React.Dispatch<React.SetStateAction<IChatTree | null>>;
+    /** 视图模式 */
+    viewMode?: 'linear' | 'tree';
+    setViewMode?: (mode: 'linear' | 'tree') => void;
+    /** 点击树节点，切换到该分支 */
+    switchBranch?: (nodeId: string) => void;
+    /** 初始化树 */
+    initTree?: (conversationId: string) => void;
+    /** 从线性消息构建初始树（线性→树形切换时用） */
+    initTreeFromMessages?: (conversationId: string, messages: IChatMessage[], memory: IMessageBody[]) => void;
+    /** 清空树 */
+    clearTree?: () => void;
+    /** 从存储快照恢复树 */
+    restoreTree?: (snapshot: IChatTreeSnapshot, messages: IChatMessage[], memory: IMessageBody[]) => void;
 };

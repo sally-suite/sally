@@ -14,6 +14,7 @@ import Header from 'chat-list/components/header';
 import MessageList from 'chat-list/components/message-list';
 import ChatFooter from 'chat-list/components/chat-footer';
 import { cn } from 'chat-list/lib/utils';
+import TreeView from 'chat-list/components/tree-view';
 
 import Loading from '../loading-logo';
 import ErrorBoundary from 'chat-list/components/error-boundary';
@@ -35,6 +36,7 @@ import EnalbeThinking from '../enable-thinking';
 import MCPManagerAction from 'chat-list/components/mcp-manager';
 import ToolMessage from 'chat-list/components/tool-message';
 import ProjectFilesPanel from '../project-files-panel';
+import ViewToggle from '../view-toggle';
 
 
 interface IChatListProps {
@@ -75,7 +77,8 @@ const App = (props: IChatListProps) => {
     fileList,
     mcpRegistry,
     addUserMCPServer,
-    removeUserMCPServer
+    removeUserMCPServer,
+    viewMode,
   } = context;
 
   const renderMessageContent = useCallback(function (msg: IChatMessage) {
@@ -173,14 +176,14 @@ const App = (props: IChatListProps) => {
     }
     if (typeof content === 'string') {
       return (
-        <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white'>
+        <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white dark:to-slate-950'>
           {/* <Avatar icon={plugin.icon} name={plugin.name} /> */}
           <ReactMarkdown showTableMenu={false} copyContentBtn={false} className="bubble text">{(content || text) + ''}</ReactMarkdown>
         </div>
       );
     }
     return (
-      <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white'>
+      <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white dark:to-slate-950'>
         {/* <Avatar icon={plugin.icon} name={plugin.name} /> */}
         {content}
       </div>
@@ -272,7 +275,7 @@ const App = (props: IChatListProps) => {
 
   if (loading) {
     return (
-      <div className={cn('flex fixed flex-col h-screen top-0 bottom-0 right-0 left-0 z-50 bg-white items-center justify-center', className)}>
+      <div className={cn('flex fixed flex-col h-screen top-0 bottom-0 right-0 left-0 z-50 bg-white dark:bg-black items-center justify-center', className)}>
         <Loading />
       </div>
     );
@@ -281,7 +284,7 @@ const App = (props: IChatListProps) => {
   if (mode[plugin.action] == 'custom' && plugin.render) {
     pageView(plugin.action);
     return (
-      <div className={cn('flex flex-col h-screen relative bg-white', className)}>
+      <div className={cn('flex flex-col h-screen relative bg-white dark:bg-black', className)}>
         {/* <ChatHeader /> */}
         <Header
           onBack={() => {
@@ -307,25 +310,27 @@ const App = (props: IChatListProps) => {
 
   return (
     <div
-      className={cn('flex flex-col h-screen relative bg-white', className)}
+      className={cn('flex flex-col h-screen relative bg-white dark:bg-black', className)}
       onPaste={handlePaste}
       onDrop={handleDrop}
     >
       <ChatHeader />
-      {messages.length == 0 && (
+      {/* <div className="absolute top-8 left-1/2 -translate-x-1/2 z-20">
+        <ViewToggle />
+      </div> */}
+      {viewMode === 'tree' ? (
+        <TreeView className="flex-1" direction="vertical" />
+      ) : messages.length == 0 ? (
         <div className='flex-1 flex flex-col overflow-auto'>
           <Message key={plugin.action} timestamp='' message={{ _id: "0", type: 'text', content: '' }} renderMessageContent={renderIntroduction} />
         </div>
+      ) : (
+        <MessageList
+          className="flex-1 flex flex-col overflow-auto"
+          messages={messages}
+          renderMessageContent={renderMessageContent}
+        />
       )}
-      {
-        messages.length > 0 && (
-          <MessageList
-            className='flex-1 flex flex-col overflow-auto'
-            messages={messages}
-            renderMessageContent={renderMessageContent}
-          />
-        )
-      }
       {/* <div className=' w-full flex flex-row items-center z-20 relative'>
         <div className='flex flex-row absolute left-1 bottom-0 right-1 justify-between'>
           <ToolList />

@@ -1,0 +1,133 @@
+/**
+ * Built-in Zotero MCP service adapter.
+ * Ported from the Python zotero-mcp project (zotero_mcp/__init__.py, cli.py, client.py).
+ *
+ * Exposes 3 tools:
+ *   - zotero_item_metadata
+ *   - zotero_item_fulltext
+ *   - zotero_search_items
+ */
+import type { BuiltinMCPService, CallToolResult } from '../types';
+import { ZOTERO_TOOLS } from './tools';
+import {
+  createZoteroClient,
+  getItem,
+  getChildren,
+  searchItems,
+  getFullText,
+  getAttachmentDetails,
+} from './client';
+import { formatItem, formatSearchResults } from './formatter';
+
+let instance: BuiltinMCPService | null = null;
+
+export function createZoteroService(): BuiltinMCPService {
+  if (instance) return instance;
+
+  instance = {
+    id: 'zotero-mcp',
+    name: 'Zotero MCP',
+    description:
+      'Search and retrieve metadata/fulltext from your Zotero library',
+    tag: 'Research',
+    get tools() {
+      return ZOTERO_TOOLS;
+    },
+    async handleToolCall(name: string, args: any, env?: Record<string, string>): Promise<CallToolResult> {
+      try {
+        const result = await executeTool(name, args, env);
+        return {
+          content: [{ type: 'text', text: result }],
+        };
+      } catch (error: any) {
+        return {
+          content: [
+            {
+              type: 'text',
+              text: `Error executing tool '${name}': ${error?.message || 'Unknown error occurred'}`,
+            },
+          ],
+          isError: true,
+        };
+      }
+    },
+  };
+
+  return instance;
+}
+
+async function executeTool(name: string, args: any, env?: Record<string, string>): Promise<string> {
+  const client = createZoteroClient(env);
+
+  switch (name) {
+    case 'zotero_item_metadata': {
+      const itemKey: string = args.item_key;
+      if (!itemKey) {
+        throw new Error('Missing required argument: item_key');
+      }
+      const item = await getItem(client, itemKey);
+      if (!item) {
+        return `No item found with key: ${itemKey}`;
+      }
+      return formatItem(item);
+    }
+
+    case 'zotero_item_fulltext': {
+      const itemKey: string = args.item_key;
+      if (!itemKey) {
+        throw new Error('Missing required argument: item_key');
+      }
+      const item = await getItem(client, itemKey);
+      if (!item) {
+        return `No item found with key: ${itemKey}`;
+      }
+
+      // Fetch full-text content
+      const attachment = await getAttachmentDetails(client, item);
+
+      // Prepare header with metadata
+      const header = formatItem(item);
+
+      let attachmentInfo: string;
+      let fullText: string;
+
+      if (attachment) {
+        attachmentInfo = `\n## Attachment Information\n- **Key**: \`${attachment.key}\`\n- **Type**: ${attachment.contentType}`;
+
+        const fullTextData = await getFullText(client, attachment.key, attachment.contentType);
+        if (fullTextData && fullTextData.content) {
+          const wordCount = fullTextData.content.split(/\s+/).length;
+          attachmentInfo += `\n- **Word Count**: ~${wordCount}`;
+          fullText = `\n\n## Document Content\n\n${fullTextData.content}`;
+        } else {
+          fullText =
+            '\n\n## Document Content\n\n[⚠️ Attachment is available but text extraction is not possible. The document may be scanned as images or have other restrictions that prevent text extraction.]';
+        }
+      } else {
+        attachmentInfo =
+          '\n\n## Attachment Information\n[❌ No suitable attachment found for full text extraction. This item may not have any attached files or they may not be in a supported format.]';
+        fullText = '';
+      }
+
+      return `${header}${attachmentInfo}${fullText}`;
+    }
+
+    case 'zotero_search_items': {
+      const query: string = args.query;
+      if (!query) {
+        throw new Error('Missing required argument: query');
+      }
+      const qmode: string = args.qmode || 'titleCreatorYear';
+      const tag: string | undefined = args.tag;
+      const limit: number = args.limit || 10;
+
+      const results = await searchItems(client, { q: query, qmode, tag, limit });
+      return formatSearchResults(query, results, tag);
+    }
+
+    default:
+      throw new Error(`Unknown tool: ${name}`);
+  }
+}
+
+export default createZoteroService;
