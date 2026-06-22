@@ -80,20 +80,20 @@ export default function index(props: ISelectedTextProps) {
 
     return (
         // <div className='flex flex-row items-center text-sm p-1 text-gray-400 '>
-        <div className='flex flex-row items-center h-6 mb-1 px-1 w-auto text-sm bg-white border-b justify-start sm:w-auto  rounded-t-sm '>
-            <TextCursorInput height={14} width={14} className='text-gray-500' />
-            <div className='flex-1 ml-1 text-gray-500 whitespace-nowrap overflow-hidden text-ellipsis'>
+        <div className='flex flex-row items-center h-6 mb-1 px-1 w-auto text-sm bg-white dark:bg-black border-b dark:border-slate-700 justify-start sm:w-auto  rounded-t-sm '>
+            <TextCursorInput height={14} width={14} className='text-gray-500 dark:text-slate-400' />
+            <div className='flex-1 ml-1 text-gray-500 dark:text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis'>
                 {/* {text.length <= 5 && text}
                 {text.length > 5 && text.slice(0, 3)}
                 {text.length > 5 && <span className='text-gray-400'>...</span>}
                 {text.length > 5 && text.slice(text.length - 3)} */}
                 {dataContext}
             </div>
-            <span className='text-gray-500'>
+            <span className='text-gray-500 dark:text-slate-400'>
                 [{dataContext.length}]
             </span>
             <span className='cursor-pointer' onClick={onDeselect}>
-                <X height={16} width={16} className='text-gray-500' />
+                <X height={16} width={16} className='text-gray-500 dark:text-slate-400' />
             </span>
         </div>
     );

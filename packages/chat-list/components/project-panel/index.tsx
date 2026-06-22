@@ -52,7 +52,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
     const [storage, setStorage] = useState('indexeddb');
-    const [path, setPath] = useState('/files');
+    const [path, setPath] = useState('/');
     const [creating, setCreating] = useState(false);
     const [deletingId, setDeletingId] = useState<number | null>(null);
 
