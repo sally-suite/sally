@@ -571,11 +571,10 @@ export function formatFileDisplayName(command: string): string {
 // ── main handler ─────────────────────────────────────────────────────────────
 
 export const handleFileCommand = async (
-    action: string,
     args: string[],
     _context: ChatState
 ): Promise<string> => {
-    console.log('[file] handleFileCommand called', { action, args });
+    console.log('[file] handleFileCommand called', { args });
 
     const fs = getProjectFileService();
     if (!fs) {
@@ -583,10 +582,7 @@ export const handleFileCommand = async (
         return 'No project selected. Please select a project first.';
     }
 
-    // action is the subcommand (e.g. "read", "write"), do NOT include it as part of the path
-    // args already contains the remaining arguments (path + flags)
-    const allArgs = args.length > 0 ? args : (action ? [action] : []);
-    const { path, flags } = parseFileArgs(allArgs);
+    const { path, flags } = parseFileArgs(args);
     console.log('[file] parsed args', { path, flags });
 
     // ── --map ──────────────────────────────────────────────────────────────

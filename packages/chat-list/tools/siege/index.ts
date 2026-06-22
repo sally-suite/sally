@@ -17,7 +17,7 @@ Syntax:
 - tool <search|install|uninstall> <query|name>
 - skill <search|install|uninstall|delete> <query|name>
 - task <create|update|list> [description|id status summary]
-- file <read|--map|--grep> [path] [--lines <range|n>] [--tail <n>]
+- file <--map|--grep> [path] [--lines <range|n>] [--tail <n>]
 - session <--map|id> [--keywords <k1,k2>] [--summary|--messages]
 - memory <store|retrieve|list|delete> <content|query|page [limit]|indexOrId>
 - help [command]`,
@@ -89,8 +89,10 @@ Syntax:
                 return await handleTaskCommand(parsed.action, parsed.args, context);
             case 'memory':
                 return await handleMemoryCommand(parsed.action, parsed.args);
-            case 'file':
-                return await handleFileCommand(parsed.action, parsed.args, context);
+            case 'file': {
+                const allArgs = parsed.action ? [parsed.action, ...parsed.args] : parsed.args;
+                return await handleFileCommand(allArgs, context);
+            }
             case 'session':
                 return await handleSessionCommand(parsed.action, parsed.args, context);
             case 'help':
