@@ -340,9 +340,6 @@ export default function TreeView({ className }: TreeViewProps) {
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#1D9E75] opacity-75" />
                         <span className="relative inline-flex rounded-full h-2 w-2 bg-[#1D9E75]" />
                       </span>
-                      <span className="text-[10px] text-[#1D9E75] dark:text-emerald-400 font-medium animate-pulse">
-                        生成中…
-                      </span>
                     </div>
                   )}
                 </div>
@@ -360,14 +357,14 @@ export default function TreeView({ className }: TreeViewProps) {
             onClick={zoomOut}
             disabled={scale <= 0.2}
             className="w-7 h-7 flex items-center justify-center text-xs text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-l-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-            title="缩小 (Cmd+-)"
+            title=""
           >
             −
           </button>
           <button
             onClick={zoomReset}
             className="w-9 h-7 flex items-center justify-center text-[10px] text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 border-l border-r border-gray-200 dark:border-slate-700 transition-colors"
-            title="重置缩放 (Cmd+0)"
+            title=""
           >
             {Math.round(scale * 100)}%
           </button>
@@ -375,7 +372,7 @@ export default function TreeView({ className }: TreeViewProps) {
             onClick={zoomIn}
             disabled={scale >= 3}
             className="w-7 h-7 flex items-center justify-center text-xs text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-r-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-            title="放大 (Cmd++)"
+            title=""
           >
             +
           </button>
@@ -394,7 +391,7 @@ export default function TreeView({ className }: TreeViewProps) {
           >
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-medium dark:text-slate-100">Skill 路径</h3>
-              <button onClick={() => setShowSkill(false)} className="text-gray-400 hover:text-gray-700 dark:hover:text-slate-300" title="关闭">
+              <button onClick={() => setShowSkill(false)} className="text-gray-400 hover:text-gray-700 dark:hover:text-slate-300" title="">
                 <X size={16} />
               </button>
             </div>
@@ -404,10 +401,9 @@ export default function TreeView({ className }: TreeViewProps) {
             <button
               className="mt-3 text-xs border border-gray-200 dark:border-slate-700 rounded-lg py-2 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors dark:text-slate-200 flex items-center justify-center gap-1"
               onClick={() => navigator.clipboard.writeText(skillText)}
-              title="复制到剪贴板"
+              title=""
             >
               <Copy size={12} />
-              <span>复制</span>
             </button>
           </div>
         </div>

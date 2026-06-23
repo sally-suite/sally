@@ -28,7 +28,7 @@ export const func = async ({
     task_description,
     next_step_hint,
     packages,
-    file_names_in_script,
+    output_files,
     explain,
     context,
     file_name,
@@ -45,13 +45,13 @@ export const func = async ({
     task_description?: string,
     next_step_hint?: string,
     packages: string[],
-    file_names_in_script: string[],
+    output_files: string[],
     explain: string,
     context: ChatState,
     file_name?: string,
     input_file_paths?: string[]
 }) => {
-    console.log('output_files', file_names_in_script);
+    console.log('output_files', output_files);
 
     // 合并代码片段
     const finalCode = code_chunks.join('\n');
@@ -160,7 +160,7 @@ export const func = async ({
     for (let i = 0; i < fileContents.length; i++) {
         const { type, content, modelContent, data, path, name } = fileContents[i]; // ✨ 解构新增 modelContent
 
-        const exist = file_names_in_script?.some((fileName) => {
+        const exist = output_files?.some((fileName) => {
             if (fileName.startsWith('/output')) {
                 return fileName === path;
             }
@@ -309,12 +309,12 @@ export default {
                 "type": "string",
                 "description": "Hint for what the next step should do. Include this in all steps except the last one."
             },
-            'file_names_in_script': {
+            'output_files': {
                 "type": "array",
-                "description": "Files created by Python scripts",
+                "description": "Filenames (without path) of the files your script creates in /output/. These will be shown to the user. Example: ['chart.png', 'report.md'] for a script that saves /output/chart.png and /output/report.md.",
                 "items": {
                     "type": "string",
-                    "description": "Output only file name, not include path"
+                    "description": "Filename only, e.g. 'chart.png', not '/output/chart.png'"
                 }
             },
             'explain': {
@@ -323,15 +323,15 @@ export default {
             },
             'input_file_paths': {
                 "type": "array",
-                "description": "Primary input method. List of file paths for uploaded files or current files to analyze. Files are written to /input/<fileName> before execution; duplicate names are auto-renamed to avoid overwrite. Get file paths from the 'Uploaded files' or list in conversation context, default is empty array.",
+                "description": "List of file paths from the project library to make available to Python. Each file is copied to /input/<baseFilename> in the Python sandbox. Your Python code must read from /input/<baseFilename> using the exact same filename. Example: input_file_paths=['/测试数据2.xlsx'] → Python reads pd.read_excel('/input/测试数据2.xlsx'). Omit this if analyzing the current spreadsheet (it is auto-saved to /input/data.xlsx).",
                 "items": {
                     "type": "string",
-                    "description": "A file path from the uploaded files list (e.g. /report.xlsx) or current file path (e.g. /input/data.xlsx)"
+                    "description": "File path from the project library (e.g. '/data/report.xlsx'). Do NOT use paths starting with /input/ — those are internal to the sandbox."
                 },
                 "default": []
             }
         },
-        "required": ['code_chunks', 'explain', 'input_file_paths', 'file_names_in_script']
+        "required": ['code_chunks', 'explain', 'output_files']
     },
     func
 } as unknown as ITool;
