@@ -1989,4 +1989,6 @@ export type ChatState = {
     clearTree?: () => void;
     /** 从存储快照恢复树 */
     restoreTree?: (snapshot: IChatTreeSnapshot, messages: IChatMessage[], memory: IMessageBody[]) => void;
+    /** 根据消息 ID 获取树节点 ID */
+    getNodeIdByMsgId?: (msgId: string) => string | undefined;
 };

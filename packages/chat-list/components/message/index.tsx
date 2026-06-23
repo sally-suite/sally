@@ -9,7 +9,7 @@ import { Check, Copy, Edit2, GitFork, Plus } from 'lucide-react';
 import { Textarea } from '../ui/textarea';
 import { Button } from '../ui/button';
 import useChatState from 'chat-list/hook/useChatState';
-import { buildHtml, copyByClipboard, removeMentions } from 'chat-list/utils';
+import { buildHtml, copyByClipboard, removeMentions, uuid } from 'chat-list/utils';
 import PromptFormModal from '../prompt-manage/PromptFormModal';
 
 interface MessageProps {
@@ -23,7 +23,7 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
     const [isEdit, setIsEdit] = useState(false)
     const [content, setContent] = useState(message.content)
     const textareaRef = React.useRef<HTMLTextAreaElement>(null);
-    const { messages, plugin, resetList, sendMsg, loadPrompts, typing, status, switchBranch, viewMode } = useChatState();
+    const { messages, plugin, resetList, sendMsg, loadPrompts, typing, status, switchBranch, viewMode, getNodeIdByMsgId, chatTree } = useChatState();
     const { t } = useTranslation(['base']);
     const [copyOk, setCopyOk] = React.useState(false);
     const [modalOpen, setModalOpen] = useState(false);
@@ -37,33 +37,51 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
         setIsEdit(true)
     };
     const onSend = () => {
-        // 查找当前消息所在的索引，然后删除该消息后面的消息
+        if (chatTree && chatTree.nodes && getNodeIdByMsgId && switchBranch) {
+            // 树形模式下：找到该消息所在 turn 的父节点（上一个 turn），
+            // 切换到那里，再用新 _id 发送，形成与原始消息并行的新分支。
+            const turnNodeId = getNodeIdByMsgId(message._id);
+            if (turnNodeId) {
+                const turnNode = chatTree.nodes[turnNodeId];
+                // 取父节点：如果消息所在的 turn 有 parent 且 parent 也是 turn，
+                // 则切到 parent（上一个 turn），否则回退到 turn 自身
+                const targetNodeId = (turnNode?.parentId && chatTree.nodes[turnNode.parentId]?.kind === 'turn')
+                    ? turnNode.parentId
+                    : turnNodeId;
+                switchBranch(targetNodeId);
+                setTimeout(() => {
+                    sendMsg({
+                        ...message,
+                        _id: uuid(),
+                        content
+                    });
+                }, 300);
+                setIsEdit(false);
+                return;
+            }
+        }
+        // 线性模式/无树模式：保持原有截断逻辑
         const index = messages.findIndex(p => p._id == message._id);
         const newMessages = messages.slice(0, index);
-        resetList(newMessages)
+        resetList(newMessages);
 
         const mindex = plugin.memory.findIndex(p => p.key == message._id);
         if (mindex > -1) {
-            // 删除mindex位置后面的所有消息
-            plugin.memory = plugin.memory.slice(0, mindex)
+            plugin.memory = plugin.memory.slice(0, mindex);
         }
         setTimeout(() => {
             sendMsg({
                 ...message,
                 content
             });
-        }, 300)
-        setIsEdit(false)
+        }, 300);
+        setIsEdit(false);
     }
     const handleClick = async () => {
         const result = removeMentions(content);
         const html = await buildHtml(result);
-        // console.log(container.current);
-        // if (container.current) {
-        //   html = container.current.innerHTML;
-        // }
 
-        await copyByClipboard(result, html)//`<div class="markdown" style="background-color: #fff;">${html}</div>`);
+        await copyByClipboard(result, html);
         setCopyOk(true);
         setTimeout(() => {
             setCopyOk(false);
@@ -77,7 +95,6 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
     useEffect(() => {
         if (isEdit && textareaRef.current) {
             textareaRef.current.style.height = 'auto';
-            // 自动调整textarea的高度，最大高度是400px
             if (textareaRef.current.scrollHeight > 300) {
                 textareaRef.current.style.height = '300px';
             } else {

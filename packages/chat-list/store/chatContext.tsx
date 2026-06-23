@@ -145,6 +145,7 @@ const ChatProvider = ({
     switchBranch: treeSwitchBranch,
     clearTree,
     restoreTree,
+    getNodeIdByMsgId,
   } = useChatTree({ resetList, getPlugin });
   const [fileList, setFileList] = useState<File[]>([]);
   const [status, setStatus] = useState<IChatStatus>('done');
@@ -883,6 +884,7 @@ ${hint}`;
     initTree,
     clearTree,
     restoreTree,
+    getNodeIdByMsgId,
   };
 
   // ─── 树：初始化，只要有 conversationId 且无树就创建 ───────────────
