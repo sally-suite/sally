@@ -24,6 +24,7 @@ import Admin from 'chat-list/pages/admin';
 import Skills from 'chat-list/pages/skills';
 import Memories from 'chat-list/pages/memories';
 import Config from 'chat-list/pages/config';
+import Licenses from 'chat-list/pages/licenses';
 import OfficeManifest from 'chat-list/pages/add-in-office';
 import WpsAddinPage from 'chat-list/pages/add-in-wps';
 // import PPTRender from 'chat-list/pages/ppt-render';
@@ -107,6 +108,10 @@ const router = createHashRouter(
                 {
                     path: 'config',
                     element: <Config />
+                },
+                {
+                    path: 'licenses',
+                    element: <Licenses />
                 },
             ]
         },
