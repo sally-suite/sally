@@ -111,7 +111,7 @@ const ChatProvider = ({
   const { value: mode, setValue: setMode } = useLocalStore<{ [x: string]: ModeType }>('sally-chat-mode', {});
   const [mute, setMute] = useState(false);
   const { model, setModel, provider, setProvider, setApiKey, setBaseUrl, getApiKey, getBaseUrl, enableThinking, setEnableThinking } = useModel();
-  const { currentProject, setCurrentProject, projects, setProjects, loading: projectsLoading } = useProject();
+  const { currentProject, setCurrentProject, projects, setProjects, loading: projectsLoading, loadProjects } = useProject();
   const { prompts, loadPrompts } = usePrompts(docType);
   const { value: dataAsContext, setValue: setDataAsContext } = useLocalStore<boolean>('sheet-chat-data-context', true);
   const [dataContext, setDataContext] = useState('');
@@ -802,6 +802,8 @@ ${hint}`;
     }
   }, [chatTree, updateMsg, onAssistantMsgUpdate]);
 
+
+
   context.current = {
     platform: PLATFORM,
     plugins,
@@ -945,6 +947,13 @@ ${hint}`;
     }
     loadAgents();
   }, [user.isAuthenticated]);
+
+  useEffect(() => {
+    if (!user.isAuthenticated) {
+      return;
+    }
+    loadProjects?.();
+  }, [user?.isAuthenticated]);
 
   useEffect(() => {
 
