@@ -10,5 +10,6 @@ export interface IUserOrderState {
     noApiKey: boolean;
     interval?: 'year' | 'month';
     points?: number;
+    activationType?: "offline" | "online";
     key: string;
 }

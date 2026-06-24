@@ -12,7 +12,7 @@ export const execute: ITool = {
         const command = args?.command || '';
         //如果是单行,使用`,如果是多行,使用```包裹
         if (command.includes('\n')) {
-            return `Run cli: \n\n\`\`\`\n\n${command}\n\n\`\`\``;
+            return `Run cli: \n\`\`\`\n${command}\n\`\`\``;
         }
         return `Run cli: \`${command}\``;
     },

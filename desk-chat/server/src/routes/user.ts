@@ -8,6 +8,7 @@ import { iniDatabase } from '../service/database';
 import { getAccessKey } from '../service/access';
 import { verifyLicense } from '../utils/license';
 import { SYSTEM_ACTIVATION_KEY } from '../plugins/auth';
+import { hasToken, getToken, proxyToSally, saveUserState, getCachedUserState } from '../service/online-auth';
 
 const MEMORIES_DIR = path.join(os.homedir(), '.Sally', 'memories');
 const SKILLS_DIR = path.join(os.homedir(), '.Sally', 'skills');
@@ -41,6 +42,34 @@ let licenseCache: { data: any; expiresAt: number } | null = null;
 export async function userRoutes(fastify: FastifyInstance) {
   // POST /api/user/check_state
   fastify.post('/check_state', async (request, reply) => {
+    // First, check if online token exists
+    const online = await hasToken();
+    if (online) {
+      try {
+        const cachedState = await getCachedUserState();
+        const headers: Record<string, string> = {};
+        if (cachedState?.email) {
+          headers['email'] = cachedState.email;
+        }
+        const result = await proxyToSally('/api/user/check_state', { headers });
+        if (result.code === 0 && result.data) {
+          // Add activationType marker
+          const data = { ...result.data, activationType: 'online' };
+          await saveUserState(data);
+          return { code: 0, data };
+        }
+      } catch {
+        // Fall through to offline check if online fails
+      }
+    }
+
+    // Check cached user state as fallback (with activationType preserved)
+    const cachedState = await getCachedUserState();
+    if (cachedState) {
+      return { code: 0, data: cachedState, cached: true };
+    }
+
+    // Fallback to offline RSA verification
     if (licenseCache && Date.now() < licenseCache.expiresAt) {
       return { code: 0, data: licenseCache.data, cached: true };
     }
@@ -53,25 +82,58 @@ export async function userRoutes(fastify: FastifyInstance) {
 
     const result = await verifyLicense(token);
     if (result.valid) {
+      const offlineData = {
+        type: 1,
+        state: 'paid',
+        email: result.data.user,
+        version: 'forever',
+        interval: 'day',
+        points: 999999,
+        exp: Date.now() + 999999999,
+        key: token,
+        activationType: 'offline',
+      };
       licenseCache = {
-        data: {
-          type: 1,
-          state: 'paid',
-          email: result.data.user,
-          version: 'forever',
-          interval: 'day',
-          points: 999999,
-          exp: Date.now() + 999999999,
-          key: token,
-        },
+        data: offlineData,
         expiresAt: result.expiry || (Date.now() + 24 * 60 * 60 * 1000 * 30),
       };
-      return { code: 0, data: licenseCache.data };
+      return { code: 0, data: offlineData };
     }
     return reply.code(401).send({ code: 401, message: result.reason });
   });
 
   fastify.get('/check_state', async () => ({ code: 0, data: '', message: '' }));
+
+  // POST /api/user/get_monthly_quota – proxy to sally.bot if online activated
+  fastify.post('/get_monthly_quota', async (request, reply) => {
+    const online = await hasToken();
+    if (!online) {
+      // Offline users have no monthly quota
+      return {
+        code: 0,
+        data: {
+          progress: 0,
+          remaining: 0,
+          used: 0,
+          quota: 0,
+          exp: Date.now() + 999999999999,
+        },
+        message: '',
+      };
+    }
+
+    try {
+      const result = await proxyToSally('/api/user/get_monthly_quota');
+      if (result.code === 0 && result.data) {
+        return { code: 0, data: result.data, message: '' };
+      }
+      return { code: 0, data: null, message: result.message || 'Failed to get quota' };
+    } catch {
+      return { code: 0, data: null, message: 'Failed to connect to online service' };
+    }
+  });
+
+  fastify.get('/get_monthly_quota', async () => ({ code: 0, data: '', message: '' }));
 
   // POST /api/user/add_memory
   fastify.post('/add_memory', async (request, reply) => {

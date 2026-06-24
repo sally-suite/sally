@@ -2,12 +2,13 @@ import { FastifyInstance, FastifyRequest } from 'fastify';
 import { insertAccessKey } from '../service/access';
 import { iniDatabase } from '../service/database';
 import { verifyLicense } from '../utils/license';
+import { saveToken, hasToken, proxyToSally, clearToken } from '../service/online-auth';
 
 // System-wide activation — stored under a fixed key, not per-user
 const SYSTEM_ACTIVATION_KEY = '__system_activation__';
 
 export async function authRoutes(fastify: FastifyInstance) {
-  // POST /auth/activate – activate the software with a license key (one-time)
+  // POST /auth/activate – offline activation with RSA license key (one-time)
   fastify.post('/activate', async (request: FastifyRequest, reply) => {
     await iniDatabase();
     const body = request.body as any;
@@ -21,6 +22,9 @@ export async function authRoutes(fastify: FastifyInstance) {
 
     const result = await verifyLicense(licenseKey);
     if (result.valid) {
+      // Clear any previous online activation data
+      await clearToken();
+
       // Store the license system-wide (not per-user)
       await insertAccessKey(SYSTEM_ACTIVATION_KEY, licenseKey);
 
@@ -48,22 +52,87 @@ export async function authRoutes(fastify: FastifyInstance) {
 
   fastify.get('/activate', async () => ({ code: 0, data: '', message: '' }));
 
-  // POST /auth/login – future user login (placeholder for now)
+  // POST /auth/login – online activation via sally.bot
+  // Proxies to https://www.sally.bot/auth/login, saves the returned token
   fastify.post('/login', async (request: FastifyRequest, reply) => {
-    return reply.code(501).send({
-      code: 501,
-      message: 'User login not yet implemented. Activate the software first via /auth/activate.',
-    });
+    const body = request.body as any;
+    const licenseKey = body?.licenseKey;
+    if (!licenseKey || typeof licenseKey !== 'string') {
+      return reply.code(400).send({
+        code: 400,
+        message: 'Missing or invalid licenseKey in request body',
+      });
+    }
+
+    try {
+      // Proxy to online sally.bot — result.data is the token string
+      const result = await proxyToSally('/auth/login', {
+        body: { licenseKey },
+      });
+      if (result.code === 0 && result.data) {
+        const tokenStr = result.data;
+        // Save the token to ~/.Sally/token
+        await saveToken(tokenStr);
+        // After saving the token, call check_state to cache user info
+        try {
+          const stateResult = await proxyToSally('/api/user/check_state');
+          if (stateResult.code === 0 && stateResult.data) {
+            const { saveUserState } = await import('../service/online-auth');
+            await saveUserState({
+              ...stateResult.data,
+              key: tokenStr,
+            });
+          }
+        } catch (e) {
+          console.log('Failed to fetch user state after login, token saved but state not cached');
+        }
+        return { code: 0, data: tokenStr, message: 'Online activation successful' };
+      }
+
+      return reply.code(401).send({
+        code: 401,
+        message: result.message || 'Online activation failed',
+      });
+    } catch (e: any) {
+      return reply.code(502).send({
+        code: 502,
+        message: `Failed to connect to activation server: ${e.message}`,
+      });
+    }
   });
 
   fastify.get('/login', async () => ({
     code: 0,
-    data: { message: 'User login not yet implemented' },
+    data: { message: 'User login' },
     message: '',
   }));
 
-  // GET /auth/status – check if software is activated
+  // GET /auth/status – check if software is activated (offline or online)
   fastify.get('/status', async (request, reply) => {
+    // First check online token
+    const onlineToken = await hasToken();
+    if (onlineToken) {
+      try {
+        const result = await proxyToSally('/api/user/check_state');
+        if (result.code === 0 && result.data) {
+          return {
+            code: 0,
+            data: {
+              activated: true,
+              licensedTo: result.data.email || 'unknown',
+              version: result.data.version || 'basic',
+              expiry: result.data.exp,
+              type: 'online',
+            },
+            message: '',
+          };
+        }
+      } catch {
+        // Fall through to offline check if online fails
+      }
+    }
+
+    // Fallback to offline RSA verification
     await iniDatabase();
     const { getAccessKey } = await import('../service/access');
     const token = await getAccessKey(SYSTEM_ACTIVATION_KEY);
@@ -85,6 +154,7 @@ export async function authRoutes(fastify: FastifyInstance) {
           licensedTo: licenseData.user || 'unknown',
           version: licenseData.features?.includes('pro') ? 'pro' : 'basic',
           expiry: licenseData.expiry,
+          type: 'offline',
         },
         message: '',
       };

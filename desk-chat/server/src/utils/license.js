@@ -5,7 +5,20 @@ import { PUBLIC_KEY } from '../constants/public-key';
 
 export function verifyLicense(licenseKey) {
   try {
-    const [dataB64, signB64] = licenseKey.split('.');
+    if (!licenseKey || typeof licenseKey !== 'string') {
+      return { valid: false, reason: 'Invalid license key: key must be a non-empty string' };
+    }
+
+    const parts = licenseKey.split('.');
+    if (parts.length !== 2) {
+      return { valid: false, reason: 'Invalid license key format: expected <data>.<signature> (RSA offline key)' };
+    }
+
+    const [dataB64, signB64] = parts;
+    if (!dataB64 || !signB64) {
+      return { valid: false, reason: 'Invalid license key: missing data or signature part' };
+    }
+
     const licenseJson = Buffer.from(dataB64, 'base64');
     const signature = Buffer.from(signB64, 'base64');
 
