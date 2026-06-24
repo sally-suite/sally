@@ -27,16 +27,16 @@ https://localhost:5894/...              ← Add-in 运行时（HTTPS，manifest 
 
 ## 自动安装模式（推荐）
 
-优先调用 API `POST /api/office-addin/install` 自动完成安装。
+优先调用 API `POST /office-addin/install` 自动完成安装。
 支持 macOS 和 Windows 双平台。
 
 **参数：**
 
 | 参数 | 默认值 | 说明 |
 |------|--------|------|
-| `certUrl` | `http://localhost:5893/certificates/rootCA.crt` | 证书下载地址 |
-| `manifestUrl` | `http://localhost:5893/manifest/office-addin.xml` | manifest 下载地址 |
-| `addinName` | `MyOfficeAddin` | 插件名称，用于显示 |
+| `certUrl` | `http://localhost:{PORT}/certificates/rootCA.crt` | 证书下载地址（PORT 默认 5893） |
+| `manifestUrl` | `http://localhost:{PORT}/manifest/office-addin.xml` | manifest 下载地址（PORT 默认 5893） |
+| `addinName` | `SallySuite` | 插件名称，用于显示 |
 
 **流程：**
 
@@ -49,7 +49,7 @@ https://localhost:5894/...              ← Add-in 运行时（HTTPS，manifest 
 - **macOS**：通过 `osascript` 调用原生授权对话框（支持 Touch ID / 密码），用户无需手动在终端输入 sudo 密码
 - **Windows**：通过 `PowerShell Start-Process -Verb RunAs` 触发 UAC 弹窗，用户点击"是"即可提权
 
-**前置校验：** 调用前可先调用 `GET /api/office-addin/status` 检测系统中是否已安装 Office 应用及当前平台。
+**前置校验：** 调用前可先调用 `GET /office-addin/status` 检测系统中是否已安装 Office 应用及当前平台。
 
 ---
 
@@ -63,11 +63,11 @@ https://localhost:5894/...              ← Add-in 运行时（HTTPS，manifest 
 
 **链接格式：**
 ```
-http://localhost:5893/#/admin/add-in-office
+http://localhost:{PORT}/#/admin/add-in-office（PORT 默认 5893）
 ```
 
 用户打开该页面后，页面提供：
-- 一键安装按钮（自动尝试安装证书 + 注册 manifest，同 `POST /api/office-addin/install` 功能）
+- 一键安装按钮（自动尝试安装证书 + 注册 manifest，同 `POST /office-addin/install` 功能）
 - 手动安装引导（下载证书、下载 manifest、按操作系统逐步操作）
 
 **适用场景：** 自动安装 API 调用失败，但用户可以通过浏览器访问 Web 管理界面。
@@ -96,7 +96,7 @@ http://localhost:5893/#/admin/add-in-office
 ```
 ## 手动安装方式
 请通过浏览器访问以下地址打开安装管理页面：
-http://localhost:5893/#/admin/add-in-office
+http://localhost:{PORT}/#/admin/add-in-office（PORT 默认 5893）
 
 页面提供一键安装及详细手动引导步骤。
 
