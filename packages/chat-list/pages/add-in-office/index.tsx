@@ -85,8 +85,8 @@ export default function Manifest() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     certUrl: `http://${host}:${ports.httpPort}/certificates/rootCA.crt`,
-                    manifestUrl: `http://${host}:${ports.httpPort}/manifest/office-addin.xml`,
-                    addinName: type === 'outlook' ? 'Sally for Outlook' : 'Sally Suite',
+                    manifestUrl: `http://${host}:${ports.httpPort}/api/manifest/office-addin.xml`,
+                    addinName: 'Sally Suite'
                 }),
             })
 
