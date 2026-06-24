@@ -4,6 +4,7 @@ import { promisify } from 'util';
 import { createWriteStream, existsSync, mkdirSync, copyFileSync, unlinkSync, writeFileSync, readFileSync } from 'fs';
 import { get } from 'https';
 import { request as httpRequest } from 'http';
+import { randomUUID } from 'crypto';
 import path from 'path';
 import os from 'os';
 
@@ -76,14 +77,6 @@ interface InstallCertMacOSResult {
 
 /**
  * macOS: Install cert via osascript (native auth dialog, supports Touch ID).
- * Works from any process, no TTY required.
- *
- * If the trust-settings GUI dialog cannot be displayed (e.g. non-interactive
- * context), falls back to opening Terminal.app with a temporary script that
- * provides a proper Aqua session for the interactive security prompt.
- *
- * Returns a result indicating the method used and whether installation is
- * confirmed (osascript) or pending user action in Terminal (fallback).
  */
 async function installCertMacOS(certPath: string, certAlreadyInstalled: boolean): Promise<InstallCertMacOSResult> {
   if (certAlreadyInstalled) {
@@ -99,18 +92,14 @@ async function installCertMacOS(certPath: string, certAlreadyInstalled: boolean)
     if (stderr && !stderr.trim().startsWith('password:')) {
       throw new Error(stderr);
     }
-    return { method: 'osascript', confirmed: true }; // success
+    return { method: 'osascript', confirmed: true };
   } catch (err: any) {
-    // If the error is *not* about user interaction being impossible, re-throw
     if (!err.message?.includes('no user interaction was possible')) {
       throw err;
     }
-    // Fall through to fallback
   }
 
   // Attempt 2: Write a helper script and open Terminal.app
-  // Terminal.app provides a proper GUI session where the security trust dialog
-  // can be displayed and the user can interact with it.
   const scriptPath = path.join(os.tmpdir(), `install-cert-${Date.now()}.sh`);
   const scriptContent = `#!/bin/bash
 # Install root certificate for Office add-in development
@@ -129,7 +118,6 @@ read -r
 `;
   writeFileSync(scriptPath, scriptContent, { mode: 0o755 });
 
-  // Open Terminal.app and run the script
   return new Promise<InstallCertMacOSResult>((resolve, reject) => {
     const child = spawn('open', ['-a', 'Terminal', scriptPath], {
       stdio: 'ignore',
@@ -140,7 +128,6 @@ read -r
       reject(new Error(`打开 Terminal 失败: ${err.message}`));
     });
 
-    // Resolve immediately after launching Terminal — cert install is async
     child.on('spawn', () => {
       resolve({ method: 'terminal_fallback', confirmed: false });
     });
@@ -169,38 +156,51 @@ async function isCertInstalledMacOS(certPath: string): Promise<boolean> {
 
 /**
  * Windows: Install cert via PowerShell UAC elevation.
- * Triggers a UAC dialog — user clicks Yes to proceed.
  *
- * We use `Start-Process powershell -Verb RunAs` to spawn an elevated PowerShell,
- * which then runs `certutil -addstore Root <certPath>`.
- * The inner `-Wait` ensures the elevated process completes before we continue.
+ * We write a temporary .ps1 script to disk and run it elevated via Start-Process,
+ * which avoids all quoting/escaping issues with inline -Command strings.
  */
-async function installCertWindows(certPath: string): Promise<void> {
-  // Use single PowerShell elevation: launch an elevated process that runs certutil
-  const psCmd = `certutil -addstore Root "${certPath}"`;
-  const { stderr } = await execAsync(
-    `powershell -NoProfile -Command "Start-Process powershell -ArgumentList '-NoProfile','-Command','${psCmd}' -Verb RunAs -Wait"`
-  );
+async function installCertWindows(certPath: string, catalogDir: string): Promise<void> {
+  const shareName = OFFICE_SHARE_NAME;
 
-  // Ignore expected UAC-related stderr noise
-  if (stderr && !/uac|access is denied|requesting elevation/i.test(stderr)) {
-    throw new Error(stderr);
+  // Write a temp ps1 script — no quoting issues since paths go directly into the file
+  const scriptPath = path.join(os.tmpdir(), `install-addin-${Date.now()}.ps1`);
+  const scriptContent = [
+    `# Install root certificate`,
+    `certutil -addstore Root "${certPath}"`,
+    ``,
+    `# Ensure the shared directory exists and grant everyone full access`,
+    `New-Item -ItemType Directory -Force -Path "${catalogDir}" | Out-Null`,
+    `icacls "${catalogDir}" /grant Everyone:(OI)(CI)F /t /q 2>&1 | Out-Null`,
+    ``,
+    `# Delete old share (if any) and recreate pointing to the correct directory`,
+    `cmd /c "net share ${shareName} /delete /y" 2>&1 | Out-Null`,
+    `cmd /c "net share ${shareName}=${catalogDir} /grant:everyone,read"`,
+  ].join('\r\n');
+  writeFileSync(scriptPath, scriptContent, { encoding: 'utf8' });
+
+  try {
+    const { stderr } = await execAsync(
+      `powershell -NoProfile -Command "Start-Process powershell -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','${scriptPath}' -Verb RunAs -Wait"`
+    );
+    if (stderr && !/uac|access is denied|requesting elevation/i.test(stderr)) {
+      throw new Error(stderr);
+    }
+  } finally {
+    try { unlinkSync(scriptPath); } catch { /* ignore */ }
   }
 }
 
 /**
  * Windows: Check if cert already in Trusted Root store.
- * certutil -verifystore Root <thumbprint> returns error if not found.
  */
 async function isCertInstalledWindows(certPath: string): Promise<boolean> {
   try {
-    // Extract SHA1 thumbprint from the cert file
     const { stdout: thumbprint } = await execAsync(
       `certutil -dump "${certPath}" 2>&1 | findstr /i "Cert Hash(sha1)"`
     );
     if (!thumbprint.trim()) return false;
 
-    // Extract hex string: "Cert Hash(sha1): a1 b2 c3 ..." → "a1b2c3..."
     const hex = thumbprint
       .replace(/.*Cert Hash\(sha1\):\s*/i, '')
       .replace(/\s+/g, '')
@@ -256,39 +256,154 @@ async function getOfficeVersionWindows(): Promise<string | null> {
   }
 }
 
-/** Get Office WEF directory on Windows for a given version */
-function getOfficeWefDirWindows(version: string): string {
-  return path.join(
-    process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'),
-    'Microsoft',
-    'Office',
-    version,
-    'WEF'
-  );
+/**
+ * Windows: Get the catalog directory where manifests are stored.
+ * This is a user-writable directory that Office will read from as a Trusted Catalog.
+ */
+/** Local directory where manifest XML files are stored */
+function getOfficeCatalogDirWindows(): string {
+  return 'C:\\OfficeAddins';
+}
+
+/** UNC share name used to expose the catalog directory to Office */
+const OFFICE_SHARE_NAME = 'OfficeAddins';
+
+/**
+ * UNC path Office uses to reach the catalog: \\<computername>\OfficeAddins
+ */
+function getOfficeUncPath(): string {
+  return `\\\\${os.hostname()}\\${OFFICE_SHARE_NAME}`;
 }
 
 /**
- * Register manifest on Windows: copy to AppData + write HKCU registry.
+ * Windows: Check if the catalog UNC path is already registered as a Trusted Catalog.
+ * Returns the GUID subkey name if found, null otherwise.
+ * Checks both the UNC path and the local path (for legacy entries).
  */
-async function registerManifestWindows(manifestPath: string, addinName: string): Promise<string[]> {
+async function findRegisteredCatalogGuid(version: string, urlToMatch: string): Promise<string | null> {
+  try {
+    const regBase = `HKCU\\Software\\Microsoft\\Office\\${version}\\WEF\\TrustedCatalogs`;
+    const { stdout } = await execAsync(`reg query "${regBase}" /s 2>&1`);
+    const normalize = (p: string) => p.toLowerCase().replace(/[/\\]+$/, '').trim();
+    const target = normalize(urlToMatch);
+
+    let currentGuid: string | null = null;
+    for (const line of stdout.split('\n')) {
+      const trimmed = line.trim();
+      const guidMatch = trimmed.match(/\\(\{[0-9A-Fa-f-]+\})$/);
+      if (guidMatch) {
+        currentGuid = guidMatch[1];
+        continue;
+      }
+      if (currentGuid && trimmed.toLowerCase().startsWith('url') && normalize(trimmed).includes(target)) {
+        return currentGuid;
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Windows: Remove any legacy invalid values directly under TrustedCatalogs parent key.
+ * These are REG_DWORD or REG_SZ values hanging directly off the parent key (not subkeys),
+ * which were written by earlier buggy versions of this code and cause Office to skip
+ * parsing the entire TrustedCatalogs key.
+ */
+async function cleanupLegacyRegistryValues(version: string): Promise<void> {
+  const regBase = `HKCU\\Software\\Microsoft\\Office\\${version}\\WEF\\TrustedCatalogs`;
+  try {
+    const { stdout } = await execAsync(`reg query "${regBase}" 2>&1`);
+    for (const line of stdout.split('\n')) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('HKEY')) continue;
+      if (trimmed.includes('REG_DWORD') || trimmed.includes('REG_SZ')) {
+        const valueName = trimmed.split(/\s{2,}/)[0].trim();
+        if (valueName) {
+          await execAsync(`reg delete "${regBase}" /v "${valueName}" /f 2>&1`).catch(() => { /* ignore */ });
+        }
+      }
+    }
+  } catch { /* ignore */ }
+}
+
+/**
+ * Windows: Register manifest via local file share (UNC path).
+ *
+ * Office 365 / Store version requires a UNC share path (\\\\<hostname>\\ShareName),
+ * not a local filesystem path, in the Trusted Catalogs UI and registry.
+ *
+ * Steps:
+ * 1. Copy manifest XML to catalogDir.
+ * 2. Clean up legacy invalid registry values.
+ * 3. Register UNC path as a TrustedCatalog with Flags=3
+ *    (show in menu). If already registered, ensure Flags=3.
+ */
+async function registerManifestWindows(manifestPath: string, addinName: string): Promise<{ localDir: string; uncPath: string }> {
   const version = await getOfficeVersionWindows();
-  if (!version) return [];
+  const catalogDir = getOfficeCatalogDirWindows();
+  const uncPath = getOfficeUncPath();
 
-  const wefDir = getOfficeWefDirWindows(version);
-  mkdirSync(wefDir, { recursive: true });
-
-  // Copy manifest
-  const destManifest = path.join(wefDir, `${addinName}.xml`);
+  // 1. Copy manifest to local directory
+  mkdirSync(catalogDir, { recursive: true });
+  const destManifest = path.join(catalogDir, `${addinName}.xml`);
   copyFileSync(manifestPath, destManifest);
 
-  // Write registry entry (HKCU, no elevation needed)
-  const regKey = `HKCU\\Software\\Microsoft\\Office\\${version}\\WEF\\TrustedCatalogs`;
-  const regValueName = `${addinName}_${Date.now()}`;
-  await execAsync(
-    `reg add "${regKey}" /v "${regValueName}" /t REG_DWORD /d 0 /f 2>&1`
-  );
+  if (!version) return { localDir: catalogDir, uncPath };
 
-  return [wefDir];
+  // 2. Clean up legacy invalid registry values
+  await cleanupLegacyRegistryValues(version);
+
+  // 3. Register UNC path as TrustedCatalog, or update Flags if already registered
+  const existingGuid = await findRegisteredCatalogGuid(version, uncPath);
+
+  if (existingGuid) {
+    const regBase = `HKCU\\Software\\Microsoft\\Office\\${version}\\WEF\\TrustedCatalogs\\${existingGuid}`;
+    await execAsync(`reg add "${regBase}" /v "Flags" /t REG_DWORD /d 3 /f`);
+  } else {
+    const guid = `{${randomUUID().toUpperCase()}}`;
+    const regBase = `HKCU\\Software\\Microsoft\\Office\\${version}\\WEF\\TrustedCatalogs\\${guid}`;
+    await execAsync(`reg add "${regBase}" /v "Id"    /t REG_SZ    /d "${guid}"   /f`);
+    await execAsync(`reg add "${regBase}" /v "Url"   /t REG_SZ    /d "${uncPath}" /f`);
+    await execAsync(`reg add "${regBase}" /v "Flags" /t REG_DWORD /d 3            /f`);
+  }
+
+  return { localDir: catalogDir, uncPath };
+}
+
+/**
+ * Windows: Unregister manifest — remove manifest file, file share, and registry entry.
+ */
+async function unregisterManifestWindows(addinName: string): Promise<void> {
+  const version = await getOfficeVersionWindows();
+  const catalogDir = getOfficeCatalogDirWindows();
+  const uncPath = getOfficeUncPath();
+
+  // Remove manifest file
+  try { unlinkSync(path.join(catalogDir, `${addinName}.xml`)); } catch { /* ignore */ }
+
+  if (!version) return;
+
+  // Remove registry GUID subkey (check both UNC and local path for legacy entries)
+  for (const urlToCheck of [uncPath, catalogDir]) {
+    const guid = await findRegisteredCatalogGuid(version, urlToCheck);
+    if (guid) {
+      const regBase = `HKCU\\Software\\Microsoft\\Office\\${version}\\WEF\\TrustedCatalogs\\${guid}`;
+      await execAsync(`reg delete "${regBase}" /f 2>&1`).catch(() => { /* ignore */ });
+    }
+  }
+}
+
+/**
+ * macOS: Unregister manifest by removing it from all Office app wef/ directories.
+ */
+async function unregisterManifestMacOS(addinName: string): Promise<void> {
+  const wefDirs = getOfficeWefDirsMacOS();
+  for (const dir of wefDirs) {
+    const manifestPath = path.join(dir, `${addinName}.xml`);
+    try { unlinkSync(manifestPath); } catch { /* ignore */ }
+  }
 }
 
 /** Register manifest on macOS: copy to each Office app's wef/ */
@@ -317,8 +432,7 @@ async function detectOfficeApps(): Promise<string[]> {
   if (process.platform === 'win32') {
     const version = await getOfficeVersionWindows();
     if (!version) return [];
-    // Office is considered installed if registry key exists
-    return [...OFFICE_APPS.win32]; // On Windows, if version detected, apps are likely installed
+    return [...OFFICE_APPS.win32];
   }
 
   return [];
@@ -344,8 +458,6 @@ function getHttpsPort(): string {
 
 export async function officeAddinRoutes(fastify: FastifyInstance) {
   // GET /manifest/office-addin.xml — serve manifest with {hostname} replaced
-  // Note: registered under "/api" prefix from routes/index.ts → accessible at /api/manifest/office-addin.xml
-  // This avoids conflict with fastify-static which serves /manifest/ as a static file.
   fastify.get('/manifest/office-addin.xml', async (request, reply) => {
     const httpsPort = getHttpsPort();
     const hostname = `https://localhost:${httpsPort}`;
@@ -365,13 +477,9 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
     }
 
     const httpPort = getHttpPort();
-    const {
-      certUrl = `http://localhost:${httpPort}/certificates/rootCA.crt`,
-      // Use /api/manifest/... to hit the dynamic route (with {hostname} replaced)
-      // rather than the static file at /manifest/...
-      manifestUrl = `http://localhost:${httpPort}/api/manifest/office-addin.xml`,
-      addinName = 'MyOfficeAddin',
-    } = request.body as any;
+    const certUrl = `http://localhost:${httpPort}/certificates/rootCA.crt`;
+    const manifestUrl = `http://localhost:${httpPort}/api/manifest/office-addin.xml`;
+    const addinName = 'SallySuite';
 
     const tmpDir = os.tmpdir();
     const certFileName = `rootCA-${Date.now()}.crt`;
@@ -393,6 +501,7 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
     // ── Step 2: Install certificate ──
     let certAlreadyInstalled = false;
     let installResult: { method: string; confirmed: boolean } | null = null;
+
     if (process.platform === 'darwin') {
       certAlreadyInstalled = await isCertInstalledMacOS(certPath);
       try {
@@ -406,19 +515,17 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
       }
     } else if (process.platform === 'win32') {
       certAlreadyInstalled = await isCertInstalledWindows(certPath);
-      if (!certAlreadyInstalled) {
-        try {
-          await installCertWindows(certPath);
-          installResult = { method: 'windows_uac', confirmed: true };
-        } catch (err: any) {
-          return reply.code(400).send({
-            code: -1,
-            data: null,
-            message: `证书安装失败：${err.message || '用户取消或认证失败'}`,
-          });
-        }
-      } else {
-        installResult = { method: 'already_installed', confirmed: true };
+      try {
+        await installCertWindows(certPath, getOfficeCatalogDirWindows());
+        installResult = certAlreadyInstalled
+          ? { method: 'already_installed', confirmed: true }
+          : { method: 'windows_uac', confirmed: true };
+      } catch (err: any) {
+        return reply.code(400).send({
+          code: -1,
+          data: null,
+          message: `证书安装失败：${err.message || '用户取消或认证失败'}`,
+        });
       }
     } else {
       return reply.code(200).send({
@@ -427,8 +534,7 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
           result: 'script_required',
           message: '当前平台不支持自动安装证书，请使用生成的脚本手动安装。',
           scripts: {
-            windows: `# 以管理员身份运行 PowerShell：
-.\install-addin-windows.ps1`,
+            windows: `# 以管理员身份运行 PowerShell：\n.\\install-addin-windows.ps1`,
             macos: `sudo bash install-addin-macos.sh`,
           },
         },
@@ -449,14 +555,16 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
 
     // ── Step 4: Register manifest ──
     let registeredDirs: string[] = [];
+    let uncPath: string | null = null;
     try {
       if (process.platform === 'darwin') {
         registeredDirs = await registerManifestMacOS(manifestPath);
       } else if (process.platform === 'win32') {
-        registeredDirs = await registerManifestWindows(manifestPath, addinName);
+        const result = await registerManifestWindows(manifestPath, addinName);
+        registeredDirs = [result.localDir];
+        uncPath = result.uncPath;
       }
     } catch (err: any) {
-      // Clean up and return error
       try { unlinkSync(certPath); } catch { /* ignore */ }
       try { unlinkSync(manifestPath); } catch { /* ignore */ }
       return reply.code(500).send({
@@ -471,11 +579,8 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
     try { unlinkSync(manifestPath); } catch { /* ignore */ }
 
     const registeredCount = registeredDirs.length;
-    const usageHint = process.platform === 'darwin'
-      ? '重启 Office 应用后，插入 → 开发人员加载项'
-      : '重启 Office 应用后，插入 → 我的加载项 → 共享文件夹';
 
-    // Construct cert status message based on method used
+    // Construct cert status message
     let certStatus: string;
     let certMessage: string;
     if (installResult?.method === 'already_installed') {
@@ -495,6 +600,30 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
       certMessage = '';
     }
 
+    // On Windows, Office requires a UNC share path. We use the full network path
+    // via the default Windows Users share (e.g. \\<hostname>\Users\...).
+    // Registry auto-registration may still be ignored by Office 365 Store versions,
+    // so we also provide the UNC path and manual steps for the user to add via
+    // Trust Center if needed.
+    const manualSteps = uncPath
+      ? [
+          '如果加载项未自动出现，请按以下步骤手动添加（仅首次需要）：',
+          '1. 完全关闭 Word（任务管理器确认无 WINWORD.EXE 进程）',
+          '2. 重新打开 Word',
+          '3. 文件 → 选项 → 信任中心 → 信任中心设置',
+          '4. 点击左侧「受信任的加载项目录」',
+          `5. 在「目录 URL」输入框中粘贴以下路径，点击「添加目录」：`,
+          `   ${uncPath}`,
+          '6. 在列表中找到该目录，勾选「显示在菜单中」',
+          '7. 点击「确定」，再次完全重启 Word',
+          `8. 插入 → 我的加载项 → 共享文件夹 → 找到「${addinName}」并点击添加`,
+        ].join('\n')
+      : null;
+
+    const usageHint = process.platform === 'darwin'
+      ? '重启 Office 应用后，点击「插入」→「开发人员加载项」即可找到加载项。'
+      : `重启 Word 后，点击「插入」→「我的加载项」→「共享文件夹」，找到「${addinName}」并添加。`;
+
     return reply.code(200).send({
       code: 0,
       data: {
@@ -505,9 +634,55 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
         installMethod: installResult?.method || 'unknown',
         manifestRegisteredDirs: registeredDirs,
         registeredAppCount: registeredCount,
+        // uncPath: returned so frontend can display it in a copyable text box
+        uncPath,
+        manualSteps,
         message: registeredCount > 0
-          ? `✅ 安装完成！\n- 根证书：${certStatus}\n- manifest 已注册到 ${registeredCount} 个 Office 应用\n\n${certMessage ? certMessage + '\n\n' : ''}${usageHint} → 找到「${addinName}」并添加。`
+          ? `✅ 安装完成！\n- 根证书：${certStatus}\n${uncPath ? `- 共享路径：${uncPath}\n` : ''}\n${certMessage ? certMessage + '\n\n' : ''}${usageHint}`
           : `⚠️ 未检测到 Office 应用。请确认已安装 Office 后重试。${certMessage ? '\n\n' + certMessage : ''}`,
+      },
+      message: '',
+    });
+  });
+
+  // POST /api/office-addin/uninstall
+  fastify.post('/office-addin/uninstall', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) {
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    }
+
+    const addinName = 'MyOfficeAddin';
+
+    try {
+      if (process.platform === 'darwin') {
+        await unregisterManifestMacOS(addinName);
+      } else if (process.platform === 'win32') {
+        await unregisterManifestWindows(addinName);
+      } else {
+        return reply.code(200).send({
+          code: 0,
+          data: { result: 'unsupported', message: '当前平台不支持自动卸载，请手动删除 manifest 文件及注册表项。' },
+          message: '',
+        });
+      }
+    } catch (err: any) {
+      return reply.code(500).send({
+        code: -1,
+        data: null,
+        message: `卸载失败：${err.message}`,
+      });
+    }
+
+    const hint = process.platform === 'darwin'
+      ? '重启 Office 应用后生效。'
+      : '重启 Word 后加载项将不再出现在共享文件夹中。';
+
+    return reply.code(200).send({
+      code: 0,
+      data: {
+        result: 'success',
+        message: `✅ 卸载完成！${hint}`,
       },
       message: '',
     });

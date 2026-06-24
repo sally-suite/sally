@@ -19,11 +19,17 @@ function startFastifyServer(serverDir, port, httpsPort) {
 
     if (isDev) {
       // Development: use tsx to run TypeScript source
-      const tsxPath = path.join(serverDir, 'node_modules', '.bin', 'tsx');
+      // Use process.execPath + tsx CLI entry to avoid .cmd wrapper issues on Windows
       const appPath = path.join(serverDir, 'src', 'app.ts');
-      const tsxExists = fs.existsSync(tsxPath) || fs.existsSync(tsxPath + '.cmd');
-      runner = tsxExists ? tsxPath : 'npx';
-      args = tsxExists ? [appPath] : ['tsx', appPath];
+      const tsxCliPath = path.join(serverDir, 'node_modules', 'tsx', 'dist', 'cli.mjs');
+      if (fs.existsSync(tsxCliPath)) {
+        runner = process.execPath;
+        args = [tsxCliPath, appPath];
+      } else {
+        // Fallback: use npx (requires shell on Windows)
+        runner = 'npx';
+        args = ['tsx', appPath];
+      }
     } else {
       // Production: use the Node.js bundled inside Electron (process.execPath).
       // IMPORTANT: Do NOT use bare 'node' here. When the app is launched by clicking
