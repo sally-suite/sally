@@ -23,7 +23,7 @@
     "dist:win": "del /s /q dist && npm run prebuild && electron-builder --win",
     "dist:mac": "rm -rf ./dist && npm run prebuild && electron-builder --mac",
     "dist:linux": "npm run prebuild && electron-builder --linux",
-    "pack:mac": "node script/pack.js mac",
+    "pack:mac": "npm run dist:mac && node script/pack.js mac",
     "pack:win": "npm run dist:win && node script/pack.js windows",
     "run:linux": "docker compose -f docker-compose.postgres.yml up -d",
     "clean:modules": "node script/clean-node-modules.js",

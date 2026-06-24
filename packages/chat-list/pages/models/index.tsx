@@ -435,7 +435,7 @@ export default function ModelsPage(props: { hideBack?: boolean }) {
                                                         {deletingId === provider.id ? (
                                                             <Loader2 className="h-4 w-4 animate-spin" />
                                                         ) : (
-                                                            <Trash2 className="h-4 w-4" />
+                                                            <Trash2 className="h-4 w-4 shrink-0" />
                                                         )}
                                                     </Button>
                                                 )
@@ -539,7 +539,7 @@ export default function ModelsPage(props: { hideBack?: boolean }) {
                                                                 handleDeleteModel(model)
                                                             }}
                                                         >
-                                                            <Trash2 className="h-4 w-4" />
+                                                            <Trash2 className="h-4 w-4 shrink-0" />
                                                         </Button>
                                                     </div>
                                                 </div>
