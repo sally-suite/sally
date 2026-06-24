@@ -3,6 +3,7 @@ import Models from '../models/user_models';
 import Providers from '../models/user_providers';
 import { resetModelCache } from '../service/model';
 import OpenAI from 'openai';
+import { hasToken, proxyToSally, getCachedUserState } from '../service/online-auth';
 
 export async function modelsRoutes(fastify: FastifyInstance) {
   // POST /api/models/add_model
@@ -28,9 +29,91 @@ export async function modelsRoutes(fastify: FastifyInstance) {
   fastify.get('/add_model', async () => ({ code: 0, data: '', message: '' }));
 
   // POST /api/models/get_models
-  fastify.post('/get_models', async () => {
+  fastify.post('/get_models', async (request) => {
+    // If online token exists, proxy to sally.bot to get available models
+    const online = await hasToken();
+    if (online) {
+      const body = request.body as any;
+      const userState = await getCachedUserState();
+      const version = userState?.version || body?.version || '';
+
+      // Flex version should only use locally configured models
+      if (version.toLowerCase() === 'flex') {
+        const localList = await Models.findAll();
+        const formatted = localList.map((item: any) => ({
+          id: item.model,
+          model: item.model,
+          name: item.name || item.model,
+          provider: item.provider || '',
+          baseUrl: item.baseUrl || '',
+          apiKey: item.apiKey || '',
+          needCredits: [],
+          credits: 0,
+          version: '',
+        }));
+        return { code: 0, data: formatted, message: '' };
+      }
+
+      let modelList: any[] = [];
+      try {
+        const result = await proxyToSally('/api/models/get_provider_models', {
+          body: { provider: 'sally' },
+          version,
+        });
+        if (result.code === 0 && result.data) {
+          // Convert to the format expected by the frontend,
+          // preserving needCredits, credits, version, and name for credit/Unlimited display
+          const rawList = Array.isArray(result.data)
+            ? result.data
+            : (result.data.data || []);
+          modelList = rawList.map((item: any) => ({
+            id: item.model || item.id,
+            model: item.model || item.id,
+            name: item.name,
+            provider: 'sally',
+            baseUrl: '',
+            apiKey: '',
+            needCredits: item.needCredits || [],
+            credits: item.credits || 0,
+            version: item.version || '',
+          }));
+        }
+      } catch {
+        // Ignore remote error, still return local models
+      }
+
+      // Also fetch locally configured models and merge them (local first)
+      const localList = await Models.findAll();
+      const formattedLocal = localList.map((item: any) => ({
+        id: item.model,
+        model: item.model,
+        name: item.name || item.model,
+        provider: item.provider || '',
+        baseUrl: item.baseUrl || '',
+        apiKey: item.apiKey || '',
+        needCredits: [],
+        credits: 0,
+        version: '',
+      }));
+      modelList.unshift(...formattedLocal);
+
+      return { code: 0, data: modelList, message: '' };
+    }
+
+    // Fallback: return local models, reformat to match online model shape
     const list = await Models.findAll();
-    return { code: 0, data: list, message: '' };
+    const formatted = list.map((item: any) => ({
+      id: item.model,
+      model: item.model,
+      name: item.name || item.model,
+      provider: item.provider || '',
+      baseUrl: item.baseUrl || '',
+      apiKey: item.apiKey || '',
+      needCredits: [],
+      credits: 0,
+      version: '',
+    }));
+    return { code: 0, data: formatted, message: '' };
   });
 
   fastify.get('/get_models', async () => ({ code: 0, data: '', message: '' }));

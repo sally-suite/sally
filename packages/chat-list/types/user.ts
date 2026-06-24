@@ -14,7 +14,8 @@ export interface IUserContextState {
   updatePoints: () => void;
   loading: boolean;
   setUserState: (user: Partial<IUserState>) => void;
-  checkLicense: (license: string) => void;
+  checkLicense: (license: string) => Promise<void>;
+  checkLicenseOnline: (license: string) => Promise<void>;
   openLogin: boolean;
   setOpenLogin: (open: boolean) => void;
   checkUserState: () => void;
@@ -42,6 +43,7 @@ export interface IUserState {
   // Is sign up
   isAuthenticated?: boolean;
   key?: string;
+  activationType?: 'online' | 'offline';
 }
 
 export interface IApiLimit {

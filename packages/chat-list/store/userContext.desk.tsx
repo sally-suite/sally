@@ -1,21 +1,23 @@
 import userApi from '@api/user';
 
 import React, { createContext, useCallback, useLayoutEffect, useState } from 'react';
-import { IUserContextState, IUserState } from 'chat-list/types/user';
+import { IUserContextState, IUserMonthlyQuota, IUserState } from 'chat-list/types/user';
 import { setLicenseConfig, setToken } from 'chat-list/local/local';
-import { activate } from 'chat-list/service/auth';
+import { activate, login } from 'chat-list/service/auth';
+
 const UserContext = createContext<IUserContextState>(null);
 const UserProvider = ({ children }: any) => {
   const [user, setUser] = useState<IUserState>({});
   const [points, setPoints] = useState(0);
   const [loading, setLoading] = useState(true);
   const [openLogin, setOpenLogin] = useState(false);
+  const [monthlyQuota, setMonthlyQuota] = useState<IUserMonthlyQuota | undefined>(undefined);
 
   const checkUserState = async () => {
     try {
       setLoading(true);
       const userState = await userApi.checkUser();
-      const { state, email, version, exp, gptLimit, interval, type, points } = userState;
+      const { state, email, version, exp, gptLimit, interval, type, points, activationType } = userState;
       // debugger;
       setUser({
         ...user,
@@ -28,6 +30,7 @@ const UserProvider = ({ children }: any) => {
         interval,
         username: email.split('@')[0],
         isAuthenticated: true,
+        activationType
       });
       if (userState.key) {
         setToken(userState.key);
@@ -99,6 +102,50 @@ const UserProvider = ({ children }: any) => {
     }
   };
 
+  const checkLicenseOnline = async (licenseKey: string) => {
+    try {
+      setLoading(true);
+      // Call the desk server's POST /auth/login which proxies to sally.bot
+      await login(licenseKey);
+      // After successful online activation, get user state
+      const userState = await userApi.checkUser();
+      const { state, email, version, exp, interval, type, points, activationType } = userState;
+      setUser({
+        ...user,
+        type,
+        email,
+        state,
+        version,
+        exp,
+        interval,
+        username: email.split('@')[0],
+        isAuthenticated: true,
+        activationType
+      });
+      setPoints(points);
+    } catch (e) {
+      console.log(e.message);
+      setUser({
+        ...user,
+        isAuthenticated: false
+      });
+      throw e;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateMonthlyQuota = async () => {
+    try {
+      const quota = await userApi.getMonthlyQuota();
+      if (quota) {
+        setMonthlyQuota(quota);
+      }
+    } catch (e) {
+      console.log('Failed to get monthly quota', e);
+    }
+  };
+
   const signOut = async () => {
     setUser({
       ...user,
@@ -121,10 +168,13 @@ const UserProvider = ({ children }: any) => {
       points,
       updatePoints,
       checkLicense,
+      checkLicenseOnline,
       openLogin,
       signOut,
       setOpenLogin,
-      checkUserState
+      checkUserState,
+      monthlyQuota,
+      updateMonthlyQuota,
     }}>
       {children}
     </UserContext.Provider>

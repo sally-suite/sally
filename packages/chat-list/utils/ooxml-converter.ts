@@ -78,6 +78,7 @@ class OOXMLConverter {
     listCounter: number;
     lastListType: string | null;
     onProcessImage?: OOXMLConverterOptions['onProcessImage'];
+    numberingMap: Record<string, Record<string, string>>;  // { numId: { ilvl: numFmt } }
 
     constructor() {
         this.images = {};
@@ -93,6 +94,7 @@ class OOXMLConverter {
         this.includeTableParagraphs = true;
         this.listCounter = 0;
         this.lastListType = null;
+        this.numberingMap = {};
     }
 
     setImageMode(mode: 'base64' | 'skip') {
@@ -204,6 +206,76 @@ class OOXMLConverter {
     }
 
 
+    /**
+     * 解析 numbering.xml（编号定义）
+     * numberingMap 结构: { numId: { ilvl: numFmt } }
+     * 例如: { "1": { "0": "decimal", "1": "lowerLetter" }, "2": { "0": "bullet" } }
+     */
+    parseNumbering(numberingXml: string): Record<string, Record<string, string>> {
+        try {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(numberingXml, 'text/xml');
+            const map: Record<string, Record<string, string>> = {};
+
+            // 解析抽象编号定义（w:abstractNum）
+            const abstractNumMap: Record<string, Record<string, string>> = {};
+            const abstractNums = doc.getElementsByTagName('w:abstractNum');
+            for (let i = 0; i < abstractNums.length; i++) {
+                const an = abstractNums[i];
+                const abstractNumId = an.getAttribute('w:abstractNumId');
+                if (!abstractNumId) continue;
+                const lvls: Record<string, string> = {};
+                const lvlNodes = an.getElementsByTagName('w:lvl');
+                for (let j = 0; j < lvlNodes.length; j++) {
+                    const lvl = lvlNodes[j];
+                    const ilvl = lvl.getAttribute('w:ilvl');
+                    const numFmtNode = lvl.getElementsByTagName('w:numFmt')[0];
+                    if (ilvl !== null && numFmtNode) {
+                        lvls[ilvl] = numFmtNode.getAttribute('w:val') ?? 'decimal';
+                    }
+                }
+                abstractNumMap[abstractNumId] = lvls;
+            }
+
+            // 解析编号实例（w:num），链接到抽象编号
+            const nums = doc.getElementsByTagName('w:num');
+            for (let i = 0; i < nums.length; i++) {
+                const num = nums[i];
+                const numId = num.getAttribute('w:numId');
+                if (!numId) continue;
+
+                const abstractNumIdNode = num.getElementsByTagName('w:abstractNumId')[0];
+                if (!abstractNumIdNode) continue;
+                const abstractNumId = abstractNumIdNode.getAttribute('w:val');
+                if (!abstractNumId || !abstractNumMap[abstractNumId]) continue;
+
+                // 合并：以抽象编号定义为基准，再用实例中的覆盖（如果有 lvlOverride）
+                const lvls: Record<string, string> = { ...abstractNumMap[abstractNumId] };
+
+                const lvlOverrideNodes = num.getElementsByTagName('w:lvlOverride');
+                for (let j = 0; j < lvlOverrideNodes.length; j++) {
+                    const lo = lvlOverrideNodes[j];
+                    const ilvl = lo.getAttribute('w:ilvl');
+                    if (ilvl === null) continue;
+                    const lvlNode = lo.getElementsByTagName('w:lvl')[0];
+                    if (lvlNode) {
+                        const numFmtNode = lvlNode.getElementsByTagName('w:numFmt')[0];
+                        if (numFmtNode) {
+                            lvls[ilvl] = numFmtNode.getAttribute('w:val') ?? lvls[ilvl] ?? 'decimal';
+                        }
+                    }
+                }
+
+                map[numId] = lvls;
+            }
+
+            return map;
+        } catch (error) {
+            console.error('Parse numbering failed:', error);
+            return {};
+        }
+    }
+
     parseStyles(stylesXml: string): Record<string, string> {
         try {
             const parser = new DOMParser();
@@ -314,6 +386,20 @@ class OOXMLConverter {
                                 stylesXml = new XMLSerializer().serializeToString(xmlData.childNodes[j]);
                                 break;
                             }
+                        }
+                    }
+                } else if (name === '/word/numbering.xml') {
+                    const xmlData = part.getElementsByTagNameNS(pkgNs, 'xmlData')[0];
+                    if (xmlData) {
+                        let numberingXml = '';
+                        for (let j = 0; j < xmlData.childNodes.length; j++) {
+                            if (xmlData.childNodes[j].nodeType === 1) {
+                                numberingXml = new XMLSerializer().serializeToString(xmlData.childNodes[j]);
+                                break;
+                            }
+                        }
+                        if (numberingXml) {
+                            this.numberingMap = this.parseNumbering(numberingXml);
                         }
                     }
                 } else if (name && name.startsWith('/word/media/')) {
@@ -995,23 +1081,9 @@ class OOXMLConverter {
         const numId = numIdNode.getAttribute('w:val');
         const ilvl = ilvlNode?.getAttribute('w:val') ?? '0';
 
-        // 尝试从 numbering.xml 中读取 numFmt（Flat OPC 中通常已展开）
-        // 若找不到则降级：有 numPr 但无法确定格式，默认返回空字符串（→ LB）
-        const numFmtNodes = doc.getElementsByTagName('w:numFmt');
-        for (let i = 0; i < numFmtNodes.length; i++) {
-            const nf = numFmtNodes[i];
-            // 找到对应 numId + ilvl 的定义
-            const lvlOverride = nf.parentNode as Element | null;
-            if (!lvlOverride) continue;
-
-            const lvlVal = lvlOverride.getAttribute('w:ilvl');
-            const abstractNumNode = lvlOverride.parentNode as Element | null;
-            if (!abstractNumNode) continue;
-
-            const numIdAttr = abstractNumNode.getAttribute('w:numId');
-            if (numIdAttr === numId && lvlVal === ilvl) {
-                return nf.getAttribute('w:val') ?? '';
-            }
+        // 从 numberingMap 查询 numId + ilvl 对应的 numFmt
+        if (numId && this.numberingMap[numId] && this.numberingMap[numId][ilvl]) {
+            return this.numberingMap[numId][ilvl];
         }
 
         // 降级：有 numPr 但找不到格式定义时返回空字符串
@@ -1165,6 +1237,162 @@ class OOXMLConverter {
         return { result: out, paragraphIndex: pIdx, tableIndex: tIdx };
     }
 
+    /**
+     * 将数字转换为字母序列（a, b, c, ..., z, aa, ab, ...）
+     * @param num 数字（从 1 开始）
+     * @param upperCase 是否大写
+     */
+    private numberToLetters(num: number, upperCase: boolean): string {
+        let result = '';
+        let n = num;
+        while (n > 0) {
+            n--;
+            result = String.fromCharCode((upperCase ? 65 : 97) + (n % 26)) + result;
+            n = Math.floor(n / 26);
+        }
+        return result;
+    }
+
+    /**
+     * 将数字转换为罗马数字（I, II, III, IV, ...）
+     * @param num 数字（从 1 开始），最大支持 3999
+     */
+    private numberToRoman(num: number): string {
+        const values = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1];
+        const symbols = ['M', 'CM', 'D', 'CD', 'C', 'XC', 'L', 'XL', 'X', 'IX', 'V', 'IV', 'I'];
+        let result = '';
+        let n = num;
+        for (let i = 0; i < values.length; i++) {
+            while (n >= values[i]) {
+                result += symbols[i];
+                n -= values[i];
+            }
+        }
+        return result;
+    }
+
+    /**
+     * 将数字转换为中文小写数字（一、二、三、...）
+     * 支持 1-9999
+     */
+    private numberToChinese(num: number): string {
+        const digits = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+        const units = ['', '十', '百', '千'];
+        if (num === 0) return '零';
+        if (num < 0 || num > 9999) return num.toString();
+
+        let result = '';
+        let n = num;
+        let unitIndex = 0;
+        let zeroFlag = false;
+        while (n > 0) {
+            const d = n % 10;
+            if (d === 0) {
+                zeroFlag = true;
+            } else {
+                if (zeroFlag) {
+                    result = '零' + result;
+                    zeroFlag = false;
+                }
+                result = digits[d] + (unitIndex > 0 ? units[unitIndex] : '') + result;
+            }
+            n = Math.floor(n / 10);
+            unitIndex++;
+        }
+        // 处理"一十" → "十"
+        if (num >= 10 && num < 20 && result.startsWith('一')) {
+            result = result.substring(1);
+        }
+        return result;
+    }
+
+    /**
+     * 将数字转换为中文大写数字（壹、贰、叁、...）
+     * 支持 1-9999
+     */
+    private numberToChineseTraditional(num: number): string {
+        const digits = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
+        const units = ['', '拾', '佰', '仟'];
+        if (num === 0) return '零';
+        if (num < 0 || num > 9999) return num.toString();
+
+        let result = '';
+        let n = num;
+        let unitIndex = 0;
+        let zeroFlag = false;
+        while (n > 0) {
+            const d = n % 10;
+            if (d === 0) {
+                zeroFlag = true;
+            } else {
+                if (zeroFlag) {
+                    result = '零' + result;
+                    zeroFlag = false;
+                }
+                result = digits[d] + (unitIndex > 0 ? units[unitIndex] : '') + result;
+            }
+            n = Math.floor(n / 10);
+            unitIndex++;
+        }
+        if (num >= 10 && num < 20 && result.startsWith('壹')) {
+            result = result.substring(1);
+        }
+        return result;
+    }
+
+    /**
+     * 根据 numFmt 将列表序号转换为对应的显示格式
+     * @param num 列表序号（从 1 开始）
+     * @param numFmt OOXML 编号格式（decimal, lowerLetter, upperLetter, lowerRoman, upperRoman, bullet, none 等）
+     */
+    private formatListNumber(num: number, numFmt: string | null): string {
+        switch (numFmt) {
+            case 'decimal':
+                return num.toString();
+            case 'lowerLetter':
+                return this.numberToLetters(num, false);
+            case 'upperLetter':
+                return this.numberToLetters(num, true);
+            case 'lowerRoman':
+                return this.numberToRoman(num).toLowerCase();
+            case 'upperRoman':
+                return this.numberToRoman(num);
+            case 'ordinal':
+                // 英文序数词（1st, 2nd, 3rd, 4th, ...）
+                if (num % 100 >= 11 && num % 100 <= 13) return num + 'th';
+                switch (num % 10) {
+                    case 1: return num + 'st';
+                    case 2: return num + 'nd';
+                    case 3: return num + 'rd';
+                    default: return num + 'th';
+                }
+            case 'decimalZero':
+                // 01, 02, 03, ...（补零到两位数）
+                return num.toString().padStart(2, '0');
+            case 'ideographDigital':
+            case 'chineseCounting':
+                // 一、二、三、...
+                return this.numberToChinese(num);
+            case 'ideographLegalTraditional':
+            case 'chineseLegalSimplified':
+                // 壹、贰、叁、...
+                return this.numberToChineseTraditional(num);
+            case 'numberInDash':
+            case 'decimalEnclosedCircle':
+                // ①、②、③、...（带圈数字）
+                if (num >= 1 && num <= 20) {
+                    return String.fromCharCode(9311 + num);
+                }
+                return num.toString();
+            case 'bullet':
+            case 'none':
+            case '':
+                return num.toString();
+            default:
+                return num.toString();
+        }
+    }
+
     // 处理单个段落节点，返回格式化后的文本行（不含尾部换行）
     private async processParagraph(node: Element, displayIndex: number, doc: Document): Promise<string> {
         const prefix = this.showParagraphNumber ? `§${displayIndex}|` : '';
@@ -1224,7 +1452,8 @@ class OOXMLConverter {
                 this.lastListType = styleTag;
             }
             listNumber = this.listCounter;
-            finalTag = `${styleTag}|${this.listCounter}`;
+            const formattedNum = this.formatListNumber(this.listCounter, numFmt);
+            finalTag = `${styleTag}|${formattedNum}`;
         } else {
             this.listCounter = 0;
             this.lastListType = null;
@@ -1415,6 +1644,7 @@ class OOXMLConverter {
         this.listCounter = 0;
         this.lastListType = null;
         this.includeTableParagraphs = true;
+        this.numberingMap = {};
     }
 }
 

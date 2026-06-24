@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from 'chat-list/components/ui/popover';
 import { Button } from 'chat-list/components/ui/button';
-import { ChevronDown, RefreshCw, Settings, X } from 'lucide-react';
+import { ChevronDown, RefreshCw, Settings, X, Star } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { cn } from 'chat-list/lib/utils';
 import useChatState from 'chat-list/hook/useChatState';
@@ -28,6 +28,11 @@ interface Model {
     name: string;
     context_length?: number;
     pricing?: Pricing;
+    needCredits?: string[];
+    credits?: number;
+    version?: string;
+    provider?: string;
+    baseUrl?: string;
 }
 
 
@@ -41,24 +46,24 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
     const [loading, setLoading] = useState(false);
     const [models, setModels] = useState<Model[]>([]);
 
-    const { model, provider, setModel, setProvider } = useChatState();
+    const { model, provider, setModel, setProvider, user } = useChatState();
 
     const getModelsByProvider = async () => {
         return await getCustomModels();
     }
 
-    const handleModelSelect = async (model: any) => {
-        setSelectedModel(model.name);
-        setModel(model.name);
-        setProvider(model.provider);
-        const id = `${model.provider}_${model.name}`;
+    const handleModelSelect = async (sel: any) => {
+        setSelectedModel(sel.name);
+        setModel(sel.id);
+        setProvider(sel.provider);
+        const id = `${sel.provider}_${sel.id}`;
         await setCurrentModelConfigId(id);
 
         await setModelConfig(id, {
-            provider: model.provider,
-            model: model.name,
+            provider: sel.provider,
+            model: sel.id,
             apiKey: 'apikey',
-            baseUrl: model.baseUrl || '',
+            baseUrl: sel.baseUrl || '',
             custom: true
         });
 
@@ -66,6 +71,10 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
     };
 
     const renderModelList = (item: any) => {
+        const currentVersion = user?.version || '';
+        const needCredits = item.needCredits?.includes(currentVersion);
+        const isSallyProvider = item.provider === 'sally';
+
         return (
             <div key={item.id}
                 className={cn("cursor-pointer transition-all duration-200 hover:bg-primary/10 px-3 py-2 border-b border-slate-100 last:border-b-0",
@@ -77,8 +86,22 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                 onClick={() => handleModelSelect(item)}
             >
                 <div className="flex flex-row items-center font-bold text-sm select-none justify-between">
-                    <span className='flex-1 flex flex-row items-center'>
-                        {item.name || item.model}
+                    <span className='flex-1 flex flex-row items-center overflow-hidden'>
+                        <span className="truncate">{item.name || item.model}</span>
+                        {
+                            isSallyProvider && needCredits && (
+                                <span className="flex flex-row items-center ml-2 text-xs font-normal">
+                                    {item.credits} <Star height={14} width={14} className="ml-0.5" />
+                                </span>
+                            )
+                        }
+                        {
+                            isSallyProvider && !needCredits && (
+                                <Badge variant="outline" className="ml-2 text-xs font-normal">
+                                    Unlimited
+                                </Badge>
+                            )
+                        }
                     </span>
                     <Badge variant="outline" className="ml-2">
                         {item.provider}
@@ -97,14 +120,17 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
     const getCustomModels = async () => {
         try {
             const options = await getUserModels();
-            const mods = [];
+            const mods: Model[] = [];
             for (let i = 0; i < options.length; i++) {
                 const item = options[i];
                 mods.push({
                     id: item.id,
-                    name: item.model,
-                    provider: item.provider,
+                    name: item.name || item.model,
+                    provider: item.provider || '',
                     baseUrl: item.baseUrl,
+                    needCredits: item.needCredits || [],
+                    credits: item.credits || 0,
+                    version: item.version || '',
                 });
             }
             return mods;
@@ -132,23 +158,23 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
         if (list.length > 0) {
             let mod;
             if (model) {
-                mod = list.find(m => m.name === model);
+                mod = list.find(m => m.id === model) || list.find(m => m.name === model);
                 if (!mod) {
                     mod = list[0];
                 }
             } else {
                 mod = list[0];
             }
-            setModel(mod.name);
+            setModel(mod.id);
             setSelectedModel(mod.name);
             setProvider(mod.provider);
 
-            const id = `${mod.provider}_${mod.name}`;
+            const id = `${mod.provider}_${mod.id}`;
             await setCurrentModelConfigId(id);
 
             await setModelConfig(id, {
                 provider: mod.provider,
-                model: mod.name,
+                model: mod.id,
                 apiKey: 'apikey',
                 baseUrl: mod.baseUrl || '',
                 custom: true
@@ -157,14 +183,17 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
     }
 
     useEffect(() => {
+        if (!user?.isAuthenticated) {
+            return;
+        }
         init();
-    }, [model])
+    }, [model, user?.isAuthenticated])
 
     return (
         <div className="w-full max-w-md">
             <Popover open={open} onOpenChange={setOpen}>
                 <PopoverTrigger asChild >
-                    <Button variant="ghost" className={cn("flex items-center justify-start h-6 px-2 min-w-[90px] max-w-[140px] rounded-full", className)}>
+                    <Button variant="ghost" className={cn("flex items-center justify-start h-6 px-2 min-w-[90px] max-w-[200px] rounded-full", className)}>
                         <Tooltip tip={model} className='flex-1'>
                             <span className="truncate text-left">
                                 {selectedModel ? `${selectedModel}` : "Select a model"}
@@ -177,8 +206,8 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                             )} />
                     </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-full p-0 relative shadow-xl" align="start" collisionPadding={12}>
-                    <div className="flex flex-col max-h-[40vh] min-h-[160px] w-[280px]">
+                <PopoverContent className="w-full p-0 relative shadow-xl" align="center" collisionPadding={12}>
+                    <div className="flex flex-col max-h-[40vh] min-h-[160px] w-[320px] pb-2">
                         <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100">
                             <h2 className="text-sm font-semibold">Model</h2>
                             <div className="flex items-center gap-2">
@@ -229,7 +258,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                         }
                         {
                             (!loading && models.length > 0) && (
-                                <div className="pt-0 flex-1 overflow-auto">
+                                <div className="pt-0 flex-1 overflow-auto pb-2">
                                     {models.map((model) => (
                                         renderModelList(model)
                                     ))}

@@ -34,6 +34,21 @@ async function resolveUserFromLicense(): Promise<UserInfo | null> {
     return cachedUserData.userData;
   }
 
+  // First try online token
+  const { hasToken, getCachedUserState } = await import('../service/online-auth');
+  const online = await hasToken();
+  if (online) {
+    const userState = await getCachedUserState();
+    if (userState && userState.email) {
+      const email = userState.email;
+      const version = userState.version || 'basic';
+      const userData: UserInfo = { email, version, expiry: userState.exp };
+      cachedUserData = { userData, expiresAt: now + 60_000 };
+      return userData;
+    }
+  }
+
+  // Fallback to offline RSA verification
   const { getAccessKey } = await import('../service/access');
   const { verifyLicense } = await import('../utils/license');
   const token = await getAccessKey(SYSTEM_ACTIVATION_KEY);
@@ -43,7 +58,6 @@ async function resolveUserFromLicense(): Promise<UserInfo | null> {
   if (!result.valid) return null;
 
   const licenseData = result.data || {};
-  // const licensedTo = licenseData.user || 'unknown';
   const email =  licenseData.user;
   const version = licenseData.features?.includes('pro') ? 'pro' : 'basic';
 
@@ -76,7 +90,7 @@ async function authPlugin(fastify: FastifyInstance) {
     if (!userData) {
       return reply.code(401).send({
         code: 401,
-        message: 'Software not activated. Call /auth/activate first.',
+        message: 'Software not activated. Call /auth/activate or /auth/login first.',
       });
     }
 

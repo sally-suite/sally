@@ -4,16 +4,103 @@ import { chatProxy, chatStreamProxy } from '../llm/chat_proxy';
 import { getModelConfig } from '../service/model';
 import { getOpenaiInstance } from '../service/openai';
 import { buildModelOptions } from '../llm/model-config';
+import { hasToken, proxyToSally, proxyToSallyStream, getCachedUserState } from '../service/online-auth';
+
+/**
+ * Forward a ReadableStream to Fastify reply (for SSE streaming)
+ */
+async function forwardStream(webResponse: Response, reply: any) {
+  const reader = webResponse.body?.getReader();
+  if (!reader) {
+    return reply.status(500).send({ error: 'Failed to create stream' });
+  }
+
+  reply.raw.writeHead(200, {
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache',
+    'Connection': 'keep-alive',
+  });
+
+  const pump = async () => {
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) {
+          reply.raw.end();
+          break;
+        }
+        reply.raw.write(value);
+      }
+    } catch (err) {
+      console.error('Stream error:', err);
+      reply.raw.end();
+    }
+  };
+
+  pump();
+  return reply.hijack();
+}
+
+/**
+ * Proxy chat request to the online sally.bot service
+ * For streaming (stream: true), returns a ReadableStream Response.
+ * For non-streaming, returns the parsed JSON data.
+ */
+async function proxyToSallyChat(body: any) {
+  const { messages, model, stream, tools, temperature, max_tokens, response_format, enable_thinking } = body;
+  const userState = await getCachedUserState();
+  const version = userState?.version || '';
+  const email = userState?.email || '';
+  const requestBody = {
+    messages,
+    model,
+    stream,
+    tools: (tools && tools.length > 0) ? tools : undefined,
+    temperature,
+    max_tokens,
+    response_format,
+    enable_thinking
+  };
+  const opts = { headers: { email, version } };
+
+  if (stream) {
+    // For streaming, get a raw Response with ReadableStream
+    return proxyToSallyStream('/api/chat_proxy', { body: requestBody, ...opts });
+  }
+
+  // For non-streaming, use proxyToSally which returns parsed JSON from the Sally API
+  // The online /api/chat_proxy returns raw OpenAI-format JSON (not wrapped in {code, data})
+  const result = await proxyToSally('/api/chat_proxy', { body: requestBody, ...opts });
+  return result;
+}
 
 export async function chatProxyRoutes(fastify: FastifyInstance) {
   // POST /api/chat_proxy
   fastify.post('/chat_proxy', async (request, reply) => {
     const body = request.body as any;
-
     const {
       agent, messages, model, provider, tools, temperature, max_tokens, stream, response_format, enable_thinking, ...rest
     } = body as IChatRequest;
 
+    // If provider is 'sally', proxy to the online sally.bot service
+    if (provider === 'sally' || provider === 'online') {
+      const online = await hasToken();
+      if (!online) {
+        return reply.code(401).send({ code: 401, message: 'No online activation token found. Please activate online first.' });
+      }
+
+      if (stream) {
+        // For streaming, proxyToSallyChat returns a raw Response object
+        const sallyResp = await proxyToSallyChat({ messages, model, stream, tools, temperature, max_tokens, response_format, enable_thinking });
+        return forwardStream(sallyResp as Response, reply);
+      }
+
+      // For non-streaming, proxyToSallyChat returns the parsed result
+      const result = await proxyToSallyChat({ messages, model, stream, tools, temperature, max_tokens, response_format, enable_thinking });
+      return result;
+    }
+
+    // Standard flow: use locally configured provider/model
     const config = await getModelConfig(provider, model);
     const openaiInstance = await getOpenaiInstance(config.apiKey, config.baseUrl);
 
@@ -32,36 +119,7 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
         openaiInstance
       );
 
-      // Forward the stream to Fastify reply
-      const reader = webResponse.body?.getReader();
-      if (!reader) {
-        return reply.status(500).send({ error: 'Failed to create stream' });
-      }
-
-      reply.raw.writeHead(200, {
-        'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-cache',
-        'Connection': 'keep-alive',
-      });
-
-      const pump = async () => {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) {
-            reply.raw.end();
-            break;
-          }
-          reply.raw.write(value);
-        }
-      };
-
-      pump().catch((err) => {
-        console.error('Stream error:', err);
-        reply.raw.end();
-      });
-
-      // Don't send a response from the handler - we handle it manually
-      return reply.hijack();
+      return forwardStream(webResponse, reply);
     }
 
     const result = await chatProxy(
