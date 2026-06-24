@@ -47,6 +47,13 @@ for (const appFile of appFiles) {
 
   console.log(`正在处理 ${appFile}...`);
 
+  // 0. 如果已存在同名 zip 文件，先删除（避免更新模式下残留旧文件）
+  const destZipPath = path.join(packOsDir, zipName);
+  if (fs.existsSync(destZipPath)) {
+    fs.unlinkSync(destZipPath);
+    console.log(`已删除旧的压缩包 ${zipName}`);
+  }
+
   // 1. 将安装包文件拷贝到 pack/${osType} 目录
   fs.copyFileSync(appPath, destAppPath);
 
