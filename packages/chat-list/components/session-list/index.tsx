@@ -4,11 +4,11 @@ import useChatState from 'chat-list/hook/useChatState';
 import Loading from 'chat-list/components/loading';
 import {
     getSessionsPaginated,
-    Session,
     deleteSession,
     clearAllSessions,
     searchSessions,
-} from 'chat-list/service/history';
+} from 'chat-list/service/session';
+import { Session } from 'chat-list/service/db';
 import imageStore from 'chat-list/utils/image';
 import {
     History,
@@ -119,6 +119,17 @@ export default function SessionList({ trigger }: ISessionListProps) {
         if (open) {
             loadSessions();
         }
+    }, [open, loadSessions]);
+
+    // Listen for chat history changes to refresh when data is saved
+    useEffect(() => {
+        const handleChange = () => {
+            if (open) {
+                loadSessions();
+            }
+        };
+        window.addEventListener('chat_history_changed', handleChange);
+        return () => window.removeEventListener('chat_history_changed', handleChange);
     }, [open, loadSessions]);
 
     // ── Infinite scroll ────────────────────────────────────────────────────

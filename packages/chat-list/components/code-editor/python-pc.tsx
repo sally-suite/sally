@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { python } from '@codemirror/lang-python';
 import Folder from './Folder';
 import { clearFolder, createXlsxFile, prepareFolder, writeFile } from 'chat-list/tools/sheet/python/util';
-import Markdown, { replaceImageLinks } from "../markdown/plain";
+import Markdown from "../markdown/plain";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
 import MarkEdit from './MarkEdit';
 import Console from './Console';
@@ -301,7 +301,7 @@ function App({
         return actionState[p.id].content;
       }
     }).join('\n\n');
-    const md = replaceImageLinks(mark);
+    const md = (mark);
     download(md);
   };
   const downloadJupyter = () => {
@@ -310,9 +310,9 @@ function App({
       if (type == 'code') {
         const code = actionState[p.id].code;
         const result = actionState[p.id].result;
-        return { code, result: replaceImageLinks(result) };
+        return { code, result: (result) };
       } else if (type == 'markdown') {
-        return { code: '', result: replaceImageLinks(actionState[p.id].content) };
+        return { code: '', result: (actionState[p.id].content) };
       }
     });
     const ipynb = generateIpynb(list);
@@ -329,7 +329,7 @@ function App({
         return actionState[p.id].content;
       }
     }).join('\n\n');
-    const md = replaceImageLinks(mark);
+    const md = (mark);
     copyByClipboard(md);
   };
   const copyJupyter = () => {
@@ -338,9 +338,9 @@ function App({
       if (type == 'code') {
         const code = actionState[p.id].code || '';
         const result = actionState[p.id].result || '';
-        return { code, result: replaceImageLinks(result) };
+        return { code, result: (result) };
       } else if (type == 'markdown') {
-        return { code: '', result: replaceImageLinks(actionState[p.id].content) };
+        return { code: '', result: (actionState[p.id].content) };
       }
     });
     const ipynb = generateIpynb(list);

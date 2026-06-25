@@ -401,11 +401,7 @@ export function addImageDefinition(target: PresSlide, opt: ImageProps): void {
 	let strImageData = opt.data || ''
 	const strImagePath = opt.path || ''
 
-	// STEP 0: Check for image in cache (if any)
-	if (strImagePath && target._imageCache) {
-		const cached = target._imageCache(strImagePath)
-		if (cached) strImageData = cached
-	}
+	// STEP 0: (removed - async cache is handled in encodeSlideMediaRels)
 
 	let imageRelId = getNewRelId(target)
 	const objectName = opt.objectName ? encodeXmlEntities(opt.objectName) : `Image ${target._slideObjects.filter(obj => obj._type === SLIDE_OBJECT_TYPES.image).length}`
@@ -1162,12 +1158,7 @@ export function addBackgroundDefinition(props: BackgroundProps, target: SlideLay
 
 	// B: Handle media
 	if (props && (props.path || props.data)) {
-		// B-1: Check for image in cache (if any)
-		if (props.path && target._imageCache) {
-			const cached = target._imageCache(props.path)
-			if (cached) props.data = cached
-		}
-
+		// B-1: (removed - async cache is handled in encodeSlideMediaRels)
 		// Allow the use of only the data key (`path` isnt reqd)
 		props.path = props.path || 'preencoded.png'
 		let strImgExtn = (props.path.split('.').pop() || 'png').split('?')[0] // Handle "blah.jpg?width=540" etc.

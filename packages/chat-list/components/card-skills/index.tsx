@@ -5,7 +5,7 @@ import { snakeToWords } from 'chat-list/utils';
 import { HelpCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Tooltip from '../tooltip';
-import { UserSkill } from 'chat-list/service/history';
+import { UserSkill } from 'chat-list/service/db';
 import { skillList } from 'chat-list/skills'
 export default function CardSkills() {
     const { t } = useTranslation(['base', 'skill']);

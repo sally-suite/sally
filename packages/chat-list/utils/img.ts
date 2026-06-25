@@ -242,15 +242,21 @@ export const searchImage = async (keyword: string, num = 1): Promise<string[]> =
 
 export const proxyImage = async (url: string): Promise<string> => {
     try {
-        const timeoutPromise = new Promise<string>((resolve) => {
-            setTimeout(() => resolve(''), 10000); // 超时10秒返回空字符串
-        });
-        console.log('proxyImage url', url);
-        const imageData = imageApi.get(url);
-        console.log(imageData)
-        if (imageData) {
-            return imageData
+        // 1. Check image cache first (sync, covers cached base64 in desktop mode)
+        const cached = await imageApi.get(url);
+        if (cached) {
+            return cached;
         }
+
+        // 2. For non-HTTP URLs (e.g. "/images/abc.png"), there's nothing more to do
+        if (!url.startsWith('http')) {
+            return '';
+        }
+
+        // 3. For HTTP URLs, proxy through the server
+        const timeoutPromise = new Promise<string>((resolve) => {
+            setTimeout(() => resolve(''), 10000);
+        });
 
         const imageProxyPromise = api.imageProxy({
             url
@@ -258,18 +264,17 @@ export const proxyImage = async (url: string): Promise<string> => {
             hideErrorAlert: true
         }).then(async (response) => {
             if (response) {
-                const blob: Blob = await response.blob();
+                const blob = await response.blob();
                 const base64Image = await blobToBase64Image(blob);
                 return base64Image;
             }
             return '';
-        }).catch((e) => {
-            console.log('imageProxyError', e);
+        }).catch(() => {
             return '';
         });
 
         return await Promise.race([imageProxyPromise, timeoutPromise]);
-    } catch (e) {
+    } catch {
         return '';
     }
 };

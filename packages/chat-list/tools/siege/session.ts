@@ -3,8 +3,8 @@ import {
     getSessionsPaginated,
     getAllSessions,
     getSession,
-    Session,
-} from 'chat-list/service/history';
+} from 'chat-list/service/session';
+import { Session } from 'chat-list/service/db';
 
 // ── arg parsing ────────────────────────────────────────────────────────────────
 

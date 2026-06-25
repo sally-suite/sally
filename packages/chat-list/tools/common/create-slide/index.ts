@@ -108,8 +108,8 @@ export const func = async ({
 
             try {
                 const pres = new pptxgen();
-                pres.imageCache = (path: string) => {
-                    const cache = images.get(path);
+                pres.imageCache = async (path: string) => {
+                    const cache = await images.get(path);
                     if (cache) {
                         return cache;
                     } else {
@@ -163,8 +163,8 @@ export const func = async ({
 
         // Create pptxgen instance and set image cache
         const pres = new pptxgen();
-        pres.imageCache = (path: string) => {
-            const cache = images.get(path);
+        pres.imageCache = async (path: string) => {
+            const cache = await images.get(path);
             if (cache) {
                 return cache;
             } else {

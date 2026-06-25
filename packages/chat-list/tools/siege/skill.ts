@@ -1,7 +1,7 @@
 
 import { ChatState } from 'chat-list/types/plugin';
 import { skillList } from 'chat-list/skills';
-import { deleteUserSkill } from 'chat-list/service/history';
+import { deleteUserSkill } from 'chat-list/service/skill';
 import { removeSkill } from 'chat-list/service/user-skill';
 
 export const handleSkillCommand = async (action: string, args: string[], context: ChatState): Promise<{ result: string, instruction?: string }> => {

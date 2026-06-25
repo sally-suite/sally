@@ -1,20 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import {
-    FolderOpen,
-    Trash2,
-    Loader2,
-    FileText,
-    Check,
-    Inbox,
-    FileUp,
-    Image,
-    Code,
-    FileSpreadsheet,
-    Search,
-    ExternalLink,
-} from "lucide-react";
-import { Button } from "chat-list/components/ui/button";
-import Tooltip from 'chat-list/components/tooltip';
+import { FolderOpen } from "lucide-react";
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { getProjectFileService, FileEntry } from 'chat-list/service/file';
@@ -22,8 +7,11 @@ import useChatState from 'chat-list/hook/useChatState';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import api from '@api/index';
+import FileList, { FileListHeader } from './file-list';
+import FileTree from './file-tree';
 
 type FileCategory = 'all' | 'image' | 'code' | 'excel' | 'word' | 'pdf';
+type ViewMode = 'list' | 'tree';
 
 interface IFileListViewerProps {
     className?: string;
@@ -32,20 +20,31 @@ interface IFileListViewerProps {
     title?: string;
 }
 
-const CATEGORIES: { key: FileCategory; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-    { key: 'all', label: 'All', icon: FolderOpen },
-    { key: 'image', label: 'Image', icon: Image },
-    { key: 'code', label: 'Code', icon: Code },
-    { key: 'excel', label: 'Excel', icon: FileSpreadsheet },
-    { key: 'word', label: 'Word', icon: FileText },
-    { key: 'pdf', label: 'PDF', icon: FileText },
-];
+// ─── helper functions ────────────────────────────────────
+
+function getFileCategory(filename: string): FileCategory {
+    const ext = filename.split('.').pop()?.toLowerCase() || '';
+    const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico'];
+    const codeExts = ['js', 'ts', 'jsx', 'tsx', 'py', 'java', 'c', 'cpp', 'h', 'hpp', 'cs', 'go', 'rs', 'rb', 'php', 'swift', 'kt', 'scala', 'sh', 'bash', 'zsh', 'ps1', 'bat', 'sql', 'html', 'css', 'scss', 'less', 'vue', 'svelte', 'gradle', 'cmake', 'makefile'];
+    const dataExts = ['json', 'xml', 'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf'];
+    const wordExts = ['doc', 'docx'];
+    const excelExts = ['xls', 'xlsx', 'csv'];
+    const pdfExts = ['pdf'];
+
+    if (imageExts.includes(ext)) return 'image';
+    if (codeExts.includes(ext) || dataExts.includes(ext)) return 'code';
+    if (excelExts.includes(ext)) return 'excel';
+    if (wordExts.includes(ext)) return 'word';
+    if (pdfExts.includes(ext)) return 'pdf';
+    return 'word';
+}
 
 export default function FileListViewer(props: IFileListViewerProps) {
     const { className, hideUpload, hideHeader, title } = props;
     const { t } = useTranslation(['base']);
     const { setText, currentProject, setDataContext } = useChatState();
     const { showAlert } = useAlert();
+    const [viewMode, setViewMode] = useState<ViewMode>('list');
     const [files, setFiles] = useState<FileEntry[]>([]);
     const [loading, setLoading] = useState(false);
     const [uploading, setUploading] = useState(false);
@@ -62,56 +61,12 @@ export default function FileListViewer(props: IFileListViewerProps) {
         return currentProject?.storage === 'local';
     }, [currentProject?.storage]);
 
-    // Helper to format file size
-    const formatBytes = (bytes?: number, decimals = 2) => {
-        if (!bytes) return '0 Bytes';
-        const k = 1024;
-        const dm = decimals < 0 ? 0 : decimals;
-        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
-    };
-
-    // Categorize a file by its extension
-    const getFileCategory = (filename: string): FileCategory => {
-        const ext = filename.split('.').pop()?.toLowerCase() || '';
-        const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico'];
-        const codeExts = ['js', 'ts', 'jsx', 'tsx', 'py', 'java', 'c', 'cpp', 'h', 'hpp', 'cs', 'go', 'rs', 'rb', 'php', 'swift', 'kt', 'scala', 'sh', 'bash', 'zsh', 'ps1', 'bat', 'sql', 'html', 'css', 'scss', 'less', 'vue', 'svelte', 'gradle', 'cmake', 'makefile'];
-        const dataExts = ['json', 'xml', 'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf'];
-        const wordExts = ['doc', 'docx'];
-        const excelExts = ['xls', 'xlsx', 'csv'];
-        const pdfExts = ['pdf'];
-
-        if (imageExts.includes(ext)) return 'image';
-        if (codeExts.includes(ext) || dataExts.includes(ext)) return 'code';
-        if (excelExts.includes(ext)) return 'excel';
-        if (wordExts.includes(ext)) return 'word';
-        if (pdfExts.includes(ext)) return 'pdf';
-        return 'word'; // txt, md, log etc. default to word group
-    };
-
-    // Map file extensions to icons
-    const getFileIcon = (filename: string) => {
-        const ext = filename.split('.').pop()?.toLowerCase() || '';
-        const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico'];
-        const codeExts = ['js', 'ts', 'jsx', 'tsx', 'py', 'java', 'c', 'cpp', 'h', 'hpp', 'cs', 'go', 'rs', 'rb', 'php', 'swift', 'kt', 'scala', 'sh', 'bash', 'zsh', 'ps1', 'bat', 'sql', 'html', 'css', 'scss', 'less', 'vue', 'svelte', 'gradle', 'cmake', 'makefile'];
-        const dataExts = ['json', 'xml', 'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf'];
-        const excelExts = ['xls', 'xlsx', 'csv'];
-
-        if (imageExts.includes(ext)) return Image;
-        if (codeExts.includes(ext) || dataExts.includes(ext)) return Code;
-        if (excelExts.includes(ext)) return FileSpreadsheet;
-        return FileText;
-    };
-
     // Filtered files based on selected category and search query
     const filteredFiles = useMemo(() => {
         let result = files;
-        // Apply category filter
         if (fileFilter !== 'all') {
             result = result.filter(f => getFileCategory(f.name) === fileFilter);
         }
-        // Apply search query filter
         if (searchQuery.trim()) {
             const q = searchQuery.trim().toLowerCase();
             result = result.filter(f => f.name.toLowerCase().includes(q));
@@ -133,19 +88,14 @@ export default function FileListViewer(props: IFileListViewerProps) {
 
     // Allowed file extensions for upload validation
     const ALLOWED_EXTENSIONS = new Set([
-        // Text & code files
         'txt', 'md', 'json', 'xml', 'yaml', 'yml', 'log', 'ini', 'cfg', 'conf',
         'js', 'ts', 'jsx', 'tsx', 'py', 'java', 'c', 'cpp', 'h', 'hpp', 'cs', 'go', 'rs',
         'rb', 'php', 'swift', 'kt', 'scala', 'sh', 'bash', 'zsh', 'ps1', 'bat',
         'sql', 'html', 'css', 'scss', 'less', 'vue', 'svelte',
         'toml', 'gradle', 'cmake', 'makefile',
-        // Word documents
         'doc', 'docx',
-        // Excel files
         'xls', 'xlsx', 'csv',
-        // PDF
         'pdf',
-        // Images
         'jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico',
     ]);
 
@@ -166,9 +116,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
         }
         if (showLoading) setLoading(true);
         try {
-            // Read dir recursively. Using recursive: true to show all project files.
             const list = await service.readDir('/', { recursive: true });
-            // Filter out directory entries, show files only
             setFiles(list.filter(f => !f.isDirectory) || []);
         } catch (error) {
             console.error('Failed to read files:', error);
@@ -299,11 +247,11 @@ export default function FileListViewer(props: IFileListViewerProps) {
 
     const handleOpenFile = async (path: string, e: React.MouseEvent) => {
         e.stopPropagation();
-        if (!currentProject?.id || !isLocalStorage) return;
+        if (!isLocalStorage) return;
 
         try {
             await api.fileOpen({
-                projectId: currentProject.id,
+                projectId: currentProject?.id,
                 filePath: path,
             });
         } catch (error) {
@@ -316,8 +264,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
         }
     };
 
-    // Build a context string that includes the project root path
-    // so the LLM knows the absolute location of selected files.
     const buildDataContext = (paths: string[]): string => {
         const rootLine = currentProject?.path
             ? `Project root: ${currentProject.path}`
@@ -329,14 +275,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
             : `Selected files:\n${fileLines}`;
     };
 
-    const buildTextContext = (paths: string[]): string => {
-        const rootLine = currentProject?.path
-            ? `Project root: ${currentProject.path}\n`
-            : '';
-        if (paths.length === 0) return '';
-        return rootLine + paths.join('\n');
-    };
-
     const toggleFileSelection = (path: string) => {
         const updated = new Set(selectedFiles);
         if (updated.has(path)) {
@@ -344,28 +282,35 @@ export default function FileListViewer(props: IFileListViewerProps) {
         } else {
             updated.add(path);
         }
-        const list = Array.from(updated).join(',')
-        setDataContext?.(buildDataContext(Array.from(updated)))
+        setDataContext?.(buildDataContext(Array.from(updated)));
         setSelectedFiles(updated);
     };
 
-    const onConfirmSelection = async () => {
-        const selectedList = Array.from(selectedFiles);
+    const handleBatchDelete = () => {
         const service = getProjectFileService();
+        if (!service || selectedFiles.size === 0) return;
 
-        if (service && selectedList.length > 0) {
-            setText?.(buildTextContext(selectedList));
-        }
-
-        window.dispatchEvent(new CustomEvent('project_files_selected', {
-            detail: {
-                project: currentProject,
-                files: selectedList
-            }
-        }));
+        const count = selectedFiles.size;
+        showAlert({
+            title: t('common.delete_files', 'Delete Files'),
+            description: t('common.confirm_delete_multiple', 'Are you sure you want to delete {{count}} selected files?', { count }),
+            confirmText: t('common.delete', 'Delete'),
+            cancelText: t('common.cancel', 'Cancel'),
+            onConfirm: async () => {
+                try {
+                    const paths = Array.from(selectedFiles);
+                    await Promise.all(paths.map(p => service.deleteFile(p)));
+                    setSelectedFiles(new Set());
+                    setDataContext?.(buildDataContext([]));
+                    await loadFiles();
+                } catch (error) {
+                    console.error('Failed to batch delete files:', error);
+                }
+            },
+        });
     };
 
-    const showUpload = !hideUpload //&& !isLocalStorage;
+    const showUpload = !hideUpload;
 
     return (
         <div className={cn("flex flex-col flex-1 overflow-hidden dark:bg-black", className)}>
@@ -388,162 +333,51 @@ export default function FileListViewer(props: IFileListViewerProps) {
 
             {currentProject ? (
                 <div className="flex flex-col flex-1 overflow-hidden">
+                    {/* Shared: upload + search + filter */}
+                    <FileListHeader
+                        files={files}
+                        fileFilter={fileFilter}
+                        searchQuery={searchQuery}
+                        searchInputRef={searchInputRef}
+                        onSearchChange={handleSearchChange}
+                        onFilterClick={handleFilterClick}
+                        showUpload={showUpload}
+                        uploading={uploading}
+                        dragOver={dragOver}
+                        fileInputRef={fileInputRef}
+                        onFileUpload={handleFileUpload}
+                        onDragOver={handleDragOver}
+                        onDragLeave={handleDragLeave}
+                        onDrop={handleDrop}
+                    />
 
-                    {/* File List Section */}
+                    {/* Content: list or tree */}
                     <div className="flex-1 overflow-y-auto min-h-0 dark:bg-black">
-                        {/* File Upload Section */}
-                        {showUpload && (
-                            <div className="flex-shrink-0 px-3 pt-3 dark:bg-black">
-                                <label
-                                    className={cn(
-                                        "flex flex-col items-center justify-center border-2 border-dashed rounded-lg py-3 px-2 cursor-pointer transition-all",
-                                        uploading ? "pointer-events-none opacity-60 border-gray-300 dark:border-slate-700 dark:bg-black" : "",
-                                        dragOver ? "border-primary bg-primary/5" : "border-gray-300 hover:bg-gray-50 hover:border-primary dark:border-slate-700 dark:bg-black dark:hover:bg-slate-800 dark:hover:border-primary"
-                                    )}
-                                    onDragOver={handleDragOver}
-                                    onDragLeave={handleDragLeave}
-                                    onDrop={handleDrop}
-                                >
-                                    {uploading ? (
-                                        <>
-                                            <Loader2 className="h-6 w-6 text-primary animate-spin mb-1" />
-                                            <span className="text-xs font-medium text-gray-600 dark:text-slate-400">{t('common.uploading', 'Uploading files...')}</span>
-                                        </>
-                                    ) : dragOver ? (
-                                        <>
-                                            <FileUp className="h-6 w-6 text-primary mb-1" />
-                                            <span className="text-xs font-semibold text-primary">{t('common.drop_files_here', 'Drop files here')}</span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <FileUp className="h-6 w-6 text-gray-400 dark:text-slate-500 mb-1 group-hover:text-primary" />
-                                            <span className="text-xs font-semibold text-gray-600 dark:text-slate-400">{t('common.upload_files', 'Click to upload files')}</span>
-                                            <span className="text-[10px] text-gray-400 dark:text-slate-500">{t('common.multi_file_support', 'Supports multi-file upload')}</span>
-                                        </>
-                                    )}
-                                    <input
-                                        ref={fileInputRef}
-                                        type="file"
-                                        multiple
-                                        className="hidden"
-                                        accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.md,.json,.xml"
-                                        onChange={(e) => handleFileUpload(e)}
-                                        disabled={uploading}
-                                    />
-                                </label>
-                            </div>
-                        )}
-
-                        {/* Search Input */}
-                        <div className='sticky top-0 z-10 bg-white dark:bg-black py-2'>
-                            <div className="relative mb-2 px-0 pt-0 mx-2 ">
-                                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400 dark:text-slate-500" />
-                                <input
-                                    ref={searchInputRef}
-                                    type="text"
-                                    value={searchQuery}
-                                    onChange={handleSearchChange}
-                                    placeholder="Search files..."
-                                    className="w-full pl-8 pr-3 py-1.5 rounded-md border border-gray-300 dark:border-slate-700 bg-white dark:bg-black text-xs text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
-                                />
-                            </div>
-
-                            {/* Category Filter Labels */}
-                            <div className="flex items-center gap-1 flex-wrap px-2">
-                                {CATEGORIES.map((cat) => {
-                                    const count = cat.key === 'all'
-                                        ? files.length
-                                        : files.filter(f => getFileCategory(f.name) === cat.key).length;
-                                    const Icon = cat.icon;
-                                    return (
-                                        <button
-                                            key={cat.key}
-                                            onClick={() => handleFilterClick(cat.key)}
-                                            className={cn(
-                                                "flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-colors",
-                                                fileFilter === cat.key && !searchQuery.trim()
-                                                    ? "bg-primary/10 text-primary"
-                                                    : "text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-                                            )}
-                                        >
-                                            <Icon className="h-3.5 w-3.5" />
-                                            <span>{cat.label}</span>
-                                            <span className="text-[10px] opacity-60">({count})</span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                        <div className="text-[10px] font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider mb-1.5 px-2">
-                            {t('common.files', 'Files')} ({filteredFiles.length})
-                        </div>
-
-                        {loading ? (
-                            <div className="flex justify-center items-center py-12">
-                                <Loader2 className="animate-spin h-6 w-6 text-primary" />
-                            </div>
-                        ) : filteredFiles.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center py-16 text-center px-3 dark:bg-black">
-                                <Inbox className="h-10 w-10 text-gray-300 dark:text-slate-600 mb-2" />
-                                <span className="text-sm text-gray-500 dark:text-slate-400 font-medium">{t('common.no_files', 'No files in this project')}</span>
-                                <span className="text-xs text-gray-400 dark:text-slate-500 mt-1">{t('common.no_files_desc', 'Upload documents, excel tables, or slides.')}</span>
-                            </div>
+                        {viewMode === 'list' ? (
+                            <FileList
+                                files={files}
+                                loading={loading}
+                                selectedFiles={selectedFiles}
+                                isLocalStorage={isLocalStorage}
+                                filteredFiles={filteredFiles}
+                                viewMode={viewMode}
+                                onToggleViewMode={() => setViewMode(m => m === 'list' ? 'tree' : 'list')}
+                                onToggleSelect={toggleFileSelection}
+                                onDeleteFile={handleDeleteFile}
+                                onOpenFile={handleOpenFile}
+                            />
                         ) : (
-                            <div className="space-y-0">
-                                {filteredFiles.map((item) => {
-                                    const isSelected = selectedFiles.has(item.path);
-                                    return (
-                                        <div
-                                            key={item.path}
-                                            onClick={() => toggleFileSelection(item.path)}
-                                            className={cn(
-                                                "flex items-center justify-between px-2 py-1.5 border-b transition-all cursor-pointer",
-                                                isSelected ? "bg-primary/5 border-primary dark:bg-primary/10" : "border-gray-100 dark:border-slate-800 dark:bg-black hover:bg-gray-50 dark:hover:bg-slate-800"
-                                            )}
-                                        >
-                                            <div className="flex items-center gap-2 truncate mr-2 min-w-0">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={isSelected}
-                                                    onChange={(e) => {
-                                                        e.stopPropagation();
-                                                        toggleFileSelection(item.path);
-                                                    }}
-                                                    className="h-3.5 w-3.5 rounded border-gray-300 dark:border-slate-600 dark:bg-slate-900 text-primary focus:ring-primary cursor-pointer flex-shrink-0"
-                                                />
-                                                {(() => {
-                                                    const Icon = getFileIcon(item.name);
-                                                    return <Icon className={cn("h-3.5 w-3.5 flex-shrink-0", isSelected ? "text-primary" : "text-gray-400 dark:text-slate-500")} />;
-                                                })()}
-                                                <div className="flex items-baseline gap-1.5 truncate min-w-0">
-                                                    <Tooltip tip={item.name}>
-                                                        <span className="text-xs font-medium text-gray-700 dark:text-slate-400 truncate">{item.name}</span>
-                                                    </Tooltip>
-                                                    <span className="text-[10px] text-gray-400 dark:text-slate-500 flex-shrink-0">{formatBytes(item.size)}</span>
-                                                </div>
-                                            </div>
-                                            <div className="flex items-center gap-0.5 flex-shrink-0">
-                                                {isLocalStorage && (
-                                                    <Tooltip tip={t('common.open_file', 'Open file')}>
-                                                        <button
-                                                            onClick={(e) => handleOpenFile(item.path, e)}
-                                                            className="p-1 text-gray-400 dark:text-slate-500 hover:text-primary rounded hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
-                                                        >
-                                                            <ExternalLink className="h-3.5 w-3.5" />
-                                                        </button>
-                                                    </Tooltip>
-                                                )}
-                                                <button
-                                                    onClick={(e) => handleDeleteFile(item.path, e)}
-                                                    className="p-1 text-gray-400 dark:text-slate-500 hover:text-red-500 rounded hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
-                                                >
-                                                    <Trash2 className="h-3.5 w-3.5" />
-                                                </button>
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
+                            <FileTree
+                                isLocalStorage={isLocalStorage}
+                                selectedFiles={selectedFiles}
+                                fileFilter={fileFilter}
+                                searchQuery={searchQuery}
+                                onToggleSelect={toggleFileSelection}
+                                onDeleteFile={handleDeleteFile}
+                                onOpenFile={handleOpenFile}
+                                viewMode={viewMode}
+                                onToggleViewMode={() => setViewMode(m => m === 'list' ? 'tree' : 'list')}
+                            />
                         )}
                     </div>
 
@@ -554,14 +388,18 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                 {t('common.selected_count', 'Selected {{count}} files', { count: selectedFiles.size })}
                             </div>
                             <div className="flex gap-2">
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    className="flex-1 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                                <button
                                     onClick={() => setSelectedFiles(new Set())}
+                                    className="flex-1 px-3 py-1.5 text-xs font-medium rounded-md border border-gray-300 dark:border-slate-700 text-gray-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
                                 >
                                     {t('common.clear', 'Clear')}
-                                </Button>
+                                </button>
+                                <button
+                                    onClick={() => handleBatchDelete()}
+                                    className="flex-1 px-3 py-1.5 text-xs font-medium rounded-md border border-transparent bg-red-600 text-white hover:bg-red-700 transition-colors"
+                                >
+                                    {t('common.delete_selected', 'Delete')} ({selectedFiles.size})
+                                </button>
                             </div>
                         </div>
                     )}

@@ -168,31 +168,37 @@ slide.addImage({
 
 IMAGES WITH ASPECT RATIO
 
-When an image URL contains `w` and `h` query parameters indicating the original pixel dimensions (e.g., `https://sally-image.app/79762_82jky6_hesqxe.png?w=779&h=464`), you should maintain the aspect ratio when displaying it on the slide. These images are guaranteed to exist — use them directly without validation.
+When context provides an image path (e.g., `/images/abc123_def456.png`), use that path **directly** as the `path` parameter in `addImage`. The system will resolve the image automatically at export time.
 
-**How to handle:**
-- Extract `w` and `h` from the URL query parameters.
-- Compute the aspect ratio, then set the display size proportionally.
-- Pass the full URL (including query parameters) directly to the `path` parameter.
+**Extracting dimensions:**
+Width/height info may be provided in the context in two formats:
+1. **Query params**: e.g., `?w=800&h=600`
+2. **Filename pattern**: e.g., `xxx_w_22_h_44.png`
+
+Extract `w` and `h` from whichever format is given, calculate the aspect ratio, then compute display dimensions that preserve it.
 
 ```javascript
-// Example: Image with w=800&h=600 in URL
-const imageUrl = "https://sally-image.app/79762_82jky6_hesqxe.png?w=800&h=600";
-const imgW = 800, imgH = 600; // extracted from URL query params
-const aspectRatio = imgW / imgH; // 800/600 ≈ 1.333
+// Example: parse w/h from query params
+const imageUrl = "/images/79762_hesqxe.png?w=800&h=600";
+const imgW = 800, imgH = 600; // extracted from query params
+const aspectRatio = imgW / imgH;
 const displayWidth = 4; // desired width in inches
-const displayHeight = displayWidth / aspectRatio; // ≈ 3 inches
+const displayHeight = displayWidth / aspectRatio;
 
 slide.addImage({
   path: imageUrl,
   x: 0.5, y: 0.8, w: displayWidth, h: displayHeight
 });
+
+// Or from filename pattern: xxx_w_22_h_44.png
+// const imgW = 22, imgH = 44;
 ```
 
 **Key points:**
-- Do NOT try to fetch or validate the image URL — just use it directly.
-- Always compute display dimensions from the aspect ratio to avoid distortion.
-- The `w` and `h` in the URL are the original image pixel dimensions, NOT the slide dimensions.
+- Use the original path from context without modification.
+- Extract `w` and `h` from wherever they are provided (query params or filename).
+- Always preserve aspect ratio to avoid image distortion.
+- For images without dimension info, set explicit `w` and `h` values in inches.
 
 ICONS:
 

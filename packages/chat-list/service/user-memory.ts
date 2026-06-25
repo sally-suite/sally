@@ -1,4 +1,4 @@
-import { saveUserMemory, getUserMemory, getAllUserMemories, deleteUserMemory, UserMemory } from './history';
+import { saveUserMemory, getUserMemory, getAllUserMemories, deleteUserMemory, UserMemory } from './memory';
 
 export const saveMemory = async (memory: UserMemory) => {
     return await saveUserMemory(memory);

@@ -111,6 +111,7 @@ export async function parseWord(file: File): Promise<string> {
     const markdown = await convertFlatOpcToMarkdown(ooxml, {
         imageMode: 'base64',
         onProcessImage: async ({ base64, path, mimeType, imageName }) => {
+            console.log('Processing image:', base64);
             const url = await image.set(base64);
             return url;
         }
@@ -263,3 +264,12 @@ export const uploadFile = async (
     if (!response.ok) throw new Error(data.error || 'Upload failed');
     return data.downloadUrl;
 };
+
+export function bufferToBase64(buffer: Uint8Array): string {
+    let binary = '';
+    const chunk = 8192;
+    for (let i = 0; i < buffer.length; i += chunk) {
+        binary += String.fromCharCode(...buffer.slice(i, i + chunk));
+    }
+    return btoa(binary);
+}

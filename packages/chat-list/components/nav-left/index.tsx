@@ -7,7 +7,8 @@ import { useNavigate } from 'react-router-dom';
 import Tooltip from '../tooltip';
 import Avatar from '../avatars';
 import { cn } from 'chat-list/lib/utils';
-import { getSessionsPaginated, Session, deleteSession, sessionDB } from 'chat-list/service/history';
+import { getSessionsPaginated, deleteSession, saveSession } from 'chat-list/service/session';
+import { Session } from 'chat-list/service/db';
 import imageStore from 'chat-list/utils/image';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
@@ -180,7 +181,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
             ...sess,
             pinned: !sess.pinned
         };
-        await sessionDB.saveSession(updated);
+        await saveSession(updated);
     };
 
     const toggleFilePanel = () => {

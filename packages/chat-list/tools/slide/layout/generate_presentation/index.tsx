@@ -26,7 +26,7 @@ export const func = async ({ title, text, list, image_url, notes, context }: { t
     let imgdata = null;
     if (image_url) {
         if (!image_url.startsWith('data:image')) {
-            const base64Img = imageStore.get(image_url);
+            const base64Img =await imageStore.get(image_url);
             if (base64Img) {
                 imgUrl = base64Img;
             }

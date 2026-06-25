@@ -102,6 +102,15 @@ const api = {
   sallyFileMkdir: 'POST /sally-file/mkdir',
   sallyFileExists: 'POST /sally-file/exists',
 
+  // Session history APIs
+  saveSession: 'POST /history/save_session',
+  getSession: 'GET /history/get_session/:id',
+  getSessions: 'POST /history/get_sessions',
+  searchSessions: 'POST /history/search_sessions',
+  deleteSession: 'POST /history/delete_session',
+  clearSessions: 'POST /history/clear_sessions',
+  getAllSessions: 'GET /history/get_all_sessions',
+
 };
 
 export default api;

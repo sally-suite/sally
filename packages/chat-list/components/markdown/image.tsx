@@ -109,6 +109,7 @@ export default function Image(props: any) {
     }
 
     const loadImage = async () => {
+        debugger;
         console.log('loadImage', props.src);
         if (hasTriedProxy.current) {
             setError('Image loading failed');
@@ -116,24 +117,19 @@ export default function Image(props: any) {
         }
         hasTriedProxy.current = true;
         const src = props.src;
+        debugger;
         try {
-            let imageData;
-            if (src.startsWith('http')) {
-                try {
-                    const result = await proxyImage(src);
-                    imageData = result || props.src;
-                } catch (e) {
-                    setError(e.message);
-                    setLoading(false);
-                    return;
-                }
+            debugger;
+            const result = await proxyImage(src);
+            if (result) {
+                imageCache.set(src, result);
+                setImageSrc(result);
+            } else {
+                setError('Image loading failed');
             }
-            imageCache.set(src, imageData);
-            setImageSrc(imageData);
             setLoading(false);
-        } catch (e) {
-            // fail('Sorry, insert failed. You can try copying the image to this document.')
-            setError(e.message);
+        } catch (e: any) {
+            setError(e?.message || 'Image loading failed');
             setLoading(false);
         }
     };

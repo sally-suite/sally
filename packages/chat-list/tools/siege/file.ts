@@ -763,12 +763,7 @@ export const handleFileCommand = async (
 
     if (isImageFile(meta.name)) {
         console.log('[file] image file detected', { path });
-        const buffer = await fs.readBinary(path);
-        const ext = meta.name.split('.').pop()?.toLowerCase() ?? 'png';
-        const mimeType = meta.mimeType || `image/${ext === 'jpg' ? 'jpeg' : ext}`;
-        const base64Url = `data:${mimeType};base64,${bufferToBase64(buffer)}`;
-        const url = await imageCache.set(base64Url);
-        return `**${meta.name}** (${formatFileSize(meta.size)})\n\n${url}`;
+        return `**${meta.name}** (${formatFileSize(meta.size)})\n\nYou can show ![${meta.name}](${path}) to user.`;
     }
 
     const text = await readFileAsText(fs, path, meta.name, meta.mimeType);

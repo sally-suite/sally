@@ -48,7 +48,7 @@ import { IAgent } from 'chat-list/types/agent';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
 import usePrompts from 'chat-list/hook/usePrompts';
 import imageStore from 'chat-list/utils/image';
-import { initDB, saveSession } from 'chat-list/service/history';
+import { initDB, saveSession } from 'chat-list/service/session';
 import Thinking from 'chat-list/components/thinking-message';
 import { MCPRegistry } from 'chat-list/mcp';
 import { SHOW_PRIVATE_STATE, SHEET_CHAT_SITE, MCP_GATEWAY_URL } from 'chat-list/config/site';
@@ -968,11 +968,20 @@ ${hint}`;
     setLocalStore('siege-tasks', tasks);
   }, [tasks]);
 
+  const prevStatusRef = useRef<IChatStatus>(status);
+
   useEffect(() => {
+    const prev = prevStatusRef.current;
+    prevStatusRef.current = status;
 
-    saveChatHistory();
-
-  }, [messages, plugin, model, viewMode, treeRef.current]);
+    // Only save when status transitions from non-done to done
+    // This prevents restore/messages changes from triggering a save
+    if (prev !== 'done' && status === 'done') {
+      if (messages.length > 0) {
+        saveChatHistory();
+      }
+    }
+  }, [status]);
 
   // MCP Connection Effect (HTTP JSON-RPC)
   useEffect(() => {

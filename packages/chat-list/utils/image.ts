@@ -1,3 +1,5 @@
+import { getProjectFileService } from "chat-list/service/file";
+
 export const hashString = (str: string): string => {
     let hash = 5381;
     for (let i = 0, len = str.length; i < len; i++) {
@@ -16,6 +18,14 @@ const normalizeKey = (key: string): string => {
         return encodeURIComponent(key);
     }
 };
+
+function ensureService() {
+    try {
+        return getProjectFileService();
+    } catch {
+        return null;
+    }
+}
 
 export const getImgSize = (
     base64Data: string
@@ -37,12 +47,24 @@ export const createImageCache = () => {
     const IMAGES = new Map<string, string>();
     const HASH_TO_KEY = new Map<string, string>();
 
-    // 生成更稳健的 hash（长度 + 内容哈希）
+    // Strip data URI prefix (e.g. "data:image/png;base64,") to get raw base64
+    const stripPrefix = (v: string): string => {
+        if (v.includes(';base64,')) {
+            return v.split(';base64,')[1] || v;
+        }
+        if (v.startsWith('data:')) {
+            return v.split(',')[1] || v;
+        }
+        return v;
+    };
+
+    // 生成更稳健的 hash（基于纯 base64，忽略 MIME 前缀）
     const makeHash = (value: string): string => {
-        const h1 = hashString(value);
+        const raw = stripPrefix(value);
+        const h1 = hashString(raw);
         // 用不同种子做二次哈希，降低碰撞概率
-        const h2 = hashString(value.split('').reverse().join(''));
-        return `${value.length}_${h1}_${h2}`;
+        const h2 = hashString(raw.split('').reverse().join(''));
+        return `${raw.length}_${h1}_${h2}`;
     };
 
     return {
@@ -69,12 +91,51 @@ export const createImageCache = () => {
             return targetKey;
         },
 
-        get(key: string): string {
-            if (!key) return '';
-            // ✅ 提取 basePath 作为查找 key（去掉 query 参数）
-            const basePath = key.split('?')[0];
-            const normalized = normalizeKey(basePath);
-            return IMAGES.get(basePath) ?? IMAGES.get(normalized) ?? '';
+        get:async function(key: string): Promise<string> {
+
+            try {
+
+                if (!key) return '';
+                // ✅ 提取 basePath 作为查找 key（去掉 query 参数）
+                const basePath = key.split('?')[0];
+                const normalized = normalizeKey(basePath);
+                const baes64str = IMAGES.get(basePath) ?? IMAGES.get(normalized) ?? '';
+                if (baes64str) {
+                    return baes64str;
+                }
+                // Path is known but base64 not yet loaded (shouldn't happen
+                // after load() completes, but return empty string gracefully)
+
+                const fs = ensureService();
+
+                if (!fs) {
+                    console.warn('[file] No project file service available');
+                    return 'No project selected. Please select a project first.';
+                }
+
+                const meta = await fs.stat(path);
+                if (!meta) {
+                    console.warn('[file] file not found', { path });
+                    return `File not found: ${path}`;
+                }
+
+                console.log('[file] read meta', { name: meta.name, size: meta.size, mimeType: meta.mimeType, isDirectory: meta.isDirectory });
+
+                if (meta.isDirectory) {
+                    console.log('[file] path is a directory, redirecting');
+                    return `"${path}" is a directory. Use **file --map ${path}** to list contents.`;
+                }
+                console.log('[file] image file detected', { path });
+                const buffer = await fs.readBinary(path);
+                console.log(buffer)
+                const ext = meta.name.split('.').pop()?.toLowerCase() ?? 'png';
+                const mimeType = `image/${ext === 'jpg' ? 'jpeg' : ext}`;
+                const base64Url = `data:${mimeType};base64,${bufferToBase64(buffer)}`;
+                return base64Url;
+            } catch (e) {
+                console.error('[file] error reading file', { path, e });
+                return `Error reading file: ${path}`;
+            }
         },
 
         clear() {

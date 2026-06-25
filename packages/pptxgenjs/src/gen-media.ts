@@ -45,12 +45,43 @@ export function encodeSlideMediaRels(layout: PresSlide | SlideLayout): Array<Pro
 		}
 	})
 
+	// Helper: Try to resolve image from async/sync cache
+	async function tryResolveImage(rel: ISlideRelMedia, layout: PresSlide | SlideLayout): Promise<boolean> {
+		if (!layout._imageCache || !rel.path) return false
+		try {
+			const result = layout._imageCache(rel.path)
+			if (result instanceof Promise) {
+				const resolved = await result
+				if (resolved) {
+					rel.data = resolved
+					return true
+				}
+			} else if (result) {
+				rel.data = result
+				return true
+			}
+		} catch (e) {
+			console.warn(`imageCache error for path: ${rel.path}`, e)
+		}
+		return false
+	}
+
 	// STEP 4: Read/Encode each unique media item
 	candidateRels
 		.filter(rel => !rel.isDuplicate)
 		.forEach(rel => {
 			imageProms.push(
 				(async () => {
+					if (!https) await loadNodeDeps()
+
+					// ──── Check async/sync cache first ────
+					if (await tryResolveImage(rel, layout)) {
+						candidateRels
+							.filter(dupe => dupe.isDuplicate && dupe.path === rel.path)
+							.forEach(dupe => (dupe.data = rel.data))
+						return 'done'
+					}
+
 					if (!https) await loadNodeDeps()
 
 					// ────────────  NODE LOCAL FILE  ────────────

@@ -11,10 +11,11 @@ import { CHART_NAME, PLACEHOLDER_TYPE, SHAPE_NAME, SLIDE_OBJECT_TYPES, TEXT_HALI
 /**
  * Image resolver function
  * - Takes an image path/URL and returns the cached base64 data, or undefined if not cached
+ * - Can be synchronous or asynchronous
  * @param path - image path or URL
  * @returns base64 data string, or undefined if not cached
  */
-export type ImageResolver = (path: string) => string | undefined
+export type ImageResolver = (path: string) => string | undefined | Promise<string | undefined>
 
 /**
  * Coordinate number - either:

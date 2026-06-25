@@ -29,7 +29,7 @@ export const func = async ({ reference, is_add_image, page_num, context }: { ref
             let imageBase64;
             if (page.image) {
                 if (!page.image.startsWith('data:image')) {
-                    const base64Img = imageStore.get(page.image);
+                    const base64Img = await imageStore.get(page.image);
                     if (base64Img) {
                         imageBase64 = base64Img;
                     }
