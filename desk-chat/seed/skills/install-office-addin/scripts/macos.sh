@@ -12,7 +12,7 @@ set -euo pipefail
 
 ADDIN_NAME="${1:-SallySuite}"
 CERT_URL="${2:-http://localhost:5893/certificates/rootCA.crt}"
-MANIFEST_URL="${3:-http://localhost:5893/manifest/office-addin.xml}"
+MANIFEST_URL="${3:-http://localhost:5893/api/manifest/office-addin.xml}"
 HTTPS_BASE="${4:-https://localhost:5894}"
 # 注意：端口号可通过环境变量 PORT（HTTP）/ HTTPS_PORT 配置，默认 5893/5894
 

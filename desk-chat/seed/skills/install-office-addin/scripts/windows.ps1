@@ -9,7 +9,7 @@
 
 param(
     [string]$CertUrl      = "http://localhost:5893/certificates/rootCA.crt",
-    [string]$ManifestUrl  = "http://localhost:5893/manifest/office-addin.xml",
+    [string]$ManifestUrl  = "http://localhost:5893/api/manifest/office-addin.xml",
     [string]$HttpsBase    = "https://localhost:5894",
     [string]$AddinName    = "SallySuite"
 )
