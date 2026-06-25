@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import useChatState from 'chat-list/hook/useChatState';
-import { Bookmark, MessageSquarePlus, Twitter, Youtube, Settings2, Trash2, Loader2 } from 'lucide-react';
-import ViewToggle from 'chat-list/components/view-toggle';
+import { MessageSquarePlus, Twitter, Youtube, Settings2, Trash2, Loader2 } from 'lucide-react';
 import ProjectPanel from 'chat-list/components/project-panel';
 import ProjectFilesPanel from 'chat-list/components/project-files-panel';
 import SessionList from 'chat-list/components/session-list';

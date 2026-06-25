@@ -246,6 +246,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
     };
 
     const handleOpenFile = async (path: string, e: React.MouseEvent) => {
+        console.log('handleOpenFile')
         e.stopPropagation();
         if (!isLocalStorage) return;
 

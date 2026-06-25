@@ -27,7 +27,6 @@ const DraggableElement: React.FC<{
   useEffect(() => {
     if (isDragging) {
       const handleDrag = (e: MouseEvent) => {
-        console.log('=====');
         onDrag(element.id, { x: e.movementX, y: e.movementY });
       };
       const handleDragEnd = () => {

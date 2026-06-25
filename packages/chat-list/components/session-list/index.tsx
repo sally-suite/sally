@@ -103,6 +103,7 @@ export default function SessionList({ trigger }: ISessionListProps) {
         setSessions([]);
         setPage(0);
         setHasMore(true);
+        console.log('loadSessions');
         try {
             const result = await getSessionsPaginated(0, ITEMS_PER_PAGE, currentProject?.id);
             setSessions(result ?? []);

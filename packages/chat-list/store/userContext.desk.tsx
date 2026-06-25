@@ -38,7 +38,6 @@ const UserProvider = ({ children }: any) => {
       setPoints(points);
 
     } catch (e) {
-      console.log('==========')
       // setLoading(true);
       // // if (e.code == 401) {
       // //   window.location.href = '/auth/signin';

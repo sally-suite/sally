@@ -186,10 +186,31 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
     const resolvedPath = resolveProjectPath(root, filePath);
     const safePath = validateRealPathWithinProject(root, resolvedPath);
-    const stat = await fs.stat(safePath);
-    if (stat.isDirectory()) return reply.code(400).send({ code: 400, data: null, message: 'Path is a directory' });
+    await fs.stat(safePath);
     await openWithSystemApp(safePath);
-    return { code: 0, data: null, message: 'File opened successfully' };
+    return { code: 0, data: null, message: 'Opened successfully' };
+  });
+
+  // POST /api/file/open-folder
+  fastify.post('/open-folder', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    const { projectId, dirPath } = request.body as any;
+    if ((projectId === undefined || projectId === null || projectId === '') || !dirPath) return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or dirPath' });
+
+    let root: string;
+    try {
+      root = await resolveProjectRoot(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+
+    const resolvedPath = resolveProjectPath(root, dirPath);
+    const safePath = validateRealPathWithinProject(root, resolvedPath);
+    const stat = await fs.stat(safePath);
+    if (!stat.isDirectory()) return reply.code(400).send({ code: 400, data: null, message: 'Path is not a directory' });
+    await openWithSystemApp(safePath);
+    return { code: 0, data: null, message: 'Folder opened successfully' };
   });
 
   // POST /api/file/delete

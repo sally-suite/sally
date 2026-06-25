@@ -14,6 +14,7 @@ import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import useChatState from 'chat-list/hook/useChatState';
 import FileListViewer from 'chat-list/components/file-list-viewer';
+import api from '@api/index';
 
 interface IProjectFilesPanelProps {
     className?: string;
@@ -25,12 +26,17 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
     const { currentProject } = useChatState();
     const [sheetOpen, setSheetOpen] = useState(false);
 
-    const handleOpenProjectFolder = () => {
-        if (!currentProject?.path) return;
-        const electronAPI = (window as any).electronAPI;
-        if (electronAPI?.openPath) {
-            electronAPI.openPath(currentProject.path);
+    const handleOpenProjectFolder = async () => {
+
+        if (typeof currentProject?.path == 'undefined') {
+            return;
         }
+
+        api.fileOpen({
+            projectId: currentProject?.id,
+            filePath: currentProject?.path,
+        })
+
     };
 
     return (
@@ -69,7 +75,7 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
                 </div>
 
                 {/* Project path bar — click to open in Finder/file-manager */}
-                {currentProject?.path && (
+                {currentProject?.storage == 'local' && currentProject?.path && (
                     <div
                         className="flex items-center gap-1 px-3 py-1.5 border-b text-[11px] text-gray-500 dark:text-slate-400 cursor-pointer hover:text-primary hover:bg-primary/5 transition-colors"
                         onClick={handleOpenProjectFolder}

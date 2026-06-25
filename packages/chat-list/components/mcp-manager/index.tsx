@@ -336,7 +336,6 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
                   className="block mt-0.5 text-blue-600 underline hover:text-blue-800 cursor-pointer"
                   onClick={(e) => {
                     e.stopPropagation();
-                    console.log('=========')
                     openUrl(server.authWebsite);
                   }}
                 >
