@@ -617,13 +617,13 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
           `   ${uncPath}`,
           '6. 在列表中找到该目录，勾选「显示在菜单中」',
           '7. 点击「确定」，再次完全重启 Word',
-          `8. 插入 → 我的加载项 → 共享文件夹 → 找到「${addinName}」并点击添加`,
+          `8. 文件 → 加载项 → 更多加载项 → 我的加载项 → 共享文件夹 → 找到「${addinName}」并点击添加`,
         ].join('\n')
       : null;
 
     const usageHint = process.platform === 'darwin'
-      ? '重启 Office 应用后，点击「插入」→「开发人员加载项」即可找到加载项。'
-      : `重启 Word 后，点击「插入」→「我的加载项」→「共享文件夹」，找到「${addinName}」并添加。`;
+      ? '重启 Office 应用后，点击「加载项」→「开发人员加载项」即可找到加载项。'
+      : `重启 Word 后，点击「加载项」→ 「更多加载项」→「我的加载项」→「共享文件夹」，找到「${addinName}」并添加。`;
 
     return reply.code(200).send({
       code: 0,
