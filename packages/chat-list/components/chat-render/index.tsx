@@ -188,7 +188,7 @@ const App = (props: IChatListProps) => {
 
   function renderInputContext() {
     if (docType == 'doc' || docType == 'slide' || docType == 'side' || docType == 'email') {
-      return  null;
+      return null;
     } else if (docType == 'sheet') {
       return (
         <CheckContext />
@@ -328,9 +328,14 @@ const App = (props: IChatListProps) => {
       onDrop={handleDrop}
     >
       {/* 浮动顶部居中的 ViewToggle */}
-      <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20">
-        <ViewToggle />
-      </div>
+      {
+        (messages?.length || 0) > 0 && (
+          <div className="absolute top-10 left-1/2 -translate-x-1/2 z-20">
+            <ViewToggle />
+          </div>
+        )
+      }
+
       {viewMode === 'tree' ? (
         /* ── 树形模式：左侧树 + 右侧聊天 ── */
         <div className='flex-1 flex flex-row overflow-hidden'>

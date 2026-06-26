@@ -136,7 +136,7 @@ const App = () => {
                 open ? 'translate-x-0' : '-translate-x-full',
                 isDesktop && sidebarCollapsed ? 'sm:-translate-x-full' : ''
             )}
-                style={{ width: isDesktop ? `${sidebarWidth}px` : '260px' }}
+                style={{ width: isDesktop ? `${sidebarWidth}px` : '260px', }}
             >
                 <LeftNavigation onOpen={(open) => setOpen(open)} onToggleCollapse={handleToggleCollapse} filePanelOpen={filePanelOpen} />
                 {isDesktop && (
@@ -159,12 +159,18 @@ const App = () => {
             )}
 
             <div className="flex-1 flex h-full flex-row justify-center overflow-auto relative dark:bg-black">
+                {/* Drag region for frameless window - pointer-events: none allows clicks through to underlying elements */}
+                <div
+                    className="absolute top-0 left-0 right-0 z-50 pointer-events-none"
+                    style={{ height: '32px', WebkitAppRegion: 'drag' } as React.CSSProperties}
+                />
                 {/* Expand button when sidebar is collapsed on desktop */}
                 {isDesktop && sidebarCollapsed && (
-                    <div className="fixed left-0 top-2 z-20">
+                    <div className="fixed left-0 top-10 z-[60]">
                         <button
                             onClick={handleToggleCollapse}
                             className="p-1.5 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-r-md shadow-sm hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-500 dark:text-slate-400 hover:text-primary transition-colors"
+                            style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
                             title="Expand sidebar"
                         >
                             <PanelLeftOpen size={16} />
@@ -176,7 +182,7 @@ const App = () => {
                     <span className="font-semibold text-sm dark:text-slate-100">Sally Chat</span>
                 </div>
                 <ChatRender className={cn(
-                    'h-full flex-1 pt-12 sm:pt-0 overflow-hidden'
+                    'h-full flex-1 pt-8 overflow-hidden'
                 )} />
                 <PreviewRender />
             </div>

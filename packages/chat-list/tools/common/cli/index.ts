@@ -1,10 +1,56 @@
+import React from 'react';
 import { ITool, ChatState } from 'chat-list/types/plugin';
 import api from "@api/index";
 import { buildChatMessage } from 'chat-list/utils';
+import { CardCliConfirm } from 'chat-list/components/card-cli-confirm';
+import { isProjectRelatedOperation } from './detect';
+
+/**
+ * Show a confirmation card to the user and return a Promise that
+ * resolves to true (approved) or false (cancelled).
+ */
+function requestUserApproval(
+    command: string,
+    reasonKey: string,
+    context: ChatState
+): Promise<boolean> {
+    const { appendMsg, deleteMsg } = context;
+    return new Promise<boolean>((resolve) => {
+        let cardMsg: any = null;
+
+        const handleOk = () => {
+            if (cardMsg) {
+                deleteMsg((cardMsg as any)._id);
+            }
+            resolve(true);
+        };
+
+        const handleCancel = () => {
+            if (cardMsg) {
+                deleteMsg((cardMsg as any)._id);
+            }
+            resolve(false);
+        };
+
+        const card = React.createElement(CardCliConfirm, {
+            command,
+            reasonKey,
+            onOk: handleOk,
+            onCancel: handleCancel,
+        });
+
+        cardMsg = buildChatMessage(card, 'card');
+        appendMsg(cardMsg);
+    });
+}
 
 /**
  * Execute a shell command and return the output.
  * This tool calls the /api/cli/stream endpoint on the server.
+ *
+ * Before executing commands that involve file operations (write, delete, move,
+ * git commits, package installation, etc.), the tool will prompt the user for
+ * approval via a confirmation card in the chat.
  */
 export const execute: ITool = {
     name: 'run_cli',
@@ -22,6 +68,7 @@ Use this for file system operations, running scripts, installing packages, git c
 - For security, dangerous commands like 'sudo', 'rm -rf', etc. are blocked.
 - Set cwd (current working directory) to specify where the command should run.
 - Long-running commands can use increased timeout.
+- IMPORTANT: Commands that modify files (write, delete, git commit, npm install, etc.) will require user approval before execution.
 
 Examples:
 - List files: { "command": "ls -la" }
@@ -47,14 +94,31 @@ Examples:
     },
     func: async ({ command, cwd, timeout, context }) => {
         const { appendMsg, updateMsg } = context as ChatState;
+        const cmd = command as string;
+        const workDir = cwd as string | undefined;
+        const timeLimit = timeout as number | undefined;
         let msg: any = null;
+
+        // Check if the command involves project-related file operations.
+        // If so, show a confirmation card and wait for user approval.
+        // The `approved` flag is sent to the backend to bypass the dangerous-pattern
+        // check when the user has explicitly reviewed and allowed the command.
+        let userApproved = false;
+        const operationCheck = isProjectRelatedOperation(cmd);
+        if (operationCheck) {
+            const approved = await requestUserApproval(cmd, operationCheck.reasonKey, context as ChatState);
+            if (!approved) {
+                return 'Command cancelled by user.';
+            }
+            userApproved = true;
+        }
 
         try {
             let output = '';
             let exitCode = 0;
 
             await api.executeStream(
-                { command, cwd, timeout },
+                { command: cmd, cwd: workDir, timeout: timeLimit, approved: userApproved },
                 {},
                 (done: boolean, text: string) => {
                     // Parse the accumulated text, extract new lines

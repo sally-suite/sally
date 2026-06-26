@@ -388,12 +388,12 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                 >
                                     {t('common.clear', 'Clear')}
                                 </button>
-                                <button
+                                {/* <button
                                     onClick={() => handleBatchDelete()}
                                     className="flex-1 px-3 py-1.5 text-xs font-medium rounded-md border border-transparent bg-red-600 text-white hover:bg-red-700 transition-colors"
                                 >
                                     {t('common.delete_selected', 'Delete')} ({selectedFiles.size})
-                                </button>
+                                </button> */}
                             </div>
                         </div>
                     )}

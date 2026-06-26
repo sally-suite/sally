@@ -75,7 +75,7 @@ export default function ProjectFilesSidebar(props: IProjectFilesSidebarProps) {
                     <span className="text-sm font-semibold text-gray-800 dark:text-slate-100">
                         {t('common.files', 'Files')}
                     </span>
-                    {
+                    {/* {
                         currentProject?.storage == 'local' && (
                             <div
                                 className='flex-1 ml-1 text-sm text-gray-500 dark:text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer hover:underline'
@@ -85,7 +85,7 @@ export default function ProjectFilesSidebar(props: IProjectFilesSidebarProps) {
                                 ({currentProject?.path})
                             </div>
                         )
-                    }
+                    } */}
 
                     <button
                         onClick={onClose}

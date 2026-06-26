@@ -7,6 +7,8 @@ async function createWindow(port) {
   const mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
+    titleBarStyle: 'hidden',
+    titleBarOverlay: true,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -20,7 +22,10 @@ async function createWindow(port) {
   // Register IPC handler: open URL in system browser
   ipcMain.handle('shell:openExternal', async (event, url) => {
     const { shell } = require('electron');
-    if (typeof url === 'string' && (url.startsWith('http://') || url.startsWith('https://'))) {
+    if (
+      typeof url === 'string' &&
+      (url.startsWith('http://') || url.startsWith('https://'))
+    ) {
       await shell.openExternal(url);
     }
   });

@@ -364,5 +364,20 @@
   "mcp.server_settings": "服务设置",
   "mcp.auth_required_warning": "此服务需要身份验证。请在下方设置您的 API Key。",
   "mcp.auth_required_tooltip": "需要身份验证。点击设置进行配置。",
-  "mcp.get_api_key": "获取 API Key"
+  "mcp.get_api_key": "获取 API Key",
+  "cli_confirm.title": "命令需要审批",
+  "cli_confirm.reason_file_write": "此命令可能会写入或覆盖文件。",
+  "cli_confirm.reason_file_append": "此命令可能会追加到现有文件。",
+  "cli_confirm.reason_file_create": "此命令可能会创建新文件或目录。",
+  "cli_confirm.reason_file_delete": "此命令可能会删除文件或目录。",
+  "cli_confirm.reason_file_move": "此命令可能会移动或重命名文件。",
+  "cli_confirm.reason_file_copy": "此命令可能会复制文件。",
+  "cli_confirm.reason_file_edit": "此命令可能会就地编辑文件。",
+  "cli_confirm.reason_git_write": "此命令可能会修改 git 仓库状态。",
+  "cli_confirm.reason_package_manager": "此命令可能会安装或修改软件包。",
+  "cli_confirm.reason_formatter_write": "此命令可能会通过格式化修改源文件。",
+  "cli_confirm.reason_permission_change": "此命令可能会更改文件权限。",
+  "cli_confirm.review_command": "请在执行前检查以下命令：",
+  "cli_confirm.allow": "允许",
+  "cli_confirm.cancel": "取消"
 }

@@ -146,21 +146,31 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
             <div className="px-4 flex-shrink-0 flex flex-col">
                 <div className="flex flex-row justify-between items-center">
                     <div className="flex items-center gap-1">
-                        <button
+                        {/* <button
                             onClick={onToggleCollapse}
                             className="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 hover:text-primary transition-colors hidden sm:block dark:hover:bg-slate-800 dark:text-slate-400 dark:hover:text-slate-100"
                             title="Collapse sidebar"
                         >
                             <PanelLeftClose size={15} />
-                        </button>
-                        <span className="text-sm font-semibold text-gray-800 tracking-wide dark:text-slate-100">Sally</span>
+                        </button> */}
+                        {/* <span className="text-sm font-semibold text-gray-800 tracking-wide dark:text-slate-100">Sally</span> */}
                     </div>
                     <div className="flex items-center gap-0.5">
+                        {/* <button
+                            onClick={onToggleCollapse}
+                            className="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 hover:text-primary transition-colors hidden sm:block dark:hover:bg-slate-800 dark:text-slate-400 dark:hover:text-slate-100"
+                            title="Collapse sidebar"
+                        >
+                            <PanelLeftClose size={18} />
+                        </button> */}
+                        <div  onClick={onToggleCollapse} className="group w-auto border-none px-1 py-3 cursor-pointer hover:text-primary transition-colors">
+                            <PanelLeftClose size={18} />
+                        </div>
                         <Tooltip tip={t('common.theme', 'Theme')}>
                             <ModeToggle />
                         </Tooltip>
                         <Tooltip tip={t('common.change_language', 'Change Language')}>
-                            <LanguageSwitch />
+                            <LanguageSwitch className='mx-0 hover:scale-110 hover:rotate-90 transition-all text-gray-800' />
                         </Tooltip>
                         <button
                             className="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 sm:hidden transition-colors dark:hover:bg-slate-800 dark:text-slate-400"

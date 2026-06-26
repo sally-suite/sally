@@ -16,7 +16,8 @@ import {
 import { useTranslation } from 'react-i18next';
 import { languages } from 'chat-list/locales/i18n';
 import useChatState from 'chat-list/hook/useChatState';
-export default function LanguageSwitch() {
+import { cn } from 'chat-list/lib/utils';
+export default function LanguageSwitch({ className = '' }) {
     const { platform, docType } = useChatState();
 
     const { t, i18n } = useTranslation();
@@ -44,7 +45,7 @@ export default function LanguageSwitch() {
         <>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Globe2 width={16} height={16} className="ml-2 cursor-pointer text-gray-500" />
+                    <Globe2 width={16} height={16} className={cn("ml-2 cursor-pointer text-gray-500", className)} />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent >
                     {

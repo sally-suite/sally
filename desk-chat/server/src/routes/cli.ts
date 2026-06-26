@@ -98,13 +98,13 @@ export async function cliRoutes(fastify: FastifyInstance) {
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
-    const { command, cwd, timeout = 30000 } = request.body as any;
+    const { command, cwd, timeout = 30000, approved = false } = request.body as any;
     if (!command || typeof command !== 'string') {
       return reply.code(400).send({ code: -1, message: "Missing or invalid 'command' parameter" });
     }
 
-    // Security: disallow dangerous commands
-    if (isDangerousCommand(command)) {
+    // Security: disallow dangerous commands unless user approved it on the frontend
+    if (!approved && isDangerousCommand(command)) {
       return reply.code(403).send({ code: -1, message: 'Command rejected for security reasons' });
     }
 

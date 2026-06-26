@@ -361,5 +361,20 @@
   "mcp.server_settings": "Server Settings",
   "mcp.auth_required_warning": "This server requires authentication. Please set your API key below.",
   "mcp.auth_required_tooltip": "Authentication required. Click settings to configure.",
-  "mcp.get_api_key": "Get API key"
+  "mcp.get_api_key": "Get API key",
+  "cli_confirm.title": "Command Requires Approval",
+  "cli_confirm.reason_file_write": "This command may write or overwrite files.",
+  "cli_confirm.reason_file_append": "This command may append to existing files.",
+  "cli_confirm.reason_file_create": "This command may create new files or directories.",
+  "cli_confirm.reason_file_delete": "This command may delete files or directories.",
+  "cli_confirm.reason_file_move": "This command may move or rename files.",
+  "cli_confirm.reason_file_copy": "This command may copy files.",
+  "cli_confirm.reason_file_edit": "This command may edit files in-place.",
+  "cli_confirm.reason_git_write": "This command may modify the git repository state.",
+  "cli_confirm.reason_package_manager": "This command may install or modify packages.",
+  "cli_confirm.reason_formatter_write": "This command may modify source files with formatting changes.",
+  "cli_confirm.reason_permission_change": "This command may change file permissions.",
+  "cli_confirm.review_command": "Please review the following command before execution:",
+  "cli_confirm.allow": "Allow",
+  "cli_confirm.cancel": "Cancel"
 }

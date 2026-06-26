@@ -74,11 +74,15 @@ export default React.memo(function Table({
     const tb = table.current;
     if (!tb) return;
 
+    const isDark = document.documentElement.classList.contains('dark');
+
     // Apply global table styles
     tb.style.borderCollapse = 'collapse';
     tb.style.width = '100%';
     tb.style.backgroundColor = 'transparent';
-    if (preset.borders.outer) {
+    if (isDark) {
+      tb.style.border = '1px solid #475569';
+    } else if (preset.borders.outer) {
       tb.style.border = getBorderStyle(preset.borders.outer);
     } else {
       tb.style.border = 'none';
@@ -101,39 +105,54 @@ export default React.memo(function Table({
           // Reset styles
           cell.style.border = 'none';
 
-          // Apply font styles
-          cell.style.backgroundColor = headerStyle.backgroundColor ? `#${headerStyle.backgroundColor}` : 'transparent';
-          cell.style.color = headerStyle.fontColor ? `#${headerStyle.fontColor}` : '#000000';
-          cell.style.fontWeight = headerStyle.bold ? 'bold' : 'normal';
-          cell.style.padding = '8px 12px';
-          cell.style.textAlign = 'center';
+          if (isDark) {
+            // Dark mode header styles
+            cell.style.backgroundColor = '#334155';
+            cell.style.color = '#f1f5f9';
+            cell.style.fontWeight = headerStyle?.bold ? 'bold' : 'normal';
+            cell.style.padding = '8px 12px';
+            cell.style.textAlign = 'center';
 
-          // Apply borders
-          // Top border
-          if (i === 0) {
-            cell.style.borderTop = getBorderStyle(preset.borders.headerTop || preset.borders.outer);
-          } else if (preset.borders.innerHorizontal) {
-            cell.style.borderTop = getBorderStyle(preset.borders.innerHorizontal);
-          }
+            const darkBorder = '1px solid #475569';
+            cell.style.borderTop = darkBorder;
+            cell.style.borderBottom = darkBorder;
+            cell.style.borderLeft = darkBorder;
+            cell.style.borderRight = darkBorder;
+          } else {
+            // Apply font styles
+            cell.style.backgroundColor = headerStyle?.backgroundColor ? `#${headerStyle.backgroundColor}` : 'transparent';
+            cell.style.color = headerStyle?.fontColor ? `#${headerStyle.fontColor}` : '#000000';
+            cell.style.fontWeight = headerStyle?.bold ? 'bold' : 'normal';
+            cell.style.padding = '8px 12px';
+            cell.style.textAlign = 'center';
 
-          // Bottom border
-          if (i === thead.rows.length - 1) {
-            cell.style.borderBottom = getBorderStyle(preset.borders.headerBottom);
-          } else if (preset.borders.innerHorizontal) {
-            cell.style.borderBottom = getBorderStyle(preset.borders.innerHorizontal);
-          }
+            // Apply borders
+            // Top border
+            if (i === 0) {
+              cell.style.borderTop = getBorderStyle(preset.borders.headerTop || preset.borders.outer);
+            } else if (preset.borders.innerHorizontal) {
+              cell.style.borderTop = getBorderStyle(preset.borders.innerHorizontal);
+            }
 
-          // Vertical borders
-          if (j === 0) {
-            cell.style.borderLeft = preset.borders.outer ? getBorderStyle(preset.borders.outer) : 'none';
-          } else if (preset.borders.innerVertical) {
-            cell.style.borderLeft = getBorderStyle(preset.borders.innerVertical);
-          }
+            // Bottom border
+            if (i === thead.rows.length - 1) {
+              cell.style.borderBottom = getBorderStyle(preset.borders.headerBottom);
+            } else if (preset.borders.innerHorizontal) {
+              cell.style.borderBottom = getBorderStyle(preset.borders.innerHorizontal);
+            }
 
-          if (j === row.cells.length - 1) {
-            cell.style.borderRight = preset.borders.outer ? getBorderStyle(preset.borders.outer) : 'none';
-          } else if (preset.borders.innerVertical) {
-            cell.style.borderRight = getBorderStyle(preset.borders.innerVertical);
+            // Vertical borders
+            if (j === 0) {
+              cell.style.borderLeft = preset.borders.outer ? getBorderStyle(preset.borders.outer) : 'none';
+            } else if (preset.borders.innerVertical) {
+              cell.style.borderLeft = getBorderStyle(preset.borders.innerVertical);
+            }
+
+            if (j === row.cells.length - 1) {
+              cell.style.borderRight = preset.borders.outer ? getBorderStyle(preset.borders.outer) : 'none';
+            } else if (preset.borders.innerVertical) {
+              cell.style.borderRight = getBorderStyle(preset.borders.innerVertical);
+            }
           }
         }
       }
@@ -151,10 +170,10 @@ export default React.memo(function Table({
         const row = tbody.rows[i];
         // Determine row style
         let rowStyle;
-        if (dataRows.odd && dataRows.even) {
+        if (dataRows?.odd && dataRows?.even) {
           rowStyle = i % 2 === 0 ? dataRows.odd : dataRows.even;
         } else {
-          rowStyle = dataRows.default;
+          rowStyle = dataRows?.default;
         }
 
         row.style.border = 'none';
@@ -164,34 +183,46 @@ export default React.memo(function Table({
           cell.style.border = 'none';
           cell.style.padding = '6px 12px';
 
-          // Apply font styles
-          cell.style.backgroundColor = rowStyle.backgroundColor ? `#${rowStyle.backgroundColor}` : 'transparent';
-          cell.style.color = rowStyle.fontColor ? `#${rowStyle.fontColor}` : '#000000';
+          if (isDark) {
+            // Dark mode body styles
+            cell.style.color = '#e2e8f0';
+            cell.style.backgroundColor = i % 2 === 0 ? '#1e293b' : '#0f172a';
 
-          // Apply borders
-          // Top border (if not first row, handle inner horizontal)
-          if (i > 0 && preset.borders.innerHorizontal) {
-            cell.style.borderTop = getBorderStyle(preset.borders.innerHorizontal);
-          }
+            const darkBorder = '1px solid #475569';
+            cell.style.borderTop = darkBorder;
+            cell.style.borderBottom = darkBorder;
+            cell.style.borderLeft = darkBorder;
+            cell.style.borderRight = darkBorder;
+          } else {
+            // Apply font styles
+            cell.style.backgroundColor = rowStyle?.backgroundColor ? `#${rowStyle.backgroundColor}` : 'transparent';
+            cell.style.color = rowStyle?.fontColor ? `#${rowStyle.fontColor}` : '#000000';
 
-          // Bottom border
-          if (i === tbody.rows.length - 1) {
-            cell.style.borderBottom = getBorderStyle(preset.borders.tableBottom);
-          } else if (preset.borders.innerHorizontal) {
-            cell.style.borderBottom = getBorderStyle(preset.borders.innerHorizontal);
-          }
+            // Apply borders
+            // Top border (if not first row, handle inner horizontal)
+            if (i > 0 && preset.borders.innerHorizontal) {
+              cell.style.borderTop = getBorderStyle(preset.borders.innerHorizontal);
+            }
 
-          // Vertical borders
-          if (j === 0) {
-            cell.style.borderLeft = preset.borders.outer ? getBorderStyle(preset.borders.outer) : 'none';
-          } else if (preset.borders.innerVertical) {
-            cell.style.borderLeft = getBorderStyle(preset.borders.innerVertical);
-          }
+            // Bottom border
+            if (i === tbody.rows.length - 1) {
+              cell.style.borderBottom = getBorderStyle(preset.borders.tableBottom);
+            } else if (preset.borders.innerHorizontal) {
+              cell.style.borderBottom = getBorderStyle(preset.borders.innerHorizontal);
+            }
 
-          if (j === row.cells.length - 1) {
-            cell.style.borderRight = preset.borders.outer ? getBorderStyle(preset.borders.outer) : 'none';
-          } else if (preset.borders.innerVertical) {
-            cell.style.borderRight = getBorderStyle(preset.borders.innerVertical);
+            // Vertical borders
+            if (j === 0) {
+              cell.style.borderLeft = preset.borders.outer ? getBorderStyle(preset.borders.outer) : 'none';
+            } else if (preset.borders.innerVertical) {
+              cell.style.borderLeft = getBorderStyle(preset.borders.innerVertical);
+            }
+
+            if (j === row.cells.length - 1) {
+              cell.style.borderRight = preset.borders.outer ? getBorderStyle(preset.borders.outer) : 'none';
+            } else if (preset.borders.innerVertical) {
+              cell.style.borderRight = getBorderStyle(preset.borders.innerVertical);
+            }
           }
         }
       }
@@ -205,13 +236,25 @@ export default React.memo(function Table({
         for (let j = 0; j < row.cells.length; j++) {
           const cell = row.cells[j];
           cell.style.border = 'none';
-          cell.style.backgroundColor = 'transparent';
           cell.style.padding = '6px 12px';
 
-          // Minimal formatting for footer if needed, or follow checking if preset has footer styles (rare in the provided list)
-          // For now just clear borders or apply bottom table border if it's the very last thing
-          if (i === tfoot.rows.length - 1) {
-            cell.style.borderBottom = getBorderStyle(preset.borders.tableBottom);
+          if (isDark) {
+            cell.style.backgroundColor = '#1e293b';
+            cell.style.color = '#e2e8f0';
+            const darkBorder = '1px solid #475569';
+            cell.style.borderBottom = darkBorder;
+            cell.style.borderLeft = darkBorder;
+            cell.style.borderRight = darkBorder;
+            if (i === 0) {
+              cell.style.borderTop = darkBorder;
+            }
+          } else {
+            cell.style.backgroundColor = 'transparent';
+            // Minimal formatting for footer if needed, or follow checking if preset has footer styles (rare in the provided list)
+            // For now just clear borders or apply bottom table border if it's the very last thing
+            if (i === tfoot.rows.length - 1) {
+              cell.style.borderBottom = getBorderStyle(preset.borders.tableBottom);
+            }
           }
         }
       }
@@ -314,9 +357,9 @@ export default React.memo(function Table({
 
   if (!showMenu) {
     return (
-      <div className={cn("w-full", showScroll ? "overflow-auto" : "")}
+      <div className={cn("w-full dark:bg-slate-900", showScroll ? "overflow-auto" : "")}
       >
-        <table ref={table} className={className} {...props}>
+        <table ref={table} className={cn(className, 'dark:text-slate-300')} {...props}>
           {children}
         </table>
       </div>
@@ -325,9 +368,9 @@ export default React.memo(function Table({
   return (
     <>
       <div
-        className={cn("w-full", showScroll ? "overflow-auto" : "")}
+        className={cn("w-full dark:bg-slate-900", showScroll ? "overflow-auto" : "")}
       >
-        <table ref={table} className={className} {...props}>
+        <table ref={table} className={cn(className, 'dark:text-slate-300')} {...props}>
           {children}
         </table>
       </div>
