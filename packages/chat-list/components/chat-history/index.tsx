@@ -166,7 +166,7 @@ export default function ChatHistory(props: IChatHistoryProps) {
             return (
                 <div
                     key={session.id}
-                    className="bubble text group p-3 rounded-lg border border-gray-100 hover:border-primary/30 shadow-sm hover:shadow transition-all cursor-pointer flex flex-col gap-1 bg-white"
+                    className="bubble text group p-2 rounded-lg border border-gray-100 hover:border-primary/30 shadow-sm hover:shadow transition-all cursor-pointer flex flex-col gap-0.5 bg-white"
                     onClick={restore.bind(null, session)}
                 >
                     <div className="flex justify-between items-center">
@@ -177,10 +177,10 @@ export default function ChatHistory(props: IChatHistoryProps) {
                             {session.model}
                         </span>
                     </div>
-                    <p className="text-xs text-gray-600 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-gray-600 line-clamp-1 leading-snug">
                         {firstMessage}
                     </p>
-                    <div className="flex flex-row items-center justify-between text-[10px] text-gray-400 mt-1">
+                    <div className="flex flex-row items-center justify-between text-[10px] text-gray-400">
                         <span>
                             {new Date(session.createdAt).toLocaleDateString()}
                         </span>
@@ -191,7 +191,7 @@ export default function ChatHistory(props: IChatHistoryProps) {
                             }}
                             className="p-1 text-gray-400 hover:text-red-500 rounded hover:bg-gray-100 transition-colors"
                         >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-3 w-3" />
                         </button>
                     </div>
                 </div>
@@ -201,26 +201,26 @@ export default function ChatHistory(props: IChatHistoryProps) {
         return (
             <div
                 key={session.id}
-                className="bubble text group p-4 rounded-lg shadow-sm hover:shadow-md transition-shadow cursor-pointer"
+                className="bubble text group p-2 rounded-lg shadow-sm hover:shadow-md transition-shadow cursor-pointer"
                 onClick={restore.bind(null, session)}
             >
-                <div className="flex justify-between items-center mb-2">
-                    <span className="text-sm font-medium">
-                        <Avatar icon={agentMap[session.agent]?.icon} name={agentMap[session.agent]?.name} />
+                <div className="flex justify-between items-center mb-1">
+                    <span className="text-xs font-medium">
+                        <Avatar icon={agentMap[session.agent]?.icon} name={agentMap[session.agent]?.name} height={16} width={16} />
                     </span>
-                    <span className="text-xs text-gray-500">
+                    <span className="text-[10px] text-gray-500">
                         {session.model}
                     </span>
                 </div>
-                <p className="text-sm text-gray-700 line-clamp-2">
+                <p className="text-xs text-gray-700 line-clamp-1 leading-snug">
                     {firstMessage}
                 </p>
-                <div className="flex flex-row items-center justify-between text-xs text-gray-400 mt-1">
+                <div className="flex flex-row items-center justify-between text-[10px] text-gray-400">
                     <span>
                         {new Date(session.createdAt).toLocaleString()}
                     </span>
-                    <Button className='ml-2 h-6 w-6 p-0' onClick={removeSession.bind(null, session.id)} variant='ghost' size='sm' >
-                        <Trash2 height={18} width={18} className=' shrink-0' />
+                    <Button className='ml-2 h-5 w-5 p-0' onClick={removeSession.bind(null, session.id)} variant='ghost' size='sm' >
+                        <Trash2 height={14} width={14} className=' shrink-0' />
                     </Button>
                 </div>
             </div>

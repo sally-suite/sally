@@ -889,6 +889,13 @@ ${hint}`;
     getNodeIdByMsgId,
   };
 
+  // ─── 提前初始化 IndexedDB ──────────────────────────────────────────
+  useEffect(() => {
+    initDB(docType).catch((e) => {
+      console.error('Failed to init DB:', e);
+    });
+  }, [docType]);
+
   // ─── 树：初始化，只要有 conversationId 且无树就创建 ───────────────
   useEffect(() => {
     if (plugin?.conversationId && !chatTree) {

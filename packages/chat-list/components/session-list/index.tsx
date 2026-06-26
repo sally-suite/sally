@@ -348,7 +348,7 @@ export default function SessionList({ trigger }: ISessionListProps) {
             {tipVisible === '1' && (
                 <div className="px-3 pb-1 shrink-0">
                     <Alert className="relative items-start p-2 text-xs bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800">
-                        <AlertCircle className="h-3.5 w-3.5 shrink-0 mr-1.5 text-amber-500" />
+                        {/* <AlertCircle className="h-3.5 w-3.5 shrink-0 mr-1.5 text-amber-500" /> */}
                         <AlertDescription className="pr-5 text-[10px] leading-tight text-amber-700 dark:text-amber-300">
                             {t('common.history_alert')}
                         </AlertDescription>

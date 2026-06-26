@@ -1213,7 +1213,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 const { tools, toolMap, installedToolDescription, availableToolDescription, skillDescription } = await this.buildAllTools();
                 let instruction = this.instruction;
 
-                instruction += `\n\n##Project & Document Library\nProject Name: ${currentProject?.name}\nProject Path: ${currentProject?.path}\nTo read project document files, use the siege tool's file command: file <read|map|grep> "<path>" [--lines <N|S-E>] [--tail <N>]`
+                instruction += `\n\n##Project & Document Library\nProject Name: ${currentProject?.name}\nProject root path: ${currentProject?.path}\nTo read project document files, use the siege tool's file command: file <read|map|grep> "<path>" [--lines <N|S-E>] [--tail <N>]`
 
                 instruction += `\n\n${this.buildToolRegistryInstruction({
                     installedToolDescription,

@@ -3,6 +3,8 @@ import docApi from '@api/doc';
 import { ChatState } from "chat-list/types/plugin";
 import { buildChatMessage, buildHtml } from 'chat-list/utils';
 import { getTextChunks, clearTextChunks } from '../text-chunk-store';
+import CardInsertText from 'chat-list/components/card-insert-text';
+import React from 'react';
 
 export const main: ITool['func'] = async ({ replace, context, anchor, style, position: insertPosition }: { replace?: boolean, context: ChatState, anchor?: string, style?: string, position?: 'before' | 'after' }): Promise<any> => {
     const text = getTextChunks();
@@ -40,12 +42,20 @@ export const main: ITool['func'] = async ({ replace, context, anchor, style, pos
 
         // Clear chunks after successful insertion
         clearTextChunks();
-        return 'Text inserted successfully.';
+        return 'Text inserted successfully. If you need better formatting or layout, use `apply_style` to style the inserted content.';
     } catch (e: any) {
-        // 替换失败，显示给用户，让用户手动替换
-        appendMsg(buildChatMessage(text, 'text', 'assistant'));
-        // 返回英文：使用API替换失败，相关内容已经显示给用户，让用户手动替换，
-        return `The insertion using the API failed. The relevant content has been displayed to the user for manual replacement.`;
+        // Insertion failed, show the card for user to manually insert or style
+        appendMsg(buildChatMessage(
+            <CardInsertText
+                text={text}
+                anchor={anchor}
+                style={style}
+                position={insertPosition}
+                replace={replace}
+            />,
+            'card'
+        ));
+        return `Automatic insertion failed. The content has been shown in the card above — you can click **Insert** to retry, or click **Layout** to configure styles before inserting.`;
     }
 };
 

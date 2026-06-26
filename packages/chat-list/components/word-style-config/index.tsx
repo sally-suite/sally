@@ -33,12 +33,16 @@ export function WordStyleConfigDialog({
   loading,
   initConfig,
   onExport,
-  disabled
+  disabled,
+  triggerLabel,
+  triggerVariant = 'default'
 }: {
   loading: boolean;
   initConfig: WordStyleConfig
   onExport: (config: WordStyleConfig) => void
   disabled?: boolean
+  triggerLabel?: string;
+  triggerVariant?: 'default' | 'outline';
 }) {
   const { t, i18n } = useTranslation(['mark', 'paper', 'base'])
   const [open, setOpen] = useState(false)
@@ -229,14 +233,14 @@ export function WordStyleConfigDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size={'sm'} className="space-x-2 px-4" disabled={loading || disabled}>
+        <Button size={'sm'} variant={triggerVariant} className="space-x-2 px-4" disabled={loading || disabled}>
           {
             loading && (
               <Loading />
             )
           }
           <span>
-            {t("paper:convert", "Convert")}
+            {triggerLabel || t("paper:convert", "Convert")}
           </span>
         </Button>
       </DialogTrigger>

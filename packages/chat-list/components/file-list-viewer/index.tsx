@@ -266,14 +266,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
     };
 
     const buildDataContext = (paths: string[]): string => {
-        const rootLine = currentProject?.path
-            ? `Project root: ${currentProject.path}`
-            : '';
-        if (paths.length === 0) return rootLine;
-        const fileLines = paths.map(p => `- ${p}`).join('\n');
-        return rootLine
-            ? `${rootLine}\nSelected files:\n${fileLines}`
-            : `Selected files:\n${fileLines}`;
+        return paths.join(',');
     };
 
     const toggleFileSelection = (path: string) => {
