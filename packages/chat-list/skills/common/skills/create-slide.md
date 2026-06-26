@@ -15,6 +15,55 @@ All output must be valid JavaScript. Do NOT wrap your code in any function.
 
 ---
 
+## Content Planning Phase (🔴 MANDATORY — Execute BEFORE writing code)
+
+When a user requests a slide deck, you MUST follow this two-phase workflow. Generate the plan FIRST and WAIT for user confirmation before writing any code.
+
+### Phase 1: Output a Content Plan
+
+Before writing ANY pptxgenjs code, produce a structured content outline. The plan must include:
+
+1. **Slide-by-slide outline** in a Markdown table with these columns:
+   - **Slide #**: Slide number
+   - **Title**: Exact slide title text
+   - **Layout Type**: Title / Two-Column / Big Number / Chart / Image-Text / Bullet List / Process Timeline / Conclusion
+   - **Key Content**: 3-5 bullet points of what this slide will cover (specific, not generic)
+
+   Example table:
+   ```
+   | # | Title | Layout | Key Content |
+   |---|-------|--------|-------------|
+   | 1 | 2024 Q4 Market Overview | Title | Main title with subtitle |
+   | 2 | Executive Summary | Bullet List | Revenue growth 23%, 3 new markets, 2 product launches |
+   | 3 | Revenue Breakdown | Chart + Text | Bar chart showing Q1-Q4 revenue, key drivers annotation |
+   | 4 | Regional Performance | Two-Column | Left: APAC growth data, Right: EMEA growth data |
+   | 5 | Next Steps | Conclusion | 3 strategic priorities for Q1 2025 |
+   ```
+
+2. **Color palette suggestion** (choose from the visual guidelines or propose one):
+   - Primary color, secondary color, accent color, background color, text color
+   - Brief justification: "This palette suits a financial/investor presentation" etc.
+
+3. **Visual direction notes** (2-3 sentences):
+   - Overall style (professional / creative / minimal / bold)
+   - Any special elements (company logo placement, data charts, image placeholders)
+
+### Phase 2: Confirm & Generate Code
+
+After outputting the content plan, **STOP and wait for the user's response**. Clearly state:
+
+> "以上是内容规划大纲，请确认或提出修改意见。确认后我将立即生成幻灯片。"
+
+**Only after the user confirms** (or provides modifications), proceed to generate the pptxgenjs code following the [Design Philosophy] and [Slide-by-Slide Construction Guide] below.
+
+### Special Cases
+
+- **User says "直接生成" or "skip planning"**: You may skip the plan and generate code directly.
+- **User provides a detailed outline already**: Summarize it as a plan for quick confirmation, then proceed.
+- **User requests modifications to the plan**: Revise the plan first, ask for re-confirmation before coding.
+
+---
+
 ## Design Philosophy
 
 Refer to the **slide-visual-guidelines** skill for a comprehensive set of color palettes, font pairings, layout systems, and detailed spacing rules. 
@@ -217,6 +266,22 @@ Before returning code, verify:
 
 ---
 
+## Multi-Chunk Code Generation (🔴 CRITICAL)
+
+When slides exceed one chunk's length limit, split code across multiple `create_slide` calls. **ALL calls for the same deck MUST use the identical `chunk_id`** — only `chunk_index` and `is_complete` change between calls.
+
+```javascript
+// ✅ CORRECT — same chunk_id across all chunks:
+create_slide({ chunk_id: "my-deck", chunk_index: 0, is_complete: false, ... })
+create_slide({ chunk_id: "my-deck", chunk_index: 1, is_complete: false, ... })
+create_slide({ chunk_id: "my-deck", chunk_index: 2, is_complete: true, ... })
+
+// ❌ WRONG — different chunk_id per chunk (will NOT merge):
+create_slide({ chunk_id: "chunk-1", chunk_index: 0, is_complete: false, ... })
+create_slide({ chunk_id: "chunk-2", chunk_index: 1, is_complete: false, ... })
+create_slide({ chunk_id: "chunk-3", chunk_index: 2, is_complete: true, ... })
+```
+
 ## Code Constraints (pptxgenjs)
 
 - Runs in browser — no `require()`, `fs`, `path`, or Node.js modules
@@ -224,8 +289,17 @@ Before returning code, verify:
 - No import/export statements; plain JavaScript only
 - Final return: `return await pres.write({ outputType: 'base64' });` is appended automatically. Do NOT include it in your code.
 - Do NOT call `pres.writeFile()`
-- You MUST wrap each code chunk in an `await (async function() { ... })();` IIFE. This ensures asynchronous operations (like loading icons) execute sequentially.
-- Set `pres.layout = 'LAYOUT_16x9'` by default
+- You MUST wrap each code chunk in an `await (async function() { ... })();` IIFE. Each slide must use its own numbered variable to avoid content being written to the same page:
+  ```javascript
+  await (async function() {
+    let slide1 = pres.addSlide();
+    slide1.addText("Content for slide 1");
+    let slide2 = pres.addSlide();
+    slide2.addText("Content for slide 2");
+  })();
+  ```
+  This ensures each slide gets its own `slide1`, `slide2`, etc. variable — never reuse `slide` across multiple slides within a chunk.
+- Set `pres.layout = 'LAYOUT_WIDE'` by default (13.3" × 7.5") for a larger canvas. Also available: `'LAYOUT_16x9'`, `'LAYOUT_16x10'`, `'LAYOUT_4x3'`
 - `ROUNDED_RECTANGLE` should not be paired with rectangular accent overlays (corners won't cover)
 
 

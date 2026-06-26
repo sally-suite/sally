@@ -139,7 +139,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
     }, [currentProject, loadFiles]);
 
     useEffect(() => {
-        if (!currentProject?.id || !isLocalStorage) return;
+        if (typeof currentProject?.id == 'undefined' || !isLocalStorage) return;
 
         const watchUrl = `${SHEET_CHAT_SITE || ''}/api/file/watch?projectId=${encodeURIComponent(currentProject.id)}`;
         const source = new EventSource(watchUrl);

@@ -7,8 +7,9 @@ import pptxgen from 'pptxgenjs';
 import slideApi from '@api/slide'
 import images from 'chat-list/utils/image';
 import { uploadFile } from "chat-list/utils/file";
+import { getProjectFileService } from 'chat-list/service/file';
 
-async function downloadFile(result: string, fileName: string, title: string) {
+async function downloadFile(result: string, fileName: string) {
     const blob = base64ToBlob(result, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
 
     // 1. Local browser download
@@ -16,7 +17,7 @@ async function downloadFile(result: string, fileName: string, title: string) {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `${title}.pptx`;
+        a.download = `${fileName}.pptx`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -71,7 +72,6 @@ function ensureAwait(code: string): string {
 const chunkStore = new Map<string, string[]>();
 export const func = async ({
     file_name = 'presentation',
-    title = '',
     code_chunk,
     is_complete = true,
     chunk_id,
@@ -80,7 +80,6 @@ export const func = async ({
     context
 }: {
     file_name: string;
-    title?: string;
     code_chunk?: string,
     is_complete?: boolean,
     chunk_id?: string,
@@ -102,12 +101,13 @@ export const func = async ({
         }
 
         if (is_complete === false) {
-            let testCode = store.map(chunk => stripWriteReturn(chunk)).join('\n');
+            const testCode = store.map(chunk => stripWriteReturn(chunk)).join('\n');
             let executableCode = testCode.replace(/```(?:javascript|js|typescript|ts)?\n?/g, '').replace(/```\n?/g, '').trim();
             executableCode = ensureAwait(executableCode);
 
             try {
                 const pres = new pptxgen();
+                // pres.layout = 'LAYOUT_WIDE'; // Use large format by default
                 pres.imageCache = async (path: string) => {
                     const cache = await images.get(path);
                     if (cache) {
@@ -163,6 +163,7 @@ export const func = async ({
 
         // Create pptxgen instance and set image cache
         const pres = new pptxgen();
+        pres.layout = 'LAYOUT_WIDE'; // Use large format by default
         pres.imageCache = async (path: string) => {
             const cache = await images.get(path);
             if (cache) {
@@ -205,18 +206,36 @@ export const func = async ({
                     console.error('Failed to insert slides into document:', e);
                 }
             }
-
-            try {
-                downloadUrl = await downloadFile(result, file_name, title || file_name);
-            } catch (e) {
-                console.error('Failed to process download:', e);
+            if (docType !== 'chat') {
+                try {
+                    downloadUrl = await downloadFile(result, file_name);
+                    if (downloadUrl) {
+                        const linkMsg = buildChatMessage(`[Download it](${downloadUrl})`, 'text');
+                        appendMsg(linkMsg);
+                        return `Slide generated successfully! Show [Download it](${downloadUrl}) to user.`;
+                    }
+                } catch (e) {
+                    console.error('Failed to process download:', e);
+                }
             }
 
-            if (downloadUrl) {
-                const linkMsg = buildChatMessage(`[Download it](${downloadUrl})`, 'text');
-                appendMsg(linkMsg);
-                return `Slide generated successfully! Show [Download it](${downloadUrl}) to user.`;
+            // Save to file system only when in chat mode
+            if (docType === 'chat') {
+                try {
+                    const fileService = getProjectFileService();
+                    const blob = base64ToBlob(result, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+                    const filePath = `/slides/${file_name}.pptx`;
+                    await fileService.writeBinary(filePath, blob, {
+                        mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+                    });
+                    const savedMsg = buildChatMessage(`Slide saved to file: ${filePath}`, 'text');
+                    appendMsg(savedMsg);
+                    return `Slide generated successfully! slide is saved to file: ${filePath}`;
+                } catch (e) {
+                    console.error('Save to file system failed:', e);
+                }
             }
+
             return `Slide generated successfully!`;
         }
 
@@ -239,17 +258,13 @@ export default {
                 "type": "string",
                 "description": "Presentation file name in English, without extension. Use a concise and descriptive name (e.g., 'market-report'). This ensures URL compatibility and avoids encoding issues."
             },
-            "title": {
-                "type": "string",
-                "description": "Presentation title that will show on the first slide."
-            },
             "chunk_id": {
                 "type": "string",
-                "description": "Unique identifier for this code generation task. Use same ID for all chunks of the same task."
+                "description": "Unique identifier for this code generation task. 🔴 CRITICAL: Use the EXACT SAME chunk_id for ALL chunks of the same PPT generation task. Do NOT change or increment it between calls — only chunk_index should change. Different chunk_id values create separate, independent stores that will NEVER be merged."
             },
             "chunk_index": {
                 "type": "number",
-                "description": "Index of this chunk (0-based). Increment for each new chunk.",
+                "description": "Index of this chunk (0-based). Increment sequentially for each new chunk: 0, 1, 2, 3... Do NOT skip numbers or use the same index twice for the same chunk_id.",
                 "default": 0
             },
             "code_chunk": {
@@ -267,6 +282,7 @@ export default {
             },
         },
         "required": [
+            "file_name",
             "chunk_id",
             "chunk_index",
             "code_chunk",

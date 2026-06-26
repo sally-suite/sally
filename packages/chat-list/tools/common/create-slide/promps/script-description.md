@@ -8,6 +8,7 @@ RULES:
 - The final `return await pres.write({ outputType: 'base64' })` is appended automatically. Do NOT include it in your code.
 - Do NOT call `pres.writeFile()`.
 - You MUST wrap each code chunk in an `await (async function() { ... })();` IIFE. This ensures that when multiple chunks are concatenated, any asynchronous operations (like loading icons) execute sequentially in the correct order. The `pres` instance is available globally.
+- 🔴 CRITICAL: All chunks for the same slide deck MUST use the IDENTICAL `chunk_id` value. Do NOT change `chunk_id` between calls — only increment `chunk_index`. Different `chunk_id` values create separate stores that will never merge.
 
 PPTXGENJS BEST PRACTICES:
 
@@ -38,12 +39,15 @@ CODE TEMPLATE:
 
 ```javascript
 await (async function() {
-  pres.layout = 'LAYOUT_WIDE';  // or 'LAYOUT_16x9', 'LAYOUT_16x10', 'LAYOUT_4x3', 'LAYOUT_WIDE'
+  pres.layout = 'LAYOUT_WIDE';  // Default to wide (13.3"×7.5") for more space. Also available: 'LAYOUT_16x9', 'LAYOUT_16x10', 'LAYOUT_4x3'
   pres.author = 'Author Name';
   pres.title = 'Presentation Title';
 
-  let slide = pres.addSlide();
-  slide.addText("Hello World!", { x: 0.5, y: 0.5, fontSize: 36, color: "363636" });
+  let slide1 = pres.addSlide();
+  slide1.addText("Hello World!", { x: 0.5, y: 0.5, fontSize: 36, color: "363636" });
+
+  let slide2 = pres.addSlide();
+  slide2.addText("Second slide content", { x: 0.5, y: 0.5, fontSize: 36, color: "363636" });
 
   // Example async call for icons
   // const iconData = await iconToPng(lucide.Search, "000000");
