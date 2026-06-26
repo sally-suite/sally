@@ -150,7 +150,7 @@ export default React.memo(function CardReview(
     <div className="flex flex-col gap-3">
       {/* 顶部栏：建议数 + 批量操作按钮 */}
       {operations.length > 1 && (
-        <div className="flex items-center justify-between px-3 py-2 bg-background rounded-lg ">
+        <div className="flex items-center justify-between px-3 py-2 bg-background dark:bg-gray-800 rounded-lg dark:border dark:border-gray-700">
           <span className="text-xs text-muted-foreground">
             {/* <span className="font-medium text-foreground">{operations.length}</span> */}
           </span>
@@ -191,8 +191,8 @@ export default React.memo(function CardReview(
       {/* 全局状态反馈 */}
       {globalStatus !== 'idle' && (
         <div className={`p-3 rounded-md text-xs flex items-center gap-2 shadow-sm border ${globalStatus === 'success'
-          ? 'bg-green-50 border-green-200 text-green-700'
-          : 'bg-red-50 border-red-200 text-red-700'
+          ? 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800 text-green-700 dark:text-green-400'
+          : 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-700 dark:text-red-400'
           }`}>
           {globalStatus === 'success'
             ? <CheckCircle2 size={16} className="text-green-500" />
@@ -208,12 +208,12 @@ export default React.memo(function CardReview(
         const itemError = errors[index];
 
         return (
-          <Card key={index} className="w-card shadow-md text-slate-900 overflow-hidden transition-colors relative">
+          <Card key={index} className="w-card shadow-md text-slate-900 dark:text-gray-100 overflow-hidden transition-colors relative dark:bg-gray-800 dark:border-gray-700">
             {/* 锚点：右上角绝对定位 */}
             <Button
               variant="ghost"
               size="sm"
-              className="absolute top-2 right-2 h-6 px-2 text-[10px] font-mono text-slate-400 hover:text-primary hover:bg-primary/5 transition-colors z-10"
+              className="absolute top-2 right-2 h-6 px-2 text-[10px] font-mono text-slate-400 dark:text-gray-400 hover:text-primary dark:hover:text-primary hover:bg-primary/5 dark:hover:bg-primary/10 transition-colors z-10"
               onClick={() => onFocus(op.anchor)}
               title={t('review.focus_tip')}
             >
@@ -227,7 +227,7 @@ export default React.memo(function CardReview(
                 {op.new_text}
               </Markdown>
               {itemError && (
-                <div className="text-[10px] text-red-500 mt-1 font-medium">{itemError}</div>
+                <div className="text-[10px] text-red-500 dark:text-red-400 mt-1 font-medium">{itemError}</div>
               )}
             </CardContent>
 
