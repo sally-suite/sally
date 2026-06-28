@@ -142,7 +142,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     return (
         <div className="flex flex-col h-full w-full bg-gray-50 text-gray-900 border-r border-gray-200 dark:bg-black dark:text-slate-100 dark:border-slate-800">
             {/* Top Header & New Session Button */}
-            <div className="px-4 flex-shrink-0 flex flex-col">
+            <div className="px-4 flex-shrink-0 flex flex-col" style={{ WebkitAppRegion: 'drag' as any }}>
                 <div className="flex flex-row justify-between items-center">
                     <div className="flex items-center gap-1">
                         {platform === 'win32' && (
@@ -157,16 +157,21 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                         >
                             <PanelLeftClose size={18} />
                         </button> */}
-                        <div  onClick={onToggleCollapse} className="group w-auto border-none px-1 py-3 cursor-pointer hover:text-primary transition-colors">
+                        <div style={{ WebkitAppRegion: 'no-drag' as any }} onClick={onToggleCollapse} className="group w-auto border-none px-1 py-3 cursor-pointer hover:text-primary transition-colors">
                             <PanelLeftClose size={18} />
                         </div>
-                        <Tooltip tip={t('common.theme', 'Theme')}>
-                            <ModeToggle />
-                        </Tooltip>
-                        <Tooltip tip={t('common.change_language', 'Change Language')}>
-                            <LanguageSwitch className='mx-0 hover:scale-110 hover:rotate-90 transition-all text-gray-800 dark:text-slate-400' />
-                        </Tooltip>
+                        <div style={{ WebkitAppRegion: 'no-drag' as any }}>
+                            <Tooltip tip={t('common.theme', 'Theme')}>
+                                <ModeToggle />
+                            </Tooltip>
+                        </div>
+                        <div style={{ WebkitAppRegion: 'no-drag' as any }}>
+                            <Tooltip tip={t('common.change_language', 'Change Language')}>
+                                <LanguageSwitch className='mx-0 hover:scale-110 hover:rotate-90 transition-all text-gray-800 dark:text-slate-400' />
+                            </Tooltip>
+                        </div>
                         <button
+                            style={{ WebkitAppRegion: 'no-drag' as any }}
                             className="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 sm:hidden transition-colors dark:hover:bg-slate-800 dark:text-slate-400"
                             onClick={() => onOpen?.(false)}
                         >

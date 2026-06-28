@@ -67,3 +67,30 @@
 .focus\:outline-none:focus {
   outline: 0 !important;
 }
+
+/* Custom scrollbar (for Windows) */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(240 5% 80%);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(240 5% 65%);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: hsl(240 3% 30%);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: hsl(240 3% 45%);
+}

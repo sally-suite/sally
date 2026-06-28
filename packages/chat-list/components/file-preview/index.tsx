@@ -99,12 +99,13 @@ const FilePreview: React.FC<FilePreviewPanelProps> = ({ file, onClose }) => {
 
             <div className="flex flex-col h-full bg-white dark:bg-slate-950">
                 {/* 标题栏 */}
-                <div className="flex items-center justify-between h-8 px-3 border-b border-gray-200 dark:border-slate-800 shrink-0">
+                <div className="flex items-center justify-between h-8 px-3 border-b border-gray-200 dark:border-slate-800 shrink-0" style={{ WebkitAppRegion: 'drag' as any }}>
                     <span className="text-sm font-medium text-gray-700 dark:text-slate-300 truncate">
                         {file.name}
                     </span>
                     <button
                         onClick={onClose}
+                        style={{ WebkitAppRegion: 'no-drag' as any }}
                         className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 shrink-0"
                         title="关闭预览"
                     >

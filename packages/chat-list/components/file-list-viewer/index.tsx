@@ -459,8 +459,8 @@ export default function FileListViewer(props: IFileListViewerProps) {
         <div className={cn("flex flex-col flex-1 overflow-hidden dark:bg-black", className)}>
             {/* Header */}
             {!hideHeader && (
-                <div className="flex items-center justify-between px-2 py-2 border-b dark:border-slate-800 shrink-0">
-                    <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between px-2 py-2 border-b dark:border-slate-800 shrink-0" style={{ WebkitAppRegion: 'drag' as any }}>
+                    <div className="flex items-center gap-2" style={{ WebkitAppRegion: 'no-drag' as any }}>
                         <span className="text-sm font-semibold text-gray-800 dark:text-slate-100">
                             {title || t('common.files', 'Files')}
                         </span>
