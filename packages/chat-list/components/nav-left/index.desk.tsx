@@ -68,10 +68,8 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
             loadSessions();
         };
         window.addEventListener('chat_history_changed', handleHistoryChange);
-        window.addEventListener('project_changed', handleHistoryChange);
         return () => {
             window.removeEventListener('chat_history_changed', handleHistoryChange);
-            window.removeEventListener('project_changed', handleHistoryChange);
         };
     }, [loadSessions]);
 
@@ -170,7 +168,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                             <ModeToggle />
                         </Tooltip>
                         <Tooltip tip={t('common.change_language', 'Change Language')}>
-                            <LanguageSwitch className='mx-0 hover:scale-110 hover:rotate-90 transition-all text-gray-800' />
+                            <LanguageSwitch className='mx-0 hover:scale-110 hover:rotate-90 transition-all text-gray-800 dark:text-slate-400' />
                         </Tooltip>
                         <button
                             className="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 sm:hidden transition-colors dark:hover:bg-slate-800 dark:text-slate-400"

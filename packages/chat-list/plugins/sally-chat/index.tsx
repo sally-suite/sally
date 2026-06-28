@@ -59,7 +59,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // const { appendMsg, setPlugins, plugins } = this.context;
     // appendMsg(this.buildChatMessage(mark, 'text'))
   };
-  tools: any[] = ['run_cli', 'create_slide'];
+  tools: any[] = ['run_cli', 'wiki', 'create_slide'];
   agents: any[] = ['vision'];
   initialize = false;
   renderMessageContext = (context: string) => {

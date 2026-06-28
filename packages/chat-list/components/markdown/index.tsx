@@ -76,21 +76,33 @@ interface IMarkdownProps {
 // 定义一个处理函数，它会在 Markdown 渲染前预处理内容
 const processMarkdown = (content) => {
   if (!content) return '';
+  let processed = content;
 
-  // Step 1: 临时保护 $数字 或 $数字.数字 
-  const moneyPattern = /\$([0-9.,]{1,10})(?=\b|[\s,，。;；!！?？])/g;
+  processed = processed// replaceImageLinks(children)
+    // Complete <function_calls>...</function_calls>
+    .replace(/<function_calls>\s*([\s\S]*?)\s*<\/function_calls>/g, (_, p1) => {
+      return `\n\`\`\`function_calls\n${p1}\n\`\`\`\n`;
+    })
+    // Streaming: opening tag with no closing tag yet
+    .replace(/<function_calls>\s*([\s\S]*)$/, (_, p1) => {
+      return `\n\`\`\`function_calls\n${p1}\n\`\`\`\n`;
+    });
 
-  let processed = content.replace(moneyPattern, (match, p1) => {
-    // 检查是否是数学公式的迹象（如包含 ^、\、{、=）
-    const likelyMath = /[\\^_={}|]/.test(p1);
-    if (!likelyMath) {
-      return `__MONEY__${p1}`;
+
+  // Step 2: 将 [[页面名]] 或 [[页面名|别名]] 转为 resolve 链接
+  // 优先匹配带别名的 [[name|display]]，再匹配纯 [[name]]
+  processed = processed.replace(
+    /\[\[([^\]]+?)(?:\|([^\]]+?))?\]\]/g,
+    (match, pageName, display) => {
+      const text = display || pageName;
+      return `[${text}](/wiki/resolve:${encodeURIComponent(pageName)})`;
     }
-    return match; // 可能是公式，不替换
-  });
-
-  // Step 3: 恢复货币符号
-  processed = processed.replace(/__MONEY__/g, '\\$');
+  );
+  // 流式场景：处理未闭合的 [[xxx（没有 ]]
+  processed = processed.replace(
+    /\[\[([^\]]*)$/gm,
+    (match, content) => content ? `[${content}](/wiki/resolve:${encodeURIComponent(content)})` : match
+  );
 
   return processed;
 };
@@ -116,15 +128,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     setRoot(container.current);
   }, []);
 
-  const content = children// replaceImageLinks(children)
-    // Complete <function_calls>...</function_calls>
-    .replace(/<function_calls>\s*([\s\S]*?)\s*<\/function_calls>/g, (_, p1) => {
-      return `\n\`\`\`function_calls\n${p1}\n\`\`\`\n`;
-    })
-    // Streaming: opening tag with no closing tag yet
-    .replace(/<function_calls>\s*([\s\S]*)$/, (_, p1) => {
-      return `\n\`\`\`function_calls\n${p1}\n\`\`\`\n`;
-    });
+  const content = processMarkdown(children);
   let remarkPlugins = [remarkGfm];
   let rehypePlugins = [rehypeRaw];
   if (supportMath) {

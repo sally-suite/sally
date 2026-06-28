@@ -22,6 +22,7 @@ import { accessKeyRoutes } from './access-key';
 import { chatProxyRoutes } from './chat-proxy';
 import { mcpGatewayRoutes } from './mcp-gateway';
 import { historyRoutes } from './history';
+import { wikiRoutes } from './wiki';
 
 export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(authRoutes, { prefix: '/auth' });
@@ -47,4 +48,6 @@ export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(mcpGatewayRoutes, { prefix: '/mcp-gateway' });
   await fastify.register(sallyFileRoutes, { prefix: '/sally-file' });
   await fastify.register(historyRoutes, { prefix: '/history' });
+  await fastify.register(wikiRoutes, { prefix: '/wiki' });
 }
+

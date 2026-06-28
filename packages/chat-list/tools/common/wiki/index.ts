@@ -1,0 +1,503 @@
+/**
+ * index.ts — Wiki Knowledge Base Tool
+ *
+ * 提供 7 个命令供 Agent 使用（类似 siege 的命令行风格）：
+ *   wiki ingest <path1 path2 ...>   — 摄入文件或目录到知识库
+ *   wiki search <query>             — BM25 检索知识库
+ *   wiki list                       — 列出知识库结构
+ *   wiki read <pagePath>            — 读取页面详情
+ *   wiki related <path> [depth]     — [[链接]] 图遍历获取关联页面
+ *   wiki note <path> <content>      — 向页面追加研究笔记
+ *   wiki help                       — 显示帮助
+ *
+ * 需要 Wiki 能力的 Agent 在 tools 数组中指定 "wiki" 即可加载。
+ */
+
+import { ChatState, ITool } from 'chat-list/types/plugin';
+import { snakeToWords, buildChatMessage } from 'chat-list/utils';
+import api from '@api/index';
+import { getProjectFileService } from 'chat-list/service/file';
+import { wikiIngest } from 'chat-list/service/wiki';
+import { parseWikiCommand, WikiAction } from './parser';
+
+// ──────────────────────────────────────────────────────────────────────────────
+//  Handler 实现
+// ──────────────────────────────────────────────────────────────────────────────
+
+/**
+ * 从 context 中获取 projectId。
+ */
+function getProjectId(context: ChatState): number | null {
+    return context.currentProject?.id ?? null;
+}
+
+// ── ingest ──────────────────────────────────────────────────────────────────
+
+async function handleIngest(args: string[], context: ChatState): Promise<string> {
+    const { appendMsg, updateMsg } = context;
+    const projectId = getProjectId(context);
+    if (!projectId) {
+        return 'No project selected. Please select a project first.';
+    }
+
+    if (args.length === 0) {
+        return 'Usage: wiki ingest <path1 path2 ...>  — 摄入文件或目录到知识库\n' +
+            'Example: wiki ingest /src/services/auth /docs/api.md';
+    }
+
+    const fs = getProjectFileService();
+    if (!fs) {
+        return 'No file service available.';
+    }
+    const { model, provider } = context;
+    console.log(model, provider);
+    // 展开所有路径：如果是目录则递归列出文件
+    const allFiles: string[] = [];
+    for (const rawPath of args) {
+        // 确保路径以 / 开头
+        const filePath = rawPath.startsWith('/') ? rawPath : '/' + rawPath;
+        const meta = await fs.stat(filePath);
+        if (!meta) {
+            return `Path not found: ${filePath}`;
+        }
+        if (meta.isDirectory) {
+            const entries = await fs.readDir(filePath, { recursive: true });
+            const files = entries
+                .filter(e => !e.isDirectory)
+                .map(e => e.path);
+            allFiles.push(...files);
+        } else {
+            allFiles.push(filePath);
+        }
+    }
+
+    if (allFiles.length === 0) {
+        return 'No files found in the specified paths.';
+    }
+
+    // 流式显示进度用的消息（采用追加累加方式）
+    let msg: any = null;
+
+    // 构建单行进度文本
+    function buildProgressLine(event: any): string {
+        const emoji: Record<string, string> = {
+            parsing: '📄',
+            llm: '🧠',
+            writing: '✏️',
+            complete: '✅',
+            error: '❌',
+        };
+        const phaseEmoji = emoji[event.phase] || '•';
+        let line = `${phaseEmoji} `;
+        let fileName = '';
+
+        if (event.file) {
+            fileName = event.file.split('/').pop() || event.file;
+            line += `[${event.progress || '?'}] ${fileName}`;
+        }
+
+        if (event.message) {
+            line += fileName ? ` — ${event.message}` : event.message;
+        }
+
+        // complete 事件附加新建/更新信息
+        if (event.phase === 'complete' && (event.newPages?.length || event.updatedPages?.length)) {
+            const parts: string[] = [];
+            if (event.newPages?.length) parts.push(`Created: ${event.newPages.join(', ')}`);
+            if (event.updatedPages?.length) parts.push(`Updated: ${event.updatedPages.join(', ')}`);
+            line += ` (${parts.join('; ')})`;
+        }
+
+        return line;
+    }
+
+    const progressLines: string[] = [];
+
+    try {
+        await wikiIngest(
+            projectId,
+            allFiles,
+            (event) => {
+                const line = buildProgressLine(event);
+                progressLines.push(line);
+
+                const text = '📥 Wiki Ingest Progress\n\n' + progressLines.join('\n');
+                if (!msg) {
+                    msg = buildChatMessage('```\n' + text + '\n```', 'text');
+                    appendMsg(msg);
+                } else {
+                    msg.content = '```\n' + text + '\n```';
+                    updateMsg((msg as any)._id, msg);
+                }
+            },
+            provider,
+            model
+        );
+    } catch (err: any) {
+        const errorText = `📥 Wiki Ingest Failed\n\nError: ${err.message}`;
+        if (msg) {
+            msg.content = '```\n' + errorText + '\n```';
+            updateMsg((msg as any)._id, msg);
+        }
+        return `Ingest failed: ${err.message}`;
+    }
+
+    if (progressLines.length === 0) {
+        return `Ingest completed. Processed ${allFiles.length} file(s).`;
+    }
+
+    return `Ingest completed:\n${progressLines.join('\n')}`;
+}
+
+// ── search (服务端 BM25) ────────────────────────────────────────────────────
+
+async function handleSearch(args: string[], context: ChatState): Promise<string> {
+    const projectId = getProjectId(context);
+    if (!projectId) {
+        return 'No project selected.';
+    }
+
+    const query = args.join(' ');
+    if (!query) {
+        return 'Usage: wiki search <query>  — 检索知识库\nExample: wiki search authentication flow';
+    }
+
+    let resp: any;
+    try {
+        resp = await api.wikiSearch({ projectId, query, topK: 6 });
+    } catch (err: any) {
+        return `Search failed: ${err.message}`;
+    }
+
+    const results = resp?.results;
+    if (!results || results.length === 0) {
+        return `No results found for "${query}". Try different keywords or use \`wiki ingest\` to add knowledge first.`;
+    }
+
+    const output: string[] = [
+        `## Search Results: "${query}"`,
+        `Found ${results.length} matching page(s):\n`,
+    ];
+
+    for (let i = 0; i < results.length; i++) {
+        const r = results[i];
+        output.push(`### ${i + 1}. ${r.title}`);
+        output.push(`**Path**: \`${r.path}\``);
+        output.push(`**Relevance**: ${r.relevance}`);
+        output.push(`**Confidence**: ${r.confidence}`);
+        if (r.matched_terms && r.matched_terms.length > 0) {
+            output.push(`**Matched Terms**: ${r.matched_terms.join(', ')}`);
+        }
+        if (r.excerpt) {
+            output.push(`\n${r.excerpt}\n`);
+        }
+    }
+
+    output.push('---\nTo read a specific page in full, use: `wiki read "<pagePath>"`');
+    output.push('To find related pages, use: `wiki related <pagePath> [depth]`');
+
+    return output.join('\n');
+}
+
+// ── list ────────────────────────────────────────────────────────────────────
+
+async function handleList(context: ChatState): Promise<string> {
+    const projectId = getProjectId(context);
+    if (!projectId) {
+        return 'No project selected.';
+    }
+
+    let data: any;
+    try {
+        data = await api.wikiList({ projectId });
+    } catch (err: any) {
+        return `Failed to list wiki: ${err.message}`;
+    }
+
+    if (!data || !data.stats) {
+        return 'Wiki not initialized. Please ingest files first.';
+    }
+
+    const lines: string[] = [];
+    lines.push(`## Wiki Knowledge Base`);
+    lines.push(`Total pages: ${data.stats.totalPages}`);
+    lines.push(`Last update: ${data.stats.lastUpdate}`);
+    lines.push(`Pending files: ${data.stats.pendingFiles}\n`);
+
+    const formatSection = (title: string, entries: Array<{ path: string; title: string }>) => {
+        if (!entries || entries.length === 0) return;
+        lines.push(`### ${title} (${entries.length})`);
+        for (const entry of entries) {
+            lines.push(`- **${entry.title}** — \`${entry.path}\``);
+        }
+        lines.push('');
+    };
+
+    formatSection('Entities', data.entities);
+    formatSection('Concepts', data.concepts);
+    formatSection('Synthesis', data.synthesis);
+
+    lines.push('---\nCommands:');
+    lines.push('- `wiki read "<pagePath>"`       — Read a page');
+    lines.push('- `wiki search <query>`          — Search knowledge (BM25)');
+    lines.push('- `wiki related <path> [depth]`  — Find related pages via [[links]]');
+    lines.push('- `wiki note <path> <content>`   — Append research note to a page');
+    lines.push('- `wiki ingest <path>`           — Ingest files/directories');
+
+    return lines.join('\n');
+}
+
+// ── read ────────────────────────────────────────────────────────────────────
+
+async function handleRead(args: string[], context: ChatState): Promise<string> {
+    const projectId = getProjectId(context);
+    if (!projectId) {
+        return 'No project selected.';
+    }
+
+    const pagePath = args.join(' ');
+    if (!pagePath) {
+        return 'Usage: wiki read <pagePath>\n' +
+            'Example: wiki read entities/AuthService.md\n' +
+            'Use `wiki list` to see available pages.';
+    }
+
+    let data: any;
+    try {
+        data = await api.wikiRead({ projectId, pagePath });
+    } catch (err: any) {
+        return `Failed to read page: ${err.message}\n\nUse \`wiki list\` to see available pages.`;
+    }
+
+    if (!data || !data.content) {
+        return `Page not found: ${pagePath}`;
+    }
+
+    // 限制返回长度
+    const content = data.content as string;
+    const MAX_CHARS = 8000;
+    if (content.length > MAX_CHARS) {
+        return content.slice(0, MAX_CHARS) +
+            `\n\n---\n> ⚠️ Content truncated (${content.length} chars). Use wiki search for targeted queries.`;
+    }
+
+    return content;
+}
+
+// ── related ─────────────────────────────────────────────────────────────────
+
+async function handleRelated(args: string[], context: ChatState): Promise<string> {
+    const projectId = getProjectId(context);
+    if (!projectId) {
+        return 'No project selected.';
+    }
+
+    if (args.length === 0) {
+        return 'Usage: wiki related <pagePath> [depth]\n' +
+            'Example: wiki related entities/AuthService.md 1\n' +
+            'depth: 1=direct links only (default), 2=links of links';
+    }
+
+    const pagePath = args[0];
+    const depth = args.length > 1 ? parseInt(args[1], 10) : 1;
+
+    let resp: any;
+    try {
+        resp = await api.wikiRelated({ projectId, pagePath, depth });
+    } catch (err: any) {
+        return `Failed to get related pages: ${err.message}`;
+    }
+
+    const result = resp;
+    if (!result || !result.pages || result.pages.length === 0) {
+        return `No related pages found for: ${pagePath}`;
+    }
+
+    const output: string[] = [
+        `## Related Pages for: ${pagePath}`,
+        `Traversal depth: ${result.depth} | Total: ${result.total}\n`,
+    ];
+
+    for (const p of result.pages) {
+        const indent = '  '.repeat(p.depth);
+        output.push(`${indent}- **${p.title}** (depth ${p.depth}) — \`${p.path}\``);
+        if (p.excerpt) {
+            output.push(`${indent}  ${p.excerpt}`);
+        }
+        output.push('');
+    }
+
+    output.push('---\nTo read any page in full, use: `wiki read "<pagePath>"`');
+
+    return output.join('\n');
+}
+
+// ── note ────────────────────────────────────────────────────────────────────
+
+async function handleNote(args: string[], context: ChatState): Promise<string> {
+    const projectId = getProjectId(context);
+    if (!projectId) {
+        return 'No project selected.';
+    }
+
+    if (args.length < 2) {
+        return 'Usage: wiki note <pagePath> <content>\n' +
+            'Example: wiki note entities/AuthService.md "Found that OAuth2.0 was deprecated in v3"';
+    }
+
+    const pagePath = args[0];
+    const note = args.slice(1).join(' ');
+
+    let resp: any;
+    try {
+        resp = await api.wikiAddNote({ projectId, pagePath, note });
+    } catch (err: any) {
+        return `Failed to add note: ${err.message}\n\nMake sure the page exists (use \`wiki list\` to check).`;
+    }
+
+    if (resp?.success) {
+        return `✅ Note appended to ${pagePath} (${resp.appended_chars} chars added).`;
+    }
+
+    return `Failed to add note to ${pagePath}.`;
+}
+
+// ── help ────────────────────────────────────────────────────────────────────
+
+function handleHelp(): string {
+    return `## Wiki Knowledge Base Tool
+
+Manage and query the project's structured knowledge base (wiki/).
+
+### Commands:
+
+**wiki ingest <path1 path2 ...>**
+  Ingest files or directories into the knowledge base.
+  Directories are recursively scanned for all supported files.
+  Example: \`wiki ingest /src/services/auth /docs/api.md\`
+
+**wiki search <query>**
+  Search across all wiki pages using BM25 ranking.
+  Returns relevance-sorted results with snippets.
+  Example: \`wiki search authentication flow\`
+
+**wiki list**
+  List all pages in the knowledge base (entities, concepts, synthesis).
+  Shows total pages, last update time, and pending files.
+
+**wiki read <pagePath>**
+  Read the full content of a specific wiki page.
+  Example: \`wiki read entities/AuthService.md\`
+
+**wiki related <pagePath> [depth]**
+  Discover related pages via [[wiki link]] graph traversal.
+  depth=1 (default): direct links; depth=2: links of links.
+  Example: \`wiki related entities/AuthService.md 1\`
+
+**wiki note <pagePath> <content>**
+  Append a research note to a wiki page (append-only, safe).
+  The note is dated and marked as Agent-generated.
+  Example: \`wiki note entities/AuthService.md "OAuth2.0 was deprecated in v3"\`
+
+**wiki help**
+  Show this help message.`;
+}
+
+// ── Dispatch ────────────────────────────────────────────────────────────────
+
+async function handleWikiCommand(
+    action: WikiAction,
+    args: string[],
+    context: ChatState,
+): Promise<string> {
+    switch (action) {
+        case 'ingest':
+            return handleIngest(args, context);
+        case 'search':
+            return handleSearch(args, context);
+        case 'list':
+            return handleList(context);
+        case 'read':
+            return handleRead(args, context);
+        case 'related':
+            return handleRelated(args, context);
+        case 'note':
+            return handleNote(args, context);
+        case 'help':
+        default:
+            return handleHelp();
+    }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+//  ITool 定义
+// ──────────────────────────────────────────────────────────────────────────────
+
+const wikiTool: ITool = {
+    name: 'wiki',
+    displayName: 'Wiki Knowledge Base',
+    description: `Manage and query the project's structured knowledge base (wiki/).
+Supports 7 sub-commands (use wiki help for details):
+- wiki ingest <path1 path2 ...>   — Ingest files/directories
+- wiki search <query>             — BM25 search
+- wiki list                       — List all pages
+- wiki read <pagePath>            — Read a page
+- wiki related <path> [depth]     — Find related pages via [[links]]
+- wiki note <path> <content>      — Append research note
+- wiki help                       — Show help
+
+To use: wiki <sub-command> [args...]`,
+    parameters: {
+        type: 'object',
+        properties: {
+            command: {
+                type: 'string',
+                description: `The wiki command to execute. Format: wiki <action> [args...]
+Actions:
+- ingest:  摄入文件或目录，支持多个路径，目录自动递归
+- search:  BM25 检索知识库，支持自然语言查询
+- list:    列出所有 wiki 页面
+- read:    读取指定页面内容（需要 pagePath）
+- related: 通过 [[链接]] 图遍历发现关联页面，可选 depth 参数
+- note:    向页面追加研究笔记（只追加不覆盖）
+- help:    显示帮助信息`,
+            },
+        },
+        required: ['command'],
+    },
+    formatDisplayName: (args: any) => {
+        try {
+            const parsed = parseWikiCommand(args.command);
+            const actionWord = snakeToWords(parsed.action);
+            if (parsed.action === 'search') {
+                return `Wiki Search: ${parsed.args.join(' ')}`;
+            }
+            if (parsed.action === 'ingest') {
+                const targets = parsed.args.map(p => p.split('/').pop()).join(', ');
+                return targets ? `Wiki Ingest: ${targets}` : 'Wiki Ingest';
+            }
+            if (parsed.action === 'read') {
+                const pageName = parsed.args.join(' ').split('/').pop() || '';
+                return pageName ? `Wiki Read: ${pageName}` : 'Wiki Read';
+            }
+            if (parsed.action === 'related') {
+                const pathName = parsed.args[0]?.split('/').pop() || '';
+                return pathName ? `Wiki Related: ${pathName}` : 'Wiki Related';
+            }
+            if (parsed.action === 'note') {
+                const pathName = parsed.args[0]?.split('/').pop() || '';
+                return pathName ? `Wiki Note: ${pathName}` : 'Wiki Note';
+            }
+            return `Wiki: ${actionWord}`;
+        } catch {
+            return snakeToWords(args.command);
+        }
+    },
+    func: async ({ command, context }: any) => {
+        const parsed = parseWikiCommand(command);
+        return handleWikiCommand(parsed.action, parsed.args, context);
+    },
+};
+
+export default wikiTool;
+export { wikiTool };

@@ -84,10 +84,8 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
             loadSessions();
         };
         window.addEventListener('chat_history_changed', handleHistoryChange);
-        window.addEventListener('project_changed', handleHistoryChange);
         return () => {
             window.removeEventListener('chat_history_changed', handleHistoryChange);
-            window.removeEventListener('project_changed', handleHistoryChange);
         };
     }, [loadSessions]);
 

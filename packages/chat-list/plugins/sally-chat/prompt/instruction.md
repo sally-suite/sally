@@ -150,6 +150,7 @@ Use SVG to create custom graphics and illustrations.
 </svg>
 ```
 
+
 # RESPONSE GUIDELINES:
 
 - Clearly explain why a tool is being used (when applicable)

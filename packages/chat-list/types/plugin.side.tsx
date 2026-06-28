@@ -17,6 +17,7 @@ import { MCPRegistry, adaptMCPTools } from 'chat-list/mcp';
 
 import { getMemory } from "chat-list/service/user-memory";
 import { globalTools } from "chat-list/config/tools";
+import siegeMetaGuidePrompt from './prompts/siege_meta_guide.md';
 
 export interface IModelConfig {
     model?: GptModel;
@@ -1110,18 +1111,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
 
                 // 注入记忆行为指南
-                instruction += `\n\n## Siege Meta-Management Guide:
-You have a single meta-tool \`siege(command: string)\` to manage your environment.
-- **Tools**: \`siege "tool search <query>"\`, \`siege "tool install <name>"\`, \`siege "tool uninstall <name>"\`.
-- **Skills**: \`siege "skill search <query>"\`, \`siege "skill install <name>"\`, \`siege "skill uninstall <name>"\`.
-- **Tasks**: \`siege "task create <description>"\`, \`siege "task update <id> <status> [summary]"\`, \`siege "task list [status]"\`.
-- **Memory**: \`siege "memory store <content>"\`, \`siege "memory retrieve <query>"\`, \`siege "memory list [page] [limit]"\`, \`siege "memory delete <index_or_id>"\`.
-
-## Memory Management Guide:
-- **User Profile**: When the user mentions permanent preferences, habits, or personal facts (e.g. "I prefer Python", "I am a frontend developer"), you **MUST** call \`update_user_profile\` to make it globally persistent.
-- **Dynamic Facts**: For unstructured, context-specific history, facts, or task notes that don't belong in a profile, use \`siege "memory store <content>"\`.
-- **Retrieval**: When you need to look up past historical context or temporary stored facts, use \`siege "memory retrieve <query>"\`.
-- Use \`siege "task create ..."\` for multi-step workflows.`;
+                instruction += `\n\n${siegeMetaGuidePrompt}`;
 
                 const context: IMessageBody[] = []
                 if (IsSupportSystemRoleModel(tarModel)) {
@@ -1501,18 +1491,7 @@ You have a single meta-tool \`siege(command: string)\` to manage your environmen
                 }
 
                 // 注入记忆行为指南
-                instruction += `\n\n## Siege Meta-Management Guide:
-You have a single meta-tool \`siege(command: string)\` to manage your environment.
-- **Tools**: \`siege "tool search <query>"\`, \`siege "tool install <name>"\`, \`siege "tool uninstall <name>"\`.
-- **Skills**: \`siege "skill search <query>"\`, \`siege "skill install <name>"\`, \`siege "skill uninstall <name>"\`.
-- **Tasks**: \`siege "task create <description>"\`, \`siege "task update <id> <status> [summary]"\`, \`siege "task list [status]"\`.
-- **Memory**: \`siege "memory store <content>"\`, \`siege "memory retrieve <query>"\`, \`siege "memory list [page] [limit]"\`, \`siege "memory delete <index_or_id>"\`.
-
-## Memory Management Guide:
-- **User Profile**: When the user mentions permanent preferences, habits, or personal facts (e.g. "I prefer Python", "I am a frontend developer"), you **MUST** call \`update_user_profile\` to make it globally persistent.
-- **Dynamic Facts**: For unstructured, context-specific history, facts, or task notes that don't belong in a profile, use \`siege "memory store <content>"\`.
-- **Retrieval**: When you need to look up past historical context or temporary stored facts, use \`siege "memory retrieve <query>"\`.
-- Use \`siege "task create ..."\` for multi-step workflows.`;
+                instruction += `\n\n${siegeMetaGuidePrompt}`;
 
                 const context: IMessageBody[] = []
                 // if (IsSupportSystemRoleModel(tarModel)) {

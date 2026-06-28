@@ -91,6 +91,8 @@ async function readDirRecursive(dir: string, root: string): Promise<FileEntry[]>
   for (const item of items) {
     // skip hidden files/directories
     if (item.name.startsWith('.')) continue;
+    // skip wiki directory
+    if (item.name === 'wiki' && item.isDirectory()) continue;
     const fullPath = path.join(dir, item.name);
     const relativePath = '/' + path.relative(root, fullPath);
     const entry: FileEntry = { name: item.name, path: relativePath, isDirectory: item.isDirectory() };
@@ -152,7 +154,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
       watcher = fsSync.watch(root, { recursive: true }, (eventType, filename) => {
         if (closed) return;
         const relativePath = filename ? '/' + filename.toString().replace(/\\/g, '/') : '/';
-        if (relativePath.split('/').some((part) => part.startsWith('.'))) return;
+        if (relativePath.split('/').some((part) => part.startsWith('.') || part === 'wiki')) return;
         sendSse(reply.raw, 'change', {
           eventType,
           path: relativePath,
@@ -298,7 +300,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
     } else {
       const items = await fs.readdir(resolvedPath, { withFileTypes: true });
       entries = items
-        .filter((item) => !item.name.startsWith('.'))
+        .filter((item) => !item.name.startsWith('.') && !(item.name === 'wiki' && item.isDirectory()))
         .map((item) => {
           const fullPath = path.join(resolvedPath, item.name);
           const relativePath = '/' + path.relative(root, fullPath);
@@ -376,7 +378,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
     if (stat.isDirectory()) {
       const items = await fs.readdir(resolvedPath, { withFileTypes: true });
       const entries: FileEntry[] = items
-        .filter((item) => !item.name.startsWith('.'))
+        .filter((item) => !item.name.startsWith('.') && !(item.name === 'wiki' && item.isDirectory()))
         .map((item) => {
           const fullPath = path.join(resolvedPath, item.name);
           const relPath = '/' + path.relative(root, fullPath);

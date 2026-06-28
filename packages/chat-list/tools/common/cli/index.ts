@@ -116,14 +116,17 @@ Examples:
         try {
             let output = '';
             let exitCode = 0;
+            let processedLineCount = 0;
 
             await api.executeStream(
                 { command: cmd, cwd: workDir, timeout: timeLimit, approved: userApproved },
                 {},
                 (done: boolean, text: string) => {
-                    // Parse the accumulated text, extract new lines
+                    // Parse the accumulated text, extract only new lines
                     const lines = text.split('\n').filter(Boolean);
-                    for (const line of lines) {
+                    const newLines = lines.slice(processedLineCount);
+                    processedLineCount = lines.length;
+                    for (const line of newLines) {
                         try {
                             const parsed = JSON.parse(line);
                             if (parsed.type === 'stdout' || parsed.type === 'stderr') {
@@ -143,6 +146,10 @@ Examples:
                         if (!msg) {
                             msg = buildChatMessage('', 'text');
                             appendMsg(msg);
+                        }
+                        // 检查outpu是否已换行结尾，如果是换行结尾，删除换行符
+                        if (output.endsWith('\n')) {
+                            output = output.slice(0, -1);
                         }
                         msg.content = '```\n' + output + '\n```';
                         updateMsg((msg as any)._id, msg);

@@ -26,6 +26,8 @@ import format from './language/en-US/format.json';
 
 import language from './language/en-US/language.json';
 
+import wiki from './language/en-US/wiki.json';
+
 // import { languages } from './i18n'
 // import enDoc from './language/en/doc.json'
 // import enSheet from './language/en/sheet.json'
@@ -53,7 +55,8 @@ const languageModules = {
   latex,
   mark,
   format,
-  language
+  language,
+  wiki
 };
 
 declare module 'i18next' {

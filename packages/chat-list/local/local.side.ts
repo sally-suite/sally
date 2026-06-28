@@ -21,6 +21,7 @@ export const USER_TOKEN_EXPIRE = 'user-token-expire';
 const AGENT_MODEL = 'agent-model';
 export const AGENT_TOOL = 'agent-tool';
 export const AGENT_AGENT = 'agent-agent';
+export const WIKI_ENABLED_KEY = 'wiki-enabled';
 
 const memoryStore = {
   cache: new Map(),
@@ -423,4 +424,12 @@ export const getModelParams = async (): Promise<IModelParams> => {
 
 export const setModelParams = async (params: IModelParams) => {
   return setChromeStore(USER_SET_MODEL_PARAMS, params);
+}
+
+export const setProjectWikiEnable = (projectId: number, enable: boolean) => {
+  setLocalStore(`${WIKI_ENABLED_KEY}_${projectId}`, enable)
+}
+
+export const getProjectWikiEnable = (projectId: number) => {
+  return getLocalStore(`${WIKI_ENABLED_KEY}_${projectId}`);
 }

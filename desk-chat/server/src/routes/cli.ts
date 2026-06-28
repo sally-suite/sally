@@ -130,8 +130,9 @@ export async function cliRoutes(fastify: FastifyInstance) {
       resolvedArgs = parts.slice(1);
     }
 
+    const isNodeCommand = /^node\b/.test(command.trim());
     const child = spawn(resolvedCommand, resolvedArgs, {
-      shell: true,
+      shell: !isNodeCommand,
       cwd: cwd || process.cwd(),
       signal: abortController.signal,
     });

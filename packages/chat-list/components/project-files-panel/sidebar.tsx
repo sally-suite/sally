@@ -8,6 +8,7 @@ import useChatState from 'chat-list/hook/useChatState';
 interface IProjectFilesSidebarProps {
     open: boolean;
     onClose: () => void;
+    onPreviewFile?: (path: string) => void;
 }
 
 const SIDEBAR_MIN_WIDTH = 200;
@@ -15,7 +16,7 @@ const SIDEBAR_MAX_WIDTH = 500;
 const STORAGE_KEY = 'sally-project-files-width';
 
 export default function ProjectFilesSidebar(props: IProjectFilesSidebarProps) {
-    const { open, onClose } = props;
+    const { open, onClose, onPreviewFile } = props;
     const { setDataContext, dataContext, messages, fileList, setFileList, currentProject } = useChatState();
 
     const { t } = useTranslation(['base']);
@@ -71,22 +72,10 @@ export default function ProjectFilesSidebar(props: IProjectFilesSidebarProps) {
                 open ? 'opacity-100' : 'opacity-0 pointer-events-none'
             )}>
                 {/* Sidebar Header */}
-                <div className="flex items-center justify-between px-3 py-2 border-b dark:border-slate-800 shrink-0">
+                {/* <div className="flex items-center justify-between h-8 px-3 border-b dark:border-slate-800 shrink-0">
                     <span className="text-sm font-semibold text-gray-800 dark:text-slate-100">
                         {t('common.files', 'Files')}
                     </span>
-                    {/* {
-                        currentProject?.storage == 'local' && (
-                            <div
-                                className='flex-1 ml-1 text-sm text-gray-500 dark:text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer hover:underline'
-                                onClick={handleClick}
-                                title='Open in file manager'
-                            >
-                                ({currentProject?.path})
-                            </div>
-                        )
-                    } */}
-
                     <button
                         onClick={onClose}
                         className="p-1 rounded-md text-gray-400 dark:text-slate-500 hover:text-primary hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
@@ -94,13 +83,15 @@ export default function ProjectFilesSidebar(props: IProjectFilesSidebarProps) {
                     >
                         <X className="h-4 w-4" />
                     </button>
-                </div>
+                </div> */}
 
                 {/* File list content */}
                 <FileListViewer
                     hideHeader
                     hideUpload={false}
                     className="h-full"
+                    onPreviewFile={onPreviewFile}
+                    onClose={onClose}
                 />
             </div>
 

@@ -13,8 +13,10 @@ import {
     ExternalLink,
     List,
     ListTree,
+    Eye,
 } from "lucide-react";
 import Tooltip from 'chat-list/components/tooltip';
+import { Button } from 'chat-list/components/ui/button';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { FileEntry } from 'chat-list/service/file';
@@ -73,6 +75,9 @@ export interface IFileListProps {
     onToggleSelect: (path: string) => void;
     onDeleteFile: (path: string, e: React.MouseEvent) => void;
     onOpenFile: (path: string, e: React.MouseEvent) => void;
+    onPreviewFile?: (path: string) => void;
+    wikiEnabled?: boolean;
+    wikiFiles?: Set<string>;
 }
 
 // ─── Shared filter/search header ────────────────────────
@@ -189,11 +194,12 @@ export function FileListHeader(props: IFileListHeaderProps) {
                             : files.filter(f => getFileCategory(f.name) === cat.key).length;
                         const Icon = cat.icon;
                         return (
-                            <button
+                            <Button
                                 key={cat.key}
+                                variant="ghost"
                                 onClick={() => onFilterClick(cat.key)}
                                 className={cn(
-                                    "flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-colors",
+                                    "flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium h-8",
                                     fileFilter === cat.key && !searchQuery.trim()
                                         ? "bg-primary/10 text-primary"
                                         : "text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
@@ -202,7 +208,7 @@ export function FileListHeader(props: IFileListHeaderProps) {
                                 <Icon className="h-3.5 w-3.5" />
                                 <span>{cat.label}</span>
                                 <span className="text-[10px] opacity-60">({count})</span>
-                            </button>
+                            </Button>
                         );
                     })}
                 </div>
@@ -212,6 +218,10 @@ export function FileListHeader(props: IFileListHeaderProps) {
 }
 
 // ─── FileList (renders only the file rows) ────
+
+function isMarkdownFile(name: string): boolean {
+    return name.endsWith('.md') || name.endsWith('.markdown');
+}
 
 export default function FileList(props: IFileListProps) {
     const { t } = useTranslation(['base']);
@@ -225,6 +235,9 @@ export default function FileList(props: IFileListProps) {
         onToggleSelect,
         onDeleteFile,
         onOpenFile,
+        onPreviewFile,
+        wikiEnabled,
+        wikiFiles,
     } = props;
 
     if (loading) {
@@ -290,9 +303,26 @@ export default function FileList(props: IFileListProps) {
                                         <span className="text-xs font-medium text-gray-700 dark:text-slate-400 truncate">{item.name}</span>
                                     </Tooltip>
                                     <span className="text-[10px] text-gray-400 dark:text-slate-500 flex-shrink-0">{formatBytes(item.size)}</span>
+                                    {wikiEnabled && wikiFiles?.has(item.path) && (
+                                        <span className="text-[9px] px-1 py-0 rounded font-medium flex-shrink-0 text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-950">
+                                            ✓ Wiki
+                                        </span>
+                                    )}
                                 </div>
                             </div>
-                            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-white dark:bg-black pl-1">
+                            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center rounded gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-white dark:bg-black">
+                                {onPreviewFile && isMarkdownFile(item.name) && (
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            onPreviewFile(item.path);
+                                        }}
+                                        className="p-1 text-blue-500 dark:text-blue-400 hover:text-blue-600 rounded hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                                        title="Preview"
+                                    >
+                                        <Eye className="h-3.5 w-3.5" />
+                                    </button>
+                                )}
                                 {isLocalStorage && (
                                     <button
                                         onClick={(e) => onOpenFile(item.path, e)}

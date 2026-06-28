@@ -91,8 +91,8 @@ async function createWindow(port) {
   });
 
   // 加载应用
-  // mainWindow.loadURL(`http://localhost:${port}/`);
-  mainWindow.loadURL(`http://localhost:9000/`);
+  mainWindow.loadURL(`http://localhost:${port}/`);
+  // mainWindow.loadURL(`http://localhost:9000/`);
 
   return mainWindow;
 }

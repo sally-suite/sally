@@ -17,6 +17,7 @@ export const USER_TOKEN_EXPIRE = 'user-token-expire';
 const AGENT_MODEL = 'agent-model';
 export const AGENT_TOOL = 'agent-tools';
 export const AGENT_AGENT = 'agent-agent';
+export const WIKI_ENABLED_KEY = 'wiki-enabled';
 
 import userApi from '@api/user';
 import { IApiSeting, IModelParams } from "chat-list/types/openai";
@@ -364,4 +365,12 @@ export const getModelParams = async (): Promise<IModelParams> => {
 
 export const setModelParams = async (params: IModelParams) => {
   return setLocalStore(USER_SET_MODEL_PARAMS, params);
+}
+
+export const setProjectWikiEnable = (projectId: number, enable: boolean) => {
+  setLocalStore(`${WIKI_ENABLED_KEY}_${projectId}`, enable)
+}
+
+export const getProjectWikiEnable = (projectId: number) => {
+  return getLocalStore(`${WIKI_ENABLED_KEY}_${projectId}`);
 }

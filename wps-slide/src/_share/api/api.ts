@@ -88,6 +88,21 @@ const api = {
   deleteSession: 'POST /history/delete_session',
   clearSessions: 'POST /history/clear_sessions',
   getAllSessions: 'GET /history/get_all_sessions',
+
+  wikiInit: 'POST /wiki/init',
+  wikiIngest: 'POST /wiki/ingest',
+  wikiIngestAll: 'POST /wiki/ingest-all',
+  wikiRemove: 'POST /wiki/remove',
+  wikiRead: 'POST /wiki/read',
+  wikiList: 'POST /wiki/list',
+  wikiLint: 'POST /wiki/lint',
+  wikiSynthesis: 'POST /wiki/synthesis',
+  wikiExport: 'POST /wiki/export',
+  wikiSearch: 'POST /wiki/search',
+  wikiRelated: 'POST /wiki/related',
+  wikiAddNote: 'POST /wiki/add-note',
+  wikiProcessedFiles: 'POST /wiki/processed-files',
+  wikiResolveLink: 'POST /wiki/resolve-link',
 };
 
 export default api;

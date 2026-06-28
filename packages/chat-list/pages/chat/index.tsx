@@ -5,6 +5,9 @@ import { cn } from 'chat-list/lib/utils';
 import { Menu, PanelLeftOpen } from 'lucide-react';
 import PreviewRender from 'chat-list/components/render-preview';
 import ProjectFilesSidebar from 'chat-list/components/project-files-panel/sidebar';
+import FilePreview from 'chat-list/components/file-preview';
+import type { PreviewFile } from 'chat-list/components/file-preview/types';
+import { getProjectFileService } from 'chat-list/service/file';
 
 const App = () => {
     const [open, setOpen] = useState(false);
@@ -121,6 +124,61 @@ const App = () => {
         });
     }, []);
 
+    // File preview state
+    const [previewFile, setPreviewFile] = useState<PreviewFile | null>(null);
+
+    const handlePreviewFile = useCallback(async (path: string) => {
+        const service = getProjectFileService();
+        if (!service) return;
+
+        const name = path.split('/').pop() || path;
+        try {
+            const content = await service.readText(path);
+            setPreviewFile({ name, path, content });
+        } catch (error: any) {
+            // File not found (404/500) — show placeholder instead of error
+            const isNotFound = error?.message?.includes('ENOENT')
+                || error?.statusCode === 404
+                || error?.statusCode === 500;
+            if (isNotFound) {
+                setPreviewFile({
+                    name,
+                    path,
+                    content: `> ⚠️ 页面不存在\n\n\`${path}\` 对应的 Wiki 页面尚未创建，或已被删除。\n\n你可以通过重新摄入相关文档来生成此页面。`,
+                });
+            } else {
+                console.error('Failed to read file for preview:', error);
+            }
+        }
+    }, []);
+
+    const handleClosePreview = useCallback(() => {
+        setPreviewFile(null);
+    }, []);
+
+    // Handle Wiki internal navigation: [name](/wiki/entities/xxx) links in wiki markdown
+    const handleWikiNavigate = useCallback(async (e: Event) => {
+        const detail = (e as CustomEvent).detail;
+        const wikiPath = detail?.path;
+        if (!wikiPath) return;
+
+        // Only append .md if not already present: /wiki/entities/xxx → /wiki/entities/xxx.md
+        const fullPath = '/wiki/' + (wikiPath.endsWith('.md') ? wikiPath : wikiPath + '.md');
+        await handlePreviewFile(fullPath);
+    }, [handlePreviewFile]);
+
+    useEffect(() => {
+        window.addEventListener('wiki_navigate', handleWikiNavigate);
+        return () => window.removeEventListener('wiki_navigate', handleWikiNavigate);
+    }, [handleWikiNavigate]);
+
+    // Close preview when file panel closes
+    const handleCloseFilePanel = useCallback(() => {
+        setFilePanelOpen(false);
+        saveFilePanelState(false);
+        setPreviewFile(null);
+    }, [saveFilePanelState]);
+
     return (
         <div className="flex flex-row h-screen w-full pl-0 transition-[padding] duration-150" style={{ paddingLeft: isDesktop && !sidebarCollapsed ? `${sidebarWidth}px` : '0px' }}>
             <div className={cn(
@@ -151,10 +209,16 @@ const App = () => {
             {isDesktop && (
                 <ProjectFilesSidebar
                     open={filePanelOpen}
-                    onClose={() => {
-                        setFilePanelOpen(false);
-                        saveFilePanelState(false);
-                    }}
+                    onClose={handleCloseFilePanel}
+                    onPreviewFile={handlePreviewFile}
+                />
+            )}
+
+            {/* File Preview Panel - between file sidebar and chat (width managed internally by FilePreview) */}
+            {isDesktop && previewFile && (
+                <FilePreview
+                    file={previewFile}
+                    onClose={handleClosePreview}
                 />
             )}
 
