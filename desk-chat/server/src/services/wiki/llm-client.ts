@@ -9,6 +9,7 @@
 import { getModelConfig } from '../../service/model';
 import { getOpenaiInstance } from '../../service/openai';
 import { buildModelOptions } from '../../llm/model-config';
+import { proxyToSally, getCachedUserState } from '../../service/online-auth';
 import { WIKI_SYSTEM_PROMPT } from './wiki-schema';
 
 // ─── Configuration ──────────────────────────────────────────────
@@ -49,8 +50,51 @@ export interface SynthesisResult {
 // ═══════════════════════════════════════════════════════════════
 
 /**
+ * Calls the LLM via the online Sally.bot proxy (provider === 'sally').
+ * Reuses the same proxy logic as chat-proxy.ts.
+ */
+async function callSallyLLM(
+    systemPrompt: string,
+    userPrompt: string,
+    model: string,
+    label: string,
+): Promise<string> {
+    if (label) {
+        console.log(`[wiki] Calling sally LLM (${label})...`);
+    }
+
+    const userState = await getCachedUserState();
+    const version = userState?.version || '';
+    const email = userState?.email || '';
+
+    const requestBody = {
+        messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+        ],
+        model,
+        stream: false,
+        temperature: 0.3,
+        max_tokens: MAX_TOKENS,
+    };
+
+    // The online /api/chat_proxy returns raw OpenAI-format JSON (not wrapped in {code, data})
+    // proxyToSally returns the response body as-is (OpenAI format)
+    const result = await proxyToSally('/api/chat_proxy', {
+        body: requestBody,
+        headers: { email, version },
+    });
+
+    // result is the OpenAI format response: { id, choices: [{ message: { content } }], ... }
+    const openaiResponse = result as any;
+    const content = openaiResponse?.choices?.[0]?.message?.content || '';
+    return content;
+}
+
+/**
  * Calls the LLM and returns the raw text response.
- * Reuses the project's existing model configuration and OpenAI instance.
+ * Supports sally provider by proxying to the online Sally.bot service.
+ * Otherwise reuses the project's existing model configuration and OpenAI instance.
  *
  * @param systemPrompt - System prompt
  * @param userPrompt - User prompt
@@ -74,6 +118,30 @@ export async function callLLM(
         console.warn(`[wiki] Prompt is long (${totalChars} chars), auto-truncated`);
         const maxUser = MAX_PROMPT_CHARS * 4 - systemPrompt.length;
         userPrompt = userPrompt.slice(0, maxUser);
+    }
+
+    // If provider is sally, proxy to the online Sally.bot service
+    if (effectiveProvider === 'sally') {
+        console.log(`[wiki] Using sally proxy with model: ${effectiveModel}`);
+        let lastError: Error | null = null;
+
+        for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+            try {
+                if (label) {
+                    console.log(`[wiki] Calling sally LLM (${label})...`);
+                }
+                return await callSallyLLM(systemPrompt, userPrompt, effectiveModel, label);
+            } catch (error: any) {
+                lastError = error;
+                if (attempt < MAX_RETRIES) {
+                    const waitMs = Math.pow(2, attempt) * 1000;
+                    console.warn(`[wiki] Sally LLM call failed (attempt ${attempt}), retrying in ${waitMs}ms: ${error.message}`);
+                    await sleep(waitMs);
+                }
+            }
+        }
+
+        throw new Error(`Sally LLM call failed (retried ${MAX_RETRIES} times): ${lastError?.message}`);
     }
 
     // Get model configuration

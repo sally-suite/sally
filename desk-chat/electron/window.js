@@ -4,11 +4,13 @@ const path = require('path');
 const { createContextMenu } = require('./contextMenu');
 
 async function createWindow(port) {
+  const isMac = process.platform === 'darwin';
   const mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
-    titleBarStyle: 'hidden',
-    titleBarOverlay: true,
+    // macOS: 隐藏标题栏，使用叠加层显示窗口控制按钮；其他平台（Windows）保留原生标题栏以显示菜单
+    titleBarStyle: isMac ? 'hidden' : 'default',
+    titleBarOverlay: isMac ? true : false,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
