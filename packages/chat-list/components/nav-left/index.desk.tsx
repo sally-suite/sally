@@ -41,6 +41,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
         setViewMode,
     } = useChatState();
 
+    const platform = (window as any).electronAPI?.platform;
     const navigate = useNavigate();
     const [sessions, setSessions] = useState<Session[]>([]);
     const [loadingSessions, setLoadingSessions] = useState(false);
@@ -144,14 +145,9 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
             <div className="px-4 flex-shrink-0 flex flex-col">
                 <div className="flex flex-row justify-between items-center">
                     <div className="flex items-center gap-1">
-                        {/* <button
-                            onClick={onToggleCollapse}
-                            className="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 hover:text-primary transition-colors hidden sm:block dark:hover:bg-slate-800 dark:text-slate-400 dark:hover:text-slate-100"
-                            title="Collapse sidebar"
-                        >
-                            <PanelLeftClose size={15} />
-                        </button> */}
-                        {/* <span className="text-sm font-semibold text-gray-800 tracking-wide dark:text-slate-100">Sally</span> */}
+                        {platform === 'win32' && (
+                            <span className="text-sm font-semibold text-gray-800 tracking-wide dark:text-slate-100">Sally</span>
+                        )}
                     </div>
                     <div className="flex items-center gap-0.5">
                         {/* <button

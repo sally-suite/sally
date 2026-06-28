@@ -1,7 +1,10 @@
 // electron/preload.js
 const { contextBridge, ipcRenderer } = require('electron');
 
+const platform = process.platform;
+
 contextBridge.exposeInMainWorld('electronAPI', {
+    platform,
     /**
      * Open a native folder selection dialog.
      * Returns the selected folder's absolute path, or null if cancelled.
