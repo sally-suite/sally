@@ -128,6 +128,8 @@ export async function proxyToSally(
         version?: string;
         /** Set to true to skip sending Authorization header (e.g. for login) */
         noAuth?: boolean;
+        /** Request timeout in ms (default: 120000 = 2 minutes) */
+        timeout?: number;
     } = {}
 ): Promise<SallyResponse> {
     const headers = await buildSallyHeaders(options);
@@ -139,7 +141,7 @@ export async function proxyToSally(
         url,
         headers,
         data: options.body,
-        timeout: 30000,
+        timeout: options.timeout ?? 120000,
     });
 
     return response.data as SallyResponse;

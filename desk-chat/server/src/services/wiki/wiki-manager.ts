@@ -21,7 +21,6 @@ import {
     LintReport,
     buildIngestPrompt,
     buildUpdatePrompt,
-    buildRemovePrompt,
     buildLintPrompt,
     buildSynthesisPrompt,
 } from './llm-client';
@@ -163,7 +162,9 @@ export class WikiManager {
      *
      * @param filePaths - Array of file paths relative to the project root (e.g. '/readme.md')
      */
-    async *ingest(filePaths: string[], provider?: string, model?: string): AsyncGenerator<IngestProgressEvent> {
+    async *ingest(filePaths: string[], provider?: string, model?: string, shouldContinue?: () => boolean): AsyncGenerator<IngestProgressEvent> {
+        const _shouldContinue = shouldContinue || (() => true);
+
         // Collect changed files
         const changedFiles = this.findChangedFiles(filePaths);
         if (changedFiles.length === 0) {
@@ -178,6 +179,7 @@ export class WikiManager {
         };
 
         for (let i = 0; i < changedFiles.length; i++) {
+            if (!_shouldContinue()) break;
             const relPath = changedFiles[i];
             const absPath = path.join(this.projectRoot, relPath.replace(/^\//, ''));
             const fileName = path.basename(relPath);
@@ -390,30 +392,114 @@ export class WikiManager {
 
     /**
      * Removes knowledge related to the specified files from the Wiki.
+     *
+     * Scans all wiki pages for source references ("Source References" section),
+     * and removes knowledge without calling LLM:
+     *   - If a page only references the removed file → delete the page
+     *   - If a page references multiple sources → remove only that file's reference line
      */
-    async remove(filePaths: string[], provider?: string, model?: string): Promise<{ removed: string[]; updated: string[] }> {
-        const indexContent = this.readIndexContent();
+    remove(filePaths: string[], _provider?: string, _model?: string): { removed: string[]; updated: string[] } {
+        const wRoot = wikiPath(this.projectRoot);
         const allPages = this.readAllWikiPages();
         const removed: string[] = [];
         const updated: string[] = [];
 
-        for (const relPath of filePaths) {
-            const absPath = path.join(this.projectRoot, relPath.replace(/^\//, ''));
-            const fileName = path.basename(relPath);
+        // Read current index.md for later mutation
+        const indexFile = path.join(wRoot, 'index.md');
+        let indexContent = fs.existsSync(indexFile)
+            ? fs.readFileSync(indexFile, 'utf-8')
+            : '# Wiki Index\n\n> Auto-maintained by Wiki, do not modify manually\n\n## Entities\n\n## Concepts\n\n## Synthesis\n';
 
-            if (!fs.existsSync(absPath)) continue;
+        const pagesToDelete = new Set<string>();
+        // Track effective page content (updated in-place as references are stripped)
+        const effectiveContent = new Map(Object.entries(allPages));
 
-            const userPrompt = buildRemovePrompt(relPath, fileName, indexContent, allPages);
-            const response = await callLLM(provider || '', model || '', WIKI_SYSTEM_PROMPT, userPrompt, `remove ${fileName}`);
-            const ops = parseOperations(response);
+        for (const filePathToRemove of filePaths) {
+            const normalizedPath = filePathToRemove.startsWith('/')
+                ? filePathToRemove
+                : '/' + filePathToRemove;
 
-            const result = this.applyOperations(ops);
-            removed.push(...result.createdPages);
-            updated.push(...result.updatedPages);
+            // Iterate over a snapshot of keys since effectiveContent may mutate during loop
+            for (const [pageRelPath, pageContent] of Array.from(effectiveContent.entries())) {
+                // Find all source reference lines: - `/path/to/file`: description
+                const sourceLineRegex = /^- `(\/[^`]+)`\s*:?\s*(.*)$/gm;
+                const sourceRefs: Array<{ fullLine: string; filePath: string }> = [];
+                let match: RegExpExecArray | null;
+                while ((match = sourceLineRegex.exec(pageContent)) !== null) {
+                    sourceRefs.push({ fullLine: match[0], filePath: match[1] });
+                }
 
-            // Remove state
-            this.unmarkProcessed(relPath);
+                const matchingRef = sourceRefs.find(ref => ref.filePath === normalizedPath);
+                if (!matchingRef) continue;
+
+                if (sourceRefs.length === 1) {
+                    // Only source is the file being removed → delete entire page
+                    pagesToDelete.add(pageRelPath);
+                    effectiveContent.delete(pageRelPath);
+                } else {
+                    // Multiple sources → remove only the matching reference line
+                    const newContent = pageContent
+                        .split('\n')
+                        .filter(line => line.trim() !== matchingRef.fullLine.trim())
+                        .join('\n');
+                    effectiveContent.set(pageRelPath, newContent);
+                    // If this page already had a pending update, the latest content wins
+                    if (!removed.includes(pageRelPath) && !updated.includes(pageRelPath)) {
+                        updated.push(pageRelPath);
+                    }
+                }
+            }
+
+            // Remove state tracking for the source file
+            this.unmarkProcessed(filePathToRemove);
         }
+
+        // ── Apply page deletions ──
+        for (const pageRelPath of pagesToDelete) {
+            const fullPath = path.join(wRoot, pageRelPath);
+            if (fs.existsSync(fullPath)) {
+                fs.unlinkSync(fullPath);
+                removed.push(pageRelPath);
+            }
+
+            // Remove [[page name]] entry from index.md
+            const pageName = path.basename(pageRelPath, '.md');
+            const entryRegex = new RegExp(
+                `\\[\\[${escapeRegex(pageName)}(\\|[^\\]]+)?\\]\\]\\s*[—\\-]\\s*.+`,
+                'g',
+            );
+            indexContent = indexContent.replace(entryRegex, '');
+        }
+
+        // ── Apply page updates (strip reference lines) ──
+        for (const pageRelPath of Object.keys(Object.fromEntries(effectiveContent))) {
+            // Skip pages already deleted
+            if (pagesToDelete.has(pageRelPath)) continue;
+            const newContent = effectiveContent.get(pageRelPath)!;
+            const originalContent = allPages[pageRelPath];
+            if (newContent !== originalContent) {
+                const fullPath = path.join(wRoot, pageRelPath);
+                fs.writeFileSync(fullPath, newContent, 'utf-8');
+                // Ensure page is in updated list (may have been added above already)
+                if (!updated.includes(pageRelPath) && !removed.includes(pageRelPath)) {
+                    updated.push(pageRelPath);
+                }
+            }
+        }
+
+        // ── Write updated index.md ──
+        // Clean up empty lines
+        indexContent = indexContent.replace(/\n{3,}/g, '\n\n');
+        fs.writeFileSync(indexFile, indexContent, 'utf-8');
+
+        // ── Append log.md ──
+        const today = new Date().toISOString().split('T')[0];
+        const logFile = path.join(wRoot, 'log.md');
+        let logContent = fs.existsSync(logFile)
+            ? fs.readFileSync(logFile, 'utf-8')
+            : '# Wiki Operation Log\n\n| Date | Operation | Source | Description |\n|------|-----------|--------|-------------|\n';
+        logContent += `| ${today} | remove | ${filePaths.join(', ')} | Removed ${removed.length} pages, updated ${updated.length} |\n`;
+        fs.writeFileSync(logFile, logContent, 'utf-8');
 
         return { removed, updated };
     }
@@ -823,13 +909,13 @@ export class WikiManager {
      * Ingests all project files into the Wiki.
      * Automatically scans the project directory for all non-hidden, non-wiki files and processes new/changed files.
      */
-    async *ingestAll(provider?: string, model?: string): AsyncGenerator<IngestProgressEvent> {
+    async *ingestAll(provider?: string, model?: string, shouldContinue?: () => boolean): AsyncGenerator<IngestProgressEvent> {
         const allFiles = this.getAllProjectFiles();
         if (allFiles.length === 0) {
             yield { phase: 'complete', message: 'No files in project' };
             return;
         }
-        yield* this.ingest(allFiles, provider, model);
+        yield* this.ingest(allFiles, provider, model, shouldContinue);
     }
 
     /**
@@ -1071,6 +1157,13 @@ export class WikiManager {
 // ═══════════════════════════════════════════════════════════════
 //  Utility Functions
 // ═══════════════════════════════════════════════════════════════
+
+/**
+ * Escapes special regex characters in a string for safe use in RegExp constructor.
+ */
+function escapeRegex(str: string): string {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 /**
  * Computes the MD5 hash of a file.

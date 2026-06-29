@@ -9,7 +9,7 @@ import { useAlert } from 'chat-list/components/ui/use-alert';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import { getProjectWikiEnable, setProjectWikiEnable } from 'chat-list/local/local';
 import api from '@api/index';
-import { wikiProcessedFiles, wikiIngest, wikiIngestAll, wikiInit, wikiRemove, IngestProgressEvent } from 'chat-list/service/wiki';
+import { wikiProcessedFiles, wikiIngest, wikiIngestAll, wikiInit, wikiRemove, wikiCancel, wikiJobStatus, JobState } from 'chat-list/service/wiki';
 import FileList, { FileListHeader } from './file-list';
 import FileTree from './file-tree';
 import WikiTab from './wiki-tab';
@@ -44,6 +44,9 @@ function getFileCategory(filename: string): FileCategory {
     if (pdfExts.includes(ext)) return 'pdf';
     return 'word';
 }
+
+// ─── Polling interval (ms) ────────────────────────────────
+const POLL_INTERVAL = 500;
 
 export default function FileListViewer(props: IFileListViewerProps) {
     const { className, hideUpload, hideHeader, title, onPreviewFile, onClose } = props;
@@ -96,7 +99,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
     const handleToggleWiki = useCallback((enabled: boolean) => {
         setWikiEnabled(enabled);
         if (currentProject?.id != null) {
-            // setLocalStore(`${WIKI_ENABLED_KEY}-${currentProject.id}`, enabled);
             setProjectWikiEnable(currentProject.id, enabled);
         }
     }, [currentProject?.id]);
@@ -367,48 +369,184 @@ export default function FileListViewer(props: IFileListViewerProps) {
         });
     };
 
-    // ─── Wiki 操作：添加到 Wiki ──────────────────────────────────
+    // ═══════════════════════════════════════════════════════════════
+    //  Wiki Build — 任务队列 + 轮询
+    // ═══════════════════════════════════════════════════════════════
+
     const [wikiBuilding, setWikiBuilding] = useState(false);
+    const [wikiCancelling, setWikiCancelling] = useState(false);
     const [wikiProgress, setWikiProgress] = useState('');
+    const wikiJobIdRef = useRef<string | null>(null);
+    const wikiPollTimerRef = useRef<number | null>(null);
+
+    // Stop polling and clear timer
+    const stopPolling = useCallback(() => {
+        if (wikiPollTimerRef.current !== null) {
+            console.log(`[wiki:poll] Stopping poll for job: ${wikiJobIdRef.current}`);
+            window.clearInterval(wikiPollTimerRef.current);
+            wikiPollTimerRef.current = null;
+        }
+    }, []);
+
+    // Start polling job status
+    const startPolling = useCallback((jobId: string) => {
+        stopPolling();
+        wikiJobIdRef.current = jobId;
+        console.log(`[wiki:poll] Starting poll for job: ${jobId}, interval=${POLL_INTERVAL}ms`);
+
+        wikiPollTimerRef.current = window.setInterval(async () => {
+            const state = await wikiJobStatus(jobId);
+            console.log(`[wiki:poll] Poll result for ${jobId}:`, state);
+
+            if (!state) {
+                // Job cleaned up
+                console.log(`[wiki:poll] Job ${jobId} cleaned up, stopping poll`);
+                stopPolling();
+                setWikiBuilding(false);
+                setWikiCancelling(false);
+                wikiJobIdRef.current = null;
+                loadWikiFiles();
+                return;
+            }
+
+            setWikiProgress(state.progress);
+
+            switch (state.status) {
+                case 'completed':
+                    console.log(`[wiki:poll] Job ${jobId} completed, stopping poll`);
+                    stopPolling();
+                    setWikiBuilding(false);
+                    setWikiCancelling(false);
+                    wikiJobIdRef.current = null;
+                    loadWikiFiles();
+                    break;
+                case 'failed':
+                    console.log(`[wiki:poll] Job ${jobId} failed: ${state.error || 'unknown'}`);
+                    stopPolling();
+                    setWikiBuilding(false);
+                    setWikiCancelling(false);
+                    wikiJobIdRef.current = null;
+                    break;
+                case 'cancelled':
+                    console.log(`[wiki:poll] Job ${jobId} cancelled, stopping poll`);
+                    stopPolling();
+                    setWikiCancelling(true);
+                    setWikiProgress(state.progress || 'Cancelled');
+                    // Auto-cleanup after 3 seconds so the UI doesn't stay stuck
+                    setTimeout(() => {
+                        setWikiBuilding(false);
+                        setWikiCancelling(false);
+                        wikiJobIdRef.current = null;
+                    }, 3000);
+                    break;
+                case 'running':
+                case 'pending':
+                    // Keep polling
+                    break;
+            }
+        }, POLL_INTERVAL);
+    }, [stopPolling, loadWikiFiles]);
+
+    // Cancel current build via POST /api/wiki/cancel
+    const abortWikiBuild = useCallback(async () => {
+        const jobId = wikiJobIdRef.current;
+        console.log(`[wiki:cancel] abortWikiBuild called, jobId=${jobId}`);
+        if (jobId) {
+            setWikiCancelling(true);
+            try {
+                await wikiCancel(jobId);
+                console.log(`[wiki:cancel] Cancel request sent for job: ${jobId}`);
+            } catch (e) {
+                console.log(`[wiki:cancel] Cancel request failed for job: ${jobId}`, e);
+            }
+        }
+    }, []);
+
+    // Cleanup on unmount
+    useEffect(() => {
+        return () => {
+            stopPolling();
+            const jobId = wikiJobIdRef.current;
+            if (jobId) {
+                console.log(`[wiki:unmount] Cleaning up job: ${jobId}`);
+                wikiJobIdRef.current = null;
+                wikiCancel(jobId).catch(() => { /* ignore */ });
+            }
+        };
+    }, [stopPolling]);
 
     const handleAddToWiki = useCallback(async () => {
-        if (selectedFiles.size === 0 || !currentProject?.id && currentProject?.id !== 0) return;
+        if (selectedFiles.size === 0 || typeof currentProject?.id == 'undefined')
+            return;
 
         const filePaths = Array.from(selectedFiles);
-        // 立即清除文件选择状态
+
+        // Clear selection immediately
         setSelectedFiles(new Set());
         setDataContext?.(buildDataContext([]));
 
         try {
             await wikiInit(currentProject.id);
         } catch {
-            // 可能已初始化
+            // may already be initialized
         }
 
+        // Cancel previous build if any
+        if (wikiJobIdRef.current) {
+            wikiCancel(wikiJobIdRef.current).catch(() => { /* ignore */ });
+        }
+        stopPolling();
+
         setWikiBuilding(true);
+        setWikiCancelling(false);
         setWikiProgress('Preparing...');
 
-        wikiIngest(currentProject.id, filePaths, (event: IngestProgressEvent) => {
-            setWikiProgress(event.message);
-            if (event.phase === 'complete') {
-                setWikiBuilding(false);
-                loadWikiFiles();
-            }
-            if (event.phase === 'error') {
-                setWikiBuilding(false);
-                setWikiProgress(event.message);
-            }
-        }, provider, model).catch((error) => {
+        try {
+            const jobId = await wikiIngest(currentProject.id, filePaths, provider, model);
+            startPolling(jobId);
+        } catch (error: any) {
             setWikiBuilding(false);
+            setWikiCancelling(false);
             setWikiProgress(`Build failed: ${error.message}`);
-        });
-    }, [currentProject?.id, selectedFiles, loadWikiFiles, provider, model]);
+        }
+    }, [currentProject?.id, selectedFiles, loadWikiFiles, provider, model, stopPolling, startPolling]);
+
+    // ─── Wiki 操作：一键构建全部 ────────────────────────────────
+    const handleBuildAllToWiki = useCallback(async () => {
+        if (!currentProject?.id && currentProject?.id !== 0) return;
+
+        try {
+            await wikiInit(currentProject.id);
+        } catch {
+            // may already be initialized
+        }
+
+        // Cancel previous build if any
+        if (wikiJobIdRef.current) {
+            wikiCancel(wikiJobIdRef.current).catch(() => { /* ignore */ });
+        }
+        stopPolling();
+
+        setWikiBuilding(true);
+        setWikiCancelling(false);
+        setWikiProgress('Scanning project files...');
+
+        try {
+            const jobId = await wikiIngestAll(currentProject.id, provider, model);
+            startPolling(jobId);
+        } catch (error: any) {
+            setWikiBuilding(false);
+            setWikiCancelling(false);
+            setWikiProgress(`Build failed: ${error.message}`);
+        }
+    }, [currentProject?.id, loadWikiFiles, provider, model, stopPolling, startPolling]);
 
     // ─── Wiki 操作：从 Wiki 移除 ────────────────────────────────
     const [wikiRemoving, setWikiRemoving] = useState(false);
 
     const handleRemoveFromWiki = useCallback(async () => {
-        if (selectedFiles.size === 0 || !currentProject?.id && currentProject?.id !== 0) return;
+        if (selectedFiles.size === 0 || typeof currentProject?.id == 'undefined')
+            return;
 
         const filePaths = Array.from(selectedFiles);
         setWikiRemoving(true);
@@ -422,36 +560,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
             setWikiRemoving(false);
         }
     }, [currentProject?.id, selectedFiles, loadWikiFiles, provider, model]);
-
-    // ─── Wiki 操作：一键构建全部 ────────────────────────────────
-    const handleBuildAllToWiki = useCallback(async () => {
-        if (!currentProject?.id && currentProject?.id !== 0) return;
-
-        try {
-            await wikiInit(currentProject.id);
-        } catch {
-            // 可能已初始化
-        }
-
-        setWikiBuilding(true);
-        setWikiProgress('扫描项目中所有文件...');
-
-        wikiIngestAll(currentProject.id, (event: IngestProgressEvent) => {
-            setWikiProgress(event.message);
-            if (event.phase === 'complete') {
-                setWikiBuilding(false);
-                loadWikiFiles();
-                setSelectedFiles(new Set());
-            }
-            if (event.phase === 'error') {
-                setWikiBuilding(false);
-                setWikiProgress(event.message);
-            }
-        }, provider, model).catch((error) => {
-            setWikiBuilding(false);
-            setWikiProgress(`构建失败: ${error.message}`);
-        });
-    }, [currentProject?.id, loadWikiFiles, provider, model]);
 
     const showUpload = !hideUpload;
 
@@ -497,7 +605,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
                             size="sm"
                             onClick={() => {
                                 setActiveTab('wiki');
-                                // 如果 wiki 未启用，自动切换到 wiki tab 让用户看到开启引导
                             }}
                             className={cn(
                                 'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
@@ -626,19 +733,35 @@ export default function FileListViewer(props: IFileListViewerProps) {
                             selectedFiles={Array.from(selectedFiles)}
                             onPreviewFile={onPreviewFile}
                             wikiEnabled={wikiEnabled}
-                            onWikiDisabled={handleToggleWiki}
                             onToggleWiki={handleToggleWiki}
                             onWikiFilesChanged={loadWikiFiles}
                         />
                     )}
 
-                    {/* Wiki building progress — visible across both tabs, persists regardless of selection */}
+                    {/* Wiki building progress */}
                     {wikiBuilding && (
                         <div className="flex-shrink-0 py-2 px-3 border-t dark:border-slate-800 bg-white dark:bg-black">
                             <div className="flex items-center gap-2 text-xs text-primary">
-                                <Loader2 className="h-3 w-3 animate-spin" />
-                                {wikiProgress}
+                                <Loader2 className="h-3 w-3 animate-spin shrink-0" />
+                                <span className="flex-1 truncate">{wikiProgress}</span>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        abortWikiBuild();
+                                    }}
+                                    disabled={wikiCancelling}
+                                    className="h-6 px-2 text-xs text-gray-500 hover:text-red-500 dark:text-slate-400 dark:hover:text-red-400"
+                                >
+                                    {wikiCancelling ? t('wiki:cancel_wait', 'Please wait...') : t('base:common.cancel', 'Cancel')}
+                                </Button>
                             </div>
+                            {wikiCancelling && (
+                            <div className="mt-1 text-[10px] text-gray-400 dark:text-slate-500 leading-tight">
+                                {t('wiki:cancel_notice', 'Cancellation takes effect after the current operation completes.')}
+                            </div>
+                        )}
                         </div>
                     )}
                 </div>

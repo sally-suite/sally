@@ -4,16 +4,18 @@
  * 所有 Wiki 操作的前端入口，负责：
  * - 解析 project 获取项目根目录
  * - 创建 WikiManager 实例
- * - 将结果返回给前端（ingest 通过 SSE 推送进度）
+ * - ingest 操作通过任务队列异步执行，前端通过 GET /job/:jobId 轮询状态
  */
 
 import { FastifyInstance } from 'fastify';
 import Project from '../models/projects';
 import { WikiManager, IngestProgressEvent } from '../services/wiki/wiki-manager';
 import { resolveProjectPath } from '../utils/file-utils';
+import { wikiJobQueue } from '../services/wiki/job-queue';
 import path from 'path';
 import os from 'os';
 import fs from 'fs/promises';
+import crypto from 'crypto';
 
 const DEFAULT_PROJECT_ID = 0;
 const DEFAULT_PROJECT_ROOT = path.join(os.homedir(), '.Sally', 'data');
@@ -42,35 +44,90 @@ async function resolveProjectRoot(projectId: number, email: string): Promise<str
 }
 
 /**
- * Helper: Send SSE event
- */
-function sendSse(raw: any, type: string, data: any) {
-    raw.write(`event: ${type}\n`);
-    raw.write(`data: ${JSON.stringify(data)}\n\n`);
-}
-
-/**
  * 将 filePaths 中的绝对路径转为相对于 root 的相对路径（以 / 开头）。
  * 已经是相对路径的保持不变。
- *
- * 使用 file-utils 中的 resolveProjectPath 来准确区分：
- *   - 真实的绝对路径（以项目根目录开头） → 计算相对路径
- *   - 项目相对路径（以 / 开头约定） → 原样返回
  */
 function normalizeFilePaths(filePaths: string[], root: string): string[] {
     return filePaths.map((fp: string) => {
         if (path.isAbsolute(fp)) {
             try {
-                // resolveProjectPath 能准确判断 fp 是真实绝对路径还是项目相对路径
                 const resolved = resolveProjectPath(root, fp);
                 return '/' + path.relative(root, resolved);
             } catch {
-                // resolveProjectPath 抛错（如路径越界），保持原值
                 return fp;
             }
         }
         return fp;
     });
+}
+
+/**
+ * 在后台运行 ingest，将进度更新写入 wikiJobQueue。
+ */
+async function runIngestInBackground(
+    jobId: string,
+    root: string,
+    normalizedFilePaths: string[],
+    provider: string,
+    model: string,
+    ingestAll: boolean,
+) {
+    console.log(`[wiki:bg] runIngestInBackground start jobId=${jobId} ingestAll=${ingestAll} fileCount=${normalizedFilePaths.length}`);
+    wikiJobQueue.updateStatus(jobId, { status: 'running', progress: 'Starting...' });
+
+    try {
+        const manager = new WikiManager(root);
+        if (!manager.isInitialized()) {
+            console.log(`[wiki:bg] Job ${jobId}: initializing wiki`);
+            manager.init();
+        }
+
+        const shouldContinue = () => !wikiJobQueue.isCancelled(jobId);
+
+        const generator = ingestAll
+            ? manager.ingestAll(provider, model, shouldContinue)
+            : manager.ingest(normalizedFilePaths, provider, model, shouldContinue);
+
+        for await (const event of generator) {
+            // Always report progress first so the frontend stays informed
+            wikiJobQueue.updateStatus(jobId, {
+                status: 'running',
+                progress: event.message,
+                progressNum: event.progress,
+                newPages: event.newPages,
+                updatedPages: event.updatedPages,
+            });
+
+            if (event.phase === 'complete' && (event.newPages?.length || event.updatedPages?.length)) {
+                console.log(`[wiki:bg] Job ${jobId}: file done — new=${event.newPages?.length || 0} updated=${event.updatedPages?.length || 0}`);
+            }
+
+            // After processing the current event, check if we should stop
+            if (!shouldContinue()) {
+                console.log(`[wiki:bg] Job ${jobId}: cancelled by user — finishing current task`);
+                wikiJobQueue.updateStatus(jobId, {
+                    status: 'running',
+                    progress: 'Cancelling — finishing current file...',
+                });
+                break;
+            }
+        }
+
+        if (wikiJobQueue.isCancelled(jobId)) {
+            console.log(`[wiki:bg] Job ${jobId}: finished with status=cancelled`);
+            wikiJobQueue.updateStatus(jobId, { status: 'cancelled', progress: 'Cancelled' });
+        } else {
+            console.log(`[wiki:bg] Job ${jobId}: finished with status=completed`);
+            wikiJobQueue.updateStatus(jobId, { status: 'completed', progress: 'All done' });
+        }
+    } catch (error: any) {
+        console.log(`[wiki:bg] Job ${jobId}: ERROR — ${error.message}`);
+        wikiJobQueue.updateStatus(jobId, {
+            status: 'failed',
+            progress: `Failed: ${error.message}`,
+            error: error.message,
+        });
+    }
 }
 
 export async function wikiRoutes(fastify: FastifyInstance) {
@@ -101,26 +158,19 @@ export async function wikiRoutes(fastify: FastifyInstance) {
     // ─── POST /api/wiki/ingest ──────────────────────────────────
     fastify.post('/ingest', async (request, reply) => {
         const email = request.userEmail;
-        console.log('[Wiki Ingest] === Request received ===', { email });
         if (!email) {
-            console.log('[Wiki Ingest] Unauthorized - no email');
             return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
         }
 
         const { projectId, filePaths, provider, model } = request.body as any;
-        console.log('[Wiki Ingest] Body params:', { projectId, filePaths, provider, model });
-
         if (projectId === undefined || projectId === null || projectId === '') {
-            console.log('[Wiki Ingest] Missing projectId');
             return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
         }
 
         let root: string;
         try {
             root = await resolveProjectRoot(Number(projectId), email);
-            console.log('[Wiki Ingest] Resolved root:', root);
         } catch (err: any) {
-            console.log('[Wiki Ingest] Resolve root error:', { message: err.message, statusCode: err.statusCode });
             return reply.code(err.statusCode || 500).send({
                 code: err.statusCode || 500,
                 data: null,
@@ -128,59 +178,21 @@ export async function wikiRoutes(fastify: FastifyInstance) {
             });
         }
 
-        // SSE response
-        reply.raw.writeHead(200, {
-            'Content-Type': 'text/event-stream',
-            'Cache-Control': 'no-cache, no-transform',
-            Connection: 'keep-alive',
-        });
-        reply.raw.flushHeaders?.();
-        console.log('[Wiki Ingest] SSE headers sent');
+        const jobId = crypto.randomUUID();
+        wikiJobQueue.create(jobId);
 
-        let closed = false;
-        const close = () => { closed = true; };
+        console.log(`[wiki:route] POST /ingest → jobId=${jobId} fileCount=${filePaths?.length || 0}`);
 
-        request.raw.on('close', close);
-
-        // 归一化 filePaths：将绝对路径转为相对于 root 的路径
         const normalizedFilePaths = normalizeFilePaths(filePaths, root);
-        console.log('[Wiki Ingest] Normalized filePaths:', normalizedFilePaths);
 
-        try {
-            const manager = new WikiManager(root);
-            // 确保已初始化
-            if (!manager.isInitialized()) {
-                console.log('[Wiki Ingest] Wiki not initialized, initializing...');
-                manager.init();
-                console.log('[Wiki Ingest] Wiki initialized');
-            } else {
-                console.log('[Wiki Ingest] Wiki already initialized');
-            }
+        // Start ingest in background
+        setImmediate(() => {
+            console.log(`[wiki:route] Starting background ingest for job: ${jobId}`);
+            runIngestInBackground(jobId, root, normalizedFilePaths, provider, model, false);
+        });
 
-            console.log('[Wiki Ingest] Starting ingest loop...', { filePaths: normalizedFilePaths, provider, model });
-            for await (const event of manager.ingest(normalizedFilePaths, provider, model)) {
-                console.log('[Wiki Ingest] Event:', { phase: event.phase, event });
-                if (closed) break;
-                sendSse(reply.raw, event.phase, event);
-            }
-            console.log('[Wiki Ingest] Ingest loop finished');
-            if (!closed) {
-                console.log('[Wiki Ingest] Sending finish event');
-                sendSse(reply.raw, 'finish', { message: 'All done' });
-                reply.raw.end();
-            } else {
-                console.log('[Wiki Ingest] Connection closed before finish');
-            }
-        } catch (error: any) {
-            console.log('[Wiki Ingest] Error caught:', { message: error.message, stack: error.stack });
-            if (!closed) {
-                console.log('[Wiki Ingest] Sending error event');
-                sendSse(reply.raw, 'error', { message: error.message });
-                reply.raw.end();
-            }
-        }
-
-        return reply.hijack();
+        // Return immediately with jobId
+        return { code: 0, data: { jobId }, message: 'Ingest started' };
     });
 
     // ─── POST /api/wiki/ingest-all ───────────────────────────────
@@ -204,41 +216,47 @@ export async function wikiRoutes(fastify: FastifyInstance) {
             });
         }
 
-        // SSE response
-        reply.raw.writeHead(200, {
-            'Content-Type': 'text/event-stream',
-            'Cache-Control': 'no-cache, no-transform',
-            Connection: 'keep-alive',
+        const jobId = crypto.randomUUID();
+        wikiJobQueue.create(jobId);
+
+        console.log(`[wiki:route] POST /ingest-all → jobId=${jobId}`);
+
+        // Start ingest-all in background
+        setImmediate(() => {
+            console.log(`[wiki:route] Starting background ingest-all for job: ${jobId}`);
+            runIngestInBackground(jobId, root, [], provider, model, true);
         });
-        reply.raw.flushHeaders?.();
 
-        let closed = false;
-        const close = () => { closed = true; };
+        return { code: 0, data: { jobId }, message: 'Ingest-all started' };
+    });
 
-        request.raw.on('close', close);
-
-        try {
-            const manager = new WikiManager(root);
-            if (!manager.isInitialized()) {
-                manager.init();
-            }
-
-            for await (const event of manager.ingestAll(provider, model)) {
-                if (closed) break;
-                sendSse(reply.raw, event.phase, event);
-            }
-            if (!closed) {
-                sendSse(reply.raw, 'finish', { message: 'All done' });
-                reply.raw.end();
-            }
-        } catch (error: any) {
-            if (!closed) {
-                sendSse(reply.raw, 'error', { message: error.message });
-                reply.raw.end();
-            }
+    // ─── GET /api/wiki/job/:jobId ─────────────────────────────────
+    fastify.get('/job/:jobId', async (request, reply) => {
+        const { jobId } = request.params as any;
+        if (!jobId) {
+            return reply.code(400).send({ code: 400, data: null, message: 'Missing jobId' });
         }
 
-        return reply.hijack();
+        console.log(`[wiki:route] GET /job/${jobId} (poll)`);
+        const status = wikiJobQueue.getStatus(jobId);
+        if (!status) {
+            console.log(`[wiki:route] GET /job/${jobId} → 404 not found`);
+            return reply.code(404).send({ code: 404, data: null, message: 'Job not found' });
+        }
+
+        return { code: 0, data: status, message: '' };
+    });
+
+    // ─── POST /api/wiki/cancel ───────────────────────────────────
+    fastify.post('/cancel', async (request, reply) => {
+        const { jobId } = request.body as any;
+        if (!jobId) {
+            return reply.code(400).send({ code: 400, data: null, message: 'Missing jobId' });
+        }
+
+        console.log(`[wiki:route] POST /cancel → jobId=${jobId}`);
+        wikiJobQueue.cancel(jobId);
+        return { code: 0, data: { cancelled: true }, message: 'Job cancelled' };
     });
 
     // ─── POST /api/wiki/remove ──────────────────────────────────
@@ -253,7 +271,6 @@ export async function wikiRoutes(fastify: FastifyInstance) {
 
         try {
             const root = await resolveProjectRoot(Number(projectId), email);
-            // 归一化 filePaths：将绝对路径转为相对于 root 的路径
             const normalizedFilePaths = normalizeFilePaths(filePaths, root);
             const manager = new WikiManager(root);
             const result = await manager.remove(normalizedFilePaths, provider, model);

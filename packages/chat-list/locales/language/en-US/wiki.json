@@ -51,5 +51,7 @@
     "files_clear_selection": "Clear",
     "files_wiki_status": "{{indexed}} indexed, {{unindexed}} unindexed",
     "files_wiki_indexed": "indexed",
-    "files_wiki_unindexed": "unindexed"
+    "files_wiki_unindexed": "unindexed",
+    "cancel_wait": "Please wait...",
+    "cancel_notice": "Cancellation takes effect after the current operation completes."
 }

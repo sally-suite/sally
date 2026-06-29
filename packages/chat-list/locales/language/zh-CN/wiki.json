@@ -50,5 +50,7 @@
     "files_clear_selection": "清除",
     "files_wiki_status": "{{indexed}} 已索引, {{unindexed}} 未索引",
     "files_wiki_indexed": "已索引",
-    "files_wiki_unindexed": "未索引"
+    "files_wiki_unindexed": "未索引",
+    "cancel_wait": "请稍后...",
+    "cancel_notice": "当前任务处理完成后终止"
 }

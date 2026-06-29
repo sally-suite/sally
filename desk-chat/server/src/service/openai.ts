@@ -10,6 +10,8 @@ export const getOpenaiInstance = async (apiKey: string, baseUrl: string) => {
     const openai = new OpenAI({
         apiKey: apiKey,
         baseURL: baseUrl,
+        timeout: 120000, // 120 seconds
+        maxRetries: 0, // We handle retries ourselves in llm-client.ts
         defaultHeaders: {
             "HTTP-Referer": "https://www.sally.bot",
             "X-Title": "Sally",

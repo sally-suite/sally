@@ -8,7 +8,7 @@
  * - lint: 质量检查报告
  */
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, AlertTriangle, Wrench, Trash2, ChevronDown, ChevronRight, BookOpen, Play, Zap, X,CircleOff } from 'lucide-react';
 import { Button } from 'chat-list/components/ui/button';
@@ -21,8 +21,10 @@ import {
     wikiInit,
     wikiLint,
     wikiRemove,
+    wikiCancel,
+    wikiJobStatus,
     WikiListData,
-    IngestProgressEvent,
+    JobState,
     LintReportData,
 } from 'chat-list/service/wiki';
 import { getProjectFileService } from 'chat-list/service/file';
@@ -40,7 +42,7 @@ interface IWikiTabProps {
 }
 
 export default function WikiTab(props: IWikiTabProps) {
-    const { selectedFiles, onPreviewFile, wikiEnabled, onToggleWiki, onWikiFilesChanged,onWikiDisabled } = props;
+    const { selectedFiles, onPreviewFile, wikiEnabled, onToggleWiki, onWikiFilesChanged } = props;
     const { currentProject, model, provider } = useChatState();
     const { t } = useTranslation(['wiki','base']);
 
@@ -55,8 +57,11 @@ export default function WikiTab(props: IWikiTabProps) {
     const [removing, setRemoving] = useState(false);
     const [lintError, setLintError] = useState('');
     const [deleting, setDeleting] = useState(false);
+    const [wikiCancelling, setWikiCancelling] = useState(false);
 
     const projectId = currentProject?.id ?? 0;
+    const wikiJobIdRef = useRef<string | null>(null);
+    const wikiPollTimerRef = useRef<number | null>(null);
 
     // 加载 Wiki 列表
     const loadWikiList = useCallback(async () => {
@@ -85,6 +90,80 @@ export default function WikiTab(props: IWikiTabProps) {
         onPreviewFile?.(`/wiki/${pagePath}`);
     }, [onPreviewFile]);
 
+    const stopPolling = useCallback(() => {
+        if (wikiPollTimerRef.current !== null) {
+            window.clearInterval(wikiPollTimerRef.current);
+            wikiPollTimerRef.current = null;
+        }
+    }, []);
+
+    const startPolling = useCallback((jobId: string) => {
+        stopPolling();
+        wikiJobIdRef.current = jobId;
+
+        wikiPollTimerRef.current = window.setInterval(async () => {
+            const state = await wikiJobStatus(jobId);
+            if (!state) {
+                stopPolling();
+                setBuilding(false);
+                setWikiCancelling(false);
+                wikiJobIdRef.current = null;
+                loadWikiList();
+                onWikiFilesChanged?.();
+                return;
+            }
+            setProgressMessage(state.progress);
+            switch (state.status) {
+                case 'completed':
+                    stopPolling();
+                    setBuilding(false);
+                    setWikiCancelling(false);
+                    wikiJobIdRef.current = null;
+                    loadWikiList();
+                    onWikiFilesChanged?.();
+                    break;
+                case 'failed':
+                    stopPolling();
+                    setBuilding(false);
+                    setWikiCancelling(false);
+                    wikiJobIdRef.current = null;
+                    break;
+                case 'cancelled':
+                    stopPolling();
+                    setBuilding(false);
+                    setWikiCancelling(false);
+                    wikiJobIdRef.current = null;
+                    setProgressMessage('');
+                    break;
+            }
+        }, 500);
+    }, [stopPolling, loadWikiList, onWikiFilesChanged]);
+
+    // 取消当前构建
+    const handleCancelBuild = useCallback(async () => {
+        const jobId = wikiJobIdRef.current;
+        if (jobId) {
+            setWikiCancelling(true);
+            try {
+                await wikiCancel(jobId);
+            } catch {
+                // ignore
+            }
+        }
+    }, []);
+
+    // Cleanup on unmount
+    useEffect(() => {
+        return () => {
+            stopPolling();
+            const jobId = wikiJobIdRef.current;
+            if (jobId) {
+                wikiJobIdRef.current = null;
+                wikiCancel(jobId).catch(() => { /* ignore */ });
+            }
+        };
+    }, [stopPolling]);
+
     // 添加选中文件到 Wiki
     const handleStartBuild = useCallback(async () => {
         if (selectedFiles.length === 0) return;
@@ -96,25 +175,17 @@ export default function WikiTab(props: IWikiTabProps) {
         }
 
         setBuilding(true);
+        setWikiCancelling(false);
         setProgressMessage(t('tab_preparing'));
 
-        wikiIngest(projectId, selectedFiles, (event: IngestProgressEvent) => {
-            setProgressMessage(event.message);
-            if (event.phase === 'complete') {
-                setBuilding(false);
-                loadWikiList();
-                // 通知父组件刷新 wiki 文件索引列表
-                onWikiFilesChanged?.();
-            }
-            if (event.phase === 'error') {
-                setBuilding(false);
-                setProgressMessage(event.message);
-            }
-        }, provider, model).catch((error) => {
+        try {
+            const jobId = await wikiIngest(projectId, selectedFiles, provider, model);
+            startPolling(jobId);
+        } catch (error: any) {
             setBuilding(false);
             setProgressMessage(t('tab_build_failed', { message: error.message }));
-        });
-    }, [projectId, selectedFiles, loadWikiList, provider, model, onWikiFilesChanged, t]);
+        }
+    }, [projectId, selectedFiles, provider, model, startPolling, t]);
 
     // 一键构建全部文件
     const handleStartBuildAll = useCallback(async () => {
@@ -125,24 +196,17 @@ export default function WikiTab(props: IWikiTabProps) {
         }
 
         setBuilding(true);
+        setWikiCancelling(false);
         setProgressMessage(t('tab_build_all'));
 
-        wikiIngestAll(projectId, (event: IngestProgressEvent) => {
-            setProgressMessage(event.message);
-            if (event.phase === 'complete') {
-                setBuilding(false);
-                loadWikiList();
-                onWikiFilesChanged?.();
-            }
-            if (event.phase === 'error') {
-                setBuilding(false);
-                setProgressMessage(event.message);
-            }
-        }, provider, model).catch((error) => {
+        try {
+            const jobId = await wikiIngestAll(projectId, provider, model);
+            startPolling(jobId);
+        } catch (error: any) {
             setBuilding(false);
             setProgressMessage(t('tab_build_failed', { message: error.message }));
-        });
-    }, [projectId, loadWikiList, provider, model, onWikiFilesChanged, t]);
+        }
+    }, [projectId, provider, model, startPolling, t]);
 
     // Lint 检查
     const handleRunLint = useCallback(async () => {
@@ -354,6 +418,9 @@ export default function WikiTab(props: IWikiTabProps) {
                 onStartBuildAll={handleStartBuildAll}
                 building={building}
                 progressMessage={progressMessage}
+                onToggleWiki={onToggleWiki}
+                onCancelBuild={handleCancelBuild}
+                wikiCancelling={wikiCancelling}
             />
         );
     }
@@ -439,7 +506,7 @@ export default function WikiTab(props: IWikiTabProps) {
                         size="sm"
                         className="gap-1.5 h-8"
                         onClick={()=>{
-                            onWikiDisabled(!wikiEnabled)
+                            onToggleWiki?.(false);
                         }}
                     >
                         <CircleOff className="h-4 w-4" />

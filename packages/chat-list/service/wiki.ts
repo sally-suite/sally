@@ -37,6 +37,15 @@ export interface IngestProgressEvent {
     error?: string;
 }
 
+export interface JobState {
+    status: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
+    progress: string;
+    progressNum?: string;
+    newPages?: string[];
+    updatedPages?: string[];
+    error?: string;
+}
+
 export interface LintReportData {
     dead_links: Array<{ file: string; broken_link: string; reason: string }>;
     orphan_pages: Array<{ file: string; last_updated: string }>;
@@ -112,118 +121,84 @@ export async function wikiExport(projectId: number): Promise<string> {
 
 /**
  * 获取已处理的源文件路径列表。
- * 返回相对于项目根目录的文件路径数组（如 ['/readme.md', '/docs/guide.docx']）。
  */
 export async function wikiProcessedFiles(projectId: number): Promise<string[]> {
     const res = await api.wikiProcessedFiles({ projectId });
     return res?.files || [];
 }
 
+// ═══════════════════════════════════════════════════════════════
+//  Ingest — 任务队列方式（立即返回 jobId，前端轮询状态）
+// ═══════════════════════════════════════════════════════════════
+
 /**
- * 摄入文件到 Wiki（通过 SSE 流式返回进度）
- *
- * @param projectId - 项目 ID
- * @param filePaths - 文件路径数组
- * @param onProgress - 进度回调
- * @returns Promise，在完成后 resolve
+ * 摄入文件到 Wiki。
+ * 立即返回 jobId，前端通过 wikiJobStatus(jobId) 轮询进度。
  */
-export function wikiIngest(
+export async function wikiIngest(
     projectId: number,
     filePaths: string[],
-    onProgress: (event: IngestProgressEvent) => void,
     provider?: string,
     model?: string,
-): Promise<void> {
-    return sseIngestRequest('/api/wiki/ingest', { projectId, filePaths, provider, model }, onProgress);
+): Promise<string> {
+    const baseUrl = SHEET_CHAT_SITE || '';
+    const res = await fetch(`${baseUrl}/api/wiki/ingest`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ projectId, filePaths, provider, model }),
+    });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || 'Ingest failed');
+    }
+    const data = await res.json();
+    return data.data.jobId;
 }
 
 /**
- * 一键摄入所有项目文件到 Wiki（通过 SSE 流式返回进度）
+ * 一键摄入所有项目文件到 Wiki。
+ * 立即返回 jobId，前端通过 wikiJobStatus(jobId) 轮询进度。
  */
-export function wikiIngestAll(
+export async function wikiIngestAll(
     projectId: number,
-    onProgress: (event: IngestProgressEvent) => void,
     provider?: string,
     model?: string,
-): Promise<void> {
-    return sseIngestRequest('/api/wiki/ingest-all', { projectId, provider, model }, onProgress);
+): Promise<string> {
+    const baseUrl = SHEET_CHAT_SITE || '';
+    const res = await fetch(`${baseUrl}/api/wiki/ingest-all`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ projectId, provider, model }),
+    });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || 'Ingest-all failed');
+    }
+    const data = await res.json();
+    return data.data.jobId;
 }
 
 /**
- * SSE ingest 通用请求
+ * 查询 job 状态。
+ * 返回 null 表示 job 已被清理（如已被 remove）。
  */
-function sseIngestRequest(
-    endpoint: string,
-    body: Record<string, any>,
-    onProgress: (event: IngestProgressEvent) => void,
-): Promise<void> {
-    return new Promise((resolve, reject) => {
-        const baseUrl = SHEET_CHAT_SITE || '';
-        const url = `${baseUrl}${endpoint}`;
+export async function wikiJobStatus(jobId: string): Promise<JobState | null> {
+    const baseUrl = SHEET_CHAT_SITE || '';
+    const res = await fetch(`${baseUrl}/api/wiki/job/${encodeURIComponent(jobId)}`);
+    if (res.status === 404) return null;
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json.data || null;
+}
 
-        fetch(url, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(body),
-        })
-            .then((response) => {
-                if (!response.ok) {
-                    return response.json().then((err) => {
-                        reject(new Error(err.message || 'Ingest failed'));
-                    });
-                }
-
-                const reader = response.body?.getReader();
-                if (!reader) {
-                    reject(new Error('No response body'));
-                    return;
-                }
-
-                const decoder = new TextDecoder();
-                let buffer = '';
-
-                const read = () => {
-                    reader.read().then(({ done, value }) => {
-                        if (done) {
-                            resolve();
-                            return;
-                        }
-
-                        buffer += decoder.decode(value, { stream: true });
-                        const lines = buffer.split('\n');
-                        buffer = lines.pop() || '';
-
-                        let currentEvent = '';
-                        for (const line of lines) {
-                            if (line.startsWith('event: ')) {
-                                currentEvent = line.slice(7).trim();
-                            } else if (line.startsWith('data: ')) {
-                                const dataStr = line.slice(6);
-                                try {
-                                    const data = JSON.parse(dataStr);
-                                    if (currentEvent === 'error') {
-                                        reject(new Error(data.message || 'Ingest error'));
-                                        return;
-                                    }
-                                    if (currentEvent === 'finish') {
-                                        resolve();
-                                        return;
-                                    }
-                                    onProgress({ phase: currentEvent as IngestProgressEvent['phase'], ...data });
-                                } catch {
-                                    // 忽略解析错误
-                                }
-                            }
-                        }
-
-                        read();
-                    }).catch(reject);
-                };
-
-                read();
-            })
-            .catch(reject);
+/**
+ * 取消正在运行的 ingest job
+ */
+export async function wikiCancel(jobId: string): Promise<void> {
+    const baseUrl = SHEET_CHAT_SITE || '';
+    await fetch(`${baseUrl}/api/wiki/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jobId }),
     });
 }
