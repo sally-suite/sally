@@ -1,18 +1,14 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { FolderOpen, BookOpen, X, Loader2 } from "lucide-react";
-import { Button } from 'chat-list/components/ui/button';
+import { FolderOpen } from "lucide-react";
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { getProjectFileService, FileEntry } from 'chat-list/service/file';
 import useChatState from 'chat-list/hook/useChatState';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
-import { getProjectWikiEnable, setProjectWikiEnable } from 'chat-list/local/local';
 import api from '@api/index';
-import { wikiProcessedFiles, wikiIngest, wikiIngestAll, wikiInit, wikiRemove, wikiCancel, wikiJobStatus, JobState } from 'chat-list/service/wiki';
 import FileList, { FileListHeader } from './file-list';
 import FileTree from './file-tree';
-import WikiTab from './wiki-tab';
 
 type FileCategory = 'all' | 'image' | 'code' | 'excel' | 'word' | 'pdf';
 type ViewMode = 'list' | 'tree';
@@ -22,8 +18,6 @@ interface IFileListViewerProps {
     hideUpload?: boolean;
     hideHeader?: boolean;
     title?: string;
-    onPreviewFile?: (path: string) => void;
-    onClose?: () => void;
 }
 
 // ─── helper functions ────────────────────────────────────
@@ -45,16 +39,12 @@ function getFileCategory(filename: string): FileCategory {
     return 'word';
 }
 
-// ─── Polling interval (ms) ────────────────────────────────
-const POLL_INTERVAL = 500;
-
 export default function FileListViewer(props: IFileListViewerProps) {
-    const { className, hideUpload, hideHeader, title, onPreviewFile, onClose } = props;
-    const { t } = useTranslation(['base', 'wiki']);
-    const { setText, currentProject, setDataContext, provider, model } = useChatState();
+    const { className, hideUpload, hideHeader, title } = props;
+    const { t } = useTranslation(['base']);
+    const { setText, currentProject, setDataContext } = useChatState();
     const { showAlert } = useAlert();
     const [viewMode, setViewMode] = useState<ViewMode>('list');
-    const [activeTab, setActiveTab] = useState<'files' | 'wiki'>('files');
     const [files, setFiles] = useState<FileEntry[]>([]);
     const [loading, setLoading] = useState(false);
     const [uploading, setUploading] = useState(false);
@@ -65,79 +55,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
     const refreshTimerRef = useRef<number | null>(null);
-    const [wikiLoading, setWikiLoading] = useState(false);
-
-    // ─── Wiki 开关 / 已索引文件集合 ──────────────────────────────
-    const [wikiEnabled, setWikiEnabled] = useState(false);
-    const [wikiFiles, setWikiFiles] = useState<Set<string>>(new Set());
-
-    // 从 localStorage 恢复 wiki 开关状态
-    useEffect(() => {
-        if (currentProject?.id != null) {
-            const saved = getProjectWikiEnable(currentProject.id);
-            setWikiEnabled(saved === true);
-        } else {
-            setWikiEnabled(false);
-        }
-    }, [currentProject?.id]);
-
-    // Wiki 启用时加载已索引文件列表（通过后台记录的源文件路径）
-    const loadWikiFiles = useCallback(async () => {
-        if (!currentProject?.id && currentProject?.id !== 0) return;
-        try {
-            setWikiLoading(true);
-            const files = await wikiProcessedFiles(currentProject.id);
-            setWikiFiles(new Set(files));
-        } catch {
-            setWikiFiles(new Set());
-        } finally {
-            setWikiLoading(false);
-        }
-    }, [currentProject?.id]);
-
-    // 切换 wiki 开关
-    const handleToggleWiki = useCallback((enabled: boolean) => {
-        setWikiEnabled(enabled);
-        if (currentProject?.id != null) {
-            setProjectWikiEnable(currentProject.id, enabled);
-        }
-    }, [currentProject?.id]);
-
-    // wiki 启用时加载 wiki 文件列表
-    useEffect(() => {
-        if (wikiEnabled) {
-            loadWikiFiles();
-        } else {
-            setWikiFiles(new Set());
-        }
-    }, [wikiEnabled, loadWikiFiles]);
-
-    // 加载项目文件列表
-    const loadProjectFiles = useCallback(async (showLoading = true) => {
-        const service = getProjectFileService();
-        if (!service) {
-            setFiles([]);
-            return;
-        }
-        if (showLoading) setLoading(true);
-        try {
-            const list = await service.readDir('/', { recursive: true });
-            setFiles(list.filter(f => !f.isDirectory) || []);
-        } catch (error) {
-            console.error('Failed to read files:', error);
-            setFiles([]);
-        } finally {
-            if (showLoading) setLoading(false);
-        }
-    }, []);
-
-    // 文件列表加载后，如果 wiki 启用则刷新 wiki 文件列表
-    const loadFiles = useCallback(async (showLoading = true) => {
-        await loadProjectFiles(showLoading);
-        if (wikiEnabled) {
-            await loadWikiFiles();
-        }
-    }, [loadProjectFiles, wikiEnabled, loadWikiFiles]);
 
     // Determine if the current project uses local filesystem storage
     const isLocalStorage = useMemo(() => {
@@ -191,17 +108,35 @@ export default function FileListViewer(props: IFileListViewerProps) {
         return false;
     };
 
+    const loadFiles = useCallback(async (showLoading = true) => {
+        const service = getProjectFileService();
+        if (!service) {
+            setFiles([]);
+            return;
+        }
+        if (showLoading) setLoading(true);
+        try {
+            const list = await service.readDir('/', { recursive: true });
+            setFiles(list.filter(f => !f.isDirectory) || []);
+        } catch (error) {
+            console.error('Failed to read files:', error);
+            setFiles([]);
+        } finally {
+            if (showLoading) setLoading(false);
+        }
+    }, []);
+
     // Load files when currentProject changes
     useEffect(() => {
         if (currentProject) {
-            loadProjectFiles();
+            loadFiles();
         } else {
             setFiles([]);
         }
         setSelectedFiles(new Set());
         setFileFilter('all');
         setSearchQuery('');
-    }, [currentProject, loadProjectFiles]);
+    }, [currentProject, loadFiles]);
 
     useEffect(() => {
         if (typeof currentProject?.id == 'undefined' || !isLocalStorage) return;
@@ -369,206 +304,14 @@ export default function FileListViewer(props: IFileListViewerProps) {
         });
     };
 
-    // ═══════════════════════════════════════════════════════════════
-    //  Wiki Build — 任务队列 + 轮询
-    // ═══════════════════════════════════════════════════════════════
-
-    const [wikiBuilding, setWikiBuilding] = useState(false);
-    const [wikiCancelling, setWikiCancelling] = useState(false);
-    const [wikiProgress, setWikiProgress] = useState('');
-    const wikiJobIdRef = useRef<string | null>(null);
-    const wikiPollTimerRef = useRef<number | null>(null);
-
-    // Stop polling and clear timer
-    const stopPolling = useCallback(() => {
-        if (wikiPollTimerRef.current !== null) {
-            console.log(`[wiki:poll] Stopping poll for job: ${wikiJobIdRef.current}`);
-            window.clearInterval(wikiPollTimerRef.current);
-            wikiPollTimerRef.current = null;
-        }
-    }, []);
-
-    // Start polling job status
-    const startPolling = useCallback((jobId: string) => {
-        stopPolling();
-        wikiJobIdRef.current = jobId;
-        console.log(`[wiki:poll] Starting poll for job: ${jobId}, interval=${POLL_INTERVAL}ms`);
-
-        wikiPollTimerRef.current = window.setInterval(async () => {
-            const state = await wikiJobStatus(jobId);
-            console.log(`[wiki:poll] Poll result for ${jobId}:`, state);
-
-            if (!state) {
-                // Job cleaned up
-                console.log(`[wiki:poll] Job ${jobId} cleaned up, stopping poll`);
-                stopPolling();
-                setWikiBuilding(false);
-                setWikiCancelling(false);
-                wikiJobIdRef.current = null;
-                loadWikiFiles();
-                return;
-            }
-
-            setWikiProgress(state.progress);
-
-            switch (state.status) {
-                case 'completed':
-                    console.log(`[wiki:poll] Job ${jobId} completed, stopping poll`);
-                    stopPolling();
-                    setWikiBuilding(false);
-                    setWikiCancelling(false);
-                    wikiJobIdRef.current = null;
-                    loadWikiFiles();
-                    break;
-                case 'failed':
-                    console.log(`[wiki:poll] Job ${jobId} failed: ${state.error || 'unknown'}`);
-                    stopPolling();
-                    setWikiBuilding(false);
-                    setWikiCancelling(false);
-                    wikiJobIdRef.current = null;
-                    break;
-                case 'cancelled':
-                    console.log(`[wiki:poll] Job ${jobId} cancelled, stopping poll`);
-                    stopPolling();
-                    setWikiCancelling(true);
-                    setWikiProgress(state.progress || 'Cancelled');
-                    // Auto-cleanup after 3 seconds so the UI doesn't stay stuck
-                    setTimeout(() => {
-                        setWikiBuilding(false);
-                        setWikiCancelling(false);
-                        wikiJobIdRef.current = null;
-                    }, 3000);
-                    break;
-                case 'running':
-                case 'pending':
-                    // Keep polling
-                    break;
-            }
-        }, POLL_INTERVAL);
-    }, [stopPolling, loadWikiFiles]);
-
-    // Cancel current build via POST /api/wiki/cancel
-    const abortWikiBuild = useCallback(async () => {
-        const jobId = wikiJobIdRef.current;
-        console.log(`[wiki:cancel] abortWikiBuild called, jobId=${jobId}`);
-        if (jobId) {
-            setWikiCancelling(true);
-            try {
-                await wikiCancel(jobId);
-                console.log(`[wiki:cancel] Cancel request sent for job: ${jobId}`);
-            } catch (e) {
-                console.log(`[wiki:cancel] Cancel request failed for job: ${jobId}`, e);
-            }
-        }
-    }, []);
-
-    // Cleanup on unmount
-    useEffect(() => {
-        return () => {
-            stopPolling();
-            const jobId = wikiJobIdRef.current;
-            if (jobId) {
-                console.log(`[wiki:unmount] Cleaning up job: ${jobId}`);
-                wikiJobIdRef.current = null;
-                wikiCancel(jobId).catch(() => { /* ignore */ });
-            }
-        };
-    }, [stopPolling]);
-
-    const handleAddToWiki = useCallback(async () => {
-        if (selectedFiles.size === 0 || typeof currentProject?.id == 'undefined')
-            return;
-
-        const filePaths = Array.from(selectedFiles);
-
-        // Clear selection immediately
-        setSelectedFiles(new Set());
-        setDataContext?.(buildDataContext([]));
-
-        try {
-            await wikiInit(currentProject.id);
-        } catch {
-            // may already be initialized
-        }
-
-        // Cancel previous build if any
-        if (wikiJobIdRef.current) {
-            wikiCancel(wikiJobIdRef.current).catch(() => { /* ignore */ });
-        }
-        stopPolling();
-
-        setWikiBuilding(true);
-        setWikiCancelling(false);
-        setWikiProgress('Preparing...');
-
-        try {
-            const jobId = await wikiIngest(currentProject.id, filePaths, provider, model);
-            startPolling(jobId);
-        } catch (error: any) {
-            setWikiBuilding(false);
-            setWikiCancelling(false);
-            setWikiProgress(`Build failed: ${error.message}`);
-        }
-    }, [currentProject?.id, selectedFiles, loadWikiFiles, provider, model, stopPolling, startPolling]);
-
-    // ─── Wiki 操作：一键构建全部 ────────────────────────────────
-    const handleBuildAllToWiki = useCallback(async () => {
-        if (!currentProject?.id && currentProject?.id !== 0) return;
-
-        try {
-            await wikiInit(currentProject.id);
-        } catch {
-            // may already be initialized
-        }
-
-        // Cancel previous build if any
-        if (wikiJobIdRef.current) {
-            wikiCancel(wikiJobIdRef.current).catch(() => { /* ignore */ });
-        }
-        stopPolling();
-
-        setWikiBuilding(true);
-        setWikiCancelling(false);
-        setWikiProgress('Scanning project files...');
-
-        try {
-            const jobId = await wikiIngestAll(currentProject.id, provider, model);
-            startPolling(jobId);
-        } catch (error: any) {
-            setWikiBuilding(false);
-            setWikiCancelling(false);
-            setWikiProgress(`Build failed: ${error.message}`);
-        }
-    }, [currentProject?.id, loadWikiFiles, provider, model, stopPolling, startPolling]);
-
-    // ─── Wiki 操作：从 Wiki 移除 ────────────────────────────────
-    const [wikiRemoving, setWikiRemoving] = useState(false);
-
-    const handleRemoveFromWiki = useCallback(async () => {
-        if (selectedFiles.size === 0 || typeof currentProject?.id == 'undefined')
-            return;
-
-        const filePaths = Array.from(selectedFiles);
-        setWikiRemoving(true);
-        try {
-            await wikiRemove(currentProject.id, filePaths, provider, model);
-            await loadWikiFiles();
-            setSelectedFiles(new Set());
-        } catch (error: any) {
-            console.error('Remove from wiki failed:', error);
-        } finally {
-            setWikiRemoving(false);
-        }
-    }, [currentProject?.id, selectedFiles, loadWikiFiles, provider, model]);
-
     const showUpload = !hideUpload;
 
     return (
         <div className={cn("flex flex-col flex-1 overflow-hidden dark:bg-black", className)}>
             {/* Header */}
             {!hideHeader && (
-                <div className="flex items-center justify-between px-2 py-2 border-b dark:border-slate-800 shrink-0" style={{ WebkitAppRegion: 'drag' as any }}>
-                    <div className="flex items-center gap-2" style={{ WebkitAppRegion: 'no-drag' as any }}>
+                <div className="flex items-center justify-between px-2 py-2 border-b dark:border-slate-800 shrink-0">
+                    <div className="flex items-center gap-2">
                         <span className="text-sm font-semibold text-gray-800 dark:text-slate-100">
                             {title || t('common.files', 'Files')}
                         </span>
@@ -584,184 +327,74 @@ export default function FileListViewer(props: IFileListViewerProps) {
 
             {currentProject ? (
                 <div className="flex flex-col flex-1 overflow-hidden">
-                    {/* Tab bar */}
-                    <div className="flex items-center  border-b dark:border-slate-800 shrink-0 h-8">
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setActiveTab('files')}
-                            className={cn(
-                                'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
-                                activeTab === 'files'
-                                    ? 'border-primary text-primary'
-                                    : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300'
-                            )}
-                        >
-                            <FolderOpen className="h-3.5 w-3.5" />
-                            Files
-                        </Button>
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => {
-                                setActiveTab('wiki');
-                            }}
-                            className={cn(
-                                'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
-                                activeTab === 'wiki'
-                                    ? 'border-primary text-primary'
-                                    : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300'
-                            )}
-                        >
-                            <BookOpen className="h-3.5 w-3.5" />
-                            Wiki
-                            {wikiEnabled && (
-                                <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-500 ml-0.5" />
-                            )}
-                        </Button>
-                        {onClose && (
-                            <button
-                                onClick={onClose}
-                                className="ml-auto mr-2 p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 shrink-0"
-                                title={t('common.close', 'Close')}
-                            >
-                                <X className="h-4 w-4" />
-                            </button>
+                    {/* Shared: upload + search + filter */}
+                    <FileListHeader
+                        files={files}
+                        fileFilter={fileFilter}
+                        searchQuery={searchQuery}
+                        searchInputRef={searchInputRef}
+                        onSearchChange={handleSearchChange}
+                        onFilterClick={handleFilterClick}
+                        showUpload={showUpload}
+                        uploading={uploading}
+                        dragOver={dragOver}
+                        fileInputRef={fileInputRef}
+                        onFileUpload={handleFileUpload}
+                        onDragOver={handleDragOver}
+                        onDragLeave={handleDragLeave}
+                        onDrop={handleDrop}
+                    />
+
+                    {/* Content: list or tree */}
+                    <div className="flex-1 overflow-y-auto min-h-0 dark:bg-black">
+                        {viewMode === 'list' ? (
+                            <FileList
+                                files={files}
+                                loading={loading}
+                                selectedFiles={selectedFiles}
+                                isLocalStorage={isLocalStorage}
+                                filteredFiles={filteredFiles}
+                                viewMode={viewMode}
+                                onToggleViewMode={() => setViewMode(m => m === 'list' ? 'tree' : 'list')}
+                                onToggleSelect={toggleFileSelection}
+                                onDeleteFile={handleDeleteFile}
+                                onOpenFile={handleOpenFile}
+                            />
+                        ) : (
+                            <FileTree
+                                isLocalStorage={isLocalStorage}
+                                selectedFiles={selectedFiles}
+                                fileFilter={fileFilter}
+                                searchQuery={searchQuery}
+                                onToggleSelect={toggleFileSelection}
+                                onDeleteFile={handleDeleteFile}
+                                onOpenFile={handleOpenFile}
+                                viewMode={viewMode}
+                                onToggleViewMode={() => setViewMode(m => m === 'list' ? 'tree' : 'list')}
+                            />
                         )}
                     </div>
 
-                    {activeTab === 'files' ? (
-                        <>
-                            {/* Shared: upload + search + filter */}
-                            <FileListHeader
-                                files={files}
-                                fileFilter={fileFilter}
-                                searchQuery={searchQuery}
-                                searchInputRef={searchInputRef}
-                                onSearchChange={handleSearchChange}
-                                onFilterClick={handleFilterClick}
-                                showUpload={showUpload}
-                                uploading={uploading}
-                                dragOver={dragOver}
-                                fileInputRef={fileInputRef}
-                                onFileUpload={handleFileUpload}
-                                onDragOver={handleDragOver}
-                                onDragLeave={handleDragLeave}
-                                onDrop={handleDrop}
-                            />
-
-                            {/* Content: list or tree */}
-                            <div className="flex-1 overflow-y-auto min-h-0 dark:bg-black">
-                                {viewMode === 'list' ? (
-                                    <FileList
-                                        files={files}
-                                        loading={loading}
-                                        selectedFiles={selectedFiles}
-                                        isLocalStorage={isLocalStorage}
-                                        filteredFiles={filteredFiles}
-                                        viewMode={viewMode}
-                                        onToggleViewMode={() => setViewMode(m => m === 'list' ? 'tree' : 'list')}
-                                        onToggleSelect={toggleFileSelection}
-                                        onDeleteFile={handleDeleteFile}
-                                        onOpenFile={handleOpenFile}
-                                        onPreviewFile={onPreviewFile}
-                                        wikiEnabled={wikiEnabled}
-                                        wikiFiles={wikiFiles}
-                                    />
-                                ) : (
-                                    <FileTree
-                                        isLocalStorage={isLocalStorage}
-                                        selectedFiles={selectedFiles}
-                                        fileFilter={fileFilter}
-                                        searchQuery={searchQuery}
-                                        onToggleSelect={toggleFileSelection}
-                                        onDeleteFile={handleDeleteFile}
-                                        onOpenFile={handleOpenFile}
-                                        onPreviewFile={onPreviewFile}
-                                        viewMode={viewMode}
-                                        onToggleViewMode={() => setViewMode(m => m === 'list' ? 'tree' : 'list')}
-                                    />
-                                )}
+                    {/* Footer Selected Action */}
+                    {selectedFiles.size > 0 && (
+                        <div className="flex-shrink-0 py-2 px-3 border-t dark:border-slate-800 space-y-1.5 dark:bg-black">
+                            <div className="text-xs text-gray-500 dark:text-slate-400 font-medium">
+                                {t('common.selected_count', 'Selected {{count}} files', { count: selectedFiles.size })}
                             </div>
-
-                            {/* Footer Selected Action */}
-                            {selectedFiles.size > 0 && (
-                                <div className="flex-shrink-0 py-2 px-3 border-t dark:border-slate-800 space-y-1.5 dark:bg-black">
-                                    <div className="text-xs text-gray-500 dark:text-slate-400 font-medium">
-                                        {t('common.selected_count', 'Selected {{count}} files', { count: selectedFiles.size })}
-                                        {wikiEnabled && (
-                                            <span className="ml-2 text-[10px] text-gray-400">
-                                                ({countWikiStatus(selectedFiles, wikiFiles, t('wiki:files_wiki_indexed'), t('wiki:files_wiki_unindexed'))})
-                                            </span>
-                                        )}
-                                    </div>
-                                    <div className="flex gap-2">
-                                        {wikiEnabled && !wikiBuilding && getUnindexedCount(selectedFiles, wikiFiles) > 0 && (
-                                            <Button
-                                                variant="default"
-                                                size="sm"
-                                                className="flex-1 h-8"
-                                                onClick={handleAddToWiki}
-                                            >
-                                                {t('wiki:files_add_to_wiki', { count: getUnindexedCount(selectedFiles, wikiFiles) })}
-                                            </Button>
-                                        )}
-                                        {wikiEnabled && !wikiRemoving && getIndexedCount(selectedFiles, wikiFiles) > 0 && (
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                className="flex-1 h-8 border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950"
-                                                onClick={handleRemoveFromWiki}
-                                            >
-                                                {t('wiki:files_remove_from_wiki', { count: getIndexedCount(selectedFiles, wikiFiles) })}
-                                            </Button>
-                                        )}
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            className="flex-1 h-8"
-                                            onClick={() => setSelectedFiles(new Set())}
-                                        >
-                                            {t('wiki:files_clear_selection')}
-                                        </Button>
-                                    </div>
-                                </div>
-                            )}
-                        </>
-                    ) : (
-                        <WikiTab
-                            selectedFiles={Array.from(selectedFiles)}
-                            onPreviewFile={onPreviewFile}
-                            wikiEnabled={wikiEnabled}
-                            onToggleWiki={handleToggleWiki}
-                            onWikiFilesChanged={loadWikiFiles}
-                        />
-                    )}
-
-                    {/* Wiki building progress */}
-                    {wikiBuilding && (
-                        <div className="flex-shrink-0 py-2 px-3 border-t dark:border-slate-800 bg-white dark:bg-black">
-                            <div className="flex items-center gap-2 text-xs text-primary">
-                                <Loader2 className="h-3 w-3 animate-spin shrink-0" />
-                                <span className="flex-1 truncate">{wikiProgress}</span>
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        abortWikiBuild();
-                                    }}
-                                    disabled={wikiCancelling}
-                                    className="h-6 px-2 text-xs text-gray-500 hover:text-red-500 dark:text-slate-400 dark:hover:text-red-400"
+                            <div className="flex gap-2">
+                                <button
+                                    onClick={() => setSelectedFiles(new Set())}
+                                    className="flex-1 px-3 py-1.5 text-xs font-medium rounded-md border border-gray-300 dark:border-slate-700 text-gray-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
                                 >
-                                    {wikiCancelling ? t('wiki:cancel_wait', 'Please wait...') : t('base:common.cancel', 'Cancel')}
-                                </Button>
+                                    {t('common.clear', 'Clear')}
+                                </button>
+                                {/* <button
+                                    onClick={() => handleBatchDelete()}
+                                    className="flex-1 px-3 py-1.5 text-xs font-medium rounded-md border border-transparent bg-red-600 text-white hover:bg-red-700 transition-colors"
+                                >
+                                    {t('common.delete_selected', 'Delete')} ({selectedFiles.size})
+                                </button> */}
                             </div>
-                            {wikiCancelling && (
-                            <div className="mt-1 text-[10px] text-gray-400 dark:text-slate-500 leading-tight">
-                                {t('wiki:cancel_notice', 'Cancellation takes effect after the current operation completes.')}
-                            </div>
-                        )}
                         </div>
                     )}
                 </div>
@@ -776,28 +409,4 @@ export default function FileListViewer(props: IFileListViewerProps) {
             )}
         </div>
     );
-}
-
-// ─── Helpers for wiki status counting ────────────────────
-
-function countWikiStatus(selectedFiles: Set<string>, wikiFiles: Set<string>, indexedLabel: string, unindexedLabel: string): string {
-    const indexed = getIndexedCount(selectedFiles, wikiFiles);
-    const unindexed = getUnindexedCount(selectedFiles, wikiFiles);
-    if (indexed > 0 && unindexed > 0) {
-        return `${indexed} ${indexedLabel}, ${unindexed} ${unindexedLabel}`;
-    }
-    if (indexed > 0) return `${indexed} ${indexedLabel}`;
-    return `${unindexed} ${unindexedLabel}`;
-}
-
-function getIndexedCount(selected: Set<string>, wikiFiles: Set<string>): number {
-    let count = 0;
-    selected.forEach(p => { if (wikiFiles.has(p)) count++; });
-    return count;
-}
-
-function getUnindexedCount(selected: Set<string>, wikiFiles: Set<string>): number {
-    let count = 0;
-    selected.forEach(p => { if (!wikiFiles.has(p)) count++; });
-    return count;
 }
