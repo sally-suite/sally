@@ -19,6 +19,7 @@ import api from '@api/index';
 import { getProjectFileService } from 'chat-list/service/file';
 import { wikiIngest } from 'chat-list/service/wiki';
 import { parseWikiCommand, WikiAction } from './parser';
+import { getProjectWikiEnable } from 'chat-list/local/local';
 
 // ──────────────────────────────────────────────────────────────────────────────
 //  Handler 实现
@@ -28,7 +29,11 @@ import { parseWikiCommand, WikiAction } from './parser';
  * 从 context 中获取 projectId。
  */
 function getProjectId(context: ChatState): number | null {
-    return context.currentProject?.id ?? null;
+    const { currentProject } = context;
+    if (typeof currentProject?.id == 'undefined' || currentProject?.id == null) {
+        return null;
+    }
+    return context.currentProject?.id || 0;
 }
 
 // ── ingest ──────────────────────────────────────────────────────────────────
@@ -36,7 +41,7 @@ function getProjectId(context: ChatState): number | null {
 async function handleIngest(args: string[], context: ChatState): Promise<string> {
     const { appendMsg, updateMsg } = context;
     const projectId = getProjectId(context);
-    if (!projectId) {
+    if (typeof projectId == 'undefined' || projectId == null) {
         return 'No project selected. Please select a project first.';
     }
 
@@ -153,7 +158,7 @@ async function handleIngest(args: string[], context: ChatState): Promise<string>
 
 async function handleSearch(args: string[], context: ChatState): Promise<string> {
     const projectId = getProjectId(context);
-    if (!projectId) {
+    if (typeof projectId == 'undefined' || projectId == null) {
         return 'No project selected.';
     }
 
@@ -203,7 +208,7 @@ async function handleSearch(args: string[], context: ChatState): Promise<string>
 
 async function handleList(context: ChatState): Promise<string> {
     const projectId = getProjectId(context);
-    if (!projectId) {
+    if (typeof projectId == 'undefined' || projectId == null) {
         return 'No project selected.';
     }
 
@@ -251,7 +256,7 @@ async function handleList(context: ChatState): Promise<string> {
 
 async function handleRead(args: string[], context: ChatState): Promise<string> {
     const projectId = getProjectId(context);
-    if (!projectId) {
+    if (typeof projectId == 'undefined' || projectId == null) {
         return 'No project selected.';
     }
 
@@ -288,7 +293,7 @@ async function handleRead(args: string[], context: ChatState): Promise<string> {
 
 async function handleRelated(args: string[], context: ChatState): Promise<string> {
     const projectId = getProjectId(context);
-    if (!projectId) {
+    if (typeof projectId == 'undefined' || projectId == null) {
         return 'No project selected.';
     }
 
@@ -336,7 +341,7 @@ async function handleRelated(args: string[], context: ChatState): Promise<string
 
 async function handleNote(args: string[], context: ChatState): Promise<string> {
     const projectId = getProjectId(context);
-    if (!projectId) {
+    if (typeof projectId == 'undefined' || projectId == null) {
         return 'No project selected.';
     }
 
@@ -410,6 +415,11 @@ async function handleWikiCommand(
     args: string[],
     context: ChatState,
 ): Promise<string> {
+    const projectId = getProjectId(context);
+    const enable = getProjectWikiEnable(projectId || 0);
+    if (!enable) {
+        return 'Wiki is disabled for this project.';
+    }
     switch (action) {
         case 'ingest':
             return handleIngest(args, context);

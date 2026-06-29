@@ -142,8 +142,8 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     return (
         <div className="flex flex-col h-full w-full bg-gray-50 text-gray-900 border-r border-gray-200 dark:bg-black dark:text-slate-100 dark:border-slate-800">
             {/* Top Header & New Session Button */}
-            <div className="px-4 flex-shrink-0 flex flex-col" style={{ WebkitAppRegion: 'drag' as any }}>
-                <div className="flex flex-row justify-between items-center">
+            <div className="px-4 flex-shrink-0 flex flex-col" >
+                <div className="flex flex-row justify-between items-center" style={{ WebkitAppRegion: 'drag' as any }}>
                     <div className="flex items-center gap-1">
                         {platform === 'win32' && (
                             <span className="text-sm font-semibold text-gray-800 tracking-wide dark:text-slate-100">Sally</span>
