@@ -1,5 +1,5 @@
 import userApi from '@api/user';
-import { getAllUserSkills, deleteUserSkill, saveUserSkill } from './skill';
+import { getAllUserSkills, deleteUserSkill } from './skill';
 import { skillCache } from './skill-cache';
 
 export interface UserSkill {

@@ -19,7 +19,7 @@ import wiki_prompt from './prompts/wiki.md';
 import siegeMetaGuidePrompt from './prompts/siege_meta_guide.md';
 
 import Ajv from "ajv";
-import { getMemory } from "chat-list/service/user-memory";
+import { getUserMemory } from "chat-list/service/memory";
 import { globalTools } from "chat-list/config/tools";
 
 const ajv = new Ajv();
@@ -1239,7 +1239,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
 
                 // 注入个人画像
-                const profile = await getMemory('user_personal_profile');
+                const profile = await getUserMemory('user_personal_profile');
                 if (profile) {
                     instruction += `\n\n## User Personal Profile:\n${profile.content}`;
                 }
@@ -1644,7 +1644,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 }
 
                 // 注入个人画像
-                const profile = await getMemory('user_personal_profile');
+                const profile = await getUserMemory('user_personal_profile');
                 if (profile) {
                     instruction += `\n\n## User Personal Profile:\n${profile.content}`;
                 }

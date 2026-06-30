@@ -1,12 +1,12 @@
 
-import { saveMemory, getMemories, removeMemory } from 'chat-list/service/user-memory';
+import { saveUserMemory, getAllUserMemories, deleteUserMemory } from 'chat-list/service/memory';
 
 export const handleMemoryCommand = async (action: string, args: string[]): Promise<string> => {
     if (action === 'store') {
         const content = args.join(' ');
         if (!content) return 'Memory content is empty.';
         
-        await saveMemory({
+        await saveUserMemory({
             name: `mem_${Date.now()}`,
             content,
             createdAt: new Date().toISOString()
@@ -17,7 +17,7 @@ export const handleMemoryCommand = async (action: string, args: string[]): Promi
     if (action === 'retrieve') {
         const query = args.join(' ').toLowerCase();
         const limit = 5;
-        const allMemories = await getMemories();
+        const allMemories = await getAllUserMemories();
         
         // Filter out 'user_personal_profile' and filter by query
         const results = allMemories
@@ -43,7 +43,7 @@ export const handleMemoryCommand = async (action: string, args: string[]): Promi
             return 'Invalid page or limit. They must be positive integers.';
         }
         
-        const allMemories = await getMemories();
+        const allMemories = await getAllUserMemories();
         const dynamicMemories = allMemories
             .filter(m => m.name !== 'user_personal_profile')
             .sort((a, b) => b.name.localeCompare(a.name)); // newest first
@@ -73,7 +73,7 @@ export const handleMemoryCommand = async (action: string, args: string[]): Promi
         const idOrIndex = args[0];
         if (!idOrIndex) return 'Please specify a memory ID or index to delete.';
         
-        const allMemories = await getMemories();
+        const allMemories = await getAllUserMemories();
         const dynamicMemories = allMemories
             .filter(m => m.name !== 'user_personal_profile')
             .sort((a, b) => b.name.localeCompare(a.name)); // newest first
@@ -94,7 +94,7 @@ export const handleMemoryCommand = async (action: string, args: string[]): Promi
             targetName = found.name;
         }
         
-        await removeMemory(targetName);
+        await deleteUserMemory(targetName);
         return `Memory '${targetName}' successfully deleted.`;
     }
 

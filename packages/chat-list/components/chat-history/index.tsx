@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import useChatState from 'chat-list/hook/useChatState';
 import ChatHeader from 'chat-list/components/header';
@@ -14,8 +14,7 @@ import useLocalStore from 'chat-list/hook/useLocalStore';
 import Tooltip from '../tooltip';
 import { useAlert } from '../ui/use-alert';
 import { Input } from '../ui/input';
-import { debounce, uuid } from 'chat-list/utils'
-import { setLocalStore } from 'chat-list/local/local';
+import { debounce } from 'chat-list/utils'
 import { IChatPlugin } from 'chat-list/types/plugin';
 import Avatar from '../avatars';
 
