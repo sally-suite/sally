@@ -43,7 +43,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     accept: {
       text: true,
       image: true,
-      xlsx: true
+      xlsx: false
     },
     maxSize: 20 * 1014 * 1024,
     maxFiles: 5,

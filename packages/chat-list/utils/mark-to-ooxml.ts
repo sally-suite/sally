@@ -1163,7 +1163,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                     case 'ins':
                         const insId = ctx.generateNextRevisionId();
                         const insAuthor = node.getAttribute('author') || 'Sally';
-                        const insDate = node.getAttribute('date') || new Date().toISOString();
+                        const insDate = node.getAttribute('date') || new Date().toLocaleString();
                         const insContent = await mapJoinAsync(Array.from(node.childNodes), (child: HTMLElement) =>
                             processNode(child as any, true, level + 1, listId, styleProps)
                         );
@@ -1171,7 +1171,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                     case 'del':
                         const delId = ctx.generateNextRevisionId();
                         const delAuthor = node.getAttribute('author') || 'Sally';
-                        const delDate = node.getAttribute('date') || new Date().toISOString();
+                        const delDate = node.getAttribute('date') || new Date().toLocaleString();
                         const delContent = await mapJoinAsync(Array.from(node.childNodes), (child: HTMLElement) =>
                             processNode(child as any, true, level + 1, listId, { ...styleProps, isDeletion: true })
                         );
@@ -1756,7 +1756,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
         if (comments.length === 0) return '';
 
         const items = comments.map(c => {
-            const dateUtc = c.date || new Date().toISOString();
+            const dateUtc = c.date || new Date().toLocaleString();
             return `<w16cex:commentExtensible w16cex:durableId="${c.durableId}" w16cex:dateUtc="${dateUtc}"/>`;
         }).join('\n');
 

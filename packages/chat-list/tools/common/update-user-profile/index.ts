@@ -1,5 +1,5 @@
 import { ITool } from "chat-list/types/plugin";
-import { saveMemory } from "chat-list/service/user-memory";
+import { saveUserMemory } from "chat-list/service/memory";
 
 export const updateUserProfileTool: ITool = {
     name: "update_user_profile",
@@ -16,7 +16,7 @@ export const updateUserProfileTool: ITool = {
         required: ["content"]
     },
     func: async ({ content }) => {
-        await saveMemory({
+        await saveUserMemory({
             name: 'user_personal_profile',
             content: content as string,
             createdAt: new Date().toISOString()
