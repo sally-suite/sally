@@ -1,6 +1,6 @@
 import { ChatMessageType, ChatMessageWithoutId, IChatMessage, IChatOptions, QuickReplyItem, Sender } from "chat-list/types/message";
 import { ReactNode } from "react";
-import { adaptToolArguments, blobToBase64Image, extractToolJsonDataFromMd, memoize, removeMentions, resizeImg, sleep, snakeToWords, template, uuid } from "chat-list/utils";
+import { adaptToolArguments, blobToBase64Image, extractToolJsonDataFromMd, getOS, memoize, removeMentions, resizeImg, sleep, snakeToWords, template, uuid } from "chat-list/utils";
 import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody, Role, ToolFunctinCall, ToolFunction } from "./chat";
 import { IChatTree, IChatTreeSnapshot } from "./tree";
 import { IUserState } from "./user";
@@ -1215,6 +1215,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 const { tools, toolMap, installedToolDescription, availableToolDescription, skillDescription } = await this.buildAllTools();
                 let instruction = this.instruction;
 
+                // 注入当前操作系统信息
+                const osName = getOS();
+                instruction += `\n\n## System Info:\nPlatform: ${osName}\n(When executing CLI commands, use OS-appropriate commands: e.g., 'open' on macOS, 'start' on Windows)`;
+
                 instruction += `\n\n##Project & Document Library\nProject Name: ${currentProject?.name}\nProject root path: ${currentProject?.path}\nTo read project document files, use the siege tool's file command: file <read|map|grep> "<path>" [--lines <N|S-E>] [--tail <N>]`
 
                 // 根据项目Wiki开关注入Wiki提示
@@ -1237,6 +1241,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 if (i18n.resolvedLanguage) {
                     instruction += `\n\n[Language]: \nIf the user does not specify, prioritize responding in ${i18n.resolvedLanguage}.`
                 }
+
 
                 // 注入个人画像
                 const profile = await getUserMemory('user_personal_profile');
@@ -1628,8 +1633,11 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 const { tools = [], toolMap, installedToolDescription, availableToolDescription, skillDescription } = await this.buildAllTools();
                 let instruction = this.instruction;
 
-                instruction += `\n\n##Project & Document Library\nProject Name: ${currentProject?.name}\nProject Path: ${currentProject?.path}\nTo read project document files, use the siege tool's file command: file <read|map|grep> "<path>" [--lines <N|S-E>] [--tail <N>]`
+                // 注入当前操作系统信息
+                const osName = getOS();
+                instruction += `\n\n## System Info:\nPlatform: ${osName}\n(When executing CLI commands, use OS-appropriate commands: e.g., 'open' on macOS, 'start' on Windows)`;
 
+                instruction += `\n\n##Project & Document Library\nProject Name: ${currentProject?.name}\nProject Path: ${currentProject?.path}\nTo read project document files, use the siege tool's file command: file <read|map|grep> "<path>" [--lines <N|S-E>] [--tail <N>]`
 
                 // 根据项目Wiki开关注入Wiki提示
                 if (typeof currentProject?.id !== 'undefined' && getProjectWikiEnable(currentProject.id)) {
