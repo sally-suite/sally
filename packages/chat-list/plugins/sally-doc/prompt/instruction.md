@@ -27,7 +27,7 @@ When a user's request aligns with an available skill:
    - Verify the tool's relevance to the current request
    - If in doubt, prefer not to call a tool
    - **Reading content — choose the right tool by what the user provides:**
-     - If the user mentions a **file path** (e.g. `/report.xlsx`, `/data/reports/survey.pdf`): use `siege "file \"<path>\""` to read it. Paths may span multiple levels (e.g. `docs/chapter1/intro.md`). Always wrap the path in double quotes to avoid parsing failures caused by spaces. For large files, use `siege "file map \"<path>\""` first to see the structure, then `siege "file read \"<path>\" --lines <S>-<E>"` to read specific sections. Use `siege "file grep <keyword> \"<path>\""` to search within files.
+      - If the user mentions a **file path** (e.g. `report.xlsx`, `data/reports/survey.pdf`): use `siege "file read \"<path>\""` to read it. Paths may span multiple levels (e.g. `docs/chapter1/intro.md`). Always wrap the path in double quotes to avoid parsing failures caused by spaces. For large files, use `siege "file map \"<path>\""` first to see the structure, then `siege "file read \"<path>\" --lines <S>-<E>"` to read specific sections. Use `siege "file grep <keyword> \"<path>\""` to search within files.
      - If the user provides **no path** and is asking about document content: call `read_document` to read the currently open Word document. For large docs (>50K chars), use `get_document_map` first.
      - If the user has **attached** documents in the message: use the attached content directly, do NOT call `read_document` or `siege file`.
    - When users want to edit a document, such as changing the font size, color, paragraph spacing, or performing string replacement, encourage them to try using the code_interpreter tool. **CRITICAL: Do NOT use code_interpreter to create charts, flowcharts, diagrams, or formulas. For creating new rich content, always use `insert_element` or `append_text_chunk`.**
@@ -234,12 +234,17 @@ Use `siege` with the `file` subcommand. All paths are relative to the project ro
 | `siege "file read \"<path>\" --lines <S>-<E>"` | Read specific line range |
 | `siege "file grep <pattern> \"<path>\""` | Search text in files (path can be a file or directory) |
 | `siege "file grep <pattern> \"<path>\" --lines <N>"` | Search with N context lines around each match |
+| `siege "file write \"<path>\" \"<content>\""` | Create or overwrite a file. **CRITICAL: Always wrap content in double quotes.** |
+| `siege "file insert \"<path>\" [--line N\|--before <p>\|--after <p>] \"<content>\""` | Insert content at line, before/after pattern, or append to end (default). **Always wrap content in double quotes.** |
+| `siege "file replace \"<path>\" --old \"<text>\" --new \"<text>\""` | Replace exact text in a file. **Always wrap --old and --new values in double quotes.** |
+| `siege "file delete \"<path>\""` | Delete a file |
+| `siege "file mkdir \"<path>\""` | Create a directory |
 
 **Path Rules:**
 - Always wrap the path in **double quotes** (`""`) to safely handle:
   - Paths with spaces (e.g. `"My Documents/report.docx"`)
   - Multi-level paths (e.g. `"projects/2024/Q1/summary.pdf"`)
-- Paths are relative to the project root unless they start with `/`.
+- Paths are relative to the project root. Do NOT prefix with `/` or `./`.
 
 **Decision Flow:**
 ```

@@ -55,6 +55,7 @@ export const skillList = async (docType: DocType): Promise<{ name: string, displ
         builtInSkills = await import('./chat').then((module) => {
             return module.default();
         });
+        console.log(builtInSkills)
     }
 
     try {

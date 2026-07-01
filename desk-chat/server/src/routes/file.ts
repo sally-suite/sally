@@ -94,7 +94,7 @@ async function readDirRecursive(dir: string, root: string): Promise<FileEntry[]>
     // skip wiki directory
     if (item.name === 'wiki' && item.isDirectory()) continue;
     const fullPath = path.join(dir, item.name);
-    const relativePath = '/' + path.relative(root, fullPath);
+    const relativePath = path.relative(root, fullPath);
     const entry: FileEntry = { name: item.name, path: relativePath, isDirectory: item.isDirectory() };
     if (!item.isDirectory()) {
       try {
@@ -153,7 +153,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
     try {
       watcher = fsSync.watch(root, { recursive: true }, (eventType, filename) => {
         if (closed) return;
-        const relativePath = filename ? '/' + filename.toString().replace(/\\/g, '/') : '/';
+        const relativePath = filename ? filename.toString().replace(/\\/g, '/') : '';
         if (relativePath.split('/').some((part) => part.startsWith('.') || part === 'wiki')) return;
         sendSse(reply.raw, 'change', {
           eventType,
@@ -303,7 +303,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
         .filter((item) => !item.name.startsWith('.') && !(item.name === 'wiki' && item.isDirectory()))
         .map((item) => {
           const fullPath = path.join(resolvedPath, item.name);
-          const relativePath = '/' + path.relative(root, fullPath);
+          const relativePath = path.relative(root, fullPath);
           const entry: FileEntry = { name: item.name, path: relativePath, isDirectory: item.isDirectory() };
           if (!item.isDirectory()) {
             try {
@@ -374,14 +374,14 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
     const resolvedPath = resolveProjectPath(root, filePath);
     const stat = await fs.stat(resolvedPath);
-    const relativePath = '/' + path.relative(root, resolvedPath);
+    const relativePath = path.relative(root, resolvedPath);
     if (stat.isDirectory()) {
       const items = await fs.readdir(resolvedPath, { withFileTypes: true });
       const entries: FileEntry[] = items
         .filter((item) => !item.name.startsWith('.') && !(item.name === 'wiki' && item.isDirectory()))
         .map((item) => {
           const fullPath = path.join(resolvedPath, item.name);
-          const relPath = '/' + path.relative(root, fullPath);
+          const relPath = path.relative(root, fullPath);
           const entry: FileEntry = { name: item.name, path: relPath, isDirectory: item.isDirectory() };
           if (!item.isDirectory()) {
             try {
