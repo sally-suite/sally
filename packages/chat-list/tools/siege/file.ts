@@ -22,6 +22,7 @@ const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'i
 
 interface FileArgs {
     path: string;
+    content?: string;
     flags: Record<string, string | boolean>;
 }
 
@@ -35,9 +36,10 @@ function stripQuotes(s: string): string {
 function parseFileArgs(args: string[], action = ''): FileArgs {
     const flags: Record<string, string | boolean> = {};
     const pathSegments: string[] = [];
+    let content: string | undefined;
 
     // Resolve action from the first arg if it's a known action keyword
-    const knownActions = ['map', 'grep', 'read'];
+    const knownActions = ['map', 'grep', 'read', 'write', 'insert', 'replace', 'delete', 'mkdir'];
     let resolvedAction = action;
     if (!resolvedAction && args.length > 0 && knownActions.includes(args[0])) {
         resolvedAction = args[0];
@@ -53,6 +55,9 @@ function parseFileArgs(args: string[], action = ''): FileArgs {
         }
     }
 
+    // Store the resolved action so it flows through to the handler
+    flags._action = resolvedAction;
+
     for (let i = 0; i < args.length; i++) {
         const arg = args[i];
         if (arg === '--map') {
@@ -67,12 +72,36 @@ function parseFileArgs(args: string[], action = ''): FileArgs {
             flags.lines = args[++i] || '';
         } else if (arg === '--tail') {
             flags.tail = args[++i] || '';
+        } else if (arg === '--line') {
+            flags.line = args[++i] || '';
+        } else if (arg === '--before') {
+            flags.before = args[++i] || '';
+        } else if (arg === '--after') {
+            flags.after = args[++i] || '';
+        } else if (arg === '--old') {
+            flags.old = args[++i] || '';
+        } else if (arg === '--new') {
+            flags.new = args[++i] || '';
+        } else if (arg === '--content') {
+            flags.content = args[++i] || '';
         } else if (!arg.startsWith('-')) {
-            pathSegments.push(stripQuotes(arg));
+            // For write/insert/replace/append, the content is the last positional arg
+            // We only capture it as content if we already have a path (first positional is path)
+            if (pathSegments.length > 0) {
+                // Accumulate remaining positional args as content
+                content = content ? content + ' ' + stripQuotes(arg) : stripQuotes(arg);
+            } else {
+                pathSegments.push(stripQuotes(arg));
+            }
         }
     }
 
-    return { path: pathSegments.join(' '), flags };
+    // If --content flag was used, prefer its value
+    if (flags.content) {
+        content = flags.content as string;
+    }
+
+    return { path: pathSegments.join(' '), content, flags };
 }
 
 const CONVERTIBLE_EXTENSIONS = new Set(['docx', 'pdf', 'xlsx', 'xls']);
@@ -534,6 +563,57 @@ function formatDocMap(map: DocMap, filePath: string): string {
     return lines.join('\n');
 }
 
+// ── edit helpers ─────────────────────────────────────────────────────────────
+
+/**
+ * Find the line number (1-based) where `needle` appears as a substring.
+ * Returns the first match. Throws if the needle is not unique or not found.
+ */
+function findLineByPattern(lines: string[], needle: string, label: string): number {
+    // Try exact line match first
+    for (let i = 0; i < lines.length; i++) {
+        if (lines[i].trim() === needle.trim()) {
+            return i + 1; // 1-based
+        }
+    }
+    // Fall back to substring match
+    const matches: number[] = [];
+    for (let i = 0; i < lines.length; i++) {
+        if (lines[i].includes(needle)) {
+            matches.push(i + 1);
+        }
+    }
+    if (matches.length === 0) throw new Error(`No line matching "${needle}" found for ${label}`);
+    if (matches.length > 1) throw new Error(`Ambiguous: "${needle}" matches ${matches.length} lines (L${matches.join(', L')}) for ${label}. Use --line instead.`);
+    return matches[0];
+}
+
+/**
+ * Insert content into lines array at specified position (1-based).
+ * Returns the resulting text.
+ */
+function insertAtLine(lines: string[], lineNum: number, content: string): string {
+    // lineNum is 1-based. insert after lineNum-1 means splice at index lineNum
+    // "before line N" => insert at index N-1
+    // "after line N" => insert at index N
+    lines.splice(lineNum, 0, content);
+    return lines.join('\n');
+}
+
+/**
+ * Replace the first exact occurrence of `oldText` in `source` with `newText`.
+ * Throws if `oldText` is not found or is ambiguous.
+ */
+function replaceText(source: string, oldText: string, newText: string): string {
+    if (!oldText) throw new Error('--old text is required for replace');
+    const idx = source.indexOf(oldText);
+    if (idx === -1) throw new Error(`Text to replace not found in file: "${oldText.substring(0, 80)}"`);
+    // Check for uniqueness
+    const secondIdx = source.indexOf(oldText, idx + 1);
+    if (secondIdx !== -1) throw new Error(`Ambiguous: the old text appears more than once in the file. Use a more specific (larger) --old string.`);
+    return source.slice(0, idx) + newText + source.slice(idx + oldText.length);
+}
+
 // ── display name ─────────────────────────────────────────────────────────────
 
 export function formatFileDisplayName(command: string): string {
@@ -542,6 +622,7 @@ export function formatFileDisplayName(command: string): string {
     const rest = parts.slice(1);
     if (rest.length === 0) return 'File';
 
+    const action = rest[0]?.toLowerCase() || '';
     const { path, flags } = parseFileArgs(rest);
     const leaf = path.split('/').pop() || path;
 
@@ -571,7 +652,19 @@ export function formatFileDisplayName(command: string): string {
         return leaf ? `Grep "${pattern}" in ${leaf}` : `Grep: "${pattern}"`;
     }
 
-    // file <path> [flags]
+    // Write / Insert / Replace / Delete / Mkdir
+    if (action === 'write') return leaf ? `Write: ${leaf}` : 'Write file';
+    if (action === 'insert') {
+        if (flags.line) return `Insert at L${flags.line} in ${leaf}`;
+        if (flags.before) return `Insert before "${flags.before}" in ${leaf}`;
+        if (flags.after) return `Insert after "${flags.after}" in ${leaf}`;
+        return leaf ? `Append to: ${leaf}` : 'Append to file';
+    }
+    if (action === 'replace') return leaf ? `Replace in: ${leaf}` : 'Replace in file';
+    if (action === 'delete') return leaf ? `Delete: ${leaf}` : 'Delete file';
+    if (action === 'mkdir') return leaf ? `Mkdir: ${leaf}` : 'Create directory';
+
+    // file <path> [flags] (read)
     const linesIdx = rest.indexOf('--lines');
     const tailIdx = rest.indexOf('--tail');
 
@@ -600,8 +693,98 @@ export const handleFileCommand = async (
         return 'No project selected. Please select a project first.';
     }
 
-    const { path, flags } = parseFileArgs(args, action);
-    console.log('[file] parsed args', { path, flags });
+    const { path, content, flags } = parseFileArgs(args, action);
+    const _action = (flags._action as string) || action;
+    console.log('[file] parsed args', { path, content, flags, _action });
+
+    // ── Write ──────────────────────────────────────────────────────────────
+    if (_action === 'write') {
+        if (!path) return 'Usage: file write <path> <content>';
+        if (!content) return 'Usage: file write <path> <content> (content is required)';
+        console.log('[file] write', { path, contentLength: content.length });
+        await fs.writeText(path, content);
+        const lines = content.split('\n');
+        return `Written to ${path}: ${lines.length} lines, ${content.length} chars`;
+    }
+
+    // ── Insert (append / --line / --before / --after) ──────────────────────
+    if (_action === 'insert') {
+        if (!path) return 'Usage: file insert <path> [--line N|--before <pattern>|--after <pattern>] <content>';
+        if (!content) return 'Usage: file insert <path> [--line N|--before <pattern>|--after <pattern>] <content>';
+
+        // Check if file exists
+        const exists = await fs.exists(path);
+        let existingLines: string[] = [];
+        if (exists) {
+            const existingText = await fs.readText(path);
+            existingLines = existingText.split('\n');
+        }
+
+        let newText: string;
+        let insertDesc: string;
+
+        if (flags.line) {
+            // Insert before line N (1-based index for user, but splice works on 0-based)
+            const lineNum = parseInt(flags.line as string, 10);
+            if (isNaN(lineNum) || lineNum < 1) return '--line requires a positive integer';
+            // "before line N" => splice at index N-1
+            const insertIdx = Math.min(lineNum - 1, existingLines.length);
+            existingLines.splice(insertIdx, 0, content);
+            newText = existingLines.join('\n');
+            insertDesc = `before line ${lineNum}`;
+        } else if (flags.before) {
+            const needle = flags.before as string;
+            const targetLine = findLineByPattern(existingLines, needle, '--before');
+            // "before line N" => insert at index N-1
+            existingLines.splice(targetLine - 1, 0, content);
+            newText = existingLines.join('\n');
+            insertDesc = `before L${targetLine} (${needle})`;
+        } else if (flags.after) {
+            const needle = flags.after as string;
+            const targetLine = findLineByPattern(existingLines, needle, '--after');
+            // "after line N" => insert at index N
+            existingLines.splice(targetLine, 0, content);
+            newText = existingLines.join('\n');
+            insertDesc = `after L${targetLine} (${needle})`;
+        } else {
+            // Default: append to end
+            newText = existingLines.length > 0 ? existingLines.join('\n') + '\n' + content : content;
+            insertDesc = 'at end';
+        }
+
+        await fs.writeText(path, newText);
+        const newLines = newText.split('\n');
+        return `Inserted ${insertDesc} in ${path}: now ${newLines.length} lines, ${newText.length} chars`;
+    }
+
+    // ── Replace ────────────────────────────────────────────────────────────
+    if (_action === 'replace') {
+        if (!path) return 'Usage: file replace <path> --old <text> --new <text>';
+        const oldText = flags.old as string;
+        const newText = flags.new as string;
+        if (!oldText) return 'Usage: file replace <path> --old <text> --new <text>';
+
+        const existing = await fs.readText(path);
+        const result = replaceText(existing, oldText, newText);
+        await fs.writeText(path, result);
+        return `Replaced in ${path}: ${result.length} chars`;
+    }
+
+    // ── Delete ─────────────────────────────────────────────────────────────
+    if (_action === 'delete') {
+        if (!path) return 'Usage: file delete <path>';
+        const exists = await fs.exists(path);
+        if (!exists) return `File not found: ${path}`;
+        await fs.deleteFile(path);
+        return `Deleted: ${path}`;
+    }
+
+    // ── Mkdir ──────────────────────────────────────────────────────────────
+    if (_action === 'mkdir') {
+        if (!path) return 'Usage: file mkdir <path>';
+        await fs.mkdir(path);
+        return `Created directory: ${path}`;
+    }
 
     // ── --map ──────────────────────────────────────────────────────────────
     if (flags.map) {
@@ -667,8 +850,6 @@ export const handleFileCommand = async (
         }
 
         console.log('[file] --map reading file', { dirPath, keywords, interval });
-        // Use readFileAsText for all files — it handles docx/pdf/xlsx → text,
-        // and plain text for everything else.
         const text = await readFileAsText(fs, dirPath, meta.name, meta.mimeType);
         console.log('[file] --map file read, length:', text?.length);
         const docMap = generateDocMap(text, meta.name, keywords, interval);
@@ -738,14 +919,19 @@ export const handleFileCommand = async (
     if (!path) {
         console.log('[file] no path provided, showing usage');
         return `Usage:
-  file read <path>                     Read file content
-  file read <path> --lines <N>         Read first N lines
-  file read <path> --lines <S>-<E>     Read lines S through E
-  file read <path> --tail <N>          Read last N lines
-  file map [path]                      Show directory tree or file document map
-  file map [path] --keywords <k1,k2>   Map with keyword locations
-  file map [path] --interval <n>       Map with custom sample interval
-  file grep <pattern> [path]           Search text (--lines <N> for context)`;
+  file read <path>                      Read file content
+  file read <path> --lines <N>          Read first N lines
+  file read <path> --lines <S>-<E>      Read lines S through E
+  file read <path> --tail <N>           Read last N lines
+  file map [path]                       Show directory tree or file document map
+  file map [path] --keywords <k1,k2>    Map with keyword locations
+  file map [path] --interval <n>        Map with custom sample interval
+  file grep <pattern> [path]            Search text (--lines <N> for context)
+  file write <path> <content>           Create or overwrite a file
+  file insert <path> [--line N|--before <p>|--after <p>] <content>  Insert or append content
+  file replace <path> --old <text> --new <text>  Replace text in file
+  file delete <path>                    Delete a file
+  file mkdir <path>                     Create a directory`;
     }
 
     console.log('[file] read file branch', { path, flags });

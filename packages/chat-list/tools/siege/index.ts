@@ -12,12 +12,12 @@ import { handleSessionCommand, formatSessionDisplayName } from "./session";
 export const siegeTool: ITool = {
     name: "siege",
     displayName: "Siege Meta-Management",
-    description: `Execute management commands for tools, skills, tasks, memory, and sessions.
+    description: `Execute management commands for tools, skills, tasks, memory, files, and sessions.
 Syntax:
 - tool <search|install|uninstall> <query|name>
 - skill <search|install|uninstall|delete> <query|name>
 - task <create|update|list> [description|id status summary]
-- file <read|map|grep> [path|pattern] [path] [--lines <range|n>] [--tail <n>] [--keywords <k1,k2>] [--interval <n>]
+- file <read|map|grep|write|insert|replace|delete|mkdir> [path|pattern|content] [--lines <n|S-E>] [--tail <n>] [--keywords <k1,k2>] [--interval <n>] [--line <n>] [--before <p>] [--after <p>] [--old <text>] [--new <text>]
 - session <map|id> [--keywords <k1,k2>] [--limit <n>] [--summary|--messages]
 - memory <store|retrieve|list|delete> <content|query|page [limit]|indexOrId>
 - help [command]`,
@@ -102,10 +102,15 @@ Commands:
 - task: Track multi-step operations (create, update, list)
   Status: pending, running, completed, failed
 - memory: Persistent info storage (store, retrieve, list, delete)
-- file: Project file operations (read, map, grep)
+- file: Project file read, write, and search operations
   file read <path> [--lines <N|S-E>] [--tail <N>]
   file map [path] [--keywords <k1,k2>] [--interval <n>]
   file grep <pattern> [path] [--lines <N>]
+  file write <path> <content>
+  file insert <path> [--line N|--before <p>|--after <p>] <content>
+  file replace <path> --old <text> --new <text>
+  file delete <path>
+  file mkdir <path>
 - session: Chat history search & retrieval (map, <id>)
   session map [--keywords <k1,k2>] [--limit <n>]
   session <id> [--summary|--messages]`;

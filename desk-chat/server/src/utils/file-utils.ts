@@ -38,8 +38,9 @@ export function getProjectRoot(project: any): string {
  * Resolve a file path against the project root, supporting both absolute and relative paths.
  *
  * - If filePath is already an absolute path and is within the project root, use it as-is.
+ * - If filePath is an absolute path outside the project root, return it directly (e.g. CLI commands).
  * - If filePath is relative, join it with the project root.
- * - In either case, path traversal outside the project root is rejected.
+ * - Path traversal for relative paths is still rejected.
  *
  * @param root - The project root directory path
  * @param filePath - The file path from the request (can be absolute or relative)
@@ -74,8 +75,9 @@ export function resolveProjectPath(root: string, filePath: string): string {
             // Normalize case against root so that downstream path.relative() works correctly.
             return path.join(rootNormalized, resolved.slice(rootNormalized.length));
         }
-        // If it doesn't start with root, fall through to relative-path handling.
-        // (e.g. "/" or "/some/folder" which are project-relative)
+        // Absolute path outside project root (e.g. CLI commands reading /etc/hosts).
+        // Trust the path directly — the user is already authenticated.
+        return resolved;
     }
 
     // Relative path: join with project root
