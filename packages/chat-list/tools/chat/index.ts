@@ -11,9 +11,10 @@ import pythonInterpreter from 'chat-list/tools/sheet/python';
 import docTool from 'chat-list/tools/side/doc';
 import slideTool from 'chat-list/tools/side/slide';
 import markdownToWord from './mark-to-word';
+import { fileTools } from './file';
 
 export const toolList: ITool[][] = [
-    common, pythonInterpreter, docTool, slideTool, [markdownToWord],
+    common, pythonInterpreter, docTool, slideTool, [markdownToWord], fileTools,
 ];
 
 export default toolList;

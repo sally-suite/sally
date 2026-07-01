@@ -255,7 +255,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
 
             for (const file of allowedFiles) {
                 const blob = new Blob([file], { type: file.type });
-                await service.writeBinary(`/${file.name}`, blob);
+                await service.writeBinary(`${file.name}`, blob);
             }
             await loadFiles();
         } catch (error) {
