@@ -26,7 +26,8 @@ export const getSkill = async (name: string) => {
 export const getSkills = async (type?: string) => {
     // await syncLocalSkills(type);
     // 走缓存，避免重复请求
-    return await skillCache.get(type);
+    // return await skillCache.get(type);
+    return await userApi.getSkills(type);
 };
 
 export const removeSkill = async (name: string) => {

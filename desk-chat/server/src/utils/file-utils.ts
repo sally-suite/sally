@@ -50,6 +50,11 @@ export function getProjectRoot(project: any): string {
 export function resolveProjectPath(root: string, filePath: string): string {
     const rootNormalized = path.resolve(root);
 
+    // "/" means the project root itself in our project-relative convention
+    if (filePath === '/') {
+        return rootNormalized;
+    }
+
     // Distinguish between an absolute filesystem path and a project-relative path:
     //
     // - "/" and "/folder/file.txt" are project-relative conventions — strip leading "/"
@@ -75,8 +80,8 @@ export function resolveProjectPath(root: string, filePath: string): string {
             // Normalize case against root so that downstream path.relative() works correctly.
             return path.join(rootNormalized, resolved.slice(rootNormalized.length));
         }
-        // Absolute path outside project root (e.g. CLI commands reading /etc/hosts).
-        // Trust the path directly — the user is already authenticated.
+        // Absolute path outside project root — use it directly (e.g. CLI commands).
+        // The user is already authenticated.
         return resolved;
     }
 

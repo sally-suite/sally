@@ -4,6 +4,7 @@ import { formatFileSize, parseWord, parsePDF } from 'chat-list/utils/file';
 import imageCache from 'chat-list/utils/image';
 import XLSX from 'xlsx';
 import { splitCommandArgs } from './parser';
+import { requestUserApproval } from '../common/approval';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -89,7 +90,7 @@ function parseFileArgs(args: string[], action = ''): FileArgs {
             // We only capture it as content if we already have a path (first positional is path)
             if (pathSegments.length > 0) {
                 // Accumulate remaining positional args as content
-                content = content ? content + ' ' + stripQuotes(arg) : stripQuotes(arg);
+                content = content ? content + '\n' + stripQuotes(arg) : stripQuotes(arg);
             } else {
                 pathSegments.push(stripQuotes(arg));
             }
@@ -251,7 +252,7 @@ async function grepInFile(
 
 // ── directory tree ───────────────────────────────────────────────────────────
 
-function formatDirTree(entries: { name: string; isDirectory: boolean; size?: number }[], basePath: string): string {
+function formatDirTree(entries: { name: string; isDirectory: boolean; size?: number; path: string }[], basePath: string): string {
     if (entries.length === 0) return `(empty directory)`;
 
     const dirs = entries.filter(e => e.isDirectory);
@@ -259,14 +260,11 @@ function formatDirTree(entries: { name: string; isDirectory: boolean; size?: num
     const lines: string[] = [basePath || '/'];
     const all = [...dirs, ...files];
 
-    const displayPath = basePath === '/' ? '' : basePath;
-
     all.forEach((entry, i) => {
         const prefix = i === all.length - 1 ? '└── ' : '├── ';
-        const name = entry.isDirectory ? `${entry.name}/` : entry.name;
+        const display = entry.isDirectory ? `${entry.path}/` : entry.path;
         const size = entry.size && !entry.isDirectory ? ` (${formatFileSize(entry.size)})` : '';
-        const fullPath = `${displayPath}/${name}`;
-        lines.push(`${prefix}${fullPath}${size}`);
+        lines.push(`${prefix}${display}${size}`);
     });
 
     lines.push(`\n${dirs.length} directories, ${files.length} files`);
@@ -555,10 +553,10 @@ function formatDocMap(map: DocMap, filePath: string): string {
     // ── Usage hint ──
     lines.push('### How to Read');
     lines.push('Use these commands to read specific sections on demand:');
-    lines.push(`  file ${filePath} --lines <N>           Read first N lines`);
-    lines.push(`  file ${filePath} --lines <S>-<E>       Read lines S through E`);
-    lines.push(`  file ${filePath} --tail <N>            Read last N lines`);
-    lines.push(`  file --grep <pattern> ${filePath}      Search within this file`);
+    lines.push(`  file read "${filePath}" --lines <N>           Read first N lines`);
+    lines.push(`  file read "${filePath}" --lines <S>-<E>       Read lines S through E`);
+    lines.push(`  file read "${filePath}" --tail <N>            Read last N lines`);
+    lines.push(`  file grep <pattern> "${filePath}"             Search within this file`);
 
     return lines.join('\n');
 }
@@ -701,6 +699,14 @@ export const handleFileCommand = async (
     if (_action === 'write') {
         if (!path) return 'Usage: file write <path> <content>';
         if (!content) return 'Usage: file write <path> <content> (content is required)';
+
+        const approved = await requestUserApproval(
+            `file write "${path}"`,
+            'file_confirm.reason_file_write',
+            _context
+        );
+        if (!approved) return 'File write cancelled by user.';
+
         console.log('[file] write', { path, contentLength: content.length });
         await fs.writeText(path, content);
         const lines = content.split('\n');
@@ -711,6 +717,13 @@ export const handleFileCommand = async (
     if (_action === 'insert') {
         if (!path) return 'Usage: file insert <path> [--line N|--before <pattern>|--after <pattern>] <content>';
         if (!content) return 'Usage: file insert <path> [--line N|--before <pattern>|--after <pattern>] <content>';
+
+        const approved = await requestUserApproval(
+            `file insert into "${path}"`,
+            'file_confirm.reason_file_edit',
+            _context
+        );
+        if (!approved) return 'File insert cancelled by user.';
 
         // Check if file exists
         const exists = await fs.exists(path);
@@ -764,6 +777,13 @@ export const handleFileCommand = async (
         const newText = flags.new as string;
         if (!oldText) return 'Usage: file replace <path> --old <text> --new <text>';
 
+        const approved = await requestUserApproval(
+            `file replace in "${path}"`,
+            'file_confirm.reason_file_edit',
+            _context
+        );
+        if (!approved) return 'File replace cancelled by user.';
+
         const existing = await fs.readText(path);
         const result = replaceText(existing, oldText, newText);
         await fs.writeText(path, result);
@@ -775,6 +795,14 @@ export const handleFileCommand = async (
         if (!path) return 'Usage: file delete <path>';
         const exists = await fs.exists(path);
         if (!exists) return `File not found: ${path}`;
+
+        const approved = await requestUserApproval(
+            `file delete "${path}"`,
+            'file_confirm.reason_file_delete',
+            _context
+        );
+        if (!approved) return 'File delete cancelled by user.';
+
         await fs.deleteFile(path);
         return `Deleted: ${path}`;
     }
@@ -789,7 +817,7 @@ export const handleFileCommand = async (
     // ── --map ──────────────────────────────────────────────────────────────
     if (flags.map) {
         console.log('[file] --map branch', { path });
-        const dirPath = path || '/';
+        const dirPath = path || '';
         const meta = await fs.stat(dirPath);
         if (!meta) {
             console.warn('[file] --map path not found', { dirPath });
@@ -873,7 +901,7 @@ export const handleFileCommand = async (
         }
 
         const contextLines = parseInt(flags.lines as string, 10) || 0;
-        const searchPath = path || '/';
+        const searchPath = path || '';
         console.log('[file] --grep params', { pattern, searchPath, contextLines });
 
         const meta = await fs.stat(searchPath);
@@ -944,7 +972,7 @@ export const handleFileCommand = async (
 
     if (meta.isDirectory) {
         console.log('[file] path is a directory, redirecting');
-        return `"${path}" is a directory. Use **file --map ${path}** to list contents.`;
+        return `"${path}" is a directory. Use **file map "${path}"** to list contents.`;
     }
 
     if (isImageFile(meta.name)) {

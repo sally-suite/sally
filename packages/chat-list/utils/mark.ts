@@ -767,17 +767,50 @@ export function extractFrontMatter(markdownContent: string): Record<string, any>
     let currentKey = '';
     let currentIndent = 0;
     let arrayItems: string[] = [];
+    let blockScalarType: string | null = null;
+    let blockScalarLines: string[] = [];
+
+    /**
+     * Flush any pending block scalar value to frontMatter
+     */
+    function flushBlockScalar(): void {
+        if (currentKey && blockScalarLines.length > 0) {
+            const joined = blockScalarType === '|'
+                ? blockScalarLines.join('\n')
+                : blockScalarLines.join(' ');
+            frontMatter[currentKey] = joined;
+        }
+        blockScalarLines = [];
+        blockScalarType = null;
+    }
 
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
+
+        // 获取缩进级别
+        const indent = line.search(/\S/);
+
+        // If we are inside a block scalar, check if this line belongs to it
+        if (blockScalarType !== null) {
+            // Empty lines within block scalar are part of it
+            if (!line.trim()) {
+                blockScalarLines.push('');
+                continue;
+            }
+            // Lines with indent > currentIndent continue the block scalar
+            if (indent > currentIndent) {
+                blockScalarLines.push(line.trim());
+                continue;
+            }
+            // Otherwise, end of block scalar — flush and fall through to process as new key
+            flushBlockScalar();
+            currentKey = '';
+        }
 
         // 跳过空行
         if (!line.trim()) {
             continue;
         }
-
-        // 获取缩进级别
-        const indent = line.search(/\S/);
 
         // 检查是否是数组项（以 - 开头）
         if (line.trim().startsWith('-')) {
@@ -801,8 +834,17 @@ export function extractFrontMatter(markdownContent: string): Record<string, any>
             const key = keyValueMatch[2].trim();
             let value = keyValueMatch[3].trim();
 
+            // If value is '|' or '>', start a block scalar
+            if (value === '|' || value === '>') {
+                currentKey = key;
+                currentIndent = indent;
+                blockScalarType = value;
+                blockScalarLines = [];
+                continue;
+            }
+
             // 如果值为空，可能是数组或对象的开始
-            if (!value || value === '|' || value === '>') {
+            if (!value) {
                 currentKey = key;
                 currentIndent = indent;
                 continue;
@@ -838,6 +880,9 @@ export function extractFrontMatter(markdownContent: string): Record<string, any>
             currentKey = '';
         }
     }
+
+    // Flush any remaining block scalar
+    flushBlockScalar();
 
     // 处理最后可能剩余的数组
     if (currentKey && arrayItems.length > 0) {

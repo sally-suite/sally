@@ -21,9 +21,20 @@ You are a meta-skill for creating, editing, and iterating on skills. Skills are 
 └── assets/      (optional) - Files used in output (templates, icons, fonts)
 ```
 
-All file operations use the `run_cli` tool. The skill directory is at `~/.Sally/skills/` — on Windows this resolves to `%USERPROFILE%\.Sally\skills\` (e.g. `C:\Users\<username>\.Sally\skills\`). Node.js cross-platform APIs (`os.homedir()`, `path.join`) handle the platform differences automatically on the server side.
+All file operations should use platform-appropriate tools. The skill directory is at `~/.Sally/skills/` — on Windows this resolves to `%USERPROFILE%\.Sally\skills\` (e.g. `C:\Users\<username>\.Sally\skills\`). Node.js cross-platform APIs (`os.homedir()`, `path.join`) handle the platform differences automatically on the server side.
 
-When using `run_cli` commands on Windows, standard bash commands work if Git Bash or WSL is available. The commands below use bash syntax — adapt for PowerShell/cmd if bash is not available on your Windows environment.
+**Platform detection is REQUIRED before any file operations.** At the start of every skill creation/editing session, determine the current operating system:
+
+```bash
+echo %OS% 2>nul || uname -s
+```
+
+- If the output contains `Windows_NT`, you are on **Windows**. Use the `siege` tool with `file` subcommands for all file operations (e.g., `file mkdir`, `file write`).
+- If the output contains `Linux`, `Darwin`, or anything else, you are on **non-Windows**. Use `run_cli` with bash commands.
+
+**Why `siege file` on Windows:** Writing files via `run_cli` bash commands on Windows (heredoc, `cat >`, `tee`) frequently causes encoding, escaping, and newline issues with PowerShell/cmd. The `siege` tool's `file` subcommands write content directly through the project file service, avoiding all of these problems. **Always use `siege file` on Windows — never use `run_cli` for file write/create operations on Windows.**
+
+On non-Windows, all commands below use standard bash syntax.
 
 ## Workflow
 
@@ -48,13 +59,15 @@ Proactively ask about:
 
 ### 3. Write the SKILL.md
 
-Use `run_cli` to create the skill directory and SKILL.md:
+**On non-Windows (macOS/Linux), use `run_cli`:**
+
+Create the skill directory:
 
 ```bash
 mkdir -p ~/.Sally/skills/<skill-name>
 ```
 
-Then write the SKILL.md file. Use this command to write content (escape properly):
+Write the SKILL.md file (use heredoc for multi-line content):
 
 ```bash
 cat > ~/.Sally/skills/<skill-name>/SKILL.md << 'EOF'
@@ -67,6 +80,27 @@ description: When to trigger and what the skill does. Be slightly pushy—Claude
 
 Write clear, imperative instructions. Explain *why* things are important, not just *what* to do. Prefer reasoning over rigid MUSTs.
 EOF
+```
+
+**On Windows, use `siege file`** (avoids encoding/escaping issues with PowerShell/bash on Windows):
+
+Create the skill directory:
+
+```bash
+file mkdir ~/.Sally/skills/<skill-name>
+```
+
+Write the SKILL.md file (pass the entire content as one argument — `file write` handles multi-line content correctly):
+
+```bash
+file write ~/.Sally/skills/<skill-name>/SKILL.md ---
+name: <skill-name>
+description: When to trigger and what the skill does. Be slightly pushy—Claude tends to undertrigger skills, so include specific contexts/phrases that should activate this skill.
+---
+
+# Skill instructions
+
+Write clear, imperative instructions. Explain *why* things are important, not just *what* to do. Prefer reasoning over rigid MUSTs.
 ```
 
 **SKILL.md frontmatter rules:**
@@ -84,13 +118,23 @@ EOF
 
 ### 4. Create Bundled Resources (if needed)
 
-After SKILL.md is written, use `run_cli` to create subdirectories:
+After SKILL.md is written, create subdirectories for bundled resources.
+
+**On non-Windows**, use `run_cli`:
 
 ```bash
 mkdir -p ~/.Sally/skills/<skill-name>/{scripts,references,assets}
 ```
 
-For common scripts (e.g., file format conversion, data processing), write them early and reference them in SKILL.md rather than having the skill reinvent them each time.
+**On Windows**, use `siege file` (create each directory individually):
+
+```bash
+file mkdir ~/.Sally/skills/<skill-name>/scripts
+file mkdir ~/.Sally/skills/<skill-name>/references
+file mkdir ~/.Sally/skills/<skill-name>/assets
+```
+
+For common scripts (e.g., file format conversion, data processing), write them early using `siege file write` (Windows) or `run_cli` heredoc (non-Windows) and reference them in SKILL.md rather than having the skill reinvent them each time.
 
 ### 5. Test Cases
 
@@ -100,9 +144,22 @@ Run tests by invoking the `run_cli` tool — write a test prompt, execute comman
 
 ### 6. Iterate
 
-Based on user feedback:
-- Edit SKILL.md content using `run_cli` (read the file, modify content, write it back)
-- Add or refine scripts in `scripts/`
+Based on user feedback, edit skill files:
+
+**Reading files:**
+- Non-Windows: `cat ~/.Sally/skills/<name>/SKILL.md` via `run_cli`
+- Windows: `file read ~/.Sally/skills/<name>/SKILL.md` via `siege` tool
+
+**Editing files:**
+- Non-Windows: Use `run_cli` to read, modify content, and write back with heredoc or `tee`
+- Windows: Use `siege file read` to read, then `siege file write` to write the entire updated content back
+
+**Validating after edits:**
+- Non-Windows: `ls -la ~/.Sally/skills/<name>/` via `run_cli`
+- Windows: `file map ~/.Sally/skills/<name>` via `siege` tool (shows directory tree)
+
+Also, based on feedback:
+- Add or refine scripts in `scripts/` using the same platform-appropriate tools
 - Update reference docs in `references/`
 - Rerun test cases
 
@@ -129,16 +186,30 @@ After the skill is finalized, offer to review and optimize the `description` fie
 
 ## Common CLI Operations Reference
 
-All skill file operations use `run_cli`:
+Choose the correct tool based on your platform:
+
+### Non-Windows (macOS/Linux) — use `run_cli`
 
 | Operation | Command |
 |---|---|
 | List skills | `ls ~/.Sally/skills/` |
 | Create skill dir | `mkdir -p ~/.Sally/skills/<name>` |
 | Read SKILL.md | `cat ~/.Sally/skills/<name>/SKILL.md` |
-| Write SKILL.md | Use heredoc or `tee` as shown above |
+| Write SKILL.md | Use heredoc or `tee` as shown in Step 3 |
 | List skill contents | `ls -la ~/.Sally/skills/<name>/` |
 | Delete skill | `rm -rf ~/.Sally/skills/<name>` |
 | List bundled dirs | `ls -d ~/.Sally/skills/<name>/*/` |
 
-Always validate the skill exists after creation by listing the directory before reporting success to the user.
+### Windows — use `siege` tool with `file` subcommands
+
+| Operation | Command |
+|---|---|
+| List skills | `file map ~/.Sally/skills/` |
+| Create skill dir | `file mkdir ~/.Sally/skills/<name>` |
+| Read SKILL.md | `file read ~/.Sally/skills/<name>/SKILL.md` |
+| Write SKILL.md | `file write ~/.Sally/skills/<name>/SKILL.md <content>` |
+| List skill contents | `file map ~/.Sally/skills/<name>` |
+| Delete skill | `file delete ~/.Sally/skills/<name>` |
+| Create bundled dirs | `file mkdir` for each subdirectory: `scripts/`, `references/`, `assets/` |
+
+Always validate the skill exists after creation by listing the directory (`file map` on Windows, `ls` on non-Windows) before reporting success to the user.
