@@ -901,3 +901,15 @@ export function openUrl(url: string) {
 
     window.open(url, '_blank');
 }
+
+/**
+ * Detect the current operating system from the browser/user agent.
+ * Returns a human-readable OS name for use in system prompts / CLI context.
+ */
+export function getOS(): string {
+    const ua = navigator.userAgent;
+    if (/Windows/i.test(ua)) return 'Windows';
+    if (/Mac/i.test(ua)) return 'macOS';
+    if (/Linux/i.test(ua)) return 'Linux';
+    return 'Unknown';
+}

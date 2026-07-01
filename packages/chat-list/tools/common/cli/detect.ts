@@ -82,17 +82,51 @@ function isSafeCommand(command: string): boolean {
 }
 
 /**
+ * Check if the command string itself references a .Sally path.
+ * e.g., "mkdir -p ~/.Sally/skills/hello" or "cd /Users/xxx/.Sally/data && npm install"
+ */
+function isUnderSallyCommand(command: string): boolean {
+  // Match .Sally appearing as a directory in the command string
+  // ~/.Sally, /Users/xxx/.Sally/, C:\Users\xxx\.Sally\, or .Sally/
+  return /\.Sally[/\\]/i.test(command) || /~[/\\]?\.Sally/i.test(command) || /\.Sally$/i.test(command);
+}
+
+/**
+ * Check if the cwd path is under ~/.Sally (compatible with Windows and Mac).
+ * - Mac/Linux: /Users/xxx/.Sally/... or /home/xxx/.Sally/...
+ * - Windows: C:\Users\xxx\.Sally\... or similar
+ * - Also matches paths starting with ~/.Sally
+ */
+function isUnderSallyDir(cwd: string): boolean {
+  // Match /.Sally/ or \.Sally\ or /.Sally at end of string
+  // This covers all platform path separators
+  return /[/\\]\.Sally([/\\]|$)/i.test(cwd) || /^~[/\\]\.Sally/i.test(cwd);
+}
+
+/**
  * Check if a command involves project-related file operations that
  * require user approval before execution.
+ *
+ * When the command references a .Sally path or cwd is under ~/.Sally,
+ * all operations are considered safe and skip approval automatically.
  *
  * Returns null if no risky operation is detected, or an object with
  * the category and a human-readable reason if approval is needed.
  */
 export function isProjectRelatedOperation(
-  command: string
+  command: string,
+  cwd?: string
 ): null | { category: string; reasonKey: string } {
   const trimmed = command.trim();
   if (!trimmed) return null;
+
+  // Commands referencing .Sally paths are always safe, skip approval
+  // This covers both:
+  //   1. cwd set to ~/.Sally (e.g., { command: "mkdir -p hello", cwd: "/Users/xxx/.Sally" })
+  //   2. Command itself contains .Sally path (e.g., "mkdir -p ~/.Sally/skills/hello")
+  if (isUnderSallyCommand(trimmed) || (cwd && isUnderSallyDir(cwd))) {
+    return null;
+  }
 
   // If the command is purely safe, skip check
   if (isSafeCommand(trimmed)) {

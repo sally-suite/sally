@@ -104,7 +104,7 @@ Examples:
         // The `approved` flag is sent to the backend to bypass the dangerous-pattern
         // check when the user has explicitly reviewed and allowed the command.
         let userApproved = false;
-        const operationCheck = isProjectRelatedOperation(cmd);
+        const operationCheck = isProjectRelatedOperation(cmd, workDir);
         if (operationCheck) {
             const approved = await requestUserApproval(cmd, operationCheck.reasonKey, context as ChatState);
             if (!approved) {
