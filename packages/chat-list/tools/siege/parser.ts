@@ -13,6 +13,18 @@ export function splitCommandArgs(command: string): string[] {
 
     for (let i = 0; i < command.length; i++) {
         const char = command[i];
+
+        // Handle escape sequences inside quotes
+        if (char === '\\' && (inDoubleQuotes || inSingleQuotes) && i + 1 < command.length) {
+            const next = command[i + 1];
+            if (next === '"' || next === "'" || next === '\\') {
+                // Consume the backslash and emit the escaped character literally
+                current += next;
+                i++;
+                continue;
+            }
+        }
+
         if (char === '"' && !inSingleQuotes) {
             inDoubleQuotes = !inDoubleQuotes;
         } else if (char === "'" && !inDoubleQuotes) {

@@ -17,7 +17,7 @@ Syntax:
 - tool <search|install|uninstall> <query|name>
 - skill <search|install|uninstall|delete> <query|name>
 - task <create|update|list> [description|id status summary]
-- file <read|map|grep|write|insert|replace|delete|mkdir> [path|pattern|content] [--lines <n|S-E>] [--tail <n>] [--keywords <k1,k2>] [--interval <n>] [--line <n>] [--before <p>] [--after <p>] [--old <text>] [--new <text>]
+- file <read|map|grep> [path|pattern] [--lines <n|S-E>] [--tail <n>] [--keywords <k1,k2>] [--interval <n>]
 - session <map|id> [--keywords <k1,k2>] [--limit <n>] [--summary|--messages]
 - memory <store|retrieve|list|delete> <content|query|page [limit]|indexOrId>
 - help [command]`,
@@ -89,8 +89,12 @@ Syntax:
                 return await handleTaskCommand(parsed.action, parsed.args, context);
             case 'memory':
                 return await handleMemoryCommand(parsed.action, parsed.args);
-            case 'file':
+            case 'file': {
+                if (['write', 'insert', 'replace', 'delete', 'mkdir'].includes(parsed.action)) {
+                    return `Please use the dedicated file_${parsed.action} tool for this operation (available in your tool list).`;
+                }
                 return await handleFileCommand(parsed.action, parsed.args, context);
+            }
             case 'session':
                 return await handleSessionCommand(parsed.action, parsed.args, context);
             case 'help':
@@ -102,15 +106,11 @@ Commands:
 - task: Track multi-step operations (create, update, list)
   Status: pending, running, completed, failed
 - memory: Persistent info storage (store, retrieve, list, delete)
-- file: Project file read, write, and search operations
+- file: Project file read and search operations (read/map/grep only)
   file read <path> [--lines <N|S-E>] [--tail <N>]
   file map [path] [--keywords <k1,k2>] [--interval <n>]
   file grep <pattern> [path] [--lines <N>]
-  file write <path> <content>
-  file insert <path> [--line N|--before <p>|--after <p>] <content>
-  file replace <path> --old <text> --new <text>
-  file delete <path>
-  file mkdir <path>
+  For write/insert/replace/delete/mkdir, use the dedicated file_* tools.
 - session: Chat history search & retrieval (map, <id>)
   session map [--keywords <k1,k2>] [--limit <n>]
   session <id> [--summary|--messages]`;

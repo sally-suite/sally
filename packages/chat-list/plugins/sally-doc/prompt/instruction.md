@@ -234,11 +234,11 @@ Use `siege` with the `file` subcommand. All paths are relative to the project ro
 | `siege "file read \"<path>\" --lines <S>-<E>"` | Read specific line range |
 | `siege "file grep <pattern> \"<path>\""` | Search text in files (path can be a file or directory) |
 | `siege "file grep <pattern> \"<path>\" --lines <N>"` | Search with N context lines around each match |
-| `siege "file write \"<path>\" \"<content>\""` | Create or overwrite a file. **CRITICAL: Always wrap content in double quotes.** |
-| `siege "file insert \"<path>\" [--line N\|--before <p>\|--after <p>] \"<content>\""` | Insert content at line, before/after pattern, or append to end (default). **Always wrap content in double quotes.** |
-| `siege "file replace \"<path>\" --old \"<text>\" --new \"<text>\""` | Replace exact text in a file. **Always wrap --old and --new values in double quotes.** |
-| `siege "file delete \"<path>\""` | Delete a file |
-| `siege "file mkdir \"<path>\""` | Create a directory |
+| `file_write` (separate tool) | Create or overwrite a file (uses structured JSON parameters) |
+| `file_insert` (separate tool) | Insert or append content to a file |
+| `file_replace` (separate tool) | Replace text in a file |
+| `file_delete` (separate tool) | Delete a file |
+| `file_mkdir` (separate tool) | Create a directory |
 
 **Path Rules:**
 - Always wrap the path in **double quotes** (`""`) to safely handle:

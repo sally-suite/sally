@@ -22,7 +22,7 @@ export default function index() {
 
     useEffect(() => {
         if (messages.length == 0 && currentProject && currentProject.storage === 'local' && currentProject.path) {
-            // setDataContext(currentProject.path);
+            setDataContext(currentProject.path);
         } else {
             setDataContext('');
         }
@@ -30,7 +30,7 @@ export default function index() {
 
     useEffect(() => {
         if (currentProject && currentProject.storage === 'local' && currentProject.path) {
-            // setDataContext(currentProject.path);
+            setDataContext(currentProject.path);
         } else {
             setDataContext('');
         }
