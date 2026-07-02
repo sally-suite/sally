@@ -585,11 +585,12 @@ export default function FileListViewer(props: IFileListViewerProps) {
             {currentProject ? (
                 <div className="flex flex-col flex-1 overflow-hidden">
                     {/* Tab bar */}
-                    <div className="flex items-center  border-b dark:border-slate-800 shrink-0 h-8">
+                    <div className="flex items-center  border-b dark:border-slate-800 shrink-0 h-8" style={{ WebkitAppRegion: 'drag' as any }}>
                         <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => setActiveTab('files')}
+                            style={{ WebkitAppRegion: 'no-drag' as any }}
                             className={cn(
                                 'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
                                 activeTab === 'files'
@@ -598,7 +599,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                             )}
                         >
                             <FolderOpen className="h-3.5 w-3.5" />
-                            Files
+                            {t('common.files', 'Files')}
                         </Button>
                         <Button
                             variant="ghost"
@@ -606,6 +607,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                             onClick={() => {
                                 setActiveTab('wiki');
                             }}
+                            style={{ WebkitAppRegion: 'no-drag' as any }}
                             className={cn(
                                 'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
                                 activeTab === 'wiki'
@@ -621,6 +623,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                         </Button>
                         {onClose && (
                             <button
+                                style={{ WebkitAppRegion: 'no-drag' as any }}
                                 onClick={onClose}
                                 className="ml-auto mr-2 p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 shrink-0"
                                 title={t('common.close', 'Close')}
@@ -758,10 +761,10 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                 </Button>
                             </div>
                             {wikiCancelling && (
-                            <div className="mt-1 text-[10px] text-gray-400 dark:text-slate-500 leading-tight">
-                                {t('wiki:cancel_notice', 'Cancellation takes effect after the current operation completes.')}
-                            </div>
-                        )}
+                                <div className="mt-1 text-[10px] text-gray-400 dark:text-slate-500 leading-tight">
+                                    {t('wiki:cancel_notice', 'Cancellation takes effect after the current operation completes.')}
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>

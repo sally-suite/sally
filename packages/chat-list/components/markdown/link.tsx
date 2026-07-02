@@ -21,8 +21,7 @@ export default function Link(props: any = {}) {
     }
     const isAnchor = decodedHref.startsWith('§') || /^T\d+/.test(decodedHref);
     const isCellRef = decodedHref.startsWith('!');
-    const isWikiLink = decodedHref.startsWith('/wiki/') && !decodedHref.startsWith('/wiki/resolve:');
-    const isResolveLink = decodedHref.startsWith('/wiki/resolve:');
+    const isResolveLink = decodedHref.startsWith('wiki/');
     const baseClass =
         "inline-flex items-center py-0.5 rounded-sm " +
         "text-primary font-medium cursor-pointer transition-all";
@@ -33,7 +32,7 @@ export default function Link(props: any = {}) {
 
     // [[页面名]] 解析链接：调用服务端 resolve，再派发 wiki_navigate 事件
     if (isResolveLink) {
-        const pageName = decodeURIComponent(decodedHref.replace('/wiki/resolve:', ''));
+        const pageName = decodeURIComponent(decodedHref.replace('wiki/', ''));
 
         const onClick = async (e: React.MouseEvent) => {
 
@@ -80,28 +79,6 @@ export default function Link(props: any = {}) {
                 {...rest}
             >
                 <span>{children}{stateSuffix}</span>
-            </a>
-        );
-    }
-
-    // Wiki 内部链接（已含路径）：直接派发导航事件
-    if (isWikiLink) {
-        const onClick = (e: React.MouseEvent) => {
-            e.preventDefault();
-            const wikiPath = decodedHref.replace(/^\/\wiki\//, '');
-            window.dispatchEvent(new CustomEvent('wiki_navigate', {
-                detail: { path: wikiPath }
-            }));
-        };
-
-        return (
-            <a
-                href={decodedHref}
-                onClick={onClick}
-                className={baseClass}
-                {...rest}
-            >
-                <span>{children}</span>
             </a>
         );
     }
