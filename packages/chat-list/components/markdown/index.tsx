@@ -95,13 +95,13 @@ const processMarkdown = (content) => {
     /\[\[([^\]]+?)(?:\|([^\]]+?))?\]\]/g,
     (match, pageName, display) => {
       const text = display || pageName;
-      return `[${text}](/wiki/resolve:${encodeURIComponent(pageName)})`;
+      return `[${text}](wiki/${encodeURIComponent(pageName)})`;
     }
   );
   // 流式场景：处理未闭合的 [[xxx（没有 ]]
   processed = processed.replace(
     /\[\[([^\]]*)$/gm,
-    (match, content) => content ? `[${content}](/wiki/resolve:${encodeURIComponent(content)})` : match
+    (match, content) => content ? `[${content}](wiki/${encodeURIComponent(content)})` : match
   );
 
   return processed;

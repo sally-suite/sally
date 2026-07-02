@@ -87,7 +87,7 @@ export default function WikiTab(props: IWikiTabProps) {
     const handleSelectPage = useCallback(async (pagePath: string) => {
         setCurrentPage(pagePath);
         // 通过路径触发外部文件预览，Wiki 文件存储在项目 wiki/ 目录下
-        onPreviewFile?.(`/wiki/${pagePath}`);
+        onPreviewFile?.(`wiki/${pagePath}`);
     }, [onPreviewFile]);
 
     const stopPolling = useCallback(() => {
@@ -250,7 +250,7 @@ export default function WikiTab(props: IWikiTabProps) {
                 try {
                     const service = getProjectFileService();
                     if (service) {
-                        await service.rmdir('/wiki', true);
+                        await service.rmdir('wiki', true);
                     }
                     // 重置状态到引导页
                     setViewState('guide');

@@ -304,8 +304,8 @@ When new content contradicts existing wiki pages:
 \`\`\`markdown
 ## Disputed Point ⚠️
 
-**Source A** (\`/docs/design.pdf\` Chapter 3) says: X
-**Source B** (\`/src/readme.md\`) says: Y
+**Source A** (\`docs/design.pdf\` Chapter 3) says: X
+**Source B** (\`src/readme.md\`) says: Y
 
 Currently cannot determine which is more accurate. Confidence downgraded to "low".
 \`\`\`

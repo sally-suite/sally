@@ -15,7 +15,7 @@ const STORAGE_KEY = 'sally-file-preview-width';
  */
 const renderers: FilePreviewRenderer[] = [
     {
-        extensions: ['.md', '.markdown'],
+        extensions: ['.md', '.markdown', '.txt', '.json', '.xml', '.yaml', '.yml', '.toml', '.ini', '.cfg', '.conf'],
         component: MarkdownRenderer,
     },
     // 未来扩展示例：

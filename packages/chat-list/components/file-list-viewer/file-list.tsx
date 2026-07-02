@@ -220,7 +220,15 @@ export function FileListHeader(props: IFileListHeaderProps) {
 // ─── FileList (renders only the file rows) ────
 
 function isMarkdownFile(name: string): boolean {
-    return name.endsWith('.md') || name.endsWith('.markdown');
+
+    // 如果是文本文件或者代码，可以预览
+    const exts = ['.md', '.markdown', '.txt', '.json', '.xml', '.yaml', '.yml', '.toml', '.ini', '.cfg', '.conf'];
+    for (const ext of exts) {
+        if (name.endsWith(ext)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 export default function FileList(props: IFileListProps) {

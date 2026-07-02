@@ -144,7 +144,7 @@ const App = () => {
                 setPreviewFile({
                     name,
                     path,
-                    content: `> ⚠️ 页面不存在\n\n\`${path}\` 对应的 Wiki 页面尚未创建，或已被删除。\n\n你可以通过重新摄入相关文档来生成此页面。`,
+                    content: `> ⚠️ Page not found\n\n\`${path}\``,
                 });
             } else {
                 console.error('Failed to read file for preview:', error);
@@ -156,14 +156,14 @@ const App = () => {
         setPreviewFile(null);
     }, []);
 
-    // Handle Wiki internal navigation: [name](/wiki/entities/xxx) links in wiki markdown
+    // Handle Wiki internal navigation: [name](wiki/entities/xxx) links in wiki markdown
     const handleWikiNavigate = useCallback(async (e: Event) => {
         const detail = (e as CustomEvent).detail;
         const wikiPath = detail?.path;
         if (!wikiPath) return;
 
-        // Only append .md if not already present: /wiki/entities/xxx → /wiki/entities/xxx.md
-        const fullPath = '/wiki/' + (wikiPath.endsWith('.md') ? wikiPath : wikiPath + '.md');
+        // Only append .md if not already present: wiki/entities/xxx → wiki/entities/xxx.md
+        const fullPath = 'wiki/' + (wikiPath.endsWith('.md') ? wikiPath : wikiPath + '.md');
         await handlePreviewFile(fullPath);
     }, [handlePreviewFile]);
 
