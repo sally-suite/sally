@@ -41,6 +41,15 @@ module.exports = {
     minimize: true,
     splitChunks: {
       chunks: 'all',
+      cacheGroups: {
+        vendor: {
+          name: 'vendor',
+          test: /[\\/]node_modules[\\/]/,
+          chunks: 'all',
+          priority: 10,
+          enforce: true,
+        },
+      },
     },
   },
   devServer: {
@@ -115,7 +124,7 @@ module.exports = {
         ],
       },
       {
-        test: /\.svg$/,
+        test: /\.svg$/,exclude: /node_modules/,
         use: [
           {
             loader: 'svg-sprite-loader',

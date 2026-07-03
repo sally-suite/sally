@@ -241,31 +241,41 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                                         key={sess.id}
                                         onClick={() => restoreSession(sess)}
                                         className={cn(
-                                            "group flex flex-row items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-left cursor-pointer transition-all duration-150",
+                                            "group relative flex flex-row items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-left cursor-pointer transition-all duration-150",
                                             isActive ? "bg-gray-200/70 text-gray-900 font-medium dark:bg-slate-950 dark:text-slate-100" : "text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                                         )}
                                     >
                                         <MessageSquare size={13} className="text-gray-400 flex-shrink-0 mt-0.5 dark:text-slate-500" />
-                                        <span className="truncate flex-1 leading-tight">{firstMessage}</span>
-                                        <div className="flex flex-row items-center gap-0.5 flex-shrink-0">
-                                            <button
-                                                onClick={(e) => togglePinSession(sess, e)}
-                                                className={cn(
-                                                    "p-0.5 rounded hover:bg-gray-200 transition-all dark:hover:bg-slate-700",
-                                                    sess.pinned ? "opacity-100 text-primary dark:text-cyan-400" : "opacity-0 group-hover:opacity-100 text-gray-400 hover:text-gray-600 dark:text-slate-500 dark:hover:text-slate-300"
-                                                )}
-                                                title={sess.pinned ? "Unpin" : "Pin"}
-                                            >
-                                                <Pin size={11} className={cn(sess.pinned ? "fill-primary rotate-45 dark:fill-cyan-400" : "")} />
-                                            </button>
-                                            <button
-                                                onClick={(e) => removeSession(sess.id, e)}
-                                                className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-red-50 hover:text-red-500 transition-all dark:hover:bg-red-950/40"
-                                                title="Delete"
-                                            >
-                                                <Trash2 size={11} />
-                                            </button>
-                                        </div>
+                                        {sess.pinned ? (
+                                            <>
+                                                <span className="truncate flex-1 leading-tight">{firstMessage}</span>
+                                                <button
+                                                    onClick={(e) => togglePinSession(sess, e)}
+                                                    className="flex-shrink-0 p-0.5 rounded bg-white/80 hover:bg-gray-200 text-primary dark:text-cyan-400 dark:bg-slate-900/80 dark:hover:bg-slate-700 transition-all"
+                                                    title="Unpin"
+                                                >
+                                                    <Pin size={12} className="fill-primary rotate-45 dark:fill-cyan-400" />
+                                                </button>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <span className="truncate flex-1 leading-tight group-hover:pr-7 transition-all">{firstMessage}</span>
+                                                <button
+                                                    onClick={(e) => togglePinSession(sess, e)}
+                                                    className="absolute right-7 top-1/2 -translate-y-1/2 p-0.5 rounded bg-white/80 hover:bg-gray-200 transition-all dark:bg-slate-900/80 dark:hover:bg-slate-700 opacity-0 group-hover:opacity-100 text-gray-400 hover:text-gray-600 dark:text-slate-500 dark:hover:text-slate-300"
+                                                    title="Pin"
+                                                >
+                                                    <Pin size={12} />
+                                                </button>
+                                                <button
+                                                    onClick={(e) => removeSession(sess.id, e)}
+                                                    className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-0.5 rounded bg-white/80 hover:bg-red-50 hover:text-red-500 transition-all dark:bg-slate-900/80 dark:hover:bg-red-950/40 text-gray-400 dark:text-slate-500"
+                                                    title="Delete"
+                                                >
+                                                    <Trash2 size={12} />
+                                                </button>
+                                            </>
+                                        )}
                                     </div>
                                 );
                             })

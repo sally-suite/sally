@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { FolderOpen, BookOpen, X, Loader2 } from "lucide-react";
+import { FolderOpen, BookOpen, X, Loader2, Trash2 } from "lucide-react";
 import { Button } from 'chat-list/components/ui/button';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
@@ -219,13 +219,26 @@ export default function FileListViewer(props: IFileListViewerProps) {
             }, 300);
         };
 
-        source.addEventListener('change', scheduleRefresh);
+        const handleChange = (e: MessageEvent) => {
+            scheduleRefresh();
+            // Notify preview to refresh when the current previewed file changes
+            try {
+                const data = JSON.parse(e.data);
+                if (data.path) {
+                    window.dispatchEvent(new CustomEvent('file_watcher_change', {
+                        detail: { path: data.path },
+                    }));
+                }
+            } catch { /* ignore parse errors */ }
+        };
+
+        source.addEventListener('change', handleChange);
         source.onerror = (error) => {
             console.warn('Project file watcher disconnected:', error);
         };
 
         return () => {
-            source.removeEventListener('change', scheduleRefresh);
+            source.removeEventListener('change', handleChange);
             source.close();
             if (refreshTimerRef.current) {
                 window.clearTimeout(refreshTimerRef.current);
@@ -725,7 +738,16 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                             className="flex-1 h-8"
                                             onClick={() => setSelectedFiles(new Set())}
                                         >
-                                            {t('wiki:files_clear_selection')}
+                                            {t('common.cancel', 'Cancel')}
+                                        </Button>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            className="shrink-0 h-8 w-8 p-0 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
+                                            onClick={() => handleBatchDelete()}
+                                            title={t('common.delete_selected', 'Delete') + ` (${selectedFiles.size})`}
+                                        >
+                                            <Trash2 className="h-4 w-4" />
                                         </Button>
                                     </div>
                                 </div>

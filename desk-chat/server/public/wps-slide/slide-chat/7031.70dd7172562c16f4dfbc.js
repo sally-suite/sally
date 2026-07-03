@@ -1,1 +1,0 @@
-"use strict";(self.webpackChunkwps_slide=self.webpackChunkwps_slide||[]).push([[7031],{7031:(s,e,l)=>{l.r(e),l.d(e,{default:()=>i,skillList:()=>c});const c=async()=>[],i=c}}]);

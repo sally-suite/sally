@@ -9,6 +9,10 @@ export interface PreviewFile {
     name: string;
     path: string;
     content: string;
+    /** blob URL for binary file preview (e.g. PDF), caller should revoke on close */
+    blobUrl?: string;
+    /** MIME type hint for blob preview */
+    mimeType?: string;
 }
 
 /** 文件预览渲染器接口 - 未来新增文件类型只需实现此接口 */

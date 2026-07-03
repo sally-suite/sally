@@ -96,7 +96,7 @@ const TextSelectionToolbar = () => {
         if (docType == 'doc' || docType == 'side') {
             await docApi.insertText(html, {
                 type: 'markdown',
-                position:"Replace",
+                position: "Replace",
                 text: result,
             });
         } else if (docType == 'slide') {
@@ -118,7 +118,7 @@ const TextSelectionToolbar = () => {
     return (
         <div
             ref={toolbarRef}
-            className={`selection-toolbar fixed  z-[101000] bg-white shadow-lg border rounded-full px-0 py-0 ${showToolbar ? 'block' : 'hidden'
+            className={`selection-toolbar fixed  z-[101000] bg-white dark:bg-gray-800 shadow-lg border dark:border-gray-700 rounded-full px-0 py-0 ${showToolbar ? 'block' : 'hidden'
                 }`}
             style={{
                 left: `${position.x}px`,
@@ -130,19 +130,23 @@ const TextSelectionToolbar = () => {
                 onMouseUp={(e) => e.stopPropagation()}
                 onMouseDown={(e) => e.stopPropagation()}
             >
-                <div className="p-2 hover:bg-gray-100 rounded-full transition-colors cursor-pointer">
+                <div className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors cursor-pointer">
                     <CopyButton height={16} width={16} content={selectedText} onCopy={onCopy} />
                 </div>
-                <div className="p-2 hover:bg-gray-100 rounded-full transition-colors cursor-pointer"
-                    onClick={onInsert}
-                >
-                    <FileOutput className="w-4 h-4" />
-                </div>
+                {
+                    docType !== 'chat' && (
+                        <div className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors cursor-pointer"
+                            onClick={onInsert}
+                        >
+                            <FileOutput className="w-4 h-4 dark:text-slate-300" />
+                        </div>
+                    )
+                }
                 <button
                     onClick={onQuote}
-                    className="p-2 hover:bg-gray-100 rounded-full transition-colors cursor-pointer"
+                    className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors cursor-pointer"
                 >
-                    <Quote className="w-4 h-4" />
+                    <Quote className="w-4 h-4 dark:text-slate-300" />
                 </button>
             </div>
         </div>

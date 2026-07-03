@@ -1,0 +1,30 @@
+import React from 'react';
+import type { PreviewFile } from '../types';
+
+interface RawContentRendererProps {
+    file: PreviewFile;
+}
+
+/**
+ * 原始文件内容渲染器
+ * 使用 <pre> 标签展示文件的原始文本内容
+ */
+const RawContentRenderer: React.FC<RawContentRendererProps> = ({ file }) => {
+    if (!file.content) {
+        return (
+            <div className="flex items-center justify-center h-full text-gray-400 dark:text-slate-500 text-sm">
+                暂无内容
+            </div>
+        );
+    }
+
+    return (
+        <div className="h-full overflow-auto p-4">
+            <pre className="text-sm text-gray-800 dark:text-slate-200 whitespace-pre-wrap break-words font-mono leading-relaxed">
+                {file.content}
+            </pre>
+        </div>
+    );
+};
+
+export default RawContentRenderer;

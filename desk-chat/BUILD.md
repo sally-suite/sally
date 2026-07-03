@@ -143,22 +143,40 @@ npm run dist:linux
 
 ## 脚本说明
 
-### 基础脚本
+### 脚本说明
 
-- `npm run build:server` - 编译 Fastify 服务器 TypeScript 代码到 `server/dist/`
-- `npm run prebuild` - 预构建步骤（构建服务器）
-- `npm run build` - 仅打包，不构建服务器
-- `npm run dist` - 完整流程：构建 + 打包
-- `npm run dist:win/mac/linux` - 特定平台的完整流程
+#### 打包命令（已默认启用 esbuild 优化）
 
-### 优化脚本（推荐）
+现在 `npm run dist` 默认使用 esbuild bundle + node_modules 精简：
 
-- `npm run clean:modules` - 单独运行 node_modules 瘦身脚本
-- `npm run dist:mac:optimized` - macOS 优化打包（构建 + 瘦身 + 打包）
-- `npm run dist:win:optimized` - Windows 优化打包
-- `npm run dist:linux:optimized` - Linux 优化打包
-- `npm run pack:mac:optimized` - macOS 优化打包 + 压缩为 zip
-- `npm run pack:win:optimized` - Windows 优化打包 + 压缩为 zip
+```bash
+cd desk-chat
+npm run dist          # 打包当前平台（esbuild bundle + prune + electron-builder）
+npm run dist:mac      # macOS
+npm run dist:win      # Windows
+npm run dist:linux    # Linux
+```
+
+#### 辅助命令
+
+- `npm run bundle` - 手动运行 esbuild 打包服务端
+- `npm run prune` - 手动精简 node_modules（仅保留 native 模块）
+- `npm run pack:mac` - macOS 打包 + 压缩为 zip
+- `npm run pack:win` - Windows 打包 + 压缩为 zip
+
+#### 开发命令
+
+- `npm run start` - 开发模式启动（tsx 热重载）
+- `npm run start:prod` - 生产模式启动
+- `npm run build:server` - 传统 TypeScript 编译（dev 用）
+
+**实际效果：**
+
+| 组件 | 优化前 | 优化后 | 节省 |
+|------|--------|--------|------|
+| server/node_modules | ~294 MB | ~16 MB | **~278 MB (94%)** |
+| server/dist（bundle） | ~5 MB | ~9 MB | +4 MB |
+| **macOS DMG** | **~1.6 GB** | **~377 MB** | **~76%** |
 
 ### 分析脚本
 

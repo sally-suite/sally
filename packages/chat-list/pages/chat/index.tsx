@@ -8,8 +8,10 @@ import ProjectFilesSidebar from 'chat-list/components/project-files-panel/sideba
 import FilePreview from 'chat-list/components/file-preview';
 import type { PreviewFile } from 'chat-list/components/file-preview/types';
 import { getProjectFileService } from 'chat-list/service/file';
+import useChatState from 'chat-list/hook/useChatState';
 
 const App = () => {
+    const { setDataContext } = useChatState();
     const [open, setOpen] = useState(false);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
         if (typeof window !== 'undefined') {
@@ -126,12 +128,106 @@ const App = () => {
 
     // File preview state
     const [previewFile, setPreviewFile] = useState<PreviewFile | null>(null);
+    const previewBlobUrlRef = useRef<string | null>(null);
+
+    const revokePreviewBlobUrl = useCallback(() => {
+        if (previewBlobUrlRef.current) {
+            URL.revokeObjectURL(previewBlobUrlRef.current);
+            previewBlobUrlRef.current = null;
+        }
+    }, []);
 
     const handlePreviewFile = useCallback(async (path: string) => {
         const service = getProjectFileService();
         if (!service) return;
+        setDataContext?.(path); // Update data context for file preview
+        // Revoke previous blob URL before creating a new one
+        revokePreviewBlobUrl();
 
         const name = path.split('/').pop() || path;
+        const ext = name.split('.').pop()?.toLowerCase() || '';
+
+        // PDF: read as base64 and create blob URL with correct MIME type for <iframe> preview
+        if (ext === 'pdf') {
+            try {
+                const base64 = await service.readText(path, { encoding: 'base64' });
+                const binaryStr = atob(base64);
+                const bytes = new Uint8Array(binaryStr.length);
+                for (let i = 0; i < binaryStr.length; i++) {
+                    bytes[i] = binaryStr.charCodeAt(i);
+                }
+                const blob = new Blob([bytes], { type: 'application/pdf' });
+                const blobUrl = URL.createObjectURL(blob);
+                previewBlobUrlRef.current = blobUrl;
+                setPreviewFile({
+                    name,
+                    path,
+                    content: '',
+                    blobUrl,
+                    mimeType: 'application/pdf',
+                });
+            } catch {
+                setPreviewFile({
+                    name,
+                    path,
+                    content: `> ⚠️ Preview not available\n\nFailed to load PDF file.\n\n\`${name}\``,
+                });
+            }
+            return;
+        }
+
+        // Image files: read as base64 and create blob URL for ImageRenderer
+        const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico'];
+        if (imageExts.includes(ext)) {
+            try {
+                const base64 = await service.readText(path, { encoding: 'base64' });
+                const binaryStr = atob(base64);
+                const bytes = new Uint8Array(binaryStr.length);
+                for (let i = 0; i < binaryStr.length; i++) {
+                    bytes[i] = binaryStr.charCodeAt(i);
+                }
+                const mimeMap: Record<string, string> = {
+                    jpg: 'image/jpeg',
+                    jpeg: 'image/jpeg',
+                    png: 'image/png',
+                    gif: 'image/gif',
+                    bmp: 'image/bmp',
+                    webp: 'image/webp',
+                    svg: 'image/svg+xml',
+                    ico: 'image/x-icon',
+                };
+                const mimeType = mimeMap[ext] || 'image/png';
+                const blob = new Blob([bytes], { type: mimeType });
+                const blobUrl = URL.createObjectURL(blob);
+                previewBlobUrlRef.current = blobUrl;
+                setPreviewFile({
+                    name,
+                    path,
+                    content: '',
+                    blobUrl,
+                    mimeType,
+                });
+            } catch {
+                setPreviewFile({
+                    name,
+                    path,
+                    content: `> ⚠️ Preview not available\n\nFailed to load image file.\n\n\`${name}\``,
+                });
+            }
+            return;
+        }
+
+        // Binary files that cannot be previewed as text: skip readText and show placeholder
+        const binaryExts = ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'rar', '7z', 'tar', 'gz'];
+        if (binaryExts.includes(ext)) {
+            setPreviewFile({
+                name,
+                path,
+                content: `> ⚠️ Preview not available\n\nThis file type (${ext.toUpperCase()}) does not support text preview. You can open it with your system default application.\n\n\`${name}\``,
+            });
+            return;
+        }
+
         try {
             const content = await service.readText(path);
             setPreviewFile({ name, path, content });
@@ -147,14 +243,28 @@ const App = () => {
                     content: `> ⚠️ Page not found\n\n\`${path}\``,
                 });
             } else {
+                // Other read errors — show placeholder indicating preview is not available
                 console.error('Failed to read file for preview:', error);
+                setPreviewFile({
+                    name,
+                    path,
+                    content: `> ⚠️ Preview not available\n\nThis file type does not support text preview. You can open it with your system default application.\n\n\`${name}\``,
+                });
             }
         }
-    }, []);
+    }, [revokePreviewBlobUrl]);
 
     const handleClosePreview = useCallback(() => {
+        revokePreviewBlobUrl();
         setPreviewFile(null);
-    }, []);
+    }, [revokePreviewBlobUrl]);
+
+    // Cleanup blob URL on unmount
+    useEffect(() => {
+        return () => {
+            revokePreviewBlobUrl();
+        };
+    }, [revokePreviewBlobUrl]);
 
     // Handle Wiki internal navigation: [name](wiki/entities/xxx) links in wiki markdown
     const handleWikiNavigate = useCallback(async (e: Event) => {
@@ -171,6 +281,18 @@ const App = () => {
         window.addEventListener('wiki_navigate', handleWikiNavigate);
         return () => window.removeEventListener('wiki_navigate', handleWikiNavigate);
     }, [handleWikiNavigate]);
+
+    // Auto-refresh preview when server-side file changes (via SSE from FileListViewer)
+    useEffect(() => {
+        const handler = (e: Event) => {
+            const changedPath = (e as CustomEvent).detail?.path;
+            if (changedPath && previewFile?.path === changedPath) {
+                handlePreviewFile(changedPath);
+            }
+        };
+        window.addEventListener('file_watcher_change', handler);
+        return () => window.removeEventListener('file_watcher_change', handler);
+    }, [previewFile?.path, handlePreviewFile]);
 
     // Close preview when file panel closes
     const handleCloseFilePanel = useCallback(() => {

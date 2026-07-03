@@ -14,7 +14,7 @@
     "mock:desk": "MOCK=true webpack serve --config webpack.desk.dev.config.js --name sally-chat",
     "build": "rm -rf ../web-chat/public/sally-chat && NODE_ENV=production node ./script/build-cdn.mjs",
     "build:dev": "NODE_ENV=development node ./script/build-cdn.mjs",
-    "build:desk": "cross-env NODE_ENV=production node ./script/build-desk.mjs",
+    "build:desk": "rm -rf ../desk-chat/server/public/sally-chat && cross-env NODE_ENV=production  node ./script/build-desk.mjs",
     "cdn": "NODE_ENV=production node ./script/build-cdn.mjs",
     "push": "NODE_ENV=production npm run build && git commit -am release && git push",
     "push:dev": "NODE_ENV=production npm run build:dev && git commit -am 'release test' && git push",

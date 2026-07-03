@@ -13,7 +13,6 @@ import {
     ExternalLink,
     List,
     ListTree,
-    Eye,
 } from "lucide-react";
 import Tooltip from 'chat-list/components/tooltip';
 import { cn } from 'chat-list/lib/utils';
@@ -118,10 +117,6 @@ export interface IFileTreeProps {
 
 // ─── TreeNodeRow ────────────────────────────────────────
 
-function isMarkdownFileName(name: string): boolean {
-    return name.endsWith('.md') || name.endsWith('.markdown');
-}
-
 interface TreeNodeRowProps {
     item: ITreeNode;
     selectedFiles: Set<string>;
@@ -152,7 +147,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
         if (entry.isDirectory) {
             onToggle(item);
         } else {
-            onToggleSelect(entry.path);
+            onPreviewFile?.(entry.path);
         }
     };
 
@@ -200,6 +195,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                         e.stopPropagation();
                         onToggleSelect(entry.path);
                     }}
+                    onClick={(e) => e.stopPropagation()}
                     className="h-3 w-3 rounded border-gray-300 dark:border-slate-600 dark:bg-slate-900 text-primary focus:ring-primary cursor-pointer flex-shrink-0"
                 />
             )}
@@ -228,18 +224,6 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
             {/* action buttons (hover, files only) */}
             {!entry.isDirectory && (
                 <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-white dark:bg-black pl-1">
-                    {onPreviewFile && isMarkdownFileName(entry.name) && (
-                        <button
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                onPreviewFile(entry.path);
-                            }}
-                            className="p-1 text-blue-500 dark:text-blue-400 hover:text-blue-600 rounded hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
-                            title="预览文件"
-                        >
-                            <Eye className="h-3.5 w-3.5" />
-                        </button>
-                    )}
                     {isLocalStorage && (
                         <button
                             onClick={(e) => {
@@ -399,7 +383,7 @@ export default function FileTree(props: IFileTreeProps) {
                 )}
             </div>
         ));
-    }, [handleToggle, selectedFiles, isLocalStorage, onToggleSelect, onDeleteFile, onOpenFile, onPreviewFile]);
+    }, [handleToggle, selectedFiles, isLocalStorage, onToggleSelect, onDeleteFile, onOpenFile]);
 
     if (!currentProject) {
         return (
