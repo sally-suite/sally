@@ -87,7 +87,9 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
             >
                 <div className="flex flex-row items-center font-bold text-sm select-none justify-between">
                     <span className='flex-1 flex flex-row items-center overflow-hidden'>
-                        <span className="truncate">{item.name || item.model}</span>
+                        <span className="truncate" title={item.name || item.model}>
+                            {item.name || item.model}
+                        </span>
                         {
                             isSallyProvider && needCredits && (
                                 <span className="flex flex-row items-center ml-2 text-xs font-normal">
@@ -193,7 +195,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
         <div className="w-full max-w-md">
             <Popover open={open} onOpenChange={setOpen}>
                 <PopoverTrigger asChild >
-                    <Button variant="ghost" className={cn("flex items-center justify-start h-6 px-2 min-w-[90px] max-w-[200px] rounded-full", className)}>
+                    <Button variant="ghost" className={cn("flex items-center justify-start h-6 px-2 min-w-[90px] max-w-[160px] rounded-full", className)}>
                         <Tooltip tip={model} className='flex-1'>
                             <span className="truncate text-left">
                                 {selectedModel ? `${selectedModel}` : "Select a model"}
@@ -207,7 +209,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                     </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-full p-0 relative shadow-xl dark:shadow-2xl dark:shadow-black/50 dark:bg-gray-900 dark:border-gray-700" align="center" collisionPadding={12}>
-                    <div className="flex flex-col max-h-[40vh] min-h-[160px] w-[280px] pb-2 dark:text-gray-100">
+                    <div className="flex flex-col max-h-[40vh] min-h-[160px] w-[300px] pb-2 dark:text-gray-100">
                         <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 dark:border-slate-700">
                             <h2 className="text-sm font-semibold dark:text-gray-100">Model</h2>
                             <div className="flex items-center gap-2">

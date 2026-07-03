@@ -163,6 +163,7 @@ module.exports = async (env, options) => {
         },
         {
           test: /\.svg$/,
+          exclude: /node_modules/,
           use: [
             {
               loader: "svg-sprite-loader",

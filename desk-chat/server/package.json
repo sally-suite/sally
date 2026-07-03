@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "tsx watch src/app.ts",
     "build": "tsc",
+    "build:bundle": "node build-bundle.mjs",
+    "build:optimized": "npm run build:bundle",
     "start": "node dist/app.js",
     "start:pm2": "pm2 start ecosystem.config.js",
     "build:docker": "docker build -t sally-server:latest .",
@@ -48,6 +50,7 @@
   "devDependencies": {
     "@types/node": "20.4.2",
     "@types/randomstring": "^1.1.8",
+    "esbuild": "^0.28.1",
     "eslint": "8.45.0",
     "pm2": "^6.0.11",
     "sequelize-cli": "^6.6.2",

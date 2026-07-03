@@ -58,7 +58,18 @@ module.exports = async (env, options) => {
     },
     optimization: {
       minimize: true,
-      splitChunks: name === "functions" ? false : { chunks: "all" },
+      splitChunks: name === "functions" ? false : {
+        chunks: "all",
+        cacheGroups: {
+          vendor: {
+            name: "vendor",
+            test: /[\\/]node_modules[\\/]/,
+            chunks: "all",
+            priority: 10,
+            enforce: true,
+          },
+        },
+      },
     },
     externals: {
       react: "React",
@@ -157,7 +168,7 @@ module.exports = async (env, options) => {
           },
         },
         {
-          test: /\.svg$/,
+          test: /\.svg$/,exclude: /node_modules/,
           use: [
             {
               loader: "svg-sprite-loader",

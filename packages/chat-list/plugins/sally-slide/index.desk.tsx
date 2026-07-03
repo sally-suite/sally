@@ -76,7 +76,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'get_slides_overview', 'get_slide_detail', 'get_selection', 'get_page_content', 'create_slide', 'edit_slide', 'run_cli', 'wiki'];
+  tools: any[] = ['search', 'get_slides_overview', 'get_slide_detail', 'get_selection', 'get_page_content', 'create_slide', 'edit_slide', 'run_cli', 'wiki', 'python_interpreter'];
   agents: any[] = ['uml', 'vision', 'python'];
   renderMessageContext = (context: string) => {
     try {

@@ -13,7 +13,6 @@ import {
     ExternalLink,
     List,
     ListTree,
-    Eye,
 } from "lucide-react";
 import Tooltip from 'chat-list/components/tooltip';
 import { Button } from 'chat-list/components/ui/button';
@@ -219,18 +218,6 @@ export function FileListHeader(props: IFileListHeaderProps) {
 
 // ─── FileList (renders only the file rows) ────
 
-function isMarkdownFile(name: string): boolean {
-
-    // 如果是文本文件或者代码，可以预览
-    const exts = ['.md', '.markdown', '.txt', '.json', '.xml', '.yaml', '.yml', '.toml', '.ini', '.cfg', '.conf'];
-    for (const ext of exts) {
-        if (name.endsWith(ext)) {
-            return true;
-        }
-    }
-    return false;
-}
-
 export default function FileList(props: IFileListProps) {
     const { t } = useTranslation(['base']);
     const {
@@ -286,7 +273,7 @@ export default function FileList(props: IFileListProps) {
                     return (
                         <div
                             key={item.path}
-                            onClick={() => onToggleSelect(item.path)}
+                            onClick={() => onPreviewFile?.(item.path)}
                             className={cn(
                                 "group relative flex items-center px-2 py-1.5 border-b transition-all cursor-pointer",
                                 isSelected ? "bg-primary/5 border-primary dark:bg-primary/10" : "border-gray-100 dark:border-slate-800 dark:bg-black hover:bg-gray-50 dark:hover:bg-slate-800"
@@ -300,6 +287,7 @@ export default function FileList(props: IFileListProps) {
                                         e.stopPropagation();
                                         onToggleSelect(item.path);
                                     }}
+                                    onClick={(e) => e.stopPropagation()}
                                     className="h-3.5 w-3.5 rounded border-gray-300 dark:border-slate-600 dark:bg-slate-900 text-primary focus:ring-primary cursor-pointer flex-shrink-0"
                                 />
                                 {(() => {
@@ -319,18 +307,6 @@ export default function FileList(props: IFileListProps) {
                                 </div>
                             </div>
                             <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center rounded gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-white dark:bg-black">
-                                {onPreviewFile && isMarkdownFile(item.name) && (
-                                    <button
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            onPreviewFile(item.path);
-                                        }}
-                                        className="p-1 text-blue-500 dark:text-blue-400 hover:text-blue-600 rounded hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
-                                        title="Preview"
-                                    >
-                                        <Eye className="h-3.5 w-3.5" />
-                                    </button>
-                                )}
                                 {isLocalStorage && (
                                     <button
                                         onClick={(e) => onOpenFile(item.path, e)}

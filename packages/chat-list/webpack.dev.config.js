@@ -125,7 +125,7 @@ module.exports = {
         ],
       },
       {
-        test: /\.svg$/,
+        test: /\.svg$/,exclude: /node_modules/,
         // include: path.resolve(__dirname, '../packages/chat-list/assets/icon'),
         use: [
           {

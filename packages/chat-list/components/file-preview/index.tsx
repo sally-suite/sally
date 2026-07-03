@@ -3,6 +3,10 @@ import { X } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import type { PreviewFile, FilePreviewPanelProps, FilePreviewRenderer } from './types';
 import MarkdownRenderer from './renderers/markdown-renderer';
+import RawContentRenderer from './renderers/raw-content-renderer';
+import CodeRenderer from './renderers/code-renderer';
+import PdfRenderer from './renderers/pdf-renderer';
+import ImageRenderer from './renderers/image-renderer';
 
 const PANEL_MIN_WIDTH = 350;
 const PANEL_MAX_WIDTH = 850;
@@ -14,14 +18,44 @@ const STORAGE_KEY = 'sally-file-preview-width';
  * 未来新增文件类型只需在这里添加注册项 + 对应的渲染器组件
  */
 const renderers: FilePreviewRenderer[] = [
+    // .md / .markdown 使用 Markdown 渲染器
     {
-        extensions: ['.md', '.markdown', '.txt', '.json', '.xml', '.yaml', '.yml', '.toml', '.ini', '.cfg', '.conf'],
+        extensions: ['.md', '.markdown'],
         component: MarkdownRenderer,
     },
-    // 未来扩展示例：
-    // { extensions: ['.png', '.jpg', '.jpeg', '.gif'], component: ImageRenderer },
-    // { extensions: ['.pdf'], component: PdfRenderer },
-    // { extensions: ['.ts', '.tsx', '.js', '.jsx', '.css', '.json'], component: CodeRenderer },
+    // PDF 使用 <iframe> 内嵌预览
+    {
+        extensions: ['.pdf'],
+        component: PdfRenderer,
+    },
+    // 图片文件使用 ImageRenderer 预览（支持缩放、旋转）
+    {
+        extensions: ['.png', '.jpg', '.jpeg', '.gif', '.bmp', '.webp', '.svg', '.ico'],
+        component: ImageRenderer,
+    },
+    // 常见代码/配置文件使用 react-syntax-highlighter 语法高亮
+    {
+        extensions: [
+            '.js', '.mjs', '.cjs', '.jsx',
+            '.ts', '.tsx',
+            '.css', '.scss', '.less',
+            '.html', '.htm', '.xml', '.svg',
+            '.json', '.yaml', '.yml', '.toml',
+            '.py', '.java', '.c', '.cpp', '.h', '.hpp',
+            '.cs', '.go', '.rs', '.rb', '.php',
+            '.swift', '.kt', '.scala',
+            '.sh', '.bash', '.zsh', '.ps1', '.bat',
+            '.sql', '.vue', '.svelte',
+            '.gradle', '.cmake', '.makefile',
+            '.ini', '.cfg', '.conf',
+        ],
+        component: CodeRenderer,
+    },
+    // 其余文件使用 <pre> 标签显示原始内容（通用回退）
+    {
+        extensions: [],
+        component: RawContentRenderer,
+    },
 ];
 
 /**
@@ -29,9 +63,13 @@ const renderers: FilePreviewRenderer[] = [
  */
 const findRenderer = (fileName: string): FilePreviewRenderer | undefined => {
     const lowerName = fileName.toLowerCase();
-    return renderers.find(r =>
-        r.extensions.some(ext => lowerName.endsWith(ext))
+    // 先尝试精确匹配有明确扩展名的渲染器
+    const matched = renderers.find(r =>
+        r.extensions.length > 0 && r.extensions.some(ext => lowerName.endsWith(ext))
     );
+    if (matched) return matched;
+    // 回退到扩展名列表为空的通用渲染器（RawContentRenderer）
+    return renderers.find(r => r.extensions.length === 0);
 };
 
 /**
@@ -81,7 +119,7 @@ const FilePreview: React.FC<FilePreviewPanelProps> = ({ file, onClose }) => {
 
     if (!file) return null;
 
-    const PreviewComponent = renderer?.component;
+    const PreviewComponent = renderer?.component ?? RawContentRenderer;
 
     return (
         <div
@@ -114,13 +152,7 @@ const FilePreview: React.FC<FilePreviewPanelProps> = ({ file, onClose }) => {
                 </div>
                 {/* 预览内容 */}
                 <div className="flex-1 overflow-hidden">
-                    {PreviewComponent ? (
-                        <PreviewComponent file={file} />
-                    ) : (
-                        <div className="flex items-center justify-center h-full text-gray-400 dark:text-slate-500 text-sm">
-                            不支持此文件类型的预览
-                        </div>
-                    )}
+                    <PreviewComponent file={file} />
                 </div>
             </div>
         </div>

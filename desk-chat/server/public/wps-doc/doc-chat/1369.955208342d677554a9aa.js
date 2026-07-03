@@ -1,1 +1,0 @@
-"use strict";(self.webpackChunkwps_doc=self.webpackChunkwps_doc||[]).push([[1369],{91369:(e,s,t)=>{t.r(s),t.d(s,{default:()=>a,skillList:()=>c});var n=t(52204);const c=async()=>t.e(1704).then(t.bind(t,1704)).then((e=>Object.keys(e.default).map((s=>{const{name:t,description:c}=(0,n.sJ)(e.default[s]);return{name:t,description:c,instruction:(0,n.ts)(e.default[s])}})))),a=c}}]);

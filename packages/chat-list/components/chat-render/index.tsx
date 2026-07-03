@@ -312,7 +312,7 @@ const App = (props: IChatListProps) => {
     rightActions: [
       // { children: <ViewToggle /> },
       { children: <ModelSelect /> },
-      { children: <ModelConfig /> },
+      // { children: <ModelConfig /> },
       { children: <EnalbeThinking /> },
     ],
     leftActions: [
@@ -468,8 +468,8 @@ const App = (props: IChatListProps) => {
 
       <LanguageSelect />
       {
-        (docType == 'doc' || docType == 'side' || docType == 'email' || docType == 'slide') && (
-          <TextSelectionToolbar />
+        (docType == 'doc' || docType == 'side' || docType == 'email' || docType == 'slide'|| docType == 'chat') && (
+          <TextSelectionToolbar  />
         )
       }
     </div>

@@ -274,11 +274,11 @@ export default function SessionList({ trigger }: ISessionListProps) {
                 </p>
 
                 {/* Bottom row: date + delete */}
-                <div className="flex items-center justify-between text-[10px] text-gray-400 dark:text-gray-500">
+                <div className="relative flex items-center text-[10px] text-gray-400 dark:text-gray-500">
                     <span>{new Date(session.createdAt).toLocaleDateString()}</span>
                     <button
                         onClick={(e) => removeSession(session.id, e)}
-                        className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-500 transition-all"
+                        className="absolute right-0 opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-500 transition-all"
                         title={t('common.delete', 'Delete')}
                     >
                         <Trash2 className="h-3 w-3" />

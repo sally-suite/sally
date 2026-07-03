@@ -127,7 +127,7 @@ module.exports = {
         ],
       },
       {
-        test: /\.svg$/,
+        test: /\.svg$/,exclude: /node_modules/,
         use: [
           {
             loader: 'svg-sprite-loader',

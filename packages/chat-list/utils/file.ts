@@ -1,19 +1,10 @@
 import { blobToBase64, blobToBase64Image } from './common';
 import { convertBase64ToOoxml } from './word-to-ooxml';
 import { convertFlatOpcToMarkdown } from './word-to-latex';
-// import second from 'pdfjs-dist'
-// import { addIndex } from 'chat-list/service/search';
-// import parseImage from './image';
 import image from './image';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import { getToken } from 'chat-list/local/local';
-// import * as pdfjsLib from "pdfjs-dist";
-// import pdfWorker from "pdfjs-dist/build/pdf.worker.mjs?url";
-
-// pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore
-const pdfjsLib = window?.pdfjsLib;
+import pdfjsLib from './pdf';
 export function chunkText(text: string, chunkSize: number) {
     if (typeof text !== 'string' || typeof chunkSize !== 'number' || chunkSize <= 0) {
         throw new Error('Invalid input. Please provide a valid string and a positive chunk size.');
@@ -65,9 +56,6 @@ export async function parsePDF(file: File): Promise<string> {
     } catch (e) {
         console.error('Server PDF parsing failed, fallback to client parsing', e);
     }
-
-    // pdfjsLib.GlobalWorkerOptions.workerSrc = '//cdn2.sally.bot/lib/pdfjs/pdf.worker.mjs';
-    pdfjsLib.GlobalWorkerOptions.workerSrc = '/lib/pdfjs/pdf.worker.mjs';
 
     return new Promise((resolve, reject) => {
         const fileReader = new FileReader();
