@@ -462,7 +462,7 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
     const httpsPort = getHttpsPort();
     const hostname = `https://localhost:${httpsPort}`;
 
-    const templatePath = path.resolve(__dirname, '../../public/manifest/office-addin.xml');
+    const templatePath = path.resolve(__dirname, '../public/manifest/office-addin.xml');
     let content = readFileSync(templatePath, 'utf-8');
     console.log(content);
     content = content.replace(/\{hostname\}/g, hostname);
