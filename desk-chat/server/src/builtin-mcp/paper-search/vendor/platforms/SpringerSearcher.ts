@@ -311,6 +311,22 @@ export class SpringerSearcher extends PaperSource {
     }
   }
 
+  async getPdfLink(paperId: string): Promise<string | null> {
+    try {
+      const papers = await this.search(paperId, { maxResults: 1 });
+      if (papers.length > 0 && papers[0].pdfUrl) {
+        return papers[0].pdfUrl;
+      }
+      const openAccessPapers = await this.search(paperId, { maxResults: 1, openAccess: true } as any);
+      if (openAccessPapers.length > 0 && openAccessPapers[0].pdfUrl) {
+        return openAccessPapers[0].pdfUrl;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
   async downloadPdf(doi: string, options: { savePath?: string } = {}): Promise<string> {
     // Search for the paper and check if it has a PDF URL
     const papers = await this.search(doi, { maxResults: 1 });

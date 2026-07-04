@@ -256,6 +256,18 @@ export class SemanticScholarSearcher extends PaperSource {
   }
 
   /**
+   * 获取PDF链接
+   */
+  async getPdfLink(paperId: string): Promise<string | null> {
+    try {
+      const paper = await this.getPaperDetails(paperId);
+      return paper?.pdfUrl || null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
    * 下载PDF文件
    */
   async downloadPdf(paperId: string, options: DownloadOptions = {}): Promise<string> {

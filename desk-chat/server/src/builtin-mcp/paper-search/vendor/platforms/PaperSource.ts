@@ -213,6 +213,15 @@ export abstract class PaperSource {
   }
 
   /**
+   * 获取论文PDF链接（不下载，仅返回URL）
+   * @param paperId 论文ID（DOI或平台特定ID）
+   * @returns Promise<string | null> PDF链接或null
+   */
+  async getPdfLink(paperId: string): Promise<string | null> {
+    return null; // 默认不支持
+  }
+
+  /**
    * 从URL中提取文件名
    */
   protected extractFilename(url: string, paperId: string, extension = 'pdf'): string {

@@ -16,6 +16,7 @@ import InviteEarn from '../invite-earn';
 import LicenseSetting from '../license-setting';
 import LanguageSwitch from '../language-switch';
 import { ModeToggle } from '../mode-toggle';
+import UpdateNotification from '../update-notification';
 
 interface ILeftNavigationProps {
     onOpen: (open: boolean) => void;
@@ -283,6 +284,9 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                     </div>
                 </div>
             </div>
+
+            {/* Update Notification */}
+            <UpdateNotification />
 
             {/* Bottom Settings Link */}
             <div className="flex flex-row items-center p-2 border-t border-gray-200 flex-shrink-0 dark:border-slate-800">

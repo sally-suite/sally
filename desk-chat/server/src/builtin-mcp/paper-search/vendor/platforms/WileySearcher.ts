@@ -61,6 +61,13 @@ export class WileySearcher extends PaperSource {
   }
 
   /**
+   * Get PDF link. Wiley TDM API provides direct stream, so return DOI link as fallback.
+   */
+  async getPdfLink(paperId: string): Promise<string | null> {
+    return `https://doi.org/${encodeURIComponent(paperId)}`;
+  }
+
+  /**
    * Download PDF by DOI using Wiley TDM API
    * @param doi - The DOI of the article (e.g., "10.1111/jtsb.12390")
    * @param options - Download options including savePath

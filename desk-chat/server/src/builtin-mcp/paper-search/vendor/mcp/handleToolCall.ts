@@ -196,6 +196,38 @@ export async function handleToolCall(
       );
     }
 
+    case 'download_paper': {
+      const { paperId, platform, savePath } = args;
+      const resolvedSavePath = savePath || './downloads';
+
+      const searcher = (searchers as any)[platform];
+      if (!searcher) {
+        throw new Error(`Unsupported platform for download: ${platform}`);
+      }
+
+      if (!searcher.getCapabilities().download) {
+        throw new Error(`Platform ${platform} does not support PDF download`);
+      }
+
+      try {
+        const filePath = await searcher.downloadPdf(paperId, { savePath: resolvedSavePath });
+        return jsonTextResponse(`PDF downloaded successfully to: ${filePath}`);
+      } catch (downloadError: any) {
+        // Try to provide a PDF link as fallback
+        try {
+          const pdfLink = await searcher.getPdfLink(paperId);
+          if (pdfLink) {
+            return jsonTextResponse(
+              `Download failed: ${downloadError.message}\n\nYou can try downloading manually from: ${pdfLink}`
+            );
+          }
+        } catch {
+          // ignore getPdfLink errors
+        }
+        throw downloadError;
+      }
+    }
+
     case 'search_google_scholar': {
       const { query, maxResults, yearLow, yearHigh, author } = args;
       const results = await searchers.googlescholar.search(query, {

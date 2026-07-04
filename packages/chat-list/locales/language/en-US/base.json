@@ -376,5 +376,14 @@
   "cli_confirm.reason_permission_change": "This command may change file permissions.",
   "cli_confirm.review_command": "Please review the following command before execution:",
   "cli_confirm.allow": "Allow",
-  "cli_confirm.cancel": "Cancel"
+  "cli_confirm.cancel": "Cancel",
+  "update.new_version_title": "New version available",
+  "update.current_version": "Current",
+  "update.latest_version": "Latest",
+  "update.download": "Download",
+  "update.dismiss": "Dismiss",
+  "update.remind_later": "Remind me later",
+  "update.release_notes": "Release notes",
+  "update.show_more": "Show more",
+  "update.show_less": "Show less"
 }
