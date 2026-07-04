@@ -5,8 +5,7 @@ import os from 'os';
 import { v4 as uuidv4 } from 'uuid';
 import config from './config';
 import { syncUserServersToManager, initBuiltinServerAuthHeaders, getServerAuthHeaders } from './user-store';
-import { initBuiltinServices, getBuiltinService, isBuiltinService, listBuiltinServices } from '../../builtin-mcp/index';
-import type { BuiltinMCPService } from '../../builtin-mcp/types';
+import { initBuiltinServices, getBuiltinService, isBuiltinService } from '../../builtin-mcp/index';
 
 const DEFAULT_TIMEOUT = 30000;
 const PASSTHROUGH_ALLOWED_HEADERS = config.passthroughAuthHeaders;

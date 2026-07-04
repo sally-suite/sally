@@ -345,6 +345,18 @@ export class SciHubSearcher extends PaperSource {
   }
 
   /**
+   * 获取PDF链接
+   */
+  async getPdfLink(paperId: string): Promise<string | null> {
+    try {
+      const paperInfo = await this.fetchPaperInfo(paperId);
+      return paperInfo?.pdfUrl || null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
    * 下载 PDF 文件
    */
   async downloadPdf(paperId: string, options?: DownloadOptions): Promise<string> {

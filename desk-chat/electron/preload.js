@@ -53,5 +53,22 @@ contextBridge.exposeInMainWorld('electronAPI', {
             console.error('Failed to parse PDF:', error);
             return '';
         }
+    },
+    /**
+     * Listen for update-available events from the main process.
+     * @param {function} callback - Called with { currentVersion, latestVersion, downloadUrl, releaseNotes }
+     * @returns {function} A cleanup function to remove the listener.
+     */
+    onUpdateAvailable: (callback) => {
+        const handler = (_event, data) => callback(data);
+        ipcRenderer.on('update-available', handler);
+        return () => ipcRenderer.removeListener('update-available', handler);
+    },
+    /**
+     * Notify the main process of a language change so version check uses the correct language.
+     * @param {string} lang - Language code (e.g. 'en-US', 'zh-CN', 'ja')
+     */
+    setLanguage: (lang) => {
+        ipcRenderer.send('set-language', lang);
     }
 });

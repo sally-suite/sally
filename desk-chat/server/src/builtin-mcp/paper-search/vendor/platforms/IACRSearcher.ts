@@ -126,6 +126,10 @@ export class IACRSearcher extends PaperSource {
   /**
    * 下载PDF文件
    */
+  async getPdfLink(paperId: string): Promise<string | null> {
+    return `${this.baseUrl}/${paperId}.pdf`;
+  }
+
   async downloadPdf(paperId: string, options: DownloadOptions = {}): Promise<string> {
     try {
       const pdfUrl = `${this.baseUrl}/${paperId}.pdf`;

@@ -121,6 +121,13 @@ export class BioRxivSearcher extends PaperSource {
   }
 
   /**
+   * 获取PDF链接
+   */
+  async getPdfLink(paperId: string): Promise<string | null> {
+    return `https://www.${this.serverType}.org/content/${paperId}v1.full.pdf`;
+  }
+
+  /**
    * 下载PDF文件
    */
   async downloadPdf(paperId: string, options: DownloadOptions = {}): Promise<string> {

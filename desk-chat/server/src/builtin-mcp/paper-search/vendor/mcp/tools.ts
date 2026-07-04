@@ -199,29 +199,52 @@ export const TOOLS: ToolDefinition[] = [
       required: ['query']
     }
   },
-  {
-    name: 'search_iacr',
-    description: 'Search IACR ePrint Archive for cryptography papers',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        query: { type: 'string', description: 'Search query string' },
-        maxResults: {
-          type: 'number',
-          minimum: 1,
-          maximum: 50,
-          description: 'Maximum number of results to return'
+    {
+      name: 'search_iacr',
+      description: 'Search IACR ePrint Archive for cryptography papers',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          query: { type: 'string', description: 'Search query string' },
+          maxResults: {
+            type: 'number',
+            minimum: 1,
+            maximum: 50,
+            description: 'Maximum number of results to return'
+          },
+          fetchDetails: {
+            type: 'boolean',
+            description: 'Fetch detailed information for each paper (slower)'
+          }
         },
-        fetchDetails: {
-          type: 'boolean',
-          description: 'Fetch detailed information for each paper (slower)'
-        }
-      },
-      required: ['query']
-    }
-  },
-  {
-    name: 'search_google_scholar',
+        required: ['query']
+      }
+    },
+    {
+      name: 'download_paper',
+      description: 'Download PDF of a paper from supported platforms (arXiv, bioRxiv, medRxiv, Semantic Scholar, IACR, Sci-Hub, Springer, Wiley)',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          paperId: {
+            type: 'string',
+            description: 'Paper identifier (DOI, arXiv ID, or platform-specific ID)'
+          },
+          platform: {
+            type: 'string',
+            enum: ['arxiv', 'biorxiv', 'medrxiv', 'semantic', 'iacr', 'scihub', 'springer', 'wiley'],
+            description: 'Platform to download from'
+          },
+          savePath: {
+            type: 'string',
+            description: 'Directory to save the PDF file (default: ./downloads)'
+          }
+        },
+        required: ['paperId', 'platform']
+      }
+    },
+    {
+      name: 'search_google_scholar',
     description: 'Search Google Scholar for academic papers using web scraping',
     inputSchema: {
       type: 'object',

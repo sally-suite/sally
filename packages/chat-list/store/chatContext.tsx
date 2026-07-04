@@ -188,7 +188,7 @@ const ChatProvider = ({
     if (mcpRegistryRef.current) {
       mcpRegistryRef.current.disconnect();
     }
-    mcpRegistryRef.current = new MCPRegistry(mcpGatewayUrl, { proxyBaseUrl: SHEET_CHAT_SITE || undefined });
+    mcpRegistryRef.current = new MCPRegistry(mcpGatewayUrl, { proxyBaseUrl: SHEET_CHAT_SITE || undefined, requestTimeout: 300_000 });
     applyStoredMCPAuthHeaders(mcpRegistryRef.current);
   }
 

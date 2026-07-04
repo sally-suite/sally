@@ -1,7 +1,5 @@
 import { MCPClient, MCPServerInfo, MCPTool, UserMCPServerConfig } from './client';
 
-const USER_SERVERS_API = '/api/mcp-gateway/user/servers';
-
 /**
  * MCPRegistry (Desk version)
  * Manages MCP Gateway HTTP client and caches discovered tools.
@@ -16,6 +14,7 @@ export class MCPRegistry {
     private cacheExpiry = new Map<string, number>();  // serverId → timestamp
     private serverAuthHeaders = new Map<string, Record<string, string>>(); // serverId -> auth headers
     private readonly cacheTTL: number;
+    private readonly userServersApi: string;
 
     // User-added servers (local mirror of backend state)
     private userServers: UserMCPServerConfig[] = [];
@@ -30,6 +29,8 @@ export class MCPRegistry {
             requestTimeout: options.requestTimeout,
             reconnectInterval: options.reconnectInterval,
         });
+        const base = gatewayUrl.replace(/\/+$/, '');
+        this.userServersApi = `${base}/user/servers`;
 
         // Keep compatibility with callback updates.
         this.client.onServerList((servers) => {
@@ -88,7 +89,7 @@ export class MCPRegistry {
     /** Load user servers from backend API. */
     private async _loadUserServers(): Promise<void> {
         try {
-            const res = await fetch(USER_SERVERS_API);
+            const res = await fetch(this.userServersApi);
             if (!res.ok) {
                 console.warn(`[MCPRegistry] Failed to load user servers: HTTP ${res.status}`);
                 return;
@@ -103,7 +104,7 @@ export class MCPRegistry {
 
     /** Add a user-specified MCP server (persisted to backend via API). */
     async addUserServer(config: Omit<UserMCPServerConfig, 'id' | 'createdAt'>): Promise<UserMCPServerConfig> {
-        const res = await fetch(USER_SERVERS_API, {
+        const res = await fetch(this.userServersApi, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify(config),
@@ -129,7 +130,7 @@ export class MCPRegistry {
 
     /** Remove a user-added MCP server. */
     async removeUserServer(serverId: string) {
-        const res = await fetch(`${USER_SERVERS_API}/${encodeURIComponent(serverId)}`, {
+        const res = await fetch(`${this.userServersApi}/${encodeURIComponent(serverId)}`, {
             method: 'DELETE',
         });
         if (!res.ok) {
@@ -172,7 +173,7 @@ export class MCPRegistry {
         // Persist auth headers to backend for ALL servers (builtin + user)
         // via mcp-auth-headers.json
         try {
-            await fetch(`${USER_SERVERS_API}/${encodeURIComponent(serverId)}`, {
+            await fetch(`${this.userServersApi}/${encodeURIComponent(serverId)}`, {
                 method: 'PUT',
                 headers: { 'content-type': 'application/json' },
                 body: JSON.stringify({ authHeaders: headers }),
@@ -199,7 +200,7 @@ export class MCPRegistry {
      */
     async fetchServerAuthHeaders(serverId: string): Promise<Record<string, string>> {
         try {
-            const res = await fetch(`${USER_SERVERS_API}/${encodeURIComponent(serverId)}`);
+            const res = await fetch(`${this.userServersApi}/${encodeURIComponent(serverId)}`);
             if (!res.ok) return {};
             const data = await res.json();
             return data.authHeaders || {};

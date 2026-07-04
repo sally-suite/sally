@@ -87,6 +87,14 @@ export const SearchIACRSchema = z
   })
   .strip();
 
+export const DownloadPaperSchema = z
+  .object({
+    paperId: z.string().min(1),
+    platform: z.enum(['arxiv', 'biorxiv', 'medrxiv', 'semantic', 'iacr', 'scihub', 'springer', 'wiley']),
+    savePath: z.string().optional()
+  })
+  .strip();
+
 export const SearchGoogleScholarSchema = z
   .object({
     query: z.string().min(1),
@@ -156,6 +164,7 @@ export type ToolName =
   | 'search_medrxiv'
   | 'search_semantic_scholar'
   | 'search_iacr'
+  | 'download_paper'
   | 'search_google_scholar'
   | 'get_paper_by_doi'
   | 'search_scihub'
@@ -179,6 +188,8 @@ export function parseToolArgs(toolName: ToolName, args: unknown): any {
       return SearchSemanticScholarSchema.parse(args);
     case 'search_iacr':
       return SearchIACRSchema.parse(args);
+    case 'download_paper':
+      return DownloadPaperSchema.parse(args);
     case 'search_google_scholar':
       return SearchGoogleScholarSchema.parse(args);
     case 'get_paper_by_doi':
