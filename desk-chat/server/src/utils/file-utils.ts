@@ -48,10 +48,23 @@ export function getProjectRoot(project: any): string {
  * @throws Error if path traversal is detected
  */
 export function resolveProjectPath(root: string, filePath: string): string {
+    // URL-decode the path to handle percent-encoded non-ASCII characters (e.g. Chinese filenames).
+    // react-markdown and other Markdown parsers URL-encode non-ASCII characters in image src,
+    // which can result in paths like "07_%E7%83%AD%E5%8A%9B%E5%9B%BE.png" instead of "07_热力图.png".
+    // decodeURIComponent is idempotent — decoding an already-decoded path has no effect.
+    // Wrapped in try-catch to gracefully handle invalid %XX sequences.
+    let normalizedPath = filePath;
+    try {
+        normalizedPath = decodeURIComponent(filePath);
+    } catch {
+        // Invalid percent-encoding — use the original path as-is.
+        normalizedPath = filePath;
+    }
+
     const rootNormalized = path.resolve(root);
 
     // "/" means the project root itself in our project-relative convention
-    if (filePath === '/') {
+    if (normalizedPath === '/') {
         return rootNormalized;
     }
 
@@ -64,8 +77,8 @@ export function resolveProjectPath(root: string, filePath: string): string {
     //
     // Heuristic: if filePath is absolute AND starts with the project root (case-insensitive
     // on macOS), treat it as an absolute filesystem path. Otherwise, treat it as relative.
-    if (path.isAbsolute(filePath) && rootNormalized.length > 0) {
-        const resolved = path.resolve(filePath);
+    if (path.isAbsolute(normalizedPath) && rootNormalized.length > 0) {
+        const resolved = path.resolve(normalizedPath);
         // Check if this looks like a real absolute path (i.e., it starts with the project root).
         // Use case-insensitive comparison on macOS and Windows to handle different casing.
         const isLikelyAbsolutePath = (process.platform === 'darwin' || process.platform === 'win32')
@@ -86,7 +99,7 @@ export function resolveProjectPath(root: string, filePath: string): string {
     }
 
     // Relative path: join with project root
-    const sanitized = filePath.replace(/^\//, '');
+    const sanitized = normalizedPath.replace(/^\//, '');
     const resolved = path.resolve(root, sanitized);
     if (!isSubPath(root, resolved)) {
         throw new Error('Path traversal detected');

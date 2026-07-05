@@ -11,7 +11,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "cross-env NODE_ENV=development electron .",
-    "start:prod": "NODE_ENV=production electron .",
+    "start:prod": "cross-env NODE_ENV=production electron .",
     "build:server": "cd server && npm run build",
     "build:bundle": "cd server && npm run build:bundle",
     "install:server": "cd server && npm install",
