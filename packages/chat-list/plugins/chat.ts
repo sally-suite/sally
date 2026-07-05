@@ -10,8 +10,8 @@ import Sally from './sally-chat';
 export const plugins = [
     Sally,
     // Python,
-    Vision,
-    Image,
+    // Vision,
+    // Image,
     // Infographic,
     Eric
 ];
