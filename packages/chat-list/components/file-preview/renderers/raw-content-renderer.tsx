@@ -13,7 +13,7 @@ const RawContentRenderer: React.FC<RawContentRendererProps> = ({ file }) => {
     if (!file.content) {
         return (
             <div className="flex items-center justify-center h-full text-gray-400 dark:text-slate-500 text-sm">
-                暂无内容
+                No content
             </div>
         );
     }

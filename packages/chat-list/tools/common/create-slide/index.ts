@@ -224,7 +224,7 @@ export const func = async ({
                 try {
                     const fileService = getProjectFileService();
                     const blob = base64ToBlob(result, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
-                    const filePath = `/slides/${file_name}.pptx`;
+                    const filePath = `${file_name}.pptx`;
                     await fileService.writeBinary(filePath, blob, {
                         mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
                     });

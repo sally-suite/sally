@@ -2,7 +2,7 @@ import React, { useMemo, useState, useCallback } from 'react';
 import { X } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import type { PreviewFile, FilePreviewPanelProps, FilePreviewRenderer } from './types';
-import MarkdownRenderer from './renderers/markdown-renderer';
+import MarkdownRenderer, { MarkdownTitleBar } from './renderers/markdown-renderer';
 import RawContentRenderer from './renderers/raw-content-renderer';
 import CodeRenderer from './renderers/code-renderer';
 import PdfRenderer from './renderers/pdf-renderer';
@@ -18,10 +18,11 @@ const STORAGE_KEY = 'sally-file-preview-width';
  * 未来新增文件类型只需在这里添加注册项 + 对应的渲染器组件
  */
 const renderers: FilePreviewRenderer[] = [
-    // .md / .markdown 使用 Markdown 渲染器
+    // .md / .markdown 使用 Markdown 渲染器（支持编辑/预览切换）
     {
         extensions: ['.md', '.markdown'],
         component: MarkdownRenderer,
+        titleBar: MarkdownTitleBar,
     },
     // PDF 使用 <iframe> 内嵌预览
     {
@@ -85,6 +86,12 @@ const FilePreview: React.FC<FilePreviewPanelProps> = ({ file, onClose }) => {
         return findRenderer(file.name);
     }, [file]);
 
+    // 编辑模式状态（由主组件管理，通过 props 传递给标题栏和渲染器）
+    const [isEditing, setIsEditing] = useState(false);
+    const handleToggleEdit = useCallback(() => {
+        setIsEditing((prev) => !prev);
+    }, []);
+
     const [panelWidth, setPanelWidth] = useState(() => {
         if (typeof window !== 'undefined') {
             const saved = localStorage.getItem(STORAGE_KEY);
@@ -120,6 +127,7 @@ const FilePreview: React.FC<FilePreviewPanelProps> = ({ file, onClose }) => {
     if (!file) return null;
 
     const PreviewComponent = renderer?.component ?? RawContentRenderer;
+    const TitleBarComponent = renderer?.titleBar;
 
     return (
         <div
@@ -136,23 +144,32 @@ const FilePreview: React.FC<FilePreviewPanelProps> = ({ file, onClose }) => {
             />
 
             <div className="flex flex-col h-full bg-white dark:bg-slate-950">
-                {/* 标题栏 */}
-                <div className="flex items-center justify-between h-8 px-3 border-b border-gray-200 dark:border-slate-800 shrink-0" style={{ WebkitAppRegion: 'drag' as any }}>
-                    <span className="text-sm font-medium text-gray-700 dark:text-slate-300 truncate">
-                        {file.name}
-                    </span>
-                    <button
-                        onClick={onClose}
-                        style={{ WebkitAppRegion: 'no-drag' as any }}
-                        className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 shrink-0"
-                        title="关闭预览"
-                    >
-                        <X className="h-4 w-4" />
-                    </button>
-                </div>
+                {/* 标题栏：优先使用渲染器自定义的，否则使用默认 */}
+                {TitleBarComponent ? (
+                    <TitleBarComponent
+                        file={file}
+                        onClose={onClose}
+                        isEditing={isEditing}
+                        onToggleEdit={handleToggleEdit}
+                    />
+                ) : (
+                    <div className="flex items-center justify-between h-8 px-3 border-b border-gray-200 dark:border-slate-800 shrink-0" style={{ WebkitAppRegion: 'drag' as any }}>
+                        <span className="text-sm font-medium text-gray-700 dark:text-slate-300 truncate">
+                            {file.name}
+                        </span>
+                        <button
+                            onClick={onClose}
+                            style={{ WebkitAppRegion: 'no-drag' as any }}
+                            className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 shrink-0"
+                            title="关闭预览"
+                        >
+                            <X className="h-4 w-4" />
+                        </button>
+                    </div>
+                )}
                 {/* 预览内容 */}
                 <div className="flex-1 overflow-hidden">
-                    <PreviewComponent file={file} />
+                    <PreviewComponent file={file} isEditing={isEditing} />
                 </div>
             </div>
         </div>

@@ -5,6 +5,13 @@ import XLSX from 'xlsx';
 
 const MAX_READ_CHARS = 20000;
 
+const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico']);
+
+function isImageFile(fileName: string): boolean {
+    const ext = fileName.split('.').pop()?.toLowerCase() ?? '';
+    return IMAGE_EXTENSIONS.has(ext);
+}
+
 function truncate(text: string, maxChars = MAX_READ_CHARS): string {
     if (text.length <= maxChars) return text;
     const head = text.slice(0, Math.floor(maxChars * 0.7));
@@ -123,6 +130,10 @@ Use optional parameters to read specific sections: --lines N (first N lines), --
         const meta = await fs.stat(path);
         if (!meta) return `File not found: ${path}`;
         if (meta.isDirectory) return `"${path}" is a directory. Use file_map to list contents.`;
+
+        if (isImageFile(meta.name)) {
+            return `**${meta.name}** (${formatFileSize(meta.size)})\n\nYou can show ![${meta.name}](${path}) to user, or insert it into document by markdown.`;
+        }
 
         const text = await readFileAsText(fs, path, meta.name, meta.mimeType);
         if (!text && text !== '') return `Failed to read file: ${path}`;

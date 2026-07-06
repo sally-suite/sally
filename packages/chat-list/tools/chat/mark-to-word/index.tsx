@@ -68,7 +68,7 @@ The tool will show a card where the user can configure Word styles (font, number
         properties: {
             path: {
                 type: 'string',
-                description: 'The file path of the Markdown file in the project (e.g. /docs/readme.md). This must be a file path from the project files list.'
+                description: 'The file path of the Markdown file in the project (e.g. docs/readme.md). This must be a file path from the project files list.'
             }
         },
         required: ['path']

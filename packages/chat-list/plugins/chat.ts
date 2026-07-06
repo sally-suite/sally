@@ -11,7 +11,7 @@ export const plugins = [
     Sally,
     // Python,
     // Vision,
-    // Image,
+    Image,
     // Infographic,
     Eric
 ];

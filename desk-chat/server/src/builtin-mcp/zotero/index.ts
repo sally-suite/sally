@@ -34,12 +34,22 @@ export function createZoteroService(): BuiltinMCPService {
       return ZOTERO_TOOLS;
     },
     async handleToolCall(name: string, args: any, env?: Record<string, string>): Promise<CallToolResult> {
+      console.log(`[zotero:index] handleToolCall: name="${name}", args=`, JSON.stringify(args), `, env keys=`, env ? Object.keys(env) : 'undefined');
+      console.log(`[zotero:index]   process.env ZOTERO_*:`, Object.fromEntries(Object.entries(process.env).filter(([k]) => k.startsWith('ZOTERO_'))));
       try {
         const result = await executeTool(name, args, env);
+        console.log(`[zotero:index] handleToolCall: success, result length=${result.length}`);
         return {
           content: [{ type: 'text', text: result }],
         };
       } catch (error: any) {
+        console.error(`[zotero:index] handleToolCall: ERROR executing tool '${name}':`, error?.message || 'Unknown error');
+        if (error?.stack) {
+          console.error(`[zotero:index]   stack:`, error.stack);
+        }
+        if (error?.response) {
+          console.error(`[zotero:index]   response status=${error.response?.status}, data=`, error.response?.data);
+        }
         return {
           content: [
             {
@@ -57,6 +67,8 @@ export function createZoteroService(): BuiltinMCPService {
 }
 
 async function executeTool(name: string, args: any, env?: Record<string, string>): Promise<string> {
+  console.log(`[zotero:index] executeTool: name="${name}"`);
+
   const client = createZoteroClient(env);
 
   switch (name) {
@@ -65,8 +77,10 @@ async function executeTool(name: string, args: any, env?: Record<string, string>
       if (!itemKey) {
         throw new Error('Missing required argument: item_key');
       }
+      console.log(`[zotero:index] executeTool: zotero_item_metadata itemKey="${itemKey}"`);
       const item = await getItem(client, itemKey);
       if (!item) {
+        console.log(`[zotero:index] executeTool: zotero_item_metadata - no item found for key="${itemKey}"`);
         return `No item found with key: ${itemKey}`;
       }
       return formatItem(item);
@@ -77,12 +91,15 @@ async function executeTool(name: string, args: any, env?: Record<string, string>
       if (!itemKey) {
         throw new Error('Missing required argument: item_key');
       }
+      console.log(`[zotero:index] executeTool: zotero_item_fulltext itemKey="${itemKey}"`);
       const item = await getItem(client, itemKey);
       if (!item) {
+        console.log(`[zotero:index] executeTool: zotero_item_fulltext - no item found for key="${itemKey}"`);
         return `No item found with key: ${itemKey}`;
       }
 
       // Fetch full-text content
+      console.log(`[zotero:index] executeTool: zotero_item_fulltext - getting attachment details`);
       const attachment = await getAttachmentDetails(client, item);
 
       // Prepare header with metadata
@@ -93,20 +110,24 @@ async function executeTool(name: string, args: any, env?: Record<string, string>
 
       if (attachment) {
         attachmentInfo = `\n## Attachment Information\n- **Key**: \`${attachment.key}\`\n- **Type**: ${attachment.contentType}`;
+        console.log(`[zotero:index] executeTool: zotero_item_fulltext - attachment found, key="${attachment.key}", contentType="${attachment.contentType}"`);
 
         const fullTextData = await getFullText(client, attachment.key, attachment.contentType);
         if (fullTextData && fullTextData.content) {
           const wordCount = fullTextData.content.split(/\s+/).length;
           attachmentInfo += `\n- **Word Count**: ~${wordCount}`;
           fullText = `\n\n## Document Content\n\n${fullTextData.content}`;
+          console.log(`[zotero:index] executeTool: zotero_item_fulltext - full text extracted, word count=${wordCount}`);
         } else {
           fullText =
             '\n\n## Document Content\n\n[⚠️ Attachment is available but text extraction is not possible. The document may be scanned as images or have other restrictions that prevent text extraction.]';
+          console.log(`[zotero:index] executeTool: zotero_item_fulltext - full text extraction returned no content`);
         }
       } else {
         attachmentInfo =
           '\n\n## Attachment Information\n[❌ No suitable attachment found for full text extraction. This item may not have any attached files or they may not be in a supported format.]';
         fullText = '';
+        console.log(`[zotero:index] executeTool: zotero_item_fulltext - no attachment found`);
       }
 
       return `${header}${attachmentInfo}${fullText}`;
@@ -121,11 +142,14 @@ async function executeTool(name: string, args: any, env?: Record<string, string>
       const tag: string | undefined = args.tag;
       const limit: number = args.limit || 10;
 
+      console.log(`[zotero:index] executeTool: zotero_search_items query="${query}", qmode="${qmode}", tag="${tag || '(none)'}", limit=${limit}`);
       const results = await searchItems(client, { q: query, qmode, tag, limit });
+      console.log(`[zotero:index] executeTool: zotero_search_items - got ${results.length} results`);
       return formatSearchResults(query, results, tag);
     }
 
     default:
+      console.error(`[zotero:index] executeTool: unknown tool name="${name}"`);
       throw new Error(`Unknown tool: ${name}`);
   }
 }

@@ -14,7 +14,7 @@ const imageCache = new Map<string, string>();
 
 export default function Image(props: any) {
     const { src, ...rest } = props;
-    const { docType, plugins, setFileList, setText } = useChatState();
+    const { docType, plugins, setFileList, setText,setDataContext } = useChatState();
     const image = useRef(null);
     const [loading, setLoading] = useState(true);
     const [hover, setHover] = useState(false);
@@ -85,8 +85,13 @@ export default function Image(props: any) {
 
     };
     const onQuote = async () => {
-        // 如果src是http开头，需要先下载
+       
         let imageData = props.src;
+        if(docType=='chat'){
+            setDataContext(decodeURIComponent(props.src));
+            return;
+        }
+        // 如果src是http开头，需要先下载
         if (props.src.startsWith('http')) {
             try {
                 const result = await proxyImage(props.src);
