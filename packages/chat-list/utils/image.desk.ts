@@ -57,7 +57,7 @@ const KEY_TO_BASE64 = new Map<string, string>();
 const KEY_TO_PATH = new Map<string, string>();
 const HASH_TO_KEY = new Map<string, string>();
 
-const IMAGE_DIR = '/images';
+const IMAGE_DIR = 'images';
 
 function ensureService() {
     try {
