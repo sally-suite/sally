@@ -456,7 +456,7 @@ ${hint}`;
             const imgMarkdown = await parseImage(file);
             imageParts.push(imgMarkdown);
           } else if (fs) {
-            const path = `/${file.name}`;
+            const path = `${file.name}`;
             await fs.writeBinary(path, file);
             uploadedMetas.push({ path, fileName: file.name, fileType: file.type, size: file.size });
           }

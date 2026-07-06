@@ -43,11 +43,13 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
             const turnNodeId = getNodeIdByMsgId(message._id);
             if (turnNodeId) {
                 const turnNode = chatTree.nodes[turnNodeId];
-                // 取父节点：如果消息所在的 turn 有 parent 且 parent 也是 turn，
-                // 则切到 parent（上一个 turn），否则回退到 turn 自身
-                const targetNodeId = (turnNode?.parentId && chatTree.nodes[turnNode.parentId]?.kind === 'turn')
-                    ? turnNode.parentId
-                    : turnNodeId;
+                // 编辑消息时，应切换到该消息所在 turn 的父节点，
+                // 这样 startTurn 会在父节点下创建新的 turn 分支，替换被编辑的消息。
+                // 无论父节点是 turn 还是 root，都应切换到父节点：
+                //  - 编辑第 2+ 条消息：父节点是上一个 turn，切换后保留之前的对话，新消息作为新分支
+                //  - 编辑第 1 条消息：父节点是 root，切换后视图清空，新消息正确替换第一条消息
+                //    （之前的 bug：回退到 turn 自身，导致旧消息仍保留、新消息被追加到后面）
+                const targetNodeId = turnNode?.parentId || turnNodeId;
                 switchBranch(targetNodeId);
                 setTimeout(() => {
                     sendMsg({
