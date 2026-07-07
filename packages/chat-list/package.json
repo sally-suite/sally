@@ -75,6 +75,7 @@
     "dayjs": "^1.11.19",
     "default-user-agent": "^1.0.0",
     "docx": "^8.5.0",
+    "docx-preview": "^0.3.7",
     "echarts": "^5.4.3",
     "echarts-for-react": "^3.0.2",
     "ejs": "^3.1.8",

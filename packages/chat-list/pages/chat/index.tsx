@@ -144,7 +144,8 @@ const App = () => {
         // Revoke previous blob URL before creating a new one
         revokePreviewBlobUrl();
 
-        const name = path.split('/').pop() || path;
+        const cleanPath = path.split('?')[0];
+        const name = cleanPath.split('/').pop() || cleanPath;
         const ext = name.split('.').pop()?.toLowerCase() || '';
 
         // PDF: read as base64 and create blob URL with correct MIME type for <iframe> preview
@@ -217,8 +218,34 @@ const App = () => {
             return;
         }
 
+        // Word files: read as Blob directly and create blob URL for DocxRenderer
+        if (ext === 'docx') {
+            try {
+                const blob = await service.readBlob(path);
+                const mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+                const docxBlob = new Blob([blob], { type: mimeType });
+                const blobUrl = URL.createObjectURL(docxBlob);
+                previewBlobUrlRef.current = blobUrl;
+                setPreviewFile({
+                    name,
+                    path,
+                    content: '',
+                    blobUrl,
+                    mimeType,
+                });
+            } catch (err) {
+                console.error('Failed to read docx blob:', err);
+                setPreviewFile({
+                    name,
+                    path,
+                    content: `> ⚠️ Preview not available\n\nFailed to load Word file.\n\n\`${name}\``,
+                });
+            }
+            return;
+        }
+
         // Binary files that cannot be previewed as text: skip readText and show placeholder
-        const binaryExts = ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'rar', '7z', 'tar', 'gz'];
+        const binaryExts = ['doc', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'rar', '7z', 'tar', 'gz'];
         if (binaryExts.includes(ext)) {
             setPreviewFile({
                 name,
@@ -226,6 +253,35 @@ const App = () => {
                 content: `> ⚠️ Preview not available\n\nThis file type (${ext.toUpperCase()}) does not support text preview. You can open it with your system default application.\n\n\`${name}\``,
             });
             return;
+        }
+
+        // Video files: avoid downloading large files for preview (causes UI freeze)
+        const videoExts = ['mp4', 'avi', 'mov', 'mkv', 'flv', 'wmv', 'webm', 'm4v', 'mpg', 'mpeg', 'ts', '3gp', 'ogv'];
+        if (videoExts.includes(ext)) {
+            setPreviewFile({
+                name,
+                path,
+                content: `> ⎈ Video preview not supported\n\nThis is a video file (${ext.toUpperCase()}). Preview is disabled to avoid downloading large files. You can open it with your system default application.\n\n\`${name}\``,
+            });
+            return;
+        }
+
+        // Large or unknown-format files: check size before attempting text read
+        // to avoid downloading large files that would freeze the UI
+        const MAX_TEXT_PREVIEW_SIZE = 2 * 1024 * 1024; // 2MB
+        try {
+            const meta = await service.stat(path);
+            if (meta?.size && meta.size > MAX_TEXT_PREVIEW_SIZE) {
+                const sizeMB = (meta.size / (1024 * 1024)).toFixed(1);
+                setPreviewFile({
+                    name,
+                    path,
+                    content: `> ⚠️ Preview not available\n\nThis file is too large (${sizeMB} MB) to preview. You can open it with your system default application.\n\n\`${name}\``,
+                });
+                return;
+            }
+        } catch {
+            // stat failed — proceed to try readText anyway
         }
 
         try {

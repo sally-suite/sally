@@ -82,7 +82,7 @@ export const MarkdownTitleBar: React.FC<TitleBarProps> = ({
                     }`}
                     title={isEditing ? '切换到预览模式' : '切换到编辑模式'}
                 >
-                    {isEditing ? <Eye className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
+                    {isEditing ? <Eye className="h-4 w-4" /> : <Pencil className="h-[12px] w-[12px]" />}
                 </button>
                 <button
                     onClick={onClose}
@@ -142,7 +142,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ file, isEditing }) 
     // 编辑模式：显示 textarea
     if (isEditing) {
         return (
-            <div className="h-full flex flex-col">
+            <div className="h-full flex flex-col overflow-auto p-4 dark:bg-[#1e1e1e] bg-[#f3f4f6] ">
                 <textarea
                     className="flex-1 w-full p-4 bg-white dark:bg-[#1e1e1e] text-sm text-gray-800 dark:text-slate-200 font-mono leading-relaxed border-0 outline-none resize-none focus:ring-0"
                     value={editContent}
@@ -166,8 +166,8 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ file, isEditing }) 
 
     // 预览模式
     return (
-        <div className="h-full overflow-auto p-2">
-            <MarkDown className="h-full" copyContentBtn={false}>
+        <div className="h-full overflow-auto p-4 dark:bg-[#1e1e1e] bg-[#f3f4f6] ">
+            <MarkDown className="h-auto bg-white dark:bg-[#1e1e1e] p-4 shadow-lg" copyContentBtn={false}>
                 {file.content}
             </MarkDown>
         </div>

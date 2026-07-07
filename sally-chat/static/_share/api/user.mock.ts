@@ -94,6 +94,9 @@ class UserServiceMock implements IUserService {
     removeProject = async (id: number): Promise<void> => {
         return api.removeProject({ id });
     };
+    updateProject = async (project: Partial<IProject>): Promise<IProject> => {
+        return api.updateProject(project);
+    };
     getSkills = async (type?: string): Promise<IUserSkill[]> => {
         return api.getSkills({ type });
     };

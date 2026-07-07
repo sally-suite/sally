@@ -121,6 +121,19 @@ class UserServiceMock implements IUserService {
         this.mockProjects = this.mockProjects.filter(p => p.id !== id);
         return Promise.resolve();
     };
+    updateProject = async (project: Partial<IProject>): Promise<IProject> => {
+        await sleep();
+        const idx = this.mockProjects.findIndex(p => p.id === project.id);
+        if (idx === -1) {
+            return Promise.reject(new Error('Project not found'));
+        }
+        this.mockProjects[idx] = {
+            ...this.mockProjects[idx],
+            ...project,
+            updatedAt: new Date().toISOString(),
+        } as IProject;
+        return this.mockProjects[idx];
+    };
 }
 
 export default new UserServiceMock();

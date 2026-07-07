@@ -11,6 +11,7 @@ import {
   validateRealPathWithinProject,
   assertNotProjectRoot
 } from '../utils/file-utils';
+import { resolveDefaultProjectRoot } from '../utils/default-project-config';
 
 const DEFAULT_PROJECT_ID = 0;
 const DEFAULT_PROJECT_ROOT = path.join(os.homedir(), '.Sally', 'data');
@@ -37,9 +38,9 @@ interface FileEntry {
  */
 async function resolveProjectRoot(projectId: number, email: string): Promise<string> {
   if (projectId === DEFAULT_PROJECT_ID) {
-    // Ensure the default project directory exists
-    await fs.mkdir(DEFAULT_PROJECT_ROOT, { recursive: true });
-    return DEFAULT_PROJECT_ROOT;
+    // Read the default project root from config file (~/.Sally/config/default-project.json)
+    // Falls back to ~/.Sally/data if no custom path is configured
+    return await resolveDefaultProjectRoot();
   }
 
   const project = await Project.findOne({ where: { id: projectId, email } });

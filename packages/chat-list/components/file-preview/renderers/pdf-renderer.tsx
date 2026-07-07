@@ -81,7 +81,7 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
             })
             .catch((err: any) => {
                 console.error('PDF 加载失败:', err);
-                setError('PDF 加载失败');
+                setError('PDF Loading failed');
                 setLoading(false);
             });
 

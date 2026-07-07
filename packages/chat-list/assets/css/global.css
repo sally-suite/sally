@@ -94,3 +94,7 @@
 .dark ::-webkit-scrollbar-thumb:hover {
   background: hsl(240 3% 45%);
 }
+
+.docx-preview-container {
+    padding: 0 !important; /* 或者你想要的任意内边距值 */
+}

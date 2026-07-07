@@ -92,12 +92,13 @@ const CodeRenderer: React.FC<CodeRendererProps> = ({ file }) => {
     }
 
     return (
-        <div className="h-full overflow-auto">
+        <div className="h-full overflow-auto p-4 dark:bg-[#1e1e1e] bg-[#f3f4f6] ">
             <SyntaxHighlighter
                 language={language}
                 style={isDark ? oneDark : oneLight}
                 showLineNumbers
                 wrapLines
+                className="rounded-lg shadow-lg"
                 customStyle={{
                     margin: 0,
                     padding: '16px',

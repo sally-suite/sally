@@ -11,6 +11,7 @@ import { FastifyInstance } from 'fastify';
 import Project from '../models/projects';
 import { WikiManager, IngestProgressEvent } from '../services/wiki/wiki-manager';
 import { resolveProjectPath } from '../utils/file-utils';
+import { resolveDefaultProjectRoot } from '../utils/default-project-config';
 import { wikiJobQueue } from '../services/wiki/job-queue';
 import path from 'path';
 import os from 'os';
@@ -25,8 +26,8 @@ const DEFAULT_PROJECT_ROOT = path.join(os.homedir(), '.Sally', 'data');
  */
 async function resolveProjectRoot(projectId: number, email: string): Promise<string> {
     if (projectId === DEFAULT_PROJECT_ID) {
-        await fs.mkdir(DEFAULT_PROJECT_ROOT, { recursive: true });
-        return DEFAULT_PROJECT_ROOT;
+        // Read from config file, falls back to ~/.Sally/data
+        return await resolveDefaultProjectRoot();
     }
 
     const project = await Project.findOne({ where: { id: projectId, email } });

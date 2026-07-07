@@ -62,6 +62,7 @@ const api = {
   addProject: 'POST /project/add_project',
   getProjects: 'POST /project/get_projects',
   removeProject: 'POST /project/remove_project',
+  updateProject: 'POST /project/update_project',
   searchPapers: 'POST /search/scholar/search_papers',
   searchScholar: 'POST /search/scholar/search_scholar',
   getCitation: 'POST /search/scholar/get_citation',

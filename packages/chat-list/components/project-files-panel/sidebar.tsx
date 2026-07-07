@@ -61,7 +61,7 @@ export default function ProjectFilesSidebar(props: IProjectFilesSidebarProps) {
     return (
         <div
             className={cn(
-                'h-full border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-black overflow-hidden flex-shrink-0 relative',
+                'h-full border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-black overflow-visible flex-shrink-0 relative',
                 open ? '' : 'w-0',
                 !isDragging && 'transition-[width] duration-200'
             )}
@@ -99,7 +99,7 @@ export default function ProjectFilesSidebar(props: IProjectFilesSidebarProps) {
             <div
                 onMouseDown={handleMouseDown}
                 className={cn(
-                    'absolute top-0 right-0 w-1.5 h-full cursor-col-resize hover:bg-primary/40 active:bg-primary transition-colors z-30',
+                    'absolute top-0 -right-[5px] w-1.5 h-full cursor-col-resize hover:bg-primary/40 active:bg-primary transition-colors z-30',
                     open ? '' : 'hidden'
                 )}
             />

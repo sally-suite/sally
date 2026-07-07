@@ -7,6 +7,7 @@ import RawContentRenderer from './renderers/raw-content-renderer';
 import CodeRenderer from './renderers/code-renderer';
 import PdfRenderer from './renderers/pdf-renderer';
 import ImageRenderer from './renderers/image-renderer';
+import DocxRenderer from './renderers/docx-renderer';
 
 const PANEL_MIN_WIDTH = 350;
 const PANEL_MAX_WIDTH = 850;
@@ -28,6 +29,11 @@ const renderers: FilePreviewRenderer[] = [
     {
         extensions: ['.pdf'],
         component: PdfRenderer,
+    },
+    // Word 使用 docx-preview 预览
+    {
+        extensions: ['.docx'],
+        component: DocxRenderer,
     },
     // 图片文件使用 ImageRenderer 预览（支持缩放、旋转）
     {
@@ -140,7 +146,7 @@ const FilePreview: React.FC<FilePreviewPanelProps> = ({ file, onClose }) => {
             {/* Right resize handle */}
             <div
                 onMouseDown={handleMouseDown}
-                className="absolute top-0 -right-px w-1.5 h-full cursor-col-resize hover:bg-primary/40 active:bg-primary transition-colors z-30"
+                className="absolute top-0 -right-[4px] w-1.5 h-full cursor-col-resize hover:bg-primary/40 active:bg-primary transition-colors z-30"
             />
 
             <div className="flex flex-col h-full bg-white dark:bg-slate-950">
