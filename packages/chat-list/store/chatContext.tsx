@@ -425,23 +425,15 @@ const ChatProvider = ({
           progress(((i + 1) / message.files.length) * 100);
         }
 
-        // Build display content and context hint
+        // Build display content: image markdown + file path/size info, concatenated as user message
         const fileLines = [
           ...imageParts,
-          ...uploadedMetas.map(m => `📎 ${m.fileName} (${formatFileSize(m.size)})`)
+          ...uploadedMetas.map(m => `📎 ${m.fileName} (path: ${m.path}, size: ${formatFileSize(m.size)})`)
         ];
         message.content = fileLines.join('\n') || '';
         message.text = message.content;
-
-        if (uploadedMetas.length > 0) {
-          const hint = uploadedMetas
-            .map(m => `- path: ${m.path} | name: ${m.fileName} | type: ${m.fileType} | size: ${formatFileSize(m.size)}`)
-            .join('\n');
-          message.context = `Uploaded files to document library:
-Use \`file <path>\` to read file content (--lines <N|S-E>, --tail <N>, --grep <pattern>).
-Pass file paths to tools that need them (e.g. python_interpreter input_file_paths):
-${hint}`;
-        }
+        message.files = [];
+        message.type = 'text';
         currentAppend(message);
       } else if (type === 'parts') {
         // Mixed: text + files
@@ -463,25 +455,17 @@ ${hint}`;
           await sleep(100);
           progress(((i + 1) / message.files.length) * 100);
         }
-        console.log('uploadedMetas', uploadedMetas);
         const text = message.text || '';
         const fileLines = [
           ...imageParts,
-          ...uploadedMetas.map(m => `📎 ${m.fileName} (${formatFileSize(m.size)})`)
+          ...uploadedMetas.map(m => `📎 ${m.fileName} (path: ${m.path}, size: ${formatFileSize(m.size)})`)
         ];
         message.content = fileLines.length > 0
           ? `${fileLines.join('\n')}\n\n${text}`.trim()
           : text;
-
-        if (uploadedMetas.length > 0) {
-          const hint = uploadedMetas
-            .map(m => `- path: ${m.path} | name: ${m.fileName} | type: ${m.fileType} | size: ${formatFileSize(m.size)}`)
-            .join('\n');
-          message.context = `Uploaded files to document library:
-Use \`file <path>\` to read file content (--lines <N|S-E>, --tail <N>, --grep <pattern>).
-Pass file paths to tools that need them (e.g. python_interpreter input_file_paths):
-${hint}`;
-        }
+        message.text = message.content;
+        message.files = [];
+        message.type = 'text';
         currentAppend(message);
       } else {
         currentAppend(message);

@@ -119,6 +119,7 @@ const App = (props: IChatListProps) => {
     }
 
     if (type === 'parts') {
+      console.log(files)
       contentNode = (
         <FilesCard text={text} files={files} title='' />
       );
@@ -330,7 +331,7 @@ const App = (props: IChatListProps) => {
       {/* 浮动顶部居中的 ViewToggle */}
       {
         (messages?.length || 0) > 0 && (
-          <div className="absolute top-10 left-1/2 -translate-x-1/2 z-20">
+          <div className="absolute top-[3px] left-1/2 -translate-x-1/2 z-20" style={{ WebkitAppRegion: 'no-drag' as any }}>
             <ViewToggle />
           </div>
         )

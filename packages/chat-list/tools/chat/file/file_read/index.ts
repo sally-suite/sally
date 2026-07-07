@@ -132,7 +132,7 @@ Use optional parameters to read specific sections: --lines N (first N lines), --
         if (meta.isDirectory) return `"${path}" is a directory. Use file_map to list contents.`;
 
         if (isImageFile(meta.name)) {
-            return `**${meta.name}** (${formatFileSize(meta.size)})\n\nYou can show ![${meta.name}](${path}) to user, or insert it into document by markdown.`;
+            return `**${meta.name}** (${formatFileSize(meta.size)})\n\nYou can show ![${meta.name}](${path}) to user, or insert it into document by markdown, or use analyze_image tool to analyze the image.`;
         }
 
         const text = await readFileAsText(fs, path, meta.name, meta.mimeType);

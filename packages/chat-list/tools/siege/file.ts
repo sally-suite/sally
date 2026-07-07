@@ -977,7 +977,7 @@ export const handleFileCommand = async (
 
     if (isImageFile(meta.name)) {
         console.log('[file] image file detected', { path });
-        return `**${meta.name}** (${formatFileSize(meta.size)})\n\nYou can show ![${meta.name}](${path}) to user, or insert it into current document by markdown.`;
+        return `**${meta.name}** (${formatFileSize(meta.size)})\n\nYou can show ![${meta.name}](${path}) to user, or insert it into current document by markdown, or use analyze_image tool to analyze the image.`;
     }
 
     const text = await readFileAsText(fs, path, meta.name, meta.mimeType);
