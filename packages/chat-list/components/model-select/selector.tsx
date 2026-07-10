@@ -6,7 +6,7 @@ import { Button } from 'chat-list/components/ui/button';
 import { ChevronDown, Edit3, Search, Settings, Star, Trash2, X, XCircle } from 'lucide-react';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from 'chat-list/components/ui/select';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
-import { IProvider, ModelIcon, ModelTip, Providers } from 'chat-list/config/model';
+import { IProvider, ModelIcon, ModelTip, Providers, getModelIcon } from 'chat-list/config/model';
 import { Badge } from '../ui/badge';
 import { cn } from 'chat-list/lib/utils';
 import useChatState from 'chat-list/hook/useChatState';
@@ -278,8 +278,8 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                 <div className="flex flex-row items-center px-2 font-bold text-sm select-none  justify-start">
                     <span className='flex-1 flex flex-row items-center'>
                         {
-                            selectedProvider == 'sally' && ModelIcon[item.id] && (
-                                <img src={ModelIcon[item.id]} alt="" className="h-4 w-4 mr-1 shrink-0" />
+                            selectedProvider == 'sally' && getModelIcon(item.id) && (
+                                <img src={getModelIcon(item.id)} alt="" className="h-4 w-4 mr-1 shrink-0" />
                             )
                         }
 
@@ -391,8 +391,8 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                 <div className="flex flex-row items-center px-1 font-bold text-sm select-none justify-start">
                     <div className='flex-1 flex flex-row items-center space-x-1'>
                         {
-                            selectedProvider == 'sally' && ModelIcon[item.id] && (
-                                <img src={ModelIcon[item.id]} alt="" className="h-4 w-4 mr-1 shrink-0" />
+                            selectedProvider == 'sally' && getModelIcon(item.id) && (
+                                <img src={getModelIcon(item.id)} alt="" className="h-4 w-4 mr-1 shrink-0" />
                             )
                         }
 

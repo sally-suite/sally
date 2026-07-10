@@ -428,7 +428,7 @@ const ChatProvider = ({
         // Build display content: image markdown + file path/size info, concatenated as user message
         const fileLines = [
           ...imageParts,
-          ...uploadedMetas.map(m => `📎 ${m.fileName} (path: ${m.path}, size: ${formatFileSize(m.size)})`)
+          ...uploadedMetas.map(m => `📎 ${m.fileName} (path: ${m.path}, size: ${formatFileSize(m.size)}, source: Project Files)`)
         ];
         message.content = fileLines.join('\n') || '';
         message.text = message.content;
@@ -458,7 +458,7 @@ const ChatProvider = ({
         const text = message.text || '';
         const fileLines = [
           ...imageParts,
-          ...uploadedMetas.map(m => `📎 ${m.fileName} (path: ${m.path}, size: ${formatFileSize(m.size)})`)
+          ...uploadedMetas.map(m => `📎 ${m.fileName} (path: ${m.path}, size: ${formatFileSize(m.size)}, source: Project Files)`)
         ];
         message.content = fileLines.length > 0
           ? `${fileLines.join('\n')}\n\n${text}`.trim()

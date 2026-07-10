@@ -142,6 +142,34 @@ async function mapJoinAsync<T>(
     return results.join('');
 }
 
+/**
+ * 检查容器最后一个"有意义"的顶层节点是否为列表(ul/ol)，
+ * 如果是，给该列表追加一个空条目，避免它成为 body 中最后一个带编号的段落
+ * （紧邻 sectPr 时 Word 有几率丢失最后一项的编号/项目符号）。
+ */
+function ensureListNotLastTopLevelElement(container: HTMLElement) {
+    let lastEl: Element | null = null;
+
+    for (let i = container.childNodes.length - 1; i >= 0; i--) {
+        const n = container.childNodes[i];
+        if (n.nodeType === Node.ELEMENT_NODE) {
+            lastEl = n as Element;
+            break;
+        }
+        // 遇到非空白文本节点，说明最后内容不是列表，直接跳过
+        if (n.nodeType === Node.TEXT_NODE && (n.textContent || '').trim() !== '') {
+            break;
+        }
+        // 空白文本节点继续往前找
+    }
+
+    if (lastEl && ['ul', 'ol'].includes(lastEl.tagName.toLowerCase())) {
+        const emptyLi = document.createElement('li');
+        emptyLi.setAttribute('data-pad', '1'); // 打标记，便于后续识别/清理
+        emptyLi.innerHTML = ''; // 零宽字符，避免被当成空节点丢弃
+        lastEl.appendChild(emptyLi);
+    }
+}
 
 /**
  * 转换HTML为OOXML
@@ -153,6 +181,9 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
     // 创建临时DOM元素来解析HTML
     const div = document.createElement('div');
     div.innerHTML = html;
+
+    // ★ 新增：如果最后一个顶层元素是列表，给它追加一个空条目
+    ensureListNotLastTopLevelElement(div);
 
     // 检查是否包含列表
     const hasLists = div.querySelector('ul, ol') !== null;
@@ -769,7 +800,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
         if (paragraphStyle.bold) {
             props.push('<w:b/>');
             props.push('<w:bCs/>');
-        }else{
+        } else {
             props.push('<w:b w:val="false"/>');
             props.push('<w:bCs w:val="false"/>');
         }
@@ -777,7 +808,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
         // 斜体
         if (paragraphStyle.italic) {
             props.push('<w:i/>');
-        }else{
+        } else {
             props.push('<w:i w:val="false"/>');
         }
 
@@ -2334,9 +2365,7 @@ export async function markdownToWordOOXML(markdown: string, style: WordStyleConf
     // console.log('text', text)
     // 转换Markdown为HTML
     const html = await buildHtml(text) as string;
-    // console.log(html)
     // 转换HTML为OOXML
     const ooxmls = await htmlToOOXML(html, equations, ctx)
-
     return ooxmls;
 }

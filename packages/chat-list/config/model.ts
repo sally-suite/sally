@@ -35,40 +35,30 @@ export const ModelTip: any = {
     'claude-sonnet-4.5': ['PRO'],
 }
 
-export const ModelIcon: any = {
-    'gpt-4o-mini': openaiLogo,
-    'deepseek-chat': deepseekLogo,
-    'deepseek-v3.2': deepseekLogo,
-    'deepseek-pro': deepseekLogo,
-    'kimi-k2.5': moonshotLogo,
-    'glm-4.7': zhipuLogo,
-    'glm-5': zhipuLogo,
-    'glm-4.6v': zhipuLogo,
-    "minimax-m2.1": minimaxLogo,
-    "minimax-m2.5": minimaxLogo,
-    'gpt-4o': openaiLogo,
-    'gpt-4.1': openaiLogo,
-    'gpt-4.1-mini': openaiLogo,
-    'gpt-4.1-nano': openaiLogo,
-    'gpt-5': openaiLogo,
-    'gpt-5-mini': openaiLogo,
-    'gpt-5-nano': openaiLogo,
-    'o1-mini': openaiLogo,
-    'o3-mini': openaiLogo,
-    'claude-3.5-sonnet': claudeLogo,
-    'claude-3.7-sonnet': claudeLogo,
-    'claude-sonnet-4': claudeLogo,
-    'claude-sonnet-4.5': claudeLogo,
-    'claude-3.5-haiku': claudeLogo,
-    'claude-haiku-4.5': claudeLogo,
-    'deepseek-reasoner': deepseekLogo,
-    'gemini-2.5-flash': geminiLogo,
-    'gemini-2.5-pro': geminiLogo,
-    'gemini-3-pro': geminiLogo,
-    'gemini-2.5-flash-image': geminiLogo,
-    'gemini-3-pro-image': geminiLogo,
-    'qwen-plus': qwenLogo,
-}
+// 按优先级排序的关键词匹配规则（靠前的优先匹配）
+const ModelIconRules: { keyword: string; logo: string }[] = [
+    { keyword: 'gpt', logo: openaiLogo },
+    { keyword: 'o1', logo: openaiLogo },
+    { keyword: 'o3', logo: openaiLogo },
+    { keyword: 'deepseek', logo: deepseekLogo },
+    { keyword: 'claude', logo: claudeLogo },
+    { keyword: 'gemini', logo: geminiLogo },
+    { keyword: 'kimi', logo: moonshotLogo },
+    { keyword: 'glm', logo: zhipuLogo },
+    { keyword: 'minimax', logo: minimaxLogo },
+    { keyword: 'qwen', logo: qwenLogo },
+];
+
+export const getModelIcon = (modelId: string): string | undefined => {
+    if (!modelId) return undefined;
+    const id = modelId.toLowerCase();
+    return ModelIconRules.find(({ keyword }) => id.includes(keyword))?.logo;
+};
+
+// 保留 ModelIcon 兼容旧代码（通过 Proxy 或函数方式）
+export const ModelIcon: any = new Proxy({}, {
+    get: (_target, prop: string) => getModelIcon(prop),
+});
 
 
 export const IsSupportSystemRoleModel = (model = '') => {

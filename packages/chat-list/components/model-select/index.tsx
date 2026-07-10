@@ -16,7 +16,7 @@ import { getApiConfig, getCurrentModelConfigId, getModelConfig, setCurrentModelC
 import Modal from "../modal";
 import useChatState from "chat-list/hook/useChatState";
 import { memoize } from "chat-list/utils";
-import { ModelIcon, ModelTip } from "chat-list/config/model";
+import { ModelIcon, ModelTip, getModelIcon } from "chat-list/config/model";
 import { Badge } from "../ui/badge";
 import useLocalStore from "chat-list/hook/useLocalStore";
 import { USER_SET_AI_MODEL_CONFIG, USER_SET_AI_MODEL_CONFIG_VALUE } from "chat-list/config/openai";
@@ -223,8 +223,8 @@ export const ModelSelect = (props: IModelSelectProps) => {
                 <SelectItem hideIndicator={true} key={item.id} className="h-auto cursor-pointer" value={item.id}>
                     <div className="flex flex-row items-center px-2 font-bold text-sm">
                         {
-                            ModelIcon[item.id] && (
-                                <img src={ModelIcon[item.id]} alt="" className="h-4 w-4 mr-1 shrink-0" />
+                            getModelIcon(item.id) && (
+                                <img src={getModelIcon(item.id)} alt="" className="h-4 w-4 mr-1 shrink-0" />
                             )
                         }
 
