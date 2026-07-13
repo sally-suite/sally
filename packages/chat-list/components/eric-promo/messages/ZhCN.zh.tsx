@@ -25,7 +25,7 @@ export default function ZhCN({ email, lang }: EricPromoMessageProps) {
                     <b>自助 套餐</b> — 仅 <b>￥49.9/年</b>。可连接你自己的模型，享受完全灵活性与所有高级功能的全部访问权限。
                 </li>
                 <li>
-                    <b>标准 套餐</b> — 仅 <b>￥99.9/年（年付）</b>。访问多种模型，享受最高性价比。
+                    <b>标准 套餐</b> — 仅 <b>￥149.9/年（年付）</b>。访问多种模型，享受最高性价比。
                 </li>
             </ul>
             <p className="button-group">
