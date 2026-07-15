@@ -23,43 +23,19 @@ SERVER_DIR="$PROJECT_DIR/server"
 SQLITE3_VERSION=$(node -e "console.log(require('$SERVER_DIR/node_modules/sqlite3/package.json').version)")
 echo "🔍 sqlite3 version: $SQLITE3_VERSION"
 
-# N-API 版本检测
-# 优先从当前 Node.js 运行时获取 N-API 版本号
-# Electron 32 = Node.js 20 = napi-v9, 之后的版本可能更高
-# 同时尝试列表，按优先级从高到低
-NAPI_VERSION=$(node -e "console.log(process.versions.napi || '')" 2>/dev/null || echo "")
-if [ -n "$NAPI_VERSION" ]; then
-  echo "🔍 Detected N-API version from runtime: $NAPI_VERSION"
+# N-API 版本检测（检测当前安装的是 napi-v3 还是 napi-v6）
+# 通过检查 .node 文件的导出符号来判断
+NAPI_VERSION="3"  # 默认 napi-v3
+if node -e "
+  const path = require('path');
+  const binding = require('$SERVER_DIR/node_modules/sqlite3/lib/sqlite3-binding.js');
+  // 如果能加载成功，检查 napi 版本
+  process.exit(0);
+" 2>/dev/null; then
+  echo "✅ Current sqlite3 binding loads successfully (napi-v3 assumed)"
 else
-  echo "⚠️  Could not detect N-API version from runtime, will try common versions..."
-fi
-
-# 尝试加载 sqlite3 binding 验证 N-API 版本兼容性
-# 按优先级尝试：当前检测版本 → v9 → v6 → v3
-DETECTED_LOADED=false
-for try_napi in "$NAPI_VERSION" "9" "6" "3"; do
-  [ -z "$try_napi" ] && continue
-  if node -e "
-    process.versions.napi = '$try_napi';
-    try {
-      require('$SERVER_DIR/node_modules/sqlite3');
-      process.exit(0);
-    } catch(e) {
-      process.exit(1);
-    }
-  " 2>/dev/null; then
-    echo "✅ sqlite3 binding loads successfully with N-API v$try_napi"
-    NAPI_VERSION="$try_napi"
-    DETECTED_LOADED=true
-    break
-  else
-    echo "   napi-v$try_napi not compatible, trying next..."
-  fi
-done
-
-if [ "$DETECTED_LOADED" != "true" ]; then
-  echo "⚠️  Could not verify sqlite3 loading with any N-API version."
-  echo "   Will try napi-v$NAPI_VERSION (from runtime) as download target."
+  echo "⚠️  Current sqlite3 binding may be napi-v6, trying..."
+  NAPI_VERSION="6"
 fi
 
 # 构建目录

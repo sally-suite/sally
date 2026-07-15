@@ -1,6 +1,6 @@
 {
   "name": "sally",
-  "version": "1.27.0",
+  "version": "1.26.0",
   "description": "Sally Desktop Chat Application",
   "main": "electron/main.js",
   "homepage": "./",
@@ -18,15 +18,14 @@
     "prebuild": "npm run build:server",
     "bundle": "cd server && npm run build:bundle",
     "prune": "node script/prune-node-modules.js",
-    "postinstall": "electron-rebuild -f -w sqlite3 -m server",
     "build": "electron-builder",
     "build:win": "electron-builder --win",
     "build:mac": "electron-builder --mac",
     "build:linux": "electron-builder --linux",
-    "dist": "npm run install:server && npm run postinstall && npm run bundle && npm run prune && electron-builder",
-    "dist:win": "del /s /q dist && npm run install:server && npm run postinstall && npm run bundle && npm run prune && electron-builder --win",
-    "dist:mac": "rm -rf ./dist && npm run install:server && npm run postinstall && npm run bundle && npm run prune && bash script/build-universal-sqlite3.sh && electron-builder --mac",
-    "dist:linux": "npm run install:server && npm run postinstall && npm run bundle && npm run prune && electron-builder --linux",
+    "dist": "npm run install:server && npm run bundle && npm run prune && electron-builder",
+    "dist:win": "del /s /q dist && npm run install:server && npm run bundle && npm run prune && electron-builder --win",
+    "dist:mac": "rm -rf ./dist && npm run install:server && npm run bundle && npm run prune && bash script/build-universal-sqlite3.sh && electron-builder --mac",
+    "dist:linux": "npm run install:server && npm run bundle && npm run prune && electron-builder --linux",
     "pack:mac": "node script/pack.js mac",
     "pack:win": "npm run dist:win && node script/pack.js windows",
     "analyze:modules": "cd server && npx du -sh node_modules/*/ | sort -rh | head -30",
@@ -44,10 +43,9 @@
     "wait-on": "^8.0.3"
   },
   "devDependencies": {
-    "@electron/rebuild": "^3.7.1",
     "cross-env": "^7.0.3",
-    "electron": "^38.0.0",
-    "electron-builder": "^26.0.0"
+    "electron": "^32.1.0",
+    "electron-builder": "^24.0.0"
   },
   "build": {
     "appId": "com.sally.desktop",

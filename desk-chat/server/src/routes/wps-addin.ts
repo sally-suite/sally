@@ -1,5 +1,5 @@
 import { FastifyInstance } from 'fastify';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from 'fs';
 import path from 'path';
 import os from 'os';
 
@@ -85,6 +85,69 @@ function generatePublishXml(hostname: string, existingPath?: string): string {
 }
 
 // ─────────────────────────────────────────────
+// WPS 2019+ jsplugins.xml generation
+// ─────────────────────────────────────────────
+
+/**
+ * Generate jsplugins.xml content for WPS 2019+.
+ * Format is different from publish.xml:
+ *
+ * <?xml version="1.0" encoding="UTF-8"?>
+ * <plugins>
+ *   <plugin>
+ *     <id>wps-doc</id>
+ *     <name>WPS文档插件</name>
+ *     <description>WPS文档功能插件</description>
+ *     <version>1.0.0</version>
+ *     <url>{hostname}/wps-doc/entry/</url>
+ *     <type>wps</type>
+ *     <autoload>false</autoload>
+ *   </plugin>
+ *   ...
+ * </plugins>
+ */
+function generateJsPluginsXml(hostname: string): string {
+  const pluginEntries = WPS_ADDONS.map((addon) => {
+    const nameMap: Record<string, string> = {
+      'wps-doc': 'sally-doc',
+      'wps-sheet': 'sally-sheet',
+      'wps-slide': 'sally-slide',
+    };
+    const descMap: Record<string, string> = {
+      'wps-doc': 'Sally WPS文档插件',
+      'wps-sheet': 'Sally WPS表格插件',
+      'wps-slide': 'Sally WPS演示插件',
+    };
+    return `  <plugin>
+    <id>${addon.name}</id>
+    <name>${nameMap[addon.name] || addon.name}</name>
+    <description>${descMap[addon.name] || ''}</description>
+    <version>1.0.0</version>
+    <url>${hostname}${addon.entry}</url>
+    <type>${addon.type}</type>
+    <autoload>false</autoload>
+  </plugin>`;
+  });
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<plugins>
+${pluginEntries.join('\n')}
+</plugins>`;
+}
+
+/**
+ * Generate oem.ini content for WPS 2019+.
+ *
+ * [Setup]
+ * JSPluginsServer={hostname}/jsplugins.xml
+ */
+function generateOemIni(hostname: string): string {
+  return `[Setup]
+JSPluginsServer=${hostname}/api/wps-addin/jsplugins.xml
+`;
+}
+
+// ─────────────────────────────────────────────
 // WPS installation directories
 // ─────────────────────────────────────────────
 
@@ -148,7 +211,74 @@ async function detectWpsInstalled(): Promise<boolean> {
 }
 
 // ─────────────────────────────────────────────
-// WPS manifest install
+// WPS 2019+ installation directories
+// ─────────────────────────────────────────────
+
+/**
+ * Get the WPS installation cfgs directory on Windows (for oem.ini + jsplugins.xml).
+ * Typical path: C:\Program Files (x86)\Kingsoft\WPS Office\12.0.0.xxxx\office6\cfgs\
+ *
+ * We try to find it via registry or common install paths.
+ */
+function getWpsInstallCfgsDirWindows(): string | null {
+  // Common WPS installation paths
+  const programFiles = [
+    process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)',
+    process.env['ProgramFiles'] || 'C:\\Program Files',
+  ];
+
+  for (const pf of programFiles) {
+    const wpsRoot = path.join(pf, 'Kingsoft', 'WPS Office');
+    if (!existsSync(wpsRoot)) continue;
+
+    // Look for versioned subdirectories like "12.0.0.xxxx"
+    const entries = readdirSync(wpsRoot, { withFileTypes: true });
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      const cfgsDir = path.join(wpsRoot, entry.name, 'office6', 'cfgs');
+      if (existsSync(cfgsDir)) {
+        return cfgsDir;
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Get the WPS installation cfgs directory on macOS.
+ * Typical path: /Applications/WPS Office.app/Contents/Resources/office6/cfgs/
+ */
+function getWpsInstallCfgsDirMacOS(): string | null {
+  const candidates = [
+    '/Applications/WPS Office.app/Contents/Resources/office6/cfgs',
+    '/Applications/WPS Office.app/Contents/Frameworks/office6/cfgs',
+  ];
+
+  for (const dir of candidates) {
+    if (existsSync(dir)) {
+      return dir;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Get the WPS installation cfgs directory for the current platform.
+ */
+function getWpsInstallCfgsDir(): string | null {
+  if (process.platform === 'darwin') {
+    return getWpsInstallCfgsDirMacOS();
+  }
+  if (process.platform === 'win32') {
+    return getWpsInstallCfgsDirWindows();
+  }
+  return null;
+}
+
+// ─────────────────────────────────────────────
+// WPS manifest install (WPS 2020+)
 // ─────────────────────────────────────────────
 
 async function installWpsManifestMacOS(hostname: string): Promise<string> {
@@ -174,11 +304,33 @@ async function installWpsManifestWindows(hostname: string): Promise<string> {
 }
 
 // ─────────────────────────────────────────────
+// WPS 2019+ installation
+// ─────────────────────────────────────────────
+
+/**
+ * Install WPS 2019+ plugin by writing oem.ini to the WPS installation cfgs directory.
+ * Returns the path to the oem.ini file that was written.
+ */
+async function installWps2019(hostname: string): Promise<{ oemIniPath: string; cfgsDir: string }> {
+  const cfgsDir = getWpsInstallCfgsDir();
+  if (!cfgsDir) {
+    throw new Error('未找到 WPS Office 安装目录，请确认 WPS Office 已安装。');
+  }
+
+  // Write oem.ini
+  const oemIniPath = path.join(cfgsDir, 'oem.ini');
+  const oemIniContent = generateOemIni(hostname);
+  writeFileSync(oemIniPath, oemIniContent, 'utf-8');
+
+  return { oemIniPath, cfgsDir };
+}
+
+// ─────────────────────────────────────────────
 // Routes
 // ─────────────────────────────────────────────
 
 export async function wpsAddinRoutes(fastify: FastifyInstance) {
-  // POST /api/wps-addin/install
+  // POST /api/wps-addin/install — WPS 2020+ (publish.xml)
   fastify.post('/wps-addin/install', async (request, reply) => {
     const email = request.userEmail;
     if (!email) {
@@ -251,5 +403,111 @@ export async function wpsAddinRoutes(fastify: FastifyInstance) {
       },
       message: '',
     });
+  });
+
+  // ─────────────────────────────────────────────
+  // WPS 2019+ Routes
+  // ─────────────────────────────────────────────
+
+  // GET /api/wps-addin/jsplugins-xml — return generated jsplugins.xml content
+  // Supports optional ?hostname=xxx query parameter
+  fastify.get('/wps-addin/jsplugins-xml', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) {
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    }
+
+    const { hostname: queryHostname } = request.query as { hostname?: string };
+    const httpPort = process.env.PORT || '5893';
+    const hostname = queryHostname || `http://localhost:${httpPort}`;
+
+    const xmlContent = generateJsPluginsXml(hostname);
+    const oemIniContent = generateOemIni(hostname);
+
+    return reply.code(200).send({
+      code: 0,
+      data: {
+        jspluginsXml: xmlContent,
+        oemIni: oemIniContent,
+      },
+      message: '',
+    });
+  });
+
+  // POST /api/wps-addin/install-wps2019 — auto-install for WPS 2019+
+  fastify.post('/wps-addin/install-wps2019', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) {
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    }
+
+    const { hostname } = request.body as { hostname?: string };
+
+    const httpPort = process.env.PORT || '5893';
+    const installHostname = hostname || `http://localhost:${httpPort}`;
+
+    // ── Step 1: Detect platform ──
+    if (process.platform !== 'darwin' && process.platform !== 'win32') {
+      return reply.code(200).send({
+        code: 0,
+        data: {
+          result: 'script_required',
+          message: '当前平台不支持自动安装，请使用页面中的手动脚本完成安装。',
+        },
+        message: '',
+      });
+    }
+
+    // ── Step 2: Find WPS installation cfgs directory ──
+    const cfgsDir = getWpsInstallCfgsDir();
+    if (!cfgsDir) {
+      return reply.code(200).send({
+        code: 0,
+        data: {
+          result: 'script_required',
+          message:
+            '未找到 WPS Office 安装目录，请确认 WPS Office 已安装。您也可以使用页面中的手动脚本完成安装。',
+        },
+        message: '',
+      });
+    }
+
+    // ── Step 3: Write oem.ini ──
+    try {
+      const oemIniPath = path.join(cfgsDir, 'oem.ini');
+      const oemIniContent = generateOemIni(installHostname);
+      writeFileSync(oemIniPath, oemIniContent, 'utf-8');
+
+      return reply.code(200).send({
+        code: 0,
+        data: {
+          result: 'success',
+          platform: process.platform,
+          oemIniPath,
+          cfgsDir,
+          message:
+            '✅ WPS 2019+ 插件安装完成！请重新启动 WPS Office，稍等片刻后将出现 Sally 工具栏。',
+        },
+        message: '',
+      });
+    } catch (err: any) {
+      return reply.code(500).send({
+        code: -1,
+        data: null,
+        message: `WPS 2019+ 插件安装失败：${err.message}`,
+      });
+    }
+  });
+
+  // GET /api/wps-addin/jsplugins.xml — serve jsplugins.xml as raw XML (for WPS 2019+ JSPluginsServer)
+  fastify.get('/wps-addin/jsplugins.xml', async (request, reply) => {
+    const { hostname: queryHostname } = request.query as { hostname?: string };
+    const httpPort = process.env.PORT || '5893';
+    const hostname = queryHostname || `http://localhost:${httpPort}`;
+
+    const xmlContent = generateJsPluginsXml(hostname);
+
+    reply.header('Content-Type', 'application/xml; charset=utf-8');
+    return reply.send(xmlContent);
   });
 }
