@@ -91,6 +91,43 @@ function resolveCommandForExec(command: string): string {
   return `${leadingWhitespace}${quoteShellArg(resolveNodeCommand())}${trimmedCommand.slice('node'.length)}`;
 }
 
+/**
+ * Build environment variables that enforce UTF-8 encoding for subprocesses.
+ * This addresses Windows GBK/code-page-936 issues where CLI tools default
+ * to the system ANSI code page instead of UTF-8.
+ */
+function getEncodingEnv(): Record<string, string> {
+  const extra: Record<string, string> = {
+    PYTHONIOENCODING: 'utf-8',
+    LANG: 'en_US.UTF-8',
+    LC_ALL: 'en_US.UTF-8',
+  };
+
+  // .NET / PowerShell
+  if (process.platform === 'win32') {
+    extra.DOTNET_CLI_UI_LANGUAGE = 'en';
+    extra.DOTNET_SYSTEM_GLOBALIZATION_INVARIANT = 'false';
+  }
+
+  return { ...process.env, ...extra } as Record<string, string>;
+}
+
+/**
+ * On Windows, prepend a `chcp 65001` command so that shell-built-in commands
+ * (cmd.exe) use UTF-8 instead of the system default GBK/CP936.
+ * `> nul` suppresses the "Active code page: 65001" banner.
+ */
+function prependWindowsUtf8(command: string): string {
+  if (process.platform !== 'win32') {
+    return command;
+  }
+  // Only prepend for shell-mode commands (non-node direct spawn).
+  if (/^node\b/.test(command.trim())) {
+    return command;
+  }
+  return `chcp 65001 > nul && ${command}`;
+}
+
 export async function cliRoutes(fastify: FastifyInstance) {
   // POST /api/cli/stream - SSE stream of command execution
   fastify.post('/stream', async (request, reply) => {
@@ -135,6 +172,8 @@ export async function cliRoutes(fastify: FastifyInstance) {
       shell: !isNodeCommand,
       cwd: cwd || process.cwd(),
       signal: abortController.signal,
+      env: getEncodingEnv(),
+      windowsHide: true,
     });
 
     const push = (type: string, data: any) => {
@@ -143,11 +182,11 @@ export async function cliRoutes(fastify: FastifyInstance) {
     };
 
     child.stdout?.on('data', (chunk: Buffer) => {
-      push('stdout', chunk.toString());
+      push('stdout', chunk.toString('utf8'));
     });
 
     child.stderr?.on('data', (chunk: Buffer) => {
-      push('stderr', chunk.toString());
+      push('stderr', chunk.toString('utf8'));
     });
 
     child.on('close', (exitCode) => {
@@ -179,9 +218,16 @@ export async function cliRoutes(fastify: FastifyInstance) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing command' });
     }
     try {
-      const options: any = { maxBuffer: 1024 * 1024 * 10 };
+      const options: any = {
+        maxBuffer: 1024 * 1024 * 10,
+        env: getEncodingEnv(),
+        encoding: 'utf8',
+      };
       if (cwd) options.cwd = cwd;
-      const { stdout, stderr } = await execAsync(resolveCommandForExec(command), options);
+      const { stdout, stderr } = await execAsync(
+        resolveCommandForExec(prependWindowsUtf8(command)),
+        options,
+      );
       return { code: 0, data: { stdout, stderr }, message: '' };
     } catch (err: any) {
       return {
