@@ -136,9 +136,11 @@ export function useChatTree(options: UseChatTreeOptions) {
     const tree = treeRef.current;
     const plugin = getPlugin();
     if (!tree || !plugin) return;
-
-    plugin.stop();
-
+    try {
+      plugin.stop();
+    } catch (e) {
+      console.log(e);
+    }
     const path = getPathToRoot(tree, nodeId);
     plugin.setMemory(rebuildMemoryFromPath(path));
     const msgs = rebuildMessagesFromPath(path);

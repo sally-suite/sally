@@ -762,7 +762,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
         }
 
         // 返回完整的段落属性标签
-        return `<w:pPr>${props.join('')}</w:pPr>`;
+        return `<w:pPr><w:pStyle w:val="Normal"/>${props.join('')}</w:pPr>`;
     }
 
     /**
