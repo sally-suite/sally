@@ -28,10 +28,11 @@ interface ILeftNavigationProps {
     onOpen: (open: boolean) => void;
     onToggleCollapse?: () => void;
     filePanelOpen?: boolean;
+    skillPanelOpen?: boolean;
 }
 
 const LeftNavigation = (props: ILeftNavigationProps) => {
-    const { onOpen, onToggleCollapse, filePanelOpen } = props;
+    const { onOpen, onToggleCollapse, filePanelOpen, skillPanelOpen } = props;
     const { user } = useUserState();
     const { t } = useTranslation(['base']);
     const {

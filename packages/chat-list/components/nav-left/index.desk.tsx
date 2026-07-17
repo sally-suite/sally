@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import useUserState from 'chat-list/hook/useUserState';
-import { Settings, X, Plus, MessageSquare, Trash2, Check, Loader2, Pin, PanelLeftClose } from 'lucide-react';
+import { Settings, X, Plus, MessageSquare, Trash2, Check, Loader2, Pin, PanelLeftClose, Wand2 } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
 import { IChatPlugin } from 'chat-list/types/plugin';
 import { useNavigate } from 'react-router-dom';
@@ -22,10 +22,11 @@ interface ILeftNavigationProps {
     onOpen: (open: boolean) => void;
     onToggleCollapse?: () => void;
     filePanelOpen?: boolean;
+    skillPanelOpen?: boolean;
 }
 
 const LeftNavigation = (props: ILeftNavigationProps) => {
-    const { onOpen, onToggleCollapse, filePanelOpen } = props;
+    const { onOpen, onToggleCollapse, filePanelOpen, skillPanelOpen } = props;
     const { user } = useUserState();
     const { t } = useTranslation(['base']);
     const {
@@ -190,7 +191,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
             </div>
 
             {/* Scrollable Content */}
-            <div className="flex-1 overflow-y-auto px-3 py-2 flex flex-col gap-6">
+            <div className="flex-1 overflow-y-auto px-3 py-2 flex flex-col gap-3">
 
                 {/* Agent Menu */}
                 <div className="flex flex-col gap-1">
@@ -215,6 +216,30 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                         })}
                     </div>
                 </div>
+
+                {/* Skills */}
+                {/* <div className="flex flex-col gap-1">
+
+                    <button
+                        onClick={() => {
+                            window.dispatchEvent(new CustomEvent('skill_panel_toggle'));
+                            onOpen?.(false);
+                        }}
+                        className={cn(
+                            "flex flex-row items-center gap-3 w-full px-2.5 py-2 rounded-lg text-sm text-left transition-all duration-150 group",
+                            skillPanelOpen
+                                ? "bg-gray-200/70 text-gray-900 font-medium dark:bg-slate-950 dark:text-slate-100"
+                                : "text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                        )}
+                    >
+                        <Wand2 size={16} className={cn(
+                            "transition-transform group-hover:scale-105",
+                            skillPanelOpen ? "text-primary dark:text-cyan-400" : "text-gray-400 dark:text-slate-500"
+                        )} />
+                        <span className="truncate flex-1">{t('base:common.skill', 'Skills')}</span>
+                        {skillPanelOpen && <Check size={14} className="text-primary flex-shrink-0 dark:text-cyan-400" />}
+                    </button>
+                </div> */}
 
                 {/* Project List */}
                 <ProjectList onOpen={onOpen} filePanelOpen={filePanelOpen} />

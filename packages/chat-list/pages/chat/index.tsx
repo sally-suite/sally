@@ -1,13 +1,15 @@
-import React, { useEffect, useState, useRef, useCallback } from 'react';
+import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import LeftNavigation from 'chat-list/components/nav-left';
 import ChatRender from 'chat-list/components/chat-render';
 import { cn } from 'chat-list/lib/utils';
 import { Menu, PanelLeftOpen } from 'lucide-react';
 import PreviewRender from 'chat-list/components/render-preview';
 import ProjectFilesSidebar from 'chat-list/components/project-files-panel/sidebar';
+import SkillsPanelSidebar from 'chat-list/components/skills-panel/sidebar';
 import FilePreview from 'chat-list/components/file-preview';
 import type { PreviewFile } from 'chat-list/components/file-preview/types';
 import { getProjectFileService } from 'chat-list/service/file';
+import { SallyFileService } from 'chat-list/service/file/sally-file';
 import useChatState from 'chat-list/hook/useChatState';
 
 const App = () => {
@@ -39,6 +41,21 @@ const App = () => {
     const saveFilePanelState = useCallback((open: boolean) => {
         localStorage.setItem('sally-file-panel-open', String(open));
     }, []);
+
+    // Skill panel state
+    const [skillPanelOpen, setSkillPanelOpen] = useState(() => {
+        if (typeof window !== 'undefined') {
+            const saved = localStorage.getItem('sally-skill-panel-open');
+            return saved === 'true';
+        }
+        return false;
+    });
+
+    const saveSkillPanelState = useCallback((open: boolean) => {
+        localStorage.setItem('sally-skill-panel-open', String(open));
+    }, []);
+
+    const skillFileService = useMemo(() => new SallyFileService('skills'), []);
 
     const prevProjectIdRef = useRef<number | null>(null);
 
@@ -110,6 +127,20 @@ const App = () => {
         window.addEventListener('toggle_file_panel', handleToggleFilePanel);
         return () => window.removeEventListener('toggle_file_panel', handleToggleFilePanel);
     }, [handleToggleFilePanel]);
+
+    // Listen to skill_panel_toggle event
+    const handleToggleSkillPanel = useCallback(() => {
+        setSkillPanelOpen(prev => {
+            const next = !prev;
+            saveSkillPanelState(next);
+            return next;
+        });
+    }, [saveSkillPanelState]);
+
+    useEffect(() => {
+        window.addEventListener('skill_panel_toggle', handleToggleSkillPanel);
+        return () => window.removeEventListener('skill_panel_toggle', handleToggleSkillPanel);
+    }, [handleToggleSkillPanel]);
 
     useEffect(() => {
         const loading = document.getElementById('loading');
@@ -357,6 +388,121 @@ const App = () => {
         setPreviewFile(null);
     }, [saveFilePanelState]);
 
+    // ──── Skills panel ──────────────────────────────────────────
+
+    const handleSkillPreviewFile = useCallback(async (path: string) => {
+        setDataContext?.(path);
+        revokePreviewBlobUrl();
+
+        const cleanPath = path.split('?')[0];
+        const name = cleanPath.split('/').pop() || cleanPath;
+        const ext = name.split('.').pop()?.toLowerCase() || '';
+
+        // PDF: read as base64 and create blob URL with correct MIME type for <iframe> preview
+        if (ext === 'pdf') {
+            try {
+                const base64 = await skillFileService.readText(path, { encoding: 'base64' });
+                const binaryStr = atob(base64);
+                const bytes = new Uint8Array(binaryStr.length);
+                for (let i = 0; i < binaryStr.length; i++) {
+                    bytes[i] = binaryStr.charCodeAt(i);
+                }
+                const blob = new Blob([bytes], { type: 'application/pdf' });
+                const blobUrl = URL.createObjectURL(blob);
+                previewBlobUrlRef.current = blobUrl;
+                setPreviewFile({ name, path, content: '', blobUrl, mimeType: 'application/pdf' });
+            } catch {
+                setPreviewFile({ name, path, content: `> ⚠️ Preview not available\n\nFailed to load PDF file.\n\n\`${name}\`` });
+            }
+            return;
+        }
+
+        // Image files
+        const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico'];
+        if (imageExts.includes(ext)) {
+            try {
+                const base64 = await skillFileService.readText(path, { encoding: 'base64' });
+                const binaryStr = atob(base64);
+                const bytes = new Uint8Array(binaryStr.length);
+                for (let i = 0; i < binaryStr.length; i++) {
+                    bytes[i] = binaryStr.charCodeAt(i);
+                }
+                const mimeMap: Record<string, string> = {
+                    jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+                    gif: 'image/gif', bmp: 'image/bmp', webp: 'image/webp',
+                    svg: 'image/svg+xml', ico: 'image/x-icon',
+                };
+                const mimeType = mimeMap[ext] || 'image/png';
+                const blob = new Blob([bytes], { type: mimeType });
+                const blobUrl = URL.createObjectURL(blob);
+                previewBlobUrlRef.current = blobUrl;
+                setPreviewFile({ name, path, content: '', blobUrl, mimeType });
+            } catch {
+                setPreviewFile({ name, path, content: `> ⚠️ Preview not available\n\nFailed to load image file.\n\n\`${name}\`` });
+            }
+            return;
+        }
+
+        // Word files
+        if (ext === 'docx') {
+            try {
+                const blob = await skillFileService.readBlob(path);
+                const mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+                const docxBlob = new Blob([blob], { type: mimeType });
+                const blobUrl = URL.createObjectURL(docxBlob);
+                previewBlobUrlRef.current = blobUrl;
+                setPreviewFile({ name, path, content: '', blobUrl, mimeType });
+            } catch {
+                setPreviewFile({ name, path, content: `> ⚠️ Preview not available\n\nFailed to load Word file.\n\n\`${name}\`` });
+            }
+            return;
+        }
+
+        // Binary files
+        const binaryExts = ['doc', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'rar', '7z', 'tar', 'gz'];
+        if (binaryExts.includes(ext)) {
+            setPreviewFile({
+                name, path,
+                content: `> ⚠️ Preview not available\n\nThis file type (${ext.toUpperCase()}) does not support text preview.\n\n\`${name}\``,
+            });
+            return;
+        }
+
+        // Video files
+        const videoExts = ['mp4', 'avi', 'mov', 'mkv', 'flv', 'wmv', 'webm', 'm4v', 'mpg', 'mpeg', 'ts', '3gp', 'ogv'];
+        if (videoExts.includes(ext)) {
+            setPreviewFile({
+                name, path,
+                content: `> ⎈ Video preview not supported\n\nThis is a video file (${ext.toUpperCase()}).\n\n\`${name}\``,
+            });
+            return;
+        }
+
+        // Large file check
+        const MAX_TEXT_PREVIEW_SIZE = 2 * 1024 * 1024;
+        try {
+            const meta = await skillFileService.stat(path);
+            if (meta?.size && meta.size > MAX_TEXT_PREVIEW_SIZE) {
+                const sizeMB = (meta.size / (1024 * 1024)).toFixed(1);
+                setPreviewFile({ name, path, content: `> ⚠️ Preview not available\n\nThis file is too large (${sizeMB} MB) to preview.\n\n\`${name}\`` });
+                return;
+            }
+        } catch { /* proceed */ }
+
+        try {
+            const content = await skillFileService.readText(path);
+            setPreviewFile({ name, path, content });
+        } catch {
+            setPreviewFile({ name, path, content: `> ⚠️ Preview not available\n\nFailed to read file.\n\n\`${name}\`` });
+        }
+    }, [skillFileService, revokePreviewBlobUrl, setDataContext]);
+
+    const handleCloseSkillPanel = useCallback(() => {
+        setSkillPanelOpen(false);
+        saveSkillPanelState(false);
+        setPreviewFile(null);
+    }, [saveSkillPanelState]);
+
     return (
         <div className="flex flex-row h-screen w-full pl-0 transition-[padding] duration-150" style={{ paddingLeft: isDesktop && !sidebarCollapsed ? `${sidebarWidth}px` : '0px' }}>
             <div className={cn(
@@ -374,7 +520,7 @@ const App = () => {
             )}
                 style={{ width: isDesktop ? `${sidebarWidth}px` : '260px', }}
             >
-                <LeftNavigation onOpen={(open) => setOpen(open)} onToggleCollapse={handleToggleCollapse} filePanelOpen={filePanelOpen} />
+                <LeftNavigation onOpen={(open) => setOpen(open)} onToggleCollapse={handleToggleCollapse} filePanelOpen={filePanelOpen} skillPanelOpen={skillPanelOpen} />
                 {isDesktop && (
                     <div
                         onMouseDown={handleMouseDown}
@@ -386,9 +532,18 @@ const App = () => {
             {/* Project Files Sidebar - between left nav and chat */}
             {isDesktop && (
                 <ProjectFilesSidebar
-                    open={filePanelOpen}
+                    open={filePanelOpen && !skillPanelOpen}
                     onClose={handleCloseFilePanel}
                     onPreviewFile={handlePreviewFile}
+                />
+            )}
+
+            {/* Skills Panel Sidebar - between left nav and chat */}
+            {isDesktop && (
+                <SkillsPanelSidebar
+                    open={skillPanelOpen}
+                    onClose={handleCloseSkillPanel}
+                    onPreviewFile={handleSkillPreviewFile}
                 />
             )}
 

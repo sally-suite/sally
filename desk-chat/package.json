@@ -1,6 +1,6 @@
 {
   "name": "sally",
-  "version": "1.26.0",
+  "version": "1.27.0",
   "description": "Sally Desktop Chat Application",
   "main": "electron/main.js",
   "homepage": "./",
@@ -26,7 +26,7 @@
     "dist:win": "del /s /q dist && npm run install:server && npm run bundle && npm run prune && electron-builder --win",
     "dist:mac": "rm -rf ./dist && npm run install:server && npm run bundle && npm run prune && bash script/build-universal-sqlite3.sh && electron-builder --mac",
     "dist:linux": "npm run install:server && npm run bundle && npm run prune && electron-builder --linux",
-    "pack:mac": "node script/pack.js mac",
+    "pack:mac": "npm run dist:mac && node script/pack.js mac",
     "pack:win": "npm run dist:win && node script/pack.js windows",
     "analyze:modules": "cd server && npx du -sh node_modules/*/ | sort -rh | head -30",
     "analyze:modules:size": "cd server && du -sh node_modules && find node_modules -maxdepth 2 -type d | xargs -I{} sh -c 'echo \"$(du -sh \"{}\" 2>/dev/null | cut -f1)\t{}\"' 2>/dev/null | sort -rh | head -30"
