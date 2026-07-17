@@ -130,18 +130,19 @@ export const parseImage = async (file: File) => {
 // Function to handle file input and dispatch parsing based on file type
 export function parseDocument(file: File): Promise<string> {
     if (!file) {
-        return;
+        return Promise.resolve('');
     }
     if (file.type === 'application/pdf') {
         return parsePDF(file);
     } else if (file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
         return parseWord(file);
-    } else if (file.type === 'text/plain' || file.type == "") {
+    } else if (file.type === 'text/plain'
+        || file.type == "text/markdown"
+        || file.type == "text/html"
+    ) {
         return parseText(file);
-        // console.error('Unsupported file type');
     }
     else if (file.type.startsWith('image')) {
-        // return parseImage(file);
         return Promise.resolve('');
     }
     else {

@@ -428,7 +428,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
         <w:pPr>
           <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
           <w:jc w:val="${alignValue}"/>
-          <w:ind w:firstLine="0"/>
+          <w:ind w:left="0" w:right="0" w:firstLine="0"/>
         </w:pPr>
         ${cellContent}
       </w:p>

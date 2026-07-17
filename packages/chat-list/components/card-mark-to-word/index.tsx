@@ -214,7 +214,6 @@ const MarkToWordConverter = () => {
                     content: input
                 })
             }
-
             if (fileList.length > 0) {
                 for (let i = 0; i < fileList.length; i++) {
                     const file = fileList[i];
@@ -226,7 +225,6 @@ const MarkToWordConverter = () => {
                     });
                 }
             }
-
             for (const text of texts) {
                 const ooxmls = await markdownToWordOOXML(text.content, config);
                 for (let i = 0; i < ooxmls.length; i++) {
