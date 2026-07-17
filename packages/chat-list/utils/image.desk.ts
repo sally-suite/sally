@@ -153,31 +153,33 @@ export const createImageCache = () => {
                
                 if (!fs) {
                     console.warn('[file] No project file service available');
-                    return 'No project selected. Please select a project first.';
+                    // return 'No project selected. Please select a project first.';
+                    return '';
                 }
                
                 const meta = await fs.stat(path);
                 if (!meta) {
                     console.warn('[file] file not found', { path });
-                    return `File not found: ${path}`;
+                    // return `File not found: ${path}`;
+                    return '';
                 }
                
                 console.log('[file] read meta', { name: meta.name, size: meta.size, mimeType: meta.mimeType, isDirectory: meta.isDirectory });
 
                 if (meta.isDirectory) {
                     console.log('[file] path is a directory, redirecting');
-                    return `"${path}" is a directory. Use **file --map ${path}** to list contents.`;
+                    // return `"${path}" is a directory. Use **file --map ${path}** to list contents.`;
+                    return '';
                 }
                 console.log('[file] image file detected', { path });
                 const buffer = await fs.readBinary(path);
-                console.log(buffer)
                 const ext = meta.name.split('.').pop()?.toLowerCase() ?? 'png';
                 const mimeType = `image/${ext === 'jpg' ? 'jpeg' : ext}`;
                 const base64Url = `data:${mimeType};base64,${bufferToBase64(buffer)}`;
                 return base64Url;
             } catch (e) {
                 console.error('[file] error reading file', { path, e });
-                return `Error reading file: ${path}`;
+                return "";
             }
         },
 

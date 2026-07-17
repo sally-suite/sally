@@ -3,7 +3,7 @@
 import React from "react"
 
 import { useState } from "react"
-import { Button } from "chat-list/components/ui/button"
+import Button from "chat-list/components/button"
 import {
   Dialog,
   DialogContent,
@@ -114,8 +114,8 @@ export function WordStyleConfigDialog({
     }))
   }
 
-  const handleExport = () => {
-    onExport(config)
+  const handleExport = async () => {
+    await onExport(config)
     setOpen(false)
   }
 
@@ -662,8 +662,12 @@ export function WordStyleConfigDialog({
             <Button variant="outline" onClick={resetToDefault}>
               {t("reset_default", "Reset to Default")}
             </Button>
-            <Button onClick={handleExport}>
-              <Download className="mr-2 h-4 w-4" />
+            <Button
+              onClick={handleExport}
+              loading={loading}
+              icon={Download}
+              className="px-4"
+            >
               {t("export_word", "Export Word")}
             </Button>
           </div>

@@ -257,7 +257,6 @@ export const proxyImage = async (url: string): Promise<string> => {
         const timeoutPromise = new Promise<string>((resolve) => {
             setTimeout(() => resolve(''), 10000);
         });
-
         const imageProxyPromise = api.imageProxy({
             url
         }, {
@@ -274,7 +273,8 @@ export const proxyImage = async (url: string): Promise<string> => {
         });
 
         return await Promise.race([imageProxyPromise, timeoutPromise]);
-    } catch {
+    } catch (e) {
+        console.error(e);
         return '';
     }
 };

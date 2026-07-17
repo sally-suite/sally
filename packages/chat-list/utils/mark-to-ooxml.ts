@@ -574,6 +574,7 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
     }
 
     async function processImage(node: HTMLImageElement, inline: boolean): Promise<string> {
+        console.log('processImage', node);
         if (!node) return '';
         const dataUrl = node.getAttribute('src') || '';
         const title = node.getAttribute('alt') || '';
@@ -582,7 +583,6 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
         let base64 = '';
         let imageType = '';
         let buffer: any = null;
-        // 判断是否是 base64 图片链接
         // 判断是否是 base64 图片链接
         const isBase64Image = /^data:image\/[a-zA-Z]+;base64,/.test(dataUrl);
 
