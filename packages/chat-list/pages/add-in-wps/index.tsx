@@ -464,8 +464,7 @@ export default function WpsAddinPage(props: { hideBack?: boolean }) {
                             <p className="text-muted-foreground mt-1">在本地或服务器上配置并安装 WPS Office 加载项。</p>
                         </div>
                     </div>
-
-                    <Tabs defaultValue="wps2020" className="w-full">
+                    {/* <Tabs defaultValue="wps2020" className="w-full">
                         <TabsList className="mb-6">
                             <TabsTrigger value="wps2020">WPS 2020+</TabsTrigger>
                             <TabsTrigger value="wps2019">WPS 2019+</TabsTrigger>
@@ -478,7 +477,8 @@ export default function WpsAddinPage(props: { hideBack?: boolean }) {
                         <TabsContent value="wps2019">
                             <Wps2019Tab hostname={hostname} />
                         </TabsContent>
-                    </Tabs>
+                    </Tabs> */}
+                     <Wps2020Tab hostname={hostname} onHostnameChange={setHostname} />
                 </div>
             </div>
         </div>
