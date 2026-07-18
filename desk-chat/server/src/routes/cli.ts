@@ -1,8 +1,9 @@
 import { FastifyInstance } from 'fastify';
-import { exec, spawn } from 'child_process';
+import { exec, execSync, spawn } from 'child_process';
 import { accessSync, constants, realpathSync } from 'fs';
 import { delimiter, join } from 'path';
 import { promisify } from 'util';
+import * as iconv from 'iconv-lite';
 
 const execAsync = promisify(exec);
 const systemNodeCandidates =
@@ -99,6 +100,7 @@ function resolveCommandForExec(command: string): string {
 function getEncodingEnv(): Record<string, string> {
   const extra: Record<string, string> = {
     PYTHONIOENCODING: 'utf-8',
+    PYTHONUTF8: '1',
     LANG: 'en_US.UTF-8',
     LC_ALL: 'en_US.UTF-8',
   };
@@ -127,6 +129,66 @@ function prependWindowsUtf8(command: string): string {
   }
   return `chcp 65001 > nul && ${command}`;
 }
+
+// ---------- Windows code-page detection & decoding utilities ----------
+
+// Windows code page -> iconv-lite encoding name mapping
+const CODEPAGE_MAP: Record<string, string> = {
+  '936': 'cp936',   // Simplified Chinese GBK
+  '950': 'cp950',   // Traditional Chinese Big5
+  '932': 'cp932',   // Japanese Shift-JIS
+  '949': 'cp949',   // Korean
+  '65001': 'utf-8', // UTF-8
+  '437': 'cp437',   // English default
+  '850': 'cp850',
+  '1252': 'windows-1252',
+};
+
+let cachedWindowsEncoding: string | null = null;
+
+/**
+ * Detect the current Windows system ANSI code page.
+ * Result is cached for the process lifetime to avoid spawning a child
+ * process on every chunk decode.
+ */
+function detectWindowsAnsiEncoding(): string {
+  if (cachedWindowsEncoding) return cachedWindowsEncoding;
+  if (process.platform !== 'win32') {
+    cachedWindowsEncoding = 'utf-8';
+    return cachedWindowsEncoding;
+  }
+  try {
+    const out = execSync(
+      'reg query "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Nls\\CodePage" /v ACP',
+      { encoding: 'utf8' },
+    );
+    const match = out.match(/ACP\s+REG_SZ\s+(\d+)/);
+    const cp = match?.[1];
+    cachedWindowsEncoding = (cp && CODEPAGE_MAP[cp]) || 'cp936';
+  } catch {
+    // Fallback for Simplified Chinese Windows (most common GBK scenario)
+    cachedWindowsEncoding = 'cp936';
+  }
+  return cachedWindowsEncoding;
+}
+
+/**
+ * Decode subprocess output Buffer.
+ * - Non-Windows: decode as UTF-8
+ * - Windows: decode using the system ANSI code page (usually cp936/GBK)
+ */
+function decodeOutput(chunk: Buffer): string {
+  if (process.platform !== 'win32') {
+    return chunk.toString('utf8');
+  }
+  const encoding = detectWindowsAnsiEncoding();
+  if (encoding === 'utf-8') {
+    return chunk.toString('utf8');
+  }
+  return iconv.decode(chunk, encoding);
+}
+
+// ---------------------------------------------------------------------
 
 export async function cliRoutes(fastify: FastifyInstance) {
   // POST /api/cli/stream - SSE stream of command execution
@@ -165,6 +227,10 @@ export async function cliRoutes(fastify: FastifyInstance) {
       const parts = command.trim().split(/\s+/);
       resolvedCommand = resolveNodeCommand();
       resolvedArgs = parts.slice(1);
+    } else if (process.platform === 'win32') {
+      // On Windows, prepend chcp 65001 so that cmd.exe (spawned via shell:true)
+      // uses UTF-8 instead of the default GBK/CP936 code page.
+      resolvedCommand = prependWindowsUtf8(command);
     }
 
     const isNodeCommand = /^node\b/.test(command.trim());
@@ -182,11 +248,11 @@ export async function cliRoutes(fastify: FastifyInstance) {
     };
 
     child.stdout?.on('data', (chunk: Buffer) => {
-      push('stdout', chunk.toString('utf8'));
+      push('stdout', decodeOutput(chunk));
     });
 
     child.stderr?.on('data', (chunk: Buffer) => {
-      push('stderr', chunk.toString('utf8'));
+      push('stderr', decodeOutput(chunk));
     });
 
     child.on('close', (exitCode) => {
@@ -221,18 +287,29 @@ export async function cliRoutes(fastify: FastifyInstance) {
       const options: any = {
         maxBuffer: 1024 * 1024 * 10,
         env: getEncodingEnv(),
-        encoding: 'utf8',
+        encoding: 'buffer', // receive raw bytes, decode manually by platform encoding
       };
       if (cwd) options.cwd = cwd;
       const { stdout, stderr } = await execAsync(
         resolveCommandForExec(prependWindowsUtf8(command)),
         options,
       );
-      return { code: 0, data: { stdout, stderr }, message: '' };
+      return {
+        code: 0,
+        data: {
+          stdout: decodeOutput(stdout as unknown as Buffer),
+          stderr: decodeOutput(stderr as unknown as Buffer),
+        },
+        message: '',
+      };
     } catch (err: any) {
+      const safeDecode = (v: any) => (Buffer.isBuffer(v) ? decodeOutput(v) : (v || ''));
       return {
         code: 1,
-        data: { stdout: err.stdout || '', stderr: err.stderr || err.message },
+        data: {
+          stdout: safeDecode(err.stdout),
+          stderr: safeDecode(err.stderr) || (err.message || ''),
+        },
         message: 'Command execution failed',
       };
     }

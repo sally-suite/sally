@@ -123,7 +123,7 @@ function generateJsPluginsXml(hostname: string): string {
     <name>${nameMap[addon.name] || addon.name}</name>
     <description>${descMap[addon.name] || ''}</description>
     <version>1.0.0</version>
-    <url>${hostname}${addon.entry}</url>
+    <url>${hostname}${addon.entry}/index.html</url>
     <type>${addon.type}</type>
     <autoload>false</autoload>
   </plugin>`;
@@ -225,10 +225,13 @@ function getWpsInstallCfgsDirWindows(): string | null {
   const programFiles = [
     process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)',
     process.env['ProgramFiles'] || 'C:\\Program Files',
-  ];
-
+     'D:\\Program Files (x86)',
+     'D:\\Program Files',
+  ]
+  console.log('')
   for (const pf of programFiles) {
     const wpsRoot = path.join(pf, 'Kingsoft', 'WPS Office');
+    console.log(wpsRoot)
     if (!existsSync(wpsRoot)) continue;
 
     // Look for versioned subdirectories like "12.0.0.xxxx"
