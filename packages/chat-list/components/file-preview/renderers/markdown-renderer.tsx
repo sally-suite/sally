@@ -67,7 +67,7 @@ export const MarkdownTitleBar: React.FC<TitleBarProps> = ({
                                 ? 'text-primary hover:bg-primary/10'
                                 : 'text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 hover:bg-gray-200 dark:hover:bg-slate-700'
                         }`}
-                        title={isDirty ? '保存修改' : '已保存'}
+                        title={isDirty ? 'Save changes' : 'No changes'}
                     >
                         <Save className="h-4 w-4" />
                     </button>
@@ -80,15 +80,15 @@ export const MarkdownTitleBar: React.FC<TitleBarProps> = ({
                             ? 'bg-primary/10 text-primary hover:bg-primary/20'
                             : 'hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300'
                     }`}
-                    title={isEditing ? '切换到预览模式' : '切换到编辑模式'}
+                    title={isEditing ? 'Close preview' : 'Open preview'}
                 >
-                    {isEditing ? <Eye className="h-4 w-4" /> : <Pencil className="h-[12px] w-[12px]" />}
+                    {isEditing ? <Eye className="h-4 w-4" /> : <Pencil className="h-[12px] w-[12px] m-[2px]" />}
                 </button>
                 <button
                     onClick={onClose}
                     style={{ WebkitAppRegion: 'no-drag' as any }}
                     className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300"
-                    title="关闭预览"
+                    title="Close preview"
                 >
                     <X className="h-4 w-4" />
                 </button>

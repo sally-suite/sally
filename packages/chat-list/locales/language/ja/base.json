@@ -335,5 +335,14 @@
   "sheet.context.suggestions": "提案",
   "sheet.menu.data_context": "データコンテキスト",
   "sheet.menu.data_context_tip": "現在のチャットのデータコンテキストを表示",
-  "slide.generate_completed": "スライドの生成が完了しました"
+  "slide.generate_completed": "スライドの生成が完了しました",
+  "common.browse": "参照",
+  "common.browse_folder": "フォルダを参照",
+  "common.edit_project_desc": "プロジェクト名とフォルダパスを更新します。",
+  "common.folder_selected_hint": "このフォルダ内のファイルはプロジェクトファイルとしてアクセスできます。",
+  "common.open_file_failed": "ファイルを開けません",
+  "common.open_file_failed_desc": "システムの既定のアプリケーションでこのファイルを開けません。",
+  "common.project_settings": "プロジェクト設定",
+  "common.update_project_failed": "更新に失敗しました",
+  "common.update_project_failed_desc": "プロジェクト設定の更新に失敗しました。もう一度お試しください。"
 }

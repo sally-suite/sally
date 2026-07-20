@@ -333,5 +333,14 @@
   "sheet.context.suggestions": "Suggestions",
   "sheet.menu.data_context": "Contexte des données",
   "sheet.menu.data_context_tip": "Afficher le contexte de données du chat actuel",
-  "slide.generate_completed": "Génération de la diapositive terminée"
+  "slide.generate_completed": "Génération de la diapositive terminée",
+  "common.browse": "Parcourir",
+  "common.browse_folder": "Parcourir le dossier",
+  "common.edit_project_desc": "Mettre à jour le nom du projet et le chemin du dossier.",
+  "common.folder_selected_hint": "Les fichiers de ce dossier seront accessibles en tant que fichiers de projet.",
+  "common.open_file_failed": "Échec de l'ouverture du fichier",
+  "common.open_file_failed_desc": "Impossible d'ouvrir ce fichier avec l'application par défaut du système.",
+  "common.project_settings": "Paramètres du projet",
+  "common.update_project_failed": "Échec de la mise à jour",
+  "common.update_project_failed_desc": "Échec de la mise à jour des paramètres du projet. Veuillez réessayer."
 }

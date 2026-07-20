@@ -8,6 +8,7 @@ import {
     FileSpreadsheet,
     ChevronRight,
     Loader2,
+    Trash2,
 } from "lucide-react";
 import { cn } from 'chat-list/lib/utils';
 import { getProjectFileService, FileEntry, IFileService } from 'chat-list/service/file';
@@ -58,6 +59,8 @@ export interface IFileTreeViewProps {
     onFileClick?: (entry: FileEntry) => void;
     /** 点击目录的回调 */
     onDirClick?: (entry: FileEntry) => void;
+    /** 删除文件或目录的回调（可选，用于外部做额外处理如 toast 提示） */
+    onDelete?: (entry: FileEntry) => void;
 }
 
 // ─── 排序：目录在前，按名称排序 ───────────────────────────────
@@ -86,14 +89,20 @@ function entryToItem(entry: FileEntry, depth: number): FileTreeItem {
 interface TreeNodeRowProps {
     item: FileTreeItem;
     onToggle: (item: FileTreeItem) => void;
+    onDelete?: (item: FileTreeItem) => void;
 }
 
-const TreeNodeRow: React.FC<TreeNodeRowProps> = ({ item, onToggle }) => {
+const TreeNodeRow: React.FC<TreeNodeRowProps> = ({ item, onToggle, onDelete }) => {
     const { entry, depth } = item;
     const paddingLeft = 8 + depth * 16;
 
     const handleClick = () => {
         onToggle(item);
+    };
+
+    const handleDelete = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        onDelete?.(item);
     };
 
     const FolderIcon = item.expanded ? FolderOpen : Folder;
@@ -102,7 +111,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({ item, onToggle }) => {
     return (
         <div
             className={cn(
-                "flex items-center gap-1.5 px-2 py-1 transition-colors select-none",
+                "group flex items-center gap-1.5 px-2 py-1 transition-colors select-none",
                 entry.isDirectory
                     ? "cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-800"
                     : "cursor-default hover:bg-gray-50 dark:hover:bg-slate-800/50"
@@ -148,6 +157,21 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({ item, onToggle }) => {
                     {formatBytes(entry.size)}
                 </span>
             )}
+
+            {/* 删除按钮（hover 显示） */}
+            {onDelete && (
+                <button
+                    className={cn(
+                        "ml-1 p-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity",
+                        "text-gray-400 hover:text-red-500 dark:text-slate-500 dark:hover:text-red-400",
+                        "focus:opacity-100 focus:outline-none"
+                    )}
+                    title="删除"
+                    onClick={handleDelete}
+                >
+                    <Trash2 className="h-3.5 w-3.5" />
+                </button>
+            )}
         </div>
     );
 };
@@ -160,6 +184,7 @@ export default function FileTreeView({
     fileService,
     onFileClick,
     onDirClick,
+    onDelete,
 }: IFileTreeViewProps) {
     const [rootItems, setRootItems] = useState<FileTreeItem[]>([]);
     const [loading, setLoading] = useState(false);
@@ -255,11 +280,29 @@ export default function FileTreeView({
         setRootItems(await expandAndLoad(rootItems));
     }, [service, rootItems, onFileClick, onDirClick]);
 
+    // 删除文件或目录
+    const handleDelete = useCallback(async (targetItem: FileTreeItem) => {
+        if (!service) return;
+        try {
+            if (targetItem.entry.isDirectory) {
+                await service.rmdir(targetItem.entry.path, true);
+            } else {
+                await service.deleteFile(targetItem.entry.path);
+            }
+            onDelete?.(targetItem.entry);
+            // 删除成功后刷新根目录
+            await loadRoot();
+        } catch (err: any) {
+            console.error('FileTreeView: failed to delete', targetItem.entry.path, err);
+            // 可以在这里添加错误提示
+        }
+    }, [service, onDelete, loadRoot]);
+
     // 递归渲染树节点
     const renderTree = useCallback((items: FileTreeItem[]): React.ReactNode => {
         return items.map(item => (
             <div key={item.entry.path}>
-                <TreeNodeRow item={item} onToggle={handleToggle} />
+                <TreeNodeRow item={item} onToggle={handleToggle} onDelete={handleDelete} />
                 {item.expanded && item.children.length > 0 && (
                     <div>
                         {renderTree(item.children)}
@@ -267,7 +310,7 @@ export default function FileTreeView({
                 )}
             </div>
         ));
-    }, [handleToggle]);
+    }, [handleToggle, handleDelete]);
 
     return (
         <div className={cn("flex flex-col overflow-hidden", className)}>

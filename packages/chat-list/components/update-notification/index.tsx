@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { X, Download, ArrowUpCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from 'chat-list/lib/utils';
 import { Button } from 'chat-list/components/ui/button';
 import { openUrl } from 'chat-list/utils';
+import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 
 interface UpdateInfo {
     currentVersion: string;
@@ -16,27 +17,6 @@ interface UpdateInfo {
 
 const DISMISS_KEY = 'sally-update-dismissed';
 const REMIND_KEY = 'sally-update-remind';
-
-/**
- * Normalize language code to a format the version API expects.
- * e.g. 'en' → 'en-US', 'zh' → 'zh-CN', 'ja' → 'ja'
- */
-function normalizeLangForVersionApi(lang: string): string {
-    const supported: Record<string, string> = {
-        en: 'en-US',
-        zh: 'zh-CN',
-        'zh-CN': 'zh-CN',
-        'zh-TW': 'zh-TW',
-        'zh-HK': 'zh-TW',
-        ja: 'ja',
-        'ja-JP': 'ja',
-        ko: 'ko',
-        fr: 'fr',
-        de: 'de',
-        es: 'es',
-    };
-    return supported[lang] || supported[lang.split('-')[0]] || 'en-US';
-}
 
 /**
  * Check if a reminder timestamp has expired (> 24h)
@@ -52,6 +32,19 @@ function isReminderExpired(): boolean {
     }
 }
 
+/** Semver comparison: returns true if remote is strictly newer than local. */
+function isNewerVersion(remote: string, local: string): boolean {
+    const r = remote.split('.').map(Number);
+    const l = local.split('.').map(Number);
+    for (let i = 0; i < Math.max(r.length, l.length); i++) {
+        const rp = r[i] || 0;
+        const lp = l[i] || 0;
+        if (rp > lp) return true;
+        if (rp < lp) return false;
+    }
+    return false;
+}
+
 export default function UpdateNotification() {
     const { i18n, t } = useTranslation('base');
     const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
@@ -59,63 +52,55 @@ export default function UpdateNotification() {
     const [expanded, setExpanded] = useState(false);
     const [isLeaving, setIsLeaving] = useState(false);
 
-    // Notify main process whenever language changes
-    useEffect(() => {
-        const api = (window as any).electronAPI;
-        if (api?.setLanguage) {
-            const lang = normalizeLangForVersionApi(
-                i18n.resolvedLanguage || i18n.language || 'en-US'
-            );
-            api.setLanguage(lang);
+    const checkVersion = useCallback(async () => {
+        try {
+            const lang = i18n.resolvedLanguage || i18n.language || 'en-US';
+            const url = `${SHEET_CHAT_SITE}/api/version?lang=${encodeURIComponent(lang)}`;
+            const res = await fetch(url);
+            const json = await res.json();
+            const remoteVersion = json.version;
+            if (!remoteVersion) return;
+
+            let currentVersion = '0.0.0';
+            try {
+                const api = (window as any).electronAPI;
+                currentVersion = api?.getVersion
+                    ? await api.getVersion()
+                    : '0.0.0';
+            } catch {
+                currentVersion = '0.0.0';
+            }
+
+            if (!isNewerVersion(remoteVersion, currentVersion)) return;
+
+            const dismissedVersion = localStorage.getItem(DISMISS_KEY);
+            if (remoteVersion === dismissedVersion) return;
+            if (!isReminderExpired()) return;
+
+            setUpdateInfo({
+                currentVersion,
+                latestVersion: remoteVersion,
+                downloadUrl: json.downloadUrl || '',
+                releaseNotes: json.releaseNotes || '',
+            });
+            setVisible(true);
+            setIsLeaving(false);
+        } catch {
+            // Silently ignore network/server errors
         }
     }, [i18n.resolvedLanguage, i18n.language]);
 
+    // Check on mount
     useEffect(() => {
-        // Only listen in Electron environment
-        if ((window as any).electronAPI?.onUpdateAvailable) {
-            const dismissedVersion = localStorage.getItem(DISMISS_KEY);
+        checkVersion();
+    }, [checkVersion]);
 
-            const cleanup = (window as any).electronAPI.onUpdateAvailable(
-                (info: UpdateInfo) => {
-                    if (info.latestVersion === dismissedVersion) return;
-                    if (!isReminderExpired()) return;
-
-                    setUpdateInfo(info);
-                    setVisible(true);
-                    setIsLeaving(false);
-                }
-            );
-
-            return cleanup;
-        }
-
-        // ── Development mock helpers ─────────────────────────────────────
-        // 1. Manual trigger: open console and run:
-        //   window.__mockUpdate({ latestVersion: '2.0.0', releaseNotes: '...' })
-//         (window as any).__mockUpdate = (overrides?: Partial<UpdateInfo>) => {
-//             setUpdateInfo({
-//                 currentVersion: '1.0.0',
-//                 latestVersion: '1.1.0',
-//                 downloadUrl: 'https://www.sally.bot/download',
-//                 releaseNotes: `1. 新增LLM Wiki
-// 2. 新增文件预览，包括Markdown，PDF等文件
-// 3. 优化文件工具
-// 4. 优化安装包大小`,
-//                 ...overrides,
-//             });
-//             setVisible(true);
-//             setIsLeaving(false);
-//         };
-
-        // 2. Auto mock on mount (once per session) when localStorage has:
-        //    localStorage.setItem('mock-update', '1')
-        if (localStorage.getItem('mock-update') === '1') {
-            const timer = setTimeout(() => {
-                (window as any).__mockUpdate?.();
-            }, 1500);
-            return () => clearTimeout(timer);
-        }
-    }, []);
+    // Check on window focus
+    useEffect(() => {
+        const onFocus = () => checkVersion();
+        window.addEventListener('focus', onFocus);
+        return () => window.removeEventListener('focus', onFocus);
+    }, [checkVersion]);
 
     const animateClose = (callback: () => void) => {
         setIsLeaving(true);

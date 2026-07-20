@@ -335,5 +335,14 @@
   "sheet.context.suggestions": "Sugerencias",
   "sheet.menu.data_context": "Contexto de Datos",
   "sheet.menu.data_context_tip": "Mostrar el contexto de datos del chat actual",
-  "slide.generate_completed": "Generación de diapositivas completada"
+  "slide.generate_completed": "Generación de diapositivas completada",
+  "common.browse": "Explorar",
+  "common.browse_folder": "Explorar carpeta",
+  "common.edit_project_desc": "Actualizar el nombre del proyecto y la ruta de la carpeta.",
+  "common.folder_selected_hint": "Los archivos de esta carpeta serán accesibles como archivos del proyecto.",
+  "common.open_file_failed": "Error al abrir archivo",
+  "common.open_file_failed_desc": "No se puede abrir este archivo con la aplicación predeterminada del sistema.",
+  "common.project_settings": "Configuración del proyecto",
+  "common.update_project_failed": "Actualización fallida",
+  "common.update_project_failed_desc": "Error al actualizar la configuración del proyecto. Inténtelo de nuevo."
 }

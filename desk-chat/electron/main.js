@@ -45,81 +45,6 @@ function findAvailablePort(preferredPort) {
 let mainWindow;
 let tray;
 let server;
-let versionCheckInterval;
-let currentLanguage = 'en-US';
-
-// Remote version check API URL
-const VERSION_CHECK_URL = 'https://www.sally.bot/api/version';
-const VERSION_CHECK_INTERVAL = 6 * 60 * 60 * 1000; // 6 hours
-
-/**
- * Check remote version API and notify renderer if a newer version is available.
- */
-async function checkForUpdates() {
-  try {
-    const appVersion = app.getVersion();
-    const url = `${VERSION_CHECK_URL}?lang=${encodeURIComponent(currentLanguage)}`;
-
-    const request = electronNet.request(url);
-    request.on('response', (response) => {
-      let data = '';
-      response.on('data', (chunk) => { data += chunk; });
-      response.on('end', () => {
-        try {
-          const json = JSON.parse(data);
-          const remoteVersion = json.version;
-          if (remoteVersion && remoteVersion !== appVersion) {
-            // Compare versions (semver comparison, checks if remote is newer)
-            const remoteParts = remoteVersion.split('.').map(Number);
-            const localParts = appVersion.split('.').map(Number);
-            let isNewer = false;
-            const maxLen = Math.max(remoteParts.length, localParts.length);
-            for (let i = 0; i < maxLen; i++) {
-              const r = remoteParts[i] || 0;
-              const l = localParts[i] || 0;
-              if (r > l) { isNewer = true; break; }
-              if (r < l) { isNewer = false; break; }
-            }
-            if (isNewer && mainWindow && !mainWindow.isDestroyed()) {
-              mainWindow.webContents.send('update-available', {
-                currentVersion: appVersion,
-                latestVersion: remoteVersion,
-                downloadUrl: json.downloadUrl || '',
-                releaseNotes: json.releaseNotes || '',
-              });
-            }
-          }
-        } catch (parseErr) {
-          console.error('Failed to parse version response:', parseErr);
-        }
-      });
-    });
-    request.on('error', (err) => {
-      console.error('Version check failed:', err.message);
-    });
-    request.end();
-  } catch (err) {
-    console.error('Version check error:', err);
-  }
-}
-
-/**
- * Start periodic version check.
- */
-function startVersionCheck() {
-  checkForUpdates(); // Check immediately on startup
-  versionCheckInterval = setInterval(checkForUpdates, VERSION_CHECK_INTERVAL);
-}
-
-/**
- * Stop periodic version check.
- */
-function stopVersionCheck() {
-  if (versionCheckInterval) {
-    clearInterval(versionCheckInterval);
-    versionCheckInterval = null;
-  }
-}
 
 // 使用 extraResources 的路径
 const serverDir = app.isPackaged
@@ -171,18 +96,11 @@ app.commandLine.appendSwitch('ignore-certificate-errors');
 // 注册全局 IPC handler（只需 ipcMain，不需要等待 app ready，避免重复注册）
 registerPdfParser();
 
+// Expose app version to renderer
+ipcMain.handle('app:getVersion', () => app.getVersion());
+
 app.whenReady().then(async () => {
   await createMainWindow();
-  startVersionCheck();
-});
-
-// Listen for language changes from the renderer
-ipcMain.on('set-language', (_event, lang) => {
-  if (lang && typeof lang === 'string') {
-    currentLanguage = lang;
-    // Re-check for updates with the new language
-    checkForUpdates();
-  }
 });
 
 // 修改退出逻辑 - 在非 macOS 系统上，关闭所有窗口时不退出应用
@@ -205,9 +123,6 @@ app.on('activate', () => {
 
 // 处理应用退出前的清理
 app.on('before-quit', async () => {
-  // Stop periodic version check
-  stopVersionCheck();
-
   // 移除关闭事件监听器，允许真正退出
   if (mainWindow) {
     mainWindow.removeAllListeners('close');

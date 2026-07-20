@@ -218,7 +218,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                 </div>
 
                 {/* Skills */}
-                {/* <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1">
 
                     <button
                         onClick={() => {
@@ -239,7 +239,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                         <span className="truncate flex-1">{t('base:common.skill', 'Skills')}</span>
                         {skillPanelOpen && <Check size={14} className="text-primary flex-shrink-0 dark:text-cyan-400" />}
                     </button>
-                </div> */}
+                </div>
 
                 {/* Project List */}
                 <ProjectList onOpen={onOpen} filePanelOpen={filePanelOpen} />

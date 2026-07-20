@@ -97,10 +97,10 @@ const router = createHashRouter(
                     path: 'add-in-wps',
                     element: <WpsAddinPage />
                 },
-                {
-                    path: 'skills',
-                    element: <Skills />
-                },
+                // {
+                //     path: 'skills',
+                //     element: <Skills />
+                // },
                 {
                     path: 'memories',
                     element: <Memories />

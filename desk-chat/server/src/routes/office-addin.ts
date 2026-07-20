@@ -7,6 +7,7 @@ import { request as httpRequest } from 'http';
 import { randomUUID } from 'crypto';
 import path from 'path';
 import os from 'os';
+import { getLang, t } from '../locales/office-addin';
 
 const execAsync = promisify(exec);
 
@@ -473,8 +474,9 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
   // POST /api/office-addin/install
   fastify.post('/office-addin/install', async (request, reply) => {
     const email = request.userEmail;
+    const lang = getLang(request);
     if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+      return reply.code(401).send({ code: 401, data: null, message: t('unauthorized', lang) });
     }
 
     const httpPort = getHttpPort();
@@ -495,7 +497,7 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
       return reply.code(400).send({
         code: -1,
         data: null,
-        message: `下载证书失败：${err.message}`,
+        message: t('cert_download_failed', lang, { error: err.message }),
       });
     }
 
@@ -511,7 +513,7 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
         return reply.code(400).send({
           code: -1,
           data: null,
-          message: `证书安装失败：${err.message || '用户取消或认证失败'}`,
+          message: t('cert_install_failed', lang, { error: err.message || 'user cancelled or auth failed' }),
         });
       }
     } else if (process.platform === 'win32') {
@@ -525,7 +527,7 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
         return reply.code(400).send({
           code: -1,
           data: null,
-          message: `证书安装失败：${err.message || '用户取消或认证失败'}`,
+          message: t('cert_install_failed', lang, { error: err.message || 'user cancelled or auth failed' }),
         });
       }
     } else {
@@ -533,9 +535,9 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
         code: 0,
         data: {
           result: 'script_required',
-          message: '当前平台不支持自动安装证书，请使用生成的脚本手动安装。',
+          message: t('platform_unsupported', lang),
           scripts: {
-            windows: `# 以管理员身份运行 PowerShell：\n.\\install-addin-windows.ps1`,
+            windows: `# Run PowerShell as Administrator:\n.\\install-addin-windows.ps1`,
             macos: `sudo bash install-addin-macos.sh`,
           },
         },
@@ -550,7 +552,7 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
       return reply.code(400).send({
         code: -1,
         data: null,
-        message: `下载 manifest 失败：${err.message}`,
+        message: t('manifest_download_failed', lang, { error: err.message }),
       });
     }
 
@@ -571,7 +573,7 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
       return reply.code(500).send({
         code: -1,
         data: null,
-        message: `注册 manifest 失败：${err.message}`,
+        message: t('manifest_register_failed', lang, { error: err.message }),
       });
     }
 
@@ -585,45 +587,57 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
     let certStatus: string;
     let certMessage: string;
     if (installResult?.method === 'already_installed') {
-      certStatus = '已存在（跳过）';
+      certStatus = t('cert_already_installed', lang);
       certMessage = '';
     } else if (installResult?.method === 'osascript') {
-      certStatus = '已安装';
+      certStatus = t('cert_installed', lang);
       certMessage = '';
     } else if (installResult?.method === 'terminal_fallback') {
-      certStatus = '正在安装';
-      certMessage = '已打开终端窗口，请在终端中输入密码完成证书安装。';
+      certStatus = t('cert_installing', lang);
+      certMessage = t('terminal_fallback_msg', lang);
     } else if (installResult?.method === 'windows_uac') {
-      certStatus = '已安装';
+      certStatus = t('cert_installed', lang);
       certMessage = '';
     } else {
-      certStatus = '未知';
+      certStatus = t('cert_unknown', lang);
       certMessage = '';
     }
 
-    // On Windows, Office requires a UNC share path. We use the full network path
-    // via the default Windows Users share (e.g. \\<hostname>\Users\...).
-    // Registry auto-registration may still be ignored by Office 365 Store versions,
-    // so we also provide the UNC path and manual steps for the user to add via
-    // Trust Center if needed.
+    // On Windows, Office requires a UNC share path.
     const manualSteps = uncPath
       ? [
-          '如果加载项未自动出现，请按以下步骤手动添加（仅首次需要）：',
-          '1. 完全关闭 Word（任务管理器确认无 WINWORD.EXE 进程）',
-          '2. 重新打开 Word',
-          '3. 文件 → 选项 → 信任中心 → 信任中心设置',
-          '4. 点击左侧「受信任的加载项目录」',
-          `5. 在「目录 URL」输入框中粘贴以下路径，点击「添加目录」：`,
+          t('manual_steps_header', lang),
+          '1. ' + t('manual_step_1', lang),
+          '2. ' + t('manual_step_2', lang),
+          '3. ' + t('manual_step_3', lang),
+          '4. ' + t('manual_step_4', lang),
+          '5. ' + t('manual_step_5', lang),
           `   ${uncPath}`,
-          '6. 在列表中找到该目录，勾选「显示在菜单中」',
-          '7. 点击「确定」，再次完全重启 Word',
-          `8. 文件 → 加载项 → 更多加载项 → 我的加载项 → 共享文件夹 → 找到「${addinName}」并点击添加`,
+          '6. ' + t('manual_step_6', lang),
+          '7. ' + t('manual_step_7', lang),
+          '8. ' + t('manual_step_8_fn', lang, { addinName }),
         ].join('\n')
       : null;
 
     const usageHint = process.platform === 'darwin'
-      ? '重启 Office 应用后，点击「加载项」→「开发人员加载项」即可找到加载项。'
-      : `重启 Word 后，点击「加载项」→ 「更多加载项」→「我的加载项」→「共享文件夹」，找到「${addinName}」并添加。`;
+      ? t('usage_hint_mac', lang)
+      : t('usage_hint_win_fn', lang, { addinName });
+
+    // Build the summary message
+    const summaryParts: string[] = [];
+    summaryParts.push(t('install_header', lang));
+    summaryParts.push('- ' + t('install_cert_line', lang, { certStatus }));
+    if (uncPath) {
+      summaryParts.push('- ' + t('install_share_line', lang, { uncPath }));
+    }
+    if (certMessage) {
+      summaryParts.push('');
+      summaryParts.push(certMessage);
+    }
+    summaryParts.push('');
+    summaryParts.push(usageHint);
+
+    const summaryMessage = summaryParts.join('\n');
 
     return reply.code(200).send({
       code: 0,
@@ -635,12 +649,11 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
         installMethod: installResult?.method || 'unknown',
         manifestRegisteredDirs: registeredDirs,
         registeredAppCount: registeredCount,
-        // uncPath: returned so frontend can display it in a copyable text box
         uncPath,
         manualSteps,
         message: registeredCount > 0
-          ? `✅ 安装完成！\n- 根证书：${certStatus}\n${uncPath ? `- 共享路径：${uncPath}\n` : ''}\n${certMessage ? certMessage + '\n\n' : ''}${usageHint}`
-          : `⚠️ 未检测到 Office 应用。请确认已安装 Office 后重试。${certMessage ? '\n\n' + certMessage : ''}`,
+          ? summaryMessage
+          : t('install_no_office', lang) + (certMessage ? '\n\n' + certMessage : ''),
       },
       message: '',
     });
@@ -649,8 +662,9 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
   // POST /api/office-addin/uninstall
   fastify.post('/office-addin/uninstall', async (request, reply) => {
     const email = request.userEmail;
+    const lang = getLang(request);
     if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+      return reply.code(401).send({ code: 401, data: null, message: t('unauthorized', lang) });
     }
 
     const addinName = 'MyOfficeAddin';
@@ -663,7 +677,7 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
       } else {
         return reply.code(200).send({
           code: 0,
-          data: { result: 'unsupported', message: '当前平台不支持自动卸载，请手动删除 manifest 文件及注册表项。' },
+          data: { result: 'unsupported', message: t('uninstall_unsupported', lang) },
           message: '',
         });
       }
@@ -671,19 +685,19 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
       return reply.code(500).send({
         code: -1,
         data: null,
-        message: `卸载失败：${err.message}`,
+        message: t('uninstall_failed', lang, { error: err.message }),
       });
     }
 
     const hint = process.platform === 'darwin'
-      ? '重启 Office 应用后生效。'
-      : '重启 Word 后加载项将不再出现在共享文件夹中。';
+      ? t('uninstall_hint_mac', lang)
+      : t('uninstall_hint_win', lang);
 
     return reply.code(200).send({
       code: 0,
       data: {
         result: 'success',
-        message: `✅ 卸载完成！${hint}`,
+        message: t('uninstall_success', lang) + hint,
       },
       message: '',
     });
@@ -692,8 +706,9 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
   // GET /api/office-addin/status — check if Office apps are installed
   fastify.get('/office-addin/status', async (request, reply) => {
     const email = request.userEmail;
+    const lang = getLang(request);
     if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+      return reply.code(401).send({ code: 401, data: null, message: t('unauthorized', lang) });
     }
 
     const apps = await detectOfficeApps();

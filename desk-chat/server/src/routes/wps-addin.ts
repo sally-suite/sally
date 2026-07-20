@@ -2,6 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from 'fs';
 import path from 'path';
 import os from 'os';
+import { getLang, t } from '../locales/office-addin';
 
 // ─────────────────────────────────────────────
 // Platform-specific constants
@@ -90,21 +91,6 @@ function generatePublishXml(hostname: string, existingPath?: string): string {
 
 /**
  * Generate jsplugins.xml content for WPS 2019+.
- * Format is different from publish.xml:
- *
- * <?xml version="1.0" encoding="UTF-8"?>
- * <plugins>
- *   <plugin>
- *     <id>wps-doc</id>
- *     <name>WPS文档插件</name>
- *     <description>WPS文档功能插件</description>
- *     <version>1.0.0</version>
- *     <url>{hostname}/wps-doc/entry/</url>
- *     <type>wps</type>
- *     <autoload>false</autoload>
- *   </plugin>
- *   ...
- * </plugins>
  */
 function generateJsPluginsXml(hostname: string): string {
   const pluginEntries = WPS_ADDONS.map((addon) => {
@@ -137,9 +123,6 @@ ${pluginEntries.join('\n')}
 
 /**
  * Generate oem.ini content for WPS 2019+.
- *
- * [Setup]
- * JSPluginsServer={hostname}/jsplugins.xml
  */
 function generateOemIni(hostname: string): string {
   return `[Setup]
@@ -184,7 +167,6 @@ function getWpsAddonsDirWindows(): string {
  */
 async function detectWpsInstalled(): Promise<boolean> {
   if (process.platform === 'darwin') {
-    const dir = getWpsAddonsDirMacOS();
     // Check if the WPS container directory exists
     const containerDir = path.join(
       os.homedir(),
@@ -196,8 +178,6 @@ async function detectWpsInstalled(): Promise<boolean> {
   }
 
   if (process.platform === 'win32') {
-    // Check if the WPS addons directory exists (created when WPS is installed)
-    const dir = getWpsAddonsDirWindows();
     // Check parent dir existence as a proxy for WPS being installed
     const wpsDir = path.join(
       process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'),
@@ -216,12 +196,8 @@ async function detectWpsInstalled(): Promise<boolean> {
 
 /**
  * Get the WPS installation cfgs directory on Windows (for oem.ini + jsplugins.xml).
- * Typical path: C:\Program Files (x86)\Kingsoft\WPS Office\12.0.0.xxxx\office6\cfgs\
- *
- * We try to find it via registry or common install paths.
  */
 function getWpsInstallCfgsDirWindows(): string | null {
-  // Common WPS installation paths
   const programFiles = [
     process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)',
     process.env['ProgramFiles'] || 'C:\\Program Files',
@@ -250,7 +226,6 @@ function getWpsInstallCfgsDirWindows(): string | null {
 
 /**
  * Get the WPS installation cfgs directory on macOS.
- * Typical path: /Applications/WPS Office.app/Contents/Resources/office6/cfgs/
  */
 function getWpsInstallCfgsDirMacOS(): string | null {
   const candidates = [
@@ -307,28 +282,6 @@ async function installWpsManifestWindows(hostname: string): Promise<string> {
 }
 
 // ─────────────────────────────────────────────
-// WPS 2019+ installation
-// ─────────────────────────────────────────────
-
-/**
- * Install WPS 2019+ plugin by writing oem.ini to the WPS installation cfgs directory.
- * Returns the path to the oem.ini file that was written.
- */
-async function installWps2019(hostname: string): Promise<{ oemIniPath: string; cfgsDir: string }> {
-  const cfgsDir = getWpsInstallCfgsDir();
-  if (!cfgsDir) {
-    throw new Error('未找到 WPS Office 安装目录，请确认 WPS Office 已安装。');
-  }
-
-  // Write oem.ini
-  const oemIniPath = path.join(cfgsDir, 'oem.ini');
-  const oemIniContent = generateOemIni(hostname);
-  writeFileSync(oemIniPath, oemIniContent, 'utf-8');
-
-  return { oemIniPath, cfgsDir };
-}
-
-// ─────────────────────────────────────────────
 // Routes
 // ─────────────────────────────────────────────
 
@@ -336,8 +289,9 @@ export async function wpsAddinRoutes(fastify: FastifyInstance) {
   // POST /api/wps-addin/install — WPS 2020+ (publish.xml)
   fastify.post('/wps-addin/install', async (request, reply) => {
     const email = request.userEmail;
+    const lang = getLang(request);
     if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+      return reply.code(401).send({ code: 401, data: null, message: t('unauthorized', lang) });
     }
 
     const { hostname } = request.body as { hostname?: string };
@@ -353,7 +307,7 @@ export async function wpsAddinRoutes(fastify: FastifyInstance) {
         code: 0,
         data: {
           result: 'script_required',
-          message: '当前平台不支持自动安装，请使用页面中的手动脚本完成安装。',
+          message: t('wps_platform_unsupported', lang),
           installUrl: `${installHostname}/admin/add-in-wps`,
         },
         message: '',
@@ -372,7 +326,7 @@ export async function wpsAddinRoutes(fastify: FastifyInstance) {
       return reply.code(500).send({
         code: -1,
         data: null,
-        message: `WPS 插件安装失败：${err.message}`,
+        message: t('wps_install_failed', lang, { error: err.message }),
       });
     }
 
@@ -382,8 +336,7 @@ export async function wpsAddinRoutes(fastify: FastifyInstance) {
         result: 'success',
         platform: process.platform,
         publishXmlPath: destPath,
-        message:
-          '✅ WPS 插件安装完成！请重新启动 WPS Office，稍等片刻后将出现 Sally 工具栏。',
+        message: t('wps_install_success', lang),
       },
       message: '',
     });
@@ -392,8 +345,9 @@ export async function wpsAddinRoutes(fastify: FastifyInstance) {
   // GET /api/wps-addin/status — check if WPS is installed
   fastify.get('/wps-addin/status', async (request, reply) => {
     const email = request.userEmail;
+    const lang = getLang(request);
     if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+      return reply.code(401).send({ code: 401, data: null, message: t('unauthorized', lang) });
     }
 
     const installed = await detectWpsInstalled();
@@ -413,11 +367,11 @@ export async function wpsAddinRoutes(fastify: FastifyInstance) {
   // ─────────────────────────────────────────────
 
   // GET /api/wps-addin/jsplugins-xml — return generated jsplugins.xml content
-  // Supports optional ?hostname=xxx query parameter
   fastify.get('/wps-addin/jsplugins-xml', async (request, reply) => {
     const email = request.userEmail;
+    const lang = getLang(request);
     if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+      return reply.code(401).send({ code: 401, data: null, message: t('unauthorized', lang) });
     }
 
     const { hostname: queryHostname } = request.query as { hostname?: string };
@@ -440,8 +394,9 @@ export async function wpsAddinRoutes(fastify: FastifyInstance) {
   // POST /api/wps-addin/install-wps2019 — auto-install for WPS 2019+
   fastify.post('/wps-addin/install-wps2019', async (request, reply) => {
     const email = request.userEmail;
+    const lang = getLang(request);
     if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+      return reply.code(401).send({ code: 401, data: null, message: t('unauthorized', lang) });
     }
 
     const { hostname } = request.body as { hostname?: string };
@@ -455,7 +410,7 @@ export async function wpsAddinRoutes(fastify: FastifyInstance) {
         code: 0,
         data: {
           result: 'script_required',
-          message: '当前平台不支持自动安装，请使用页面中的手动脚本完成安装。',
+          message: t('wps_platform_unsupported', lang),
         },
         message: '',
       });
@@ -468,8 +423,7 @@ export async function wpsAddinRoutes(fastify: FastifyInstance) {
         code: 0,
         data: {
           result: 'script_required',
-          message:
-            '未找到 WPS Office 安装目录，请确认 WPS Office 已安装。您也可以使用页面中的手动脚本完成安装。',
+          message: t('wps_not_found', lang),
         },
         message: '',
       });
@@ -488,8 +442,7 @@ export async function wpsAddinRoutes(fastify: FastifyInstance) {
           platform: process.platform,
           oemIniPath,
           cfgsDir,
-          message:
-            '✅ WPS 2019+ 插件安装完成！请重新启动 WPS Office，稍等片刻后将出现 Sally 工具栏。',
+          message: t('wps2019_install_success', lang),
         },
         message: '',
       });
@@ -497,7 +450,7 @@ export async function wpsAddinRoutes(fastify: FastifyInstance) {
       return reply.code(500).send({
         code: -1,
         data: null,
-        message: `WPS 2019+ 插件安装失败：${err.message}`,
+        message: t('wps2019_install_failed', lang, { error: err.message }),
       });
     }
   });

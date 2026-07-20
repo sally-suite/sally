@@ -1,11 +1,12 @@
 import React, { useState, useCallback, useMemo } from 'react';
-import { X, Wand2 } from 'lucide-react';
+import { X, Wand2, Store } from 'lucide-react';
 import { Button } from 'chat-list/components/ui/button';
 import { cn } from 'chat-list/lib/utils';
 import FileTreeView from 'chat-list/components/file-tree-view';
 import { FileEntry } from 'chat-list/service/file';
 import { SallyFileService } from 'chat-list/service/file/sally-file';
 import { useTranslation } from 'react-i18next';
+import SkillHub from './skillhub';
 
 interface ISkillsPanelSidebarProps {
     open: boolean;
@@ -21,7 +22,7 @@ type TabKey = 'skills' | 'skillhub';
 
 export default function SkillsPanelSidebar(props: ISkillsPanelSidebarProps) {
     const { open, onClose, onPreviewFile } = props;
-    const { t } = useTranslation(['base']);
+    const { t } = useTranslation(['base','skill']);
 
     const [activeTab, setActiveTab] = useState<TabKey>('skills');
     const [panelWidth, setPanelWidth] = useState(() => {
@@ -102,7 +103,8 @@ export default function SkillsPanelSidebar(props: ISkillsPanelSidebarProps) {
                                 : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300'
                         )}
                     >
-                        SkillHub
+                        <Store className="h-3.5 w-3.5" />
+                        {t('skill:skillhub.title', 'SkillHub')}
                     </Button>
                     <div className="ml-auto flex items-center gap-0.5 mr-2">
                         <button
@@ -126,13 +128,7 @@ export default function SkillsPanelSidebar(props: ISkillsPanelSidebarProps) {
                             />
                         </div>
                     ) : (
-                        <div className="flex flex-col items-center justify-center h-full text-center px-4">
-                            <Wand2 className="h-10 w-10 text-gray-300 dark:text-slate-600 mb-3" />
-                            <span className="text-sm text-gray-500 dark:text-slate-400 font-medium">SkillHub</span>
-                            <span className="text-xs text-gray-400 dark:text-slate-500 mt-1">
-                                {t('common.coming_soon', 'Coming soon...')}
-                            </span>
-                        </div>
+                        <SkillHub />
                     )}
                 </div>
             </div>

@@ -333,5 +333,14 @@
   "sheet.context.suggestions": "建議",
   "sheet.menu.data_context": "數據上下文",
   "sheet.menu.data_context_tip": "顯示當前聊天的數據上下文",
-  "slide.generate_completed": "生成完成"
+  "slide.generate_completed": "生成完成",
+  "common.browse": "瀏覽",
+  "common.browse_folder": "瀏覽資料夾",
+  "common.edit_project_desc": "更新項目名稱和資料夾路徑。",
+  "common.folder_selected_hint": "此資料夾中的檔案將作為專案檔案可供存取。",
+  "common.open_file_failed": "開啟檔案失敗",
+  "common.open_file_failed_desc": "無法使用系統預設應用程式開啟此檔案。",
+  "common.project_settings": "專案設定",
+  "common.update_project_failed": "更新失敗",
+  "common.update_project_failed_desc": "更新專案設定失敗，請重試。"
 }

@@ -333,5 +333,14 @@
   "sheet.context.suggestions": "Предложения",
   "sheet.menu.data_context": "Контекст данных",
   "sheet.menu.data_context_tip": "Показать контекст данных текущего чата",
-  "slide.generate_completed": "Генерация слайда завершена"
+  "slide.generate_completed": "Генерация слайда завершена",
+  "common.browse": "Обзор",
+  "common.browse_folder": "Обзор папки",
+  "common.edit_project_desc": "Обновите имя проекта и путь к папке.",
+  "common.folder_selected_hint": "Файлы в этой папке будут доступны как файлы проекта.",
+  "common.open_file_failed": "Не удалось открыть файл",
+  "common.open_file_failed_desc": "Не удалось открыть этот файл с помощью приложения по умолчанию.",
+  "common.project_settings": "Настройки проекта",
+  "common.update_project_failed": "Ошибка обновления",
+  "common.update_project_failed_desc": "Не удалось обновить настройки проекта. Пожалуйста, попробуйте снова."
 }

@@ -4,6 +4,7 @@ import { Label } from "chat-list/components/ui/label"
 import { Button } from "chat-list/components/ui/button"
 import { Textarea } from "chat-list/components/ui/textarea"
 import React, { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import officeManifest from './office-manifest.txt'
 import outlookManifest from './outlook-manifest.txt'
 import { Alert, AlertTitle, AlertDescription } from 'chat-list/components/ui/alert'
@@ -18,6 +19,7 @@ const manifest = {
 type InstallStatus = 'idle' | 'installing' | 'success' | 'error'
 
 export default function Manifest() {
+    const { t, i18n } = useTranslation(['admin', 'base'])
     const [type, setType] = useState<'office' | 'outlook'>('office')
     const [hostname, setHostname] = useState('')
     const [preview, setPreview] = useState('')
@@ -82,7 +84,10 @@ export default function Manifest() {
             const host = window.location.hostname;
             const res = await fetch(`${SHEET_CHAT_SITE}/api/office-addin/install`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-lang': i18n.language,
+                },
                 body: JSON.stringify({
                     certUrl: `http://${host}:${ports.httpPort}/certificates/rootCA.crt`,
                     manifestUrl: `http://${host}:${ports.httpPort}/api/manifest/office-addin.xml`,
@@ -94,17 +99,17 @@ export default function Manifest() {
 
             if (result.data?.result === 'success') {
                 setInstallStatus('success')
-                setInstallMessage(result.data?.message || '安装完成！')
+                setInstallMessage(result.data?.message || t('add_in_office.install_complete'))
             } else if (result.data?.result === 'script_required') {
                 setInstallStatus('error')
-                setInstallMessage(result.data?.message || '此平台不支持自动安装，请按照下面的手动步骤进行安装。')
+                setInstallMessage(result.data?.message || t('add_in_office.platform_not_supported'))
             } else {
                 setInstallStatus('error')
-                setInstallMessage(result.message || '安装失败，请尝试下面的手动步骤。')
+                setInstallMessage(result.message || t('add_in_office.install_failed'))
             }
         } catch (err: any) {
             setInstallStatus('error')
-            setInstallMessage(err.message || '网络错误，请确保服务器正在运行，然后尝试下面的手动步骤。')
+            setInstallMessage(err.message || t('add_in_office.network_error'))
         }
     }
 
@@ -113,15 +118,14 @@ export default function Manifest() {
             <div className="flex-1 overflow-auto">
                 <div className="container mx-auto py-8 max-w-4xl px-4">
                     <div className="flex justify-between items-center mb-4">
-                        <h1 className="text-2xl font-bold">安装 Office 加载项</h1>
+                        <h1 className="text-2xl font-bold">{t('add_in_office.title')}</h1>
                     </div>
 
                     {/* One-click Install Section */}
                     <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-6">
-                        <h2 className="text-xl font-semibold text-blue-800 mb-2">{'\u{1F680}'} 一键安装</h2>
+                        <h2 className="text-xl font-semibold text-blue-800 mb-2">{'\u{1F680}'} {t('add_in_office.one_click_install')}</h2>
                         <p className="text-blue-600 text-sm mb-4">
-                            自动安装根证书并注册清单。
-                            macOS 会提示 Touch ID / 密码；Windows 会显示 UAC 对话框。
+                            {t('add_in_office.one_click_install_desc')}
                         </p>
                         <Button
                             onClick={handleOneClickInstall}
@@ -131,24 +135,24 @@ export default function Manifest() {
                             {installStatus === 'installing' ? (
                                 <>
                                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                    正在安装...
+                                    {t('add_in_office.installing')}
                                 </>
                             ) : (
-                                '立即安装'
+                                t('add_in_office.install_now')
                             )}
                         </Button>
 
                         {installStatus === 'installing' && (
                             <div className="mt-4 text-sm text-blue-600">
                                 <Loader2 className="inline mr-1 h-3 w-3 animate-spin" />
-                                正在下载证书并安装...
+                                {t('add_in_office.installing_cert')}
                             </div>
                         )}
 
                         {installStatus === 'success' && (
                             <Alert className="mt-4 bg-green-50 border-green-200">
                                 <CheckCircle2 className="h-4 w-4 text-green-600" />
-                                <AlertTitle className="text-green-800">安装成功</AlertTitle>
+                                <AlertTitle className="text-green-800">{t('add_in_office.install_success')}</AlertTitle>
                                 <AlertDescription className="text-green-700 text-sm whitespace-pre-line">
                                     {installMessage}
                                 </AlertDescription>
@@ -158,7 +162,7 @@ export default function Manifest() {
                         {installStatus === 'error' && (
                             <Alert className="mt-4 bg-yellow-50 border-yellow-200">
                                 <XCircle className="h-4 w-4 text-yellow-600" />
-                                <AlertTitle className="text-yellow-800">自动安装不可用</AlertTitle>
+                                <AlertTitle className="text-yellow-800">{t('add_in_office.auto_install_unavailable')}</AlertTitle>
                                 <AlertDescription className="text-yellow-700 text-sm">
                                     {installMessage}
                                 </AlertDescription>
@@ -169,64 +173,64 @@ export default function Manifest() {
                     {/* Manual Install Section */}
                     <details className="mb-6">
                         <summary className="text-lg font-semibold cursor-pointer text-gray-600 hover:text-gray-900">
-                            手动安装步骤（备用）
+                            {t('add_in_office.manual_install_steps')}
                         </summary>
 
                     <div className="flex justify-between items-center mb-4 mt-4">
-                        <h2 className="text-xl font-bold">安装证书
+                        <h2 className="text-xl font-bold">{t('add_in_office.install_certificate')}
                         </h2>
                     </div>
                     <div className="space-y-4">
                         <p>
-                            1. 下载根 CA 证书文件到本地计算机
+                            1. {t('add_in_office.download_ca_cert')}
                         </p>
                         <a
                             className="flex items-center gap-2 text-blue-600 hover:underline"
                             href='/certificates/rootCA.crt'
                             target='_blank'
                         >
-                            下载 rootCA.crt
+                            {t('add_in_office.download_ca_file')}
                         </a>
                     </div>
                     <div className="space-y-6 mt-6">
                         <p>
-                            2. 根据操作系统执行以下操作
+                            2. {t('add_in_office.follow_os_instructions')}
                         </p>
                         {/* Windows Instructions */}
                         <div className="border rounded-lg p-4">
-                            <h3 className="font-semibold text-lg mb-3">Windows</h3>
+                            <h3 className="font-semibold text-lg mb-3">{t('add_in_office.windows')}</h3>
                             <ol className="list-decimal list-inside space-y-2 text-sm">
-                                <li>双击下载的 <code className="bg-gray-100 px-1 rounded">rootCA.crt</code> 文件</li>
-                                <li>点击 <strong>{'\u201C'}安装证书...{'\u201D'}</strong> 按钮</li>
-                                <li>选择 <strong>本地计算机</strong>，然后点击 <strong>下一步</strong></li>
-                                <li>选择 <strong>将所有证书放入下列存储区</strong></li>
-                                <li>点击 <strong>浏览</strong>，选择 <strong>受信任的根证书颁发机构</strong></li>
-                                <li>点击 <strong>下一步</strong>，然后点击 <strong>完成</strong></li>
-                                <li>在安全警告对话框中点击 <strong>是</strong></li>
+                                <li dangerouslySetInnerHTML={{ __html: t('add_in_office.win_step1') }}></li>
+                                <li dangerouslySetInnerHTML={{ __html: t('add_in_office.win_step2') }}></li>
+                                <li dangerouslySetInnerHTML={{ __html: t('add_in_office.win_step3') }}></li>
+                                <li dangerouslySetInnerHTML={{ __html: t('add_in_office.win_step4') }}></li>
+                                <li dangerouslySetInnerHTML={{ __html: t('add_in_office.win_step5') }}></li>
+                                <li dangerouslySetInnerHTML={{ __html: t('add_in_office.win_step6') }}></li>
+                                <li dangerouslySetInnerHTML={{ __html: t('add_in_office.win_step7') }}></li>
                             </ol>
                         </div>
 
                         {/* macOS Instructions */}
                         <div className="border rounded-lg p-4">
-                            <h3 className="font-semibold text-lg mb-3 text-gray-600">macOS</h3>
+                            <h3 className="font-semibold text-lg mb-3 text-gray-600">{t('add_in_office.macos')}</h3>
                             <ol className="list-decimal list-inside space-y-2 text-sm">
-                                <li>双击下载的 <code className="bg-gray-100 px-1 rounded">rootCA.crt</code> 文件</li>
-                                <li>钥匙串访问将自动打开</li>
-                                <li>按提示输入管理员密码</li>
-                                <li>在 <strong>系统</strong> 钥匙串中找到该证书</li>
-                                <li>双击证书打开详细信息</li>
-                                <li>展开 <strong>信任</strong> 部分</li>
-                                <li>将 <strong>使用此证书时</strong> 设置为 <strong>始终信任</strong></li>
-                                <li>关闭对话框，输入密码保存更改</li>
+                                <li dangerouslySetInnerHTML={{ __html: t('add_in_office.mac_step1') }}></li>
+                                <li>{t('add_in_office.mac_step2')}</li>
+                                <li>{t('add_in_office.mac_step3')}</li>
+                                <li dangerouslySetInnerHTML={{ __html: t('add_in_office.mac_step4') }}></li>
+                                <li>{t('add_in_office.mac_step5')}</li>
+                                <li dangerouslySetInnerHTML={{ __html: t('add_in_office.mac_step6') }}></li>
+                                <li dangerouslySetInnerHTML={{ __html: t('add_in_office.mac_step7') }}></li>
+                                <li>{t('add_in_office.mac_step8')}</li>
                             </ol>
                         </div>
                     </div>
                     <div className="flex justify-between items-center mb-4 mt-6">
-                        <h2 className="text-xl font-bold">部署清单</h2>
+                        <h2 className="text-xl font-bold">{t('add_in_office.deploy_manifest')}</h2>
                     </div>
                     <div className='flex flex-col space-y-4'>
                         <div className="space-y-2">
-                            <Label>选择客户端</Label>
+                            <Label>{t('add_in_office.select_client')}</Label>
                             <RadioGroup
                                 defaultValue="office"
                                 onValueChange={(value) => setType(value as 'office' | 'outlook')}
@@ -234,27 +238,27 @@ export default function Manifest() {
                             >
                                 <div className="flex items-center space-x-2">
                                     <RadioGroupItem value="office" id="office" />
-                                    <Label htmlFor="office">Office</Label>
+                                    <Label htmlFor="office">{t('add_in_office.office')}</Label>
                                 </div>
                                 <div className="flex items-center space-x-2">
                                     <RadioGroupItem value="outlook" id="outlook" />
-                                    <Label htmlFor="outlook">Outlook</Label>
+                                    <Label htmlFor="outlook">{t('add_in_office.outlook')}</Label>
                                 </div>
                             </RadioGroup>
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="hostname">域名或 IP 地址</Label>
+                            <Label htmlFor="hostname">{t('add_in_office.hostname_label')}</Label>
                             <Input
                                 id="hostname"
-                                placeholder="请输入域名或 IP 地址"
+                                placeholder={t('add_in_office.hostname_placeholder')}
                                 value={hostname}
                                 onChange={(e) => setHostname(e.target.value)}
                             />
                         </div>
 
                         <div className="space-y-2">
-                            <Label>预览</Label>
+                            <Label>{t('add_in_office.preview')}</Label>
                             <Textarea
                                 value={preview}
                                 readOnly
@@ -268,7 +272,7 @@ export default function Manifest() {
                             onClick={handleDownload}
                             disabled={!hostname}
                         >
-                            下载
+                            {t('base:common.download')}
                         </Button>
                     </div>
                     </details>

@@ -95,7 +95,7 @@ export const Code = (props: any) => {
                     rendererProps={rendererProps}
                 />
 
-                <div className={cn('relative overflow-y-hidden', !expand && 'dark:bg-black')} style={{ maxHeight: expand ? 'none' : MAX_HEIGHT, backgroundColor: expand ? undefined : '#ffffff' }}>
+                <div className={cn('relative overflow-y-hidden', !expand && 'dark:bg-black')} style={{ maxHeight: expand ? 'none' : MAX_HEIGHT, backgroundColor: expand ? undefined : 'transparent' }}>
                     <pre
                         ref={codeBodyRef}
                         className='bg-[#f6f8fa] dark:bg-slate-950 m-0 pt-1'
@@ -114,7 +114,7 @@ export const Code = (props: any) => {
                     {/* 占位元素，确保容器高度 */}
                     {!expand && (
                         <div style={{ visibility: 'hidden' }}>
-                            <code>{children[0].props.children}</code>
+                            <pre>{children[0].props.children}</pre>
                         </div>
                     )}
                 </div>

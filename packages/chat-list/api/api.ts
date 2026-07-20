@@ -118,6 +118,9 @@ const api = {
   wikiAddNote: 'POST /wiki/add-note',
   wikiProcessedFiles: 'POST /wiki/processed-files',
   wikiResolveLink: 'POST /wiki/resolve-link',
+
+  skillhubSearch: 'POST /skillhub/search',
+  skillhubInstall: 'STREAMLINE /skillhub/install',
 };
 
 export default api;

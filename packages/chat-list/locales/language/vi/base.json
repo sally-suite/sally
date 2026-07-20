@@ -333,5 +333,14 @@
   "sheet.context.suggestions": "Đề xuất",
   "sheet.menu.data_context": "Ngữ cảnh Dữ liệu",
   "sheet.menu.data_context_tip": "Hiển thị ngữ cảnh dữ liệu của trò chuyện hiện tại",
-  "slide.generate_completed": "Tạo trang chiếu hoàn tất"
+  "slide.generate_completed": "Tạo trang chiếu hoàn tất",
+  "common.browse": "Duyệt",
+  "common.browse_folder": "Duyệt thư mục",
+  "common.edit_project_desc": "Cập nhật tên dự án và đường dẫn thư mục.",
+  "common.folder_selected_hint": "Các tệp trong thư mục này sẽ có thể truy cập dưới dạng tệp dự án.",
+  "common.open_file_failed": "Mở tệp thất bại",
+  "common.open_file_failed_desc": "Không thể mở tệp này bằng ứng dụng mặc định của hệ thống.",
+  "common.project_settings": "Cài đặt dự án",
+  "common.update_project_failed": "Cập nhật thất bại",
+  "common.update_project_failed_desc": "Không thể cập nhật cài đặt dự án. Vui lòng thử lại."
 }

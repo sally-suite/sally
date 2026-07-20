@@ -333,5 +333,14 @@
   "sheet.context.suggestions": "제안",
   "sheet.menu.data_context": "데이터 맥락",
   "sheet.menu.data_context_tip": "현재 채팅의 데이터 맥락 표시",
-  "slide.generate_completed": "슬라이드 생성이 완료되었습니다"
+  "slide.generate_completed": "슬라이드 생성이 완료되었습니다",
+  "common.browse": "찾아보기",
+  "common.browse_folder": "폴더 찾아보기",
+  "common.edit_project_desc": "프로젝트 이름과 폴더 경로를 업데이트합니다.",
+  "common.folder_selected_hint": "이 폴더의 파일은 프로젝트 파일로 접근할 수 있습니다.",
+  "common.open_file_failed": "파일 열기 실패",
+  "common.open_file_failed_desc": "시스템 기본 응용 프로그램으로 이 파일을 열 수 없습니다.",
+  "common.project_settings": "프로젝트 설정",
+  "common.update_project_failed": "업데이트 실패",
+  "common.update_project_failed_desc": "프로젝트 설정 업데이트에 실패했습니다. 다시 시도해 주세요."
 }

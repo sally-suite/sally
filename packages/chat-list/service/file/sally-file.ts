@@ -19,6 +19,8 @@ export class SallyFileService implements IFileService {
     /** Wrap a user-facing path to include the scope prefix. */
     private scopedPath(path: string): string {
         if (!this.scope) return path;
+        // If it's an absolute filesystem path returned by the server, don't modify.
+        if (path.includes('/.Sally/')) return path;
         // If the path already starts with the scope, don't double-prefix.
         // The server returns paths relative to ~/.Sally, e.g. "/skills/subdir/file.md".
         // FileTreeView will pass those paths back to us when loading children.

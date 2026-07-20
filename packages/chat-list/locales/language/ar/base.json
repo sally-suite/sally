@@ -333,5 +333,14 @@
   "sheet.context.suggestions": "اقتراحات",
   "sheet.menu.data_context": "سياق البيانات",
   "sheet.menu.data_context_tip": "عرض سياق البيانات للدردشة الحالية",
-  "slide.generate_completed": "اكتملت عملية إنشاء الشريحة"
+  "slide.generate_completed": "اكتملت عملية إنشاء الشريحة",
+  "common.browse": "تصفح",
+  "common.browse_folder": "تصفح المجلد",
+  "common.edit_project_desc": "تحديث اسم المشروع ومسار المجلد.",
+  "common.folder_selected_hint": "الملفات الموجودة في هذا المجلد ستكون متاحة كملفات مشروع.",
+  "common.open_file_failed": "فشل فتح الملف",
+  "common.open_file_failed_desc": "تعذر فتح هذا الملف باستخدام التطبيق الافتراضي للنظام.",
+  "common.project_settings": "إعدادات المشروع",
+  "common.update_project_failed": "فشل التحديث",
+  "common.update_project_failed_desc": "فشل تحديث إعدادات المشروع. يرجى المحاولة مرة أخرى."
 }

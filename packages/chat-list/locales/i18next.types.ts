@@ -27,6 +27,8 @@ import format from './language/en-US/format.json';
 import language from './language/en-US/language.json';
 
 import wiki from './language/en-US/wiki.json';
+import skill from './language/en-US/skill.json';
+import admin from './language/en-US/admin.json';
 
 // import { languages } from './i18n'
 // import enDoc from './language/en/doc.json'
@@ -56,7 +58,9 @@ const languageModules = {
   mark,
   format,
   language,
-  wiki
+  wiki,
+  skill,
+  admin
 };
 
 declare module 'i18next' {

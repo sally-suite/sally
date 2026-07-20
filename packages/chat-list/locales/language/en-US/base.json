@@ -123,7 +123,7 @@
   "common.analyze_by_vision": "Analyze by Vision",
   "common.chat": "Chat",
   "common.tool": "Tool",
-  "common.skill": "Skill",
+  "common.skill": "Skills",
   "common.skill_tip": "Click to quickly use skills in chat.",
   "common.tool_placeholder": "Input your requirements and select the tool you want to use",
   "common.gpt_formulas": "GPT Formulas",
@@ -300,7 +300,7 @@
   "sheet.context.sample_data_suggestion": "When generating pivot tables or using the code interpreter to edit and summarize data, it is recommended to use the Sample Data option.",
   "sheet.context.full_data": "Full data",
   "sheet.context.full_data_tip": " All data rows selected will be sent to Sally.",
-  "sheet.context.full_data_suggestion": "When you want Sally to process the table data directly, it&apos;s recommended to use the Full Data, but be mindful of the data size.",
+  "sheet.context.full_data_suggestion": "When you want Sally to process the table data directly, it's recommended to use the Full Data, but be mindful of the data size.",
   "review.replace_all_success": "Successfully replaced all changes!",
   "review.replace_all_failed": "Failed to replace all changes.",
   "review.replace_all_track_success": "Successfully replaced (track) all changes!",
@@ -385,5 +385,14 @@
   "update.remind_later": "Remind me later",
   "update.release_notes": "Release notes",
   "update.show_more": "Show more",
-  "update.show_less": "Show less"
+  "update.show_less": "Show less",
+  "common.browse": "Browse",
+  "common.browse_folder": "Browse Folder",
+  "common.edit_project_desc": "Update the project name and folder path.",
+  "common.folder_selected_hint": "Files in this folder will be accessible as project files.",
+  "common.open_file_failed": "Open File Failed",
+  "common.open_file_failed_desc": "Unable to open this file with the system default application.",
+  "common.project_settings": "Project Settings",
+  "common.update_project_failed": "Update Failed",
+  "common.update_project_failed_desc": "Failed to update project settings. Please try again."
 }

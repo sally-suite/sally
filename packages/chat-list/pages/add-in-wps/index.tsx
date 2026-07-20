@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Copy, Check, Loader2, CheckCircle2, XCircle } from "lucide-react"
 import { Button } from "chat-list/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "chat-list/components/ui/card"
@@ -42,6 +43,7 @@ type InstallStatus = 'idle' | 'installing' | 'success' | 'error'
 // WPS 2020+ Tab Content
 // ─────────────────────────────────────────────
 function Wps2020Tab({ hostname, onHostnameChange }: { hostname: string; onHostnameChange: (v: string) => void }) {
+    const { t, i18n } = useTranslation(['admin'])
     const [installStatus, setInstallStatus] = useState<InstallStatus>('idle')
     const [installMessage, setInstallMessage] = useState('')
 
@@ -55,7 +57,10 @@ function Wps2020Tab({ hostname, onHostnameChange }: { hostname: string; onHostna
         try {
             const res = await fetch(`${SHEET_CHAT_SITE}/api/wps-addin/install`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-lang': i18n.language,
+                },
                 body: JSON.stringify({ hostname }),
             })
 
@@ -63,17 +68,17 @@ function Wps2020Tab({ hostname, onHostnameChange }: { hostname: string; onHostna
 
             if (result.data?.result === 'success') {
                 setInstallStatus('success')
-                setInstallMessage(result.data?.message || '安装完成！')
+                setInstallMessage(result.data?.message || t('add_in_wps.install_complete'))
             } else if (result.data?.result === 'script_required') {
                 setInstallStatus('error')
-                setInstallMessage(result.data?.message || '此平台不支持自动安装，请使用下方的脚本手动安装。')
+                setInstallMessage(result.data?.message || t('add_in_wps.platform_not_supported'))
             } else {
                 setInstallStatus('error')
-                setInstallMessage(result.message || '安装失败，请尝试下方的手动安装步骤。')
+                setInstallMessage(result.message || t('add_in_wps.install_failed'))
             }
         } catch (err: any) {
             setInstallStatus('error')
-            setInstallMessage(err.message || '网络错误，请确保服务器正在运行，然后尝试下方的手动安装步骤。')
+            setInstallMessage(err.message || t('add_in_wps.network_error'))
         }
     }
 
@@ -81,9 +86,9 @@ function Wps2020Tab({ hostname, onHostnameChange }: { hostname: string; onHostna
         <div className='flex flex-col space-y-8'>
             {/* One-click Install Section */}
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
-                <h2 className="text-xl font-semibold text-blue-800 mb-2">{'\u{1F680}'} 一键安装</h2>
+                <h2 className="text-xl font-semibold text-blue-800 mb-2">{'\u{1F680}'} {t('add_in_wps.one_click_install')}</h2>
                 <p className="text-blue-600 text-sm mb-4">
-                    自动将 WPS 加载项写入 publish.xml。请先确认上方的域名/端口配置正确。
+                    {t('add_in_wps.one_click_install_desc')}
                 </p>
                 <Button
                     onClick={handleOneClickInstall}
@@ -93,24 +98,24 @@ function Wps2020Tab({ hostname, onHostnameChange }: { hostname: string; onHostna
                     {installStatus === 'installing' ? (
                         <>
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            正在安装...
+                            {t('add_in_wps.installing')}
                         </>
                     ) : (
-                        '立即安装'
+                        t('add_in_wps.install_now')
                     )}
                 </Button>
 
                 {installStatus === 'installing' && (
                     <div className="mt-4 text-sm text-blue-600">
                         <Loader2 className="inline mr-1 h-3 w-3 animate-spin" />
-                        正在写入 publish.xml ...
+                        {t('add_in_wps.writing_publish_xml')}
                     </div>
                 )}
 
                 {installStatus === 'success' && (
                     <Alert className="mt-4 bg-green-50 border-green-200">
                         <CheckCircle2 className="h-4 w-4 text-green-600" />
-                        <AlertTitle className="text-green-800">安装成功</AlertTitle>
+                        <AlertTitle className="text-green-800">{t('add_in_wps.install_success')}</AlertTitle>
                         <AlertDescription className="text-green-700 text-sm whitespace-pre-line">
                             {installMessage}
                         </AlertDescription>
@@ -120,7 +125,7 @@ function Wps2020Tab({ hostname, onHostnameChange }: { hostname: string; onHostna
                 {installStatus === 'error' && (
                     <Alert className="mt-4 bg-yellow-50 border-yellow-200">
                         <XCircle className="h-4 w-4 text-yellow-600" />
-                        <AlertTitle className="text-yellow-800">自动安装不可用</AlertTitle>
+                        <AlertTitle className="text-yellow-800">{t('add_in_wps.auto_install_unavailable')}</AlertTitle>
                         <AlertDescription className="text-yellow-700 text-sm">
                             {installMessage}
                         </AlertDescription>
@@ -130,14 +135,14 @@ function Wps2020Tab({ hostname, onHostnameChange }: { hostname: string; onHostna
 
             <Card className="shadow-sm">
                 <CardHeader>
-                    <CardTitle className="text-xl">在线安装</CardTitle>
+                    <CardTitle className="text-xl">{t('add_in_wps.online_install')}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-6">
                     <div className="space-y-2">
-                        <Label htmlFor="hostname" className="text-sm font-semibold text-foreground/80">域名或 IP 地址</Label>
+                        <Label htmlFor="hostname" className="text-sm font-semibold text-foreground/80">{t('add_in_wps.hostname_label')}</Label>
                         <Input
                             id="hostname"
-                            placeholder="例如：http://localhost:3000 或 https://your-domain.com"
+                            placeholder={t('add_in_wps.hostname_placeholder')}
                             value={hostname}
                             onChange={(e) => onHostnameChange(e.target.value)}
                             className="max-w-md"
@@ -145,7 +150,7 @@ function Wps2020Tab({ hostname, onHostnameChange }: { hostname: string; onHostna
                     </div>
 
                     <div className="space-y-2 pt-2 border-t">
-                        <Label className="text-sm font-semibold text-foreground/80">安装链接：</Label>
+                        <Label className="text-sm font-semibold text-foreground/80">{t('add_in_wps.install_link')}</Label>
                         <div className="p-3 bg-secondary/30 rounded-md border text-sm break-all font-mono">
                             <a className='text-primary hover:underline hover:text-primary/80 transition-colors' href={`${hostname}/wps-doc/entry/publish.html`} target='_blank' rel="noreferrer">
                                 {`${hostname}/wps-doc/entry/publish.html`}
@@ -157,21 +162,21 @@ function Wps2020Tab({ hostname, onHostnameChange }: { hostname: string; onHostna
 
             <Card className="shadow-sm overflow-hidden">
                 <CardHeader className="bg-muted/30 border-b">
-                    <CardTitle className="text-xl">脚本安装 （Windows/Mac）</CardTitle>
+                    <CardTitle className="text-xl">{t('add_in_wps.script_install')}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-8 py-6">
                     <div className="flex items-center gap-2 p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-lg text-amber-800 dark:text-amber-200 text-sm">
                         <span className="flex-shrink-0 text-lg">💡</span>
-                        <p>在终端或 CMD 中复制并粘贴以下命令即可：</p>
+                        <p>{t('add_in_wps.script_tip')}</p>
                     </div>
 
                     <div className="space-y-6">
                         <div className="space-y-3">
                             <div className="flex items-center gap-2">
                                 <span className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">01</span>
-                                <h3 className="text-lg font-semibold capitalize">macOS (终端)</h3>
+                                <h3 className="text-lg font-semibold capitalize">{t('add_in_wps.macos_terminal')}</h3>
                             </div>
-                            <p className="text-sm text-muted-foreground ml-10">拷贝并粘贴以下命令到终端中：</p>
+                            <p className="text-sm text-muted-foreground ml-10">{t('add_in_wps.copy_paste_terminal')}</p>
                             <div className="ml-10">
                                 <CopyableCode code={macCommand} />
                             </div>
@@ -180,13 +185,13 @@ function Wps2020Tab({ hostname, onHostnameChange }: { hostname: string; onHostna
                         <div className="space-y-3">
                             <div className="flex items-center gap-2">
                                 <span className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">02</span>
-                                <h3 className="text-lg font-semibold capitalize">Windows (CMD)</h3>
+                                <h3 className="text-lg font-semibold capitalize">{t('add_in_wps.windows_cmd')}</h3>
                             </div>
                             <div className="ml-10 space-y-3">
                                 <p className="text-sm text-muted-foreground">
-                                    使用快捷键 <kbd className="px-2 py-1 rounded border bg-muted text-xs font-sans font-bold shadow-sm">Win + R</kbd> 打开运行窗口，输入 <code className="text-xs font-mono bg-muted-foreground/10 px-1.5 py-0.5 rounded font-bold">cmd</code> 并回车。
+                                    <span dangerouslySetInnerHTML={{ __html: t('add_in_wps.win_run_hint') }}></span>
                                 </p>
-                                <p className="text-sm">拷贝并粘贴以下命令到 CMD 中：</p>
+                                <p className="text-sm">{t('add_in_wps.copy_paste_cmd')}</p>
                                 <CopyableCode code={winCommand} />
                             </div>
                         </div>
@@ -194,9 +199,7 @@ function Wps2020Tab({ hostname, onHostnameChange }: { hostname: string; onHostna
 
                     <div className="bg-blue-50 dark:bg-blue-950/40 p-5 rounded-xl border border-blue-100 dark:border-blue-900/50 text-blue-900 dark:text-blue-100 text-sm relative overflow-hidden">
                         <div className="absolute top-0 left-0 w-1 h-full bg-blue-500" />
-                        <p className="leading-relaxed">
-                            命令执行完成以后，重新启动 <strong>WPS</strong>，如果出现授权弹窗，点击 <strong>确认</strong> 即可。稍等片刻，菜单栏中将出现 <strong>Sally</strong>。
-                        </p>
+                        <p className="leading-relaxed" dangerouslySetInnerHTML={{ __html: t('add_in_wps.restart_wps_tip') }}></p>
                     </div>
                 </CardContent>
             </Card>
@@ -208,6 +211,7 @@ function Wps2020Tab({ hostname, onHostnameChange }: { hostname: string; onHostna
 // WPS 2019+ Tab Content
 // ─────────────────────────────────────────────
 function Wps2019Tab({ hostname }: { hostname: string }) {
+    const { t, i18n } = useTranslation(['admin'])
     const [installStatus, setInstallStatus] = useState<InstallStatus>('idle')
     const [installMessage, setInstallMessage] = useState('')
     const [jspluginsXml, setJspluginsXml] = useState('')
@@ -217,7 +221,11 @@ function Wps2019Tab({ hostname }: { hostname: string }) {
     useEffect(() => {
         const fetchContent = async () => {
             try {
-                const res = await fetch(`${SHEET_CHAT_SITE}/api/wps-addin/jsplugins-xml?hostname=${encodeURIComponent(hostname)}`)
+                const res = await fetch(`${SHEET_CHAT_SITE}/api/wps-addin/jsplugins-xml?hostname=${encodeURIComponent(hostname)}`, {
+                    headers: {
+                        'x-lang': i18n.language,
+                    },
+                })
                 const result = await res.json()
                 if (result.data) {
                     setJspluginsXml(result.data.jspluginsXml)
@@ -237,7 +245,10 @@ function Wps2019Tab({ hostname }: { hostname: string }) {
         try {
             const res = await fetch(`${SHEET_CHAT_SITE}/api/wps-addin/install-wps2019`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-lang': i18n.language,
+                },
                 body: JSON.stringify({ hostname }),
             })
 
@@ -245,17 +256,17 @@ function Wps2019Tab({ hostname }: { hostname: string }) {
 
             if (result.data?.result === 'success') {
                 setInstallStatus('success')
-                setInstallMessage(result.data?.message || '安装完成！')
+                setInstallMessage(result.data?.message || t('add_in_wps.install_complete'))
             } else if (result.data?.result === 'script_required') {
                 setInstallStatus('error')
-                setInstallMessage(result.data?.message || '此平台不支持自动安装，请使用下方的脚本手动安装。')
+                setInstallMessage(result.data?.message || t('add_in_wps.platform_not_supported'))
             } else {
                 setInstallStatus('error')
-                setInstallMessage(result.message || '安装失败，请尝试下方的手动安装步骤。')
+                setInstallMessage(result.message || t('add_in_wps.install_failed'))
             }
         } catch (err: any) {
             setInstallStatus('error')
-            setInstallMessage(err.message || '网络错误，请确保服务器正在运行，然后尝试下方的手动安装步骤。')
+            setInstallMessage(err.message || t('add_in_wps.network_error'))
         }
     }
 
@@ -298,20 +309,20 @@ pause`
         <div className='flex flex-col space-y-8'>
             {/* Description */}
             <div className="bg-purple-50 border border-purple-200 rounded-lg p-6">
-                <h2 className="text-xl font-semibold text-purple-800 mb-2">WPS 2019+ 插件安装</h2>
+                <h2 className="text-xl font-semibold text-purple-800 mb-2">{t('add_in_wps.wps2019_title')}</h2>
                 <p className="text-purple-600 text-sm mb-2">
-                    WPS 2019 版本不支持 publish.xml 方式，需要通过 <code className="text-xs font-mono bg-purple-100 px-1.5 py-0.5 rounded">oem.ini</code> 配置文件加载插件。
+                    {t('add_in_wps.wps2019_desc')}
                 </p>
                 <p className="text-purple-600 text-sm">
-                    配置方式：在 <code className="text-xs font-mono bg-purple-100 px-1.5 py-0.5 rounded">oem.ini</code> 中设置 <code className="text-xs font-mono bg-purple-100 px-1.5 py-0.5 rounded">JSPluginsServer</code> 指向 <code className="text-xs font-mono bg-purple-100 px-1.5 py-0.5 rounded">jsplugins.xml</code> 的地址。
+                    {t('add_in_wps.wps2019_config')}
                 </p>
             </div>
 
             {/* One-click Install Section */}
             <div className="bg-purple-50 border border-purple-200 rounded-lg p-6">
-                <h2 className="text-xl font-semibold text-purple-800 mb-2">{'\u{1F680}'} 一键安装</h2>
+                <h2 className="text-xl font-semibold text-purple-800 mb-2">{'\u{1F680}'} {t('add_in_wps.one_click_install')}</h2>
                 <p className="text-purple-600 text-sm mb-4">
-                    自动查找 WPS Office 安装目录并写入 oem.ini 配置文件。
+                    {t('add_in_wps.wps2019_auto_desc')}
                 </p>
                 <Button
                     onClick={handleOneClickInstall}
@@ -321,24 +332,24 @@ pause`
                     {installStatus === 'installing' ? (
                         <>
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            正在安装...
+                            {t('add_in_wps.installing')}
                         </>
                     ) : (
-                        '立即安装'
+                        t('add_in_wps.install_now')
                     )}
                 </Button>
 
                 {installStatus === 'installing' && (
                     <div className="mt-4 text-sm text-purple-600">
                         <Loader2 className="inline mr-1 h-3 w-3 animate-spin" />
-                        正在写入 oem.ini ...
+                        {t('add_in_wps.writing_oem_ini')}
                     </div>
                 )}
 
                 {installStatus === 'success' && (
                     <Alert className="mt-4 bg-green-50 border-green-200">
                         <CheckCircle2 className="h-4 w-4 text-green-600" />
-                        <AlertTitle className="text-green-800">安装成功</AlertTitle>
+                        <AlertTitle className="text-green-800">{t('add_in_wps.install_success')}</AlertTitle>
                         <AlertDescription className="text-green-700 text-sm whitespace-pre-line">
                             {installMessage}
                         </AlertDescription>
@@ -348,7 +359,7 @@ pause`
                 {installStatus === 'error' && (
                     <Alert className="mt-4 bg-yellow-50 border-yellow-200">
                         <XCircle className="h-4 w-4 text-yellow-600" />
-                        <AlertTitle className="text-yellow-800">自动安装不可用</AlertTitle>
+                        <AlertTitle className="text-yellow-800">{t('add_in_wps.auto_install_unavailable')}</AlertTitle>
                         <AlertDescription className="text-yellow-700 text-sm">
                             {installMessage}
                         </AlertDescription>
@@ -359,11 +370,11 @@ pause`
             {/* Preview: jsplugins.xml */}
             <Card className="shadow-sm overflow-hidden">
                 <CardHeader className="bg-muted/30 border-b">
-                    <CardTitle className="text-xl">jsplugins.xml 预览</CardTitle>
+                    <CardTitle className="text-xl">{t('add_in_wps.jsplugins_preview')}</CardTitle>
                 </CardHeader>
                 <CardContent className="py-4">
                     <p className="text-sm text-muted-foreground mb-3">
-                        WPS 2019+ 通过 <code className="text-xs font-mono bg-muted-foreground/10 px-1.5 py-0.5 rounded">JSPluginsServer</code> 从以下 URL 加载此文件：
+                        {t('add_in_wps.jsplugins_desc')}
                     </p>
                     <div className="p-3 bg-secondary/30 rounded-md border text-sm break-all font-mono mb-4">
                         <a className='text-primary hover:underline hover:text-primary/80 transition-colors' href={`${hostname}/api/wps-addin/jsplugins.xml`} target='_blank' rel="noreferrer">
@@ -377,11 +388,11 @@ pause`
             {/* Preview: oem.ini */}
             <Card className="shadow-sm overflow-hidden">
                 <CardHeader className="bg-muted/30 border-b">
-                    <CardTitle className="text-xl">oem.ini 配置</CardTitle>
+                    <CardTitle className="text-xl">{t('add_in_wps.oem_ini_config')}</CardTitle>
                 </CardHeader>
                 <CardContent className="py-4">
                     <p className="text-sm text-muted-foreground mb-3">
-                        将此文件放到 WPS Office 安装目录的 <code className="text-xs font-mono bg-muted-foreground/10 px-1.5 py-0.5 rounded">office6/cfgs/</code> 文件夹下：
+                        {t('add_in_wps.oem_ini_desc')}
                     </p>
                     {oemIni && <CopyableCode code={oemIni} />}
                 </CardContent>
@@ -390,21 +401,21 @@ pause`
             {/* Manual Script Installation */}
             <Card className="shadow-sm overflow-hidden">
                 <CardHeader className="bg-muted/30 border-b">
-                    <CardTitle className="text-xl">脚本安装 （Windows/Mac）</CardTitle>
+                    <CardTitle className="text-xl">{t('add_in_wps.script_install')}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-8 py-6">
                     <div className="flex items-center gap-2 p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-lg text-amber-800 dark:text-amber-200 text-sm">
                         <span className="flex-shrink-0 text-lg">💡</span>
-                        <p>如果一键安装不可用，请在终端或 CMD 中复制并粘贴以下命令：</p>
+                        <p>{t('add_in_wps.script_alt_tip')}</p>
                     </div>
 
                     <div className="space-y-6">
                         <div className="space-y-3">
                             <div className="flex items-center gap-2">
                                 <span className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">01</span>
-                                <h3 className="text-lg font-semibold capitalize">macOS (终端)</h3>
+                                <h3 className="text-lg font-semibold capitalize">{t('add_in_wps.macos_terminal')}</h3>
                             </div>
-                            <p className="text-sm text-muted-foreground ml-10">拷贝并粘贴以下命令到终端中：</p>
+                            <p className="text-sm text-muted-foreground ml-10">{t('add_in_wps.copy_paste_terminal')}</p>
                             <div className="ml-10">
                                 <CopyableCode code={macManualCommand} />
                             </div>
@@ -413,13 +424,13 @@ pause`
                         <div className="space-y-3">
                             <div className="flex items-center gap-2">
                                 <span className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">02</span>
-                                <h3 className="text-lg font-semibold capitalize">Windows (CMD)</h3>
+                                <h3 className="text-lg font-semibold capitalize">{t('add_in_wps.windows_cmd')}</h3>
                             </div>
                             <div className="ml-10 space-y-3">
                                 <p className="text-sm text-muted-foreground">
-                                    使用快捷键 <kbd className="px-2 py-1 rounded border bg-muted text-xs font-sans font-bold shadow-sm">Win + R</kbd> 打开运行窗口，输入 <code className="text-xs font-mono bg-muted-foreground/10 px-1.5 py-0.5 rounded font-bold">cmd</code> 并回车。
+                                    <span dangerouslySetInnerHTML={{ __html: t('add_in_wps.win_run_hint') }}></span>
                                 </p>
-                                <p className="text-sm">拷贝并粘贴以下命令到 CMD 中：</p>
+                                <p className="text-sm">{t('add_in_wps.copy_paste_cmd')}</p>
                                 <CopyableCode code={winManualCommand} />
                             </div>
                         </div>
@@ -427,9 +438,7 @@ pause`
 
                     <div className="bg-purple-50 dark:bg-purple-950/40 p-5 rounded-xl border border-purple-100 dark:border-purple-900/50 text-purple-900 dark:text-purple-100 text-sm relative overflow-hidden">
                         <div className="absolute top-0 left-0 w-1 h-full bg-purple-500" />
-                        <p className="leading-relaxed">
-                            命令执行完成以后，重新启动 <strong>WPS</strong>，稍等片刻后将出现 <strong>Sally</strong> 工具栏。
-                        </p>
+                        <p className="leading-relaxed" dangerouslySetInnerHTML={{ __html: t('add_in_wps.restart_wps2019_tip') }}></p>
                     </div>
                 </CardContent>
             </Card>
@@ -441,6 +450,7 @@ pause`
 // Main Page
 // ─────────────────────────────────────────────
 export default function WpsAddinPage(props: { hideBack?: boolean }) {
+    const { t } = useTranslation(['admin'])
     const { hideBack } = props;
     const navigate = useNavigate();
     const [displayBack] = useState(!hideBack);
@@ -460,24 +470,10 @@ export default function WpsAddinPage(props: { hideBack?: boolean }) {
                 <div className="container mx-auto py-8 max-w-4xl px-4">
                     <div className="flex justify-between items-center mb-8">
                         <div>
-                            <h1 className="text-3xl font-bold tracking-tight">WPS 加载项</h1>
-                            <p className="text-muted-foreground mt-1">在本地或服务器上配置并安装 WPS Office 加载项。</p>
+                            <h1 className="text-3xl font-bold tracking-tight">{t('add_in_wps.title')}</h1>
+                            <p className="text-muted-foreground mt-1">{t('add_in_wps.description')}</p>
                         </div>
                     </div>
-                    {/* <Tabs defaultValue="wps2020" className="w-full">
-                        <TabsList className="mb-6">
-                            <TabsTrigger value="wps2020">WPS 2020+</TabsTrigger>
-                            <TabsTrigger value="wps2019">WPS 2019+</TabsTrigger>
-                        </TabsList>
-
-                        <TabsContent value="wps2020">
-                            <Wps2020Tab hostname={hostname} onHostnameChange={setHostname} />
-                        </TabsContent>
-
-                        <TabsContent value="wps2019">
-                            <Wps2019Tab hostname={hostname} />
-                        </TabsContent>
-                    </Tabs> */}
                      <Wps2020Tab hostname={hostname} onHostnameChange={setHostname} />
                 </div>
             </div>

@@ -2,6 +2,7 @@ import React from 'react';
 import { Settings, FileCode, Puzzle, Wand2, BrainCircuit, ChevronLeft, Sliders, ScrollText } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 
 type AdminTab = 'models' | 'add-in-office' | 'add-in-wps' | 'skills' | 'memories' | 'config' | 'licenses';
 
@@ -12,18 +13,19 @@ interface NavItem {
     path: string;
 }
 
-const navItems: NavItem[] = [
-    { id: 'models', label: '模型', icon: <Settings className="h-5 w-5" />, path: '/admin/models' },
-    { id: 'skills', label: '技能', icon: <Wand2 className="h-5 w-5" />, path: '/admin/skills' },
-    { id: 'memories', label: '记忆', icon: <BrainCircuit className="h-5 w-5" />, path: '/admin/memories' },
-    { id: 'config', label: '配置', icon: <Sliders className="h-5 w-5" />, path: '/admin/config' },
-    { id: 'add-in-office', label: 'Office 插件', icon: <FileCode className="h-5 w-5" />, path: '/admin/add-in-office' },
-    { id: 'add-in-wps', label: 'WPS 插件', icon: <Puzzle className="h-5 w-5" />, path: '/admin/add-in-wps' },
-    { id: 'licenses', label: 'Licenses', icon: <ScrollText className="h-5 w-5" />, path: '/admin/licenses' },
-];
-
 export default function AdminPage() {
+    const { t } = useTranslation(['admin', 'base']);
     const navigate = useNavigate();
+
+    const navItems: NavItem[] = [
+        { id: 'models', label: t('admin.models'), icon: <Settings className="h-5 w-5" />, path: '/admin/models' },
+        // { id: 'skills', label: '技能', icon: <Wand2 className="h-5 w-5" />, path: '/admin/skills' },
+        { id: 'memories', label: t('admin.memories'), icon: <BrainCircuit className="h-5 w-5" />, path: '/admin/memories' },
+        { id: 'config', label: t('admin.config'), icon: <Sliders className="h-5 w-5" />, path: '/admin/config' },
+        { id: 'add-in-office', label: t('admin.add_in_office'), icon: <FileCode className="h-5 w-5" />, path: '/admin/add-in-office' },
+        { id: 'add-in-wps', label: t('admin.add_in_wps'), icon: <Puzzle className="h-5 w-5" />, path: '/admin/add-in-wps' },
+        { id: 'licenses', label: t('admin.licenses'), icon: <ScrollText className="h-5 w-5" />, path: '/admin/licenses' },
+    ];
 
     return (
         <div className="flex h-screen w-full bg-background overflow-hidden">
@@ -34,11 +36,11 @@ export default function AdminPage() {
                     <button
                         onClick={() => navigate('/')}
                         className="p-1 rounded-md hover:bg-accent hover:text-accent-foreground transition-colors"
-                        title="Back"
+                        title={t('base:common.back')}
                     >
                         <ChevronLeft className="h-5 w-5" />
                     </button>
-                    <h2 className="text-lg font-semibold">设置</h2>
+                    <h2 className="text-lg font-semibold">{t('admin.title')}</h2>
                 </div>
 
                 {/* Navigation */}

@@ -335,5 +335,14 @@
   "sheet.context.suggestions": "Vorschläge",
   "sheet.menu.data_context": "Datenkontext",
   "sheet.menu.data_context_tip": "Zeigen Sie den Datenkontext des aktuellen Chats an",
-  "slide.generate_completed": "Folienerstellung abgeschlossen"
+  "slide.generate_completed": "Folienerstellung abgeschlossen",
+  "common.browse": "Durchsuchen",
+  "common.browse_folder": "Ordner durchsuchen",
+  "common.edit_project_desc": "Projektname und Ordnerpfad aktualisieren.",
+  "common.folder_selected_hint": "Dateien in diesem Ordner sind als Projektdateien zugänglich.",
+  "common.open_file_failed": "Datei öffnen fehlgeschlagen",
+  "common.open_file_failed_desc": "Diese Datei kann nicht mit der Standardanwendung des Systems geöffnet werden.",
+  "common.project_settings": "Projekteinstellungen",
+  "common.update_project_failed": "Aktualisierung fehlgeschlagen",
+  "common.update_project_failed_desc": "Aktualisierung der Projekteinstellungen fehlgeschlagen. Bitte versuchen Sie es erneut."
 }

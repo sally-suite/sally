@@ -19,6 +19,10 @@ const SALLY_ROOT = path.join(os.homedir(), '.Sally');
  * Prevents path traversal attacks.
  */
 function validatePathSafe(requestPath: string): string {
+    // If already an absolute path within SALLY_ROOT, use it directly
+    if (path.isAbsolute(requestPath) && requestPath.startsWith(SALLY_ROOT)) {
+        return requestPath;
+    }
     const sanitized = requestPath.replace(/^\//, '');
     const resolved = path.resolve(SALLY_ROOT, sanitized);
     if (!resolved.startsWith(SALLY_ROOT)) {
@@ -41,7 +45,7 @@ async function readDirRecursive(dir: string): Promise<FileEntry[]> {
     for (const item of items) {
         const fullPath = path.join(dir, item.name);
         const relativePath = toRelativePath(fullPath);
-        const entry: FileEntry = { name: item.name, path: relativePath, isDirectory: item.isDirectory() };
+        const entry: FileEntry = { name: item.name, path: item.isDirectory() ? relativePath : fullPath, isDirectory: item.isDirectory() };
         if (!item.isDirectory()) {
             try {
                 const stat = await fs.stat(fullPath);
@@ -83,7 +87,7 @@ export async function sallyFileRoutes(fastify: FastifyInstance) {
             entries = items.map((item) => {
                 const fullPath = path.join(resolvedPath, item.name);
                 const relativePath = toRelativePath(fullPath);
-                const entry: FileEntry = { name: item.name, path: relativePath, isDirectory: item.isDirectory() };
+                const entry: FileEntry = { name: item.name, path: item.isDirectory() ? relativePath : fullPath, isDirectory: item.isDirectory() };
                 if (!item.isDirectory()) {
                     try {
                         const s = fsSync.statSync(fullPath);
@@ -140,7 +144,7 @@ export async function sallyFileRoutes(fastify: FastifyInstance) {
         return { code: 0, data: null, message: 'File written successfully' };
     });
 
-    // POST /api/sally-file/delete — delete a file
+    // POST /api/sally-file/delete — delete a file or directory
     fastify.post('/delete', async (request, reply) => {
         const email = request.userEmail;
         if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
@@ -149,8 +153,13 @@ export async function sallyFileRoutes(fastify: FastifyInstance) {
         if (!filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing filePath' });
 
         const resolvedPath = validatePathSafe(filePath);
-        await fs.unlink(resolvedPath);
-        return { code: 0, data: null, message: 'File deleted successfully' };
+        const stat = await fs.stat(resolvedPath);
+        if (stat.isDirectory()) {
+            await fs.rm(resolvedPath, { recursive: true, force: true });
+        } else {
+            await fs.unlink(resolvedPath);
+        }
+        return { code: 0, data: null, message: 'Deleted successfully' };
     });
 
     // POST /api/sally-file/mkdir — create a directory

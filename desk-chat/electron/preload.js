@@ -55,20 +55,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
         }
     },
     /**
-     * Listen for update-available events from the main process.
-     * @param {function} callback - Called with { currentVersion, latestVersion, downloadUrl, releaseNotes }
-     * @returns {function} A cleanup function to remove the listener.
+     * Get the current app version.
+     * @returns {Promise<string>} The app version string (e.g. '1.26.0')
      */
-    onUpdateAvailable: (callback) => {
-        const handler = (_event, data) => callback(data);
-        ipcRenderer.on('update-available', handler);
-        return () => ipcRenderer.removeListener('update-available', handler);
-    },
-    /**
-     * Notify the main process of a language change so version check uses the correct language.
-     * @param {string} lang - Language code (e.g. 'en-US', 'zh-CN', 'ja')
-     */
-    setLanguage: (lang) => {
-        ipcRenderer.send('set-language', lang);
-    }
+    getVersion: () => ipcRenderer.invoke('app:getVersion')
 });
