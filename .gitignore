@@ -139,5 +139,10 @@ desk-chat/server/public/lib/pyodide
 access_keys.json
 license*.txt
 
+# Packaged binary/archive files
+desk-chat/pack/**/*.dmg
+desk-chat/pack/**/*.iso
+desk-chat/pack/**/*.zip
+
 .github/
 .vscode/
