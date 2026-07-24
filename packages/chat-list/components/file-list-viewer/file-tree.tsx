@@ -13,6 +13,7 @@ import {
     ExternalLink,
     List,
     ListTree,
+    Check,
 } from "lucide-react";
 import Tooltip from 'chat-list/components/tooltip';
 import { cn } from 'chat-list/lib/utils';
@@ -188,16 +189,21 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
 
             {/* checkbox (files only) */}
             {!entry.isDirectory && (
-                <input
-                    type="checkbox"
-                    checked={isSelected}
-                    onChange={(e) => {
+                <button
+                    type="button"
+                    onClick={(e) => {
                         e.stopPropagation();
                         onToggleSelect(entry.path);
                     }}
-                    onClick={(e) => e.stopPropagation()}
-                    className="h-3 w-3 rounded border-gray-300 dark:border-slate-600 dark:bg-slate-900 text-primary focus:ring-primary cursor-pointer flex-shrink-0"
-                />
+                    className={cn(
+                        "h-3 w-3 rounded border flex items-center justify-center flex-shrink-0 transition-colors cursor-pointer",
+                        isSelected
+                            ? "bg-primary border-primary"
+                            : "border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900"
+                    )}
+                >
+                    {isSelected && <Check className="h-2 w-2 text-white stroke-[3]" />}
+                </button>
             )}
 
             {/* name */}

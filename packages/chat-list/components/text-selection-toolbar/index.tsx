@@ -11,7 +11,7 @@ const TextSelectionToolbar = () => {
     const [showToolbar, setShowToolbar] = useState(false);
     const [position, setPosition] = useState({ x: 0, y: 0 });
     const [selectedText, setSelectedText] = useState('');
-    const { setDataContext, docType } = useChatState();
+    const { mergeDataContextItems, docType } = useChatState();
     const toolbarRef = useRef(null);
 
     useEffect(() => {
@@ -111,7 +111,7 @@ const TextSelectionToolbar = () => {
     };
 
     const onQuote = () => {
-        setDataContext(selectedText);
+        mergeDataContextItems?.([{ type: 'selected_text', data: selectedText }]);
         setShowToolbar(false);
     };
 

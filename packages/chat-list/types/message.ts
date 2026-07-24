@@ -1,4 +1,5 @@
 import { GptModel, Role, ToolFunction } from "./chat";
+import { DataContextItem } from "./plugin";
 
 export type Sender = {
   name: string;
@@ -41,6 +42,7 @@ export interface IChatMessage {
   text?: string;
   card?: React.ReactNode;
   context?: string;
+  contextItems?: DataContextItem[];
   tool?: {
     status: 'running' | 'success' | 'failed';
     text: string;

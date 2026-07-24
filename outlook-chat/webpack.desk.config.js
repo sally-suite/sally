@@ -147,7 +147,8 @@ module.exports = async (env, options) => {
     },
     resolve: {
       mainFields: ["main", "module"],
-      extensions: [...ExtArray, ".tsx", ".ts", ".js", ".md"],
+      extensions: [
+        ...ExtArray, ".tsx", ".ts", ".js", ".md"],
       fallback: {
         os: require.resolve("os-browserify/browser"),
         buffer: false,

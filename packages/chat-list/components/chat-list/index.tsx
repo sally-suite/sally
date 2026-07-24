@@ -131,7 +131,7 @@ const App = (props: IChatListProps) => {
     if (msg.context) {
       let ContextElement;
       try {
-        ContextElement = plugin?.renderMessageContext?.(msg.context);
+        ContextElement = plugin?.renderMessageContext?.(msg.context, msg.contextItems);
       } catch (e) {
         console.error(e);
       }
@@ -352,7 +352,7 @@ const App = (props: IChatListProps) => {
           onChange={setText}
           inputOptions={{
             rows: 2,
-            disabled: typing,
+            disabled: typing || status !== 'done',
             autoSize: true,
           }}
           // leftActions={[

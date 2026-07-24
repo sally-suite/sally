@@ -30,6 +30,7 @@ export interface IChatRequest {
   stream?: boolean;
   response_format?: { type: string };
   enable_thinking?: boolean;
+  reasoning_effort?: string;
 }
 
 

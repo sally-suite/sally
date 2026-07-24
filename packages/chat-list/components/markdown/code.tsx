@@ -85,7 +85,7 @@ export const Code = (props: any) => {
 
     return (
         <div className="relative py-2 rounded" style={{ width: 'auto' }}>
-            <div className='p-1 rounded bg-[#f6f8fa] dark:bg-slate-950 border border-gray-200 dark:border-slate-700'>
+            <div className='p-0 rounded bg-[#f6f8fa] dark:bg-slate-950 border border-gray-200 dark:border-slate-700'>
                 <CodeHeader
                     language={language}
                     expand={expand}
@@ -98,7 +98,7 @@ export const Code = (props: any) => {
                 <div className={cn('relative overflow-y-hidden', !expand && 'dark:bg-black')} style={{ maxHeight: expand ? 'none' : MAX_HEIGHT, backgroundColor: expand ? undefined : 'transparent' }}>
                     <pre
                         ref={codeBodyRef}
-                        className='bg-[#f6f8fa] dark:bg-slate-950 m-0 pt-1'
+                        className='bg-[#f6f8fa] dark:bg-slate-900 m-0'
                         style={{
                             position: expand ? 'static' : 'absolute',
                             bottom: 0,
@@ -152,7 +152,7 @@ const CodeHeader: React.FC<{
     );
 
     return (
-        <div className='flex flex-row justify-between hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors duration-200'>
+        <div className='flex flex-row p-1 justify-between hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors duration-200'>
             <div className='flex flex-row items-center flex-1 cursor-pointer' onClick={onToggle}>
                 <span className='h-5 w-5 border border-slate-200 dark:border-slate-600 rounded-[4px] flex justify-center items-center'>
                     <ChevronUp className={cn('text-[#1f2937] dark:text-slate-300 transition-transform', expand ? 'rotate-180' : '')} />

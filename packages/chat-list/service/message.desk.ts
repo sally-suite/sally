@@ -50,6 +50,7 @@ export const chat = async (params: IChatBody, callback?: (done: boolean, result:
     if (typeof tarEnableThinking == 'undefined') {
         tarEnableThinking = modelParams.enable_thinking;
     }
+    const tarReasoningEffort = modelParams.reasoning_effort;
     const chatBody: IChatBody = {
         ...params,
         model: tarModel,
@@ -59,6 +60,7 @@ export const chat = async (params: IChatBody, callback?: (done: boolean, result:
     }
     if (tarEnableThinking) {
         chatBody.enable_thinking = true;
+        chatBody.reasoning_effort = tarReasoningEffort || 'medium';
     }
     if (!stream) {
         return chatJson(chatBody);

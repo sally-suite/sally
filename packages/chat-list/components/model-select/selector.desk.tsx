@@ -195,7 +195,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
         <div className="w-full max-w-md">
             <Popover open={open} onOpenChange={setOpen}>
                 <PopoverTrigger asChild >
-                    <Button variant="ghost" className={cn("flex items-center justify-start h-6 px-2 min-w-[90px] max-w-[160px] rounded-full", className)}>
+                    <Button variant="ghost" className={cn("flex items-center justify-start h-6 px-2 min-w-[90px] max-w-[150px] rounded-full", className)}>
                         <Tooltip tip={model} className='flex-1'>
                             <span className="truncate text-left">
                                 {selectedModel ? `${selectedModel}` : "Select a model"}
@@ -203,7 +203,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                         </Tooltip>
                         <ChevronDown
                             className={cn(
-                                "ml-2 h-4 w-4 shrink-0 opacity-50 transition-transform duration-200 ease-in-out ",
+                                "ml-1 h-4 w-4 shrink-0 opacity-50 transition-transform duration-200 ease-in-out ",
                                 open ? "rotate-180" : ""
                             )} />
                     </Button>

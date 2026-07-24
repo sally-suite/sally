@@ -94,8 +94,6 @@ const TextInput = React.forwardRef<InputRef, InputProps>(function Input(props, r
             inputRef.current.style.height = 'auto';
             inputRef.current.rows = rows;
         }
-
-
     }, [inputValue]);
 
     useEffect(() => {
@@ -114,6 +112,7 @@ const TextInput = React.forwardRef<InputRef, InputProps>(function Input(props, r
             inputRef.current.style.height = 'auto';
         }
     }, [rest.disabled]);
+
     return (
         <div className="flex flex-col">
             {multiline ? (

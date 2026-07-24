@@ -1,6 +1,7 @@
 import useMessages from 'chat-list/hook/useMesssages';
 import {
   ChatState,
+  DataContextItem,
   DocType,
   IChatPlugin,
   IChatStatus,
@@ -72,7 +73,7 @@ const ChatContext = createContext<Partial<ChatState>>({
   mute: false,
   model: DEFAULT_MODEL,
   dataAsContext: true,
-  dataContext: '',
+  dataContextItems: [],
   tools: [],
   preview: null,
   currentProject: null,
@@ -114,7 +115,34 @@ const ChatProvider = ({
   const { currentProject, setCurrentProject, projects, setProjects, loading: projectsLoading, loadProjects } = useProject();
   const { prompts, loadPrompts } = usePrompts(docType);
   const { value: dataAsContext, setValue: setDataAsContext } = useLocalStore<boolean>('sheet-chat-data-context', true);
-  const [dataContext, setDataContext] = useState('');
+  const [dataContextItems, setDataContextItems] = useState<DataContextItem[]>([]);
+
+  // 按 type+data 组合键去重合并：同 (type, data) 替换，不同键追加保留。
+  // 去重键 = type + JSON.stringify(data)
+  const mergeDataContextItems = useCallback((newItems: DataContextItem[]) => {
+    setDataContextItems(prev => {
+      const keyMap = new Map<string, DataContextItem>();
+      for (const item of prev) {
+        const key = item.type + '::' + JSON.stringify(item.data);
+        keyMap.set(key, item);
+      }
+      for (const item of newItems) {
+        const key = item.type + '::' + JSON.stringify(item.data);
+        keyMap.set(key, item);
+      }
+      return Array.from(keyMap.values());
+    });
+  }, []);
+
+  // 按 type 移除指定类型的所有上下文
+  const removeDataContextItemByType = useCallback((type: string) => {
+    setDataContextItems(prev => prev.filter(item => item.type !== type));
+  }, []);
+
+  // 按索引移除单项
+  const removeDataContextItemByIndex = useCallback((index: number) => {
+    setDataContextItems(prev => prev.filter((_, i) => i !== index));
+  }, []);
   const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useAgentTools(plugin, plugins, docType, tools);
   const [replies, setReplies] = useState([]);
   const [viewMode, setViewMode] = useState<'linear' | 'tree'>('linear');
@@ -281,6 +309,8 @@ const ChatProvider = ({
       setTasks([]);
       setLocalStore('siege-tasks', null);
       setViewMode('linear');
+      setTyping(false);
+      setStatus('done');
     } catch (e) {
       console.log(e);
     }
@@ -396,9 +426,15 @@ const ChatProvider = ({
         //   }
         // }
 
-        if (dataContext) {
-          message.context = dataContext;//`(For reference only: prject folder = ${dataContext})\n\n---`;
-          setDataContext('');
+        if (dataContextItems.length > 0) {
+          const contextStr = dataContextItems.map(item => {
+            const hint = item.hint ? `Hint: ${item.hint}\n` : '';
+            const dataStr = typeof item.data === 'string' ? item.data : JSON.stringify(item.data, null, 2);
+            return `[Context Type: ${item.type}]\n${hint}${dataStr}`;
+          }).join('\n\n---\n\n');
+          message.context = contextStr;
+          message.contextItems = [...dataContextItems];
+          setDataContextItems([]);
         }
         currentAppend(message);
 
@@ -475,7 +511,7 @@ const ChatProvider = ({
       publish(message);
     }, 0);
 
-  }, [model, plugins, dataContext, user]);
+  }, [model, plugins, dataContextItems, user]);
 
 
   const subscribeMessage = useCallback(() => {
@@ -511,7 +547,7 @@ const ChatProvider = ({
         await plugin.onReceive(message);
 
         // check points, if points < 0, show message to user
-      } catch (e) {
+      } catch (e:any) {
         console.error(e);
         logEvent('exception', {
           'agent': plugin.action,
@@ -830,8 +866,11 @@ const ChatProvider = ({
     setEnableThinking,
     dataAsContext,
     setDataAsContext,
-    dataContext,
-    setDataContext,
+    dataContextItems,
+    setDataContextItems,
+    mergeDataContextItems,
+    removeDataContextItemByType,
+    removeDataContextItemByIndex,
     tools,
     agentTools,
     colAgents,

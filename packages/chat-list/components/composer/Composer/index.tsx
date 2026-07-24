@@ -163,6 +163,11 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     const handleInputKeyDown = useCallback(
       (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
 
+        // 如果正在 IME 组合输入（如中文输入法），不处理键盘事件，避免拼音被发送
+        if (e.nativeEvent.isComposing) {
+          return;
+        }
+
         if (!e.shiftKey && e.key == "Tab") {
           const output = completeTextWithMetion(mentions, text, cursorPosition);
           if (output) {

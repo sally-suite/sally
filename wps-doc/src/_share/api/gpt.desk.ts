@@ -29,7 +29,10 @@ class GptServiceMock implements IGptService {
             });
             let result;
             if (res.choices.length > 0) {
-                result = res.choices[0].message;
+                result = {
+                    ...res.choices[0].message,
+                    finish_reason: res.choices[0].finish_reason,
+                };
             } else {
                 result = {
                     content: '',
@@ -77,6 +80,10 @@ class GptServiceMock implements IGptService {
                         res.delta.content = choice.delta?.content;
                     } else {
                         res.delta.content = '';
+                    }
+
+                    if (choice.finish_reason != undefined) {
+                        res.finish_reason = choice.finish_reason;
                     }
 
                     if (choice.delta?.images != undefined) {

@@ -14,7 +14,7 @@ const imageCache = new Map<string, string>();
 
 export default function Image(props: any) {
     const { src, ...rest } = props;
-    const { docType, plugins, setFileList, setText,setDataContext } = useChatState();
+    const { docType, plugins, setFileList, setText, mergeDataContextItems } = useChatState();
     const image = useRef(null);
     const [loading, setLoading] = useState(true);
     const [hover, setHover] = useState(false);
@@ -88,7 +88,7 @@ export default function Image(props: any) {
        
         let imageData = props.src;
         if(docType=='chat'){
-            setDataContext(decodeURIComponent(props.src));
+            mergeDataContextItems?.([{ type: 'selected_text', data: decodeURIComponent(props.src), hint: 'Image source context' }]);
             return;
         }
         // 如果src是http开头，需要先下载

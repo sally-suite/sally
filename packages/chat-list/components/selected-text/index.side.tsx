@@ -11,11 +11,12 @@ interface ISelectedTextProps {
 
 export default function index(props: ISelectedTextProps) {
     const { onSelect } = props;
-    // const { t } = useTranslation();
-    // const [text, setText] = useState('');
     const { setFileList, fileList, messages } = useChatState();
     const lastText = useRef({ text: '' });
-    const { setDataContext, dataContext } = useChatState();
+    const { dataContextItems, mergeDataContextItems, removeDataContextItemByType } = useChatState();
+
+    const selectedTextItem = dataContextItems?.find(item => item.type === 'selected_text');
+    const textContent = selectedTextItem?.data ? String(selectedTextItem.data) : '';
 
     const unregist = useRef(null);
     const updateContext = async () => {
@@ -29,23 +30,34 @@ export default function index(props: ISelectedTextProps) {
         if (selectedText) {
             data += `${selectedText}`;
         }
-        // setText(selectedText);
-        setDataContext(data);
+        if (data) {
+            mergeDataContextItems?.([{
+                type: 'selected_text',
+                data,
+                hint: 'The user selected this text in the page.'
+            }]);
+        } else {
+            removeDataContextItemByType?.('selected_text');
+        }
     };
     async function init() {
         unregist.current = await docApi.registSelectEvent(async (text: string, type: 'text' | 'image' = 'text') => {
-            // console.log('select text', text, type);
             if (type === 'text') {
                 if (lastText.current.text === text) {
                     return;
                 }
                 lastText.current.text = text;
-                setDataContext(text);
-                // setText(text as string);
+                if (text) {
+                    mergeDataContextItems?.([{
+                        type: 'selected_text',
+                        data: text,
+                        hint: 'The user selected this text in the page.'
+                    }]);
+                } else {
+                    removeDataContextItemByType?.('selected_text');
+                }
                 onSelect?.(text as string);
             } else if (type === 'image') {
-                // url 转 base64
-                // console.log(text)
                 const imageUrl = await proxyImage(text);
                 const file = await base64ToFile(imageUrl, text);
                 setFileList(fileList.concat([file]));
@@ -55,8 +67,7 @@ export default function index(props: ISelectedTextProps) {
     }
     const onDeselect = () => {
         docApi.deselect();
-        // setText('');
-        setDataContext('');
+        removeDataContextItemByType?.('selected_text');
     };
     useEffect(() => {
         init();
@@ -74,23 +85,18 @@ export default function index(props: ISelectedTextProps) {
         }
     }, [messages]);
 
-    if (!dataContext) {
+    if (!selectedTextItem) {
         return null;
     }
 
     return (
-        // <div className='flex flex-row items-center text-sm p-1 text-gray-400 '>
         <div className='flex flex-row items-center h-6 mb-1 px-1 w-auto text-sm bg-white dark:bg-black border-b dark:border-slate-700 justify-start sm:w-auto  rounded-t-sm '>
             <TextCursorInput height={14} width={14} className='text-gray-500 dark:text-slate-400' />
             <div className='flex-1 ml-1 text-gray-500 dark:text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis'>
-                {/* {text.length <= 5 && text}
-                {text.length > 5 && text.slice(0, 3)}
-                {text.length > 5 && <span className='text-gray-400'>...</span>}
-                {text.length > 5 && text.slice(text.length - 3)} */}
-                {dataContext}
+                {textContent}
             </div>
             <span className='text-gray-500 dark:text-slate-400'>
-                [{dataContext.length}]
+                [{textContent.length}]
             </span>
             <span className='cursor-pointer' onClick={onDeselect}>
                 <X height={16} width={16} className='text-gray-500 dark:text-slate-400' />

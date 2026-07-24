@@ -160,7 +160,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                             <PanelLeftClose size={18} />
                         </button> */}
                         <div style={{ WebkitAppRegion: 'no-drag' as any }} onClick={onToggleCollapse} className="group w-auto border-none px-1 py-3 cursor-pointer hover:text-primary transition-colors">
-                            <PanelLeftClose size={18} />
+                            <PanelLeftClose size={18} className='text-gray-800 dark:text-slate-400'/>
                         </div>
                         <div style={{ WebkitAppRegion: 'no-drag' as any }}>
                             <Tooltip tip={t('common.theme', 'Theme')}>

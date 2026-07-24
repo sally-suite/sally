@@ -46,7 +46,8 @@ async function buildModelOptions(params: IChatBody) {
     return buildProviderModelOptions(provider, model, {
         temperature: tarTemperature,
         max_tokens: tarMaxTokens,
-        enable_thinking: tarEnableThinking
+        enable_thinking: tarEnableThinking,
+        reasoning_effort: modelParams.reasoning_effort,
     });
 }
 

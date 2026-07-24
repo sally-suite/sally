@@ -9,7 +9,7 @@ import { cn } from 'chat-list/lib/utils';
 
 export default function Link(props: any = {}) {
     const { href, children, ...rest } = props;
-    const { setDataContext, docType, currentProject } = useChatState();
+    const { removeDataContextItemByType, docType, currentProject } = useChatState();
     // 使用 useState 跟踪解析状态：'pending' | 'found' | 'not_found'
     const [resolveState, setResolveState] = React.useState<'idle' | 'loading' | 'found' | 'not_found'>('idle');
 
@@ -108,7 +108,7 @@ export default function Link(props: any = {}) {
                     await sheetApi.activeSheet(info.current, cellAddr);
                 }
             }
-            setDataContext('');
+            removeDataContextItemByType?.('selected_text');
         };
 
         return (

@@ -3,13 +3,13 @@ import docApi from '@api/doc';
 import { TextCursorInput, X } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
 
-
 let timer: NodeJS.Timeout = null;
 export default function index() {
-    // const { t } = useTranslation();
     const lastText = useRef({ text: '' });
-    const { setDataContext, dataContext } = useChatState();
-    // const [text, setText] = useState('');
+    const { dataContextItems, mergeDataContextItems, removeDataContextItemByType } = useChatState();
+
+    const selectedTextItem = dataContextItems?.find(item => item.type === 'selected_text');
+    const textContent = selectedTextItem?.data ? String(selectedTextItem.data) : '';
 
     const updateContext = async () => {
         const selectedText = await docApi.getSelectedText();
@@ -17,8 +17,15 @@ export default function index() {
         if (selectedText) {
             data += `${selectedText}`;
         }
-        // setText(selectedText);
-        setDataContext(data);
+        if (data) {
+            mergeDataContextItems?.([{
+                type: 'selected_text',
+                data,
+                hint: 'The user selected this text in the page.'
+            }]);
+        } else {
+            removeDataContextItemByType?.('selected_text');
+        }
     };
     const loopSelectedText = () => {
         timer = setTimeout(async () => {
@@ -34,16 +41,9 @@ export default function index() {
     };
     const onDeselect = async () => {
         await docApi.deselect();
-        setDataContext('');
+        removeDataContextItemByType?.('selected_text');
     };
     function init() {
-        // docApi.registSelectEvent((text: string) => {
-        //     setText(text);
-        //     onSelect?.(text);
-        // })
-        // if (timer) {
-        //     clearTimeout(timer);
-        // }
         loopSelectedText();
     }
     useEffect(() => {
@@ -55,19 +55,18 @@ export default function index() {
         };
     }, []);
 
-    if (!dataContext) {
+    if (!selectedTextItem) {
         return null;
     }
 
     return (
-        // <div className='flex flex-row items-center text-sm p-1 text-gray-400 '>
         <div className='flex flex-row items-center h-6 mb-1 pl-1 pr-2 w-auto mx-1 text-sm bg-white dark:bg-black border dark:border-slate-700 justify-start sm:w-auto rounded-sm '>
             <TextCursorInput height={14} width={14} className='text-gray-500 dark:text-slate-400' />
             <div className='flex-1 ml-1 text-gray-500 dark:text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis'>
-                {dataContext}
+                {textContent}
             </div>
             <span className='text-gray-500 dark:text-slate-400'>
-                [{dataContext.length}]
+                [{textContent.length}]
             </span>
             <span className='cursor-pointer' onClick={onDeselect}>
                 <X height={16} width={16} className='text-gray-500 dark:text-slate-400' />

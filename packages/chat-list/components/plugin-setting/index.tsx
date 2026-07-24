@@ -6,10 +6,16 @@ import { buildChatMessage } from 'chat-list/utils';
 import CardSheetInfo from '../card-sheet-info';
 
 export default function PluginSetting() {
-    const { appendMsg, setDataContext } = useContext(ChatContext);
+    const { appendMsg, mergeDataContextItems } = useContext(ChatContext);
     const onCheckedChange = () => {
         const msg = buildChatMessage(<CardSheetInfo onSubmit={(content: string) => {
-            setDataContext(content);
+            if (content) {
+                mergeDataContextItems?.([{
+                    type: 'sheet_range',
+                    data: content,
+                    hint: 'Sheet data context for the conversation'
+                }]);
+            }
             appendMsg(buildChatMessage(content, 'text', 'user'));
         }} />, 'card', 'user');
         appendMsg(msg);

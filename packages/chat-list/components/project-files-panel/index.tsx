@@ -75,7 +75,7 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
                 </div>
 
                 {/* Project path bar — click to open in Finder/file-manager */}
-                {currentProject?.storage == 'local' && currentProject?.path && (
+                {/* {currentProject?.storage == 'local' && currentProject?.path && (
                     <div
                         className="flex items-center gap-1 px-3 py-1.5 border-b text-[11px] text-gray-500 dark:text-slate-400 cursor-pointer hover:text-primary hover:bg-primary/5 transition-colors"
                         onClick={handleOpenProjectFolder}
@@ -84,7 +84,7 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
                         <span className="truncate flex-1 font-mono">{currentProject.path}</span>
                         <ExternalLink className="h-3 w-3 flex-shrink-0" />
                     </div>
-                )}
+                )} */}
 
                 <FileListViewer hideHeader hideUpload={false} />
             </SheetContent>

@@ -1,5 +1,5 @@
 import { QuickReplyItem } from 'chat-list/types/message';
-import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
+import { ChatPluginBase, DataContextItem, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import React from 'react';
 // import { capitalizeFirstLetter } from 'chat-list/utils';
@@ -9,6 +9,7 @@ import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 import CardPrompts from 'chat-list/components/card-prompts';
 import CardSkills from 'chat-list/components/card-skills';
+import ContextChat from 'chat-list/components/context-chat';
 // import { siegeTool } from 'chat-list/tools/siege';
 // import main from './slide-data-code';
 // import { getOoxmlMap } from 'chat-list/utils/ooxml-map'
@@ -123,6 +124,11 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   //   }
   //   return "CONTEXT:\n\nI did't selected any text in document.";
   // }
+  renderMessageContext = (context: string, items?: DataContextItem[]) => {
+    return (
+      <ContextChat content={context} items={items} />
+    );
+  };
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;
     // const text = message.content as string;

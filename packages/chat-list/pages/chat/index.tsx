@@ -13,7 +13,7 @@ import { SallyFileService } from 'chat-list/service/file/sally-file';
 import useChatState from 'chat-list/hook/useChatState';
 
 const App = () => {
-    const { setDataContext } = useChatState();
+    const { mergeDataContextItems, removeDataContextItemByType } = useChatState();
     const [open, setOpen] = useState(false);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
         if (typeof window !== 'undefined') {
@@ -171,7 +171,12 @@ const App = () => {
     const handlePreviewFile = useCallback(async (path: string) => {
         const service = getProjectFileService();
         if (!service) return;
-        setDataContext?.(path); // Update data context for file preview
+        // Update data context for file preview: remove old file context first, then add new one
+        removeDataContextItemByType?.('file');
+        mergeDataContextItems?.([{
+            type: 'file',
+            data: { path },
+        }]);
         // Revoke previous blob URL before creating a new one
         revokePreviewBlobUrl();
 
@@ -391,7 +396,11 @@ const App = () => {
     // ──── Skills panel ──────────────────────────────────────────
 
     const handleSkillPreviewFile = useCallback(async (path: string) => {
-        setDataContext?.(path);
+        removeDataContextItemByType?.('file');
+        mergeDataContextItems?.([{
+            type: 'file',
+            data: { path },
+        }]);
         revokePreviewBlobUrl();
 
         const cleanPath = path.split('?')[0];
@@ -495,7 +504,7 @@ const App = () => {
         } catch {
             setPreviewFile({ name, path, content: `> ⚠️ Preview not available\n\nFailed to read file.\n\n\`${name}\`` });
         }
-    }, [skillFileService, revokePreviewBlobUrl, setDataContext]);
+    }, [skillFileService, revokePreviewBlobUrl, mergeDataContextItems]);
 
     const handleCloseSkillPanel = useCallback(() => {
         setSkillPanelOpen(false);

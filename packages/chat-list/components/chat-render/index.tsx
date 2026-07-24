@@ -26,7 +26,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import LanguageSelect from 'chat-list/components/language-select';
 import Message from '../message';
 import TextSelectionToolbar from 'chat-list/components/text-selection-toolbar';
-import EnalbeThinking from '../enable-thinking';
+// import EnalbeThinking from '../enable-thinking';
 import ToolMessage from 'chat-list/components/tool-message';
 import MCPManagerAction from 'chat-list/components/mcp-manager';
 import InputContext from 'chat-list/components/input-context';
@@ -128,7 +128,7 @@ const App = (props: IChatListProps) => {
     if (msg.context) {
       let ContextElement;
       try {
-        ContextElement = plugin?.renderMessageContext?.(msg.context);
+        ContextElement = plugin?.renderMessageContext?.(msg.context, msg.contextItems);
       } catch (e) {
         console.error(e);
       }
@@ -312,9 +312,16 @@ const App = (props: IChatListProps) => {
   const composerActions = {
     rightActions: [
       // { children: <ViewToggle /> },
-      { children: <ModelSelect /> },
-      // { children: <ModelConfig /> },
-      { children: <EnalbeThinking /> },
+      // { children: <ModelSelect /> },
+      {
+        children: (
+          <div className='flex flex-row items-center'>
+            <ModelSelect />
+            <ModelConfig />
+          </div>
+        )
+      },
+      // { children: <EnalbeThinking /> },
     ],
     leftActions: [
       // { children: <ProjectFilesPanel /> },
@@ -382,7 +389,7 @@ const App = (props: IChatListProps) => {
                 onChange={setText}
                 inputOptions={{
                   rows: 2,
-                  disabled: typing,
+                  disabled: typing || status !== 'done',
                   autoSize: true,
                 }}
                 rightActions={composerActions.rightActions}
@@ -422,7 +429,7 @@ const App = (props: IChatListProps) => {
                     onChange={setText}
                     inputOptions={{
                       rows: 2,
-                      disabled: typing,
+                      disabled: typing || status !== 'done',
                       autoSize: true,
                     }}
                     rightActions={composerActions.rightActions}
@@ -454,7 +461,7 @@ const App = (props: IChatListProps) => {
                   onChange={setText}
                   inputOptions={{
                     rows: 2,
-                    disabled: typing,
+                    disabled: typing || status !== 'done',
                     autoSize: true,
                   }}
                   rightActions={composerActions.rightActions}
@@ -469,8 +476,8 @@ const App = (props: IChatListProps) => {
 
       <LanguageSelect />
       {
-        (docType == 'doc' || docType == 'side' || docType == 'email' || docType == 'slide'|| docType == 'chat') && (
-          <TextSelectionToolbar  />
+        (docType == 'doc' || docType == 'side' || docType == 'email' || docType == 'slide' || docType == 'chat') && (
+          <TextSelectionToolbar />
         )
       }
     </div>

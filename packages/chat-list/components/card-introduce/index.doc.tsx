@@ -18,7 +18,7 @@ import { DEFAULT_MODEL } from 'chat-list/config/llm';
 
 export default function ToolList() {
     const { t } = useTranslation(['base']);
-    const { plugin, setAgentTools, chat, appendMsg, setTyping, setPlaceholder, showMessage, setDataContext } = useChatState();
+    const { plugin, setAgentTools, chat, appendMsg, setTyping, setPlaceholder, showMessage, removeDataContextItemByType } = useChatState();
     const tooList = useMemo(() => {
         return [
             {
@@ -74,7 +74,7 @@ export default function ToolList() {
 
     const callTool = async (item: any) => {
         // setResult('')
-        setDataContext('');
+        removeDataContextItemByType?.('selected_text');
         if (item.code == 'translate') {
             appendMsg(buildChatMessage(
                 <CardTranslate />, 'card'));

@@ -1,9 +1,6 @@
 import React, { useState, useCallback } from 'react';
-import { X } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import FileListViewer from 'chat-list/components/file-list-viewer';
-import { useTranslation } from 'react-i18next';
-import useChatState from 'chat-list/hook/useChatState';
 
 interface IProjectFilesSidebarProps {
     open: boolean;
@@ -17,9 +14,6 @@ const STORAGE_KEY = 'sally-project-files-width';
 
 export default function ProjectFilesSidebar(props: IProjectFilesSidebarProps) {
     const { open, onClose, onPreviewFile } = props;
-    const { setDataContext, dataContext, messages, fileList, setFileList, currentProject } = useChatState();
-
-    const { t } = useTranslation(['base']);
     const [panelWidth, setPanelWidth] = useState(() => {
         if (typeof window !== 'undefined') {
             const saved = localStorage.getItem(STORAGE_KEY);
@@ -51,12 +45,6 @@ export default function ProjectFilesSidebar(props: IProjectFilesSidebarProps) {
         window.addEventListener('mouseup', handleMouseUp);
     }, [panelWidth]);
 
-    const handleClick = useCallback(() => {
-        const electronAPI = (window as any).electronAPI;
-        if (currentProject?.path && electronAPI?.openPath) {
-            electronAPI.openPath(currentProject?.path);
-        }
-    }, [currentProject]);
 
     return (
         <div

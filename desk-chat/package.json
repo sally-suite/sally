@@ -1,6 +1,6 @@
 {
   "name": "sally",
-  "version": "1.28.0",
+  "version": "1.29.0",
   "description": "Sally Desktop Chat Application",
   "main": "electron/main.js",
   "homepage": "./",
@@ -10,7 +10,7 @@
   "private": true,
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "cross-env NODE_ENV=development electron .",
+    "start": "cross-env NODE_ENV=development DEV_FRONTEND_PORT=9000 electron .",
     "start:prod": "cross-env NODE_ENV=production electron .",
     "build:server": "cd server && npm run build",
     "build:bundle": "cd server && npm run build:bundle",

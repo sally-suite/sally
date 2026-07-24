@@ -47,7 +47,7 @@ async function forwardStream(webResponse: Response, reply: any) {
  * For non-streaming, returns the parsed JSON data.
  */
 async function proxyToSallyChat(body: any) {
-  const { messages, model, stream, tools, temperature, max_tokens, response_format, enable_thinking } = body;
+  const { messages, model, stream, tools, temperature, max_tokens, response_format, enable_thinking, reasoning_effort } = body;
   const userState = await getCachedUserState();
   const version = userState?.version || '';
   const email = userState?.email || '';
@@ -59,7 +59,8 @@ async function proxyToSallyChat(body: any) {
     temperature,
     max_tokens,
     response_format,
-    enable_thinking
+    enable_thinking,
+    reasoning_effort
   };
   const opts = { headers: { email, version } };
 
@@ -79,7 +80,7 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
   fastify.post('/chat_proxy', async (request, reply) => {
     const body = request.body as any;
     const {
-      agent, messages, model, provider, tools, temperature, max_tokens, stream, response_format, enable_thinking, ...rest
+      agent, messages, model, provider, tools, temperature, max_tokens, stream, response_format, enable_thinking, reasoning_effort, ...rest
     } = body as IChatRequest;
 
     // If provider is 'sally', proxy to the online sally.bot service
@@ -91,12 +92,12 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
 
       if (stream) {
         // For streaming, proxyToSallyChat returns a raw Response object
-        const sallyResp = await proxyToSallyChat({ messages, model, stream, tools, temperature, max_tokens, response_format, enable_thinking });
+        const sallyResp = await proxyToSallyChat({ messages, model, stream, tools, temperature, max_tokens, response_format, enable_thinking, reasoning_effort });
         return forwardStream(sallyResp as Response, reply);
       }
 
       // For non-streaming, proxyToSallyChat returns the parsed result
-      const result = await proxyToSallyChat({ messages, model, stream, tools, temperature, max_tokens, response_format, enable_thinking });
+      const result = await proxyToSallyChat({ messages, model, stream, tools, temperature, max_tokens, response_format, enable_thinking, reasoning_effort });
       return result;
     }
 
@@ -104,11 +105,12 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
     const config = await getModelConfig(provider, model);
     const openaiInstance = await getOpenaiInstance(config.apiKey, config.baseUrl);
 
-    // 根据 provider 和 model 构建最终请求参数（处理 enable_thinking 等差异）
+    // 根据 provider 和 model 构建最终请求参数（处理 enable_thinking、reasoning_effort 等差异）
     const modelOptions = buildModelOptions(provider, model, {
       temperature,
       max_tokens,
       enable_thinking,
+      reasoning_effort,
     });
 
     // tools can not be empty array []

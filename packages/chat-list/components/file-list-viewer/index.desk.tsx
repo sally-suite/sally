@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { FolderOpen, BookOpen, X, Loader2, Trash2, Settings, FileText } from "lucide-react";
+import { FolderOpen, BookOpen, X, Loader2, Trash2, Settings, FileText, ExternalLink } from "lucide-react";
 import { Button } from 'chat-list/components/ui/button';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { getProjectFileService, FileEntry } from 'chat-list/service/file';
 import useChatState from 'chat-list/hook/useChatState';
+import { DataContextItem } from 'chat-list/types/plugin';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import { getProjectWikiEnable, setProjectWikiEnable } from 'chat-list/local/local';
@@ -62,7 +63,7 @@ const POLL_INTERVAL = 500;
 export default function FileListViewer(props: IFileListViewerProps) {
     const { className, hideUpload, hideHeader, title, onPreviewFile, onClose } = props;
     const { t } = useTranslation(['base', 'wiki']);
-    const { setText, currentProject, setDataContext, provider, model, setProjects, setCurrentProject } = useChatState() as any;
+    const { currentProject, mergeDataContextItems, removeDataContextItemByType, provider, model, setProjects, setCurrentProject } = useChatState() as any;
     const { showAlert } = useAlert();
     const [viewMode, setViewMode] = useState<ViewMode>('list');
     const [activeTab, setActiveTab] = useState<'files' | 'wiki'>('files');
@@ -354,8 +355,21 @@ export default function FileListViewer(props: IFileListViewerProps) {
         }
     };
 
-    const buildDataContext = (paths: string[]): string => {
-        return paths.join(',');
+    const buildDataContext = (paths: string[]): DataContextItem[] => {
+        return paths.map(path => ({
+            type: 'file',
+            data: { path, name: path.split('/').pop() || path },
+            hint: `The following project file is being referenced: ${path}. You can read it using file tools.`
+        }));
+    };
+
+    const syncDataContext = (paths: Set<string>) => {
+        const arr = Array.from(paths);
+        if (arr.length > 0) {
+            mergeDataContextItems?.(buildDataContext(arr));
+        } else {
+            removeDataContextItemByType?.('file');
+        }
     };
 
     const toggleFileSelection = (path: string) => {
@@ -365,7 +379,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
         } else {
             updated.add(path);
         }
-        setDataContext?.(buildDataContext(Array.from(updated)));
+        syncDataContext(updated);
         setSelectedFiles(updated);
     };
 
@@ -384,7 +398,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                     const paths = Array.from(selectedFiles);
                     await Promise.all(paths.map(p => service.deleteFile(p)));
                     setSelectedFiles(new Set());
-                    setDataContext?.(buildDataContext([]));
+                    removeDataContextItemByType?.('file');
                     await loadFiles();
                 } catch (error) {
                     console.error('Failed to batch delete files:', error);
@@ -507,7 +521,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
 
         // Clear selection immediately
         setSelectedFiles(new Set());
-        setDataContext?.(buildDataContext([]));
+        removeDataContextItemByType?.('file');
 
         try {
             await wikiInit(currentProject.id);
@@ -536,34 +550,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
     }, [currentProject?.id, selectedFiles, loadWikiFiles, provider, model, stopPolling, startPolling]);
 
     // ─── Wiki 操作：一键构建全部 ────────────────────────────────
-    const handleBuildAllToWiki = useCallback(async () => {
-        if (!currentProject?.id && currentProject?.id !== 0) return;
-
-        try {
-            await wikiInit(currentProject.id);
-        } catch {
-            // may already be initialized
-        }
-
-        // Cancel previous build if any
-        if (wikiJobIdRef.current) {
-            wikiCancel(wikiJobIdRef.current).catch(() => { /* ignore */ });
-        }
-        stopPolling();
-
-        setWikiBuilding(true);
-        setWikiCancelling(false);
-        setWikiProgress('Scanning project files...');
-
-        try {
-            const jobId = await wikiIngestAll(currentProject.id, provider, model);
-            startPolling(jobId);
-        } catch (error: any) {
-            setWikiBuilding(false);
-            setWikiCancelling(false);
-            setWikiProgress(`Build failed: ${error.message}`);
-        }
-    }, [currentProject?.id, loadWikiFiles, provider, model, stopPolling, startPolling]);
 
     // ─── Wiki 操作：从 Wiki 移除 ────────────────────────────────
     const [wikiRemoving, setWikiRemoving] = useState(false);
@@ -737,6 +723,23 @@ export default function FileListViewer(props: IFileListViewerProps) {
                             )}
                         </Button>
                         <div className="ml-auto flex items-center gap-0.5 mr-2" style={{ WebkitAppRegion: 'no-drag' as any }}>
+                            {currentProject?.path && (
+                                <button
+                                    onClick={() => {
+                                        const folderPath = activeTab === 'wiki'
+                                            ? currentProject.path + '/wiki'
+                                            : currentProject.path;
+                                        api.fileOpen({
+                                            projectId: currentProject?.id,
+                                            filePath: folderPath,
+                                        });
+                                    }}
+                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 shrink-0"
+                                    title={activeTab === 'wiki' ? t('common.open_wiki_folder', 'Open Wiki Folder') : t('common.open_project_folder', 'Open Project Folder')}
+                                >
+                                    <ExternalLink className="h-4 w-4" />
+                                </button>
+                            )}
                             <button
                                 onClick={openEditDialog}
                                 className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 shrink-0"

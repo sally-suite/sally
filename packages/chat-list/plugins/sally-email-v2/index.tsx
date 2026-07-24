@@ -1,4 +1,4 @@
-import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
+import { ChatPluginBase, DataContextItem, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import React from 'react';
 import i18n from 'chat-list/locales/i18n';
@@ -9,6 +9,7 @@ import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 import CardPrompts from 'chat-list/components/card-prompts';
 import emailApi from '@api/email'
+import ContextChat from 'chat-list/components/context-chat';
 
 // import introduction from './prompt/introduction.md'
 export class Sally extends ChatPluginBase implements IChatPlugin {
@@ -80,6 +81,11 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   //   }
   //   return `CONTEXT:\n\nThere is email content in current window, you can get it with 'read_email_content' tool. `
   // }
+  renderMessageContext = (context: string, items?: DataContextItem[]) => {
+    return (
+      <ContextChat content={context} items={items} />
+    );
+  };
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;
     // const text = message.content as string;

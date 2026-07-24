@@ -66,12 +66,16 @@ async function createMainWindow() {
     const httpsPort = port === DEFAULT_PORT ? DEFAULT_HTTPS_PORT : port + 1;
     console.log(`🔍 Using HTTP port: ${port}, HTTPS port: ${httpsPort}`);
 
+    // 设置环境变量以允许自签名证书（开发环境）
+    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+
     // 设置服务器
     server = await setupDualServer(serverDir, port, httpsPort);
     console.log('✅ Server setup completed');
 
     // 创建窗口
-    mainWindow = await createWindow(port);
+    const devFrontendPort = process.env.DEV_FRONTEND_PORT;
+    mainWindow = await createWindow(port, devFrontendPort);
     console.log('✅ Window created');
 
     // 创建菜单

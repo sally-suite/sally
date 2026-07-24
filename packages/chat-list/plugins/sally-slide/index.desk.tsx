@@ -1,4 +1,4 @@
-import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
+import { ChatPluginBase, DataContextItem, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage, QuickReplyItem } from 'chat-list/types/message';
 import React from 'react';
 import i18n from 'chat-list/locales/i18n';
@@ -9,6 +9,7 @@ import ContextSlide from 'chat-list/components/context-slide';
 // import SlideRender from 'chat-list/components/render-slide';
 import CardPrompts from 'chat-list/components/card-prompts';
 import CardSkills from 'chat-list/components/card-skills';
+import ContextChat from 'chat-list/components/context-chat';
 // import SlideApiText from 'chat-list/components/slide-api-tester';
 // import { main } from './eidt-slide'
 // import slideApi from '@api/slide'
@@ -89,6 +90,11 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         <span>{context}</span>
       );
     }
+  };
+  renderMessageContext = (context: string, items?: DataContextItem[]) => {
+    return (
+      <ContextChat content={context} items={items} />
+    );
   };
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;

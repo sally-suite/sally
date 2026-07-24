@@ -22,7 +22,7 @@ import { DEFAULT_MODEL } from 'chat-list/config/llm';
 
 export default function ToolList() {
     const { t, i18n } = useTranslation(['base']);
-    const { plugin, setAgentTools, chat, appendMsg, setTyping, setPlaceholder, showMessage, setDataContext } = useChatState();
+    const { plugin, setAgentTools, chat, appendMsg, setTyping, setPlaceholder, showMessage, removeDataContextItemByType } = useChatState();
     const tooList = useMemo(() => {
         return [
 
@@ -65,7 +65,7 @@ export default function ToolList() {
     };
 
     const callTool = async (item: any) => {
-        setDataContext('');
+        removeDataContextItemByType?.('selected_text');
         if (item.code === 'rephrase') {
             appendMsg(buildChatMessage(<CardPrephrase />, 'card'));
         } else if (item.code == 'translate') {

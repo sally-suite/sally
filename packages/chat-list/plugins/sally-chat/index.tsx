@@ -1,4 +1,4 @@
-import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
+import { ChatPluginBase, DataContextItem, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import instruction from './prompt/instruction.md';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
@@ -62,9 +62,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   tools: any[] = ['run_cli', 'wiki', 'markdown_to_word', 'create_slide', 'file_read', 'file_write', 'file_insert', 'file_replace', 'file_delete', 'file_mkdir', 'file_grep', 'file_map', 'analyze_image'];
   agents: any[] = ['vision'];
   initialize = false;
-  renderMessageContext = (context: string) => {
+  renderMessageContext = (context: string, items?: DataContextItem[]) => {
     return (
-      <ContextChat content={context} />
+      <ContextChat content={context} items={items} />
     );
   };
   onReceive = async (message: IChatMessage) => {

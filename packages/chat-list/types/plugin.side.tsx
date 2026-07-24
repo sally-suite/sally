@@ -18,6 +18,7 @@ import { MCPRegistry, adaptMCPTools } from 'chat-list/mcp';
 import { getUserMemory } from "chat-list/service/memory";
 import { globalTools } from "chat-list/config/tools";
 import siegeMetaGuidePrompt from './prompts/siege_meta_guide.md';
+import ContextChat from "chat-list/components/context-chat";
 
 export interface IModelConfig {
     model?: GptModel;
@@ -45,6 +46,15 @@ export interface FileAccept {
 }
 export interface IChatPluginRenderProps {
     context: ChatState;
+}
+
+export interface DataContextItem {
+    /** 上下文类型: project_folder, sheet_range, selected_text, file, 等等 */
+    type: string;
+    /** 类型相关的数据体，可以是 string 或 object */
+    data: any;
+    /** 给大模型的提示，说明如何理解这段上下文 */
+    hint?: string;
 }
 
 export type IToolFunction = (args: {
@@ -190,7 +200,7 @@ export interface IChatPlugin {
      * @returns
      * React.ReactNode
      */
-    renderMessageContext?: (context: string) => React.ReactNode;
+    renderMessageContext?: (context: string, items?: DataContextItem[]) => React.ReactNode;
     [x: string]: any;
 }
 
@@ -861,9 +871,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
             this.abort();
         }
     };
-    renderMessageContext = (context: string) => {
+    renderMessageContext = (context: string, items?: DataContextItem[]) => {
         return (
-            <ContextText text={context} />
+            <ContextChat content={context} items={items} />
         );
     };
     // handleCall = async (message: IChatMessage, result: IChatResult, toolMap: any, dataContext: string) => {
@@ -1298,13 +1308,17 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const { model, chat, user, platform } = this.context;
 
         let instruction = this.instruction;
-        let dataContext = this.context.dataContext;
-        if (dataContext) {
-            instruction = `${this.instruction}\n\n${dataContext}`;
+        const dataContextItems = this.context.dataContextItems;
+        if (dataContextItems && dataContextItems.length > 0) {
+            const contextStr = dataContextItems.map(item => {
+                const hint = item.hint ? `Hint: ${item.hint}\n` : '';
+                const dataStr = typeof item.data === 'string' ? item.data : JSON.stringify(item.data, null, 2);
+                return `[Context Type: ${item.type}]\n${hint}${dataStr}`;
+            }).join('\n\n---\n\n');
+            instruction = `${this.instruction}\n\n${contextStr}`;
         } else if (this.injectContext) {
             const additionalContext = await this.injectContext();
             instruction = `${this.instruction}\n\n${additionalContext}`;
-            dataContext = additionalContext;
         }
 
         const context: IMessageBody[] = [{
@@ -1380,8 +1394,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                             icon: this.icon
                         },
                         message,
-                        context: this.context,
-                        dataContext
+                        context: this.context
                     });
                 }
                 if (!res) {
@@ -1746,8 +1759,17 @@ export type ChatState = {
     setBaseUrl?: (provider: string, baseUrl: string) => void;
     getApiKey?: (provider: string) => Promise<string>;
     getBaseUrl?: (provider: string) => Promise<string>;
+    /** @deprecated 使用 dataContextItems 替代 */
     dataContext?: string;
+    /** @deprecated 使用 setDataContextItems/mergeDataContextItems 替代 */
     setDataContext?: (dataContext: string) => void;
+    /** 结构化的上下文数组（新） */
+    dataContextItems?: DataContextItem[];
+    /** 设置结构化的上下文数组（新） */
+    setDataContextItems?: (items: DataContextItem[]) => void;
+    mergeDataContextItems?: (items: DataContextItem[]) => void;
+    removeDataContextItemByType?: (type: string) => void;
+    removeDataContextItemByIndex?: (index: number) => void;
     dataAsContext: boolean;
     setDataAsContext?: (dataAsContext: boolean) => void;
     tools: ITool[];

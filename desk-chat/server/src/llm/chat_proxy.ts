@@ -141,7 +141,8 @@ export async function chatStreamProxy({ messages, model, ...rest }: IChatRequest
                         choices.push({
                             index: choice.index,
                             delta: choice.delta,
-                            message: choice.message
+                            message: choice.message,
+                            finish_reason: choice.finish_reason
                         });
                     }
                     const data = textEncoder.encode(`data:${JSON.stringify({

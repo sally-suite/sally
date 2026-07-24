@@ -4,6 +4,7 @@ import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { getProjectFileService, FileEntry } from 'chat-list/service/file';
 import useChatState from 'chat-list/hook/useChatState';
+import { DataContextItem } from 'chat-list/types/plugin';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import api from '@api/index';
@@ -18,6 +19,7 @@ interface IFileListViewerProps {
     hideUpload?: boolean;
     hideHeader?: boolean;
     title?: string;
+   onPreviewFile?: (path: string) => void;
 }
 
 // ─── helper functions ────────────────────────────────────
@@ -42,7 +44,7 @@ function getFileCategory(filename: string): FileCategory {
 export default function FileListViewer(props: IFileListViewerProps) {
     const { className, hideUpload, hideHeader, title } = props;
     const { t } = useTranslation(['base']);
-    const { setText, currentProject, setDataContext } = useChatState();
+    const { currentProject, mergeDataContextItems, removeDataContextItemByType } = useChatState();
     const { showAlert } = useAlert();
     const [viewMode, setViewMode] = useState<ViewMode>('list');
     const [files, setFiles] = useState<FileEntry[]>([]);
@@ -265,8 +267,21 @@ export default function FileListViewer(props: IFileListViewerProps) {
         }
     };
 
-    const buildDataContext = (paths: string[]): string => {
-        return paths.join(',');
+    const buildDataContext = (paths: string[]): DataContextItem[] => {
+        return paths.map(path => ({
+            type: 'file',
+            data: { path, name: path.split('/').pop() || path },
+            hint: `The following project file is being referenced: ${path}. You can read it using file tools.`
+        }));
+    };
+
+    const syncDataContext = (paths: Set<string>) => {
+        const arr = Array.from(paths);
+        if (arr.length > 0) {
+            mergeDataContextItems?.(buildDataContext(arr));
+        } else {
+            removeDataContextItemByType?.('file');
+        }
     };
 
     const toggleFileSelection = (path: string) => {
@@ -276,33 +291,10 @@ export default function FileListViewer(props: IFileListViewerProps) {
         } else {
             updated.add(path);
         }
-        setDataContext?.(buildDataContext(Array.from(updated)));
+        syncDataContext(updated);
         setSelectedFiles(updated);
     };
 
-    const handleBatchDelete = () => {
-        const service = getProjectFileService();
-        if (!service || selectedFiles.size === 0) return;
-
-        const count = selectedFiles.size;
-        showAlert({
-            title: t('common.delete_files', 'Delete Files'),
-            description: t('common.confirm_delete_multiple', 'Are you sure you want to delete {{count}} selected files?', { count }),
-            confirmText: t('common.delete', 'Delete'),
-            cancelText: t('common.cancel', 'Cancel'),
-            onConfirm: async () => {
-                try {
-                    const paths = Array.from(selectedFiles);
-                    await Promise.all(paths.map(p => service.deleteFile(p)));
-                    setSelectedFiles(new Set());
-                    setDataContext?.(buildDataContext([]));
-                    await loadFiles();
-                } catch (error) {
-                    console.error('Failed to batch delete files:', error);
-                }
-            },
-        });
-    };
 
     const showUpload = !hideUpload;
 

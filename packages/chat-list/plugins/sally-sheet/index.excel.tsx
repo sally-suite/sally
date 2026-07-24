@@ -1,4 +1,4 @@
-import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
+import { ChatPluginBase, DataContextItem, IChatPlugin } from "chat-list/types/plugin";
 import { IChatMessage, QuickReplyItem } from "chat-list/types/message";
 import instruction from './promps/instruction.md';
 import React from "react";
@@ -11,6 +11,7 @@ import { ISheetInfo } from "chat-list/types/api/sheet";
 import sheetApi from '@api/sheet';
 import CardPrompts from 'chat-list/components/card-prompts';
 import CardSkills from "chat-list/components/card-skills";
+import ContextChat from "chat-list/components/context-chat";
 /**
  * Main service, task split ,plan
  */
@@ -235,10 +236,9 @@ export class Main extends ChatPluginBase implements IChatPlugin {
   };
   tools = ['get_values_by_range', 'set_values_by_range', 'code_interpreter', 'create_pivot_table', 'create_pivot_chart', 'get_pivot_tables', 'create_slicer', 'search', 'get_page_content', 'create_slide'];
   agents = ['intelligent', 'translate', 'vision', 'python', 'vba'];
-  renderMessageContext = (context: string) => {
-    const sheetInfo: ISheetInfo = JSON.parse(context);
+  renderMessageContext = (context: string, items?: DataContextItem[]) => {
     return (
-      <ContextSheet address={sheetInfo.activeRange} />
+      <ContextChat content={context} items={items} />
     );
   };
   onReceive = async (message: IChatMessage) => {

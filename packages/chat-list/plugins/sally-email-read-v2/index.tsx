@@ -1,4 +1,4 @@
-import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
+import { ChatPluginBase, DataContextItem, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import React from 'react';
 import i18n from 'chat-list/locales/i18n';
@@ -9,6 +9,7 @@ import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 import CardPrompts from 'chat-list/components/card-prompts';
 import emailApi from '@api/email'
+import ContextChat from 'chat-list/components/context-chat';
 // import introduction from './prompt/introduction.md'
 export class Sally extends ChatPluginBase implements IChatPlugin {
   name = 'Sally';
@@ -63,6 +64,11 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   };
   tools = ["read_email_content", "send_email", "get_recent_email_history", "read_attachments", "create_todo_task", "get_todo_tasks", "update_todo_task", "delete_todo_task", "get_calendar_events", "create_calendar_event", "update_calendar_event", "delete_calendar_event", "create_mail_folder", "move_email", "get_mail_folders", "search_email", "search", 'create_slide'];
   agents: any[] = [];
+  renderMessageContext = (context: string, items?: DataContextItem[]) => {
+    return (
+      <ContextChat content={context} items={items} />
+    );
+  };
   onReceive = async (message: IChatMessage) => {
     const { setTyping, plugins } = this.context;
     // const text = message.content as string;

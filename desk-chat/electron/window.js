@@ -3,7 +3,7 @@ const { BrowserWindow, app, ipcMain, dialog } = require('electron');
 const path = require('path');
 const { createContextMenu } = require('./contextMenu');
 
-async function createWindow(port) {
+async function createWindow(port, devFrontendPort) {
   const isMac = process.platform === 'darwin';
   const mainWindow = new BrowserWindow({
     width: 1200,
@@ -93,8 +93,8 @@ async function createWindow(port) {
   });
 
   // 加载应用
-  mainWindow.loadURL(`http://localhost:${port}/`);
-  // mainWindow.loadURL(`http://localhost:9000/`);
+  const loadPort = devFrontendPort || port;
+  mainWindow.loadURL(`http://localhost:${loadPort}/`);
 
   return mainWindow;
 }

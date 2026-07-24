@@ -1,13 +1,12 @@
 import { ChatMessageType, ChatMessageWithoutId, IChatMessage, IChatOptions, QuickReplyItem, Sender } from "chat-list/types/message";
 import { ReactNode } from "react";
-import { adaptToolArguments, blobToBase64Image, extractToolJsonDataFromMd, getOS, memoize, removeMentions, resizeImg, sleep, snakeToWords, template, uuid } from "chat-list/utils";
+import { blobToBase64Image, extractToolJsonDataFromMd, getOS, memoize, removeMentions, resizeImg, sleep, snakeToWords, template, uuid } from "chat-list/utils";
 import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody, Role, ToolFunctinCall, ToolFunction } from "./chat";
 import { IChatTree, IChatTreeSnapshot } from "./tree";
 import { IUserState } from "./user";
 import { IProject } from "./api/user";
 import { AGENT_AGENT, getLocalStore, getProjectWikiEnable } from "chat-list/local/local";
 import i18n from 'chat-list/locales/i18n';
-import ContextText from 'chat-list/components/context-text';
 import { IsSupportSystemRoleModel, IsSupportToolCallModel } from "chat-list/config/model";
 import taskExecListPrompt from 'chat-list/service/react/task_exec_list.md';
 import userApi from '@api/user';
@@ -21,6 +20,8 @@ import siegeMetaGuidePrompt from './prompts/siege_meta_guide.md';
 import Ajv from "ajv";
 import { getUserMemory } from "chat-list/service/memory";
 import { globalTools } from "chat-list/config/tools";
+import ContextChat from "chat-list/components/context-chat";
+import React from "react";
 
 const ajv = new Ajv();
 
@@ -64,6 +65,15 @@ export interface FileAccept {
 }
 export interface IChatPluginRenderProps {
     context: ChatState;
+}
+
+export interface DataContextItem {
+    /** 上下文类型: project_folder, sheet_range, selected_text, file, 等等 */
+    type: string;
+    /** 类型相关的数据体，可以是 string 或 object */
+    data: any;
+    /** 给大模型的提示，说明如何理解这段上下文 */
+    hint?: string;
 }
 
 export type IToolFunction = (args: {
@@ -209,7 +219,7 @@ export interface IChatPlugin {
      * @returns
      * React.ReactNode
      */
-    renderMessageContext?: (context: string) => React.ReactNode;
+    renderMessageContext?: (context: string, items?: DataContextItem[]) => React.ReactNode;
     [x: string]: any;
 }
 
@@ -958,6 +968,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
     //     }
     // }
     conversationId = uuid();
+    /** 用于在 stop 时清除 pending 的 typing 定时器 */
+    _typingTimer: NodeJS.Timeout | null = null;
     abort: () => void = null;
     stop = () => {
         if (window.abort) {
@@ -966,9 +978,19 @@ export abstract class ChatPluginBase implements IChatPlugin {
         if (this.abort) {
             this.abort();
         }
+        // 清除 pending 的 typing 定时器，防止 stop 后仍被倒计时拉入 typing 状态
+        if (this._typingTimer) {
+            clearTimeout(this._typingTimer);
+            this._typingTimer = null;
+        }
+        if (this.context?.setTyping) {
+            this.context.setTyping(false);
+        }
     };
-    renderMessageContext = (context: string) => {
-        return null;
+    renderMessageContext = (context: string, items?: DataContextItem[]) => {
+        return (
+            <ContextChat content={context} items={items} />
+        );
     };
     // handleCall = async (message: IChatMessage, result: IChatResult, toolMap: any, dataContext: string) => {
     //     const toolCalls = result.tool_calls.filter(p => this.tools.includes(p.function.name));
@@ -1270,6 +1292,20 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 const tarTools = options.tools || tools;
                 // const tarModel = options.model || model;
                 let thinkingMsg: any;
+                const startTypingTimer = () => {
+                    if (this._typingTimer) return;
+                    this._typingTimer = setTimeout(() => {
+                        // status stays 'processing', user sees typing indicator
+                        setTyping(true);
+                        this._typingTimer = null;
+                    }, 800);
+                };
+                const clearTypingTimer = () => {
+                    if (this._typingTimer) {
+                        clearTimeout(this._typingTimer);
+                        this._typingTimer = null;
+                    }
+                };
                 const result = await chat({
                     agent: this.action,
                     messages,
@@ -1286,6 +1322,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     }
 
                     if (res.reasoning_content) {
+                        // Reset timer: reasoning content is arriving
+                        clearTypingTimer();
                         if (!res.content && !res.images && (!res.tool_calls || res.tool_calls.length === 0)) {
                             if (!thinkingMsg) {
                                 thinkingMsg = showMessage('', 'thinking');
@@ -1300,6 +1338,12 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
                     // const content = res.reasoning_content ? `${res.reasoning_content}\n\n----\n\n${res.content}` : res.content;
                     const content = res.content || "";
+
+                    // Reset timer: content is arriving
+                    if (content.trim() || (res.images && res.images.length > 0)) {
+                        clearTypingTimer();
+                    }
+
                     if (!done && (content.trim() || (res.images && res.images.length > 0))) {
                         if (!isAppend) {
                             setStatus('processing');
@@ -1311,12 +1355,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
                             updateMsg(resMsg._id, resMsg);
                         }
                     }
+
                     if (res.tool_calls && res.tool_calls.length > 0) {
+                        clearTypingTimer();
                         setTyping(true);
                         setStatus('typing');
                     }
-                    if (done) {
 
+                    if (done) {
+                        clearTypingTimer();
                         setStatus('done');
                         if (content) {
                             resMsg.content = content;
@@ -1331,9 +1378,17 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         }
                         isAppend = false;
                         resMsg = this.buildChatMessage('', 'text');
+                        return;
+                    }
+
+                    // Start timer: if no content/reasoning for 800ms, show typing indicator
+                    // (covers tool_call delay, network lag, etc.)
+                    if (!this._typingTimer && !(res.tool_calls && res.tool_calls.length > 0)) {
+                        startTypingTimer();
                     }
 
                 });
+                clearTypingTimer();
                 setStatus('processing');
                 if (!result) {
                     break;
@@ -1419,7 +1474,20 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     // if (agentCalls && agentCalls.length > 0) {
                     //     return await this.handleAgentCall(message, { ...result, tool_calls: agentCalls }, toolMap);
                     // }
+                } else if (result.reasoning_content) {
+                    // thinking 被截断（max_tokens），没有正式 content/tool_calls
+                    this.push({
+                        role: 'assistant',
+                        content: result.content || '',
+                        reasoning_content: result.reasoning_content
+                    });
+                    // 如果 finish_reason 指示截断，自动续写，避免用户手动点"继续"产生连续 user 消息
+                    if (result.finish_reason === 'length') {
+                        continue;
+                    }
+                    break;
                 } else {
+                    console.warn('[onReceive] Unhandled result branch:', JSON.stringify(result, null, 2));
                     break;
                 }
 
@@ -1440,13 +1508,17 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const { model, chat, user, platform } = this.context;
 
         let instruction = this.instruction;
-        let dataContext = this.context.dataContext;
-        if (dataContext) {
-            instruction = `${this.instruction}\n\n${dataContext}`;
+        const dataContextItems = this.context.dataContextItems;
+        if (dataContextItems && dataContextItems.length > 0) {
+            const contextStr = dataContextItems.map(item => {
+                const hint = item.hint ? `Hint: ${item.hint}\n` : '';
+                const dataStr = typeof item.data === 'string' ? item.data : JSON.stringify(item.data, null, 2);
+                return `[Context Type: ${item.type}]\n${hint}${dataStr}`;
+            }).join('\n\n---\n\n');
+            instruction = `${this.instruction}\n\n${contextStr}`;
         } else if (this.injectContext) {
             const additionalContext = await this.injectContext();
             instruction = `${this.instruction}\n\n${additionalContext}`;
-            dataContext = additionalContext;
         }
 
         const context: IMessageBody[] = [{
@@ -1519,8 +1591,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                             icon: this.icon
                         },
                         message,
-                        context: this.context,
-                        dataContext
+                        context: this.context
                     });
                 }
                 if (!res) {
@@ -1720,6 +1791,18 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 // console.log(messages)
                 const messages = hisotry;
                 let thinkingMsg: any;
+                const startTypingTimer = () => {
+                    if (this._typingTimer) return;
+                    this._typingTimer = setTimeout(() => {
+                        this._typingTimer = null;
+                    }, 800);
+                };
+                const clearTypingTimer = () => {
+                    if (this._typingTimer) {
+                        clearTimeout(this._typingTimer);
+                        this._typingTimer = null;
+                    }
+                };
                 const result = await chat({
                     messages,
                     model: tarModel,
@@ -1732,6 +1815,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     }
 
                     if (res.reasoning_content) {
+                        // Reset timer: reasoning content is arriving
+                        clearTypingTimer();
                         if (!res.content && !res.images && (!res.tool_calls || res.tool_calls.length === 0)) {
                             if (!thinkingMsg) {
                                 thinkingMsg = showMessage('', 'thinking');
@@ -1746,6 +1831,11 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
                     const content = res.content || "";
 
+                    // Reset timer: content is arriving
+                    if (content.trim() || (res.images && res.images.length > 0)) {
+                        clearTypingTimer();
+                    }
+
                     if (!done && (content.trim() || (res.images && res.images.length > 0))) {
                         if (!isAppend) {
                             setStatus('processing');
@@ -1758,6 +1848,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         }
                     }
                     if (done) {
+                        clearTypingTimer();
                         setStatus('done');
                         if (res.content) {
                             resMsg.content = content
@@ -1772,8 +1863,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         }
                         isAppend = false;
                         resMsg = this.buildChatMessage('', 'text');
+                        return;
+                    }
+
+                    // Start timer: if no content/reasoning for 800ms, show typing indicator
+                    if (!this._typingTimer && !(res.tool_calls && res.tool_calls.length > 0)) {
+                        startTypingTimer();
                     }
                 });
+                clearTypingTimer();
                 setTyping(true);
                 const content = result.content;
                 console.log(content)
@@ -1832,11 +1930,33 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     }
 
                 } else {
-                    if (result?.images?.length > 0) {
-                        this.push({ role: 'assistant', content: result.content, images: result.images });
+                    if (result?.reasoning_content && !result.content) {
+                        // thinking 被截断（max_tokens），没有正式 content/tool_calls
+                        this.push({
+                            role: 'assistant',
+                            content: '',
+                            reasoning_content: result.reasoning_content
+                        });
+                        if (result.finish_reason === 'length') {
+                            continue;
+                        }
                     } else {
-                        this.push({ role: 'assistant', content: result.content });
+                        if (result?.images?.length > 0) {
+                            this.push({
+                                role: 'assistant',
+                                content: result.content || '',
+                                images: result.images,
+                                reasoning_content: result.reasoning_content
+                            });
+                        } else {
+                            this.push({
+                                role: 'assistant',
+                                content: result.content || '',
+                                reasoning_content: result.reasoning_content
+                            });
+                        }
                     }
+                    console.warn('[handleByReact] Unhandled result branch:', JSON.stringify(result, null, 2));
                     break;
                 }
             }
@@ -1918,8 +2038,20 @@ export type ChatState = {
     setBaseUrl?: (provider: string, baseUrl: string) => void;
     getApiKey?: (provider: string) => Promise<string>;
     getBaseUrl?: (provider: string) => Promise<string>;
+    /** @deprecated 使用 dataContextItems 替代 */
     dataContext?: string;
+    /** @deprecated 使用 setDataContextItems/mergeDataContextItems 替代 */
     setDataContext?: (dataContext: string) => void;
+    /** 结构化的上下文数组（新） */
+    dataContextItems?: DataContextItem[];
+    /** 设置结构化的上下文数组（新） */
+    setDataContextItems?: (items: DataContextItem[]) => void;
+    /** 按 type 合并：同 type 替换去重，不同 type 追加保留 */
+    mergeDataContextItems?: (items: DataContextItem[]) => void;
+    /** 按 type 移除指定类型的上下文 */
+    removeDataContextItemByType?: (type: string) => void;
+    /** 按索引移除单项上下文 */
+    removeDataContextItemByIndex?: (index: number) => void;
     dataAsContext: boolean;
     setDataAsContext?: (dataAsContext: boolean) => void;
     tools: ITool[];

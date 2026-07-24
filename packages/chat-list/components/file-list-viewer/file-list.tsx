@@ -13,6 +13,7 @@ import {
     ExternalLink,
     List,
     ListTree,
+    Check,
 } from "lucide-react";
 import Tooltip from 'chat-list/components/tooltip';
 import { Button } from 'chat-list/components/ui/button';
@@ -280,16 +281,21 @@ export default function FileList(props: IFileListProps) {
                             )}
                         >
                             <div className="flex items-center gap-2 truncate min-w-0 flex-1">
-                                <input
-                                    type="checkbox"
-                                    checked={isSelected}
-                                    onChange={(e) => {
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
                                         e.stopPropagation();
                                         onToggleSelect(item.path);
                                     }}
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="h-3.5 w-3.5 rounded border-gray-300 dark:border-slate-600 dark:bg-slate-900 text-primary focus:ring-primary cursor-pointer flex-shrink-0"
-                                />
+                                    className={cn(
+                                        "h-3.5 w-3.5 rounded border flex items-center justify-center flex-shrink-0 transition-colors cursor-pointer",
+                                        isSelected
+                                            ? "bg-primary border-primary"
+                                            : "border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900"
+                                    )}
+                                >
+                                    {isSelected && <Check className="h-2.5 w-2.5 text-white stroke-[3]" />}
+                                </button>
                                 {(() => {
                                     const Icon = getFileIcon(item.name);
                                     return <Icon className={cn("h-3.5 w-3.5 flex-shrink-0", isSelected ? "text-primary" : "text-gray-400 dark:text-slate-500")} />;

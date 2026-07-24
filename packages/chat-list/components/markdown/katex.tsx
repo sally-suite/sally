@@ -10,7 +10,7 @@ import { FileOutputIcon, PencilIcon, QuoteIcon } from 'lucide-react';
 
 export default function Katex(props: any) {
     const { className, ...rest } = props;
-    const { docType, setDataContext } = useChatState();
+    const { docType, mergeDataContextItems } = useChatState();
     const [showMenu, setShowMenu] = useState(false);
     const [latex, setLatex] = useState('');
     const [showEditor, setShowEditor] = useState(false);
@@ -30,7 +30,7 @@ export default function Katex(props: any) {
     const onQuote = async () => {
         const annotationNode = containerRef.current?.querySelector('annotation');
         const mark = annotationNode.textContent;
-        setDataContext(`$$${mark}$$`)
+        mergeDataContextItems?.([{ type: 'selected_text', data: `$$${mark}$$`, hint: 'LaTeX formula context' }])
     }
     const onInsertSlide = async () => {
         const html = containerRef.current.querySelector('.katex-html');

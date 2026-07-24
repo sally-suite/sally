@@ -56,6 +56,7 @@ function startFastifyServer(serverDir, port, httpsPort) {
         PORT: String(port),
         HTTPS_PORT: String(httpsPort || port + 1),
         NODE_ENV: process.env.NODE_ENV || 'production',
+        NODE_TLS_REJECT_UNAUTHORIZED: '0',
       },
       stdio: ['pipe', 'pipe', 'pipe'],
     });

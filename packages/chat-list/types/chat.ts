@@ -78,6 +78,7 @@ export interface IChatBody {
   tool_choice?: IToolChoice;
   response_format?: { type: 'json_object' };
   enable_thinking?: boolean;
+  reasoning_effort?: string;
 }
 
 
@@ -94,6 +95,7 @@ export interface IChatResult {
   function_call?: FunctionCall;
   tool_calls?: ToolFunctinCall[];
   usage?: IUsage;
+  finish_reason?: 'stop' | 'length' | 'tool_calls' | 'content_filter' | 'null' | string;
   delta?: {
     content: string
   }
