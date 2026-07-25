@@ -276,7 +276,7 @@ export const Providers: IProvider[] = [
             }
             const effort = getEffort(params.reasoning_effort);
             // DeepSeek: low/medium → high, high/xhigh → max
-            const deepseekEffort = (effort === 'xhigh' || effort === 'high') ? 'max' : 'high';
+            const deepseekEffort = (effort === 'max') ? 'max' : 'high';
             return {
                 temperature: params.temperature,
                 max_tokens: params.max_tokens,

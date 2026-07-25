@@ -114,9 +114,12 @@ export const createImageCache = () => {
                     return "";
                 }
 
-                const meta = await fs.stat(path);
+                // ✅ 对路径进行 URL decode，因为 IndexedDB 中存储的是原始中文字符，
+                //    但 Markdown 的图片 src 会被 HTML 解析器自动 URL 编码（例如 "图片" → %E5%9B%BE%E7%89%87）
+                const decodedPath = decodeURIComponent(path);
+                const meta = await fs.stat(decodedPath);
                 if (!meta) {
-                    console.warn('[file] file not found', { path });
+                    console.warn('[file] file not found', { path, decodedPath });
                     return "";
                 }
 
@@ -127,8 +130,8 @@ export const createImageCache = () => {
                     // return `"${path}" is a directory. Use **file --map ${path}** to list contents.`;
                     return "";
                 }
-                console.log('[file] image file detected', { path });
-                const buffer = await fs.readBinary(path);
+                console.log('[file] image file detected', { path: decodedPath });
+                const buffer = await fs.readBinary(decodedPath);
                 const ext = meta.name.split('.').pop()?.toLowerCase() ?? 'png';
                 const mimeType = `image/${ext === 'jpg' ? 'jpeg' : ext}`;
                 const base64Url = `data:${mimeType};base64,${bufferToBase64(buffer)}`;

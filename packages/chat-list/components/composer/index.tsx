@@ -234,7 +234,6 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   //     });
   //   setToolbars(plgs.concat([{ type: '$add$', title: 'Create', icon: Plus }]))
   // }, [plugins])
-  console.log('status', status);
   return (
     <div className='pt-1 dark:bg-black'>
       {/* <PluginSetting onChange={() => void 0} /> */}

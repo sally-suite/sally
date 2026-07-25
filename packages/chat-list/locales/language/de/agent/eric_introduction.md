@@ -6,7 +6,6 @@ Wenn Sie Fragen haben, zögern Sie nicht, uns zu kontaktieren. Wir werden innerh
 
 Als Dankeschön hinterlassen Sie uns eine Bewertung und genießen Sie eine zusätzliche 7-tägige kostenlose Testversion!
 
-- [Google Workspace Marketplace](https://workspace.google.com/u/0/marketplace/app/sally_suite/502322973058)
 - [Microsoft AppSource](https://appsource.microsoft.com/en-us/product/office/WA200006772?tab=Reviews)
 
 Nachdem Sie Ihre Bewertung abgegeben haben, kontaktieren Sie uns über Discord oder E-Mail, um eine zusätzliche 7-tägige kostenlose Testversion zu erhalten!
@@ -14,5 +13,4 @@ Nachdem Sie Ihre Bewertung abgegeben haben, kontaktieren Sie uns über Discord o
 **Nehmen Sie jederzeit Kontakt mit uns auf:**
 
 - Whatsapp: [Whatsapp](https://wa.me/8619066504137)
-- Discord: [https://discord.gg/txPgpZmv36](https://discord.gg/txPgpZmv36)
 - E-Mail: [sally-suite@hotmail.com](mailto:sally-suite@hotmail.com)

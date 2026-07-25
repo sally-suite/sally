@@ -49,8 +49,9 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     // const value = await this.getTableImage(sheetInfo);
     // this.uploadFile();
   };
-  tools = ['python_interpreter', 'create_slide'];
-  
+  //tools = ['python_interpreter', 'create_slide'];
+  tools: any[] = ['get_document_map', 'read_document', 'insert_element', 'search', 'get_page_content', 'append_text_chunk', 'commit_text_insert', 'get_comments', 'reply_to_comments', 'delete_comments', 'code_interpreter', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'add_comment', 'replace_text', 'ensure_bookmark', 'insert_page_break', 'set_page_layout', 'create_slide', 'python_interpreter', 'insert_toc'];
+
   onReceive = async (message: IChatMessage) => {
     const { setTyping } = this.context;
     setTyping(true);
