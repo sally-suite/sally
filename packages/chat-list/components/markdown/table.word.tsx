@@ -430,17 +430,13 @@ export default React.memo(function Table({
             </IconButton>
           )
         }
-        {
-          (docType === 'chat' || docType == 'side' || docType == 'slide' || docType == 'email') && (
-            <IconButton
-              className=' w-auto ml-1 px-1 py-3 shrink-0'
-              onClick={copyTable}
-              icon={copyOk ? Check : Copy}
-            >
-              {t('common.copy')}
-            </IconButton>
-          )
-        }
+        <IconButton
+          className=' w-auto ml-1 px-1 py-3 shrink-0'
+          onClick={copyTable}
+          icon={copyOk ? Check : Copy}
+        >
+          {t('common.copy')}
+        </IconButton>
       </div>
       <Modal
         open={open}

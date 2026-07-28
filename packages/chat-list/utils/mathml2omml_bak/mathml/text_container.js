@@ -1,4 +1,5 @@
 import { getStyle } from './text_style.js'
+import { getTextContent } from '../helpers.js'
 
 const STYLES = {
   bold: 'b',
@@ -6,10 +7,24 @@ const STYLES = {
   'bold-italic': 'bi'
 }
 
+function isScopeBoundary (element) {
+  if (element.name === 'mo') {
+    const text = getTextContent(element)
+    return /^[+\-=<>≤≥≠≈±∓×÷]$/.test(text)
+  }
+  return false
+}
+
 function textContainer (element, targetParent, previousSibling, nextSibling, ancestors, textType) {
-  if (previousSibling.isNary) {
+  if (previousSibling?.isNary) {
     const previousSiblingTarget = targetParent.children[targetParent.children.length - 1]
     targetParent = previousSiblingTarget.children[previousSiblingTarget.children.length - 1]
+  } else if (!isScopeBoundary(element)) {
+    // 检查是否处于活跃的 nary 作用域内（后续兄弟元素需进入 <m:e>）
+    const lastChild = targetParent.children[targetParent.children.length - 1]
+    if (lastChild?.name === 'm:nary') {
+      targetParent = lastChild.children[lastChild.children.length - 1]
+    }
   }
 
   const hasMglyphChild = element.children && element.children.find(element => element.name === 'mglyph')

@@ -1,5 +1,5 @@
 import { DOMParser, XMLSerializer } from '@xmldom/xmldom';
-import { parse } from 'ooxml-to-latex'
+import { parse } from 'omml-to-latex'
 
 /**
  * OOXML to Markdown Converter

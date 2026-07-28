@@ -1,5 +1,5 @@
 import { DOMParser, XMLSerializer } from '@xmldom/xmldom';
-import { parse } from 'ooxml-to-latex'
+import { parse } from 'omml-to-latex'
 
 /**
  * OOXML to Markdown Converter
@@ -347,6 +347,7 @@ class OOXMLConverter {
      */
     convertOMMLToLatex(mathNode: any) {
         const oMathXml = mathNode.toString();
+        console.log(oMathXml)
         const latex = parse(oMathXml);
         return latex;
     }

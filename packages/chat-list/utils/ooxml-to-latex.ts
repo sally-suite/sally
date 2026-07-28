@@ -1,5 +1,5 @@
 // @ts-ignore
-import { parse } from 'ooxml-to-latex'
+import { parse } from 'omml-to-latex'
 
 export interface ContentItem {
     type: 'text' | 'formula' | 'paragraph_end';

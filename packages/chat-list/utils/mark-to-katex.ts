@@ -28,11 +28,11 @@ function latexToMathML(latex: string, isDisplayMode = false) {
  * @param {string} mathML MathML字符串
  * @returns {string} Word OOXML字符串
  */
-function mathMLToWordOOXML(mathML: string): string {
+async function mathMLToWordOOXML(mathML: string): Promise<string> {
     // 移除XML声明和DOCTYPE
     mathML = mathML.replace(/<\?xml[^>]*\?>/, "")
         .replace(/<!DOCTYPE[^>]*>/, "");
-    const ooxml = mml2omml(mathML);
+    const ooxml = await mml2omml(mathML);
     return ooxml as unknown as string;
     // return '';
 }
@@ -346,13 +346,37 @@ function generateStylesXml(listId: number): string {
  * @param {string} text Markdown文本
  * @returns {string} 处理后的文本
  */
-function processEquations(text: string) {
+async function processEquations(text: string): Promise<{ text: string; equations: any[] }> {
     const equations: any[] = [];
 
+    /**
+     * Replace all occurrences of `regex` in `input` using an async replacer.
+     */
+    async function replaceAsync(
+        input: string,
+        regex: RegExp,
+        replacer: (match: string, ...args: string[]) => Promise<string>,
+    ): Promise<string> {
+        const matches: Array<{ index: number; match: string; args: string[] }> = [];
+        let m: RegExpExecArray | null;
+        while ((m = regex.exec(input)) !== null) {
+            matches.push({ index: m.index, match: m[0], args: Array.from(m).slice(1) });
+        }
+        let result = '';
+        let lastIndex = 0;
+        for (const { index, match, args } of matches) {
+            result += input.slice(lastIndex, index);
+            result += await replacer(match, ...args);
+            lastIndex = index + match.length;
+        }
+        result += input.slice(lastIndex);
+        return result;
+    }
+
     // 处理块级公式 (\[...\])
-    text = text.replace(/\\\[([\s\S]*?)\\\]/g, (match: any, latex: string) => {
+    text = await replaceAsync(text, /\\\[([\s\S]*?)\\\]/g, async (_match: string, latex: string) => {
         const mathML = latexToMathML(latex.trim(), true);
-        const ooxml = mathMLToWordOOXML(mathML);
+        const ooxml = await mathMLToWordOOXML(mathML);
 
         equations.push({
             type: 'block',
@@ -363,9 +387,9 @@ function processEquations(text: string) {
     });
 
     // 处理行内公式 (\(...\))
-    text = text.replace(/\\\(([\s\S]*?)\\\)/g, (match: string, content: string) => {
+    text = await replaceAsync(text, /\\\(([\s\S]*?)\\\)/g, async (_match: string, content: string) => {
         const mathML = latexToMathML(content.trim(), false);
-        const ooxml = mathMLToWordOOXML(mathML);
+        const ooxml = await mathMLToWordOOXML(mathML);
 
         equations.push({
             type: 'inline',
@@ -375,12 +399,10 @@ function processEquations(text: string) {
         return `<span math="true">EQUATION_${equations.length - 1}</span>`;
     });
 
-    // 为了兼容性，继续处理使用美元符号的公式，但在必要时添加更详细的检查
-
     // 处理块级公式 ($$...$$)
-    text = text.replace(/\$\$([\s\S]*?)\$\$/g, (match: any, latex: string) => {
+    text = await replaceAsync(text, /\$\$([\s\S]*?)\$\$/g, async (_match: string, latex: string) => {
         const mathML = latexToMathML(latex.trim(), true);
-        const ooxml = mathMLToWordOOXML(mathML);
+        const ooxml = await mathMLToWordOOXML(mathML);
 
         equations.push({
             type: 'block',
@@ -389,37 +411,6 @@ function processEquations(text: string) {
         });
         return `  <p math="true">EQUATION_${equations.length - 1}</p>\n\n `;
     });
-
-    // 处理行内公式 ($...$)，但排除货币格式
-    // text = text.replace(/\$([^$\n]*?)\$/g, (match: string, content: string) => {
-    //     // 检查是否是表格中的货币格式 ($number|$number)
-    //     if (/\$\d+(?:\.\d+)?(?:\|\$\d+(?:\.\d+)?)+/.test(match)) {
-    //         return match;
-    //     }
-
-    //     // 检查是否是普通货币格式
-    //     if (/^\$\s*\d+(,\d{3})*(\.\d+)?\s*$/.test(match)) {
-    //         return match;
-    //     }
-
-    //     // 检查是否确实包含数学表达式的特征
-    //     const hasMathFeatures = /[a-zA-Z\\×÷±∑∏∫√α-ωΑ-Ω\+\-\*\/\^_=<>≠≤≥≈\{\}]/.test(content) ||
-    //         /\d+[a-zA-Z]/.test(content) ||  // 数字后跟字母
-    //         /[a-zA-Z]\d+/.test(content);     // 字母后跟数字
-
-    //     if (!hasMathFeatures) {
-    //         return match;  // 不是数学表达式，保持原样
-    //     }
-
-    //     const mathML = latexToMathML(content.trim(), false);
-    //     const ooxml = mathMLToWordOOXML(mathML);
-    //     equations.push({
-    //         type: 'inline',
-    //         ooxml,
-    //         placeholder: `<span math="true">EQUATION_${equations.length}</span>`
-    //     });
-    //     return `<span math="true">EQUATION_${equations.length - 1}</span>`;
-    // });
 
     return { text, equations };
 }
@@ -1437,7 +1428,7 @@ export async function markdownToWordOOXML(markdown: string) {
     // const escapedMarkdown = escapeXmlSpecialChars(markdown);
     // 处理数学公式
     // console.log('markdown', markdown)
-    const { text, equations } = processEquations(markdown);
+    const { text, equations } = await processEquations(markdown);
     // console.log('text', text)
     // 转换Markdown为HTML
     const html = await buildHtml(text) as string;

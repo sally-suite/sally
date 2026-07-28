@@ -1,5 +1,5 @@
 import { DOMParser, XMLSerializer } from '@xmldom/xmldom';
-import { parse } from 'ooxml-to-latex';
+import { parse } from 'omml-to-latex'
 
 export interface CommentData {
     id: string;
@@ -543,6 +543,7 @@ class OOXMLConverter {
     // 公式处理
     // ─────────────────────────────────────────────────────────────
     convertOMMLToLatex(mathNode: Element): string {
+        console.log(mathNode.toString());
         try {
             return parse(mathNode.toString()) ?? '';
         } catch {

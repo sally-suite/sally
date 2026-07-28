@@ -157,6 +157,8 @@ module.exports = async (env, options) => {
         events: false,
         cluster: false,
         gapi: false,
+        system:false,
+        webserver: false,
       },
       alias: {
         "@api": path.resolve(__dirname, "src/_share/api"),
@@ -234,7 +236,7 @@ module.exports = async (env, options) => {
           ],
         },
         {
-          test: /\.(md|html|txt|text)$/,
+          test: /\.(md|html|txt|text|xsl)$/,
           loader: "raw-loader",
           options: {},
         },

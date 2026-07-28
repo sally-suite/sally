@@ -141,7 +141,7 @@ module.exports = {
         ],
       },
       {
-        test: /\.(md|html|text)$/,
+        test: /\.(md|html|text|xsl)$/,
         loader: 'raw-loader',
         options: {},
       },

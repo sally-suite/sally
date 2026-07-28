@@ -1,5 +1,3 @@
-import katex from 'katex';
-import { mml2omml } from "./mathml2omml";
 import { buildHtml } from './mark';
 // import { JSDOM } from "jsdom";
 import { imageSize } from "image-size";
@@ -10,105 +8,83 @@ import { proxyImage } from './img';
 import { base64ToBuffer } from './common';
 import { defaultConfig, getStyleConfig } from 'chat-list/config/word-style';
 import i18n from 'chat-list/locales/i18n';
-// const dom = new JSDOM(`<!DOCTYPE html><body></body>`);
-// const document = dom.window.document;
-// const Node = dom.window.Node;
-// const HTMLElement = dom.window.HTMLElement;
-
-/**
- * 将LaTeX公式转换为MathML
- * @param {string} latex LaTeX公式
- * @returns {string} MathML字符串
- */
-function latexToMathML(latex: string, isDisplayMode = false) {
-    try {
-        const result = katex.renderToString(latex, {
-            throwOnError: true,
-            output: 'mathml',
-            displayMode: isDisplayMode, // 添加 displayMode 配置
-            strict: false              // 可选：使解析更宽松
-        });
-        return result.replace(/^<span class="katex">/, '').replace(/<\/span>$/, '');
-    } catch (error) {
-        console.error('LaTeX conversion error:', error);
-        return `[Error converting equation: ${latex}]`;
-    }
-}
-
-/**
- * 将MathML转换为Word OOXML公式
- * @param {string} mathML MathML字符串
- * @returns {string} Word OOXML字符串
- */
-function mathMLToWordOOXML(mathML: string): string {
-    // 移除XML声明和DOCTYPE
-    mathML = mathML.replace(/<\?xml[^>]*\?>/, "")
-        .replace(/<!DOCTYPE[^>]*>/, "");
-    const ooxml = mml2omml(mathML);
-    return ooxml as unknown as string;
-    // return '';
-}
+import { latexToOoxml } from './latex-to-ooxml';
 
 /**
  * 处理文本中的数学公式，同时正确处理货币符号
  * @param {string} text Markdown文本
  * @returns {string} 处理后的文本
  */
-function processEquations(text: string) {
+/**
+ * Process LaTeX equations in text, replacing them with placeholder markers.
+ * Each equation is converted to OOXML asynchronously via latexToOoxml.
+ */
+async function processEquations(text: string): Promise<{ text: string; equations: any[] }> {
     const equations: any[] = [];
 
-    // 处理块级公式 (\[...\])
-    text = text.replace(/\\\[([\s\S]*?)\\\]/g, (match: any, latex: string) => {
-        const mathML = latexToMathML(latex.trim(), true);
-        const ooxml = mathMLToWordOOXML(mathML);
+    /**
+     * Replace all occurrences of `regex` in `input` using an async replacer.
+     */
+    async function replaceAsync(
+        input: string,
+        regex: RegExp,
+        replacer: (match: string, ...args: string[]) => Promise<string>,
+    ): Promise<string> {
+        const matches: Array<{ index: number; match: string; args: string[] }> = [];
+        let m: RegExpExecArray | null;
+        while ((m = regex.exec(input)) !== null) {
+            matches.push({ index: m.index, match: m[0], args: Array.from(m).slice(1) });
+        }
+        let result = '';
+        let lastIndex = 0;
+        for (const { index, match, args } of matches) {
+            result += input.slice(lastIndex, index);
+            result += await replacer(match, ...args);
+            lastIndex = index + match.length;
+        }
+        result += input.slice(lastIndex);
+        return result;
+    }
 
+    // 处理块级公式 (\[...\])
+    text = await replaceAsync(text, /\\\[([\s\S]*?)\\\]/g, async (_match: string, latex: string) => {
+        const ooxml = await latexToOoxml(latex.trim(), true);
         equations.push({
             type: 'block',
             ooxml,
-            placeholder: `<p math="true">EQUATION_${equations.length}</p>`
+            placeholder: `<p math="true">EQUATION_${equations.length}</p>`,
         });
         return `<p math="true">EQUATION_${equations.length - 1}</p>`;
     });
 
     // 处理行内公式 (\(...\))
-    text = text.replace(/\\\(([\s\S]*?)\\\)/g, (match: string, content: string) => {
-        const mathML = latexToMathML(content.trim(), false);
-        const ooxml = mathMLToWordOOXML(mathML);
-
+    text = await replaceAsync(text, /\\\(([\s\S]*?)\\\)/g, async (_match: string, content: string) => {
+        const ooxml = await latexToOoxml(content.trim(), false);
         equations.push({
             type: 'inline',
             ooxml,
-            placeholder: `<span math="true">EQUATION_${equations.length}</span>`
+            placeholder: `<span math="true">EQUATION_${equations.length}</span>`,
         });
         return `<span math="true">EQUATION_${equations.length - 1}</span>`;
     });
 
-    // 为了兼容性，继续处理使用美元符号的公式，但在必要时添加更详细的检查
-
     // 处理块级公式 ($$...$$)
-    text = text.replace(/\$\$([\s\S]*?)\$\$/g, (match: any, latex: string) => {
-        const mathML = latexToMathML(latex.trim(), true);
-        const ooxml = mathMLToWordOOXML(mathML);
-
+    text = await replaceAsync(text, /\$\$([\s\S]*?)\$\$/g, async (_match: string, latex: string) => {
+        const ooxml = await latexToOoxml(latex.trim(), true);
         equations.push({
             type: 'block',
             ooxml,
-            placeholder: `<p math="true">EQUATION_${equations.length}</p>`
+            placeholder: `<p math="true">EQUATION_${equations.length}</p>`,
         });
         return `<p math="true">EQUATION_${equations.length - 1}</p>`;
     });
 
     // 处理行内公式 ($...$)，但排除货币格式
-    text = text.replace(/\$([^$\n]*?)\$/g, (match: string, content: string) => {
+    text = await replaceAsync(text, /\$([^$\n]*?)\$/g, async (match: string, content: string) => {
         // 检查是否是表格中的货币格式 ($number|$number)
         if (/\$\d+(?:\.\d+)?(?:\|\$\d+(?:\.\d+)?)+/.test(match)) {
             return match;
         }
-
-        // 检查是否是普通货币格式
-        // if (/^\$\s*\d+(,\d{3})*(\.\d+)?\s*$/.test(match)) {
-        //     return match;
-        // }
 
         // 检查是否确实包含数学表达式的特征
         const hasMathFeatures = /[a-zA-Z\\×÷±∑∏∫√α-ωΑ-Ω\+\-\*\/\^_=<>≠≤≥≈\{\}]/.test(content) ||
@@ -119,12 +95,11 @@ function processEquations(text: string) {
             return match;  // 不是数学表达式，保持原样
         }
 
-        const mathML = latexToMathML(content.trim(), false);
-        const ooxml = mathMLToWordOOXML(mathML);
+        const ooxml = await latexToOoxml(content.trim(), false);
         equations.push({
             type: 'inline',
             ooxml,
-            placeholder: `<span math="true">EQUATION_${equations.length}</span>`
+            placeholder: `<span math="true">EQUATION_${equations.length}</span>`,
         });
         return `<span math="true">EQUATION_${equations.length - 1}</span>`;
     });
@@ -2360,12 +2335,14 @@ export async function markdownToWordOOXML(markdown: string, style: WordStyleConf
     // 首先转义特殊字符
     // const escapedMarkdown = escapeXmlSpecialChars(markdown);
     // 处理数学公式
-    // console.log('markdown', markdown)
-    const { text, equations } = processEquations(markdown);
+
+    const { text, equations } = await processEquations(markdown);
     // console.log('text', text)
     // 转换Markdown为HTML
     const html = await buildHtml(text) as string;
+
     // 转换HTML为OOXML
     const ooxmls = await htmlToOOXML(html, equations, ctx)
+
     return ooxmls;
 }

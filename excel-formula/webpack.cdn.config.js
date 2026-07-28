@@ -178,7 +178,7 @@ module.exports = async (env, options) => {
           ],
         },
         {
-          test: /\.(md|html|text|txt)$/,
+          test: /\.(md|html|txt|text|xsl)$/,
           loader: "raw-loader",
           options: {},
         },
