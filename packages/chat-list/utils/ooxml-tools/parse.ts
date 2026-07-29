@@ -22,7 +22,7 @@ let handleCounter = 0;
 export function parseOoxml(xmlString: string): OoxmlHandle {
   const parser = new DOMParser();
   const doc = parser.parseFromString(xmlString, 'text/xml');
-  console.log(doc)
+
   // 检查解析错误（xmldom 会将错误放入 <parsererror> 节点）
   const errorNodes = doc.getElementsByTagName('parsererror');
   if (errorNodes.length > 0) {

@@ -347,7 +347,6 @@ class OOXMLConverter {
      */
     convertOMMLToLatex(mathNode: any) {
         const oMathXml = mathNode.toString();
-        console.log(oMathXml)
         const latex = parse(oMathXml);
         return latex;
     }
