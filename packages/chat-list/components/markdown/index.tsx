@@ -4,30 +4,31 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import remarkMath from 'remark-math';
+// import remarkMath from 'remark-math';
 import remarkMath2 from 'remark-math-slash';
 // import rehypeKatex from 'rehype-katex'
-import rehypeMathjax from './rehype-mathjax/svg';
+// import rehypeMathjax from './rehype-mathjax/svg';
 // import remarkMermaid from './remark-mermaidjs/browser';
 import rehypeRaw from "rehype-raw";
 import BubbleMenu from '../bubble-menu';
 import Table from './table';
-import image from 'chat-list/utils/image';
+// import image from 'chat-list/utils/image';
 import Image from './image';
 import { NormalComponents } from 'react-markdown/lib/complex-types';
 import { SpecialComponents } from 'react-markdown/lib/ast-to-react';
 import Code from './code';
 import { isImageLink } from 'chat-list/utils';
 import CodeInline from './code-inline';
-import ErrorBoundary from 'chat-list/components/error-boundary';
-import Svg from './svg';
+// import ErrorBoundary from 'chat-list/components/error-boundary';
+// import Svg from './svg';
 import rehypeKatex from 'rehype-katex';
 import Katex from './katex';
-import MathMark from './math';
+// import Mathjax from './mathjax';
+// import MathMark from './math';
 import Link from './link';
 // import remarkPlantUml from '@akebifiky/remark-simple-plantuml'
 import './index.less';
-import useChatState from 'chat-list/hook/useChatState';
+// import useChatState from 'chat-list/hook/useChatState';
 import { cn } from 'chat-list/lib/utils';
 import FunctionCalls from './function-calls';
 import Comment from './comment';
@@ -133,18 +134,18 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
   let rehypePlugins = [rehypeRaw];
   if (supportMath) {
     remarkPlugins = [remarkGfm, remarkMath2];
-    rehypePlugins = mathRender == 'mathjax' ? [rehypeMathjax, rehypeRaw] : [rehypeKatex, rehypeRaw];
-    // rehypePlugins = [rehypeKatex, rehypeRaw];
+    // rehypePlugins = mathRender == 'mathjax' ? [rehypeMathjax, rehypeRaw] : [rehypeKatex, rehypeRaw];
+    rehypePlugins = [rehypeKatex, rehypeRaw]
   }
-  let comps = {}
-  if (mathRender == 'mathjax') {
-    comps = {
-      svg: ({ node, ...props }: any) => {
-        // console.log(node)
-        return <Svg {...props}></Svg>;
-      },
-    }
-  }
+  // let comps = {}
+  // if (mathRender == 'mathjax') {
+  //   comps = {
+  //     svg: ({ node, ...props }: any) => {
+  //       // console.log(node)
+  //       return <Svg {...props}></Svg>;
+  //     },
+  //   }
+  // }
 
   return (
     <FootnoteProvider>
@@ -158,7 +159,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
             className={`markdown`}
             children={content}
             components={{
-              ...comps,
+              // ...comps,
               pre: (props: any) => {
                 const child = Array.isArray(props.children) ? props.children[0] : props.children;
                 if (child?.props?.className === 'language-function_calls') {
@@ -192,6 +193,9 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
                 }
                 return <span {...props}></span>;
               },
+              // "mjx-container": ({ node, ...props }: any) => {
+              //   return <Mathjax {...props}></Mathjax>;
+              // },
               function_calls: FunctionCalls,
               comment: Comment,
               footnote: Footnote,

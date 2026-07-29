@@ -6,7 +6,8 @@ import slideApi from '@api/slide';
 import { Button } from '../ui/button';
 import html2canvas from 'html2canvas';
 import MathLive from './math-live';
-import { FileOutputIcon, PencilIcon, QuoteIcon } from 'lucide-react';
+import { FileOutputIcon, PencilIcon, QuoteIcon, CopyIcon, CheckIcon } from 'lucide-react';
+import temml from 'temml';
 
 export default function Katex(props: any) {
     const { className, ...rest } = props;
@@ -14,6 +15,7 @@ export default function Katex(props: any) {
     const [showMenu, setShowMenu] = useState(false);
     const [latex, setLatex] = useState('');
     const [showEditor, setShowEditor] = useState(false);
+    const [copied, setCopied] = useState(false);
 
     const containerRef = useRef(null);
 
@@ -24,9 +26,20 @@ export default function Katex(props: any) {
         const mark = annotationNode.textContent;
         await docApi.insertText(`$$${mark}$$`, {
             type: 'text',
-            position:'After'
+            position: 'After'
         });
     };
+    const onCopyMathML = async () => {
+        try {
+            const mathml = temml.renderToString(latex, { displayMode: true, xml: true });
+            await navigator.clipboard.writeText(mathml);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch (error) {
+            console.error('Copy MathML error:', error);
+        }
+    };
+
     const onQuote = async () => {
         const annotationNode = containerRef.current?.querySelector('annotation');
         const mark = annotationNode.textContent;
@@ -72,13 +85,21 @@ export default function Katex(props: any) {
                 {
                     (docType === 'doc' && showMenu) &&
                     (
-                        <div className=' absolute top-0 right-0 space-x-1 flex flex-row items-center'>
+                        <div className=' absolute top-0 right-0 space-x-[2px] flex flex-row items-center'>
                             <Button
                                 onClick={onInsert}
                                 variant='secondary'
                                 className='rounded p-0 text-sm font-normal  w-6 h-6 flex-shrink-0 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 dark:text-gray-200'
                             >
                                 <FileOutputIcon className='w-3 h-3' />
+                            </Button>
+                            <Button
+                                onClick={onCopyMathML}
+                                variant='secondary'
+                                className='rounded p-0 text-sm font-normal  w-6 h-6 flex-shrink-0 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 dark:text-gray-200'
+                                title='Copy MathML'
+                            >
+                                {copied ? <CheckIcon className='w-3 h-3 text-green-500' /> : <CopyIcon className='w-3 h-3' />}
                             </Button>
                             <Button
                                 onClick={onQuote}
@@ -100,15 +121,44 @@ export default function Katex(props: any) {
                 }
                 {
                     docType === 'slide' && showMenu && (
-                        <>
-                            <Button
+                        <div className=' absolute top-0 right-0 space-x-[2px] flex flex-row items-center'>
+                            {/* <Button
                                 onClick={onInsertSlide}
                                 variant='secondary'
                                 className='rounded p-0 text-sm font-normal absolute top-0 right-0 w-6 h-6 flex-shrink-0 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 dark:text-gray-200'
                             >
                                 <FileOutputIcon className='w-3 h-3' />
+                            </Button> */}
+                            {/* <Button
+                                onClick={onInsert}
+                                variant='secondary'
+                                className='rounded p-0 text-sm font-normal  w-6 h-6 flex-shrink-0 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 dark:text-gray-200'
+                            >
+                                <FileOutputIcon className='w-3 h-3' />
+                            </Button> */}
+                            <Button
+                                onClick={onCopyMathML}
+                                variant='secondary'
+                                className='rounded p-0 text-sm font-normal  w-6 h-6 flex-shrink-0 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 dark:text-gray-200'
+                                title='Copy MathML'
+                            >
+                                {copied ? <CheckIcon className='w-3 h-3 text-green-500' /> : <CopyIcon className='w-3 h-3' />}
                             </Button>
-                        </>
+                            <Button
+                                onClick={onQuote}
+                                variant='secondary'
+                                className='rounded p-0 text-sm font-normal  w-6 h-6 flex-shrink-0 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 dark:text-gray-200'
+                            >
+                                <QuoteIcon className='w-3 h-3' />
+                            </Button>
+                            <Button
+                                onClick={() => setShowEditor(!showEditor)}
+                                variant='secondary'
+                                className='rounded p-0 text-sm font-normal  w-6 h-6 flex-shrink-0 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 dark:text-gray-200'
+                            >
+                                <PencilIcon className='w-3 h-3' />
+                            </Button>
+                        </div>
                     )
                 }
                 {/* {

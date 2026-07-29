@@ -265,6 +265,13 @@ export function createPlugin(createRenderer) {
         const text = toText(scope, { whitespace: 'pre' });
         const result = renderer.render(text, { display });
 
+        // Add data-latex attribute to allow extracting original LaTeX source
+        for (const node of result) {
+          if (node.type === 'element' && node.properties) {
+            node.properties['data-latex'] = text;
+          }
+        }
+
         const index = parent.children.indexOf(scope);
         parent.children.splice(index, 1, ...result);
 
