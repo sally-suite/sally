@@ -141,6 +141,7 @@ const App = (props: IChatListProps) => {
               to={emailData.to}
               cc={emailData.cc}
               bcc={emailData.bcc}
+              mode={emailData.mode || 'send'}
             />
           </Bubble>
         );

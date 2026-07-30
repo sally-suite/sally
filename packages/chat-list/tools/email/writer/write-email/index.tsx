@@ -1,19 +1,17 @@
-
-
-
-
 import { ChatState, ITool } from 'chat-list/types/plugin';
 import emailApi from '@api/email';
 import { IChatMessage } from 'chat-list/types/message';
-import { buildHtml } from 'chat-list/utils';
-
+import { buildChatMessage, processLineBreaks } from 'chat-list/utils';
+import React from 'react';
+import description from './description.md';
+import bodyPrompt from './body-prompt.md';
 
 interface IRecipients {
     displayName: string;
     emailAddress: string;
 }
 
-export const main: ITool['func'] = async ({
+export const main = async ({
     subject,
     body,
     to,
@@ -30,6 +28,11 @@ export const main: ITool['func'] = async ({
     message: IChatMessage,
     context: ChatState
 }): Promise<any> => {
+    let writeSuccess = false;
+
+    // Preprocess line breaks for all uses
+    const processedBody = processLineBreaks(body);
+
     try {
         // 检查必要参数
         if (!subject) {
@@ -39,10 +42,8 @@ export const main: ITool['func'] = async ({
         // 设置邮件主题
         await emailApi.setSubject(subject);
 
-        // 设置邮件正文
-        // 检测是否是 HTML 格式
-        const isHtml = /<[a-z][\s\S]*>/i.test(body);
-        await emailApi.setBody(body, isHtml ? 'html' : 'text');
+        // 设置邮件正文（直接作为 HTML，已由模型生成内联样式 HTML 片段）
+        await emailApi.setBody(processedBody, 'html');
 
         // 设置收件人
         if (to) {
@@ -65,10 +66,27 @@ export const main: ITool['func'] = async ({
             }
         }
 
-        return 'Email configured successfully';
-
+        writeSuccess = true;
     } catch (error) {
-        return 'Failed to configure email:' + error.message;
+        console.error('Failed to write email:', error);
+    }
+
+    // Show preview card with the email data
+    const emailContent = processedBody;
+    console.log('emailContent', emailContent);
+    const emailData = { subject, body: emailContent, to: to || [], cc: cc || [], bcc: bcc || [], isHtml: true, mode: 'write' };
+    console.log('emailData', emailData);
+    const { appendMsg } = context;
+    appendMsg(buildChatMessage(
+        JSON.stringify(emailData),
+        'email',
+        'assistant'
+    ));
+
+    if (writeSuccess) {
+        return `Email has been written to Outlook successfully. The email preview is shown above — the user can review the content, make edits, or copy it if needed.`;
+    } else {
+        return `Failed to write email to Outlook automatically. However, the email content is shown in the preview above — the user can copy the content manually or click "Write to Outlook" button to retry.`;
     }
 };
 
@@ -76,10 +94,6 @@ export interface IEmailRecipient {
     displayName: string;
     emailAddress: string;
 }
-
-const description = `This tool helps you write and configure emails in Outlook.
-You can set the subject, body (in text or HTML format), and recipients (To, CC, BCC).
-The body content can be either plain text or HTML format.`;
 
 export default {
     "name": "write_email",
@@ -93,7 +107,7 @@ export default {
             },
             "body": {
                 "type": "string",
-                "description": "The content of the email body in markdown format"
+                "description": bodyPrompt
             },
             "to": {
                 "type": "array",

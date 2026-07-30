@@ -913,3 +913,19 @@ export function getOS(): string {
     if (/Linux/i.test(ua)) return 'Linux';
     return 'Unknown';
 }
+
+/**
+ * Preprocess text to convert single newlines within a paragraph to markdown line breaks (two trailing spaces + newline).
+ * This ensures remarkGfm renders them as `<br/>` instead of paragraph breaks.
+ * Paragraphs are separated by double newlines (`\n\n`).
+ * Single newlines inside a paragraph are converted to `  \n` (markdown hard break syntax).
+ */
+export function processLineBreaks(text: string): string {
+    if (!text) return text;
+    return text.split('\n\n').map(para => {
+        if (para.includes('\n')) {
+            return para.replace(/\n/g, '  \n');
+        }
+        return para;
+    }).join('\n\n');
+}

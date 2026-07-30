@@ -1,7 +1,10 @@
 import { ChatState, ITool } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import { buildChatMessage, buildHtml } from 'chat-list/utils';
+import { buildChatMessage, processLineBreaks } from 'chat-list/utils';
 import React from 'react';
+import description from './description.md';
+import bodyPrompt from './body-prompt.md';
+
 export interface IEmailRecipient {
     displayName?: string;
     emailAddress: string;
@@ -36,9 +39,9 @@ export const main = async ({
 
     const { appendMsg } = context;
 
-    // Prepare email content
-    const emailContent = await buildHtml(body);
-
+    // Prepare email content - body is already HTML with inline styles
+    const emailContent = processLineBreaks(body);
+    console.log('emailContent', emailContent);
     // Show preview card
     const emailData = { subject, body: emailContent, to, cc, bcc, isHtml: true };
     appendMsg(buildChatMessage(
@@ -49,11 +52,6 @@ export const main = async ({
 
     return `The email preview has been shown. Do NOT repeat or output the email content. Just instruct the user to review and click "Send Email".`;
 };
-
-const description = `This tool helps you to directly send emails using the Microsoft Graph API.
-You can set the subject, body (in plain text or markdown/HTML), and recipients (To, CC, BCC).
-If the body is markdown or HTML, set isHtml to true.
-`;
 
 export default {
     "name": "send_email",
@@ -67,11 +65,11 @@ export default {
             },
             "body": {
                 "type": "string",
-                "description": "The content of the email body"
+                "description": bodyPrompt
             },
             "isHtml": {
                 "type": "boolean",
-                "description": "Whether the body content is HTML/Markdown (true) or plain text (false). Default is false."
+                "description": "Whether the body content is HTML format. Default is true. The body is always generated as HTML with inline styles."
             },
             "to": {
                 "type": "array",

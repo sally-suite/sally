@@ -138,9 +138,6 @@
   table {
     margin: 11.2px 0;
   }
-  p {
-    white-space: pre-wrap;
-  }
 
   ol {
     list-style: decimal;
@@ -153,6 +150,17 @@
   li > ol,
   li > ul {
     margin: 0 0;
+  }
+
+  ol ol {
+    list-style: none;
+    counter-reset: item;
+  }
+  ol ol > li {
+    counter-increment: item;
+  }
+  ol ol > li::marker {
+    content: counter(item) ") ";
   }
 
   hr {
@@ -219,7 +227,10 @@
     display: inline;
   }
 
-  ul,
+  ul {
+    padding-left: 20px;
+    list-style: disc;
+  }
   ol {
     padding-left: 20px;
     list-style: decimal;

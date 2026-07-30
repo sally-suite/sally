@@ -1,1 +1,1 @@
-Write email based on user's request.
+Write and configure emails in Outlook. Sets subject, HTML body and recipients (To, CC, BCC).

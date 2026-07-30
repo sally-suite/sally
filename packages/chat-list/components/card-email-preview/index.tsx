@@ -1,6 +1,6 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { Button } from 'chat-list/components/ui/button';
-import { Loader, CheckCircle, AlertCircle, User, Users, EyeOff, Bold, Italic, Underline, Copy, Check, Loader2, SendHorizontal } from 'lucide-react';
+import { CheckCircle, AlertCircle, User, Users, EyeOff, Bold, Italic, Underline, Copy, Check, Loader2, SendHorizontal, FileOutput } from 'lucide-react';
 import { copyByClipboard } from 'chat-list/utils';
 import { useTranslation } from 'react-i18next';
 import emailApi from '@api/email';
@@ -18,6 +18,7 @@ interface CardEmailPreviewProps {
     cc?: IEmailRecipient[];
     bcc?: IEmailRecipient[];
     onCancel?: () => void;
+    mode?: 'send' | 'write';
 }
 
 const formatRecipients = (recipients: IEmailRecipient[]): string => {
@@ -34,16 +35,25 @@ const CardEmailPreview: React.FC<CardEmailPreviewProps> = ({
     cc = [],
     bcc = [],
     onCancel,
+    mode = 'send',
 }) => {
     const { t } = useTranslation(['base']);
     const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
     const [error, setError] = useState('');
     const [copied, setCopied] = useState(false);
-    const editorRef = useRef<HTMLPreElement>(null);
+    const editorRef = useRef<HTMLDivElement>(null);
 
     const getEditorContent = useCallback((): string => {
+        console.log(editorRef.current?.innerHTML);
         return editorRef.current?.innerHTML || '';
     }, []);
+
+    const mapRecipients = (recipients: IEmailRecipient[]): { displayName: string; emailAddress: string }[] => {
+        return recipients.map(r => ({
+            displayName: r.displayName || '',
+            emailAddress: r.emailAddress,
+        }));
+    };
 
     const handleSend = async () => {
         try {
@@ -56,15 +66,41 @@ const CardEmailPreview: React.FC<CardEmailPreviewProps> = ({
                 subject,
                 body: getEditorContent(),
                 bodyType: 'html',
-                to,
-                cc,
-                bcc,
+                to: mapRecipients(to),
+                cc: mapRecipients(cc),
+                bcc: mapRecipients(bcc),
             });
             setStatus('success');
         } catch (e: any) {
             console.error('Send email failed:', e);
             setStatus('error');
             setError(e.message || t('email.card.send_failed', 'Failed to send email'));
+        }
+    };
+
+    const handleWrite = async () => {
+        try {
+            setStatus('loading');
+            setError('');
+
+            await emailApi.setSubject(subject);
+            await emailApi.setBody(getEditorContent(), 'html');
+
+            if (to && to.length > 0) {
+                await emailApi.setToRecipients(mapRecipients(to));
+            }
+            if (cc && cc.length > 0) {
+                await emailApi.setCCRecipients(mapRecipients(cc));
+            }
+            if (bcc && bcc.length > 0) {
+                await emailApi.setBCCRecipients(mapRecipients(bcc));
+            }
+
+            setStatus('success');
+        } catch (e: any) {
+            console.error('Write email failed:', e);
+            setStatus('error');
+            setError(e.message || t('email.card.write_failed', 'Failed to write email to Outlook'));
         }
     };
 
@@ -83,6 +119,9 @@ const CardEmailPreview: React.FC<CardEmailPreviewProps> = ({
 
     const hasCc = cc && cc.length > 0;
     const hasBcc = bcc && bcc.length > 0;
+
+    const isSendMode = mode === 'send';
+    const isWriteMode = mode === 'write';
 
     return (
         <div className="w-full flex flex-col mx-auto space-y-3 overflow-auto border rounded-lg bg-card p-4">
@@ -154,9 +193,9 @@ const CardEmailPreview: React.FC<CardEmailPreviewProps> = ({
                     </button>
                 </div>
                 {/* Editable area */}
-                <pre
+                <div
                     ref={editorRef}
-                    className="border border-t-0 rounded-b-md p-3 min-h-[120px] max-h-80 overflow-auto text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="markdown border border-t-0 rounded-b-md p-3 min-h-[120px] max-h-80 overflow-auto text-sm "
                     contentEditable
                     suppressContentEditableWarning
                     dangerouslySetInnerHTML={
@@ -164,12 +203,12 @@ const CardEmailPreview: React.FC<CardEmailPreviewProps> = ({
                     }
                 >
                     {!isHtml ? body : undefined}
-                </pre>
+                </div>
             </div>
 
             {/* Actions */}
-            {status !== 'success' && (
-                <div className="flex flex-row items-center gap-2 pt-1">
+            <div className="flex flex-row items-center gap-2 pt-1">
+                {isSendMode && (
                     <Button
                         variant="default"
                         size="sm"
@@ -178,40 +217,57 @@ const CardEmailPreview: React.FC<CardEmailPreviewProps> = ({
                     >
                         {status === 'loading' ? (
                             <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                        ):(
+                        ) : (
                             <SendHorizontal className="h-4 w-4 mr-1" />
-                        )
-                    }
-                        {
-                            t('common.send', 'Send Email')
-                        }
+                        )}
+                        {t('common.send', 'Send Email')}
                     </Button>
+                )}
+                {isWriteMode && (
                     <Button
-                        variant="outline"
+                        variant="default"
                         size="sm"
-                        onClick={handleCopy}
+                        onClick={handleWrite}
                         disabled={status === 'loading'}
                     >
-                        {copied ? (
-                            <Check className="h-4 w-4 mr-1" />
+                        {status === 'loading' ? (
+                            <Loader2 className="h-4 w-4 animate-spin mr-1" />
                         ) : (
-                            <Copy className="h-4 w-4 mr-1" />
+                            <FileOutput className="h-4 w-4 mr-1" />
                         )}
-                        {t('common.copy', 'Copy')}
+                        {t('common.insert', 'Insert')}
                     </Button>
-                    {onCancel && status === 'idle' && (
-                        <Button variant="secondary" size="sm" onClick={onCancel}>
-                            {t('common.cancel', 'Cancel')}
-                        </Button>
+                )}
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleCopy}
+                    disabled={status === 'loading'}
+                >
+                    {copied ? (
+                        <Check className="h-4 w-4 mr-1" />
+                    ) : (
+                        <Copy className="h-4 w-4 mr-1" />
                     )}
-                </div>
-            )}
+                    {t('common.copy', 'Copy')}
+                </Button>
+                {onCancel && status === 'idle' && (
+                    <Button variant="secondary" size="sm" onClick={onCancel}>
+                        {t('common.cancel', 'Cancel')}
+                    </Button>
+                )}
+            </div>
 
             {/* Status messages */}
             {status === 'success' && (
                 <div className="flex flex-row items-center gap-2 text-sm text-green-600">
                     <CheckCircle className="h-4 w-4" />
-                    <span>{t('email.card.send_success', 'Email sent successfully!')}</span>
+                    <span>
+                        {isSendMode
+                            ? t('email.card.send_success', 'Email sent successfully!')
+                            : t('email.card.write_success', 'Email written to Outlook successfully!')
+                        }
+                    </span>
                 </div>
             )}
 
