@@ -176,16 +176,6 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
                     </SelectContent>
                 </Select>
             </div>
-            {/*  <InputField label={t('sheet.context.headers', 'Headers')}
-                value={formData.header?.names?.join(', ')}
-                placeholder={t('sheet.context.select_header_range', 'Select header range')}
-                onSetValue={onSetHeaders}
-            /> */}
-
-
-            {/* <InputField label="Data range sheet name" value={formData.dataRangeSheetName} onChange={(value) => handleChange('dataRangeSheetName', value)} /> */}
-            {/* <InputField label="Header in data range" value={formData.headerInDataRange} onChange={(value) => handleChange('headerInDataRange', value)} /> */}
-            {/* < InputField label="Column and/or row references" value={formData.columnRowReferences} onChange={(value) => handleChange('columnRowReferences', value)} /> */}
         </form >
     );
 };

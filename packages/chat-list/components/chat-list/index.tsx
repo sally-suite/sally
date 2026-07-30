@@ -10,6 +10,7 @@ import Bubble from 'chat-list/components/bubble';
 
 import { buildChatMessage } from 'chat-list/utils';
 import FilesCard from 'chat-list/components/card-files';
+import CardEmailPreview from 'chat-list/components/card-email-preview';
 import Header from 'chat-list/components/header';
 import MessageList from 'chat-list/components/message-list';
 import ChatFooter from 'chat-list/components/chat-footer';
@@ -126,6 +127,27 @@ const App = (props: IChatListProps) => {
       contentNode = (
         <FilesCard text={text} files={files} title='' />
       );
+    }
+
+    if (type === 'email') {
+      try {
+        const emailData = typeof content === 'string' ? JSON.parse(content) : content;
+        contentNode = (
+          <Bubble className="bubble" type="card">
+            <CardEmailPreview
+              subject={emailData.subject}
+              body={emailData.body}
+              isHtml={emailData.isHtml}
+              to={emailData.to}
+              cc={emailData.cc}
+              bcc={emailData.bcc}
+            />
+          </Bubble>
+        );
+      } catch (e) {
+        console.error('Failed to parse email data:', e);
+        contentNode = <Bubble className="bubble" type="card" content={content} />;
+      }
     }
 
     if (msg.context) {

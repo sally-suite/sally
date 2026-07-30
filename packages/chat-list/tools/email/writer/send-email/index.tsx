@@ -1,19 +1,18 @@
 import { ChatState, ITool } from 'chat-list/types/plugin';
-import emailApi from '@api/email';
 import { IChatMessage } from 'chat-list/types/message';
-import { buildHtml } from 'chat-list/utils';
-
+import { buildChatMessage, buildHtml } from 'chat-list/utils';
+import React from 'react';
 export interface IEmailRecipient {
     displayName?: string;
     emailAddress: string;
 }
 
-export const main: ITool['func'] = async ({
+export const main = async ({
     subject,
     body,
     to,
-    cc,
-    bcc,
+    cc = [],
+    bcc = [],
     isHtml,
     message,
     context
@@ -21,40 +20,34 @@ export const main: ITool['func'] = async ({
     subject: string,
     body: string,
     to: IEmailRecipient[],
-    cc: IEmailRecipient[],
-    bcc: IEmailRecipient[],
+    cc?: IEmailRecipient[],
+    bcc?: IEmailRecipient[],
     isHtml?: boolean,
     message: IChatMessage,
     context: ChatState
 }): Promise<any> => {
-    try {
-        if (!subject) {
-            throw new Error('Email subject is required');
-        }
-
-        if (!to || to.length === 0) {
-            throw new Error('At least one recipient in "to" field is required');
-        }
-
-        let emailContent = body;
-        if (isHtml) {
-            emailContent = await buildHtml(body);
-        }
-
-        await emailApi.sendEmail({
-            subject,
-            body: emailContent,
-            bodyType: isHtml ? 'html' : 'text',
-            to,
-            cc,
-            bcc,
-        });
-
-        return 'Email sent successfully via Graph API';
-
-    } catch (error) {
-        return 'Failed to send email: ' + error.message;
+    if (!subject) {
+        return 'Error: Email subject is required.';
     }
+
+    if (!to || to.length === 0) {
+        return 'Error: At least one recipient in "to" field is required.';
+    }
+
+    const { appendMsg } = context;
+
+    // Prepare email content
+    const emailContent = await buildHtml(body);
+
+    // Show preview card
+    const emailData = { subject, body: emailContent, to, cc, bcc, isHtml: true };
+    appendMsg(buildChatMessage(
+        JSON.stringify(emailData),
+        'email',
+        'assistant'
+    ));
+
+    return `The email preview has been shown. Do NOT repeat or output the email content. Just instruct the user to review and click "Send Email".`;
 };
 
 const description = `This tool helps you to directly send emails using the Microsoft Graph API.

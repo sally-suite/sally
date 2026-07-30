@@ -547,7 +547,7 @@ const ChatProvider = ({
         await plugin.onReceive(message);
 
         // check points, if points < 0, show message to user
-      } catch (e:any) {
+      } catch (e: any) {
         console.error(e);
         logEvent('exception', {
           'agent': plugin.action,
@@ -807,9 +807,10 @@ const ChatProvider = ({
 
   // ─── 树：包装 appendMsg ───────────────────────────────
   const appendMsgWithTree = useCallback((msg: IChatMessage) => {
+    console.log(msg);
     appendMsg(msg);
     if (!treeRef.current) return;
-    if ((msg.role === 'assistant' && msg.type === 'text') || msg.type === 'tool') {
+    if ((msg.role === 'assistant' && (msg.type === 'text' || msg.type === 'email')) || msg.type === 'tool') {
       onAssistantMsg(msg, null);
     }
   }, [appendMsg, onAssistantMsg]);
