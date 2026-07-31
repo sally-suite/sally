@@ -93,9 +93,95 @@ function resolveCommandForExec(command: string): string {
 }
 
 /**
+ * Shell rc source snippet used to load the user's PATH from common
+ * shell configuration files. This ensures that CLI tools installed by
+ * scripts like `curl | bash` (which add entries to ~/.zshrc, ~/.bashrc,
+ * etc.) are immediately available without restarting the application.
+ *
+ * Each source is guarded by a file-existence check and stderr is
+ * redirected to /dev/null to suppress warnings/noise.
+ */
+const RC_SOURCE_SNIPPET =
+  '[ -f ~/.zshrc ] && . ~/.zshrc 2>/dev/null; ' +
+  '[ -f ~/.bashrc ] && . ~/.bashrc 2>/dev/null; ' +
+  '[ -f ~/.bash_profile ] && . ~/.bash_profile 2>/dev/null; ' +
+  '[ -f ~/.profile ] && . ~/.profile 2>/dev/null; ' +
+  '[ -f ~/.zprofile ] && . ~/.zprofile 2>/dev/null; ';
+
+/**
+ * Build a shell invocation that sources user shell rc files before running
+ * the command. This ensures the subprocess inherits the user's full PATH
+ * (including directories like ~/.local/bin that CLI installers add to rc files).
+ *
+ * Returns null for node commands (already resolved via resolveSystemNode) and
+ * Windows (PATH is handled via registry query in getEncodingEnv).
+ */
+function buildShellInvocation(command: string): { cmd: string; args: string[] } | null {
+  const trimmedCommand = command.trim();
+  // Node commands are already resolved to an explicit binary path — no PATH needed.
+  if (/^node\b/.test(trimmedCommand)) return null;
+  // Windows uses a different mechanism (registry PATH merge in getEncodingEnv).
+  if (process.platform === 'win32') return null;
+
+  const shell = process.env.SHELL || '/bin/zsh';
+  // Use `exec` to replace the shell process with the target command,
+  // avoiding an extra layer of process nesting.
+  const wrapper = `${RC_SOURCE_SNIPPET}exec ${command}`;
+  return { cmd: shell, args: ['-c', wrapper] };
+}
+
+/**
+ * Read the latest user-level PATH from the Windows registry.
+ * Install scripts (e.g. `irm | iex`) typically write to
+ * HKCU\Environment\Path via [Environment]::SetEnvironmentVariable().
+ * The current process does not pick up these changes automatically,
+ * so we query the registry on every invocation to ensure newly
+ * installed CLI tools are immediately available.
+ */
+function readWindowsUserPath(): string {
+  try {
+    const out = execSync('reg query "HKCU\\Environment" /v Path', {
+      encoding: 'utf8',
+      stdio: ['pipe', 'pipe', 'ignore'],
+    });
+    const m = out.match(/Path\s+REG_(?:SZ|EXPAND_SZ)\s+([^\r\n]+)/);
+    if (m && m[1].trim()) {
+      return m[1].trim();
+    }
+  } catch {
+    // Registry read failed — fall through to system-level PATH
+  }
+  return '';
+}
+
+/**
+ * Read the latest system-level PATH from the Windows registry.
+ * Covers tools installed for all users (e.g. via elevated installers).
+ */
+function readWindowsSystemPath(): string {
+  try {
+    const out = execSync(
+      'reg query "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment" /v Path',
+      { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] },
+    );
+    const m = out.match(/Path\s+REG_(?:SZ|EXPAND_SZ)\s+([^\r\n]+)/);
+    if (m && m[1].trim()) {
+      return m[1].trim();
+    }
+  } catch {
+    // Registry read failed — fall through
+  }
+  return '';
+}
+
+/**
  * Build environment variables that enforce UTF-8 encoding for subprocesses.
  * This addresses Windows GBK/code-page-936 issues where CLI tools default
  * to the system ANSI code page instead of UTF-8.
+ *
+ * On Windows, also merges the latest user-level and system-level PATH from
+ * the registry so that CLI tools installed by scripts (e.g. `irm | iex`)
+ * are immediately available without restarting the application.
  */
 function getEncodingEnv(): Record<string, string> {
   const extra: Record<string, string> = {
@@ -111,7 +197,29 @@ function getEncodingEnv(): Record<string, string> {
     extra.DOTNET_SYSTEM_GLOBALIZATION_INVARIANT = 'false';
   }
 
-  return { ...process.env, ...extra } as Record<string, string>;
+  const env = { ...process.env, ...extra } as Record<string, string>;
+
+  // On Windows, merge the latest registry PATH entries so that CLI tools
+  // installed after the application started are immediately findable.
+  if (process.platform === 'win32') {
+    const existingParts = (env.PATH || '').split(';').filter(Boolean);
+    const existingLower = new Set(existingParts.map((p) => p.toLowerCase()));
+
+    // System-level PATH first (higher priority), then user-level PATH
+    for (const regPath of [readWindowsSystemPath(), readWindowsUserPath()]) {
+      if (!regPath) continue;
+      for (const part of regPath.split(';').filter(Boolean)) {
+        if (!existingLower.has(part.toLowerCase())) {
+          existingParts.push(part);
+          existingLower.add(part.toLowerCase());
+        }
+      }
+    }
+
+    env.PATH = existingParts.join(';');
+  }
+
+  return env;
 }
 
 /**
@@ -219,23 +327,36 @@ export async function cliRoutes(fastify: FastifyInstance) {
       child.kill('SIGTERM');
     }, timeout);
 
-    // Prefer the user's system Node.js; fall back to the bundled runtime.
+    // Resolve the command and determine how to spawn it.
     let resolvedCommand = command;
     let resolvedArgs: string[] = [];
+    let useShell = true; // Whether spawn should use shell:true
 
     if (/^node\b/.test(command.trim())) {
+      // Node commands: resolve to an explicit binary, no shell needed.
       const parts = command.trim().split(/\s+/);
       resolvedCommand = resolveNodeCommand();
       resolvedArgs = parts.slice(1);
+      useShell = false;
     } else if (process.platform === 'win32') {
       // On Windows, prepend chcp 65001 so that cmd.exe (spawned via shell:true)
       // uses UTF-8 instead of the default GBK/CP936 code page.
+      // PATH is handled by getEncodingEnv() which merges registry entries.
       resolvedCommand = prependWindowsUtf8(command);
+    } else {
+      // On macOS/Linux, use the user's shell with rc source to ensure
+      // the full user PATH (including directories like ~/.local/bin
+      // that CLI installers add to ~/.zshrc / ~/.bashrc) is available.
+      const invocation = buildShellInvocation(command);
+      if (invocation) {
+        resolvedCommand = invocation.cmd;
+        resolvedArgs = invocation.args;
+        useShell = false; // We're already spawning the shell directly
+      }
     }
 
-    const isNodeCommand = /^node\b/.test(command.trim());
     const child = spawn(resolvedCommand, resolvedArgs, {
-      shell: !isNodeCommand,
+      shell: useShell,
       cwd: cwd || process.cwd(),
       signal: abortController.signal,
       env: getEncodingEnv(),
@@ -290,10 +411,26 @@ export async function cliRoutes(fastify: FastifyInstance) {
         encoding: 'buffer', // receive raw bytes, decode manually by platform encoding
       };
       if (cwd) options.cwd = cwd;
-      const { stdout, stderr } = await execAsync(
-        resolveCommandForExec(prependWindowsUtf8(command)),
-        options,
-      );
+
+      // Resolve the command string for execAsync.
+      // - Node commands: replace 'node' with the resolved binary path.
+      // - Windows: prepend chcp 65001 for UTF-8 encoding.
+      // - macOS/Linux (non-node): wrap with rc source to load user PATH.
+      let execCommand: string;
+      const trimmedCommand = command.trim();
+      if (/^node\b/.test(trimmedCommand)) {
+        execCommand = resolveCommandForExec(command);
+      } else if (process.platform === 'win32') {
+        execCommand = resolveCommandForExec(prependWindowsUtf8(command));
+      } else {
+        // Source user shell rc files before running the command so that
+        // CLI tools installed by scripts (e.g. curl|bash) are findable.
+        const shell = process.env.SHELL || '/bin/zsh';
+        const wrapper = `${RC_SOURCE_SNIPPET}${command}`;
+        execCommand = `${shell} -c ${quoteShellArg(wrapper)}`;
+      }
+
+      const { stdout, stderr } = await execAsync(execCommand, options);
       return {
         code: 0,
         data: {
