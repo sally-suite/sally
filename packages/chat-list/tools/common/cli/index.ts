@@ -53,9 +53,12 @@ Examples:
         required: ['command'],
     },
     func: async ({ command, cwd, timeout, context }) => {
-        const { appendMsg, updateMsg } = context as ChatState;
+        const { appendMsg, updateMsg, currentProject } = context as ChatState;
         const cmd = command as string;
-        const workDir = cwd as string | undefined;
+        // Prefer the explicit cwd from the LLM; otherwise fall back to the
+        // current project's root directory so commands run against project
+        // files (e.g. `officecli view test.doc`) instead of the server cwd.
+        const workDir = (cwd as string | undefined) || currentProject?.path || undefined;
         const timeLimit = timeout as number | undefined;
         let msg: any = null;
 

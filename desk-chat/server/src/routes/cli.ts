@@ -281,19 +281,81 @@ function detectWindowsAnsiEncoding(): string {
 }
 
 /**
- * Decode subprocess output Buffer.
- * - Non-Windows: decode as UTF-8
- * - Windows: decode using the system ANSI code page (usually cp936/GBK)
+ * Decode a complete subprocess output buffer.
+ *
+ * Subprocesses are launched with UTF-8 forced (chcp 65001 on Windows plus
+ * PYTHONUTF8 / LANG / LC_ALL env vars), and modern CLIs such as officecli
+ * (Node.js based) always write UTF-8 bytes to the pipe. We therefore decode
+ * as UTF-8 first; if the bytes are not valid UTF-8 (legacy native tools that
+ * ignore the code page and still emit ANSI/GBK), fall back to the system
+ * ANSI code page.
  */
-function decodeOutput(chunk: Buffer): string {
+function decodeBufferOutput(buffer: Buffer): string {
   if (process.platform !== 'win32') {
-    return chunk.toString('utf8');
+    return buffer.toString('utf8');
   }
-  const encoding = detectWindowsAnsiEncoding();
-  if (encoding === 'utf-8') {
-    return chunk.toString('utf8');
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+  } catch {
+    // Invalid UTF-8 — legacy GBK/ANSI output.
+    return iconv.decode(buffer, detectWindowsAnsiEncoding());
   }
-  return iconv.decode(chunk, encoding);
+}
+
+/**
+ * Create a streaming decoder for chunked subprocess output (SSE stream).
+ *
+ * Keeps a persistent TextDecoder so a multi-byte UTF-8 character split
+ * across two chunks is correctly reassembled. If a chunk contains bytes
+ * that are not valid UTF-8 (legacy GBK tools), the UTF-8 decoder is
+ * abandoned and all subsequent chunks are decoded with the system ANSI
+ * code page. On Windows, stdout and stderr must each have their own
+ * decoder because the two are independent byte streams.
+ */
+function createStreamOutputDecoder() {
+  const ansiEncoding =
+    process.platform === 'win32' ? detectWindowsAnsiEncoding() : 'utf-8';
+  let utf8Decoder: TextDecoder | null = new TextDecoder('utf-8', {
+    fatal: true,
+  });
+  // Start in UTF-8 streaming mode on every platform (subprocesses are
+  // forced to UTF-8). Only switch to the ANSI code page after a chunk
+  // fails strict UTF-8 validation, which indicates a legacy tool that
+  // ignores the code page and still emits ANSI/GBK bytes.
+  let useAnsi = false;
+
+  function decode(chunk: Buffer): string {
+    if (useAnsi || !utf8Decoder) {
+      return iconv.decode(chunk, ansiEncoding);
+    }
+    try {
+      return utf8Decoder.decode(chunk, { stream: true });
+    } catch {
+      // Invalid UTF-8 — switch to the system ANSI code page for the rest
+      // of the stream. Bytes still buffered in the abandoned UTF-8 decoder
+      // are dropped; this only happens at a UTF-8/ANSI mixing boundary,
+      // which is acceptable.
+      useAnsi = true;
+      utf8Decoder = null;
+      return iconv.decode(chunk, ansiEncoding);
+    }
+  }
+
+  function flush(): string {
+    if (utf8Decoder && !useAnsi) {
+      try {
+        const tail = utf8Decoder.decode();
+        utf8Decoder = null;
+        return tail;
+      } catch {
+        // Trailing incomplete UTF-8 sequence — nothing to flush.
+      }
+    }
+    utf8Decoder = null;
+    return '';
+  }
+
+  return { decode, flush };
 }
 
 // ---------------------------------------------------------------------
@@ -368,16 +430,26 @@ export async function cliRoutes(fastify: FastifyInstance) {
       reply.raw.write(line);
     };
 
+    // stdout and stderr are independent byte streams, so each gets its own
+    // streaming decoder to correctly reassemble multi-byte UTF-8 chars that
+    // are split across chunks.
+    const stdoutDecoder = createStreamOutputDecoder();
+    const stderrDecoder = createStreamOutputDecoder();
+
     child.stdout?.on('data', (chunk: Buffer) => {
-      push('stdout', decodeOutput(chunk));
+      push('stdout', stdoutDecoder.decode(chunk));
     });
 
     child.stderr?.on('data', (chunk: Buffer) => {
-      push('stderr', decodeOutput(chunk));
+      push('stderr', stderrDecoder.decode(chunk));
     });
 
     child.on('close', (exitCode) => {
       clearTimeout(timer);
+      const stdoutTail = stdoutDecoder.flush();
+      const stderrTail = stderrDecoder.flush();
+      if (stdoutTail) push('stdout', stdoutTail);
+      if (stderrTail) push('stderr', stderrTail);
       push('done', { exitCode });
       reply.raw.end();
     });
@@ -434,13 +506,13 @@ export async function cliRoutes(fastify: FastifyInstance) {
       return {
         code: 0,
         data: {
-          stdout: decodeOutput(stdout as unknown as Buffer),
-          stderr: decodeOutput(stderr as unknown as Buffer),
+          stdout: decodeBufferOutput(stdout as unknown as Buffer),
+          stderr: decodeBufferOutput(stderr as unknown as Buffer),
         },
         message: '',
       };
     } catch (err: any) {
-      const safeDecode = (v: any) => (Buffer.isBuffer(v) ? decodeOutput(v) : (v || ''));
+      const safeDecode = (v: any) => (Buffer.isBuffer(v) ? decodeBufferOutput(v) : (v || ''));
       return {
         code: 1,
         data: {
