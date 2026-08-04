@@ -34,7 +34,8 @@ export function normalizeOmmlRoot(
 
     const parserError = doc.querySelector("parsererror");
     if (parserError) {
-        throw new Error("Invalid OMML");
+        // throw new Error("Invalid OMML");
+        return omml;
     }
 
     const ns = "http://schemas.openxmlformats.org/officeDocument/2006/math";
