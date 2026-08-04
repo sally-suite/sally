@@ -10,6 +10,63 @@ import { defaultConfig, getStyleConfig } from 'chat-list/config/word-style';
 import i18n from 'chat-list/locales/i18n';
 import { latexToOoxml } from './latex-to-ooxml';
 
+export type MathDisplayMode = "inline" | "display";
+
+/**
+ * 将 OMML 规范化为指定的根节点。
+ *
+ * @param omml 传入 <m:oMath> 或 <m:oMathPara>（允许带 xml 声明）
+ * @param displayMode
+ *   - inline  => 返回 <m:oMath>
+ *   - display => 返回 <m:oMathPara><m:oMath/></m:oMathPara>
+ */
+export function normalizeOmmlRoot(
+    omml: string,
+    displayMode: MathDisplayMode
+): string {
+    omml = omml.trim();
+
+    // 去掉 XML Declaration
+    omml = omml.replace(/^<\?xml[^>]*\?>\s*/i, "");
+
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(omml, "application/xml");
+
+    const parserError = doc.querySelector("parsererror");
+    if (parserError) {
+        throw new Error("Invalid OMML");
+    }
+
+    const ns = "http://schemas.openxmlformats.org/officeDocument/2006/math";
+
+    let oMath: Element | null = null;
+
+    const root = doc.documentElement;
+
+    if (root.localName === "oMath") {
+        oMath = root;
+    } else if (root.localName === "oMathPara") {
+        oMath = root.getElementsByTagNameNS(ns, "oMath")[0] ?? null;
+    }
+
+    if (!oMath) {
+        throw new Error("Root must be <m:oMath> or <m:oMathPara>");
+    }
+
+    if (displayMode === "inline") {
+        // 返回纯 oMath
+        return new XMLSerializer().serializeToString(oMath);
+    }
+
+    // display
+    const out = document.implementation.createDocument(ns, "m:oMathPara", null);
+
+    const imported = out.importNode(oMath, true);
+    out.documentElement.appendChild(imported);
+
+    return new XMLSerializer().serializeToString(out);
+}
+
 /**
  * 处理文本中的数学公式，同时正确处理货币符号
  * @param {string} text Markdown文本
@@ -386,7 +443,8 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                 if (element.tagName.toLowerCase() === 'span' && element.getAttribute('math')) {
                     const index = parseInt(element.textContent?.replace('EQUATION_', '') || '0');
                     if (equations[index]) {
-                        return `<w:r>${rPr}${equations[index].ooxml}</w:r>`;
+                        const ooxml = normalizeOmmlRoot(equations[index].ooxml, 'inline');
+                        return `<w:r>${rPr}${ooxml}</w:r>`;
                     }
                 }
                 return processNode(element as HTMLElement, true);
@@ -824,7 +882,8 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
             const index = parseInt((node.textContent || '').replace('EQUATION_', ''));
             if (equations[index]) {
                 if (inline) {
-                    return `<w:br/><w:r>${equations[index].ooxml}</w:r><w:br/>`;
+                    const ooxml = normalizeOmmlRoot(equations[index].ooxml, 'inline');
+                    return `<w:br/><w:r>${ooxml}</w:r><w:br/>`;
                 }
                 // return `<w:p>
                 //            <w:pPr>
@@ -832,9 +891,10 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                 //            </w:pPr>
                 //           <w:r>${equations[index].ooxml}</w:r>
                 //       </w:p>`;
+                const ooxml = normalizeOmmlRoot(equations[index].ooxml, 'display');
                 return `<w:p>
                            ${paragraphProps}
-                          <w:r>${equations[index].ooxml}</w:r>
+                          ${ooxml}
                       </w:p>`;
             }
         }
@@ -1232,7 +1292,8 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                             //     return `<w:r><w:t xml:space="preserve"> </w:t></w:r><w:r>${equations[index].ooxml}</w:r><w:r><w:t xml:space="preserve"> </w:t></w:r>`;
                             // }
                             if (equations[index]) {
-                                return `<w:r>${equations[index].ooxml}</w:r>`;
+                                const ooxml = normalizeOmmlRoot(equations[index].ooxml, 'inline');
+                                return `<w:r>${ooxml}</w:r>`;
                             }
                         }
                         const escapedSpanText = escapeXmlSpecialChars(node.textContent);
@@ -2343,6 +2404,6 @@ export async function markdownToWordOOXML(markdown: string, style: WordStyleConf
 
     // 转换HTML为OOXML
     const ooxmls = await htmlToOOXML(html, equations, ctx)
-
+    console.log('ooxmls', ooxmls[0].ooxml)
     return ooxmls;
 }
