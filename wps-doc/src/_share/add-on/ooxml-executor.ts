@@ -657,28 +657,43 @@ async function cmdReplaceText(
     const range = para.Range;
     const document = range.Document;
 
-    if (ooxmls?.length > 0) {
-        // 先用第一个 OOXML 替换段落内容
-        range.InsertXML(ooxmls[0].ooxml);
-        let currentPos = range.End;
+    // ── 确保非修订模式：读取当前状态，临时关闭，执行后恢复 ──
+    const originalTrackRevisions = document.TrackRevisions;
 
-        // 后续的 OOXML 插入到段落之后
-        for (let i = 1; i < ooxmls.length; i++) {
-            // 插入隔离空白段落
-            const sepRange = document.Range(currentPos, currentPos);
-            sepRange.InsertAfter('\r');
-            try {
-                const sepPara = document.Range(currentPos, sepRange.End).Paragraphs.Item(1);
-                dummyParas.push(sepPara);
-            } catch { }
-            currentPos = sepRange.End;
+    // 仅当当前开着修订跟踪时才关闭，避免多余写入
+    if (originalTrackRevisions) {
+        document.TrackRevisions = false;
+    }
 
-            const nextRange = document.Range(currentPos, currentPos);
-            nextRange.InsertXML(ooxmls[i].ooxml);
-            currentPos = nextRange.End;
+    try {
+        if (ooxmls?.length > 0) {
+            // 先用第一个 OOXML 替换段落内容
+            range.InsertXML(ooxmls[0].ooxml);
+            let currentPos = range.End;
+
+            // 后续的 OOXML 插入到段落之后
+            for (let i = 1; i < ooxmls.length; i++) {
+                // 插入隔离空白段落
+                const sepRange = document.Range(currentPos, currentPos);
+                sepRange.InsertAfter('\r');
+                try {
+                    const sepPara = document.Range(currentPos, sepRange.End).Paragraphs.Item(1);
+                    dummyParas.push(sepPara);
+                } catch { }
+                currentPos = sepRange.End;
+
+                const nextRange = document.Range(currentPos, currentPos);
+                nextRange.InsertXML(ooxmls[i].ooxml);
+                currentPos = nextRange.End;
+            }
+        } else {
+            range.Text = cmd.new_text || '';
         }
-    } else {
-        range.Text = cmd.new_text || '';
+    } finally {
+        // 恢复原有修订跟踪状态
+        if (originalTrackRevisions) {
+            document.TrackRevisions = true;
+        }
     }
 }
 

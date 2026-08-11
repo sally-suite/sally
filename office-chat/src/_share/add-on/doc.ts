@@ -11,6 +11,7 @@ import { WordStyleConfig } from "chat-list/types/word-style";
 import { getStyleConfig } from "chat-list/config/word-style";
 import i18n from "chat-list/locales/i18n";
 
+
 const doc = {
     selectedText: ''
 }

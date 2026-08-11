@@ -22,6 +22,9 @@ import mermaid from 'mermaid';
 import { renderToString } from 'katex';
 // import { toPng } from 'html-to-image';
 import html2canvas from 'html2canvas';
+import rehypeLatexToMathml from './rehype-latex-to-mathml';
+import { TABLE_PRESETS } from 'chat-list/types/table-styles';
+import { WORD_STYLE_CONFIG_KEY } from 'chat-list/config/word-style';
 
 mermaid.initialize({
     theme: 'neutral',
@@ -332,6 +335,171 @@ const preserveHtmlPlugin: Plugin<[], any> = function () {
     };
 };
 
+// 将 TableStyle 的边框配置转换为 CSS 边框字符串
+function borderCss(border: any): string {
+    if (!border || border.type === 'nil') return 'none';
+    // 对于 double 类型，使用固定的 3px 宽度以确保双线效果可见
+    const width = border.type === 'double'
+        ? '3px'
+        : (border.size ? `${border.size / 8}px` : '1px');
+    const color = border.color ? `#${border.color}` : '#000000';
+    const type = border.type === 'double' ? 'double' : 'solid';
+    return `${width} ${type} ${color}`;
+}
+
+// 为 HAST 节点合并内联样式
+function mergeStyle(node: any, style: string): void {
+    const existing = node.properties?.style || '';
+    node.properties = {
+        ...node.properties,
+        style: existing ? `${existing};${style}` : style,
+    };
+}
+
+// 从 localStore(WORD_STYLE_CONFIG_KEY) 读取表格样式预设，默认使用三线表
+function getTablePreset(): any {
+    try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+            const raw = window.localStorage.getItem(WORD_STYLE_CONFIG_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                const theme = parsed?.table?.theme || 'THREE_LINE';
+                return TABLE_PRESETS[theme] || TABLE_PRESETS.THREE_LINE;
+            }
+        }
+    } catch (error) {
+        console.error('[mark] load table style config error:', error);
+    }
+    return TABLE_PRESETS.THREE_LINE;
+}
+
+
+// 自定义 rehype 插件：为 Markdown 生成的表格添加内联 CSS 样式
+// 默认使用三线表样式，可通过 localStore(WORD_STYLE_CONFIG_KEY) 中的 table.theme 切换主题
+const tableStylePlugin: Plugin<[], any> = function () {
+    return function transformer(tree: any) {
+        const preset: any = getTablePreset();
+        const borders = preset.borders || {};
+
+        visit(tree, 'element', (node: any) => {
+            if (node.tagName !== 'table') return;
+
+            // 表格元素本身
+            let tableStyle = 'border-collapse:collapse;width:100%;';
+            if (borders.outer) {
+                tableStyle += `border:${borderCss(borders.outer)};`;
+            }
+            mergeStyle(node, tableStyle);
+
+            const children = node.children || [];
+            const thead = children.find((c: any) => c.tagName === 'thead');
+            const tbody = children.find((c: any) => c.tagName === 'tbody');
+            const tfoot = children.find((c: any) => c.tagName === 'tfoot');
+
+            // 表头
+            if (thead) {
+                const headerStyle = preset.cells?.header || {};
+                const rows = (thead.children || []).filter((c: any) => c.tagName === 'tr');
+                rows.forEach((row: any, i: number) => {
+                    const cells = (row.children || []).filter((c: any) => c.tagName === 'th' || c.tagName === 'td');
+                    const isLastRow = i === rows.length - 1;
+                    cells.forEach((cell: any, j: number) => {
+                        const cellStyle = [
+                            `background-color:${headerStyle.backgroundColor ? `#${headerStyle.backgroundColor}` : 'transparent'}`,
+                            `color:${headerStyle.fontColor ? `#${headerStyle.fontColor}` : '#000000'}`,
+                            `font-weight:${headerStyle.bold ? 'bold' : 'normal'}`,
+                            'padding:8px 12px',
+                            'text-align:center',
+                            `border-top:${i === 0 ? borderCss(borders.headerTop || borders.outer) : (borders.innerHorizontal ? borderCss(borders.innerHorizontal) : 'none')}`,
+                            `border-bottom:${isLastRow ? borderCss(borders.headerBottom) : (borders.innerHorizontal ? borderCss(borders.innerHorizontal) : 'none')}`,
+                            `border-left:${j === 0 ? (borders.outer ? borderCss(borders.outer) : 'none') : (borders.innerVertical ? borderCss(borders.innerVertical) : 'none')}`,
+                            `border-right:${j === cells.length - 1 ? (borders.outer ? borderCss(borders.outer) : 'none') : (borders.innerVertical ? borderCss(borders.innerVertical) : 'none')}`,
+                        ].join(';');
+                        mergeStyle(cell, cellStyle);
+                    });
+                });
+            }
+
+            // 表体
+            if (tbody) {
+                const dataRows = preset.cells?.dataRows || {};
+                const rows = (tbody.children || []).filter((c: any) => c.tagName === 'tr');
+                rows.forEach((row: any, i: number) => {
+                    // 隔行变色
+                    let rowStyle: any;
+                    if (dataRows.odd && dataRows.even) {
+                        rowStyle = i % 2 === 0 ? dataRows.odd : dataRows.even;
+                    } else {
+                        rowStyle = dataRows.default;
+                    }
+                    const isLastRow = i === rows.length - 1;
+                    const cells = (row.children || []).filter((c: any) => c.tagName === 'th' || c.tagName === 'td');
+                    cells.forEach((cell: any, j: number) => {
+                        const cellStyle = [
+                            `background-color:${rowStyle?.backgroundColor ? `#${rowStyle.backgroundColor}` : 'transparent'}`,
+                            `color:${rowStyle?.fontColor ? `#${rowStyle.fontColor}` : '#000000'}`,
+                            'font-weight:normal',
+                            'padding:6px 12px',
+                            `border-top:${i > 0 && borders.innerHorizontal ? borderCss(borders.innerHorizontal) : 'none'}`,
+                            `border-bottom:${isLastRow ? borderCss(borders.tableBottom) : (borders.innerHorizontal ? borderCss(borders.innerHorizontal) : 'none')}`,
+                            `border-left:${j === 0 ? (borders.outer ? borderCss(borders.outer) : 'none') : (borders.innerVertical ? borderCss(borders.innerVertical) : 'none')}`,
+                            `border-right:${j === cells.length - 1 ? (borders.outer ? borderCss(borders.outer) : 'none') : (borders.innerVertical ? borderCss(borders.innerVertical) : 'none')}`,
+                        ].join(';');
+                        mergeStyle(cell, cellStyle);
+                    });
+                });
+            }
+
+            // 页脚
+            if (tfoot) {
+                const rows = (tfoot.children || []).filter((c: any) => c.tagName === 'tr');
+                rows.forEach((row: any, i: number) => {
+                    const isLastRow = i === rows.length - 1;
+                    const cells = (row.children || []).filter((c: any) => c.tagName === 'th' || c.tagName === 'td');
+                    cells.forEach((cell: any) => {
+                        const cellStyle = [
+                            'background-color:transparent',
+                            'color:#000000',
+                            'padding:6px 12px',
+                            `border-bottom:${isLastRow ? borderCss(borders.tableBottom) : 'none'}`,
+                        ].join(';');
+                        mergeStyle(cell, cellStyle);
+                    });
+                });
+            }
+        });
+    };
+};
+
+// 自定义 rehype 插件：仅将代码块 <pre> 包裹在单单元格表格中
+const wrapCodeBlockInTable: Plugin<[], any> = function () {
+    return function transformer(tree: any) {
+        const wrap = (node: any): void => {
+            if (!node || !Array.isArray(node.children)) return;
+            for (let i = 0; i < node.children.length; i++) {
+                const child = node.children[i];
+                if (child && child.type === 'element' && child.tagName === 'pre') {
+                    node.children[i] = {
+                        type: 'element',
+                        tagName: 'table',
+                        properties: {},
+                        children: [
+                            { type: 'element', tagName: 'tbody', properties: {}, children: [
+                                { type: 'element', tagName: 'tr', properties: {}, children: [
+                                    { type: 'element', tagName: 'td', properties: {}, children: [child] },
+                                ] },
+                            ] },
+                        ],
+                    };
+                } else {
+                    wrap(child);
+                }
+            }
+        };
+        wrap(tree);
+    };
+};
+
 /**
  * latex -> formula image
  * @param latex 公式内容
@@ -437,6 +605,48 @@ const buildHtmlWithKatex = async (text: string): Promise<string> => {
         } as any)
         .use(rehypeKatex)
         .use(svgToImagePlugin)
+        .use(rehypeStringify, {
+            allowDangerousHtml: true,
+            allowDangerousCharacters: true
+        })
+        .process(text);
+
+    return String(file);
+};
+
+/**
+ * 将 Markdown 转换为 HTML，数学公式直接以 MathML 节点插入（不包裹 katex 标签）。
+ * 基于 buildHtmlWithKatex 管线，使用 rehypeKatex 替换为 rehypeLatexToMathml。
+ */
+export const markToHtml = async (text: string): Promise<string> => {
+    const file = await unified()
+        .use(remarkParse)
+        .use(remarkGfm)
+        .use(remarkMath)
+        .use(remarkMathSlash)
+        .use(remarkMermaidPlugin as any)
+        .use(remarkDrawioPlugin as any)
+        .use(remarkEchart, {
+            renderEchart: renderEChart,
+            inlineImages: true,
+            theme: window.echartTheme
+        } as any)
+        .use(remarkSvgInline, {
+            // renderSvg: renderSvg,
+            language: 'svg',
+            // height: 600,
+            // width: 800,
+        } as any)
+        .use(remarkInfographic as any)
+        .use(preserveHtmlPlugin)
+        .use(remarkRehype, {
+            allowDangerousHtml: true,
+            allowDangerousCharacters: true
+        } as any)
+        .use(rehypeLatexToMathml)
+        .use(svgToImagePlugin)
+        .use(tableStylePlugin)
+        .use(wrapCodeBlockInTable)
         .use(rehypeStringify, {
             allowDangerousHtml: true,
             allowDangerousCharacters: true

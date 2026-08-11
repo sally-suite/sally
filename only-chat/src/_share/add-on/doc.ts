@@ -1,117 +1,32 @@
-import { ITableOption } from "chat-list/types/api/sheet";
-
-export const insertText = async (text: string): Promise<void> => {
-    window.Asc.plugin.executeMethod("PasteHtml", [text]);
-    // PasteHtml(htmlText)
-}
-export const insertImage = async (base64: string, width: number, height: number): Promise<void> => {
-    window.Asc.plugin.executeMethod("InsertOleObject", [
-        {
-            "Data": "image",
-            "ImageData": base64,
-            "ApplicationId": "asc.{2EAF5639-897A-499F-9E18-BC7849C8005D}",
-            "Width": width / 2,
-            "Height": height / 2,
-            "WidthPix": width,
-            "HeightPix": height
-        },
-        true]);
-}
-
-export const insertTable = async (values: string[][], options: ITableOption) => {
-    const {
-        headerRowColor = '#80cf9c',
-        headerFontColor = '#000000',
-        firstRowColor = '#ffffff',
-        secondRowColor = '#eaf8f0',
-        footerRowColor = '#bbe7cc',
-        borderColor = '#EDEDED',
-        rowFontColor = '#000000',
-        theme = 'LIGHT_GREY',
-    } = options;
-    const context = await Word.run(async (context) => context);
-    // 获取当前文档的内容
-    var body = context.document.body;
-
-    // 插入一个新的表格
-    var table = body.insertTable(values.length, values[0].length, "End", values);
-    // table.styleBuiltIn = Word.BuiltInStyleName.gridTable5Dark_Accent2;
-    // table.styleFirstColumn = false;
-    // table.style.
-    table.getBorder(Word.BorderLocation.all).color = borderColor;
-    // table.rows.load(['items'])
-    // await context.sync();
-    // table.rows.items[0].font.color = headerFontColor;
-    // table.rows.items[0].shadingColor = headerRowColor;
-    // // 遍历二维数组并将数据填充到表格中
-    // for (var i = 1; i < values.length; i++) {
-    //     let row = table.rows.items[i];
-    //     row.font.color = rowFontColor;
-    //     if (i % 2 == 0) {
-    //         row.shadingColor = secondRowColor;
-    //     } else {
-    //         row.shadingColor = firstRowColor;
-    //     }
-    // }
-    for (let i = 0; i < values.length; i++) {
-        if (i == 0) {
-            for (let j = 0; j < values[i].length; j++) {
-                let cell = table.getCell(i, j);
-                cell.parentRow.font.color = headerFontColor;
-                cell.parentRow.font.bold = true;
-                cell.shadingColor = headerRowColor;
-                cell.parentRow.setCellPadding(Word.CellPaddingLocation.top, 5);
-                cell.parentRow.setCellPadding(Word.CellPaddingLocation.bottom, 5);
-                cell.parentRow.setCellPadding(Word.CellPaddingLocation.left, 5);
-                cell.parentRow.setCellPadding(Word.CellPaddingLocation.right, 5);
-            }
-            continue
-        }
-        for (let j = 0; j < values[i].length; j++) {
-            let cell = table.getCell(i, j);
-            cell.parentRow.font.color = rowFontColor;
-            cell.parentRow.font.bold = false;
-            cell.parentRow.setCellPadding(Word.CellPaddingLocation.top, 5);
-            cell.parentRow.setCellPadding(Word.CellPaddingLocation.bottom, 5);
-            cell.parentRow.setCellPadding(Word.CellPaddingLocation.left, 5);
-            cell.parentRow.setCellPadding(Word.CellPaddingLocation.right, 5);
-            if (i % 2 == 0) {
-                cell.shadingColor = secondRowColor;
-            } else {
-                cell.shadingColor = firstRowColor;
-            }
-        }
-    }
-    // 执行 Word 操作
-    return context.sync();
-
-}
-
-export const getSelectedText = async (): Promise<string> => {
-    return new Promise((resolve, reject) => {
-        window.Asc.plugin.executeMethod('GetSelectedText', null, function (text: string) {
-            resolve(text);
-        });
-    });
-
-}
-
-export const registSelectEvent = async (callback: (text: string) => void) => {
-    Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, function (eventArgs) {
-        // 处理文档选择文本事件
-        Office.context.document.getSelectedDataAsync(Office.CoercionType.Text, function (result: any) {
-            debugger;
-            if (result.status === Office.AsyncResultStatus.Succeeded) {
-                console.log("Selected text: " + result.value);
-                callback(result.value);
-            } else {
-                console.error("Error getting selected text: " + result.error.message);
-            }
-        });
-    });
-}
-
-
-export function runScript(code: string) {
-    eval(`(${code})()`);
-}
+/**
+ * 文档 API 门面（ONLYOFFICE）
+ *
+ * 本文件只做 re-export，不包含业务逻辑。
+ * 各领域实现按职责拆分在下面的模块中：
+ *   - doc-insert.ts   插入：文本 / 图片 / 表格 / 文件 / 脚注 / 标题 / 段落
+ *   - doc-read.ts     读取：选中文本 / 图片信息 / 文档内容 / OOXML 读写 / deselect
+ *   - doc-edit.ts     编辑：选区事件 / 脚本 / 光标 / 去换行 / 替换+批注 / 弹窗 / 侧面板
+ *   - doc-style.ts    样式：标题 / 段落 / 表格 / 列表 / 图片样式
+ *   - doc-review.ts   评论：添加 / 读取 / 回复 / 删除
+ *   - doc-references.ts  参考文献生成
+ *   - equation.ts     公式编号
+ *   - ooxml-executor.ts  指令执行器
+ */
+// 插入
+export { insertText, insertImage, insertTable, insertFileFromBase64, insertFootnote, insertTitle, insertParagraph } from './doc-insert';
+// 读取
+export { getSelectedText, deselect, getSelectedImageInfo, getDocumentContent, getOoxml, updateOoxml, updateDocumentContent } from './doc-read';
+// 编辑
+export { registSelectEvent, runScript, moveCursor, removeLineBreaks, replaceTextAndComment, openDialog, showSidePanel } from './doc-edit';
+// 样式
+export { setTitleStyle, setParagraphStyle, setTableStyle, setListStyle, setImageStyle, getCurrentCursorStyle } from './doc-style';
+// 评论
+export { getComments, replyToComments, deleteComments, addComment } from './doc-review';
+// 参考文献
+export { generateDocumentReferences } from './doc-references';
+// 公式编号
+export { addEquationNumbering, batchAddEquationNumbering } from './equation';
+// 指令执行器
+export { executeCommands } from './ooxml-executor';
+// 底层工具
+export { callMethod, runCommand, setScope, isPluginReady, pxToEmu, mmToEmu, ptToHalfPoints, normalizeColor } from './doc-utils';

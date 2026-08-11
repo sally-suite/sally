@@ -624,26 +624,46 @@ async function cmdReplaceTextWithRef(
     normalStyle: WordStyleConfig,
     dummyParas: Word.Paragraph[],
 ): Promise<void> {
-    const para = getParaEntry(map, cmd.anchor);
-    const resolved = resolveAnchor(cmd.anchor);
-    const idx = resolved.type === 'paragraph' ? resolved.index : 0;
-    const cached = paragraphStyleCache.get(idx);
-    const style = cached
-        ? mergeStyleWithFallback(cached.rawStyle)
-        : normalStyle;
-    const ooxmls = await markdownToWordOOXML(cmd.new_text || '', style);
-    let range = para.getRange(Word.RangeLocation.content);
-    if (ooxmls?.length > 0) {
-        let currentRange = range.insertOoxml(ooxmls[0].ooxml, Word.InsertLocation.replace);
-        for (let i = 1; i < ooxmls.length; i++) {
-            const sep = currentRange.insertParagraph('', Word.InsertLocation.after);
-            dummyParas.push(sep);
-            currentRange = sep.getRange(Word.RangeLocation.whole);
+    // ── 确保非修订模式：读取当前模式，临时关闭，执行后恢复 ──
+    const document = ctx.document;
+    document.load('changeTrackingMode');
+    await ctx.sync();
+    const originalTrackingMode = document.changeTrackingMode;
 
-            currentRange = currentRange.insertOoxml(ooxmls[i].ooxml, Word.InsertLocation.after);
+    // 仅当当前不是 off 时才切换，避免多余 sync
+    if (originalTrackingMode !== Word.ChangeTrackingMode.off) {
+        document.changeTrackingMode = Word.ChangeTrackingMode.off;
+        await ctx.sync();
+    }
+
+    try {
+        const para = getParaEntry(map, cmd.anchor);
+        const resolved = resolveAnchor(cmd.anchor);
+        const idx = resolved.type === 'paragraph' ? resolved.index : 0;
+        const cached = paragraphStyleCache.get(idx);
+        const style = cached
+            ? mergeStyleWithFallback(cached.rawStyle)
+            : normalStyle;
+        const ooxmls = await markdownToWordOOXML(cmd.new_text || '', style);
+        let range = para.getRange(Word.RangeLocation.content);
+        if (ooxmls?.length > 0) {
+            let currentRange = range.insertOoxml(ooxmls[0].ooxml, Word.InsertLocation.replace);
+            for (let i = 1; i < ooxmls.length; i++) {
+                const sep = currentRange.insertParagraph('', Word.InsertLocation.after);
+                dummyParas.push(sep);
+                currentRange = sep.getRange(Word.RangeLocation.whole);
+
+                currentRange = currentRange.insertOoxml(ooxmls[i].ooxml, Word.InsertLocation.after);
+            }
+        } else {
+            range.insertText(cmd.new_text || '', Word.InsertLocation.replace);
         }
-    } else {
-        range.insertText(cmd.new_text || '', Word.InsertLocation.replace);
+    } finally {
+        // 恢复原有修订模式配置
+        if (originalTrackingMode !== Word.ChangeTrackingMode.off) {
+            document.changeTrackingMode = originalTrackingMode;
+            await ctx.sync();
+        }
     }
 }
 

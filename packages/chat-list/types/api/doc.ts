@@ -153,6 +153,7 @@ export type IDocCommand =
     | { action: 'add_comment'; anchor: string; text: string; comment: string }
     | { action: 'get_style'; anchor: string; style?: WordStyleConfig }
     | { action: 'ensure_bookmark'; anchor: string; bookmarkName?: string; existed?: boolean }
+    | { action: 'add_cross_ref'; anchor: string; text: string; bookmarkName: string; displayText?: string; superscript?: boolean }
     | { action: 'focus'; anchor: string; col?: number }
     | { action: 'insert_page_break'; anchor: string; position?: 'before' | 'after' }
     | {

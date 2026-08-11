@@ -1,0 +1,256 @@
+/**
+ * 文档读取类操作（ONLYOFFICE）
+ *
+ * 负责从文档中读取选中文本、图片信息、文档内容，以及 OOXML/文档内容的更新。
+ * 注：ONLYOFFICE 插件 API 没有直接的 OOXML 读写方法，
+ * getOoxml / updateOoxml 采用 HTML/纯文本降级实现。
+ */
+import { callMethod, runCommand, setScope } from './doc-utils';
+import { convertBlocksToAnchoredText, AnchorBlock } from './paragraph-anchors';
+import { buildDocumentBlocks } from './paragraph-walk';
+
+/** 选中文本缓存，供 deselect 清除使用 */
+let selectedTextCache = '';
+
+/**
+ * 获取当前选中的文本。
+ */
+export const getSelectedText = async (): Promise<string> => {
+  const text = await callMethod<string>('GetSelectedText', []);
+  selectedTextCache = text || '';
+  return selectedTextCache;
+};
+
+/**
+ * 取消当前选中，清空缓存。
+ */
+export const deselect = (): void => {
+  selectedTextCache = '';
+};
+
+/**
+ * 获取选中图片信息（title / description / src）。
+ * 使用 GetImageDataFromSelection 取第一张选中图片的数据。
+ */
+export const getSelectedImageInfo = async (): Promise<{ title: string; description: string; src: string }> => {
+  try {
+    const img = await callMethod<any>('GetImageDataFromSelection', []);
+    return {
+      title: '',
+      description: '',
+      src: (img && img.src) || '',
+    };
+  } catch (e) {
+    return { title: '', description: '', src: '' };
+  }
+};
+
+
+/**
+ * 通过 callCommand 在编辑器上下文收集锚点数据。
+ *
+ * 统一以 doc.GetAllParagraphs()（平铺、含表格内段落）与 doc.GetAllTables() 为同一来源：
+ *   - 用“对象引用”识别哪些段落位于表格内（表格内段落不占用 §N）；
+ *   - 按文档顺序产出 blocks（表格在首个表格内段落处整体出现一次）；
+ *   - styles / numbering 仅作为样式/列表解析的查表，不参与 §N 计数。
+ *
+ * 返回值为可序列化的普通对象，交由纯函数 convertBlocksToAnchoredText 渲染。
+ */
+function getAnchoredData(): Promise<{ styles: any; numbering: any; blocks: AnchorBlock[] }> {
+  return new Promise((resolve, reject) => {
+    try {
+      (window as any).Asc.plugin.callCommand(
+        () => {
+          const doc = Api.GetDocument();
+          const all = doc.GetAllParagraphs() || [];
+          const tables = doc.GetAllTables() || [];
+          console.log(doc.ToJSON());
+
+          // 直接用 doc.ToJSON() 的文档模型构建：
+          //   - 顶层 content 是“文档顺序”，段落与表格交错排列（见 dm.json 样例）；
+          //   - 表格结构为 {type:'table', content:[{type:'tblRow', content:[{type:'tblCell', content:{content:[段落JSON]}}]}]}，
+          //     与 renderTable/extractCellText 期望的结构一致，可直接使用。
+          // 不再依赖 GetAllParagraphs()/GetAllTables() 的对象引用匹配——那套方案
+          // 无法可靠识别表格内段落（日志里 tables=2 但 table blocks=0），导致表格丢失。
+          let styles: any = {};
+          let numbering: any = {};
+          let content: any[] = [];
+          try {
+            const json = doc.ToJSON(true, true, true, true, true, true);
+            let parsed: any;
+            try { parsed = JSON.parse(json); } catch (e) { parsed = json; }
+            styles = (parsed && parsed.styles) || {};
+            numbering = (parsed && parsed.numbering) || {};
+            content = (parsed && Array.isArray(parsed.content)) ? parsed.content : [];
+          } catch (e) {
+            styles = {};
+            numbering = {};
+            content = [];
+          }
+
+          // [debug] 沙箱内统计，便于排查空返回值
+          // 注意：此处只能返回序列化数据，blocks 在插件侧 resolve 里由共享纯函数构建，
+          // 不能在 callCommand 内引用模块里的函数（函数体会被转字符串在隔离环境执行）。
+          const paraCount = content.filter(function (it: any) { return it && it.type === 'paragraph'; }).length;
+          const tableCount = content.filter(function (it: any) { return it && it.type === 'table'; }).length;
+          const samplePara = content.find(function (it: any) { return it && it.type === 'paragraph'; }) || null;
+          const sampleContentLen = samplePara && Array.isArray(samplePara.content) ? samplePara.content.length : -1;
+          console.log(
+            '[doc-read] callCommand 收集完成: all=%d tables=%d content=%d (paragraph=%d table=%d) stylesKeys=%d numberingKeys=%d | 样例段落 contentLen=%d',
+            all.length,
+            tables.length,
+            content.length,
+            paraCount,
+            tableCount,
+            Object.keys(styles || {}).length,
+            Object.keys(numbering || {}).length,
+            sampleContentLen
+          );
+
+          // callCommand 回调只能返回字符串，不能返回对象。
+          // 直接返回对象时 ONLYOFFICE 会丢失嵌套结构（只保留顶层计数），导致内容为空，
+          // 因此这里必须 JSON.stringify 序列化后返回，由插件侧 resolve 里 JSON.parse 还原。
+          // 额外带出 content，供插件侧 resolve 里用 buildDocumentBlocks 构建 blocks。
+          let payload = '';
+          try {
+            payload = JSON.stringify({ styles, numbering, content });
+          } catch (e) {
+            payload = JSON.stringify({ styles: {}, numbering: {}, content: [], error: 'stringify-failed' });
+          }
+          return payload;
+        },
+        false,
+        true,
+        (returnValue: any) => {
+          const isStr = typeof returnValue === 'string';
+          let summary: any = { type: typeof returnValue };
+          if (isStr) {
+            summary.len = returnValue.length;
+            summary.preview = returnValue.slice(0, 200);
+          } else if (returnValue && typeof returnValue === 'object') {
+            summary.blocks = Array.isArray(returnValue.content) ? returnValue.content.length : returnValue.content;
+            summary.stylesKeys = Object.keys(returnValue.styles || {}).length;
+            summary.numberingKeys = Object.keys(returnValue.numbering || {}).length;
+          } else {
+            summary.value = returnValue;
+          }
+          console.log('[doc-read] callCommand 回调返回:', JSON.stringify(summary));
+          try {
+            // ONLYOFFICE 可能对返回的字符串再次转义（嵌套 JSON），逐层 JSON.parse 直到还原为对象
+            let val: any = returnValue;
+            let guard = 0;
+            while (typeof val === 'string' && guard++ < 5) {
+              try {
+                val = JSON.parse(val);
+              } catch (e) {
+                break; // 不是 JSON（或已是最终字符串），停止解析
+              }
+            }
+            // 在插件上下文（resolve 回调）里用共享纯函数构建 blocks——此处可安全引用模块函数
+            const blocks = buildDocumentBlocks(val && val.content);
+            resolve({ styles: val && val.styles, numbering: val && val.numbering, blocks });
+          } catch (e) {
+            reject(e);
+          }
+        }
+      );
+    } catch (e) {
+      reject(e);
+    }
+  });
+}
+
+/**
+ * 获取文档全文内容（LLM 友好的锚点文本）。
+ *
+ * 统一从 doc.GetAllParagraphs() / GetAllTables() 构建，保证 §N 与段落对象一一对应：
+ *   - §N 只对表格外段落计数（表格内段落跳过）；
+ *   - Tn 单独对表格计数。
+ */
+export const getDocumentContent = async (): Promise<string> => {
+  try {
+    const data = await getAnchoredData();
+    console.log('[doc-read] getAnchoredData 结果:', {
+      hasData: !!data,
+      blocksIsArray: !!(data && Array.isArray(data.blocks)),
+      blocksLength: data && Array.isArray(data.blocks) ? data.blocks.length : null,
+      paraCount: data && Array.isArray(data.blocks) ? data.blocks.filter((b: any) => b && b.kind === 'paragraph').length : null,
+      tableCount: data && Array.isArray(data.blocks) ? data.blocks.filter((b: any) => b && b.kind === 'table').length : null,
+      stylesKeys: data ? Object.keys(data.styles || {}).length : null,
+      numberingKeys: data ? Object.keys(data.numbering || {}).length : null,
+    });
+    if (data && Array.isArray(data.blocks) && data.blocks.length > 0) {
+      const text = convertBlocksToAnchoredText(data.styles, data.numbering, data.blocks);
+      console.log(
+        '[doc-read] convertBlocksToAnchoredText 结果: length=%d preview=%s',
+        text ? text.length : 0,
+        text ? JSON.stringify(text.slice(0, 300)) : '(empty)'
+      );
+      if (text) return text;
+      console.warn('[doc-read] 锚点文本为空：blocks 有内容但渲染后为空（可能全是空段落 / 无文本段落）');
+    } else {
+      console.warn(
+        '[doc-read] getDocumentContent 提前返回(条件不满足): hasData=%o blocksIsArray=%s blocksLength=%s',
+        data,
+        !!(data && Array.isArray(data.blocks)),
+        data && Array.isArray(data.blocks) ? data.blocks.length : null
+      );
+    }
+  } catch (e) {
+    console.error('[doc-read] getAnchoredData 抛异常:', e);
+  }
+  return '';
+};
+
+/**
+ * 获取当前选中内容（OOXML 的降级实现）。
+ *
+ * 说明：ONLYOFFICE 插件 API 无 getOoxml 方法，这里返回选中内容的 HTML；
+ * 未选中任何内容时返回整个文档 HTML。
+ */
+export const getOoxml = async (): Promise<string> => {
+  try {
+    const html = await callMethod<string>('GetSelectedContent', ['html']);
+    if (html) return html;
+  } catch (e) {
+    // 未选中或方法不支持，降级为文档全文
+  }
+  try {
+    const html = await callMethod<string>('GetFileHTML', []);
+    return html || '';
+  } catch (e) {
+    return '';
+  }
+};
+
+/**
+ * 用指定内容替换整个文档（OOXML 的降级实现）。
+ *
+ * 说明：无法解析 OOXML，若内容为 HTML 则剥离标签后按纯文本重建文档；
+ * 这是一个有损实现，主要用于文本型内容更新。
+ */
+export const updateOoxml = async (ooxml: string): Promise<void> => {
+  const text = typeof ooxml === 'string'
+    ? ooxml.replace(/<[^>]+>/g, '').trim()
+    : String(ooxml);
+  await updateDocumentContent(text);
+};
+
+/**
+ * 用纯文本/多行内容替换整个文档。
+ */
+export const updateDocumentContent = async (content: string): Promise<void> => {
+  if (!content) return;
+  const lines = content.split(/\r?\n/);
+  setScope({ lines });
+  await runCommand(() => {
+    const doc = Api.GetDocument();
+    doc.RemoveAllElements();
+    const elements = Asc.scope.lines.map((t: string) => {
+      const p = Api.CreateParagraph();
+      p.AddText(t || '');
+      return p;
+    });
+    doc.InsertContent(elements);
+  });
+};

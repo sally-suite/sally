@@ -1,10 +1,8 @@
 import { IUserOrderState } from 'chat-list/types/license';
-import { IUserService } from 'chat-list/types/api/user'
-import { sleep, uuid } from 'chat-list/utils';
+import { IProject, IUserService, IUserSkill } from 'chat-list/types/api/user'
 import api from '@api/index';
 import { login } from 'chat-list/service/auth'
-import { getLocalStore, setLocalStore } from 'chat-list/local/local'
-import { IApiLimit, IUserMessage } from 'chat-list/types/user';
+import { IUserMessage, IUserMonthlyQuota } from 'chat-list/types/user';
 import { IAgent } from 'chat-list/types/agent';
 
 class UserService implements IUserService {
@@ -17,7 +15,7 @@ class UserService implements IUserService {
     };
     setUserProperty: (key: string, value: string) => Promise<void> = async (key: string, value: string) => {
         // await sleep()
-        setLocalStore(key, value)
+        // setLocalStore(key, value)
         return Promise.resolve();
     };
     getUserProperty: (key: string) => Promise<string> = async (key: string) => {
@@ -25,61 +23,74 @@ class UserService implements IUserService {
         //     'OPENAI_API_MODEL': "gpt-3.5-turbo"
         // }
         // return store[key] || ""
-        const value = getLocalStore(key) as unknown as string;
-        return Promise.resolve(value);
+        // const value = getLocalStore(key) as unknown as string;
+        return Promise.resolve("");
     };
     checkUser = async (): Promise<IUserOrderState> => {
         // await sleep();
         debugger;
-        // const result = await api.checkUser(null);
+        const result = await api.checkUser(null);
         // debugger;
-        // return result;
-        return Promise.resolve({
-            state: 'paid',
-            email: 'user-email@email.com',
-            order: null,
-            version: 'standard',
-            gpt: 1,
-            exp: Date.now(),
-            gptLimit: 12,
-            noApiKey: true,
-        } as unknown as IUserOrderState)
+        return result;
+        // return Promise.resolve({
+        //     state: 'paid',
+        //     email: 'hongyin163@gmail.com',
+        //     order: null,
+        //     version: 'standard',
+        //     gpt: 0,
+        //     exp: Date.now(),
+        //     gptLimit: 12,
+        //     noApiKey: true,
+        // } as unknown as IUserOrderState)
     };
     sentMessage? = async (message: IUserMessage) => {
-        await api.sentMessage(message);
+        // await api.sentMessage(message);
     };
     getAgent = async (id: string) => {
-        return getLocalStore(id)
+        return await api.getAgent({ id });
     }
     getAgents = async ({ email, type }: any) => {
-        let list = getLocalStore(`agent-list`);
-        if (!list) {
-            list = [];
-            setLocalStore(`agent-list`, []);
-        }
-        return list.map((id: string) => {
-            return getLocalStore(id)
-        })
+        return await api.getAgents({ email, type });
     }
     addAgent = async (agent: IAgent) => {
-        agent.id = uuid();
-        await setLocalStore(agent.id + '', agent);
-        let list = getLocalStore(`agent-list`);
-        if (!list) {
-            list = [];
-        }
-        list.push(agent.id);
-        setLocalStore(`agent-list`, list);
-        return Promise.resolve();
+        return await api.addAgent(agent);
     }
     updateAgent = async (agent: IAgent) => {
-        await setLocalStore(agent.id + '', agent)
+        await api.updateAgent(agent)
         return Promise.resolve();
     }
-    getPoints = async () => {
-        return 99999999999;
+    removeAgent = async (id: number) => {
+        await api.removeAgent({
+            id
+        })
     }
-
+    getPoints = async () => {
+        return await api.getPoints({});
+    }
+    getMonthlyQuota = async (): Promise<IUserMonthlyQuota> => {
+        return await api.getMonthlyQuota({});
+    }
+    getInviteCode = async (): Promise<string> => {
+        return await api.getInviteCode({});
+    }
+    getProjects = async (): Promise<IProject[]> => {
+        return api.getProjects(null);
+    };
+    addProject = async (project: Partial<IProject>): Promise<IProject> => {
+        return api.addProject(project);
+    };
+    removeProject = async (id: number): Promise<void> => {
+        return api.removeProject({ id });
+    };
+    getSkills = async (type?: string): Promise<IUserSkill[]> => {
+        return api.getSkills({ type });
+    };
+    addSkill = async (skill: Partial<IUserSkill>): Promise<IUserSkill> => {
+        return api.addSkill(skill);
+    };
+    removeSkill = async (name: string): Promise<void> => {
+        return api.removeSkill({ name });
+    };
 }
 
 export default new UserService();

@@ -45,7 +45,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
     } else if (docType === 'slide') {
       await slideApi.insertText(result, { type: 'text' });
     } else {
-      if (platform == 'office' || platform == 'wps') {
+      if (platform == 'office' || platform == 'wps' || platform == 'only') {
         await docApi.insertText(result, {
           text: result,
           type: 'markdown',

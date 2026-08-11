@@ -1,121 +1,24 @@
 import { IGptService } from 'chat-list/types/api/gpt'
-import { IChatBody, IChatResult, ICompletionsBody, IEmbeddingsBody } from 'chat-list/types/chat';
+import { IChatBody, IChatResult, IEmbeddingsBody } from 'chat-list/types/chat';
 import { isProd } from 'chat-list/utils';
-import api from '.';
-import { getLocalStore } from 'chat-list/local/local';
-import { USER_SET_APP_ID, USER_SET_OPENAI_API_HOST, USER_SET_OPENAI_API_KEY } from 'chat-list/config/openai';
-import { mergeToolCalls } from 'chat-list/service/open-ai';
-
-// const api_key = 'fastgpt-RNChA0nnzCWdjeUSvUB9zra165Mq6vw5rtu-65d2b6c4a06865cd2372d57b'
-//https://kn.hiswi.cn/api
-const chat = async (body: any) => {
-    const apiHost = getLocalStore(USER_SET_OPENAI_API_HOST)
-    const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
-    const appId = getLocalStore(USER_SET_APP_ID)
-    const key = appId ? `${apiKey}-${appId}` : apiKey;
-    const response = await fetch(`${apiHost}/v1/chat/completions`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${key}`,
-        },
-        body: JSON.stringify(body)
-    })
-    const result = await response.json();
-    console.log(result)
-    return result;
-}
-
-const chatStream = async (body: any, callback: any) => {
-    const apiHost = getLocalStore(USER_SET_OPENAI_API_HOST)
-    const apiKey = getLocalStore(USER_SET_OPENAI_API_KEY)
-    const appId = getLocalStore(USER_SET_APP_ID)
-
-    const controller = new AbortController();
-    const key = appId ? `${apiKey}-${appId}` : apiKey;
-    const response = await fetch(`${apiHost}/v1/chat/completions`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${key}`,
-        },
-        body: JSON.stringify(body)
-    })
-    // const result = await response.json();
-    if (!response.ok) {
-        throw new Error(`Request failed with status ${response.status}`);
-    }
-    const res: IChatResult = { content: '', tool_calls: [] };
-
-    const data = response.body;
-    const reader = data.getReader();
-    const decoder = new TextDecoder();
-    let done = false;
-    let text = '';
-    const stop = () => {
-        done = true;
-        controller.abort();
-    }
-    let result: any;
-    while (!done) {
-        const { value, done: doneReading } = await reader.read();
-        done = doneReading;
-        let chunkValue = decoder.decode(value);
-        // console.log(chunkValue)
-        const parts = chunkValue.split('\n\n');
-        const lines = [];
-
-        for (let i = 0; i < parts.length; i++) {
-            const part = parts[i];
-
-            if (!part) {
-                continue;
-            }
-            const ps = part.split('\n');
-            const status = ps[0];
-            if (status === 'event: moduleStatus') {
-                continue;
-            }
-            if (status === 'event: answer') {
-                let line = ps[1];
-                // console.log('json:' + parts[i + 1])
-                const json = line.replace(/^data:/, '');
-                lines.push(json)
-            }
-        }
-        let datas = lines.map((line) => {
-            if (line.includes('[DONE]')) {
-                return null;
-            }
-            if (!line.trim()) {
-                return null
-            }
-            const data = JSON.parse(line);
-            result = data;
-            return data;
-        })
-
-        const choices = datas.filter(p => !!p).map(p => p.choices[0]).filter(p => !!p);
-        for (const choice of choices) {
-            const content = choice.delta?.content;
-            const toolCalls = choice.delta?.toolCalls;
-
-            if (content !== undefined && content != null) {
-                res.content += content;
-
-            }
-            if (toolCalls != undefined && toolCalls != null) {
-                res.tool_calls = mergeToolCalls(res.tool_calls, toolCalls);
-            }
-        }
-        await callback(done, res, stop);
-
-    }
-    return res;
-}
+import api from '@api/index';
+import { getCurrentModelConfig, getToken } from 'chat-list/local/local';
+import * as openai from 'chat-list/service/open-ai'
+import { IGetImagesOptions } from 'chat-list/types/image';
+import { fail } from 'chat-list/components/ui/use-toast';
 
 class GptServiceMock implements IGptService {
-    embeddings: (body: IEmbeddingsBody) => Promise<number[]>;
+    embeddings = async (body: IEmbeddingsBody) => {
+        const { apiKey } = await getCurrentModelConfig();
+
+        if (!apiKey) {
+            const token = getToken();
+            if (token) {
+                return await api.embeddings(body);
+            }
+        }
+        return await openai.embeddings(body);
+    };
     speechToText = async (audio: string): Promise<string> => {
         const result: any = await api.speechToText({
             audio
@@ -126,46 +29,154 @@ class GptServiceMock implements IGptService {
         return result;
     };
     chat: (chatBody: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => Promise<IChatResult> = async (chatBody: IChatBody, callback) => {
-        const { messages = [], temperature = 0, stream, ...rest } = chatBody;
+
+        const { apiKey } = await getCurrentModelConfig();
+
+        if (!apiKey) {
+            const { messages = [], temperature = 0, stream, ...rest } = chatBody;
+            if (!stream) {
+                const res = await api.chat({
+                    messages,
+                    temperature,
+                    ...rest
+                });
+                let result;
+                if (res.choices.length > 0) {
+                    result = res.choices[0].message;
+                } else {
+                    result = {
+                        content: '',
+                    };
+                }
+                if (callback && result) {
+                    await callback(true, result, null);
+                }
+                return result;
+            } else {
+                const res: any = { content: '', reasoning_content: '', delta: { reasoning_content: '', content: '' }, tool_calls: [] };
+                let lastLine = '';
+                await api.chatStreamLine({
+                    messages,
+                    temperature,
+                    stream,
+                    ...rest
+                }, {}, async (done, line, abort) => {
+                    if (done) {
+                        return callback(done, res, abort);
+                    }
+                    if (!line || line.includes('[DONE]')) {
+                        return;
+                    }
+                    const json: any = line.replace(/^data:/, '');
+                    let data;
+                    try {
+                        data = JSON.parse(lastLine + json);
+                        lastLine = '';
+                    } catch (e) {
+                        lastLine = json;
+                        return;
+                    }
+                    // lines.push(json)
+                    if (data.choices && data.choices.length > 0) {
+                        const choice = data.choices[0]
+
+                        const content = choice.delta?.content;
+                        const images = choice.delta?.images;
+                        const reasoning_content = choice.delta?.reasoning_content || choice.delta?.reasoning;
+                        const toolCalls = choice.delta?.toolCalls || choice.delta?.tool_calls;
+
+                        if (reasoning_content !== undefined && reasoning_content != null) {
+                            res.reasoning_content += reasoning_content;
+                            res.delta.reasoning_content = reasoning_content;
+                        } else {
+                            res.delta.reasoning_content = "";
+                        }
+
+                        if (content !== undefined && content != null) {
+                            res.content += content;
+                            res.delta.content = content;
+                        } else {
+                            res.delta.content = "";
+                        }
+
+                        if (images != undefined) {
+                            res.delta.images = images;
+                            res.images = images;
+                        }
+
+                        if (toolCalls != undefined) {
+                            res.tool_calls = openai.mergeToolCalls(res.tool_calls, toolCalls);
+                        }
+                    } else if (data.error) {
+                        fail(data.error.message);
+                        throw new Error(JSON.stringify(data.error, null, 2));
+                    }
+                    if (callback && res) {
+                        await callback(done, res, abort);
+                    }
+                });
+                return res;
+            }
+        }
+
+        const { agent, messages = [], temperature = 0, stream = false, ...rest } = chatBody;
         if (!stream) {
-            const result = await chat({
-                detail: true,
+            const res = await openai.chat({
                 messages,
                 temperature,
                 ...rest
             });
-            console.log(result)
-            if (result.choices.length > 0) {
-                return result.choices[0].message;
+            let result;
+            if (res.choices.length > 0) {
+                result = res.choices[0].message;
             } else {
-                return {
+                result = {
                     content: '',
                 };
             }
+            if (callback && result) {
+                await callback(true, result, null);
+            }
+            return result;
         } else {
-            return await chatStream({
-                detail: true,
+            let res: any = { content: '', tool_calls: [] };
+            await openai.chatStream({
                 messages,
                 temperature,
                 stream,
                 ...rest
-            }, callback);
+            }, async (done: boolean, result: IChatResult, stop: any) => {
+                if (!result) {
+                    return;
+                }
+                res = result
+                if (callback && result) {
+                    await callback(done, result, stop);
+                }
+            });
+            if (callback && res) {
+                await callback(true, res, stop);
+            }
+            return res;
         }
-
     };
-    completions: (body: ICompletionsBody) => Promise<string> = async (body: ICompletionsBody) => {
-        const { prompt = '', temperature = 0, ...rest } = body;
-        if (!isProd()) {
-            console.log('completions input', prompt);
+    generateImages = async (body: IGetImagesOptions) => {
+        const { apiKey } = await getCurrentModelConfig();
+
+        if (!apiKey) {
+            return api.generateImages(body);
         }
-        const result = await api.completions({
-            prompt,
-            temperature,
-            ...rest
-        });
-        return result;
+        return openai.generateImages(body);
     };
-
+    addModel = (value: { id?: string, model: string, provider?: string, baseUrl?: string }) => {
+        return api.addModel(value);
+    };
+    getModels: () => Promise<{ id: string, model: string, provider?: string, baseUrl: string }[]> = () => {
+        return api.getModels({});
+    };
+    removeModel = (id: string) => {
+        return api.removeModel({ id });
+    };
 }
 
 export default new GptServiceMock();

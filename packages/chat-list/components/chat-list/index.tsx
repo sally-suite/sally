@@ -110,7 +110,7 @@ const App = (props: IChatListProps) => {
           docType={docType}
           copyContentBtn={role === 'assistant'}
           className="bubble text"
-          mathRender={(platform == 'google' || docType == 'slide') ? 'mathjax' : 'katex'}
+          mathRender={'katex'}
         >
           {(content || text) + ''}
         </ReactMarkdown>

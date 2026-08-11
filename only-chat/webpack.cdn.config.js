@@ -1,201 +1,274 @@
 /* eslint-disable no-undef */
-/* eslint-disable @typescript-eslint/no-var-requires */
+
+const devCerts = require("office-addin-dev-certs");
+const CopyWebpackPlugin = require("copy-webpack-plugin");
+const FileManagerPlugin = require("filemanager-webpack-plugin");
+const package = require("./package.json");
+const HtmlWebpackPlugin = require("html-webpack-plugin");
+const minimist = require("minimist");
+
 const webpack = require("webpack");
 const path = require("path");
-const minimist = require("minimist");
-const HtmlWebpackPlugin = require("html-webpack-plugin");
-const FileManagerPlugin = require("filemanager-webpack-plugin");
-const HtmlInlineScriptPlugin = require("html-inline-script-webpack-plugin");
-const BundleAnalyzerPlugin = require("webpack-bundle-analyzer").BundleAnalyzerPlugin;
-const package = require("./package.json");
+const fs = require("fs");
 
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
-const ExtConfig = {
-  "sheet-chat": [".sheet.tsx", ".sheet.ts"],
-  "doc-chat": [".doc.tsx", ".doc.ts"],
-};
 
-const ExtArray = ExtConfig[name] || [];
+const urlDev = "https://localhost:3001/";
+const urlProd = `https://www.sally.bot/${package.name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
+const publicPath = `https://www.sally.bot/${package.name}/${name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
+
+async function getHttpsOptions() {
+  const httpsOptions = await devCerts.getHttpsServerOptions();
+  return { ca: httpsOptions.ca, key: httpsOptions.key, cert: httpsOptions.cert };
+}
 
 function getCssLoaders() {
   return ["style-loader", "css-loader", "postcss-loader"];
 }
+// const isProd = process.env.NODE_ENV === "production";
 
-module.exports = {
-  mode: "production",
-  entry: `./static/${name}/index.tsx`,
-  output: {
-    path: path.resolve(__dirname, `static/${name}/dist`),
-    // filename: 'index.js',
-    filename: "[name].js?v=[contenthash]",
-    publicPath: `https://www.sally.bot/${package.name}/${name}/dist`,
-    chunkFilename: "[id].js?v=[contenthash]",
-    assetModuleFilename: "images/[hash][ext][query]", // 输出的图片文件名
-  },
-  optimization: {
-    minimize: true,
-    splitChunks: {
-      chunks: "all",
+const ExtConfig = {
+  "sheet-chat": [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".office.ts", ".office.tsx"],
+  "doc-chat": [".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts", ".office.ts", ".office.tsx"],
+  "slide-chat": [".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts", ".office.ts", ".office.tsx"],
+};
+
+const SupportConfig = {
+  "sheet-chat": "cell",
+  "doc-chat": "word",
+  "slide-chat": "slide",
+};
+
+const ExtArray = ExtConfig[name] || [];
+
+module.exports = async (env, options) => {
+  const isProd = options.mode === "production";
+  const config = {
+    devtool: false,
+    mode: options.mode || "production",
+    entry: {
+      // polyfill: ["core-js/stable", "regenerator-runtime/runtime"],
+      // [name]: `./src/${name}/index.tsx`,
+      [name]: ["core-js/stable", "regenerator-runtime/runtime", `./src/${name}/index.tsx`],
     },
-  },
-  devServer: {
-    static: {
-      directory: path.join(__dirname, "static"),
+    output: {
+      path: path.resolve(__dirname, `dist/${name}`),
+      filename: "[name].[contenthash].js",
+      publicPath: isProd ? publicPath : urlDev,
+      chunkFilename: "[name].[contenthash].js",
+      assetModuleFilename: "images/[hash][ext][query]", // 输出的图片文件名
+      clean: true,
     },
-    // compress: true,
-    port: 9000,
-  },
-  module: {
-    rules: [
-      {
-        test: /\.m?js$/,
-        exclude: /(node_modules|bower_components)/,
-        use: {
-          loader: "babel-loader",
-          options: {
-            presets: ["@babel/preset-env", "@babel/preset-typescript", "@babel/preset-react"],
-            plugins: ["@babel/plugin-transform-runtime"],
-          },
-        },
-      },
-      {
-        test: /\.tsx?$/,
-        exclude: /(node_modules|bower_components)/,
-        use: {
-          loader: "babel-loader",
-          options: {
-            presets: ["@babel/preset-env", "@babel/preset-typescript", "@babel/preset-react"],
-            plugins: ["@babel/plugin-transform-runtime", "styled-jsx/babel"],
-          },
-        },
-      },
-      {
-        test: /\.css$/,
-        use: getCssLoaders(1),
-      },
-      {
-        test: /\.less$/,
-        use: [
-          // postcss-loader + less-loader 两个 loader，所以 importLoaders 应该设置为 2
-          ...getCssLoaders(2),
-          {
-            loader: "less-loader",
-            options: {
-              sourceMap: false,
-            },
-          },
-        ],
-      },
-      {
-        test: /\.(png|jpg|gif)$/i,
-        exclude: path.resolve(__dirname, "../node_modules/chat-list/assets/icon"),
-        use: [
-          {
-            loader: "url-loader",
-            options: {
-              limit: 10,
-            },
-          },
-        ],
-      },
-      {
-        test: /\.svg$/,exclude: /node_modules/,
-        use: [
-          {
-            loader: "svg-sprite-loader",
-            options: {
-              symbolId: (filePath) => {
-                return `icon-${path.basename(filePath, ".svg")}`;
+    optimization: {
+      usedExports: true,
+      minimize: true,
+      splitChunks:
+        name === "functions"
+          ? false
+          : {
+              chunks: "all",
+              cacheGroups: {
+                // CodeMirror 系列单独拆
+                codemirror: {
+                  test: /[\\/]node_modules[\\/](@codemirror|codemirror)[\\/]/,
+                  name: "codemirror-vendor",
+                  chunks: "all",
+                  priority: 30,
+                },
+                // Math 相关依赖单独拆
+                math: {
+                  test: /[\\/]node_modules[\\/](mathjax-full|katex|mermaid)[\\/]/,
+                  name: "math-vendor",
+                  chunks: "all",
+                  priority: 25,
+                },
+                // document 相关依赖单独拆
+                docutil: {
+                  test: /[\\/]node_modules[\\/](docx|pptxgenjs|elkjs|html2canvas|mammoth|marked)[\\/]/,
+                  name: "docutil-vendor",
+                  chunks: "all",
+                  priority: 20,
+                },
+                // 工具类（dayjs, axios 等）
+                utils: {
+                  test: /[\\/]node_modules[\\/](lucide-react|jszip|@emoji-mart|emoji-mart|cytoscape|lodash-es|parse5|canvg|zod|@lezer|@xmldom)[\\/]/,
+                  name: "utils-vendor",
+                  chunks: "all",
+                  priority: 10,
+                },
+                // 其他 node_modules 公共依赖
+                commons: {
+                  test: /[\\/]node_modules[\\/]/,
+                  name: "commons",
+                  chunks: "all",
+                  priority: 5,
+                  enforce: true,
+                },
               },
             },
-          },
-          "svg-transform-loader",
-          "svgo-loader",
-        ],
-      },
-      {
-        test: /\.(md|html|txt|text|xsl)$/,
-        loader: "raw-loader",
-        options: {},
-      },
-    ],
-  },
-  externals: {
-    react: "React",
-    "react-dom": "ReactDOM",
-    // 'react-router': 'ReactRouter',
-    // 'react-router-dom': 'ReactRouterDOM',
-    // 'codemirror': 'CodeMirror',
-    // 'highlight.js':'hljs',
-    // '@fortawesome/free-solid-svg-icons':'window["free-solid-svg-icons"]',
-    // lodash: '_',
-    // 'firebase/app': 'firebaseApp',
-    // 'firebase/analytics': 'firebaseAnalytics',
-    // 'firebase/firestore': 'firebaseFirestore',
-    // 'firebase/auth': 'firebaseAuth',
-    echarts: "echarts",
-    pdfjsLib: "pdfjsLib",
-    Tesseract: "Tesseract",
-    lunr: "lunr",
-  },
-  resolve: {
-    mainFields: ["module", "main"],
-    extensions: [...ExtArray, ".tsx", ".ts", ".js"],
-    fallback: {
-      os: require.resolve("os-browserify/browser"),
-      buffer: false,
-      child_process: false,
-      path: false,
-      assert: false,
-      crypto: false,
-      url: false,
-      http: false,
-      https: false,
-      querystring: false,
-      stream: false,
-      fs: false,
-      zlib: false,
-      tty: false,
-      util: false,
-      net: false,
-      log4js: false,
-      "graceful-fs": false,
-      constants: false,
-      events: false,
-      cluster: false,
     },
-    alias: {
-      "@api": path.resolve(__dirname, "static/_share/api"),
+    externals: {
+      react: "React",
+      "react-dom": "ReactDOM",
+      echarts: "echarts",
+      pdfjsLib: "pdfjsLib",
+      Tesseract: "Tesseract",
+      lunr: "lunr",
+      xlsx: "XLSX",
     },
-  },
-  plugins: [
-    new webpack.DefinePlugin({
-      VERSION: JSON.stringify(package.version),
-    }),
-    new HtmlWebpackPlugin({
-      filename: "index.html",
-      template: `static/${name}/index.html`,
-      inject: "body",
-      scriptLoading: "module",
-    }),
-    // new HtmlInlineScriptPlugin(),
-    // new BundleAnalyzerPlugin(),
-    new FileManagerPlugin({
-      events: {
-        onEnd: {
-          copy: [
-            {
-              source: path.resolve(__dirname, `static/${name}/dist/`),
-              destination: path.resolve(__dirname, `../web-chat/public/${package.name}/${name}/dist`),
+    resolve: {
+      mainFields: ["main", "module"],
+      extensions: [".only.tsx", ".only.ts", ...ExtArray, ".tsx", ".ts", ".js", ".md"],
+      fallback: {
+        os: require.resolve("os-browserify/browser"),
+        buffer: false,
+        child_process: false,
+        path: false,
+        assert: false,
+        crypto: false,
+        url: false,
+        http: false,
+        https: false,
+        querystring: false,
+        stream: false,
+        fs: false,
+        zlib: false,
+        tty: false,
+        util: false,
+        net: false,
+        log4js: false,
+        "graceful-fs": false,
+        constants: false,
+        events: false,
+        cluster: false,
+        gapi: false,
+      },
+      alias: {
+        "@api": path.resolve(__dirname, "src/_share/api"),
+        // '@share': path.resolve(__dirname, 'static/_share'),
+        // 'chat-list': path.resolve(__dirname, '../packages/chat-list'),
+        "@codemirror/state": "chat-list/node_modules/@codemirror/state",
+      },
+    },
+    module: {
+      rules: [
+        {
+          test: /\.m?js$/,
+          exclude: /(node_modules|bower_components)/,
+          use: {
+            loader: "babel-loader",
+            options: {
+              presets: ["@babel/preset-env", "@babel/preset-react"],
+              plugins: ["@babel/plugin-transform-runtime", "styled-jsx/babel"],
             },
+          },
+        },
+        {
+          test: /\.tsx?$/,
+          exclude: /(node_modules|bower_components)/,
+          use: {
+            loader: "babel-loader",
+            options: {
+              presets: ["@babel/preset-env", "@babel/preset-typescript", "@babel/preset-react"],
+              plugins: ["@babel/plugin-transform-runtime", "styled-jsx/babel"],
+            },
+          },
+        },
+        {
+          test: /\.css$/,
+          use: getCssLoaders(1),
+        },
+        {
+          test: /\.less$/,
+          use: [
+            // postcss-loader + less-loader 两个 loader，所以 importLoaders 应该设置为 2
+            ...getCssLoaders(2),
             {
-              source: path.resolve(__dirname, `static/${name}/dist/index.html`),
-              destination: path.resolve(__dirname, `add-on/html/${name}.html`),
+              loader: "less-loader",
+              options: {
+                sourceMap: true,
+              },
             },
           ],
         },
-      },
-    }),
-  ],
+        // {
+        //   test: /\.html$/,
+        //   exclude: /node_modules/,
+        //   use: "html-loader",
+        // },
+        {
+          test: /\.(png|jpg|jpeg|gif|ico)$/,
+          type: "asset/resource",
+          generator: {
+            filename: "assets/[name][ext][query]",
+          },
+        },
+        {
+          test: /\.svg$/,
+          exclude: /node_modules/,
+          use: [
+            {
+              loader: "svg-sprite-loader",
+              options: {
+                symbolId: (filePath) => {
+                  return `icon-${path.basename(filePath, ".svg")}`;
+                },
+              },
+            },
+            "svg-transform-loader",
+            "svgo-loader",
+          ],
+        },
+        {
+          test: /\.(md|html|txt|text|xsl)$/,
+          loader: "raw-loader",
+          options: {},
+        },
+      ],
+    },
+    plugins: [
+      new webpack.NormalModuleReplacementPlugin(/^node:/, (resource) => {
+        resource.request = resource.request.replace(/^node:/, "");
+      }),
+      new CopyWebpackPlugin({
+        patterns: [
+          {
+            from: "resources",
+            to: `resources`,
+          },
+          {
+            from: "config.json",
+            to: `[name][ext]`,
+            transform(content) {
+              let config = content.toString();
+              config = config.replace("{support}", SupportConfig[name] || "");
+              return config;
+            },
+          },
+        ],
+      }),
+      new HtmlWebpackPlugin({
+        filename: `index.html`,
+        template: `src/${name}/index.html`,
+        chunks: [name],
+        hash: true,
+        inject: "body",
+      }),
+      // new FileManagerPlugin({
+      //   events: {
+      //     onEnd: {
+      //       copy: [
+      //         {
+      //           source: path.resolve(__dirname, `dist/${name}/`),
+      //           destination: path.resolve(__dirname, `../web-chat/public/${package.name}/${name}/`),
+      //         },
+      //       ],
+      //     },
+      //   },
+      // }),
+    ],
+  };
+
+  return config;
 };

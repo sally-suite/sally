@@ -133,25 +133,3 @@ export interface IRange {
     rowNum: number;
     colNum: number;
 }
-export interface IExcelService {
-    addSheet: (name: string, titles: string[], options?: ITableOption) => Promise<void>;
-    formatTable: (options?: ITableOption) => Promise<void>;
-    getRange: (range: string) => Promise<IRange>;
-    getValues: (limit?: number) => Promise<string>;
-    setValues: (values: string[][]) => Promise<void>;
-    setFormula: (formula: string) => void;
-    AddChart: (option: IAddChartOption) => Promise<string>;
-
-    insertImage: (dataUrl: string, width?: number, height?: number) => Promise<void>;
-    setDataValidationAfterRow: (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => Promise<void>
-    showModalDialog: (file: string, title: string, width?: number, height?: number, callback?: (args: any) => void) => Promise<void>;
-
-    transposeTable: () => Promise<void>;
-    insertTable: (value: string[][], options: ITableOption) => Promise<void>;
-    appendRows: (value: string[][]) => Promise<void>;
-    insertText: (value: string) => Promise<void>;
-    highlightRowsWithColor: (rows: number[], color: string) => Promise<void>;
-    clearHighlightRows: () => Promise<void>;
-    runScript: (code: string) => void;
-
-}
