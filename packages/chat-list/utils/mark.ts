@@ -23,6 +23,7 @@ import { renderToString } from 'katex';
 // import { toPng } from 'html-to-image';
 import html2canvas from 'html2canvas';
 import rehypeLatexToMathml from './rehype-latex-to-mathml';
+import rehypeLatexPreserve from './rehype-latex-preserve';
 import { TABLE_PRESETS } from 'chat-list/types/table-styles';
 import { WORD_STYLE_CONFIG_KEY } from 'chat-list/config/word-style';
 
@@ -486,7 +487,7 @@ const wrapCodeBlockInTable: Plugin<[], any> = function () {
                         children: [
                             { type: 'element', tagName: 'tbody', properties: {}, children: [
                                 { type: 'element', tagName: 'tr', properties: {}, children: [
-                                    { type: 'element', tagName: 'td', properties: {}, children: [child] },
+                                    { type: 'element', tagName: 'td', properties: { style: 'background-color:#F2F2f2;', 'data-cell-margin': '4pt 6pt' }, children: [child] },
                                 ] },
                             ] },
                         ],
@@ -644,6 +645,52 @@ export const markToHtml = async (text: string): Promise<string> => {
             allowDangerousCharacters: true
         } as any)
         .use(rehypeLatexToMathml)
+        .use(svgToImagePlugin)
+        .use(tableStylePlugin)
+        .use(wrapCodeBlockInTable)
+        .use(rehypeStringify, {
+            allowDangerousHtml: true,
+            allowDangerousCharacters: true
+        })
+        .process(text);
+
+    return String(file);
+};
+
+/**
+ * 将 Markdown 转换为 HTML，公式以 <math-inline>/<math-display> 自定义元素保留 LaTeX 原文
+ * （data-latex 属性），供下游（如 ONLYOFFICE 插件）通过 doc.AddMathEquation(latex, "latex")
+ * 重建公式，而不是依赖 paste-html 对 MathML 的支持。
+ *
+ * 与 markToHtml 的唯一差异：用 rehypeLatexPreserve 替换 rehypeLatexToMathml，
+ * 其余富内容处理（表格样式、svg->img、代码块包裹、mermaid/drawio/echart）完全一致。
+ */
+export const markToHtmlWithLatex = async (text: string): Promise<string> => {
+    const file = await unified()
+        .use(remarkParse)
+        .use(remarkGfm)
+        .use(remarkMath)
+        .use(remarkMathSlash)
+        .use(remarkMermaidPlugin as any)
+        .use(remarkDrawioPlugin as any)
+        .use(remarkEchart, {
+            renderEchart: renderEChart,
+            inlineImages: true,
+            theme: window.echartTheme
+        } as any)
+        .use(remarkSvgInline, {
+            // renderSvg: renderSvg,
+            language: 'svg',
+            // height: 600,
+            // width: 800,
+        } as any)
+        .use(remarkInfographic as any)
+        .use(preserveHtmlPlugin)
+        .use(remarkRehype, {
+            allowDangerousHtml: true,
+            allowDangerousCharacters: true
+        } as any)
+        .use(rehypeLatexPreserve)
         .use(svgToImagePlugin)
         .use(tableStylePlugin)
         .use(wrapCodeBlockInTable)

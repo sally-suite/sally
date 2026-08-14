@@ -30,7 +30,7 @@ export const func = async ({ tone, all_page, from_page, to_page, context }: { to
             const content = await generateNotes(texts, tone);
             if (content) {
                 notes += content;
-                // appendMsg(buildChatMessage(content, 'text', 'assistant'));
+                appendMsg(buildChatMessage(content, 'text', 'assistant'));
                 await slideApi.setSpeakerNote(id, content);
             }
         }

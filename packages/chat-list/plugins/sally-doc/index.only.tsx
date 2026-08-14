@@ -5,6 +5,8 @@ import React from 'react';
 // import { capitalizeFirstLetter } from 'chat-list/utils';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
+import replaceRich from './test/replace-rich.md';
+import insertRich from './test/insert-rich.md';
 import sallyPng from 'chat-list/assets/img/sally-32.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 import CardPrompts from 'chat-list/components/card-prompts';
@@ -95,7 +97,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // 功能测试按钮，通过 code 区分不同操作
     if (item.code && item.code.startsWith('replace_text')) {
       const result = await docApi.executeCommands([
-        { action: 'replace_text', anchor: '§1', new_text: '测试：替换 §1 文本内容' }
+        { action: 'replace_text', anchor: '§1', new_text: replaceRich }
       ]);
       console.log('[replace_text]', result);
       return;
@@ -124,7 +126,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     }
     if (item.code && item.code === 'insert_element') {
       const result = await docApi.executeCommands([
-        { action: 'insert_element', anchor: '§1', style: 'P', text: '测试：在 §1 后插入段落', position: 'after' }
+        { action: 'insert_element', anchor: '§1', style: 'P', text: insertRich, position: 'after' }
       ]);
       console.log('[insert_element]', result);
       return;

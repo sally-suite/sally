@@ -38,6 +38,10 @@ interface ImageNode extends Node {
     url: string;
     alt?: string;
     title?: string;
+    /** 供 remark-rehype 把自定义属性写入 <img> 标签（如 width/height） */
+    data?: {
+        hProperties?: Record<string, string | number | undefined>;
+    };
 }
 
 /**
@@ -177,11 +181,22 @@ export default function remarkEchart(options: RemarkEchartOptions) {
                 }, theme);
 
                 // 转换为图片节点
+                // 关键：必须把渲染容器的宽高写入 hProperties，否则 <img> 标签没有 width/height 属性，
+                // 下游（html-to-plan -> ooxml-executor）会退回到 100px 兜底，导致图表在 Word 里被缩得很小。
+                // 默认值与 renderEChart 的容器默认值保持一致（600x400）。
+                const imgWidth = parseInt(String(config.width ?? ''), 10) || 600;
+                const imgHeight = parseInt(String(config.height ?? ''), 10) || 400;
                 const imageNode: ImageNode = {
                     type: 'image',
                     url: base64Image.startsWith('data:') ? base64Image : `data:image/png;base64,${base64Image}`,
                     alt: config.title?.text || 'none',
-                    position: node.position
+                    position: node.position,
+                    data: {
+                        hProperties: {
+                            width: String(imgWidth),
+                            height: String(imgHeight),
+                        }
+                    }
                 };
 
                 // 替换原始节点
