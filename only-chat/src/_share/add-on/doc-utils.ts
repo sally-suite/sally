@@ -75,14 +75,15 @@ export function setScope(values: Record<string, any>): void {
  * @param isClose 执行后是否关闭插件窗口（默认 false）
  * @param isCalc  执行后是否重新计算文档（默认 true）
  */
-export function runCommand(func: () => void, isClose = false, isCalc = true): Promise<void> {
+export function runCommand(func: () => any, isClose = false, isCalc = true): Promise<any> {
   return new Promise((resolve, reject) => {
     if (!isPluginReady()) {
       reject(new Error('ONLYOFFICE 插件未初始化：window.Asc.plugin 不可用'));
       return;
     }
     try {
-      (window as any).Asc.plugin.callCommand(func, isClose, isCalc, () => resolve());
+      // callCommand 会把命令返回值（仅 JS 标准类型）传给回调，这里透传给调用方
+      (window as any).Asc.plugin.callCommand(func, isClose, isCalc, (returnValue: any) => resolve(returnValue));
     } catch (e) {
       reject(e);
     }
@@ -127,5 +128,5 @@ export function normalizeColor(color?: string): string {
  */
 export function getCurrentUserName(): string {
   const Asc: any = (window as any).Asc;
-  return (Asc && Asc.plugin && Asc.plugin.info && Asc.plugin.info.userName) || 'User';
+  return (Asc && Asc.plugin && Asc.plugin.info && Asc.plugin.info.userName) || 'Sally';
 }

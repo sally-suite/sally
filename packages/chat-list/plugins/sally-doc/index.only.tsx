@@ -86,6 +86,10 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
         name: 'Test: insert_page_break'
       },
       {
+        code: 'replace_cell',
+        name: 'Test: replace_cell'
+      },
+      {
         code: 'alignment_test',
         name: 'Test: alignment_test'
       }
@@ -109,16 +113,24 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
           anchor: '§2',
           role: 'body',
           props: {
-            italic: true,
-            underline: true,
-            bold: false, 
-            fontSize: 14, 
-            color: '#FF0000',
-            lineSpacing: 4, 
             firstLineIndent: 20,
-            spaceBefore: 10, 
-            spaceAfter: 10,
-            fontFamily: 'Arial' }
+          }
+        },
+        {
+          action: 'apply_style',
+          anchor: '§3',
+          role: 'body',
+          props: {
+            firstLineIndent: 20,
+          }
+        },
+        {
+          action: 'apply_style',
+          anchor: '§4',
+          role: 'body',
+          props: {
+            firstLineIndent: 20,
+          }
         }
       ]);
       console.log('[apply_style]', result);
@@ -126,7 +138,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     }
     if (item.code && item.code === 'insert_element') {
       const result = await docApi.executeCommands([
-        { action: 'insert_element', anchor: '§1', style: 'P', text: insertRich, position: 'after' }
+        { action: 'insert_element', anchor: '§7', style: 'P', text: insertRich, position: 'after' }
       ]);
       console.log('[insert_element]', result);
       return;
@@ -163,11 +175,55 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
       console.log('[insert_page_break]', result);
       return;
     }
-    if(item.code && item.code === 'insert_toc') {
+    if (item.code && item.code === 'insert_toc') {
       const result = await docApi.executeCommands([
-        { action: 'insert_toc', anchor: '§1', min_level: 1,max_level: 3, title: '目录' }
+        { action: 'insert_toc', anchor: '§1', min_level: 1, max_level: 3, title: '目录' }
       ]);
       console.log('[insert_toc]', result);
+      return;
+    }
+    if (item.code && item.code === 'replace_cell') {
+
+
+      const result = await docApi.executeCommands([
+        {
+          action: 'replace_cell',
+          "anchor": "T1-R0",
+          "col": 1,
+          "new_text": "2023年销量（辆）"
+        },
+        {
+          action: 'replace_cell',
+          "anchor": "T1-R1",
+          "col": 1,
+          "new_text": "9,495,000"
+        },
+        {
+          action: 'replace_cell',
+          "anchor": "T1-R2",
+          "col": 1,
+          "new_text": "约3,200,000"
+        },
+        {
+          action: 'replace_cell',
+          "anchor": "T1-R3",
+          "col": 1,
+          "new_text": "1,468,000"
+        },
+        {
+          action: 'replace_cell',
+          "anchor": "T1-R4",
+          "col": 1,
+          "new_text": "约140,000"
+        },
+        {
+          action: 'replace_cell',
+          "anchor": "T1-R5",
+          "col": 1,
+          "new_text": "约1,000,000"
+        }
+      ]);
+      console.log('[replace_cell]', result);
       return;
     }
     if (item.code && item.code === 'alignment_test') {

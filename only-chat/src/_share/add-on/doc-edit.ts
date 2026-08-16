@@ -75,11 +75,114 @@ export const registSelectEvent = (callback: (text: string, type?: string) => voi
 };
 
 /**
- * 执行一段脚本（在插件上下文 eval 执行）。
+ * 执行一段 LLM 生成的 ONLYOFFICE 脚本。
+ *
+ * 生成代码形如 `function main() {...}` / `async function main() {...}`，主要依赖两类 API：
+ *   1. `Api.GetDocument()` 等文档构建 API —— 只在 `Asc.plugin.callCommand` 命令上下文里可用；
+ *   2. `Asc.plugin.executeMethod(...)` 编辑器方法 —— 只在插件上下文里可用。
+ *
+ * 因此这里按代码是否使用 `Api` 分流：
+ *   - 使用 `Api`：通过 runCommand（Asc.plugin.callCommand）在编辑器上下文执行。
+ *     命令函数用 new Function 构造并把用户代码内联进函数体（callCommand 会把函数
+ *     toString() 序列化后以严格模式运行，该上下文里 eval 被禁用、Function 被替换为空
+ *     对象，无法再动态求值字符串，只能把代码预先拼进函数源码）。
+ *   - 不使用 `Api`（executeMethod / async main）：直接在插件上下文 eval 执行，支持 await。
+ *
+ * 说明：callCommand 不会等待异步函数，因此 async main 无法同步回传结果；命令返回值
+ * 只能回传 JS 标准类型（普通对象/数组/基本类型，Api 对象会被丢弃）。
+ * 统一返回 `{ logs, result, error }`。
  */
-export const runScript = async (code: string): Promise<void> => {
-  // eslint-disable-next-line no-eval
-  eval(`(${code})()`);
+export const runScript = async (code: string): Promise<any> => {
+  // 使用 Api.* 的脚本必须在 callCommand 编辑器上下文执行；否则（executeMethod/async）在插件上下文执行
+  return /\bApi\s*\./.test(code) ? runScriptInCommand(code) : runScriptInPlugin(code);
+};
+
+/**
+ * 在编辑器上下文（callCommand）执行使用 `Api` 的脚本。
+ *
+ * callCommand 通过回调返回命令执行结果，且返回值只能回传 JS 标准类型
+ * （对象会被替换为 undefined），因此这里把 { logs, result, error } 序列化
+ * 成 JSON 字符串返回，再由插件侧解析。
+ */
+const runScriptInCommand = async (code: string): Promise<any> => {
+  // 把用户代码内联进命令函数体；该函数随后被 callCommand 序列化后在编辑器上下文执行
+  const commandBody = [
+    'var __logs = [];',
+    'var __origLog = console.log;',
+    'console.log = function () {',
+    '  var args = Array.prototype.slice.call(arguments);',
+    '  var line = args.map(function (a) {',
+    '    if (a === null) return "null";',
+    '    if (typeof a === "object") { try { return JSON.stringify(a); } catch (e) { return String(a); } }',
+    '    return String(a);',
+    '  }).join(" ");',
+    '  __logs.push(line);',
+    '  __origLog.apply(console, args);',
+    '};',
+    'var __result = undefined;',
+    'var __error = null;',
+    'try {',
+    '  ' + code,
+    '  if (typeof main === "function") {',
+    '    __result = main();',
+    '    if (__result && typeof __result.then === "function") {',
+    '      __logs.push("[warning] main 为 async 函数，callCommand 不会等待异步，执行结果无法回传。");',
+    '      __result = undefined;',
+    '    }',
+    '  } else {',
+    '    __error = "脚本未定义 main 函数";',
+    '  }',
+    '} catch (e) {',
+    '  __error = e && e.message ? e.message : String(e);',
+    '}',
+    'try {',
+    '  return JSON.stringify({ logs: __logs, result: __result, error: __error });',
+    '} catch (e2) {',
+    '  return JSON.stringify({ logs: __logs, result: undefined, error: __error || "返回值序列化失败" });',
+    '}',
+  ].join('\n');
+
+  // 在插件上下文用 new Function 把用户代码内联进函数体；
+  // callCommand 会对该函数 toString() 序列化后在编辑器上下文执行。
+  // eslint-disable-next-line no-new-func
+  const commandFunc = new Function(commandBody);
+  const raw = await runCommand(commandFunc, false, true);
+  if (typeof raw === 'string' && raw) {
+    try {
+      return JSON.parse(raw);
+    } catch (e) {
+      return { logs: [], result: undefined, error: `解析脚本返回值失败: ${raw}` };
+    }
+  }
+  return { logs: [], result: undefined, error: null };
+};
+
+/**
+ * 在插件上下文 eval 执行（executeMethod / async main），支持 await。
+ */
+const runScriptInPlugin = async (code: string): Promise<any> => {
+  const logs: string[] = [];
+  const origLog = console.log;
+  (console as any).log = (...args: any[]) => {
+    logs.push(args.map((a: any) => (typeof a === 'object' && a !== null ? JSON.stringify(a) : String(a))).join(' '));
+    origLog.apply(console, args);
+  };
+  try {
+    let result: any;
+    if (/async\s+function\s+main/.test(code)) {
+      // eslint-disable-next-line no-eval
+      const fn = eval(`(${code})`);
+      result = await fn();
+    } else {
+      // eslint-disable-next-line no-eval
+      result = eval(`(${code})()`);
+    }
+    return { logs, result, error: null };
+  } catch (e) {
+    return { logs, result: undefined, error: e && e.message ? e.message : String(e) };
+  } finally {
+    (console as any).log = origLog;
+  }
 };
 
 /**

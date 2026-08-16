@@ -27,6 +27,21 @@ function resolveAnchor(anchor?: string): { type: 'start' | 'paragraph' | 'table'
   return { type: 'paragraph', index: n - 1 };
 }
 
+/**
+ * 解析锚点，支持逗号分隔的多锚点（如 "§2,§3,§4" 或 "T1,§5"）。
+ * 无逗号 / 空锚点时行为与 resolveAnchor 完全一致（返回单元素数组）。
+ * 任一段非法都会抛错（由调用方按"锚点非法"处理整条命令）。
+ */
+function resolveAnchors(anchor?: string): Array<{ type: 'start' | 'paragraph' | 'table'; index: number }> {
+  if (!anchor) return [resolveAnchor(anchor)];
+  const parts = String(anchor)
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (parts.length === 0) return [resolveAnchor(anchor)];
+  return parts.map((p) => resolveAnchor(p));
+}
+
 /** 需要进入 callCommand（文档内）执行的 action */
 const IN_DOC_ACTIONS = [
   'replace_text',
@@ -49,20 +64,20 @@ const IN_DOC_ACTIONS = [
  */
 export const executeCommands = async (commands: IDocCommand[]): Promise<IDocCommandResult> => {
   // 拆分：文档内操作走 callCommand，其余（非文档对象操作）在插件上下文处理
-  const inDocCommands: Array<{ cmd: IDocCommand; resolved: any; i: number }> = [];
-  const outDocCommands: Array<{ cmd: IDocCommand; resolved: any; i: number }> = [];
+  const inDocCommands: Array<{ cmd: IDocCommand; resolvedList: any[]; i: number }> = [];
+  const outDocCommands: Array<{ cmd: IDocCommand; resolvedList: any[] | null; i: number }> = [];
 
   commands.forEach((cmd, i) => {
     try {
-      const resolved = resolveAnchor(cmd.anchor);
+      const resolvedList = resolveAnchors(cmd.anchor);
       if (IN_DOC_ACTIONS.includes(cmd.action)) {
-        inDocCommands.push({ cmd, resolved, i });
+        inDocCommands.push({ cmd, resolvedList, i });
       } else {
-        outDocCommands.push({ cmd, resolved, i });
+        outDocCommands.push({ cmd, resolvedList, i });
       }
     } catch (e) {
       // 锚点非法
-      outDocCommands.push({ cmd, resolved: null, i });
+      outDocCommands.push({ cmd, resolvedList: null, i });
     }
   });
 
@@ -101,10 +116,9 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
     const planPayload = JSON.stringify(inDocCommands);
     const planB64 = btoa(unescape(encodeURIComponent(planPayload)));
     setScope({ planB64, userName: getCurrentUserName() });
-    const [flags, reasons, styles, bookmarkMeta] = await new Promise<[number[], string[], any[], any[]]>((resolve, reject) => {
-      try {
-        (window as any).Asc.plugin.callCommand(
-          () => {
+    const [flags, reasons, styles, bookmarkMeta] = await new Promise<[number[], string[], any[], any[]]>((resolve) => {
+      (window as any).Asc.plugin.callCommand(
+        () => {
             const doc = Api.GetDocument();
             const tables = doc.GetAllTables();
 
@@ -186,6 +200,34 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
               }
               throw new Error('该指令需要 Tn 表格锚点');
             };
+            // 相对任意顶层块（段落/表格）在文档中的位置插入元素（用于 insert_element 的 §N/Tn 锚点）：
+            // 不依赖光标定位（Select 会替换选中内容、MoveCursorToEnd 为付费版 API），改用
+            // doc.AddElement(顶层块索引, el) 精确插入。
+            //   - 定位：优先 GetPosInParent()（段落/表格都有此方法，顶层即返回顶层块索引）；
+            //     失效时用与段落锚点同一套 doc.GetElement(i) 顶层块列表引用比对兜底，
+            //     保证与 §N/Tn 计数坐标系一致。
+            //   - 顺序：before 从 ti 起、after 从 ti+1 起索引递增逐个插入，天然保持 blocks 顺序。
+            //   - 末尾追加：锚点块是最后一块时 ti+1 === elementsCount，AddElement 直接追加到文档末尾。
+            const insertRelativeToBlock = (anchor: any, els2: any[], position: string) => {
+              let ti = -1;
+              try {
+                const p = anchor.GetPosInParent();
+                if (typeof p === 'number' && isFinite(p) && p >= 0) ti = p;
+              } catch (e) { ti = -1; }
+              if (ti < 0) {
+                try {
+                  const n = doc.GetElementsCount();
+                  for (let i = 0; i < n; i++) {
+                    try { if (doc.GetElement(i) === anchor) { ti = i; break; } } catch (e) { /* 忽略 */ }
+                  }
+                } catch (e) { /* 忽略 */ }
+              }
+              if (ti < 0) throw new Error('无法定位目标在文档中的位置');
+              const start = position === 'before' ? ti : ti + 1;
+              for (let j = 0; j < els2.length; j++) {
+                doc.AddElement(start + j, els2[j]);
+              }
+            };
             const applyStyle = (p: any, role: string, props: any) => {
               if (role) {
                 let style = null;
@@ -212,13 +254,31 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
               if (props.lineSpacing != null) p.SetSpacingLine(props.lineSpacing * 240, "auto");
               if (props.firstLineIndent != null) p.SetIndFirstLine(props.firstLineIndent * 20);
             };
-            const replaceCell = (t: any, col: number, text: string) => {
-              const cell = t.GetCell(0, col);
+            const replaceCell = (t: any, row: number, col: number, text: string) => {
+              const cell = t.GetCell(row, col);
               const content = cell.GetContent();
-              content.RemoveAllElements();
-              const p = Api.CreateParagraph();
+              // 复用单元格第一个段落（而非 RemoveAllElements + Push）：RemoveAllElements 后
+              // 单元格仍会残留一个空段落，Push 又在其后追加新段，导致前面多出空段。
+              // 复用后清空文本、删除其余段落，只保留这一个段落写入目标文本。
+              let p: any = null;
+              try { p = content.GetElement(0); } catch (e) { p = null; }
+              if (p) {
+                p.RemoveAllElements();
+                // 从后往前删除第 1 个之后的段落，避免遗留多余空段
+                let cnt = 0;
+                try { cnt = content.GetElementsCount(); } catch (e) { cnt = 0; }
+                for (let k = cnt - 1; k >= 1; k--) {
+                  content.RemoveElement(k);
+                }
+              } else {
+                p = Api.CreateParagraph();
+                content.Push(p);
+              }
               p.AddText(text || '');
-              content.Push(p);
+              // 显式重置段落格式：段前段后 0、单倍行距，避免继承/残留默认间距
+              p.SetSpacingBefore(0);
+              p.SetSpacingAfter(0);
+              p.SetSpacingLine(240, 'auto');
             };
             // 定位要在其中搜索文本的段落：表格单元格锚点（T1-R0）取其单元格内首个段落，其余取 §N 段落
             const getTargetParagraph = (cmd: any, r: any) => {
@@ -260,10 +320,10 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
             // 创建居中的图片题注段落（小一号、灰色，用于图片下方显示 alt 文本）
             const createCaptionParagraph = (text: any) => {
               const cap = Api.CreateParagraph();
-              try { cap.SetJc('center'); } catch (e) { /* 忽略 */ }
-              try { cap.SetFontSize(18); } catch (e) { /* 忽略 */ } // 9pt
-              try { cap.SetColor(Api.HexColor('808080')); } catch (e) { /* 忽略 */ }
-              try { cap.AddText(String(text || '')); } catch (e) { /* 忽略 */ }
+              cap.SetJc('center');
+              cap.SetFontSize(18); // 9pt
+              cap.SetColor(Api.HexColor('808080'));
+              cap.AddText(String(text || ''));
               return cap;
             };
             // 把一行 runs 写入段落
@@ -274,13 +334,16 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
               for (let ri = 0; ri < runList.length; ri++) {
                 const run = runList[ri];
                 if (!run) continue;
-                if (run.break) { try { p.AddLineBreak(); } catch (e) { /* 忽略 */ } continue; }
+                if (run.break) { p.AddLineBreak(); continue; }
                 if (run.math && run.math.latex) {
-                  // 公式：插入唯一占位符，稍后在 flushMath 里用 Search+AddMathEquation 替换为真公式
+                  // 公式：插入唯一占位符，稍后在 flushMath 里用 Search+AddMathEquation 替换为真公式。
+                  // 必须用 \u2063（隐形分隔符）把占位符隔离成独立 run：否则它会与相邻文字 run 合并，
+                  // 之后 range.Delete/AddMathEquation 会误删整段相邻文字。\u2063 隔离 + 先 Delete 再插公式
+                  // 是 del/ins 已验证可靠的组合。
                   const seq = (mathSeq++);
                   const ph = '\u2063MATH' + seq + '\u2063';
                   mathQueue.push({ placeholder: ph, latex: run.math.latex });
-                  try { p.AddText(ph); } catch (e) { /* 忽略 */ }
+                  p.AddText(ph);
                   continue;
                 }
                 if (run.image && run.image.src) {
@@ -291,6 +354,34 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                 }
                 const text = run.text || '';
                 if (!text) continue;
+                // 修订（del/ins）：文档先以「占位符(+删除文本)」进入，插入后再由 flushRevisions
+                // 通过 Search + 位置区间转成真实 Word 修订（del=修订删除 / ins=修订插入）。
+                // 注意：占位符需用不会被 cleanTextNode 折叠的不可见分隔符包裹。
+                if (run.del) {
+                  const seq = (revSeq++);
+                  const ph = '\u2063DEL' + seq + '\u2063';
+                  revQueue.push({ type: 'del', placeholder: ph, text: text });
+                  const dr = Api.CreateRun();
+                  if (run.bold) dr.SetBold(true);
+                  if (run.italic) dr.SetItalic(true);
+                  if (run.underline) dr.SetUnderline(true);
+                  // 注意：不给 del run 手动加删除线（strike）—— 删除线由“修订删除”本身渲染；
+                  // 若手动加，用户“拒绝删除”后文本仍会残留删除线。
+                  if (run.code) dr.SetFontName('Courier New');
+                  dr.AddText(ph + text);
+                  p.AddElement(dr);
+                  continue;
+                }
+                if (run.ins) {
+                  // 仅插入占位符，真实文本由 flushRevisions 以「修订插入」方式写入占位符位置
+                  const seq = (revSeq++);
+                  const ph = '\u2063INS' + seq + '\u2063';
+                  revQueue.push({ type: 'ins', placeholder: ph, text: text });
+                  const ir = Api.CreateRun();
+                  ir.AddText(ph);
+                  p.AddElement(ir);
+                  continue;
+                }
                 if (run.link && run.link.url) {
                   // 用 run 级 AddHyperlink，只把"这个 run"包装成链接：
                   // 段落级 p.AddHyperlink 会把整段已有内容都变成链接（多 run 段落里会整段可点）。
@@ -300,19 +391,21 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                     lr.AddText(text);
                     p.AddElement(lr);
                     lr.AddHyperlink(run.link.url, run.link.url);
-                  } catch (e) { try { p.AddText(text); } catch (e2) { /* 忽略 */ } }
+                  } catch (e) {
+                    p.AddText(text);
+                  }
                   continue;
                 }
                 // 逐 run 独立构建（先设属性再加文本，与 OnlyOffice 官方示例一致）。
                 // 若用连续 p.AddText 再加格式，前一个 run 的有效文本属性会泄漏到后续文本，
                 // 导致"从加粗处到末尾全加粗"。CreateRun + AddElement 保证每个 run 独立。
                 const nr = Api.CreateRun();
-                if (run.bold) { try { nr.SetBold(true); } catch (e) { /* 忽略 */ } }
-                if (run.italic) { try { nr.SetItalic(true); } catch (e) { /* 忽略 */ } }
-                if (run.underline) { try { nr.SetUnderline(true); } catch (e) { /* 忽略 */ } }
-                if (run.strike) { try { nr.SetStrikeout(true); } catch (e) { /* 忽略 */ } }
-                if (run.code) { try { nr.SetFontName('Courier New'); } catch (e) { /* 忽略 */ } }
-                try { nr.AddText(text); } catch (e) { /* 忽略 */ }
+                if (run.bold) nr.SetBold(true);
+                if (run.italic) nr.SetItalic(true);
+                if (run.underline) nr.SetUnderline(true);
+                if (run.strike) nr.SetStrikeout(true);
+                if (run.code) nr.SetFontName('Courier New');
+                nr.AddText(text);
                 p.AddElement(nr);
               }
             };
@@ -333,7 +426,7 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                       const st = doc.GetStyle('Heading ' + (b.level || 1));
                       if (st) p.SetStyle(st);
                     } catch (e) {
-                      try { p.SetBold(true); } catch (e2) { /* 忽略 */ }
+                      p.SetBold(true);
                     }
                     addRuns(p, b.runs);
                     out.push(p);
@@ -341,7 +434,7 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                   }
                   case 'paragraph': {
                     const p = Api.CreateParagraph();
-                    if (b.align) { try { p.SetJc(toJc(b.align)); } catch (e) { /* 忽略 */ } }
+                    if (b.align) p.SetJc(toJc(b.align));
                     addRuns(p, b.runs);
                     out.push(p);
                     break;
@@ -351,21 +444,19 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                     const seq = (mathSeq++);
                     const ph = '\u2063MATH' + seq + '\u2063';
                     mathQueue.push({ placeholder: ph, latex: b.latex || '' });
-                    try { p.AddText(ph); } catch (e) { /* 忽略 */ }
+                    p.AddText(ph);
                     out.push(p);
                     break;
                   }
                   case 'image': {
                     // 图片段落：居中对齐
                     const p = Api.CreateParagraph();
-                    try { p.SetJc('center'); } catch (e) { /* 忽略 */ }
-                    try {
-                      p.AddDrawing(Api.CreateImage(b.src, pxEmu(imgSize(b.width, 600)), pxEmu(imgSize(b.height, 400))));
-                    } catch (e) { /* 图片插入失败忽略 */ }
+                    p.SetJc('center');
+                    p.AddDrawing(Api.CreateImage(b.src, pxEmu(imgSize(b.width, 600)), pxEmu(imgSize(b.height, 400))));
                     out.push(p);
                     // 题注：图片下方插入居中的 alt 文本段落（跳过 'none' 占位符与空文本）
                     if (b.caption && b.caption.trim() && b.caption !== 'none') {
-                      try { out.push(createCaptionParagraph(b.caption)); } catch (e) { /* 忽略 */ }
+                      out.push(createCaptionParagraph(b.caption));
                     }
                     break;
                   }
@@ -382,17 +473,17 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                       if (numbering) {
                         try {
                           p.SetNumbering(numbering.GetLevel(lv));
-                          if (lv > 0) { try { p.SetLeftIndent(lv * 360); } catch (e) { /* 忽略 */ } }
-                          try { p.SetContextualSpacing(true); } catch (e) { /* 忽略 */ }
+                          if (lv > 0) p.SetLeftIndent(lv * 360);
+                          p.SetContextualSpacing(true);
                         } catch (e) {
                           const marker = ordered ? (idx + 1) + '. ' : '• ';
-                          try { p.AddText(marker); } catch (e2) { /* 忽略 */ }
-                          if (lv > 0) { try { p.SetLeftIndent(lv * 360); } catch (e2) { /* 忽略 */ } }
+                          p.AddText(marker);
+                          if (lv > 0) p.SetLeftIndent(lv * 360);
                         }
                       } else {
                         const marker = ordered ? (idx + 1) + '. ' : '• ';
-                        try { p.AddText(marker); } catch (e) { /* 忽略 */ }
-                        if (lv > 0) { try { p.SetLeftIndent(lv * 360); } catch (e) { /* 忽略 */ } }
+                        p.AddText(marker);
+                        if (lv > 0) p.SetLeftIndent(lv * 360);
                       }
                       addRuns(p, it.runs);
                       out.push(p);
@@ -400,78 +491,71 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                     break;
                   }
                   case 'table': {
-                    try {
-                      const header = b.header || [];
-                      const rows = b.rows || [];
-                      const total = header.length + rows.length;
-                      const cols = Math.max((header[0] && header[0].length) || 0, (rows[0] && rows[0].length) || 0, 1);
-                      const table = Api.CreateTable(total, cols);
-                      try { table.SetWidth('percent', 100); } catch (e) { /* 忽略 */ }
-                      // 每个单元格按 HTML 里的边框逐格设置（SetCellBorderTop/Bottom/Left/Right）。
-                      // 三线表：表头格设上+下、末行格设下，数据行中间不加线 —— 精确实现"顶线+标题下线+底线"。
-                      // 不能用 SetTableBorderInsideH（会画所有行之间）或表格样式 TablePr 统一设。
-                      const all = header.concat(rows);
-                      all.forEach((row: any, ri: number) => {
-                        for (let ci = 0; ci < cols; ci++) {
-                          const runs = row[ci] || [];
-                          const st = (b.cellStyles && b.cellStyles[ri] && b.cellStyles[ri][ci]) || {};
+                    const header = b.header || [];
+                    const rows = b.rows || [];
+                    const total = header.length + rows.length;
+                    const cols = Math.max((header[0] && header[0].length) || 0, (rows[0] && rows[0].length) || 0, 1);
+                    const table = Api.CreateTable(total, cols);
+                    table.SetWidth('percent', 100);
+                    // 每个单元格按 HTML 里的边框逐格设置（SetCellBorderTop/Bottom/Left/Right）。
+                    // 三线表：表头格设上+下、末行格设下，数据行中间不加线 —— 精确实现"顶线+标题下线+底线"。
+                    // 不能用 SetTableBorderInsideH（会画所有行之间）或表格样式 TablePr 统一设。
+                    const all = header.concat(rows);
+                    all.forEach((row: any, ri: number) => {
+                      for (let ci = 0; ci < cols; ci++) {
+                        const runs = row[ci] || [];
+                        const st = (b.cellStyles && b.cellStyles[ri] && b.cellStyles[ri][ci]) || {};
+                        const cell = table.GetCell(ri, ci);
+                        cell.SetVerticalAlign('center');
+                        // 逐格应用边框：ApiTableCell.SetCellBorder*(type, size, space, r, g, b)
+                        const applyCellBorder = (side: string, bd: any) => {
+                          if (!bd) return;
+                          const method = 'SetCellBorder' + side;
+                          const apply = (type: string) => {
+                            const size = typeof bd.size === 'number' && bd.size > 0 ? bd.size : 12;
+                            const rgb = hexToRgb(bd.color || '000000');
+                            (cell as any)[method](type, size, 0, rgb[0], rgb[1], rgb[2]);
+                          };
                           try {
-                            const cell = table.GetCell(ri, ci);
-                            try { cell.SetVerticalAlign('center'); } catch (e) { /* 忽略 */ }
-                            // 逐格应用边框：ApiTableCell.SetCellBorder*(type, size, space, r, g, b)
-                            const applyCellBorder = (side: string, bd: any) => {
-                              if (!bd) return;
-                              const method = 'SetCellBorder' + side;
-                              const apply = (type: string) => {
-                                const size = typeof bd.size === 'number' && bd.size > 0 ? bd.size : 12;
-                                const rgb = hexToRgb(bd.color || '000000');
-                                (cell as any)[method](type, size, 0, rgb[0], rgb[1], rgb[2]);
-                              };
-                              try {
-                                apply(bd.type || 'single');
-                              } catch (e) {
-                                // double 等类型在个别版本可能不被支持，降级为 single
-                                try { apply('single'); } catch (e2) { /* 忽略 */ }
-                              }
-                            };
-                            if (st.borders) {
-                              applyCellBorder('Top', st.borders.top);
-                              applyCellBorder('Bottom', st.borders.bottom);
-                              applyCellBorder('Left', st.borders.left);
-                              applyCellBorder('Right', st.borders.right);
-                            }
-                            // 单元格内边距（cell margin）：单位 1/20 磅，st.margin 单位为 pt，故 *20。
-                            // 仅代码块 <td> 带 data-cell-margin（如 `4pt 6pt`）才会解析出 margin；
-                            // 普通表格不带该属性，st.margin 为 undefined，不影响其布局。
-                            if (st.margin) {
-                              if (st.margin.top != null) { try { cell.SetCellMarginTop(st.margin.top * 20); } catch (e) { /* 忽略 */ } }
-                              if (st.margin.bottom != null) { try { cell.SetCellMarginBottom(st.margin.bottom * 20); } catch (e) { /* 忽略 */ } }
-                              if (st.margin.left != null) { try { cell.SetCellMarginLeft(st.margin.left * 20); } catch (e) { /* 忽略 */ } }
-                              if (st.margin.right != null) { try { cell.SetCellMarginRight(st.margin.right * 20); } catch (e) { /* 忽略 */ } }
-                            }
-                            // 底纹必须放在内边距之后设置：SetCellMargin* 会重写单元格属性（tcPr），
-                            // 若先设底纹再设边距，边距会把已设的背景色清掉（导致表头/行底色消失）。
-                            // 用 doc-insert 验证过的 SetBackgroundColor；单元格复用自带的默认段落为透明底，
-                            // 底色能正常透出，无需再给段落单独着色。
-                            if (st.bg && isHexColor(st.bg)) { try { cell.SetBackgroundColor(Api.HexColor(st.bg)); } catch (e) { /* 忽略 */ } }
-                            const para = cell.GetContent().GetElement(0);
-                            // 单元格文字设为单倍行距（240 = 单倍行距，line-240 单位），段前段后为 0
-                            try { para.SetSpacingLine(240, 'auto'); } catch (e) { /* 忽略 */ }
-                            try { para.SetSpacingBefore(0); } catch (e) { /* 忽略 */ }
-                            try { para.SetSpacingAfter(0); } catch (e) { /* 忽略 */ }
-                            // 代码块是单段落 + 行内换行（break run）：addRuns 会把 break 渲染为 AddLineBreak，
-                            // 单倍行距 + 段前段后 0 下与"每行一个段落"视觉一致；且复用默认段落，无顶部空段落问题。
-                            addRuns(para, runs);
-                            if (st.color && isHexColor(st.color)) { try { para.SetColor(Api.HexColor(st.color)); } catch (e) { /* 忽略 */ } }
-                            if (st.align) { try { para.SetJc(toJc(st.align)); } catch (e) { /* 忽略 */ } }
-                          } catch (e) { /* 单元格处理失败忽略 */ }
+                            apply(bd.type || 'single');
+                          } catch (e) {
+                            // double 等类型在个别版本可能不被支持，降级为 single
+                            apply('single');
+                          }
+                        };
+                        if (st.borders) {
+                          applyCellBorder('Top', st.borders.top);
+                          applyCellBorder('Bottom', st.borders.bottom);
+                          applyCellBorder('Left', st.borders.left);
+                          applyCellBorder('Right', st.borders.right);
                         }
-                      });
-                      out.push(table);
-                    } catch (e) {
-                      // 表格创建失败：不再静默吞掉，打日志便于定位（Api.CreateTable 或单元格填充抛错）
-                      console.warn('[buildBlocks/table] 表格创建失败:', (e && (e.message || e)) || e);
-                    }
+                        // 单元格内边距（cell margin）：单位 1/20 磅，st.margin 单位为 pt，故 *20。
+                        // 仅代码块 <td> 带 data-cell-margin（如 `4pt 6pt`）才会解析出 margin；
+                        // 普通表格不带该属性，st.margin 为 undefined，不影响其布局。
+                        if (st.margin) {
+                          if (st.margin.top != null) cell.SetCellMarginTop(st.margin.top * 20);
+                          if (st.margin.bottom != null) cell.SetCellMarginBottom(st.margin.bottom * 20);
+                          if (st.margin.left != null) cell.SetCellMarginLeft(st.margin.left * 20);
+                          if (st.margin.right != null) cell.SetCellMarginRight(st.margin.right * 20);
+                        }
+                        // 底纹必须放在内边距之后设置：SetCellMargin* 会重写单元格属性（tcPr），
+                        // 若先设底纹再设边距，边距会把已设的背景色清掉（导致表头/行底色消失）。
+                        // 用 doc-insert 验证过的 SetBackgroundColor；单元格复用自带的默认段落为透明底，
+                        // 底色能正常透出，无需再给段落单独着色。
+                        if (st.bg && isHexColor(st.bg)) cell.SetBackgroundColor(Api.HexColor(st.bg));
+                        const para = cell.GetContent().GetElement(0);
+                        // 单元格文字设为单倍行距（240 = 单倍行距，line-240 单位），段前段后为 0
+                        para.SetSpacingLine(240, 'auto');
+                        para.SetSpacingBefore(0);
+                        para.SetSpacingAfter(0);
+                        // 代码块是单段落 + 行内换行（break run）：addRuns 会把 break 渲染为 AddLineBreak，
+                        // 单倍行距 + 段前段后 0 下与"每行一个段落"视觉一致；且复用默认段落，无顶部空段落问题。
+                        addRuns(para, runs);
+                        if (st.color && isHexColor(st.color)) para.SetColor(Api.HexColor(st.color));
+                        if (st.align) para.SetJc(toJc(st.align));
+                      }
+                    });
+                    out.push(table);
                     break;
                   }
                   default:
@@ -483,24 +567,24 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
             // 把单个段落类 block 原地写入一个已有段落（用于 replace_text 的段落重建）
             const applyBlockToParagraph = (p: any, b: any) => {
               p.RemoveAllElements();
-              if (!b) { try { p.AddText(''); } catch (e) { /* 忽略 */ } return; }
+              if (!b) { p.AddText(''); return; }
               if (b.type === 'heading') {
                 // 先 SetStyle 再 AddText（理由同上：run 需继承样式的 rPr）
                 try {
                   const st = doc.GetStyle('Heading ' + (b.level || 1));
                   if (st) p.SetStyle(st);
-                } catch (e) { try { p.SetBold(true); } catch (e2) { /* 忽略 */ } }
+                } catch (e) { p.SetBold(true); }
                 addRuns(p, b.runs);
               } else if (b.type === 'math') {
                 const seq = (mathSeq++);
                 const ph = '\u2063MATH' + seq + '\u2063';
                 mathQueue.push({ placeholder: ph, latex: b.latex || '' });
-                try { p.AddText(ph); } catch (e) { /* 忽略 */ }
+                p.AddText(ph);
               } else if (b.type === 'image') {
-                try { p.SetJc('center'); } catch (e) { /* 忽略 */ }
-                try { p.AddDrawing(Api.CreateImage(b.src, pxEmu(imgSize(b.width, 600)), pxEmu(imgSize(b.height, 400)))); } catch (e) { /* 图片失败忽略 */ }
+                p.SetJc('center');
+                p.AddDrawing(Api.CreateImage(b.src, pxEmu(imgSize(b.width, 600)), pxEmu(imgSize(b.height, 400))));
               } else {
-                if (b.align) { try { p.SetJc(toJc(b.align)); } catch (e) { /* 忽略 */ } }
+                if (b.align) p.SetJc(toJc(b.align));
                 addRuns(p, b.runs || []);
               }
             };
@@ -508,35 +592,106 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
             // 必须在所有元素插入文档之后执行，占位符才能被 doc.Search 找到。
             const flushMath = () => {
               if (!mathQueue || mathQueue.length === 0) return;
-              // for...of 会生成沙箱中不存在的 helper，改用索引循环
-              for (let qi = 0; qi < mathQueue.length; qi++) {
+              // 倒序处理：每插入一个公式都会改动文档（占位符删除+公式插入），会使后面尚未处理的
+              // 占位符位置偏移，导致 Search 返回范围不准而删错/漏删。从最后一个公式往前处理时，
+              // 未处理的占位符都在更前面的位置、不会因后面的插入而偏移，Search 结果保持稳定。
+              for (let qi = mathQueue.length - 1; qi >= 0; qi--) {
                 const item = mathQueue[qi];
                 try {
-                  let ranges = doc.Search(item.placeholder);
-                  let range = ranges && ranges[0];
+                  const ranges = doc.Search(item.placeholder);
+                  const range = ranges && ranges[0];
                   if (!range) continue;
+                  // 关键：AddMathEquation 内部 RemoveBeforePaste 会删除选中内容，且占位符若与相邻
+                  // 文字 run 合并会被误删整段。占位符已用 \u2063 隔离成独立 run，这里先 Select+Delete
+                  // 精确删除占位符，再在光标处插入公式，避免公式触碰占位符而残留。
                   try { range.Select(); } catch (e) { /* 忽略 */ }
+                  try { range.Delete(); } catch (e) { /* 忽略 */ }
                   try {
                     doc.AddMathEquation(item.latex, 'latex');
                   } catch (e) {
-                    // AddMathEquation 失败：清理占位符，避免残留
-                    try {
-                      ranges = doc.Search(item.placeholder);
-                      if (ranges && ranges[0]) ranges[0].Delete();
-                    } catch (e2) { /* 忽略 */ }
-                    continue;
+                    console.log('[flushMath] AddMathEquation 失败，已删除占位符，latex =', item.latex, e);
                   }
-                  // AddMathEquation 可能为“在选区插入”而非“替换选区”；
-                  // 若占位符仍残留则删除（公式已在其旁）。
+                  // 兜底：若占位符仍有残留，再清一次，避免泄漏。
                   try {
-                    const after = doc.Search(item.placeholder);
-                    if (after && after[0]) after[0].Delete();
+                    const leftover = doc.Search(item.placeholder);
+                    if (leftover && leftover[0]) leftover[0].Delete();
                   } catch (e) { /* 忽略 */ }
                 } catch (e) { /* 单个公式失败不影响整体 */ }
               }
             };
 
+            const flushRevisions = () => {
+              if (!revQueue || revQueue.length === 0) {
+                console.log('[flushRevisions] revQueue 为空，跳过');
+                return;
+              }
+              console.log('[flushRevisions] revQueue 数量 =', revQueue.length, JSON.stringify(revQueue));
+              const setTrack = (on: boolean) => {
+                try { doc.SetTrackRevisions(!!on); } catch (e) { /* 忽略 */ }
+              };
+              // 方案B：优先 SetTrackRevisions(true)——不改 userInfo，修订归属当前登录用户、用他自己的颜色。
+              // 判断依据：Asc.scope.userName 来自 Asc.plugin.info.userName（当前编辑者）。
+              // 拿不到当前用户时，退回 SetAssistantTrackRevisions（官方 AI 修订 API，可自动建 userInfo）。
+              const userName = (((window as any).Asc && (window as any).Asc.scope && (window as any).Asc.scope.userName) || '').trim() || 'User';
+              let assistantUsed = false;
+              let trackNow = false;
+              if (userName !== 'User') {
+                try { setTrack(true); trackNow = doc.IsTrackRevisions(); } catch (e) { trackNow = false; }
+              }
+              if (!trackNow) {
+                try { doc.SetAssistantTrackRevisions(true, userName); assistantUsed = true; trackNow = doc.IsTrackRevisions(); } catch (e) { /* 忽略 */ }
+              }
+              console.log('[flushRevisions] 开启后 IsTrackRevisions =', trackNow, '| assistantUsed =', assistantUsed, '| author =', userName);
+
+              // 阶段一：track 保持开启，执行真正要记录为修订的操作（del 文本删除 / ins 文本插入）。
+              for (let qi = 0; qi < revQueue.length; qi++) {
+                const item = revQueue[qi];
+                try {
+                  if (item.type === 'del') {
+                    // 占位符只用于定位所在段落；真正删除用【段落级搜索真实 del 文本】。
+                    // 不能用 doc.GetRange(startPos,...)：range.GetEndPos() 是段落内位置，doc.GetRange 要整篇位置，坐标系不一致会框选超大区间。
+                    const ranges = doc.Search(item.placeholder);
+                    console.log('[flushRevisions] del 占位符搜索 =', JSON.stringify(item.placeholder), '命中数 =', ranges ? ranges.length : 0);
+                    const range = ranges && ranges[0];
+                    if (!range) { console.log('[flushRevisions] del 未命中占位符，跳过'); continue; }
+                    let para = null;
+                    try { para = range.GetParagraph(0); } catch (e) { para = null; }
+                    let delRanges = null;
+                    try { delRanges = para ? para.Search(item.text || '', false) : null; } catch (e) { delRanges = null; }
+                    console.log('[flushRevisions] del 段落内搜索真实文本 命中数 =', delRanges ? delRanges.length : -1);
+                    const delRange = delRanges && delRanges[0];
+                    if (delRange) {
+                      try { delRange.Delete(); console.log('[flushRevisions] del Delete 完成'); } catch (e) { console.log('[flushRevisions] del Delete 失败', e); }
+                    }
+                  } else {
+                    // 插入修订：用 range.AddText 把真实文本写入占位符位置（AddText 记录为修订插入）。
+                    const ranges = doc.Search(item.placeholder);
+                    console.log('[flushRevisions] ins 占位符搜索 =', JSON.stringify(item.placeholder), '命中数 =', ranges ? ranges.length : 0);
+                    const range = ranges && ranges[0];
+                    if (!range) { console.log('[flushRevisions] ins 未命中占位符，跳过'); continue; }
+                    if (item.text) {
+                      try { range.AddText(item.text); console.log('[flushRevisions] ins AddText 完成，text =', item.text); } catch (e) { console.log('[flushRevisions] ins AddText 失败', e); }
+                    }
+                  }
+                } catch (e) { console.log('[flushRevisions] 阶段一单条处理异常', e); }
+              }
+
+              // 阶段二：关修订，删除所有占位符（不留痕迹，不产生多余修订）。
+              try {
+                if (assistantUsed) doc.SetAssistantTrackRevisions(false, userName);
+                else setTrack(false);
+              } catch (e) { setTrack(false); }
+              for (let qi = 0; qi < revQueue.length; qi++) {
+                const item = revQueue[qi];
+                try {
+                  const ph = doc.Search(item.placeholder);
+                  if (ph && ph[0]) ph[0].Delete();
+                } catch (e) { /* 忽略 */ }
+              }
+            };
+
             const executeInDoc = (cmd: any, r: any) => {
+              console.log('[executeInDoc] 执行命令:', JSON.stringify(cmd), '锚点:', JSON.stringify(r));
               switch (cmd.action) {
                 case 'replace_text': {
                   const p = getParagraph(r);
@@ -561,7 +716,7 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                     // 图片题注：首块是带 alt 题注的图片时，紧随图片下方插入居中题注段落
                     // （跳过 'none' 占位符与空文本）
                     if (first.type === 'image' && first.caption && first.caption.trim() && first.caption !== 'none') {
-                      try { rest.push(createCaptionParagraph(first.caption)); } catch (e) { /* 忽略 */ }
+                      rest.push(createCaptionParagraph(first.caption));
                     }
                     for (let i = 1; i < blocks.length; i++) {
                       const els = buildBlocks([blocks[i]]);
@@ -570,8 +725,8 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                       }
                     }
                     if (rest.length) {
-                      try { p.Select(); } catch (e) { /* 忽略 */ }
-                      try { doc.InsertContent(rest); } catch (e) { console.warn('[replace_text] InsertContent 失败:', (e && e.message) || e); }
+                      p.Select();
+                      doc.InsertContent(rest);
                     }
                   } else {
                     // 表格/列表等非段落首块：整体构建全部元素，Select 定位到 p 后整体插入
@@ -581,10 +736,10 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                       console.warn('[replace_text] buildBlocks 返回空元素，可能表格创建失败:', (blocks || []).map((b: any) => b && b.type));
                     }
                     if (els && els.length) {
-                      try { p.Select(); } catch (e) { /* 忽略 */ }
-                      try { doc.InsertContent(els); } catch (e) { console.warn('[replace_text] InsertContent(整体) 失败:', (e && e.message) || e); }
+                      p.Select();
+                      doc.InsertContent(els);
                     }
-                    try { p.Delete(); } catch (e) { /* 忽略 */ }
+                    p.Delete();
                   }
                   break;
                 }
@@ -598,8 +753,30 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                   break;
                 }
                 case 'insert_element': {
-                  const target = getParagraph(r);
+                  console.log('[insert_element] cmd =', JSON.stringify(cmd), 'r =', JSON.stringify(r));
                   const blocks = cmd.htmlBlocks;
+                  // 表格锚点：把元素插入到表格前/后（getParagraph 只支持段落锚点，表格需走 AddElement 相对插入）
+                  if (r && r.type === 'table') {
+                    const t = tables[r.index];
+                    if (!t) throw new Error(`表格锚点越界: T${r.index + 1}`);
+                    let els: any[];
+                    if (blocks && blocks.length > 0) {
+                      els = buildBlocks(blocks);
+                      if (!els || els.length === 0) {
+                        console.warn('[insert_element] buildBlocks 返回空元素，可能表格创建失败:', (blocks || []).map((b: any) => b && b.type));
+                      }
+                    } else {
+                      const np = Api.CreateParagraph();
+                      np.AddText(cmd.text || '');
+                      applyStyle(np, cmd.style, null);
+                      els = [np];
+                    }
+                    if (els && els.length) {
+                      insertRelativeToBlock(t, els, cmd.position === 'before' ? 'before' : 'after');
+                    }
+                    break;
+                  }
+                  const target = getParagraph(r);
                   // console.log(blocks);
                   if (blocks && blocks.length > 0) {
                     // 富文本计划：构建为段落/表格元素插入
@@ -612,34 +789,25 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                     //   try { applyStyle(els[0], cmd.style, null); } catch (e) { /* 忽略 */ }
                     // }
                     if (target) {
-                      // 目标为段落：把元素按顺序插入到 target 前/后。
-                      // - after：Select 定位光标 + InsertContent 整体插入，保持顺序且表格也能定位；
-                      //   （反复 InsertParagraph(el,false) 到同一 target 会把已插段落往下挤，导致倒序）
-                      // - before：InsertParagraph(el,true) 逐段插到 target 之前（顺序天然正确）；表格无 before 原生 API，尽力退化为光标处插入。
-                      const before = cmd.position === 'before';
-                      if (!before) {
-                        try { target.Select(); } catch (e) { /* 忽略 */ }
-                        try { doc.InsertContent(els); } catch (e) { console.warn('[insert_element] InsertContent 失败:', (e && e.message) || e); }
-                      } else {
-                        els.forEach((el) => {
-                          const isPara = el.GetClassType && el.GetClassType() === 'paragraph';
-                          if (isPara) {
-                            try { target.InsertParagraph(el, true); } catch (e) { console.warn('[insert_element] InsertParagraph 失败:', (e && e.message) || e); }
-                          } else {
-                            try { doc.InsertContent([el]); } catch (e) { console.warn('[insert_element] InsertContent(表格) 失败:', (e && e.message) || e); }
-                          }
-                        });
-                      }
+                      // 目标为段落：统一用 insertRelativeToBlock 按块索引相对插入 target 前/后。
+                      // 不再依赖光标定位：target.Select() 会【全选整段】导致 InsertContent 替换内容，
+                      // MoveCursorToEnd() 为付费版 API；段落与表格统一由 doc.AddElement 插入，
+                      // 索引递增保证顺序正确、不倒序。
+                      insertRelativeToBlock(target, els, cmd.position === 'before' ? 'before' : 'after');
                     } else {
-                      try { doc.InsertContent(els); } catch (e) { console.warn('[insert_element] InsertContent(无target) 失败:', (e && e.message) || e); }
+                      doc.InsertContent(els);
                     }
                     break;
                   }
                   const np = Api.CreateParagraph();
                   np.AddText(cmd.text || '');
                   applyStyle(np, cmd.style, null);
-                  if (target) target.InsertParagraph(np, cmd.position === 'before');
-                  else doc.InsertContent([np]);
+                  // 纯文本兜底：与富文本路径一致，统一用 insertRelativeToBlock 相对 target 插入
+                  if (target) {
+                    insertRelativeToBlock(target, [np], cmd.position === 'before' ? 'before' : 'after');
+                  } else {
+                    doc.InsertContent([np]);
+                  }
                   break;
                 }
                 case 'delete': {
@@ -648,7 +816,12 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                   break;
                 }
                 case 'replace_cell': {
-                  replaceCell(getTable(r), cmd.col || 0, cmd.new_text);
+                  // 从锚点提取行号（T1-R0 → row 0）；无 -Rx 时默认第 0 行，兼容旧用法。
+                  // 之前漏了解析行号，导致所有命令都写入 GetCell(0, col)（表头格）互相覆盖。
+                  const t = getTable(r);
+                  const rowMatch = cmd.anchor.match(/^T\d+-R(\d+)/);
+                  const row = rowMatch ? parseInt(rowMatch[1], 10) : 0;
+                  replaceCell(t, row, cmd.col || 0, cmd.new_text);
                   break;
                 }
                 case 'apply_style': {
@@ -939,6 +1112,9 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
             // 公式占位符收集：元素插入文档后由 flushMath 用 Search+AddMathEquation 替换
             const mathQueue: { placeholder: string; latex: string }[] = [];
             let mathSeq = 0;
+            // 修订（del/ins）占位符收集：元素插入文档后由 flushRevisions 转成真实修订
+            const revQueue: { type: 'del' | 'ins'; placeholder: string; text: string }[] = [];
+            let revSeq = 0;
             // get_style 的读取结果无法通过修改 cmd 对象回传（callCommand 在隔离的文档上下文中执行，
             // 对入参对象的改动不会同步回插件上下文），只能随 callCommand 的返回值一并带回。
             const styles: any[] = [];
@@ -982,13 +1158,24 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
             })();
             const planList: any[] = JSON.parse(_b64Dec(Asc.scope.planB64));
             planList.forEach((item: any) => {
-              try {
-                executeInDoc(item.cmd, item.resolved);
-                flags.push(1);
-                reasons.push('');
-              } catch (e: any) {
+              const anchors = (item.resolvedList || []).filter(Boolean);
+              if (anchors.length === 0) {
                 flags.push(0);
-                reasons.push((e && e.message) || String(e));
+                reasons.push('锚点非法');
+              } else {
+                let ok = true;
+                let errMsg = '';
+                for (let ai = 0; ai < anchors.length; ai++) {
+                  try {
+                    executeInDoc(item.cmd, anchors[ai]);
+                  } catch (e: any) {
+                    ok = false;
+                    errMsg = (e && e.message) || String(e);
+                    break;
+                  }
+                }
+                flags.push(ok ? 1 : 0);
+                reasons.push(ok ? '' : errMsg);
               }
               styles.push(item.cmd.action === 'get_style' ? item.cmd.style : undefined);
               bookmarkMeta.push(
@@ -997,20 +1184,42 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                   : undefined
               );
             });
+            // 末尾游标锚点：flushRevisions/flushMath 会移动光标（尤其公式处理会让焦点停在首个公式处）。
+            // 在插入内容末尾放一个标记段落，flush 结束后再删除它，把焦点停到插入内容的末尾。
+            const cursorAnchor = '\u2063CURSOREND\u2063';
+            const needCursorAnchor = mathQueue.length > 0 || revQueue.length > 0;
+            if (needCursorAnchor) {
+              try {
+                const mp = Api.CreateParagraph();
+                try { mp.AddText(cursorAnchor); } catch (e) { /* 忽略 */ }
+                doc.InsertContent([mp]);
+              } catch (e) { /* 忽略 */ }
+            }
             // 所有元素已插入文档，把公式占位符替换为真公式
+            flushRevisions();
             flushMath();
-            return JSON.stringify([flags, reasons, styles, bookmarkMeta]);
-          },
-          false,
-          true,
-          (v: any) => {
-            const parsed = JSON.parse(v) || [[], [], [], []];
-            resolve([parsed[0] || [], parsed[1] || [], parsed[2] || [], parsed[3] || []]);
-          }
-        );
-      } catch (e) {
-        reject(e);
-      }
+            // 删除游标锚点段落，焦点停在插入内容末尾
+            if (needCursorAnchor) {
+              try {
+                const mr = doc.Search(cursorAnchor);
+                if (mr && mr[0]) {
+                  const mp = mr[0].GetParagraph(0);
+                  if (mp) {
+                    try { mp.Select(); } catch (e) { /* 忽略 */ }
+                    try { mp.Delete(); } catch (e) { /* 忽略 */ }
+                  }
+                }
+              } catch (e) { /* 忽略 */ }
+            }
+          return JSON.stringify([flags, reasons, styles, bookmarkMeta]);
+        },
+        false,
+        true,
+        (v: any) => {
+          const parsed = JSON.parse(v) || [[], [], [], []];
+          resolve([parsed[0] || [], parsed[1] || [], parsed[2] || [], parsed[3] || []]);
+        }
+      );
     });
     flags.forEach((f, idx) => {
       const originalIndex = inDocCommands[idx]?.i;
@@ -1040,7 +1249,10 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
   // 2. 插件上下文操作
   for (const item of outDocCommands) {
     try {
-      await executeOutDoc(item.cmd, item.resolved);
+      if (!item.resolvedList || item.resolvedList.length === 0) throw new Error('锚点非法');
+      for (let ai = 0; ai < item.resolvedList.length; ai++) {
+        await executeOutDoc(item.cmd, item.resolvedList[ai]);
+      }
       appliedSet.add(item.i);
     } catch (e: any) {
       failedMap.set(item.i, (e && e.message) || '指令执行失败');
@@ -1074,4 +1286,3 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
 async function executeOutDoc(cmd: IDocCommand, _resolved: any): Promise<void> {
   throw new Error(`不支持的指令: ${(cmd as any).action}`);
 }
-

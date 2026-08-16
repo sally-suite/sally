@@ -26,6 +26,10 @@ export interface RichRun {
   italic?: boolean;
   underline?: boolean;
   strike?: boolean;
+  /** 修订模式删除：渲染为删除线，执行时转成 Word 的「修订删除」 */
+  del?: boolean;
+  /** 修订模式插入：执行时转成 Word 的「修订插入」 */
+  ins?: boolean;
   code?: boolean;
   link?: { url: string; text: string };
   image?: { src: string; width?: number; height?: number; caption?: string };
@@ -253,7 +257,11 @@ function cleanTextNode(raw: string): string {
  */
 function parseRuns(parent: El): RichRun[] {
   const runs: RichRun[] = [];
-  const walk = (node: Node, bold = false, italic = false, underline = false, strike = false, code = false) => {
+  const walk = (
+    node: Node,
+    bold = false, italic = false, underline = false, strike = false, code = false,
+    del = false, ins = false,
+  ) => {
     if (node.nodeType === 3) {
       const raw = (node.textContent || '').replace(/\u00a0/g, ' ');
       // 代码文本保留换行：拆成多行 + break run，避免 cleanTextNode 把换行折叠成空格
@@ -268,12 +276,12 @@ function parseRuns(parent: El): RichRun[] {
         while (parts.length && parts[0] === '') parts.shift();
         for (let pi = 0; pi < parts.length; pi++) {
           if (pi > 0) runs.push({ break: true });
-          if (parts[pi]) runs.push({ text: parts[pi], bold, italic, underline, strike, code: true });
+          if (parts[pi]) runs.push({ text: parts[pi], bold, italic, underline, strike, code: true, del, ins });
         }
         return;
       }
       const txt = cleanTextNode(raw);
-      if (txt) runs.push({ text: txt, bold, italic, underline, strike, code });
+      if (txt) runs.push({ text: txt, bold, italic, underline, strike, code, del, ins });
       return;
     }
     if (!isEl(node)) return;
@@ -282,28 +290,36 @@ function parseRuns(parent: El): RichRun[] {
     switch (tag) {
       case 'b':
       case 'strong':
-        for (const c of ownChildNodes(node)) walk(c, true, italic, underline, strike, code);
+        for (const c of ownChildNodes(node)) walk(c, true, italic, underline, strike, code, del, ins);
         return;
       case 'i':
       case 'em':
-        for (const c of ownChildNodes(node)) walk(c, bold, true, underline, strike, code);
+        for (const c of ownChildNodes(node)) walk(c, bold, true, underline, strike, code, del, ins);
         return;
       case 'u':
-        for (const c of ownChildNodes(node)) walk(c, bold, italic, true, strike, code);
+        for (const c of ownChildNodes(node)) walk(c, bold, italic, true, strike, code, del, ins);
         return;
       case 's':
       case 'strike':
+        // 纯删除线（非修订）
+        for (const c of ownChildNodes(node)) walk(c, bold, italic, underline, true, code, del, ins);
+        return;
       case 'del':
-        for (const c of ownChildNodes(node)) walk(c, bold, italic, underline, true, code);
+        // 修订删除：既保留删除线（strike），又标记为修订删除（del）
+        for (const c of ownChildNodes(node)) walk(c, bold, italic, underline, true, code, true, ins);
+        return;
+      case 'ins':
+        // 修订插入：标记为修订插入（ins）
+        for (const c of ownChildNodes(node)) walk(c, bold, italic, underline, strike, code, del, true);
         return;
       case 'code':
       case 'tt':
-        for (const c of ownChildNodes(node)) walk(c, bold, italic, underline, strike, true);
+        for (const c of ownChildNodes(node)) walk(c, bold, italic, underline, strike, true, del, ins);
         return;
       case 'a': {
         const url = attr(node, 'href') || '';
         const text = textOf(node);
-        if (text) runs.push({ text, bold, italic, underline, strike, code, link: { url, text } });
+        if (text) runs.push({ text, bold, italic, underline, strike, code, del, ins, link: { url, text } });
         return;
       }
       case 'img': {
@@ -323,7 +339,7 @@ function parseRuns(parent: El): RichRun[] {
       case 'span':
       default:
         // 其他标签（含 span）递归
-        for (const c of ownChildNodes(node)) walk(c, bold, italic, underline, strike, code);
+        for (const c of ownChildNodes(node)) walk(c, bold, italic, underline, strike, code, del, ins);
         return;
     }
   };
