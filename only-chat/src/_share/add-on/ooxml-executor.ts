@@ -13,6 +13,40 @@ import { IDocCommand, IDocCommandResult } from 'chat-list/types/api/doc';
 import { setScope, getCurrentUserName } from './doc-utils';
 import { markToHtmlWithLatex } from 'chat-list/utils/mark';
 import { htmlToPlan } from './html-to-plan';
+import { proxyImage } from 'chat-list/utils/img';
+
+
+/**
+ * 把 HTML 里的 <img> 图片链接统一转成 base64 data URL。
+ *
+ * markToHtmlWithLatex 产出的图片 src 可能是远程 URL（markdown 图片链接）。
+ * callCommand 沙箱内 Api.CreateImage 拿不到远程资源，必须先在这里（插件侧、沙箱外）
+ * 经 proxyImage 下载并转成 base64，随 htmlToPlan 生成的 plan 传入沙箱后才能直接创建图片。
+ * 已经是 data:image/...;base64, 的 src 跳过。
+ */
+async function inlineImagesToBase64(html: string): Promise<string> {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html || '', 'text/html');
+  const imgs = Array.from(doc.querySelectorAll('img'));
+  for (let i = 0; i < imgs.length; i++) {
+    const img = imgs[i] as HTMLImageElement;
+    const src = img.getAttribute('src') || '';
+    if (/^data:image\/[a-zA-Z]+;base64,/i.test(src)) continue; // 已是 base64
+    if (!src) continue;
+    try {
+      const base64Url = await proxyImage(src);
+      if (base64Url) {
+        img.setAttribute('src', base64Url);
+      } else {
+        console.warn('[only-chat] 图片转 base64 失败，保留原 src:', src);
+      }
+    } catch (e) {
+      console.warn('[only-chat] 图片转 base64 异常，保留原 src:', src, e);
+    }
+  }
+  // 只取 body 内容，避免把 <html>/<head> 包装重新塞回 plan
+  return doc.body ? doc.body.innerHTML : '';
+}
 
 /** 解析锚点：§N / Tn / §0 */
 function resolveAnchor(anchor?: string): { type: 'start' | 'paragraph' | 'table'; index: number } {
@@ -94,8 +128,11 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
       if (cmd.action === 'replace_text' || cmd.action === 'insert_element') {
         try {
           const src = cmd.action === 'replace_text' ? cmd.new_text : cmd.text;
-          const html = await markToHtmlWithLatex(src || '');
+          let html = await markToHtmlWithLatex(src || '');
           console.log('[only-chat] markdown -> html:', html);
+          // 图片链接转 base64：必须发生在 htmlToPlan（生成 plan 进入 callCommand）之前，
+          // 否则沙箱内 Api.CreateImage 拿不到远程图片资源。
+          html = await inlineImagesToBase64(html);
           const plan = htmlToPlan(html);
           console.log('[only-chat] html -> plan:', plan);
           (cmd as any).htmlBlocks = plan.blocks;
@@ -168,9 +205,12 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
               }
             };
             const styleNameForRole = (role: string) => {
-              if (role === 'title') return 'Title';
-              if (role === 'subtitle') return 'Subtitle';
-              if (/^h\d$/.test(role)) return 'Heading ' + role[1];
+              // cmd.style 来自锚点标签（如 'H1'/'Title'/'Subtitle'，大写），先转小写再判断，
+              // 避免大小写不匹配导致标题被错误映射成 Normal。
+              const r = String(role || '').toLowerCase();
+              if (r === 'title') return 'Title';
+              if (r === 'subtitle') return 'Subtitle';
+              if (/^h[1-9]$/.test(r)) return 'Heading ' + r[1];
               return 'Normal';
             };
             const getParagraph = (r: any) => {
@@ -231,18 +271,152 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                   // return;
                 }
               }
-              if (!props) return;
-              if (props.fontSize != null) p.SetFontSize(props.fontSize * 2);
-              if (props.bold != null) p.SetBold(props.bold);
-              if (props.italic != null) p.SetItalic(props.italic);
-              if (props.underline != null) p.SetUnderline(props.underline||false);
-              if (props.color) p.SetColor(Api.HexColor(props.color));
-              if (props.fontFamily) p.SetFontFamily(props.fontFamily);
-              if (props.alignment) p.SetJc(mapAlign(props.alignment));
-              if (props.spaceBefore != null) p.SetSpacingBefore(props.spaceBefore);
-              if (props.spaceAfter != null) p.SetSpacingAfter(props.spaceAfter);
-              if (props.lineSpacing != null) p.SetSpacingLine(props.lineSpacing * 240, "auto");
-              if (props.firstLineIndent != null) p.SetIndFirstLine(props.firstLineIndent * 20);
+              if (!props) { console.log('[applyStyle] props 为空，跳过'); return; }
+              // 逐项设置并单独 try/catch + 日志：任何一项失败都不会中断，但能暴露是哪一项、
+              // 用了什么值（尤其 Api.HexColor / SetFontSize 等易抛错处）。
+              const setProp = (label: string, fn: () => void) => {
+                try { fn(); }
+                catch (e: any) { console.warn('[applyStyle] ' + label + ' 设置失败:', (e && e.message) || String(e)); }
+              };
+              console.log('[applyStyle] 应用 props =', JSON.stringify(props));
+              if (props.fontSize != null) setProp('fontSize=' + props.fontSize, () => p.SetFontSize(props.fontSize * 2));
+              if (props.bold != null) setProp('bold=' + props.bold, () => p.SetBold(props.bold));
+              if (props.italic != null) setProp('italic=' + props.italic, () => p.SetItalic(props.italic));
+              if (props.underline != null) setProp('underline=' + props.underline, () => p.SetUnderline(props.underline || false));
+              if (props.color) setProp('color=' + props.color, () => p.SetColor(Api.HexColor(props.color)));
+              if (props.fontFamily) setProp('fontFamily=' + props.fontFamily, () => p.SetFontFamily(props.fontFamily));
+              if (props.alignment) setProp('alignment=' + props.alignment, () => p.SetJc(mapAlign(props.alignment)));
+              if (props.spaceBefore != null) setProp('spaceBefore=' + props.spaceBefore, () => p.SetSpacingBefore(props.spaceBefore * 20));
+              if (props.spaceAfter != null) setProp('spaceAfter=' + props.spaceAfter, () => p.SetSpacingAfter(props.spaceAfter * 20));
+              if (props.lineSpacing != null) setProp('lineSpacing=' + props.lineSpacing, () => p.SetSpacingLine(props.lineSpacing * 240, "auto"));
+              if (props.firstLineIndent != null) setProp('firstLineIndent=' + props.firstLineIndent, () => p.SetIndFirstLine(props.firstLineIndent * 20));
+            };
+            // ── 有效样式读取（样式层 + 直接层合并，供 get_style 与 'P' 继承复用）──
+            // 关键：仅靠 p.GetStyle() / doc.GetStyle() 返回的 ApiStyle 可能不含实际格式信息，
+            // 必须把 style.GetParaPr()/GetTextPr()（样式层基线）与 p.GetParaPr()/GetTextPr()（直接层覆盖）
+            // 合并，直接层优先、缺失回退到样式层，才能拿到准确的具体属性值。
+            const PARA_GETTERS = [
+              'GetJc', 'GetSpacingBefore', 'GetSpacingAfter', 'GetSpacingLineRule',
+              'GetSpacingLineValue', 'GetIndFirstLine', 'GetKeepNext', 'GetPageBreakBefore',
+              'GetContextualSpacing',
+            ];
+            const TEXT_GETTERS = [
+              'GetFontSize', 'GetFontFamily', 'GetBold', 'GetItalic', 'GetUnderline', 'GetColor',
+            ];
+            // 从某个 ApiParaPr / ApiTextPr 源上安全读取一组 getter（只用普通成员取值，避免 babel typeof helper）
+            const readPr = (src: any, getters: string[]) => {
+              const out: any = {};
+              if (!src) return out;
+              for (let i = 0; i < getters.length; i++) {
+                const m = getters[i];
+                try {
+                  const fn = src[m];
+                  if (fn == null) { out[m] = undefined; continue; }
+                  out[m] = src[m]();
+                } catch (e) { out[m] = undefined; }
+              }
+              return out;
+            };
+            // 合并两层：直接层(over)优先，undefined/null 时回退到样式层(base)
+            const pick = (over: any, base: any, key: string) => {
+              const v = over[key];
+              return v != null ? v : base[key];
+            };
+            // 读取段落的有效样式，返回 { paragraph: {...具体值} }（与 get_style 输出同构）
+            const readEffectiveParagraphStyle = (p: any) => {
+              const cfg: any = { paragraph: {} as any };
+              let style: any = null;
+              try { style = p.GetStyle(); } catch (e) { style = null; }
+              if (style) {
+                try { cfg.paragraph.styleName = style.GetName(); } catch (e) { /* 忽略 */ }
+              }
+              let styleParaPrSrc: any = null;
+              let styleTextPrSrc: any = null;
+              try { styleParaPrSrc = style && style.GetParaPr ? style.GetParaPr() : null; } catch (e) { styleParaPrSrc = null; }
+              try { styleTextPrSrc = style && style.GetTextPr ? style.GetTextPr() : null; } catch (e) { styleTextPrSrc = null; }
+              const stylePara = readPr(styleParaPrSrc, PARA_GETTERS);
+              const styleText = readPr(styleTextPrSrc, TEXT_GETTERS);
+              let directParaPrSrc: any = null;
+              let directTextPrSrc: any = null;
+              try { directParaPrSrc = p.GetParaPr(); } catch (e) { directParaPrSrc = null; }
+              try { directTextPrSrc = p.GetTextPr(); } catch (e) { directTextPrSrc = null; }
+              const directPara = readPr(directParaPrSrc, PARA_GETTERS);
+              const directText = readPr(directTextPrSrc, TEXT_GETTERS);
+
+              // 段落级属性
+              const jc = pick(directPara, stylePara, 'GetJc');
+              const spBefore = pick(directPara, stylePara, 'GetSpacingBefore');
+              const spAfter = pick(directPara, stylePara, 'GetSpacingAfter');
+              const lineRule = pick(directPara, stylePara, 'GetSpacingLineRule');
+              const lineVal = pick(directPara, stylePara, 'GetSpacingLineValue');
+              const indFirst = pick(directPara, stylePara, 'GetIndFirstLine');
+              const keepNext = pick(directPara, stylePara, 'GetKeepNext');
+              const pageBreak = pick(directPara, stylePara, 'GetPageBreakBefore');
+              const ctxSpacing = pick(directPara, stylePara, 'GetContextualSpacing');
+
+              cfg.paragraph.alignment = mapJcToAlign(jc);
+              cfg.paragraph.spaceBefore = twipsToPt(spBefore);
+              cfg.paragraph.spaceAfter = twipsToPt(spAfter);
+              if (lineRule === 'auto') {
+                cfg.paragraph.lineSpacing = typeof lineVal === 'number' && lineVal ? lineVal / 240 : 1;
+              } else {
+                cfg.paragraph.lineSpacing = twipsToPt(lineVal);
+              }
+              cfg.paragraph.firstLineIndent = twipsToPt(indFirst);
+              cfg.paragraph.keepWithNext = keepNext;
+              cfg.paragraph.pageBreakBefore = pageBreak;
+              cfg.paragraph.contextualSpacing = ctxSpacing;
+
+              // 字符级属性
+              const fontSize = pick(directText, styleText, 'GetFontSize');
+              const fontFamily = pick(directText, styleText, 'GetFontFamily');
+              const bold = pick(directText, styleText, 'GetBold');
+              const italic = pick(directText, styleText, 'GetItalic');
+              const underline = pick(directText, styleText, 'GetUnderline');
+              const colorRaw = pick(directText, styleText, 'GetColor');
+
+              cfg.paragraph.fontSize = hpsToPt(fontSize);
+              cfg.paragraph.fontFamily = fontFamily;
+              cfg.paragraph.bold = bold;
+              cfg.paragraph.italic = italic;
+              cfg.paragraph.underline = underline;
+              if (colorRaw) cfg.paragraph.color = colorToHex(colorRaw);
+              console.log('[only-chat] readEffectiveParagraphStyle:', cfg.paragraph);
+              return cfg;
+            };
+            // 把角色标记应用到新段落（必须在 AddText/写 run 之前调用，run 才能继承样式 rPr）：
+            //   - H几 / Title / Subtitle：套用命名字样式（保证进导航/目录）；
+            //   - P / 其它：继承“最近段落”的有效样式——尽力链接命名字样式，再读取合并后的
+            //     具体属性逐项写回（不依赖 ApiStyle 对象是否含信息，视觉上可与最近段落一致）。
+            const applyRoleStyle = (p: any, role: string, referencePara: any): any => {
+              // 返回需要“在 run 创建之后补一次”的直接字符属性（仅 P/继承分支返回，其余返回 null）。
+              if (!role) { console.log('[applyRoleStyle] role 为空，跳过'); return null; }
+              try {
+                // 先转小写再判断，兼容锚点标签的大写写法（H1/Title/Subtitle）
+                const r = String(role || '').toLowerCase();
+                console.log('[applyRoleStyle] role =', role, '| r =', r, '| 有 referencePara =', !!referencePara);
+                if (/^h[1-9]$/.test(r) || r === 'title' || r === 'subtitle') {
+                  const name = styleNameForRole(role);
+                  const st = doc.GetStyle(name);
+                  console.log('[applyRoleStyle] 命名字样式 name =', name, '| 找到 =', !!st);
+                  if (st) p.SetStyle(st);
+                  return null;
+                }
+                if (referencePara) {
+                  try {
+                    const s = referencePara.GetStyle();
+                    if (s) p.SetStyle(s);
+                    console.log('[applyRoleStyle] 继承参考段落样式 =', s ? '有' : '无');
+                  } catch (e: any) { console.warn('[applyRoleStyle] 继承参考段落样式失败:', (e && e.message) || String(e)); }
+                  const cfg = readEffectiveParagraphStyle(referencePara);
+                  console.log('[applyRoleStyle] 参考段落有效样式 cfg.paragraph =', JSON.stringify(cfg.paragraph));
+                  applyStyle(p, null, cfg.paragraph);
+                  return cfg.paragraph;
+                } else {
+                  console.log('[applyRoleStyle] role =', role, '且无 referencePara，未应用任何样式');
+                  return null;
+                }
+              } catch (e: any) { console.warn('[applyRoleStyle] 应用样式异常:', (e && e.message) || String(e)); return null; }
             };
             const replaceCell = (t: any, row: number, col: number, text: string) => {
               const cell = t.GetCell(row, col);
@@ -400,7 +574,7 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
               }
             };
             // 把一个 block 构建成文档元素（可能多段，如列表）。返回元素数组。
-            const buildBlocks = (blocks: any[]): any[] => {
+            const buildBlocks = (blocks: any[], role?: string, referencePara?: any): any[] => {
               const out: any[] = [];
               // for...of 会生成沙箱中不存在的 helper，改用索引循环
               const bl = blocks || [];
@@ -410,22 +584,40 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                 switch (b.type) {
                   case 'heading': {
                     const p = Api.CreateParagraph();
-                    // 必须先 SetStyle 再 AddText：OnlyOffice 在创建 run 时会快照当时段落生效的字符属性，
-                    // 若先加文本再设样式，已有 run 不会继承 Heading 样式的 rPr（加粗/字号/颜色）。
-                    try {
-                      const st = doc.GetStyle('Heading ' + (b.level || 1));
-                      if (st) p.SetStyle(st);
-                    } catch (e) {
-                      p.SetBold(true);
+                    let inheritedProps = null;
+                    if (role) {
+                      // cmd.style 优先：H几→标题样式 / P→继承最近段落（必须在 AddText 前设样式）
+                      console.log('[buildBlocks.heading] role 存在 =', role, '，走 applyRoleStyle（会覆盖块级 Heading ' + (b.level || 1) + ' 样式）');
+                      inheritedProps = applyRoleStyle(p, role, referencePara);
+                    } else {
+                      // 必须先 SetStyle 再 AddText：OnlyOffice 在创建 run 时会快照当时段落生效的字符属性，
+                      // 若先加文本再设样式，已有 run 不会继承 Heading 样式的 rPr（加粗/字号/颜色）。
+                      try {
+                        const st = doc.GetStyle('Heading ' + (b.level || 1));
+                        console.log('[buildBlocks.heading] 应用块级 Heading ' + (b.level || 1) + ' 样式，找到 =', !!st);
+                        if (st) p.SetStyle(st);
+                      } catch (e) {
+                        p.SetBold(true);
+                      }
                     }
                     addRuns(p, b.runs);
+                    // P/继承分支返回的直接字符属性：run 创建后补一次（段落级 setter 只对已有 run 生效）
+                    if (inheritedProps) applyStyle(p, null, inheritedProps);
                     out.push(p);
                     break;
                   }
                   case 'paragraph': {
                     const p = Api.CreateParagraph();
+                    // cmd.style 存在时，先设样式再写文本（run 才能继承 rPr）
+                    let inheritedProps = null;
+                    if (role) {
+                      console.log('[buildBlocks.paragraph] 应用 role =', role);
+                      inheritedProps = applyRoleStyle(p, role, referencePara);
+                    }
                     if (b.align) p.SetJc(toJc(b.align));
                     addRuns(p, b.runs);
+                    // P/继承分支返回的直接字符属性：run 创建后补一次（段落级 setter 只对已有 run 生效）
+                    if (inheritedProps) applyStyle(p, null, inheritedProps);
                     out.push(p);
                     break;
                   }
@@ -751,14 +943,17 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                     if (!t) throw new Error(`表格锚点越界: T${r.index + 1}`);
                     let els: any[];
                     if (blocks && blocks.length > 0) {
-                      els = buildBlocks(blocks);
+                      // 表格场景无“最近段落”，P 退化为 Normal（cmd.style 传给 buildBlocks 生效）
+                      els = buildBlocks(blocks, cmd.style, null);
                       if (!els || els.length === 0) {
                         console.warn('[insert_element] buildBlocks 返回空元素，可能表格创建失败:', (blocks || []).map((b: any) => b && b.type));
                       }
                     } else {
                       const np = Api.CreateParagraph();
+                      // 先设样式再写文本（run 才能继承 rPr）
+                      const npProps = applyRoleStyle(np, cmd.style, null);
                       np.AddText(cmd.text || '');
-                      applyStyle(np, cmd.style, null);
+                      if (npProps) applyStyle(np, null, npProps);
                       els = [np];
                     }
                     if (els && els.length) {
@@ -769,15 +964,12 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                   const target = getParagraph(r);
                   // console.log(blocks);
                   if (blocks && blocks.length > 0) {
-                    // 富文本计划：构建为段落/表格元素插入
-                    const els = buildBlocks(blocks);
+                    // 富文本计划：构建为段落/表格元素插入；cmd.style 传入 buildBlocks，
+                    // 在每个段落/标题块写文本前应用（H几→标题样式 / P→继承 target 样式）。
+                    const els = buildBlocks(blocks, cmd.style, target);
                     if (!els || els.length === 0) {
                       console.warn('[insert_element] buildBlocks 返回空元素，可能表格创建失败:', (blocks || []).map((b: any) => b && b.type));
                     }
-                    // 若指定了 role 样式（如 title / h1），应用到首个段落元素
-                    // if (cmd.style && els[0] && els[0].GetClassType && els[0].GetClassType() === 'paragraph') {
-                    //   try { applyStyle(els[0], cmd.style, null); } catch (e) { /* 忽略 */ }
-                    // }
                     if (target) {
                       // 目标为段落：统一用 insertRelativeToBlock 按块索引相对插入 target 前/后。
                       // 不再依赖光标定位：target.Select() 会【全选整段】导致 InsertContent 替换内容，
@@ -790,8 +982,11 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                     break;
                   }
                   const np = Api.CreateParagraph();
+                  // 先设样式再写文本（run 才能继承 rPr）：H几→标题样式 / P→继承 target 样式
+                  const npProps = applyRoleStyle(np, cmd.style, target);
                   np.AddText(cmd.text || '');
-                  applyStyle(np, cmd.style, null);
+                  // P/继承分支返回的直接字符属性：文本已写入，补一次让段落级 setter 作用于已有 run
+                  if (npProps) applyStyle(np, null, npProps);
                   // 纯文本兜底：与富文本路径一致，统一用 insertRelativeToBlock 相对 target 插入
                   if (target) {
                     insertRelativeToBlock(target, [np], cmd.position === 'before' ? 'before' : 'after');
@@ -819,18 +1014,10 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                   break;
                 }
                 case 'get_style': {
-                  // 读取段落“生效样式”：paragraph.GetStyle() -> ApiStyle（样式层），
-                  // 叠加 paragraph.GetParaPr()/GetTextPr()（直接层）。
-                  //
-                  // 【为什么“有时候 style 上有值、有时候 p 上有值”】
-                  // ONLYOFFICE 的格式化分两层独立存储：
-                  //   1) 样式层  style.GetParaPr()/style.GetTextPr() —— 命名字样式的基线属性
-                  //      （如 Heading 1 的字号/加粗/对齐都定义在这里）；
-                  //   2) 直接层  p.GetParaPr()/p.GetTextPr()        —— 直接应用到该段落
-                  //      （及其段落标记/默认 run）的覆盖属性。
-                  // 单独读某一层都会“缺值”：样式里定义的属性在直接层的 getter 上返回 undefined，
-                  // 反之直接在段落上设置的属性也不会写进样式对象。所以要拿到准确结果，必须两层都读，
-                  // 并按【直接层优先、缺失字段回退到样式层】合并。
+                  // 读取段落“生效样式”：复用 readEffectiveParagraphStyle（样式层 + 直接层合并）。
+                  // 关键：ONLYOFFICE 格式化分两层独立存储——命名字样式的基线属性在
+                  // style.GetParaPr()/style.GetTextPr()，段落/run 上的覆盖在 p.GetParaPr()/p.GetTextPr()。
+                  // 单独读任一层都会“缺值”，必须两层都读并按【直接层优先、缺失回退到样式层】合并。
                   console.log('[get_style] start', { anchor: cmd.anchor, type: r && r.type, index: r && r.index });
                   cmd.style = undefined;
                   const p = getTargetParagraph(cmd, r);
@@ -838,133 +1025,7 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                     console.log('[get_style] paragraph not found');
                     break;
                   }
-                  let style: any = null;
-                  try {
-                    style = p.GetStyle();
-                  } catch (e) {
-                    console.warn('[get_style] GetStyle threw', e);
-                    style = null;
-                  }
-                  console.log('[get_style] style', style ? 'obtained' : 'null');
-                  // 从某个 ApiParaPr / ApiTextPr 源上安全读取一组 getter，返回 { getter名: 值 } 的纯对象，
-                  // 读不到（方法不存在 / 抛错 / 值为 undefined）就留 undefined。
-                  // 注意：这里不能用 `typeof src[name]` —— babel 会把这种“计算成员表达式”的 typeof
-                  // 转成外部 helper（_babel_runtime_helpers_typeof...），在 ONLYOFFICE callCommand
-                  // 反序列化的文档上下文中不存在，会抛 ReferenceError。所以只用普通成员取值 src[m]。
-                  const readPr = (src: any, getters: string[]) => {
-                    const out: any = {};
-                    if (!src) return out;
-                    for (let i = 0; i < getters.length; i++) {
-                      const m = getters[i];
-                      try {
-                        const fn = src[m];
-                        if (fn == null) { out[m] = undefined; continue; }
-                        out[m] = src[m]();
-                      } catch (e: any) {
-                        console.warn(`[get_style] pr.${m} threw`, (e && e.message) || e);
-                        out[m] = undefined;
-                      }
-                    }
-                    return out;
-                  };
-                  // 合并两层：直接层(over)优先，undefined/null 时回退到样式层(base)。
-                  // 用 != null 判断，以便保留显式设置的 false / 0 等假值。
-                  const pick = (over: any, base: any, key: string) => {
-                    const v = over[key];
-                    return v != null ? v : base[key];
-                  };
-
-                  const PARA_GETTERS = [
-                    'GetJc', 'GetSpacingBefore', 'GetSpacingAfter', 'GetSpacingLineRule',
-                    'GetSpacingLineValue', 'GetIndFirstLine', 'GetKeepNext', 'GetPageBreakBefore',
-                    'GetContextualSpacing',
-                  ];
-                  const TEXT_GETTERS = [
-                    'GetFontSize', 'GetFontFamily', 'GetBold', 'GetItalic', 'GetUnderline', 'GetColor',
-                  ];
-
-                  // 样式层（命名字样式的基线属性）
-                  let styleParaPrSrc: any = null;
-                  let styleTextPrSrc: any = null;
-                  try { styleParaPrSrc = style && style.GetParaPr ? style.GetParaPr() : null; } catch (e) { styleParaPrSrc = null; }
-                  try { styleTextPrSrc = style && style.GetTextPr ? style.GetTextPr() : null; } catch (e) { styleTextPrSrc = null; }
-                  const stylePara = readPr(styleParaPrSrc, PARA_GETTERS);
-                  const styleText = readPr(styleTextPrSrc, TEXT_GETTERS);
-                  console.log('[get_style] style', stylePara, styleText);
-                  // 直接层（应用到段落本身 / 段落标记的覆盖属性）
-                  let directParaPrSrc: any = null;
-                  let directTextPrSrc: any = null;
-                  try { directParaPrSrc = p.GetParaPr(); } catch (e) { directParaPrSrc = null; }
-                  try { directTextPrSrc = p.GetTextPr(); } catch (e) { directTextPrSrc = null; }
-                  const directPara = readPr(directParaPrSrc, PARA_GETTERS);
-                  const directText = readPr(directTextPrSrc, TEXT_GETTERS);
-                  console.log('[get_style] para', directPara, directText);
-
-                  console.log('[get_style] layers', {
-                    stylePara: { jc: stylePara.GetJc, spacingBefore: stylePara.GetSpacingBefore, fontSize: styleText.GetFontSize, bold: styleText.GetBold },
-                    directPara: { jc: directPara.GetJc, spacingBefore: directPara.GetSpacingBefore, fontSize: directText.GetFontSize, bold: directText.GetBold },
-                  });
-
-                  const cfg: any = { paragraph: {} as any };
-                  if (style) {
-                    try {
-                      cfg.paragraph.styleName = style.GetName();
-                    } catch (e) { console.warn('[get_style] GetName threw', e); }
-                  }
-
-                  // —— 段落级属性（对齐/间距/行距/缩进/分页）——
-                  const jc = pick(directPara, stylePara, 'GetJc');
-                  const spBefore = pick(directPara, stylePara, 'GetSpacingBefore');
-                  const spAfter = pick(directPara, stylePara, 'GetSpacingAfter');
-                  const lineRule = pick(directPara, stylePara, 'GetSpacingLineRule');
-                  const lineVal = pick(directPara, stylePara, 'GetSpacingLineValue');
-                  const indFirst = pick(directPara, stylePara, 'GetIndFirstLine');
-                  const keepNext = pick(directPara, stylePara, 'GetKeepNext');
-                  const pageBreak = pick(directPara, stylePara, 'GetPageBreakBefore');
-                  const ctxSpacing = pick(directPara, stylePara, 'GetContextualSpacing');
-
-                  cfg.paragraph.alignment = mapJcToAlign(jc);
-                  cfg.paragraph.spaceBefore = twipsToPt(spBefore);
-                  cfg.paragraph.spaceAfter = twipsToPt(spAfter);
-                  if (lineRule === 'auto') {
-                    // line240 单位：单倍行距 = 240
-                    cfg.paragraph.lineSpacing = typeof lineVal === 'number' && lineVal ? lineVal / 240 : 1;
-                  } else {
-                    cfg.paragraph.lineSpacing = twipsToPt(lineVal);
-                  }
-                  cfg.paragraph.firstLineIndent = twipsToPt(indFirst);
-                  cfg.paragraph.keepWithNext = keepNext;
-                  cfg.paragraph.pageBreakBefore = pageBreak;
-                  cfg.paragraph.contextualSpacing = ctxSpacing;
-                  console.log('[get_style] paraPr merged', {
-                    alignment: cfg.paragraph.alignment,
-                    spaceBefore: cfg.paragraph.spaceBefore,
-                    spaceAfter: cfg.paragraph.spaceAfter,
-                    lineSpacing: cfg.paragraph.lineSpacing,
-                    firstLineIndent: cfg.paragraph.firstLineIndent,
-                  });
-                  // —— 字体（字符）级属性（字号/字体/粗斜体/下划线/颜色）——
-                  const fontSize = pick(directText, styleText, 'GetFontSize');
-                  const fontFamily = pick(directText, styleText, 'GetFontFamily');
-                  const bold = pick(directText, styleText, 'GetBold');
-                  const italic = pick(directText, styleText, 'GetItalic');
-                  const underline = pick(directText, styleText, 'GetUnderline');
-                  const colorRaw = pick(directText, styleText, 'GetColor');
-
-                  cfg.paragraph.fontSize = hpsToPt(fontSize);
-                  cfg.paragraph.fontFamily = fontFamily;
-                  cfg.paragraph.bold = bold;
-                  cfg.paragraph.italic = italic;
-                  cfg.paragraph.underline = underline;
-                  if (colorRaw) cfg.paragraph.color = colorToHex(colorRaw);
-                  console.log('[get_style] textPr merged', {
-                    fontSize: cfg.paragraph.fontSize,
-                    fontFamily: cfg.paragraph.fontFamily,
-                    bold: cfg.paragraph.bold,
-                    italic: cfg.paragraph.italic,
-                    underline: cfg.paragraph.underline,
-                    color: cfg.paragraph.color,
-                  });
+                  const cfg = readEffectiveParagraphStyle(p);
                   cmd.style = cfg;
                   console.log('[get_style] done', JSON.stringify(cfg));
                   break;

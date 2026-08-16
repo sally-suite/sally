@@ -57,42 +57,42 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
 
   quickReplies = () => {
     return [
-      {
-        code: 'replace_text',
-        name: 'Test: replace_text'
-      },
-      {
-        code: 'apply_style',
-        name: 'Test: apply_style'
-      },
-      {
-        code: 'insert_element',
-        name: 'Test: insert_element'
-      },
-      {
-        code: 'delete',
-        name: 'Test: delete'
-      },
-      {
-        code: 'add_comment',
-        name: 'Test: add_comment'
-      },
-      {
-        code: 'get_style',
-        name: 'Test: get_style'
-      },
-      {
-        code: 'insert_page_break',
-        name: 'Test: insert_page_break'
-      },
-      {
-        code: 'replace_cell',
-        name: 'Test: replace_cell'
-      },
-      {
-        code: 'alignment_test',
-        name: 'Test: alignment_test'
-      }
+      // {
+      //   code: 'replace_text',
+      //   name: 'Test: replace_text'
+      // },
+      // {
+      //   code: 'apply_style',
+      //   name: 'Test: apply_style'
+      // },
+      // {
+      //   code: 'insert_element',
+      //   name: 'Test: insert_element'
+      // },
+      // {
+      //   code: 'delete',
+      //   name: 'Test: delete'
+      // },
+      // {
+      //   code: 'add_comment',
+      //   name: 'Test: add_comment'
+      // },
+      // {
+      //   code: 'get_style',
+      //   name: 'Test: get_style'
+      // },
+      // {
+      //   code: 'insert_page_break',
+      //   name: 'Test: insert_page_break'
+      // },
+      // {
+      //   code: 'replace_cell',
+      //   name: 'Test: replace_cell'
+      // },
+      // {
+      //   code: 'alignment_test',
+      //   name: 'Test: alignment_test'
+      // }
     ];
   };
   onQuickReply = async (item: QuickReplyItem) => {
@@ -113,23 +113,18 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
           anchor: '§2',
           role: 'body',
           props: {
-            firstLineIndent: 20,
-          }
-        },
-        {
-          action: 'apply_style',
-          anchor: '§3',
-          role: 'body',
-          props: {
-            firstLineIndent: 20,
-          }
-        },
-        {
-          action: 'apply_style',
-          anchor: '§4',
-          role: 'body',
-          props: {
-            firstLineIndent: 20,
+            "alignment":"start",
+            "spaceBefore":0,
+            "spaceAfter":10,
+            "lineSpacing":1.15,
+            "firstLineIndent":24,
+            "keepWithNext":false,
+            "pageBreakBefore":false,
+            "contextualSpacing":false,
+            "fontSize":12,
+            "fontFamily":"DejaVu Sans",
+            "italic":true,
+            "color":"#FF0000"
           }
         }
       ]);
@@ -138,7 +133,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     }
     if (item.code && item.code === 'insert_element') {
       const result = await docApi.executeCommands([
-        { action: 'insert_element', anchor: '§7', style: 'P', text: insertRich, position: 'after' }
+        { action: 'insert_element', anchor: '§1', style: 'P', text: insertRich, position: 'after' }
       ]);
       console.log('[insert_element]', result);
       return;

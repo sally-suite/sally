@@ -608,7 +608,6 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
     }
 
     async function processImage(node: HTMLImageElement, inline: boolean): Promise<string> {
-        console.log('processImage', node);
         if (!node) return '';
         const dataUrl = node.getAttribute('src') || '';
         const title = node.getAttribute('alt') || '';
