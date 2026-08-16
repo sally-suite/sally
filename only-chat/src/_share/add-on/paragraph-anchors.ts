@@ -5,10 +5,11 @@
  * doc.GetAllParagraphs()（平铺列表、含表格内段落）来取段落对象，
  * 二者不对齐，导致锚点↔段落映射错位。
  *
- * 本模块统一约定（与 ooxml-converter 的 includeTableParagraphs=false 一致）：
- *   - §N 只对“表格外的段落”计数；表格内段落跳过，不占用 §N；
+ * 本模块统一约定（与 ooxml-converter 的 includeTableParagraphs=true 一致）：
+ *   - §N 对【所有段落】计数，含表格内段落（表格内段落占用编号、但不单独输出 § 行）；
  *   - Tn 单独对表格计数（n 从 1 开始，对应 GetAllTables()[n-1]）；
  *   - 通过 GetDocument 收集到的 blocks 是文档顺序，纯函数据此渲染锚点文本。
+ *   - §N 与 doc.GetAllParagraphs()（平铺、含表格内段落）的索引一一对应，供执行端/代码解释器按锚点取段。
  *
  * 本文件只包含【纯函数】渲染逻辑（不依赖编辑器上下文），
  * 便于单测与复用。编辑器上下文的数据收集见 doc-read.ts / ooxml-executor.ts。
@@ -353,6 +354,29 @@ function renderTable(
 }
 
 
+/**
+ * 统计表格内所有单元格的段落数。
+ *
+ * 用于 §N 偏移：与 ooxml-converter 的 includeTableParagraphs=true 一致——
+ * 表格内段落参与 §N 计数（被编号占用，但不单独输出 § 行，表格仍以 [T1-R0|H] 渲染）。
+ * 结构：table.content[]（tblRow）.content[]（tblCell）.content.content[]（paragraph），
+ * 与 extractCellText 使用的结构一致。
+ */
+function countTableParagraphs(table: any): number {
+  const rows = ((table && table.content) || []).filter((r: any) => r && r.type === 'tblRow');
+  let count = 0;
+  for (const row of rows) {
+    const cells = ((row && row.content) || []).filter((c: any) => c && c.type === 'tblCell');
+    for (const cell of cells) {
+      const docContent = cell && cell.content;
+      const paras = docContent && Array.isArray(docContent.content) ? docContent.content : [];
+      count += paras.filter((p: any) => p && p.type === 'paragraph').length;
+    }
+  }
+  return count;
+}
+
+
 /** 转换过程的状态 */
 interface WalkerState {
   styles: any;
@@ -401,10 +425,11 @@ export type AnchorBlock =
 /**
  * 将文档顺序的 blocks 转换为 LLM 友好的锚点文本（纯函数）。
  *
- * 编号规则（与 ooxml-converter 的 includeTableParagraphs=false 一致）：
- *   - §N 对每个【表格外段落】递增（含空段落，保证 §N 与段落一一对应），
+ * 编号规则（与 ooxml-converter 的 includeTableParagraphs=true 一致）：
+ *   - §N 对每个【段落】递增（含空段落与表格内段落，保证 §N 与平铺段落数组一一对应），
  *     空段落不输出行但占用编号；
- *   - Tn 对每个表格递增（n 从 1 开始），表格内段落不参与 §N 计数；
+ *   - 表格内段落占用 §N 编号但不单独输出 § 行（表格以 [T1-R0|H] 渲染）；
+ *   - Tn 对每个表格递增（n 从 1 开始）；
  *   - 表格出现时重置列表序号状态。
  */
 export function convertBlocksToAnchoredText(
@@ -433,6 +458,9 @@ export function convertBlocksToAnchoredText(
       const tableText = renderTable(block.table, state.tableIndex + 1);
       if (tableText) out.push(tableText);
       state.tableIndex++;
+      // 表格内段落参与 §N 偏移（与 ooxml-converter 的 includeTableParagraphs=true 一致）：
+      // 表格内段落占用编号但不单独输出 § 行，保证表格后的 §N 与平铺段落数组（GetAllParagraphs）索引一一对应。
+      state.paraIndex += countTableParagraphs(block.table);
       state.listCounter = 0;
       state.lastListTag = null;
     }

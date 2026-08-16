@@ -2,8 +2,9 @@
  * 锚点编号的“文档顺序块”纯逻辑（无编辑器依赖）
  *
  * 生成端 doc-read 用 doc.ToJSON().content 渲染 §N/Tn 锚点文本；执行端 ooxml-executor
- * 在 callCommand 内用 doc.GetElement(i) 遍历顶层块取活对象。二者遍历的是同一套顶层文档块
- * （段落 paragraph / 表格 table，表格为单块、单元格段落不参与顶层计数），顺序天然一致。
+ * 在 callCommand 内用 doc.GetAllParagraphs()（平铺、含表格内段落）取活对象。二者遍历的是同一套
+ * 文档顺序段落（§N 含表格内段落偏移，与 ooxml-converter 的 includeTableParagraphs=true 一致），
+ * 顺序天然一致。
  *
  * 本模块收拢生成端对 ToJSON 内容的块提取逻辑：
  *   - buildDocumentBlocks —— 从 ToJSON.content 提取文档顺序块（生成端渲染用）
@@ -13,7 +14,7 @@
  */
 import { AnchorBlock } from './paragraph-anchors';
 
-/** 从 ToJSON.content 提取文档顺序块（paragraph 参与 §N；table 为 Tn） */
+/** 从 ToJSON.content 提取文档顺序块（paragraph 参与 §N；table 为 Tn，其内段落由渲染端计入 §N 偏移） */
 export function buildDocumentBlocks(content: any[]): AnchorBlock[] {
   const blocks: AnchorBlock[] = [];
   for (let i = 0; i < (content || []).length; i++) {

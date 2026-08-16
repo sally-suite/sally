@@ -7,8 +7,9 @@
  * 然后在一个 callCommand 里读取 ONLYOFFICE 文档对象（Api.GetDocument）作为“真值”，
  * 逐个校验锚点文本里的段落/表格与文档索引是否一一对齐。
  *
- * 对齐规则（与 paragraph-anchors.ts / ooxml-executor.ts 保持一致）：
- *   - §N 只对【表格外段落】计数（表格内段落跳过），即 §N → nonTableParagraphs[N-1]
+ * 对齐规则（与 paragraph-anchors.ts / ooxml-executor.ts 保持一致，includeTableParagraphs=true）：
+ *   - §N 对【所有段落】计数，含表格内段落（表格内段落占用编号、但不单独输出 § 行），
+ *     即 §N → GetAllParagraphs()[N-1]（平铺数组、含表格内段落、0-based N-1）
  *   - Tn 单独对表格计数，即 Tn → GetAllTables()[n-1]
  *
  * 说明：callCommand 在编辑器隔离上下文执行，无法引用模块级函数，
@@ -75,11 +76,13 @@ export function parseAnchoredText(text: string): {
 
 /**
  * 在编辑器上下文读取文档快照（真值）。
- * §N → nonTableParagraphs[N-1]；Tn → tables[n-1]。
- * 通过对象引用识别表格内段落，与 getDocumentContent / ooxml-executor 一致。
+ * §N → allParagraphs[N-1]（平铺、含表格内段落，即 GetAllParagraphs()[N-1]）；Tn → tables[n-1]。
+ * allParagraphs 按 doc.ToJSON() 文档顺序平铺构建（顶层段落 + 表格内单元格段落，含空段落），
+ * 与生成端 convertBlocksToAnchoredText 的 §N 编号一致。
  */
 function getDocumentSnapshot(): Promise<{
   totalAllParagraphs: number;
+  getAllParagraphsCount: number;
   nonTableParagraphs: string[];
   allParagraphs: string[];
   tables: Array<{ rows: number; cols: number; cellParagraphs: string[] }>;
@@ -100,8 +103,8 @@ function getDocumentSnapshot(): Promise<{
           }
 
           // 与 doc-read.getDocumentContent 保持同一口径：按 doc.ToJSON() 的文档顺序，
-          // 顶层 content 里 type='paragraph' 即参与 §N 计数的段落（空段落也计数但文本为空）；
-          // 表格内段落嵌套在 table 内，不参与 §N 计数。
+          // 顶层 content 里 type='paragraph' 即段落；表格内段落按行/单元格/段落顺序平铺进来。
+          // 所有段落（含空段落、含表格内段落）都参与 §N 计数。
           const getText = function (para: any): string {
             let t = '';
             try {
@@ -147,7 +150,8 @@ function getDocumentSnapshot(): Promise<{
                   const paras = (docContent && Array.isArray(docContent.content)) ? docContent.content : [];
                   for (let p = 0; p < paras.length; p++) {
                     const t = getText(paras[p]);
-                    if (t) cellParagraphs.push(t);
+                    allParagraphs.push(t);          // 含空段落：参与 §N 偏移
+                    if (t) cellParagraphs.push(t);  // 明细仅列非空，便于阅读
                   }
                 }
               }
@@ -155,9 +159,15 @@ function getDocumentSnapshot(): Promise<{
             }
           }
 
+          // 交叉校验：ToJSON 平铺段落数（含表格内、含空）应等于 GetAllParagraphs 数量，
+          // 若不等（如含 SDT/文本框等 body 外段落）则 §N 与 GetAllParagraphs 索引可能不对齐。
+          let getAllCount = 0;
+          try { getAllCount = (docObj.GetAllParagraphs() || []).length; } catch (e) { getAllCount = -1; }
+
           // callCommand 只能返回字符串，不能返回对象
           return JSON.stringify({
             totalAllParagraphs: allParagraphs.length,
+            getAllParagraphsCount: getAllCount,
             nonTableParagraphs,
             allParagraphs,
             tables: snapTables,
@@ -188,14 +198,13 @@ function getDocumentSnapshot(): Promise<{
 /**
  * 复刻 ooxml-executor 的执行端解析路径（真值）。
  *
- * 生成端 doc-read 用 doc.ToJSON().content 编号 §N；执行端用 doc.GetElement(i)
- * 遍历【顶层块】取活对象（表格是单块、单元格段落不参与顶层计数）。
- * 二者遍历同一套顶层文档块，顺序天然一致。本快照在 callCommand 内用同一规则
- * 收集表格外段落文本，用于校验执行端实际解析到的段落与生成端 §N 一一对应。
+ * 生成端 doc-read 用 doc.ToJSON() 平铺编号 §N（含表格内段落）；执行端 ooxml-executor
+ * 用 doc.GetAllParagraphs() 取活对象（平铺、含表格内段落、文档顺序），下标即 §N-1。
+ * 本快照在 callCommand 内用同一规则收集平铺段落文本，用于校验执行端实际解析到的段落
+ * 与生成端 §N 一一对应。
  */
 function getExecutorSnapshot(): Promise<{
   allParagraphsText: string[];
-  nonTableParagraphsText: string[];
 }> {
   return new Promise((resolve, reject) => {
     try {
@@ -203,31 +212,21 @@ function getExecutorSnapshot(): Promise<{
         () => {
           const docObj = Api.GetDocument();
 
-          // 与 ooxml-executor 一致：遍历 doc.GetElement(i)【顶层块】取活对象。
-          // 表格是单块、单元格段落不参与顶层计数，过滤 GetClassType()==='paragraph'
-          // 即得到“表格外段落”，顺序与生成端 ToJSON.content 一致。
+          // 与 ooxml-executor 一致：用 doc.GetAllParagraphs() 平铺取活对象（含表格内段落、文档顺序）。
           const getLiveText = function (p: any): string {
             try {
               return (p && typeof p.GetText === 'function' ? (p.GetText() || '') : '').trim();
             } catch (e) { return ''; }
           };
 
-          const nonTableParagraphsText: string[] = [];
-          let n = 0;
-          try { n = docObj.GetElementsCount(); } catch (e) { n = 0; }
-          for (let i = 0; i < n; i++) {
-            let el: any = null;
-            try { el = docObj.GetElement(i); } catch (e) { el = null; }
-            if (!el) continue;
-            let isPara = false;
-            try {
-              isPara = typeof el.GetClassType === 'function' && el.GetClassType() === 'paragraph';
-            } catch (e) { isPara = false; }
-            if (isPara) nonTableParagraphsText.push(getLiveText(el));
-          }
+          const allParagraphsText: string[] = [];
+          try {
+            const all = docObj.GetAllParagraphs() || [];
+            for (let i = 0; i < all.length; i++) allParagraphsText.push(getLiveText(all[i]));
+          } catch (e) { /* 忽略 */ }
 
           // callCommand 只能返回字符串，不能返回对象
-          return JSON.stringify({ allParagraphsText: nonTableParagraphsText, nonTableParagraphsText });
+          return JSON.stringify({ allParagraphsText });
         },
         false,
         true,
@@ -270,16 +269,19 @@ export default async function runAlignmentTest(anchoredText?: string): Promise<v
   console.log('='.repeat(60));
 
   const snap = await getDocumentSnapshot();
-  const totalParas = snap.totalAllParagraphs; // 含表格内的段落总数
-  const totalNonTable = snap.nonTableParagraphs.length; // 参与 §N 计数的段落
+  const totalParas = snap.totalAllParagraphs; // 平铺段落总数（含表格内、含空段）= §N 上限
+  const totalNonTable = snap.nonTableParagraphs.length; // 非表格段落（用于信息展示）
   const totalTables = snap.tables.length;
 
-  console.log(`ONLYOFFICE 文档：GetAllParagraphs 共 ${totalParas} 项（含表格内），非表格段落 ${totalNonTable} 项，GetAllTables 共 ${totalTables} 个`);
+  console.log(`ONLYOFFICE 文档：平铺段落共 ${totalParas} 项（含表格内），非表格段落 ${totalNonTable} 项，GetAllTables 共 ${totalTables} 个`);
+  if (snap.getAllParagraphsCount >= 0 && snap.getAllParagraphsCount !== totalParas) {
+    console.warn(`  ⚠ ToJSON 平铺段落数(${totalParas}) ≠ GetAllParagraphs 数量(${snap.getAllParagraphsCount})，可能存在 SDT/文本框等 body 外段落，§N 对齐需人工确认`);
+  }
 
   // ── 打印表格内段落明细，帮助排查偏移 ──────────────────────
   if (totalTables > 0) {
     console.log('');
-    console.log('【表格内段落明细（用于核查 §N 跳过）】');
+    console.log('【表格内段落明细（用于核查 §N 偏移）】');
     for (let tIdx = 0; tIdx < totalTables; tIdx++) {
       const texts = snap.tables[tIdx].cellParagraphs;
       console.log(`  tables[${tIdx}]：${snap.tables[tIdx].rows}x${snap.tables[tIdx].cols}，内含 ${texts.length} 个段落`);
@@ -293,47 +295,47 @@ export default async function runAlignmentTest(anchoredText?: string): Promise<v
   let failCount = 0;
 
   // ── 执行端解析路径校验 ────────────────────────────────────
-  // 生成端(doc-read)用 ToJSON 编号 §N，执行端(ooxml-executor)用 doc.GetElement(i)
-  // 遍历顶层块取活对象。二者必须解析到同一段非表格段落。
-  // 否则可能出现“锚点文本正确、但 focus 等操作落到表格里”的假对齐。
+  // 生成端(doc-read)用 ToJSON 平铺编号 §N，执行端(ooxml-executor)用 GetAllParagraphs()
+  // 取活对象。二者必须解析到同一平铺段落序列，否则可能出现“锚点文本正确、但 focus
+  // 等操作落到表格里”的假对齐。
   console.log('');
-  console.log('【执行端解析路径校验（doc.GetElement 顶层块重建 vs 生成端 ToJSON）】');
+  console.log('【执行端解析路径校验（GetAllParagraphs 重建 vs 生成端 ToJSON 平铺）】');
   const execSnap = await getExecutorSnapshot();
-  const execNonTable = execSnap.nonTableParagraphsText || [];
-  if (execNonTable.length !== totalNonTable) {
-    console.warn(`  ✗ 执行端非表格段落数(${execNonTable.length}) ≠ 生成端(${totalNonTable})`);
+  const execAll = execSnap.allParagraphsText || [];
+  if (execAll.length !== totalParas) {
+    console.warn(`  ✗ 执行端平铺段落数(${execAll.length}) ≠ 生成端(${totalParas})`);
     failCount++;
   } else {
     let pathOk = true;
-    for (let i = 0; i < totalNonTable; i++) {
-      const genText = (snap.nonTableParagraphs[i] || '').replace(/\s+/g, '');
-      const execText = (execNonTable[i] || '').replace(/\s+/g, '');
+    for (let i = 0; i < totalParas; i++) {
+      const genText = (snap.allParagraphs[i] || '').replace(/\s+/g, '');
+      const execText = (execAll[i] || '').replace(/\s+/g, '');
       if (genText !== execText) {
         pathOk = false;
-        console.warn(`  ✗ §${i + 1}：生成端="${snap.nonTableParagraphs[i]}" 执行端="${execNonTable[i]}"`);
+        console.warn(`  ✗ §${i + 1}：生成端="${snap.allParagraphs[i]}" 执行端="${execAll[i]}"`);
       }
     }
     if (pathOk) {
-      console.log(`  ✓ 执行端 ${execNonTable.length} 个段落与生成端 §N 完全一一对应（focus/替换等操作会落到正确段落）`);
+      console.log(`  ✓ 执行端 ${execAll.length} 个段落与生成端 §N 完全一一对应（focus/替换等操作会落到正确段落）`);
       passCount++;
     } else {
       failCount++;
     }
   }
 
-  // ── 段落测试：§N → nonTableParagraphs[N-1] ───────────────
+  // ── 段落测试：§N → allParagraphs[N-1]（平铺、含表格内段落偏移）──
   console.log('');
-  console.log('【段落测试（§N → nonTableParagraphs[N-1]，表格内段落跳过）】');
+  console.log('【段落测试（§N → allParagraphs[N-1]，含表格内段落偏移）】');
   for (const item of parsed.paragraphs) {
     const jsIndex = item.paragraphIndex - 1; // §N → items[N-1]
 
-    if (jsIndex < 0 || jsIndex >= totalNonTable) {
-      console.warn(`  ✗ §${item.paragraphIndex} → nonTable[${jsIndex}] 越界（非表格段落共 ${totalNonTable} 项）`);
+    if (jsIndex < 0 || jsIndex >= totalParas) {
+      console.warn(`  ✗ §${item.paragraphIndex} → allParagraphs[${jsIndex}] 越界（平铺段落共 ${totalParas} 项）`);
       failCount++;
       continue;
     }
 
-    const actualText = snap.nonTableParagraphs[jsIndex];
+    const actualText = snap.allParagraphs[jsIndex];
     const expectedText = item.expectedText;
 
     const normalActual = actualText.replace(/\s+/g, '');
@@ -342,21 +344,21 @@ export default async function runAlignmentTest(anchoredText?: string): Promise<v
       || (normalActual && normalExpected && (normalActual.includes(normalExpected) || normalExpected.includes(normalActual)));
 
     if (pass) {
-      console.log(`  ✓ §${item.paragraphIndex} → nonTable[${jsIndex}] "${actualText.slice(0, 50)}"`);
+      console.log(`  ✓ §${item.paragraphIndex} → allParagraphs[${jsIndex}] "${actualText.slice(0, 50)}"`);
       passCount++;
     } else {
-      console.warn(`  ✗ §${item.paragraphIndex} → nonTable[${jsIndex}]`);
+      console.warn(`  ✗ §${item.paragraphIndex} → allParagraphs[${jsIndex}]`);
       console.warn(`      期望: "${expectedText.slice(0, 80)}"`);
       console.warn(`      实际: "${actualText.slice(0, 80)}"`);
 
       // 附近 ±3 项帮助定位偏移量
-      console.warn(`      附近 nonTableParagraphs（±3）:`);
+      console.warn(`      附近 allParagraphs（±3）:`);
       for (let d = -3; d <= 3; d++) {
         const idx = jsIndex + d;
-        if (idx < 0 || idx >= totalNonTable) continue;
-        const t = snap.nonTableParagraphs[idx].slice(0, 50);
+        if (idx < 0 || idx >= totalParas) continue;
+        const t = snap.allParagraphs[idx].slice(0, 50);
         const marker = d === 0 ? ' ←' : '';
-        console.warn(`        nonTable[${idx}] "${t}"${marker}`);
+        console.warn(`        allParagraphs[${idx}] "${t}"${marker}`);
       }
       failCount++;
     }

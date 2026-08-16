@@ -19,7 +19,7 @@ RULE:
 - Avoid `Promise.all`; use serial loops for document mutations.
 
 DOCUMENT ANCHOR TO ONLYOFFICE OBJECT MAPPING:
-- Paragraph anchor `§N` maps to the Nth non-table paragraph from `doc.GetAllParagraphs().filter(...)` only if the source document map uses non-table paragraph anchors. If unsure, use all paragraphs: `doc.GetAllParagraphs()[N - 1]`.
+- Paragraph anchor `§N` maps to the Nth paragraph of `doc.GetAllParagraphs()` — the flat list that **includes paragraphs inside table cells** (table cell paragraphs occupy their own §N numbers). Always use `doc.GetAllParagraphs()[N - 1]`. Do NOT filter out table paragraphs or re-index them; the anchor numbers already account for table content.
 - Table anchor `TN` maps to `doc.GetAllTables()[N - 1]`.
 - Always validate the resolved object and throw a clear error when it cannot be found.
 

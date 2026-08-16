@@ -122,25 +122,15 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
             const doc = Api.GetDocument();
             const tables = doc.GetAllTables();
 
-            // §N 只对表格外段落计数：通过 doc.GetElement(i) 遍历【顶层块】（与生成端
-            // doc.ToJSON().content 的块结构一一对应，表格是单块、单元格段落不参与顶层计数），
-            // 过滤出 GetClassType()==='paragraph' 即得到表格外段落的活对象，顺序与生成端一致。
-            // 不用 GetAllParagraphs()——它是平铺的，与 ToJSON 的嵌套结构不对应，会导致错位。
-            const paragraphs = (function collectNonTableParagraphs(): any[] {
-              const out: any[] = [];
-              let n = 0;
-              try { n = doc.GetElementsCount(); } catch (e) { n = 0; }
-              for (let i = 0; i < n; i++) {
-                let el: any = null;
-                try { el = doc.GetElement(i); } catch (e) { el = null; }
-                if (!el) continue;
-                try {
-                  if (typeof el.GetClassType === 'function' && el.GetClassType() === 'paragraph') {
-                    out.push(el);
-                  }
-                } catch (e) { /* 忽略无法判型的块 */ }
+            // §N 与平铺段落数组一一对应（含表格内段落偏移，与生成端 convertBlocksToAnchoredText
+            // 及代码解释器按锚点取段所用 API 一致）：直接用 doc.GetAllParagraphs() 取活对象，
+            // 它是平铺的（含表格内段落、文档顺序），下标即 §N-1，与生成端编号完全对齐。
+            const paragraphs = (function collectAllParagraphs(): any[] {
+              try {
+                return doc.GetAllParagraphs() || [];
+              } catch (e) {
+                return [];
               }
-              return out;
             })();
 
             const mapAlign = (a: string) =>
