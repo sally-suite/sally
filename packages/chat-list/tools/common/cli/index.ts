@@ -22,7 +22,7 @@ export const execute: ITool = {
         }
         return `Run cli: \`${command}\``;
     },
-    description: `Execute a shell command (bash/zsh) and return stdout, stderr, and exit code.
+    description: `Execute a shell command (bash/zsh, or cmd/PowerShell on Windows) and return stdout, stderr, and exit code.
 Use this for file system operations, running scripts, installing packages, git commands, etc.
 - Commands run in a sandboxed shell environment with a configurable timeout (default 30s).
 - For security, dangerous commands like 'sudo', 'rm -rf', etc. are blocked.
@@ -39,7 +39,7 @@ Examples:
         properties: {
             command: {
                 type: 'string',
-                description: 'The shell command to execute (bash/zsh).',
+                description: 'The shell command to execute (bash/zsh, or cmd/PowerShell on Windows).',
             },
             cwd: {
                 type: 'string',

@@ -13,7 +13,7 @@
             "description": "A copilot plugin for OnlyOffice Document based on Agent.",
             "descriptionLocale": {
                 "zh": "基于 Agent 构建的 OnlyOffice 文档 Copilot 插件",
-                "en":"A copilot plugin for OnlyOffice Document based on Agent."
+                "en": "A copilot plugin for OnlyOffice Document based on Agent."
             },
             "url": "index.html",
             "icons": [
@@ -79,14 +79,13 @@
             "EditorsSupport": [
                 "{support}"
             ],
-            "isVisual": true,
-            "isModal": true,
-            "isInsideMode": true,
+            "type": "panelRight",
             "initDataType": "none",
             "initData": "",
             "isUpdateOleOnResize": true,
             "buttons": [],
             "events": [
+                "onToolbarMenuClick",
                 "onContextMenuShow",
                 "onContextMenuClick"
             ]

@@ -4,7 +4,7 @@
   "license": "MIT",
   "private": true,
   "scripts": {
-    "build": "node ./script/build-cdn.mjs",
+    "build": "rm -rf ./dist && node ./script/build-cdn.mjs",
     "mock": "NODE_ENV=development MOCK=true webpack serve --config webpack.dev.config.js --mode development --name ",
     "build:dev": "NODE_ENV=development webpack --mode development",
     "dev": "NODE_ENV=development webpack serve --mode development",

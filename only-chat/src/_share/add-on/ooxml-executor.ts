@@ -13,40 +13,7 @@ import { IDocCommand, IDocCommandResult } from 'chat-list/types/api/doc';
 import { setScope, getCurrentUserName } from './doc-utils';
 import { markToHtmlWithLatex } from 'chat-list/utils/mark';
 import { htmlToPlan } from './html-to-plan';
-import { proxyImage } from 'chat-list/utils/img';
 
-
-/**
- * 把 HTML 里的 <img> 图片链接统一转成 base64 data URL。
- *
- * markToHtmlWithLatex 产出的图片 src 可能是远程 URL（markdown 图片链接）。
- * callCommand 沙箱内 Api.CreateImage 拿不到远程资源，必须先在这里（插件侧、沙箱外）
- * 经 proxyImage 下载并转成 base64，随 htmlToPlan 生成的 plan 传入沙箱后才能直接创建图片。
- * 已经是 data:image/...;base64, 的 src 跳过。
- */
-async function inlineImagesToBase64(html: string): Promise<string> {
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(html || '', 'text/html');
-  const imgs = Array.from(doc.querySelectorAll('img'));
-  for (let i = 0; i < imgs.length; i++) {
-    const img = imgs[i] as HTMLImageElement;
-    const src = img.getAttribute('src') || '';
-    if (/^data:image\/[a-zA-Z]+;base64,/i.test(src)) continue; // 已是 base64
-    if (!src) continue;
-    try {
-      const base64Url = await proxyImage(src);
-      if (base64Url) {
-        img.setAttribute('src', base64Url);
-      } else {
-        console.warn('[only-chat] 图片转 base64 失败，保留原 src:', src);
-      }
-    } catch (e) {
-      console.warn('[only-chat] 图片转 base64 异常，保留原 src:', src, e);
-    }
-  }
-  // 只取 body 内容，避免把 <html>/<head> 包装重新塞回 plan
-  return doc.body ? doc.body.innerHTML : '';
-}
 
 /** 解析锚点：§N / Tn / §0 */
 function resolveAnchor(anchor?: string): { type: 'start' | 'paragraph' | 'table'; index: number } {
@@ -128,11 +95,11 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
       if (cmd.action === 'replace_text' || cmd.action === 'insert_element') {
         try {
           const src = cmd.action === 'replace_text' ? cmd.new_text : cmd.text;
-          let html = await markToHtmlWithLatex(src || '');
+          // proxyImages: 在 markdown->html 阶段就把远程图片转成 base64 并补全宽高
+          // （必须在 htmlToPlan 生成 plan 进入 callCommand 之前完成，否则沙箱内
+          // Api.CreateImage 拿不到远程图片资源）。
+          const html = await markToHtmlWithLatex(src || '', { proxyImages: true });
           console.log('[only-chat] markdown -> html:', html);
-          // 图片链接转 base64：必须发生在 htmlToPlan（生成 plan 进入 callCommand）之前，
-          // 否则沙箱内 Api.CreateImage 拿不到远程图片资源。
-          html = await inlineImagesToBase64(html);
           const plan = htmlToPlan(html);
           console.log('[only-chat] html -> plan:', plan);
           (cmd as any).htmlBlocks = plan.blocks;

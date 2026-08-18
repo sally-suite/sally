@@ -17,7 +17,7 @@ import { visit } from 'unist-util-visit';
 import { toHtml } from 'hast-util-to-html';
 import type { Plugin } from 'unified';
 
-import { svgAsPng } from './img';
+import { svgAsPng, proxyImage, getImgSize } from './img';
 import mermaid from 'mermaid';
 import { renderToString } from 'katex';
 // import { toPng } from 'html-to-image';
@@ -321,6 +321,75 @@ const svgToImagePlugin: Plugin<[], any> = function () {
                     })()
                 );
             }
+        });
+
+        await Promise.all(promises);
+    };
+};
+
+// 自定义 rehype 插件：把远程图片在 markdown->html 阶段就转成 base64，并补全 width/height。
+// 仅当 opts.proxyImages 为 true 时启用（ONLYOFFICE 文档导出场景）：
+//   callCommand 沙箱内 Api.CreateImage 拿不到远程资源，必须先经 proxyImage 转成 base64；
+//   已经是 data:image/...;base64, 的 src（如 svgToImagePlugin 产物）跳过。
+// 宽高处理：读取图片真实尺寸，把 width/height 补全并保持原始宽高比（超宽等比压缩到 MAX_W），
+//   避免执行端对缺失的一边退回 100px/400px 把图拉变形。
+const proxyImagePlugin: Plugin<[{ proxyImages?: boolean }], any> = function (opts) {
+    const enabled = !!opts?.proxyImages;
+    return async function transformer(tree: any) {
+        if (!enabled) return;
+        const promises: Promise<void>[] = [];
+
+        visit(tree, 'element', (node: any) => {
+            if (node.tagName !== 'img') return;
+            const props = node.properties || {};
+            const src = props.src;
+            if (typeof src !== 'string' || !src) return;
+            if (/^data:image\/[a-zA-Z]+;base64,/i.test(src)) return;
+
+            promises.push((async () => {
+                try {
+                    const b64 = await proxyImage(src);
+                    if (!b64) { console.warn('[mark] 图片转 base64 失败，保留原 src:', src); return; }
+                    props.src = b64;
+                    // 读取真实尺寸，补全 width/height 并保持原始宽高比
+                    try {
+                        const size = await getImgSize(b64);
+                        const natW = Number(size && size.width);
+                        const natH = Number(size && size.height);
+                        if (isFinite(natW) && isFinite(natH) && natW > 0 && natH > 0) {
+                            // 以「显式给出的宽度（或高度）」决定显示尺寸，另一侧按自然比例算出；
+                            // 都没给时用自然尺寸。
+                            const givenW = parseFloat(props.width);
+                            const givenH = parseFloat(props.height);
+                            let w: number;
+                            let h: number;
+                            if (isFinite(givenW) && givenW > 0) {
+                                w = givenW;
+                                h = Math.round(givenW * natH / natW);
+                            } else if (isFinite(givenH) && givenH > 0) {
+                                h = givenH;
+                                w = Math.round(givenH * natW / natH);
+                            } else {
+                                w = natW;
+                                h = natH;
+                            }
+                            // 超宽时等比缩放到最大显示宽度，避免超出页面
+                            const MAX_W = 600;
+                            if (w > MAX_W) {
+                                const r = MAX_W / w;
+                                w = MAX_W;
+                                h = Math.round(h * r);
+                            }
+                            props.width = String(w);
+                            props.height = String(h);
+                        }
+                    } catch (e) {
+                        console.warn('[mark] 计算图片实际尺寸失败，使用原宽高:', e);
+                    }
+                } catch (e) {
+                    console.warn('[mark] 图片转 base64 异常，保留原 src:', src, e);
+                }
+            })());
         });
 
         await Promise.all(promises);
@@ -665,7 +734,7 @@ export const markToHtml = async (text: string): Promise<string> => {
  * 与 markToHtml 的唯一差异：用 rehypeLatexPreserve 替换 rehypeLatexToMathml，
  * 其余富内容处理（表格样式、svg->img、代码块包裹、mermaid/drawio/echart）完全一致。
  */
-export const markToHtmlWithLatex = async (text: string): Promise<string> => {
+export const markToHtmlWithLatex = async (text: string, options?: { proxyImages?: boolean }): Promise<string> => {
     const file = await unified()
         .use(remarkParse)
         .use(remarkGfm)
@@ -692,6 +761,7 @@ export const markToHtmlWithLatex = async (text: string): Promise<string> => {
         } as any)
         .use(rehypeLatexPreserve)
         .use(svgToImagePlugin)
+        .use(proxyImagePlugin, { proxyImages: options?.proxyImages })
         .use(tableStylePlugin)
         .use(wrapCodeBlockInTable)
         .use(rehypeStringify, {

@@ -49,7 +49,7 @@ module.exports = async (env, options) => {
     mode: options.mode || "production",
     entry: {
       // polyfill: ["core-js/stable", "regenerator-runtime/runtime"],
-      // [name]: `./src/${name}/index.tsx`,
+      entry: `./src/${name}/entry.tsx`,
       [name]: ["core-js/stable", "regenerator-runtime/runtime", `./src/${name}/index.tsx`],
     },
     output: {
@@ -247,6 +247,13 @@ module.exports = async (env, options) => {
             },
           },
         ],
+      }),
+      new HtmlWebpackPlugin({
+        filename: `entry.html`,
+        template: `src/${name}/index.html`,
+        chunks: ['entry'],
+        hash: true,
+        inject: "body",
       }),
       new HtmlWebpackPlugin({
         filename: `index.html`,
