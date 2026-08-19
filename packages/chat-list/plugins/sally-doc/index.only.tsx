@@ -22,6 +22,7 @@ import ContextChat from 'chat-list/components/context-chat';
 // import DrawIo from 'chat-list/components/card-drawio'
 // import { update, getMap, getNodeOoxml } from './ooxml';
 import runAlignmentTest from './anchor';
+import { getDocMap } from 'chat-list/utils/ooxml-reader';
 
 import docApi from '@api/doc';
 // import runAlignmentTest from './anchor';
@@ -57,10 +58,10 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
 
   quickReplies = () => {
     return [
-      // {
-      //   code: 'replace_text',
-      //   name: 'Test: replace_text'
-      // },
+      {
+        code: 'replace_text',
+        name: 'Test: replace_text'
+      },
       // {
       //   code: 'apply_style',
       //   name: 'Test: apply_style'
@@ -89,10 +90,10 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
       //   code: 'replace_cell',
       //   name: 'Test: replace_cell'
       // },
-      // {
-      //   code: 'alignment_test',
-      //   name: 'Test: alignment_test'
-      // }
+      {
+        code: 'alignment_test',
+        name: 'Test: alignment_test'
+      }
     ];
   };
   onQuickReply = async (item: QuickReplyItem) => {
@@ -101,7 +102,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // 功能测试按钮，通过 code 区分不同操作
     if (item.code && item.code.startsWith('replace_text')) {
       const result = await docApi.executeCommands([
-        { action: 'replace_text', anchor: '§1', new_text: replaceRich }
+        { action: 'replace_text', anchor: '§2', new_text: replaceRich }
       ]);
       console.log('[replace_text]', result);
       return;
@@ -133,7 +134,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     }
     if (item.code && item.code === 'insert_element') {
       const result = await docApi.executeCommands([
-        { action: 'insert_element', anchor: '§1', style: 'P', text: insertRich, position: 'after' }
+        { action: 'insert_element', anchor: '§0', style: 'P', text: insertRich, position: 'after' }
       ]);
       console.log('[insert_element]', result);
       return;
@@ -222,6 +223,8 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
       return;
     }
     if (item.code && item.code === 'alignment_test') {
+      // const map = await getDocMap();
+      // console.log(map);
       // 默认：锚点对齐测试
       const result = await docApi.getDocumentContent();
       console.log(result);

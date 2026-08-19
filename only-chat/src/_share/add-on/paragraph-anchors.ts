@@ -1,15 +1,17 @@
 /**
- * 段落锚点转换（基于 GetAllParagraphs / GetAllTables 的同一来源）
+ * 段落锚点转换（基于正文顶层块 GetElementsCount/GetElement 与 GetAllTables 的同一来源）
  *
  * 背景：之前用 document.toJSON().content 来给 §N 编号，而执行端用
- * doc.GetAllParagraphs()（平铺列表、含表格内段落）来取段落对象，
+ * GetElementsCount()/GetElement()（顶层段落、不含表格内段落、不含页眉/页脚）来取段落对象，
  * 二者不对齐，导致锚点↔段落映射错位。
  *
- * 本模块统一约定（与 ooxml-converter 的 includeTableParagraphs=true 一致）：
- *   - §N 对【所有段落】计数，含表格内段落（表格内段落占用编号、但不单独输出 § 行）；
+ * 本模块统一约定：
+ *   - §N 只对【顶层段落】计数（表格内段落不占用编号，与执行端 GetElementsCount()/GetElement()
+ *     的顶层段落索引一一对应）；
  *   - Tn 单独对表格计数（n 从 1 开始，对应 GetAllTables()[n-1]）；
  *   - 通过 GetDocument 收集到的 blocks 是文档顺序，纯函数据此渲染锚点文本。
- *   - §N 与 doc.GetAllParagraphs()（平铺、含表格内段落）的索引一一对应，供执行端/代码解释器按锚点取段。
+ *   - §N 与正文顶层段落数组（GetElementsCount()/GetElement() 遍历，不含表格内段落、不含页眉/页脚）
+ *     的索引一一对应，供执行端/代码解释器按锚点取段。
  *
  * 本文件只包含【纯函数】渲染逻辑（不依赖编辑器上下文），
  * 便于单测与复用。编辑器上下文的数据收集见 doc-read.ts / ooxml-executor.ts。
@@ -131,7 +133,8 @@ function renderMathElement(n: any): string {
   if (!n || typeof n !== 'object') return '';
   switch (n.type) {
     case 'mathTxt':
-      return typeof n.value === 'number' ? toChar(n.value) : '';
+      // 11034 (⬚) 是 Word 对空白内容的占位符，这里抑制输出，避免公式里出现 ⬚ 乱码。
+      return typeof n.value === 'number' && n.value !== 11034 ? toChar(n.value) : '';
     case 'mathRun': {
       let out = '';
       for (const child of n.content || []) {
@@ -152,31 +155,82 @@ function renderMathElement(n: any): string {
       const e = renderMathContent(n.e).trim();
       return `${chr}${sub ? `_{${sub}}` : ''}${sup ? `^{${sup}}` : ''} ${e}`.trim();
     }
-    case 'supScript': {
-      const e = renderMathContent(n.e).trim();
-      const sup = renderMathContent(n.sub && n.sub.content).trim();
-      return `${e}^{${sup}}`;
-    }
+    case 'supScript':
+    case 'superScript':
     case 'subScript': {
       const e = renderMathContent(n.e).trim();
-      const sub = renderMathContent(n.sub && n.sub.content).trim();
-      return `${e}_{${sub}}`;
+      // ONLYOFFICE 模型里脚本字段/类型名不统一（superScript 用 sup，supScript/subScript 用 sub），
+      // 一律以字段为准：有 sup 视为上标 ^…，否则取 sub 视为下标 _…。
+      if (n.sup && n.sup.content) {
+        const s = renderMathContent(n.sup.content).trim();
+        return `${e}^{${s}}`;
+      }
+      const s = renderMathContent(n.sub && n.sub.content).trim();
+      return s ? `${e}_{${s}}` : e;
+    }
+    case 'subSupScript': {
+      // 上下标合体（如 C_n^k）。与 supScript 不同，subSupScript 的 sup/sub 直接是节点数组。
+      const e = renderMathContent(n.e).trim();
+      const sub = renderMathContent(n.sub).trim();
+      const sup = renderMathContent(n.sup).trim();
+      let out = e;
+      if (sub) out += `_{${sub}}`;
+      if (sup) out += `^{${sup}}`;
+      return out;
+    }
+    case 'limUpp':
+    case 'limLow': {
+      // ONLYOFFICE 用 limUpp/limLow 表示“上/下限”结构：base(e) + 上下限(limit)。
+      // 常见用法：均值的上横线（limit=‾）、收敛箭头（limit 为空占位符）、运算符上下限。
+      const base = renderMathContent(n.e).trim();
+      const limit = renderMathContent(n.limit).trim();
+      if (!limit) return base;
+      if (limit === '‾') return `\\overline{${base}}`;
+      if (limit === '‗' || limit === '_' || limit === '‿') return `\\underline{${base}}`;
+      return n.type === 'limUpp'
+        ? `\\overset{${limit}}{${base}}`
+        : `\\underset{${limit}}{${base}}`;
     }
     case 'mathFunc': {
       const name = renderMathContent(n.fName).trim();
       const arg = renderMathContent(n.e).trim();
       return `${name}(${arg})`;
     }
-    case 'radical': {
+    case 'radical':
+    case 'radSquare': {
       const e = renderMathContent(n.e).trim();
-      const deg = n.deg ? renderMathContent(n.deg.content).trim() : '';
+      // degHide 表示平方根（无开方次数），此时忽略隐藏的 deg 占位符。
+      const degHide = !!(n.radPr && n.radPr.degHide);
+      const deg = !degHide && n.deg ? renderMathContent(n.deg.content).trim() : '';
       return deg ? `\\sqrt[${deg}]{${e}}` : `\\sqrt{${e}}`;
+    }
+    case 'matrix': {
+      // ONLYOFFICE 的 matrix：mr = 行数组，每行 = 单元格数组，每格 = 节点数组。
+      // 列间用 & 分隔，行间用 \\ 分隔；外层括号由 delimiter 负责。
+      const rows = Array.isArray(n.mr) ? n.mr : [];
+      const parts = rows.map((row: any) => {
+        const cells = Array.isArray(row) ? row : [];
+        return cells.map((cell: any) => renderMathContent(cell)).join(' & ');
+      });
+      return `\\begin{matrix}${parts.join(' \\\\ ')}\\end{matrix}`;
     }
     case 'delimiter': {
       const e = renderMathContent(n.e).trim();
-      const beg = n.begChr ? toChar(n.begChr) : '';
-      const end = n.endChr ? toChar(n.endChr) : '';
-      return `${beg}${e}${end}`;
+      // ONLYOFFICE 把 begChr/endChr 放在 dPr 里（个别场景也可能直接挂在节点上），二者都兼容。
+      const pr = n.dPr || {};
+      const begChr = pr.begChr != null ? pr.begChr : n.begChr;
+      const endChr = pr.endChr != null ? pr.endChr : n.endChr;
+      // begChr/endChr 为 -1 / 0 / 空 表示该侧无定界符，LaTeX 用 \left. / \right. 表示空定界符。
+      const delimChar = (c: any): string => {
+        if (c === -1 || c === 0 || c == null) return '';
+        return typeof c === 'number' ? toChar(c) : String(c);
+      };
+      const beg = delimChar(begChr);
+      const end = delimChar(endChr);
+      // 定界符渲染为 \left…\right（自动伸缩），花括号需转义。
+      const open = beg ? (beg === '{' ? '\\left\\{' : `\\left${beg}`) : '\\left.';
+      const close = end ? (end === '}' ? '\\right\\}' : `\\right${end}`) : '\\right.';
+      return `${open}${e}${close}`;
     }
     default:
       return renderMathContent(n.content);
@@ -186,7 +240,12 @@ function renderMathElement(n: any): string {
 function renderMathContent(nodes: any[]): string {
   let out = '';
   for (const n of nodes || []) {
-    if (n && typeof n === 'object') out += renderMathElement(n);
+    if (Array.isArray(n)) {
+      // 嵌套数组（如 delimiter.e 的 [[...]]）展平后递归渲染
+      out += renderMathContent(n);
+    } else if (n && typeof n === 'object') {
+      out += renderMathElement(n);
+    }
   }
   return out;
 }
@@ -354,29 +413,6 @@ function renderTable(
 }
 
 
-/**
- * 统计表格内所有单元格的段落数。
- *
- * 用于 §N 偏移：与 ooxml-converter 的 includeTableParagraphs=true 一致——
- * 表格内段落参与 §N 计数（被编号占用，但不单独输出 § 行，表格仍以 [T1-R0|H] 渲染）。
- * 结构：table.content[]（tblRow）.content[]（tblCell）.content.content[]（paragraph），
- * 与 extractCellText 使用的结构一致。
- */
-function countTableParagraphs(table: any): number {
-  const rows = ((table && table.content) || []).filter((r: any) => r && r.type === 'tblRow');
-  let count = 0;
-  for (const row of rows) {
-    const cells = ((row && row.content) || []).filter((c: any) => c && c.type === 'tblCell');
-    for (const cell of cells) {
-      const docContent = cell && cell.content;
-      const paras = docContent && Array.isArray(docContent.content) ? docContent.content : [];
-      count += paras.filter((p: any) => p && p.type === 'paragraph').length;
-    }
-  }
-  return count;
-}
-
-
 /** 转换过程的状态 */
 interface WalkerState {
   styles: any;
@@ -425,11 +461,10 @@ export type AnchorBlock =
 /**
  * 将文档顺序的 blocks 转换为 LLM 友好的锚点文本（纯函数）。
  *
- * 编号规则（与 ooxml-converter 的 includeTableParagraphs=true 一致）：
- *   - §N 对每个【段落】递增（含空段落与表格内段落，保证 §N 与平铺段落数组一一对应），
- *     空段落不输出行但占用编号；
- *   - 表格内段落占用 §N 编号但不单独输出 § 行（表格以 [T1-R0|H] 渲染）；
- *   - Tn 对每个表格递增（n 从 1 开始）；
+ * 编号规则：
+ *   - §N 只对【顶层段落】递增（空段落不输出行但占用编号）；表格内段落不参与 §N 计数，
+ *     与执行端 GetElementsCount()/GetElement() 的顶层段落索引一一对应；
+ *   - 表格作为 Tn 整体（n 从 1 开始，以 [T1-R0|H] 渲染），单元格段落通过 Tn-Rc 引用；
  *   - 表格出现时重置列表序号状态。
  */
 export function convertBlocksToAnchoredText(
@@ -458,9 +493,8 @@ export function convertBlocksToAnchoredText(
       const tableText = renderTable(block.table, state.tableIndex + 1);
       if (tableText) out.push(tableText);
       state.tableIndex++;
-      // 表格内段落参与 §N 偏移（与 ooxml-converter 的 includeTableParagraphs=true 一致）：
-      // 表格内段落占用编号但不单独输出 § 行，保证表格后的 §N 与平铺段落数组（GetAllParagraphs）索引一一对应。
-      state.paraIndex += countTableParagraphs(block.table);
+      // 表格内段落不参与 §N 计数：§N 只数顶层段落（与执行端 GetElementsCount()/GetElement()
+      // 及 doc-read 的新编号一致）。表格作为 Tn 整体，单元格段落通过 Tn-Rc 引用。
       state.listCounter = 0;
       state.lastListTag = null;
     }

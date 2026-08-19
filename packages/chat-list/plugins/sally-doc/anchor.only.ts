@@ -7,9 +7,9 @@
  * 然后在一个 callCommand 里读取 ONLYOFFICE 文档对象（Api.GetDocument）作为“真值”，
  * 逐个校验锚点文本里的段落/表格与文档索引是否一一对齐。
  *
- * 对齐规则（与 paragraph-anchors.ts / ooxml-executor.ts 保持一致，includeTableParagraphs=true）：
- *   - §N 对【所有段落】计数，含表格内段落（表格内段落占用编号、但不单独输出 § 行），
- *     即 §N → GetAllParagraphs()[N-1]（平铺数组、含表格内段落、0-based N-1）
+ * 对齐规则（与 paragraph-anchors.ts / ooxml-executor.ts 保持一致）：
+ *   - §N 只对【顶层段落】计数（表格内段落不占用编号），
+ *     即 §N → 正文顶层段落数组[N-1]（GetElementsCount()/GetElement() 遍历，不含表格内段落、0-based N-1）
  *   - Tn 单独对表格计数，即 Tn → GetAllTables()[n-1]
  *
  * 说明：callCommand 在编辑器隔离上下文执行，无法引用模块级函数，
@@ -76,13 +76,13 @@ export function parseAnchoredText(text: string): {
 
 /**
  * 在编辑器上下文读取文档快照（真值）。
- * §N → allParagraphs[N-1]（平铺、含表格内段落，即 GetAllParagraphs()[N-1]）；Tn → tables[n-1]。
+ * §N → allParagraphs[N-1]（正文顶层段落数组，GetElementsCount()/GetElement() 遍历，不含表格内段落、不含页眉/页脚）；Tn → tables[n-1]。
  * allParagraphs 按 doc.ToJSON() 文档顺序平铺构建（顶层段落 + 表格内单元格段落，含空段落），
  * 与生成端 convertBlocksToAnchoredText 的 §N 编号一致。
  */
 function getDocumentSnapshot(): Promise<{
   totalAllParagraphs: number;
-  getAllParagraphsCount: number;
+  topLevelParagraphsCount: number;
   nonTableParagraphs: string[];
   allParagraphs: string[];
   tables: Array<{ rows: number; cols: number; cellParagraphs: string[] }>;
@@ -103,8 +103,7 @@ function getDocumentSnapshot(): Promise<{
           }
 
           // 与 doc-read.getDocumentContent 保持同一口径：按 doc.ToJSON() 的文档顺序，
-          // 顶层 content 里 type='paragraph' 即段落；表格内段落按行/单元格/段落顺序平铺进来。
-          // 所有段落（含空段落、含表格内段落）都参与 §N 计数。
+          // 顶层 content 里 type='paragraph' 即段落；§N 只数顶层段落（表格内段落不参与 §N）。
           const getText = function (para: any): string {
             let t = '';
             try {
@@ -150,24 +149,46 @@ function getDocumentSnapshot(): Promise<{
                   const paras = (docContent && Array.isArray(docContent.content)) ? docContent.content : [];
                   for (let p = 0; p < paras.length; p++) {
                     const t = getText(paras[p]);
-                    allParagraphs.push(t);          // 含空段落：参与 §N 偏移
                     if (t) cellParagraphs.push(t);  // 明细仅列非空，便于阅读
                   }
                 }
               }
+              // 表格内段落不参与 §N 计数：allParagraphs 只收顶层段落
               snapTables.push({ rows, cols, cellParagraphs });
             }
           }
 
-          // 交叉校验：ToJSON 平铺段落数（含表格内、含空）应等于 GetAllParagraphs 数量，
-          // 若不等（如含 SDT/文本框等 body 外段落）则 §N 与 GetAllParagraphs 索引可能不对齐。
-          let getAllCount = 0;
-          try { getAllCount = (docObj.GetAllParagraphs() || []).length; } catch (e) { getAllCount = -1; }
+          // 交叉校验：ToJSON 顶层段落数（不含表格内、含空）应等于 GetElementsCount/GetElement
+          // 遍历正文得到的顶层段落数，若不等（如含 SDT/文本框等 body 外段落）则 §N 索引可能不对齐。
+          let topLevelCount = 0;
+          try {
+            topLevelCount = (function collectDocParagraphs(d: any): any[] {
+              const out: any[] = [];
+              try {
+                const n = d.GetElementsCount();
+                for (let ei = 0; ei < n; ei++) {
+                  const el = d.GetElement(ei);
+                  console.log(el);
+                  if (!el) continue;
+                  let kind = '';
+                  try { kind = String((el.GetClassType && el.GetClassType()) || '').toLowerCase(); } catch (e) { kind = ''; }
+                  if (!kind) {
+                    if (el.GetRowsCount && el.GetColumnsCount && el.GetCell) kind = 'table';
+                    else if (el.AddText && el.GetText) kind = 'paragraph';
+                  }
+                  if (kind === 'paragraph') out.push(el);
+                }
+              } catch (e) {
+                try { return d.GetAllParagraphs() || []; } catch (e2) { return []; }
+              }
+              return out;
+            })(docObj).length;
+          } catch (e) { topLevelCount = -1; }
 
           // callCommand 只能返回字符串，不能返回对象
           return JSON.stringify({
             totalAllParagraphs: allParagraphs.length,
-            getAllParagraphsCount: getAllCount,
+            topLevelParagraphsCount: topLevelCount,
             nonTableParagraphs,
             allParagraphs,
             tables: snapTables,
@@ -198,9 +219,9 @@ function getDocumentSnapshot(): Promise<{
 /**
  * 复刻 ooxml-executor 的执行端解析路径（真值）。
  *
- * 生成端 doc-read 用 doc.ToJSON() 平铺编号 §N（含表格内段落）；执行端 ooxml-executor
- * 用 doc.GetAllParagraphs() 取活对象（平铺、含表格内段落、文档顺序），下标即 §N-1。
- * 本快照在 callCommand 内用同一规则收集平铺段落文本，用于校验执行端实际解析到的段落
+ * 生成端 doc-read 用 doc.ToJSON() 编号 §N（只数顶层段落）；执行端 ooxml-executor
+ * 用 GetElementsCount()/GetElement() 取正文顶层活对象（不含表格内段落、不含页眉/页脚），下标即 §N-1。
+ * 本快照在 callCommand 内用同一规则收集顶层段落文本，用于校验执行端实际解析到的段落
  * 与生成端 §N 一一对应。
  */
 function getExecutorSnapshot(): Promise<{
@@ -212,7 +233,8 @@ function getExecutorSnapshot(): Promise<{
         () => {
           const docObj = Api.GetDocument();
 
-          // 与 ooxml-executor 一致：用 doc.GetAllParagraphs() 平铺取活对象（含表格内段落、文档顺序）。
+          // 与 ooxml-executor 一致：用 GetElementsCount()/GetElement() 取正文顶层段落
+          // （不含表格内段落、不含页眉/页脚），下标即 §N-1。
           const getLiveText = function (p: any): string {
             try {
               return (p && typeof p.GetText === 'function' ? (p.GetText() || '') : '').trim();
@@ -221,7 +243,27 @@ function getExecutorSnapshot(): Promise<{
 
           const allParagraphsText: string[] = [];
           try {
-            const all = docObj.GetAllParagraphs() || [];
+            const all = (function collectDocParagraphs(d: any): any[] {
+              const out: any[] = [];
+              try {
+                const n = d.GetElementsCount();
+                for (let ei = 0; ei < n; ei++) {
+                  const el = d.GetElement(ei);
+                  if (!el) continue;
+                  let kind = '';
+                  try { kind = String((el.GetClassType && el.GetClassType()) || '').toLowerCase(); } catch (e) { kind = ''; }
+                  if (!kind) {
+                    if (el.GetRowsCount && el.GetColumnsCount && el.GetCell) kind = 'table';
+                    else if (el.AddText && el.GetText) kind = 'paragraph';
+                  }
+                  if (kind === 'paragraph') out.push(el);
+                }
+              } catch (e) {
+                try { return d.GetAllParagraphs() || []; } catch (e2) { return []; }
+              }
+              return out;
+            })(docObj);
+            console.log('[only-chat] top-level paragraphs count:', all.length);
             for (let i = 0; i < all.length; i++) allParagraphsText.push(getLiveText(all[i]));
           } catch (e) { /* 忽略 */ }
 
@@ -255,10 +297,13 @@ function getExecutorSnapshot(): Promise<{
  */
 export default async function runAlignmentTest(anchoredText?: string): Promise<void> {
   const text = anchoredText != null ? anchoredText : await doc.getDocumentContent();
+
   if (!text) {
     console.error('未能获取文档锚点文本（doc.getDocumentContent() 返回空）。');
     return;
   }
+
+  console.log(text);
 
   const parsed = parseAnchoredText(text);
 
@@ -269,19 +314,19 @@ export default async function runAlignmentTest(anchoredText?: string): Promise<v
   console.log('='.repeat(60));
 
   const snap = await getDocumentSnapshot();
-  const totalParas = snap.totalAllParagraphs; // 平铺段落总数（含表格内、含空段）= §N 上限
-  const totalNonTable = snap.nonTableParagraphs.length; // 非表格段落（用于信息展示）
+  const totalParas = snap.totalAllParagraphs; // 顶层段落总数（含空段）= §N 上限
+  const totalNonTable = snap.nonTableParagraphs.length; // 顶层段落（§N 只数顶层段落，故与 totalParas 相同）
   const totalTables = snap.tables.length;
 
-  console.log(`ONLYOFFICE 文档：平铺段落共 ${totalParas} 项（含表格内），非表格段落 ${totalNonTable} 项，GetAllTables 共 ${totalTables} 个`);
-  if (snap.getAllParagraphsCount >= 0 && snap.getAllParagraphsCount !== totalParas) {
-    console.warn(`  ⚠ ToJSON 平铺段落数(${totalParas}) ≠ GetAllParagraphs 数量(${snap.getAllParagraphsCount})，可能存在 SDT/文本框等 body 外段落，§N 对齐需人工确认`);
+  console.log(`ONLYOFFICE 文档：顶层段落共 ${totalParas} 项，表格 ${totalTables} 个（表格内段落不参与 §N 计数）`);
+  if (snap.topLevelParagraphsCount >= 0 && snap.topLevelParagraphsCount !== totalParas) {
+    console.warn(`  ⚠ ToJSON 顶层段落数(${totalParas}) ≠ 正文顶层段落数(${snap.topLevelParagraphsCount})，可能存在 SDT/文本框等 body 外段落，§N 对齐需人工确认`);
   }
 
   // ── 打印表格内段落明细，帮助排查偏移 ──────────────────────
   if (totalTables > 0) {
     console.log('');
-    console.log('【表格内段落明细（用于核查 §N 偏移）】');
+    console.log('【表格内段落明细（表格内段落不参与 §N，仅供核查表格内容）】');
     for (let tIdx = 0; tIdx < totalTables; tIdx++) {
       const texts = snap.tables[tIdx].cellParagraphs;
       console.log(`  tables[${tIdx}]：${snap.tables[tIdx].rows}x${snap.tables[tIdx].cols}，内含 ${texts.length} 个段落`);
@@ -295,15 +340,15 @@ export default async function runAlignmentTest(anchoredText?: string): Promise<v
   let failCount = 0;
 
   // ── 执行端解析路径校验 ────────────────────────────────────
-  // 生成端(doc-read)用 ToJSON 平铺编号 §N，执行端(ooxml-executor)用 GetAllParagraphs()
-  // 取活对象。二者必须解析到同一平铺段落序列，否则可能出现“锚点文本正确、但 focus
+  // 生成端(doc-read)用 ToJSON 顶层段落编号 §N，执行端(ooxml-executor)用 GetElementsCount()/GetElement()
+  // 取正文顶层活对象。二者必须解析到同一顶层段落序列，否则可能出现“锚点文本正确、但 focus
   // 等操作落到表格里”的假对齐。
   console.log('');
-  console.log('【执行端解析路径校验（GetAllParagraphs 重建 vs 生成端 ToJSON 平铺）】');
+  console.log('【执行端解析路径校验（GetElementsCount/GetElement 重建 vs 生成端 ToJSON 顶层段落）】');
   const execSnap = await getExecutorSnapshot();
   const execAll = execSnap.allParagraphsText || [];
   if (execAll.length !== totalParas) {
-    console.warn(`  ✗ 执行端平铺段落数(${execAll.length}) ≠ 生成端(${totalParas})`);
+    console.warn(`  ✗ 执行端顶层段落数(${execAll.length}) ≠ 生成端(${totalParas})`);
     failCount++;
   } else {
     let pathOk = true;
@@ -323,14 +368,14 @@ export default async function runAlignmentTest(anchoredText?: string): Promise<v
     }
   }
 
-  // ── 段落测试：§N → allParagraphs[N-1]（平铺、含表格内段落偏移）──
+  // ── 段落测试：§N → allParagraphs[N-1]（顶层段落）──
   console.log('');
-  console.log('【段落测试（§N → allParagraphs[N-1]，含表格内段落偏移）】');
+  console.log('【段落测试（§N → allParagraphs[N-1]，只数顶层段落）】');
   for (const item of parsed.paragraphs) {
     const jsIndex = item.paragraphIndex - 1; // §N → items[N-1]
 
     if (jsIndex < 0 || jsIndex >= totalParas) {
-      console.warn(`  ✗ §${item.paragraphIndex} → allParagraphs[${jsIndex}] 越界（平铺段落共 ${totalParas} 项）`);
+      console.warn(`  ✗ §${item.paragraphIndex} → allParagraphs[${jsIndex}] 越界（顶层段落共 ${totalParas} 项）`);
       failCount++;
       continue;
     }

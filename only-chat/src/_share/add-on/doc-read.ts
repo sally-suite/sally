@@ -49,9 +49,9 @@ export const getSelectedImageInfo = async (): Promise<{ title: string; descripti
 /**
  * 通过 callCommand 在编辑器上下文收集锚点数据。
  *
- * 统一约定（与 ooxml-converter 的 includeTableParagraphs=true 一致）：
- *   - §N 对【所有段落】计数，含表格内段落（表格内段落占用编号、但不单独输出 § 行，
- *     由 convertBlocksToAnchoredText 在表格块处计入 §N 偏移）；
+ * 统一约定：
+ *   - §N 只对【顶层段落】计数（表格内段落不占用编号，与执行端 GetElementsCount()/GetElement()
+ *     的顶层段落索引一一对应）；
  *   - 按文档顺序产出 blocks（顶层段落 / 表格，表格为单块）；
  *   - styles / numbering 仅作为样式/列表解析的查表，不参与 §N 计数。
  *
@@ -63,7 +63,29 @@ function getAnchoredData(): Promise<{ styles: any; numbering: any; blocks: Ancho
       (window as any).Asc.plugin.callCommand(
         () => {
           const doc = Api.GetDocument();
-          const all = doc.GetAllParagraphs() || [];
+          // §N 只统计正文【顶层段落】（GetElementsCount()/GetElement() 直接返回的段落）；表格内段落
+          // 不参与，故遇表格直接跳过。避开 GetAllParagraphs 会把页眉/页脚段落排到最前的
+          // 问题（与 ooxml-executor 一致）。
+          const all = (function collectDocParagraphs(d: any): any[] {
+            const out: any[] = [];
+            try {
+              const n = d.GetElementsCount();
+              for (let ei = 0; ei < n; ei++) {
+                const el = d.GetElement(ei);
+                if (!el) continue;
+                let kind = '';
+                try { kind = String((el.GetClassType && el.GetClassType()) || '').toLowerCase(); } catch (e) { kind = ''; }
+                if (!kind) {
+                  if (el.GetRowsCount && el.GetColumnsCount && el.GetCell) kind = 'table';
+                  else if (el.AddText && el.GetText) kind = 'paragraph';
+                }
+                if (kind === 'paragraph') out.push(el);
+              }
+            } catch (e) {
+              try { return d.GetAllParagraphs() || []; } catch (e2) { return []; }
+            }
+            return out;
+          })(doc);
           const tables = doc.GetAllTables() || [];
           console.log(doc.ToJSON());
 
@@ -97,42 +119,23 @@ function getAnchoredData(): Promise<{ styles: any; numbering: any; blocks: Ancho
           const samplePara = content.find(function (it: any) { return it && it.type === 'paragraph'; }) || null;
           const sampleContentLen = samplePara && Array.isArray(samplePara.content) ? samplePara.content.length : -1;
 
-          // §N 编号包含表格内段落（与 includeTableParagraphs=true 一致）：统计 ToJSON 内容中的
-          // 段落总数（顶层段落 + 表格内单元格段落），应与 doc.GetAllParagraphs() 的平铺数量一致，
-          // 据此校验 §N 与 GetAllParagraphs 索引是否对齐。
-          const countTableParagraphsInJson = function (table: any): number {
-            const rows = (table && table.content || []).filter(function (r: any) { return r && r.type === 'tblRow'; });
-            let c = 0;
-            for (let ri = 0; ri < rows.length; ri++) {
-              const cells = (rows[ri].content || []).filter(function (cc: any) { return cc && cc.type === 'tblCell'; });
-              for (let ci = 0; ci < cells.length; ci++) {
-                const dc = cells[ci].content;
-                const paras = dc && Array.isArray(dc.content) ? dc.content : [];
-                c += paras.filter(function (p: any) { return p && p.type === 'paragraph'; }).length;
-              }
-            }
-            return c;
-          };
-          let paraCountWithTable = paraCount;
-          for (let bi = 0; bi < content.length; bi++) {
-            const it = content[bi];
-            if (it && it.type === 'table') paraCountWithTable += countTableParagraphsInJson(it);
-          }
-          if (paraCountWithTable !== all.length) {
+          // §N 只数顶层段落（不含表格内段落，与执行端 GetElementsCount()/GetElement() 一致）：
+          // 统计 ToJSON 内容中的顶层段落数，应与 GetElementsCount()/GetElement() 遍历正文得到的
+          // 顶层段落数一致，据此校验 §N 与顶层段落索引是否对齐。
+          if (paraCount !== all.length) {
             console.warn(
-              '[doc-read] §N 计数(含表格内段落)=%d 与 GetAllParagraphs 数量=%d 不一致，可能存在 SDT/文本框等 body 外段落，需检查锚点↔段落对齐',
-              paraCountWithTable,
+              '[doc-read] §N 计数(顶层段落)=%d 与正文顶层段落数=%d 不一致，可能存在 SDT/文本框等 body 外段落，需检查锚点↔段落对齐',
+              paraCount,
               all.length
             );
           }
           console.log(
-            '[doc-read] callCommand 收集完成: all=%d tables=%d content=%d (paragraph=%d table=%d, §N含表格内=%d) stylesKeys=%d numberingKeys=%d | 样例段落 contentLen=%d',
+            '[doc-read] callCommand 收集完成: all=%d tables=%d content=%d (paragraph=%d table=%d) stylesKeys=%d numberingKeys=%d | 样例段落 contentLen=%d',
             all.length,
             tables.length,
             content.length,
             paraCount,
             tableCount,
-            paraCountWithTable,
             Object.keys(styles || {}).length,
             Object.keys(numbering || {}).length,
             sampleContentLen
@@ -194,9 +197,10 @@ function getAnchoredData(): Promise<{ styles: any; numbering: any; blocks: Ancho
 /**
  * 获取文档全文内容（LLM 友好的锚点文本）。
  *
- * 统一约定（与 ooxml-converter 的 includeTableParagraphs=true 一致）：
- *   - §N 对【所有段落】计数，含表格内段落（表格内段落占用编号、但不单独输出 § 行），
- *     保证 §N 与 doc.GetAllParagraphs()（平铺、含表格内段落）的索引一一对应；
+ * 统一约定：
+ *   - §N 只对【顶层段落】计数（表格内段落不占用编号、不单独输出 § 行），
+ *     保证 §N 与正文顶层段落数组（GetElementsCount()/GetElement() 遍历，不含表格内段落、不含页眉/页脚）
+ *     的索引一一对应；
  *   - Tn 单独对表格计数。
  */
 export const getDocumentContent = async (): Promise<string> => {

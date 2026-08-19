@@ -233,7 +233,7 @@ export default React.memo(function CardReview(
 
             <CardFooter className="p-3 pt-0 flex justify-end items-center gap-2">
               {
-                (platform == 'office' || platform == 'wps') && (
+                (platform == 'office' || platform == 'wps'|| platform == 'only') && (
                   <Button
                     variant="outline"
                     size="sm"

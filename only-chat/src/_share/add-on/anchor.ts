@@ -89,28 +89,30 @@ function getDocumentSnapshot(): Promise<{
       (window as any).Asc.plugin.callCommand(
         () => {
           const docObj = Api.GetDocument();
-          const all = docObj.GetAllParagraphs() || [];
-          const tables = docObj.GetAllTables() || [];
-
-          // 识别表格内段落：all[i] 所属表格下标（-1 = 不在表格内）
-          const tableIndexOf = new Array(all.length).fill(-1);
-          for (let i = 0; i < tables.length; i++) {
-            let cells: any[] = [];
-            try { cells = tables[i].GetAllCells() || []; } catch (e) { cells = []; }
-            for (let cj = 0; cj < cells.length; cj++) {
-              const cell = cells[cj];
-              let ps: any[] = [];
-              try {
-                const content = cell.GetContent();
-                ps = (content && content.GetAllParagraphs()) || [];
-              } catch (e) { ps = []; }
-              for (let pj = 0; pj < ps.length; pj++) {
-                const p = ps[pj];
-                const idx = all.indexOf(p);
-                if (idx >= 0) tableIndexOf[idx] = i;
+          // §N 只统计正文【顶层段落】（GetElementsCount()/GetElement() 直接返回的段落）；表格内段落
+          // 不参与，故遇表格直接跳过。避开 GetAllParagraphs 会把页眉/页脚段落排到最前的
+          // 问题（与 ooxml-executor 一致）。
+          const all = (function collectDocParagraphs(d: any): any[] {
+            const out: any[] = [];
+            try {
+              const n = d.GetElementsCount();
+              for (let ei = 0; ei < n; ei++) {
+                const el = d.GetElement(ei);
+                if (!el) continue;
+                let kind = '';
+                try { kind = String((el.GetClassType && el.GetClassType()) || '').toLowerCase(); } catch (e) { kind = ''; }
+                if (!kind) {
+                  if (el.GetRowsCount && el.GetColumnsCount && el.GetCell) kind = 'table';
+                  else if (el.AddText && el.GetText) kind = 'paragraph';
+                }
+                if (kind === 'paragraph') out.push(el);
               }
+            } catch (e) {
+              try { return d.GetAllParagraphs() || []; } catch (e2) { return []; }
             }
-          }
+            return out;
+          })(docObj);
+          const tables = docObj.GetAllTables() || [];
 
           const getText = function (p: any): string {
             let t = '';
@@ -118,11 +120,12 @@ function getDocumentSnapshot(): Promise<{
             return t.trim();
           };
 
+          // §N 只数顶层段落：all 即顶层段落数组（不含表格内段落），因此全部都是非表格段落。
           const nonTableParagraphs: string[] = [];
           const allParagraphs: string[] = [];
           for (let i = 0; i < all.length; i++) {
             allParagraphs.push(getText(all[i]));
-            if (tableIndexOf[i] < 0) nonTableParagraphs.push(getText(all[i]));
+            nonTableParagraphs.push(getText(all[i]));
           }
 
           const snapTables = tables.map(function (t: any) {
@@ -150,7 +153,24 @@ function getDocumentSnapshot(): Promise<{
               let ps: any[] = [];
               try {
                 const content = cell.GetContent();
-                ps = (content && content.GetAllParagraphs()) || [];
+                // 用 GetElementsCount()/GetElement() 遍历单元格内容段落，避开 GetAllParagraphs
+                // 受页眉/页脚影响的边界问题（与 ooxml-executor 一致）。
+                ps = (function collectContentParagraphs(c: any): any[] {
+                  const o: any[] = [];
+                  if (!c) return o;
+                  try {
+                    const cn = c.GetElementsCount ? c.GetElementsCount() : 0;
+                    for (let pi = 0; pi < cn; pi++) {
+                      const el = c.GetElement(pi);
+                      if (!el) continue;
+                      let kind = '';
+                      try { kind = String((el.GetClassType && el.GetClassType()) || '').toLowerCase(); } catch (e) { kind = ''; }
+                      if (!kind && el.AddText && el.GetText) kind = 'paragraph';
+                      if (kind === 'paragraph') o.push(el);
+                    }
+                  } catch (e) { /* 忽略 */ }
+                  return o;
+                })(content);
               } catch (e) { ps = []; }
               for (let pm = 0; pm < ps.length; pm++) cellParagraphs.push(getText(ps[pm]));
             }

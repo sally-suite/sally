@@ -41,7 +41,7 @@ function isBoldWeight(weight?: string): boolean {
 /** 对单个段落应用基础文字样式 */
 function applyParagraphTextStyle(p: any, opts: Partial<ParagraphStyle>) {
   if (opts.fontSize != null) p.SetFontSize(ptToHalfPoints(opts.fontSize));
-  if (opts.fontFamily) p.SetFontName(opts.fontFamily);
+  if (opts.fontFamily) p.SetFontFamily(opts.fontFamily);
   if (opts.fontWeight) p.SetBold(isBoldWeight(opts.fontWeight));
   if (opts.color) p.SetColor(normalizeColor(opts.color));
   if (opts.textAlignment) p.SetJc(mapAlignment(opts.textAlignment));
@@ -64,7 +64,30 @@ export const setTitleStyle = async (headerText: string, options: TitleStyleOptio
   setScope({ headerText, options });
   await runCommand(() => {
     const doc = Api.GetDocument();
-    const paragraphs = doc.GetAllParagraphs();
+    // §N 只统计正文【顶层段落】（GetElementsCount()/GetElement() 直接返回的段落）；表格内段落
+    // 不参与，故遇表格直接跳过。避开 GetAllParagraphs 会把页眉/页脚段落排到最前的
+    // 问题（与 ooxml-executor 一致）。
+    const collectDocParagraphs = function (d: any): any[] {
+      const out: any[] = [];
+      try {
+        const n = d.GetElementsCount();
+        for (let ei = 0; ei < n; ei++) {
+          const el = d.GetElement(ei);
+          if (!el) continue;
+          let kind = '';
+          try { kind = String((el.GetClassType && el.GetClassType()) || '').toLowerCase(); } catch (e) { kind = ''; }
+          if (!kind) {
+            if (el.GetRowsCount && el.GetColumnsCount && el.GetCell) kind = 'table';
+            else if (el.AddText && el.GetText) kind = 'paragraph';
+          }
+          if (kind === 'paragraph') out.push(el);
+        }
+      } catch (e) {
+        try { return d.GetAllParagraphs() || []; } catch (e2) { return []; }
+      }
+      return out;
+    };
+    const paragraphs = collectDocParagraphs(doc);
     paragraphs.forEach((p: any) => {
       const text = p.GetText() || '';
       if (!headerText || text.trim() === headerText.trim()) {
@@ -81,7 +104,30 @@ export const setParagraphStyle = async (options: ParagraphStyle): Promise<void> 
   setScope({ options });
   await runCommand(() => {
     const doc = Api.GetDocument();
-    const paragraphs = doc.GetAllParagraphs();
+    // §N 只统计正文【顶层段落】（GetElementsCount()/GetElement() 直接返回的段落）；表格内段落
+    // 不参与，故遇表格直接跳过。避开 GetAllParagraphs 会把页眉/页脚段落排到最前的
+    // 问题（与 ooxml-executor 一致）。
+    const collectDocParagraphs = function (d: any): any[] {
+      const out: any[] = [];
+      try {
+        const n = d.GetElementsCount();
+        for (let ei = 0; ei < n; ei++) {
+          const el = d.GetElement(ei);
+          if (!el) continue;
+          let kind = '';
+          try { kind = String((el.GetClassType && el.GetClassType()) || '').toLowerCase(); } catch (e) { kind = ''; }
+          if (!kind) {
+            if (el.GetRowsCount && el.GetColumnsCount && el.GetCell) kind = 'table';
+            else if (el.AddText && el.GetText) kind = 'paragraph';
+          }
+          if (kind === 'paragraph') out.push(el);
+        }
+      } catch (e) {
+        try { return d.GetAllParagraphs() || []; } catch (e2) { return []; }
+      }
+      return out;
+    };
+    const paragraphs = collectDocParagraphs(doc);
     paragraphs.forEach((p: any) => {
       const text = p.GetText() || '';
       if (Asc.scope.options.skipEmptyParagraphs && !text.trim()) return;
@@ -106,7 +152,24 @@ export const setTableStyle = async (options: TableStyle): Promise<void> => {
           for (let c = 0; c < cols; c++) {
             const cell = table.GetCell(r, c);
             const content = cell.GetContent();
-            const paras = content.GetAllParagraphs();
+            // 用 GetElementsCount()/GetElement() 遍历单元格内容段落，避开 GetAllParagraphs
+            // 受页眉/页脚影响的边界问题（与 ooxml-executor 一致）。
+            const paras = (function collectContentParagraphs(c: any): any[] {
+              const o: any[] = [];
+              if (!c) return o;
+              try {
+                const cn = c.GetElementsCount ? c.GetElementsCount() : 0;
+                for (let pi = 0; pi < cn; pi++) {
+                  const el = c.GetElement(pi);
+                  if (!el) continue;
+                  let kind = '';
+                  try { kind = String((el.GetClassType && el.GetClassType()) || '').toLowerCase(); } catch (e) { kind = ''; }
+                  if (!kind && el.AddText && el.GetText) kind = 'paragraph';
+                  if (kind === 'paragraph') o.push(el);
+                }
+              } catch (e) { /* 忽略 */ }
+              return o;
+            })(content);
             paras.forEach((p: any) => applyParagraphTextStyle(p, Asc.scope.options));
           }
         }
@@ -127,7 +190,30 @@ export const setListStyle = async (options: ListStyle): Promise<void> => {
   setScope({ options });
   await runCommand(() => {
     const doc = Api.GetDocument();
-    const paragraphs = doc.GetAllParagraphs();
+    // §N 只统计正文【顶层段落】（GetElementsCount()/GetElement() 直接返回的段落）；表格内段落
+    // 不参与，故遇表格直接跳过。避开 GetAllParagraphs 会把页眉/页脚段落排到最前的
+    // 问题（与 ooxml-executor 一致）。
+    const collectDocParagraphs = function (d: any): any[] {
+      const out: any[] = [];
+      try {
+        const n = d.GetElementsCount();
+        for (let ei = 0; ei < n; ei++) {
+          const el = d.GetElement(ei);
+          if (!el) continue;
+          let kind = '';
+          try { kind = String((el.GetClassType && el.GetClassType()) || '').toLowerCase(); } catch (e) { kind = ''; }
+          if (!kind) {
+            if (el.GetRowsCount && el.GetColumnsCount && el.GetCell) kind = 'table';
+            else if (el.AddText && el.GetText) kind = 'paragraph';
+          }
+          if (kind === 'paragraph') out.push(el);
+        }
+      } catch (e) {
+        try { return d.GetAllParagraphs() || []; } catch (e2) { return []; }
+      }
+      return out;
+    };
+    const paragraphs = collectDocParagraphs(doc);
     paragraphs.forEach((p: any) => {
       applyParagraphTextStyle(p, Asc.scope.options);
       if (Asc.scope.options.leftIndent != null) {
