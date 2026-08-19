@@ -1,11 +1,12 @@
 import { FastifyInstance } from 'fastify';
-import { exec, execSync, spawn } from 'child_process';
+import { exec, execFile, execSync, spawn } from 'child_process';
 import { accessSync, constants, realpathSync } from 'fs';
 import { delimiter, join } from 'path';
 import { promisify } from 'util';
 import * as iconv from 'iconv-lite';
 
 const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 const systemNodeCandidates =
   process.platform === 'win32'
     ? [
@@ -131,6 +132,25 @@ function buildShellInvocation(command: string): { cmd: string; args: string[] } 
 }
 
 /**
+ * Standard Windows system directories that must always be on PATH.
+ *
+ * When an Electron desktop app is launched by double-clicking its icon,
+ * the process may inherit a minimal PATH that omits System32. Built-in
+ * tools like chcp and reg live in System32, so without these entries
+ * subprocesses would fail with "not recognized as an internal or external
+ * command".
+ */
+function windowsSystemPaths(): string[] {
+  const systemRoot = process.env.SystemRoot || 'C:\\Windows';
+  return [
+    join(systemRoot, 'System32'),
+    systemRoot,
+    join(systemRoot, 'System32', 'Wbem'),
+    join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0'),
+  ];
+}
+
+/**
  * Read the latest user-level PATH from the Windows registry.
  * Install scripts (e.g. `irm | iex`) typically write to
  * HKCU\Environment\Path via [Environment]::SetEnvironmentVariable().
@@ -138,20 +158,43 @@ function buildShellInvocation(command: string): { cmd: string; args: string[] } 
  * so we query the registry on every invocation to ensure newly
  * installed CLI tools are immediately available.
  */
+// TTL cache for the registry PATH reads below. Without this, every single
+// /exec or /stream request would spawn a synchronous `reg.exe` child process
+// (blocking the Node event loop) twice per request. 10s keeps freshly
+// installed CLI tools available quickly while avoiding that per-request cost.
+const PATH_CACHE_TTL_MS = 10_000;
+interface TtlCacheEntry {
+  value: string;
+  expiresAt: number;
+}
+let cachedUserPathEntry: TtlCacheEntry | null = null;
+let cachedSystemPathEntry: TtlCacheEntry | null = null;
+
 function readWindowsUserPath(): string {
+  const now = Date.now();
+  if (cachedUserPathEntry && cachedUserPathEntry.expiresAt > now) {
+    return cachedUserPathEntry.value;
+  }
+  let value = '';
   try {
-    const out = execSync('reg query "HKCU\\Environment" /v Path', {
+    // Use an absolute path to reg.exe so the query never depends on PATH,
+    // which may be incomplete when the app is launched by double-click.
+    const reg = quoteShellArg(
+      join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'reg.exe'),
+    );
+    const out = execSync(`${reg} query "HKCU\\Environment" /v Path`, {
       encoding: 'utf8',
       stdio: ['pipe', 'pipe', 'ignore'],
     });
     const m = out.match(/Path\s+REG_(?:SZ|EXPAND_SZ)\s+([^\r\n]+)/);
     if (m && m[1].trim()) {
-      return m[1].trim();
+      value = m[1].trim();
     }
   } catch {
     // Registry read failed — fall through to system-level PATH
   }
-  return '';
+  cachedUserPathEntry = { value, expiresAt: now + PATH_CACHE_TTL_MS };
+  return value;
 }
 
 /**
@@ -159,19 +202,28 @@ function readWindowsUserPath(): string {
  * Covers tools installed for all users (e.g. via elevated installers).
  */
 function readWindowsSystemPath(): string {
+  const now = Date.now();
+  if (cachedSystemPathEntry && cachedSystemPathEntry.expiresAt > now) {
+    return cachedSystemPathEntry.value;
+  }
+  let value = '';
   try {
+    const reg = quoteShellArg(
+      join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'reg.exe'),
+    );
     const out = execSync(
-      'reg query "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment" /v Path',
+      `${reg} query "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment" /v Path`,
       { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] },
     );
     const m = out.match(/Path\s+REG_(?:SZ|EXPAND_SZ)\s+([^\r\n]+)/);
     if (m && m[1].trim()) {
-      return m[1].trim();
+      value = m[1].trim();
     }
   } catch {
     // Registry read failed — fall through
   }
-  return '';
+  cachedSystemPathEntry = { value, expiresAt: now + PATH_CACHE_TTL_MS };
+  return value;
 }
 
 /**
@@ -205,6 +257,17 @@ function getEncodingEnv(): Record<string, string> {
     const existingParts = (env.PATH || '').split(';').filter(Boolean);
     const existingLower = new Set(existingParts.map((p) => p.toLowerCase()));
 
+    // Ensure standard system directories are always on PATH. When the
+    // Electron app is launched by double-click, the inherited PATH may
+    // omit System32 — without it, built-in tools like chcp/reg would be
+    // "not found" inside subprocesses.
+    for (const sysPath of windowsSystemPaths()) {
+      if (!existingLower.has(sysPath.toLowerCase())) {
+        existingParts.unshift(sysPath);
+        existingLower.add(sysPath.toLowerCase());
+      }
+    }
+
     // System-level PATH first (higher priority), then user-level PATH
     for (const regPath of [readWindowsSystemPath(), readWindowsUserPath()]) {
       if (!regPath) continue;
@@ -222,10 +285,48 @@ function getEncodingEnv(): Record<string, string> {
   return env;
 }
 
+let cachedChcpCommand: string | null | undefined;
+
+/**
+ * Locate chcp.com / chcp.exe by absolute path in System32.
+ *
+ * Uses an absolute path so execution never depends on the subprocess
+ * inheriting a complete PATH (an Electron desktop app launched by
+ * double-click may omit System32).
+ *
+ * Returns null when the host has no chcp at all (stripped-down Windows /
+ * Nano Server), in which case the caller skips the UTF-8 code-page prefix
+ * and relies on env vars plus the ANSI decode fallback instead. The result
+ * is cached for the process lifetime.
+ */
+function resolveChcpCommand(): string | null {
+  if (cachedChcpCommand !== undefined) {
+    return cachedChcpCommand;
+  }
+  cachedChcpCommand = null;
+  if (process.platform === 'win32') {
+    const systemRoot = process.env.SystemRoot || 'C:\\Windows';
+    const system32 = join(systemRoot, 'System32');
+    for (const name of ['chcp.com', 'chcp.exe']) {
+      const candidate = join(system32, name);
+      if (isExecutable(candidate)) {
+        cachedChcpCommand = quoteShellArg(candidate);
+        break;
+      }
+    }
+  }
+  return cachedChcpCommand;
+}
+
 /**
  * On Windows, prepend a `chcp 65001` command so that shell-built-in commands
  * (cmd.exe) use UTF-8 instead of the system default GBK/CP936.
  * `> nul` suppresses the "Active code page: 65001" banner.
+ *
+ * Graceful degradation:
+ * - chcp missing  → prefix is skipped, the original command runs as-is.
+ * - chcp present  → invoked by absolute path (no PATH dependency).
+ * - chcp fails    → `&` (not `&&`) ensures the original command still runs.
  */
 function prependWindowsUtf8(command: string): string {
   if (process.platform !== 'win32') {
@@ -235,7 +336,100 @@ function prependWindowsUtf8(command: string): string {
   if (/^node\b/.test(command.trim())) {
     return command;
   }
-  return `chcp 65001 > nul && ${command}`;
+
+  const chcp = resolveChcpCommand();
+  if (!chcp) {
+    // No chcp available on this system — run the command directly. UTF-8
+    // is still encouraged via PYTHONUTF8/LANG env vars, and output decoding
+    // falls back to the ANSI code page automatically.
+    return command;
+  }
+
+  // Absolute path + `&` so a chcp failure never blocks the real command.
+  return `${chcp} 65001 > nul & ${command}`;
+}
+
+/**
+ * Locate PowerShell 7+ (pwsh.exe), if installed.
+ *
+ * PowerShell 7+ defaults its console input/output encoding to UTF-8 on
+ * Windows (unlike Windows PowerShell 5.1 / cmd.exe, which default to the
+ * system ANSI/OEM code page). When available, routing shell-mode commands
+ * through pwsh avoids the whole chcp/code-page dance entirely and is the
+ * more modern, robust option.
+ *
+ * Caveat: pwsh parses `-Command` as PowerShell syntax, not cmd.exe syntax.
+ * Commands like running node/npm/python/git work identically either way,
+ * and PowerShell 7+ also understands `&&` / `||` chaining — but cmd-only
+ * syntax (`%VAR%`, `set X=1`, `dir /b`) behaves differently under pwsh.
+ * Flip PREFER_PWSH_ON_WINDOWS to false to always use cmd.exe + chcp instead.
+ */
+let cachedPwshCommand: string | null | undefined;
+
+function resolvePwshCommand(): string | null {
+  if (cachedPwshCommand !== undefined) return cachedPwshCommand;
+  cachedPwshCommand = null;
+  if (process.platform === 'win32') {
+    const programFiles = process.env.ProgramFiles || 'C:\\Program Files';
+    const candidates = [
+      join(programFiles, 'PowerShell', '7', 'pwsh.exe'),
+      join(programFiles, 'PowerShell', '7-preview', 'pwsh.exe'),
+      ...(process.env.PATH || '')
+        .split(delimiter)
+        .filter(Boolean)
+        .map((dir) => join(dir, 'pwsh.exe')),
+    ];
+    for (const candidate of candidates) {
+      if (isExecutable(candidate)) {
+        cachedPwshCommand = candidate;
+        break;
+      }
+    }
+  }
+  return cachedPwshCommand;
+}
+
+const PREFER_PWSH_ON_WINDOWS = true;
+
+/**
+ * PowerShell 7's own text layer defaults to UTF-8, but that does not
+ * guarantee [Console]::OutputEncoding is UTF-8 when pwsh is launched
+ * non-interactively with redirected stdio (our case, via Node's spawn/
+ * execFile) — this is what pwsh uses to decode bytes coming back from any
+ * native console program *it* launches internally. On some locales (seen
+ * with Korean, code page 949) this still falls back to the system OEM code
+ * page, corrupting non-ASCII output even though our own subprocess is
+ * already forced to UTF-8. $OutputEncoding covers the reverse direction
+ * (text PowerShell sends into a native command's stdin via the pipeline).
+ * try/catch guards the rare case of no real console handle being available.
+ */
+const PWSH_UTF8_PRELUDE =
+  "try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}; " +
+  "try { $OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}; ";
+
+/**
+ * Build the Windows invocation for a shell-mode (non-node) command, for
+ * spawn-based callers (argv array, no shell-string quoting concerns).
+ * Prefers pwsh 7+ when installed; falls back to cmd.exe + chcp 65001.
+ */
+function buildWindowsInvocation(
+  command: string,
+): { cmd: string; args: string[]; useShell: boolean } {
+  const pwsh = PREFER_PWSH_ON_WINDOWS ? resolvePwshCommand() : null;
+  if (pwsh) {
+    return {
+      cmd: pwsh,
+      args: [
+        '-NoLogo',
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        PWSH_UTF8_PRELUDE + command,
+      ],
+      useShell: false,
+    };
+  }
+  return { cmd: prependWindowsUtf8(command), args: [], useShell: true };
 }
 
 // ---------- Windows code-page detection & decoding utilities ----------
@@ -252,32 +446,67 @@ const CODEPAGE_MAP: Record<string, string> = {
   '1252': 'windows-1252',
 };
 
-let cachedWindowsEncoding: string | null = null;
+interface WindowsCodePages {
+  acp: string; // "ANSI" code page — locale for non-Unicode GUI programs
+  oemcp: string; // "OEM" code page — governs console-subsystem byte I/O
+  // (cmd.exe built-ins, legacy console tools) even when output is piped.
+  // This is the one relevant to decoding a spawned subprocess's
+  // stdout/stderr bytes; ACP and OEMCP happen to coincide on
+  // Simplified Chinese Windows (both 936) but can differ on other
+  // locales (e.g. Western European: ACP 1252 vs OEMCP 850).
+}
+
+let cachedCodePages: WindowsCodePages | null = null;
 
 /**
- * Detect the current Windows system ANSI code page.
+ * Detect the current Windows ACP and OEMCP together in a single reg query.
  * Result is cached for the process lifetime to avoid spawning a child
  * process on every chunk decode.
  */
-function detectWindowsAnsiEncoding(): string {
-  if (cachedWindowsEncoding) return cachedWindowsEncoding;
+function detectWindowsCodePages(): WindowsCodePages {
+  if (cachedCodePages) return cachedCodePages;
   if (process.platform !== 'win32') {
-    cachedWindowsEncoding = 'utf-8';
-    return cachedWindowsEncoding;
+    cachedCodePages = { acp: 'utf-8', oemcp: 'utf-8' };
+    return cachedCodePages;
   }
+  // Fallback assumes Simplified Chinese Windows (most common GBK scenario).
+  const fallback: WindowsCodePages = { acp: 'cp936', oemcp: 'cp936' };
   try {
+    // Absolute path to reg.exe so detection never depends on the
+    // subprocess PATH (which may omit System32 when the Electron app
+    // is launched by double-click).
+    const reg = quoteShellArg(
+      join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'reg.exe'),
+    );
     const out = execSync(
-      'reg query "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Nls\\CodePage" /v ACP',
+      `${reg} query "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Nls\\CodePage"`,
       { encoding: 'utf8' },
     );
-    const match = out.match(/ACP\s+REG_SZ\s+(\d+)/);
-    const cp = match?.[1];
-    cachedWindowsEncoding = (cp && CODEPAGE_MAP[cp]) || 'cp936';
+    const acpMatch = out.match(/\bACP\s+REG_SZ\s+(\d+)/);
+    const oemMatch = out.match(/\bOEMCP\s+REG_SZ\s+(\d+)/);
+    cachedCodePages = {
+      acp: (acpMatch && CODEPAGE_MAP[acpMatch[1]]) || fallback.acp,
+      oemcp: (oemMatch && CODEPAGE_MAP[oemMatch[1]]) || fallback.oemcp,
+    };
   } catch {
-    // Fallback for Simplified Chinese Windows (most common GBK scenario)
-    cachedWindowsEncoding = 'cp936';
+    cachedCodePages = fallback;
   }
-  return cachedWindowsEncoding;
+  return cachedCodePages;
+}
+
+/** Non-Unicode program locale ("ANSI" code page). Kept for compatibility. */
+function detectWindowsAnsiEncoding(): string {
+  return detectWindowsCodePages().acp;
+}
+
+/**
+ * Console-subsystem byte encoding ("OEM" code page). Use this to decode a
+ * spawned subprocess's stdout/stderr — it's what governs the bytes cmd.exe
+ * built-ins and legacy console tools emit when their output is redirected
+ * through a pipe, which is the case for every command this file spawns.
+ */
+function detectWindowsConsoleEncoding(): string {
+  return detectWindowsCodePages().oemcp;
 }
 
 /**
@@ -298,7 +527,7 @@ function decodeBufferOutput(buffer: Buffer): string {
     return new TextDecoder('utf-8', { fatal: true }).decode(buffer);
   } catch {
     // Invalid UTF-8 — legacy GBK/ANSI output.
-    return iconv.decode(buffer, detectWindowsAnsiEncoding());
+    return iconv.decode(buffer, detectWindowsConsoleEncoding());
   }
 }
 
@@ -314,7 +543,7 @@ function decodeBufferOutput(buffer: Buffer): string {
  */
 function createStreamOutputDecoder() {
   const ansiEncoding =
-    process.platform === 'win32' ? detectWindowsAnsiEncoding() : 'utf-8';
+    process.platform === 'win32' ? detectWindowsConsoleEncoding() : 'utf-8';
   let utf8Decoder: TextDecoder | null = new TextDecoder('utf-8', {
     fatal: true,
   });
@@ -401,10 +630,13 @@ export async function cliRoutes(fastify: FastifyInstance) {
       resolvedArgs = parts.slice(1);
       useShell = false;
     } else if (process.platform === 'win32') {
-      // On Windows, prepend chcp 65001 so that cmd.exe (spawned via shell:true)
-      // uses UTF-8 instead of the default GBK/CP936 code page.
+      // On Windows, prefer PowerShell 7+ (already UTF-8) when installed;
+      // otherwise fall back to cmd.exe with a `chcp 65001` prefix.
       // PATH is handled by getEncodingEnv() which merges registry entries.
-      resolvedCommand = prependWindowsUtf8(command);
+      const invocation = buildWindowsInvocation(command);
+      resolvedCommand = invocation.cmd;
+      resolvedArgs = invocation.args;
+      useShell = invocation.useShell;
     } else {
       // On macOS/Linux, use the user's shell with rc source to ensure
       // the full user PATH (including directories like ~/.local/bin
@@ -484,30 +716,59 @@ export async function cliRoutes(fastify: FastifyInstance) {
       };
       if (cwd) options.cwd = cwd;
 
-      // Resolve the command string for execAsync.
-      // - Node commands: replace 'node' with the resolved binary path.
-      // - Windows: prepend chcp 65001 for UTF-8 encoding.
-      // - macOS/Linux (non-node): wrap with rc source to load user PATH.
-      let execCommand: string;
       const trimmedCommand = command.trim();
-      if (/^node\b/.test(trimmedCommand)) {
-        execCommand = resolveCommandForExec(command);
-      } else if (process.platform === 'win32') {
-        execCommand = resolveCommandForExec(prependWindowsUtf8(command));
+      const isNodeCommand = /^node\b/.test(trimmedCommand);
+      const pwsh =
+        process.platform === 'win32' && !isNodeCommand && PREFER_PWSH_ON_WINDOWS
+          ? resolvePwshCommand()
+          : null;
+
+      let stdoutBuf: Buffer;
+      let stderrBuf: Buffer;
+
+      if (pwsh) {
+        // Run via execFile (argv array, no shell-string quoting involved).
+        // PowerShell 7+ defaults to UTF-8, so no chcp prefix is needed.
+        const result = await execFileAsync(
+          pwsh,
+          [
+            '-NoLogo',
+            '-NoProfile',
+            '-NonInteractive',
+            '-Command',
+            PWSH_UTF8_PRELUDE + command,
+          ],
+          options,
+        );
+        stdoutBuf = result.stdout as unknown as Buffer;
+        stderrBuf = result.stderr as unknown as Buffer;
       } else {
-        // Source user shell rc files before running the command so that
-        // CLI tools installed by scripts (e.g. curl|bash) are findable.
-        const shell = process.env.SHELL || '/bin/zsh';
-        const wrapper = `${RC_SOURCE_SNIPPET}${command}`;
-        execCommand = `${shell} -c ${quoteShellArg(wrapper)}`;
+        // Resolve the command string for execAsync.
+        // - Node commands: replace 'node' with the resolved binary path.
+        // - Windows (no pwsh): prepend chcp 65001 for UTF-8 encoding.
+        // - macOS/Linux (non-node): wrap with rc source to load user PATH.
+        let execCommand: string;
+        if (isNodeCommand) {
+          execCommand = resolveCommandForExec(command);
+        } else if (process.platform === 'win32') {
+          execCommand = resolveCommandForExec(prependWindowsUtf8(command));
+        } else {
+          // Source user shell rc files before running the command so that
+          // CLI tools installed by scripts (e.g. curl|bash) are findable.
+          const shell = process.env.SHELL || '/bin/zsh';
+          const wrapper = `${RC_SOURCE_SNIPPET}${command}`;
+          execCommand = `${shell} -c ${quoteShellArg(wrapper)}`;
+        }
+        const result = await execAsync(execCommand, options);
+        stdoutBuf = result.stdout as unknown as Buffer;
+        stderrBuf = result.stderr as unknown as Buffer;
       }
 
-      const { stdout, stderr } = await execAsync(execCommand, options);
       return {
         code: 0,
         data: {
-          stdout: decodeBufferOutput(stdout as unknown as Buffer),
-          stderr: decodeBufferOutput(stderr as unknown as Buffer),
+          stdout: decodeBufferOutput(stdoutBuf),
+          stderr: decodeBufferOutput(stderrBuf),
         },
         message: '',
       };
