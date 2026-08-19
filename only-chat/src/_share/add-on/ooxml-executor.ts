@@ -126,16 +126,42 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
             const doc = Api.GetDocument();
             const tables = doc.GetAllTables();
 
-            // §N 与平铺段落数组一一对应（含表格内段落偏移，与生成端 convertBlocksToAnchoredText
-            // 及代码解释器按锚点取段所用 API 一致）：直接用 doc.GetAllParagraphs() 取活对象，
-            // 它是平铺的（含表格内段落、文档顺序），下标即 §N-1，与生成端编号完全对齐。
-            const paragraphs = (function collectAllParagraphs(): any[] {
+            // §N 只与正文【顶层段落】一一对应（GetElementsCount()/GetElement() 直接返回的段落），
+            // 与生成端 convertBlocksToAnchoredText 的新编号（表格内段落不占 §N）及代码解释器按锚点
+            // 取段所用 API 一致。注意：doc.GetAllParagraphs() 会把页眉/页脚段落也返回并排在最前，
+            // 故改用 GetElementsCount()/GetElement() 遍历文档正文顶层块；表格作为 Tn 整体，
+            // 其单元格内段落不参与 §N 计数，直接跳过。
+            const classifyBlock = (el: any): string => {
               try {
-                return doc.GetAllParagraphs() || [];
+                const t = el && el.GetClassType && el.GetClassType();
+                if (t) return String(t).toLowerCase();
+              } catch (e) { /* 忽略 */ }
+              // 兜底：GetClassType 在个别版本可能缺失，改按能力判断
+              if (el && el.GetRowsCount && el.GetColumnsCount && el.GetCell) return 'table';
+              if (el && el.AddText && el.GetText) return 'paragraph';
+              return '';
+            };
+            const paragraphs = (function collectAllParagraphs(): any[] {
+              const out: any[] = [];
+              try {
+                const n = doc.GetElementsCount();
+                for (let ei = 0; ei < n; ei++) {
+                  const el = doc.GetElement(ei);
+                  if (!el) continue;
+                  if (classifyBlock(el) === 'paragraph') out.push(el);
+                  // 表格/其它顶层块（文本框/图形/SDT 等）不参与 §N 计数，直接跳过
+                }
               } catch (e) {
-                return [];
+                // 遍历失败时回退到 GetAllParagraphs（旧行为，尽力兜底）
+                try { return doc.GetAllParagraphs() || []; } catch (e2) { return []; }
               }
+              return out;
             })();
+            console.log('[only-chat] paragraphs:', paragraphs);
+            const paragraphCount = doc.GetElementsCount();
+            console.log('[only-chat] paragraphCount:', paragraphCount);
+            const ele = doc.GetElement(0);
+            console.log('[only-chat] element:', ele);
 
             const mapAlign = (a: string) =>
               a === 'center' ? 'center' : a === 'right' ? 'right' : a === 'both' ? 'both' : 'left';
@@ -498,7 +524,7 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                   if (run.underline) dr.SetUnderline(true);
                   // 注意：不给 del run 手动加删除线（strike）—— 删除线由“修订删除”本身渲染；
                   // 若手动加，用户“拒绝删除”后文本仍会残留删除线。
-                  if (run.code) dr.SetFontName('Courier New');
+                  if (run.code) dr.SetFontFamily('Courier New');
                   dr.AddText(ph + text);
                   p.AddElement(dr);
                   continue;
@@ -535,12 +561,29 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                 if (run.italic) nr.SetItalic(true);
                 if (run.underline) nr.SetUnderline(true);
                 if (run.strike) nr.SetStrikeout(true);
-                if (run.code) nr.SetFontName('Courier New');
+                if (run.code) nr.SetFontFamily('Courier New');
                 nr.AddText(text);
                 p.AddElement(nr);
               }
             };
             // 把一个 block 构建成文档元素（可能多段，如列表）。返回元素数组。
+            // 决定单个 block 实际套用的角色（HTML 标签语义：h1/h2/p …）。
+            // 关键：cmd.style 只是整体提示，绝不能用它覆盖 Markdown 里每个块自身的结构。
+            //   - 标题块 h1..h6  -> 始终用自身 level（hN），内容结构优先；
+            //   - 段落块：
+            //       * 整段内容只有一个纯段落、且调用方显式给了标题角色（H几/Title/Subtitle）
+            //         时，才采用 cmd.style —— 支持“把一段纯文本变成标题”的经典场景；
+            //       * 其余（多块富文本里的正文段落）一律用 'p'（继承最近段落样式 / Normal），
+            //         避免被 cmd.style='H1' 之类的整体提示误设成标题。
+            const resolveBlockRole = (b: any, role: any, blocks: any[]) => {
+              if (b.type === 'heading') return 'h' + (b.level || 1);
+              if (b.type !== 'paragraph') return undefined; // math/image/list/table 不走角色样式
+              const r = String(role || '').toLowerCase();
+              const solo = blocks.length === 1 && blocks[0].type === 'paragraph';
+              if (solo && (/^h[1-9]$/.test(r) || r === 'title' || r === 'subtitle')) return role; // 原样 H1/H2…
+              if (solo && (r === 'p' || r === 'normal')) return 'p';
+              return 'p';
+            };
             const buildBlocks = (blocks: any[], role?: string, referencePara?: any): any[] => {
               const out: any[] = [];
               // for...of 会生成沙箱中不存在的 helper，改用索引循环
@@ -548,14 +591,15 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
               for (let bi = 0; bi < bl.length; bi++) {
                 const b = bl[bi];
                 if (!b) continue;
+                const blockRole = resolveBlockRole(b, role, bl); // 逐块解析角色（HTML 标签语义）
                 switch (b.type) {
                   case 'heading': {
                     const p = Api.CreateParagraph();
                     let inheritedProps = null;
-                    if (role) {
-                      // cmd.style 优先：H几→标题样式 / P→继承最近段落（必须在 AddText 前设样式）
-                      console.log('[buildBlocks.heading] role 存在 =', role, '，走 applyRoleStyle（会覆盖块级 Heading ' + (b.level || 1) + ' 样式）');
-                      inheritedProps = applyRoleStyle(p, role, referencePara);
+                    if (blockRole) {
+                      // 标题块始终用自身 level（hN），内容结构优先，不再被 cmd.style 整体覆盖
+                      console.log('[buildBlocks.heading] 应用角色 =', blockRole);
+                      inheritedProps = applyRoleStyle(p, blockRole, referencePara);
                     } else {
                       // 必须先 SetStyle 再 AddText：OnlyOffice 在创建 run 时会快照当时段落生效的字符属性，
                       // 若先加文本再设样式，已有 run 不会继承 Heading 样式的 rPr（加粗/字号/颜色）。
@@ -575,11 +619,13 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                   }
                   case 'paragraph': {
                     const p = Api.CreateParagraph();
-                    // cmd.style 存在时，先设样式再写文本（run 才能继承 rPr）
+                    // 段落块先设样式再写文本（run 才能继承 rPr）。
+                    // 多块富文本里的正文段落 blockRole='p'（继承最近段落 / Normal）；
+                    // 仅“单段纯文本 + 显式标题角色”才会拿到 H1 等，让 cmd.style 生效。
                     let inheritedProps = null;
-                    if (role) {
-                      console.log('[buildBlocks.paragraph] 应用 role =', role);
-                      inheritedProps = applyRoleStyle(p, role, referencePara);
+                    if (blockRole) {
+                      console.log('[buildBlocks.paragraph] 应用角色 =', blockRole);
+                      inheritedProps = applyRoleStyle(p, blockRole, referencePara);
                     }
                     if (b.align) p.SetJc(toJc(b.align));
                     addRuns(p, b.runs);
@@ -857,9 +903,10 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                     // 主路径：原地重建该段落（替换 p 的文本）
                     applyBlockToParagraph(p, first);
                     // 其余块：作为新元素按顺序插在 p 之后。
-                    // 与 insert_element 的 after 分支一致：Select 定位光标 + InsertContent 整体插入，
-                    // 保持顺序且表格也能定位。
-                    // 不能再用 for 循环里反复 InsertParagraph(el, false)——每个块的 prev 都被重置为 p，
+                    // 与 insert_element 的 after 分支一致：统一用 AddElement 相对 p 之后插入，
+                    // 保持顺序且表格也能定位。不能用 Select 定位 + InsertContent（Select 会全选首段、
+                    // InsertContent 作用于选中内容，破坏首块公式/修订占位符的 run 隔离，见下方注释）。
+                    // 也不能再用 for 循环里反复 InsertParagraph(el, false)——每个块的 prev 都被重置为 p，
                     // 每次 InsertParagraph(el,false) 都紧贴 p 之后插入并挤压已插入的段落，导致块与块之间倒序。
                     const rest: any[] = [];
                     // 图片题注：首块是带 alt 题注的图片时，紧随图片下方插入居中题注段落
@@ -874,8 +921,11 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                       }
                     }
                     if (rest.length) {
-                      p.Select();
-                      doc.InsertContent(rest);
+                      // 不能用 p.Select()+InsertContent：Select 会全选首段，InsertContent 作用于选中内容，
+                      // 会破坏首块公式占位符 \u2063MATH0\u2063 的 run 隔离，导致 flushMath 的 Search 匹配不到、
+                      // 首个公式无法替换（表现为遗留字面 "MATH0⁣..."）。改用 AddElement 相对 p 之后插入，
+                      // 不触碰 p 的 run；与 insert_element 的 after 分支同一套可靠定位，顺序正确、表格也能定位。
+                      insertRelativeToBlock(p, rest, 'after');
                     }
                   } else {
                     // 表格/列表等非段落首块：整体构建全部元素，Select 定位到 p 后整体插入
@@ -904,6 +954,7 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                 case 'insert_element': {
                   console.log('[insert_element] cmd =', JSON.stringify(cmd), 'r =', JSON.stringify(r));
                   const blocks = cmd.htmlBlocks;
+                  console.log('[insert_element] blocks =', JSON.stringify(blocks));
                   // 表格锚点：把元素插入到表格前/后（getParagraph 只支持段落锚点，表格需走 AddElement 相对插入）
                   if (r && r.type === 'table') {
                     const t = tables[r.index];

@@ -210,7 +210,29 @@ export const moveCursor = async (anchorText: string): Promise<void> => {
 export const removeLineBreaks = async (): Promise<void> => {
   await runCommand(() => {
     const doc = Api.GetDocument();
-    const paragraphs = doc.GetAllParagraphs();
+    // §N 只统计正文【顶层段落】（GetElementsCount()/GetElement() 直接返回的段落）；表格内段落
+    // 不参与，故遇表格直接跳过。避开 GetAllParagraphs 会把页眉/页脚段落排到最前的
+    // 问题（与 ooxml-executor 一致）。
+    const paragraphs = (function collectDocParagraphs(d: any): any[] {
+      const out: any[] = [];
+      try {
+        const n = d.GetElementsCount();
+        for (let ei = 0; ei < n; ei++) {
+          const el = d.GetElement(ei);
+          if (!el) continue;
+          let kind = '';
+          try { kind = String((el.GetClassType && el.GetClassType()) || '').toLowerCase(); } catch (e) { kind = ''; }
+          if (!kind) {
+            if (el.GetRowsCount && el.GetColumnsCount && el.GetCell) kind = 'table';
+            else if (el.AddText && el.GetText) kind = 'paragraph';
+          }
+          if (kind === 'paragraph') out.push(el);
+        }
+      } catch (e) {
+        try { return d.GetAllParagraphs() || []; } catch (e2) { return []; }
+      }
+      return out;
+    })(doc);
     paragraphs.forEach((p: any) => {
       const text = p.GetText();
       if (text && text.includes('\n')) {

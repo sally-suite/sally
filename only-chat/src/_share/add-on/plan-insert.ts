@@ -118,7 +118,7 @@ export const insertMarkdownAfterCursor = async (markdown: string): Promise<void>
             if (run.italic) nr.SetItalic(true);
             if (run.underline) nr.SetUnderline(true);
             if (run.strike) nr.SetStrikeout(true);
-            if (run.code) nr.SetFontName('Courier New');
+            if (run.code) nr.SetFontFamily('Courier New');
             nr.AddText(text);
             p.AddElement(nr);
           }

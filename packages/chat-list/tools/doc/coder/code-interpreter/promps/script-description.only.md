@@ -15,13 +15,34 @@ RULE:
 - Command code that runs in `Asc.plugin.callCommand` can use global `Api` and `Asc.scope`; however, this code-interpreter script itself runs in the plugin context, so it may call `Asc.plugin.executeMethod(...)` directly.
 - ONLYOFFICE uses many document units from OOXML. Font size methods such as `SetFontSize` usually use half-points: 12pt => `24`.
 - Prefer `.SetColor(Api.HexColor('#RRGGBB'))` for text colors. Always include the `#` prefix inside `Api.HexColor(...)`, e.g. `.SetColor(Api.HexColor('#808080'))`.
-- ONLYOFFICE collections are normally plain arrays when returned by methods such as `GetAllParagraphs()` and `GetAllTables()`.
+- Do NOT use `doc.GetAllParagraphs()` for paragraph access: when the document has headers/footers, that method also returns the header/footer paragraphs and puts them at the **front**, which breaks §N anchor alignment. Always collect the document-body **top-level** paragraph list (paragraphs only; table-cell paragraphs are NOT included) with `GetElementsCount()`/`GetElement()` instead (see `getParagraphs` helper below).
+- `doc.GetAllTables()` is fine for table access; ONLYOFFICE collections such as it are normally plain arrays.
 - Avoid `Promise.all`; use serial loops for document mutations.
 
 DOCUMENT ANCHOR TO ONLYOFFICE OBJECT MAPPING:
-- Paragraph anchor `§N` maps to the Nth paragraph of `doc.GetAllParagraphs()` — the flat list that **includes paragraphs inside table cells** (table cell paragraphs occupy their own §N numbers). Always use `doc.GetAllParagraphs()[N - 1]`. Do NOT filter out table paragraphs or re-index them; the anchor numbers already account for table content.
+- Paragraph anchor `§N` maps to the Nth paragraph of the list returned by `getParagraphs(doc)` below — the list of **top-level paragraphs only** (table-cell paragraphs are NOT counted; a table is a single `TN` element). Always use `getParagraphs(doc)[N - 1]`. Table cell text is accessed via the table's cells, not via §N.
 - Table anchor `TN` maps to `doc.GetAllTables()[N - 1]`.
 - Always validate the resolved object and throw a clear error when it cannot be found.
+
+- Helper to collect the top-level paragraph list of the document body (table-cell paragraphs are NOT included; define it inside `main` if you need it):
+  ```javascript
+  function getParagraphs(doc) {
+    var out = [];
+    var n = doc.GetElementsCount();
+    for (var ei = 0; ei < n; ei++) {
+      var el = doc.GetElement(ei);
+      if (!el) continue;
+      var kind = '';
+      if (el.GetClassType) { try { kind = String(el.GetClassType()).toLowerCase(); } catch (e) { kind = ''; } }
+      if (!kind) {
+        if (el.GetRowsCount && el.GetColumnsCount && el.GetCell) kind = 'table';
+        else if (el.AddText && el.GetText) kind = 'paragraph';
+      }
+      if (kind === 'paragraph') out.push(el);
+    }
+    return out;
+  }
+  ```
 
 INSERT TEXT AT CURSOR:
 
@@ -96,11 +117,28 @@ UPDATE PARAGRAPH BY ANCHOR:
 ```javascript
 function main() {
   try {
+    function getParagraphs(doc) {
+      var out = [];
+      var n = doc.GetElementsCount();
+      for (var ei = 0; ei < n; ei++) {
+        var el = doc.GetElement(ei);
+        if (!el) continue;
+        var kind = '';
+        if (el.GetClassType) { try { kind = String(el.GetClassType()).toLowerCase(); } catch (e) { kind = ''; } }
+        if (!kind) {
+          if (el.GetRowsCount && el.GetColumnsCount && el.GetCell) kind = 'table';
+          else if (el.AddText && el.GetText) kind = 'paragraph';
+        }
+        if (kind === 'paragraph') out.push(el);
+      }
+      return out;
+    }
+
     function getParagraphByAnchor(doc, anchor) {
       var match = String(anchor || '').match(/^§(\d+)$/);
       if (!match) throw new Error('Invalid paragraph anchor: ' + anchor);
       var index = parseInt(match[1], 10) - 1;
-      var paragraphs = doc.GetAllParagraphs();
+      var paragraphs = getParagraphs(doc);
       if (!paragraphs[index]) throw new Error('Paragraph not found: ' + anchor);
       return paragraphs[index];
     }
@@ -239,7 +277,23 @@ function main() {
   try {
     var doc = Api.GetDocument();
     var terms = ['xxx', 'yyy', 'zzz'];
-    var paragraphs = doc.GetAllParagraphs();
+    function getParagraphs(doc) {
+      var out = [];
+      var n = doc.GetElementsCount();
+      for (var ei = 0; ei < n; ei++) {
+        var el = doc.GetElement(ei);
+        if (!el) continue;
+        var kind = '';
+        if (el.GetClassType) { try { kind = String(el.GetClassType()).toLowerCase(); } catch (e) { kind = ''; } }
+        if (!kind) {
+          if (el.GetRowsCount && el.GetColumnsCount && el.GetCell) kind = 'table';
+          else if (el.AddText && el.GetText) kind = 'paragraph';
+        }
+        if (kind === 'paragraph') out.push(el);
+      }
+      return out;
+    }
+    var paragraphs = getParagraphs(doc);
     var changed = 0;
 
     for (var i = 0; i < paragraphs.length; i++) {
@@ -277,7 +331,23 @@ REPLACE TEXT:
 function main() {
   try {
     var doc = Api.GetDocument();
-    var paragraphs = doc.GetAllParagraphs();
+    function getParagraphs(doc) {
+      var out = [];
+      var n = doc.GetElementsCount();
+      for (var ei = 0; ei < n; ei++) {
+        var el = doc.GetElement(ei);
+        if (!el) continue;
+        var kind = '';
+        if (el.GetClassType) { try { kind = String(el.GetClassType()).toLowerCase(); } catch (e) { kind = ''; } }
+        if (!kind) {
+          if (el.GetRowsCount && el.GetColumnsCount && el.GetCell) kind = 'table';
+          else if (el.AddText && el.GetText) kind = 'paragraph';
+        }
+        if (kind === 'paragraph') out.push(el);
+      }
+      return out;
+    }
+    var paragraphs = getParagraphs(doc);
     var fromText = 'word1';
     var toText = 'word2';
     var count = 0;
@@ -306,7 +376,23 @@ REPLACE TEXT AND ADD COMMENT:
 function main() {
   try {
     var doc = Api.GetDocument();
-    var paragraphs = doc.GetAllParagraphs();
+    function getParagraphs(doc) {
+      var out = [];
+      var n = doc.GetElementsCount();
+      for (var ei = 0; ei < n; ei++) {
+        var el = doc.GetElement(ei);
+        if (!el) continue;
+        var kind = '';
+        if (el.GetClassType) { try { kind = String(el.GetClassType()).toLowerCase(); } catch (e) { kind = ''; } }
+        if (!kind) {
+          if (el.GetRowsCount && el.GetColumnsCount && el.GetCell) kind = 'table';
+          else if (el.AddText && el.GetText) kind = 'paragraph';
+        }
+        if (kind === 'paragraph') out.push(el);
+      }
+      return out;
+    }
+    var paragraphs = getParagraphs(doc);
     var fromText = 'word1';
     var toText = 'word2';
     var commentText = 'Fixed: word1 -> word2';
@@ -361,7 +447,23 @@ SET PARAGRAPH STYLE BY HEADING TEXT:
 function main() {
   try {
     var doc = Api.GetDocument();
-    var paragraphs = doc.GetAllParagraphs();
+    function getParagraphs(doc) {
+      var out = [];
+      var n = doc.GetElementsCount();
+      for (var ei = 0; ei < n; ei++) {
+        var el = doc.GetElement(ei);
+        if (!el) continue;
+        var kind = '';
+        if (el.GetClassType) { try { kind = String(el.GetClassType()).toLowerCase(); } catch (e) { kind = ''; } }
+        if (!kind) {
+          if (el.GetRowsCount && el.GetColumnsCount && el.GetCell) kind = 'table';
+          else if (el.AddText && el.GetText) kind = 'paragraph';
+        }
+        if (kind === 'paragraph') out.push(el);
+      }
+      return out;
+    }
+    var paragraphs = getParagraphs(doc);
 
     for (var i = 0; i < paragraphs.length; i++) {
       var paragraph = paragraphs[i];

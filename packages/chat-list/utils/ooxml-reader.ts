@@ -103,10 +103,36 @@ export interface IDocMapResponse {
 
 /**
  * 解析单行锚点格式
- * 匹配: [§N|样式] 内容  /  [§N-R0|H] 内容  /  [§N|TB:3x2]
+ * 匹配:
+ *   - 普通锚点: [§N|样式] 内容
+ *   - 表格头:   [T1:3x2]          （分隔符为 `:`，无 § 前缀）
+ *   - 表格行:   [T1-R0|H] 内容     （可选带样式）
+ *               [T1-R1] 内容       （无样式）
+ * 说明: 表头统一映射为 style="TB:3x2"，以便复用结构分析中的表格判断。
  */
 function parseAnchorLine(line: string): { anchor: string; style: string; text: string } | null {
-    const m = line.match(/^\s*\[§([\w\-]+)\|([^\]]+)\](.*)$/);
+    // 表格头 [T1:3x2]
+    let m = line.match(/^\s*\[(T\d+):([^\]]+)\](.*)$/);
+    if (m) {
+        return {
+            anchor: m[1],
+            style: `TB:${m[2].trim()}`,
+            text: m[3].trim(),
+        };
+    }
+
+    // 表格行 [T1-R0|H] / [T1-R1]
+    m = line.match(/^\s*\[(T\d+-[Rr]\d+)(?:\|([^\]]+))?\](.*)$/);
+    if (m) {
+        return {
+            anchor: m[1],
+            style: m[2] ? `TB-R|${m[2].trim()}` : 'TB-R',
+            text: m[3].trim(),
+        };
+    }
+
+    // 普通锚点 [§N|样式]
+    m = line.match(/^\s*\[§([\w\-]+)\|([^\]]+)\](.*)$/);
     if (!m) return null;
     return {
         anchor: `§${m[1]}`,
@@ -131,7 +157,13 @@ class OoxmlReader {
 
     private findIndexByAnchor(lines: string[], anchor: string): number {
         if (!anchor) return -1;
-        const normalizedAnchor = anchor.startsWith('§') ? anchor : `§${anchor.replace('§', '')}`;
+        // 表格锚点（T1 / T1-R0）本身不带 § 前缀，保持原样；其余统一补 §
+        let normalizedAnchor: string;
+        if (anchor.startsWith('§') || /^T\d+/.test(anchor)) {
+            normalizedAnchor = anchor;
+        } else {
+            normalizedAnchor = `§${anchor.replace('§', '')}`;
+        }
         for (let i = 0; i < lines.length; i++) {
             const parsed = parseAnchorLine(lines[i]);
             if (parsed && parsed.anchor === normalizedAnchor) {

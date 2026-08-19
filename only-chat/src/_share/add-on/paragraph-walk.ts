@@ -2,9 +2,10 @@
  * 锚点编号的“文档顺序块”纯逻辑（无编辑器依赖）
  *
  * 生成端 doc-read 用 doc.ToJSON().content 渲染 §N/Tn 锚点文本；执行端 ooxml-executor
- * 在 callCommand 内用 doc.GetAllParagraphs()（平铺、含表格内段落）取活对象。二者遍历的是同一套
- * 文档顺序段落（§N 含表格内段落偏移，与 ooxml-converter 的 includeTableParagraphs=true 一致），
- * 顺序天然一致。
+ * 在 callCommand 内用 doc.GetElementsCount()/GetElement() 遍历正文取顶层段落活对象。
+ * 二者遍历的是同一套
+ * 文档顺序顶层段落（§N 只数顶层段落、不含表格内段落，与执行端 GetElementsCount()/GetElement() 一致），
+ * 顺序天然一致。注意：不能用 doc.GetAllParagraphs()——设置页眉/页脚时它会把这些段落排到最前。
  *
  * 本模块收拢生成端对 ToJSON 内容的块提取逻辑：
  *   - buildDocumentBlocks —— 从 ToJSON.content 提取文档顺序块（生成端渲染用）
