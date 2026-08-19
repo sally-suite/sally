@@ -3,7 +3,7 @@ import api from "@api/index";
 import { buildChatMessage } from 'chat-list/utils';
 import { isProjectRelatedOperation } from './detect';
 import { requestUserApproval } from '../approval';
-
+import commandDesc from './prompts/command.md';
 /**
  * Execute a shell command and return the output.
  * This tool calls the /api/cli/stream endpoint on the server.
@@ -22,14 +22,16 @@ export const execute: ITool = {
         }
         return `Run cli: \`${command}\``;
     },
-    description: `Execute a shell command (bash/zsh, or cmd/PowerShell on Windows) and return stdout, stderr, and exit code.
+    description: `Execute a shell command and return stdout, stderr, and exit code.
+IMPORTANT - DEFAULT SHELLS: On Windows the default shell is PowerShell — Windows PowerShell 5.1 (powershell.exe) is preferred first, falling back to pwsh (PowerShell 7+) if 5.1 is unavailable. cmd.exe is used ONLY as a last-resort fallback when no PowerShell is available. On macOS/Linux the default is bash/zsh.
 Use this for file system operations, running scripts, installing packages, git commands, etc.
 - Commands run in a sandboxed shell environment with a configurable timeout (default 30s).
 - For security, dangerous commands like 'sudo', 'rm -rf', etc. are blocked.
 - Set cwd (current working directory) to specify where the command should run.
 - Long-running commands can use increased timeout.
-- Optional 'shell' selects the shell: 'auto' (default; pwsh7+/powershell5.1/cmd on Windows, bash/zsh on macOS/Linux), 'cmd', 'powershell', 'pwsh', 'bash', 'zsh'. Use 'powershell'/'pwsh' for PowerShell syntax (e.g. Get-ChildItem, pipelines) and 'cmd' for cmd syntax (e.g. %VAR%, set X=1).
+- Optional 'shell' selects the shell. Default 'auto' = powershell(5.1)/pwsh(7+) on Windows (cmd only if PowerShell is unavailable), bash/zsh on macOS/Linux. Use 'powershell'/'pwsh' for PowerShell syntax (e.g. Get-ChildItem, pipelines) and 'cmd' for cmd syntax (e.g. %VAR%, set X=1).
 - IMPORTANT: Commands that modify files (write, delete, git commit, npm install, etc.) will require user approval before execution.
+- IMPORTANT: Follow the "CLI Command Writing Guide" in the 'command' parameter description. On Windows write PowerShell syntax, NOT cmd syntax.
 
 Examples:
 - List files: { "command": "ls -la" }
@@ -41,7 +43,7 @@ Examples:
         properties: {
             command: {
                 type: 'string',
-                description: 'The shell command to execute (bash/zsh, or cmd/PowerShell on Windows).',
+                description: commandDesc,
             },
             cwd: {
                 type: 'string',
@@ -54,7 +56,7 @@ Examples:
             shell: {
                 type: 'string',
                 enum: ['auto', 'cmd', 'powershell', 'pwsh', 'bash', 'zsh'],
-                description: "Optional. Which shell to run the command in. Default 'auto': pwsh(7+)/powershell(5.1)/cmd on Windows, bash/zsh on macOS/Linux. Use 'powershell' or 'pwsh' for PowerShell syntax, 'cmd' for cmd syntax.",
+                description: "Optional. Which shell to run the command in. Default 'auto': on Windows it uses PowerShell — Windows PowerShell 5.1 (powershell.exe) first, then pwsh(7+), and cmd.exe only if PowerShell is unavailable; on macOS/Linux it uses bash/zsh. Use 'powershell'/'pwsh' for PowerShell syntax, 'cmd' for cmd syntax.",
             },
         },
         required: ['command'],

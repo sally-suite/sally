@@ -363,7 +363,7 @@ function prependWindowsUtf8(command: string): string {
  * Commands like running node/npm/python/git work identically either way,
  * and PowerShell 7+ also understands `&&` / `||` chaining — but cmd-only
  * syntax (`%VAR%`, `set X=1`, `dir /b`) behaves differently under pwsh.
- * Flip PREFER_PWSH_ON_WINDOWS to false to always use cmd.exe + chcp instead.
+ * Flip PREFER_POWERSHELL_ON_WINDOWS to false to always use cmd.exe + chcp instead.
  */
 let cachedPwshCommand: string | null | undefined;
 
@@ -424,7 +424,11 @@ function resolveWindowsPowerShellCommand(): string | null {
   return cachedWindowsPowerShellCommand;
 }
 
-const PREFER_PWSH_ON_WINDOWS = true;
+/**
+ * When true, Windows `auto` prefers PowerShell (Windows PowerShell 5.1 first,
+ * then pwsh 7+) over cmd.exe. Set to false to always use cmd.exe + chcp.
+ */
+const PREFER_POWERSHELL_ON_WINDOWS = true;
 
 /**
  * PowerShell 7's own text layer defaults to UTF-8, but that does not
@@ -568,9 +572,11 @@ function buildPosixShellInvocation(
 /**
  * Resolve how to spawn a shell-mode (non-node) command for the requested
  * shell kind and current platform. Node commands are handled by callers.
- * On Windows `auto` prefers pwsh 7+ → Windows PowerShell 5.1 → cmd.exe, so
+ * On Windows `auto` prefers Windows PowerShell 5.1 → pwsh 7+ → cmd.exe, so
  * "using PowerShell" actually uses PowerShell instead of always falling back
- * to cmd.
+ * to cmd. Windows PowerShell 5.1 (powershell.exe) is tried before pwsh (7+)
+ * because it ships with every Windows install and matches the model's
+ * expectation of "powershell".
  */
 function resolveShellInvocation(shell: ShellKind, command: string): ShellInvocation {
   if (process.platform === 'win32') {
@@ -578,11 +584,11 @@ function resolveShellInvocation(shell: ShellKind, command: string): ShellInvocat
     if (shell === 'powershell' || shell === 'pwsh') {
       return buildPowerShellInvocation(command, shell === 'pwsh');
     }
-    if (PREFER_PWSH_ON_WINDOWS) {
-      if (resolvePwshCommand()) return buildPowerShellInvocation(command, true);
+    if (PREFER_POWERSHELL_ON_WINDOWS) {
       if (resolveWindowsPowerShellCommand()) {
         return buildPowerShellInvocation(command, false);
       }
+      if (resolvePwshCommand()) return buildPowerShellInvocation(command, true);
     }
     return buildCmdInvocation(command);
   }
