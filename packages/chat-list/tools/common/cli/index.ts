@@ -28,12 +28,14 @@ Use this for file system operations, running scripts, installing packages, git c
 - For security, dangerous commands like 'sudo', 'rm -rf', etc. are blocked.
 - Set cwd (current working directory) to specify where the command should run.
 - Long-running commands can use increased timeout.
+- Optional 'shell' selects the shell: 'auto' (default; pwsh7+/powershell5.1/cmd on Windows, bash/zsh on macOS/Linux), 'cmd', 'powershell', 'pwsh', 'bash', 'zsh'. Use 'powershell'/'pwsh' for PowerShell syntax (e.g. Get-ChildItem, pipelines) and 'cmd' for cmd syntax (e.g. %VAR%, set X=1).
 - IMPORTANT: Commands that modify files (write, delete, git commit, npm install, etc.) will require user approval before execution.
 
 Examples:
 - List files: { "command": "ls -la" }
 - Git status: { "command": "git status", "cwd": "/path/to/repo" }
-- Install package: { "command": "npm install lodash", "timeout": 60000 }`,
+- Install package: { "command": "npm install lodash", "timeout": 60000 }
+- List with PowerShell: { "command": "Get-ChildItem -Force", "shell": "powershell" }`,
     parameters: {
         type: 'object',
         properties: {
@@ -49,10 +51,15 @@ Examples:
                 type: 'number',
                 description: 'Optional. Timeout in milliseconds (default: 30000, max: 60000). Increase for long-running commands like npm install.',
             },
+            shell: {
+                type: 'string',
+                enum: ['auto', 'cmd', 'powershell', 'pwsh', 'bash', 'zsh'],
+                description: "Optional. Which shell to run the command in. Default 'auto': pwsh(7+)/powershell(5.1)/cmd on Windows, bash/zsh on macOS/Linux. Use 'powershell' or 'pwsh' for PowerShell syntax, 'cmd' for cmd syntax.",
+            },
         },
         required: ['command'],
     },
-    func: async ({ command, cwd, timeout, context }) => {
+    func: async ({ command, cwd, timeout, shell, context }) => {
         const { appendMsg, updateMsg, currentProject } = context as ChatState;
         const cmd = command as string;
         // Prefer the explicit cwd from the LLM; otherwise fall back to the
@@ -60,6 +67,7 @@ Examples:
         // files (e.g. `officecli view test.doc`) instead of the server cwd.
         const workDir = (cwd as string | undefined) || currentProject?.path || undefined;
         const timeLimit = timeout as number | undefined;
+        const shellKind = (shell as string | undefined) || 'auto';
         let msg: any = null;
 
         // Check if the command involves project-related file operations.
@@ -79,17 +87,24 @@ Examples:
         try {
             let output = '';
             let exitCode = 0;
-            let processedLineCount = 0;
+            let processedChars = 0;
 
             await api.executeStream(
-                { command: cmd, cwd: workDir, timeout: timeLimit, approved: userApproved },
+                { command: cmd, cwd: workDir, timeout: timeLimit, shell: shellKind, approved: userApproved },
                 {},
                 (done: boolean, text: string) => {
-                    // Parse the accumulated text, extract only new lines
-                    const lines = text.split('\n').filter(Boolean);
-                    const newLines = lines.slice(processedLineCount);
-                    processedLineCount = lines.length;
-                    for (const line of newLines) {
+                    // The server streams one JSON object per line. `text` is the
+                    // full accumulated response and a single line can arrive
+                    // split across two fetch chunks. Only advance the processed
+                    // offset past complete lines; an incomplete tail line stays
+                    // for the next callback so no output is ever dropped.
+                    const slice = text.slice(processedChars);
+                    const lastNewline = done ? slice.length : slice.lastIndexOf('\n');
+                    const complete = lastNewline === -1 ? '' : slice.slice(0, lastNewline);
+                    const tail = lastNewline === -1 ? slice : slice.slice(lastNewline + 1);
+                    processedChars = text.length - tail.length;
+                    for (const line of complete.split('\n')) {
+                        if (!line) continue;
                         try {
                             const parsed = JSON.parse(line);
                             if (parsed.type === 'stdout' || parsed.type === 'stderr') {

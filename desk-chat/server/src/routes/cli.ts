@@ -1,6 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { exec, execFile, execSync, spawn } from 'child_process';
-import { accessSync, constants, realpathSync } from 'fs';
+import { accessSync, constants, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
 import { delimiter, join } from 'path';
 import { promisify } from 'util';
 import * as iconv from 'iconv-lite';
@@ -389,6 +390,40 @@ function resolvePwshCommand(): string | null {
   return cachedPwshCommand;
 }
 
+/**
+ * Locate the built-in Windows PowerShell 5.1 (powershell.exe), if present.
+ *
+ * This is separate from pwsh (PowerShell 7+) which is only installed when the
+ * user opts in. Many machines only ship 5.1, so without this fallback every
+ * shell-mode command would silently route through cmd.exe — which is why
+ * "using PowerShell" previously still ended up on cmd.
+ */
+let cachedWindowsPowerShellCommand: string | null | undefined;
+
+function resolveWindowsPowerShellCommand(): string | null {
+  if (cachedWindowsPowerShellCommand !== undefined) {
+    return cachedWindowsPowerShellCommand;
+  }
+  cachedWindowsPowerShellCommand = null;
+  if (process.platform === 'win32') {
+    const systemRoot = process.env.SystemRoot || 'C:\\Windows';
+    const candidates = [
+      join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+      ...(process.env.PATH || '')
+        .split(delimiter)
+        .filter(Boolean)
+        .map((dir) => join(dir, 'powershell.exe')),
+    ];
+    for (const candidate of candidates) {
+      if (isExecutable(candidate)) {
+        cachedWindowsPowerShellCommand = candidate;
+        break;
+      }
+    }
+  }
+  return cachedWindowsPowerShellCommand;
+}
+
 const PREFER_PWSH_ON_WINDOWS = true;
 
 /**
@@ -408,28 +443,162 @@ const PWSH_UTF8_PRELUDE =
   "try { $OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}; ";
 
 /**
- * Build the Windows invocation for a shell-mode (non-node) command, for
- * spawn-based callers (argv array, no shell-string quoting concerns).
- * Prefers pwsh 7+ when installed; falls back to cmd.exe + chcp 65001.
+ * Shell kind the model may request via the `shell` tool parameter.
+ * `auto` keeps the current platform-aware default behavior.
  */
-function buildWindowsInvocation(
+type ShellKind = 'auto' | 'cmd' | 'powershell' | 'pwsh' | 'bash' | 'zsh';
+const SHELL_KINDS: ShellKind[] = ['auto', 'cmd', 'powershell', 'pwsh', 'bash', 'zsh'];
+
+function isValidShellKind(value: unknown): value is ShellKind {
+  return typeof value === 'string' && (SHELL_KINDS as string[]).includes(value);
+}
+
+/**
+ * cmd.exe has a hard 8191-character command-line limit. When a command is
+ * routed through `cmd /c`, the user command + `chcp 65001` prefix + shell
+ * quoting must all fit in that budget — commands near/over it fail with
+ * "the command line is too long". Commands longer than this threshold are
+ * written to a temporary script file and the (short) script path is executed
+ * instead. Kept conservative and also keeps PowerShell/POSIX well under their
+ * own argv limits.
+ */
+const MAX_INLINE_COMMAND_LENGTH = 4000;
+
+const CMD_EXE =
+  process.platform === 'win32'
+    ? process.env.ComSpec ||
+      join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'cmd.exe')
+    : 'cmd';
+
+/** A resolved child-process invocation (either argv-based or shell-string). */
+interface ShellInvocation {
+  cmd: string;
+  args: string[];
+  useShell: boolean;
+  cleanup?: () => void;
+}
+
+function writeTempScriptDir(ext: string, content: Buffer | string): string {
+  const dir = mkdtempSync(join(tmpdir(), 'sally-cli-'));
+  writeFileSync(join(dir, `script${ext}`), content);
+  return dir;
+}
+
+/** Execute via a cmd.exe batch file (avoids the 8191-char inline limit). */
+function buildCmdInvocation(command: string): ShellInvocation {
+  if (command.length <= MAX_INLINE_COMMAND_LENGTH) {
+    return { cmd: prependWindowsUtf8(command), args: [], useShell: true };
+  }
+  // cmd.exe parses batch files using its current code page, so write the
+  // script in the system OEM code page (no reliance on chcp/UTF-8). Output
+  // decoding still handles UTF-8-first then OEM via the stream decoder.
+  const dir = writeTempScriptDir(
+    '.cmd',
+    iconv.encode('@echo off\r\n' + command, detectWindowsConsoleEncoding()),
+  );
+  return {
+    cmd: CMD_EXE,
+    args: ['/d', '/c', join(dir, 'script.cmd')],
+    useShell: false,
+    cleanup: () => rmSync(dir, { recursive: true, force: true }),
+  };
+}
+
+/**
+ * Execute via Windows PowerShell. `forcePwsh7` pins to PowerShell 7+;
+ * otherwise falls back to the built-in Windows PowerShell 5.1. Long commands
+ * are written to a temporary .ps1 (with a UTF-8 BOM so 5.1 parses non-ASCII
+ * correctly) and run with `-File`.
+ */
+function buildPowerShellInvocation(
   command: string,
-): { cmd: string; args: string[]; useShell: boolean } {
-  const pwsh = PREFER_PWSH_ON_WINDOWS ? resolvePwshCommand() : null;
-  if (pwsh) {
+  forcePwsh7: boolean,
+): ShellInvocation {
+  const pwsh = forcePwsh7 ? resolvePwshCommand() : resolveWindowsPowerShellCommand();
+  if (!pwsh) {
+    throw new Error(
+      forcePwsh7
+        ? 'PowerShell 7 (pwsh) is not installed on this machine.'
+        : 'Windows PowerShell (powershell.exe) is not available on this machine.',
+    );
+  }
+  const common: string[] = ['-NoLogo', '-NoProfile', '-NonInteractive'];
+  if (command.length <= MAX_INLINE_COMMAND_LENGTH) {
     return {
       cmd: pwsh,
-      args: [
-        '-NoLogo',
-        '-NoProfile',
-        '-NonInteractive',
-        '-Command',
-        PWSH_UTF8_PRELUDE + command,
-      ],
+      args: [...common, '-Command', PWSH_UTF8_PRELUDE + command],
       useShell: false,
     };
   }
-  return { cmd: prependWindowsUtf8(command), args: [], useShell: true };
+  const dir = writeTempScriptDir(
+    '.ps1',
+    '\uFEFF' + PWSH_UTF8_PRELUDE + command, // BOM so Windows PowerShell 5.1 reads UTF-8
+  );
+  return {
+    cmd: pwsh,
+    args: [
+      ...common,
+      '-ExecutionPolicy',
+      'Bypass',
+      '-File',
+      join(dir, 'script.ps1'),
+    ],
+    useShell: false,
+    cleanup: () => rmSync(dir, { recursive: true, force: true }),
+  };
+}
+
+/** Run a POSIX shell via a temp .sh file when the command is huge. */
+function buildPosixShellInvocation(
+  shellBin: string,
+  content: string,
+): ShellInvocation {
+  if (content.length <= MAX_INLINE_COMMAND_LENGTH) {
+    return { cmd: shellBin, args: ['-c', content], useShell: false };
+  }
+  const dir = writeTempScriptDir('.sh', content);
+  return {
+    cmd: shellBin,
+    args: [join(dir, 'script.sh')],
+    useShell: false,
+    cleanup: () => rmSync(dir, { recursive: true, force: true }),
+  };
+}
+
+/**
+ * Resolve how to spawn a shell-mode (non-node) command for the requested
+ * shell kind and current platform. Node commands are handled by callers.
+ * On Windows `auto` prefers pwsh 7+ → Windows PowerShell 5.1 → cmd.exe, so
+ * "using PowerShell" actually uses PowerShell instead of always falling back
+ * to cmd.
+ */
+function resolveShellInvocation(shell: ShellKind, command: string): ShellInvocation {
+  if (process.platform === 'win32') {
+    if (shell === 'cmd') return buildCmdInvocation(command);
+    if (shell === 'powershell' || shell === 'pwsh') {
+      return buildPowerShellInvocation(command, shell === 'pwsh');
+    }
+    if (PREFER_PWSH_ON_WINDOWS) {
+      if (resolvePwshCommand()) return buildPowerShellInvocation(command, true);
+      if (resolveWindowsPowerShellCommand()) {
+        return buildPowerShellInvocation(command, false);
+      }
+    }
+    return buildCmdInvocation(command);
+  }
+
+  // POSIX
+  if (shell === 'cmd' || shell === 'powershell' || shell === 'pwsh') {
+    throw new Error(`Shell '${shell}' is only supported on Windows.`);
+  }
+  if (shell === 'bash' || shell === 'zsh') {
+    return buildPosixShellInvocation(shell, `${RC_SOURCE_SNIPPET}${command}`);
+  }
+  const invocation = buildShellInvocation(command);
+  if (invocation) {
+    return buildPosixShellInvocation(invocation.cmd, `${RC_SOURCE_SNIPPET}${command}`);
+  }
+  return { cmd: command, args: [], useShell: true };
 }
 
 // ---------- Windows code-page detection & decoding utilities ----------
@@ -613,15 +782,16 @@ export async function cliRoutes(fastify: FastifyInstance) {
     });
 
     const abortController = new AbortController();
-    const timer = setTimeout(() => {
-      abortController.abort();
-      child.kill('SIGTERM');
-    }, timeout);
 
     // Resolve the command and determine how to spawn it.
+    const shell = isValidShellKind(request.body?.shell)
+      ? (request.body.shell as ShellKind)
+      : 'auto';
+
     let resolvedCommand = command;
     let resolvedArgs: string[] = [];
     let useShell = true; // Whether spawn should use shell:true
+    let cleanup: (() => void) | undefined;
 
     if (/^node\b/.test(command.trim())) {
       // Node commands: resolve to an explicit binary, no shell needed.
@@ -629,24 +799,19 @@ export async function cliRoutes(fastify: FastifyInstance) {
       resolvedCommand = resolveNodeCommand();
       resolvedArgs = parts.slice(1);
       useShell = false;
-    } else if (process.platform === 'win32') {
-      // On Windows, prefer PowerShell 7+ (already UTF-8) when installed;
-      // otherwise fall back to cmd.exe with a `chcp 65001` prefix.
-      // PATH is handled by getEncodingEnv() which merges registry entries.
-      const invocation = buildWindowsInvocation(command);
+    } else {
+      let invocation: ShellInvocation;
+      try {
+        invocation = resolveShellInvocation(shell, command);
+      } catch (e: any) {
+        return reply
+          .code(400)
+          .send({ code: -1, message: e?.message || 'Invalid shell selection' });
+      }
       resolvedCommand = invocation.cmd;
       resolvedArgs = invocation.args;
       useShell = invocation.useShell;
-    } else {
-      // On macOS/Linux, use the user's shell with rc source to ensure
-      // the full user PATH (including directories like ~/.local/bin
-      // that CLI installers add to ~/.zshrc / ~/.bashrc) is available.
-      const invocation = buildShellInvocation(command);
-      if (invocation) {
-        resolvedCommand = invocation.cmd;
-        resolvedArgs = invocation.args;
-        useShell = false; // We're already spawning the shell directly
-      }
+      cleanup = invocation.cleanup;
     }
 
     const child = spawn(resolvedCommand, resolvedArgs, {
@@ -656,6 +821,11 @@ export async function cliRoutes(fastify: FastifyInstance) {
       env: getEncodingEnv(),
       windowsHide: true,
     });
+
+    const timer = setTimeout(() => {
+      abortController.abort();
+      child.kill('SIGTERM');
+    }, timeout);
 
     const push = (type: string, data: any) => {
       const line = JSON.stringify({ type, data }) + '\n';
@@ -683,18 +853,21 @@ export async function cliRoutes(fastify: FastifyInstance) {
       if (stdoutTail) push('stdout', stdoutTail);
       if (stderrTail) push('stderr', stderrTail);
       push('done', { exitCode });
+      if (cleanup) cleanup();
       reply.raw.end();
     });
 
     child.on('error', (err) => {
       clearTimeout(timer);
       push('error', err.message);
+      if (cleanup) cleanup();
       reply.raw.end();
     });
 
     request.raw.on('close', () => {
       clearTimeout(timer);
       child.kill();
+      if (cleanup) cleanup();
     });
   });
 
@@ -704,10 +877,11 @@ export async function cliRoutes(fastify: FastifyInstance) {
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
-    const { command, cwd } = request.body as any;
+    const { command, cwd, shell: shellRaw } = request.body as any;
     if (!command) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing command' });
     }
+    const shell = isValidShellKind(shellRaw) ? (shellRaw as ShellKind) : 'auto';
     try {
       const options: any = {
         maxBuffer: 1024 * 1024 * 10,
@@ -716,52 +890,46 @@ export async function cliRoutes(fastify: FastifyInstance) {
       };
       if (cwd) options.cwd = cwd;
 
-      const trimmedCommand = command.trim();
-      const isNodeCommand = /^node\b/.test(trimmedCommand);
-      const pwsh =
-        process.platform === 'win32' && !isNodeCommand && PREFER_PWSH_ON_WINDOWS
-          ? resolvePwshCommand()
-          : null;
+      const isNodeCommand = /^node\b/.test(command.trim());
 
       let stdoutBuf: Buffer;
       let stderrBuf: Buffer;
 
-      if (pwsh) {
-        // Run via execFile (argv array, no shell-string quoting involved).
-        // PowerShell 7+ defaults to UTF-8, so no chcp prefix is needed.
-        const result = await execFileAsync(
-          pwsh,
-          [
-            '-NoLogo',
-            '-NoProfile',
-            '-NonInteractive',
-            '-Command',
-            PWSH_UTF8_PRELUDE + command,
-          ],
-          options,
-        );
+      if (isNodeCommand) {
+        // Resolve 'node' to an explicit binary path and run via the shell.
+        const result = await execAsync(resolveCommandForExec(command), options);
         stdoutBuf = result.stdout as unknown as Buffer;
         stderrBuf = result.stderr as unknown as Buffer;
       } else {
-        // Resolve the command string for execAsync.
-        // - Node commands: replace 'node' with the resolved binary path.
-        // - Windows (no pwsh): prepend chcp 65001 for UTF-8 encoding.
-        // - macOS/Linux (non-node): wrap with rc source to load user PATH.
-        let execCommand: string;
-        if (isNodeCommand) {
-          execCommand = resolveCommandForExec(command);
-        } else if (process.platform === 'win32') {
-          execCommand = resolveCommandForExec(prependWindowsUtf8(command));
-        } else {
-          // Source user shell rc files before running the command so that
-          // CLI tools installed by scripts (e.g. curl|bash) are findable.
-          const shell = process.env.SHELL || '/bin/zsh';
-          const wrapper = `${RC_SOURCE_SNIPPET}${command}`;
-          execCommand = `${shell} -c ${quoteShellArg(wrapper)}`;
+        let invocation: ShellInvocation;
+        try {
+          invocation = resolveShellInvocation(shell, command);
+        } catch (e: any) {
+          return reply.code(400).send({
+            code: 400,
+            data: null,
+            message: e?.message || 'Invalid shell selection',
+          });
         }
-        const result = await execAsync(execCommand, options);
-        stdoutBuf = result.stdout as unknown as Buffer;
-        stderrBuf = result.stderr as unknown as Buffer;
+        try {
+          if (invocation.useShell) {
+            // String command routed through the shell (cmd string path).
+            const result = await execAsync(invocation.cmd, options);
+            stdoutBuf = result.stdout as unknown as Buffer;
+            stderrBuf = result.stderr as unknown as Buffer;
+          } else {
+            // argv-based: PowerShell / temp script file / POSIX shell.
+            const result = await execFileAsync(
+              invocation.cmd,
+              invocation.args,
+              options,
+            );
+            stdoutBuf = result.stdout as unknown as Buffer;
+            stderrBuf = result.stderr as unknown as Buffer;
+          }
+        } finally {
+          if (invocation.cleanup) invocation.cleanup();
+        }
       }
 
       return {
