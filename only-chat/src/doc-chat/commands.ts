@@ -7,10 +7,10 @@
  */
 import docApi from '@api/doc';
 import api from '@api/index';
-import { callMethod } from '../_share/add-on/doc-utils';
+import { callMethod, runCommand as runEditorCommand, setScope } from '../_share/add-on/doc-utils';
 import { insertMarkdownAfterCursor } from '../_share/add-on/plan-insert';
 import { PromptType, callPrompt } from 'chat-list/service/writing/util';
-import { StreamingMarkdownProcessor, extractJsonDataFromMd } from 'chat-list/utils';
+import { StreamingMarkdownProcessor, extractJsonDataFromMd, sleep } from 'chat-list/utils';
 import { getCurrentModelConfig } from 'chat-list/local/local';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
 
@@ -61,6 +61,22 @@ const executionState = {
   },
 };
 
+/**
+ * 无条件清空执行状态（插件初始化时调用）。
+ *
+ * 背景：IS_EXECUTING 等状态存于 localStorage，会跨插件刷新/会话持久。若在某操作进行中刷新插件，
+ * debounce 的 finally { setExecuting(false) } 不会执行，导致 IS_EXECUTING 残留为 'true'，
+ * 使后续所有操作被误判为"正在执行"而拦截（cleanupStaleExecution 仅在超过 5 分钟时才清理）。
+ * 插件（重新）加载即视为无执行中任务，故这里无条件清除（对齐 office 版 clearExecutionState）。
+ */
+export function resetExecutionState(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.IS_EXECUTING);
+    localStorage.removeItem(STORAGE_KEYS.LAST_EXECUTION_TIME);
+    localStorage.removeItem(STORAGE_KEYS.CURRENT_OPERATION);
+  } catch (e) { /* 忽略 */ }
+}
+
 function debounce(func: () => Promise<void>, actionName: string) {
   return async function (): Promise<void> {
     const now = Date.now();
@@ -88,87 +104,287 @@ function showStatus(message: string): void {
   }
 }
 
+// ---- 持久化状态提示（参考 office showExecutionStatus）----
+// 在文档中插入一段提示文本，流式生成期间始终显示在已插入内容之后，操作成功后删除。
+// 用不可见（零宽）字符拼接唯一标记来定位提示段落，跨 callCommand 也能可靠清理，且用户不可见。
+const INVISIBLE_MARKER_CHARS = ['\u2063', '\u2060', '\u200B', '\u200C', '\u200D'];
+
+/** 生成一段纯不可见字符的唯一标记（用于在文档中定位提示段落，不会显示出来）。 */
+function createInvisibleMarker(): string {
+  let marker = '';
+  for (let i = 0; i < 12; i++) {
+    marker += INVISIBLE_MARKER_CHARS[Math.floor(Math.random() * INVISIBLE_MARKER_CHARS.length)];
+  }
+  return marker;
+}
+
+let statusMarker: string | null = null;
+
+/** 获取选中内容首段在正文顶层中的索引（替换场景删除前定位"删除点"用）。
+ *  删除选择内容后，以该索引为锚点插入 Working，即可让插入点落在被删内容原位置，
+ *  避免删除后残留的选区范围把插入点带到下一段后面。 */
+async function getFirstSelectedIndex(): Promise<number> {
+  return await runEditorCommand(() => {
+    const doc = Api.GetDocument();
+    try {
+      const range = doc.GetRangeBySelect && doc.GetRangeBySelect();
+      const paras = range && range.GetAllParagraphs && range.GetAllParagraphs();
+      const first = paras && paras.length > 0 ? paras[0] : null;
+      if (first && typeof first.GetPosInParent === 'function') {
+        const pos = first.GetPosInParent();
+        if (typeof pos === 'number' && isFinite(pos) && pos >= 0) return pos;
+      }
+    } catch (e) { /* 忽略 */ }
+    // 兜底：当前段落索引
+    const cur = doc.GetCurrentParagraph();
+    if (!cur) return 0;
+    try {
+      const pos = cur.GetPosInParent();
+      if (typeof pos === 'number' && isFinite(pos) && pos >= 0) return pos;
+    } catch (e) { /* 忽略 */ }
+    try {
+      const n = doc.GetElementsCount();
+      for (let i = 0; i < n; i++) {
+        try { if (doc.GetElement(i) === cur) return i; } catch (e) { /* 忽略 */ }
+      }
+    } catch (e) { /* 忽略 */ }
+    return 0;
+  });
+}
+
+/** 在文档中插入持久提示段落。Working 即"插入点"：非替换时先把光标移到选区末尾再插到该段之后
+ *  （全文选中即文档最末尾）；替换时按调用方给出的锚点放置。随后流式正文落在 Working 之前，直到结束。 */
+async function showDocumentStatus(message: string, fixedAnchor: number | null = null): Promise<void> {
+  await removeDocumentStatus(); // 清理可能的残留
+  statusMarker = createInvisibleMarker();
+  setScope({ text: message || '', marker: statusMarker, fixedAnchor: fixedAnchor ?? null });
+  await runEditorCommand(() => {
+    const doc = Api.GetDocument();
+    const p = Api.CreateParagraph();
+    p.AddText(Asc.scope.text + Asc.scope.marker);
+
+    // 替换场景：调用方已给出插入锚点（删除后的"删除点"），直接把 Working 放到该处，
+    // 不依赖 MoveCursorToPos，避免删除后已失效的选区范围把插入点带到下一段。
+    if (typeof Asc.scope.fixedAnchor === 'number' && Asc.scope.fixedAnchor >= 0) {
+      const a = Asc.scope.fixedAnchor;
+      try {
+        doc.AddElement(a, p); // a < 元素数 → 中间插入；a === 元素数 → 追加到末尾
+      } catch (e) { doc.InsertContent([p]); }
+      // 聚焦到 Working（替换场景流式用显式锚点插入，不依赖光标，Select 不影响插入位置）
+      try { p.Select(); } catch (e) { /* 忽略 */ }
+      return;
+    }
+
+    // 非替换：把光标移到"选区末尾"，使下方 GetCurrentParagraph 定位到选区末尾段落（全文即文档末段）。
+    // Working 即插入点；随后流式正文基于光标插入，落在 Working 之前。
+    try {
+      const range = doc.GetRangeBySelect && doc.GetRangeBySelect();
+      if (range && typeof range.MoveCursorToPos === 'function' && typeof range.GetEndPos === 'function') {
+        const endPos = range.GetEndPos();
+        if (typeof endPos === 'number' && isFinite(endPos) && endPos >= 0) {
+          range.MoveCursorToPos(endPos); // 同时移除选区，光标停在选区末尾
+        }
+      }
+    } catch (e) { /* 无法定位选区末尾时保持当前光标 */ }
+
+    // 插到当前段落之后（若上面移动成功，当前段落即选区末尾段落）
+    const cur = doc.GetCurrentParagraph();
+    if (!cur) { doc.InsertContent([p]); return; }
+    let ti = -1;
+    try {
+      const pos = cur.GetPosInParent();
+      if (typeof pos === 'number' && isFinite(pos) && pos >= 0) ti = pos;
+    } catch (e) { ti = -1; }
+    if (ti < 0) {
+      try {
+        const n = doc.GetElementsCount();
+        for (let i = 0; i < n; i++) {
+          try { if (doc.GetElement(i) === cur) { ti = i; break; } } catch (e) { /* 忽略 */ }
+        }
+      } catch (e) { /* 忽略 */ }
+    }
+    if (ti < 0) { doc.InsertContent([p]); return; }
+    doc.AddElement(ti + 1, p);
+  });
+}
+
+/** 删除持久提示段落（按唯一标记定位顶层段落后 RemoveElement）。 */
+async function removeDocumentStatus(): Promise<void> {
+  const marker = statusMarker;
+  statusMarker = null;
+  if (!marker) return;
+  setScope({ marker });
+  await runEditorCommand(() => {
+    const doc = Api.GetDocument();
+    const n = doc.GetElementsCount();
+    for (let i = n - 1; i >= 0; i--) {
+      let el: any = null;
+      try { el = doc.GetElement(i); } catch (e) { continue; }
+      if (!el) continue;
+      let text = '';
+      try { text = String((el.GetText && el.GetText()) || ''); } catch (e) { text = ''; }
+      if (text.indexOf(Asc.scope.marker) !== -1) {
+        try { doc.RemoveElement(i); } catch (e) { /* 忽略 */ }
+        break;
+      }
+    }
+  });
+}
+
+/**
+ * 完成状态：在生成内容末尾之后插入一段完成提示，并将该状态段落设为焦点（光标选中），
+ * 3 秒后自动移除。
+ * @param message 提示文本
+ * @param atIndex 顶层插入索引（生成内容末尾之后）；为空时退化为插入到当前光标段落之后
+ */
+async function showDoneStatus(message: string, atIndex?: number | null): Promise<void> {
+  await removeDocumentStatus(); // 先清理可能残留的提示
+  statusMarker = createInvisibleMarker();
+  setScope({ text: message || 'Done!', marker: statusMarker, atIndex: atIndex ?? null });
+  await runEditorCommand(() => {
+    const doc = Api.GetDocument();
+    const p = Api.CreateParagraph();
+    p.AddText(Asc.scope.text + Asc.scope.marker);
+    const idx = Asc.scope.atIndex;
+    if (typeof idx === 'number' && idx >= 0) {
+      // 有明确锚点：插到生成内容末尾之后
+      doc.AddElement(idx, p);
+    } else {
+      // 无锚点：退化为插到当前光标段落之后
+      const cur = doc.GetCurrentParagraph();
+      if (!cur) { doc.InsertContent([p]); }
+      else {
+        let ti = -1;
+        try {
+          const pos = cur.GetPosInParent();
+          if (typeof pos === 'number' && isFinite(pos) && pos >= 0) ti = pos;
+        } catch (e) { ti = -1; }
+        if (ti < 0) {
+          try {
+            const n = doc.GetElementsCount();
+            for (let i = 0; i < n; i++) {
+              try { if (doc.GetElement(i) === cur) { ti = i; break; } } catch (e) { /* 忽略 */ }
+            }
+          } catch (e) { /* 忽略 */ }
+        }
+        if (ti < 0) { doc.InsertContent([p]); }
+        else { doc.AddElement(ti + 1, p); }
+      }
+    }
+    // 将该状态段落设为焦点
+    try { p.Select(); } catch (e) { /* 忽略 */ }
+  });
+  // 2 秒后自动消失
+  await sleep(2000);
+  await removeDocumentStatus();
+}
+
 // ---- 生成并流式插入（markdown → html → plan → callCommand）----
 async function generate(prompt: PromptType, opts: { replace?: boolean } = {}): Promise<void> {
   const text = await docApi.getSelectedText();
   if (!text) { showStatus('Please select text to process first'); return; }
 
+  // 流式插入的显式锚点（顶层索引），由 insertMarkdownAfterCursor 逐块返回，
+  // 保证每块都插到上一块末尾之后（含表格块，不依赖光标）。
+  let insertAnchor: number | null = null;
+
   if (opts.replace) {
+    // 替换场景：先记录选中内容首段的顶层索引（删除点），删除选择内容后把 Working 放到该处，
+    // 再以该索引为流式锚点，使生成的正文落在 Working 之前（即被删内容的原位置）。
+    const selStart = await getFirstSelectedIndex();
     try { await callMethod('RemoveSelectedContent', []); } catch (e) { /* 无选中时忽略 */ }
+    await showDocumentStatus('Working...', selStart);
+    insertAnchor = selStart;
+  } else {
+    await showDocumentStatus('Working...');
   }
 
-  showStatus('Working...');
   const { apiKey } = await getCurrentModelConfig();
   const markdownProcessor = new StreamingMarkdownProcessor();
 
-  await callPrompt(
-    prompt,
-    text,
-    { model: apiKey ? undefined : DEFAULT_MODEL, stream: true },
-    async (done, result) => {
-      try {
-        if (done) {
-          const finalParagraphs = await markdownProcessor.finalize();
-          for (const paragraph of finalParagraphs) {
-            if (paragraph.trim()) await insertMarkdownAfterCursor(paragraph);
+  try {
+    await callPrompt(
+      prompt,
+      text,
+      { model: apiKey ? undefined : DEFAULT_MODEL, stream: true },
+      async (done, result) => {
+        try {
+          if (done) {
+            const finalParagraphs = await markdownProcessor.finalize();
+            for (const paragraph of finalParagraphs) {
+              if (paragraph.trim()) insertAnchor = await insertMarkdownAfterCursor(paragraph, insertAnchor);
+            }
+            return;
           }
-          return;
-        }
-        if (result.delta?.content) {
-          const { newParagraphs } = await markdownProcessor.processStream(result.delta.content);
-          for (const paragraph of newParagraphs) {
-            if (paragraph.trim()) await insertMarkdownAfterCursor(paragraph);
+          if (result.delta?.content) {
+            const { newParagraphs } = await markdownProcessor.processStream(result.delta.content);
+            for (const paragraph of newParagraphs) {
+              if (paragraph.trim()) insertAnchor = await insertMarkdownAfterCursor(paragraph, insertAnchor);
+            }
           }
+        } catch (e) {
+          console.error('[commands] 流式插入失败:', e);
         }
-      } catch (e) {
-        console.error('[commands] 流式插入失败:', e);
       }
-    }
-  );
+    );
+  } finally {
+    // 成功或失败都清理，避免残留提示
+    await removeDocumentStatus();
+  }
+  // 完成后在生成内容末尾之后显示完成状态（设为焦点，3 秒后自动消失）
+  await showDoneStatus('Done!', insertAnchor);
 }
 
 // ---- 拼写检查 ----
 async function spellCheck(): Promise<void> {
   const text = await docApi.getSelectedText();
   if (!text) { showStatus('Please select text to check first'); return; }
-  showStatus('Checking spelling...');
+  await showDocumentStatus('Checking spelling...');
   const { apiKey } = await getCurrentModelConfig();
-  const result = await callPrompt('spell_check', text, {
-    model: apiKey ? undefined : DEFAULT_MODEL,
-    stream: false,
-    temperature: 0.8,
-  });
-  if (result) {
-    const parsed = extractJsonDataFromMd(result);
-    const comments = parsed.comments || [];
-    for (const c of comments) {
-      if (!c.original || !c.corrected) continue;
-      await docApi.replaceTextAndComment([{ oldText: c.original, newText: c.corrected, comment: `${c.original} → ${c.corrected}` }]);
+  try {
+    const result = await callPrompt('spell_check', text, {
+      model: apiKey ? undefined : DEFAULT_MODEL,
+      stream: false,
+      temperature: 0.8,
+    });
+    if (result) {
+      const parsed = extractJsonDataFromMd(result);
+      const comments = parsed.comments || [];
+      for (const c of comments) {
+        if (!c.original || !c.corrected) continue;
+        await docApi.replaceTextAndComment([{ oldText: c.original, newText: c.corrected, comment: `${c.original} → ${c.corrected}` }]);
+      }
     }
+  } finally {
+    await removeDocumentStatus();
   }
-  showStatus('Spell check completed!');
+  await showDoneStatus('Spell check done!');
 }
 
 // ---- 语法检查 ----
 async function grammarCheck(): Promise<void> {
   const text = await docApi.getSelectedText();
   if (!text) { showStatus('Please select text to check first'); return; }
-  showStatus('Checking grammar...');
+  await showDocumentStatus('Checking grammar...');
   const { apiKey } = await getCurrentModelConfig();
-  const result = await callPrompt('spell_grammar', text, {
-    model: apiKey ? undefined : DEFAULT_MODEL,
-    stream: false,
-    temperature: 0.8,
-  });
-  if (result) {
-    const parsed = extractJsonDataFromMd(result);
-    const comments = parsed.comments || [];
-    for (const c of comments) {
-      if (!c.original) continue;
-      await docApi.replaceTextAndComment([{ oldText: c.original, newText: c.corrected || c.original, comment: c.suggestion || '' }]);
+  try {
+    const result = await callPrompt('spell_grammar', text, {
+      model: apiKey ? undefined : DEFAULT_MODEL,
+      stream: false,
+      temperature: 0.8,
+    });
+    if (result) {
+      const parsed = extractJsonDataFromMd(result);
+      const comments = parsed.comments || [];
+      for (const c of comments) {
+        if (!c.original) continue;
+        await docApi.replaceTextAndComment([{ oldText: c.original, newText: c.corrected || c.original, comment: c.suggestion || '' }]);
+      }
     }
+  } finally {
+    await removeDocumentStatus();
   }
-  showStatus('Grammar check completed!');
+  await showDoneStatus('Grammar check done!');
 }
 
 // ---- 删除全部批注 ----
@@ -180,24 +396,28 @@ async function removeAllComments(): Promise<void> {
 async function addCitation(): Promise<void> {
   const text = await docApi.getSelectedText();
   if (!text) { showStatus('Please select text to add citation to first'); return; }
-  showStatus('Searching...');
+  await showDocumentStatus('Searching...');
   const { apiKey } = await getCurrentModelConfig();
-  const result = await callPrompt('add_citation', text, {
-    model: apiKey ? undefined : DEFAULT_MODEL,
-    stream: false,
-    temperature: 0.8,
-  });
-  if (result) {
-    const footNote = extractJsonDataFromMd(result);
-    const title = footNote.title;
-    try {
-      const papers = await api.searchScholar({ keyword: title });
-      if (papers && papers.length > 0) {
-        const paper = papers[0];
-        footNote.url = paper.link || paper.pdfUrl;
-      }
-    } catch (e) { /* 检索失败不阻塞插入 */ }
-    await docApi.insertFootnote(footNote);
+  try {
+    const result = await callPrompt('add_citation', text, {
+      model: apiKey ? undefined : DEFAULT_MODEL,
+      stream: false,
+      temperature: 0.8,
+    });
+    if (result) {
+      const footNote = extractJsonDataFromMd(result);
+      const title = footNote.title;
+      try {
+        const papers = await api.searchScholar({ keyword: title });
+        if (papers && papers.length > 0) {
+          const paper = papers[0];
+          footNote.url = paper.link || paper.pdfUrl;
+        }
+      } catch (e) { /* 检索失败不阻塞插入 */ }
+      await docApi.insertFootnote(footNote);
+    }
+  } finally {
+    await removeDocumentStatus();
   }
 }
 

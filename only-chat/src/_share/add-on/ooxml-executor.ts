@@ -15,9 +15,12 @@ import { markToHtmlWithLatex } from 'chat-list/utils/mark';
 import { htmlToPlan } from './html-to-plan';
 
 
-/** 解析锚点：§N / Tn / §0 */
-function resolveAnchor(anchor?: string): { type: 'start' | 'paragraph' | 'table'; index: number } {
-  if (!anchor || anchor === '§0') return { type: 'start', index: 0 };
+/** 解析锚点：§N / Tn / §0 / §c */
+function resolveAnchor(anchor?: string): { type: 'start' | 'paragraph' | 'table' | 'cursor'; index: number } {
+  // 无锚点 或 '§c'：在光标当前位置插入。用 doc.InsertContent 直接在光标处插入，
+  // 它会自动替换选区、并在段落中间正确切分段落（光标前文字 -> 插入内容 -> 光标后文字）。
+  if (!anchor || anchor === '§c') return { type: 'cursor', index: 0 };
+  if (anchor === '§0') return { type: 'start', index: 0 };
   if (anchor.startsWith('T')) {
     const n = parseInt(anchor.substring(1), 10);
     if (isNaN(n) || n < 1) throw new Error(`Invalid table anchor: ${anchor}`);
@@ -33,7 +36,7 @@ function resolveAnchor(anchor?: string): { type: 'start' | 'paragraph' | 'table'
  * 无逗号 / 空锚点时行为与 resolveAnchor 完全一致（返回单元素数组）。
  * 任一段非法都会抛错（由调用方按"锚点非法"处理整条命令）。
  */
-function resolveAnchors(anchor?: string): Array<{ type: 'start' | 'paragraph' | 'table'; index: number }> {
+function resolveAnchors(anchor?: string): Array<{ type: 'start' | 'paragraph' | 'table' | 'cursor'; index: number }> {
   if (!anchor) return [resolveAnchor(anchor)];
   const parts = String(anchor)
     .split(',')
@@ -213,6 +216,10 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                 return p;
               }
               if (r && r.type === 'start') return paragraphs[0] || null;
+              // 光标锚点：返回光标所在段落（供 replace_text / apply_style 等指令在光标处定位；取不到时回退 null）
+              if (r && r.type === 'cursor') {
+                try { return doc.GetCurrentParagraph(); } catch (e) { return null; }
+              }
               throw new Error('该指令需要 §N 段落锚点');
             };
             const getTable = (r: any) => {
@@ -979,6 +986,41 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                   console.log('[insert_element] cmd =', JSON.stringify(cmd), 'r =', JSON.stringify(r));
                   const blocks = cmd.htmlBlocks;
                   console.log('[insert_element] blocks =', JSON.stringify(blocks));
+                  // 光标锚点（无锚点 / §c）：在光标当前位置插入。
+                  // 用 doc.InsertContent 直接在光标处插入 —— 这是"在光标位置插入"的对口 API：
+                  //   - 光标在段落中间：在光标处切分段落，插入内容落在光标之后（光标前文字 -> 插入内容 -> 光标后文字）
+                  //   - 光标在空段落：正常插入
+                  //   - 有选区：默认替换选区（即 insertText 的 Replace 语义），无需再手动 RemoveSelectedContent
+                  if (r && r.type === 'cursor') {
+                    let els: any[];
+                    if (blocks && blocks.length > 0) {
+                      // 富文本计划：cmd.style 传入 buildBlocks，段落块 P 时继承光标所在段落的样式
+                      const target = doc.GetCurrentParagraph();
+                      els = buildBlocks(blocks, cmd.style, target);
+                      if (!els || els.length === 0) {
+                        console.warn('[insert_element.cursor] buildBlocks 返回空元素，可能表格创建失败:', (blocks || []).map((b: any) => b && b.type));
+                        break;
+                      }
+                    } else {
+                      // 纯文本兜底：先设样式再写文本（run 才能继承 rPr）
+                      const np = Api.CreateParagraph();
+                      const npProps = applyRoleStyle(np, cmd.style, doc.GetCurrentParagraph());
+                      np.AddText(cmd.text || '');
+                      if (npProps) applyStyle(np, null, npProps);
+                      els = [np];
+                    }
+                    try {
+                      doc.InsertContent(els);
+                    } catch (e: any) {
+                      throw new Error('光标处插入失败: ' + ((e && e.message) || String(e)));
+                    }
+                    // 把光标移动到新插入内容的末尾段落（供后续继续在它之后追加；InsertContent 已把 els 插入文档）
+                    if (els && els.length) {
+                      const last = els[els.length - 1];
+                      try { if (last && typeof last.Select === 'function') last.Select(); } catch (e) { /* 忽略 */ }
+                    }
+                    break;
+                  }
                   // 表格锚点：把元素插入到表格前/后（getParagraph 只支持段落锚点，表格需走 AddElement 相对插入）
                   if (r && r.type === 'table') {
                     const t = tables[r.index];

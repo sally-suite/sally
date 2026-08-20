@@ -260,9 +260,9 @@ export const replaceTextAndComment = async (
     try {
       await callMethod('SearchAndReplace', [
         {
-          SearchString: r.oldText,
-          ReplaceString: r.newText,
-          ReplaceAll: true,
+          searchString: r.oldText,
+          replaceString: r.newText,
+          matchCase: true,
         },
       ]);
       result.successCount++;
@@ -270,7 +270,13 @@ export const replaceTextAndComment = async (
       if (r.comment) {
         try {
           // 定位到新文本并添加批注
-          await callMethod('SearchNext', [r.newText]);
+          await callMethod("SearchNext", [
+            {
+              "searchString": r.newText,
+              "matchCase": true
+            },
+            true
+          ]);
           await addComment({ text: r.comment });
         } catch (e) {
           console.warn('[only-chat] 替换后添加批注失败:', e);

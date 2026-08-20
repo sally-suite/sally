@@ -7,49 +7,48 @@
  */
 import { IInsertTextOption, Footnote } from 'chat-list/types/api/doc';
 import { ITableOption } from 'chat-list/types/api/sheet';
-import { markToHtml } from 'chat-list/utils/mark';
 import { callMethod, runCommand, setScope, pxToEmu, ptToHalfPoints } from './doc-utils';
+import { executeCommands } from './ooxml-executor';
 
 /**
  * 插入文本。
  *
- * 默认把输入按 Markdown 转成 HTML 后通过 PasteHtml 粘贴到光标处；
- * type = 'text' 时按纯文本粘贴；type = 'html' 时按 HTML 原样粘贴。
- * position = 'Replace' 时先删除当前选中内容再插入。
+ * 统一走 insert_element 渲染管线（markdown -> html -> plan -> buildBlocks 用 Api 逐 run 重建），
+ * 不依赖 PasteHtml —— 避免粘贴对英文排版/字体处理不可靠的问题，格式渲染是确定性的。
+ *
+ * 不提供锚点时在【光标位置】插入（InsertContent 自动替换选区、并在段落中间正确切分段落）；
+ * 提供 anchor（§N/Tn/§0）时按锚点相对位置插入。
+ * type = 'title' / 'paragraph' 时沿用对应的专用方法。
  */
 export const insertText = async (value: string, options: IInsertTextOption = {}): Promise<void> => {
-  const { type = 'markdown', position } = options || {};
+  const { type = 'markdown', anchor } = options || {};
   console.log('[only-chat] insertText:');
   console.log(value);
   console.log(options);
-  if (position === 'Replace') {
-    try {
-      await callMethod('RemoveSelectedContent', []);
-    } catch (e) {
-      // 无选中内容时忽略
-    }
-  }
+  if (!value) return;
 
-  if (type === 'text') {
-    await callMethod('PasteText', [value]);
+  if (type === 'title') {
+    await insertTitle(value, 1);
+    return;
+  }
+  if (type === 'paragraph') {
+    await insertParagraph(value);
     return;
   }
 
-  if (type === 'html') {
-
-    await callMethod('PasteHtml', [value]);
-    return;
+  // markdown / text / html 统一走 insert_element 命令；无锚点时为 '§c'（光标）。
+  const result = await executeCommands([
+    {
+      action: 'insert_element',
+      anchor: anchor || '§c',
+      style: 'P',
+      text: value,
+    },
+  ]);
+  if (!result.success) {
+    const reason = (result.failed && result.failed[0] && result.failed[0].reason) || '指令执行失败';
+    throw new Error(`插入失败: ${reason}`);
   }
-
-  // 默认按 markdown 转换（也兼容纯文本：markToHtml 会把纯文本原样输出）
-  let html = value;
-  try {
-    html = await markToHtml(value);
-  } catch (e) {
-    console.warn('[only-chat] markdown 转 HTML 失败，按纯文本粘贴:', e);
-  }
-  console.log(html)
-  await callMethod('PasteHtml', [html]);
 };
 
 /**

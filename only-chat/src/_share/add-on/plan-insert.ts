@@ -20,8 +20,11 @@ import { htmlToPlan } from './html-to-plan';
  *
  * @param markdown 一段 markdown（通常是 StreamingMarkdownProcessor 产出的完整段落）
  */
-export const insertMarkdownAfterCursor = async (markdown: string): Promise<void> => {
-  if (!markdown || !markdown.trim()) return;
+export const insertMarkdownAfterCursor = async (
+  markdown: string,
+  anchor: number | null = null
+): Promise<number | null> => {
+  if (!markdown || !markdown.trim()) return null;
 
   // ── 沙箱外：markdown → html → plan（可序列化）─────────────────
   let html = markdown;
@@ -35,17 +38,17 @@ export const insertMarkdownAfterCursor = async (markdown: string): Promise<void>
     blocks = htmlToPlan(html).blocks || [];
   } catch (e) {
     console.warn('[plan-insert] html -> plan 失败:', e);
-    return;
+    return null;
   }
-  if (!blocks || blocks.length === 0) return;
+  if (!blocks || blocks.length === 0) return null;
 
   // callCommand 会把 Asc.scope 用 JSON.stringify 内联进宏源码字符串，再经裸词正则扫描；
   // 代码块里的字面 "import xxx" 会被误判为静态 import 而抛 Security 异常。因此把 plan
   // 序列化后做 unicode 安全的 base64 编码再传入（base64 无空格无括号，正则不可能命中）。
   const planB64 = btoa(unescape(encodeURIComponent(JSON.stringify(blocks))));
-  setScope({ planB64 });
+  setScope({ planB64, anchor: anchor ?? null });
 
-  await new Promise<void>((resolve) => {
+  return await new Promise<number | null>((resolve) => {
     (window as any).Asc.plugin.callCommand(
       () => {
         const doc = Api.GetDocument();
@@ -251,6 +254,9 @@ export const insertMarkdownAfterCursor = async (markdown: string): Promise<void>
           return out;
         };
 
+        // 记录本轮首块插入的起始顶层索引（供锚点计算；-1 表示回退到 InsertContent，位置未知）
+        let lastInsertStart = -1;
+
         // 把元素插入到当前光标所在段落之后，返回插入的元素数组
         const insertAfterCurrent = (els: any[]): any[] => {
           if (!els || els.length === 0) return [];
@@ -277,8 +283,32 @@ export const insertMarkdownAfterCursor = async (markdown: string): Promise<void>
             return els;
           }
           const start = ti + 1;
+          lastInsertStart = start;
           for (let j = 0; j < els.length; j++) doc.AddElement(start + j, els[j]);
           return els;
+        };
+
+        // 把光标/焦点定位到新插入内容的末尾（表格取右下角单元格的最后一段），
+        // 仅用于用户体验，不参与下一轮插入定位（下一轮用显式锚点，天然兼容表格）。
+        const positionCursorToEnd = (els: any[]): void => {
+          if (!els || els.length === 0) return;
+          const last = els[els.length - 1];
+          if (!last) return;
+          // 表格：定位到右下角单元格的最后一段
+          if (last.GetRowsCount && last.GetColumnsCount) {
+            try {
+              const r = last.GetRowsCount() - 1;
+              const c = last.GetColumnsCount() - 1;
+              const cell = last.GetCell(r, c);
+              const content = cell.GetContent();
+              const n = content.GetElementsCount();
+              const lp = content.GetElement(n - 1);
+              if (lp && typeof lp.Select === 'function') { lp.Select(); return; }
+            } catch (e) { /* 忽略 */ }
+            return;
+          }
+          // 段落：直接选中
+          try { if (typeof last.Select === 'function') last.Select(); } catch (e) { /* 忽略 */ }
         };
 
         // 把公式占位符替换为真公式（必须在所有元素插入文档后执行）
@@ -335,19 +365,41 @@ export const insertMarkdownAfterCursor = async (markdown: string): Promise<void>
         // ─────────────── 执行 ───────────────
         const blocks: any[] = JSON.parse(_b64Dec(Asc.scope.planB64));
         const els = buildBlocks(blocks);
-        insertAfterCurrent(els);
-        flushMath();
-        // 把光标移动到新插入内容的末尾段落，供下一轮插入在其后追加
-        if (els && els.length > 0) {
-          const last = els[els.length - 1];
-          try {
-            if (typeof last.Select === 'function') last.Select();
-          } catch (e) { /* 忽略 */ }
+        const anchored = typeof Asc.scope.anchor === 'number' && Asc.scope.anchor >= 0;
+        let start = -1;
+        if (anchored) {
+          // 后续流式块：锚定在上轮插入末尾直接追加，不依赖光标，天然兼容表格
+          start = Asc.scope.anchor;
+          for (let j = 0; j < els.length; j++) doc.AddElement(start + j, els[j]);
+        } else {
+          // 首块：以光标所在段落为锚点，插到其后
+          insertAfterCurrent(els);
+          if (lastInsertStart >= 0) start = lastInsertStart;
         }
+        flushMath();
+        // 光标/焦点定位到新插入内容末尾（纯 UX，不影响下一轮锚点）
+        positionCursorToEnd(els);
+        // 计算下一轮插入的起始位置（本块末尾之后）：优先按“最后插入元素”的实际顶层索引求，
+        // 避免 flushMath 等内联替换引起的索引漂移；找不到时回退为 start + els.length。
+        let endAnchor: number | null = null;
+        if (start >= 0) {
+          let end = start + els.length;
+          if (els.length > 0) {
+            try {
+              const lastEl = els[els.length - 1];
+              const n = doc.GetElementsCount();
+              for (let i = start; i < n; i++) {
+                try { if (doc.GetElement(i) === lastEl) { end = i + 1; break; } } catch (e) { break; }
+              }
+            } catch (e) { /* 保持 start + els.length */ }
+          }
+          endAnchor = end;
+        }
+        return endAnchor;
       },
       false,
       true,
-      () => resolve()
+      (returnValue: any) => resolve(returnValue == null ? null : Number(returnValue))
     );
   });
 };

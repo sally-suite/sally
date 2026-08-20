@@ -17,9 +17,10 @@ export const main: ITool['func'] = async ({ replace, context, anchor, style, pos
     const position = replace ? 'Replace' : undefined;
 
     try {
-
+        console.log(platform, anchor, style, insertPosition, position);
         if (platform == 'office' || platform == 'wps' || platform == 'only') {
             if (anchor && docApi.executeCommands) {
+                console.log(text);
                 const result = await docApi.executeCommands([{
                     action: 'insert_element',
                     anchor: anchor,

@@ -1,5 +1,5 @@
 import { render } from "chat-list/apps/doc";
-import { runCommand } from "./commands";
+import { runCommand, resetExecutionState } from "./commands";
 
 /* ============================================================
  * ONLYOFFICE 插件（单一面板插件，type: "panelRight"）
@@ -153,6 +153,9 @@ function handleMenuAction(id: string) {
 (function (window, undefined) {
     if (window.Asc) {
         window.Asc.plugin.init = function () {
+            // 插件(重新)加载即视为无执行中任务，清掉可能因刷新/中断而残留的执行锁，
+            // 否则后续菜单操作会被 debounce 误判为"正在执行"而全部拦截。
+            resetExecutionState();
             render();
 
             // 添加自定义工具栏菜单（单独一个 Sally 标签页）
