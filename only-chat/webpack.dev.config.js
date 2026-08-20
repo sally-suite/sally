@@ -48,7 +48,6 @@ module.exports = async (env, options) => {
     devtool: "source-map",
     mode: "development",
     entry: {
-      entry: `./src/${name}/entry.tsx`,
       [name]: ["core-js/stable", "regenerator-runtime/runtime", `./src/${name}/index.tsx`],
     },
     output: {
@@ -215,13 +214,6 @@ module.exports = async (env, options) => {
             },
           },
         ],
-      }),
-      new HtmlWebpackPlugin({
-        filename: `${name}/entry.html`,
-        template: `src/${name}/index.html`,
-        chunks: ['entry'],
-        hash: true,
-        inject: "body",
       }),
       new HtmlWebpackPlugin({
         filename: `${name}/index.html`,

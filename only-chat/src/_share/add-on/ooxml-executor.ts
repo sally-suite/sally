@@ -251,6 +251,14 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                 doc.AddElement(start + j, els2[j]);
               }
             };
+            // §0（文档开头）锚点专用插入：直接插到文档最前（块索引 0），并保持顺序。
+            // 不能拿“第一个段落”当锚点再 before/after 插入——空白文档的首段通常是唯一
+            // 空段落，默认 after 会插到它后面，导致首段变成空段落、插入内容排在后面。
+            const insertAtStart = (els2: any[]) => {
+              for (let j = 0; j < els2.length; j++) {
+                doc.AddElement(j, els2[j]);
+              }
+            };
             const applyStyle = (p: any, role: string, props: any) => {
               if (role) {
                 let style = null;
@@ -759,7 +767,12 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
               }
               return out;
             };
-            // 把单个段落类 block 原地写入一个已有段落（用于 replace_text 的段落重建）
+            // 把单个段落类 block 原地写入一个已有段落（用于 replace_text 的段落重建）。
+            // 注意：RemoveAllElements 只清普通 run，段落里上一轮遗留的修订标记（w:del/w:ins）
+            // 不会一并清掉。因此不能依赖“先 accept 掉段落既有修订”来保证幂等——公开 API 里
+            // 只有文档级 doc.AcceptAllRevisionChanges()（会波及全文档，危险），ApiParagraph /
+            // ApiRange 都没有段落级接受修订的方法。本函数不在此处动修订，改为在 flushRevisions
+            // 里用「占位符+真实文本」整体精确搜索来删除，确保不命中残留的旧修订文本。
             const applyBlockToParagraph = (p: any, b: any) => {
               p.RemoveAllElements();
               if (!b) { p.AddText(''); return; }
@@ -843,20 +856,31 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                 const item = revQueue[qi];
                 try {
                   if (item.type === 'del') {
-                    // 占位符只用于定位所在段落；真正删除用【段落级搜索真实 del 文本】。
-                    // 不能用 doc.GetRange(startPos,...)：range.GetEndPos() 是段落内位置，doc.GetRange 要整篇位置，坐标系不一致会框选超大区间。
+                    // 用占位符（唯一）在文档中定位到目标段落
                     const ranges = doc.Search(item.placeholder);
                     console.log('[flushRevisions] del 占位符搜索 =', JSON.stringify(item.placeholder), '命中数 =', ranges ? ranges.length : 0);
                     const range = ranges && ranges[0];
                     if (!range) { console.log('[flushRevisions] del 未命中占位符，跳过'); continue; }
                     let para = null;
                     try { para = range.GetParagraph(0); } catch (e) { para = null; }
+                    // 关键：用【段落自身的 Search】搜索「占位符 + 真实删除文本」的整体，精确命中
+                    // 本轮紧邻占位符的那段文本。旧实现只搜 item.text（整段搜真实文本），会命中段落
+                    // 里其它同名文本（包括上一轮残留的已删除文本），在 track 开启下对“已删除范围”
+                    // 再 Delete 会错乱修订坐标并向上蔓延到相邻段落（表现为第 2 次删 §2、第 3 次删 §1）。
+                    // 占位符与文本是同一次 AddText(ph + text) 写入同一 run，整体字符串在段内可精确命中。
                     let delRanges = null;
-                    try { delRanges = para ? para.Search(item.text || '', false) : null; } catch (e) { delRanges = null; }
-                    console.log('[flushRevisions] del 段落内搜索真实文本 命中数 =', delRanges ? delRanges.length : -1);
+                    try { delRanges = para ? para.Search(item.placeholder + (item.text || ''), false) : null; } catch (e) { delRanges = null; }
+                    console.log('[flushRevisions] del 段内整体搜索 =', JSON.stringify(item.placeholder + (item.text || '')), '命中数 =', delRanges ? delRanges.length : -1);
                     const delRange = delRanges && delRanges[0];
                     if (delRange) {
                       try { delRange.Delete(); console.log('[flushRevisions] del Delete 完成'); } catch (e) { console.log('[flushRevisions] del Delete 失败', e); }
+                    } else {
+                      // 兜底：整体搜索未命中（占位符与文本可能被拆分/合并），退回只搜真实文本。
+                      try { delRanges = para ? para.Search(item.text || '', false) : null; } catch (e) { delRanges = null; }
+                      const dRange = delRanges && delRanges[0];
+                      if (dRange) {
+                        try { dRange.Delete(); console.log('[flushRevisions] del 兜底 Delete 完成'); } catch (e) { console.log('[flushRevisions] del 兜底 Delete 失败', e); }
+                      }
                     }
                   } else {
                     // 插入修订：用 range.AddText 把真实文本写入占位符位置（AddText 记录为修订插入）。
@@ -988,7 +1012,10 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                     if (!els || els.length === 0) {
                       console.warn('[insert_element] buildBlocks 返回空元素，可能表格创建失败:', (blocks || []).map((b: any) => b && b.type));
                     }
-                    if (target) {
+                    if (r && r.type === 'start') {
+                      // §0=文档开头：直接插到文档最前，避免把插入内容排到首个（可能为空）段落之后
+                      insertAtStart(els);
+                    } else if (target) {
                       // 目标为段落：统一用 insertRelativeToBlock 按块索引相对插入 target 前/后。
                       // 不再依赖光标定位：target.Select() 会【全选整段】导致 InsertContent 替换内容，
                       // MoveCursorToEnd() 为付费版 API；段落与表格统一由 doc.AddElement 插入，
@@ -1006,7 +1033,9 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                   // P/继承分支返回的直接字符属性：文本已写入，补一次让段落级 setter 作用于已有 run
                   if (npProps) applyStyle(np, null, npProps);
                   // 纯文本兜底：与富文本路径一致，统一用 insertRelativeToBlock 相对 target 插入
-                  if (target) {
+                  if (r && r.type === 'start') {
+                    insertAtStart([np]);
+                  } else if (target) {
                     insertRelativeToBlock(target, [np], cmd.position === 'before' ? 'before' : 'after');
                   } else {
                     doc.InsertContent([np]);
@@ -1253,15 +1282,20 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                   : undefined
               );
             });
-            // 末尾游标锚点：flushRevisions/flushMath 会移动光标（尤其公式处理会让焦点停在首个公式处）。
-            // 在插入内容末尾放一个标记段落，flush 结束后再删除它，把焦点停到插入内容的末尾。
+            // 末尾游标锚点：仅公式场景需要（flushMath 里 doc.AddMathEquation 会把焦点停在首个公式处）。
+            // 纯 del/ins 修订场景【不再】建锚点——旧实现用 doc.InsertContent 在“当前光标”处插入锚点
+            // 段落，当用户鼠标位于其它段落时锚点会被插到光标所在段落，随后
+            // doc.Search(cursorAnchor).GetParagraph(0).Delete() 会误删光标所在段落的内容
+            // （表现为重复 replace_text 后删除相邻段落的字符、且逐段上移）。del/ins 时 cursor 保持
+            // 在用户位置，不触碰任何其它段落。
             const cursorAnchor = '\u2063CURSOREND\u2063';
-            const needCursorAnchor = mathQueue.length > 0 || revQueue.length > 0;
+            const needCursorAnchor = mathQueue.length > 0;
             if (needCursorAnchor) {
               try {
-                const mp = Api.CreateParagraph();
+                // 用 doc.AddParagraph()（追加到文档末尾）而非 doc.InsertContent（插入到当前光标处）：
+                // 保证锚点插入位置与光标无关，删除锚点时绝不会波及用户光标所在的段落。
+                const mp = doc.AddParagraph();
                 try { mp.AddText(cursorAnchor); } catch (e) { /* 忽略 */ }
-                doc.InsertContent([mp]);
               } catch (e) { /* 忽略 */ }
             }
             // 所有元素已插入文档，把公式占位符替换为真公式

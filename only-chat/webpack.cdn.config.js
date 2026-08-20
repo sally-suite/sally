@@ -16,7 +16,7 @@ const name = argv.name;
 
 const urlDev = "https://localhost:3001/";
 const urlProd = `https://www.sally.bot/${package.name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
-const publicPath = `https://www.sally.bot/${package.name}/${name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
+const publicPath = ``; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 
 async function getHttpsOptions() {
   const httpsOptions = await devCerts.getHttpsServerOptions();
@@ -49,7 +49,6 @@ module.exports = async (env, options) => {
     mode: options.mode || "production",
     entry: {
       // polyfill: ["core-js/stable", "regenerator-runtime/runtime"],
-      entry: `./src/${name}/entry.tsx`,
       [name]: ["core-js/stable", "regenerator-runtime/runtime", `./src/${name}/index.tsx`],
     },
     output: {
@@ -247,13 +246,6 @@ module.exports = async (env, options) => {
             },
           },
         ],
-      }),
-      new HtmlWebpackPlugin({
-        filename: `entry.html`,
-        template: `src/${name}/index.html`,
-        chunks: ['entry'],
-        hash: true,
-        inject: "body",
       }),
       new HtmlWebpackPlugin({
         filename: `index.html`,

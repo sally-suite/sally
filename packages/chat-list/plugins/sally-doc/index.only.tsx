@@ -62,34 +62,34 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
         code: 'replace_text',
         name: 'Test: replace_text'
       },
-      // {
-      //   code: 'apply_style',
-      //   name: 'Test: apply_style'
-      // },
-      // {
-      //   code: 'insert_element',
-      //   name: 'Test: insert_element'
-      // },
-      // {
-      //   code: 'delete',
-      //   name: 'Test: delete'
-      // },
-      // {
-      //   code: 'add_comment',
-      //   name: 'Test: add_comment'
-      // },
-      // {
-      //   code: 'get_style',
-      //   name: 'Test: get_style'
-      // },
-      // {
-      //   code: 'insert_page_break',
-      //   name: 'Test: insert_page_break'
-      // },
-      // {
-      //   code: 'replace_cell',
-      //   name: 'Test: replace_cell'
-      // },
+      {
+        code: 'apply_style',
+        name: 'Test: apply_style'
+      },
+      {
+        code: 'insert_element',
+        name: 'Test: insert_element'
+      },
+      {
+        code: 'delete',
+        name: 'Test: delete'
+      },
+      {
+        code: 'add_comment',
+        name: 'Test: add_comment'
+      },
+      {
+        code: 'get_style',
+        name: 'Test: get_style'
+      },
+      {
+        code: 'insert_page_break',
+        name: 'Test: insert_page_break'
+      },
+      {
+        code: 'replace_cell',
+        name: 'Test: replace_cell'
+      },
       {
         code: 'alignment_test',
         name: 'Test: alignment_test'
@@ -101,8 +101,10 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
 
     // 功能测试按钮，通过 code 区分不同操作
     if (item.code && item.code.startsWith('replace_text')) {
+      const result1 = await docApi.getDocumentContent();
+      console.log(result1);
       const result = await docApi.executeCommands([
-        { action: 'replace_text', anchor: '§2', new_text: replaceRich }
+        { action: 'replace_text', anchor: '§3', new_text: insertRich }
       ]);
       console.log('[replace_text]', result);
       return;
@@ -114,18 +116,18 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
           anchor: '§2',
           role: 'body',
           props: {
-            "alignment":"start",
-            "spaceBefore":0,
-            "spaceAfter":10,
-            "lineSpacing":1.15,
-            "firstLineIndent":24,
-            "keepWithNext":false,
-            "pageBreakBefore":false,
-            "contextualSpacing":false,
-            "fontSize":12,
-            "fontFamily":"DejaVu Sans",
-            "italic":true,
-            "color":"#FF0000"
+            "alignment": "start",
+            "spaceBefore": 0,
+            "spaceAfter": 10,
+            "lineSpacing": 1.15,
+            "firstLineIndent": 24,
+            "keepWithNext": false,
+            "pageBreakBefore": false,
+            "contextualSpacing": false,
+            "fontSize": 12,
+            "fontFamily": "DejaVu Sans",
+            "italic": true,
+            "color": "#FF0000"
           }
         }
       ]);
@@ -134,7 +136,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     }
     if (item.code && item.code === 'insert_element') {
       const result = await docApi.executeCommands([
-        { action: 'insert_element', anchor: '§0', style: 'P', text: insertRich, position: 'after' }
+        { action: 'insert_element', anchor: '§3', style: 'P', text: insertRich, position: 'after' }
       ]);
       console.log('[insert_element]', result);
       return;
@@ -230,7 +232,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
       console.log(result);
       runAlignmentTest(result);
     }
-    
+
   };
   onSend = (input: IChatMessage) => {
     // 用户发送的消息，拦截，自定义一些操作
