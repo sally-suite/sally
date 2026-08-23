@@ -69,8 +69,8 @@ OTHER FEATURES:
 | Plan Name     | Price(Annually) | Price(Monthly) | Description                                                  |
 | ------------- | --------------- | -------------- | ------------------------------------------------------------ |
 | Trial Plan     | Trial            | Trial           | 3 days free trial                                            |
-| Flex Plan     | ￥29.9/year        | None       | User config their own model,we only supply software          |
-| Starter Plan     | $69.9/year        | $9.9/month       | Use Deepseek,Kimi,GLM in Word/Excel/Powerpoint         |
+| Flex Plan     | ￥49.9/year        | None       | User config their own model,we only supply software          |
+| Starter Plan     | $149.9/year        | $19.9/month       | Use Deepseek,Kimi,GLM in Word/Excel/Powerpoint         |
 
 For a more detailed description of prices, refer to the link: https://sallybot.cn/pricing
 

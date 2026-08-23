@@ -18,9 +18,7 @@ import { useAlert } from "../ui/use-alert"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs"
 // import ListStyle from './list-style'
 import ImageStyle from './image-style'
-import { Checkbox } from "../ui/checkbox"
-import { Label } from "../ui/label"
-import useLocalStore from "chat-list/hook/useLocalStore"
+import TableStyle from './table-style'
 
 // 模拟从Word获取的文档数据
 const mockDocumentData: any = {
@@ -192,6 +190,9 @@ export default function WordTypographyPlugin() {
                     <TabsTrigger value="2" className="flex-1">
                         {t('image')}
                     </TabsTrigger>
+                    <TabsTrigger value="3" className="flex-1">
+                        {t('table')}
+                    </TabsTrigger>
                 </TabsList>
                 <TabsContent value="0" className="space-y-2">
                     <div className="flex-1 p-3 space-y-4">
@@ -295,6 +296,9 @@ export default function WordTypographyPlugin() {
                 </TabsContent> */}
                 <TabsContent value="2" className="space-y-2">
                     <ImageStyle />
+                </TabsContent>
+                <TabsContent value="3" className="space-y-2">
+                    <TableStyle />
                 </TabsContent>
             </Tabs>
 

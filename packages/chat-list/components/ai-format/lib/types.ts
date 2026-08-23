@@ -12,6 +12,7 @@ export interface TextElementStyle {
   textIndentUnit?: "char" | "pt" // 首行缩进单位，默认为pt
   color?: string
   fontWeight?: string
+  textAlignment?: "left" | "center" | "right"
 }
 
 export interface ListElementStyle extends TextElementStyle {

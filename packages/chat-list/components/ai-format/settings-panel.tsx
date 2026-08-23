@@ -15,6 +15,15 @@ import IndentUnitToggle from "./indent-toggle"
 import React from "react"
 import { useTranslation } from "react-i18next";
 
+// 预设字体颜色面板
+const COLOR_PALETTE = [
+  "#000000", "#333333", "#4a4a4a", "#666666", "#999999", "#a0aec0",
+  "#c0c0c0", "#e6e6e6", "#ffffff", "#7f7f7f",
+  "#c00000", "#ff0000", "#e91e63", "#9c27b0", "#7030a0", "#7f00ff",
+  "#0070c0", "#2196f3", "#00b0f0", "#00b050", "#4caf50", "#00a000",
+  "#ffc000", "#ff7f00", "#ff9800", "#8d6e63", "#795548", "#ffeb3b",
+]
+
 interface SettingsPanelProps {
   isOpen: boolean
   onClose: () => void
@@ -232,6 +241,46 @@ export function SettingsPanel({ isOpen, onClose, presetId, presetName, onSave }:
                 </div>
               </div>
 
+              {/* 字体颜色设置 */}
+              <div className="mb-6">
+                <Label className="text-sm font-medium mb-3 block">{t('fontColor')}</Label>
+                <div className="flex items-start gap-3">
+                  {/* 预设颜色面板 */}
+                  <div className="grid grid-cols-9 gap-1.5 flex-1">
+                    {COLOR_PALETTE.map((color) => (
+                      <button
+                        key={color}
+                        type="button"
+                        onClick={() => updateElementStyle("color", color)}
+                        className={`h-6 w-6 rounded-full border border-gray-300 transition-transform ${(currentStyle.color || "#000000").toLowerCase() === color.toLowerCase()
+                          ? "ring-2 ring-offset-1 ring-primary scale-110"
+                          : "hover:scale-110"
+                          }`}
+                        style={{ backgroundColor: color }}
+                        title={color}
+                        aria-label={`${t('fontColor')} ${color}`}
+                      />
+                    ))}
+                  </div>
+
+                  {/* 自定义颜色（系统取色器） */}
+                  <label
+                    className="relative h-8 w-8 rounded-full border border-gray-300 cursor-pointer overflow-hidden shrink-0"
+                    style={{ backgroundColor: currentStyle.color || "#000000" }}
+                    title={currentStyle.color || "#000000"}
+                  >
+                    <input
+                      type="color"
+                      value={currentStyle.color || "#000000"}
+                      onChange={(e) => updateElementStyle("color", e.target.value)}
+                      className="absolute inset-0 opacity-0 cursor-pointer"
+                      aria-label={`${t('fontColor')} (Custom)`}
+                    />
+                  </label>
+                </div>
+                <div className="text-xs text-gray-500 mt-2 font-mono">{currentStyle.color || "#000000"}</div>
+              </div>
+
               {/* 行距设置 */}
               <div className="mb-6">
                 <div className="flex justify-between items-center mb-2">
@@ -246,6 +295,29 @@ export function SettingsPanel({ isOpen, onClose, presetId, presetName, onSave }:
                   step={0.1}
                   className="w-full"
                 />
+              </div>
+
+              {/* 对齐设置 */}
+              <div className="mb-6">
+                <Label className="text-sm font-medium mb-3 block">{t('alignment')}</Label>
+                <div className="flex gap-2">
+                  {alignmentOptions.map((option) => {
+                    const IconComponent = option.icon
+                    return (
+                      <button
+                        key={option.id}
+                        onClick={() => updateElementStyle("textAlignment", option.id as "left" | "center" | "right")}
+                        className={`flex-1 flex flex-col items-center gap-2 p-3 rounded-lg border transition-colors ${(currentStyle.textAlignment || "left") === option.id
+                          ? "border-primary bg-primary/5 text-primary"
+                          : "border-gray-200 hover:border-gray-300"
+                          }`}
+                      >
+                        <IconComponent className="h-5 w-5" />
+                        <span className="text-xs">{option.label}</span>
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
 
               {/* 首行缩进设置 - 仅段落显示 */}

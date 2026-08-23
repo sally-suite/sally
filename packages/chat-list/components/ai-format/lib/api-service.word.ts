@@ -2,24 +2,12 @@ import type { PresetConfig, TextElementStyle, ImageElementStyle, DocumentData } 
 import docApi from '@api/doc'
 import { analyzeDocumentTitles, parseTitle, parseXmlToTitles } from "./util";
 import { extractCodeFromMd } from "chat-list/utils";
+import { TABLE_PRESETS } from "chat-list/types/table-styles";
 
 export class WordApiService {
-  // 检查Word API是否可用
-  public static isWordApiAvailable(): boolean {
-    return (
-      typeof window !== "undefined" &&
-      window.Office !== undefined &&
-      window.Office.context !== undefined &&
-      window.Office.context.document !== undefined
-    )
-  }
 
   // 应用文本样式到Word文档
   public static async applyTextStyle(elementType: string, style: TextElementStyle): Promise<boolean> {
-    if (!this.isWordApiAvailable()) {
-      console.error("Word API is not available")
-      return false
-    }
 
     try {
       // 获取Word应用程序上下文
@@ -79,11 +67,6 @@ export class WordApiService {
 
   // 应用整个预设配置到Word文档
   public static async applyPresetConfig(documentData: DocumentData, preset: PresetConfig): Promise<boolean> {
-    if (!this.isWordApiAvailable()) {
-      console.error("Word API is not available")
-      return false
-    }
-
     try {
       // 应用文本样式
       // await this.applyTextStyle("H1", preset.elements.H1)
@@ -231,7 +214,35 @@ export class WordApiService {
       return false
     }
   }
+  // 应用内置表格样式到文档中的所有表格
+  public static async applyTableStyle(theme: string): Promise<boolean> {
+    try {
+      // @ts-ignore
+      const config = TABLE_PRESETS[theme] || TABLE_PRESETS.THREE_LINE
+      await docApi.setTableStyle({ theme, config })
+      return true
+    } catch (error) {
+      console.error("Error applying table style:", error)
+      return false
+    }
+  }
   public static async analyzeDocument(headLevel: number, callback: any): Promise<any> {
+    // 快路径：文档已用内置标题样式排版，直接复用其结构，避免走大模型分析
+    try {
+      const structure = await docApi.getDocumentStructure?.();
+      if (structure && structure.headings && structure.headings.length > 0) {
+        if (callback) {
+          callback({
+            title: structure.title,
+            headings: structure.headings,
+          });
+        }
+        return;
+      }
+    } catch (e) {
+      console.warn("read existing document structure failed, fallback to LLM:", e);
+    }
+
     let selectedText = await docApi.getSelectedText();
     if (!selectedText) {
       selectedText = await docApi.getDocumentContent();

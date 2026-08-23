@@ -69,7 +69,7 @@ OTHER FEATURES:
 | Plan Name     | Price(Annually) | Price(Monthly) | Description                                                  |
 | ------------- | --------------- | -------------- | ------------------------------------------------------------ |
 | Free Plan     | Free            | Free           | 7 days free trial                                            |
-| Flex Plan     | $10/year        | $2/month       | User config their own model,we only supply software          |
+| Flex Plan     | $10/year        | None       | User config their own model,we only supply software          |
 | Lite Plan     | $48/year        | $6/month       | Use GPT-4o-mini,deepseek v2 in Word/Excel/Powerpoint         |
 | Standard Plan | $120/year       | $15/month      | Use GPT-4o in Word/Excel/Powerpoint/Outlook/Chrome Extension |
 | Pro Plan      | $180/year       | $20/month      | Use GPT-4o,CLAUDE-3.7-sonnet and DALL-E in all platform      |

@@ -42,15 +42,27 @@ const SupportConfig = {
 
 const ExtArray = ExtConfig[name] || [];
 
+const SubPages = {
+  "sheet-chat": [],
+  "doc-chat": ["ai-format"],
+  "slide-chat": [],
+};
+
+const subPages = SubPages[name] || [];
+const entry = {
+  [name]: ["core-js/stable", "regenerator-runtime/runtime", `./src/${name}/index.tsx`],
+};
+
+subPages.forEach((subPage) => {
+  entry[subPage] = ["core-js/stable", "regenerator-runtime/runtime", `./src/${name}/${subPage}.tsx`];
+});
+
 module.exports = async (env, options) => {
   const isProd = options.mode === "production";
   const config = {
     devtool: false,
     mode: options.mode || "production",
-    entry: {
-      // polyfill: ["core-js/stable", "regenerator-runtime/runtime"],
-      [name]: ["core-js/stable", "regenerator-runtime/runtime", `./src/${name}/index.tsx`],
-    },
+    entry,
     output: {
       path: path.resolve(__dirname, `dist/${name}`),
       filename: "[name].[contenthash].js",
@@ -247,25 +259,33 @@ module.exports = async (env, options) => {
           },
         ],
       }),
-      new HtmlWebpackPlugin({
-        filename: `index.html`,
-        template: `src/${name}/index.html`,
-        chunks: [name],
-        hash: true,
-        inject: "body",
+      ...[
+        { pageName: name, subPage: null },
+        ...subPages.map((subPage) => ({ pageName: subPage, subPage })),
+      ].map(({ pageName, subPage }) => {
+        const pageTemplate = path.resolve(__dirname, `src/${name}/index.html`);
+
+        return new HtmlWebpackPlugin({
+          filename: subPage ? `${subPage}.html` : "index.html",
+          template: pageTemplate,
+          chunks: [pageName],
+          publicPath: isProd ? "" : urlDev,
+          hash: true,
+          inject: "body",
+        });
       }),
-      // new FileManagerPlugin({
-      //   events: {
-      //     onEnd: {
-      //       copy: [
-      //         {
-      //           source: path.resolve(__dirname, `dist/${name}/`),
-      //           destination: path.resolve(__dirname, `../web-chat/public/${package.name}/${name}/`),
-      //         },
-      //       ],
-      //     },
-      //   },
-      // }),
+      new FileManagerPlugin({
+        events: {
+          onEnd: {
+            copy: [
+              {
+                source: path.resolve(__dirname, `dist/${name}/`),
+                destination: path.resolve(__dirname, `../web-chat/public/${package.name}/${name}/`),
+              },
+            ],
+          },
+        },
+      }),
     ],
   };
 

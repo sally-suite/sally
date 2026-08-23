@@ -300,9 +300,15 @@ export const replaceTextAndComment = async (
 };
 
 /**
- * 打开一个弹窗/对话框。
+ * 打开一个弹窗/对话框，并接收回跳页面通过 `window.opener.postMessage` 回传的结果。
  *
- * 说明：ONLYOFFICE 插件使用 window.open 打开外部弹窗；
+ * 说明：ONLYOFFICE 插件没有 Office 的 `displayDialogAsync` / `messageParent` 机制；
+ * 回跳页（如 office-chat/src/auth/index.tsx）在非 Office 环境下会执行
+ * `window.opener.postMessage(JSON.stringify({ key }), '*')`。
+ * 因此这里用 `window.open` 打开新窗口，并监听 `message` 事件接收回传数据，
+ * 把原始数据（`event.data`）原样交给回调（与 VSTO 插件的实现保持一致）。
+ *
+ * 注意：`window.open` 需在用户手势（如按钮点击）中调用，避免被浏览器拦截。
  * 如需插件内自定义模态框，可改用 Asc.plugin.openModal。
  */
 export const openDialog = async (
@@ -310,10 +316,17 @@ export const openDialog = async (
   _options?: any,
   callback?: (result: any) => void
 ): Promise<void> => {
-  window.open(url, '_blank');
-  if (callback) {
-    callback(null);
-  }
+  let opened: Window | null = null;
+
+  const onMessage = (event: MessageEvent) => {
+    // 只处理本次打开的窗口回传的消息（window.open 被拦截时 opened 为 null，退化为不校验来源）
+    if (opened && event.source !== opened) return;
+    window.removeEventListener('message', onMessage);
+    callback?.(event.data);
+  };
+
+  window.addEventListener('message', onMessage);
+  opened = window.open(url, '_blank');
 };
 
 /**

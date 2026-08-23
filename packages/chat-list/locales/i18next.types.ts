@@ -24,6 +24,8 @@ import mark from './language/en-US/mark.json';
 
 import format from './language/en-US/format.json';
 
+import doc from './language/en-US/doc.json';
+
 import language from './language/en-US/language.json';
 
 import wiki from './language/en-US/wiki.json';
@@ -57,6 +59,7 @@ const languageModules = {
   latex,
   mark,
   format,
+  doc,
   language,
   wiki,
   skill,

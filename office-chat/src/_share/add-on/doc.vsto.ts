@@ -326,7 +326,7 @@ export const replaceTextAndComment = async (options: {
     await word.replaceTextAndComment(JSON.stringify(options));
 }
 
-export const setTableStyle = (): any => {
+export const setTableStyle = (options: any): any => {
 
 }
 

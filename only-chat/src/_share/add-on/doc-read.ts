@@ -239,6 +239,95 @@ export const getDocumentContent = async (): Promise<string> => {
 };
 
 /**
+ * 读取文档中已存在的内置标题样式（Title / Heading 1-6）。
+ *
+ * 用于「快路径」：若文档已经用内置标题样式排版，直接复用其结构（标题 + 各级标题），
+ * 避免再走大模型分析。仅统计正文【顶层段落】（GetElementsCount()/GetElement() 遍历，
+ * 避开页眉/页脚与表格内段落，与 getAnchoredData / setParagraphStyle 一致）。
+ *
+ * @returns 检测到至少一个内置标题时返回 { title, headings }；否则返回 null（走大模型兜底）。
+ */
+export const getDocumentStructure = async (): Promise<{
+  title: string;
+  headings: { level: number; text: string; index: number }[];
+} | null> => {
+  try {
+    // callCommand 只能返回字符串，故在隔离上下文里先 JSON 序列化，插件侧再还原。
+    const payload = await runCommand(() => {
+      const doc = Api.GetDocument();
+      // 收集正文顶层段落（函数体需内联在 runCommand 内，隔离环境无法引用外部模块函数）
+      const paragraphs = (function collect(d: any): any[] {
+        const out: any[] = [];
+        try {
+          const n = d.GetElementsCount();
+          for (let ei = 0; ei < n; ei++) {
+            const el = d.GetElement(ei);
+            if (!el) continue;
+            let kind = '';
+            try { kind = String((el.GetClassType && el.GetClassType()) || '').toLowerCase(); } catch (e) { kind = ''; }
+            if (!kind) {
+              if (el.GetRowsCount && el.GetColumnsCount && el.GetCell) kind = 'table';
+              else if (el.AddText && el.GetText) kind = 'paragraph';
+            }
+            if (kind === 'paragraph') out.push(el);
+          }
+        } catch (e) {
+          try { return d.GetAllParagraphs() || []; } catch (e2) { return []; }
+        }
+        return out;
+      })(doc);
+
+      let title = '';
+      const headings: { level: number; text: string; index: number }[] = [];
+      let index = 0;
+
+      paragraphs.forEach((p: any) => {
+        let text = '';
+        try { text = String((p.GetText && p.GetText()) || '').trim(); } catch (e) { text = ''; }
+        if (!text) return;
+
+        let styleName = '';
+        try {
+          const st = p.GetStyle();
+          styleName = String((st && st.GetName && st.GetName()) || '').toLowerCase();
+        } catch (e) { styleName = ''; }
+
+        // 归一化：去掉空白/符号，兼容英文 heading1 / h1 / 中文「标题1」
+        const norm = styleName.replace(/[^a-z0-9\u4e00-\u9fa5]/gi, '').toLowerCase();
+        if (norm === 'title' || norm === '标题' || norm === 'documenttitle') {
+          if (!title) title = text;
+          return;
+        }
+        const m = norm.match(/^heading(\d+)$/) || norm.match(/^h(\d+)$/) || norm.match(/^标题(\d+)$/);
+        if (m) {
+          const level = parseInt(m[1], 10);
+          if (level >= 1 && level <= 6) {
+            headings.push({ level, text, index: index++ });
+          }
+        }
+      });
+
+      return JSON.stringify({ title, headings });
+    });
+
+    if (typeof payload === 'string') {
+      let val: any = payload;
+      let guard = 0;
+      while (typeof val === 'string' && guard++ < 5) {
+        try { val = JSON.parse(val); } catch (e) { break; }
+      }
+      if (val && Array.isArray(val.headings) && val.headings.length > 0) {
+        return { title: val.title || '', headings: val.headings };
+      }
+    }
+    return null;
+  } catch (e) {
+    console.error('[doc-read] getDocumentStructure 失败，回退大模型分析:', e);
+    return null;
+  }
+};
+
+/**
  * 获取当前选中内容（OOXML 的降级实现）。
  *
  * 说明：ONLYOFFICE 插件 API 无 getOoxml 方法，这里返回选中内容的 HTML；

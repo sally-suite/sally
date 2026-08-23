@@ -58,42 +58,42 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
 
   quickReplies = () => {
     return [
-      {
-        code: 'replace_text',
-        name: 'Test: replace_text'
-      },
-      {
-        code: 'apply_style',
-        name: 'Test: apply_style'
-      },
-      {
-        code: 'insert_element',
-        name: 'Test: insert_element'
-      },
-      {
-        code: 'delete',
-        name: 'Test: delete'
-      },
-      {
-        code: 'add_comment',
-        name: 'Test: add_comment'
-      },
-      {
-        code: 'get_style',
-        name: 'Test: get_style'
-      },
-      {
-        code: 'insert_page_break',
-        name: 'Test: insert_page_break'
-      },
-      {
-        code: 'replace_cell',
-        name: 'Test: replace_cell'
-      },
-      {
-        code: 'alignment_test',
-        name: 'Test: alignment_test'
-      }
+      // {
+      //   code: 'replace_text',
+      //   name: 'Test: replace_text'
+      // },
+      // {
+      //   code: 'apply_style',
+      //   name: 'Test: apply_style'
+      // },
+      // {
+      //   code: 'insert_element',
+      //   name: 'Test: insert_element'
+      // },
+      // {
+      //   code: 'delete',
+      //   name: 'Test: delete'
+      // },
+      // {
+      //   code: 'add_comment',
+      //   name: 'Test: add_comment'
+      // },
+      // {
+      //   code: 'get_style',
+      //   name: 'Test: get_style'
+      // },
+      // {
+      //   code: 'insert_page_break',
+      //   name: 'Test: insert_page_break'
+      // },
+      // {
+      //   code: 'replace_cell',
+      //   name: 'Test: replace_cell'
+      // },
+      // {
+      //   code: 'alignment_test',
+      //   name: 'Test: alignment_test'
+      // }
     ];
   };
   onQuickReply = async (item: QuickReplyItem) => {
@@ -239,7 +239,7 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     return input;
   };
   // tools: any[] = ['run_ooxml_code', 'find_replace_text', 'get_ooxml_map', 'read_ooxml', 'insert_ooxml', 'get_node_ooxml', 'code_interpreter'];
-  tools: any[] = ['get_document_map', 'read_document', 'insert_element', 'search', 'get_page_content', 'append_text_chunk', 'commit_text_insert', 'get_comments', 'reply_to_comments', 'delete_comments', 'code_interpreter', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'add_comment', 'replace_text', 'ensure_bookmark', 'add_cross_ref', 'insert_page_break', 'set_page_layout', 'create_slide', 'python_interpreter', 'insert_toc'];
+  tools: any[] = ['get_document_map', 'read_document', 'insert_element', 'search', 'get_page_content', 'append_text_chunk', 'commit_text_insert', 'get_comments', 'reply_to_comments', 'delete_comments', 'code_interpreter', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'add_comment', 'replace_text', 'ensure_bookmark', 'add_cross_ref', 'insert_page_break', 'set_page_layout', 'create_slide', 'python_interpreter', 'insert_toc','analyze_image'];
   agents: any[] = ['vision', 'uml', 'formula'];
   // injectContext = async () => {
   //   const text = await docApi.getSelectedText();

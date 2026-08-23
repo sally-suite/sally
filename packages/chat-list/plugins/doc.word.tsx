@@ -2,7 +2,7 @@
 import Home from './sally-doc';
 // import Formula from './formula';
 // import Uml from './uml';
-import Infographic from './infographic'
+// import Infographic from './infographic'
 import Vision from './vision';
 import Image from './image';
 import Eric from './eric';
@@ -11,4 +11,4 @@ import Python from './python';
 import PythonPlot from './plot';
 
 
-export const plugins = [Home, Paper, PythonPlot, Python, Vision, Image, Infographic, Eric];
+export const plugins = [Home, Paper, PythonPlot, Python, Vision, Image,  Eric];

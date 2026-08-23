@@ -5,5 +5,22 @@
     "contine_write": "续写",
     "make_longer": "扩写",
     "make_shorter": "缩写",
-    "make_titles": "生成标题"
+    "make_titles": "生成标题",
+    "sidebar": "Sally",
+    "equation_numbering": "公式编号",
+    "latex_to_word": "LaTeX 转 Word",
+    "markdown_to_word": "Markdown 转 Word",
+    "smart_format": "智能排版",
+    "expand": "扩写",
+    "continue_writing": "续写",
+    "paraphrase": "改写",
+    "shorten": "缩写",
+    "spell_check": "拼写检查",
+    "spelling_grammar": "拼写与语法",
+    "remove_comments": "删除批注",
+    "to_table": "转成表格",
+    "to_flowchart": "转成流程图",
+    "to_list": "转成列表",
+    "to_formula": "转成公式",
+    "help": "帮助"
 }

@@ -1,5 +1,6 @@
 import { WordStyleConfig } from "../word-style";
 import { ITableOption } from "./sheet";
+import { TableStyle as BuiltinTableStyle } from "../table-styles";
 
 export interface IChatWithPromptOptions {
     prompt: string;
@@ -247,7 +248,7 @@ export interface IDocService {
         textAlignment?: 'left' | 'center' | 'right' | 'justify',
     }) => Promise<void>;
     setParagraphStyle: (options: ParagraphStyle) => Promise<void>;
-    setTableStyle: (options: TableStyle) => Promise<void>;
+    setTableStyle: (options: { theme: string; config: BuiltinTableStyle }) => Promise<void>;
     setListStyle: (options: ListStyle) => Promise<void>;
     replaceTextAndComment?: (replacements: { oldText: string, newText: string, comment?: string }[]) => Promise<ReplacementResult>;
     setImageStyle: (option: {
@@ -264,6 +265,11 @@ export interface IDocService {
 
     getDocumentContent: () => Promise<string>;
     updateDocumentContent?: (content: string) => Promise<void>;
+
+    getDocumentStructure?: () => Promise<{
+        title: string;
+        headings: { level: number; text: string; index: number }[];
+    } | null>;
 
     moveCursor?: (anchorText: string) => Promise<void>;
 

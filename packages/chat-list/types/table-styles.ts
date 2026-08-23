@@ -489,29 +489,29 @@ export const TABLE_PRESETS: Record<string, TableStyle> = {
             },
         },
     },
-    DOUBLE_LINE: {
-        name: 'DOUBLE LINE TABLE',
-        borders: {
-            headerTop: { type: 'double', size: 10, color: '000000' },
-            headerBottom: { type: 'double', size: 8, color: '000000' },
-            tableBottom: { type: 'double', size: 10, color: '000000' },
-            innerHorizontal: { type: 'nil' },
-            innerVertical: { type: 'nil' },
-        },
-        cells: {
-            header: {
-                backgroundColor: 'FFFFFF',
-                fontColor: '000000',
-                bold: true,
-            },
-            dataRows: {
-                default: {
-                    backgroundColor: 'FFFFFF',
-                    fontColor: '000000',
-                },
-            },
-        },
-    },
+    // DOUBLE_LINE: {
+    //     name: 'DOUBLE LINE TABLE',
+    //     borders: {
+    //         headerTop: { type: 'double', size: 10, color: '000000' },
+    //         headerBottom: { type: 'double', size: 8, color: '000000' },
+    //         tableBottom: { type: 'double', size: 10, color: '000000' },
+    //         innerHorizontal: { type: 'nil' },
+    //         innerVertical: { type: 'nil' },
+    //     },
+    //     cells: {
+    //         header: {
+    //             backgroundColor: 'FFFFFF',
+    //             fontColor: '000000',
+    //             bold: true,
+    //         },
+    //         dataRows: {
+    //             default: {
+    //                 backgroundColor: 'FFFFFF',
+    //                 fontColor: '000000',
+    //             },
+    //         },
+    //     },
+    // },
     GRADIENT_PURPLE: {
         name: 'GRADIENT VIOLET',
         borders: {

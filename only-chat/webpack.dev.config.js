@@ -38,8 +38,24 @@ const SupportConfig = {
   "slide-chat": "slide",
 };
 
+const SubPages = {
+  "sheet-chat": [],
+  "doc-chat": ["ai-format"],
+  "slide-chat": [],
+};
+
+const subPages = SubPages[name] || [];
+
 const mockExts = isProd ? [] : [".mock.ts", ".mock.tsx"];
 const ExtArray = ExtConfig[name] || [];
+
+const entry = {
+  [name]: ["core-js/stable", "regenerator-runtime/runtime", `./src/${name}/index.tsx`],
+};
+
+subPages.forEach((subPage) => {
+  entry[subPage] = ["core-js/stable", "regenerator-runtime/runtime", `./src/${name}/${subPage}.tsx`];
+});
 
 module.exports = async (env, options) => {
   console.log(options);
@@ -47,9 +63,7 @@ module.exports = async (env, options) => {
   const config = {
     devtool: "source-map",
     mode: "development",
-    entry: {
-      [name]: ["core-js/stable", "regenerator-runtime/runtime", `./src/${name}/index.tsx`],
-    },
+    entry,
     output: {
       path: path.resolve(__dirname, `dist/${name}`),
       filename: "[name].js",
@@ -215,12 +229,17 @@ module.exports = async (env, options) => {
           },
         ],
       }),
-      new HtmlWebpackPlugin({
-        filename: `${name}/index.html`,
-        template: `src/${name}/index.html`,
-        chunks: [name],
-        hash: true,
-        inject: "body",
+      ...[
+        { pageName: name, subPage: null },
+        ...subPages.map((subPage) => ({ pageName: subPage, subPage })),
+      ].map(({ pageName, subPage }) => {
+        return new HtmlWebpackPlugin({
+          filename: subPage ? `${name}/${subPage}.html` : `${name}/index.html`,
+          template: `src/${name}/index.html`,
+          chunks: [pageName],
+          hash: true,
+          inject: "body",
+        });
       }),
       new BundleAnalyzerPlugin(),
     ],

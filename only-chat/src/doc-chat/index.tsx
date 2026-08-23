@@ -1,19 +1,19 @@
 import { render } from "chat-list/apps/doc";
 import { runCommand, resetExecutionState } from "./commands";
+import i18n from "chat-list/locales/i18n";
 
 /* ============================================================
- * ONLYOFFICE 插件（单一面板插件，type: "panelRight"）
+ * ONLYOFFICE 插件（主变体 type: "system"，index.html 为隐藏的系统上下文）
  * ------------------------------------------------------------
- * 本文件（index.html）既是右侧聊天面板，也负责：
- *   1. 渲染聊天应用（render()）
+ * 本文件（index.html）负责：
+ *   1. 初始化插件并渲染聊天应用（render()）
  *   2. 动态添加自定义工具栏菜单（AddToolbarMenuItem）
- *   3. 响应菜单点击（event_onToolbarMenuClick）
+ *   3. 响应菜单点击（event_onToolbarMenuClick），用 PluginWindow
+ *      打开右侧聊天面板（index.html）/ 智能排版面板（ai-format.html）
  *
- * 因为菜单和面板都在同一个 iframe 上下文里（都是 index.html），
- * 所以菜单点击可以直接操作面板/应用，不依赖 PluginWindow。
- *
- * 注意：面板型插件（panelRight）在首次打开面板时才运行 init，
- * 因此"Sally"工具栏标签页会在面板打开后出现。
+ * 说明：config.json 里主变体是 type:"system"（隐藏、常驻），index.html
+ * 本身不是常驻可见面板，因此点击菜单项时通过 new Asc.PluginWindow()
+ * + .show() 真正打开一个右侧面板（SDK 会自动生成窗口 id 并注册）。
  * ============================================================ */
 
 const TAB_ID = "sally_tab"; // 自定义标签页 id
@@ -25,62 +25,68 @@ const icon = (name: string) => `resources/icons/${name}-80.png`;
 const logoIcon = "resources/light/icon.png";
 
 /**
+ * 读取 doc 命名空间下的翻译文案（菜单 text / hint 多语言）。
+ * 文案配置见 packages/chat-list/locales/language/<lang>/doc.json。
+ */
+const t = (key: string) => i18n.t(`doc:${key}`);
+
+/**
  * 侧边栏（主聊天面板）入口。
- * 本插件就是面板本身（panelRight），点击该项时激活/聚焦面板。
+ * 点击该项通过 openSidebar('index.html') 打开一个右侧聊天面板。
  */
 const sidebarItem = {
     id: "sally.sidebar",
     type: "big-button",
-    text: "Sally",
-    hint: "Open Sally sidebar",
+    text: t("sidebar"),
+    hint: t("sidebar"),
     icons: logoIcon,
     lockInViewMode: false,
 };
 
 /* ---- 论文 / 学术写作 ---- */
 const paperItems: any[] = [
-    { id: "paper.equationNumbering", type: "button", text: "Equation Numbering", hint: "Equation Numbering", icons: icon("equation-numbering") },
-    { id: "paper.latex", type: "button", text: "LaTeX to Word", hint: "LaTeX to Word", icons: icon("latex") },
-    { id: "paper.markdown", type: "button", text: "Markdown to Word", hint: "Markdown to Word", icons: icon("mark") },
+    { id: "paper.equationNumbering", type: "button", text: t("equation_numbering"), hint: t("equation_numbering"), icons: icon("equation-numbering") },
+    { id: "paper.latex", type: "button", text: t("latex_to_word"), hint: t("latex_to_word"), icons: icon("latex") },
+    { id: "paper.markdown", type: "button", text: t("markdown_to_word"), hint: t("markdown_to_word"), icons: icon("mark") },
 ];
 
 /* ---- 数据 / 图像 / 排版 ---- */
 const toolItems: any[] = [
-    { id: "data.analysis", type: "button", text: "Data Analysis", hint: "Data Analysis", icons: icon("data"), separator: true },
-    { id: "image.scanner", type: "button", text: "Image Scanner", hint: "Image Scanner", icons: icon("image") },
-    { id: "format.smart", type: "button", text: "Smart Formatting", hint: "Smart Formatting", icons: icon("format") },
+    // { id: "data.analysis", type: "button", text: "Data Analysis", hint: "Data Analysis", icons: icon("data"), separator: true },
+    // { id: "image.scanner", type: "button", text: "Image Scanner", hint: "Image Scanner", icons: icon("image") },
+    { id: "format.smart", type: "button", text: t("smart_format"), hint: t("smart_format"), icons: icon("format") },
 ];
 
 /* ---- 写作（展开为独立按钮）---- */
 const writingItems: any[] = [
-    { id: "writing.expand", type: "button", text: "Expand", hint: "Expand", icons: icon("expand") },
-    { id: "writing.continue", type: "button", text: "Continue Writing", hint: "Continue Writing", icons: icon("continue") },
-    { id: "writing.paraphrase", type: "button", text: "Paraphrase", hint: "Paraphrase", icons: icon("paraphrase") },
-    { id: "writing.shorten", type: "button", text: "Shorten", hint: "Shorten", icons: icon("shorten") },
-    { id: "writing.summarize", type: "button", text: "Summarize", hint: "Summarize", icons: icon("summarize") },
+    { id: "writing.expand", type: "button", text: t("expand"), hint: t("expand"), icons: icon("expand") },
+    { id: "writing.continue", type: "button", text: t("continue_writing"), hint: t("continue_writing"), icons: icon("continue") },
+    { id: "writing.paraphrase", type: "button", text: t("paraphrase"), hint: t("paraphrase"), icons: icon("paraphrase") },
+    { id: "writing.shorten", type: "button", text: t("shorten"), hint: t("shorten"), icons: icon("shorten") },
+    { id: "writing.summarize", type: "button", text: t("summarize"), hint: t("summarize"), icons: icon("summarize") },
 ];
 
 /* ---- 审阅（展开为独立按钮）---- */
 const reviewItems: any[] = [
-    { id: "review.spellCheck", type: "button", text: "Spelling Check", hint: "Spelling Check", icons: icon("spell"), separator: true },
-    { id: "review.grammar", type: "button", text: "Spelling & Grammar", hint: "Spelling & Grammar", icons: icon("grammar") },
-    { id: "review.removeComments", type: "button", text: "Remove Comments", hint: "Remove Comments", icons: icon("remove-comments") },
+    { id: "review.spellCheck", type: "button", text: t("spell_check"), hint: t("spell_check"), icons: icon("spell"), separator: true },
+    { id: "review.grammar", type: "button", text: t("spelling_grammar"), hint: t("spelling_grammar"), icons: icon("grammar") },
+    { id: "review.removeComments", type: "button", text: t("remove_comments"), hint: t("remove_comments"), icons: icon("remove-comments") },
 ];
 
 /* ---- 文本转换（展开为独立按钮）---- */
 const transformItems: any[] = [
-    { id: "transform.toTable", type: "button", text: "To Table", hint: "To Table", icons: icon("table"), separator: true },
-    { id: "transform.toFlowchart", type: "button", text: "To Flowchart", hint: "To Flowchart", icons: icon("flowchart") },
-    { id: "transform.toList", type: "button", text: "To List", hint: "To List", icons: icon("list") },
-    { id: "transform.toEquation", type: "button", text: "To Formula", hint: "To Formula", icons: icon("equation") },
+    { id: "transform.toTable", type: "button", text: t("to_table"), hint: t("to_table"), icons: icon("table"), separator: true },
+    { id: "transform.toFlowchart", type: "button", text: t("to_flowchart"), hint: t("to_flowchart"), icons: icon("flowchart") },
+    { id: "transform.toList", type: "button", text: t("to_list"), hint: t("to_list"), icons: icon("list") },
+    { id: "transform.toEquation", type: "button", text: t("to_formula"), hint: t("to_formula"), icons: icon("equation") },
 ];
 
 /* ---- 帮助 ---- */
 const helpItem: any = {
     id: "help",
     type: "button",
-    text: "Help",
-    hint: "Help",
+    text: t("help"),
+    hint: t("help"),
     icons: icon("connect"),
     separator: true,
 };
@@ -109,18 +115,44 @@ function buildToolbarMenu(): any {
     };
 }
 
-/**
- * 激活/聚焦右侧面板（本插件就是面板本身）。
- * 面板型插件的 iframe id 是 "iframe_<guid>"。
- */
-function activateSidebar() {
-    const plugin: any = (window as any).Asc && (window as any).Asc.plugin;
-    if (!plugin) return;
+let sidebarWindow: any = null;
+
+function openSidebar(url: string) {
+    const Asc: any = (window as any).Asc;
+    if (!Asc || typeof Asc.PluginWindow !== "function") {
+        // eslint-disable-next-line no-console
+        console.error("[Sally] window.Asc.PluginWindow 不可用");
+        return;
+    }
+
+    if (sidebarWindow) {
+        try {
+            sidebarWindow.activate();
+        } catch (e) {
+            // eslint-disable-next-line no-console
+            console.error("[Sally] ActivateWindow failed:", e);
+        }
+        return;
+    }
+
+    const baseUrl = "http://localhost:3001/doc-chat"; // "https://www.sally.bot/only-chat";
+    const variation = {
+        url: `${baseUrl}/${url.replace(/^\/+/, "")}`,
+        description: "Sally",
+        type: "panelRight", // "window" | "panel" | "panelRight"
+        EditorsSupport: ["word", "cell", "slide"],
+    };
+
+    // 用 SDK 的 PluginWindow.show() 创建子窗口/面板：
+    // 它会生成新的窗口 id、把窗口注册到 plugin._windows，
+    // 并自动往 url 追加 ?windowID=<id>，子页面才能以插件窗口身份完成初始化。
+    // 不要再直接 executeMethod("ShowWindow", ["iframe_asc.{占位GUID}", ...])。
     try {
-        plugin.executeMethod("ActivateWindow", ["iframe_" + plugin.guid]);
+        sidebarWindow = new Asc.PluginWindow();
+        sidebarWindow.show(variation);
     } catch (e) {
         // eslint-disable-next-line no-console
-        console.error("[Sally] ActivateWindow failed:", e);
+        console.error("[Sally] ShowWindow failed:", e);
     }
 }
 
@@ -133,7 +165,13 @@ function handleMenuAction(id: string) {
 
     switch (id) {
         case "sally.sidebar":
-            activateSidebar();
+            // 插件主变体是 type:"system"（隐藏），index.html 本身不是常驻可见面板，
+            // 所以点击该项要真正打开一个右侧面板（复用 openSidebar 打开 index.html 聊天）。
+            openSidebar('index.html');
+            break;
+        case "format.smart":
+            // 直接执行对应命令（智能排版）
+            openSidebar('ai-format.html')
             break;
         default:
             // 执行对应命令（写作/审阅/转换/引用/帮助等）

@@ -7,7 +7,7 @@
     "guid": "asc.{2EAF5639-897A-499F-9E18-BC7849C8005D}",
     "baseUrl": "",
     "version": "1.0.1",
-    "offered": "AI Editor",
+    "offered": "Sally AI",
     "variations": [
         {
             "description": "A copilot plugin for OnlyOffice Document based on Agent.",
@@ -77,7 +77,7 @@
             },
             "isViewer": true,
             "EditorsSupport": [
-                "{support}"
+                "word"
             ],
             "type": "panelRight",
             "initDataType": "none",

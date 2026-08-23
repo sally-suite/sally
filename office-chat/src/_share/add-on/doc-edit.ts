@@ -10,6 +10,7 @@ import { getDocumentSelectedText, getDocumentAllText } from './ooxml-text'
 import { WordStyleConfig } from "chat-list/types/word-style";
 import { getStyleConfig } from "chat-list/config/word-style";
 import i18n from "chat-list/locales/i18n";
+import { TableStyle as BuiltinTableStyle, BorderStyle } from "chat-list/types/table-styles";
 
 const doc = {
     selectedText: ''
@@ -900,8 +901,115 @@ export async function setParagraphStyle(options: ParagraphStyle) {
     });
 }
 
-export async function setTableStyle(options: {}) {
+// ── 表格样式辅助函数 ──────────────────────────────────────
 
+function toWordBorderType(type: string | undefined): Word.BorderType {
+    switch (type) {
+        case 'double': return Word.BorderType.double;
+        case 'thick': return Word.BorderType.single; // Word.BorderType 无 thick，用粗单线替代
+        case 'nil': return Word.BorderType.none;
+        default: return Word.BorderType.single;
+    }
+}
+
+// 颜色统一转为 #RRGGBB 形式（Word 边框/底纹/字体均接受）
+function toWordColor(color: string | undefined): string {
+    if (!color) return '';
+    return color.indexOf('#') === 0 ? color : '#' + color;
+}
+
+// size 单位为 1/8 磅，转成磅
+function toWordBorderSize(size: number | undefined): number {
+    return size ? size / 8 : 0.5;
+}
+
+function applyTableBorderStyle(border: Word.TableBorder, style?: BorderStyle) {
+    if (!style || style.type === 'nil') {
+        border.type = Word.BorderType.none;
+        return;
+    }
+    border.type = toWordBorderType(style.type);
+    if (style.color) border.color = toWordColor(style.color);
+    if (style.size) border.size = toWordBorderSize(style.size);
+}
+
+export async function setTableStyle(options: { theme?: string; config?: BuiltinTableStyle }): Promise<void> {
+    const config = options?.config;
+    if (!config) return;
+
+    await Word.run(async (context) => {
+        const tables = context.document.body.tables;
+        tables.load('items');
+        await context.sync();
+
+        const borders = config.borders || {};
+        const cells = config.cells || {};
+        const dataRows = cells.dataRows || {};
+
+        for (let t = 0; t < tables.items.length; t++) {
+            const table = tables.items[t];
+            table.load(['rowCount', 'columnCount']);
+            await context.sync();
+
+            const rowCount = table.rowCount;
+            const colCount = table.columnCount;
+
+            // 表格级整体边框（外框 + 内线）
+            applyTableBorderStyle(table.getBorder(Word.BorderLocation.top), borders.headerTop || borders.outer);
+            applyTableBorderStyle(table.getBorder(Word.BorderLocation.bottom), borders.tableBottom || borders.outer);
+            applyTableBorderStyle(table.getBorder(Word.BorderLocation.left), borders.outer);
+            applyTableBorderStyle(table.getBorder(Word.BorderLocation.right), borders.outer);
+            applyTableBorderStyle(table.getBorder(Word.BorderLocation.insideHorizontal), borders.innerHorizontal);
+            applyTableBorderStyle(table.getBorder(Word.BorderLocation.insideVertical), borders.innerVertical);
+
+            for (let i = 0; i < rowCount; i++) {
+                const isHeader = i === 0;
+                const isLastRow = i === rowCount - 1;
+
+                for (let j = 0; j < colCount; j++) {
+                    const cell = table.getCell(i, j);
+
+                    // 单元格级边框（精确处理表头上下线 / 末行底线）
+                    applyTableBorderStyle(
+                        cell.getBorder(Word.BorderLocation.top),
+                        isHeader ? (borders.headerTop || borders.outer) : borders.innerHorizontal
+                    );
+                    if (isLastRow) {
+                        applyTableBorderStyle(cell.getBorder(Word.BorderLocation.bottom), borders.tableBottom || borders.innerHorizontal);
+                    } else if (isHeader) {
+                        applyTableBorderStyle(cell.getBorder(Word.BorderLocation.bottom), borders.headerBottom || borders.innerHorizontal);
+                    } else {
+                        applyTableBorderStyle(cell.getBorder(Word.BorderLocation.bottom), borders.innerHorizontal);
+                    }
+                    applyTableBorderStyle(cell.getBorder(Word.BorderLocation.left), j === 0 ? borders.outer : borders.innerVertical);
+                    applyTableBorderStyle(cell.getBorder(Word.BorderLocation.right), j === colCount - 1 ? borders.outer : borders.innerVertical);
+
+                    // 单元格底纹与字体
+                    if (isHeader) {
+                        const h = cells.header;
+                        if (h) {
+                            if (h.backgroundColor) cell.shadingColor = toWordColor(h.backgroundColor);
+                            if (h.bold) cell.parentRow.font.bold = true;
+                            if (h.fontColor) cell.parentRow.font.color = toWordColor(h.fontColor);
+                        }
+                    } else {
+                        let rowStyle;
+                        if (dataRows.odd && dataRows.even) {
+                            rowStyle = i % 2 === 0 ? dataRows.odd : dataRows.even;
+                        } else {
+                            rowStyle = dataRows.default;
+                        }
+                        if (rowStyle) {
+                            if (rowStyle.backgroundColor) cell.shadingColor = toWordColor(rowStyle.backgroundColor);
+                            if (rowStyle.fontColor) cell.parentRow.font.color = toWordColor(rowStyle.fontColor);
+                        }
+                    }
+                }
+            }
+
+            await context.sync();
+        }
+    });
 }
 
 export async function setParagraphs2(options: {

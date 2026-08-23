@@ -1060,102 +1060,102 @@ export abstract class ChatPluginBase implements IChatPlugin {
         setTyping(true);
         setStatus('typing');
 
-        if (message.mentions && message.mentions.length > 0) {
-            // let other agent do this work
-            const mentions = message.mentions;
-            let allMsg = '';
-            let foundAgents = false;
+        // if (message.mentions && message.mentions.length > 0) {
+        //     // let other agent do this work
+        //     const mentions = message.mentions;
+        //     let allMsg = '';
+        //     let foundAgents = false;
 
-            for (let i = 0; i < mentions.length; i++) {
-                const agentName = mentions[i];
-                if (agentName === plugin.action) {
-                    continue;
-                }
-                const agent = plugins.find(p => p.action.toLowerCase() === agentName.toLowerCase());
-                if (!agent) {
-                    continue;
-                }
-                foundAgents = true;
+        //     for (let i = 0; i < mentions.length; i++) {
+        //         const agentName = mentions[i];
+        //         if (agentName === plugin.action) {
+        //             continue;
+        //         }
+        //         const agent = plugins.find(p => p.action.toLowerCase() === agentName.toLowerCase());
+        //         if (!agent) {
+        //             continue;
+        //         }
+        //         foundAgents = true;
 
-                const msg = await agent.onReceive({
-                    ...message,
-                    mentions: []
-                });
-                if (!msg) {
-                    continue;
-                }
-                const replyContent = removeMentions(msg.content);
-                allMsg += replyContent + '\n';
-                // Display the agent's response in the chat UI
-                appendMsg(this.buildChatMessage(replyContent, 'text', '', 'assistant'));
-            }
+        //         const msg = await agent.onReceive({
+        //             ...message,
+        //             mentions: []
+        //         });
+        //         if (!msg) {
+        //             continue;
+        //         }
+        //         const replyContent = removeMentions(msg.content);
+        //         allMsg += replyContent + '\n';
+        //         // Display the agent's response in the chat UI
+        //         appendMsg(this.buildChatMessage(replyContent, 'text', '', 'assistant'));
+        //     }
 
-            if (allMsg) {
-                this.push({
-                    role: 'user',
-                    content: message.context ? message.context + '\n\n' + message.content : message.content
-                });
-                this.push({
-                    role: 'assistant',
-                    content: allMsg
-                });
-                return;
-            }
+        //     if (allMsg) {
+        //         this.push({
+        //             role: 'user',
+        //             content: message.context ? message.context + '\n\n' + message.content : message.content
+        //         });
+        //         this.push({
+        //             role: 'assistant',
+        //             content: allMsg
+        //         });
+        //         return;
+        //     }
 
-            if (foundAgents) {
-                // Found matching agent(s) but no response returned, still record in memory
-                this.push({
-                    role: 'user',
-                    content: message.context ? message.context + '\n\n' + message.content : message.content
-                });
-                return;
-            }
+        //     if (foundAgents) {
+        //         // Found matching agent(s) but no response returned, still record in memory
+        //         this.push({
+        //             role: 'user',
+        //             content: message.context ? message.context + '\n\n' + message.content : message.content
+        //         });
+        //         return;
+        //     }
 
-            // No matching agents found, fall through to normal processing
-            message.mentions = [];
-        }
-        if (message.mentions && message.mentions.length == 0) {
-            if (message.type == 'parts') {
-                if (message.files.some(p => p.name.includes('png') || p.name.includes('jpg') || p.name.includes('jpeg'))) {
-                    if (this.action !== 'vision') {
-                        const agent = plugins.find(p => p.action === 'vision');
-                        if (agent) {
-                            this.push({
-                                role: 'user',
-                                content: message.context ? message.context + '\n\n' + message.content : message.content
-                            });
-                            appendMsg(this.buildChatMessage(`@Vision ${message.content}`, 'text', '', 'assistant'));
-                            const msg = await agent.onReceive(message);
-                            if (msg && msg.content) {
-                                this.push({
-                                    role: 'assistant',
-                                    content: msg.content
-                                });
-                            }
-                            return msg;
-                        }
-                    }
-                }
-                //  else if (message.files.some(p => p.name.includes('xls') || p.name.includes('xlsx'))) {
-                //     if (this.action !== 'python') {
-                //         const agent = plugins.find(p => p.action === 'python');
-                //         if (agent) {
-                //             const userMsg = await this.prepareMessage(message);
-                //             this.push(userMsg);
-                //             appendMsg(this.buildChatMessage(`@Python ${message.content}`, 'text', '', 'assistant'));
-                //             const msg = await agent.onReceive(message);
-                //             if (msg && msg.content) {
-                //                 this.push({
-                //                     role: 'assistant',
-                //                     content: msg.content
-                //                 });
-                //             }
-                //             return msg;
-                //         }
-                //     }
-                // }
-            }
-        }
+        //     // No matching agents found, fall through to normal processing
+        //     message.mentions = [];
+        // }
+        // if (message.mentions && message.mentions.length == 0) {
+        //     if (message.type == 'parts') {
+        //         if (message.files.some(p => p.name.includes('png') || p.name.includes('jpg') || p.name.includes('jpeg'))) {
+        //             if (this.action !== 'vision') {
+        //                 const agent = plugins.find(p => p.action === 'vision');
+        //                 if (agent) {
+        //                     this.push({
+        //                         role: 'user',
+        //                         content: message.context ? message.context + '\n\n' + message.content : message.content
+        //                     });
+        //                     appendMsg(this.buildChatMessage(`@Vision ${message.content}`, 'text', '', 'assistant'));
+        //                     const msg = await agent.onReceive(message);
+        //                     if (msg && msg.content) {
+        //                         this.push({
+        //                             role: 'assistant',
+        //                             content: msg.content
+        //                         });
+        //                     }
+        //                     return msg;
+        //                 }
+        //             }
+        //         }
+        //          else if (message.files.some(p => p.name.includes('xls') || p.name.includes('xlsx'))) {
+        //             if (this.action !== 'python') {
+        //                 const agent = plugins.find(p => p.action === 'python');
+        //                 if (agent) {
+        //                     const userMsg = await this.prepareMessage(message);
+        //                     this.push(userMsg);
+        //                     appendMsg(this.buildChatMessage(`@Python ${message.content}`, 'text', '', 'assistant'));
+        //                     const msg = await agent.onReceive(message);
+        //                     if (msg && msg.content) {
+        //                         this.push({
+        //                             role: 'assistant',
+        //                             content: msg.content
+        //                         });
+        //                     }
+        //                     return msg;
+        //                 }
+        //             }
+        //         }
+        //     }
+        // }
         // const { tools, toolMap, toolDescription } = this.buildAllTools();
 
         const tarModel = options.model || model;
@@ -1367,14 +1367,26 @@ export abstract class ChatPluginBase implements IChatPlugin {
                         setStatus('done');
                         if (content) {
                             resMsg.content = content;
-                            updateMsg(resMsg._id, resMsg);
+                            if (!isAppend) {
+                                appendMsg(resMsg);
+                                isAppend = true;
+                            } else {
+                                updateMsg(resMsg._id, resMsg);
+                            }
                         }
                         if (res?.images?.length > 0) {
                             const imgStr = res.images.map((img: any) => {
                                 return `![image](${img?.image_url?.url})`
                             }).join('\n');
                             resMsg.content = content ? content + '\n\n' + imgStr : imgStr;
-                            updateMsg(resMsg._id, resMsg);
+                            // 纯图片、无文本且图片只在 done 回调才到达时，消息可能还没 append，
+                            // 先 append 拿到 _id 再更新，否则 updateMsg(undefined) 无法显示图片
+                            if (!isAppend) {
+                                appendMsg(resMsg);
+                                isAppend = true;
+                            } else {
+                                updateMsg(resMsg._id, resMsg);
+                            }
                         }
                         isAppend = false;
                         resMsg = this.buildChatMessage('', 'text');
@@ -1859,7 +1871,14 @@ export abstract class ChatPluginBase implements IChatPlugin {
                                 return `![image](${img?.image_url?.url})`
                             }).join('\n');
                             resMsg.content = content ? content + '\n\n' + imgStr : imgStr;
-                            updateMsg(resMsg._id, resMsg);
+                            // 纯图片、无文本且图片只在 done 回调才到达时，消息可能还没 append，
+                            // 先 append 拿到 _id 再更新，否则 updateMsg(undefined) 无法显示图片
+                            if (!isAppend) {
+                                appendMsg(resMsg);
+                                isAppend = true;
+                            } else {
+                                updateMsg(resMsg._id, resMsg);
+                            }
                         }
                         isAppend = false;
                         resMsg = this.buildChatMessage('', 'text');
