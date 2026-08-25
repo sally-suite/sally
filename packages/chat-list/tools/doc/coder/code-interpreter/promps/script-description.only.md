@@ -153,12 +153,8 @@ function main() {
     paragraph.SetLineSpacing(360);   // common ONLYOFFICE line spacing unit
     paragraph.SetLeftIndent(720);    // twips; 0.5 inch = 720
     paragraph.SetRightIndent(720);
-
-    var text = paragraph.GetText();
-    paragraph.RemoveAllElements();
-    var run = paragraph.AddText(text || 'Updated paragraph text');
-    run.SetFontSize(24);
-    run.SetBold(true);
+    paragraph.SetFontSize(24);
+    paragraph.SetBold(true);
 
     console.log('Paragraph updated.');
   } catch (error) {

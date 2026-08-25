@@ -1,0 +1,146 @@
+# Sally Enterprise 离线私有化部署手册
+
+面向**内网 / 离线**服务器的部署说明。客户服务器只需安装 Docker，全程无需联网，不接触源码。
+
+## 一、交付物清单
+
+```
+sally-enterprise-release/
+├── images/                    # ← 需要你按“第二部分”放入镜像 tar
+│   ├── sally-enterprise-vX.X.X.tar   # app 镜像（docker save）
+│   └── postgres-16-alpine.tar       # db 镜像（docker save）
+├── docker-compose.yml         # 编排文件（app + postgres + 数据卷）
+├── .env.example               # 配置模板（首次安装自动生成 .env）
+├── install.sh                 # 一键安装
+├── upgrade.sh                 # 版本升级
+├── backup.sh                  # 数据备份
+├── uninstall.sh               # 卸载
+└── README.md                  # 本手册
+```
+
+**客户环境要求**：已安装 Docker（含 docker compose v2，`docker compose version` 可执行）。
+硬件建议：2 核 CPU / 2 GB 内存 / 20 GB 磁盘起步（具体按并发量上浮）。
+
+---
+
+## 二、发布方：如何导出离线镜像 tar
+
+在**有网络的构建机**上执行（客户服务器不需要做这一步）：
+
+```bash
+cd enterprise-chat
+# 1) 构建镜像（请用版本 tag，勿裸 latest），按目标架构选择：
+#    x86_64 服务器：
+docker build --platform=linux/amd64 -t sally-enterprise:v1.0.0 .
+#    arm64 服务器：
+docker build --platform=linux/arm64 -t sally-enterprise:v1.0.0 .
+
+# 2) 导出 app + postgres 两个镜像：
+docker save -o release/images/sally-enterprise-v1.0.0.tar sally-enterprise:v1.0.0
+docker pull postgres:16-alpine
+docker save -o release/images/postgres-16-alpine.tar postgres:16-alpine
+```
+
+> ⚠️ **架构务必一致**：客户服务器是 x86_64（最常见）就用 `--platform=linux/amd64`。
+> 若你在 Apple Silicon 上构建，默认产物是 arm64，直接拷给 x86 服务器会无法运行。
+> 确认架构：`uname -m`（x86_64 / aarch64）。
+
+---
+
+## 三、安装（客户操作）
+
+把整个 `sally-enterprise-release/` 目录拷到服务器（U 盘 / 内网共享均可），然后：
+
+```bash
+cd sally-enterprise-release
+chmod +x *.sh
+./install.sh
+```
+
+脚本会自动完成：检测 Docker → 加载镜像 → 生成 `.env`（自动填充随机密钥）→ `docker compose up -d` → 健康检查。
+
+完成后访问：
+- 聊天应用：`http://<服务器内网IP>:3000`
+- 管理后台：`http://<服务器内网IP>:3000/admin`
+- 管理员邮箱见 `.env` 的 `ADMIN_EMAILS`（默认 `admin@example.com`），密码见 `.env` 的 `ADMIN_PASSWORD`（首次安装自动生成）
+
+### 安装前可自定义（可选）
+编辑 `.env` 后再运行（或首次运行后编辑 `.env` 再 `docker compose up -d`）：
+| 变量 | 说明 |
+|---|---|
+| `PORT` | 对外端口（默认 3000） |
+| `ADMIN_EMAILS` | 管理员邮箱，多个用英文逗号 |
+| `ENABLE_REGIST` | 是否开放用户自助注册（true/false） |
+| `DOMAIN_NAME` | 部署后访问地址 |
+| `SITE_NAME` | 站点名称 |
+| `POSTGRES_USER` / `POSTGRES_DATABASE` | 数据库账号/库名（需在首次启动前改） |
+
+> 注意：`POSTGRES_USER` / `POSTGRES_DATABASE` 必须在**首次建库前**确定，中途修改会导致连不上库。
+
+---
+
+## 四、升级
+
+```bash
+# 方式一：新版本镜像 tar 已放入 images/ 目录
+./upgrade.sh
+
+# 方式二：手动指定镜像 tar 路径
+./upgrade.sh /path/to/sally-enterprise-v1.1.0.tar
+```
+
+升级会重建容器，**数据保存在卷中，不丢失**。
+
+> 若新版本改动了数据库表结构，请先做一次备份，并在升级前确认发布方提供了迁移步骤。
+
+---
+
+## 五、备份与恢复
+
+```bash
+./backup.sh          # 备份数据库 + app-data 卷，输出到 backups/<时间戳>/
+                     # 默认保留最近 7 份，可用环境变量 KEEP=14 调整
+```
+
+恢复（示例）：
+```bash
+cd sally-enterprise-release
+docker compose exec -T db psql -U sally sallysuite < backups/<时间戳>/db.sql
+# app-data 卷恢复：将 app-data.tar.gz 解包回卷（需先停止 app 服务）
+```
+
+建议配置定时备份（cron 每天执行一次）：
+```cron
+0 2 * * * cd /opt/sally-enterprise-release && ./backup.sh >> backups/cron.log 2>&1
+```
+
+---
+
+## 六、卸载
+
+```bash
+./uninstall.sh            # 停止容器，保留数据卷（可随时重新安装）
+./uninstall.sh --purge    # 停止并删除所有数据卷（数据永久丢失！）
+```
+
+---
+
+## 七、常见问题
+
+1. **提示找不到 `docker compose`**：客户机 Docker 版本较旧，未装 compose 插件。请安装 Docker Compose v2 插件（离线可下载对应架构二进制放到 `/usr/local/lib/docker/cli-plugins/docker-compose` 并加执行权限）。
+2. **提示 `required variable ... is missing`**：`release/.env` 不存在或不完整，请重跑 `./install.sh`（会自动生成）或确认 `.env` 中 `POSTGRES_PASSWORD` / `JWT_SECRET` / `ADMIN_PASSWORD` 均有值。
+3. **端口 3000 被占用**：改 `.env` 的 `PORT`（如 `PORT=8080`）后 `docker compose up -d`。
+4. **容器一直重启 / 健康检查失败**：`docker compose logs app` / `docker compose logs db` 查看日志。
+5. **聊天流式输出卡住（如需通过 Nginx 反代并开启 HTTPS）**：必须保留 `Upgrade`/`Connection` 头并关闭缓冲，参考：
+   ```nginx
+   location / {
+       proxy_pass http://127.0.0.1:3000;
+       proxy_http_version 1.1;
+       proxy_set_header Upgrade $http_upgrade;
+       proxy_set_header Connection "upgrade";
+       proxy_set_header Host $host;
+       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       proxy_set_header X-Forwarded-Proto $scheme;
+       proxy_buffering off;
+   }
+   ```

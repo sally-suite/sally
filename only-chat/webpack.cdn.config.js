@@ -65,9 +65,9 @@ module.exports = async (env, options) => {
     entry,
     output: {
       path: path.resolve(__dirname, `dist/${name}`),
-      filename: "[name].[contenthash].js",
+      filename: "scripts/[name].[contenthash].js",
       publicPath: isProd ? publicPath : urlDev,
-      chunkFilename: "[name].[contenthash].js",
+      chunkFilename: "scripts/[name].[contenthash].js",
       assetModuleFilename: "images/[hash][ext][query]", // 输出的图片文件名
       clean: true,
     },

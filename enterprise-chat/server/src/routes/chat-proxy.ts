@@ -1,0 +1,121 @@
+import { FastifyInstance } from 'fastify';
+import { IChatRequest } from '../types/chat';
+import { chatProxy, chatStreamProxy } from '../llm/chat_proxy';
+import { getModelConfig } from '../service/model';
+import { getOpenaiInstance } from '../service/openai';
+import { buildModelOptions } from '../llm/model-config';
+import { buildCorsHeaders } from '../utils/cors';
+import { recordUsage } from '../service/usage';
+
+/**
+ * Forward a ReadableStream to Fastify reply (for SSE streaming)
+ *
+ * NOTE: this hijacks the reply and writes headers via reply.raw.writeHead(),
+ * which bypasses the @fastify/cors plugin, so CORS headers are added manually.
+ */
+async function forwardStream(webResponse: Response, reply: any, request: any) {
+  const reader = webResponse.body?.getReader();
+  if (!reader) {
+    return reply.status(500).send({ error: 'Failed to create stream' });
+  }
+
+  reply.raw.writeHead(200, {
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache',
+    'Connection': 'keep-alive',
+    ...buildCorsHeaders(request),
+  });
+
+  const pump = async () => {
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) {
+          reply.raw.end();
+          break;
+        }
+        reply.raw.write(value);
+      }
+    } catch (err) {
+      console.error('Stream error:', err);
+      reply.raw.end();
+    }
+  };
+
+  pump();
+  return reply.hijack();
+}
+
+export async function chatProxyRoutes(fastify: FastifyInstance) {
+  // POST /api/chat_proxy
+  fastify.post('/chat_proxy', async (request, reply) => {
+    const body = request.body as any;
+    const {
+      agent, messages, model, provider, tools, temperature, max_tokens, stream, response_format, enable_thinking, reasoning_effort, ...rest
+    } = body as IChatRequest;
+
+    // Self-hosted build: always use locally configured providers/models.
+    const config = await getModelConfig(provider, model);
+    const openaiInstance = await getOpenaiInstance(config.apiKey, config.baseUrl);
+
+    // 根据 provider 和 model 构建最终请求参数（处理 enable_thinking、reasoning_effort 等差异）
+    const modelOptions = buildModelOptions(provider, model, {
+      temperature,
+      max_tokens,
+      enable_thinking,
+      reasoning_effort,
+    });
+
+    // tools can not be empty array []
+    if (stream) {
+      // chatStreamProxy returns a Web API Response with a ReadableStream
+      const webResponse = await chatStreamProxy(
+        { messages, model, tools, response_format, ...modelOptions } as IChatRequest,
+        openaiInstance,
+        (usage, latencyMs) => {
+          recordUsage({
+            email: request.userEmail || '',
+            provider,
+            model,
+            agent,
+            promptTokens: usage?.prompt_tokens,
+            completionTokens: usage?.completion_tokens,
+            totalTokens: usage?.total_tokens,
+            latencyMs,
+            stream: true,
+          });
+        }
+      );
+
+      return forwardStream(webResponse, reply, request);
+    }
+
+    const startTime = Date.now();
+    const result = await chatProxy(
+      { messages, model, tools, response_format, ...modelOptions } as IChatRequest,
+      openaiInstance
+    );
+
+    // Record token usage (skip when the upstream returned an error envelope).
+    if (!result?.error?.message) {
+      recordUsage({
+        email: request.userEmail || '',
+        provider,
+        model,
+        agent,
+        promptTokens: result?.usage?.prompt_tokens,
+        completionTokens: result?.usage?.completion_tokens,
+        totalTokens: result?.usage?.total_tokens,
+        latencyMs: Date.now() - startTime,
+        stream: false,
+      });
+    }
+
+    return result;
+  });
+
+  // GET /api/chat_proxy
+  fastify.get('/chat_proxy', async () => {
+    return { code: 0, data: '', message: '' };
+  });
+}

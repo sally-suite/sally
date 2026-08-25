@@ -10,6 +10,7 @@ import {
     DialogTrigger,
 } from "chat-list/components/ui/dialog";
 import Button from '../button';
+import { cn } from 'chat-list/lib/utils';
 
 interface IModalProps {
     open?: boolean;
@@ -25,6 +26,7 @@ interface IModalProps {
     showConfirm?: boolean;
     children?: React.ReactNode;
     trigger?: React.ReactNode;
+    className?: string;
 }
 
 export default function index(props: IModalProps) {
@@ -37,7 +39,8 @@ export default function index(props: IModalProps) {
         onClose,
         onOpen,
         onConfirm,
-        trigger
+        trigger,
+        className
     } = props;
     const onOpenChange = (open: boolean) => {
         if (!open) {
@@ -54,7 +57,7 @@ export default function index(props: IModalProps) {
                     <DialogTrigger>{trigger}</DialogTrigger>
                 )
             }
-            <DialogContent className="p-4 w-11/12 md:w-1/2  rounded-md" hideHeaderClose={hideHeaderClose}>
+            <DialogContent className={cn("p-4 w-11/12 md:w-1/2 rounded-md",className)} hideHeaderClose={hideHeaderClose}>
                 {
                     title && (
                         <DialogHeader>

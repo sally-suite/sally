@@ -5,11 +5,15 @@ import { getModelConfig } from '../service/model';
 import { getOpenaiInstance } from '../service/openai';
 import { buildModelOptions } from '../llm/model-config';
 import { hasToken, proxyToSally, proxyToSallyStream, getCachedUserState } from '../service/online-auth';
+import { buildCorsHeaders } from '../utils/cors';
 
 /**
  * Forward a ReadableStream to Fastify reply (for SSE streaming)
+ *
+ * NOTE: this hijacks the reply and writes headers via reply.raw.writeHead(),
+ * which bypasses the @fastify/cors plugin, so CORS headers are added manually.
  */
-async function forwardStream(webResponse: Response, reply: any) {
+async function forwardStream(webResponse: Response, reply: any, request: any) {
   const reader = webResponse.body?.getReader();
   if (!reader) {
     return reply.status(500).send({ error: 'Failed to create stream' });
@@ -19,6 +23,7 @@ async function forwardStream(webResponse: Response, reply: any) {
     'Content-Type': 'text/event-stream',
     'Cache-Control': 'no-cache',
     'Connection': 'keep-alive',
+    ...buildCorsHeaders(request),
   });
 
   const pump = async () => {
@@ -93,7 +98,7 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
       if (stream) {
         // For streaming, proxyToSallyChat returns a raw Response object
         const sallyResp = await proxyToSallyChat({ messages, model, stream, tools, temperature, max_tokens, response_format, enable_thinking, reasoning_effort });
-        return forwardStream(sallyResp as Response, reply);
+        return forwardStream(sallyResp as Response, reply, request);
       }
 
       // For non-streaming, proxyToSallyChat returns the parsed result
@@ -121,7 +126,7 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
         openaiInstance
       );
 
-      return forwardStream(webResponse, reply);
+      return forwardStream(webResponse, reply, request);
     }
 
     const result = await chatProxy(

@@ -12,6 +12,7 @@
     "dev": "MOCK=false webpack serve --config webpack.dev.config.js --name sally-chat",
     "mock": "MOCK=true webpack serve --config webpack.dev.config.js --name sally-chat",
     "mock:desk": "MOCK=true webpack serve --config webpack.desk.dev.config.js --name sally-chat",
+    "mock:enter": "MOCK=true webpack serve --config webpack.enter.dev.config.js --name sally-chat",
     "build": "rm -rf ../web-chat/public/sally-chat && NODE_ENV=production node ./script/build-cdn.mjs",
     "build:dev": "NODE_ENV=development node ./script/build-cdn.mjs",
     "build:desk": "rm -rf ../desk-chat/server/public/sally-chat && cross-env NODE_ENV=production  node ./script/build-desk.mjs",

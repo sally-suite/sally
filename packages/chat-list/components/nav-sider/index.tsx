@@ -12,6 +12,7 @@ import { OFFICIAL_URL } from 'chat-list/config/urls';
 
 const LeftNavigation = () => {
     const { user } = useUserState();
+    console.log(user)
     const { plugins, plugin, setPlugin, resetList, messages, setMode, } = useChatState();
     const navigate = useNavigate();
 

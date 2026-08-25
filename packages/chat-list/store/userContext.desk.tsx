@@ -156,9 +156,7 @@ const UserProvider = ({ children }: any) => {
     checkUserState();
   }, []);
 
-  if (!user) {
-    return null;
-  }
+
   return (
     <UserContext.Provider value={{
       loading,

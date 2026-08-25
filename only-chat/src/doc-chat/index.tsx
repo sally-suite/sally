@@ -1,6 +1,7 @@
 import { render } from "chat-list/apps/doc";
 import { runCommand, resetExecutionState } from "./commands";
 import i18n from "chat-list/locales/i18n";
+import { setLocalStore } from "chat-list/local/local";
 
 /* ============================================================
  * ONLYOFFICE 插件（主变体 type: "system"，index.html 为隐藏的系统上下文）
@@ -115,6 +116,35 @@ function buildToolbarMenu(): any {
     };
 }
 
+/**
+ * 构建右键菜单结构（AddContextMenuItem 需要的格式）。
+ * 顶层只有一个 "Sally" 分组，其子菜单为当前操作：写作 / 审阅 / 转换。
+ * 子菜单项不设置 icons：OnlyOffice SDK 无法正确渲染子菜单图标（会回退成插件 logo），
+ * 因此干脆不放图标。
+ */
+function buildContextMenu(): any {
+    const subItems = [...writingItems, ...reviewItems, ...transformItems].map(({ id, text, hint,separator }) => ({ id, text, hint,separator}));
+    return {
+        guid: (window as any).Asc.plugin.guid,
+        items: [
+            {
+                id: "sally.context",
+                type: "button",
+                text: t("sidebar"), // "Sally"
+                hint: t("sidebar"),
+                icons: logoIcon,
+                items: subItems,
+            },
+        ],
+    };
+}
+
+/**
+ * 右键菜单子项 id 集合。与工具栏菜单共用同一批 id，因此点击后
+ * 直接复用 handleMenuAction 做动作分发。
+ */
+const contextMenuIds: string[] = [...writingItems, ...reviewItems, ...transformItems].map((i) => i.id);
+
 let sidebarWindow: any = null;
 
 function openSidebar(url: string) {
@@ -190,7 +220,12 @@ function handleMenuAction(id: string) {
 /* Render application after Office initializes */
 (function (window, undefined) {
     if (window.Asc) {
-        window.Asc.plugin.init = function () {
+        window.Asc.plugin.init = function (args) {
+
+            if(args.user){
+                console.log('[only-office]',args.user)
+                setLocalStore('user-info',args.user);
+            }
             // 插件(重新)加载即视为无执行中任务，清掉可能因刷新/中断而残留的执行锁，
             // 否则后续菜单操作会被 debounce 误判为"正在执行"而全部拦截。
             resetExecutionState();
@@ -208,6 +243,28 @@ function handleMenuAction(id: string) {
             (window as any).Asc.plugin.event_onToolbarMenuClick = function (id: string) {
                 handleMenuAction(id);
             };
+
+            // 右键菜单：选中文本后右键时，向编辑器右键菜单注入写作/审阅/转换/帮助等操作
+            try {
+                (window as any).Asc.plugin.attachEditorEvent("onContextMenuShow", (options: any) => {
+                    (window as any).Asc.plugin.executeMethod("AddContextMenuItem", [buildContextMenu()]);
+                });
+            } catch (e) {
+                // eslint-disable-next-line no-console
+                console.error("[Sally] attachEditorEvent(onContextMenuShow) failed:", e);
+            }
+
+            // 右键菜单项点击：与工具栏共用同一批 id，直接复用 handleMenuAction 分发
+            contextMenuIds.forEach((id) => {
+                try {
+                    (window as any).Asc.plugin.attachContextMenuClickEvent(id, (data: any) => {
+                        handleMenuAction(id);
+                    });
+                } catch (e) {
+                    // eslint-disable-next-line no-console
+                    console.error(`[Sally] attachContextMenuClickEvent(${id}) failed:`, e);
+                }
+            });
         };
     } else {
         render();

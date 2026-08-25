@@ -5,7 +5,6 @@ import React, {
 import { ChatContext } from 'chat-list/store/chatContext';
 import { UserContext } from 'chat-list/store/userContext';
 import ModelSelect from 'chat-list/components/model-select/selector';
-import { GptModel } from 'chat-list/types/chat';
 import Tooltip from 'chat-list/components/tooltip';
 import Modal from 'chat-list/components/modal';
 

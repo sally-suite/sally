@@ -81,6 +81,7 @@ export const chat = async (params: IChatBody, callback?: (done: boolean, result:
         model: tarModel,
         provider: tarProvider
     });
+    
     const chatBody: IChatBody = {
         ...rest,
         model: tarModel,
