@@ -299,25 +299,36 @@ async function generate(prompt: PromptType, opts: { replace?: boolean } = {}): P
     await showDocumentStatus('Working...');
   }
 
-  const { apiKey } = await getCurrentModelConfig();
   const markdownProcessor = new StreamingMarkdownProcessor();
 
   try {
     await callPrompt(
       prompt,
       text,
-      { model: apiKey ? undefined : DEFAULT_MODEL, stream: true },
+      {
+        stream: true
+      },
       async (done, result) => {
         try {
           if (done) {
             const finalParagraphs = await markdownProcessor.finalize();
+            console.log('[commands] 流结束, finalize 段落数:', finalParagraphs.length);
+            finalParagraphs.forEach((paragraph, i) => {
+              console.log(`[commands] 最终段落[${i}] (len=${paragraph.length}):`, JSON.stringify(paragraph));
+            });
             for (const paragraph of finalParagraphs) {
               if (paragraph.trim()) insertAnchor = await insertMarkdownAfterCursor(paragraph, insertAnchor);
             }
             return;
           }
           if (result.delta?.content) {
-            const { newParagraphs } = await markdownProcessor.processStream(result.delta.content);
+            console.log('[commands] delta 原始片段:', JSON.stringify(result.delta.content));
+            const { newParagraphs, remainingBuffer } = await markdownProcessor.processStream(result.delta.content);
+            console.log('[commands] 当前缓冲区(未完成段落):', JSON.stringify(remainingBuffer));
+            console.log('[commands] 本次新增段落数:', newParagraphs.length, '累计已插入锚点:', insertAnchor);
+            newParagraphs.forEach((paragraph, i) => {
+              console.log(`[commands] 新段落[${i}] (len=${paragraph.length}):`, JSON.stringify(paragraph));
+            });
             for (const paragraph of newParagraphs) {
               if (paragraph.trim()) insertAnchor = await insertMarkdownAfterCursor(paragraph, insertAnchor);
             }

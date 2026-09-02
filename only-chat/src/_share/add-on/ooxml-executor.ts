@@ -15,12 +15,23 @@ import { markToHtmlWithLatex } from 'chat-list/utils/mark';
 import { htmlToPlan } from './html-to-plan';
 
 
-/** 解析锚点：§N / Tn / §0 / §c */
-function resolveAnchor(anchor?: string): { type: 'start' | 'paragraph' | 'table' | 'cursor'; index: number } {
+/** 解析锚点：§N / Tn / Tn-Rx-Cy / §0 / §c */
+function resolveAnchor(anchor?: string): { type: 'start' | 'paragraph' | 'table' | 'cell' | 'cursor'; index: number; row?: number; col?: number } {
   // 无锚点 或 '§c'：在光标当前位置插入。用 doc.InsertContent 直接在光标处插入，
   // 它会自动替换选区、并在段落中间正确切分段落（光标前文字 -> 插入内容 -> 光标后文字）。
   if (!anchor || anchor === '§c') return { type: 'cursor', index: 0 };
   if (anchor === '§0') return { type: 'start', index: 0 };
+  // 单元格锚点：T1-R0-C2 → 第 1 个表格、第 0 行、第 2 列（行列均从 0 起）。
+  // 必须在 startsWith('T') 之前判断，否则会被当作表格锚点丢掉行列信息。
+  const cellMatch = anchor.match(/^T(\d+)-R(\d+)-C(\d+)$/);
+  if (cellMatch) {
+    return {
+      type: 'cell',
+      index: parseInt(cellMatch[1], 10) - 1,
+      row: parseInt(cellMatch[2], 10),
+      col: parseInt(cellMatch[3], 10)
+    };
+  }
   if (anchor.startsWith('T')) {
     const n = parseInt(anchor.substring(1), 10);
     if (isNaN(n) || n < 1) throw new Error(`Invalid table anchor: ${anchor}`);
@@ -36,7 +47,7 @@ function resolveAnchor(anchor?: string): { type: 'start' | 'paragraph' | 'table'
  * 无逗号 / 空锚点时行为与 resolveAnchor 完全一致（返回单元素数组）。
  * 任一段非法都会抛错（由调用方按"锚点非法"处理整条命令）。
  */
-function resolveAnchors(anchor?: string): Array<{ type: 'start' | 'paragraph' | 'table' | 'cursor'; index: number }> {
+function resolveAnchors(anchor?: string): Array<{ type: 'start' | 'paragraph' | 'table' | 'cell' | 'cursor'; index: number; row?: number; col?: number }> {
   if (!anchor) return [resolveAnchor(anchor)];
   const parts = String(anchor)
     .split(',')
@@ -224,6 +235,12 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
             };
             const getTable = (r: any) => {
               if (r && r.type === 'table') {
+                const t = tables[r.index];
+                if (!t) throw new Error(`表格锚点越界: T${r.index + 1}`);
+                return t;
+              }
+              // 单元格锚点（T1-R0-C2）也能定位到所属表格
+              if (r && r.type === 'cell') {
                 const t = tables[r.index];
                 if (!t) throw new Error(`表格锚点越界: T${r.index + 1}`);
                 return t;
@@ -452,8 +469,29 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
               p.SetSpacingAfter(0);
               p.SetSpacingLine(240, 'auto');
             };
-            // 定位要在其中搜索文本的段落：表格单元格锚点（T1-R0）取其单元格内首个段落，其余取 §N 段落
+            // 取单元格内全部段落（apply_style 需覆盖多段单元格）
+            const getCellParagraphs = (t: any, row: number, col: number): any[] => {
+              const cell = t.GetCell(row, col);
+              if (!cell) throw new Error(`单元格越界: R${row}-C${col}`);
+              const content = cell.GetContent();
+              const out: any[] = [];
+              let cnt = 0;
+              try { cnt = content.GetElementsCount(); } catch (e) { cnt = 0; }
+              for (let k = 0; k < cnt; k++) {
+                const p = content.GetElement(k);
+                if (p && p.AddText && p.GetText) out.push(p);
+              }
+              if (out.length === 0) throw new Error('表格单元格内无段落');
+              return out;
+            };
+
+            // 定位要在其中搜索文本的段落：表格单元格锚点（T1-R0 / T1-R0-C2）取其单元格内首个段落，其余取 §N 段落
             const getTargetParagraph = (cmd: any, r: any) => {
+              if (r && r.type === 'cell') {
+                const t = tables[r.index];
+                if (!t) throw new Error(`表格锚点越界: T${r.index + 1}`);
+                return getCellParagraphs(t, r.row, r.col)[0];
+              }
               if (r && r.type === 'table') {
                 const t = tables[r.index];
                 if (!t) throw new Error(`表格锚点越界: T${r.index + 1}`);
@@ -1090,16 +1128,33 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                   break;
                 }
                 case 'replace_cell': {
-                  // 从锚点提取行号（T1-R0 → row 0）；无 -Rx 时默认第 0 行，兼容旧用法。
-                  // 之前漏了解析行号，导致所有命令都写入 GetCell(0, col)（表头格）互相覆盖。
+                  // 旧写法：锚点 T1-R0（+ cmd.col），从锚点提取行号，无 -Rx 时默认第 0 行；
+                  // 新写法：T1-R0-C2，行列直接来自解析结果（resolveAnchor 已校验数字）。
                   const t = getTable(r);
-                  const rowMatch = cmd.anchor.match(/^T\d+-R(\d+)/);
-                  const row = rowMatch ? parseInt(rowMatch[1], 10) : 0;
-                  replaceCell(t, row, cmd.col || 0, cmd.new_text);
+                  let row: number, col: number;
+                  if (r && r.type === 'cell') {
+                    row = r.row; col = r.col;
+                  } else {
+                    const rowMatch = cmd.anchor.match(/^T\d+-R(\d+)/);
+                    row = rowMatch ? parseInt(rowMatch[1], 10) : 0;
+                    col = cmd.col || 0;
+                  }
+                  replaceCell(t, row, col, cmd.new_text);
                   break;
                 }
                 case 'apply_style': {
-                  applyStyle(getParagraph(r), cmd.role, cmd.props);
+                  // 单元格锚点（T1-R0-C2）：对该单元格内所有段落应用样式；
+                  // 其余（§N / §0 / §c）沿用段落锚点定位。
+                  if (r && r.type === 'cell') {
+                    const t = tables[r.index];
+                    if (!t) throw new Error(`表格锚点越界: T${r.index + 1}`);
+                    const cellParas = getCellParagraphs(t, r.row, r.col);
+                    for (let pi = 0; pi < cellParas.length; pi++) {
+                      applyStyle(cellParas[pi], cmd.role, cmd.props);
+                    }
+                  } else {
+                    applyStyle(getParagraph(r), cmd.role, cmd.props);
+                  }
                   break;
                 }
                 case 'get_style': {
@@ -1178,15 +1233,20 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                 }
                 case 'focus': {
                   console.log('focus', r);
-                  // 表格单元格锚点：T1-R0-C2 → anchor "T1-R0"（type=table, index=0），列号由 cmd.col 传入。
+                  // 表格单元格锚点：旧写法 T1-R0 + cmd.col，或新写法 T1-R0-C2（resolveAnchor 已解析出行列）。
                   // ApiTableCell 没有 Select 方法，需选中单元格内第一个段落以把光标定位到该单元格。
-                  if (r && r.type === 'table') {
+                  if (r && (r.type === 'table' || r.type === 'cell')) {
                     try {
                       const t = tables[r.index];
                       if (!t) throw new Error(`表格锚点越界: T${r.index + 1}`);
-                      const rowMatch = cmd.anchor.match(/^T\d+-R(\d+)$/);
-                      const row = rowMatch ? parseInt(rowMatch[1], 10) : 0;
-                      const col = cmd.col != null ? cmd.col : 0;
+                      let row: number, col: number;
+                      if (r.type === 'cell') {
+                        row = r.row; col = r.col;
+                      } else {
+                        const rowMatch = cmd.anchor.match(/^T\d+-R(\d+)$/);
+                        row = rowMatch ? parseInt(rowMatch[1], 10) : 0;
+                        col = cmd.col != null ? cmd.col : 0;
+                      }
                       const cell = t.GetCell(row, col);
                       const content = cell.GetContent();
                       const cellPara = content.GetElement(0);

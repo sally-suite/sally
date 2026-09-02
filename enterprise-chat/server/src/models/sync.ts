@@ -1,7 +1,7 @@
 import sequelize from './db'
 import './agents'
 import './access_key'
-// import './agent_store'
+import './agent_store'
 import './bookmarks'
 import './config'
 // import './conversations'
@@ -14,8 +14,14 @@ import './user_providers'
 import './user_prompts'
 import './projects'
 import './user_skills'
+import './model_configs'
 import './sessions'
+import './session_messages'
+import './session_memory'
+import './session_trees'
 import './usage_logs'
+import './mcp_servers'
+import './format_presets'
 
 // sequelize.sync({ alter: true }) // 使用 `alter: true` 来修改表结构而不是重新创建
 //     .then(() => {

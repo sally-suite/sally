@@ -74,7 +74,7 @@ export const VISION_MODEL_LIST = [
     // },
 ];
 
-export const DEFAULT_MODEL = 'deepseek-chat';
-export const DEFAULT_VISION_MODEL = 'glm-4.6v';
+export const DEFAULT_MODEL = 'glm-flash';
+export const DEFAULT_VISION_MODEL = 'glm-flash';
 
 export default VISION_MODEL_LIST;

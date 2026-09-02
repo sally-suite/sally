@@ -133,8 +133,6 @@ module.exports = async (env, options) => {
       extensions: [
         ".enter.tsx",
         ".enter.ts",
-        ".desk.tsx",
-        ".desk.ts",
         ".only.tsx",
         ".only.ts",
         ...ExtArray,

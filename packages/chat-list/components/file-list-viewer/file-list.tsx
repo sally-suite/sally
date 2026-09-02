@@ -14,6 +14,7 @@ import {
     List,
     ListTree,
     Check,
+    Download,
 } from "lucide-react";
 import Tooltip from 'chat-list/components/tooltip';
 import { Button } from 'chat-list/components/ui/button';
@@ -75,6 +76,7 @@ export interface IFileListProps {
     onToggleSelect: (path: string) => void;
     onDeleteFile: (path: string, e: React.MouseEvent) => void;
     onOpenFile: (path: string, e: React.MouseEvent) => void;
+    onDownloadFile: (path: string, e: React.MouseEvent) => void;
     onPreviewFile?: (path: string) => void;
     wikiEnabled?: boolean;
     wikiFiles?: Set<string>;
@@ -231,6 +233,7 @@ export default function FileList(props: IFileListProps) {
         onToggleSelect,
         onDeleteFile,
         onOpenFile,
+        onDownloadFile,
         onPreviewFile,
         wikiEnabled,
         wikiFiles,
@@ -321,6 +324,12 @@ export default function FileList(props: IFileListProps) {
                                         <ExternalLink className="h-3.5 w-3.5" />
                                     </button>
                                 )}
+                                <button
+                                    onClick={(e) => onDownloadFile(item.path, e)}
+                                    className="p-1 text-gray-400 dark:text-slate-500 hover:text-primary rounded hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                                >
+                                    <Download className="h-3.5 w-3.5" />
+                                </button>
                                 <button
                                     onClick={(e) => onDeleteFile(item.path, e)}
                                     className="p-1 text-gray-400 dark:text-slate-500 hover:text-red-500 rounded hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"

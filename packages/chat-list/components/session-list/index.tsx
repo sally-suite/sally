@@ -4,6 +4,7 @@ import useChatState from 'chat-list/hook/useChatState';
 import Loading from 'chat-list/components/loading';
 import {
     getSessionsPaginated,
+    getSession,
     deleteSession,
     clearAllSessions,
     searchSessions,
@@ -194,25 +195,40 @@ export default function SessionList({ trigger }: ISessionListProps) {
     };
 
     // ── Restore session ────────────────────────────────────────────────────
-    const restore = (session: Session) => {
+    const restore = async (session: Session) => {
         const plg = plugins?.find((p) => p.action === session.agent);
         if (plg) {
             plg.conversationId = session.id;
             setPlugin?.(plg);
             setMode?.(plg.action, 'chat');
         }
-        imageStore.load(session.images);
-        setTasks?.(session.tasks ?? []);
-        if (session.tree && restoreTree) {
+
+        // The list may be lightweight (enterprise split-table build) and only
+        // carry a preview. When the entry lacks its full payload (no memory /
+        // tree), fetch the complete session first. Falls back to the entry on
+        // any backend.
+        let full = session;
+        if (!session.tree && !session.memory) {
+            try {
+                const detail = await getSession(session.id);
+                if (detail) full = detail;
+            } catch (e) {
+                console.error('session-list: failed to load session detail', e);
+            }
+        }
+
+        imageStore.load(full.images || {});
+        setTasks?.(full.tasks ?? []);
+        if (full.tree && restoreTree) {
             // restoreTree 内部会同步线性视图的 messages 和 plugin.memory 到活跃路径
-            restoreTree(session.tree, session.messages, session.memory);
+            restoreTree(full.tree, full.messages || [], full.memory || []);
             // setViewMode?.('tree');
         } else {
             // 无树的情况保持原有线性恢复逻辑
             if (plg) {
-                plg.memory = session.memory;
+                plg.memory = full.memory || [];
             }
-            resetList(session.messages);
+            resetList(full.messages || []);
         }
         setOpen(false);
     };

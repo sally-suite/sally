@@ -10,6 +10,7 @@ import CardIntroduce from 'chat-list/components/card-introduce';
 import CardPrompts from 'chat-list/components/card-prompts';
 import CardSkills from 'chat-list/components/card-skills';
 import ContextChat from 'chat-list/components/context-chat';
+import { buildChatMessage } from 'chat-list/utils';
 
 // import docApi from '@api/doc';
 // import mark from './mark.txt';
@@ -162,6 +163,23 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
   //     return `CONTEXT:\n\nI have selected the text within the triple quotes :\n"""\n${text}\n"""`
   //   }
   //   return "CONTEXT:\n\nI did't selected any text in document.";
+  // }
+  // onLoad = () => {
+  //   const { appendMsg, messages } = this.context;
+  //   if (messages.length > 0) {
+  //     return;
+  //   }
+
+  //   appendMsg(buildChatMessage(
+  //     (
+  //       <div>
+  //         <CardIntroduce />
+  //         <CardPrompts />
+  //         <CardSkills />
+  //       </div>
+  //     ),
+  //     'card','assistant'
+  //   ))
   // }
   renderMessageContext = (context: string, items?: DataContextItem[]) => {
     return (

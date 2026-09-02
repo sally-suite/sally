@@ -273,7 +273,6 @@ const App = (props: IChatListProps) => {
       const params = new URLSearchParams(queryString);
       tarAgent = params.get('agent'); // 获取查询参数 foo
     }
-
     if (tarAgent) {
       const plg = plugins.find(p => p.action === tarAgent);
       if (plg) {
@@ -283,7 +282,9 @@ const App = (props: IChatListProps) => {
         navigate('/');
       }
     } else {
-      setPlugin(plugins[0]);
+      if (plugins?.length > 0) {
+        setPlugin(plugins[0]);
+      }
     }
 
   }, [agent]);
@@ -296,7 +297,7 @@ const App = (props: IChatListProps) => {
   }, [user.isAuthenticated]);
 
 
-  if (loading) {
+  if (loading || !plugin) {
     return (
       <div className={cn('flex fixed flex-col h-screen top-0 bottom-0 right-0 left-0 z-50 bg-white dark:bg-black items-center justify-center', className)}>
         <Loading />
@@ -318,9 +319,6 @@ const App = (props: IChatListProps) => {
         >
           <Avatar icon={plugin.icon} name={plugin.name} />
         </Header>
-
-
-
         <div className='flex-1 overflow-auto'>
           <ErrorBoundary>
             {plugin.render()}

@@ -8,9 +8,7 @@ export const analyzeDocumentTitles = async (text: string, headLevel: number, cal
         input: text,
         headLevel: headLevel + ''
     }, {
-        model: 'gpt-4.1-mini',
         stream: true,
-        temperature: 0.2
     }, callback)
 
     return result

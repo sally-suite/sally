@@ -84,11 +84,19 @@ function buildParagraphStyleScope(opts: Partial<ParagraphStyle>): ParagraphStyle
 }
 
 /**
- * 设置标题样式：对文本等于/包含 headerText 的段落应用标题样式。
+ * 设置标题样式：对文本匹配 headerText（归一化空白后包含匹配）的段落应用标题样式。
+ * headerText 为空时直接跳过，不做任何操作。
  */
 export const setTitleStyle = async (headerText: string, options: TitleStyleOptions): Promise<void> => {
+  // 关键防护：headerText 为空时绝不能执行——否则回调里 "!Asc.scope.headerText" 的
+  // 匹配分支会命中所有段落，把标题样式（大字号/加粗/居中）错误地应用到整篇正文。
+  const text = (headerText || '').trim();
+  if (!text) {
+    console.warn('[setTitleStyle] headerText 为空，跳过标题样式应用');
+    return;
+  }
   const style = buildParagraphStyleScope(options as Partial<ParagraphStyle>);
-  setScope({ headerText, style, level: options.level });
+  setScope({ headerText: text, style, level: options.level });
   await runCommand(() => {
     // 只统计正文【顶层段落】（GetElementsCount()/GetElement() 直接返回的段落）；表格内段落
     // 不参与，故遇表格直接跳过。避开 GetAllParagraphs 会把页眉/页脚段落排到最前的
@@ -127,22 +135,185 @@ export const setTitleStyle = async (headerText: string, options: TitleStyleOptio
     const doc = Api.GetDocument();
     const paragraphs = collectDocParagraphs(doc);
     const applyTitleStyle = function (p: any) {
-      // 先应用真实标题/Heading 样式（结构上标记为标题，供 setParagraphStyle 跳过），
-      // 再用预设样式直接覆盖字符/段落属性（直接层优先于样式层）。
+      // 编号保护：段落已经是目标标题样式时跳过 SetStyle（ONLYOFFICE 下样式赋值同样可能
+      // 连带清掉段落原有的自动列表编号 "1. 2."），只更新字体/间距/对齐等直接格式。
+      // 只有普通段落→标题或标题级别变更时才真正赋样式（结构上标记为标题，供
+      // setParagraphStyle 跳过），再用预设样式直接覆盖字符/段落属性（直接层优先于样式层）。
       try {
         const name = Asc.scope.level === 0 ? 'Title' : 'Heading ' + Asc.scope.level;
+        let needSetStyle = true;
+        try {
+          // 读当前段落样式名，与目标样式名归一化（合并空白、忽略大小写）比较；
+          // 读不到时按“需要设置”处理，保持原有行为。
+          const cur = p.GetStyle();
+          const curName = String(cur && cur.GetName ? cur.GetName() : '')
+            .replace(/\s+/g, ' ').trim().toLowerCase();
+          if (curName === name.toLowerCase()) needSetStyle = false;
+        } catch (e) { /* 忽略 */ }
         const st = doc.GetStyle(name);
-        if (st) p.SetStyle(st);
+        if (st && needSetStyle) p.SetStyle(st);
       } catch (e) { /* 忽略 */ }
       applyParagraphTextStyle(p, Asc.scope.style);
     };
+    const normalize = function (v: any): string {
+      return String(v || '').replace(/\s+/g, '').trim();
+    };
+    const target = normalize(Asc.scope.headerText);
+    let applied = false;
     paragraphs.forEach((p: any) => {
-      const text = p.GetText() || '';
-      if (!Asc.scope.headerText || text.trim() === Asc.scope.headerText.trim()) {
+      if (applied) return;
+      const raw = p.GetText() || '';
+      // 非空匹配（入口已保证 headerText 非空）：归一化空白后包含匹配，
+      // 容忍 LLM 解析出的标题与文档实际段落文字间的空白/标点差异；只取第一个命中段落。
+      if (target && normalize(raw).indexOf(target) !== -1) {
         applyTitleStyle(p);
+        applied = true;
       }
     });
   });
+};
+
+// ── 批量标题样式（一次 callCommand 处理所有标题，供 ai-format applyPresetConfig 使用）──
+
+export interface TitleStyleItem {
+  text: string;
+  level: number;
+  fontSize: number;
+  lineSpacing: number;
+  lineSpacingUnit?: 'lines' | 'points';
+  fontFamily: string;
+  spacingBefore: number;
+  spacingAfter: number;
+  spacingUnit?: 'lines' | 'points';
+  fontWeight: string;
+  color: string;
+  textAlignment?: 'left' | 'center' | 'right' | 'justify';
+  matchMode?: 'exact' | 'contain' | 'start';
+}
+
+export interface TitleStyleResult {
+  text: string;
+  level: number;
+  matchCount: number;
+  success: boolean;
+}
+
+/**
+ * 批量设置标题样式：一次遍历文档顶层段落，对文本匹配任一标题项的段落应用标题样式。
+ * 与 setTitleStyle 相同的匹配规则（归一化空白后包含匹配，每个标题项只取第一个命中段落）
+ * 与相同的编号保护（段落已是目标标题样式时跳过 SetStyle，保留自动编号），
+ * 但只做一次全文档遍历，N 个标题不再产生 N 次往返。
+ */
+export const setTitlesStyle = async (items: TitleStyleItem[]): Promise<TitleStyleResult[]> => {
+  const list = Array.isArray(items) ? items : [];
+  // 插件侧预处理：过滤空文本项 + 预换算样式（回调里只做纯 Api 操作，符合序列化约束）
+  const scopeItems = list
+    .filter((it) => it && (it.text || '').trim())
+    .map((it) => ({
+      text: (it.text || '').trim(),
+      level: it.level,
+      style: buildParagraphStyleScope(it as Partial<ParagraphStyle>),
+    }));
+  const results: TitleStyleResult[] = list.map((it) => ({
+    text: (it && it.text) || '',
+    level: (it && it.level) || 0,
+    matchCount: 0,
+    success: false,
+  }));
+  if (scopeItems.length === 0) {
+    // 没有有效标题项：标记 success（无操作成功），避免调用方误判为失败
+    results.forEach((r) => { r.success = true; });
+    return results;
+  }
+  setScope({ items: scopeItems });
+  await runCommand(() => {
+    const collectDocParagraphs = function (d: any): any[] {
+      const out: any[] = [];
+      try {
+        const n = d.GetElementsCount();
+        for (let ei = 0; ei < n; ei++) {
+          const el = d.GetElement(ei);
+          if (!el) continue;
+          let kind = '';
+          try { kind = String((el.GetClassType && el.GetClassType()) || '').toLowerCase(); } catch (e) { kind = ''; }
+          if (!kind) {
+            if (el.GetRowsCount && el.GetColumnsCount && el.GetCell) kind = 'table';
+            else if (el.AddText && el.GetText) kind = 'paragraph';
+          }
+          if (kind === 'paragraph') out.push(el);
+        }
+      } catch (e) {
+        try { return d.GetAllParagraphs() || []; } catch (e2) { return []; }
+      }
+      return out;
+    };
+    const applyParagraphTextStyle = function (p: any, s: any) {
+      if (s.fontSize != null) p.SetFontSize(s.fontSize);
+      if (s.fontFamily) p.SetFontFamily(s.fontFamily);
+      if (s.isBold != null) p.SetBold(s.isBold);
+      if (s.color) p.SetColor(Api.HexColor(s.color));
+      if (s.alignment) p.SetJc(s.alignment);
+      if (s.spacingBefore != null) p.SetSpacingBefore(s.spacingBefore);
+      if (s.spacingAfter != null) p.SetSpacingAfter(s.spacingAfter);
+      if (s.lineSpacing != null) p.SetSpacingLine(s.lineSpacing, 'auto');
+      if (s.firstLineIndent != null) p.SetFirstLineIndent(s.firstLineIndent);
+    };
+    const doc = Api.GetDocument();
+    const paragraphs = collectDocParagraphs(doc);
+    // 与 setTitleStyle.applyTitleStyle 相同的“同样式跳过”编号保护
+    const applyTitleStyleToParagraph = function (p: any, level: number, styleScope: any) {
+      try {
+        const name = level === 0 ? 'Title' : 'Heading ' + level;
+        let needSetStyle = true;
+        try {
+          const cur = p.GetStyle();
+          const curName = String(cur && cur.GetName ? cur.GetName() : '')
+            .replace(/\s+/g, ' ').trim().toLowerCase();
+          if (curName === name.toLowerCase()) needSetStyle = false;
+        } catch (e) { /* 忽略 */ }
+        const st = doc.GetStyle(name);
+        if (st && needSetStyle) p.SetStyle(st);
+      } catch (e) { /* 忽略 */ }
+      applyParagraphTextStyle(p, styleScope);
+    };
+    const normalize = function (v: any): string {
+      return String(v || '').replace(/\s+/g, '').trim();
+    };
+    const items: any[] = Asc.scope.items || [];
+    // 每个标题项准备匹配文本与“是否已命中段落”标记（只取第一个命中段落，与单标题版一致）
+    const pending = items.map(function (it: any) {
+      return { text: normalize(it.text), level: it.level, style: it.style, matched: false };
+    });
+    paragraphs.forEach(function (p: any) {
+      if (pending.every(function (it) { return it.matched; })) return;
+      const raw = p.GetText() || '';
+      if (!raw) return;
+      const norm = normalize(raw);
+      if (!norm) return;
+      pending.forEach(function (it: any) {
+        if (it.matched) return;
+        if (it.text && norm.indexOf(it.text) !== -1) {
+          applyTitleStyleToParagraph(p, it.level, it.style);
+          it.matched = true;
+        }
+      });
+    });
+    // 把匹配结果带回插件侧（经命令返回值）
+    return pending.map(function (it: any) { return !!it.matched; });
+  }).then((matched: boolean[]) => {
+    // results 与 list 同序；matched 与 scopeItems 同序（跳过的空文本项 success=true、matchCount=0）
+    let mi = 0;
+    list.forEach((it, idx) => {
+      const r = results[idx];
+      r.success = true;
+      if (it && (it.text || '').trim()) {
+        const m = Array.isArray(matched) ? matched[mi] : false;
+        r.matchCount = m ? 1 : 0;
+        mi++;
+      }
+    });
+  });
+  return results;
 };
 
 /**

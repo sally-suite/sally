@@ -22,17 +22,24 @@ const api = {
   setUserProperty: 'POST /user/set_property',
   getUserProperty: 'POST /user/get_property',
   checkUser: 'POST /user/check_state',
+  
   getAgent: 'POST /agent/get_agent',
   getAgents: 'POST /agent/get_agents',
+  getBuiltinAgentConfigs: 'POST /agent/builtin_configs',
   addAgent: 'POST /agent/add_agent',
   updateAgent: 'POST /agent/update_agent',
   removeAgent: 'POST /agent/remove_agent',
+  getStoreAgents: 'POST /agent/get_store_agents',
+  installAgent: 'POST /agent/install_agent',
+  uninstallAgent: 'POST /agent/uninstall_agent',
+
   getPoints: "POST /user/get_points",
   search: 'POST /search/web_pages',
   getPageContent: 'POST /search/page_content',
   searchImages: 'POST /search/images',
   generateImages: 'POST /images/generations',
   getModels: 'POST /models/get_models',
+  getModelConfig: 'POST /models/get_model_config',
   addModel: 'POST /models/add_model',
   removeModel: 'POST /models/remove_model',
   addPlan: 'POST /plans/add_plan',
@@ -55,7 +62,8 @@ const api = {
   removeUserPrompt: 'POST /prompts/remove_prompt',
   getMonthlyQuota: 'POST /user/get_monthly_quota',
   getInviteCode: 'GET /user/invite_code',
-
+  getSiteConfig: 'GET /site/config',
+  
   addSkill: 'POST /user/add_skill',
   getSkills: 'POST /user/get_skills',
   removeSkill: 'POST /user/remove_skill',
@@ -89,6 +97,13 @@ const api = {
   deleteSession: 'POST /history/delete_session',
   clearSessions: 'POST /history/clear_sessions',
   getAllSessions: 'GET /history/get_all_sessions',
+
+  // Enterprise split-table session APIs (used only by the enterprise build)
+  syncSession: 'POST /history/sync_session',
+  upsertMessages: 'POST /history/upsert_messages',
+  deleteMessage: 'POST /history/delete_message',
+  upsertMemory: 'POST /history/upsert_memory',
+  saveTree: 'POST /history/save_tree',
 
   wikiInit: 'POST /wiki/init',
   wikiIngest: 'POST /wiki/ingest',

@@ -87,6 +87,8 @@
   "common.edit": "Bearbeiten",
   "common.edit_data": "Daten bearbeiten",
   "common.enable_thinking_description": "Aktivieren Sie die Denkfähigkeit des Modells (sofern unterstützt).",
+  "common.config_locked_by_admin": "Diese Konfiguration wurde vom Administrator gesperrt.",
+  "common.reasoning_effort_description": "Steuert die Tiefe der Argumentation, wenn Denken aktiviert ist. Gilt nur, wenn der Denk-Schalter aktiviert ist.",
   "common.enable_thinking_label": "Denken aktivieren",
   "common.error": "Fehler",
   "common.error_occurred": "Ein Fehler ist aufgetreten.",

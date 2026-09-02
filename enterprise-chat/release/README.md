@@ -6,7 +6,7 @@
 
 ```
 sally-enterprise-release/
-├── images/                    # ← 需要你按“第二部分”放入镜像 tar
+├── images/                    # ← 需要发布方按“第二部分”放入镜像 tar
 │   ├── sally-enterprise-vX.X.X.tar   # app 镜像（docker save）
 │   └── postgres-16-alpine.tar       # db 镜像（docker save）
 ├── docker-compose.yml         # 编排文件（app + postgres + 数据卷）
@@ -18,6 +18,9 @@ sally-enterprise-release/
 └── README.md                  # 本手册
 ```
 
+> 注：`build.sh` 是**发布方**打包脚本，仅留在构建机上，随 release 一并交付也无害，
+> 但客户侧安装不需要它。
+
 **客户环境要求**：已安装 Docker（含 docker compose v2，`docker compose version` 可执行）。
 硬件建议：2 核 CPU / 2 GB 内存 / 20 GB 磁盘起步（具体按并发量上浮）。
 
@@ -25,25 +28,47 @@ sally-enterprise-release/
 
 ## 二、发布方：如何导出离线镜像 tar
 
-在**有网络的构建机**上执行（客户服务器不需要做这一步）：
+在**有网络的构建机**上执行（客户服务器不需要做这一步）。
+
+### 方式一（推荐）：一键打包脚本
+
+```bash
+cd enterprise-chat/release
+./build.sh 1.0.0                    # 默认构建 x86_64 (linux/amd64)
+# 若客户是 arm64 服务器：
+PLATFORM=linux/arm64 ./build.sh 1.0.0
+```
+
+脚本会自动完成：构建 app 镜像（打 `sally-enterprise:latest` tag）→ 导出 app + postgres 两个 tar 到 `release/images/`。
+
+### 方式二：手动执行
 
 ```bash
 cd enterprise-chat
-# 1) 构建镜像（请用版本 tag，勿裸 latest），按目标架构选择：
+# 1) 构建镜像。注意：必须用 :latest 打 tag，与 docker-compose.yml 的 image 一致，
+#    否则客户离线加载后 docker compose 找不到镜像会安装失败。
 #    x86_64 服务器：
-docker build --platform=linux/amd64 -t sally-enterprise:v1.0.0 .
+docker build --platform=linux/amd64 -t sally-enterprise:latest .
 #    arm64 服务器：
-docker build --platform=linux/arm64 -t sally-enterprise:v1.0.0 .
+docker build --platform=linux/arm64 -t sally-enterprise:latest .
 
-# 2) 导出 app + postgres 两个镜像：
-docker save -o release/images/sally-enterprise-v1.0.0.tar sally-enterprise:v1.0.0
-docker pull postgres:16-alpine
+# 2) 可选：额外保留一个带版本的参考 tag（不影响 compose）
+docker tag sally-enterprise:latest sally-enterprise:v1.0.0
+
+# 3) 导出 app + postgres 两个镜像（app 导出 latest 即可，文件名里体现版本）：
+docker save -o release/images/sally-enterprise-v1.0.0.tar sally-enterprise:latest
+docker pull --platform=linux/amd64 postgres:16-alpine
 docker save -o release/images/postgres-16-alpine.tar postgres:16-alpine
 ```
 
 > ⚠️ **架构务必一致**：客户服务器是 x86_64（最常见）就用 `--platform=linux/amd64`。
 > 若你在 Apple Silicon 上构建，默认产物是 arm64，直接拷给 x86 服务器会无法运行。
 > 确认架构：`uname -m`（x86_64 / aarch64）。
+>
+> ⚠️ **tag 务必为 `:latest`**：`docker-compose.yml` 里 app 服务写的是
+> `image: sally-enterprise:latest`。如果导出成 `v1.0.0` 等其它 tag，
+> 客户 `install.sh`/`upgrade.sh` 执行 `docker compose up -d` 时会因找不到
+> `latest` 镜像而报错（release 目录又没有源码可构建）。
 
 ---
 

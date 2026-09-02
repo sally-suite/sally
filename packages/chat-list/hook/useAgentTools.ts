@@ -6,8 +6,8 @@ import { snakeToWords } from 'chat-list/utils';
 
 
 export default function useAgentTools(plugin: IChatPlugin, plugins: IChatPlugin[], docType: DocType, tools: ITool[]): IAgentTools {
-    const agentToolKey = `${docType}_${AGENT_TOOL}_${plugin.action}`;
-    const colAgentKey = `${docType}_${AGENT_AGENT}_${plugin.action}`;
+    // const agentToolKey = `${docType}_${AGENT_TOOL}_${plugin?.action}`;
+    // const colAgentKey = `${docType}_${AGENT_AGENT}_${plugin?.action}`;
     // const { value: agentTools, setValue: setAgentTools } = useLocalStore<any[]>(agentToolKey, null);
     // const { value: colAgents, setValue: setColAgents } = useLocalStore(colAgentKey, null);
     const [colAgents, setColAgents] = useState([]);
@@ -179,6 +179,9 @@ export default function useAgentTools(plugin: IChatPlugin, plugins: IChatPlugin[
         // setColAgents(colAgents);
     };
     useEffect(() => {
+        if(!plugin){
+            return;
+        }
         init();
     }, [plugin]);
 

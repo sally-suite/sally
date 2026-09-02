@@ -30,6 +30,11 @@ RUN cd /app/web-admin && npm run build
 # Compile the server bundle (esbuild) -> server/dist
 RUN cd /app/server && npm run build
 
+# Prune node_modules: keep only runtime-external modules (pg + transitive deps).
+# Everything else is already bundled into dist/bundle.js by esbuild, so this
+# dramatically shrinks the node_modules that gets copied into the final image.
+RUN cd /app/server && npm run prune
+
 # ==============================
 # Production stage
 # ==============================
@@ -43,14 +48,12 @@ ENV NODE_ENV=production
 RUN addgroup --system --gid 1001 nodejs \
     && adduser --system --uid 1001 enterprise
 
-# Copy server runtime files
+# Copy server runtime files (node_modules already pruned in the builder stage:
+# only pg + transitive deps remain; all dev deps were removed)
 COPY --from=builder --chown=enterprise:nodejs /app/server/package*.json ./server/
 COPY --from=builder --chown=enterprise:nodejs /app/server/node_modules ./server/node_modules
 COPY --from=builder --chown=enterprise:nodejs /app/server/dist ./server/dist
 COPY --from=builder --chown=enterprise:nodejs /app/server/public ./server/public
-
-# Remove dev-only dependencies (esbuild, tsx, typescript, pm2, ...)
-RUN cd /app/server && npm prune --omit=dev
 
 # Runtime data directory (uploads / projects / skills / mcp config)
 RUN mkdir -p /app/server/data && chown -R enterprise:nodejs /app/server/data

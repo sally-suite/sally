@@ -106,28 +106,28 @@ export class WordApiService {
 
       console.log('set paragraph style')
 
-      // 应用文本样式
-      // await this.applyTextStyle("H1", preset.elements.H1)
-      // await this.applyTextStyle("H2", preset.elements.H2)
-      // await this.applyTextStyle("H3", preset.elements.H3)
-      // await this.applyTextStyle("H4", preset.elements.H4)
-      // await this.applyTextStyle("paragraph", preset.elements.paragraph)
-      const style = preset.elements.title as TextElementStyle
-      await docApi.setTitleStyle(documentData.title, {
-        level: 0,
-        fontSize: style.fontSize,
-        lineSpacing: style.lineHeight,
-        fontFamily: style.fontFamily,
-        spacingBefore: style.spacingBefore,
-        spacingAfter: style.spacingAfter,
-        fontWeight: style.fontWeight,
-        color: style.color,
-        textAlignment: 'center',
-      })
-
+      // 性能优化：文档大标题 + 各级小标题合并为一次批量调用（一次 Word.run），
+      // 避免每个标题单独起一个 Word 会话导致往返次数随标题数线性增长
+      const titleItems = [];
+      const titleStyle = preset.elements.title as TextElementStyle
+      if (documentData.title && documentData.title.trim()) {
+        titleItems.push({
+          text: documentData.title,
+          level: 0,
+          fontSize: titleStyle.fontSize,
+          lineSpacing: titleStyle.lineHeight,
+          fontFamily: titleStyle.fontFamily,
+          spacingBefore: titleStyle.spacingBefore,
+          spacingAfter: titleStyle.spacingAfter,
+          fontWeight: titleStyle.fontWeight,
+          color: titleStyle.color,
+          textAlignment: 'center',
+        })
+      }
       for (const header of documentData.headings) {
         const style = (preset.elements as any)[`H${header.level}`] as TextElementStyle
-        await docApi.setTitleStyle(header.text, {
+        titleItems.push({
+          text: header.text,
           level: header.level,
           fontSize: style.fontSize,
           lineSpacing: style.lineHeight,
@@ -137,6 +137,20 @@ export class WordApiService {
           fontWeight: style.fontWeight,
           color: style.color
         })
+      }
+
+      if (titleItems.length > 0 && typeof (docApi as any).setTitlesStyle === 'function') {
+        const titleResults = await (docApi as any).setTitlesStyle(titleItems)
+        const failed = (titleResults || []).filter((r: any) => !r.success || r.matchCount === 0)
+        if (failed.length > 0) {
+          console.warn('[ai-format] 批量设置标题部分未匹配:', failed.map((r: any) => r.text))
+        }
+      } else {
+        // 兜底：当前平台 docApi 不支持 setTitlesStyle 时，回退到逐个设置
+        for (const item of titleItems) {
+          const { text, level, ...style } = item
+          await docApi.setTitleStyle(text, style)
+        }
       }
       console.log('set title style')
 

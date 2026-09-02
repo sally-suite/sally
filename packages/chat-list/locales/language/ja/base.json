@@ -87,6 +87,8 @@
   "common.edit": "編集",
   "common.edit_data": "データを編集",
   "common.enable_thinking_description": "モデルの思考機能を有効にします（サポートされている場合）。",
+  "common.config_locked_by_admin": "この設定は管理者によってロックされています。",
+  "common.reasoning_effort_description": "思考が有効な場合の推論の深さを制御します。思考トグルがオンの場合にのみ適用されます。",
   "common.enable_thinking_label": "思考を有効にする",
   "common.error": "エラー",
   "common.error_occurred": "エラーが発生しました。",

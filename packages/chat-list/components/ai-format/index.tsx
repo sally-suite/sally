@@ -8,6 +8,7 @@ import { StylePresets } from "./style-presets"
 import { SettingsPanel } from "./settings-panel"
 import { DocumentPreview } from "./document-preview"
 import { ConfigService } from "./lib/config-service"
+import { fetchRemotePresets } from "./lib/remote-presets"
 import type { DocumentData, PresetConfig } from "./lib/types"
 import { toast } from "chat-list/components/ui/use-toast"
 import React from "react"
@@ -40,10 +41,21 @@ export default function WordTypographyPlugin() {
     const [settingsPanelOpen, setSettingsPanelOpen] = useState(false)
     const [selectedPresetForSettings, setSelectedPresetForSettings] = useState("")
     const [headLevel, setHeadLevel] = useState(4);
-    // 加载预设配置
+    // 加载预设配置：先使用内置默认，异步拉取企业版管理端配置的模板，成功则替换
     useEffect(() => {
         const configService = ConfigService.getInstance()
         setPresets(configService.getAllPresets())
+        let cancelled = false
+        fetchRemotePresets().then((remotePresets) => {
+            if (cancelled || !remotePresets || remotePresets.length === 0) return
+            configService.setRemotePresets(remotePresets)
+            setPresets(configService.getAllPresets())
+            // 当前选中的预设可能不在远程列表中，回退到第一个
+            if (!remotePresets.some((p) => p.id === activePreset)) {
+                setActivePreset(remotePresets[0].id)
+            }
+        }).catch(() => { /* 保持内置默认配置 */ })
+        return () => { cancelled = true }
     }, [])
 
     // 检查Word API是否可用

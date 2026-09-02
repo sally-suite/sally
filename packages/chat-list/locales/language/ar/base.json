@@ -86,6 +86,8 @@
   "common.edit": "تحرير",
   "common.edit_data": "تحرير نطاق البيانات",
   "common.enable_thinking_description": "تفعيل قدرة التفكير للنموذج (إذا كان مدعومًا).",
+  "common.config_locked_by_admin": "تم قفل هذا الإعداد من قبل المسؤول.",
+  "common.reasoning_effort_description": "يتحكم في عمق التفكير عند تمكين التفكير. ينطبق فقط عند تشغيل مفتاح التفكير.",
   "common.enable_thinking_label": "تفعيل التفكير",
   "common.error": "خطأ",
   "common.error_occurred": "حدث خطأ.",

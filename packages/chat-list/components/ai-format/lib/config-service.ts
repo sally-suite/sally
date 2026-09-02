@@ -2163,6 +2163,12 @@ export class ConfigService {
     return [...this.presets]
   }
 
+  // 应用企业版管理端下发的远程模板（仅在拉取成功时调用，不写入本地存储，失败时保持默认）
+  public setRemotePresets(presets: PresetConfig[]): void {
+    if (!presets || presets.length === 0) return
+    this.presets = [...presets]
+  }
+
   // 获取指定预设
   public getPreset(presetId: string): PresetConfig | undefined {
     return this.presets.find((preset) => preset.id === presetId)

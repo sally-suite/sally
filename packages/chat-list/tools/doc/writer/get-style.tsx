@@ -36,7 +36,7 @@ export default {
                     properties: {
                         anchor: {
                             type: 'string',
-                            description: 'The anchor identifier(s) of the paragraph(s), e.g. "§1", "§3", "§5,§6". Use "§0" for the document body if the document is empty.'
+                            description: 'The anchor identifier(s) of the paragraph(s), e.g. "§1", "§3", "§5,§6". Use "§0" for the document body if the document is empty. For table cells: "T1-R0-C2" (table 1, row 0, col 2).'
                         }
                     },
                     required: ['anchor']

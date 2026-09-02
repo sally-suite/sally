@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import useChatState from 'chat-list/hook/useChatState';
 import ChatHeader from 'chat-list/components/header';
 import Loading from '../loading';
-import { getSessionsPaginated, deleteSession, clearAllSessions, searchSessions } from '../../service/session';
+import { getSessionsPaginated, getSession, deleteSession, clearAllSessions, searchSessions } from '../../service/session';
 import { Session } from '../../service/db';
 import imageStore from 'chat-list/utils/image';
 import { AlertCircle, Eraser, Search, Trash2, XCircle, History } from 'lucide-react';
@@ -93,17 +93,29 @@ export default function ChatHistory(props: IChatHistoryProps) {
         setLoading(false);
     };
 
-    const restore = (session: Session) => {
-        navigate(`/${session.agent}`);
-        resetList(session.messages);
-        imageStore.load(session.images);
-        const plg = plugins.find(p => p.action === session.agent);
-        if (plg) {
-            plg.conversationId = session.id;
-            plg.memory = session.memory;
+    const restore = async (session: Session) => {
+        // The list may be lightweight (enterprise). Fetch the full session when
+        // the entry lacks its payload (no memory / tree) so messages, images
+        // and tree restore completely.
+        let full = session;
+        if (!session.tree && !session.memory) {
+            try {
+                const detail = await getSession(session.id);
+                if (detail) full = detail;
+            } catch (e) {
+                console.error('chat-history: failed to load session detail', e);
+            }
         }
-        if (session.tasks) {
-            setTasks(session.tasks);
+        navigate(`/${full.agent}`);
+        resetList(full.messages || []);
+        imageStore.load(full.images || {});
+        const plg = plugins.find(p => p.action === full.agent);
+        if (plg) {
+            plg.conversationId = full.id;
+            plg.memory = full.memory || [];
+        }
+        if (full.tasks) {
+            setTasks(full.tasks);
         } else {
             setTasks([]);
         }

@@ -10,6 +10,7 @@ import { initDatabase } from './plugins/database';
 import authPlugin from './plugins/auth';
 import { registerRoutes } from './routes/index';
 import { authRoutes } from './routes/auth';
+import { logoRoutes } from './routes/site';
 import { seedAdminUsers } from './service/local-auth';
 
 // Load .env
@@ -80,27 +81,35 @@ async function buildApp() {
   // ── Routes ───────────────────────────────────────────
   app.register(registerRoutes, { prefix: '/api' });
 
-  // ── Default route: serve sally-chat SPA as homepage ──
-  const indexHtml = fs.readFileSync(path.join(publicDir, 'sally-chat/sally-chat/index.html'), 'utf-8');
+  // ── Dynamic /logo.png override ────────────────────────
+  // Serves the admin-configured site logo from the DB, falling back to the
+  // bundled public/logo.png. Must be registered at the root (not under /api)
+  // so it intercepts the static file references baked into HTML assets.
+  app.register(logoRoutes, { publicDir });
+
+  // ── Default route: serve admin SPA as homepage ──
   const adminHtmlPath = path.join(publicDir, 'admin/index.html');
   const hasAdminSpa = fs.existsSync(adminHtmlPath);
   const adminIndexHtml = hasAdminSpa ? fs.readFileSync(adminHtmlPath, 'utf-8') : '';
   app.get('/', async (request, reply) => {
-    reply.type('text/html').send(indexHtml);
+    if (!hasAdminSpa) {
+      return reply.code(404).send({ error: 'Not found' });
+    }
+    reply.type('text/html').send(adminIndexHtml);
   });
 
   // ── SPA fallback ─────────────────────────────────────
   // API routes that don't exist → 404
-  // Everything else → sally-chat SPA (supports client-side routes like /chat)
+  // Everything else → admin SPA (supports client-side routes like /admin/...)
   app.setNotFoundHandler(async (request, reply) => {
     const url = request.url;
     if (url.startsWith('/api/')) {
       return reply.code(404).send({ error: 'Not found' });
     }
-    if (url.startsWith('/admin/') && hasAdminSpa) {
+    if (hasAdminSpa) {
       return reply.type('text/html').send(adminIndexHtml);
     }
-    return reply.type('text/html').send(indexHtml);
+    return reply.code(404).send({ error: 'Not found' });
   });
 
   // ── Server config — exposes base URL to frontend ──
@@ -110,6 +119,13 @@ async function buildApp() {
     return {
       httpPort,
       serverUrl: domainName,
+      // Enterprise-only capability: the server can serve admin-configured
+      // overrides for built-in agents. Non-enterprise backends omit this flag,
+      // so the client skips fetching built-in overrides and keeps defaults.
+      agentOverridesEnabled: true,
+      // AI 智能排版（ai-format）模板由管理端维护；客户端据此决定是否拉取远端模板，
+      // 拉取失败时回退内置默认配置。
+      formatPresetsEnabled: true,
     };
   });
 

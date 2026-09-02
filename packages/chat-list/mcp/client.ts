@@ -165,11 +165,13 @@ export class MCPClient {
             ...this.passthroughAuthHeaders,
             ...(passthroughAuthHeaders || {}),
         });
+        const token = await getToken();
         const response = await this._fetchWithTimeout(this.mcpEndpoint, {
             method: 'POST',
             headers: {
                 'content-type': 'application/json',
                 accept: 'application/json',
+                 Authorization: `Bearer ${token}`,
                 ...passthroughHeaders,
             },
             body: JSON.stringify(message),

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react"
+import { useSiteConfig } from "chat-list/store/siteConfig"
 
 type Theme = "dark" | "light" | "system"
 
@@ -30,10 +31,21 @@ export function ThemeProvider({
         () => (localStorage.getItem(storageKey) as Theme) || defaultTheme
     )
 
+    // Site-level dark-mode switch (enterprise only). Defaults to `true`, so the
+    // C-end / desktop / office builds keep their existing theme behaviour.
+    const { siteConfig } = useSiteConfig()
+    const enableDark = siteConfig.enableDark
+
     useEffect(() => {
         const root = window.document.documentElement
 
         root.classList.remove("light", "dark")
+
+        if (enableDark === false) {
+            // Admin disabled dark mode for this site → force light theme.
+            root.classList.add("light")
+            return
+        }
 
         if (theme === "system") {
             const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
@@ -46,7 +58,7 @@ export function ThemeProvider({
         }
 
         root.classList.add(theme)
-    }, [theme])
+    }, [theme, enableDark])
 
     const value = {
         theme,

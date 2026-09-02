@@ -9,6 +9,7 @@
     "build": "npm run build:bundle",
     "build:bundle": "node build-bundle.mjs",
     "build:tsc": "tsc",
+    "prune": "node prune-node-modules.mjs",
     "start": "node -r dotenv/config dist/app.js",
     "start:pm2": "pm2 start ecosystem.config.js",
     "build:docker": "docker build -t sally-enterprise:latest .",

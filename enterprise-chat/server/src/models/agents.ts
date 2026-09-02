@@ -4,6 +4,7 @@ import sequelize from './db'; // 你的 Sequelize 连接配置
 export class AgenMdel extends Model {
     public id!: number;
     public type: string;
+    public action: string;
     public avatar: string;
     public name: string;
     public introduce: string;
@@ -13,6 +14,7 @@ export class AgenMdel extends Model {
     public agents: string[];
     public visibility: 'private' | 'public';
     public status: 'active' | 'inactive';
+    public isBuiltin: boolean;
     public version!: string;
     public dataAsContext: string;
     public tags: string[];
@@ -32,8 +34,11 @@ const Agent = sequelize.define<AgenMdel>('agents',
         type: {
             type: DataTypes.STRING,
         },
-        avatar: {
+        action: {
             type: DataTypes.STRING,
+        },
+        avatar: {
+            type: DataTypes.TEXT, // base64 编码的图片可能很长，STRING(VARCHAR(255)) 会溢出
         },
         name: {
             type: DataTypes.STRING,
@@ -90,6 +95,11 @@ const Agent = sequelize.define<AgenMdel>('agents',
             validate: {
                 isIn: [['active', 'inactive']]
             }
+        },
+        isBuiltin: {
+            type: DataTypes.BOOLEAN,
+            allowNull: false,
+            defaultValue: false,
         },
         version: {
             type: DataTypes.STRING

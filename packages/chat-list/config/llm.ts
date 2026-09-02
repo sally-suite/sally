@@ -80,7 +80,7 @@ export const VISION_MODEL_LIST = [
 //     defaultModel = 'deepseek-chat';
 // }
 
-export const DEFAULT_MODEL = 'deepseek-chat';
-export const DEFAULT_VISION_MODEL = 'gpt-4o-mini';
+export const DEFAULT_MODEL = 'glm-flash';
+export const DEFAULT_VISION_MODEL = 'glm-flash';
 
 export default VISION_MODEL_LIST;

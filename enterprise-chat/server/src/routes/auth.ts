@@ -43,6 +43,7 @@ export async function authRoutes(fastify: FastifyInstance) {
 
     const token = reply.signToken({
       email: user.email,
+      userId: user.id,
       version: 'basic',
       isAdmin: !!user.isAdmin,
     });

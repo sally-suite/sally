@@ -72,6 +72,23 @@ function resolveAnchor(anchor: string): { type: 'paragraph' | 'table', index: nu
 }
 
 /**
+ * 解析单元格锚点 "T{n}-R{row}-C{col}"（行列均 0 起，如 "T1-R0-C2"）
+ * 非单元格锚点返回 null。
+ * 注意：单元格锚点在 ResolvedMap 中按其基础锚点 T{n} 落到表格条目，
+ * 由各命令（apply_style / get_style / focus / replace_cell）内部解析行列。
+ */
+function parseCellAnchor(anchor: string): { table: string; tableIdx: number; row: number; col: number } | null {
+    const m = anchor.match(/^T(\d+)-R(\d+)-C(\d+)$/);
+    if (!m) return null;
+    return {
+        table: `T${m[1]}`,
+        tableIdx: parseInt(m[1], 10) - 1,
+        row: parseInt(m[2], 10),
+        col: parseInt(m[3], 10),
+    };
+}
+
+/**
  * 展开多 anchor 命令："§1,§3,§5" → 三条相同操作的独立命令
  * anchor 中的空白会被忽略，单 anchor 直接返回原命令（零拷贝）
  */
@@ -286,7 +303,7 @@ async function forceRepaint(applied: ICommand[], map: ResolvedMap): Promise<void
             .at(-1);
 
         if (lastNonDelete) {
-            const baseAnchor = lastNonDelete.anchor.replace(/-R\d+$/, '');
+            const baseAnchor = lastNonDelete.anchor.replace(/-R\d+(?:-C\d+)?$/, '');
             const entry = map.get(baseAnchor);
             if (entry && (entry.type === 'paragraph' || entry.type === 'table')) {
                 // entry.obj.Range.Collapse(1);
@@ -388,7 +405,7 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
         const map: ResolvedMap = new Map();
 
         for (const cmd of commands) {
-            const baseAnchor = cmd.anchor.replace(/-R\d+$/, '');
+            const baseAnchor = cmd.anchor.replace(/-R\d+(?:-C\d+)?$/, '');
             if (map.has(baseAnchor)) continue;
 
             let resolved;
@@ -429,7 +446,7 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
         const dummyParas: any[] = [];
 
         for (const cmd of commands) {
-            const baseAnchor = cmd.anchor.replace(/-R\d+$/, '');
+            const baseAnchor = cmd.anchor.replace(/-R\d+(?:-C\d+)?$/, '');
             if (!map.has(baseAnchor)) continue;
 
             try {
@@ -535,6 +552,90 @@ function loadCellStyle(table: any, row = 1, col = 1): Partial<WordStyleConfig> |
         // fall through
     }
     return null;
+}
+
+/**
+ * 取单元格（逻辑列）内全部段落：内部完成 逻辑列→物理列 映射。
+ * 逻辑列为 [MERGE:V] 延续格时抛错，避免静默写错列。
+ * WPS 的 Cell() 是 1-indexed（行、列均为 1 起）。
+ */
+function getCellParagraphsWps(
+    table: any,
+    tableIdx: number,
+    row: number,
+    logicalCol: number,
+    anchorLabel: string,
+): any[] {
+    const doc = window.Application.ActiveDocument;
+    const ooxml = doc.Content.WordOpenXML;
+
+    const physicalCol = resolveLogicalToPhysicalCol(ooxml, tableIdx, row, logicalCol);
+    if (physicalCol === -1) {
+        throw new Error(
+            `Logical col ${logicalCol} in ${anchorLabel} is a merged cell ([MERGE:V]), cannot access`
+        );
+    }
+
+    // WPS Cell() 是 1-indexed
+    const cell = table.Cell(row + 1, physicalCol + 1);
+    const paras = cell.Range.Paragraphs;
+
+    const out: any[] = [];
+    for (let i = 1; i <= paras.Count; i++) {
+        out.push(paras.Item(i));
+    }
+    if (out.length === 0) {
+        throw new Error(`No paragraph found in ${anchorLabel}`);
+    }
+    return out;
+}
+
+/**
+ * 把精细样式属性 patch 到单个 WPS 段落（apply_style 的 props 部分，
+ * 正文段落与单元格段落共用）
+ */
+function applyStylePropsToWpsParagraph(para: any, p: NonNullable<Extract<ICommand, { action: 'apply_style' }>['props']>): void {
+    const font = para.Range.Font;
+    const fmt = para.Format;
+
+    if (p.fontFamily !== undefined) font.Name = p.fontFamily;
+    if (p.fontSize !== undefined) font.Size = p.fontSize;
+    if (p.bold !== undefined) font.Bold = p.bold ? 1 : 0;
+    if (p.italic !== undefined) font.Italic = p.italic ? 1 : 0;
+    if (p.underline !== undefined) font.Underline = p.underline ? 1 : 0;
+
+    // WPS 颜色：#rrggbb → BGR 整数
+    if (p.color !== undefined) {
+        const hex = p.color.replace('#', '');
+        if (hex.length === 6) {
+            const r = parseInt(hex.slice(0, 2), 16);
+            const g = parseInt(hex.slice(2, 4), 16);
+            const b = parseInt(hex.slice(4, 6), 16);
+            font.Color = r | (g << 8) | (b << 16);
+        }
+    }
+
+    if (p.alignment !== undefined) {
+        const MAP: Record<string, number> = {
+            start: 0,   // wdAlignParagraphLeft
+            center: 1,  // wdAlignParagraphCenter
+            end: 2,     // wdAlignParagraphRight
+            both: 3,    // wdAlignParagraphJustify
+        };
+        fmt.Alignment = MAP[p.alignment] ?? 0;
+    }
+
+    if (p.spaceBefore !== undefined) fmt.SpaceBefore = p.spaceBefore;
+    if (p.spaceAfter !== undefined) fmt.SpaceAfter = p.spaceAfter;
+    if (p.firstLineIndent !== undefined) fmt.FirstLineIndent = p.firstLineIndent;
+    if (p.leftIndent !== undefined) fmt.LeftIndent = p.leftIndent;
+    if (p.rightIndent !== undefined) fmt.RightIndent = p.rightIndent;
+
+    if (p.lineSpacing !== undefined) {
+        // 任意倍数：用 Multiple 规则
+        fmt.LineSpacingRule = 5;            // wdLineSpaceMultiple
+        fmt.LineSpacing = window.Application.LinesToPoints(p.lineSpacing); // WPS 实测：1倍≈12，2倍≈24
+    }
 }
 
 // ─────────────────────────────────────────────
@@ -710,70 +811,28 @@ async function cmdApplyStyle(
     cmd: Extract<ICommand, { action: 'apply_style' }>,
     map: ResolvedMap,
 ): Promise<void> {
-    const para = getParaEntry(map, cmd.anchor);
-
-    // 第一步：应用内置样式基线（重置大部分格式）
-    if (cmd.role) {
-        const builtinName = ROLE_TO_BUILTIN[cmd.role];
-        if (builtinName) {
-            para.Style = builtinName;
-        }
+    // ── 单元格锚点（T1-R0-C2）：对该单元格内所有段落应用样式 ──
+    const cellInfo = parseCellAnchor(cmd.anchor);
+    let paras: any[];
+    if (cellInfo) {
+        const table = getTableEntry(map, cellInfo.table);
+        paras = getCellParagraphsWps(table, cellInfo.tableIdx, cellInfo.row, cellInfo.col, cmd.anchor);
+    } else {
+        paras = [getParaEntry(map, cmd.anchor)];
     }
 
-    // 第二步：精细属性覆盖（patch，仅改传入字段）
-    if (cmd.props) {
-        const p = cmd.props;
-        const font = para.Range.Font;
-        const fmt = para.Format;
-
-        if (p.fontFamily !== undefined) font.Name = p.fontFamily;
-        if (p.fontSize !== undefined) font.Size = p.fontSize;
-        if (p.bold !== undefined) font.Bold = p.bold ? 1 : 0;
-        if (p.italic !== undefined) font.Italic = p.italic ? 1 : 0;
-        if (p.underline !== undefined) font.Underline = p.underline ? 1 : 0;
-
-        // WPS 颜色：#rrggbb → BGR 整数
-        if (p.color !== undefined) {
-            const hex = p.color.replace('#', '');
-            if (hex.length === 6) {
-                const r = parseInt(hex.slice(0, 2), 16);
-                const g = parseInt(hex.slice(2, 4), 16);
-                const b = parseInt(hex.slice(4, 6), 16);
-                font.Color = r | (g << 8) | (b << 16);
+    for (const para of paras) {
+        // 第一步：应用内置样式基线（重置大部分格式）
+        if (cmd.role) {
+            const builtinName = ROLE_TO_BUILTIN[cmd.role];
+            if (builtinName) {
+                para.Style = builtinName;
             }
         }
 
-        if (p.alignment !== undefined) {
-            const MAP: Record<string, number> = {
-                start: 0,   // wdAlignParagraphLeft
-                center: 1,  // wdAlignParagraphCenter
-                end: 2,     // wdAlignParagraphRight
-                both: 3,    // wdAlignParagraphJustify
-            };
-            fmt.Alignment = MAP[p.alignment] ?? 0;
-        }
-
-        if (p.spaceBefore !== undefined) fmt.SpaceBefore = p.spaceBefore;
-        if (p.spaceAfter !== undefined) fmt.SpaceAfter = p.spaceAfter;
-        if (p.firstLineIndent !== undefined) fmt.FirstLineIndent = p.firstLineIndent;
-        if (p.leftIndent !== undefined) fmt.LeftIndent = p.leftIndent;
-        if (p.rightIndent !== undefined) fmt.RightIndent = p.rightIndent;
-
-        if (p.lineSpacing !== undefined) {
-            // if (p.lineSpacing === 1.0) {
-            //     fmt.LineSpacingRule = 1; // wdLineSpaceSingle
-            //     fmt.LineSpacing = 1;
-            // } else if (p.lineSpacing === 1.5) {
-            //     fmt.LineSpacingRule = 3; // wdLineSpace1pt5
-            //     fmt.LineSpacing = 1.5
-            // } else if (p.lineSpacing === 2.0) {
-            //     fmt.LineSpacingRule = 3; // wdLineSpaceDouble
-            //     fmt.LineSpacing = 2;
-            // } else {
-            // 任意倍数：用 Multiple 规则
-            fmt.LineSpacingRule = 5;            // wdLineSpaceMultiple
-            fmt.LineSpacing = window.Application.LinesToPoints(p.lineSpacing); // WPS 实测：1倍≈12，2倍≈24
-            // }
+        // 第二步：精细属性覆盖（patch，仅改传入字段）
+        if (cmd.props) {
+            applyStylePropsToWpsParagraph(para, cmd.props);
         }
     }
 }
@@ -1473,24 +1532,27 @@ async function cmdReplaceCell(
     map: ResolvedMap,
     dummyParas: any[]
 ): Promise<void> {
-    const m = cmd.anchor.match(/^T(\d+)-R(\d+)$/);
-    if (!m) throw new Error(`Invalid cell anchor: ${cmd.anchor}`);
-    const rowIndex = parseInt(m[2], 10);
+    // 新写法：T1-R0-C2（行列都在锚点内）；旧写法：T1-R0 + cmd.col
+    const cellInfo = parseCellAnchor(cmd.anchor);
+    const legacy = cmd.anchor.match(/^T(\d+)-R(\d+)$/);
+    if (!cellInfo && !legacy) throw new Error(`Invalid cell anchor: ${cmd.anchor}`);
+    const tableIdx = cellInfo ? cellInfo.tableIdx : parseInt(legacy![1], 10) - 1;
+    const rowIndex = cellInfo ? cellInfo.row : parseInt(legacy![2], 10);
+    const logicalCol = cellInfo ? cellInfo.col : cmd.col;
 
-    const table = getTableEntry(map, `T${m[1]}`);
+    const table = getTableEntry(map, cellInfo ? cellInfo.table : `T${legacy![1]}`);
 
     // ── 读取 OOXML，计算逻辑列 → 物理列映射 ──────────────
     const doc = window.Application.ActiveDocument;
     const ooxml = doc.Content.WordOpenXML;          // WPS 等价于 body.getOoxml()
 
-    const tableIdx = parseInt(m[1], 10) - 1;
     const physicalCol = resolveLogicalToPhysicalCol(
-        ooxml, tableIdx, rowIndex, cmd.col
+        ooxml, tableIdx, rowIndex, logicalCol
     );
 
     if (physicalCol === -1) {
         throw new Error(
-            `Logical col ${cmd.col} in T${tableIdx + 1}-R${rowIndex} is a merged cell ([MERGE:V]), cannot write`
+            `Logical col ${logicalCol} in T${tableIdx + 1}-R${rowIndex} is a merged cell ([MERGE:V]), cannot write`
         );
     }
 
@@ -1592,6 +1654,15 @@ async function cmdGetStyle(
     cmd: Extract<ICommand, { action: 'get_style' }>,
     map: ResolvedMap,
 ): Promise<void> {
+    // ── 单元格锚点（T1-R0-C2）：读取单元格内首个段落的有效样式 ──
+    const cellInfo = parseCellAnchor(cmd.anchor);
+    if (cellInfo) {
+        const table = getTableEntry(map, cellInfo.table);
+        const paras = getCellParagraphsWps(table, cellInfo.tableIdx, cellInfo.row, cellInfo.col, cmd.anchor);
+        cmd.style = buildRawStyleFromParagraph(paras[0]) as WordStyleConfig;
+        return;
+    }
+
     const entry = map.get(cmd.anchor);
     if (!entry) throw new Error(`${cmd.anchor} not found`);
     if (entry.type === 'document_start') {
@@ -1613,7 +1684,7 @@ async function cmdFocusWithRef(
     map: ResolvedMap,
 ): Promise<void> {
     // Strip row suffix to get base anchor for map lookup (map keys are "T1" not "T1-R0")
-    const baseAnchor = cmd.anchor.replace(/-R\d+$/, '');
+    const baseAnchor = cmd.anchor.replace(/-R\d+(?:-C\d+)?$/, '');
     const entry = map.get(baseAnchor);
     if (!entry) throw new Error(`${cmd.anchor} not found`);
 
@@ -1624,20 +1695,28 @@ async function cmdFocusWithRef(
         range = doc.Range(doc.Content.Start, doc.Content.Start);
     } else if (entry.type === 'table') {
         // ── 单元格级 / 行级 focus ──────────────────────────
-        const rowMatch = cmd.anchor.match(/^T\d+-R(\d+)$/);
-        if (rowMatch) {
-            const rowIndex = parseInt(rowMatch[1], 10);
+        // 新写法：T1-R0-C2（列号在锚点内）；旧写法：T1-R0 + cmd.col
+        const cellInfo = parseCellAnchor(cmd.anchor);
+        const rowMatch = cellInfo ? null : cmd.anchor.match(/^T\d+-R(\d+)$/);
+        if (cellInfo || rowMatch) {
+            const rowIndex = cellInfo ? cellInfo.row : parseInt(rowMatch![1], 10);
+            let logicalCol: number | undefined;
+            if (cellInfo) {
+                logicalCol = cellInfo.col;
+            } else if (cmd.col !== undefined) {
+                logicalCol = cmd.col;
+            }
 
-            if (cmd.col !== undefined) {
+            if (logicalCol !== undefined) {
                 // ── 聚焦单元格：需要 OOXML 做 logical→physical 列映射 ──
                 const ooxml = doc.Content.WordOpenXML;
-                const tableIdx = parseInt(cmd.anchor.match(/^T(\d+)/)![1], 10) - 1;
+                const tableIdx = cellInfo ? cellInfo.tableIdx : parseInt(cmd.anchor.match(/^T(\d+)/)![1], 10) - 1;
                 const physicalCol = resolveLogicalToPhysicalCol(
-                    ooxml, tableIdx, rowIndex, cmd.col
+                    ooxml, tableIdx, rowIndex, logicalCol
                 );
                 if (physicalCol === -1) {
                     throw new Error(
-                        `Column ${cmd.col} in ${cmd.anchor} is a merged cell ([MERGE:V]), cannot focus`
+                        `Column ${logicalCol} in ${cmd.anchor} is a merged cell ([MERGE:V]), cannot focus`
                     );
                 }
                 // WPS Cell() is 1-indexed

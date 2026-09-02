@@ -9,6 +9,7 @@ import { plansRoutes } from './plans';
 import { projectRoutes } from './project';
 import { promptsRoutes } from './prompts';
 import { userRoutes } from './user';
+import { siteRoutes } from './site';
 import { imagesRoutes } from './images';
 import { fileRoutes } from './file';
 import { sallyFileRoutes } from './sally-file';
@@ -26,6 +27,7 @@ import { historyRoutes } from './history';
 import { wikiRoutes } from './wiki';
 import { skillhubRoutes } from './skillhub';
 import { versionRoutes } from './version';
+import { formatPresetRoutes } from './format-presets';
 
 export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(authRoutes, { prefix: '/auth' });
@@ -38,6 +40,7 @@ export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(projectRoutes, { prefix: '/project' });
   await fastify.register(promptsRoutes, { prefix: '/prompts' });
   await fastify.register(userRoutes, { prefix: '/user' });
+  await fastify.register(siteRoutes, { prefix: '/site' });
   await fastify.register(imagesRoutes, { prefix: '/images' });
   await fastify.register(fileRoutes, { prefix: '/file' });
   await fastify.register(adminRoutes, { prefix: '/admin' });
@@ -55,5 +58,6 @@ export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(wikiRoutes, { prefix: '/wiki' });
   await fastify.register(skillhubRoutes, { prefix: '/skillhub' });
   await fastify.register(versionRoutes);
+  await fastify.register(formatPresetRoutes, { prefix: '/' });
 }
 

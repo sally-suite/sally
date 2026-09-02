@@ -1,5 +1,35 @@
-import { request } from './client';
-import type { UserRow, UserPage, ModelRow, ProviderRow, ProviderModelRow, Stats, ConfigValue, SkillRow, SkillPage, UsageStats, UsageLogPage } from '../types';
+import { request, getToken } from './client';
+import type {
+  FormatPresetPage,
+  FormatPresetRow,
+  FormatTemplateUploadResult,
+  UserRow,
+  UserPage,
+  ModelRow,
+  ProviderRow,
+  ProviderModelRow,
+  Stats,
+  ConfigValue,
+  SkillRow,
+  SkillPage,
+  UsageStats,
+  UsageLogPage,
+  ModelConfigRow,
+  SessionLogPage,
+  SessionLogFilter,
+  SessionDetail,
+  SessionStats,
+  SessionLogOptions,
+  AgentRow,
+  AgentPage,
+  AgentListingStatus,
+  BuiltinAgentCatalog,
+  BuiltinAgentCatalogItem,
+  BuiltinOverrideValue,
+  MCPAdminServer,
+  MCPAdminServerPage,
+  MCPToolsResult,
+} from '../types';
 
 // ── Users ─────────────────────────────────────────────
 export function fetchUsers(keyword = '', offset = 0, limit = 20) {
@@ -46,6 +76,19 @@ export function addModel(data: Partial<ModelRow> & { id?: number }) {
 
 export function removeModel(data: { provider: string; model: string }) {
   return request<number>('/api/admin/models/remove_model', { method: 'POST', body: data });
+}
+
+// ── Model Configs (global defaults) ─────────────────────
+export function fetchModelConfigs() {
+  return request<ModelConfigRow[]>('/api/admin/models/configs/get_configs', { method: 'POST', body: {} });
+}
+
+export function saveModelConfig(data: Partial<ModelConfigRow> & { provider: string; model: string }) {
+  return request<ModelConfigRow>('/api/admin/models/configs/save_config', { method: 'POST', body: data });
+}
+
+export function removeModelConfig(data: { provider: string; model: string }) {
+  return request<number>('/api/admin/models/configs/remove_config', { method: 'POST', body: data });
 }
 
 // ── Providers ───────────────────────────────────────────
@@ -96,4 +139,197 @@ export function fetchUsage(days = 30) {
 
 export function fetchUsageLogs(offset = 0, limit = 50) {
   return request<UsageLogPage>('/api/admin/usage/logs', { method: 'POST', body: { offset, limit } });
+}
+
+// ── Session Logs ─────────────────────────────────────
+export function fetchSessionLogs(filter: SessionLogFilter = {}) {
+  return request<SessionLogPage>('/api/admin/sessions/list', {
+    method: 'POST',
+    body: {
+      email: filter.email || '',
+      model: filter.model || '',
+      keyword: filter.keyword || '',
+      offset: filter.offset || 0,
+      limit: filter.limit ?? 20,
+    },
+  });
+}
+
+export function fetchSessionDetail(id: string) {
+  return request<SessionDetail>('/api/admin/sessions/detail', { method: 'POST', body: { id } });
+}
+
+export function fetchSessionStats(days = 30, filter: { email?: string; model?: string } = {}) {
+  return request<SessionStats>('/api/admin/sessions/stats', {
+    method: 'POST',
+    body: { days, email: filter.email || '', model: filter.model || '' },
+  });
+}
+
+export function fetchSessionOptions() {
+  return request<SessionLogOptions>('/api/admin/sessions/options', { method: 'POST', body: {} });
+}
+
+// ── Agents ────────────────────────────────────────────
+export interface AgentFormPayload {
+  id?: number;
+  avatar?: string;
+  type?: string;
+  name: string;
+  description: string;
+  introduce?: string;
+  instruction: string;
+  tools?: string[];
+  visibility?: 'private' | 'public';
+  status?: 'active' | 'inactive';
+  version?: string;
+  categories?: string[];
+  publishToStore?: boolean;
+}
+
+export function fetchAgents(
+  keyword = '',
+  status: AgentListingStatus = '',
+  source = '',
+  offset = 0,
+  limit = 100
+) {
+  return request<AgentPage>('/api/admin/agents/get_agents', {
+    method: 'POST',
+    body: { keyword, status, source, offset, limit },
+  });
+}
+
+export function addAgent(data: AgentFormPayload) {
+  return request<AgentRow>('/api/admin/agents/add_agent', { method: 'POST', body: data });
+}
+
+export function updateAgent(data: AgentFormPayload & { id: number }) {
+  return request<AgentRow>('/api/admin/agents/update_agent', { method: 'POST', body: data });
+}
+
+export function removeAgent(id: number) {
+  return request<number>('/api/admin/agents/remove_agent', { method: 'POST', body: { id } });
+}
+
+export function approveAgent(id: number, reviewComment = '') {
+  return request<AgentRow>('/api/admin/agents/approve_agent', { method: 'POST', body: { id, reviewComment } });
+}
+
+export function rejectAgent(id: number, reviewComment = '') {
+  return request<AgentRow>('/api/admin/agents/reject_agent', { method: 'POST', body: { id, reviewComment } });
+}
+
+export function unpublishAgent(id: number) {
+  return request<AgentRow>('/api/admin/agents/unpublish_agent', { method: 'POST', body: { id } });
+}
+
+// ── Built-in agent overrides (内置智能体定制) ──────────────────────────
+export function fetchBuiltinCatalog(type = 'doc') {
+  return request<BuiltinAgentCatalog>('/api/admin/agents/builtin_catalog', { method: 'POST', body: { type } });
+}
+
+export interface SaveBuiltinPayload {
+  id?: number;
+  type: string;
+  action: string;
+  name?: string;
+  avatar?: string;
+  description?: string;
+  introduce?: string;
+  instruction?: string;
+  tools?: string[];
+}
+
+export function saveBuiltinAgent(data: SaveBuiltinPayload) {
+  return request<AgentRow>('/api/admin/agents/save_builtin', { method: 'POST', body: data });
+}
+
+export function removeBuiltinAgent(id: number) {
+  return request<number>('/api/admin/agents/remove_builtin', { method: 'POST', body: { id } });
+}
+
+// ── MCP Management ──────────────────────────────────────
+export function fetchMCPServers() {
+  return request<MCPAdminServerPage>('/api/admin/mcp/servers');
+}
+
+export interface MCPAddPayload {
+  type: 'streamable-http' | 'stdio';
+  name: string;
+  tag?: string;
+  description?: string;
+  url?: string;
+  command?: string;
+  args?: string[];
+  authRequired?: boolean;
+  authWebsite?: string;
+  authHeaders?: Record<string, string>;
+  autoStart?: boolean;
+}
+
+export function addMCPServer(data: MCPAddPayload) {
+  return request<MCPAdminServer>('/api/admin/mcp/servers', { method: 'POST', body: data });
+}
+
+export function updateMCPServer(data: Partial<MCPAddPayload> & { id: string }) {
+  return request<MCPAdminServer>('/api/admin/mcp/servers/update', { method: 'POST', body: data });
+}
+
+export function startMCPServer(serverId: string) {
+  return request<{ ok: boolean }>('/api/admin/mcp/servers/start', { method: 'POST', body: { serverId } });
+}
+
+export function stopMCPServer(serverId: string) {
+  return request<{ ok: boolean }>('/api/admin/mcp/servers/stop', { method: 'POST', body: { serverId } });
+}
+
+export function removeMCPServer(serverId: string) {
+  return request<{ ok: boolean }>('/api/admin/mcp/servers/remove', { method: 'POST', body: { serverId } });
+}
+
+export function fetchMCPServerTools(serverId: string) {
+  return request<MCPToolsResult>(`/api/admin/mcp/servers/${serverId}/tools`);
+}
+
+// ── Format Presets（AI 智能排版模板）────────────────────
+export function fetchFormatPresets(keyword = '', offset = 0, limit = 100) {
+  return request<FormatPresetPage>('/api/admin/format-presets/list', { method: 'POST', body: { keyword, offset, limit } });
+}
+
+export interface FormatPresetSavePayload {
+  presetId: string;
+  name: string;
+  description?: string;
+  config?: any;
+  templateFile?: string | null;
+  enabled?: boolean;
+  sortOrder?: number;
+}
+
+export function saveFormatPreset(data: FormatPresetSavePayload) {
+  return request<FormatPresetRow>('/api/admin/format-presets/save', { method: 'POST', body: data });
+}
+
+export function removeFormatPreset(id: number) {
+  return request<number>('/api/admin/format-presets/remove', { method: 'POST', body: { id } });
+}
+
+export async function uploadFormatTemplate(file: File): Promise<FormatTemplateUploadResult> {
+  const formData = new FormData();
+  formData.append('file', file);
+  const token = getToken();
+  const headers: Record<string, string> = {};
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  const res = await fetch('/api/admin/format-presets/upload-template', { method: 'POST', headers, body: formData });
+  let json: any = null;
+  try {
+    json = await res.json();
+  } catch {
+    throw new Error('Bad response');
+  }
+  if (!res.ok || (json && json.code !== 0)) {
+    throw new Error(json?.message || 'Upload failed');
+  }
+  return json.data as FormatTemplateUploadResult;
 }

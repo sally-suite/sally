@@ -33,7 +33,7 @@ export default function CardSkills() {
     };
 
     return (
-        <div className='flex flex-col text-sm mt-4 mb-96'>
+        <div className='flex flex-col text-sm mt-4 mb-20'>
             <h3 className='py-1 text-base flex flex-row items-center'>
                 {t('common.skill', 'Skills')}
                 <Tooltip className='' tip={t('common.skill_tip', 'Click to quickly use skills in chat.')}>

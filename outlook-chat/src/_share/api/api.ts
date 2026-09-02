@@ -88,6 +88,13 @@ const api = {
   deleteSession: 'POST /history/delete_session',
   clearSessions: 'POST /history/clear_sessions',
   getAllSessions: 'GET /history/get_all_sessions',
+
+  // Enterprise split-table session APIs (used only by the enterprise build)
+  syncSession: 'POST /history/sync_session',
+  upsertMessages: 'POST /history/upsert_messages',
+  deleteMessage: 'POST /history/delete_message',
+  upsertMemory: 'POST /history/upsert_memory',
+  saveTree: 'POST /history/save_tree',
 };
 
 export default api;

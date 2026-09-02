@@ -355,6 +355,35 @@ export default function FileListViewer(props: IFileListViewerProps) {
         }
     };
 
+    const handleDownloadFile = async (path: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        const service = getProjectFileService();
+        if (!service) return;
+
+        try {
+            // Read the file content as a Blob via the file service API
+            const blob = await service.readBlob(path);
+            const fileName = path.split('/').pop() || path;
+
+            // Create an object URL and simulate a download link click
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error('Failed to download file:', error);
+            showAlert({
+                title: t('common.download_file_failed', 'Download File Failed'),
+                description: t('common.download_file_failed_desc', 'Unable to download this file.'),
+                confirmText: t('common.got_it', 'Got it'),
+            });
+        }
+    };
+
     const buildDataContext = (paths: string[]): DataContextItem[] => {
         return paths.map(path => ({
             type: 'file',
@@ -793,6 +822,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                         onToggleSelect={toggleFileSelection}
                                         onDeleteFile={handleDeleteFile}
                                         onOpenFile={handleOpenFile}
+                                        onDownloadFile={handleDownloadFile}
                                         onPreviewFile={onPreviewFile}
                                         wikiEnabled={wikiEnabled}
                                         wikiFiles={wikiFiles}
@@ -806,6 +836,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                         onToggleSelect={toggleFileSelection}
                                         onDeleteFile={handleDeleteFile}
                                         onOpenFile={handleOpenFile}
+                                        onDownloadFile={handleDownloadFile}
                                         onPreviewFile={onPreviewFile}
                                         viewMode={viewMode}
                                         onToggleViewMode={() => setViewMode(m => m === 'list' ? 'tree' : 'list')}

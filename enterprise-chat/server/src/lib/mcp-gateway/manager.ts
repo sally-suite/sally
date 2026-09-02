@@ -1,11 +1,9 @@
 import { spawn, ChildProcess } from 'child_process';
 import path from 'path';
-import fs from 'fs/promises';
 import { v4 as uuidv4 } from 'uuid';
 import config from './config';
-import { syncUserServersToManager, initBuiltinServerAuthHeaders, getServerAuthHeaders } from './user-store';
-import { initBuiltinServices, getBuiltinService, isBuiltinService } from '../../builtin-mcp/index';
-import { MCP_CONFIG_PATH } from '../../constants/paths';
+import * as mcpStore from '../../service/mcp-store';
+import { initBuiltinServices, getBuiltinService, isBuiltinService, listBuiltinServices } from '../../builtin-mcp/index';
 
 const DEFAULT_TIMEOUT = 30000;
 const PASSTHROUGH_ALLOWED_HEADERS = config.passthroughAuthHeaders;
@@ -500,35 +498,9 @@ class MCPServerManager {
 }
 
 /**
- * Path to the MCP config file in the server data directory.
- * (Imported from constants/paths as MCP_CONFIG_PATH.)
- */
-
-/**
- * Load the MCP server config from the Sally user directory.
- * Falls back to the original config.json path if the file doesn't exist.
- */
-async function loadMCPConfig(): Promise<{ servers: any[] }> {
-  try {
-    await fs.access(MCP_CONFIG_PATH);
-    const raw = await fs.readFile(MCP_CONFIG_PATH, 'utf-8');
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed.servers)) {
-      return parsed;
-    }
-    console.warn(`[manager] Invalid mcp.json format at ${MCP_CONFIG_PATH}; expected { servers: [] }`);
-  } catch (err: any) {
-    if (err.code === 'ENOENT') {
-      console.warn(`[manager] MCP config not found at ${MCP_CONFIG_PATH}, will not load builtin servers`);
-    } else {
-      console.warn(`[manager] Failed to read MCP config from ${MCP_CONFIG_PATH}: ${err.message}`);
-    }
-  }
-  return { servers: [] };
-}
-
-/**
- * Load builtin servers from config and register them with the manager.
+ * Load all MCP servers from the database and register them with the manager.
+ * The database (mcp_servers table) is the single source of truth so that all
+ * instances in a multi-instance deployment share the same MCP configuration.
  */
 async function loadBuiltinServers(): Promise<void> {
   if (config.disableAutoRegister) {
@@ -536,43 +508,54 @@ async function loadBuiltinServers(): Promise<void> {
     return;
   }
 
-  const { servers } = await loadMCPConfig();
-  if (!Array.isArray(servers) || servers.length === 0) {
-    console.warn('[manager] No MCP servers found in config');
-    return;
-  }
-
-  // Initialize builtin server auth headers from config into the auth headers store
+  // One-time migration from the legacy file-based config, if the DB is empty.
   try {
-    await initBuiltinServerAuthHeaders();
+    await mcpStore.ensureSeeded();
   } catch (err: any) {
-    console.warn('[manager] Failed to init builtin server auth headers:', err.message);
+    console.warn('[manager] Failed to seed MCP config from legacy files:', err.message);
   }
 
   const manager = getManager();
+  const servers = await mcpStore.loadAllServerConfigs();
+  const dbIds = new Set(servers.map((s) => s.id));
+
   for (const svConfig of servers) {
     if (svConfig.enabled !== false) {
       try {
-        // Merge persisted auth headers from mcp-auth-headers.json
-        const persistedHeaders = await getServerAuthHeaders(svConfig.id);
-        const mergedConfig = { ...svConfig };
-        if (Object.keys(persistedHeaders).length > 0) {
-          mergedConfig.auth = {
-            ...(mergedConfig.auth || {}),
-            headers: {
-              ...(mergedConfig.auth?.headers || {}),
-              ...persistedHeaders,
-            },
-          };
-        }
-        await manager.register(mergedConfig);
+        await manager.register(svConfig);
       } catch (err: any) {
         console.warn(`[manager] Failed to register server "${svConfig.id}": ${err.message}`);
       }
     }
   }
-  console.log(`[manager] Registered ${servers.length} builtin server(s) from config`);
+
+  // Ensure the code-defined builtin services (e.g. paper-search-mcp, zotero-mcp)
+  // are always available. They are defaults shipped with the server and are not
+  // defined in mcp.json for the enterprise server. Skip any id already present
+  // in the database so a disabled/removed builtin stays disabled.
+  initBuiltinServices();
+  const registeredIds = new Set(manager.listServers().map((s) => s.id));
+  for (const builtin of listBuiltinServices()) {
+    if (dbIds.has(builtin.id) || registeredIds.has(builtin.id)) continue;
+    try {
+      await manager.register({
+        id: builtin.id,
+        name: builtin.name,
+        description: builtin.description,
+        tag: builtin.tag || 'default',
+        type: 'builtin',
+        autoStart: true,
+        enabled: true,
+      });
+      console.log(`[manager] Registered builtin server "${builtin.id}"`);
+    } catch (err: any) {
+      console.warn(`[manager] Failed to register builtin server "${builtin.id}": ${err.message}`);
+    }
+  }
+
+  console.log(`[manager] Loaded ${servers.length} MCP server(s) from database + builtin defaults`);
 }
+
 
 // Global singleton for Next.js hot-reload compatibility
 declare global {
@@ -586,15 +569,11 @@ function getManager(): MCPServerManager {
   if (!global.__mcpManager) {
     global.__mcpManager = new MCPServerManager();
   }
-  // Load builtin servers from config.json on first access (lazy init)
+  // Load all servers from the database on first access (lazy init)
   if (!global.__mcpConfigLoaded) {
     global.__mcpConfigLoaded = true;
     loadBuiltinServers().catch((err) => {
-      console.error('[manager] Failed to load builtin server config:', err);
-    });
-    // Also sync user-added servers from ~/.Sally/mcp-user-servers.json
-    syncUserServersToManager().catch((err) => {
-      console.error('[manager] Failed to sync user servers:', err);
+      console.error('[manager] Failed to load MCP server config:', err);
     });
   }
   return global.__mcpManager;

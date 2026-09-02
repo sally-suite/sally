@@ -86,6 +86,8 @@
   "common.edit": "Edit",
   "common.edit_data": "Modifier les données",
   "common.enable_thinking_description": "Enable the thinking ability of the model (if supported).",
+  "common.config_locked_by_admin": "Cette configuration est verrouillée par l'administrateur.",
+  "common.reasoning_effort_description": "Contrôle la profondeur du raisonnement lorsque la réflexion est activée. S'applique uniquement lorsque le commutateur de réflexion est activé.",
   "common.enable_thinking_label": "Enable Thinking",
   "common.error": "Error",
   "common.error_occurred": "An error occurred.",

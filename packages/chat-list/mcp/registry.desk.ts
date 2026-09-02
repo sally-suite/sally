@@ -1,3 +1,4 @@
+import { getToken } from 'chat-list/local/local';
 import { MCPClient, MCPServerInfo, MCPTool, UserMCPServerConfig } from './client';
 
 /**
@@ -89,7 +90,12 @@ export class MCPRegistry {
     /** Load user servers from backend API. */
     private async _loadUserServers(): Promise<void> {
         try {
-            const res = await fetch(this.userServersApi);
+            const token = await getToken();
+            const res = await fetch(this.userServersApi,{
+                "headers":{
+                    'authorization': token ? `Bearer ${token}` : '',
+                }
+            });
             if (!res.ok) {
                 console.warn(`[MCPRegistry] Failed to load user servers: HTTP ${res.status}`);
                 return;

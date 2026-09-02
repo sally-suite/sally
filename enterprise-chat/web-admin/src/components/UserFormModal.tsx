@@ -143,7 +143,7 @@ export default function UserFormModal({ open, editing, onOpenChange, onSaved }: 
               )}
             />
             <div className="flex items-center justify-between">
-              <Label>角色</Label>
+              <Label>管理员</Label>
               <Switch checked={form.watch('isAdmin')} onCheckedChange={(v) => form.setValue('isAdmin', !!v)} />
             </div>
             <div className="flex items-center justify-between">

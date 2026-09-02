@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# ============================================================
+#  Sally Enterprise 容器离线包一键打包脚本（在 enterprise-chat 目录运行）
+#
+#  用法（npm 会把 -- 之后的参数原样传给脚本）:
+#     npm run build                              # 默认版本 1.0.0，构建 x86_64 (linux/amd64)
+#     npm run build -- 1.1.0                     # 指定版本，默认 linux/amd64
+#     npm run build:arm64                        # arm64，默认版本 1.0.0
+#     npm run build:arm64 -- 1.1.0               # arm64，指定版本
+#
+#  产物:
+#     sally-enterprise-release-v<版本>.tar.gz
+#     release/images/sally-enterprise-v<版本>.tar
+#     release/images/postgres-16-alpine.tar
+#
+#  说明: 实际构建复用 release/build.sh（该脚本负责 docker build 镜像 +
+#        导出 app/postgres 两个镜像 tar），本脚本在完成后把整个 release/
+#        目录重新压缩成离线交付包。若 release/build.sh 因网络问题拉取
+#        postgres 失败，但本地已有 postgres:16-alpine 缓存，则自动降级
+#        用缓存导出。
+# ============================================================
+set -euo pipefail
+
+PLATFORM="${PLATFORM:-linux/amd64}"
+VERSION="${1:-1.0.0}"
+VERSION="${VERSION#v}"   # 允许传 v1.0.0，统一去掉前导 v
+
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+RELEASE_DIR="$DIR/release"
+IMAGES_DIR="$RELEASE_DIR/images"
+
+C_GREEN='\033[0;32m'; C_YELLOW='\033[1;33m'; C_RED='\033[0;31m'; C_NC='\033[0m'
+info(){ echo -e "${C_GREEN}[INFO]${C_NC} $*"; }
+warn(){ echo -e "${C_YELLOW}[WARN]${C_NC} $*"; }
+err(){  echo -e "${C_RED}[ERROR]${C_NC} $*" >&2; }
+
+if [ ! -d "$RELEASE_DIR" ]; then
+  err "未找到目录: $RELEASE_DIR"
+  err "请确认在 enterprise-chat 目录下运行（release 子目录应存在）。"
+  exit 1
+fi
+
+info "打包平台: ${PLATFORM}   版本: ${VERSION}"
+info "构建 + 导出镜像（调用 release/build.sh）..."
+
+# ---- 1. 构建并导出镜像 tar ----
+set +e
+PLATFORM="$PLATFORM" "$RELEASE_DIR/build.sh" "$VERSION"
+RC=$?
+set -e
+
+if [ "$RC" -ne 0 ]; then
+  warn "release/build.sh 退出码 ${RC}，尝试降级处理……"
+  APP_TAR="$IMAGES_DIR/sally-enterprise-v${VERSION}.tar"
+  if [ -f "$APP_TAR" ] && docker image inspect postgres:16-alpine >/dev/null 2>&1; then
+    warn "app 镜像 tar 已生成；postgres 改用本地缓存导出（不重新拉取）。"
+    docker save -o "$IMAGES_DIR/postgres-16-alpine.tar" postgres:16-alpine
+  else
+    err "构建失败，且无法降级（缺少 $APP_TAR 或本地无 postgres:16-alpine 镜像）。"
+    err "请检查网络 / Docker 后重试。"
+    exit "$RC"
+  fi
+fi
+
+# ---- 2. 重新打整个 release 目录为离线交付包 ----
+cd "$DIR"
+OUT="sally-enterprise-release-v${VERSION}.tar.gz"
+info "打包离线交付包 -> $OUT ..."
+rm -f "$OUT"
+tar czf "$OUT" release/
+
+info "✅ 打包完成: $DIR/$OUT"
+info "请将 $OUT 交付给客户（内含 release/images/ 下的两个镜像 tar）。"

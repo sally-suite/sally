@@ -51,6 +51,8 @@ export const chat = async (params: IChatBody, callback?: (done: boolean, result:
         tarEnableThinking = modelParams.enable_thinking;
     }
     const tarReasoningEffort = modelParams.reasoning_effort;
+
+    debugger;
     const chatBody: IChatBody = {
         ...params,
         model: tarModel,

@@ -1,6 +1,82 @@
 import { FastifyInstance } from 'fastify';
 import { Op } from 'sequelize';
 import Session from '../models/sessions';
+import SessionMessage from '../models/session_messages';
+import SessionMemory from '../models/session_memory';
+import SessionTree from '../models/session_trees';
+
+const safeJson = (v: any): any => {
+  if (!v) return v;
+  try {
+    return typeof v === 'string' ? JSON.parse(v) : v;
+  } catch {
+    return v;
+  }
+};
+
+/** Convert a Session instance into a lightweight list item (no messages/memory/images/tree). */
+const toLightweight = (session: any) => {
+  const data = session.toJSON ? session.toJSON() : session;
+  const input = data.input || '';
+  return {
+    id: data.id,
+    agent: data.agent,
+    model: data.model,
+    input,
+    // Include a minimal preview so list UIs that read `messages[0].content`
+    // (session-list / nav-left) keep working without the full message payload.
+    messages: input ? [{ content: input }] : [],
+    tasks: safeJson(data.tasks),
+    projectId: data.projectId,
+    pinned: data.pinned,
+    createdAt: data.createdAt,
+    updatedAt: data.updatedAt,
+  };
+};
+
+/**
+ * Build a full Session detail from the split tables, falling back to the legacy
+ * JSON columns. Images are intentionally NOT stored/restored in the enterprise
+ * edition — they follow the desk flow and live in the project folder, so we
+ * return `images: undefined` and the frontend loads an empty image cache.
+ */
+async function buildSessionDetail(session: any): Promise<any> {
+  const data = session.toJSON ? session.toJSON() : session;
+  const id = data.id;
+
+  const msgRows = await SessionMessage.findAll({
+    where: { sessionId: id, isDeleted: false },
+    order: [['seq', 'ASC'], ['id', 'ASC']],
+  });
+  let messages = msgRows.map((r) => r.getDataValue('content')).filter(Boolean);
+  if (!messages.length && data.messages) messages = safeJson(data.messages);
+
+  const memRows = await SessionMemory.findAll({
+    where: { sessionId: id },
+    order: [['seq', 'ASC']],
+  });
+  let memory = memRows.map((r) => r.getDataValue('value')).filter(Boolean);
+  if (!memory.length && data.memory) memory = safeJson(data.memory);
+
+  let tree = (await SessionTree.findByPk(id))?.getDataValue('tree') ?? null;
+  if (!tree && data.tree) tree = safeJson(data.tree);
+
+  return {
+    id,
+    agent: data.agent,
+    model: data.model,
+    input: data.input,
+    messages,
+    memory,
+    images: undefined,
+    tasks: safeJson(data.tasks),
+    projectId: data.projectId,
+    pinned: data.pinned,
+    tree,
+    createdAt: data.createdAt,
+    updatedAt: data.updatedAt,
+  };
+}
 
 export async function historyRoutes(fastify: FastifyInstance) {
   // POST /api/history/save_session — Create or update a session
@@ -44,19 +120,30 @@ export async function historyRoutes(fastify: FastifyInstance) {
   });
 
   // GET /api/history/get_session/:id
+  // Note: the shared `gen` client sends GET params as a query string (it does
+  // NOT substitute `:id`), so requests arrive as `/get_session/:id?id=<real>`.
+  // Accept the id from the query as well as the path param.
   fastify.get('/get_session/:id', async (request, reply) => {
     const email = request.userEmail;
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
 
-    const { id } = request.params as any;
+    const { id: paramId } = request.params as any;
+    const queryId = (request.query as any)?.id;
+    const id = (paramId && paramId !== ':id') ? paramId : queryId;
+    if (!id) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing session id' });
+    }
+
     const session = await Session.findOne({ where: { id, email } });
     if (!session) {
       return reply.code(404).send({ code: 404, data: null, message: 'Session not found' });
     }
 
-    return { code: 0, data: session, message: '' };
+    const detail = await buildSessionDetail(session);
+
+    return { code: 0, data: detail, message: '' };
   });
 
   // POST /api/history/get_sessions — Paginated session list
@@ -83,7 +170,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
       offset: Number(offset),
     });
 
-    return { code: 0, data: sessions, message: '' };
+    return { code: 0, data: sessions.map(toLightweight), message: '' };
   });
 
   // GET /api/history/get_sessions — Also support GET
@@ -112,7 +199,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
       offset: Number(offset),
     });
 
-    return { code: 0, data: sessions, message: '' };
+    return { code: 0, data: sessions.map(toLightweight), message: '' };
   });
 
   // POST /api/history/search_sessions — Search sessions by keyword
@@ -139,7 +226,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
       order: [['createdAt', 'DESC']],
     });
 
-    return { code: 0, data: sessions, message: '' };
+    return { code: 0, data: sessions.map(toLightweight), message: '' };
   });
 
   // POST /api/history/delete_session
@@ -155,6 +242,9 @@ export async function historyRoutes(fastify: FastifyInstance) {
     }
 
     await Session.destroy({ where: { id, email } });
+    await SessionMessage.destroy({ where: { sessionId: id } });
+    await SessionMemory.destroy({ where: { sessionId: id } });
+    await SessionTree.destroy({ where: { sessionId: id } });
     return { code: 0, data: null, message: 'Session deleted' };
   });
 
@@ -165,7 +255,14 @@ export async function historyRoutes(fastify: FastifyInstance) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
 
+    const rows = await Session.findAll({ where: { email }, attributes: ['id'] });
     await Session.destroy({ where: { email } });
+    for (const r of rows) {
+      const id = String(r.getDataValue('id'));
+      await SessionMessage.destroy({ where: { sessionId: id } });
+      await SessionMemory.destroy({ where: { sessionId: id } });
+      await SessionTree.destroy({ where: { sessionId: id } });
+    }
     return { code: 0, data: null, message: 'All sessions cleared' };
   });
 
@@ -181,6 +278,191 @@ export async function historyRoutes(fastify: FastifyInstance) {
       order: [['createdAt', 'DESC']],
     });
 
-    return { code: 0, data: sessions, message: '' };
+    return { code: 0, data: sessions.map(toLightweight), message: '' };
+  });
+
+  // ─────────────────────────────────────────────────────────────────────
+  // Enterprise-only split-table endpoints. The frontend `session.enter.ts`
+  // (only the enterprise build) talks to these. Online / desktop builds
+  // keep using the legacy endpoints above, so this is backward compatible.
+  // ─────────────────────────────────────────────────────────────────────
+
+  // POST /api/history/sync_session — Full split sync (metadata + messages +
+  // memory + tree + attachments). Accepts the same shape as `/save_session`.
+  fastify.post('/sync_session', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) {
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    }
+    const sessionData = request.body as any;
+    if (!sessionData.id) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing session id' });
+    }
+    const id = sessionData.id;
+
+    const existing = await Session.findByPk(id);
+    const record: any = {
+      id,
+      email,
+      agent: sessionData.agent || '',
+      model: sessionData.model || '',
+      input: sessionData.input || '',
+      messages: [],
+      memory: [],
+      images: null,
+      tasks: sessionData.tasks || [],
+      projectId: sessionData.projectId !== undefined && sessionData.projectId !== null ? sessionData.projectId : null,
+      pinned: sessionData.pinned !== undefined ? sessionData.pinned : (existing?.getDataValue('pinned') || false),
+      tree: null,
+    };
+    if (existing) {
+      record.createdAt = existing.getDataValue('createdAt');
+    }
+    await Session.upsert(record);
+
+    // messages → session_messages
+    await SessionMessage.destroy({ where: { sessionId: id } });
+    const messages = (sessionData.messages || []).filter((m: any) => m && m.type !== 'card');
+    if (messages.length) {
+      await SessionMessage.bulkCreate(
+        messages.map((m: any, idx: number) => ({
+          sessionId: id,
+          seq: idx,
+          role: m.role || null,
+          type: m.type || null,
+          content: m,
+          sender: m.from ?? null,
+          mentions: m.mentions ?? null,
+          context: typeof m.context === 'string' ? m.context : null,
+          contextItems: m.contextItems ?? null,
+          tool: m.tool ?? null,
+          position: m.position ?? null,
+          isDeleted: false,
+        }))
+      );
+    }
+
+    // memory → session_memory
+    await SessionMemory.destroy({ where: { sessionId: id } });
+    const memory = sessionData.memory || [];
+    if (memory.length) {
+      await SessionMemory.bulkCreate(
+        memory.map((m: any, idx: number) => ({
+          sessionId: id,
+          memoryKey: m.key != null ? String(m.key) : `idx_${idx}`,
+          value: m,
+          seq: idx,
+        }))
+      );
+    }
+
+    // tree → session_trees
+    await SessionTree.destroy({ where: { sessionId: id } });
+    if (sessionData.tree) {
+      await SessionTree.create({ sessionId: id, tree: sessionData.tree });
+    }
+
+    return { code: 0, data: { id }, message: existing ? 'Session updated' : 'Session created' };
+  });
+
+  // POST /api/history/upsert_messages — Append/upsert messages for a session
+  fastify.post('/upsert_messages', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+
+    const { sessionId, messages: incoming } = request.body as any;
+    if (!sessionId) return reply.code(400).send({ code: 400, data: null, message: 'Missing sessionId' });
+
+    const exists = await Session.findOne({ where: { id: sessionId, email } });
+    if (!exists) return reply.code(404).send({ code: 404, data: null, message: 'Session not found' });
+
+    const last = await SessionMessage.findOne({
+      where: { sessionId },
+      order: [['seq', 'DESC']],
+    });
+    let base = last ? Number(last.getDataValue('seq')) + 1 : 0;
+
+    const list = (incoming || []).filter((m: any) => m && m.type !== 'card');
+    if (list.length) {
+      await SessionMessage.bulkCreate(
+        list.map((m: any) => {
+          const seq = base++;
+          return {
+            sessionId,
+            seq,
+            role: m.role || null,
+            type: m.type || null,
+            content: m,
+            sender: m.from ?? null,
+            mentions: m.mentions ?? null,
+            context: typeof m.context === 'string' ? m.context : null,
+            contextItems: m.contextItems ?? null,
+            tool: m.tool ?? null,
+            position: m.position ?? null,
+            isDeleted: false,
+          };
+        })
+      );
+    }
+
+    return { code: 0, data: { sessionId }, message: 'Messages upserted' };
+  });
+
+  // POST /api/history/delete_message — Hard-delete a single message by its _id
+  fastify.post('/delete_message', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+
+    const { sessionId, id } = request.body as any;
+    if (!sessionId || !id) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing sessionId or id' });
+    }
+
+    const exists = await Session.findOne({ where: { id: sessionId, email } });
+    if (!exists) return reply.code(404).send({ code: 404, data: null, message: 'Session not found' });
+
+    await SessionMessage.destroy({ where: { sessionId, content: { _id: id } } });
+    return { code: 0, data: null, message: 'Message deleted' };
+  });
+
+  // POST /api/history/upsert_memory — Replace memory for a session
+  fastify.post('/upsert_memory', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+
+    const { sessionId, memory } = request.body as any;
+    if (!sessionId) return reply.code(400).send({ code: 400, data: null, message: 'Missing sessionId' });
+
+    const exists = await Session.findOne({ where: { id: sessionId, email } });
+    if (!exists) return reply.code(404).send({ code: 404, data: null, message: 'Session not found' });
+
+    await SessionMemory.destroy({ where: { sessionId } });
+    const list = memory || [];
+    if (list.length) {
+      await SessionMemory.bulkCreate(
+        list.map((m: any, idx: number) => ({
+          sessionId,
+          memoryKey: m.key != null ? String(m.key) : `idx_${idx}`,
+          value: m,
+          seq: idx,
+        }))
+      );
+    }
+    return { code: 0, data: null, message: 'Memory upserted' };
+  });
+
+  // POST /api/history/save_tree — Upsert the conversation tree
+  fastify.post('/save_tree', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+
+    const { sessionId, tree } = request.body as any;
+    if (!sessionId) return reply.code(400).send({ code: 400, data: null, message: 'Missing sessionId' });
+
+    const exists = await Session.findOne({ where: { id: sessionId, email } });
+    if (!exists) return reply.code(404).send({ code: 404, data: null, message: 'Session not found' });
+
+    await SessionTree.upsert({ sessionId, tree: tree || null });
+    return { code: 0, data: null, message: 'Tree saved' };
   });
 }

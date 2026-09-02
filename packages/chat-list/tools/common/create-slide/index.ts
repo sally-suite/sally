@@ -6,7 +6,7 @@ import { Presentation } from 'lucide-react';
 import pptxgen from 'pptxgenjs';
 import slideApi from '@api/slide'
 import images from 'chat-list/utils/image';
-import { uploadFile } from "chat-list/utils/file";
+// import { uploadFile } from "chat-list/utils/file";
 import { getProjectFileService } from 'chat-list/service/file';
 
 async function downloadFile(result: string, fileName: string) {
@@ -27,13 +27,13 @@ async function downloadFile(result: string, fileName: string) {
     }
 
     // 2. Upload to get link
-    try {
-        const downloadUrl = await uploadFile(blob, fileName, 'pptx', 'user-slides');
-        return downloadUrl;
-    } catch (e) {
-        console.error('Upload failed', e);
-        return '';
-    }
+    // try {
+    //     const downloadUrl = await uploadFile(blob, fileName, 'pptx', 'user-slides');
+    //     return downloadUrl;
+    // } catch (e) {
+    //     console.error('Upload failed', e);
+    //     return '';
+    // }
 }
 
 /**
@@ -196,9 +196,6 @@ export const func = async ({
         }
 
         if (result && typeof result === 'string') {
-            // Trigger download of the generated PPTX file
-            let downloadUrl = '';
-
             if (docType === 'slide') {
                 try {
                     await slideApi.insertSlidesFromBase64?.(result);
@@ -208,34 +205,27 @@ export const func = async ({
             }
             if (docType !== 'chat') {
                 try {
-                    downloadUrl = await downloadFile(result, file_name);
-                    if (downloadUrl) {
-                        const linkMsg = buildChatMessage(`[Download it](${downloadUrl})`, 'text');
-                        appendMsg(linkMsg);
-                        return `Slide generated successfully! Show [Download it](${downloadUrl}) to user.`;
-                    }
+                   await downloadFile(result, file_name);
                 } catch (e) {
                     console.error('Failed to process download:', e);
                 }
             }
 
             // Save to file system only when in chat mode
-            if (docType === 'chat') {
-                try {
-                    const fileService = getProjectFileService();
-                    const blob = base64ToBlob(result, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
-                    const filePath = `${file_name}.pptx`;
-                    await fileService.writeBinary(filePath, blob, {
-                        mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
-                    });
-                    const savedMsg = buildChatMessage(`Slide saved to file: ${filePath}`, 'text');
-                    appendMsg(savedMsg);
-                    return `Slide generated successfully! slide is saved to file: ${filePath}`;
-                } catch (e) {
-                    console.error('Save to file system failed:', e);
-                }
+            try {
+                const fileService = getProjectFileService();
+                const blob = base64ToBlob(result, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+                const filePath = `${file_name}.pptx`;
+                await fileService.writeBinary(filePath, blob, {
+                    mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+                });
+                const savedMsg = buildChatMessage(`Slide saved to file: ${filePath}`, 'text');
+                appendMsg(savedMsg);
+                return `Slide generated successfully! slide is saved to file: ${filePath} in project file list.`;
+            } catch (e) {
+                console.error('Save to file system failed:', e);
             }
-
+            
             return `Slide generated successfully!`;
         }
 

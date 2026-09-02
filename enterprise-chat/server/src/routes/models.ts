@@ -2,6 +2,7 @@ import { FastifyInstance } from 'fastify';
 import Models from '../models/user_models';
 import Providers from '../models/user_providers';
 import { resetModelCache } from '../service/model';
+import { getGlobalModelConfig } from '../service/model-config';
 import OpenAI from 'openai';
 
 export async function modelsRoutes(fastify: FastifyInstance) {
@@ -131,4 +132,33 @@ export async function modelsRoutes(fastify: FastifyInstance) {
   });
 
   fastify.get('/remove_provider', async () => ({ code: 0, data: '', message: '' }));
+
+  // POST /api/models/get_model_config
+  // User-facing endpoint: return the admin-managed global config for a model
+  // (parameters only — no apiKey or other sensitive fields). `locked` tells
+  // the client UI to disable editing; enforcement happens server-side in
+  // /api/chat_proxy regardless.
+  fastify.post('/get_model_config', async (request) => {
+    const { provider = '', model = '' } = (request.body as any) || {};
+    if (!provider || !model) {
+      return { code: 1, data: null, message: 'provider and model are required' };
+    }
+    const config = await getGlobalModelConfig(provider, model);
+    if (!config) {
+      return { code: 0, data: null, message: '' };
+    }
+    return {
+      code: 0,
+      data: {
+        temperature: config.temperature,
+        max_tokens: config.max_tokens,
+        enable_thinking: config.enable_thinking,
+        reasoning_effort: config.reasoning_effort,
+        locked: config.locked,
+      },
+      message: '',
+    };
+  });
+
+  fastify.get('/get_model_config', async () => ({ code: 0, data: null, message: '' }));
 }

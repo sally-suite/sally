@@ -809,28 +809,179 @@ const buildHtmlWithMathjax = async (text: string) => {
 
 
 export class StreamingMarkdownProcessor {
-    processedParagraphsCount = 0;
     buffer = '';
     paragraphDelimiter = /\n\s*\n/;
+
+    /**
+     * 按空行分段，但忽略未闭合代码块围栏（``` 或 ~~~）内部的空行，
+     * 避免代码块内容（如 mermaid 中间的空行）被当成段落分隔符而把代码块截断成两段。
+     * 返回的每个块带有其在原文中的起始行号，便于无损耗地重建未处理部分的 buffer。
+     */
+    private splitOutsideCodeBlock(text: string): {
+        blocks: { text: string; startLine: number }[];
+        lastIsComplete: boolean;
+    } {
+        const lines = text.split('\n');
+        const blocks: { text: string; startLine: number }[] = [];
+        let current: string[] = [];
+        let currentStartLine = 0;
+        let inCodeBlock = false;
+        let fence = '';
+        // 数学公式块状态：null | '$$' | '\\['
+        let mathDelim: string | null = null;
+
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            const trimmed = line.trim();
+
+            // 公式块内部：任何空行/围栏都不触发分段，直接累积
+            if (mathDelim) {
+                if (mathDelim === '$$') {
+                    // $$ 出现奇数次说明当前行闭合了公式块
+                    if ((trimmed.match(/\$\$/g) || []).length % 2 === 1) mathDelim = null;
+                } else if (trimmed.includes('\\]')) {
+                    mathDelim = null;
+                }
+                current.push(line);
+                continue;
+            }
+
+            // 检测公式块开始（单行自闭合的不进入块状态）
+            if (trimmed.startsWith('$$')) {
+                const opens = (trimmed.match(/\$\$/g) || []).length;
+                if (current.length === 0) currentStartLine = i;
+                current.push(line);
+                if (opens % 2 === 1) mathDelim = '$$';
+                continue;
+            }
+            if (trimmed.startsWith('\\[')) {
+                if (current.length === 0) currentStartLine = i;
+                current.push(line);
+                if (!trimmed.includes('\\]')) mathDelim = '\\[';
+                continue;
+            }
+
+            const fenceMatch = trimmed.match(/^(`{3,}|~{3,})/);
+
+            if (fenceMatch) {
+                if (!inCodeBlock) {
+                    // 开始代码块
+                    inCodeBlock = true;
+                    fence = fenceMatch[1].charAt(0).repeat(3);
+                    if (current.length === 0) currentStartLine = i;
+                } else if (
+                    trimmed.startsWith(fence) &&
+                    // 闭合围栏后面不能再带 info string（符合 CommonMark）
+                    trimmed.replace(/^(`{3,}|~{3,})\s*/, '') === ''
+                ) {
+                    // 结束代码块
+                    inCodeBlock = false;
+                }
+                current.push(line);
+                continue;
+            }
+
+            // 代码块内部的空行不算段落分隔符
+            if (!inCodeBlock && trimmed === '') {
+                if (current.length > 0) {
+                    blocks.push({ text: current.join('\n'), startLine: currentStartLine });
+                    current = [];
+                }
+                continue;
+            }
+
+            if (current.length === 0) currentStartLine = i;
+            current.push(line);
+        }
+
+        // 代码块/公式块未闭合，或最后一段之后还没遇到结束空行 -> 视为不完整
+        const lastIsComplete = !inCodeBlock && !mathDelim && current.length === 0;
+        if (current.length > 0) {
+            blocks.push({ text: current.join('\n'), startLine: currentStartLine });
+        }
+
+        return { blocks, lastIsComplete };
+    }
+
+    /**
+     * 判断一个块是否为列表块及其类型：'ol'（有序）/ 'ul'（无序）/ null（非列表）
+     */
+    private getListType(text: string): 'ol' | 'ul' | null {
+        const firstLine = (text.split('\n').find(l => l.trim() !== '') || '').trimStart();
+        if (/^[-*+]\s/.test(firstLine)) return 'ul';
+        if (/^\d+[.)]\s/.test(firstLine)) return 'ol';
+        return null;
+    }
+
+    /**
+     * 判断一个块是否为表格块：首行以 | 开头（GFM 表格行）
+     */
+    private isTable(text: string): boolean {
+        const firstLine = (text.split('\n').find(l => l.trim() !== '') || '').trimStart();
+        return firstLine.startsWith('|');
+    }
+
+    /**
+     * 判断一个块是否属于当前列表的延续：
+     * - 首行是列表项（任意缩进，含子列表项）
+     * - 或首行以 >=2 空格缩进开头（列表项的续行段落、嵌套内容，如缩进代码块）
+     * 表格块永远独立，不并入列表。
+     */
+    private isListRelated(text: string): boolean {
+        if (this.isTable(text)) return false;
+        const firstLine = text.split('\n')[0] || '';
+        if (/^\s*([-*+]\s|\d+[.)]\s)/.test(firstLine)) return true;
+        return /^ {2,}\S/.test(firstLine);
+    }
+
+    /**
+     * 把被空行拆开的同类型列表块合并回一个块（类型切换处断开），
+     * 使整个列表（含子列表、续行）作为一个整块输出。
+     * 合并后保留首个块的 startLine，便于按行重建 buffer。
+     */
+    private mergeListBlocks(blocks: { text: string; startLine: number }[]): { text: string; startLine: number }[] {
+        const out: { text: string; startLine: number }[] = [];
+        for (const block of blocks) {
+            const prev = out[out.length - 1];
+            const prevType = prev ? this.getListType(prev.text) : null;
+            const partType = this.getListType(block.text);
+            // 同类型列表项合并；缩进续行（非列表项开头）无条件并入前面的列表块
+            if (prev && prevType && this.isListRelated(block.text) && (partType === prevType || partType === null)) {
+                prev.text = `${prev.text}\n\n${block.text}`;
+            } else {
+                out.push({ ...block });
+            }
+        }
+        return out;
+    }
+
     async processStream(chunk: string): Promise<{
         newParagraphs: string[];
         remainingBuffer: string;
     }> {
         this.buffer += chunk;
-        const parts = this.buffer.split(this.paragraphDelimiter);
+        const lines = this.buffer.split('\n');
+        const { blocks, lastIsComplete } = this.splitOutsideCodeBlock(this.buffer);
+        const merged = this.mergeListBlocks(blocks);
 
-        // 保留最后一个可能不完整的段落
-        const remainingBuffer = parts.pop() || '';
+        let remainingBuffer = '';
+        let newParagraphs: string[];
 
-        // 只处理新的段落
-        const newParagraphs = await Promise.all(
-            parts.slice(this.processedParagraphsCount)
-        );
+        // 需要把最后一个（合并后的）块退回 buffer 的情形：
+        // 1. 代码块未闭合，或尚未遇到结束空行（可能不完整）
+        // 2. 最后一个块是列表块（列表可能还没结束，后续同类型列表项要并回同一块）
+        // 3. 最后一个块是表格块（表格行可能还没结束，后续行要并回同一块）
+        const lastBlock = merged[merged.length - 1];
+        const lastIsList = lastBlock ? this.getListType(lastBlock.text) !== null : false;
+        const lastIsTable = lastBlock ? this.isTable(lastBlock.text) : false;
+        if (lastBlock && (!lastIsComplete || lastIsList || lastIsTable)) {
+            // 按起始行号切片，保留块与块之间的原始空行，无损耗重建 buffer
+            remainingBuffer = lines.slice(lastBlock.startLine).join('\n');
+            newParagraphs = merged.slice(0, -1).map(b => b.text);
+        } else {
+            newParagraphs = merged.map(b => b.text);
+        }
 
-        // 更新已处理段落计数
-        this.processedParagraphsCount = parts.length;
-
-        // 更新buffer只包含未完成的部分
         this.buffer = remainingBuffer;
 
         return {
@@ -840,240 +991,11 @@ export class StreamingMarkdownProcessor {
     }
 
     async finalize(): Promise<string[]> {
-        if (!this.buffer) return [];
-        const final = this.buffer.trim();
-        this.buffer = '';
-        this.processedParagraphsCount = 0;
-        return [final];
-    }
-}
-
-
-export class StreamingMarkdownProcessor2 {
-    private processedParagraphsCount = 0;
-    private buffer = '';
-    private inCodeBlock = false;
-    private codeBlockFence = '';
-
-    async processStream(chunk: string): Promise<{
-        newParagraphs: string[];
-        remainingBuffer: string;
-    }> {
-        this.buffer += chunk;
-        const paragraphs = this.extractCompleteParagraphs();
-
-        // 获取新的段落（从上次处理位置开始）
-        const newParagraphs = paragraphs.slice(this.processedParagraphsCount);
-        this.processedParagraphsCount = paragraphs.length;
-
-        return {
-            newParagraphs,
-            remainingBuffer: this.buffer
-        };
-    }
-
-    private extractCompleteParagraphs(): string[] {
-        const lines = this.buffer.split('\n');
-        const paragraphs: string[] = [];
-        let currentParagraph: string[] = [];
-        let i = 0;
-
-        while (i < lines.length) {
-            const line = lines[i];
-            const trimmedLine = line.trim();
-
-            // 检查代码块状态
-            this.updateCodeBlockState(line);
-
-            // 如果在代码块中，直接添加到当前段落
-            if (this.inCodeBlock) {
-                currentParagraph.push(line);
-                i++;
-                continue;
-            }
-
-            // 空行处理
-            if (trimmedLine === '') {
-                if (currentParagraph.length > 0) {
-                    // 检查下一个非空行，决定是否结束当前段落
-                    const nextNonEmptyIndex = this.findNextNonEmptyLine(lines, i);
-
-                    if (nextNonEmptyIndex === -1) {
-                        // 没有更多非空行，保留当前段落在buffer中
-                        break;
-                    }
-
-                    const nextLine = lines[nextNonEmptyIndex].trim();
-
-                    // 如果当前段落是列表，检查下一行是否继续列表
-                    if (this.isListParagraph(currentParagraph) && this.isListItem(nextLine)) {
-                        // 继续列表，添加空行
-                        currentParagraph.push(line);
-                    } else {
-                        // 结束当前段落
-                        paragraphs.push(currentParagraph.join('\n'));
-                        currentParagraph = [];
-                    }
-                } else {
-                    // 连续空行，跳过
-                }
-                i++;
-                continue;
-            }
-
-            // 非空行处理
-            if (currentParagraph.length === 0) {
-                // 开始新段落
-                currentParagraph.push(line);
-            } else {
-                // 检查是否应该继续当前段落
-                if (this.shouldContinueParagraph(currentParagraph, line)) {
-                    currentParagraph.push(line);
-                } else {
-                    // 结束当前段落，开始新段落
-                    paragraphs.push(currentParagraph.join('\n'));
-                    currentParagraph = [line];
-                }
-            }
-            i++;
-        }
-
-        // 更新buffer为剩余内容
-        if (currentParagraph.length > 0) {
-            // 如果还有未完成的段落，更新buffer
-            const processedLines = paragraphs.reduce((count, p) => count + p.split('\n').length, 0);
-            this.buffer = lines.slice(processedLines).join('\n');
-        } else {
-            // 所有内容都已处理完成
-            this.buffer = '';
-        }
-
-        return paragraphs;
-    }
-
-    private updateCodeBlockState(line: string): void {
-        const trimmedLine = line.trim();
-
-        // 检查代码块开始/结束
-        if (trimmedLine.startsWith('```') || trimmedLine.startsWith('~~~')) {
-            if (!this.inCodeBlock) {
-                // 开始代码块
-                this.inCodeBlock = true;
-                this.codeBlockFence = trimmedLine.substring(0, 3);
-            } else if (trimmedLine.startsWith(this.codeBlockFence) && trimmedLine.length >= this.codeBlockFence.length) {
-                // 结束代码块
-                this.inCodeBlock = false;
-                this.codeBlockFence = '';
-            }
-        }
-    }
-
-    private findNextNonEmptyLine(lines: string[], startIndex: number): number {
-        for (let i = startIndex + 1; i < lines.length; i++) {
-            if (lines[i].trim() !== '') {
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    private isListParagraph(paragraph: string[]): boolean {
-        return paragraph.some(line => this.isListItem(line.trim()));
-    }
-
-    private isListItem(line: string): boolean {
-        // 无序列表: -, *, +
-        if (/^[-*+]\s/.test(line)) return true;
-
-        // 有序列表: 1. 2. 等
-        if (/^\d+\.\s/.test(line)) return true;
-
-        // 任务列表: - [ ] 或 - [x]
-        if (/^[-*+]\s*\[[ x]\]\s/.test(line)) return true;
-
-        return false;
-    }
-
-    private shouldContinueParagraph(currentParagraph: string[], newLine: string): boolean {
-        const currentFirstLine = currentParagraph[0].trim();
-        const newLineTrimmed = newLine.trim();
-
-        // 代码块中的内容总是继续
-        if (this.inCodeBlock) return true;
-
-        // 标题不继续（# 开头）
-        if (currentFirstLine.startsWith('#') || newLineTrimmed.startsWith('#')) {
-            return false;
-        }
-
-        // 分隔线不继续
-        if (/^-{3,}$|^\*{3,}$|^_{3,}$/.test(newLineTrimmed)) {
-            return false;
-        }
-
-        // 引用块处理
-        if (currentFirstLine.startsWith('>')) {
-            return newLineTrimmed.startsWith('>') || newLineTrimmed === '';
-        }
-        if (newLineTrimmed.startsWith('>')) {
-            return false;
-        }
-
-        // 列表处理
-        const currentIsListItem = this.isListItem(currentFirstLine);
-        const newIsListItem = this.isListItem(newLineTrimmed);
-
-        if (currentIsListItem || newIsListItem) {
-            // 如果当前或新行是列表项，都继续
-            return true;
-        }
-
-        // 缩进内容（列表项的继续内容）
-        if (currentIsListItem && newLine.startsWith('  ')) {
-            return true;
-        }
-
-        // 表格处理
-        if (currentFirstLine.includes('|') || newLineTrimmed.includes('|')) {
-            return newLineTrimmed.includes('|') || /^[-|:\s]+$/.test(newLineTrimmed);
-        }
-
-        // 普通段落：除非遇到特殊标记，否则继续
-        return !this.isBlockElement(newLineTrimmed);
-    }
-
-    private isBlockElement(line: string): boolean {
-        // 检查是否是块级元素的开始
-        return (
-            line.startsWith('#') ||           // 标题
-            line.startsWith('>') ||           // 引用
-            this.isListItem(line) ||          // 列表
-            line.startsWith('```') ||         // 代码块
-            line.startsWith('~~~') ||         // 代码块
-            /^-{3,}$|^\*{3,}$|^_{3,}$/.test(line) || // 分隔线
-            line.includes('|')                // 表格
-        );
-    }
-
-    async finalize(): Promise<string[]> {
         if (!this.buffer.trim()) return [];
-
-        // 处理剩余内容
+        // 无论代码块是否闭合，剩余内容整体输出，由下游渲染器兜底
         const final = this.buffer.trim();
         this.buffer = '';
-        this.processedParagraphsCount = 0;
-        this.inCodeBlock = false;
-        this.codeBlockFence = '';
-
         return [final];
-    }
-
-    // 重置处理器状态
-    reset(): void {
-        this.buffer = '';
-        this.processedParagraphsCount = 0;
-        this.inCodeBlock = false;
-        this.codeBlockFence = '';
     }
 }
 

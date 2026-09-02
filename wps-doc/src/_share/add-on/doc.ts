@@ -17,6 +17,9 @@ const doc = {
 
 import { runCode as _runCode } from './code';
 
+export { getDocumentStructure } from './doc-read';
+export { setTitleStyle, setParagraphStyle, setTableStyle, setListStyle, setImageStyle } from './doc-style';
+
 /**
  * 获取当前选择的文本的样式配置，或鼠标所在位置的默认样式配置
  */

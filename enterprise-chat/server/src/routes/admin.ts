@@ -1,12 +1,13 @@
 import { FastifyInstance } from 'fastify';
 import { isAdminUser } from '../plugins/auth';
-import Models from '../models/user_models';
-import Providers from '../models/user_providers';
 import Config from '../models/config';
-import { resetModelCache } from '../service/model';
-import OpenAI from 'openai';
 import { registerAdminUserRoutes } from './admin-users';
 import { registerAdminSkillRoutes } from './admin-skills';
+import { registerAdminModelRoutes } from './admin-models';
+import { registerAdminSessionRoutes } from './admin-sessions';
+import { registerAdminAgentRoutes } from './admin-agents';
+import { registerAdminMCPRoutes } from './admin-mcp';
+import { registerAdminFormatPresetRoutes } from './admin-format-presets';
 import { getUsageStats, getUsageLogs } from '../service/usage';
 
 export async function adminRoutes(fastify: FastifyInstance) {
@@ -19,6 +20,11 @@ export async function adminRoutes(fastify: FastifyInstance) {
 
   await registerAdminUserRoutes(fastify);
   await registerAdminSkillRoutes(fastify);
+  await registerAdminModelRoutes(fastify);
+  await registerAdminSessionRoutes(fastify);
+  await registerAdminAgentRoutes(fastify);
+  await registerAdminMCPRoutes(fastify);
+  await registerAdminFormatPresetRoutes(fastify);
 
   // POST /api/admin/check_state
   fastify.post('/check_state', async (request) => {
@@ -36,59 +42,6 @@ export async function adminRoutes(fastify: FastifyInstance) {
   });
 
   fastify.get('/check_state', async () => ({ code: 0, data: '', message: '' }));
-
-  // ── Admin Models ──────────────────────────────────────
-
-  // POST /api/admin/models/get_models
-  fastify.post('/models/get_models', async () => {
-    const list = await Models.findAll();
-    return { code: 0, data: list, message: '' };
-  });
-
-  fastify.get('/models/get_models', async () => ({ code: 0, data: '', message: '' }));
-
-  // POST /api/admin/models/add_model
-  fastify.post('/models/add_model', async (request) => {
-    const body = request.body as any;
-    const { id, model, provider, baseUrl, apiKey } = body;
-
-    if (!model) {
-      return { code: 1, data: null, message: 'model name is required' };
-    }
-
-    let result = null;
-    if (id && typeof id === 'number') {
-      await Models.update({ model, provider, baseUrl, apiKey }, { where: { id } });
-      result = await Models.findByPk(id);
-    } else {
-      [result] = await Models.findOrCreate({
-        where: { provider, email: request.userEmail || '', model, baseUrl, apiKey },
-        defaults: { provider, email: request.userEmail || '', model, baseUrl, apiKey },
-      });
-    }
-
-    return { code: 0, data: result, message: '' };
-  });
-
-  fastify.get('/models/add_model', async () => ({ code: 0, data: '', message: '' }));
-
-  // POST /api/admin/models/remove_model
-  fastify.post('/models/remove_model', async (request) => {
-    const body = request.body as any;
-    const { provider, model } = body;
-
-    if (!model) {
-      return { code: 0, data: '', message: 'id is required' };
-    }
-
-    const deletedRows = await Models.destroy({
-      where: { provider, model },
-    });
-
-    return { code: 0, data: deletedRows, message: 'delete success' };
-  });
-
-  fastify.get('/models/remove_model', async () => ({ code: 0, data: '', message: '' }));
 
   // ── Admin Config ──────────────────────────────────────
 
@@ -125,36 +78,6 @@ export async function adminRoutes(fastify: FastifyInstance) {
       return { code: 1, message: 'Failed to create config' };
     }
   });
-
-  // ── Admin Agents ──────────────────────────────────────
-
-  // POST /api/admin/agents/get_agents
-  fastify.post('/agents/get_agents', async () => {
-    return { code: 0, data: [], message: '' };
-  });
-
-  fastify.get('/agents/get_agents', async () => ({ code: 0, data: '', message: '' }));
-
-  // POST /api/admin/agents/add_agent
-  fastify.post('/agents/add_agent', async () => {
-    return { code: 0, data: null, message: '' };
-  });
-
-  fastify.get('/agents/add_agent', async () => ({ code: 0, data: '', message: '' }));
-
-  // POST /api/admin/agents/remove_agent
-  fastify.post('/agents/remove_agent', async () => {
-    return { code: 0, data: null, message: '' };
-  });
-
-  fastify.get('/agents/remove_agent', async () => ({ code: 0, data: '', message: '' }));
-
-  // POST /api/admin/agents/update_agent
-  fastify.post('/agents/update_agent', async () => {
-    return { code: 0, data: null, message: '' };
-  });
-
-  fastify.get('/agents/update_agent', async () => ({ code: 0, data: '', message: '' }));
 
   // ── Admin Initialize ──────────────────────────────────
 

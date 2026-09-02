@@ -14,7 +14,7 @@ import {
     DialogHeader,
 } from "chat-list/components/ui/dialog";
 import { Badge } from "../ui/badge"
-import { OFFICIAL_URL } from "chat-list/config/urls"
+import { OFFICIAL_URL } from "chat-list/config/site"
 import { openUrl } from "chat-list/utils"
 interface VersionPopupCardProps {
     title: string;

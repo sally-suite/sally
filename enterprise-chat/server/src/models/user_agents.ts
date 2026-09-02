@@ -3,7 +3,7 @@ import sequelize from './db'; // Your Sequelize connection configuration
 
 export class UserAgentModel extends Model {
     public id!: number;
-    public userId: number;
+    public userId: string;
     public agentId: number;
     public role: 'owner' | 'user';
     public createdAt?: Date;
@@ -17,8 +17,9 @@ const UserAgent = sequelize.define<UserAgentModel>('user_agents',
             primaryKey: true,
             autoIncrement: true,
         },
+        // users.id is a UUID (see models/users.ts); keep it consistent here.
         userId: {
-            type: DataTypes.INTEGER,
+            type: DataTypes.STRING,
             allowNull: false,
         },
         agentId: {
@@ -26,7 +27,7 @@ const UserAgent = sequelize.define<UserAgentModel>('user_agents',
             allowNull: false,
         },
         role: {
-            type: DataTypes.ENUM('owner', 'collaborator'),
+            type: DataTypes.ENUM('owner', 'user'),
             allowNull: false,
         },
         createdAt: {
@@ -41,6 +42,15 @@ const UserAgent = sequelize.define<UserAgentModel>('user_agents',
     {
         modelName: "user_agents",
         underscored: true,
+        indexes: [
+            {
+                unique: true,
+                fields: ['user_id', 'agent_id'],
+            },
+            {
+                fields: ['agent_id'],
+            },
+        ],
     }
 );
 

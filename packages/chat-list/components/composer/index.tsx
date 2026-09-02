@@ -10,7 +10,6 @@ import { Composer, ComposerHandle, ComposerProps } from './Composer';
 import { ChatContext } from 'chat-list/store/chatContext';
 import { IconButtonProps } from 'chat-list/components/icon-button';
 // import { speechToText } from 'chat-list/service/message';
-import { MessageSquarePlus } from 'lucide-react';
 import { ToolbarItemProps } from "./Composer/Toolbar";
 import QuickReply from 'chat-list/components/quick-reply';
 // import Icon from '../icon';
@@ -146,18 +145,18 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
 
   const leftActions: IconButtonProps[] = useMemo(() => {
     let leftActions: IconButtonProps[] = rest?.leftActions || [];
-    if (plugin && plugin.action !== plugins[0].action) {
-      leftActions = leftActions?.concat([
-        {
-          icon: plugins[0].icon,
-          title: 'Back to ' + plugins[0].name,
-          onClick: () => {
-            onSend('text', '/');
-            resetList([]);
-          },
-        }
-      ]) || [];
-    }
+    // if (plugin && plugin.action !== plugins[0].action) {
+    //   leftActions = leftActions?.concat([
+    //     {
+    //       icon: plugins[0].icon,
+    //       title: 'Back to ' + plugins[0].name,
+    //       onClick: () => {
+    //         onSend('text', '/');
+    //         resetList([]);
+    //       },
+    //     }
+    //   ]) || [];
+    // }
 
     if (platform == 'google') {
       leftActions = leftActions.concat([

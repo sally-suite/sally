@@ -16,8 +16,11 @@ export const callPrompt = async (code: PromptType, text: string, options: Partia
         throw new Error('Please select text')
     }
     const result = await chat({
-        temperature: 0.8,
         messages: [
+            {
+                role: 'system',
+                content: `Your are professional writing assistant.`
+            },
             {
                 role: 'user',
                 content: prompt

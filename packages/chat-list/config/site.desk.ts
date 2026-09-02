@@ -9,3 +9,7 @@ export const MCP_GATEWAY_URL = process.env.NODE_ENV === 'production'
 export const SHEET_CHAT_API_KEY = '';
 
 export const SHOW_PRIVATE_STATE = false;
+
+export const PYODIDE_URL = `/lib/pyodide/pyodide.js`
+export const FONT_URL =  "";
+export const OFFICIAL_URL = "https://www.sally.bot";

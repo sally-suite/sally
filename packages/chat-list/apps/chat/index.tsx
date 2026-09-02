@@ -30,6 +30,8 @@ import WpsAddinPage from 'chat-list/pages/add-in-wps';
 // import PPTRender from 'chat-list/pages/ppt-render';
 import History from 'chat-list/pages/history';
 import Main from 'chat-list/components/main';
+import AgentStore from 'chat-list/pages/agent-store';
+
 
 const router = createHashRouter(
     [
@@ -61,10 +63,10 @@ const router = createHashRouter(
         //     path: '/ppt-editor',
         //     element: <PPTRender />,
         // },
-        // {
-        //   path: '/agent-store',
-        //   element: <AgentStore />,
-        // }
+        {
+          path: '/agent-store',
+          element: <AgentStore />,
+        },
         {
             path: '/prompt-manage',
             element: <PromptManage />

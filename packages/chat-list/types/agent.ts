@@ -2,6 +2,7 @@
 export interface IAgent {
     id?: number | string;
     type?: string;
+    action?: string;
     avatar: string;
     name: string;
     description: string;
@@ -11,6 +12,7 @@ export interface IAgent {
     agents?: string[];
     visibility?: 'private' | 'public';
     status?: 'active' | 'inactive';
+    isBuiltin?: boolean;
     version?: string;
     dataAsContext?: boolean;
     tags?: string[];

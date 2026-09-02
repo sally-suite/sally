@@ -16,11 +16,22 @@ import {
 import { useTranslation } from 'react-i18next';
 import { languages } from 'chat-list/locales/i18n';
 import useChatState from 'chat-list/hook/useChatState';
+import { useSiteConfig } from 'chat-list/store/siteConfig';
 import { cn } from 'chat-list/lib/utils';
 export default function LanguageSwitch({ className = '' }) {
     const { platform, docType } = useChatState();
+    const { siteConfig } = useSiteConfig();
 
     const { t, i18n } = useTranslation();
+
+    // When the site config does not restrict languages (empty → default) we show
+    // every bundled language. Otherwise only the configured codes are offered,
+    // further limited to those that actually exist in the language pack.
+    const supportedLanguages = siteConfig.supportedLanguages ?? [];
+    const availableLanguages =
+        supportedLanguages.length > 0
+            ? Object.keys(languages).filter((key) => supportedLanguages.includes(key))
+            : Object.keys(languages);
     const onCheckChange = async (lng: string) => {
         i18n.changeLanguage(lng);
         if (platform === 'google') {
@@ -49,7 +60,7 @@ export default function LanguageSwitch({ className = '' }) {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent >
                     {
-                        Object.keys(languages).map((key) => {
+                        availableLanguages.map((key) => {
                             return (
                                 <DropdownMenuCheckboxItem
                                     checked={i18n.resolvedLanguage == key}

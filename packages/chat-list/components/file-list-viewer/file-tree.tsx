@@ -14,6 +14,7 @@ import {
     List,
     ListTree,
     Check,
+    Download,
 } from "lucide-react";
 import Tooltip from 'chat-list/components/tooltip';
 import { cn } from 'chat-list/lib/utils';
@@ -107,6 +108,7 @@ export interface IFileTreeProps {
     isLocalStorage: boolean;
     onDeleteFile?: (path: string, e: React.MouseEvent) => void;
     onOpenFile?: (path: string, e: React.MouseEvent) => void;
+    onDownloadFile?: (path: string, e: React.MouseEvent) => void;
     onToggleSelect?: (path: string) => void;
     onPreviewFile?: (path: string) => void;
     selectedFiles?: Set<string>;
@@ -126,6 +128,7 @@ interface TreeNodeRowProps {
     onToggleSelect: (path: string) => void;
     onDeleteFile: (path: string, e: React.MouseEvent) => void;
     onOpenFile: (path: string, e: React.MouseEvent) => void;
+    onDownloadFile: (path: string, e: React.MouseEvent) => void;
     onPreviewFile?: (path: string) => void;
 }
 
@@ -137,6 +140,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
     onToggleSelect,
     onDeleteFile,
     onOpenFile,
+    onDownloadFile,
     onPreviewFile,
 }) => {
     const { entry, depth, expanded } = item;
@@ -244,6 +248,15 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                     <button
                         onClick={(e) => {
                             e.stopPropagation();
+                            onDownloadFile(entry.path, e);
+                        }}
+                        className="p-1 text-gray-400 dark:text-slate-500 hover:text-primary rounded hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                    >
+                        <Download className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                        onClick={(e) => {
+                            e.stopPropagation();
                             onDeleteFile(entry.path, e);
                         }}
                         className="p-1 text-gray-400 dark:text-slate-500 hover:text-red-500 rounded hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
@@ -259,7 +272,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
 // ─── FileTree ───────────────────────────────────────────
 
 export default function FileTree(props: IFileTreeProps) {
-    const { isLocalStorage, onDeleteFile, onOpenFile, onToggleSelect, onPreviewFile, fileFilter = 'all', searchQuery = '' } = props;
+    const { isLocalStorage, onDeleteFile, onOpenFile, onDownloadFile, onToggleSelect, onPreviewFile, fileFilter = 'all', searchQuery = '' } = props;
     const { t } = useTranslation(['base']);
     const [rootItems, setRootItems] = useState<ITreeNode[]>([]);
     const [loading, setLoading] = useState(false);
@@ -382,6 +395,7 @@ export default function FileTree(props: IFileTreeProps) {
                     onToggleSelect={onToggleSelect || ((_path: string) => { /* no-op */ })}
                     onDeleteFile={onDeleteFile || ((_path: string, _e: React.MouseEvent) => { /* no-op */ })}
                     onOpenFile={onOpenFile || ((_path: string, _e: React.MouseEvent) => { /* no-op */ })}
+                    onDownloadFile={onDownloadFile || ((_path: string, _e: React.MouseEvent) => { /* no-op */ })}
                     onPreviewFile={onPreviewFile}
                 />
                 {item.expanded && item.children.length > 0 && (
@@ -389,7 +403,7 @@ export default function FileTree(props: IFileTreeProps) {
                 )}
             </div>
         ));
-    }, [handleToggle, selectedFiles, isLocalStorage, onToggleSelect, onDeleteFile, onOpenFile]);
+    }, [handleToggle, selectedFiles, isLocalStorage, onToggleSelect, onDeleteFile, onOpenFile, onDownloadFile]);
 
     if (!currentProject) {
         return (

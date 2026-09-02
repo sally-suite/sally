@@ -175,9 +175,6 @@ export default function ToolList() {
 
     return (
         <div className='flex flex-col text-sm'>
-            <p className=' font-semibold text-lg py-1 mb-4'>
-                Hi, I&apos;m Sally, Welcome. 👋
-            </p>
             {/* <h3 className='py-1 text-base flex flex-row items-center'>
                 {t('common.tools')}
                 <Tooltip className='' tip={t('common.inside_tool_tip', 'Select the text in the document and use the following tools.')}>

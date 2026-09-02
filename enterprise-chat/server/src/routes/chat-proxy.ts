@@ -2,6 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { IChatRequest } from '../types/chat';
 import { chatProxy, chatStreamProxy } from '../llm/chat_proxy';
 import { getModelConfig } from '../service/model';
+import { getEffectiveModelParams } from '../service/model-config';
 import { getOpenaiInstance } from '../service/openai';
 import { buildModelOptions } from '../llm/model-config';
 import { buildCorsHeaders } from '../utils/cors';
@@ -58,14 +59,19 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
     const config = await getModelConfig(provider, model);
     const openaiInstance = await getOpenaiInstance(config.apiKey, config.baseUrl);
 
-    // 根据 provider 和 model 构建最终请求参数（处理 enable_thinking、reasoning_effort 等差异）
-    const modelOptions = buildModelOptions(provider, model, {
+    // Merge client-sent params with the admin global config (model_configs).
+    // Priority: locked → admin overrides; otherwise client params win with
+    // max_tokens clamped to the admin cap; built-in defaults as final fallback.
+    const effectiveParams = await getEffectiveModelParams(provider, model, {
       temperature,
       max_tokens,
       enable_thinking,
       reasoning_effort,
     });
 
+    // 根据 provider 和 model 构建最终请求参数（处理 enable_thinking、reasoning_effort 等差异）
+    const modelOptions = buildModelOptions(provider, model, effectiveParams);
+    console.log('modelOptions', modelOptions);
     // tools can not be empty array []
     if (stream) {
       // chatStreamProxy returns a Web API Response with a ReadableStream

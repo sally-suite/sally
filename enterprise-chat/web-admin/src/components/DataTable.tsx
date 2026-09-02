@@ -19,6 +19,7 @@ export interface DataTableProps {
   data: any[];
   loading?: boolean;
   emptyText?: string;
+  onRowClick?: (row: any) => void;
 }
 
 export default function DataTable({
@@ -26,6 +27,7 @@ export default function DataTable({
   data,
   loading = false,
   emptyText = '暂无数据',
+  onRowClick,
 }: DataTableProps) {
   return (
     <div className="rounded-md border">
@@ -52,7 +54,11 @@ export default function DataTable({
             </TableRow>
           ) : (
             data.map((row, i) => (
-              <TableRow key={(row as any).id ?? i}>
+              <TableRow
+                key={(row as any).id ?? i}
+                onClick={onRowClick ? () => onRowClick(row) : undefined}
+                className={onRowClick ? 'cursor-pointer' : undefined}
+              >
                 {columns.map((c) => (
                   <TableCell key={c.key}>
                     {c.render ? c.render(row) : (row as any)[c.key] ?? '-'}

@@ -6,6 +6,8 @@
  * which is what the Docker image runs (node dist/app.js).
  *
  * Native modules (pg) are marked external and must remain in node_modules.
+ * pdfjs-dist is also external: it is a pure ESM package loaded via a runtime
+ * dynamic import() (see src/routes/pandoc.ts) and cannot be bundled here.
  *
  * Usage: node build-bundle.mjs
  */
@@ -24,6 +26,14 @@ const nativeModules = [
   'pg',
   'pg-native',
   'pg-hstore',
+];
+
+// pdfjs-dist is a pure ESM package loaded at runtime via a
+// Function-wrapped dynamic import() in pandoc.ts. esbuild cannot bundle it
+// into the CommonJS output, so keep it external and ship it in node_modules.
+const externalModules = [
+  ...nativeModules,
+  'pdfjs-dist',
 ];
 
 async function bundle() {
@@ -46,8 +56,8 @@ async function bundle() {
     sourcemap: false,
     minify: true,
     treeShaking: true,
-    // Keep native modules as external - they need their .node binaries
-    external: nativeModules,
+    // Keep native modules + pdfjs-dist as external - they cannot be bundled
+    external: externalModules,
     logLevel: 'info',
   });
 
@@ -63,9 +73,9 @@ require('./bundle');
 
   console.log('\n✅ Bundle complete!');
 
-  // Report native modules needed at runtime
-  console.log('\n📋 Native modules needed at runtime:');
-  for (const mod of nativeModules) {
+  // Report external modules needed at runtime
+  console.log('\n📋 External modules needed at runtime:');
+  for (const mod of externalModules) {
     const modPath = path.join(__dirname, 'node_modules', mod);
     if (fs.existsSync(modPath)) {
       console.log(`   - ${mod}: (installed)`);

@@ -15,7 +15,7 @@ import 'chat-list/assets/css/editor.less';
 import 'chat-list/assets/css/markdown.less';
 
 import CreateAgent from 'chat-list/pages/create-agent';
-// import AgentStore from 'chat-list/pages/agent-store';
+import AgentStore from 'chat-list/pages/agent-store';
 import Chat from 'chat-list/pages/chat';
 import 'chat-list/locales/i18n';
 import PythonEditor from 'chat-list/pages/python-editor';
@@ -73,10 +73,10 @@ const router = createMemoryRouter(
       path: '/:agent/*',
       element: <ChatList />
     },
-    // {
-    //   path: '/agent-store',
-    //   element: <AgentStore />,
-    // }
+    {
+      path: '/agent-store',
+      element: <AgentStore />,
+    }
   ],
   {
     basename: '/',

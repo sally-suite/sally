@@ -33,7 +33,7 @@ export default function Avatar(props: IAvatarProps) {
 
     // if icon is image link or data:image or ext is png/jpeg/jpg
     if (typeof icon === 'string' && (icon.startsWith('http') || icon.startsWith('data:image') || icon.match(/\.(png|jpeg|jpg)$/i))) {
-        avatar = <img src={icon} alt={props.alt} className={props.className} style={iconStyle} />;
+        avatar = <img src={icon} alt={props.alt} className={cn(props.className)} style={iconStyle} />;
     }
 
     // if icon is lucide-react icon , lucide-react icon is object with displayName

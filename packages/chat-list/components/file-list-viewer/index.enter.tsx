@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { FolderOpen } from "lucide-react";
+import { FolderOpen,Trash2 } from "lucide-react";
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { getProjectFileService, FileEntry } from 'chat-list/service/file';
@@ -10,6 +10,7 @@ import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import api from '@api/index';
 import FileList, { FileListHeader } from './file-list';
 import FileTree from './file-tree';
+import { Button } from 'chat-list/components/ui/button';
 
 type FileCategory = 'all' | 'image' | 'code' | 'excel' | 'word' | 'pdf';
 type ViewMode = 'list' | 'tree';
@@ -247,6 +248,30 @@ export default function FileListViewer(props: IFileListViewerProps) {
         });
     };
 
+    const handleBatchDelete = () => {
+        const service = getProjectFileService();
+        if (!service || selectedFiles.size === 0) return;
+
+        const count = selectedFiles.size;
+        showAlert({
+            title: t('common.delete_files', 'Delete Files'),
+            description: t('common.confirm_delete_multiple', 'Are you sure you want to delete {{count}} selected files?', { count }),
+            confirmText: t('common.delete', 'Delete'),
+            cancelText: t('common.cancel', 'Cancel'),
+            onConfirm: async () => {
+                try {
+                    const paths = Array.from(selectedFiles);
+                    await Promise.all(paths.map(p => service.deleteFile(p)));
+                    setSelectedFiles(new Set());
+                    removeDataContextItemByType?.('file');
+                    await loadFiles();
+                } catch (error) {
+                    console.error('Failed to batch delete files:', error);
+                }
+            },
+        });
+    };
+
     const handleOpenFile = async (path: string, e: React.MouseEvent) => {
         console.log('handleOpenFile')
         e.stopPropagation();
@@ -262,6 +287,35 @@ export default function FileListViewer(props: IFileListViewerProps) {
             showAlert({
                 title: t('common.open_file_failed', 'Open File Failed'),
                 description: t('common.open_file_failed_desc', 'Unable to open this file with the system default application.'),
+                confirmText: t('common.got_it', 'Got it'),
+            });
+        }
+    };
+
+    const handleDownloadFile = async (path: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        const service = getProjectFileService();
+        if (!service) return;
+
+        try {
+            // Read the file content as a Blob via the file service API
+            const blob = await service.readBlob(path);
+            const fileName = path.split('/').pop() || path;
+
+            // Create an object URL and simulate a download link click
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error('Failed to download file:', error);
+            showAlert({
+                title: t('common.download_file_failed', 'Download File Failed'),
+                description: t('common.download_file_failed_desc', 'Unable to download this file.'),
                 confirmText: t('common.got_it', 'Got it'),
             });
         }
@@ -351,6 +405,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                 onToggleSelect={toggleFileSelection}
                                 onDeleteFile={handleDeleteFile}
                                 onOpenFile={handleOpenFile}
+                                onDownloadFile={handleDownloadFile}
                             />
                         ) : (
                             <FileTree
@@ -361,6 +416,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                 onToggleSelect={toggleFileSelection}
                                 onDeleteFile={handleDeleteFile}
                                 onOpenFile={handleOpenFile}
+                                onDownloadFile={handleDownloadFile}
                                 viewMode={viewMode}
                                 onToggleViewMode={() => setViewMode(m => m === 'list' ? 'tree' : 'list')}
                             />
@@ -374,18 +430,23 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                 {t('common.selected_count', 'Selected {{count}} files', { count: selectedFiles.size })}
                             </div>
                             <div className="flex gap-2">
-                                <button
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="flex-1 h-8"
                                     onClick={() => setSelectedFiles(new Set())}
-                                    className="flex-1 px-3 py-1.5 text-xs font-medium rounded-md border border-gray-300 dark:border-slate-700 text-gray-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
                                 >
-                                    {t('common.clear', 'Clear')}
-                                </button>
-                                {/* <button
+                                    {t('common.cancel', 'Cancel')}
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="shrink-0 h-8 w-8 p-0 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
                                     onClick={() => handleBatchDelete()}
-                                    className="flex-1 px-3 py-1.5 text-xs font-medium rounded-md border border-transparent bg-red-600 text-white hover:bg-red-700 transition-colors"
+                                    title={t('common.delete_selected', 'Delete') + ` (${selectedFiles.size})`}
                                 >
-                                    {t('common.delete_selected', 'Delete')} ({selectedFiles.size})
-                                </button> */}
+                                    <Trash2 className="h-4 w-4" />
+                                </Button>
                             </div>
                         </div>
                     )}

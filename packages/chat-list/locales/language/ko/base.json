@@ -86,6 +86,8 @@
   "common.edit": "편집",
   "common.edit_data": "범위 데이터 편집",
   "common.enable_thinking_description": "모델의 사고 능력을 활성화합니다(지원되는 경우).",
+  "common.config_locked_by_admin": "이 설정은 관리자에 의해 잠겨 있습니다.",
+  "common.reasoning_effort_description": "사고가 활성화된 경우 추론 깊이를 제어합니다. 사고 토글이 켜져 있을 때만 적용됩니다.",
   "common.enable_thinking_label": "사고 활성화",
   "common.error": "오류",
   "common.error_occurred": "오류가 발생했습니다.",

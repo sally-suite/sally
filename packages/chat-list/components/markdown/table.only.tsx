@@ -290,17 +290,17 @@ export default React.memo(function Table({
     // This assumes htmlToMarkdown or the insertion process respects the inline styles we've applied
 
     // @ts-ignore
-    //const preset: any = TABLE_PRESETS[selectedStyle] || TABLE_PRESETS.THREE_LINE;
-    const mark = table.current.outerHTML;//htmlToMarkdown(table.current.outerHTML);
+    const preset: any = TABLE_PRESETS[selectedStyle] || TABLE_PRESETS.THREE_LINE;
+    const mark = htmlToMarkdown(table.current.outerHTML);
     //const style = wordStyleConfig || getStyleConfig(i18n.resolvedLanguage || 'es-US');
     await docApi.insertText(mark, {
-      type: 'html',
-      // style: {
-      //   table: {
-      //     theme: selectedStyle,
-      //     config: preset
-      //   }
-      // }
+      type: 'markdown',
+      style: {
+        table: {
+          theme: selectedStyle,
+          config: preset
+        }
+      }
     });
   };
   const onNewsheet = async () => {

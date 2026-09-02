@@ -86,6 +86,8 @@
   "common.edit": "Chỉnh sửa",
   "common.edit_data": "Chỉnh sửa Dữ liệu Phạm vi",
   "common.enable_thinking_description": "Bật khả năng suy luận của mô hình (nếu được hỗ trợ).",
+  "common.config_locked_by_admin": "Cấu hình này bị quản trị viên khóa.",
+  "common.reasoning_effort_description": "Kiểm soát độ sâu suy luận khi bật suy nghĩ. Chỉ áp dụng khi công tắc Suy nghĩ đang bật.",
   "common.enable_thinking_label": "Bật Suy luận",
   "common.error": "Lỗi",
   "common.error_occurred": "Đã xảy ra lỗi.",

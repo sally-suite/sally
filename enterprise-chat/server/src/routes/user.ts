@@ -1,9 +1,26 @@
 import { FastifyInstance } from 'fastify';
 import fs from 'fs/promises';
 import path from 'path';
-import matter from 'gray-matter';
+import { Op } from 'sequelize';
 import UserSkill from '../models/user_skills';
-import { MEMORIES_DIR, SKILLS_DIR } from '../constants/paths';
+import User from '../models/users';
+import { MEMORIES_DIR } from '../constants/paths';
+
+/**
+ * Collect the emails of all admin users. Admin-created skills (see
+ * admin-skills.ts) are marked with the creating admin's email and are meant to
+ * be shared across the site, so they must be visible to every user.
+ * Returns an empty array on any failure to keep the user endpoint resilient.
+ */
+async function getAdminEmails(): Promise<string[]> {
+  try {
+    const admins = await User.findAll({ where: { isAdmin: true }, attributes: ['email'] });
+    return (admins as any[]).map((u) => u.email).filter(Boolean);
+  } catch (err) {
+    console.error('Failed to load admin emails for shared skills:', err);
+    return [];
+  }
+}
 
 interface MemoryInfo {
   name: string;
@@ -184,50 +201,19 @@ export async function userRoutes(fastify: FastifyInstance) {
     const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
 
-    let skillDirs: string[];
-    try { skillDirs = await fs.readdir(SKILLS_DIR); } catch { return { code: 0, data: [], message: '' }; }
-
-    const skills: any[] = [];
-    for (const dirName of skillDirs) {
-      const skillDirPath = path.join(SKILLS_DIR, dirName);
-      let isDir: boolean;
-      try { isDir = (await fs.stat(skillDirPath)).isDirectory(); } catch { continue; }
-      if (!isDir) continue;
-
-      const skillMdPath = path.join(skillDirPath, 'SKILL.md');
-      let stat: any;
-      try { stat = await fs.stat(skillMdPath); } catch { continue; }
-      let content: string;
-      try { content = await fs.readFile(skillMdPath, 'utf-8'); } catch { continue; }
-
-      const { data, content: instruction } = matter(content);
-      if (!data.name || !data.description) continue;
-
-      let hasScripts = false, hasReferences = false, hasAssets = false;
-      try {
-        const entries = await fs.readdir(skillDirPath, { withFileTypes: true });
-        hasScripts = entries.some((e: any) => e.isDirectory() && e.name === 'scripts');
-        hasReferences = entries.some((e: any) => e.isDirectory() && e.name === 'references');
-        hasAssets = entries.some((e: any) => e.isDirectory() && e.name === 'assets');
-      } catch { /* ignore */ }
-
-      skills.push({
-        name: dirName,
-        description: data.description,
-        type: data.type,
-        displayName: data.displayName || data.name,
-        instruction: instruction.trim() || undefined,
-        hasScripts, hasReferences, hasAssets,
-        createdAt: stat.birthtime.toISOString(),
-        updatedAt: stat.mtime.toISOString(),
-      });
+    // Visible skills: the current user's own skills, plus admin-created
+    // (shared) skills which are meant to be available across the site.
+    const ors: any[] = [{ email }];
+    const adminEmails = await getAdminEmails();
+    if (adminEmails.length > 0) {
+      ors.push({ email: { [Op.in]: adminEmails } });
     }
 
-    skills.sort((a, b) => {
-      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-      return dateB - dateA;
+    const skills = await UserSkill.findAll({
+      where: { [Op.or]: ors },
+      order: [['createdAt', 'DESC']],
     });
+
     return { code: 0, data: skills, message: '' };
   });
 
@@ -242,11 +228,10 @@ export async function userRoutes(fastify: FastifyInstance) {
     if (name.includes('/') || name.includes('\\') || name === '..' || name === '.') {
       return reply.code(400).send({ code: 400, data: null, message: 'Invalid skill name' });
     }
-    const skillDirPath = path.join(SKILLS_DIR, name);
-    try { await fs.rm(skillDirPath, { recursive: true, force: false }); } catch (err: any) {
-      if (err.code === 'ENOENT') return { code: 404, data: 0, message: 'Skill not found' };
-      throw err;
-    }
+    // Only allow removing a skill that belongs to the current user (admin
+    // shared skills are managed through the /api/admin/skills/* routes).
+    const deleted = await UserSkill.destroy({ where: { name, email } });
+    if (deleted === 0) return { code: 404, data: 0, message: 'Skill not found' };
     return { code: 0, data: 1, message: 'delete success' };
   });
 

@@ -95,22 +95,31 @@ export class WordApiService {
         skipTables: true, // 是否跳过表格
       })
 
-      const style = preset.elements.title as TextElementStyle
-      await docApi.setTitleStyle(documentData.title, {
-        level: 0,
-        fontSize: style.fontSize,
-        lineSpacing: style.lineHeight,
-        fontFamily: style.fontFamily,
-        spacingBefore: style.spacingBefore,
-        spacingAfter: style.spacingAfter,
-        fontWeight: style.fontWeight,
-        color: style.color,
-        textAlignment: style.textAlignment ?? 'center',
-      })
+      // documentData.title 可能为空（分析失败 / parseTitle 未解析到）：
+      // setTitleStyle 对空文本不会做任何操作，这里直接跳过调用更清晰。
+      const titleItems: any[] = [];
+      if (documentData.title && String(documentData.title).trim()) {
+        const style = preset.elements.title as TextElementStyle
+        titleItems.push({
+          text: documentData.title,
+          level: 0,
+          fontSize: style.fontSize,
+          lineSpacing: style.lineHeight,
+          fontFamily: style.fontFamily,
+          spacingBefore: style.spacingBefore,
+          spacingAfter: style.spacingAfter,
+          fontWeight: style.fontWeight,
+          color: style.color,
+          textAlignment: style.textAlignment ?? 'center',
+        })
+      }
 
       for (const header of documentData.headings) {
+        // 标题文字为空时跳过，避免误匹配
+        if (!header || !header.text || !String(header.text).trim()) continue;
         const style = (preset.elements as any)[`H${header.level}`] as TextElementStyle
-        await docApi.setTitleStyle(header.text, {
+        titleItems.push({
+          text: header.text,
           level: header.level,
           fontSize: style.fontSize,
           lineSpacing: style.lineHeight,
@@ -121,6 +130,22 @@ export class WordApiService {
           color: style.color,
           textAlignment: style.textAlignment
         })
+      }
+
+      // 批量设置标题样式：一次文档遍历处理所有标题（含编号保护——已是目标标题样式时
+      // 跳过样式赋值以保留自动编号）；当前平台 docApi 不支持时回退到逐个设置。
+      if (titleItems.length > 0 && typeof (docApi as any).setTitlesStyle === 'function') {
+        const titleResults = await (docApi as any).setTitlesStyle(titleItems)
+        const failed = (titleResults || []).filter((r: any) => !r.success || r.matchCount === 0)
+        if (failed.length > 0) {
+          console.warn('[ai-format] 批量设置标题部分未匹配:', failed.map((r: any) => r.text))
+        }
+      } else {
+        // 兜底：逐个设置（setTitleStyle 自身也带编号保护）
+        for (const item of titleItems) {
+          const { text, level, ...style } = item
+          await docApi.setTitleStyle(text, style)
+        }
       }
 
       // const listStyle: any = preset.elements.list || {

@@ -1,6 +1,7 @@
 import React from 'react';
 import Icon from 'chat-list/components/icon';
 import useUserState from 'chat-list/hook/useUserState';
+import { useSiteConfig } from 'chat-list/store/siteConfig';
 import { Plus } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
 import { IChatPlugin } from 'chat-list/types/plugin';
@@ -8,12 +9,12 @@ import Avatar from '../avatars';
 import { cn } from 'chat-list/lib/utils';
 import { useNavigate } from 'react-router-dom';
 import Tooltip from 'chat-list/components/tooltip';
-import { OFFICIAL_URL } from 'chat-list/config/urls';
 
 const LeftNavigation = () => {
     const { user } = useUserState();
     console.log(user)
     const { plugins, plugin, setPlugin, resetList, messages, setMode, } = useChatState();
+    const { siteConfig } = useSiteConfig();
     const navigate = useNavigate();
 
     const onSelect = (plg: IChatPlugin) => {
@@ -39,14 +40,33 @@ const LeftNavigation = () => {
     return (
         <div className="flex flex-col h-full overflow-y-auto w-10 dark:bg-gray-900 dark:text-gray-300">
             <div className="flex flex-row justify-center items-center w-full h-10 ">
-                <a href="https://www.sally.bot/" target='_blank' rel="noreferrer">
-                    <Icon
-                        name="logo"
-                        style={{
-                            height: 20,
-                            width: 20,
-                        }}
-                    />
+                <a
+                    href={siteConfig.domainName || 'https://www.sally.bot/'}
+                    target='_blank'
+                    rel="noreferrer"
+                    title={siteConfig.siteName && siteConfig.domainName ? siteConfig.siteName : undefined}
+                >
+                    {
+                        siteConfig.siteLogo ? (
+                            <img
+                                src={siteConfig.siteLogo}
+                                alt="logo"
+                                style={{
+                                    height: 20,
+                                    width: 20,
+                                    objectFit: 'contain',
+                                }}
+                            />
+                        ) : (
+                            <Icon
+                                name="logo"
+                                style={{
+                                    height: 20,
+                                    width: 20,
+                                }}
+                            />
+                        )
+                    }
                 </a>
 
                 {/* <div className=" flex flex-row items-center justify-center cursor-pointer h-14" onClick={back}>
@@ -86,13 +106,13 @@ const LeftNavigation = () => {
                     <Avatar icon={Plus} height={20} width={20} />
                 </div>
             </div>
-            <div className="flex items-center justify-center py-1 border-t dark:border-gray-700 whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer " >
+            {/* <div className="flex items-center justify-center py-1 border-t dark:border-gray-700 whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer " >
                 <div title={user?.email} className="h-6 w-6 rounded-full flex shrink-0 justify-center items-center border dark:border-gray-600 bg-gray-200 dark:bg-gray-700 text-sm dark:text-gray-300"  >
                     <a target='_blank' href={`${OFFICIAL_URL}/profile`} rel="noreferrer">
                         {user?.email?.charAt(0).toUpperCase() || ''}
                     </a>
                 </div>
-            </div>
+            </div> */}
         </div>
     );
 };

@@ -5,7 +5,7 @@ import sheetApi from '@api/sheet';
 import { getValues } from 'chat-list/service/sheet';
 import image from 'chat-list/utils/image';
 import { getLocalStore, setLocalStore } from "chat-list/local/local";
-import { PYODIDE_URL, FONT_URL } from "chat-list/config/urls";
+import { PYODIDE_URL, FONT_URL } from "chat-list/config/site";
 
 export const createXlsxFile = async (sheetName?: string) => {
     const sheetInfo = await sheetApi.getSheetInfo();

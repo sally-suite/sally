@@ -21,6 +21,7 @@ export interface UserInfo {
 declare module 'fastify' {
   interface FastifyRequest {
     userEmail: string;
+    userId: string;
     userVersion: string;
     isAdmin: boolean;
   }
@@ -36,6 +37,8 @@ const PUBLIC_API_PREFIXES = [
   '/api/auth/',
   '/api/version',
   '/api/server-config',
+  // Public, read-only site config (site_name/logo/dark mode/languages/registration).
+  '/api/site/',
 ];
 
 async function authPlugin(fastify: FastifyInstance) {
@@ -54,6 +57,7 @@ async function authPlugin(fastify: FastifyInstance) {
 
   // Decorate request with legacy properties
   fastify.decorateRequest('userEmail', '');
+  fastify.decorateRequest('userId', '');
   fastify.decorateRequest('userVersion', '');
   fastify.decorateRequest('isAdmin', false);
 
@@ -89,6 +93,7 @@ async function authPlugin(fastify: FastifyInstance) {
     try {
       const decoded = await request.jwtVerify<{
         email?: string;
+        userId?: string;
         version?: string;
         isAdmin?: boolean;
       }>();
@@ -96,8 +101,9 @@ async function authPlugin(fastify: FastifyInstance) {
       const version = decoded.version || 'basic';
       const isAdmin = !!decoded.isAdmin;
 
-      (request as any).user = { email, version, isAdmin };
+      (request as any).user = { email, userId: decoded.userId, version, isAdmin };
       request.userEmail = email;
+      request.userId = decoded.userId || '';
       request.userVersion = version;
       request.isAdmin = isAdmin;
     } catch (err) {

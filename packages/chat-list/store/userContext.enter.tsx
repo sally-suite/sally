@@ -5,6 +5,8 @@ import { IUserContextState, IUserState } from 'chat-list/types/user';
 import { getLicenseConfig, setLicenseConfig, getToken, setToken } from 'chat-list/local/local';
 import { login } from 'chat-list/service/auth';
 import EricPromo from 'chat-list/components/eric-promo';
+import Loading from 'chat-list/components/loading';
+import { cn } from 'chat-list/lib/utils';
 
 const UserContext = createContext<IUserContextState>(null);
 
@@ -149,7 +151,12 @@ const UserProvider = ({ children }: any) => {
 
 
   if (!user) {
-    return null;
+    // Avoid a blank screen while auth state is being restored.
+    return (
+      <div className={cn('flex fixed flex-col h-screen top-0 bottom-0 right-0 left-0 z-50 bg-white dark:bg-black items-center justify-center')}>
+        <Loading />
+      </div>
+    )
   }
 
   return (

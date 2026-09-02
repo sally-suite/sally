@@ -19,7 +19,7 @@ export { getSelectedText, deselect, getSelectedImageInfo, getDocumentContent, ge
 // 编辑
 export { registSelectEvent, runScript, moveCursor, removeLineBreaks, replaceTextAndComment, openDialog, showSidePanel } from './doc-edit';
 // 样式
-export { setTitleStyle, setParagraphStyle, setTableStyle, setListStyle, setImageStyle, getCurrentCursorStyle } from './doc-style';
+export { setTitleStyle, setTitlesStyle, setParagraphStyle, setTableStyle, setListStyle, setImageStyle, getCurrentCursorStyle } from './doc-style';
 // 评论
 export { getComments, replyToComments, deleteComments, addComment } from './doc-review';
 // 参考文献

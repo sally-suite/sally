@@ -1,19 +1,18 @@
 import { Moon, Sun } from "lucide-react"
 import React from 'react'
-import { Button } from "chat-list/components/ui/button"
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from "chat-list/components/ui/dropdown-menu"
 import { useTheme } from "chat-list/components/theme-provider"
+import { useSiteConfig } from "chat-list/store/siteConfig"
 
 export function ModeToggle() {
     const { setTheme, theme } = useTheme()
+    const { siteConfig } = useSiteConfig();
+
+    if (!siteConfig.enableDark) {
+        return null;
+    }
 
     return (
-            <div className="group w-auto border-none px-1 py-3 cursor-pointer hover:text-primary transition-colors">
+        <div className="group w-auto border-none px-1 py-3 cursor-pointer hover:text-primary transition-colors">
             {
                 theme == 'dark' && (
                     <Sun

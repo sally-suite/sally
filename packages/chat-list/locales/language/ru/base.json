@@ -86,6 +86,8 @@
   "common.edit": "Редактировать",
   "common.edit_data": "Редактировать данные диапазона",
   "common.enable_thinking_description": "Включить способность модели к мышлению (если поддерживается).",
+  "common.config_locked_by_admin": "Эта конфигурация заблокирована администратором.",
+  "common.reasoning_effort_description": "Управляет глубиной рассуждений, когда включено мышление. Применяется только при включённом переключателе мышления.",
   "common.enable_thinking_label": "Включить мышление",
   "common.error": "Ошибка",
   "common.error_occurred": "Произошла ошибка.",

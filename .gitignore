@@ -68,6 +68,7 @@ web_modules/
 
 # Output of 'npm pack'
 *.tgz
+*.tar.gz
 
 # Yarn Integrity file
 .yarn-integrity
@@ -143,6 +144,15 @@ license*.txt
 desk-chat/pack/**/*.dmg
 desk-chat/pack/**/*.iso
 desk-chat/pack/**/*.zip
+
+enterprise-chat/server/public/only-chat/*
+enterprise-chat/server/public/doc-chat/*
+enterprise-chat/server/public/office-chat/*
+enterprise-chat/server/public/outlook-chat/*
+enterprise-chat/server/public/wps-doc/*
+enterprise-chat/server/public/wps-sheet/*
+enterprise-chat/server/public/wps-slide/*
+enterprise-chat/server/public/admin/**/*
 
 .github/
 .vscode/

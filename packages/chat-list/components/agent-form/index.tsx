@@ -25,6 +25,8 @@ import preview from 'chat-list/assets/img/preview.png';
 import { DocType } from 'chat-list/types/plugin';
 import { useTranslation } from 'react-i18next';
 import i18n from 'chat-list/locales/i18n';
+import { useSiteConfig } from 'chat-list/store/siteConfig';
+
 // import PpromptSelect, { IPrompts } from 'chat-list/components/prompt-select';
 // import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 // 更新表单的 schema 以匹配你的数据模型
@@ -67,6 +69,7 @@ export default function AgenForm(props: IAgentFormProps) {
     const { docType, className, value, onSubmit, onChange } = props;
     const { t } = useTranslation(['agent', 'base']);
     const { tools } = useChatState();
+    const { siteConfig } = useSiteConfig();
 
     const formSchema = useMemo(() => {
         const schema = z.object({
@@ -247,7 +250,7 @@ export default function AgenForm(props: IAgentFormProps) {
                                         <FormDescription className=' whitespace-normal break-all'>
                                             {tools?.length > 0 && t('tools.description', '')}
                                             {tools?.length === 0 && t('tools.description.not_available', '')}
-                                            <a href='https://forms.gle/RZjHvJrqE2SsANHz9' target='_blank' className='cursor-pointer text-blue-500' rel="noreferrer">{t('tools.new_tool_rquest', '')}</a>
+                                            <a href={siteConfig.contactEmail||'sally-suite@hotmail.com'} target='_blank' className='cursor-pointer text-blue-500' rel="noreferrer">{t('tools.new_tool_rquest', '')}</a>
                                         </FormDescription>
                                     </FormItem>
                                 );

@@ -1,9 +1,16 @@
 import { useEffect, useState, useCallback } from 'react';
 import { toast } from 'sonner';
+import { Area, AreaChart, CartesianGrid, Line, XAxis, YAxis } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import PageHeader from '@/components/PageHeader';
 import DataTable, { type ColumnDef } from '@/components/DataTable';
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from '@/components/ui/chart';
 import { fetchUsage, fetchUsageLogs } from '@/api/admin';
 import type { UsageStats, UsageLogRow } from '@/types';
 
@@ -12,6 +19,12 @@ const RANGE_OPTIONS = [
   { label: '近 30 天', value: 30 },
   { label: '近 90 天', value: 90 },
 ];
+
+const chartConfig = {
+  tokens: { label: 'Tokens', color: 'var(--chart-1)' },
+  calls: { label: '调用次数', color: 'var(--chart-2)' },
+} satisfies ChartConfig;
+
 
 function formatNumber(n: number): string {
   if (n >= 1000000) return (n / 1000000).toFixed(2) + 'M';
@@ -43,9 +56,6 @@ export default function Usage() {
   }, [days, load]);
 
   const totals = stats?.totals;
-  const maxTrendTokens = stats?.trend.length
-    ? Math.max(...stats.trend.map((t) => t.tokens), 1)
-    : 1;
 
   const logColumns: ColumnDef[] = [
     {
@@ -117,23 +127,55 @@ export default function Usage() {
               {!stats?.trend || stats.trend.length === 0 ? (
                 <p className="py-8 text-center text-sm text-muted-foreground">暂无数据</p>
               ) : (
-                <div className="flex h-40 items-end gap-1">
-                  {stats.trend.map((t) => (
-                    <div
-                      key={t.day}
-                      className="flex flex-1 flex-col items-center justify-end gap-1"
-                      title={`${t.day}: ${t.tokens} tokens, ${t.calls} calls`}
-                    >
-                      <div
-                        className="w-full rounded-t bg-primary/70 hover:bg-primary"
-                        style={{ height: `${Math.max((t.tokens / maxTrendTokens) * 100, 1)}%` }}
-                      />
-                      <span className="hidden text-[10px] text-muted-foreground sm:block">
-                        {new Date(t.day).getDate()}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                <ChartContainer config={chartConfig} className="h-80 w-full">
+                  <AreaChart data={stats.trend} margin={{ left: 4, right: 12, top: 8 }}>
+                    <defs>
+                      <linearGradient id="fillTokens" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="var(--color-tokens)" stopOpacity={0.5} />
+                        <stop offset="95%" stopColor="var(--color-tokens)" stopOpacity={0.05} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid vertical={false} />
+                    <XAxis
+                      dataKey="day"
+                      tickLine={false}
+                      axisLine={false}
+                      tickMargin={8}
+                      minTickGap={32}
+                      tickFormatter={(value) => {
+                        const d = new Date(value);
+                        return Number.isNaN(d.getTime()) ? String(value) : `${d.getMonth() + 1}/${d.getDate()}`;
+                      }}
+                    />
+                    <YAxis hide />
+                    <ChartTooltip
+                      cursor={false}
+                      content={
+                        <ChartTooltipContent
+                          labelFormatter={(value) => {
+                            const d = new Date(String(value));
+                            return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString();
+                          }}
+                        />
+                      }
+                    />
+                    <Area
+                      dataKey="tokens"
+                      type="natural"
+                      stroke="var(--color-tokens)"
+                      strokeWidth={2}
+                      fill="url(#fillTokens)"
+                    />
+                    <Line
+                      dataKey="calls"
+                      type="natural"
+                      stroke="var(--color-calls)"
+                      strokeWidth={1.5}
+                      strokeDasharray="4 4"
+                      dot={false}
+                    />
+                  </AreaChart>
+                </ChartContainer>
               )}
             </CardContent>
           </Card>

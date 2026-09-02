@@ -109,7 +109,7 @@ function buildToolbarMenu(): any {
                     ...writingItems,
                     ...reviewItems,
                     ...transformItems,
-                    helpItem,
+                    // helpItem,
                 ],
             },
         ],
