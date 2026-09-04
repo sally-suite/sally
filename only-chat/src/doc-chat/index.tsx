@@ -147,6 +147,11 @@ const contextMenuIds: string[] = [...writingItems, ...reviewItems, ...transformI
 
 let sidebarWindow: any = null;
 
+// Host-editor user info captured in plugin.init, appended to the sidebar panel
+// URL so the panel can auto-login even when it runs on another origin and
+// cannot read the plugin's localStorage.
+let pluginUser: any = null;
+
 function openSidebar(url: string) {
     const Asc: any = (window as any).Asc;
     if (!Asc || typeof Asc.PluginWindow !== "function") {
@@ -165,9 +170,21 @@ function openSidebar(url: string) {
         return;
     }
 
+    // Append the plugin-provided user info (used by the panel's SSO
+    // auto-login as a fallback when localStorage is not shared cross-origin).
     const baseUrl = "http://localhost:3001/doc-chat"; // "https://www.sally.bot/only-chat";
+    let targetUrl = `${baseUrl}/${url.replace(/^\/+/, "")}`;
+    if (pluginUser && pluginUser.id) {
+        try {
+            const sep = targetUrl.includes('?') ? '&' : '?';
+            targetUrl += `${sep}sallySsoUser=${encodeURIComponent(JSON.stringify(pluginUser))}`;
+        } catch (e) {
+            // eslint-disable-next-line no-console
+            console.error("[Sally] serialize plugin user failed:", e);
+        }
+    }
     const variation = {
-        url: `${baseUrl}/${url.replace(/^\/+/, "")}`,
+        url: targetUrl,
         description: "Sally",
         type: "panelRight", // "window" | "panel" | "panelRight"
         EditorsSupport: ["word", "cell", "slide"],
@@ -223,8 +240,11 @@ function handleMenuAction(id: string) {
         window.Asc.plugin.init = function (args) {
 
             if(args.user){
-                console.log('[only-office]',args.user)
+                console.log('[only-office]',args)
+                // Keep for the panel URL fallback (see openSidebar) as well.
+                pluginUser = args.user;
                 setLocalStore('user-info',args.user);
+                setLocalStore('doc-id',args.docid);
             }
             // 插件(重新)加载即视为无执行中任务，清掉可能因刷新/中断而残留的执行锁，
             // 否则后续菜单操作会被 debounce 误判为"正在执行"而全部拦截。

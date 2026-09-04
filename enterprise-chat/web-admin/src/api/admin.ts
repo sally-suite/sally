@@ -18,6 +18,7 @@ import type {
   SessionLogPage,
   SessionLogFilter,
   SessionDetail,
+  SessionLlmCallRow,
   SessionStats,
   SessionLogOptions,
   AgentRow,
@@ -29,6 +30,10 @@ import type {
   MCPAdminServer,
   MCPAdminServerPage,
   MCPToolsResult,
+  UserPromptPage,
+  UserPromptRow,
+  ToolPage,
+  ToolRow,
 } from '../types';
 
 // ── Users ─────────────────────────────────────────────
@@ -132,6 +137,39 @@ export function removeSkill(id: number) {
   return request<number>('/api/admin/skills/remove_skill', { method: 'POST', body: { id } });
 }
 
+// ── Tool management ───────────────────────────────────
+export function fetchToolsCatalog(type = '') {
+  return request<{ type?: string; list?: ToolRow[]; types?: string[]; grouped?: Record<string, ToolRow[]> }>(
+    '/api/admin/tools/catalog',
+    { method: 'POST', body: { type } }
+  );
+}
+
+export function fetchTools(params: { type?: string; keyword?: string; enabled?: boolean | ''; offset?: number; limit?: number }) {
+  return request<ToolPage>('/api/admin/tools/list', {
+    method: 'POST',
+    body: {
+      type: params.type || '',
+      keyword: params.keyword || '',
+      enabled: params.enabled === '' ? undefined : params.enabled,
+      offset: params.offset ?? 0,
+      limit: params.limit ?? 200,
+    },
+  });
+}
+
+export function saveTool(data: { id: number; displayName?: string; description?: string; enabled?: boolean; sortOrder?: number }) {
+  return request<ToolRow>('/api/admin/tools/save', { method: 'POST', body: data });
+}
+
+export function toggleTool(id: number, enabled: boolean) {
+  return request<ToolRow>('/api/admin/tools/toggle', { method: 'POST', body: { id, enabled } });
+}
+
+export function syncToolCatalog() {
+  return request<{ total: number }>('/api/admin/tools/sync_catalog', { method: 'POST', body: {} });
+}
+
 // ── Usage ────────────────────────────────────────────
 export function fetchUsage(days = 30) {
   return request<UsageStats>('/api/admin/usage', { method: 'POST', body: { days } });
@@ -148,6 +186,7 @@ export function fetchSessionLogs(filter: SessionLogFilter = {}) {
     body: {
       email: filter.email || '',
       model: filter.model || '',
+      source: filter.source || '',
       keyword: filter.keyword || '',
       offset: filter.offset || 0,
       limit: filter.limit ?? 20,
@@ -157,6 +196,10 @@ export function fetchSessionLogs(filter: SessionLogFilter = {}) {
 
 export function fetchSessionDetail(id: string) {
   return request<SessionDetail>('/api/admin/sessions/detail', { method: 'POST', body: { id } });
+}
+
+export function fetchSessionLlmCalls(id: string) {
+  return request<SessionLlmCallRow[]>('/api/admin/sessions/llm-calls', { method: 'POST', body: { id } });
 }
 
 export function fetchSessionStats(days = 30, filter: { email?: string; model?: string } = {}) {
@@ -313,6 +356,44 @@ export function saveFormatPreset(data: FormatPresetSavePayload) {
 
 export function removeFormatPreset(id: number) {
   return request<number>('/api/admin/format-presets/remove', { method: 'POST', body: { id } });
+}
+
+// ── 用户快捷提示词（user prompts）────────────────────
+export interface UserPromptListParams {
+  keyword?: string;
+  type?: string;
+  agent?: string;
+  email?: string;
+  isOfficial?: boolean | '';
+  offset?: number;
+  limit?: number;
+}
+
+export function fetchUserPrompts(params: UserPromptListParams = {}) {
+  return request<UserPromptPage>('/api/admin/user-prompts/list', {
+    method: 'POST',
+    body: { limit: 50, ...params },
+  });
+}
+
+export interface UserPromptSavePayload {
+  id?: number;
+  type?: string | null;
+  name: string;
+  description?: string;
+  agent?: string | null;
+  prompt: string;
+  email?: string | null;
+  order?: number;
+  isOfficial?: boolean;
+}
+
+export function saveUserPrompt(data: UserPromptSavePayload) {
+  return request<UserPromptRow>('/api/admin/user-prompts/save', { method: 'POST', body: data });
+}
+
+export function removeUserPrompt(id: number) {
+  return request<number>('/api/admin/user-prompts/remove', { method: 'POST', body: { id } });
 }
 
 export async function uploadFormatTemplate(file: File): Promise<FormatTemplateUploadResult> {

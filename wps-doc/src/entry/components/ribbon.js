@@ -4,7 +4,7 @@ import { SITE } from "../config/constants";
 import images from "./images.js";
 import commands from "../writing";
 import util from "../js/util.js";
-
+import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 /* global wps:false */
 var WebNotifycount = 0;
 
@@ -79,6 +79,10 @@ var ribbon = {
     // const url=`${SITE}/public/${images[eleId]}`;
     // debugger;
     // console.log(util.GetUrlPath()+'/'+images[eleId]);
+    const path = images[eleId];
+    if(path.startsWith('/')){
+      return `${SHEET_CHAT_SITE}${path}`;
+    }
     return "public/" + images[eleId];
   },
 

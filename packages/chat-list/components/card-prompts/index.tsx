@@ -9,10 +9,11 @@ import Tooltip from '../tooltip';
 
 export default function CardPrompts() {
     const { t } = useTranslation(['base']);
-    const { sendMsg, prompts } = useChatState();
+    const { sendMsg, prompts,setText } = useChatState();
     const navigate = useNavigate();
     const onSelect = async (item: any) => {
-        sendMsg(buildChatMessage(item.prompt, 'text', 'user'));
+        // sendMsg(buildChatMessage(item.prompt, 'text', 'user'));
+        setText?.(item.prompt);
     }
     const onAdd = async () => {
         navigate('/prompt-manage');

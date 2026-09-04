@@ -152,7 +152,7 @@ enterprise-chat/server/public/outlook-chat/*
 enterprise-chat/server/public/wps-doc/*
 enterprise-chat/server/public/wps-sheet/*
 enterprise-chat/server/public/wps-slide/*
-enterprise-chat/server/public/admin/**/*
+enterprise-chat/server/public/admin/*
 
 .github/
 .vscode/

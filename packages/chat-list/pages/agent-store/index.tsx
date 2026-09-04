@@ -10,6 +10,7 @@ import PageHeader from 'chat-list/components/header';
 import { useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
+import Avatar from 'chat-list/components/avatars';
 
 type StoreAgent = {
     id: number;
@@ -105,10 +106,14 @@ const AgentStore = () => {
     return (
         <div className="container mx-auto p-0 h-screen overflow-auto">
             <div className="flex flex-col space-y-1 sticky top-0 bg-white z-10">
-                <PageHeader className='w-full' onBack={onBack} title='Agent Store' >
-                    <Button variant='ghost' onClick={onAdd}>
-                        <Plus className='w-6 h-6' />
-                    </Button>
+                <PageHeader className='w-full' onBack={onBack}
+                    title='Agent Store'
+                    rightActions={(
+                        <Button variant='ghost' onClick={onAdd}>
+                            <Plus className='w-6 h-6' />
+                        </Button>
+                    )}
+                >
                 </PageHeader>
                 <div className='px-2'>
                     <Input
@@ -133,7 +138,7 @@ const AgentStore = () => {
                             return (
                                 <div key={item.id} className="bg-white p-4 border border-gray-300 rounded">
                                     <h2 className="text-lg font-bold mb-2">
-                                        <span className="mr-1">{item.avatar || '🤖'}</span>
+                                        <Avatar icon={item.avatar} />
                                         {item.name}
                                         {
                                             item.isOfficial && (

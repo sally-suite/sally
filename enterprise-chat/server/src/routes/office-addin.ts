@@ -463,9 +463,19 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
     const httpsPort = getHttpsPort();
     const hostname = `https://localhost:${httpsPort}`;
 
-    const templatePath = path.resolve(__dirname, '../public/manifest/office-addin.xml');
+    // `__dirname` differs between dev (src/routes), the esbuild bundle
+    // (dist/bundle.js) and a tsc build (dist/routes), so probe candidates
+    // the same way onlyoffice-addin.ts does.
+    const candidates = [
+      // Bundle: dist/bundle.js -> ../public = server/public
+      path.resolve(__dirname, '../public/manifest/office-addin.xml'),
+      // Dev via tsx: src/routes/office-addin.ts -> ../../public = server/public
+      path.resolve(__dirname, '../../public/manifest/office-addin.xml'),
+      // Process started from server/ root
+      path.resolve(process.cwd(), 'public/manifest/office-addin.xml'),
+    ];
+    const templatePath = candidates.find((p) => existsSync(p)) ?? candidates[0];
     let content = readFileSync(templatePath, 'utf-8');
-    console.log(content);
     content = content.replace(/\{hostname\}/g, hostname);
 
     reply.type('application/xml').send(content);

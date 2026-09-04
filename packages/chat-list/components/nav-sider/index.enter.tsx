@@ -1,6 +1,4 @@
 import React from 'react';
-import Icon from 'chat-list/components/icon';
-import { useSiteConfig } from 'chat-list/store/siteConfig';
 import { Plus } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
 import { IChatPlugin } from 'chat-list/types/plugin';
@@ -11,7 +9,6 @@ import Tooltip from 'chat-list/components/tooltip';
 
 const LeftNavigation = () => {
     const { plugins, plugin, setPlugin, resetList, messages, setMode, } = useChatState();
-    const { siteConfig } = useSiteConfig();
     const navigate = useNavigate();
 
     const onSelect = (plg: IChatPlugin) => {
@@ -36,49 +33,6 @@ const LeftNavigation = () => {
 
     return (
         <div className="flex flex-col h-full overflow-y-auto w-10 dark:bg-gray-900 dark:text-gray-300">
-            <div className="flex flex-row justify-center items-center w-full h-10 ">
-                <a
-                    href={siteConfig.domainName || 'https://www.sally.bot/'}
-                    target='_blank'
-                    rel="noreferrer"
-                    title={siteConfig.siteName && siteConfig.domainName ? siteConfig.siteName : undefined}
-                >
-                    {
-                        siteConfig.siteLogo ? (
-                            <img
-                                src={siteConfig.siteLogo}
-                                alt="logo"
-                                style={{
-                                    height: 20,
-                                    width: 20,
-                                    objectFit: 'contain',
-                                }}
-                            />
-                        ) : (
-                            <Icon
-                                name="logo"
-                                style={{
-                                    height: 20,
-                                    width: 20,
-                                }}
-                            />
-                        )
-                    }
-                </a>
-
-                {/* <div className=" flex flex-row items-center justify-center cursor-pointer h-14" onClick={back}>
-                    <Icon
-                        name="logo"
-                        style={{
-                            height: 32,
-                            width: 32,
-                        }}
-                    />
-                </div> */}
-                {/* <div className=" absolute top-0 right-0 p-1 cursor-pointer text-gray-500 rounded focus:outline-none focus:shadow-outline " onClick={toggleNavigation}>
-                    <XCircle height={14} width={14} />
-                </div> */}
-            </div>
             <div className="p-0 flex-1 overflow-auto">
                 {plugins?.map((item) => {
                     return (

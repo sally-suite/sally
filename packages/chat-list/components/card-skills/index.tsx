@@ -16,7 +16,6 @@ export default function CardSkills() {
 
     const loadData = async () => {
         const skills = await skillList(docType) as any;
-        console.log('skills', skills);
         setSkills(skills);
     };
 

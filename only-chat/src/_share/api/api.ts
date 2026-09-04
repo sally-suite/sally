@@ -63,7 +63,11 @@ const api = {
   getMonthlyQuota: 'POST /user/get_monthly_quota',
   getInviteCode: 'GET /user/invite_code',
   getSiteConfig: 'GET /site/config',
-  
+
+  // Enabled tool list per doc type (admin-managed tool configs)
+  getTools: 'POST /tools/get_tools',
+  getToolsDetail: 'POST /tools/get_tools_detail',
+
   addSkill: 'POST /user/add_skill',
   getSkills: 'POST /user/get_skills',
   removeSkill: 'POST /user/remove_skill',

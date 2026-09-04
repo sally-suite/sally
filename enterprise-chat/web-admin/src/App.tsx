@@ -1,22 +1,26 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { getToken } from './api/client';
-import Login from './pages/Login';
 import AdminLayout from './layouts/AdminLayout';
-import Dashboard from './pages/Dashboard';
-import Users from './pages/Users';
-import Models from './pages/Models';
-import ModelConfig from './pages/ModelConfig';
-import Config from './pages/Config';
-import Skills from './pages/Skills';
-import Agents from './pages/Agents';
-import BuiltinAgents from './pages/BuiltinAgents';
-import Usage from './pages/Usage';
-import Sessions from './pages/Sessions';
-import MCPManagement from './pages/MCPManagement';
-import AddInOffice from './pages/AddInOffice';
-import AddInWps from './pages/AddInWps';
-import AddInOnlyOffice from './pages/AddInOnlyOffice';
-import FormatPresets from './pages/FormatPresets';
+
+const Login = lazy(() => import('./pages/Login'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Users = lazy(() => import('./pages/Users'));
+const Models = lazy(() => import('./pages/Models'));
+const ModelConfig = lazy(() => import('./pages/ModelConfig'));
+const Config = lazy(() => import('./pages/Config'));
+const Skills = lazy(() => import('./pages/Skills'));
+const Agents = lazy(() => import('./pages/Agents'));
+const BuiltinAgents = lazy(() => import('./pages/BuiltinAgents'));
+const Usage = lazy(() => import('./pages/Usage'));
+const Sessions = lazy(() => import('./pages/Sessions'));
+const MCPManagement = lazy(() => import('./pages/MCPManagement'));
+const AddInOffice = lazy(() => import('./pages/AddInOffice'));
+const AddInWps = lazy(() => import('./pages/AddInWps'));
+const AddInOnlyOffice = lazy(() => import('./pages/AddInOnlyOffice'));
+const FormatPresets = lazy(() => import('./pages/FormatPresets'));
+const UserPrompts = lazy(() => import('./pages/UserPrompts'));
+const Tools = lazy(() => import('./pages/Tools'));
 
 function RequireAuth({ children }: { children: JSX.Element }) {
   if (!getToken()) {
@@ -27,7 +31,14 @@ function RequireAuth({ children }: { children: JSX.Element }) {
 
 export default function App() {
   return (
-    <Routes>
+    <Suspense
+      fallback={
+        <div className="flex h-screen items-center justify-center text-sm text-muted-foreground">
+          Loading...
+        </div>
+      }
+    >
+      <Routes>
       <Route path="/login" element={<Login />} />
       <Route
         element={
@@ -46,6 +57,8 @@ export default function App() {
         <Route path="/format-presets" element={<FormatPresets />} />
         <Route path="/agents" element={<Agents />} />
         <Route path="/agents/builtin" element={<BuiltinAgents />} />
+        <Route path="/user-prompts" element={<UserPrompts />} />
+        <Route path="/tools" element={<Tools />} />
 
         <Route path="/sessions" element={<Sessions />} />
         <Route path="/mcp" element={<MCPManagement />} />
@@ -54,6 +67,7 @@ export default function App() {
         <Route path="/add-in-onlyoffice" element={<AddInOnlyOffice />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+      </Routes>
+    </Suspense>
   );
 }

@@ -21,24 +21,6 @@ export class CustomAgent extends ChatPluginBase implements IChatPlugin {
     this.isCustom = true;
   }
   dataAsContext: boolean;
-  // tools = tools;
-  // injectContext = async () => {
-  //   const { docType } = this.context;
-  //   if (docType === 'sheet') {
-  //     if (!this.dataAsContext) {
-  //       return '';
-  //     }
-  //     return await getSheetInfo()
-  //   } else if (docType == 'doc') {
-  //     const text = await docApi.getSelectedText();
-  //     if (text) {
-  //       return `I HAVE SELECTED TEXT:\n${text}\n`
-  //     }
-  //     return "NO SELECTED TEXT.";
-  //   } else {
-  //     return '';
-  //   }
-  // }
 }
 
 export default CustomAgent;

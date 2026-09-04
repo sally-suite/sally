@@ -50,6 +50,7 @@ import { DEFAULT_MODEL } from 'chat-list/config/llm';
 import usePrompts from 'chat-list/hook/usePrompts';
 import imageStore from 'chat-list/utils/image';
 import { initDB, saveSession } from 'chat-list/service/session';
+import { getDocInfo } from 'chat-list/service/doc-info';
 import Thinking from 'chat-list/components/thinking-message';
 import { MCPRegistry } from 'chat-list/mcp';
 import { SHEET_CHAT_SITE, MCP_GATEWAY_URL } from 'chat-list/config/site';
@@ -577,6 +578,8 @@ const ChatProvider = ({
 
     args.model = args.model || model;
     args.agent = plugin.action;
+    args.source = args.source || 'chat';
+    args.sessionId = args.sessionId || plugin.conversationId || undefined;
     // args.temperature = typeof args.temperature === 'undefined' ? 0.7 : args.temperature;
     // args.top_p = typeof args.top_p === 'undefined' ? 0.9 : args.top_p;
     // args.max_tokens = typeof args.max_tokens === 'undefined' ? 1024 : args.max_tokens;
@@ -763,6 +766,7 @@ const ChatProvider = ({
         }
 
         // store session to index db
+        const docInfo = await getDocInfo(docType).catch(() => null);
         const session = {
           id: plugin.conversationId,
           model,
@@ -774,6 +778,8 @@ const ChatProvider = ({
           agent: plugin.action,
           createdAt: new Date().toISOString(),
           projectId: currentProject?.id,
+          docId: docInfo?.id,
+          docName: docInfo?.name,
           tree: tree
             ? serializeTree(tree)
             : undefined,

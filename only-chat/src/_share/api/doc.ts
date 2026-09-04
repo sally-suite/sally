@@ -12,6 +12,7 @@ import { generateDocumentReferences } from '../add-on/doc-references';
 import { addEquationNumbering, batchAddEquationNumbering } from '../add-on/equation';
 import { executeCommands } from '../add-on/ooxml-executor';
 import { getComments, replyToComments, deleteComments } from '../add-on/doc-review';
+import { getLocalStore } from 'chat-list/local/local';
 
 class DocServiceMock implements IDocService {
   insertTable = insertTable;
@@ -54,6 +55,20 @@ class DocServiceMock implements IDocService {
   translateDocByGoogle: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet') => Promise<string> = async (_sourceLanguage, _targetLanguage, _mode) => '';
   translateDocByGpt: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet', style?: string) => Promise<string> = async (_sourceLanguage, _targetLanguage, _mode, _style) => '';
   chatWithPrompt: (messages: IMessageBody[], options: IChatWithPromptOptions) => Promise<string> = async (_messages, _options) => '';
+
+  // OnlyOffice：插件系统页在 plugin.init 里把 args.docid 存到了 localStorage('doc-id')，
+  // 面板侧从这里读回；文档名尝试从插件 info / document.title 取，拿不到就为空。
+  getDocInfo = async (): Promise<{ id: string; name: string } | null> => {
+    try {
+      const id = getLocalStore('doc-id') || '';
+      const ascInfo = (window as any).Asc?.plugin?.info;
+      const name = ascInfo?.documentTitle || ascInfo?.documentName || '';
+      if (!id && !name) return null;
+      return { id, name };
+    } catch {
+      return null;
+    }
+  };
 }
 
 export default new DocServiceMock();

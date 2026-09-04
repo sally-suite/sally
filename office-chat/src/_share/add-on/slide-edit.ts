@@ -25,6 +25,21 @@ function detectLayout(width: number, height: number): string {
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
+ * PowerPointApi 1.8 才引入表格 API（addTable/getTable/TableCell）和 PageSetup。
+ * 旧版宿主（如 Office 2024 永久版，最高支持 1.5）不支持，运行时检测能力，
+ * 避免抛出难以理解的 "属性未加载/不可用" 错误。
+ */
+function supportsTableApi(): boolean {
+    try {
+        return !!Office.context?.requirements?.isSetSupported?.('PowerPointApi', '1.8');
+    } catch {
+        return false;
+    }
+}
+
+const TABLE_API_ERROR = "Table operations are not supported in the current Office version (requires PowerPointApi 1.8; Office 2024 perpetual only supports up to 1.5). Please use a Microsoft 365 subscription.";
+
+/**
  * 1. Observation Tools
  */
 
@@ -33,15 +48,27 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
  */
 export async function get_slides_overview(): Promise<{
     layout: string;
-    width: number;
-    height: number;
+    width: string;
+    height: string;
     slides: SlideInfo[]
 }> {
     return await PowerPoint.run(async (context) => {
         const presentation = context.presentation;
 
-        // Load both layout and slides in one sync
-        presentation.load(["pageSetup/slideWidth", "pageSetup/slideHeight"]);
+        // PageSetup 需要 PowerPointApi 1.8，旧版宿主（如 PowerPoint 2024 永久版）
+        // 不支持，加载/读取会抛错，因此回退到默认宽屏尺寸
+        let width = 960, height = 540; // 默认 13.33" × 7.5" 宽屏（pt）
+        try {
+            const pageSetup = presentation.pageSetup;
+            pageSetup.load("slideWidth");
+            pageSetup.load("slideHeight");
+            await context.sync();
+            width = pageSetup.slideWidth;
+            height = pageSetup.slideHeight;
+        } catch {
+            console.warn('[get_slides_overview] PageSetup not available, using default slide size');
+        }
+
         const slides = presentation.slides;
         slides.load("items");
         const selectedSlides = presentation.getSelectedSlides();
@@ -49,8 +76,6 @@ export async function get_slides_overview(): Promise<{
         await context.sync();
 
         const selectedIds = new Set(selectedSlides.items.map(s => s.id));
-        const width = presentation.pageSetup.slideWidth;
-        const height = presentation.pageSetup.slideHeight;
         const layout = detectLayout(width, height);
 
         const slideInfos: SlideInfo[] = [];
@@ -95,7 +120,6 @@ export async function get_slide_detail(slideId: string): Promise<SlideInfo> {
     return await PowerPoint.run(async (context) => {
         console.log('[get_slide_detail] fetching slide');
         const presentation = context.presentation;
-        presentation.load(["pageSetup/slideWidth", "pageSetup/slideHeight"]);
         const slide = presentation.slides.getItem(slideId);
         slide.load(["id", 'shapes']);
         const shapes = slide.shapes;
@@ -108,6 +132,19 @@ export async function get_slide_detail(slideId: string): Promise<SlideInfo> {
             throw e;
         }
         console.log('[get_slide_detail] slide loaded', slide.id);
+
+        // PageSetup 需要 PowerPointApi 1.8，旧版宿主不支持时回退默认尺寸
+        let width = 960, height = 540;
+        try {
+            const pageSetup = presentation.pageSetup;
+            pageSetup.load("slideWidth");
+            pageSetup.load("slideHeight");
+            await context.sync();
+            width = pageSetup.slideWidth;
+            height = pageSetup.slideHeight;
+        } catch {
+            console.warn('[get_slide_detail] PageSetup not available, using default slide size');
+        }
 
         const shapeInfos: ShapeInfo[] = [];
         // Batch load shape properties
@@ -179,44 +216,47 @@ export async function get_slide_detail(slideId: string): Promise<SlideInfo> {
                     }
                 } else if (shape.type === PowerPoint.ShapeType.table) {
                     try {
-                        const pptTable = shape.getTable() as PowerPoint.Table;
-                        pptTable.load("rowCount, columnCount");
-                        await context.sync();
+                        // 表格 API 需要 PowerPointApi 1.8，旧版宿主上 getTable 会抛错，降级为纯形状信息
+                        if (supportsTableApi()) {
+                            const pptTable = shape.getTable() as PowerPoint.Table;
+                            pptTable.load("rowCount, columnCount");
+                            await context.sync();
 
-                        const cells: { cell: PowerPoint.TableCell; row: number; col: number }[] = [];
-                        for (let row = 0; row < pptTable.rowCount; row++) {
-                            for (let col = 0; col < pptTable.columnCount; col++) {
-                                const cell = pptTable.getCellOrNullObject(row, col);
-                                cell.load("text");
-                                cells.push({ cell, row, col });
+                            const cells: { cell: PowerPoint.TableCell; row: number; col: number }[] = [];
+                            for (let row = 0; row < pptTable.rowCount; row++) {
+                                for (let col = 0; col < pptTable.columnCount; col++) {
+                                    const cell = pptTable.getCellOrNullObject(row, col);
+                                    cell.load("text");
+                                    cells.push({ cell, row, col });
+                                }
                             }
-                        }
-                        await context.sync();
+                            await context.sync();
 
-                        const tableData: string[][] = [];
-                        for (let row = 0; row < pptTable.rowCount; row++) {
-                            tableData.push(new Array(pptTable.columnCount).fill(''));
-                        }
-
-                        for (const { cell, row, col } of cells) {
-                            if (!cell.isNullObject && cell.text) {
-                                const cleanText = cell.text.replace(/\n/g, ' ').replace(/\s+/g, ' ').trim();
-                                tableData[row][col] = cleanText;
+                            const tableData: string[][] = [];
+                            for (let row = 0; row < pptTable.rowCount; row++) {
+                                tableData.push(new Array(pptTable.columnCount).fill(''));
                             }
-                        }
-                        table = tableData;
 
-                        // Generate markdown text for table
-                        const markdownRows: string[] = [];
-                        for (let row = 0; row < pptTable.rowCount; row++) {
-                            const cellTexts = tableData[row];
-                            markdownRows.push(`| ${cellTexts.join(' | ')} |`);
-                            if (row === 0) {
-                                markdownRows.push(`| ${cellTexts.map(() => '---').join(' | ')} |`);
+                            for (const { cell, row, col } of cells) {
+                                if (!cell.isNullObject && cell.text) {
+                                    const cleanText = cell.text.replace(/\n/g, ' ').replace(/\s+/g, ' ').trim();
+                                    tableData[row][col] = cleanText;
+                                }
                             }
-                        }
-                        if (markdownRows.length > 0) {
-                            text = markdownRows.join('\n');
+                            table = tableData;
+
+                            // Generate markdown text for table
+                            const markdownRows: string[] = [];
+                            for (let row = 0; row < pptTable.rowCount; row++) {
+                                const cellTexts = tableData[row];
+                                markdownRows.push(`| ${cellTexts.join(' | ')} |`);
+                                if (row === 0) {
+                                    markdownRows.push(`| ${cellTexts.map(() => '---').join(' | ')} |`);
+                                }
+                            }
+                            if (markdownRows.length > 0) {
+                                text = markdownRows.join('\n');
+                            }
                         }
                     } catch (tableError) {
                         console.warn('[get_slide_detail] failed to load table data', shape.id, tableError);
@@ -274,8 +314,8 @@ export async function get_slide_detail(slideId: string): Promise<SlideInfo> {
             slideId: slide.id,
             num,
             shapes: shapeInfos,
-            width: `${presentation.pageSetup.slideWidth / INCH_TO_POINTS}in`,
-            height: `${presentation.pageSetup.slideHeight / INCH_TO_POINTS}in`,
+            width: `${width / INCH_TO_POINTS}in`,
+            height: `${height / INCH_TO_POINTS}in`,
             // texts,
         };
     });
@@ -287,7 +327,20 @@ export async function get_slide_detail(slideId: string): Promise<SlideInfo> {
 export async function get_selection(): Promise<{ slides: string[], shapes: string[], width?: string, height?: string }> {
     return await PowerPoint.run(async (context) => {
         const presentation = context.presentation;
-        presentation.load(["pageSetup/slideWidth", "pageSetup/slideHeight"]);
+
+        // PageSetup 需要 PowerPointApi 1.8，旧版宿主不支持时回退默认尺寸
+        let width = 960, height = 540;
+        try {
+            const pageSetup = presentation.pageSetup;
+            pageSetup.load("slideWidth");
+            pageSetup.load("slideHeight");
+            await context.sync();
+            width = pageSetup.slideWidth;
+            height = pageSetup.slideHeight;
+        } catch {
+            console.warn('[get_selection] PageSetup not available, using default slide size');
+        }
+
         const selectedSlides = context.presentation.getSelectedSlides();
         const selectedShapes = context.presentation.getSelectedShapes();
         selectedSlides.load("items");
@@ -297,8 +350,8 @@ export async function get_selection(): Promise<{ slides: string[], shapes: strin
         return {
             slides: selectedSlides.items.map(s => s.id),
             shapes: selectedShapes.items.map(s => s.id),
-            width: `${presentation.pageSetup.slideWidth / INCH_TO_POINTS}in`,
-            height: `${presentation.pageSetup.slideHeight / INCH_TO_POINTS}in`,
+            width: `${width / INCH_TO_POINTS}in`,
+            height: `${height / INCH_TO_POINTS}in`,
         };
     });
 }
@@ -958,6 +1011,10 @@ export async function set_slide_background(slideId: string, params: {
     transparency?: number
 }): Promise<{ slideId: string }> {
     return await PowerPoint.run(async (context) => {
+        // slide.background 是 PowerPointApi 1.8+ 的 API，旧版宿主（如 Office 2024 永久版）不支持
+        if (!supportsTableApi()) {
+            throw new Error("Setting the slide background is not supported in the current Office version (requires PowerPointApi 1.8). Please use a Microsoft 365 subscription.");
+        }
         const slide = context.presentation.slides.getItem(slideId);
 
         if (params.type === "color" && params.color) {
@@ -1073,6 +1130,9 @@ export async function insert_image(slideId: string, params: {
 export async function add_table(slideId: string, options: FriendlyTableOptions): Promise<ShapeInfo> {
     if (typeof OfficeExtension !== 'undefined' && OfficeExtension.config) {
         OfficeExtension.config.extendedErrorLogging = true;
+    }
+    if (!supportsTableApi()) {
+        throw new Error(TABLE_API_ERROR);
     }
     return await PowerPoint.run(async (context) => {
         const slide = context.presentation.slides.getItem(slideId);
@@ -1218,6 +1278,9 @@ export async function update_table(
     shapeId: string,
     options: FriendlyTableUpdateOptions
 ): Promise<ShapeInfo> {
+    if (!supportsTableApi()) {
+        throw new Error(TABLE_API_ERROR);
+    }
     return await PowerPoint.run(async (context) => {
         const slide = context.presentation.slides.getItem(slideId)
         const shape = slide.shapes.getItem(shapeId)
@@ -1510,8 +1573,8 @@ async function extractTextsFromSlide(slide: PowerPoint.Slide, context: any): Pro
                 continue;
             }
 
-            // 处理表格类型
-            if (shape.type === PowerPoint.ShapeType.table) {
+            // 处理表格类型（表格 API 需要 PowerPointApi 1.8，旧版宿主跳过）
+            if (shape.type === PowerPoint.ShapeType.table && supportsTableApi()) {
                 try {
                     const table = shape.getTable() as PowerPoint.Table;
                     table.load("rowCount, columnCount");

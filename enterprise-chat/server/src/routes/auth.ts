@@ -1,11 +1,12 @@
 import { FastifyInstance, FastifyRequest } from 'fastify';
+import crypto from 'crypto';
 import { AUTH_COOKIE_NAME } from '../plugins/auth';
 import {
   findUserByEmail,
   verifyPassword,
   createUserWithPassword,
 } from '../service/local-auth';
-import { ENABLE_REGIST } from '../constants/site';
+import { ENABLE_REGIST, ENABLE_PLUGIN_SSO, PLUGIN_SSO_SECRET } from '../constants/site';
 
 // Register routes are exposed at BOTH /auth/* (SPA-facing, public) and
 // /api/auth/* (public). See app.ts and routes/index.ts.
@@ -158,5 +159,63 @@ export async function authRoutes(fastify: FastifyInstance) {
   });
 
   fastify.get('/activate', async () => ({ code: 0, data: '', message: '' }));
+
+  // POST /auth/plugin-sso – OnlyOffice plugin auto-register/login.
+  //
+  // The plugin passes the host-editor-provided user info (id = email, name)
+  // together with an HMAC-SHA256 signature computed with PLUGIN_SSO_SECRET
+  // (the same secret is embedded into the plugin package at download time by
+  // onlyoffice-addin.ts). Accounts created here get a random password the
+  // end user never knows, so they cannot be used for password login elsewhere.
+  // Idempotent: existing users are logged in, not modified.
+  fastify.post('/plugin-sso', async (request: FastifyRequest, reply) => {
+    if (!ENABLE_PLUGIN_SSO) {
+      return reply.code(403).send({ code: 403, message: 'Plugin SSO is disabled' });
+    }
+
+    const body = request.body as any;
+    const email = (body?.email || '').toLowerCase().trim();
+    const name = body?.name;
+    const timestamp = Number(body?.timestamp);
+    const sign = String(body?.sign || '');
+
+    if (!email) {
+      return reply.code(400).send({ code: 400, message: 'Missing email' });
+    }
+    if (!Number.isFinite(timestamp) || Math.abs(Date.now() - timestamp) > 5 * 60 * 1000) {
+      return reply.code(401).send({ code: 401, message: 'Invalid or expired request' });
+    }
+    const expected = crypto
+      .createHmac('sha256', PLUGIN_SSO_SECRET)
+      .update(`${email}|${timestamp}`)
+      .digest('hex');
+    const a = new Uint8Array(Buffer.from(expected, 'hex'));
+    const b = new Uint8Array(Buffer.from(sign, 'hex'));
+    if (a.length !== b.length || !crypto.timingSafeEqual(a as any, b as any)) {
+      return reply.code(401).send({ code: 401, message: 'Invalid signature' });
+    }
+
+    let user = await findUserByEmail(email);
+    if (!user) {
+      // Random password: the end user never knows it, so this account cannot
+      // be used for password login anywhere — it exists only for plugin SSO.
+      const randomPassword = crypto.randomBytes(24).toString('hex');
+      user = await createUserWithPassword(email, randomPassword, { name });
+    }
+
+    const token = reply.signToken({
+      email: user.email,
+      userId: user.id,
+      version: 'basic',
+      isAdmin: !!user.isAdmin,
+    });
+    await setAuthCookie(reply, token);
+
+    return {
+      code: 0,
+      data: { token, email: user.email, name: user.name },
+      message: 'Plugin SSO login successful',
+    };
+  });
 }
 

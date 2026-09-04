@@ -720,18 +720,21 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                       const lv = it.level || 0;
                       if (numbering) {
                         try {
+                          // 缩进由编号层级自带（每层默认递增 720 twips），不要再设直接层
+                          // SetIndLeft 覆盖——直接层会压掉编号层缩进，导致二级项反而比一级靠左。
                           p.SetNumbering(numbering.GetLevel(lv));
-                          if (lv > 0) p.SetLeftIndent(lv * 360);
                           p.SetContextualSpacing(true);
                         } catch (e) {
                           const marker = ordered ? (idx + 1) + '. ' : '• ';
                           p.AddText(marker);
-                          if (lv > 0) p.SetLeftIndent(lv * 360);
+                          // 兜底（无编号）：手动递进缩进，保证层级从左到右递增
+                          if (lv > 0) p.SetIndLeft((lv + 1) * 360);
                         }
                       } else {
                         const marker = ordered ? (idx + 1) + '. ' : '• ';
                         p.AddText(marker);
-                        if (lv > 0) p.SetLeftIndent(lv * 360);
+                        // 兜底（无编号）：手动递进缩进，保证层级从左到右递增
+                        if (lv > 0) p.SetIndLeft((lv + 1) * 360);
                       }
                       addRuns(p, it.runs);
                       out.push(p);

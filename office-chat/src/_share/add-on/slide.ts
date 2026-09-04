@@ -9,6 +9,21 @@ const doc = {
 }
 
 
+/**
+ * PowerPointApi 1.8 才引入表格 API（addTable/getTable/TableCell）和 PageSetup。
+ * 旧版宿主（如 Office 2024 永久版，最高支持 1.5）不支持，运行时检测能力，
+ * 避免抛出难以理解的 "属性未加载/不可用" 错误。
+ */
+function supportsTableApi(): boolean {
+    try {
+        return !!Office.context?.requirements?.isSetSupported?.('PowerPointApi', '1.8');
+    } catch {
+        return false;
+    }
+}
+
+const TABLE_API_ERROR = "Table operations are not supported in the current Office version (requires PowerPointApi 1.8; Office 2024 perpetual only supports up to 1.5). Please use a Microsoft 365 subscription.";
+
 export const insertText = async (text: string, options: {
     type?: 'text' | 'html' | 'title' | 'paragraph' | 'svg'
     position?: any
@@ -118,6 +133,10 @@ export const insertTable = async (values: string[][], options: ITableOption) => 
     } = options;
     console.log(values)
     console.log(options)
+
+    if (!supportsTableApi()) {
+        throw new Error(TABLE_API_ERROR);
+    }
 
     return await PowerPoint.run(async (context) => {
         const selectedSlides = context.presentation.getSelectedSlides();
@@ -966,8 +985,8 @@ async function extractTextsFromSlide(slide: any, context: any): Promise<string[]
                 continue;
             }
 
-            // 处理表格类型
-            if (shape.type === PowerPoint.ShapeType.table) {
+            // 处理表格类型（表格 API 需要 PowerPointApi 1.8，旧版宿主跳过）
+            if (shape.type === PowerPoint.ShapeType.table && supportsTableApi()) {
                 try {
                     // console.log(`处理表格形状`);
 

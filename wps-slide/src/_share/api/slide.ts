@@ -45,5 +45,19 @@ class SheetServiceMock implements ISlideService {
   get_table_style = slideEdit.get_table_style;
   apply_theme = slideEdit.apply_theme;
   clear_slide = slideEdit.clear_slide;
+
+  // WPS：FullName（本地路径或云端地址）作为 id，Name 作为展示名。
+  getDocInfo = async (): Promise<{ id: string; name: string } | null> => {
+    try {
+      const pres = (window as any).Application?.ActivePresentation;
+      if (!pres) return null;
+      const name = pres.Name || '';
+      const id = pres.FullName || name;
+      if (!id) return null;
+      return { id, name };
+    } catch {
+      return null;
+    }
+  };
 }
 export default new SheetServiceMock();

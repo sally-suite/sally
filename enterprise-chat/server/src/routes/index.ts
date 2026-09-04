@@ -28,6 +28,7 @@ import { wikiRoutes } from './wiki';
 import { skillhubRoutes } from './skillhub';
 import { versionRoutes } from './version';
 import { formatPresetRoutes } from './format-presets';
+import { toolRoutes } from './tools';
 
 export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(authRoutes, { prefix: '/auth' });
@@ -59,5 +60,6 @@ export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(skillhubRoutes, { prefix: '/skillhub' });
   await fastify.register(versionRoutes);
   await fastify.register(formatPresetRoutes, { prefix: '/' });
+  await fastify.register(toolRoutes, { prefix: '/tools' });
 }
 

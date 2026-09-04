@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useLayoutEffect, useState } from 're
 import { IUserContextState, IUserState } from 'chat-list/types/user';
 import { getLicenseConfig, setLicenseConfig, getToken, setToken } from 'chat-list/local/local';
 import { login } from 'chat-list/service/auth';
+import { pluginSsoLogin } from 'chat-list/service/plugin-sso';
 import EricPromo from 'chat-list/components/eric-promo';
 import Loading from 'chat-list/components/loading';
 import { cn } from 'chat-list/lib/utils';
@@ -17,31 +18,39 @@ const UserProvider = ({ children }: any) => {
   const [openLogin, setOpenLogin] = useState(false);
   const [monthlyQuota, setMonthlyQuota] = useState(null)
 
-  const checkUserState = async () => {
+  const checkUserState = async (retrySso = false) => {
     // check token first
-    // if token not exist, check if license key exist
-    // if have license key ,request new token
-    // if not have license key ,show license form
+    // if token not exist, try the OnlyOffice plugin SSO auto login/register
+    // (host editor passed user info -> POST /auth/plugin-sso -> JWT)
+    // if SSO is unavailable (no plugin user info / disabled), fall back to
+    // the standard flow: show the login panel via AppGate
     // if toke exist, use api request to check token is expire
-    // if return 401, check license key, use key to create new token 
-    // if no license key, show form to let user input license key
-    // if licnese is expire, show dialog
+    // if return 401, retry plugin SSO once, else show login form
     try {
       setLoading(true);
-      const token = await getToken();
+      let token = await getToken();
 
       if (!token) {
-        const licenseKey = getLicenseConfig();
-        if (licenseKey) {
-          const token = await login(licenseKey);
-          setToken(token);
-        } else {
-          setUser({
-            ...user,
-            isAuthenticated: false
-          });
-          return;
+        // Silent plugin SSO: exchanges the host-editor user info for a token.
+        try {
+          const ssoToken = await pluginSsoLogin();
+          if (ssoToken) {
+            token = ssoToken;
+            setToken(token);
+          }
+        } catch (e) {
+          console.log('[plugin-sso] auto login failed:', e);
         }
+      }
+
+      if (!token) {
+        // No token and no plugin identity -> standard (non-intrusive) path:
+        // mark unauthenticated so the AppGate shows the login panel.
+        setUser({
+          ...user,
+          isAuthenticated: false
+        });
+        return;
       }
 
       const userState = await userApi.checkUser();
@@ -65,6 +74,21 @@ const UserProvider = ({ children }: any) => {
       updateMonthlyQuota();
     } catch (e) {
       if (e.code == 401) {
+        // Token expired/invalid: retry plugin SSO once (only on the initial
+        // attempt, not on the retry itself) before falling back to login.
+        if (!retrySso) {
+          try {
+            const ssoToken = await pluginSsoLogin();
+            if (ssoToken) {
+              setToken(ssoToken);
+              await checkUserState(true);
+              return;
+            }
+          } catch (ssoError) {
+            console.log('[plugin-sso] re-login failed:', ssoError);
+          }
+        }
+        setToken('');
         setUser({
           ...user,
           isAuthenticated: false
@@ -81,36 +105,6 @@ const UserProvider = ({ children }: any) => {
       ...state
     });
   }, [user]);
-
-  const checkLicense = async (licenseKey: string) => {
-    try {
-      setLoading(true);
-      const token = await userApi.login(licenseKey);
-      // console.log(token)
-      setToken(token);
-      await setLicenseConfig(licenseKey || '');
-      const userState = await userApi.checkUser();
-      const { state, email, version, exp, gptLimit, interval, type, points } = userState;
-      // console.log(userState)
-      setUser({
-        ...user,
-        type,
-        email,
-        state,
-        version,
-        exp,
-        gptLimit,
-        interval,
-        username: email.split('@')[0],
-        isAuthenticated: true
-      });
-      setPoints(points);
-    } catch (e) {
-      console.log(e.message);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const updatePoints = async () => {
     try {
@@ -166,7 +160,6 @@ const UserProvider = ({ children }: any) => {
       setUserState,
       points,
       updatePoints,
-      checkLicense,
       signOut,
       openLogin,
       setOpenLogin,

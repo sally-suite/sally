@@ -28,6 +28,8 @@ const toLightweight = (session: any) => {
     messages: input ? [{ content: input }] : [],
     tasks: safeJson(data.tasks),
     projectId: data.projectId,
+    docId: data.docId,
+    docName: data.docName,
     pinned: data.pinned,
     createdAt: data.createdAt,
     updatedAt: data.updatedAt,
@@ -71,6 +73,8 @@ async function buildSessionDetail(session: any): Promise<any> {
     images: undefined,
     tasks: safeJson(data.tasks),
     projectId: data.projectId,
+    docId: data.docId,
+    docName: data.docName,
     pinned: data.pinned,
     tree,
     createdAt: data.createdAt,
@@ -105,8 +109,11 @@ export async function historyRoutes(fastify: FastifyInstance) {
       images: sessionData.images || null,
       tasks: sessionData.tasks || [],
       projectId: sessionData.projectId !== undefined && sessionData.projectId !== null ? sessionData.projectId : null,
+      docId: sessionData.docId !== undefined ? sessionData.docId : (existing?.getDataValue('docId') ?? null),
+      docName: sessionData.docName !== undefined ? sessionData.docName : (existing?.getDataValue('docName') ?? null),
       pinned: sessionData.pinned !== undefined ? sessionData.pinned : (existing?.getDataValue('pinned') || false),
       tree: sessionData.tree || null,
+      source: sessionData.source || existing?.getDataValue('source') || 'chat',
     };
 
     // Preserve original createdAt if session already exists
@@ -312,8 +319,11 @@ export async function historyRoutes(fastify: FastifyInstance) {
       images: null,
       tasks: sessionData.tasks || [],
       projectId: sessionData.projectId !== undefined && sessionData.projectId !== null ? sessionData.projectId : null,
+      docId: sessionData.docId !== undefined ? sessionData.docId : (existing?.getDataValue('docId') ?? null),
+      docName: sessionData.docName !== undefined ? sessionData.docName : (existing?.getDataValue('docName') ?? null),
       pinned: sessionData.pinned !== undefined ? sessionData.pinned : (existing?.getDataValue('pinned') || false),
       tree: null,
+      source: sessionData.source || existing?.getDataValue('source') || 'chat',
     };
     if (existing) {
       record.createdAt = existing.getDataValue('createdAt');

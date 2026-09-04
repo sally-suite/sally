@@ -10,9 +10,10 @@ import api from '@api/index';
 import { callMethod, runCommand as runEditorCommand, setScope } from '../_share/add-on/doc-utils';
 import { insertMarkdownAfterCursor } from '../_share/add-on/plan-insert';
 import { PromptType, callPrompt } from 'chat-list/service/writing/util';
-import { StreamingMarkdownProcessor, extractJsonDataFromMd, sleep } from 'chat-list/utils';
+import { StreamingMarkdownProcessor, extractJsonDataFromMd, sleep, uuid } from 'chat-list/utils';
 import { getCurrentModelConfig } from 'chat-list/local/local';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
+import { IChatBody } from 'chat-list/types/chat';
 
 // ---- 防抖 + 执行状态（平移自 office 版）----
 const STORAGE_KEYS = {
@@ -279,8 +280,16 @@ async function showDoneStatus(message: string, atIndex?: number | null): Promise
   await removeDocumentStatus();
 }
 
+// ---- 会话追踪：非聊天操作每次执行生成一个 sessionId，随模型调用上报 ----
+// 服务端 session_llm_calls 按 sessionId 分组，sessions 表里也会惰性创建一条
+// agent=source 的轻量记录，后台会话日志即可看到该操作。
+const opOptions = (id: string): Partial<IChatBody> => ({
+  sessionId: uuid(),
+  source: id,
+});
+
 // ---- 生成并流式插入（markdown → html → plan → callCommand）----
-async function generate(prompt: PromptType, opts: { replace?: boolean } = {}): Promise<void> {
+async function generate(prompt: PromptType, opts: { replace?: boolean; source?: string } = {}): Promise<void> {
   const text = await docApi.getSelectedText();
   if (!text) { showStatus('Please select text to process first'); return; }
 
@@ -306,7 +315,8 @@ async function generate(prompt: PromptType, opts: { replace?: boolean } = {}): P
       prompt,
       text,
       {
-        stream: true
+        stream: true,
+        ...opOptions(opts.source || prompt)
       },
       async (done, result) => {
         try {
@@ -354,9 +364,8 @@ async function spellCheck(): Promise<void> {
   const { apiKey } = await getCurrentModelConfig();
   try {
     const result = await callPrompt('spell_check', text, {
-      model: apiKey ? undefined : DEFAULT_MODEL,
       stream: false,
-      temperature: 0.8,
+      ...opOptions('review.spellCheck'),
     });
     if (result) {
       const parsed = extractJsonDataFromMd(result);
@@ -380,9 +389,8 @@ async function grammarCheck(): Promise<void> {
   const { apiKey } = await getCurrentModelConfig();
   try {
     const result = await callPrompt('spell_grammar', text, {
-      model: apiKey ? undefined : DEFAULT_MODEL,
       stream: false,
-      temperature: 0.8,
+      ...opOptions('review.grammar'),
     });
     if (result) {
       const parsed = extractJsonDataFromMd(result);
@@ -411,9 +419,8 @@ async function addCitation(): Promise<void> {
   const { apiKey } = await getCurrentModelConfig();
   try {
     const result = await callPrompt('add_citation', text, {
-      model: apiKey ? undefined : DEFAULT_MODEL,
       stream: false,
-      temperature: 0.8,
+      ...opOptions('writing.citation'),
     });
     if (result) {
       const footNote = extractJsonDataFromMd(result);
@@ -439,11 +446,11 @@ function help(): void {
 
 // ---- 菜单 id → 处理函数 ----
 const handlers: Record<string, () => Promise<void>> = {
-  'writing.expand': () => generate('make_longer', { replace: true }),
-  'writing.continue': () => generate('contine_write'),
-  'writing.paraphrase': () => generate('rephrase', { replace: true }),
-  'writing.shorten': () => generate('make_shorter', { replace: true }),
-  'writing.summarize': () => generate('summarize'),
+  'writing.expand': () => generate('make_longer', { replace: true, source: 'writing.expand' }),
+  'writing.continue': () => generate('contine_write', { source: 'writing.continue' }),
+  'writing.paraphrase': () => generate('rephrase', { replace: true, source: 'writing.paraphrase' }),
+  'writing.shorten': () => generate('make_shorter', { replace: true, source: 'writing.shorten' }),
+  'writing.summarize': () => generate('summarize', { source: 'writing.summarize' }),
   'writing.citation': addCitation,
   'review.spellCheck': spellCheck,
   'review.grammar': grammarCheck,

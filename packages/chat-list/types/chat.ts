@@ -79,6 +79,11 @@ export interface IChatBody {
   response_format?: { type: 'json_object' };
   enable_thinking?: boolean;
   reasoning_effort?: string;
+  // Session grouping key sent to /chat_proxy: conversationId for chat, a
+  // fresh uuid per one-shot operation. Recorded in server session_llm_calls.
+  sessionId?: string;
+  // Call origin: 'chat' or an operation id ('writing.expand', ...).
+  source?: string;
 }
 
 

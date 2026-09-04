@@ -46,6 +46,20 @@ class SheetServiceMock implements ISheetService {
   createPivotChart = createPivotChart;
   getPivotTables = getPivotTables;
   createSlicer = createSlicer;
+
+  // WPS：FullName（本地路径或云端地址）作为 id，Name 作为展示名。
+  getDocInfo = async (): Promise<{ id: string; name: string } | null> => {
+    try {
+      const wb = (window as any).Application?.ActiveWorkbook;
+      if (!wb) return null;
+      const name = wb.Name || '';
+      const id = wb.FullName || name;
+      if (!id) return null;
+      return { id, name };
+    } catch {
+      return null;
+    }
+  };
 }
 
 export default new SheetServiceMock();

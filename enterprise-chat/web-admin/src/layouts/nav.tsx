@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, Users, Cpu, Settings, FileSpreadsheet, FileText, FileCode, Wand2, BarChart3, SlidersHorizontal, History, Bot, BotMessageSquare, Plug } from 'lucide-react';
+import { LayoutDashboard, Users, Cpu, Settings, FileSpreadsheet, FileText, FileCode, Wand2, BarChart3, SlidersHorizontal, History, Bot, BotMessageSquare, Plug, Sparkles, Wrench } from 'lucide-react';
 
 
 export interface NavItem {
@@ -20,6 +20,8 @@ export const navItems: NavItem[] = [
   { id: 'format-presets', label: '排版模板', icon: <FileText className="h-4 w-4" />, path: '/format-presets' },
   { id: 'agents', label: '自定义智能体管理', icon: <Bot className="h-4 w-4" />, path: '/agents' },
   { id: 'agents-builtin', label: '内置智能体定制', icon: <BotMessageSquare className="h-4 w-4" />, path: '/agents/builtin' },
+  { id: 'user-prompts', label: '快捷提示词管理', icon: <Sparkles className="h-4 w-4" />, path: '/user-prompts' },
+  { id: 'tools', label: '工具管理', icon: <Wrench className="h-4 w-4" />, path: '/tools' },
   { id: 'mcp', label: 'MCP 管理', icon: <Plug className="h-4 w-4" />, path: '/mcp' },
   { id: 'sessions', label: '会话日志', icon: <History className="h-4 w-4" />, path: '/sessions' },
   { id: 'config', label: '站点配置', icon: <Settings className="h-4 w-4" />, path: '/config' },

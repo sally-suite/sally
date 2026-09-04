@@ -11,20 +11,13 @@ import Modal from 'chat-list/components/modal';
 import LicenseSetting from 'chat-list/components/license-setting';
 import LanguageSwitch from 'chat-list/components/language-switch';
 import { useTranslation } from 'react-i18next';
-import PriceCard from 'chat-list/components/price-card';
-import Loading from '../loading';
-import { Headphones } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import ModelConfig from 'chat-list/components/model-config';
 import InviteEarn from 'chat-list/components/invite-earn';
-import { useSiteConfig } from 'chat-list/store/siteConfig';
 
 export default function index() {
     const { t } = useTranslation('base');
     const navigate = useNavigate();
-    const { siteConfig } = useSiteConfig();
-    const modelSelectDisabled = siteConfig.allowModelSelect === false;
-    const modelConfigDisabled = siteConfig.allowModelConfig === false;
     // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
     const { platform } = useContext(ChatContext);
     const { user, loading: userInfoLoading } = useContext(UserContext);

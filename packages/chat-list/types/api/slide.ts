@@ -62,6 +62,12 @@ export interface ISlideService {
     translateDocByGoogle?: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet') => Promise<string>;
     translateDocByGpt?: (sourceLanguage: string, targetLanguage: string, mode?: 'overwrite' | 'new-sheet', style?: string) => Promise<string>;
     chatWithPrompt?: (messages: any[], options: IChatWithPromptOptions) => Promise<string>;
+
+    /**
+     * 当前文档的基础信息。host 拿不到时返回 null。
+     * id：平台内稳定标识；name：文件名快照，仅用于展示。
+     */
+    getDocInfo?: () => Promise<{ id: string; name: string } | null>;
     get_slides_overview: () => Promise<{ slides: SlideInfo[] }>;
     get_slide_detail: (slideId: string) => Promise<SlideInfo>;
     get_selection: () => Promise<{ slides: string[], shapes: string[], width?: string, height?: string }>;

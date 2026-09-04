@@ -85,7 +85,7 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
   fastify.post('/chat_proxy', async (request, reply) => {
     const body = request.body as any;
     const {
-      agent, messages, model, provider, tools, temperature, max_tokens, stream, response_format, enable_thinking, reasoning_effort, ...rest
+      agent, messages, model, provider, tools, temperature, max_tokens, stream, response_format, enable_thinking, reasoning_effort,sessionId, source, ...rest
     } = body as IChatRequest;
 
     // If provider is 'sally', proxy to the online sally.bot service

@@ -7,9 +7,10 @@ interface HeaderProps {
     onBack?: () => void;
     className?: string;
     children?: React.ReactNode;
+    rightActions?: React.ReactNode;
 }
 
-const Header: React.FC<HeaderProps> = ({ title, onBack, className, children }) => {
+const Header: React.FC<HeaderProps> = ({ title, onBack, className, children, rightActions }) => {
     return (
         <header className={cn([" p-1  flex items-center justify-between bg-gray-100 dark:bg-gray-800 rounded-br-sm rounded-bl-sm dark:text-gray-100", className])}>
             {
@@ -29,12 +30,18 @@ const Header: React.FC<HeaderProps> = ({ title, onBack, className, children }) =
             }
             {
                 children && (
-                    <div className='flex flex-row' >
+                   <div className='flex-1 flex flex-row items-center justify-center'>
                         {children}
                     </div>
                 )
             }
-
+            {
+                rightActions && (
+                    <div className='flex flex-row items-center justify-end'>
+                        {rightActions}
+                    </div>
+                )
+            }
         </header>
     );
 };

@@ -112,7 +112,7 @@ export function calculateTokens(request: IChatRequest): {
 export async function chatStreamProxy(
   { messages, model, ...rest }: IChatRequest,
   openai: OpenAI,
-  onComplete?: (usage: any, latencyMs: number) => void
+  onComplete?: (usage: any, latencyMs: number, outputMessage: any) => void
 ) {
     try {
         // console.log(messages, model, rest)
@@ -121,6 +121,9 @@ export async function chatStreamProxy(
         // const tokenCounter = calculateTokens({ messages, model, ...rest });
         const startedAt = Date.now();
         let outputContent = '';
+        // Accumulate tool-call deltas (merged by index) so the recorded
+        // assistant message keeps the full tool_calls payload.
+        const toolCallMap: Record<number, any> = [];
         const events = await openai.chat.completions.create({
             model,
             messages,
@@ -143,6 +146,18 @@ export async function chatStreamProxy(
                         if (choice.delta?.content) {
                             outputContent += choice.delta.content;
                         }
+                        if (Array.isArray(choice.delta?.tool_calls)) {
+                            for (const tc of choice.delta.tool_calls) {
+                                const idx = tc.index ?? 0;
+                                if (!toolCallMap[idx]) {
+                                    toolCallMap[idx] = { id: tc.id || '', type: tc.type || 'function', function: { name: '', arguments: '' } };
+                                }
+                                if (tc.id) toolCallMap[idx].id = tc.id;
+                                if (tc.type) toolCallMap[idx].type = tc.type;
+                                if (tc.function?.name) toolCallMap[idx].function.name = tc.function.name;
+                                if (tc.function?.arguments) toolCallMap[idx].function.arguments += tc.function.arguments;
+                            }
+                        }
                         choices.push({
                             index: choice.index,
                             delta: choice.delta,
@@ -164,7 +179,12 @@ export async function chatStreamProxy(
 
                 if (onComplete) {
                     try {
-                        onComplete(useage, Date.now() - startedAt);
+                        const toolCalls = Object.keys(toolCallMap).length ? toolCallMap : undefined;
+                        onComplete(useage, Date.now() - startedAt, {
+                            role: 'assistant',
+                            content: outputContent || '',
+                            ...(toolCalls ? { tool_calls: toolCalls } : {}),
+                        });
                     } catch (err) {
                         console.error('Usage onComplete error:', err);
                     }

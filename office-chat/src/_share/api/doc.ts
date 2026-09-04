@@ -53,6 +53,25 @@ class DocServiceMock implements IDocService {
   getComments = getComments;
   replyToComments = replyToComments;
   deleteComments = deleteComments;
+
+  // Office.js 没有稳定的文档 id，用 document.url（SharePoint/OneDrive 地址）
+  // 充当 id；本地未保存文件 url 为空，返回 null。
+  getDocInfo = async (): Promise<{ id: string; name: string } | null> => {
+    try {
+      const url = (window as any).Office?.context?.document?.url || '';
+      if (!url) return null;
+      let name = '';
+      try {
+        const last = decodeURIComponent(url.split('?')[0].split('/').pop() || '');
+        if (last && last.includes('.')) name = last;
+      } catch {
+        // ignore decode errors
+      }
+      return { id: url, name };
+    } catch {
+      return null;
+    }
+  };
 }
 
 export default new DocServiceMock();

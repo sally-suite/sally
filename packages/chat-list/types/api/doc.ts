@@ -278,6 +278,13 @@ export interface IDocService {
     getComments?: () => Promise<IDocComment[]>;
     replyToComments?: (replies: IDocCommentReplyItem[]) => Promise<IDocCommentReplyResult[]>;
     deleteComments?: (ids?: string[]) => Promise<void>;
+
+    /**
+     * 当前文档的基础信息。host 拿不到时返回 null（如 web 端、本地未保存文件）。
+     * id：平台内稳定标识（OnlyOffice docid / WPS FullName / Office document.url）。
+     * name：文件名快照，仅用于展示（文档可能被重命名，不保证实时同步）。
+     */
+    getDocInfo?: () => Promise<{ id: string; name: string } | null>;
 }
 
 

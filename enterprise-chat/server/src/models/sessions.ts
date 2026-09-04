@@ -12,8 +12,12 @@ export class SessionModel extends Model {
     public images?: string;
     public tasks?: string;
     public projectId?: number;
+    public userId?: string;
+    public docId?: string;
+    public docName?: string;
     public pinned?: boolean;
     public tree?: string;
+    public source?: string;
     public createdAt?: Date;
     public updatedAt?: Date;
 }
@@ -108,6 +112,18 @@ const Session = sequelize.define<SessionModel>('sessions' as any,
             type: DataTypes.INTEGER,
             allowNull: true,
         },
+        userId: {
+            type: DataTypes.STRING,
+            allowNull: true,
+        },
+        docId: {
+            type: DataTypes.STRING,
+            allowNull: true,
+        },
+        docName: {
+            type: DataTypes.STRING,
+            allowNull: true,
+        },
         pinned: {
             type: DataTypes.BOOLEAN,
             allowNull: true,
@@ -128,6 +144,15 @@ const Session = sequelize.define<SessionModel>('sessions' as any,
             set(value: any) {
                 this.setDataValue('tree', JSON.stringify(value));
             },
+        },
+        // Where the session came from: 'chat' (chat UI, default) or an
+        // operation id such as 'writing.expand' / 'review.spellCheck' for
+        // non-chat one-shot operations. Used for source analytics and admin
+        // session filtering.
+        source: {
+            type: DataTypes.STRING,
+            allowNull: true,
+            defaultValue: 'chat',
         },
         createdAt: {
             type: DataTypes.DATE,

@@ -130,7 +130,7 @@ export const setTitleStyle = async (headerText: string, options: TitleStyleOptio
       if (s.spacingBefore != null) p.SetSpacingBefore(s.spacingBefore);
       if (s.spacingAfter != null) p.SetSpacingAfter(s.spacingAfter);
       if (s.lineSpacing != null) p.SetSpacingLine(s.lineSpacing, 'auto');
-      if (s.firstLineIndent != null) p.SetFirstLineIndent(s.firstLineIndent);
+      if (s.firstLineIndent != null) p.SetIndFirstLine(s.firstLineIndent);
     };
     const doc = Api.GetDocument();
     const paragraphs = collectDocParagraphs(doc);
@@ -256,7 +256,7 @@ export const setTitlesStyle = async (items: TitleStyleItem[]): Promise<TitleStyl
       if (s.spacingBefore != null) p.SetSpacingBefore(s.spacingBefore);
       if (s.spacingAfter != null) p.SetSpacingAfter(s.spacingAfter);
       if (s.lineSpacing != null) p.SetSpacingLine(s.lineSpacing, 'auto');
-      if (s.firstLineIndent != null) p.SetFirstLineIndent(s.firstLineIndent);
+      if (s.firstLineIndent != null) p.SetIndFirstLine(s.firstLineIndent);
     };
     const doc = Api.GetDocument();
     const paragraphs = collectDocParagraphs(doc);
@@ -587,7 +587,7 @@ export const setListStyle = async (options: ListStyle): Promise<void> => {
       if (s.spacingBefore != null) p.SetSpacingBefore(s.spacingBefore);
       if (s.spacingAfter != null) p.SetSpacingAfter(s.spacingAfter);
       if (s.lineSpacing != null) p.SetSpacingLine(s.lineSpacing, 'auto');
-      if (s.firstLineIndent != null) p.SetFirstLineIndent(s.firstLineIndent);
+      if (s.firstLineIndent != null) p.SetIndFirstLine(s.firstLineIndent);
     };
     const doc = Api.GetDocument();
     const paragraphs = collectDocParagraphs(doc);
@@ -595,7 +595,9 @@ export const setListStyle = async (options: ListStyle): Promise<void> => {
       applyParagraphTextStyle(p, Asc.scope.style);
       if (Asc.scope.leftIndent != null) {
         try {
-          p.SetLeftIndent(Asc.scope.leftIndent);
+          // ONLYOFFICE 没有 SetLeftIndent，正确的 API 是 SetIndLeft（继承自 ApiParaPr），
+          // 单位为 1/20 磅（1440 = 1 英寸），与上方 leftIndent * 20 的换算一致。
+          p.SetIndLeft(Asc.scope.leftIndent);
         } catch (e) {
           // 忽略
         }

@@ -48,5 +48,19 @@ class DocService implements IDocService {
   getComments = getComments;
   replyToComments = replyToComments;
   deleteComments = deleteComments;
+
+  // WPS：FullName（本地路径或云端地址）作为 id，Name 作为展示名。
+  getDocInfo = async (): Promise<{ id: string; name: string } | null> => {
+    try {
+      const doc = (window as any).Application?.ActiveDocument;
+      if (!doc) return null;
+      const name = doc.Name || '';
+      const id = doc.FullName || name;
+      if (!id) return null;
+      return { id, name };
+    } catch {
+      return null;
+    }
+  };
 }
 export default new DocService();

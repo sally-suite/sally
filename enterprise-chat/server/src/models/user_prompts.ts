@@ -46,6 +46,14 @@ const UserPrompt = sequelize.define<UserPrompts>('user_prompts',
             type: DataTypes.INTEGER,
             defaultValue: 0
         },
+        /**
+         * 管理员维护的官方提示词，对所有用户可见
+         */
+        isOfficial: {
+            type: DataTypes.BOOLEAN,
+            defaultValue: false,
+            field: 'is_official',
+        },
         createdAt: {
             type: DataTypes.DATE,
             defaultValue: DataTypes.NOW,

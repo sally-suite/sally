@@ -15,6 +15,8 @@ export interface Session {
     images: any;
     tasks?: any[];
     projectId?: number;
+    docId?: string;
+    docName?: string;
     pinned?: boolean;
     tree?: IChatTreeSnapshot;
 }

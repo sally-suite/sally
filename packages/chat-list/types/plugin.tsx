@@ -1009,10 +1009,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
         // 获取对应的时区
         const timeZoneName = new Intl.DateTimeFormat().resolvedOptions().timeZone;
         const timestamp = `(For reference only: system time = ${datetime}, ${timeZoneName})`
-        const context = `(For reference:\n<context>\n\n${message.context})\n\n</context>`
+        const context = message.context ? `(For reference:\n<context>\n\n${message.context})\n\n</context>` : '';
         return {
             role: 'user',
-            content: content + '\n\n' + context + '\n\n' + timestamp
+            content: content + (context ? `\n\n${context}` : '') + '\n\n' + timestamp
         };
     }
     convertMessage = async (message: IChatMessage): Promise<IMessageBody> => {
@@ -2011,6 +2011,7 @@ export type IQuickPrompt = {
     name: string;
     prompt: string;
     order: number;
+    isOfficial: boolean;
 }
 export type ChatState = {
     platform: Platform;

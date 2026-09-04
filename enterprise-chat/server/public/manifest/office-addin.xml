@@ -9,8 +9,8 @@
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Sally Suite" />
   <Description DefaultValue="Sally Suite is an artificial intelligence assistant." />
-  <IconUrl DefaultValue="{hostname}/office-chat/assets/logo-32.png" />
-  <HighResolutionIconUrl DefaultValue="{hostname}/office-chat/assets/logo-64.png" />
+  <IconUrl DefaultValue="{hostname}/logo.png" />
+  <HighResolutionIconUrl DefaultValue="{hostname}/logo.png" />
   <SupportUrl DefaultValue="https://www.sally.bot/#contact" />
   <AppDomains>
     <AppDomain>https://www.sally.bot</AppDomain>
@@ -792,9 +792,9 @@
     </Hosts>
     <Resources>
       <bt:Images>
-        <bt:Image id="Icon.16x16" DefaultValue="{hostname}/office-chat/assets/logo-16.png" />
-        <bt:Image id="Icon.32x32" DefaultValue="{hostname}/office-chat/assets/logo-32.png" />
-        <bt:Image id="Icon.80x80" DefaultValue="{hostname}/office-chat/assets/logo-80.png" />
+        <bt:Image id="Icon.16x16" DefaultValue="{hostname}/logo.png" />
+        <bt:Image id="Icon.32x32" DefaultValue="{hostname}/logo.png" />
+        <bt:Image id="Icon.80x80" DefaultValue="{hostname}/logo.png" />
         <bt:Image id="shorten-16" DefaultValue="{hostname}/office-chat/assets/icons/shorten-16.png" />
         <bt:Image id="shorten-32" DefaultValue="{hostname}/office-chat/assets/icons/shorten-32.png" />
         <bt:Image id="shorten-80" DefaultValue="{hostname}/office-chat/assets/icons/shorten-80.png" />

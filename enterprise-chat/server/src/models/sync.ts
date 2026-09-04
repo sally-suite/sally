@@ -19,9 +19,11 @@ import './sessions'
 import './session_messages'
 import './session_memory'
 import './session_trees'
+import './session_llm_calls'
 import './usage_logs'
 import './mcp_servers'
 import './format_presets'
+import './tool_configs'
 
 // sequelize.sync({ alter: true }) // 使用 `alter: true` 来修改表结构而不是重新创建
 //     .then(() => {

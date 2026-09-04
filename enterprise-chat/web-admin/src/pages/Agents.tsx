@@ -21,6 +21,7 @@ import {
   Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription,
 } from '@/components/ui/form';
 import { AvatarPicker } from '@/components/AvatarPicker';
+import { ToolPicker } from '@/components/ToolPicker';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -45,7 +46,7 @@ const agentSchema = z.object({
   introduce: z.string().default(''),
   instruction: z.string().min(1, '请输入指令/系统提示'),
   version: z.string().default('1.0'),
-  toolsText: z.string().default(''),
+  tools: z.array(z.string()).default([]),
 });
 
 type AgentFormValues = z.infer<typeof agentSchema>;
@@ -70,7 +71,7 @@ const DOC_TYPES = [
   { value: 'side', label: '侧边栏（side）' },
 ];
 
-const DEFAULT_FORM = { avatar: '🤖', type: 'doc', name: '', description: '', introduce: '', instruction: '', version: '1.0', toolsText: '' };
+const DEFAULT_FORM = { avatar: '🤖', type: 'doc', name: '', description: '', introduce: '', instruction: '', version: '1.0', tools: [] as string[] };
 
 export default function Agents() {
   const [agents, setAgents] = useState<AgentRow[]>([]);
@@ -133,7 +134,7 @@ export default function Agents() {
         introduce: selectedAgent.introduce || '',
         instruction: selectedAgent.instruction || '',
         version: selectedAgent.version || '1.0',
-        toolsText: (selectedAgent.tools || []).join(', '),
+        tools: selectedAgent.tools || [],
       });
     } else {
       form.reset(DEFAULT_FORM);
@@ -151,12 +152,6 @@ export default function Agents() {
     setIsNew(true);
   };
 
-  const parseTools = (text: string): string[] =>
-    text
-      .split(/[,，\n]/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-
   const onSubmit = async (values: AgentFormValues) => {
     setSaving(true);
     try {
@@ -168,7 +163,7 @@ export default function Agents() {
         introduce: values.introduce,
         instruction: values.instruction,
         version: values.version || '1.0',
-        tools: parseTools(values.toolsText),
+        tools: values.tools || [],
         publishToStore: isNew ? publishOnCreate : false,
       };
       if (isNew || !selectedAgent) {
@@ -461,14 +456,21 @@ export default function Agents() {
 
                 <FormField
                   control={form.control}
-                  name="toolsText"
+                  name="tools"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>工具</FormLabel>
                       <FormControl>
-                        <Input placeholder="工具名，用逗号分隔（可选）" {...field} />
+                        <ToolPicker
+                          type={form.watch('type') || 'doc'}
+                          value={field.value || []}
+                          onChange={field.onChange}
+                        />
                       </FormControl>
-                      <FormDescription>工具在各平台端上管理，此处仅记录名称。</FormDescription>
+                      <FormDescription>
+                        根据文档类型展示可用工具（含已停用状态），勾选后保存。通用工具始终可选。
+                      </FormDescription>
+                      <FormMessage />
                     </FormItem>
                   )}
                 />

@@ -145,9 +145,12 @@ export interface SessionLogRow {
   agent?: string;
   model?: string;
   input?: string;
+  /** 'chat' or an operation id like 'writing.expand' */
+  source?: string;
   pinned?: boolean;
   messageCount?: number;
   memoryCount?: number;
+  llmCallCount?: number;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -160,9 +163,31 @@ export interface SessionLogPage {
 export interface SessionLogFilter {
   email?: string;
   model?: string;
+  source?: string;
   keyword?: string;
   offset?: number;
   limit?: number;
+}
+
+/** One raw LLM call row from session_llm_calls. */
+export interface SessionLlmCallRow {
+  id: string;
+  sessionId?: string;
+  email?: string;
+  source?: string;
+  agent?: string;
+  model?: string;
+  provider?: string;
+  /** Full messages snapshot sent to the model. */
+  request?: any;
+  response?: string | null;
+  promptTokens?: number;
+  completionTokens?: number;
+  totalTokens?: number;
+  latencyMs?: number;
+  stream?: boolean;
+  status?: string;
+  createdAt?: string;
 }
 
 export interface SessionDetail {
@@ -171,12 +196,15 @@ export interface SessionDetail {
   agent?: string;
   model?: string;
   input?: string;
+  source?: string;
   messages: any[];
   memory: any[];
   tree: any;
   tasks?: any[];
   projectId?: number;
   pinned?: boolean;
+  /** Raw llm calls of this session (populated by the admin detail API). */
+  llmCalls?: SessionLlmCallRow[];
   createdAt?: string;
   updatedAt?: string;
 }
@@ -197,6 +225,7 @@ export interface SessionStats {
 export interface SessionLogOptions {
   emails: string[];
   models: string[];
+  sources?: string[];
 }
 
 // ── Agents & Agent Store ───────────────────────────────
@@ -347,4 +376,46 @@ export interface FormatTemplateUploadResult {
   size: number;
   config: Record<string, any> | null;
   parsed: boolean;
+}
+
+// ── Tool management ───────────────────────────────────
+export interface ToolRow {
+  id: number;
+  name: string;
+  type: string;
+  displayName?: string;
+  description?: string;
+  enabled: boolean;
+  sortOrder: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ToolPage {
+  list: ToolRow[];
+  total: number;
+}
+
+// ── 用户快捷提示词（user prompts）────────────────────
+export interface UserPromptRow {
+  id: number;
+  type?: string | null;
+  name: string;
+  description?: string | null;
+  agent?: string | null;
+  prompt: string;
+  email?: string | null;
+  order: number;
+  isOfficial?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface UserPromptPage {
+  list: UserPromptRow[];
+  total: number;
+  facets: {
+    types: string[];
+    agents: string[];
+  };
 }

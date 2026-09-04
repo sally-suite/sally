@@ -31,6 +31,8 @@ export interface IChatRequest {
   response_format?: { type: string };
   enable_thinking?: boolean;
   reasoning_effort?: string;
+  sessionId?: string, 
+  source?: string,
 }
 
 

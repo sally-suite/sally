@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { toast } from 'sonner';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
-import { Loader2, RefreshCw, Search, X, MessageSquare, GitBranch } from 'lucide-react';
+import { Loader2, RefreshCw, Search, X, MessageSquare, GitBranch, Sparkles } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,12 +25,14 @@ import {
   fetchSessionDetail,
   fetchSessionStats,
   fetchSessionOptions,
+  fetchSessionLlmCalls,
 } from '@/api/admin';
 import type {
   SessionLogRow,
   SessionLogOptions,
   SessionStats,
   SessionDetail,
+  SessionLlmCallRow,
 } from '@/types';
 
 const RANGE_OPTIONS = [
@@ -46,7 +48,18 @@ const chartConfig = {
   messages: { label: '消息数', color: 'var(--chart-2)' },
 } satisfies ChartConfig;
 
-type DetailTab = 'memory' | 'tree';
+type DetailTab = 'memory' | 'tree' | 'llm';
+
+/** Human label for a session source value. */
+function sourceLabel(source?: string): string {
+  if (!source || source === 'chat') return '聊天';
+  return source;
+}
+
+function sourceBadgeCls(source?: string): string {
+  if (!source || source === 'chat') return 'bg-blue-500/10 text-blue-600';
+  return 'bg-violet-500/10 text-violet-600';
+}
 
 /** Extract a displayable text from a message / memory content that may be a string or object. */
 function extractText(content: any): string {
@@ -95,6 +108,7 @@ export default function Sessions() {
   const [emailInput, setEmailInput] = useState('');
   const [email, setEmail] = useState('');
   const [model, setModel] = useState('');
+  const [source, setSource] = useState('');
   const [offset, setOffset] = useState(0);
 
   const [options, setOptions] = useState<SessionLogOptions>({ emails: [], models: [] });
@@ -120,7 +134,7 @@ export default function Sessions() {
   const loadList = useCallback(async (off: number) => {
     setLoading(true);
     try {
-      const page = await fetchSessionLogs({ email, model, offset: off, limit: PAGE_SIZE });
+      const page = await fetchSessionLogs({ email, model, source, offset: off, limit: PAGE_SIZE });
       setRows(page.list);
       setTotal(page.total);
     } catch (e: any) {
@@ -128,7 +142,7 @@ export default function Sessions() {
     } finally {
       setLoading(false);
     }
-  }, [email, model]);
+  }, [email, model, source]);
 
   const loadStats = useCallback(async (d: number) => {
     setStatsLoading(true);
@@ -153,6 +167,10 @@ export default function Sessions() {
     setModel(v === '__all__' ? '' : v);
     setOffset(0);
   };
+  const applySource = (v: string) => {
+    setSource(v === '__all__' ? '' : v);
+    setOffset(0);
+  };
 
   const refresh = () => {
     loadOptions();
@@ -166,7 +184,15 @@ export default function Sessions() {
     setDrawerOpen(true);
     setDetailLoading(true);
     try {
-      setDetail(await fetchSessionDetail(id));
+      const d = await fetchSessionDetail(id);
+      // Non-chat operations carry no messages/memory — default to the
+      // LLM-calls tab so the records are immediately visible.
+      setTab(d?.source && d.source !== 'chat' ? 'llm' : 'memory');
+      setDetail(d);
+      // Fallback: if detail has no llmCalls, fetch via the dedicated API.
+      if (d && !d.llmCalls) {
+        try { setDetail({ ...d, llmCalls: await fetchSessionLlmCalls(id) }); } catch { /* ignore */ }
+      }
     } catch (e: any) {
       toast.error(e.message || '加载会话详情失败');
     } finally {
@@ -187,6 +213,15 @@ export default function Sessions() {
       ),
     },
     { key: 'email', title: '用户' },
+    {
+      key: 'source',
+      title: '来源',
+      render: (r: SessionLogRow) => (
+        <span className={`inline-block shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium ${sourceBadgeCls(r.source)}`}>
+          {sourceLabel(r.source)}
+        </span>
+      ),
+    },
     { key: 'model', title: '模型', render: (r: SessionLogRow) => r.model || '-' },
     {
       key: 'input',
@@ -197,6 +232,11 @@ export default function Sessions() {
     },
     // { key: 'messageCount', title: '消息数' },
     { key: 'memoryCount', title: '消息数' },
+    {
+      key: 'llmCallCount',
+      title: 'LLM 调用',
+      render: (r: SessionLogRow) => r.llmCallCount || 0,
+    },
     {
       key: 'createdAt',
       title: '创建时间',
@@ -240,6 +280,20 @@ export default function Sessions() {
               <SelectItem value="__all__">全部模型</SelectItem>
               {options.models.map((m) => (
                 <SelectItem key={m} value={m}>{m}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={source || '__all__'} onValueChange={applySource}>
+            <SelectTrigger className="w-48">
+              <SelectValue placeholder="全部来源" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__all__">全部来源</SelectItem>
+              <SelectItem value="chat">聊天</SelectItem>
+              <SelectItem value="__non_chat__">非聊天操作</SelectItem>
+              {(options.sources || []).map((s) => (
+                <SelectItem key={s} value={s}>{sourceLabel(s)}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -392,8 +446,13 @@ function DetailDrawer({ open, loading, detail, tab, setTab, onClose }: DetailDra
         <div className="flex items-center justify-between border-b px-5 py-4">
           <div className="min-w-0">
             <h3 className="truncate font-mono text-sm font-semibold">{detail?.id || '加载中...'}</h3>
-            <p className="mt-0.5 truncate text-xs text-muted-foreground">
+            <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
               {detail ? `${detail.email || '-'} · ${detail.model || '-'}` : ''}
+              {detail?.source && (
+                <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${sourceBadgeCls(detail.source)}`}>
+                  {sourceLabel(detail.source)}
+                </span>
+              )}
             </p>
           </div>
           <Button variant="ghost" size="icon" onClick={onClose}>
@@ -406,6 +465,7 @@ function DetailDrawer({ open, loading, detail, tab, setTab, onClose }: DetailDra
           {[
             // { key: 'messages' as DetailTab, label: '消息', icon: <MessageSquare className="h-4 w-4" /> },
             { key: 'memory' as DetailTab, label: '消息', icon: <MessageSquare className="h-4 w-4" /> },
+            { key: 'llm' as DetailTab, label: 'LLM 调用', icon: <Sparkles className="h-4 w-4" /> },
             { key: 'tree' as DetailTab, label: '会话分支', icon: <GitBranch className="h-4 w-4" /> },
           ].map((t) => (
             <button
@@ -439,9 +499,12 @@ function DetailDrawer({ open, loading, detail, tab, setTab, onClose }: DetailDra
                 <Meta label="更新时间" value={formatTime(detail.updatedAt)} />
                 <Meta label="Agent" value={detail.agent || '-'} />
                 <Meta label="模型" value={detail.model || '-'} />
+                <Meta label="来源" value={sourceLabel(detail.source)} />
+                <Meta label="LLM 调用数" value={String(detail.llmCalls?.length ?? 0)} />
               </div>
 
               {tab === 'memory' && <MemoryList memory={detail.memory} />}
+              {tab === 'llm' && <LlmCallsList calls={detail.llmCalls ?? []} />}
               {tab === 'tree' && (
                 <div className="space-y-3">
                   {detail.tree ? (
@@ -596,4 +659,131 @@ function MemoryItem({ m }: { m: any }) {
     </div>
   );
 }
+// ── LLM calls list (session_llm_calls rows) ───────────
+function LlmCallsList({ calls }: { calls: SessionLlmCallRow[] }) {
+  if (!calls || calls.length === 0) {
+    return <p className="text-sm text-muted-foreground">该会话暂无 LLM 调用记录</p>;
+  }
+  return (
+    <div className="space-y-3">
+      {calls.map((call, i) => (
+        <LlmCallItem key={call.id ?? i} call={call} index={i} />
+      ))}
+    </div>
+  );
+}
 
+function LlmCallItem({ call, index }: { call: SessionLlmCallRow; index: number }) {
+  const requestRaw = safeJsonParse(call.request) ?? call.request;
+  const messages = Array.isArray(requestRaw) ? requestRaw : requestRaw?.messages ?? [];
+  // response is a full assistant message object: { role, content, tool_calls?, reasoning_content? }
+  const responseMsg = safeJsonParse(call.response) ?? call.response;
+  const responseText = extractText(
+    typeof responseMsg === 'object' && responseMsg !== null && !Array.isArray(responseMsg)
+      ? responseMsg.content
+      : responseMsg
+  );
+  const responseToolCalls =
+    Array.isArray((responseMsg as any)?.tool_calls) && (responseMsg as any).tool_calls.length > 0
+      ? (responseMsg as any).tool_calls.map(parseToolCall)
+      : null;
+
+  return (
+    <div className="rounded-md border bg-muted/20 p-3">
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+        <span className="rounded bg-violet-500/10 px-1.5 py-0.5 font-medium text-violet-600">
+          #{index + 1}
+        </span>
+        <span className="font-medium">{call.model || '-'}</span>
+        {call.provider && (
+          <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground">{call.provider}</span>
+        )}
+        {call.source && call.source !== 'chat' && (
+          <span className="rounded bg-violet-500/10 px-1.5 py-0.5 font-medium text-violet-600">
+            {sourceLabel(call.source)}
+          </span>
+        )}
+        {call.stream && (
+          <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground">流式</span>
+        )}
+        <span className="ml-auto text-muted-foreground">{formatTime(call.createdAt)}</span>
+      </div>
+
+      <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <span>输入 tokens：<span className="font-mono font-medium">{call.promptTokens ?? 0}</span></span>
+        <span>输出 tokens：<span className="font-mono font-medium">{call.completionTokens ?? 0}</span></span>
+        <span>总 tokens：<span className="font-mono font-medium">{call.totalTokens ?? 0}</span></span>
+        <span>耗时：<span className="font-mono font-medium">{call.latencyMs != null ? `${call.latencyMs} ms` : '-'}</span></span>
+        {call.status && call.status !== 'success' && (
+          <span className="rounded bg-red-500/10 px-1.5 py-0.5 font-medium text-red-600">{call.status}</span>
+        )}
+      </div>
+
+      {responseText && (
+        <div className="mb-2 rounded-md border bg-card p-2">
+          <div className="mb-1 text-xs font-medium text-muted-foreground">响应</div>
+          <pre className="max-h-60 overflow-auto whitespace-pre-wrap break-words font-sans text-sm leading-relaxed">
+            {responseText}
+          </pre>
+        </div>
+      )}
+
+      {responseToolCalls && (
+        <div className="mb-2 space-y-1.5">
+          <div className="text-xs font-medium text-muted-foreground">工具调用（{responseToolCalls.length}）</div>
+          {responseToolCalls.map((tc: any, ti: number) => (
+            <JsonBlock key={ti} label={`工具调用: ${tc?.function?.name ?? `#${ti + 1}`}`} data={tc} />
+          ))}
+        </div>
+      )}
+
+      {Array.isArray(messages) && messages.length > 0 && (
+        <div className="space-y-1.5">
+          <div className="text-xs font-medium text-muted-foreground">请求消息（{messages.length} 条）</div>
+          {messages.map((m: any, mi: number) => (
+            <MessageBubble key={mi} m={m} />
+          ))}
+        </div>
+      )}
+
+      <details className="mt-2">
+        <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">
+          查看原始 JSON
+        </summary>
+        <JsonBlock label="request" data={call.request} />
+        <JsonBlock label="response" data={call.response} />
+      </details>
+    </div>
+  );
+}
+
+/** Compact request-message bubble used inside an LLM call item. */
+function MessageBubble({ m }: { m: any }) {
+  const role = roleLabel(m);
+  const roleCls =
+    role === '用户'
+      ? 'bg-blue-500/10 text-blue-600'
+      : role === '模型'
+        ? 'bg-emerald-500/10 text-emerald-600'
+        : 'bg-muted text-muted-foreground';
+  const text = extractText(m?.content);
+
+  return (
+    <div className="rounded-md border bg-card p-2">
+      <span className={`mr-2 rounded px-1.5 py-0.5 text-[11px] font-medium ${roleCls}`}>{role}</span>
+      <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words font-sans text-xs leading-relaxed">
+        {text || '(空)'}
+      </pre>
+    </div>
+  );
+}
+
+/** Safe JSON.parse for string payloads. */
+function safeJsonParse(v: any): any {
+  if (typeof v !== 'string' || !v.trim()) return null;
+  try {
+    return JSON.parse(v);
+  } catch {
+    return null;
+  }
+}

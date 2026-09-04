@@ -34,6 +34,9 @@
   </style>
   <script type="text/javascript">
     window.SERVER_URL = "{SERVER_URL}";
+    // Replaced with the plugin SSO secret at package time (onlyoffice-addin).
+    // Empty in dev builds -> plugin SSO disabled, standard login is used.
+    window.SALLY_PLUGIN_SSO_SECRET = "test-secret-please-change";
   </script>
 </head>
 

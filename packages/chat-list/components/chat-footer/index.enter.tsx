@@ -40,7 +40,12 @@ export default function index() {
                 </div>
             </div>
             <div className='flex flex-row items-center'>
-                <LicenseSetting />
+                {
+                    siteConfig.allowRegister&&(
+                        <LicenseSetting />
+                    )
+                }
+               
                 <Tooltip tip={t('common.change_language', 'Change Language')}>
                     <LanguageSwitch />
                 </Tooltip>

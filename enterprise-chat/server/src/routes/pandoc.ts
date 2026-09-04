@@ -10,6 +10,21 @@ import os from 'os';
 // loader is used at runtime.
 const _esmImport = new Function('specifier', 'return import(specifier)') as (s: string) => Promise<any>;
 
+// pdfjs-dist (legacy build) references browser globals such as DOMMatrix at
+// module load time. They are unavailable on Node < 22, so provide a minimal
+// stub. Text extraction never actually uses matrix math, so an empty stub is
+// sufficient.
+type AnyRecord = Record<string, any>;
+const DOMMatrixStub = class DOMMatrixStub {
+  static fromString(): any { return new DOMMatrixStub(); }
+  static fromArray(_arr?: number[]): any { return new DOMMatrixStub(); }
+  static fromMatrix(_m?: AnyRecord): any { return new DOMMatrixStub(); }
+  constructor(_init?: string | number[]) {}
+} as unknown as { new (...args: any[]): any };
+const g = globalThis as unknown as AnyRecord;
+if (!g.DOMMatrix) g.DOMMatrix = DOMMatrixStub;
+if (!g.DOMPoint) g.DOMPoint = class DOMPoint { constructor(_init?: AnyRecord) {} };
+
 const execAsync = promisify(exec);
 
 export async function pandocRoutes(fastify: FastifyInstance) {

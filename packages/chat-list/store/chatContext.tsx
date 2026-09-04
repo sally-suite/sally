@@ -50,6 +50,7 @@ import { DEFAULT_MODEL } from 'chat-list/config/llm';
 import usePrompts from 'chat-list/hook/usePrompts';
 import imageStore from 'chat-list/utils/image';
 import { initDB, saveSession } from 'chat-list/service/session';
+import { getDocInfo } from 'chat-list/service/doc-info';
 import Thinking from 'chat-list/components/thinking-message';
 import { MCPRegistry } from 'chat-list/mcp';
 import { SHOW_PRIVATE_STATE, SHEET_CHAT_SITE, MCP_GATEWAY_URL } from 'chat-list/config/site';
@@ -758,6 +759,7 @@ const ChatProvider = ({
         }
 
         // store session to index db
+        const docInfo = await getDocInfo(docType).catch(() => null);
         const session = {
           id: plugin.conversationId,
           model,
@@ -769,6 +771,8 @@ const ChatProvider = ({
           agent: plugin.action,
           createdAt: new Date().toISOString(),
           projectId: currentProject?.id,
+          docId: docInfo?.id,
+          docName: docInfo?.name,
           tree: tree
             ? serializeTree(tree)
             : undefined,
@@ -807,7 +811,6 @@ const ChatProvider = ({
 
   // ─── 树：包装 appendMsg ───────────────────────────────
   const appendMsgWithTree = useCallback((msg: IChatMessage) => {
-    console.log(msg);
     appendMsg(msg);
     if (!treeRef.current) return;
     if ((msg.role === 'assistant' && (msg.type === 'text' || msg.type === 'email')) || msg.type === 'tool') {

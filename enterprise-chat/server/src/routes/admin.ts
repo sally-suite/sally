@@ -8,6 +8,8 @@ import { registerAdminSessionRoutes } from './admin-sessions';
 import { registerAdminAgentRoutes } from './admin-agents';
 import { registerAdminMCPRoutes } from './admin-mcp';
 import { registerAdminFormatPresetRoutes } from './admin-format-presets';
+import { registerAdminToolRoutes } from './admin-tools';
+import { registerAdminUserPromptRoutes } from './admin-user-prompts';
 import { getUsageStats, getUsageLogs } from '../service/usage';
 
 export async function adminRoutes(fastify: FastifyInstance) {
@@ -25,6 +27,8 @@ export async function adminRoutes(fastify: FastifyInstance) {
   await registerAdminAgentRoutes(fastify);
   await registerAdminMCPRoutes(fastify);
   await registerAdminFormatPresetRoutes(fastify);
+  await registerAdminUserPromptRoutes(fastify);
+  await registerAdminToolRoutes(fastify);
 
   // POST /api/admin/check_state
   fastify.post('/check_state', async (request) => {

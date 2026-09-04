@@ -93,9 +93,9 @@ export function SiteConfigProvider({ children }: { children?: React.ReactNode })
     }
   }, []);
 
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
+  // useEffect(() => {
+  //   refresh();
+  // }, [refresh]);
 
   // Apply site_name to the document title (only when an admin configured one).
   useEffect(() => {

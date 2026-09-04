@@ -31,6 +31,12 @@ export interface IChatRequest {
   response_format?: { type: string };
   enable_thinking?: boolean;
   reasoning_effort?: string;
+  // Client-side grouping key: conversationId for chat, a fresh uuid per
+  // one-shot operation otherwise. Persisted to session_llm_calls, never
+  // forwarded to the LLM provider.
+  sessionId?: string;
+  // Call origin: 'chat' or an operation id ('writing.expand', ...).
+  source?: string;
 }
 
 

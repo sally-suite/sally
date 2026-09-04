@@ -12,6 +12,7 @@ import {
   fetchBuiltinCatalog, saveBuiltinAgent, removeBuiltinAgent,
 } from '@/api/admin';
 import { AvatarPicker } from '@/components/AvatarPicker';
+import { ToolPicker } from '@/components/ToolPicker';
 import type { BuiltinAgentCatalogItem } from '@/types';
 
 interface FormState {
@@ -21,7 +22,7 @@ interface FormState {
   description: string;
   introduce: string;
   instruction: string;
-  toolsText: string;
+  tools: string[];
 }
 
 const EMPTY_FORM: FormState = {
@@ -31,7 +32,7 @@ const EMPTY_FORM: FormState = {
   description: '',
   introduce: '',
   instruction: '',
-  toolsText: '',
+  tools: [],
 };
 
 const DOC_TYPES: { value: string; label: string }[] = [
@@ -86,9 +87,9 @@ export default function BuiltinAgents() {
       description: ov?.description ?? item.description,
       introduce: ov?.introduce ?? item.defaultIntroduce ?? '',
       instruction: ov?.instruction ?? item.defaultInstruction ?? '',
-      toolsText: ov?.tools?.length
-        ? ov.tools.join(', ')
-        : (item.defaultTools?.length ? item.defaultTools.join(', ') : item.tools.join(', ')),
+      tools: ov?.tools?.length
+        ? ov.tools
+        : (item.defaultTools?.length ? item.defaultTools : item.tools),
     });
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -106,7 +107,7 @@ export default function BuiltinAgents() {
       description: item.description,
       introduce: item.defaultIntroduce ?? '',
       instruction: item.defaultInstruction ?? '',
-      toolsText: (item.defaultTools?.length ? item.defaultTools : item.tools).join(', '),
+      tools: (item.defaultTools?.length ? item.defaultTools : item.tools),
     });
   };
 
@@ -114,10 +115,7 @@ export default function BuiltinAgents() {
     if (!item) return;
     setSaving(true);
     try {
-      const tools = form.toolsText
-        .split(/[,，\n]/)
-        .map((s) => s.trim())
-        .filter(Boolean);
+      const tools = form.tools;
       await saveBuiltinAgent({
         id: form.id,
         type: item.type,
@@ -243,8 +241,12 @@ export default function BuiltinAgents() {
               </div>
 
               <div className="space-y-1.5">
-                <Label>工具（逗号分隔）</Label>
-                <Textarea value={form.toolsText} onChange={(e) => setForm({ ...form, toolsText: e.target.value })} placeholder="get_document_map, read_document, search" />
+                <Label>工具</Label>
+                <ToolPicker
+                  type={docType}
+                  value={form.tools}
+                  onChange={(tools) => setForm({ ...form, tools })}
+                />
               </div>
 
               <div className="flex flex-wrap items-center gap-2 pt-2">

@@ -94,6 +94,12 @@ export interface ISheetService {
     }) => Promise<{ slicerName: string, position?: { left: number, top: number } }>;
     copySheet: (sourceSheet: string, targetSheet: string) => string;
     activeSheet: (sheetName: string, dataRange?: string) => void;
+
+    /**
+     * 当前文档的基础信息。host 拿不到时返回 null。
+     * id：平台内稳定标识；name：文件名快照，仅用于展示。
+     */
+    getDocInfo?: () => Promise<{ id: string; name: string } | null>;
 }
 export interface ISheetHead {
     "name": string,

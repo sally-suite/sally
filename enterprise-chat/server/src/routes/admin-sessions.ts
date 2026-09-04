@@ -4,6 +4,7 @@ import Session from '../models/sessions';
 import SessionMessage from '../models/session_messages';
 import SessionMemory from '../models/session_memory';
 import SessionTree from '../models/session_trees';
+import SessionLlmCall from '../models/session_llm_calls';
 
 /** Parse a string field that may hold JSON. */
 const safeJson = (v: any): any => {
@@ -24,6 +25,9 @@ function toLightweight(session: any) {
     agent: data.agent || '',
     model: data.model || '',
     input: data.input || '',
+    source: data.source || 'chat',
+    docId: data.docId || null,
+    docName: data.docName || null,
     pinned: data.pinned || false,
     createdAt: data.createdAt,
     updatedAt: data.updatedAt,
@@ -62,11 +66,14 @@ async function buildSessionDetail(session: any): Promise<any> {
     agent: data.agent,
     model: data.model,
     input: data.input,
+    source: data.source || 'chat',
     messages,
     memory,
     tree,
     tasks: safeJson(data.tasks),
     projectId: data.projectId,
+    docId: data.docId || null,
+    docName: data.docName || null,
     pinned: data.pinned,
     createdAt: data.createdAt,
     updatedAt: data.updatedAt,
@@ -83,14 +90,19 @@ export async function registerAdminSessionRoutes(fastify: FastifyInstance) {
     const body = (request.body as any) || {};
     const email = (body.email || '').toString().trim();
     const model = (body.model || '').toString().trim();
+    const source = (body.source || '').toString().trim();
     const keyword = (body.keyword || '').toString().trim();
+    const docName = (body.docName || '').toString().trim();
     const offset = Math.max(0, Number(body.offset) || 0);
     const limit = Math.min(Math.max(1, Number(body.limit) || 20), 200);
 
     const where: any = {};
     if (email) where.email = { [Op.like]: `%${email}%` };
     if (model) where.model = model;
+    if (source === '__non_chat__') where.source = { [Op.and]: [{ [Op.ne]: 'chat' }, { [Op.ne]: null }] };
+    else if (source) where.source = source;
     if (keyword) where.input = { [Op.like]: `%${keyword}%` };
+    if (docName) where.docName = { [Op.like]: `%${docName}%` };
 
     const { rows, count } = await Session.findAndCountAll({
       where,
@@ -130,10 +142,27 @@ export async function registerAdminSessionRoutes(fastify: FastifyInstance) {
         item.messageCount = msgCounts[item.id] ?? 0;
         item.memoryCount = memCounts[item.id] ?? 0;
       }
+
+      // Attach llm-call counts so the list can show e.g. "3 次调用" for
+      // non-chat operation sessions.
+      const llmCounts: Record<string, number> = {};
+      const llmRows = await SessionLlmCall.findAll({
+        where: { sessionId: { [Op.in]: ids } },
+        attributes: [[col('session_id'), 'sessionId'], [fn('COUNT', col('id')), 'count']],
+        group: [col('session_id')],
+        raw: true,
+      });
+      (llmRows as any[]).forEach((r: any) => {
+        llmCounts[r.sessionId] = Number(r.count) || 0;
+      });
+      for (const item of list) {
+        item.llmCallCount = llmCounts[item.id] ?? 0;
+      }
     } else {
       for (const item of list) {
         item.messageCount = 0;
         item.memoryCount = 0;
+        item.llmCallCount = 0;
       }
     }
 
@@ -152,10 +181,33 @@ export async function registerAdminSessionRoutes(fastify: FastifyInstance) {
     if (!session) return reply.code(404).send({ code: 404, data: null, message: 'Session not found' });
 
     const detail = await buildSessionDetail(session);
+    // Attach the raw llm calls of this session so non-chat operations (which
+    // have no messages/memory) can be inspected directly in the drawer.
+    const llmCallRows = await SessionLlmCall.findAll({
+      where: { sessionId: id },
+      order: [['createdAt', 'ASC'], ['id', 'ASC']],
+      raw: true,
+    });
+    detail.llmCalls = llmCallRows;
     return { code: 0, data: detail, message: '' };
   });
 
   fastify.get('/sessions/detail', async () => ({ code: 0, data: null, message: '' }));
+
+  // POST /api/admin/sessions/llm-calls — raw llm calls of one session
+  // (session_llm_calls rows: full request snapshot + response per call).
+  fastify.post('/sessions/llm-calls', async (request, reply) => {
+    const body = (request.body as any) || {};
+    const id = (body.id || '').toString();
+    if (!id) return reply.code(400).send({ code: 400, data: null, message: 'Missing session id' });
+
+    const rows = await SessionLlmCall.findAll({
+      where: { sessionId: id },
+      order: [['createdAt', 'ASC'], ['id', 'ASC']],
+      raw: true,
+    });
+    return { code: 0, data: rows, message: '' };
+  });
 
   // POST /api/admin/sessions/stats — per-day session/message counts for the chart
   fastify.post('/sessions/stats', async (request) => {
@@ -241,11 +293,18 @@ export async function registerAdminSessionRoutes(fastify: FastifyInstance) {
       order: [[col('model'), 'ASC']],
       raw: true,
     });
+    const sourceRows: any[] = await SessionLlmCall.findAll({
+      attributes: [[fn('DISTINCT', col('source')), 'source']],
+      where: { source: { [Op.ne]: 'chat' } },
+      order: [[col('source'), 'ASC']],
+      raw: true,
+    });
     return {
       code: 0,
       data: {
         emails: emailRows.map((r) => r.email).filter(Boolean),
         models: modelRows.map((r) => r.model).filter(Boolean),
+        sources: sourceRows.map((r) => r.source).filter(Boolean),
       },
       message: '',
     };

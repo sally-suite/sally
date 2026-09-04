@@ -7,6 +7,7 @@ import { getOpenaiInstance } from '../service/openai';
 import { buildModelOptions } from '../llm/model-config';
 import { buildCorsHeaders } from '../utils/cors';
 import { recordUsage } from '../service/usage';
+import { recordLlmCall } from '../service/llm-call';
 
 /**
  * Forward a ReadableStream to Fastify reply (for SSE streaming)
@@ -52,7 +53,7 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
   fastify.post('/chat_proxy', async (request, reply) => {
     const body = request.body as any;
     const {
-      agent, messages, model, provider, tools, temperature, max_tokens, stream, response_format, enable_thinking, reasoning_effort, ...rest
+      agent, messages, model, provider, tools, temperature, max_tokens, stream, response_format, enable_thinking, reasoning_effort, sessionId, source, ...rest
     } = body as IChatRequest;
 
     // Self-hosted build: always use locally configured providers/models.
@@ -78,12 +79,28 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
       const webResponse = await chatStreamProxy(
         { messages, model, tools, response_format, ...modelOptions } as IChatRequest,
         openaiInstance,
-        (usage, latencyMs) => {
+        (usage, latencyMs, outputMessage) => {
           recordUsage({
             email: request.userEmail || '',
             provider,
             model,
             agent,
+            promptTokens: usage?.prompt_tokens,
+            completionTokens: usage?.completion_tokens,
+            totalTokens: usage?.total_tokens,
+            latencyMs,
+            stream: true,
+          });
+          recordLlmCall({
+            sessionId,
+            email: request.userEmail || '',
+            source,
+            agent,
+            model,
+            provider,
+            request: messages,
+            // Full assistant message incl. tool_calls / reasoning_content.
+            response: outputMessage,
             promptTokens: usage?.prompt_tokens,
             completionTokens: usage?.completion_tokens,
             totalTokens: usage?.total_tokens,
@@ -109,6 +126,22 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
         provider,
         model,
         agent,
+        promptTokens: result?.usage?.prompt_tokens,
+        completionTokens: result?.usage?.completion_tokens,
+        totalTokens: result?.usage?.total_tokens,
+        latencyMs: Date.now() - startTime,
+        stream: false,
+      });
+      recordLlmCall({
+        sessionId,
+        email: request.userEmail || '',
+        source,
+        agent,
+        model,
+        provider,
+        request: messages,
+        // Full assistant message incl. tool_calls / reasoning_content.
+        response: result?.choices?.[0]?.message ?? null,
         promptTokens: result?.usage?.prompt_tokens,
         completionTokens: result?.usage?.completion_tokens,
         totalTokens: result?.usage?.total_tokens,

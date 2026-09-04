@@ -1,6 +1,5 @@
 import React from 'react';
 import Icon from 'chat-list/components/icon';
-import useUserState from 'chat-list/hook/useUserState';
 import { useSiteConfig } from 'chat-list/store/siteConfig';
 import { Plus } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
@@ -11,8 +10,6 @@ import { useNavigate } from 'react-router-dom';
 import Tooltip from 'chat-list/components/tooltip';
 
 const LeftNavigation = () => {
-    const { user } = useUserState();
-    console.log(user)
     const { plugins, plugin, setPlugin, resetList, messages, setMode, } = useChatState();
     const { siteConfig } = useSiteConfig();
     const navigate = useNavigate();
