@@ -1,5 +1,5 @@
   const buttonMap = {
-    "btn_agent_sally": "/logo.png",
+    "btn_agent_sally": "logo.png",
     "btn_agent_paper": "icons/paper-80.png",
     "btn_page_references": "icons/refer-80.png",
     "btn_agent_formula": "icons/formula-80.png",
