@@ -279,6 +279,14 @@ function buildAliyunOptions(model: string, params: BuildModelParams): ModelBuild
 }
 
 /**
+ * 始终思考的模型（如 glm-5.3-flash）：不支持关闭思考
+ * 传 thinking.type: "disabled" 会报 400，只支持 reasoning_effort: low / high / max
+ */
+function isZhipuAlwaysThinkingModel(model: string): boolean {
+    return /flash/.test(model);
+}
+
+/**
  * Zhipu / GLM 参数构建
  * - API 格式: Chat Completions
  * - 开启思考参数: thinking.type / thinking
@@ -288,6 +296,18 @@ function buildAliyunOptions(model: string, params: BuildModelParams): ModelBuild
 function buildZhipuOptions(model: string, params: BuildModelParams): ModelBuildOptions {
     const { temperature, max_tokens, enable_thinking, reasoning_effort } = params;
     const thinkingEnabled = isThinkingEnabled(enable_thinking, reasoning_effort);
+
+    // 始终思考模型（如 glm-5.3-flash）：不支持关闭思考，不能传 thinking.type: "disabled"
+    // 只支持 reasoning_effort: low / high / max，medium 没有对应档位，向下取 low
+    if (isZhipuAlwaysThinkingModel(model)) {
+        const effort = (reasoning_effort || '').toLowerCase();
+        return {
+            temperature,
+            max_tokens,
+            thinking: { type: "enabled" },
+            reasoning_effort: ['low', 'high', 'max'].includes(effort) ? effort : 'low',
+        };
+    }
 
     if (!thinkingEnabled) {
         return {

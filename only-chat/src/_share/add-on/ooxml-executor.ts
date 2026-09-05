@@ -15,8 +15,8 @@ import { markToHtmlWithLatex } from 'chat-list/utils/mark';
 import { htmlToPlan } from './html-to-plan';
 
 
-/** 解析锚点：§N / Tn / Tn-Rx-Cy / §0 / §c */
-function resolveAnchor(anchor?: string): { type: 'start' | 'paragraph' | 'table' | 'cell' | 'cursor'; index: number; row?: number; col?: number } {
+/** 解析锚点：§N / Tn / Tn-Rx / Tn-Rx-Cy / §0 / §c */
+function resolveAnchor(anchor?: string): { type: 'start' | 'paragraph' | 'table' | 'row' | 'cell' | 'cursor'; index: number; row?: number; col?: number } {
   // 无锚点 或 '§c'：在光标当前位置插入。用 doc.InsertContent 直接在光标处插入，
   // 它会自动替换选区、并在段落中间正确切分段落（光标前文字 -> 插入内容 -> 光标后文字）。
   if (!anchor || anchor === '§c') return { type: 'cursor', index: 0 };
@@ -30,6 +30,16 @@ function resolveAnchor(anchor?: string): { type: 'start' | 'paragraph' | 'table'
       index: parseInt(cellMatch[1], 10) - 1,
       row: parseInt(cellMatch[2], 10),
       col: parseInt(cellMatch[3], 10)
+    };
+  }
+  // 行锚点（无列）：T1-R0 → 第 1 个表格、第 0 行。必须在 startsWith('T') 之前判断，
+  // 否则会被当作整表锚点丢掉行号。列语义由各 action 自行决定（如 add_comment 搜整行）。
+  const rowMatch = anchor.match(/^T(\d+)-R(\d+)$/);
+  if (rowMatch) {
+    return {
+      type: 'row',
+      index: parseInt(rowMatch[1], 10) - 1,
+      row: parseInt(rowMatch[2], 10)
     };
   }
   if (anchor.startsWith('T')) {
@@ -47,7 +57,7 @@ function resolveAnchor(anchor?: string): { type: 'start' | 'paragraph' | 'table'
  * 无逗号 / 空锚点时行为与 resolveAnchor 完全一致（返回单元素数组）。
  * 任一段非法都会抛错（由调用方按"锚点非法"处理整条命令）。
  */
-function resolveAnchors(anchor?: string): Array<{ type: 'start' | 'paragraph' | 'table' | 'cell' | 'cursor'; index: number; row?: number; col?: number }> {
+function resolveAnchors(anchor?: string): Array<{ type: 'start' | 'paragraph' | 'table' | 'row' | 'cell' | 'cursor'; index: number; row?: number; col?: number }> {
   if (!anchor) return [resolveAnchor(anchor)];
   const parts = String(anchor)
     .split(',')
@@ -234,7 +244,8 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
               throw new Error('该指令需要 §N 段落锚点');
             };
             const getTable = (r: any) => {
-              if (r && r.type === 'table') {
+              // 表格锚点（Tn）/ 行锚点（Tn-Rx）均定位到所属表格
+              if (r && (r.type === 'table' || r.type === 'row')) {
                 const t = tables[r.index];
                 if (!t) throw new Error(`表格锚点越界: T${r.index + 1}`);
                 return t;
@@ -1015,12 +1026,40 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                   break;
                 }
                 case 'add_comment': {
-                  // 在目标段落内搜索指定文本，命中后给该 Range 添加批注（而非全局搜索）
-                  const p = getTargetParagraph(cmd, r);
-                  const ranges = p.Search(cmd.text || '', false);
-                  const range = ranges && ranges[0];
-                  if (!range) throw new Error(`未在目标段落中找到文本: ${cmd.text}`);
-                  range.AddComment(cmd.comment || '', Asc.scope.userName);
+                  // 在目标范围内搜索指定文本，命中后给该 Range 添加批注（而非全局搜索）。
+                  // 支持三类锚点：
+                  //   §N 段落：在该段落内搜索；
+                  //   Tn-Rx-Cy 单元格：在该单元格内全部段落搜索（文本可能在第 2 段及以后）；
+                  //   Tn-Rx 行：在该行所有单元格的全部段落内搜索（兼容文档地图的 Tn-Rx 锚点格式）。
+                  let paraList: any[] = [];
+                  if (r && r.type === 'cell') {
+                    const t = tables[r.index];
+                    if (!t) throw new Error(`表格锚点越界: T${r.index + 1}`);
+                    paraList = getCellParagraphs(t, r.row, r.col);
+                  } else if (r && r.type === 'row') {
+                    const t = tables[r.index];
+                    if (!t) throw new Error(`表格锚点越界: T${r.index + 1}`);
+                    let colCount = 0;
+                    try { colCount = t.GetColumnsCount(); } catch (e) { colCount = 0; }
+                    for (let ci = 0; ci < colCount; ci++) {
+                      try { paraList = paraList.concat(getCellParagraphs(t, r.row, ci)); } catch (e) { /* 单个单元格失败跳过 */ }
+                    }
+                  } else {
+                    const p = getTargetParagraph(cmd, r);
+                    if (!p) throw new Error('未找到目标段落');
+                    paraList = [p];
+                  }
+                  let commented = false;
+                  for (let pi = 0; pi < paraList.length; pi++) {
+                    let ranges: any = null;
+                    try { ranges = paraList[pi].Search(cmd.text || '', false); } catch (e) { ranges = null; }
+                    if (ranges && ranges[0]) {
+                      ranges[0].AddComment(cmd.comment || '', Asc.scope.userName);
+                      commented = true;
+                      break;
+                    }
+                  }
+                  if (!commented) throw new Error(`未在目标中找到文本: ${cmd.text}`);
                   break;
                 }
                 case 'insert_element': {
@@ -1063,7 +1102,7 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                     break;
                   }
                   // 表格锚点：把元素插入到表格前/后（getParagraph 只支持段落锚点，表格需走 AddElement 相对插入）
-                  if (r && r.type === 'table') {
+                  if (r && (r.type === 'table' || r.type === 'row')) {
                     const t = tables[r.index];
                     if (!t) throw new Error(`表格锚点越界: T${r.index + 1}`);
                     let els: any[];
@@ -1133,10 +1172,13 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                 case 'replace_cell': {
                   // 旧写法：锚点 T1-R0（+ cmd.col），从锚点提取行号，无 -Rx 时默认第 0 行；
                   // 新写法：T1-R0-C2，行列直接来自解析结果（resolveAnchor 已校验数字）。
+                  // Tn-Rx 行锚点（r.type==='row'）沿用旧语义：行取 r.row，列取 cmd.col（默认 0）。
                   const t = getTable(r);
                   let row: number, col: number;
                   if (r && r.type === 'cell') {
                     row = r.row; col = r.col;
+                  } else if (r && r.type === 'row') {
+                    row = r.row; col = cmd.col || 0;
                   } else {
                     const rowMatch = cmd.anchor.match(/^T\d+-R(\d+)/);
                     row = rowMatch ? parseInt(rowMatch[1], 10) : 0;
@@ -1238,13 +1280,15 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                   console.log('focus', r);
                   // 表格单元格锚点：旧写法 T1-R0 + cmd.col，或新写法 T1-R0-C2（resolveAnchor 已解析出行列）。
                   // ApiTableCell 没有 Select 方法，需选中单元格内第一个段落以把光标定位到该单元格。
-                  if (r && (r.type === 'table' || r.type === 'cell')) {
+                  if (r && (r.type === 'table' || r.type === 'row' || r.type === 'cell')) {
                     try {
                       const t = tables[r.index];
                       if (!t) throw new Error(`表格锚点越界: T${r.index + 1}`);
                       let row: number, col: number;
                       if (r.type === 'cell') {
                         row = r.row; col = r.col;
+                      } else if (r.type === 'row') {
+                        row = r.row; col = cmd.col != null ? cmd.col : 0;
                       } else {
                         const rowMatch = cmd.anchor.match(/^T\d+-R(\d+)$/);
                         row = rowMatch ? parseInt(rowMatch[1], 10) : 0;

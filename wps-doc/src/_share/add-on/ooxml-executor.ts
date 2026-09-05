@@ -1492,38 +1492,94 @@ async function cmdAddComment(
     cmd: Extract<ICommand, { action: 'add_comment' }>,
     map: ResolvedMap,
 ): Promise<void> {
-    const para = getParaEntry(map, cmd.anchor);
     const doc = window.Application.ActiveDocument;
 
-    // 检查批注内容是否包含公式
-    const commentContainsFormula = containsFormula(cmd.text);
-
-    if (commentContainsFormula) {
-        // 如果批注内容包含公式，则对整个段落添加批注
-        const paraRange = para.Range;
-        doc.Comments.Add(paraRange, cmd.comment);
-    } else {
-        // 如果批注内容是纯文本，则搜索并针对特定文本添加批注
-        const paraRange = para.Range;
-
-        // 搜索要标注的文本
-        const find = paraRange.Find;
+    // 在给定 Range 上搜索 cmd.text，命中即对首个匹配插入批注并返回 true；未命中返回 false。
+    // 注意：WPS/VBA 语义下 Find.Execute 成功会把执行 Find 的 Range 收缩为命中文本，
+    // 因此必须对 range 的副本执行搜索，命中后用副本加批注，不污染原 range。
+    const tryCommentOnRange = (range: any): boolean => {
+        // 检查批注内容是否包含公式：包含公式时无法精确搜索，直接对整段加批注
+        if (containsFormula(cmd.text)) {
+            doc.Comments.Add(range, cmd.comment);
+            return true;
+        }
+        const searchRange = doc.Range(range.Start, range.End);
+        const find = searchRange.Find;
         find.ClearFormatting();
         find.Forward = true;
         find.MatchCase = false;
         find.MatchWholeWord = false;
-
-        // 执行搜索
         const found = find.Execute(cmd.text);
-
         if (found) {
-            // 找到匹配文本，添加批注
-            doc.Comments.Add(paraRange, cmd.comment);
-        } else {
-            // 如果未找到精确匹配，对整个段落添加批注
-            const wholeRange = para.Range;
-            doc.Comments.Add(wholeRange, cmd.comment);
+            // Execute 成功后 searchRange 已收缩为命中文本
+            doc.Comments.Add(searchRange, cmd.comment);
+            return true;
         }
+        return false;
+    };
+
+    // ── 表格单元格（T1-R0-C2）/ 行（T1-R0）锚点 ──────────────
+    // 注意：ResolvedMap 的键是去掉 -R/-C 后缀的基础锚点（T1），解析为 table 条目，
+    // 因此这里不能直接 getParaEntry，需先解析行列再取单元格内段落搜索。
+    const cellInfo = parseCellAnchor(cmd.anchor);
+    const legacyRow = cellInfo ? null : cmd.anchor.match(/^T(\d+)-R(\d+)$/);
+
+    if (cellInfo || legacyRow) {
+        const baseAnchor = cmd.anchor.replace(/-R\d+(?:-C\d+)?$/, '');
+        const table = getTableEntry(map, baseAnchor);
+        const rowIndex = cellInfo ? cellInfo.row : parseInt(legacyRow![2], 10);
+        let paras: any[];
+
+        if (cellInfo) {
+            // 单元格锚点：复用 getCellParagraphsWps（内部处理逻辑列→物理列映射与合并单元格，
+            // Cell() 1-indexed 转换）
+            paras = getCellParagraphsWps(
+                table, cellInfo.tableIdx, cellInfo.row, cellInfo.col, cmd.anchor
+            );
+        } else {
+            // 行锚点（旧格式 T1-R0）：优先用 Rows.Item(row+1).Range 一次取整行所有段落；
+            // 失败时降级为按列循环 Cell(row+1, c) 收集（try/catch 跳过合并/越界格）。
+            // WPS Rows.Item / Cell 均为 1-indexed。
+            paras = [];
+            try {
+                const rowParas = table.Rows.Item(rowIndex + 1).Range.Paragraphs;
+                for (let i = 1; i <= rowParas.Count; i++) {
+                    paras.push(rowParas.Item(i));
+                }
+            } catch {
+                let colCount = 0;
+                try { colCount = table.Columns.Count; } catch { colCount = 0; }
+                for (let c = 1; c <= colCount; c++) {
+                    try {
+                        const cell = table.Cell(rowIndex + 1, c);
+                        const cellParas = cell.Range.Paragraphs;
+                        for (let i = 1; i <= cellParas.Count; i++) {
+                            paras.push(cellParas.Item(i));
+                        }
+                    } catch {
+                        // 合并延续格或越界列：跳过
+                    }
+                }
+            }
+            if (paras.length === 0) throw new Error(`No paragraph found in ${cmd.anchor}`);
+        }
+
+        // 逐段搜索，首个命中即加批注
+        for (const para of paras) {
+            if (tryCommentOnRange(para.Range)) {
+                return;
+            }
+        }
+        // 未找到精确匹配：回退对单元格/行内首个段落整段加批注（与段落锚点行为一致）
+        doc.Comments.Add(paras[0].Range, cmd.comment);
+        return;
+    }
+
+    // ── 段落锚点（§N）：原逻辑 ──────────────────────────
+    const para = getParaEntry(map, cmd.anchor);
+    if (!tryCommentOnRange(para.Range)) {
+        // 未找到精确匹配，对整个段落添加批注
+        doc.Comments.Add(para.Range, cmd.comment);
     }
 }
 

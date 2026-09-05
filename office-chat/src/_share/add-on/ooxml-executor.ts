@@ -1079,36 +1079,81 @@ async function cmdAddCommentWithRef(
     cmd: Extract<ICommand, { action: 'add_comment' }>,
     map: ResolvedMap,
 ): Promise<void> {
-    const para = getParaEntry(map, cmd.anchor);
-
-    // 检查批注内容是否包含公式
-    const commentContainsFormula = containsFormula(cmd.text);
-    if (commentContainsFormula) {
-        // 如果批注内容包含公式，则对整个段落添加批注
-        const range = para.getRange(Word.RangeLocation.whole);
-        range.insertComment(cmd.comment);
-    } else {
-        // 如果批注内容是纯文本，则搜索并针对特定文本添加批注
-        const range = para.getRange();
-
-        // 搜索要标注的文本
+    // 在给定 Range 上搜索 cmd.text，命中即对首个匹配插入批注并返回 true；未命中返回 false
+    const tryCommentOnRange = async (range: Word.Range): Promise<boolean> => {
+        // 检查批注内容是否包含公式：包含公式时无法精确搜索，直接对整段加批注
+        if (containsFormula(cmd.text)) {
+            range.insertComment(cmd.comment);
+            return true;
+        }
         const searchResults = range.search(cmd.text, {
             matchCase: false,
             matchWholeWord: false,
         });
-
-        // 加载搜索结果
         searchResults.load('items');
         await ctx.sync();
-
         if (searchResults.items.length > 0) {
-            // 找到匹配文本，添加批注
             searchResults.items[0].insertComment(cmd.comment);
-        } else {
-            // 如果未找到精确匹配，对整个段落添加批注
-            const wholeRange = para.getRange(Word.RangeLocation.whole);
-            wholeRange.insertComment(cmd.comment);
+            return true;
         }
+        return false;
+    };
+
+    // ── 表格单元格（T1-R0-C2）/ 行（T1-R0）锚点 ──────────────
+    // 注意：ResolvedMap 的键是去掉 -R/-C 后缀的基础锚点（T1），解析为 table 条目，
+    // 因此这里不能直接 getParaEntry，需先解析行列再取单元格内段落搜索。
+    const cellInfo = parseCellAnchor(cmd.anchor);
+    const legacyRow = cellInfo ? null : cmd.anchor.match(/^T(\d+)-R(\d+)$/);
+
+    if (cellInfo || legacyRow) {
+        const baseAnchor = cmd.anchor.replace(/-R\d+(?:-C\d+)?$/, '');
+        const table = getTableEntry(map, baseAnchor);
+        const rowIndex = cellInfo ? cellInfo.row : parseInt(legacyRow![2], 10);
+        let paras: Word.Paragraph[];
+
+        if (cellInfo) {
+            // 单元格锚点：复用 getCellParagraphsLogical（内部处理逻辑列→物理列映射与合并单元格）
+            paras = await getCellParagraphsLogical(
+                ctx, table, cellInfo.tableIdx, cellInfo.row, cellInfo.col, cmd.anchor
+            );
+        } else {
+            // 行锚点（旧格式 T1-R0）：遍历该行所有单元格的全部段落（文本可能在任意列）
+            table.load('columnCount');
+            await ctx.sync();
+            const colCount = ((table as any).columnCount as number) || 0;
+            paras = [];
+            for (let c = 0; c < colCount; c++) {
+                try {
+                    const cell = table.getCell(rowIndex, c);
+                    cell.load('body');
+                    await ctx.sync();
+                    const ps = cell.body.paragraphs;
+                    ps.load('items');
+                    await ctx.sync();
+                    paras = paras.concat(ps.items);
+                } catch (e) {
+                    // 合并延续格或越界列：跳过
+                }
+            }
+            if (paras.length === 0) throw new Error(`No paragraph found in ${cmd.anchor}`);
+        }
+
+        // 逐段搜索，首个命中即加批注
+        for (const para of paras) {
+            if (await tryCommentOnRange(para.getRange(Word.RangeLocation.whole))) {
+                return;
+            }
+        }
+        // 未找到精确匹配：回退对单元格/行内首个段落整段加批注（与段落锚点行为一致）
+        await tryCommentOnRange(paras[0].getRange(Word.RangeLocation.whole));
+        return;
+    }
+
+    // ── 段落锚点（§N）：原逻辑 ──────────────────────────
+    const para = getParaEntry(map, cmd.anchor);
+    if (!(await tryCommentOnRange(para.getRange(Word.RangeLocation.whole)))) {
+        // 未找到精确匹配，对整个段落添加批注
+        para.getRange(Word.RangeLocation.whole).insertComment(cmd.comment);
     }
 }
 

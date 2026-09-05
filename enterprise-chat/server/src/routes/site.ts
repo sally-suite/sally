@@ -38,17 +38,53 @@ const DEFAULTS: Record<string, string> = {
 };
 
 /**
- * GET /logo.png — dynamic override of the bundled static logo.
+ * Parse an admin-configured `site_logo` value into raw bytes plus its MIME.
+ *
+ * The value is normally a base64 data URL (`data:image/png;base64,...`, as
+ * produced by FileReader.readAsDataURL in web-admin), but for robustness we
+ * also accept non-base64 data URLs such as `data:image/svg+xml;utf8,<svg...>`
+ * or bare URL-encoded data (`data:image/svg+xml,%3Csvg...`).
+ * Returns null when the value is empty or not a recognizable data URL.
+ */
+function parseLogoDataUrl(
+  value: string
+): { mime: string; buffer: Buffer } | null {
+  const trimmed = value.trim();
+  const match = /^data:([^;,]+)((?:;[^;,]+)*),([\s\S]+)$/i.exec(trimmed);
+  if (!match) return null;
+  const mime = match[1].toLowerCase();
+  const params = match[2].toLowerCase();
+  const payload = match[3];
+  let buffer: Buffer;
+  if (params.includes(';base64')) {
+    buffer = Buffer.from(payload, 'base64');
+  } else {
+    // URL-encoded (percent-escaped) payload; keep it as UTF-8 text bytes.
+    buffer = Buffer.from(decodeURIComponent(payload), 'utf-8');
+  }
+  if (buffer.length === 0) return null;
+  return { mime, buffer };
+}
+
+/**
+ * GET /logo.png, /logo.svg, /favicon.ico — dynamic override of the bundled
+ * static logos.
  *
  * The site logo is admin-configured and stored in the DB as a data URL
  * (see web-admin/src/pages/Config.tsx). Because the site may be deployed as
  * multiple instances sharing different config DBs, the static
- * `public/logo.png` cannot be replaced per instance. Instead this route
- * intercepts every `/logo.png` request (explicit Fastify routes take
- * precedence over @fastify/static's wildcard) and serves:
- *   1. the admin-configured logo bytes when `site_logo` is set, or
- *   2. the bundled `public/logo.png` as fallback (also used when the DB is
- *      unreachable, so the default logo always renders).
+ * `public/logo.*` cannot be replaced per instance. Instead these routes
+ * intercept each logo request (explicit Fastify routes take precedence over
+ * @fastify/static's wildcard) and serve:
+ *   1. the admin-configured logo bytes (any image format — PNG/JPG/WebP/SVG)
+ *      when `site_logo` is set, regardless of which path was requested, or
+ *   2. the bundled `public/logo.png` / `public/logo.svg` as fallback (favicon
+ *      falls back to logo.png; also used when the DB is unreachable, so the
+ *      default logo always renders).
+ *
+ * Serving SVG uploads via /logo.png works because the Content-Type is taken
+ * from the data URL's MIME (e.g. image/svg+xml), and browsers render SVG
+ * inside <img> based on that header, not the URL extension.
  *
  * The path is NOT derived from __dirname here: in production the whole server
  * is bundled into dist/bundle.js, so __dirname points at dist/. The publicDir
@@ -58,35 +94,43 @@ export async function logoRoutes(
   fastify: FastifyInstance,
   opts: { publicDir: string }
 ) {
-  const defaultLogoPath = path.join(opts.publicDir, 'logo.png');
+  const defaultPngPath = path.join(opts.publicDir, 'logo.png');
+  const defaultSvgPath = path.join(opts.publicDir, 'logo.svg');
 
-  fastify.get('/logo.png', async (_request, reply) => {
+  async function logoHandler(_request: any, reply: any) {
+    // `request.raw.url` may contain a query string; strip it.
+    const urlPath = (_request.raw?.url || '/logo.png').split('?')[0];
+
     try {
       const row = await Config.findOne({ where: { name: 'site_logo' } });
-      const match = /^data:([^;,]+);base64,(.+)$/s.exec((row?.value || '').trim());
-      if (match) {
-        const buffer = Buffer.from(match[2], 'base64');
-        if (buffer.length > 0) {
-          // Short max-age so admin logo changes propagate to browsers quickly.
-          return reply
-            .header('Content-Type', match[1])
-            .header('Cache-Control', 'public, max-age=300')
-            .send(buffer);
-        }
+      const parsed = parseLogoDataUrl(row?.value || '');
+      if (parsed) {
+        // Short max-age so admin logo changes propagate to browsers quickly.
+        return reply
+          .header('Content-Type', parsed.mime)
+          .header('Cache-Control', 'public, max-age=300')
+          .send(parsed.buffer);
       }
     } catch (err) {
       console.warn('Failed to load configured site logo, using default:', err);
     }
 
     // Not configured / invalid / DB error → stream the bundled default logo.
+    // favicon.ico has no bundled counterpart, so it falls back to logo.png.
+    const isSvg = urlPath === '/logo.svg' && fs.existsSync(defaultSvgPath);
+    const defaultLogoPath = isSvg ? defaultSvgPath : defaultPngPath;
     if (!fs.existsSync(defaultLogoPath)) {
       return reply.code(404).send({ error: 'Logo not found' });
     }
     reply
-      .header('Content-Type', 'image/png')
+      .header('Content-Type', isSvg ? 'image/svg+xml' : 'image/png')
       .header('Cache-Control', 'public, max-age=300');
     return reply.send(fs.createReadStream(defaultLogoPath));
-  });
+  }
+
+  for (const route of ['/logo.png', '/logo.svg', '/favicon.ico']) {
+    fastify.get(route, logoHandler);
+  }
 }
 
 export async function siteRoutes(fastify: FastifyInstance) {

@@ -35,7 +35,7 @@ export default {
                     properties: {
                         anchor: {
                             type: 'string',
-                            description: 'The anchor identifier of the paragraph or table cell containing the text, e.g., "§1" for paragraphs, "T1-R0" for table cells. Use read_document or get_document_map to find the anchor.'
+                            description: 'The anchor identifier of the paragraph or table cell containing the text, e.g., "§1" for paragraphs, "T1-R0-C2" for a table cell (table 1, row 0, column 2, rows and columns are 0-based). Use read_document or get_document_map to find the anchor.'
                         },
                         text: {
                             type: 'string',

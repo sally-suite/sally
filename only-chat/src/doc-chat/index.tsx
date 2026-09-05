@@ -2,6 +2,7 @@ import { render } from "chat-list/apps/doc";
 import { runCommand, resetExecutionState } from "./commands";
 import i18n from "chat-list/locales/i18n";
 import { setLocalStore } from "chat-list/local/local";
+import { loadPluginBrandName, getPluginBrandName } from "./plugin-brand";
 
 /* ============================================================
  * ONLYOFFICE 插件（主变体 type: "system"，index.html 为隐藏的系统上下文）
@@ -18,7 +19,8 @@ import { setLocalStore } from "chat-list/local/local";
  * ============================================================ */
 
 const TAB_ID = "sally_tab"; // 自定义标签页 id
-const TAB_TEXT = "Sally"; // 标签页标题
+// 标签页标题：运行时从同级的 config.json 读取（打包时会被替换为站点名称），
+// 见 plugin-brand.ts。init 完成加载前用 getPluginBrandName() 的默认值兜底。
 
 // 工具栏按钮图标（相对插件目录 resources 下）
 const icon = (name: string) => `resources/icons/${name}-80.png`;
@@ -101,7 +103,7 @@ function buildToolbarMenu(): any {
         tabs: [
             {
                 id: TAB_ID,
-                text: TAB_TEXT,
+                text: getPluginBrandName(),
                 items: [
                     // sidebarItem,
                     // ...paperItems,
@@ -130,8 +132,8 @@ function buildContextMenu(): any {
             {
                 id: "sally.context",
                 type: "button",
-                text: t("sidebar"), // "Sally"
-                hint: t("sidebar"),
+                text: getPluginBrandName(),
+                hint: getPluginBrandName(),
                 icons: logoIcon,
                 items: subItems,
             },
@@ -185,7 +187,7 @@ function openSidebar(url: string) {
     }
     const variation = {
         url: targetUrl,
-        description: "Sally",
+        description: getPluginBrandName(),
         type: "panelRight", // "window" | "panel" | "panelRight"
         EditorsSupport: ["word", "cell", "slide"],
     };
@@ -237,7 +239,10 @@ function handleMenuAction(id: string) {
 /* Render application after Office initializes */
 (function (window, undefined) {
     if (window.Asc) {
-        window.Asc.plugin.init = function (args) {
+        window.Asc.plugin.init = async function (args) {
+            // 先从同级 config.json 读取品牌名（打包时已被替换为站点名称），
+            // 后续工具栏/右键菜单/面板描述都使用该名称。失败时回退默认值。
+            await loadPluginBrandName();
 
             if(args.user){
                 console.log('[only-office]',args)
