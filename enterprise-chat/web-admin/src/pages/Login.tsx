@@ -21,7 +21,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { login, setSession } from '@/api/client';
+import { login, setSession, decodeTokenPayload, clearSession } from '@/api/client';
 
 const loginSchema = z.object({
   email: z.string().min(1, '请输入邮箱').email('邮箱格式不正确'),
@@ -42,10 +42,16 @@ export default function Login() {
     setLoading(true);
     try {
       const token = await login(values.email, values.password);
-      setSession(token, { email: values.email });
+      const payload = decodeTokenPayload(token);
+      if (!payload?.isAdmin) {
+        toast.error('非管理员账号无法登录管理后台');
+        return;
+      }
+      setSession(token, { email: values.email, isAdmin: !!payload.isAdmin });
       toast.success('登录成功');
       navigate('/', { replace: true });
     } catch (e: any) {
+      clearSession();
       toast.error(e.message || '登录失败');
     } finally {
       setLoading(false);

@@ -9,13 +9,15 @@ import { cn } from 'chat-list/lib/utils';
 import { useNavigate } from 'react-router-dom';
 import Tooltip from 'chat-list/components/tooltip';
 
+/**
+ * 左侧导航栏：展示 Agent 列表与「新建 Agent」入口（/create-agent）
+ */
 const LeftNavigation = () => {
     const { plugins, plugin, setPlugin, resetList, messages, setMode, } = useChatState();
     const { siteConfig } = useSiteConfig();
     const navigate = useNavigate();
 
     const onSelect = (plg: IChatPlugin) => {
-        // console.log(plugin)
         if (plugin) {
             (plugin as any)['messages'] = messages;
         }
@@ -65,19 +67,6 @@ const LeftNavigation = () => {
                         )
                     }
                 </a>
-
-                {/* <div className=" flex flex-row items-center justify-center cursor-pointer h-14" onClick={back}>
-                    <Icon
-                        name="logo"
-                        style={{
-                            height: 32,
-                            width: 32,
-                        }}
-                    />
-                </div> */}
-                {/* <div className=" absolute top-0 right-0 p-1 cursor-pointer text-gray-500 rounded focus:outline-none focus:shadow-outline " onClick={toggleNavigation}>
-                    <XCircle height={14} width={14} />
-                </div> */}
             </div>
             <div className="p-0 flex-1 overflow-auto">
                 {plugins.map((item) => {
@@ -103,13 +92,6 @@ const LeftNavigation = () => {
                     <Avatar icon={Plus} height={20} width={20} />
                 </div>
             </div>
-            {/* <div className="flex items-center justify-center py-1 border-t dark:border-gray-700 whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer " >
-                <div title={user?.email} className="h-6 w-6 rounded-full flex shrink-0 justify-center items-center border dark:border-gray-600 bg-gray-200 dark:bg-gray-700 text-sm dark:text-gray-300"  >
-                    <a target='_blank' href={`${OFFICIAL_URL}/profile`} rel="noreferrer">
-                        {user?.email?.charAt(0).toUpperCase() || ''}
-                    </a>
-                </div>
-            </div> */}
         </div>
     );
 };

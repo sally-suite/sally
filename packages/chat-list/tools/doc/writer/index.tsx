@@ -1,16 +1,8 @@
 import { ITool } from 'chat-list/types/plugin';
-// import getSelectedText from './get-selected-text';
 import readDocument from './read-document';
-// import generateArticle from './generate_article';
 import InsertText from './insert-text';
-// import searchPapers from './search_papers';
 import getOoxmlMap from './get-ooxml-map';
 import getDocumentMap from './get-document-map';
-// import readOoxml from './read-ooxml';
-// import ooxmlReplace from './ooxml-replace';
-// import appendOoxmlChunk from './append-ooxml-chunk';
-// import commitOoxmlReplace from './commit-ooxml-replace';
-// import commitOoxmlInsert from './commit-ooxml-insert';
 
 import appendTextChunk from './append-text-chunk';
 import commitTextInsert from './commit-text-insert';
@@ -32,6 +24,9 @@ import editOoxml from './edit-ooxml'
 import queryOoxml from './query-ooxml'
 import insertToc from './insert-toc'
 
+/**
+ * doc（Word 文档）写作相关工具集
+ */
 export const tools: ITool[] = [
   readDocument, InsertText, getOoxmlMap, getDocumentMap, appendTextChunk, commitTextInsert, replaceText, executeCommands,
   // Individual document modification tools

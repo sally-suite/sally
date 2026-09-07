@@ -27,7 +27,6 @@ export default function ChatHistory(props: IChatHistoryProps) {
     const { isSheet = false, onClose } = props;
     const { t } = useTranslation('base');
     const navigate = useNavigate();
-    // const params = useParams();
     const [sessions, setSessions] = useState<Session[]>([]);
     const [current] = useState('all');
     const [loading, setLoading] = useState(true);
@@ -162,7 +161,6 @@ export default function ChatHistory(props: IChatHistoryProps) {
         plugins.forEach(p => {
             map[p.action] = p;
         })
-        console.log(plugins)
         setAgentMap(map);
     }
     useEffect(() => {

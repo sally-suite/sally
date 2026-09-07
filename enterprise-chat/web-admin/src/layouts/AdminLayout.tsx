@@ -4,7 +4,7 @@ import { LogOut, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { navItems, isNavGroup } from './nav';
-import { getSessionUser, clearSession, request } from '@/api/client';
+import { getSessionUser, clearSession, getToken, decodeTokenPayload, request } from '@/api/client';
 
 const DEFAULT_SITE_NAME = 'Sally Enterprise';
 const DEFAULT_LOGO = '/logo.png';
@@ -56,6 +56,14 @@ export default function AdminLayout() {
   }, [location.pathname]);
 
   useEffect(() => {
+    // Guard: the admin SPA is admin-only. If the current session token was not
+    // issued to an admin (e.g. legacy session), drop it and force re-login.
+    const payload = decodeTokenPayload(getToken());
+    if (!payload?.isAdmin) {
+      clearSession();
+      navigate('/login', { replace: true });
+      return;
+    }
     let cancelled = false;
     fetchSiteBranding().then(({ name, logo }) => {
       if (cancelled) return;
@@ -143,7 +151,7 @@ export default function AdminLayout() {
       <div className="flex min-w-0 flex-1 flex-col h-full overflow-hidden">
         <header className="flex h-14 items-center justify-end gap-3 border-b bg-background px-4">
           <span className="text-sm text-muted-foreground">{user?.email || ''}</span>
-          <Badge>管理员</Badge>
+          {user?.isAdmin ? <Badge>管理员</Badge> : null}
           <Button variant="outline" size="sm" onClick={onLogout}>
             <LogOut className="h-4 w-4" />
             退出

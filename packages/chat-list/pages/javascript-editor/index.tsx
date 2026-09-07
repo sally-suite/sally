@@ -2,15 +2,15 @@ import React, { useState } from 'react';
 import CodeEditor from 'chat-list/components/code-editor';
 import sheetApi from '@api/sheet';
 import { getSheetInfo, getValues } from 'chat-list/service/sheet';
-
-// import { extractCodeFromMd } from 'chat-list/utils'
-// import functionEditPrompt from './prompts/v1.md'
-// import { IMessageBody } from 'chat-list/types/chat'
 import { editFunction } from './edit';
 import { getSessionStore } from 'chat-list/local/session';
 import Header from 'chat-list/components/header';
 import { useNavigate } from 'react-router-dom';
 
+/**
+ * JavaScript / VBA 代码编辑器页面
+ * 通过 /javascript-editor 路由进入，支持运行脚本与代码补全。
+ */
 export default function CoderRender() {
     const [editorCode, setEditorCode] = useState(getSessionStore('javascript-code') || ''); // 初始化代码
     const [history, setHistory] = useState<any[]>([]);
@@ -22,10 +22,8 @@ export default function CoderRender() {
         await pushHistory();
         const result = await sheetApi.runScript(code);
         return result;
-        // setExecutionResult(result);
     };
     const codeCompletion = async (code: string, input: string) => {
-        console.log(code, input);
         const sheetInfo = await getSheetInfo();
         return await editFunction(sheetInfo, input);
     };
@@ -37,7 +35,6 @@ export default function CoderRender() {
         await sheetApi.setValues(data);
         const newHistory = history.slice(0, history.length - 1);
         setHistory(newHistory);
-        // console.log('undo')
     };
     const pushHistory = async () => {
         const values = await getValues();

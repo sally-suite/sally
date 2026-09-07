@@ -2,11 +2,10 @@ import React, { useEffect, useState } from 'react';
 import CodeEditorPc from 'chat-list/components/code-editor/python-pc';
 import CodeEditor from 'chat-list/components/code-editor/python';
 import sheetApi from '@api/sheet';
-import { getSheetInfo, getValues } from 'chat-list/service/sheet';
+import { getSheetInfo } from 'chat-list/service/sheet';
 import { editFunction, createFunction } from './util';
-import { createXlsxFile, extractPackageNames, pipInstall, prepareFolder, runScript, writeFile } from 'chat-list/tools/sheet/python/util';
+import { createXlsxFile, extractPackageNames, initEnv, pipInstall, prepareFolder, runScript, writeFile } from 'chat-list/tools/sheet/python/util';
 
-import { initEnv } from 'chat-list/tools/sheet/python/util';
 import { getSessionStore } from 'chat-list/local/session';
 import Header from 'chat-list/components/header';
 import { useNavigate } from 'react-router-dom';
@@ -17,6 +16,10 @@ import Loading from 'chat-list/components/loading';
 
 const mobile = isMobile();
 
+/**
+ * Python 代码编辑器页面
+ * 通过 /python-editor 路由进入，支持运行脚本、安装依赖与代码补全。
+ */
 export default function PythonEditor() {
     const [editorCode, setEditorCode] = useState(getSessionStore('python-code') || ''); // 初始化代码
     const [history, setHistory] = useState<any[]>([]);
@@ -33,9 +36,8 @@ export default function PythonEditor() {
     const onRun = async (code: string) => {
         const script = code.trim();
         if (script.startsWith('!') || script.startsWith('pip')) {
-            // input is "!pip install numpy",write code to extract package name
+            // 形如 "!pip install numpy" 的命令：提取包名并安装
             const packages = extractPackageNames(script);
-            console.log('packages', packages);
             if (packages && packages.length > 0) {
                 try {
                     await pipInstall(packages);
@@ -47,13 +49,10 @@ export default function PythonEditor() {
                 return `No packages found in command.`;
             }
         }
-        // await pushHistory();
         const result = await runScript(code);
         return result;
-        // setExecutionResult(result);
     };
     const codeCompletion = async (code = '', input: string) => {
-        // console.log(code, input)
         const sheetInfo = await getSheetInfo();
         if (!code.trim()) {
             return await createFunction(sheetInfo, input);
@@ -70,14 +69,8 @@ export default function PythonEditor() {
         await sheetApi.setValues(data);
         const newHistory = history.slice(0, history.length - 1);
         setHistory(newHistory);
-        // console.log('undo')
-    };
-    const pushHistory = async () => {
-        const values = await getValues();
-        setHistory(history.concat([values]));
     };
     const onBack = () => {
-        // navigate to back
         navigate(-1);
     };
     const initData = async () => {

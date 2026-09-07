@@ -20,16 +20,15 @@ import useChatState from 'chat-list/hook/useChatState';
 import EmojiSelector from 'chat-list/components/emoji-select';
 import { IAgent } from 'chat-list/types/agent';
 import { cn } from 'chat-list/lib/utils';
-// import Tooltip from '../tooltip';
 import preview from 'chat-list/assets/img/preview.png';
 import { DocType } from 'chat-list/types/plugin';
 import { useTranslation } from 'react-i18next';
 import i18n from 'chat-list/locales/i18n';
 import { useSiteConfig } from 'chat-list/store/siteConfig';
 
-// import PpromptSelect, { IPrompts } from 'chat-list/components/prompt-select';
-// import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
-// 更新表单的 schema 以匹配你的数据模型
+/**
+ * 创建 Agent 表单的静态校验 schema（模块级，用于类型推导）
+ */
 const formSchema = z.object({
     avatar: z.string(),
     name: z.string().min(2, {
@@ -47,14 +46,7 @@ const formSchema = z.object({
     introduce: z.string(),
     instruction: z.string(),
     tools: z.array(z.string()).optional(),
-    // agents: z.array(z.string()).optional(),
-    // visibility: z.enum(["private", "public"]),
-    // status: z.enum(["active", "inactive"]),
-    // version: z.string(),
     dataAsContext: z.boolean().optional(),
-    // tags: z.array(z.string()),
-    // actions: z.array(z.string()),
-    // owner: z.string()
 });
 
 interface IAgentFormProps {
@@ -88,14 +80,7 @@ export default function AgenForm(props: IAgentFormProps) {
             instruction: z.string(),
             type: z.string(),
             tools: z.array(z.string()).optional(),
-            // agents: z.array(z.string()).optional(),
-            // visibility: z.enum(["private", "public"]),
-            // status: z.enum(["active", "inactive"]),
-            // version: z.string(),
             dataAsContext: z.boolean().optional(),
-            // tags: z.array(z.string()),
-            // actions: z.array(z.string()),
-            // owner: z.string()
         });
         return schema;
     }, [t]);
@@ -115,14 +100,6 @@ export default function AgenForm(props: IAgentFormProps) {
 
     });
 
-    const onPromptSelect = (prompt: IPrompts) => {
-        form.setValue('name', prompt.act.replace(/[\s]*/g, ''));
-        form.setValue('instruction', prompt.prompt);
-    };
-
-    // const onFormChange = (values) => {
-    //     console.log(values)
-    // }
     useEffect(() => {
 
         const subscription = form.watch((value, { name, type }) => {
@@ -177,9 +154,6 @@ export default function AgenForm(props: IAgentFormProps) {
                                     <FormControl>
                                         <div className='flex flex-row items-center'>
                                             <Input className='flex-1' placeholder={t('name.placeholder', '')} {...field} />
-                                            {/* <div className='px-1 cursor-pointer'>
-                                                <PpromptSelect onSelect={onPromptSelect} />
-                                            </div> */}
                                         </div>
                                     </FormControl>
                                     <FormMessage />

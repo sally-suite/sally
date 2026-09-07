@@ -60,11 +60,6 @@ export default function CardSkills() {
                     ))}
                 </div>
             </div>
-            {/* <div className='w-full flex justify-center mt-4'>
-                <Button icon={Plus} onClick={onAdd} variant='outline' >
-                    {t('common.add_skill', 'Add Skill')}
-                </Button>
-            </div> */}
         </div>
     );
 }

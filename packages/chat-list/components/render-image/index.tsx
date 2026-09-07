@@ -12,9 +12,11 @@ import { Paperclip } from 'lucide-react';
 import { blobToBase64Image, resizeImg } from 'chat-list/utils';
 import { IChatMessage } from 'chat-list/types/message';
 import { IMessageBody } from 'chat-list/types/chat';
+/**
+ * 文生图渲染组件（配合 Image Agent 使用）
+ */
 export default function VisionRender() {
     const { t } = useTranslation(['base', 'image']);
-    // const { plugin } = useContext(ChatContext);
     const [inputValue, setInputValue] = useState('');
     const [messages, setMessages] = useState([]);
     const [error, setError] = useState('');
@@ -37,7 +39,6 @@ export default function VisionRender() {
         const ps = files.filter(p => p.type.startsWith('image')).map(async (file) => {
             const base64 = await blobToBase64Image(file);
             const url = await resizeImg(base64, 1024, 1024);
-            // console.log(url)
             return {
                 type: 'image_url',
                 image_url: {
@@ -71,7 +72,6 @@ Output only the English prompt, no explanations.
             stream: false
         })
         const content = res?.content;
-        console.log(content)
         if (!content) {
             setError(t('image:fail'));
             return;
@@ -82,15 +82,7 @@ Output only the English prompt, no explanations.
             model: 'gemini-3-pro-image',
             stream: false
         }) as any;
-        console.log(result)
-        // if (!result.images?.[0]?.image_url?.url) {
-        //     return {
-        //         created: 0,
-        //         data: []
-        //     }
-        // }
         if (result.images?.[0]?.image_url?.url) {
-            // const content = `![image](${result.data[0].url})\n\n**Prompt:**\n\n${result?.data?.[0].revised_prompt}`
             const content = `![image](${result.images?.[0]?.image_url?.url})`;
             setMessages([...messages, content]);
         } else {

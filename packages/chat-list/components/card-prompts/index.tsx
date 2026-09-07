@@ -1,22 +1,19 @@
 import React from 'react';
 import useChatState from 'chat-list/hook/useChatState';
 import { useTranslation } from 'react-i18next';
-import { buildChatMessage } from 'chat-list/utils';
-import Button from '../button';
-import { HelpCircle, Plus, Settings, Sparkles } from 'lucide-react';
+import { HelpCircle, Settings } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Tooltip from '../tooltip';
 
+/**
+ * 欢迎页「提示词」卡片：展示已保存的提示词，点击快速填充输入框
+ */
 export default function CardPrompts() {
     const { t } = useTranslation(['base']);
     const { sendMsg, prompts, setText } = useChatState();
     const navigate = useNavigate();
     const onSelect = async (item: any) => {
-        // sendMsg(buildChatMessage(item.prompt, 'text', 'user'));
         setText?.(item.prompt);
-    }
-    const onAdd = async () => {
-        navigate('/prompt-manage');
     }
     return (
         <div className='flex flex-col text-sm mt-4 mb-2'>
@@ -51,11 +48,6 @@ export default function CardPrompts() {
                     }
                 </div>
             </div>
-            {/* <div className='w-full flex justify-center mt-4'>
-                <Button icon={Plus} onClick={onAdd} variant='outline' >
-                    {t('common.add_prompt')}
-                </Button>
-            </div> */}
         </div>
     );
 }

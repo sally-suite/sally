@@ -24,7 +24,6 @@ import CheckContext from 'chat-list/components/check-context';
 import SelectText from 'chat-list/components/selected-text';
 import Avatar from 'chat-list/components/avatars';
 import ChatHeader from 'chat-list/components/chat-header';
-import ToolList from 'chat-list/components/tool-list';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import LanguageSelect from 'chat-list/components/language-select';
@@ -37,23 +36,23 @@ import EnalbeThinking from '../enable-thinking';
 import MCPManagerAction from 'chat-list/components/mcp-manager';
 import ToolMessage from 'chat-list/components/tool-message';
 import ProjectFilesPanel from '../project-files-panel';
-import ViewToggle from '../view-toggle';
 
 
 interface IChatListProps {
   className?: string;
 }
 
+/**
+ * 聊天主界面组件
+ * - 渲染消息列表、输入框、工具/技能卡片等；
+ * - 通过 /:agent/* 路由切换当前 Agent。
+ */
 const App = (props: IChatListProps) => {
   const { className } = props;
   const { t } = useTranslation('base');
   const navigate = useNavigate();
   const { agent } = useParams();
 
-
-  // const [loading, setLoading] = useState(true);
-  // const { user } = useContext(UserContext);
-  // const navigate = useNavigate();
   const context = useContext(ChatContext);
   const {
     messages,
@@ -200,14 +199,12 @@ const App = (props: IChatListProps) => {
     if (typeof content === 'string') {
       return (
         <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white dark:to-slate-950'>
-          {/* <Avatar icon={plugin.icon} name={plugin.name} /> */}
           <ReactMarkdown showTableMenu={false} copyContentBtn={false} className="bubble text">{(content || text) + ''}</ReactMarkdown>
         </div>
       );
     }
     return (
       <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white dark:to-slate-950'>
-        {/* <Avatar icon={plugin.icon} name={plugin.name} /> */}
         {content}
       </div>
     );
@@ -239,7 +236,6 @@ const App = (props: IChatListProps) => {
 
     // 获取剪贴板数据
     const clipboardData = e.clipboardData || (window as any).clipboardData;
-    // const items = clipboardData.items;
     const files = clipboardData.files;
     const filesArray = Array.from(files) as File[];
     if (filesArray.length > 0) {
@@ -248,7 +244,6 @@ const App = (props: IChatListProps) => {
     }
   };
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    // e.preventDefault();
     const files = e.dataTransfer.files;
     const filesArray = Array.from(files) as File[];
     if (filesArray.length > 0) {
@@ -309,7 +304,6 @@ const App = (props: IChatListProps) => {
     pageView(plugin.action);
     return (
       <div className={cn('flex flex-col h-screen relative bg-white dark:bg-black', className)}>
-        {/* <ChatHeader /> */}
         <Header
           onBack={() => {
             navigate(`/`);
@@ -336,9 +330,6 @@ const App = (props: IChatListProps) => {
       onDrop={handleDrop}
     >
       <ChatHeader />
-      {/* <div className="absolute top-8 left-1/2 -translate-x-1/2 z-20">
-        <ViewToggle />
-      </div> */}
       {viewMode === 'tree' ? (
         <TreeView className="flex-1" direction="vertical" />
       ) : messages.length == 0 ? (
@@ -352,16 +343,6 @@ const App = (props: IChatListProps) => {
           renderMessageContent={renderMessageContent}
         />
       )}
-      {/* <div className=' w-full flex flex-row items-center z-20 relative'>
-        <div className='flex flex-row absolute left-1 bottom-0 right-1 justify-between'>
-          <ToolList />
-        </div>
-      </div> */}
-      {/* <div className=' w-full flex flex-row items-center z-20 relative'>
-        <div className='flex flex-row absolute left-1 bottom-0 right-1 justify-between'>
-          <TaskProgressBar />
-        </div>
-      </div> */}
       <TaskProgressBar />
       <div>
         <Composer
@@ -376,11 +357,6 @@ const App = (props: IChatListProps) => {
             disabled: typing || status !== 'done',
             autoSize: true,
           }}
-          // leftActions={[
-          //    {
-          //     children: <ToolList />
-          //    }
-          // ]}
           rightActions={[
             {
               children: <EnalbeThinking />

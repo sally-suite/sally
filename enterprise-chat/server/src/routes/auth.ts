@@ -42,11 +42,19 @@ export async function authRoutes(fastify: FastifyInstance) {
       });
     }
 
+    // Admin-only backend: non-admin accounts cannot log in to the admin SPA.
+    if (!user.isAdmin) {
+      return reply.code(403).send({
+        code: 403,
+        message: '非管理员账号无法登录管理后台',
+      });
+    }
+
     const token = reply.signToken({
       email: user.email,
       userId: user.id,
       version: 'basic',
-      isAdmin: !!user.isAdmin,
+      isAdmin: true,
     });
     await setAuthCookie(reply, token);
 

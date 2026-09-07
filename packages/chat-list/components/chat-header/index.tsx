@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import useChatState from 'chat-list/hook/useChatState';
-import { MessageSquarePlus, Twitter, Youtube, Settings2, Trash2, Loader2 } from 'lucide-react';
+import { MessageSquarePlus, Settings2, Trash2, Loader2 } from 'lucide-react';
 import ProjectPanel from 'chat-list/components/project-panel';
 import ProjectFilesPanel from 'chat-list/components/project-files-panel';
 import SessionList from 'chat-list/components/session-list';
@@ -14,16 +14,16 @@ import userApi from '@api/user'
 import { ModeToggle } from 'chat-list/components/mode-toggle';
 import { ViewModeIcon } from 'chat-list/components/view-toggle/view-mode-icon';
 
-export default function index() {
+/**
+ * 聊天页头部：项目面板、会话列表、Agent 设置/删除、新对话等操作
+ */
+export default function Header() {
     const { plugin, newChat, messages, docType, loadAgents, setPlugin, plugins } = useChatState();
     const { t, i18n, } = useTranslation('base');
     const [removing, setRemoving] = useState(false);
 
     const navigate = useNavigate();
 
-    const onClickBookmark = () => {
-        navigate(`/bookmarks/${plugin.action}`);
-    };
     const gotoSetting = () => {
         navigate(`/setting/${plugin.id}`);
     };
@@ -46,14 +46,6 @@ export default function index() {
                 <ProjectPanel />
                 <ProjectFilesPanel />
 
-                {/* <Tooltip tip={t('common.bookmarks', 'Bookmarks')}>
-                    <div
-                        className=' w-auto border-none px-1 py-3 cursor-pointer '
-                        onClick={onClickBookmark}
-                    >
-                        <Bookmark height={18} width={18} />
-                    </div>
-                </Tooltip> */}
                 <SessionList />
 
                 <div className='flex-1'></div>
@@ -102,23 +94,6 @@ export default function index() {
                         <ModeToggle />
                     )
                 }
-
-                {/* {
-                    messages.length === 0 && i18n.resolvedLanguage !== 'zh-CN' && (
-                        <>
-                            <Tooltip tip={t('common.video_tutorials', 'Video Tutorials')}>
-                                <a target='_blank' rel="noreferrer" href="https://www.youtube.com/watch?v=TQgIkTNJxpo&list=PLmp7C8iNFkNBQpmjUyVONTUmgg1EaBHTD">
-                                    <Youtube width={16} height={16} className="ml-2" />
-                                </a>
-                            </Tooltip>
-                            <Tooltip tip={"Follow Sally Suite"}>
-                                <a target='_blank' rel="noreferrer" href="https://x.com/sally_suite">
-                                    <Twitter width={16} height={16} className="ml-2" />
-                                </a>
-                            </Tooltip>
-                        </>
-                    )
-                } */}
             </div>
         </div>
     );

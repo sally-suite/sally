@@ -4,7 +4,10 @@ import { useNavigate } from 'react-router-dom';
 import PromptList from 'chat-list/components/prompt-manage';
 import { useTranslation } from 'react-i18next';
 
-export default function SearchPaper(props: { hideBack?: boolean }) {
+/**
+ * 提示词管理页面（/prompt-manage）
+ */
+export default function PromptManager(props: { hideBack?: boolean }) {
     const { hideBack } = props;
     const [displayBack, setDisplayBack] = useState(!hideBack);
     const { t } = useTranslation(['base']);
@@ -12,7 +15,6 @@ export default function SearchPaper(props: { hideBack?: boolean }) {
     const navigate = useNavigate();
 
     const onBack = () => {
-        // navigate to back
         navigate(-1);
     };
 

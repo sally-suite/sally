@@ -27,11 +27,9 @@ export default function VisionRender(props: IVisionRenderProps) {
     const { images: sourceImages = [] } = props;
     const { t } = useTranslation(['vision']);
     const { fileList, model, platform } = useChatState();
-    // const { plugin } = useContext(ChatContext);
     const [inputValue, setInputValue] = useState('');
     const [result, setResult] = useState('');
     const [images, setImages] = useState(sourceImages);
-    // const { value: model, setValue: setModel } = useLocalStore('vision-model', '');
     const { value: tipVisible, setValue: setTipVisible } = useLocalStore('sheet-chat-vison-tip', true);
     const [maxTokens, setMaxTokens] = useState(8000);
 
@@ -48,7 +46,6 @@ export default function VisionRender(props: IVisionRenderProps) {
             };
         });
 
-        // const images = await Promise.all(ps);
         const msgs: any = [{ type: 'text', text: text }, ...images];
         return {
             role: 'user',
@@ -75,7 +72,6 @@ export default function VisionRender(props: IVisionRenderProps) {
             if (!result || !result.content) {
                 return;
             }
-            // console.log(result.content)
             const content = result.content.replace("<|begin_of_box|>", "").replace("<|end_of_box|>", "")
             setResult(content);
         });
@@ -130,11 +126,9 @@ export default function VisionRender(props: IVisionRenderProps) {
     const onFileSelect = async (files: File[]) => {
         const imgs = await Promise.all(files.map(file => blobToBase64Image(file)));
         setImages(images.concat(imgs));
-        // setFiles(files);
     };
     const removeImage = (index: number) => {
         setImages(images.filter((_, i) => i !== index));
-        // setFiles(files.filter((_, i) => i !== index))
     };
     const initQuestions = async () => {
         const prompt = `You're a data analytics expert,can you recommend three questions about this image?`;
@@ -143,10 +137,8 @@ export default function VisionRender(props: IVisionRenderProps) {
             model,
             messages: [msg]
         });
-        // console.log(result)
         setInputValue('Preparing questions...');
         setInputValue(reuslt.content);
-        // setResult(reuslt.content);
     };
     const closeTip = () => {
         setTipVisible(false);
@@ -166,7 +158,6 @@ export default function VisionRender(props: IVisionRenderProps) {
         }
         // 获取剪贴板数据
         const clipboardData = e.clipboardData || (window as any).clipboardData;
-        // const items = clipboardData.items;
         const files = clipboardData.files;
         const filesArray = Array.from(files) as File[];
         if (filesArray.length > 0) {

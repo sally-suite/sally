@@ -9,17 +9,13 @@ import React, {
 import { Composer, ComposerHandle, ComposerProps } from './Composer';
 import { ChatContext } from 'chat-list/store/chatContext';
 import { IconButtonProps } from 'chat-list/components/icon-button';
-// import { speechToText } from 'chat-list/service/message';
 import { ToolbarItemProps } from "./Composer/Toolbar";
 import QuickReply from 'chat-list/components/quick-reply';
-// import Icon from '../icon';
 import { QuickReplyItem } from 'chat-list/types/message';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-// import i18n from 'chat-list/locales/i18n';
 import GoogleDrive from 'chat-list/components/drive-google';
 import Commands from 'chat-list/components/commands';
-// import PluginSetting from 'chat-list/components/plugin-setting'
 // eslint-disable-next-line @typescript-eslint/ban-types
 type ChatComposerExtProps = {
   context?: React.ReactNode;
@@ -55,16 +51,12 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   const [toolbars, setToolbars] = useState([]);
   const inputPanelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef(null);
-  // const placeholder = plugin
-  //   ? `${plugin.placeholder || plugin.description}`
-  //   : oldPlaceholder;
 
   const onInputChange = (value: string, e: any) => {
 
     if (onChange) {
       onChange(value, e);
     }
-    // setInput(value);
   };
 
   const onSendMessage = async (type: string, content: string) => {
@@ -90,17 +82,12 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     onSend('text', item.type);
   };
   const onAccessoryToggle = () => {
-    // setIsAccessoryOpen(isAccessoryOpen);
   };
 
 
   const onRecorderOutput = useCallback((input: string) => {
     setText(text + input);
   }, [text]);
-
-  // const onImageSend = (file: any) => {
-  //   console.log(file);
-  // }
 
 
   const onQuickReply = (item: QuickReplyItem, index: number) => {
@@ -174,36 +161,12 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
 
   const rightActions: IconButtonProps[] = useMemo(() => {
     const actions: IconButtonProps[] = rest?.rightActions || [];
-    // if (!hideMute) {
-    //   actions.push({
-    //     icon: mute ? VolumeX : Volume2,
-    //     title: mute ? t('base:common.mute') : t('base:common.mute'),
-    //     onClick: () => {
-    //       setTyping(false);
-    //       plugin.stop();
-    //       appendMsg({
-    //         role: 'user',
-    //         content: mute ? t('base:common.unmute.message') : t('base:common.mute.message'),
-    //         type: 'text',
-    //         position: 'right',
-    //         _id: Date.now() + ''
-    //       })
-    //       setMute(!mute)
-    //     },
-    //   })
-    // }
 
     if (!hideNewChat) {
-      // actions.push({
-      //   icon: MessageSquarePlus as any,
-      //   title: t('base:common.new_chat'),
-      //   onClick: () => {
-      //     newChat?.();
-      //   },
-      // });
+      // 新对话已集成到聊天头部（chat-header），此处不再重复添加入口
     }
     return actions;
-  }, [mute, plugin,rest?.rightActions]);
+  }, [mute, plugin, rest?.rightActions]);
 
   useEffect(() => {
     if (colAgents) {
@@ -235,7 +198,6 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   // }, [plugins])
   return (
     <div className='pt-1 dark:bg-black'>
-      {/* <PluginSetting onChange={() => void 0} /> */}
       <div className='px-1 relative'>
         <QuickReply items={replies} quickReply={onQuickReply} />
       </div>

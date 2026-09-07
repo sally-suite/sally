@@ -13,7 +13,6 @@ import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
 import slideApi from '@api/slide';
 import { buildHtml, copyByClipboard, removeMentions } from 'chat-list/utils';
-// import plugins from '../trans-box/plugins';
 
 export default function BookMarks() {
     const { t } = useTranslation('base');
@@ -211,12 +210,6 @@ export default function BookMarks() {
                     })
                 }
             </div>
-            {/* <MessageList
-                className='flex-1 flex flex-col overflow-auto'
-
-                messages={list}
-                renderMessageContent={renderMessageContent}
-            /> */}
             <div className='message-list pb-14 flex flex-col space-y-2 p-2 overflow-auto'>
                 {
                     list.map((item) => renderMessageContent(item))

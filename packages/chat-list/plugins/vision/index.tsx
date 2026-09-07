@@ -2,7 +2,6 @@ import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import { IMessageBody } from 'chat-list/types/chat';
-// import { Image } from 'lucide-react';
 import introduce from './prompts/introduce.md';
 import instruction from './prompts/instruction.md';
 import description from './prompts/description.md';
@@ -15,6 +14,9 @@ import imagePng from 'chat-list/assets/img/image.png';
 import { getCurrentModelConfig } from 'chat-list/local/local';
 import { DEFAULT_VISION_MODEL } from 'chat-list/config/llm';
 
+/**
+ * Vision：图片理解 Agent（支持上传图片并提问）
+ */
 export class Vision extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('sheet.agent.vision', 'Vision');
   icon = imagePng;
@@ -28,7 +30,6 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
   };
   mode = 'custom';
   action = 'vision';
-  // mode?: ModeType = 'custom'
   shortDescription = i18n.t('sheet.agent.vision.short_description', "Extract information from images.");
   description = description;
   instruction = instruction;
@@ -48,7 +49,6 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
     const ps = files.filter(p => p.type.startsWith('image')).map(async (file) => {
       const base64 = await blobToBase64Image(file);
       const url = await resizeImg(base64, 1024, 1024);
-      // console.log(url)
       return {
         type: 'image_url',
         image_url: {
@@ -68,11 +68,6 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
   images: File[];
   onReceive = async (message: IChatMessage) => {
     const { appendMsg } = this.context;
-    // const { type, text, files } = message;
-    // let msg: any = message;
-    // if (type == 'parts') {
-    //   msg = await this.convertMessage({ text, files, type: 'parts' } as any);
-    // }
 
     const { apiKey } = await getCurrentModelConfig();
     if (apiKey) {

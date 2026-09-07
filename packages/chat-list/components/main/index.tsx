@@ -10,7 +10,6 @@ import Wellcome from 'chat-list/components/wellcome';
 import { DocType, IChatPlugin } from 'chat-list/types/plugin';
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 import { Toaster } from "chat-list/components/ui/toaster";
-// import AgentStore from 'chat-list/pages/agent-store';
 import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import { AlertProvider } from 'chat-list/components/ui/use-alert';
 import { useTranslation } from 'react-i18next';

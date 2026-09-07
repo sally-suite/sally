@@ -1,7 +1,6 @@
 import { QuickReplyItem } from 'chat-list/types/message';
 import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-// import { Image } from 'lucide-react';
 import instruction from './prompts/instruction.md';
 import description from './prompts/description.md';
 
@@ -14,6 +13,9 @@ import { IMessageBody } from 'chat-list/types/chat';
 import { chat } from 'chat-list/service/message';
 import modelApi from '@api/gpt'
 
+/**
+ * Image：文生图 Agent
+ */
 export class Vision extends ChatPluginBase implements IChatPlugin {
   name = i18n.t('agent.image', 'Generate Image');
   icon = paintingPng;
@@ -31,14 +33,11 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
     maxFiles: 2,
     multiple: true,
   };
-  // mode?: ModeType = 'custom'
   shortDescription = i18n.t('agent.image.short_description');
   description = description;
   instruction = instruction;
   placeholder = i18n.t('agent:image_placeholder', "Describe the image you want to generate, such as 'a photo of a cat sitting on a sofa'");
   introduce = i18n.t('agent:image_introduction', '');
-  // placeholder = i18n.t('agent.image.short_description');
-  // introduce = introduce;
   onQuickReply = async (item: QuickReplyItem): Promise<any> => {
     return [];
   };
@@ -50,7 +49,6 @@ export class Vision extends ChatPluginBase implements IChatPlugin {
     const ps = files.filter(p => p.type.startsWith('image')).map(async (file) => {
       const base64 = await blobToBase64Image(file);
       const url = await resizeImg(base64, 1024, 1024);
-      // console.log(url)
       return {
         type: 'image_url',
         image_url: {
