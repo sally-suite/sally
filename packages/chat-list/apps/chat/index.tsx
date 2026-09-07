@@ -19,6 +19,7 @@ import PythonEditor from 'chat-list/pages/python-editor';
 import Jupyter from 'chat-list/pages/jupyter';
 import PromptManage from 'chat-list/pages/prompt-manage';
 import SkillManage from 'chat-list/pages/skill-manage';
+import SkillStorePage from 'chat-list/pages/skill-store';
 import Models from 'chat-list/pages/models';
 import Admin from 'chat-list/pages/admin';
 import Skills from 'chat-list/pages/skills';
@@ -74,6 +75,10 @@ const router = createHashRouter(
         {
             path: '/skill-manage',
             element: <SkillManage />
+        },
+        {
+            path: '/skill-store',
+            element: <SkillStorePage />
         },
         {
             path: '/models',

@@ -3,21 +3,26 @@ import fs from 'fs/promises';
 import path from 'path';
 import { Op } from 'sequelize';
 import UserSkill from '../models/user_skills';
+import SkillInstall from '../models/skill_installs';
+import SkillStore from '../models/skill_stores';
 import User from '../models/users';
 import { MEMORIES_DIR } from '../constants/paths';
 
 /**
- * Collect the emails of all admin users. Admin-created skills (see
- * admin-skills.ts) are marked with the creating admin's email and are meant to
- * be shared across the site, so they must be visible to every user.
- * Returns an empty array on any failure to keep the user endpoint resilient.
+ * Collect the ids of skills that should be directly visible to every user
+ * (skill_stores listings with status=approved AND directShow=true). Admins
+ * control this per skill from the admin console; most skills still require a
+ * Skill Hub install. Returns an empty array on any failure to stay resilient.
  */
-async function getAdminEmails(): Promise<string[]> {
+async function getDirectShowSkillIds(): Promise<number[]> {
   try {
-    const admins = await User.findAll({ where: { isAdmin: true }, attributes: ['email'] });
-    return (admins as any[]).map((u) => u.email).filter(Boolean);
+    const listings = await SkillStore.findAll({
+      where: { status: 'approved', directShow: true },
+      attributes: ['skillId'],
+    });
+    return (listings as any[]).map((l) => l.skillId);
   } catch (err) {
-    console.error('Failed to load admin emails for shared skills:', err);
+    console.error('Failed to load direct-show skills:', err);
     return [];
   }
 }
@@ -201,16 +206,39 @@ export async function userRoutes(fastify: FastifyInstance) {
     const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
 
-    // Visible skills: the current user's own skills, plus admin-created
-    // (shared) skills which are meant to be available across the site.
-    const ors: any[] = [{ email }];
-    const adminEmails = await getAdminEmails();
-    if (adminEmails.length > 0) {
-      ors.push({ email: { [Op.in]: adminEmails } });
+    // Visible skills: the current user's own skills, skills installed from the
+    // Skill Hub, plus admin-marked "direct show" skills (no install needed).
+    const ownSkillIds = (await UserSkill.findAll({
+      where: { email },
+      attributes: ['id'],
+    })).map((s: any) => s.id);
+
+    const installedIds: number[] = [];
+    const directShowIds = await getDirectShowSkillIds();
+    try {
+      const { userId } = request as any;
+      let uid = userId;
+      if (!uid && email) {
+        const user = await User.findOne({ where: { email }, attributes: ['id'] });
+        uid = (user as any)?.id;
+      }
+      if (uid) {
+        const installs = await SkillInstall.findAll({ where: { userId: uid, role: 'user' } });
+        for (const rel of installs as any[]) {
+          installedIds.push(rel.skillId);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to load installed skills:', err);
+    }
+
+    const visibleIds = Array.from(new Set([...ownSkillIds, ...installedIds, ...directShowIds]));
+    if (visibleIds.length === 0) {
+      return { code: 0, data: [], message: '' };
     }
 
     const skills = await UserSkill.findAll({
-      where: { [Op.or]: ors },
+      where: { id: { [Op.in]: visibleIds } },
       order: [['createdAt', 'DESC']],
     });
 

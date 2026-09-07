@@ -33,7 +33,7 @@ export default function VisionRender(props: IVisionRenderProps) {
     const [images, setImages] = useState(sourceImages);
     // const { value: model, setValue: setModel } = useLocalStore('vision-model', '');
     const { value: tipVisible, setValue: setTipVisible } = useLocalStore('sheet-chat-vison-tip', true);
-    const [maxTokens, setMaxTokens] = useState(1000);
+    const [maxTokens, setMaxTokens] = useState(8000);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
         setInputValue(e.target.value);
@@ -195,7 +195,7 @@ export default function VisionRender(props: IVisionRenderProps) {
         initImageList();
     }, [fileList]);
     return (
-        <div className="flex flex-col p-2"
+        <div className="flex flex-col p-2 text-gray-900 dark:text-gray-100"
             onPaste={handlePaste}
             onDrop={handleDrop}
         >
@@ -210,7 +210,7 @@ export default function VisionRender(props: IVisionRenderProps) {
                             }}>
 
                             </p>
-                            <XCircle onClick={closeTip} className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 cursor-pointer" />
+                            <XCircle onClick={closeTip} className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 dark:text-gray-400 cursor-pointer" />
 
                         </AlertDescription>
                     </Alert>
@@ -230,8 +230,8 @@ export default function VisionRender(props: IVisionRenderProps) {
                     images.map((img, i) => {
                         return (
                             <div key={i} className=' relative' >
-                                <img className=' rounded border max-h-[100px]' src={img} alt="" />
-                                <XCircle onClick={removeImage.bind(null, i)} className=" absolute top-1 w-4 h-4 right-1 text-gray-500 cursor-pointer" />
+                                <img className=' rounded border dark:border-gray-700 max-h-[100px]' src={img} alt="" />
+                                <XCircle onClick={removeImage.bind(null, i)} className=" absolute top-1 w-4 h-4 right-1 text-gray-500 dark:text-gray-400 cursor-pointer" />
 
                             </div>
                         );

@@ -17,7 +17,7 @@ export default function SearchPaper(props: { hideBack?: boolean }) {
     };
 
     return (
-        <div className='flex flex-col w-full h-screen'>
+        <div className='flex flex-col w-full h-screen dark:bg-black'>
             <Header title={t('common.prompt_manage')} onBack={displayBack ? onBack : null} />
             <PromptList />
         </div>

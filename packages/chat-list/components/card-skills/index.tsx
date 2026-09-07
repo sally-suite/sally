@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import useChatState from 'chat-list/hook/useChatState';
 import { useTranslation } from 'react-i18next';
 import { snakeToWords } from 'chat-list/utils';
-import { HelpCircle } from 'lucide-react';
+import { HelpCircle, Store } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Tooltip from '../tooltip';
 import { UserSkill } from 'chat-list/service/db';
@@ -33,10 +33,18 @@ export default function CardSkills() {
 
     return (
         <div className='flex flex-col text-sm mt-4 mb-20'>
-            <h3 className='py-1 text-base flex flex-row items-center'>
+            <h3 className='py-1 text-base flex flex-row items-center dark:text-gray-200'>
                 {t('common.skill', 'Skills')}
                 <Tooltip className='' tip={t('common.skill_tip', 'Click to quickly use skills in chat.')}>
                     <HelpCircle className='text-gray-500 dark:text-gray-400 ml-1' height={16} width={16} />
+                </Tooltip>
+                <Tooltip tip={t('common.skill_store_tip', 'Browse and install skills from the Skill Hub.')} align='end' side="left">
+                    <Store
+                        className='text-gray-500 dark:text-gray-400 ml-auto cursor-pointer hover:text-gray-700 dark:hover:text-gray-200'
+                        height={16}
+                        width={16}
+                        onClick={() => navigate('/skill-store')}
+                    />
                 </Tooltip>
             </h3>
             <div className='grid grid-cols-1 gap-2 mt-1'>

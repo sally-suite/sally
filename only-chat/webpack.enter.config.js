@@ -59,6 +59,11 @@ subPages.forEach((subPage) => {
 
 module.exports = async (env, options) => {
   const isProd = options.mode === "production";
+  // 生产环境下移除 console.*（保留 error / warn，如需全部移除可去掉 exclude）
+  const babelPlugins = ["@babel/plugin-transform-runtime", "styled-jsx/babel"];
+  if (isProd) {
+    babelPlugins.push(["babel-plugin-transform-remove-console", { exclude: ["error", "warn"] }]);
+  }
   const config = {
     devtool: false,
     mode: options.mode || "production",
@@ -181,7 +186,7 @@ module.exports = async (env, options) => {
             loader: "babel-loader",
             options: {
               presets: ["@babel/preset-env", "@babel/preset-react"],
-              plugins: ["@babel/plugin-transform-runtime", "styled-jsx/babel"],
+              plugins: babelPlugins,
             },
           },
         },
@@ -192,7 +197,7 @@ module.exports = async (env, options) => {
             loader: "babel-loader",
             options: {
               presets: ["@babel/preset-env", "@babel/preset-typescript", "@babel/preset-react"],
-              plugins: ["@babel/plugin-transform-runtime", "styled-jsx/babel"],
+              plugins: babelPlugins,
             },
           },
         },

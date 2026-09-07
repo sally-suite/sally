@@ -12,6 +12,8 @@ import type {
   ConfigValue,
   SkillRow,
   SkillPage,
+  SkillListingRow,
+  SkillListingPage,
   UsageStats,
   UsageLogPage,
   ModelConfigRow,
@@ -135,6 +137,34 @@ export function addSkill(data: { id?: number; name: string; type?: string; displ
 
 export function removeSkill(id: number) {
   return request<number>('/api/admin/skills/remove_skill', { method: 'POST', body: { id } });
+}
+
+// ── Skill Hub（Skill 商店上架与审核）────────────────────
+export function fetchSkillListings(params: { status?: string; keyword?: string; offset?: number; limit?: number } = {}) {
+  return request<SkillListingPage>('/api/admin/skills/store/get_skills', {
+    method: 'POST',
+    body: { limit: 100, ...params },
+  });
+}
+
+export function publishSkillToStore(id: number, directShow = false) {
+  return request<any>('/api/admin/skills/store/publish', { method: 'POST', body: { id, directShow } });
+}
+
+export function setSkillDirectShow(id: number, directShow: boolean) {
+  return request<any>('/api/admin/skills/store/set_direct_show', { method: 'POST', body: { id, directShow } });
+}
+
+export function approveSkillListing(id: number, reviewComment?: string) {
+  return request<any>('/api/admin/skills/store/approve', { method: 'POST', body: { id, reviewComment } });
+}
+
+export function rejectSkillListing(id: number, reviewComment?: string) {
+  return request<any>('/api/admin/skills/store/reject', { method: 'POST', body: { id, reviewComment } });
+}
+
+export function unpublishSkillListing(id: number) {
+  return request<any>('/api/admin/skills/store/unpublish', { method: 'POST', body: { id } });
 }
 
 // ── Tool management ───────────────────────────────────

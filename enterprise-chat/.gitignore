@@ -10,3 +10,13 @@ web-admin/dist
 # 离线交付产物（镜像 tar 较大，不入库）
 release/images/*
 release/backups/*
+
+
+server/public/only-chat/*
+server/public/doc-chat/*
+server/public/office-chat/*
+server/public/outlook-chat/*
+server/public/wps-doc/*
+server/public/wps-sheet/*
+server/public/wps-slide/*
+server/public/admin/*

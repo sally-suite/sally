@@ -11,6 +11,7 @@ import { useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
 import Avatar from 'chat-list/components/avatars';
+import { Card } from 'chat-list/components/ui/card';
 
 type StoreAgent = {
     id: number;
@@ -104,8 +105,8 @@ const AgentStore = () => {
         loadAgents('');
     }, []);
     return (
-        <div className="container mx-auto p-0 h-screen overflow-auto">
-            <div className="flex flex-col space-y-1 sticky top-0 bg-white z-10">
+        <div className="container mx-auto p-0 h-screen overflow-auto dark:bg-black ">
+            <div className="flex flex-col space-y-1 sticky top-0 z-10">
                 <PageHeader className='w-full' onBack={onBack}
                     title='Agent Store'
                     rightActions={(
@@ -136,7 +137,7 @@ const AgentStore = () => {
                     {
                         agents.map((item) => {
                             return (
-                                <div key={item.id} className="bg-white p-4 border border-gray-300 rounded">
+                                <Card key={item.id} className="p-2">
                                     <h2 className="text-lg font-bold mb-2">
                                         <Avatar icon={item.avatar} />
                                         {item.name}
@@ -174,7 +175,7 @@ const AgentStore = () => {
                                             )
                                         }
                                     </div>
-                                </div>
+                                </Card>
                             );
                         })
                     }

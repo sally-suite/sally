@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { Plus, Search, Loader2, Trash2, Sparkles } from 'lucide-react';
+import { Plus, Search, Loader2, Trash2, Sparkles, Rocket, Check, X, Ban, Store, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -27,8 +27,20 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { fetchSkills, addSkill, removeSkill } from '@/api/admin';
-import type { SkillRow } from '@/types';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { DocTypeSelect } from '@/components/DocTypeSelect';
+import { fetchSkills, addSkill, removeSkill,
+  fetchSkillListings, publishSkillToStore, approveSkillListing, rejectSkillListing, unpublishSkillListing,
+  setSkillDirectShow,
+} from '@/api/admin';
+import type { SkillRow, SkillListingRow, SkillListingStatus } from '@/types';
 
 const skillSchema = z.object({
   name: z.string().min(1, '请输入技能名称'),
@@ -40,7 +52,180 @@ const skillSchema = z.object({
 
 type SkillFormValues = z.infer<typeof skillSchema>;
 
+const LISTING_STATUS_LABEL: Record<string, string> = {
+  pending: '待审核',
+  approved: '已上架',
+  rejected: '已驳回',
+  deprecated: '已下架',
+};
+
+/** Skill Hub 审核/上架管理面板 */
+function SkillHubPanel() {
+  const [listings, setListings] = useState<SkillListingRow[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState<SkillListingStatus>('');
+  const [keyword, setKeyword] = useState('');
+  const [busyId, setBusyId] = useState<number | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetchSkillListings({ status: status || undefined, keyword: keyword.trim() });
+      setListings(res.list);
+      setTotal(res.total);
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [status, keyword]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const withBusy = async (id: number, fn: () => Promise<any>, okMsg: string) => {
+    setBusyId(id);
+    try {
+      await fn();
+      toast.success(okMsg);
+      await load();
+    } catch (e: any) {
+      toast.error(e.message || '操作失败');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const onApprove = (l: SkillListingRow) =>
+    withBusy(l.skillId, () => approveSkillListing(l.skillId), '已通过审核并上架');
+
+  const onReject = (l: SkillListingRow) => {
+    const comment = window.prompt('请输入驳回原因（可选）', l.reviewComment || '');
+    if (comment === null) return;
+    withBusy(l.skillId, () => rejectSkillListing(l.skillId, comment || undefined), '已驳回');
+  };
+
+  const onUnpublish = (l: SkillListingRow) =>
+    withBusy(l.skillId, () => unpublishSkillListing(l.skillId), '已下架');
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          placeholder="搜索技能..."
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+          className="max-w-xs"
+        />
+        <select
+          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+          value={status}
+          onChange={(e) => setStatus(e.target.value as SkillListingStatus)}
+        >
+          <option value="">全部状态</option>
+          <option value="pending">待审核</option>
+          <option value="approved">已上架</option>
+          <option value="rejected">已驳回</option>
+          <option value="deprecated">已下架</option>
+        </select>
+        <span className="text-sm text-muted-foreground">共 {total} 条</span>
+      </div>
+
+      {loading && listings.length === 0 ? (
+        <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">加载中...</div>
+      ) : listings.length === 0 ? (
+        <div className="flex h-40 flex-col items-center justify-center text-sm text-muted-foreground">
+          <Store className="mb-2 h-8 w-8 text-muted-foreground/60" />
+          暂无上架记录
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {listings.map((l) => (
+            <Card key={l.id}>
+              <CardContent className="flex flex-wrap items-start justify-between gap-3 py-4">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-medium">
+                      {l.skill.displayName || l.skill.name}
+                    </p>
+                    {l.skill.type && <Badge variant="secondary">{l.skill.type}</Badge>}
+                    <Badge
+                      variant={
+                        l.status === 'approved' ? 'default' :
+                        l.status === 'pending' ? 'outline' : 'destructive'
+                      }
+                    >
+                      {LISTING_STATUS_LABEL[l.status] || l.status}
+                    </Badge>
+                    {l.isOfficial && <Badge variant="outline">官方</Badge>}
+                    {l.directShow && l.status === 'approved' && (
+                      <Badge variant="default" className="gap-1">
+                        <Eye className="h-3 w-3" />
+                        直显
+                      </Badge>
+                    )}
+                  </div>
+                  {l.skill.description && (
+                    <p className="mt-1 truncate text-xs text-muted-foreground">{l.skill.description}</p>
+                  )}
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    提交人：{l.publisherEmail || '-'} · 安装 {l.installCount ?? 0} 次
+                    {l.reviewComment ? ` · 审核意见：${l.reviewComment}` : ''}
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  {l.status === 'pending' && (
+                    <>
+                      <Button size="sm" disabled={busyId === l.skillId} onClick={() => onApprove(l)}>
+                        <Check className="mr-1 h-4 w-4" />
+                        通过
+                      </Button>
+                      <Button size="sm" variant="destructive" disabled={busyId === l.skillId} onClick={() => onReject(l)}>
+                        <X className="mr-1 h-4 w-4" />
+                        驳回
+                      </Button>
+                    </>
+                  )}
+                  {l.status === 'approved' && (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busyId === l.skillId}
+                        onClick={() =>
+                          withBusy(l.skillId, () => setSkillDirectShow(l.skillId, !l.directShow),
+                            l.directShow ? '已取消直显' : '已开启直显（免安装显示在用户列表）')
+                        }
+                      >
+                        {l.directShow ? <EyeOff className="mr-1 h-4 w-4" /> : <Eye className="mr-1 h-4 w-4" />}
+                        {l.directShow ? '取消直显' : '直显'}
+                      </Button>
+                      <Button size="sm" variant="outline" disabled={busyId === l.skillId} onClick={() => onUnpublish(l)}>
+                        <Ban className="mr-1 h-4 w-4" />
+                        下架
+                      </Button>
+                    </>
+                  )}
+                  {(l.status === 'rejected' || l.status === 'deprecated') && (
+                    <Button size="sm" variant="outline" disabled={busyId === l.skillId} onClick={() => onApprove(l)}>
+                      <Check className="mr-1 h-4 w-4" />
+                      重新上架
+                    </Button>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Skills() {
+  const [tab, setTab] = useState<'manage' | 'hub'>('manage');
   const [skills, setSkills] = useState<SkillRow[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -156,10 +341,51 @@ export default function Skills() {
     }
   };
 
+  const [publishTarget, setPublishTarget] = useState<SkillRow | null>(null);
+  const [publishDirectShow, setPublishDirectShow] = useState(false);
+
+  const onConfirmPublish = async () => {
+    if (!publishTarget) return;
+    setSaving(true);
+    try {
+      await publishSkillToStore(publishTarget.id, publishDirectShow);
+      toast.success(publishDirectShow
+        ? '已发布到 Skill Hub，并将直接显示在用户技能列表'
+        : '已发布到 Skill Hub（用户需安装后使用）');
+      setPublishTarget(null);
+    } catch (e: any) {
+      toast.error(e.message || '发布失败');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const listTitle = (skill: SkillRow) => skill.displayName || skill.name;
 
   return (
-    <div className="flex h-full overflow-hidden">
+    <div className="flex h-full flex-col overflow-hidden">
+      {/* Tab bar */}
+      <div className="flex items-center gap-2 border-b bg-background px-4 py-2">
+        <Button size="sm" variant={tab === 'manage' ? 'default' : 'ghost'} onClick={() => setTab('manage')}>
+          技能管理
+        </Button>
+        <Button size="sm" variant={tab === 'hub' ? 'default' : 'ghost'} onClick={() => setTab('hub')}>
+          <Rocket className="mr-1 h-4 w-4" />
+          Skill Hub
+        </Button>
+      </div>
+
+      {tab === 'hub' ? (
+        <main className="flex-1 overflow-auto p-6">
+          <h2 className="mb-1 text-xl font-semibold tracking-tight">Skill Hub 审核</h2>
+          <p className="mb-4 text-sm text-muted-foreground">
+            审核用户提交上架的技能；通过的技能会出现在用户端 Skill Hub 中供其他用户安装。
+          </p>
+          <SkillHubPanel />
+        </main>
+      ) : (
+      <>
+      <div className="flex flex-1 overflow-hidden">
       {/* Left: skill list */}
       <aside className="flex w-72 shrink-0 flex-col border-r bg-background">
         <div className="flex items-center justify-between border-b px-4 py-3">
@@ -249,9 +475,9 @@ export default function Skills() {
                     name="type"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>类型</FormLabel>
+                        <FormLabel>文档类型</FormLabel>
                         <FormControl>
-                          <Input placeholder="doc / sheet / slide / general" {...field} />
+                          <DocTypeSelect value={field.value || ''} onChange={field.onChange} />
                         </FormControl>
                       </FormItem>
                     )}
@@ -349,6 +575,19 @@ export default function Skills() {
                         重置
                       </Button>
                     )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={saving || !selectedSkill || isNew}
+                      onClick={() => {
+                        setPublishDirectShow(false);
+                        setPublishTarget(selectedSkill);
+                      }}
+                      title="发布到 Skill Hub 供其他用户安装"
+                    >
+                      <Rocket className="mr-2 h-4 w-4" />
+                      发布到 Hub
+                    </Button>
                     <Button type="submit" disabled={saving || (!isNew && !selectedSkill)}>
                       {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                       {saving ? '保存中...' : '保存'}
@@ -360,6 +599,42 @@ export default function Skills() {
           </CardContent>
         </Card>
       </main>
+      </div>
+
+      {/* Publish-to-hub confirm dialog */}
+      <Dialog open={!!publishTarget} onOpenChange={(o) => !o && setPublishTarget(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>发布到 Skill Hub</DialogTitle>
+            <DialogDescription>
+              将「{publishTarget?.displayName || publishTarget?.name}」发布到 Skill Hub，供其他用户搜索安装。
+            </DialogDescription>
+          </DialogHeader>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-4 w-4"
+              checked={publishDirectShow}
+              onChange={(e) => setPublishDirectShow(e.target.checked)}
+            />
+            <span>
+              直接显示在所有用户的技能列表中（免安装）
+              <span className="block text-xs text-muted-foreground">
+                不勾选时，用户需要在 Skill Hub 中手动安装后才能使用。
+              </span>
+            </span>
+          </label>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPublishTarget(null)}>取消</Button>
+            <Button onClick={onConfirmPublish} disabled={saving}>
+              {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {saving ? '发布中...' : '发布'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      </>
+      )}
     </div>
   );
 }

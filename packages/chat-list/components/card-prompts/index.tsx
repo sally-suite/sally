@@ -3,13 +3,13 @@ import useChatState from 'chat-list/hook/useChatState';
 import { useTranslation } from 'react-i18next';
 import { buildChatMessage } from 'chat-list/utils';
 import Button from '../button';
-import { HelpCircle, Plus } from 'lucide-react';
+import { HelpCircle, Plus, Settings, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Tooltip from '../tooltip';
 
 export default function CardPrompts() {
     const { t } = useTranslation(['base']);
-    const { sendMsg, prompts,setText } = useChatState();
+    const { sendMsg, prompts, setText } = useChatState();
     const navigate = useNavigate();
     const onSelect = async (item: any) => {
         // sendMsg(buildChatMessage(item.prompt, 'text', 'user'));
@@ -20,10 +20,18 @@ export default function CardPrompts() {
     }
     return (
         <div className='flex flex-col text-sm mt-4 mb-2'>
-            <h3 className='py-1 text-base flex flex-row items-center'>
+            <h3 className='py-1 text-base flex flex-row items-center dark:text-gray-200'>
                 {t('common.prompt')}
                 <Tooltip className='' tip={t('common.prompt_tip', 'Here are your saved prompts. Click to quickly send them to Sally.')}>
                     <HelpCircle className='text-gray-500 dark:text-gray-400 ml-1' height={16} width={16} />
+                </Tooltip>
+                <Tooltip tip={t('common.prompt_manage')} align='end' side="left">
+                    <Settings
+                        className='text-gray-500 dark:text-gray-400 ml-auto cursor-pointer hover:text-gray-700 dark:hover:text-gray-200'
+                        height={16}
+                        width={16}
+                        onClick={() =>  navigate('/prompt-manage')}
+                    />
                 </Tooltip>
             </h3>
             <div className='grid grid-cols-1 gap-2 mt-1'>
@@ -43,11 +51,11 @@ export default function CardPrompts() {
                     }
                 </div>
             </div>
-            <div className='w-full flex justify-center mt-4'>
+            {/* <div className='w-full flex justify-center mt-4'>
                 <Button icon={Plus} onClick={onAdd} variant='outline' >
                     {t('common.add_prompt')}
                 </Button>
-            </div>
+            </div> */}
         </div>
     );
 }

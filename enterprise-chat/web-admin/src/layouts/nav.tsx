@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, Users, Cpu, Settings, FileSpreadsheet, FileText, FileCode, Wand2, BarChart3, SlidersHorizontal, History, Bot, BotMessageSquare, Plug, Sparkles, Wrench } from 'lucide-react';
+import { LayoutDashboard, Users, Cpu, Settings, FileSpreadsheet, FileText, FileCode, Wand2, BarChart3, SlidersHorizontal, History, Bot, BotMessageSquare, Plug, Sparkles, Wrench, Puzzle } from 'lucide-react';
 
 
 export interface NavItem {
@@ -9,8 +9,23 @@ export interface NavItem {
   path: string;
 }
 
+// A collapsible parent entry that groups related nav items (rendered by the
+// layout as an expandable submenu).
+export interface NavGroup {
+  id: string;
+  label: string;
+  icon: React.ReactNode;
+  children: NavItem[];
+}
+
+export type NavEntry = NavItem | NavGroup;
+
+export function isNavGroup(entry: NavEntry): entry is NavGroup {
+  return (entry as NavGroup).children !== undefined;
+}
+
 // Central navigation config for the admin layout.
-export const navItems: NavItem[] = [
+export const navItems: NavEntry[] = [
   { id: 'dashboard', label: '概览', icon: <LayoutDashboard className="h-4 w-4" />, path: '/' },
   { id: 'usage', label: '用量统计', icon: <BarChart3 className="h-4 w-4" />, path: '/usage' },
   { id: 'users', label: '用户管理', icon: <Users className="h-4 w-4" />, path: '/users' },
@@ -25,7 +40,14 @@ export const navItems: NavItem[] = [
   { id: 'mcp', label: 'MCP 管理', icon: <Plug className="h-4 w-4" />, path: '/mcp' },
   { id: 'sessions', label: '会话日志', icon: <History className="h-4 w-4" />, path: '/sessions' },
   { id: 'config', label: '站点配置', icon: <Settings className="h-4 w-4" />, path: '/config' },
-  // { id: 'add-in-office', label: 'Office 插件', icon: <FileSpreadsheet className="h-4 w-4" />, path: '/add-in-office' },
-  // { id: 'add-in-wps', label: 'WPS 插件', icon: <FileText className="h-4 w-4" />, path: '/add-in-wps' },
-  { id: 'add-in-onlyoffice', label: 'OnlyOffice 插件', icon: <FileCode className="h-4 w-4" />, path: '/add-in-onlyoffice' },
+  {
+    id: 'plugins',
+    label: '插件管理',
+    icon: <Puzzle className="h-4 w-4" />,
+    children: [
+      { id: 'add-in-office', label: 'Office 插件', icon: <FileSpreadsheet className="h-4 w-4" />, path: '/add-in-office' },
+      { id: 'add-in-wps', label: 'WPS 插件', icon: <FileText className="h-4 w-4" />, path: '/add-in-wps' },
+      { id: 'add-in-onlyoffice', label: 'OnlyOffice 插件', icon: <FileCode className="h-4 w-4" />, path: '/add-in-onlyoffice' },
+    ],
+  },
 ];

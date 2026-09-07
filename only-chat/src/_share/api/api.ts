@@ -71,6 +71,10 @@ const api = {
   addSkill: 'POST /user/add_skill',
   getSkills: 'POST /user/get_skills',
   removeSkill: 'POST /user/remove_skill',
+  publishSkill: 'POST /skill/publish_skill',
+  getStoreSkills: 'POST /skill/get_store_skills',
+  installSkill: 'POST /skill/install_skill',
+  uninstallSkill: 'POST /skill/uninstall_skill',
 
   sendSms: 'POST /auth/sms/send',
   verifySms: 'POST /auth/sms/verify',

@@ -209,7 +209,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                             <Folder height={14} width={14} className="mx-0.5" />
                         </span>
                         <span className={cn(
-                            'text-sm ml-0.5 truncate max-w-[80px] font-medium',
+                            'text-sm ml-0.5 truncate max-w-[80px] font-medium dark:text-gray-500',
                             projectsLoading && 'text-gray-400',
                             !projectsLoading && (!projects || projects.length === 0) && 'text-gray-400'
                         )}>

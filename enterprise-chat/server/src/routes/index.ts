@@ -26,6 +26,7 @@ import { mcpGatewayRoutes } from './mcp-gateway';
 import { historyRoutes } from './history';
 import { wikiRoutes } from './wiki';
 import { skillhubRoutes } from './skillhub';
+import { skillRoutes } from './skill';
 import { versionRoutes } from './version';
 import { formatPresetRoutes } from './format-presets';
 import { toolRoutes } from './tools';
@@ -58,6 +59,7 @@ export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(historyRoutes, { prefix: '/history' });
   await fastify.register(wikiRoutes, { prefix: '/wiki' });
   await fastify.register(skillhubRoutes, { prefix: '/skillhub' });
+  await fastify.register(skillRoutes, { prefix: '/skill' });
   await fastify.register(versionRoutes);
   await fastify.register(formatPresetRoutes, { prefix: '/' });
   await fastify.register(toolRoutes, { prefix: '/tools' });

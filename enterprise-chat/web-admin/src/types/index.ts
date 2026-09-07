@@ -87,6 +87,33 @@ export interface SkillPage {
   total: number;
 }
 
+// ── Skill Hub listings（Skill 商店上架清单）────────────────────
+export type SkillListingStatus = '' | 'pending' | 'approved' | 'rejected' | 'deprecated';
+
+export interface SkillListingRow {
+  id: number;
+  skillId: number;
+  publisherEmail?: string | null;
+  status: Exclude<SkillListingStatus, ''>;
+  isOfficial?: boolean;
+  directShow?: boolean;
+  categories?: string[];
+  version?: string | null;
+  reviewComment?: string | null;
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
+  installCount?: number;
+  createdAt?: string;
+  updatedAt?: string;
+  // joined skill info
+  skill: SkillRow;
+}
+
+export interface SkillListingPage {
+  list: SkillListingRow[];
+  total: number;
+}
+
 export interface UsageTotals {
   tokens: number;
   prompt_tokens: number;

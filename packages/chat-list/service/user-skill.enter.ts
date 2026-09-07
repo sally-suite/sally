@@ -2,12 +2,15 @@ import userApi from '@api/user';
 import { skillCache } from './skill-cache';
 
 export interface UserSkill {
+    id?: number;
+    email?: string;
     name: string;
     type?: string;
     displayName?: string;
     description: string;
     instruction: string;
     createdAt?: string;
+    listingStatus?: string;
 }
 
 export const saveSkill = async (skill: UserSkill) => {

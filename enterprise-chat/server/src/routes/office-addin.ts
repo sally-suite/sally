@@ -448,11 +448,6 @@ function getHttpPort(): string {
   return process.env.PORT || '5893';
 }
 
-/** Get the active HTTPS port (from env or default) */
-function getHttpsPort(): string {
-  return process.env.HTTPS_PORT || String(parseInt(getHttpPort(), 10) + 1);
-}
-
 // ─────────────────────────────────────────────
 // Routes
 // ─────────────────────────────────────────────
@@ -460,8 +455,20 @@ function getHttpsPort(): string {
 export async function officeAddinRoutes(fastify: FastifyInstance) {
   // GET /manifest/office-addin.xml — serve manifest with {hostname} replaced
   fastify.get('/manifest/office-addin.xml', async (request, reply) => {
-    const httpsPort = getHttpsPort();
-    const hostname = `https://localhost:${httpsPort}`;
+    // Office add-ins REQUIRE https, so the manifest must always embed https
+    // runtime URLs (the download channel itself may stay http). Priority:
+    //   1. DOMAIN_NAME env when it is an https URL (enterprise-configured domain)
+    //   2. the request Host header (hostname only) upgraded to https
+    //   3. fallback to https://localhost
+    const domainName = (process.env.DOMAIN_NAME || '').trim().replace(/\/+$/, '');
+    let hostname: string;
+    if (domainName.toLowerCase().startsWith('https://')) {
+      hostname = domainName;
+    } else {
+      const hostHeader = (request.headers.host || '').split(',')[0].trim();
+      const host = hostHeader.replace(/:\d+$/, '') || 'localhost';
+      hostname = `https://${host}`;
+    }
 
     // `__dirname` differs between dev (src/routes), the esbuild bundle
     // (dist/bundle.js) and a tsc build (dist/routes), so probe candidates

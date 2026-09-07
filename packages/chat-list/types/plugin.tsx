@@ -514,6 +514,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     });
     buildTools = async (agentTools: IAgentToolItem[]) => {
         const { tools, mcpRegistry, docType } = this.context;
+        console.log('[buildTools] agentTools:', agentTools);
         if (agentTools.length <= 0) {
             return { toolMap: {}, tools: void 0, toolDescription: '', skillDescription: '', installedToolDescription: '', availableToolDescription: '' };
         }
@@ -522,7 +523,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
             .filter(p => p.enable)
             .reduce((acc, tool) => ({ ...acc, [tool.id]: true }), {});
 
+        console.log('[buildTools] tools:', tools);
+
         const tarTools = tools.filter(p => enableToolMap[p.name]);
+        console.log('[buildTools] tarTools:', tarTools);
 
         let mcpTools: ITool[] = [];
         if (mcpRegistry?.client?.isConnected) {
@@ -535,7 +539,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
         }
 
         const allTools = [...tarTools, ...mcpTools];
-
+        console.log('[buildTools] allTools:', allTools);
+        
         // Ensure allTools itself does not have duplicate names (e.g. from mcpTools overlapping with tarTools)
         const uniqueAllToolsMap = new Map();
         allTools.forEach(t => {

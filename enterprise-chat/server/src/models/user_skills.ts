@@ -33,7 +33,7 @@ const UserSkill = sequelize.define<UserSkillModel>('user_skill',
             allowNull: true,
         },
         description: {
-            type: DataTypes.STRING,
+            type: DataTypes.TEXT,
             allowNull: true,
         },
         instruction: {

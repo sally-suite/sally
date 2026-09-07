@@ -116,9 +116,18 @@ async function buildApp() {
   app.get('/api/server-config', async () => {
     const httpPort = parseInt(process.env.PORT || '3000', 10);
     const domainName = process.env.DOMAIN_NAME || `http://127.0.0.1:${httpPort}`;
+    // HTTPS base for Office add-ins: the manifest must embed https URLs, and
+    // enterprises provide their own trusted TLS certificate (e.g. terminated
+    // at a reverse proxy). When DOMAIN_NAME is an https URL, expose it so the
+    // admin UI can default the manifest domain to it; otherwise null and the
+    // UI derives `https://<host>` itself.
+    const httpsBase = domainName.toLowerCase().startsWith('https://')
+      ? domainName.replace(/\/+$/, '')
+      : null;
     return {
       httpPort,
       serverUrl: domainName,
+      httpsBase,
       // Enterprise-only capability: the server can serve admin-configured
       // overrides for built-in agents. Non-enterprise backends omit this flag,
       // so the client skips fetching built-in overrides and keeps defaults.

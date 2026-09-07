@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Card } from 'chat-list/components/ui/card';
 import { Button } from 'chat-list/components/button';
-import { Edit, Plus, Trash2 } from 'lucide-react';
+import { Edit, Plus, Rocket, Trash2 } from 'lucide-react';
 import IconButton from 'chat-list/components/icon-button';
 import Loading from 'chat-list/components/loading';
 import SkillFormModal from './SkillFormModal';
 import { getSkills, removeSkill, UserSkill } from 'chat-list/service/user-skill';
+import api from '@api/index';
 
 const SkillManagement = () => {
     const [skills, setSkills] = useState<UserSkill[]>([]);
@@ -33,6 +34,16 @@ const SkillManagement = () => {
     const handleDelete = async (item: UserSkill) => {
         await removeSkill(item.name);
         await loadData();
+    };
+
+    const handlePublish = async (item: UserSkill) => {
+        if (!item.id) return;
+        try {
+            await api.publishSkill({ id: item.id });
+            await loadData();
+        } catch (e: any) {
+            console.error(e);
+        }
     };
 
     useEffect(() => {
@@ -69,6 +80,14 @@ const SkillManagement = () => {
                                 <p className="text-sm text-gray-500 whitespace-pre-wrap break-words">{skill.instruction}</p>
                             </div>
                             <div className='flex flex-row items-center space-x-1 absolute top-1 right-1'>
+                                {item.listingStatus !== 'approved' && item.listingStatus !== 'pending' && (
+                                    <IconButton
+                                        icon={Rocket}
+                                        onClick={() => handlePublish(item)}
+                                        className="h-6 w-6"
+                                        title="Submit to Skill Hub"
+                                    />
+                                )}
                                 <IconButton
                                     icon={Edit}
                                     onClick={() => handleEdit(skill)}

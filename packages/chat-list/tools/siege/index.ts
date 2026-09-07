@@ -59,7 +59,7 @@ Syntax:
 
         switch (parsed.type) {
             case 'tool': {
-                const { result, newDynamicTools, newDynamicToolMeta } = await handleToolCommand(parsed.action, parsed.args, context, dynamicTools, dynamicToolMeta);
+                const { result, newDynamicTools, newDynamicToolMeta } = await handleToolCommand(parsed.action, parsed.args, context, dynamicTools, dynamicToolMeta, plugin);
                 if (newDynamicTools && plugin) {
                     plugin.dynamicTools = newDynamicTools;
                 }

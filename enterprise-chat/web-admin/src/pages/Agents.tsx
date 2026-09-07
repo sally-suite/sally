@@ -10,9 +10,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -22,6 +19,7 @@ import {
 } from '@/components/ui/form';
 import { AvatarPicker } from '@/components/AvatarPicker';
 import { ToolPicker } from '@/components/ToolPicker';
+import { DocTypeSelect } from '@/components/DocTypeSelect';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -60,16 +58,7 @@ const STATUS_META: Record<AgentListingStatus, { label: string; variant: 'default
 };
 
 /* 头像通过 AvatarPicker 组件选择（Emoji 或上传图片 base64） */
-
-// 文档类型（对应 agents 表的 type 字段）
-const DOC_TYPES = [
-  { value: 'doc', label: '文档（doc）' },
-  { value: 'sheet', label: '表格（sheet）' },
-  { value: 'slide', label: '演示（slide）' },
-  { value: 'email', label: '邮件（email）' },
-  { value: 'note', label: '笔记（note）' },
-  { value: 'side', label: '侧边栏（side）' },
-];
+/* 文档类型通过共享的 DocTypeSelect 组件选择（见 components/DocTypeSelect.tsx） */
 
 const DEFAULT_FORM = { avatar: '🤖', type: 'doc', name: '', description: '', introduce: '', instruction: '', version: '1.0', tools: [] as string[] };
 
@@ -365,20 +354,9 @@ export default function Agents() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>文档类型 *</FormLabel>
-                      <Select value={field.value || 'doc'} onValueChange={field.onChange}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="选择文档类型" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {DOC_TYPES.map((t) => (
-                            <SelectItem key={t.value} value={t.value}>
-                              {t.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <FormControl>
+                        <DocTypeSelect value={field.value || 'doc'} onChange={field.onChange} />
+                      </FormControl>
                       <FormDescription>智能体所属的文档类型，对应数据表 type 字段。</FormDescription>
                       <FormMessage />
                     </FormItem>

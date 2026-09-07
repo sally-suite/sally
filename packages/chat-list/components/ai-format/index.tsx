@@ -36,6 +36,8 @@ export default function WordTypographyPlugin() {
     const [activePreset, setActivePreset] = useState("academic")
     const [step, setStep] = useState(1)
     const [presets, setPresets] = useState<PresetConfig[]>([])
+    // 是否使用后端配置的排版样式，此时不允许用户编辑
+    const [isRemotePresets, setIsRemotePresets] = useState(false)
     const alert = useAlert();
     // 设置面板相关状态
     const [settingsPanelOpen, setSettingsPanelOpen] = useState(false)
@@ -48,6 +50,7 @@ export default function WordTypographyPlugin() {
         let cancelled = false
         fetchRemotePresets().then((remotePresets) => {
             if (cancelled || !remotePresets || remotePresets.length === 0) return
+            setIsRemotePresets(true)
             configService.setRemotePresets(remotePresets)
             setPresets(configService.getAllPresets())
             // 当前选中的预设可能不在远程列表中，回退到第一个
@@ -150,6 +153,8 @@ export default function WordTypographyPlugin() {
 
     // 处理设置按钮点击
     const handleSettingsClick = (presetId: string) => {
+        // 后端配置的排版样式不允许用户编辑
+        if (isRemotePresets) return
         setSelectedPresetForSettings(presetId)
         setSettingsPanelOpen(true)
     }
@@ -192,7 +197,7 @@ export default function WordTypographyPlugin() {
     }
 
     return (
-        <div className="flex flex-col max-w-full bg-white relative p-2">
+        <div className="flex flex-col max-w-full bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 relative p-2">
             <Tabs defaultValue="0" className="w-full">
                 <TabsList className="flex flex-row w-full ">
                     <TabsTrigger value="0" className="flex-1">
@@ -210,7 +215,7 @@ export default function WordTypographyPlugin() {
                     <div className="flex-1 p-3 space-y-4">
                         <div>
                             <div className="flex items-center mb-2">
-                                <div className="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center text-xs mr-2">
+                                <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground dark:text-white flex items-center justify-center text-xs mr-2">
                                     1
                                 </div>
                                 <h2 className="font-medium">{t('documentAnalysis')}</h2>
@@ -273,7 +278,7 @@ export default function WordTypographyPlugin() {
                         {step >= 2 && (
                             <div>
                                 <div className="flex items-center mb-2">
-                                    <div className="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center text-xs mr-2">
+                                    <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground dark:text-white flex items-center justify-center text-xs mr-2">
                                         2
                                     </div>
                                     <h2 className="font-medium">{t('chooseStyle')}</h2>
@@ -286,6 +291,7 @@ export default function WordTypographyPlugin() {
                                         setActivePreset={handlePresetChange}
                                         onSettingsClick={handleSettingsClick}
                                         presets={presets}
+                                        editable={!isRemotePresets}
                                     />
 
                                     <div className="mt-3 flex justify-between">

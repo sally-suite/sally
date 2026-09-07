@@ -13,9 +13,11 @@ interface StylePresetsProps {
   setActivePreset: (preset: string) => void
   onSettingsClick: (presetId: string) => void
   presets: PresetConfig[]
+  // 是否允许编辑样式，默认允许；后端配置的样式不允许编辑
+  editable?: boolean
 }
 
-export function StylePresets({ activePreset, setActivePreset, onSettingsClick, presets }: StylePresetsProps) {
+export function StylePresets({ activePreset, setActivePreset, onSettingsClick, presets, editable = true }: StylePresetsProps) {
   const handleSettingsClick = (presetId: string, e: React.MouseEvent) => {
     e.stopPropagation()
     onSettingsClick(presetId)
@@ -38,14 +40,14 @@ export function StylePresets({ activePreset, setActivePreset, onSettingsClick, p
               </div>
               <div className="flex items-center gap-2">
                 {activePreset === preset.id && <div className="w-3 h-3 rounded-full bg-primary"></div>}
-                <Button
+                {editable && <Button
                   variant="ghost"
                   size="icon"
                   className="h-7 w-7"
                   onClick={(e) => handleSettingsClick(preset.id, e)}
                 >
                   <Settings className="h-4 w-4" />
-                </Button>
+                </Button>}
               </div>
             </div>
           </Card>

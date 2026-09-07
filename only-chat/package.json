@@ -71,6 +71,7 @@
     "@typescript-eslint/eslint-plugin": "^5.56.0",
     "@typescript-eslint/parser": "^5.56.0",
     "babel-loader": "^8.2.3",
+    "babel-plugin-transform-remove-console": "^6.9.4",
     "copy-webpack-plugin": "^9.0.1",
     "css-loader": "^6.5.1",
     "eslint": "^8.36.0",
