@@ -5,11 +5,7 @@ import { createRoot } from 'react-dom/client';
 // import Main from './api-test/components/Main';
 import ribbon from './components/ribbon';
 
-interface Window {
-    ribbon: any;
-}
-
-(window as unknown as Window).ribbon = ribbon;
+(window as any).ribbon = ribbon;
 
 const container = document.getElementById('root');
 const root = createRoot(container!); // createRoot(container!) if you use TypeScript

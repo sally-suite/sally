@@ -15,7 +15,6 @@ const memStore: any = {
     heads: [],
     questions: []
 };
-let timer: NodeJS.Timeout;
 export default function CheckContext({ className = '' }: { className?: string }) {
     const [status, setStatus] = useState<'uncheck' | 'running' | 'success' | 'failed' | 'suggest'>(memStore.status);
     const { plugin, dataContextItems, mergeDataContextItems, removeDataContextItemByType, messages } = useChatState();
@@ -24,6 +23,10 @@ export default function CheckContext({ className = '' }: { className?: string })
     const { t } = useTranslation(['base']);
     const [address, setAddress] = useState('');
     const lastAddress = useRef({ address: '' });
+    // 标记 updateContext 是否正在执行，避免并发重查询
+    const updatingRef = useRef(false);
+    // 焦点事件防抖定时器
+    const focusTimer = useRef<any>(null);
 
     const hasSheetRange = dataContextItems?.some(item => item.type === 'sheet_range');
 
@@ -48,7 +51,11 @@ export default function CheckContext({ className = '' }: { className?: string })
     };
 
     const updateContext = async (contextType: 'sample' | 'full') => {
-
+        // 防止并发执行：上一次查询未结束时忽略本次触发
+        if (updatingRef.current) {
+            return;
+        }
+        updatingRef.current = true;
         try {
             setStatus('running');
             const address = await sheetApi.getRangeA1Notation();
@@ -79,52 +86,15 @@ export default function CheckContext({ className = '' }: { className?: string })
         } catch (e) {
             setStatus('failed');
         } finally {
+            updatingRef.current = false;
             setStatus('success');
         }
     };
 
-    const loopAddress = async () => {
-        timer = setTimeout(async () => {
-
-            if (plugin.memory.length > 0) {
-                return;
-            }
-            // const sheetInfo = await sheetApi.getSheetInfo();
-            const address = await sheetApi.getRangeA1Notation();
-            // const address = sheetInfo.activeRange;
-            if (lastAddress.current.address == address) {
-                await loopAddress();
-                return;
-            }
-            lastAddress.current.address = address;
-            setAddress(address);
-
-            const sheetInfo = await sheetApi.getSheetInfo();
-            // setDataContext(JSON.stringify(sheetInfo, null, 2));
-            if (contextType == 'sample') {
-                mergeDataContextItems?.([{
-                    type: 'sheet_range',
-                    data: sheetInfo,
-                    hint: 'The user is currently working on this sheet range. Use this data to understand the context of the user\'s request.'
-                }]);
-            } else {
-                const info = await getSelectRangeInfo(sheetInfo);
-                mergeDataContextItems?.([{
-                    type: 'sheet_range',
-                    data: info,
-                    hint: 'The user is currently working on this sheet range. Use this data to understand the context of the user\'s request.'
-                }]);
-            }
-            await loopAddress();
-        }, 2000);
-    };
     const conContextTypeChange = () => {
         lastAddress.current.address = '';
         setContextType(contextType == 'sample' ? 'full' : 'sample');
         updateContext(contextType == 'sample' ? 'full' : 'sample');
-    };
-    const init = async () => {
-        await loopAddress();
     };
 
     useEffect(() => {
@@ -136,13 +106,24 @@ export default function CheckContext({ className = '' }: { className?: string })
 
     useEffect(() => {
         function update() {
-            updateContext(contextType);
+            // 防抖：窗口焦点连续触发时只执行最后一次，避免频繁全量查询
+            if (focusTimer.current) {
+                clearTimeout(focusTimer.current);
+            }
+            focusTimer.current = setTimeout(() => {
+                focusTimer.current = null;
+                updateContext(contextType);
+            }, 300);
         }
         // 设置焦点事件监听器
         window.addEventListener('focus', update);
 
-        // 清理函数，在组件卸载时移除监听器
+        // 清理函数，在组件卸载时移除监听器和防抖定时器
         return () => {
+            if (focusTimer.current) {
+                clearTimeout(focusTimer.current);
+                focusTimer.current = null;
+            }
             window.removeEventListener('focus', update);
         };
     }, [contextType]);

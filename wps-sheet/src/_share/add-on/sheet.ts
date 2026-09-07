@@ -1079,8 +1079,137 @@ export async function clearHighlightRows() {
 }
 
 /**
+ * 选区事件共享状态：
+ * - 所有调用方共享同一个 WPS 事件回调，避免重复注册导致一次选区变化触发多份重活；
+ * - 事件回调带节流，选区拖拽/连续变化时丢弃风暴期内的事件；
+ * - 读取选区值时用一次批量 Value2 读取代替逐格跨进程调用，
+ *   并限制最大单元格数量，防止整行/整列/全表选中时把 WPS 卡死。
+ */
+const SELECTION_EVENT_THROTTLE = 300; // 事件节流间隔(毫秒)
+const MAX_SELECTION_CELLS = 512; // 超过该数量的选区只返回地址，不读取值
+
+const selectionListeners = new Set<any>();
+let selectionHandlerRegistered = false;
+let selectionDispatchHandler: any = null;
+let selectionThrottleTimer: any = null;
+
+/**
+ * 读取当前选区的地址和值(单次批量读取)
+ */
+const readSelectionInfo = (): { address: string, values: any[][] } | null => {
+    const app = wps.EtApplication();
+    if (!app) {
+        return null;
+    }
+    const selection = app.Selection as any;
+    if (!selection) {
+        return null;
+    }
+
+    // 获取选择区域的地址
+    const address = selection.Address();
+
+    // 多区域选区(如按住Ctrl选择的多个区域)只返回地址，不读取值
+    if (typeof address === 'string' && address.indexOf(',') > -1) {
+        return { address, values: [] };
+    }
+
+    const rowCount = selection.Rows.Count;
+    const colCount = selection.Columns.Count;
+
+    // 选区过大时只返回地址，避免大批量读取卡住宿主进程
+    if (rowCount * colCount > MAX_SELECTION_CELLS) {
+        return { address, values: [] };
+    }
+
+    // 批量读取选区值：整个选区只有一次跨进程调用
+    // 单个单元格时 Value2 是标量，多个单元格时是二维数组，统一归一化为二维数组
+    const rawValue = selection.Value2;
+    let values: any[][];
+    if (Array.isArray(rawValue) && Array.isArray(rawValue[0])) {
+        values = rawValue;
+    } else if (Array.isArray(rawValue)) {
+        values = [rawValue];
+    } else {
+        values = [[rawValue]];
+    }
+
+    return { address, values };
+};
+
+/**
+ * 向所有监听者派发一次选区变化
+ */
+const dispatchSelectionChanged = () => {
+    try {
+        const info = readSelectionInfo();
+        if (!info) {
+            return;
+        }
+        selectionListeners.forEach((callback) => {
+            try {
+                callback(info);
+            } catch (error) {
+                console.error("处理选择变化回调出错:", error);
+            }
+        });
+    } catch (error) {
+        console.error("处理选择变化事件出错:", error);
+    }
+};
+
+/**
+ * WPS 选区变化事件入口(带节流：风暴期内只触发最后一次)
+ */
+const onSheetSelectionChanged = () => {
+    if (selectionThrottleTimer) {
+        return;
+    }
+    selectionThrottleTimer = setTimeout(() => {
+        selectionThrottleTimer = null;
+        dispatchSelectionChanged();
+    }, SELECTION_EVENT_THROTTLE);
+};
+
+/**
+ * 注册共享的 WPS 事件监听(仅注册一次)
+ */
+const ensureSelectionHandler = () => {
+    if (selectionHandlerRegistered || !wps.ApiEvent) {
+        return;
+    }
+    selectionDispatchHandler = onSheetSelectionChanged;
+    wps.ApiEvent.AddApiEventListener("SheetSelectionChange", selectionDispatchHandler);
+    selectionHandlerRegistered = true;
+};
+
+/**
+ * 当没有任何监听者时，移除共享的 WPS 事件监听
+ */
+const teardownSelectionHandler = () => {
+    if (!selectionHandlerRegistered) {
+        return;
+    }
+    if (selectionListeners.size > 0) {
+        return;
+    }
+    try {
+        wps.ApiEvent.RemoveApiEventListener("SheetSelectionChange", selectionDispatchHandler);
+    } catch (error) {
+        // 忽略移除时的异常
+    }
+    if (selectionThrottleTimer) {
+        clearTimeout(selectionThrottleTimer);
+        selectionThrottleTimer = null;
+    }
+    selectionHandlerRegistered = false;
+    selectionDispatchHandler = null;
+};
+
+/**
  * 在WPS中注册Excel选择事件监听
- * @param {Function} callback 选择变化时的回调函数，接收地址和值数组作为参数
+ * @param {Function} callback 选择变化时的回调函数，接收 { address, values } 作为参数
+ *                            values 为批量读取的二维数组；选区过大或为多区域时为空数组
  * @returns {Function} 返回一个取消注册的函数
  */
 export const registSelectEvent = async (callback) => {
@@ -1090,52 +1219,28 @@ export const registSelectEvent = async (callback) => {
         return () => { };
     }
 
-    // 处理选择变化时获取选择区域的值
-    const handleSelectionChanged = async () => {
-        const app = wps.EtApplication();
-        const activeSheet = app.ActiveSheet;
-        const selection = app.Selection as any;
+    // 同一个回调只登记一次，避免重复注册
+    if (selectionListeners.has(callback)) {
+        return () => { };
+    }
 
-        // 获取选择区域的地址
-        const address = selection.Address();
-
-        // 获取选择区域的值
-        const values = [];
-        for (let i = 1; i <= selection.Rows.Count; i++) {
-            const rowValues = [];
-            for (let j = 1; j <= selection.Columns.Count; j++) {
-                const cell = selection.Cells.Item(i, j);
-                rowValues.push(cell.Value2);
-            }
-            values.push(rowValues);
-        }
-
-        return { values, address };
-    };
-
-    // 注册选择变化事件
-    const selectionChangedHandler = async (doc) => {
-        try {
-            console.log(doc)
-            const { values, address } = await handleSelectionChanged();
-            callback({ address, values });
-        } catch (error) {
-            console.error("处理选择变化事件出错:", error);
-        }
-    };
-
-    // 使用WPS的ApiEvent注册事件监听
-    wps.ApiEvent.AddApiEventListener("SheetSelectionChange", selectionChangedHandler);
+    selectionListeners.add(callback);
+    ensureSelectionHandler();
 
     // 返回取消注册的函数
     return () => {
-        wps.ApiEvent.RemoveApiEventListener("SheetSelectionChange", selectionChangedHandler);
+        selectionListeners.delete(callback);
+        teardownSelectionHandler();
     };
 };
 
 
 export const runScript = runCode;
 
+
+// getSheetInfo 结果短时缓存，选区连续变化时避免重复全量扫描
+let sheetInfoCache: { key: string, time: number, data: any } | null = null;
+const SHEET_INFO_CACHE_TTL = 1000;
 
 /**
  * 获取工作簿中的表格信息
@@ -1183,12 +1288,24 @@ export async function getSheetInfo() {
                 activeRange = activeSheet.UsedRange;
             }
 
+            // 行列数只读取一次，避免循环内反复跨进程调用
+            const activeRangeRows = activeRange.Rows.Count;
+            const activeRangeCols = activeRange.Columns.Count;
+
             // 获取活动区域地址
             const activeSheetAddr = activeRange.Address();
             // 将地址格式化为"表名!地址"格式
             const addr = activeSheetAddr.indexOf('!') > -1 ?
                 activeSheetAddr.split('!')[1] : activeSheetAddr;
             const activeRangeAddress = `${activeSheet.Name}!${addr}`;
+
+            // 命中短时缓存时直接返回，避免连续选区变化时重复全量扫描
+            const cacheKey = `${current}|${activeRangeAddress}|${sheets.Count}`;
+            if (sheetInfoCache && sheetInfoCache.key === cacheKey &&
+                Date.now() - sheetInfoCache.time < SHEET_INFO_CACHE_TTL) {
+                resolve(sheetInfoCache.data);
+                return;
+            }
 
             // 用于存储各个表的信息
             let sheetInfo = [];
@@ -1199,30 +1316,49 @@ export async function getSheetInfo() {
                 let range;
 
                 // 如果是当前活动的工作表，使用之前确定的活动区域
-                if (sheet.Name === activeSheet.Name && (activeRange.Rows.Count > 1 || activeRange.Columns.Count > 1)) {
+                if (sheet.Name === activeSheet.Name && (activeRangeRows > 1 || activeRangeCols > 1)) {
                     range = activeRange;
                 } else {
                     // 否则使用该表的已使用区域
                     range = sheet.UsedRange;
                 }
 
-                if (!range || range.Rows.Count === 0 || range.Columns.Count === 0) {
+                if (!range) {
                     continue;
                 }
 
-                // Limit rows to top 10
-                const limitRows = 10;
-                const numRows = Math.min(range.Rows.Count, limitRows);
-                const numCols = range.Columns.Count;
+                // 行列数只读取一次，避免循环内反复跨进程调用
+                const rangeRows = range.Rows.Count;
+                const rangeCols = range.Columns.Count;
+                if (rangeRows === 0 || rangeCols === 0) {
+                    continue;
+                }
 
-                const values = [];
-                for (let r = 1; r <= numRows; r++) {
-                    const rowValues = [];
-                    for (let c = 1; c <= numCols; c++) {
-                        const cell = range.Cells.Item(r, c);
-                        rowValues.push(cell.Value2 !== undefined ? cell.Value2 : "");
+                // 最多读取前10行、前50列，并用一次批量读取代替逐格跨进程调用
+                const limitRows = 10;
+                const limitCols = 50;
+                const numRows = Math.min(rangeRows, limitRows);
+                const numCols = Math.min(rangeCols, limitCols);
+
+                let values: any[][];
+                if (numRows === 1 && numCols === 1) {
+                    const cellValue = range.Cells.Item(1, 1).Value2;
+                    values = [[cellValue !== undefined && cellValue !== null ? cellValue : ""]];
+                } else {
+                    // 在工作表绝对坐标上构造一个小区域，单次批量读取前 numRows 行
+                    const startRow = range.Row;
+                    const startCol = range.Column;
+                    const subRange = getRange(sheet, startRow, startCol, numRows, numCols);
+                    const rawValue = subRange.Value2;
+                    if (Array.isArray(rawValue) && Array.isArray(rawValue[0])) {
+                        values = rawValue;
+                    } else if (Array.isArray(rawValue)) {
+                        values = [rawValue];
+                    } else {
+                        values = [[rawValue]];
                     }
-                    values.push(rowValues);
+                    // 空单元格统一替换为空字符串
+                    values = values.map((row: any[]) => row.map((v: any) => (v === undefined || v === null ? "" : v)));
                 }
 
                 if (values.length === 0) continue;
@@ -1249,8 +1385,8 @@ export async function getSheetInfo() {
                     sheetName: sheet.Name,
                     first10Rows: markdown,
                     address: rangeAddr,
-                    rowCount: range.Rows.Count,
-                    columnCount: range.Columns.Count,
+                    rowCount: rangeRows,
+                    columnCount: rangeCols,
                     description: `Data range is ${rangeAddr}, first10Rows is the first 10 rows of data in the data range. The first row of values is column letters, the first item of each row is row number`
                 });
             }
@@ -1259,14 +1395,17 @@ export async function getSheetInfo() {
             //     fileName = `${fileName}.xlsx`;
             // }
             // 返回结果
-            resolve({
+            const result = {
                 fileName:'data.xlsx',
                 filePath:`curren opened file, no real path, just use path:/input/data.xlsx in python.`,
                 current,
                 sheets: names,
                 sheetInfo,
                 activeRange: activeRangeAddress,
-            });
+            };
+            // 写入短时缓存
+            sheetInfoCache = { key: cacheKey, time: Date.now(), data: result };
+            resolve(result);
         } catch (error) {
             reject(error);
         }
