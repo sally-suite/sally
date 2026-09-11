@@ -6,12 +6,21 @@ import { PromptType, callPrompt } from './writing/util'
 // import { insertMarkdown, insertFootnoteToDoc } from '../_share/add-on/mark-katex';
 import { insertMarkdown as insertMarkdownToDoc, insertFootnoteToDoc } from '../_share/add-on/mark-katex';
 
-import { extractJsonDataFromMd, sleep, StreamingMarkdownProcessor } from 'chat-list/utils';
+import { extractJsonDataFromMd, sleep, StreamingMarkdownProcessor, uuid } from 'chat-list/utils';
 import api from '@api/index';
-import { getCurrentModelConfig } from 'chat-list/local/local';
-import { DEFAULT_MODEL } from 'chat-list/config/llm';
 
 import docApi from '@api/doc';
+import { IChatBody } from 'chat-list/types/chat';
+
+/**
+ * 会话追踪：非聊天操作每次执行生成一个 sessionId，随模型调用上报。
+ * 服务端 session_llm_calls 按 sessionId 分组，sessions 表里也会惰性创建一条
+ * agent=source 的轻量记录，后台会话日志即可看到该操作。（对齐 only 版）
+ */
+const opOptions = (id: string): Partial<IChatBody> => ({
+  sessionId: uuid(),
+  source: id,
+});
 
 // Storage keys for localStorage
 const STORAGE_KEYS = {
@@ -194,10 +203,9 @@ async function generate(name: PromptType, event: any, position: string = Word.In
 
       // Create Markdown processor instance
       const markdownProcessor = new StreamingMarkdownProcessor();
-      const { apiKey } = await getCurrentModelConfig();
       await callPrompt(name, text, {
-        model: apiKey ? undefined : DEFAULT_MODEL,
         stream: true,
+        ...opOptions(name),
       },
         async (done, result) => {
           if (done) {
@@ -292,8 +300,6 @@ async function spellCheck(event: any) {
       const messageRange = selection.insertText('Checking spelling...\n', Word.InsertLocation.after);
       await context.sync();
 
-      const { apiKey } = await getCurrentModelConfig();
-
       // 按字符数合并段落处理
       const batches = createParagraphBatches(paragraphs.items);
 
@@ -309,8 +315,8 @@ async function spellCheck(event: any) {
           }
 
           const result = await callPrompt('spell_check', batchText, {
-            model: apiKey ? undefined : DEFAULT_MODEL,
             stream: true,
+            ...opOptions('review.spellCheck'),
           }, () => { });
 
           if (result) {
@@ -490,8 +496,6 @@ async function spellCheck2(event: any) {
       const messageRange = selection.insertText('Checking spelling...\n', Word.InsertLocation.after);
       await context.sync();
 
-      const { apiKey } = await getCurrentModelConfig();
-
       // 按段落处理
       for (let i = 0; i < paragraphs.items.length; i++) {
         const paragraph = paragraphs.items[i];
@@ -500,12 +504,10 @@ async function spellCheck2(event: any) {
         if (!paragraphText) {
           continue; // 跳过空段落
         }
-        console.log(paragraphText)
         try {
           const result = await callPrompt('spell_check', paragraphText, {
-            model: apiKey ? undefined : DEFAULT_MODEL,
             stream: true,
-            temperature: 0.8
+            ...opOptions('review.spellCheck'),
           }, () => { });
 
           if (result) {
@@ -604,8 +606,6 @@ async function grammarCheck(event: any) {
       const messageRange = selection.insertText('Checking grammar...\n', Word.InsertLocation.after);
       await context.sync();
 
-      const { apiKey } = await getCurrentModelConfig();
-
       // 按字符数合并段落处理
       const batches = createParagraphBatches(paragraphs.items);
 
@@ -621,8 +621,8 @@ async function grammarCheck(event: any) {
           }
 
           const result = await callPrompt('spell_grammar', batchText, {
-            model: apiKey ? undefined : DEFAULT_MODEL,
             stream: true,
+            ...opOptions('review.grammar'),
           }, () => { });
 
           if (result) {
@@ -728,8 +728,6 @@ async function grammarCheck2(event: any) {
       const messageRange = selection.insertText('Checking grammar...\n', Word.InsertLocation.after);
       await context.sync();
 
-      const { apiKey } = await getCurrentModelConfig();
-
       // 按段落处理
       for (let i = 0; i < paragraphs.items.length; i++) {
         const paragraph = paragraphs.items[i];
@@ -741,9 +739,8 @@ async function grammarCheck2(event: any) {
 
         try {
           const result = await callPrompt('spell_grammar', paragraphText, {
-            model: apiKey ? undefined : DEFAULT_MODEL,
             stream: true,
-            temperature: 0.8
+            ...opOptions('review.grammar'),
           }, () => { });
 
           if (result) {
@@ -833,11 +830,9 @@ async function addCitation(event: any) {
       let range = selection.insertText('Searching...\n', Word.InsertLocation.after);
       await context.sync();
 
-      const { apiKey } = await getCurrentModelConfig();
       const result = await callPrompt(name, text, {
-        model: apiKey ? undefined : DEFAULT_MODEL,
         stream: false,
-        temperature: 0.8
+        ...opOptions('writing.citation'),
       });
 
       if (result) {
@@ -885,11 +880,9 @@ async function reviewComment(event: any) {
       const messageRange = selection.insertText('Reviewing...\n', Word.InsertLocation.after);
 
       await context.sync();
-      const { apiKey } = await getCurrentModelConfig();
       const result = await callPrompt('review_comment', text, {
-        model: apiKey ? undefined : DEFAULT_MODEL,
         stream: false,
-        temperature: 0.8
+        ...opOptions('review.comment'),
       });
 
       if (result) {
@@ -939,11 +932,9 @@ async function correctComment(event: any) {
       const messageRange = selection.insertText('Correcting...\n', Word.InsertLocation.after);
 
       await context.sync();
-      const { apiKey } = await getCurrentModelConfig();
       const result = await callPrompt('correct_comment', text, {
-        model: apiKey ? undefined : DEFAULT_MODEL,
         stream: false,
-        temperature: 0.8
+        ...opOptions('review.correct'),
       });
 
       if (result) {
@@ -994,11 +985,9 @@ async function detecAIComment(event: any) {
       const messageRange = selection.insertText('Detecting...\n', Word.InsertLocation.after);
 
       await context.sync();
-      const { apiKey } = await getCurrentModelConfig();
       const result = await callPrompt('detect', text, {
-        model: apiKey ? undefined : DEFAULT_MODEL,
         stream: false,
-        temperature: 0.8
+        ...opOptions('review.detect'),
       });
 
       if (result) {

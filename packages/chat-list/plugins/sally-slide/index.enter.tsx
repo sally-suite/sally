@@ -3,7 +3,7 @@ import { IChatMessage, QuickReplyItem } from 'chat-list/types/message';
 import React from 'react';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
-import sallyPng from 'chat-list/assets/img/sally-32.png';
+import sallyPng from 'chat-list/assets/img/sally.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 import ContextSlide from 'chat-list/components/context-slide';
 // import SlideRender from 'chat-list/components/render-slide';
@@ -77,7 +77,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools: any[] = ['search', 'get_slides_overview', 'get_slide_detail', 'get_selection', 'get_page_content', 'create_slide', 'edit_slide', 'python_interpreter'];
+  tools: any[] = ['search', 'get_slides_overview', 'get_slide_detail', 'get_selection', 'get_page_content', 'create_slide', 'edit_slide','run_cli'];
   agents: any[] = ['uml', 'vision', 'python'];
   renderMessageContext = (context: string) => {
     try {

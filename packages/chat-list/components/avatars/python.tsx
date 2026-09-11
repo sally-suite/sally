@@ -1,6 +1,6 @@
 import React from 'react';
 import IconImage from '../icon-image';
-import png from 'chat-list/assets/img/python-32.png';
+import png from 'chat-list/assets/img/python.png';
 
 
 

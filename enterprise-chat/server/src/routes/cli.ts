@@ -2,9 +2,10 @@ import { FastifyInstance } from 'fastify';
 import { exec, execFile, execSync, spawn } from 'child_process';
 import { accessSync, constants, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
-import { delimiter, join } from 'path';
+import path, { delimiter, join } from 'path';
 import { promisify } from 'util';
 import * as iconv from 'iconv-lite';
+import { resolveProjectRootForUser, isSubPath, httpError } from '../utils/sandbox';
 
 const execAsync = promisify(exec);
 const execFileAsync = promisify(execFile);
@@ -765,15 +766,66 @@ function createStreamOutputDecoder() {
 // ---------------------------------------------------------------------
 
 export async function cliRoutes(fastify: FastifyInstance) {
+  /**
+   * Resolve the working directory for a command execution, confined to the
+   * user's project directory (sandbox). The request must carry `projectId`;
+   * the resulting cwd is always inside the project root (symlinks resolved).
+   *
+   * @throws Error with statusCode for HTTP error codes.
+   */
+  async function resolveConfinedCwd(
+    email: string,
+    projectId: any,
+    cwd?: string
+  ): Promise<string> {
+    const projectRoot = await resolveProjectRootForUser(
+      projectId === undefined || projectId === null || projectId === ''
+        ? 0
+        : Number(projectId),
+      email
+    );
+
+    if (!cwd) {
+      return projectRoot;
+    }
+
+    const resolved = path.resolve(String(cwd));
+    if (!isSubPath(projectRoot, resolved)) {
+      throw httpError(403, 'cwd is outside the project directory');
+    }
+    // Symlink defense: the real location must also stay inside the project.
+    try {
+      const real = realpathSync(resolved);
+      if (!isSubPath(projectRoot, real)) {
+        throw httpError(403, 'cwd escapes the project directory via symlink');
+      }
+    } catch (err: any) {
+      if (err?.statusCode) throw err;
+      throw httpError(400, 'cwd does not exist');
+    }
+    return resolved;
+  }
+
   // POST /api/cli/stream - SSE stream of command execution
   fastify.post('/stream', async (request, reply) => {
     const email = request.userEmail;
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
-    const { command, cwd, timeout = 30000, approved = false } = request.body as any;
+    const { command, cwd, projectId, timeout: timeoutRaw = 30000, approved = false } = request.body as any;
     if (!command || typeof command !== 'string') {
       return reply.code(400).send({ code: -1, message: "Missing or invalid 'command' parameter" });
+    }
+    // Enterprise: hard-cap the timeout regardless of client input.
+    const timeout = Math.min(Number(timeoutRaw) || 30000, 120000);
+
+    // Confine cwd to the user's project directory BEFORE opening the SSE
+    // stream so validation errors can still be sent as normal responses.
+    let workDir: string;
+    try {
+      workDir = await resolveConfinedCwd(email, projectId, cwd);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, message: err.message });
     }
 
     // Security: disallow dangerous commands unless user approved it on the frontend
@@ -822,7 +874,7 @@ export async function cliRoutes(fastify: FastifyInstance) {
 
     const child = spawn(resolvedCommand, resolvedArgs, {
       shell: useShell,
-      cwd: cwd || process.cwd(),
+      cwd: workDir,
       signal: abortController.signal,
       env: getEncodingEnv(),
       windowsHide: true,
@@ -883,18 +935,27 @@ export async function cliRoutes(fastify: FastifyInstance) {
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
-    const { command, cwd, shell: shellRaw } = request.body as any;
+    const { command, cwd, projectId, shell: shellRaw } = request.body as any;
     if (!command) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing command' });
     }
+
+    // Confine cwd to the user's project directory (sandbox).
+    let workDir: string;
+    try {
+      workDir = await resolveConfinedCwd(email, projectId, cwd);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+
     const shell = isValidShellKind(shellRaw) ? (shellRaw as ShellKind) : 'auto';
     try {
       const options: any = {
         maxBuffer: 1024 * 1024 * 10,
         env: getEncodingEnv(),
         encoding: 'buffer', // receive raw bytes, decode manually by platform encoding
+        cwd: workDir,
       };
-      if (cwd) options.cwd = cwd;
 
       const isNodeCommand = /^node\b/.test(command.trim());
 

@@ -95,7 +95,15 @@ export const Providers: Provider[] = [
         name: 'Ollama',
         baseUrl: 'http://127.0.0.1:11434/v1',
         siteUrl: '',
-    }
+    },
+    {
+        id: 'opencode-go',
+        name: 'OpenCode Go',
+        baseUrl: 'https://opencode.ai/zen/go/v1',
+        siteUrl: 'https://opencode.ai/',
+        // 透传前端字段到目标 API 的自定义 header
+        extraHeaders: [{ from: 'sessionId', to: 'x-opencode-session' }],
+    },
 ]
 
 export interface Provider {
@@ -105,6 +113,18 @@ export interface Provider {
     apiKey?: string
     siteUrl: string
     models?: Model[]
+    /**
+     * 前端字段 → 目标 API header 的透传映射（白名单机制）
+     * header 名只来自服务端配置，前端仅能提供值，防止 header 注入
+     */
+    extraHeaders?: HeaderPassthrough[]
+}
+
+export interface HeaderPassthrough {
+    /** 前端请求 body 中的字段名，如 'sessionId' */
+    from: string
+    /** 发往目标 API 的 header 名，如 'x-opencode-session' */
+    to: string
 }
 
 export interface Model {

@@ -3,17 +3,26 @@ import useChatState from 'chat-list/hook/useChatState';
 import { useTranslation } from 'react-i18next';
 import promptSetting from 'chat-list/service/writing/prompt';
 import CardTranslate from 'chat-list/components/card-translate-doc';
-import { buildChatMessage, template } from 'chat-list/utils';
+import { buildChatMessage, template, uuid } from 'chat-list/utils';
 import api from '@api/doc';
 import commonApi from "@api/index";
 import gpt from '@api/gpt';
 import { chatByPrompt } from 'chat-list/service/message';
 import { ImageSearchResult } from 'chat-list/types/search';
 import { ImageGenerations } from 'chat-list/types/image';
+import { IChatBody } from 'chat-list/types/chat';
 import Tooltip from '../tooltip';
 import { HelpCircle } from 'lucide-react';
-import { getCurrentModelConfig } from 'chat-list/local/local';
-import { DEFAULT_MODEL } from 'chat-list/config/llm';
+
+/**
+ * 会话追踪：非聊天操作每次执行生成一个 sessionId，随模型调用上报。
+ * 服务端 session_llm_calls 按 sessionId 分组，sessions 表里也会惰性创建一条
+ * agent=source 的轻量记录，后台会话日志即可看到该操作。（对齐 only 版）
+ */
+const opOptions = (id: string): Partial<IChatBody> => ({
+    sessionId: uuid(),
+    source: id,
+});
 
 
 export default function ToolList() {
@@ -21,14 +30,14 @@ export default function ToolList() {
     const { plugin, setAgentTools, chat, appendMsg, setTyping, setPlaceholder, showMessage, removeDataContextItemByType } = useChatState();
     const tooList = useMemo(() => {
         return [
-            {
-                code: 'make_longer',
-                icon: '',
-            },
-            {
-                code: 'contine_write',
-                icon: '',
-            },
+            // {
+            //     code: 'make_longer',
+            //     icon: '',
+            // },
+            // {
+            //     code: 'contine_write',
+            //     icon: '',
+            // },
             {
                 code: 'translate',
                 icon: 'translate',
@@ -83,6 +92,7 @@ export default function ToolList() {
             const text = await api.getSelectedText();
             const result = await chatByPrompt('', 'Help me suggest five keywords based on the following text:\n\n' + text, {
                 stream: false,
+                ...opOptions('doc.search_images'),
             });
             const keyword = result.content;
             const results = await commonApi.searchImages({
@@ -108,6 +118,7 @@ export default function ToolList() {
             const text = await api.getSelectedText();
             const prompResult = await chatByPrompt('', 'Extract the scene, style, and characters from the following text in 100 words or less:\n\n' + text, {
                 stream: false,
+                ...opOptions('doc.create_images'),
             });
             const prompt = prompResult.content;
             const result: ImageGenerations = await gpt.generateImages({
@@ -149,11 +160,9 @@ export default function ToolList() {
                 role: 'user',
                 content: prompt
             });
-            const { apiKey } = await getCurrentModelConfig();
             await chat({
                 stream: true,
-                model: apiKey ? undefined : DEFAULT_MODEL,
-                temperature: 0.8,
+                ...opOptions(`doc.${item.code}`),
                 messages: [{
                     role: 'user',
                     content: prompt

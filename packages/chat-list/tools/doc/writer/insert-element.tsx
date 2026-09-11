@@ -4,6 +4,30 @@ import { ArrowDown } from 'lucide-react';
 import { buildHtml, sanitizeText } from 'chat-list/utils';
 import React from "react";
 
+// 安全网：工具结果会整体回传给 LLM，任何超长字符串（如 base64 图片、长文本回显）
+// 都可能撑爆模型上下文。深度遍历结果对象，超过阈值的字符串替换为截断摘要。
+const MAX_RESULT_STRING_LENGTH = 1000;
+const truncateLongStrings = (value: any, depth = 0): any => {
+    if (depth > 8) return '[depth limit]';
+    if (typeof value === 'string') {
+        if (value.length > MAX_RESULT_STRING_LENGTH) {
+            return value.slice(0, 200) + `…[truncated ${value.length - 200} chars]`;
+        }
+        return value;
+    }
+    if (Array.isArray(value)) {
+        return value.map((v) => truncateLongStrings(v, depth + 1));
+    }
+    if (value && typeof value === 'object') {
+        const out: any = {};
+        for (const key of Object.keys(value)) {
+            out[key] = truncateLongStrings(value[key], depth + 1);
+        }
+        return out;
+    }
+    return value;
+};
+
 export const func = async ({ operations, context }: { operations: { anchor: string; style: string; text: string; position?: 'before' | 'after' }[], context: ChatState }) => {
     if (!docApi.executeCommands) {
         return { success: false, message: 'executeCommands API is not available on this platform' };
@@ -33,7 +57,7 @@ export const func = async ({ operations, context }: { operations: { anchor: stri
     if (result.success) {
         result.message = (result.message || '') + '\n\nIMPORTANT: The document anchors have changed. You MUST call read_document or get_document_map to refresh the anchors before the next insertion or any other operation.';
     }
-    return result;
+    return truncateLongStrings(result);
 };
 
 export default {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { Loader2, Save, Cpu, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -72,6 +73,7 @@ interface ConfigForm {
 }
 
 export default function ModelConfig() {
+  const { t } = useTranslation('modelConfig');
   const [models, setModels] = useState<ModelRow[]>([]);
   const [configs, setConfigs] = useState<ModelConfigRow[]>([]);
   const [selectedKey, setSelectedKey] = useState('');
@@ -117,7 +119,7 @@ export default function ModelConfig() {
             : ''
         );
       } catch (e: any) {
-        toast.error(e.message || '加载模型配置失败');
+        toast.error(e.message || t('loadFailed'));
       } finally {
         setLoading(false);
       }
@@ -166,9 +168,9 @@ export default function ModelConfig() {
         const next = prev.filter((c) => !(c.provider === saved.provider && c.model === saved.model));
         return [...next, saved];
       });
-      toast.success('模型配置已保存');
+      toast.success(t('saved'));
     } catch (e: any) {
-      toast.error(e.message || '保存失败');
+      toast.error(e.message || t('saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -179,7 +181,7 @@ export default function ModelConfig() {
       <div className="flex h-[calc(100vh-3.5rem)] items-center justify-center">
         <div className="flex items-center gap-2 text-muted-foreground">
           <Loader2 className="h-6 w-6 animate-spin" />
-          <span>加载中...</span>
+          <span>{t('loading')}</span>
         </div>
       </div>
     );
@@ -191,13 +193,13 @@ export default function ModelConfig() {
         {/* Left sidebar - model list */}
         <div className="flex w-72 flex-col border-r bg-muted/30 p-0">
           <div className="flex shrink-0 items-center justify-between px-4 py-2">
-            <h2 className="px-2 text-lg font-semibold">模型列表</h2>
+            <h2 className="px-2 text-lg font-semibold">{t('modelList')}</h2>
           </div>
           <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2">
             {models.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 text-center text-muted-foreground">
                 <Cpu className="mb-2 h-8 w-8" />
-                <p className="text-sm">暂无模型，请先在「模型管理」中添加。</p>
+                <p className="text-sm">{t('noModels')}</p>
               </div>
             ) : (
               models.map((m) => {
@@ -227,21 +229,21 @@ export default function ModelConfig() {
           {!selectedModel ? (
             <div className="m-auto flex flex-col items-center justify-center text-center text-muted-foreground">
               <Cpu className="mb-4 h-12 w-12" />
-              <p>请选择一个模型进行配置</p>
+              <p>{t('selectModel')}</p>
             </div>
           ) : (
             <div className="mx-auto w-full max-w-2xl space-y-6 p-6">
               <div>
                 <h1 className="text-lg font-semibold">{selectedModel.model}</h1>
                 <p className="text-sm text-muted-foreground">
-                  {selectedModel.provider} · {selectedModel.baseUrl || '未配置 Base URL'}
+                  {selectedModel.provider} · {selectedModel.baseUrl || t('noBaseUrl')}
                 </p>
               </div>
 
               <div className="flex items-center justify-end gap-2">
                 <Button variant="outline" size="sm" onClick={onResetDefaults}>
                   <RotateCcw className="mr-2 h-4 w-4" />
-                  恢复默认
+                  {t('resetDefaults')}
                 </Button>
               </div>
 
@@ -262,7 +264,7 @@ export default function ModelConfig() {
                   onValueChange={(value) => setForm((f) => ({ ...f, temperature: value[0] }))}
                 />
                 <p className="text-sm text-muted-foreground">
-                  控制输出的随机性，值越高越发散，越低越保守。
+                  {t('tempDesc')}
                 </p>
               </div>
 
@@ -285,7 +287,7 @@ export default function ModelConfig() {
                   }
                 />
                 <p className="text-sm text-muted-foreground">
-                  单次生成的最大 Token 数 (max: {modelMaxTokens.toLocaleString()})
+                  {t('maxTokensDesc', { max: modelMaxTokens.toLocaleString() })}
                 </p>
               </div>
 
@@ -295,7 +297,7 @@ export default function ModelConfig() {
                   <Label htmlFor="enable-thinking" className="text-sm">
                     Enable Thinking
                   </Label>
-                  <p className="text-sm text-muted-foreground">启用深度思考模式（reasoning）。</p>
+                  <p className="text-sm text-muted-foreground">{t('enableThinkingDesc')}</p>
                 </div>
                 <Switch
                   id="enable-thinking"
@@ -327,7 +329,7 @@ export default function ModelConfig() {
                   </SelectContent>
                 </Select>
                 <p className="text-sm text-muted-foreground">
-                  思考深度，仅在开启 Enable Thinking 时生效。
+                  {t('reasoningDesc')}
                 </p>
               </div>
 
@@ -335,10 +337,10 @@ export default function ModelConfig() {
               <div className="flex items-center justify-between rounded-lg border p-3">
                 <div>
                   <Label htmlFor="locked" className="text-sm">
-                    锁定配置
+                    {t('locked')}
                   </Label>
                   <p className="text-sm text-muted-foreground">
-                    开启后，用户端传入的参数将被忽略，强制使用此处配置。
+                    {t('lockedDesc')}
                   </p>
                 </div>
                 <Switch
@@ -352,7 +354,7 @@ export default function ModelConfig() {
                 <Button onClick={onSave} disabled={saving}>
                   {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   <Save className="mr-2 h-4 w-4" />
-                  {saving ? '保存中...' : '保存配置'}
+                  {saving ? t('saving') : t('save')}
                 </Button>
               </div>
             </div>

@@ -13,6 +13,7 @@ export class SessionModel extends Model {
     public tasks?: string;
     public projectId?: number;
     public userId?: string;
+    public docType?: string;
     public docId?: string;
     public docName?: string;
     public pinned?: boolean;
@@ -113,6 +114,13 @@ const Session = sequelize.define<SessionModel>('sessions' as any,
             allowNull: true,
         },
         userId: {
+            type: DataTypes.STRING,
+            allowNull: true,
+        },
+        // Document type the session belongs to: 'doc' | 'sheet' | 'slide' | ...
+        // Sessions are listed / searched per docType. NULL = legacy rows
+        // created before this column existed.
+        docType: {
             type: DataTypes.STRING,
             allowNull: true,
         },

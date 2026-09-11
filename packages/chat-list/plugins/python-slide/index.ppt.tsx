@@ -5,7 +5,7 @@ import instruction from './promps/instruction.md';
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
 import { initEnv } from "chat-list/tools/sheet/python/util";
-import avatarPng from 'chat-list/assets/img/python-32.png';
+import avatarPng from 'chat-list/assets/img/python.png';
 import ContextSlide from "chat-list/components/context-slide";
 import React from "react";
 

@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { Plus, Search, Loader2, Trash2, Sparkles, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,17 +31,13 @@ import { fetchUserPrompts, saveUserPrompt, removeUserPrompt } from '@/api/admin'
 import type { UserPromptRow, UserPromptPage } from '@/types';
 
 const PAGE_LIMIT = 50;
-const TYPE_OPTIONS = [
-  { value: 'doc', label: '文档 (doc)' },
-  { value: 'sheet', label: '表格 (sheet)' },
-  { value: 'slide', label: '演示 (slide)' },
-  { value: 'side', label: '侧边栏 (side)' },
-];
-
-function typeLabel(type?: string | null) {
-  if (!type) return '通用';
-  return TYPE_OPTIONS.find((t) => t.value === type)?.label || type;
-}
+// 类型 → i18n key 映射（label 通过 t() 解析）
+const TYPE_KEY: Record<string, string> = {
+  doc: 'typeDoc',
+  sheet: 'typeSheet',
+  slide: 'typeSlide',
+  side: 'typeSide',
+};
 
 interface FormState {
   id?: number;
@@ -74,6 +71,7 @@ function toForm(row: UserPromptRow): FormState {
 }
 
 export default function UserPrompts() {
+  const { t } = useTranslation('userPrompts');
   const [data, setData] = useState<UserPromptPage>({ list: [], total: 0, facets: { types: [], agents: [] } });
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -108,7 +106,7 @@ export default function UserPrompts() {
         setForm(emptyForm());
       }
     } catch (err: any) {
-      toast.error(err?.message || '加载提示词失败');
+      toast.error(err?.message || t('loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -129,11 +127,11 @@ export default function UserPrompts() {
 
   async function onSave() {
     if (!form.name.trim()) {
-      toast.error('请填写提示词名称');
+      toast.error(t('nameRequired'));
       return;
     }
     if (!form.prompt.trim()) {
-      toast.error('请填写提示词内容');
+      toast.error(t('promptRequired'));
       return;
     }
     setSaving(true);
@@ -149,10 +147,10 @@ export default function UserPrompts() {
         order: Number(form.order) || 0,
         isOfficial: form.isOfficial,
       });
-      toast.success(form.id ? '已更新' : '已创建');
+      toast.success(form.id ? t('updated') : t('created'));
       await load({ keepSelection: true });
     } catch (err: any) {
-      toast.error(err?.message || '保存失败');
+      toast.error(err?.message || t('saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -163,12 +161,12 @@ export default function UserPrompts() {
     setDeleting(true);
     try {
       await removeUserPrompt(form.id);
-      toast.success('已删除');
+      toast.success(t('deleted'));
       setSelectedId(null);
       setForm(emptyForm());
       await load();
     } catch (err: any) {
-      toast.error(err?.message || '删除失败');
+      toast.error(err?.message || t('deleteFailed'));
     } finally {
       setDeleting(false);
     }
@@ -176,16 +174,21 @@ export default function UserPrompts() {
 
   const selectedRow = data.list.find((r) => r.id === selectedId);
   const hasNext = offset + PAGE_LIMIT < data.total;
+  const typeLabel = (type?: string | null) => {
+    if (!type) return t('typeGeneric');
+    return t(TYPE_KEY[type] || type);
+  };
+  const TYPE_OPTIONS = ['doc', 'sheet', 'slide', 'side'];
   return (
     <div className="flex h-full flex-col">
       <header className="flex items-center justify-between border-b px-6 py-4">
         <div>
           <h1 className="flex items-center gap-2 text-lg font-semibold">
             <Sparkles className="h-5 w-5" />
-            快捷提示词管理
+            {t('title')}
           </h1>
           <p className="text-sm text-muted-foreground">
-            管理员创建的提示词对所有用户可见；也可以查看和修改用户自己创建的提示词。
+            {t('desc')}
           </p>
         </div>
         <Button
@@ -195,7 +198,7 @@ export default function UserPrompts() {
           }}
         >
           <Plus className="mr-2 h-4 w-4" />
-          新建提示词
+          {t('newPrompt')}
         </Button>
       </header>
 
@@ -207,7 +210,7 @@ export default function UserPrompts() {
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 className="pl-8"
-                placeholder="搜索名称 / 描述 / 内容"
+                placeholder={t('searchPlaceholder')}
                 value={keyword}
                 onChange={(e) => {
                   setOffset(0);
@@ -224,13 +227,13 @@ export default function UserPrompts() {
                 }}
               >
                 <SelectTrigger className="h-9">
-                  <SelectValue placeholder="类型" />
+                  <SelectValue placeholder={t('typeLabel')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">全部类型</SelectItem>
-                  {Array.from(new Set([...TYPE_OPTIONS.map((t) => t.value), ...data.facets.types])).map((t) => (
-                    <SelectItem key={t} value={t}>
-                      {typeLabel(t)}
+                  <SelectItem value="all">{t('allTypes')}</SelectItem>
+                  {Array.from(new Set([...TYPE_OPTIONS, ...data.facets.types])).map((tp) => (
+                    <SelectItem key={tp} value={tp}>
+                      {typeLabel(tp)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -243,19 +246,19 @@ export default function UserPrompts() {
                 }}
               >
                 <SelectTrigger className="h-9">
-                  <SelectValue placeholder="来源" />
+                  <SelectValue placeholder={t('sourceLabel')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">全部来源</SelectItem>
-                  <SelectItem value="official">官方（管理员）</SelectItem>
-                  <SelectItem value="user">用户创建</SelectItem>
+                  <SelectItem value="all">{t('allSources')}</SelectItem>
+                  <SelectItem value="official">{t('sourceOfficial')}</SelectItem>
+                  <SelectItem value="user">{t('sourceUser')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <Input
                 className="h-9"
-                placeholder="Agent 过滤"
+                placeholder={t('agentFilter')}
                 value={filterAgent}
                 onChange={(e) => {
                   setOffset(0);
@@ -264,7 +267,7 @@ export default function UserPrompts() {
               />
               <Input
                 className="h-9"
-                placeholder="用户 Email 过滤"
+                placeholder={t('emailFilter')}
                 value={filterEmail}
                 onChange={(e) => {
                   setOffset(0);
@@ -276,10 +279,10 @@ export default function UserPrompts() {
           <div className="flex-1 overflow-y-auto p-3">
             {loading && data.list.length === 0 ? (
               <div className="flex h-32 items-center justify-center text-muted-foreground">
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 加载中...
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t('loading')}
               </div>
             ) : data.list.length === 0 ? (
-              <div className="flex h-32 items-center justify-center text-sm text-muted-foreground">暂无提示词</div>
+              <div className="flex h-32 items-center justify-center text-sm text-muted-foreground">{t('empty')}</div>
             ) : (
               <div className="space-y-2">
                 {data.list.map((row) => (
@@ -294,9 +297,9 @@ export default function UserPrompts() {
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate text-sm font-medium">{row.name}</span>
                         {row.isOfficial ? (
-                          <Badge>官方</Badge>
+                          <Badge>{t('badgeOfficial')}</Badge>
                         ) : (
-                          <Badge variant="secondary">用户</Badge>
+                          <Badge variant="secondary">{t('badgeUser')}</Badge>
                         )}
                       </div>
                       {row.description && (
@@ -316,8 +319,8 @@ export default function UserPrompts() {
 
           <div className="flex items-center justify-between border-t px-4 py-2 text-sm text-muted-foreground">
             <span>
-              共 {data.total} 条
-              {data.total > 0 ? `（第 ${offset + 1}-${Math.min(offset + PAGE_LIMIT, data.total)} 条）` : ''}
+              {t('totalCount', { count: data.total })}
+              {data.total > 0 ? t('range', { from: offset + 1, to: Math.min(offset + PAGE_LIMIT, data.total) }) : ''}
             </span>
             <div className="flex gap-1">
               <Button
@@ -346,30 +349,30 @@ export default function UserPrompts() {
         <main className="flex-1 overflow-y-auto p-6">
           <div className="mx-auto max-w-2xl space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-medium">{form.id ? `编辑提示词 #${form.id}` : '新建提示词'}</h2>
+              <h2 className="text-base font-medium">{form.id ? t('editTitle', { id: form.id }) : t('newTitle')}</h2>
               {selectedRow && !selectedRow.isOfficial && (
                 <span className="text-xs text-muted-foreground">
-                  该提示词由用户 {selectedRow.email || '未知'} 创建
+                  {t('createdByUser', { email: selectedRow.email || t('unknown') })}
                 </span>
               )}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label>名称 *</Label>
-                <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="提示词名称" />
+                <Label>{t('nameLabel')}</Label>
+                <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t('namePlaceholder')} />
               </div>
               <div className="space-y-1.5">
-                <Label>类型</Label>
+                <Label>{t('typeLabel')}</Label>
                 <Select value={form.type || 'none'} onValueChange={(v) => setForm({ ...form, type: v === 'none' ? '' : v })}>
                   <SelectTrigger>
-                    <SelectValue placeholder="选择类型" />
+                    <SelectValue placeholder={t('selectType')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">通用（不限）</SelectItem>
-                    {TYPE_OPTIONS.map((t) => (
-                      <SelectItem key={t.value} value={t.value}>
-                        {t.label}
+                    <SelectItem value="none">{t('typeAny')}</SelectItem>
+                    {TYPE_OPTIONS.map((tp) => (
+                      <SelectItem key={tp} value={tp}>
+                        {typeLabel(tp)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -379,11 +382,11 @@ export default function UserPrompts() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label>关联智能体（Agent）</Label>
+                <Label>{t('agentLabel')}</Label>
                 <Input
                   value={form.agent}
                   onChange={(e) => setForm({ ...form, agent: e.target.value })}
-                  placeholder="留空表示不绑定智能体"
+                  placeholder={t('agentPlaceholder')}
                   list="agent-suggestions"
                 />
                 <datalist id="agent-suggestions">
@@ -393,27 +396,27 @@ export default function UserPrompts() {
                 </datalist>
               </div>
               <div className="space-y-1.5">
-                <Label>排序 (order)</Label>
+                <Label>{t('orderLabel')}</Label>
                 <Input type="number" value={form.order} onChange={(e) => setForm({ ...form, order: e.target.value })} />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label>描述</Label>
+              <Label>{t('descLabel')}</Label>
               <Input
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
-                placeholder="提示词用途说明（可选）"
+                placeholder={t('descPlaceholder')}
               />
             </div>
 
             <div className="flex items-center justify-between rounded-md border p-3">
               <div className="space-y-0.5">
-                <Label>官方提示词</Label>
+                <Label>{t('officialLabel')}</Label>
                 <p className="text-xs text-muted-foreground">
                   {form.isOfficial
-                    ? '开启后该提示词将对所有用户可见（展示在 C 端快捷提示词列表中）。'
-                    : '关闭后该提示词仅归属用户可见，不会展示给其他用户。'}
+                    ? t('officialOn')
+                    : t('officialOff')}
                 </p>
               </div>
               <Switch
@@ -423,25 +426,25 @@ export default function UserPrompts() {
             </div>
 
             <div className="space-y-1.5">
-              <Label>归属用户 Email</Label>
+              <Label>{t('emailLabel')}</Label>
               <Input
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
-                placeholder="留空则为官方提示词（对所有用户可见）"
+                placeholder={t('emailPlaceholder')}
                 disabled={!!form.id}
               />
               <p className="text-xs text-muted-foreground">
-                指定 email 则表示该提示词归属于此用户；留空时通常配合「官方提示词」开关使用。
+                {t('emailHint')}
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label>提示词内容 *</Label>
+              <Label>{t('promptLabel')}</Label>
               <Textarea
                 className="min-h-[200px] font-mono text-sm"
                 value={form.prompt}
                 onChange={(e) => setForm({ ...form, prompt: e.target.value })}
-                placeholder="请输入提示词内容..."
+                placeholder={t('promptPlaceholder')}
               />
             </div>
 
@@ -452,17 +455,17 @@ export default function UserPrompts() {
                     <Button type="button" variant="destructive" disabled={deleting}>
                       {deleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                       <Trash2 className="mr-2 h-4 w-4" />
-                      删除
+                      {t('common:delete')}
                     </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
-                      <AlertDialogTitle>确认删除该提示词？</AlertDialogTitle>
-                      <AlertDialogDescription>该操作不可撤销，对应用户将不再看到该提示词。</AlertDialogDescription>
+                      <AlertDialogTitle>{t('deleteTitle')}</AlertDialogTitle>
+                      <AlertDialogDescription>{t('deleteDesc')}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>取消</AlertDialogCancel>
-                      <AlertDialogAction onClick={onDelete}>删除</AlertDialogAction>
+                      <AlertDialogCancel>{t('common:cancel')}</AlertDialogCancel>
+                      <AlertDialogAction onClick={onDelete}>{t('common:delete')}</AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
                 </AlertDialog>
@@ -471,7 +474,7 @@ export default function UserPrompts() {
               )}
 
               <div className="flex gap-2">
-                <Button
+                {/* <Button
                   type="button"
                   variant="outline"
                   onClick={() => {
@@ -479,11 +482,11 @@ export default function UserPrompts() {
                     else setForm(emptyForm());
                   }}
                 >
-                  重置
-                </Button>
+                  {t('reset')}
+                </Button> */}
                 <Button type="button" onClick={onSave} disabled={saving}>
                   {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  {saving ? '保存中...' : '保存'}
+                  {saving ? t('saving') : t('save')}
                 </Button>
               </div>
             </div>

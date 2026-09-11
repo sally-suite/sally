@@ -50,21 +50,24 @@ export async function recordUsage(params: RecordUsageParams) {
   }
 }
 
-/** Where clause limited to the last N days. */
-function whereLastDays(days: number) {
+/** Where clause limited to the last N days, optionally filtered by user email. */
+function whereLastDays(days: number, email?: string) {
   const from = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
-  return { createdAt: { [Op.gte]: from } };
+  return {
+    createdAt: { [Op.gte]: from },
+    ...(email ? { email } : {}),
+  };
 }
 
 /**
- * Aggregate usage stats over the last N days:
+ * Aggregate usage stats over the last N days (optionally for a single user):
  *  - totals: overall sums
  *  - trend: per-day token/call series
  *  - byModel: tokens/calls grouped by (provider, model)
  *  - byUser: tokens/calls grouped by user email
  */
-export async function getUsageStats(days = 30) {
-  const where = whereLastDays(days);
+export async function getUsageStats(days = 30, email?: string) {
+  const where = whereLastDays(days, email);
 
   const [totalsRaw, trend, byModel, byUser]: any[] = await Promise.all([
     UsageLog.findAll({
@@ -121,6 +124,7 @@ export async function getUsageStats(days = 30) {
 
   return {
     days,
+    email: email || null,
     totals: totals
       ? {
           tokens: Number(totals.tokens) || 0,
@@ -150,12 +154,23 @@ export async function getUsageStats(days = 30) {
   };
 }
 
-/** Recent usage log rows (for the detail table). */
-export async function getUsageLogs(offset = 0, limit = 50) {
+/** Recent usage log rows (for the detail table), optionally filtered by user. */
+export async function getUsageLogs(offset = 0, limit = 50, email?: string) {
   const { rows, count } = await UsageLog.findAndCountAll({
+    where: email ? { email } : {},
     order: [['createdAt', 'DESC']],
     limit: Math.min(Math.max(1, Number(limit) || 50), 200),
     offset: Math.max(0, Number(offset) || 0),
   });
   return { list: rows, total: count };
+}
+
+/** Distinct user emails that have usage records, for the user filter dropdown. */
+export async function getUsageUsers() {
+  const rows: any[] = await UsageLog.findAll({
+    attributes: [[fn('DISTINCT', col('email')), 'email']],
+    order: [['email', 'ASC']],
+    raw: true,
+  });
+  return rows.map((r) => r.email).filter(Boolean);
 }

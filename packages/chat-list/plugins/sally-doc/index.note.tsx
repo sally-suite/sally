@@ -5,7 +5,7 @@ import React from 'react';
 // import { capitalizeFirstLetter } from 'chat-list/utils';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
-import sallyPng from 'chat-list/assets/img/sally-32.png';
+import sallyPng from 'chat-list/assets/img/sally.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 import CardPrompts from 'chat-list/components/card-prompts';
 // import docApi from '@api/doc';

@@ -158,7 +158,7 @@ module.exports = async (env, options) => {
           test: /\.(png|jpg|jpeg|gif|ico)$/,
           type: "asset/resource",
           generator: {
-            filename: "assets/[name][ext][query]",
+            filename: "../assets/[name][ext][query]",
           },
         },
         {
@@ -226,6 +226,10 @@ module.exports = async (env, options) => {
                 source: path.resolve(__dirname, `dist/${name}/`),
                 destination: path.resolve(__dirname, `../web-chat/public/${package.name}/${name}/`),
               },
+                {
+                  source: path.resolve(__dirname, `dist/assets/`),
+                  destination: path.resolve(__dirname, `../web-chat/public/${package.name}/assets/`),
+                },
             ],
           },
         },

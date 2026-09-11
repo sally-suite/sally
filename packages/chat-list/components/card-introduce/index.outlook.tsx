@@ -6,18 +6,28 @@ import promptSetting from 'chat-list/service/writing/prompt';
 import CardTranslate from 'chat-list/components/card-translate-doc';
 import CardPrephrase from 'chat-list/components/card-rephrase';
 
-import { buildChatMessage, template } from 'chat-list/utils';
+import { buildChatMessage, template, uuid } from 'chat-list/utils';
 import api from '@api/email';
 import commonApi from "@api/index";
 import gpt from '@api/gpt';
+
+import { IChatBody } from 'chat-list/types/chat';
+
+/**
+ * 会话追踪：非聊天操作每次执行生成一个 sessionId，随模型调用上报。
+ * 服务端 session_llm_calls 按 sessionId 分组，sessions 表里也会惰性创建一条
+ * agent=source 的轻量记录，后台会话日志即可看到该操作。（对齐 only 版）
+ */
+const opOptions = (id: string): Partial<IChatBody> => ({
+    sessionId: uuid(),
+    source: id,
+});
 
 import { chatByPrompt } from 'chat-list/service/message';
 import { ImageSearchResult } from 'chat-list/types/search';
 import { ImageGenerations } from 'chat-list/types/image';
 import Tooltip from '../tooltip';
 import { HelpCircle } from 'lucide-react';
-import { getCurrentModelConfig } from 'chat-list/local/local';
-import { DEFAULT_MODEL } from 'chat-list/config/llm';
 
 
 export default function ToolList() {
@@ -75,6 +85,7 @@ export default function ToolList() {
             const text = await api.getSelectedText();
             const result = await chatByPrompt('', 'Help me suggest five keywords based on the following text:\n\n' + text, {
                 stream: false,
+                ...opOptions('email.search_images'),
             });
             const keyword = result.content;
             const results = await commonApi.searchImages({
@@ -100,6 +111,7 @@ export default function ToolList() {
             const text = await api.getSelectedText();
             const prompResult = await chatByPrompt('', 'Extract the scene, style, and characters from the following text in 100 words or less:\n\n' + text, {
                 stream: false,
+                ...opOptions('email.create_images'),
             });
             const prompt = prompResult.content;
             const result: ImageGenerations = await gpt.generateImages({
@@ -141,11 +153,9 @@ export default function ToolList() {
                 role: 'user',
                 content: prompt
             });
-            const { apiKey } = await getCurrentModelConfig();
             await chat({
                 stream: true,
-                model: apiKey ? undefined : DEFAULT_MODEL,
-                temperature: 0.8,
+                ...opOptions(`email.${item.code}`),
                 messages: [{
                     role: 'user',
                     content: prompt
@@ -167,12 +177,12 @@ export default function ToolList() {
 
     return (
         <div className='flex flex-col text-sm'>
-            <p className=' font-semibold text-lg py-1 mb-4'>
+            {/* <p className=' font-semibold text-lg py-1 mb-4'>
                 Hi, I&apos;m Sally, Welcome. 👋
-            </p>
+            </p> */}
             <h3 className='py-1 text-base flex flex-row items-center'>
                 {t('common.tools')}
-                <Tooltip className='' tip={t('common.inside_tool_tip', 'Select the text in the document and use the following tools.')}>
+                <Tooltip className='' align='end' side='right'  tip={t('common.inside_tool_tip', 'Select the text in the document and use the following tools.')}>
                     <HelpCircle className='text-gray-500 dark:text-gray-400 ml-1' height={16} width={16} />
                 </Tooltip>
             </h3>

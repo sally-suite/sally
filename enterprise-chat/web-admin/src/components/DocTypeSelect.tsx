@@ -29,8 +29,11 @@ export function DocTypeSelect({
   placeholder = '选择文档类型',
   className,
 }: DocTypeSelectProps) {
+  // 注意：value 必须保持受控（空值时传 '' 而不是 undefined）。
+  // 若传 undefined，Radix Select 会退化为非受控模式并保留内部上一次的选中值，
+  // 导致表单 reset 清空 type 后界面上仍显示旧值。
   return (
-    <Select value={value || undefined} onValueChange={onChange}>
+    <Select value={value || ''} onValueChange={onChange}>
       <SelectTrigger className={className}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>

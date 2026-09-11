@@ -105,6 +105,9 @@ const App = (props: IChatListProps) => {
           copyContentBtn={role === 'assistant'}
           className="bubble text"
           mathRender={'katex'}
+          onFlowAction={(action, data) => {
+            sendMsg?.(buildChatMessage(action, 'text', 'user'));
+          }}
         >
           {(content || text) + ''}
         </ReactMarkdown>
@@ -175,13 +178,8 @@ const App = (props: IChatListProps) => {
   }, [platform, docType]);
 
   const onSendMsg = useCallback(async (type: ChatMessageType, content: string) => {
-    await sendMsg(buildChatMessage(content, type as ChatMessageType, 'user', { name: user.username }));
+    await sendMsg?.(buildChatMessage(content, type as ChatMessageType, 'user', { name: user.username }));
   }, [sendMsg]);
-
-
-  const onClearMessage = () => {
-    newChat();
-  };
 
   const renderIntroduction = () => {
     let content: string | React.ReactNode = "";
@@ -227,6 +225,7 @@ const App = (props: IChatListProps) => {
   }
 
   const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+
     if (platform == 'wps') {
       return;
     }
@@ -346,16 +345,7 @@ const App = (props: IChatListProps) => {
           renderMessageContent={renderMessageContent}
         />
       )}
-      {/* <div className=' w-full flex flex-row items-center z-20 relative'>
-        <div className='flex flex-row absolute left-1 bottom-0 right-1 justify-between'>
-          <ToolList />
-        </div>
-      </div> */}
-      {/* <div className=' w-full flex flex-row items-center z-20 relative'>
-        <div className='flex flex-row absolute left-1 bottom-0 right-1 justify-between'>
-          <TaskProgressBar />
-        </div>
-      </div> */}
+
       <TaskProgressBar />
       <div>
         <Composer

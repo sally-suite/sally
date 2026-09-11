@@ -3,7 +3,7 @@ import { IChatMessage, QuickReplyItem } from "chat-list/types/message";
 import instruction from './promps/instruction.md';
 import React from "react";
 import i18n from 'chat-list/locales/i18n';
-import sallyPng from 'chat-list/assets/img/sally-32.png';
+import sallyPng from 'chat-list/assets/img/sally.png';
 import CardIntroduce from 'chat-list/components/card-introduce';
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 import ContextSheet from "chat-list/components/context-sheet";
@@ -233,7 +233,7 @@ export class Main extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools = ['get_values_by_range', 'set_values_by_range', 'code_interpreter', 'create_pivot_table', 'create_pivot_chart', 'get_pivot_tables', 'create_slicer', 'search', 'get_page_content', 'create_slide'];
+  tools = ['get_values_by_range', 'set_values_by_range', 'code_interpreter', 'create_pivot_table', 'create_pivot_chart', 'get_pivot_tables', 'create_slicer', 'search', 'get_page_content', 'create_slide','run_cli'];
   agents = ['intelligent', 'translate', 'vision', 'python', 'vba'];
   // injectContext = async () => {
   //   return await getSheetInfo()

@@ -4,13 +4,15 @@ import { encodingForModel } from "js-tiktoken";
 import OpenAI from "openai";
 
 
-export async function chatProxy({ messages, model, ...rest }: IChatRequest, openai: OpenAI) {
+export async function chatProxy({ messages, model, ...rest }: IChatRequest, openai: OpenAI, requestOptions?: { headers?: Record<string, string> }) {
 
     const result = await openai.chat.completions.create({
         model,
         messages,
         ...rest
-    } as any) as any;
+    } as any, {
+        headers: requestOptions?.headers,
+    }) as any;
 
     if (result?.error?.message) {
         return {
@@ -109,7 +111,7 @@ export function calculateTokens(request: IChatRequest): {
     };
 }
 
-export async function chatStreamProxy({ messages, model, ...rest }: IChatRequest, openai: OpenAI) {
+export async function chatStreamProxy({ messages, model, ...rest }: IChatRequest, openai: OpenAI, requestOptions?: { headers?: Record<string, string> }) {
     try {
         // console.log(messages, model, rest)
         // const openai = client;
@@ -121,7 +123,9 @@ export async function chatStreamProxy({ messages, model, ...rest }: IChatRequest
             messages,
             ...rest,
             stream: true,
-        } as any) as any;
+        } as any, {
+            headers: requestOptions?.headers,
+        }) as any;
 
         const textEncoder = new TextEncoder();
 

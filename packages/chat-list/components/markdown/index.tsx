@@ -34,6 +34,7 @@ import FunctionCalls from './function-calls';
 import Comment from './comment';
 import Footnote from './footnote';
 import Endnote from './endnote';
+import FlowInteraction from './flow-interaction';
 import { FootnoteProvider } from './footnote-context';
 import FootnoteList from './footnote-list';
 
@@ -48,6 +49,10 @@ interface IMarkdownProps {
   showBookmark?: boolean;
   showDownload?: boolean;
   mathRender?: 'katex' | 'mathjax';
+  /** MarkdownFlow 交互卡片（<mdflow> 标签）提交回调：value 为选中的值，data 为完整解析结果 */
+  onFlowAction?: (value: string, data: import('./flow-interaction').IFlowInteractionData) => void;
+  /** 禁用 MarkdownFlow 交互卡片（如 AI 正在回复时） */
+  flowDisabled?: boolean;
 }
 
 
@@ -87,7 +92,9 @@ const processMarkdown = (content) => {
     // Streaming: opening tag with no closing tag yet
     .replace(/<function_calls>\s*([\s\S]*)$/, (_, p1) => {
       return `\n\`\`\`function_calls\n${p1}\n\`\`\`\n`;
-    });
+    })
+    // Streaming: MarkdownFlow interaction tag without closing tag yet
+    .replace(/<mdflow>\s*([\s\S]*)$/, '<mdflow>$1</mdflow>');
 
 
   // Step 2: 将 [[页面名]] 或 [[页面名|别名]] 转为 resolve 链接
@@ -121,6 +128,8 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     showBookmark = true,
     showDownload = false,
     mathRender = 'katex',
+    onFlowAction,
+    flowDisabled,
   } = props;
   const [root, setRoot] = useState(null);
   const container = useRef();
@@ -200,6 +209,11 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
               comment: Comment,
               footnote: Footnote,
               endnote: Endnote,
+              mdflow: (flowProps: any) => (
+                <FlowInteraction onAction={onFlowAction} disabled={flowDisabled}>
+                  {flowProps.children}
+                </FlowInteraction>
+              ),
               // 'function-calls': FunctionCalls,
               ...components
             }}

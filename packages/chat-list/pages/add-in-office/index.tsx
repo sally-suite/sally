@@ -22,6 +22,7 @@ export default function Manifest() {
     const { t, i18n } = useTranslation(['admin', 'base'])
     const [type, setType] = useState<'office' | 'outlook'>('office')
     const [hostname, setHostname] = useState('')
+    const [siteName, setSiteName] = useState('Sally Suite')
     const [preview, setPreview] = useState('')
     const [installStatus, setInstallStatus] = useState<InstallStatus>('idle')
     const [installMessage, setInstallMessage] = useState('')
@@ -51,9 +52,11 @@ export default function Manifest() {
     }, []);
 
     useEffect(() => {
-        const content = manifest[type].replace(/{hostname}/g, hostname || '{hostname}')
+        const content = manifest[type]
+            .replace(/{hostname}/g, hostname || '{hostname}')
+            .replace(/{site_name}/g, siteName || '{site_name}')
         setPreview(content)
-    }, [type, hostname])
+    }, [type, hostname, siteName])
 
     // Initialize hostname once ports are known
     useEffect(() => {
@@ -64,7 +67,9 @@ export default function Manifest() {
     }, [ports])
 
     const handleDownload = () => {
-        const content = manifest[type].replace(/{hostname}/g, hostname)
+        const content = manifest[type]
+            .replace(/{hostname}/g, hostname)
+            .replace(/{site_name}/g, siteName)
         const blob = new Blob([content], { type: 'text/plain' })
         const url = window.URL.createObjectURL(blob)
         const a = document.createElement('a')
@@ -254,6 +259,16 @@ export default function Manifest() {
                                 placeholder={t('add_in_office.hostname_placeholder')}
                                 value={hostname}
                                 onChange={(e) => setHostname(e.target.value)}
+                            />
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label htmlFor="site-name">{t('add_in_office.site_name_label')}</Label>
+                            <Input
+                                id="site-name"
+                                placeholder={t('add_in_office.site_name_placeholder')}
+                                value={siteName}
+                                onChange={(e) => setSiteName(e.target.value)}
                             />
                         </div>
 

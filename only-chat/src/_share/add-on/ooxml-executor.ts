@@ -1519,11 +1519,53 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
     else failed.push({ command: cmd, reason: failedMap.get(i) || 'unknown' });
   });
 
+  // 4. 清洗返回结果：cmd.htmlBlocks 里的图片 src 是 base64 data URI（proxyImages
+  //    阶段转换的，文档插入需要），但这些 cmd 会作为工具结果回传给 LLM。一条图片
+  //    指令的 base64 可达数 MB，会把模型上下文直接打爆（400 max context length）。
+  //    这里只清洗【返回副本】，执行用的原对象不受影响（执行已完成）。
+  const sanitizeHtmlBlocks = (blocks: any[]) => {
+    if (!Array.isArray(blocks)) return blocks;
+    return blocks.map((b: any) => {
+      if (!b || typeof b !== 'object') return b;
+      const clone: any = { ...b };
+      if (typeof clone.src === 'string' && /^data:image\/[a-zA-Z+]+;base64,/i.test(clone.src)) {
+        clone.src = `[image ${clone.width || '?'}x${clone.height || '?'} (base64 omitted)]`;
+      }
+      if (Array.isArray(clone.runs)) {
+        clone.runs = clone.runs.map((r: any) => {
+          if (r && r.image && typeof r.image.src === 'string' && /^data:image\/[a-zA-Z+]+;base64,/i.test(r.image.src)) {
+            return {
+              ...r,
+              image: {
+                ...r.image,
+                src: `[image ${r.image.width || '?'}x${r.image.height || '?'} (base64 omitted)]`,
+              },
+            };
+          }
+          return r;
+        });
+      }
+      if (Array.isArray(clone.items)) {
+        clone.items = clone.items.map((it: any) =>
+          it && Array.isArray(it.runs) ? { ...it, runs: sanitizeHtmlBlocks([{ runs: it.runs }])[0].runs } : it
+        );
+      }
+      return clone;
+    });
+  };
+  const sanitizeCommands = (list: IDocCommand[]) =>
+    (list || []).map((cmd: any) => {
+      if (cmd && Array.isArray(cmd.htmlBlocks)) {
+        return { ...cmd, htmlBlocks: sanitizeHtmlBlocks(cmd.htmlBlocks) };
+      }
+      return cmd;
+    });
+
   return {
     success: failed.length === 0,
     message: failed.length ? `${failed.length} 条指令执行失败` : '',
-    applied,
-    failed,
+    applied: sanitizeCommands(applied),
+    failed: failed.map((f) => ({ ...f, command: sanitizeCommands([f.command])[0] })),
   };
 };
 

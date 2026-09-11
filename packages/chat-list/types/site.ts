@@ -41,6 +41,11 @@ export interface ISiteConfig {
    * entry. Empty string → not shown.
    */
   contactUrl: string;
+  /**
+   * Brand primary color as #RRGGBB, configured by the admin. Empty string →
+   * keep the built-in default theme color.
+   */
+  primaryColor: string;
 }
 
 export const DEFAULT_SITE_CONFIG: ISiteConfig = {
@@ -54,5 +59,6 @@ export const DEFAULT_SITE_CONFIG: ISiteConfig = {
   allowModelConfig: true,
   contactEmail: '',
   contactUrl: '',
+  primaryColor: '',
 };
 

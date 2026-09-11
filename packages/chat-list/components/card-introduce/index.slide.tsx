@@ -44,9 +44,9 @@ export default function ToolList() {
 
     return (
         <div className='flex flex-col text-sm'>
-            <p className=' font-semibold text-lg py-1 mb-4'>
+            {/* <p className=' font-semibold text-lg py-1 mb-4'>
                 Hi, I&apos;m Sally, Welcome. 👋
-            </p>
+            </p> */}
             {/* <p className='markdown py-1'>
                 {t('sheet.agent.sally.choose_tool')}
             </p>

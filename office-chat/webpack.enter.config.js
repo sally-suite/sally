@@ -6,6 +6,8 @@ const FileManagerPlugin = require("filemanager-webpack-plugin");
 const package = require("./package.json");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
 const CustomFunctionsMetadataPlugin = require("custom-functions-metadata-plugin");
+const ReplaceInFileWebpackPlugin = require("replace-in-file-webpack-plugin");
+
 const minimist = require("minimist");
 
 const webpack = require("webpack");
@@ -17,7 +19,7 @@ const name = argv.name;
 
 const urlDev = "https://localhost:3001/";
 const urlProd = `{DOMAIN_NAME}/${package.name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
-const publicPath = `/${package.name}/${name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
+const publicPath = ``; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 
 async function getHttpsOptions() {
   const httpsOptions = await devCerts.getHttpsServerOptions();
@@ -70,46 +72,46 @@ module.exports = async (env, options) => {
         name === "functions"
           ? false
           : {
-            chunks: "all",
-            cacheGroups: {
-              // CodeMirror 系列单独拆
-              codemirror: {
-                test: /[\\/]node_modules[\\/](@codemirror|codemirror)[\\/]/,
-                name: "codemirror-vendor",
-                chunks: "all",
-                priority: 30,
-              },
-              // Math 相关依赖单独拆
-              math: {
-                test: /[\\/]node_modules[\\/](mathjax-full|katex|mermaid)[\\/]/,
-                name: "math-vendor",
-                chunks: "all",
-                priority: 25,
-              },
-              // document 相关依赖单独拆
-              docutil: {
-                test: /[\\/]node_modules[\\/](docx|pptxgenjs|elkjs|html2canvas|mammoth|marked)[\\/]/,
-                name: "docutil-vendor",
-                chunks: "all",
-                priority: 20,
-              },
-              // 工具类（dayjs, axios 等）
-              utils: {
-                test: /[\\/]node_modules[\\/](lucide-react|jszip|@emoji-mart|emoji-mart|cytoscape|lodash-es|parse5|canvg|zod|@lezer|@xmldom)[\\/]/,
-                name: "utils-vendor",
-                chunks: "all",
-                priority: 10,
-              },
-              // 其他 node_modules 公共依赖
-              commons: {
-                test: /[\\/]node_modules[\\/]/,
-                name: "commons",
-                chunks: "all",
-                priority: 5,
-                enforce: true,
+              chunks: "all",
+              cacheGroups: {
+                // CodeMirror 系列单独拆
+                codemirror: {
+                  test: /[\\/]node_modules[\\/](@codemirror|codemirror)[\\/]/,
+                  name: "codemirror-vendor",
+                  chunks: "all",
+                  priority: 30,
+                },
+                // Math 相关依赖单独拆
+                math: {
+                  test: /[\\/]node_modules[\\/](mathjax-full|katex|mermaid)[\\/]/,
+                  name: "math-vendor",
+                  chunks: "all",
+                  priority: 25,
+                },
+                // document 相关依赖单独拆
+                docutil: {
+                  test: /[\\/]node_modules[\\/](docx|pptxgenjs|elkjs|html2canvas|mammoth|marked)[\\/]/,
+                  name: "docutil-vendor",
+                  chunks: "all",
+                  priority: 20,
+                },
+                // 工具类（dayjs, axios 等）
+                utils: {
+                  test: /[\\/]node_modules[\\/](lucide-react|jszip|@emoji-mart|emoji-mart|cytoscape|lodash-es|parse5|canvg|zod|@lezer|@xmldom)[\\/]/,
+                  name: "utils-vendor",
+                  chunks: "all",
+                  priority: 10,
+                },
+                // 其他 node_modules 公共依赖
+                commons: {
+                  test: /[\\/]node_modules[\\/]/,
+                  name: "commons",
+                  chunks: "all",
+                  priority: 5,
+                  enforce: true,
+                },
               },
             },
-          },
     },
     externals: {
       react: "React",
@@ -122,12 +124,7 @@ module.exports = async (env, options) => {
     },
     resolve: {
       mainFields: ["main", "module"],
-      extensions: [
-        ".enter.tsx",
-        ".enter.ts",
-        ...ExtArray, 
-        ".tsx", ".ts", ".js", ".md"
-      ],
+      extensions: [".enter.tsx", ".enter.ts", ...ExtArray, ".tsx", ".ts", ".js", ".md"],
       fallback: {
         os: require.resolve("os-browserify/browser"),
         buffer: false,
@@ -209,11 +206,12 @@ module.exports = async (env, options) => {
           test: /\.(png|jpg|jpeg|gif|ico)$/,
           type: "asset/resource",
           generator: {
-            filename: "assets/[name][ext][query]",
+            filename: "../assets/[name][ext][query]",
           },
         },
         {
-          test: /\.svg$/,exclude: /node_modules/,
+          test: /\.svg$/,
+          exclude: /node_modules/,
           use: [
             {
               loader: "svg-sprite-loader",
@@ -276,10 +274,30 @@ module.exports = async (env, options) => {
                 source: path.resolve(__dirname, `dist/${name}/`),
                 destination: path.resolve(__dirname, `../enterprise-chat/server/public/${package.name}/${name}/`),
               },
+                {
+                  source: path.resolve(__dirname, `dist/assets/`),
+                  destination: path.resolve(__dirname, `../enterprise-chat/server/public/${package.name}/assets/`),
+                },
             ],
           },
         },
       }),
+      new ReplaceInFileWebpackPlugin([
+        {
+          dir: path.resolve(__dirname, `../enterprise-chat/server/public/${package.name}/${name}/`),
+          files: ["index.html"],
+          rules: [
+            {
+              search: /https:\/\/cdn[0-9]*\.sally\.bot/g,
+              replace: "",
+            },
+            {
+              search: /https:\/\/appsforoffice\.microsoft\.com\/lib\/1.1\/hosted\/office\.js/g,
+              replace: "/lib/office/office.js",
+            },
+          ],
+        },
+      ]),
     ],
   };
 

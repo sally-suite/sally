@@ -8,13 +8,13 @@
   <Version>1.1.0.0</Version>
   <ProviderName>Shenzhen Shitu Management Consulting Co., Ltd</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
-  <DisplayName DefaultValue="Sally for Outlook"/>
-  <Description DefaultValue="Sally for Outlook is an artificial intelligence assistant."/>
-  <IconUrl DefaultValue="{hostname}/outlook-chat/assets/logo-64.png"/>
-  <HighResolutionIconUrl DefaultValue="{hostname}/outlook-chat/assets/logo-128.png"/>
-  <SupportUrl DefaultValue="https://www.sally.bot/#contact"/>
+  <DisplayName DefaultValue="{site_name}"/>
+  <Description DefaultValue="{site_name} is an artificial intelligence assistant."/>
+  <IconUrl DefaultValue="{hostname}/logo.png"/>
+  <HighResolutionIconUrl DefaultValue="{hostname}/logo.png"/>
+  <SupportUrl DefaultValue="{hostname}/#contact"/>
   <AppDomains>
-    <AppDomain>https://www.sally.bot</AppDomain>
+    <AppDomain>{hostname}</AppDomain>
   </AppDomains>
   <Hosts>
     <Host Name="Mailbox"/>
@@ -27,13 +27,13 @@
   <FormSettings>
     <Form xsi:type="ItemRead">
       <DesktopSettings>
-        <SourceLocation DefaultValue="{hostname}/outlook-chat/email-chat/index.html"/>
+        <SourceLocation DefaultValue="{hostname}/outlook-chat/email-chat-v2/index.html"/>
         <RequestedHeight>250</RequestedHeight>
       </DesktopSettings>
     </Form>
     <Form xsi:type="ItemEdit">
       <DesktopSettings>
-        <SourceLocation DefaultValue="{hostname}/outlook-chat/email-chat/index.html"/>
+        <SourceLocation DefaultValue="{hostname}/outlook-chat/email-chat-v2/index.html"/>
       </DesktopSettings>
     </Form>
   </FormSettings>
@@ -102,24 +102,24 @@
       </Hosts>
       <Resources>
         <bt:Images>
-          <bt:Image id="Icon.16x16" DefaultValue="{hostname}/outlook-chat/assets/logo-16.png"/>
-          <bt:Image id="Icon.32x32" DefaultValue="{hostname}/outlook-chat/assets/logo-32.png"/>
-          <bt:Image id="Icon.80x80" DefaultValue="{hostname}/outlook-chat/assets/logo-80.png"/>
+          <bt:Image id="Icon.16x16" DefaultValue="{hostname}/logo.png?size=16x16"/>
+          <bt:Image id="Icon.32x32" DefaultValue="{hostname}/logo.png?size=32x32/>
+          <bt:Image id="Icon.80x80" DefaultValue="{hostname}/logo.png?size=80x80"/>
         </bt:Images>
         <bt:Urls>
-          <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://www.sally.bot"/>
-          <bt:Url id="MailChat.Url" DefaultValue="{hostname}/outlook-chat/email-chat/index.html"/>
-          <bt:Url id="MailRead.Url" DefaultValue="{hostname}/outlook-chat/email-read/index.html"/>
+          <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="{hostname}"/>
+          <bt:Url id="MailChat.Url" DefaultValue="{hostname}/outlook-chat/email-chat-v2/index.html"/>
+          <bt:Url id="MailRead.Url" DefaultValue="{hostname}/outlook-chat/email-read-v2/index.html"/>
         </bt:Urls>
         <bt:ShortStrings>
-          <bt:String id="GetStarted.Title" DefaultValue="Get started with your Sally for Outlook!"/>
-          <bt:String id="MailGroup" DefaultValue="Sally Suite"/>
+          <bt:String id="GetStarted.Title" DefaultValue="Get started with your {site_name}!"/>
+          <bt:String id="MailGroup" DefaultValue="{site_name}"/>
           <bt:String id="MailChatButton.Label" DefaultValue="Sally"/>
           <bt:String id="Help.Label" DefaultValue="Help"/>
         </bt:ShortStrings>
         <bt:LongStrings>
-          <bt:String id="Mail.GetStarted.Description" DefaultValue="Your Sally for Outlook add-in loaded succesfully. Go to the HOME tab and click the 'Sally' button to get started."/>
-          <bt:String id="MailChatButton.Tooltip" DefaultValue="Click to Show Sally for Outlook"/>
+          <bt:String id="Mail.GetStarted.Description" DefaultValue="Your {site_name} add-in loaded succesfully. Go to the HOME tab and click the 'Sally' button to get started."/>
+          <bt:String id="MailChatButton.Tooltip" DefaultValue="Click to Show {site_name}"/>
           <bt:String id="Help.Tooltip" DefaultValue="Help"/>
         </bt:LongStrings>
       </Resources>

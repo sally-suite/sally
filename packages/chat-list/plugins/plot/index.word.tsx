@@ -8,7 +8,7 @@ import PythonRender from 'chat-list/components/render-python';
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
-import avatarPng from 'chat-list/assets/img/plot-32.png';
+import avatarPng from 'chat-list/assets/img/plot.png';
 /**
  * Generate python code and run it to browser to edit Excel
  */

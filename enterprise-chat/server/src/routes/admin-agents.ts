@@ -177,7 +177,10 @@ export async function registerAdminAgentRoutes(fastify: FastifyInstance) {
       };
     });
 
-    if (status) {
+    if (status === 'unlisted') {
+      // '' 是"全部"的哨兵值，未上架（无商店记录）需要单独的过滤值
+      list = list.filter((a: any) => !a.listingStatus);
+    } else if (status) {
       list = list.filter((a: any) => a.listingStatus === status);
     }
     if (source === 'official') {

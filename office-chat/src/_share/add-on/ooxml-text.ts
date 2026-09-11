@@ -48,7 +48,11 @@ export async function getDocumentSelectedText(): Promise<string | null> {
         // })
         // return content;
         const content = await convertFlatOpcToMarkdown(selectionData.ooxml, {
-            imageMode: 'skip',
+            imageMode: 'base64',
+            onProcessImage: async ({ base64, path, mimeType, imageName }) => {
+                const url = await image.set(base64);
+                return url;
+            }
         })
         return content;
     } catch (error) {

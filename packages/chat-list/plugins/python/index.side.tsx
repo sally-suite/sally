@@ -7,7 +7,7 @@ import PythonRender from 'chat-list/components/render-python';
 // import { tools } from 'chat-list/tools/sheet/coder';
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
-import avatarPng from 'chat-list/assets/img/python-32.png';
+import avatarPng from 'chat-list/assets/img/python.png';
 
 /**
  * Code generation and run it in Google Apps Script

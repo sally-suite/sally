@@ -83,6 +83,10 @@ export function SiteConfigProvider({ children }: { children?: React.ReactNode })
             typeof data.contact_email === 'string' ? data.contact_email.trim() : '',
           contactUrl:
             typeof data.contact_url === 'string' ? data.contact_url.trim() : '',
+          // Brand primary color (#RRGGBB) configured by the admin. The server
+          // already validates the format; empty → keep the built-in default.
+          primaryColor:
+            typeof data.primary_color === 'string' ? data.primary_color.trim() : '',
         });
       }
     } catch (e) {

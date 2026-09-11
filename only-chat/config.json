@@ -79,7 +79,7 @@
             "EditorsSupport": [
                 "word"
             ],
-            "type": "panelRight",
+            "type": "system",
             "initDataType": "none",
             "initData": "",
             "isUpdateOleOnResize": true,

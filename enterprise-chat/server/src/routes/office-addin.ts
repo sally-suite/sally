@@ -8,6 +8,7 @@ import { randomUUID } from 'crypto';
 import path from 'path';
 import os from 'os';
 import { getLang, t } from '../locales/office-addin';
+import Config from '../models/config';
 
 const execAsync = promisify(exec);
 
@@ -484,6 +485,17 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
     const templatePath = candidates.find((p) => existsSync(p)) ?? candidates[0];
     let content = readFileSync(templatePath, 'utf-8');
     content = content.replace(/\{hostname\}/g, hostname);
+
+    // Replace {site_name} from the site config table (admin-configurable),
+    // falling back to the same default as the public site config endpoint.
+    let siteName = 'Sally Enterprise';
+    try {
+      const row = await Config.findOne({ where: { name: 'site_name' } });
+      if (row?.value?.trim()) {
+        siteName = row.value.trim();
+      }
+    } catch { /* fall back to default on DB errors */ }
+    content = content.replace(/\{site_name\}/g, siteName);
 
     reply.type('application/xml').send(content);
   });

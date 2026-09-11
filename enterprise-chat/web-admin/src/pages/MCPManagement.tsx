@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { Plus, RefreshCw, Loader2, Play, Square, Trash2, Pencil, Wrench } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -63,40 +64,14 @@ import {
 } from '@/api/admin';
 import type { MCPAdminServer, MCPTool } from '@/types';
 
-const mcpFormSchema = z
-  .object({
-    type: z.enum(['streamable-http', 'stdio']),
-    name: z.string().min(1, '请输入服务名称'),
-    tag: z.string().optional(),
-    description: z.string().optional(),
-    url: z.string().optional(),
-    command: z.string().optional(),
-    args: z.string().optional(),
-    authRequired: z.boolean().optional(),
-    authWebsite: z.string().optional(),
-    authHeaders: z.array(z.object({ key: z.string(), value: z.string() })),
-  })
-  .superRefine((val, ctx) => {
-    if (val.type === 'streamable-http' && !val.url) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['url'], message: '请输入 MCP 服务 URL' });
-    }
-    if (val.type === 'stdio' && !val.command) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['command'], message: '请输入启动命令' });
-    }
-  });
-
-type MCPFormValues = z.infer<typeof mcpFormSchema>;
-
-const TYPE_LABEL: Record<string, string> = {
-  builtin: '内置',
-  stdio: 'Stdio',
-  'streamable-http': 'HTTP',
+const TYPE_KEYS: Record<string, string> = {
+  builtin: 'typeBuiltin',
 };
 
-const SOURCE_LABEL: Record<string, string> = {
-  builtin: '内置',
-  user: '用户',
-  config: '配置',
+const SOURCE_KEYS: Record<string, string> = {
+  builtin: 'sourceBuiltin',
+  user: 'sourceUser',
+  config: 'sourceConfig',
 };
 
 function statusVariant(status: string): 'default' | 'secondary' | 'destructive' | 'outline' {
@@ -155,16 +130,16 @@ type ImportItem = {
  *   { "mcpServers": { "<name>": { "command": "..." } | { "url": "...", "headers": {...} } } }
  * A bare { "<name>": {...} } map is also accepted.
  */
-function parseImportText(text: string): ImportItem[] {
+function parseImportText(text: string, t: (k: string) => string): ImportItem[] {
   let parsed: any;
   try {
     parsed = JSON.parse(text);
   } catch {
-    throw new Error('JSON 解析失败，请检查粘贴内容是否为完整、合法的 JSON');
+    throw new Error(t('parseFailed'));
   }
   const map = parsed && typeof parsed === 'object' ? parsed.mcpServers ?? parsed : null;
   if (!map || typeof map !== 'object' || Array.isArray(map)) {
-    throw new Error('未找到 mcpServers 配置');
+    throw new Error(t('noMcpServers'));
   }
   const items: ImportItem[] = [];
   for (const [name, raw] of Object.entries<any>(map)) {
@@ -194,12 +169,37 @@ function parseImportText(text: string): ImportItem[] {
     // 其它无法识别的条目直接忽略
   }
   if (items.length === 0) {
-    throw new Error('没有可导入的 MCP 服务（条目需要 command 或 url 字段）');
+    throw new Error(t('noImportItems'));
   }
   return items;
 }
 
 export default function MCPManagement() {
+  const { t } = useTranslation('mcp');
+  const mcpFormSchema = z
+    .object({
+      type: z.enum(['streamable-http', 'stdio']),
+      name: z.string().min(1, t('nameRequired')),
+      tag: z.string().optional(),
+      description: z.string().optional(),
+      url: z.string().optional(),
+      command: z.string().optional(),
+      args: z.string().optional(),
+      authRequired: z.boolean().optional(),
+      authWebsite: z.string().optional(),
+      authHeaders: z.array(z.object({ key: z.string(), value: z.string() })),
+    })
+    .superRefine((val, ctx) => {
+      if (val.type === 'streamable-http' && !val.url) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['url'], message: t('urlRequired') });
+      }
+      if (val.type === 'stdio' && !val.command) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['command'], message: t('commandRequired') });
+      }
+    });
+
+  type MCPFormValues = z.infer<typeof mcpFormSchema>;
+
   const [servers, setServers] = useState<MCPAdminServer[]>([]);
   const [loading, setLoading] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
@@ -297,7 +297,7 @@ export default function MCPManagement() {
           authWebsite: values.authWebsite,
           authHeaders: rowsToHeaders((values.authHeaders || []) as HeaderRow[]),
         });
-        toast.success('MCP 服务已更新');
+        toast.success(t('updated'));
       } else {
         await addMCPServer({
           type: values.type,
@@ -312,7 +312,7 @@ export default function MCPManagement() {
           authHeaders: rowsToHeaders((values.authHeaders || []) as HeaderRow[]),
           autoStart: true,
         });
-        toast.success('MCP 服务已添加');
+        toast.success(t('added'));
       }
       setFormOpen(false);
       load();
@@ -328,7 +328,7 @@ export default function MCPManagement() {
     setActing(server.id);
     try {
       await startMCPServer(server.id);
-      toast.success(`「${server.name}」已启动`);
+      toast.success(t('started', { name: server.name }));
       load();
     } catch (e: any) {
       toast.error(e.message);
@@ -341,7 +341,7 @@ export default function MCPManagement() {
     setActing(server.id);
     try {
       await stopMCPServer(server.id);
-      toast.success(`「${server.name}」已停止`);
+      toast.success(t('stopped', { name: server.name }));
       load();
     } catch (e: any) {
       toast.error(e.message);
@@ -354,7 +354,7 @@ export default function MCPManagement() {
     setDeleting(server.id);
     try {
       await removeMCPServer(server.id);
-      toast.success(`「${server.name}」已删除`);
+      toast.success(t('deleted', { name: server.name }));
       load();
     } catch (e: any) {
       toast.error(e.message);
@@ -391,7 +391,7 @@ export default function MCPManagement() {
     setImportItems(null);
     setImportChecked({});
     try {
-      const items = parseImportText(importText);
+      const items = parseImportText(importText, t);
       const byName = new Map(servers.map((sv) => [sv.name, sv]));
       for (const item of items) {
         const existing = byName.get(item.name);
@@ -408,7 +408,7 @@ export default function MCPManagement() {
     if (!importItems) return;
     const selected = importItems.filter((it) => importChecked[it.name]);
     if (selected.length === 0) {
-      toast.error('请至少勾选一个要导入的 MCP 服务');
+      toast.error(t('selectAtLeastOne'));
       return;
     }
     setImporting(true);
@@ -440,10 +440,10 @@ export default function MCPManagement() {
           ok += 1;
         } catch (e: any) {
           fail += 1;
-          toast.error(`导入「${item.name}」失败：${e.message}`);
+          toast.error(t('importOneFailed', { name: item.name, message: e.message }));
         }
       }
-      toast.success(`导入完成：成功 ${ok} 条${fail > 0 ? `，失败 ${fail} 条` : ''}`);
+      toast.success(t('importDone', { ok, fail }));
       setImportOpen(false);
       load();
     } finally {
@@ -454,7 +454,7 @@ export default function MCPManagement() {
   const canManage = (server: MCPAdminServer) => server.source !== 'builtin';
 
   const typeBadge = (type: string) => {
-    const label = TYPE_LABEL[type] || type;
+    const label = TYPE_KEYS[type] ? t(TYPE_KEYS[type]) : type;
     const variant = type === 'builtin' ? 'outline' : type === 'stdio' ? 'secondary' : 'default';
     return <Badge variant={variant}>{label}</Badge>;
   };
@@ -462,18 +462,18 @@ export default function MCPManagement() {
     <div className="p-6">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
-          <CardTitle>MCP 服务管理</CardTitle>
+          <CardTitle>{t('title')}</CardTitle>
           <div className="flex gap-2">
             <Button variant="outline" onClick={load} disabled={loading}>
               {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
-              刷新
+              {t('refresh')}
             </Button>
             <Button variant="outline" onClick={openImport}>
-              导入配置
+              {t('importConfig')}
             </Button>
             <Button onClick={openCreate}>
               <Plus className="mr-2 h-4 w-4" />
-              新增 MCP 服务
+              {t('add')}
             </Button>
           </div>
         </CardHeader>
@@ -481,12 +481,12 @@ export default function MCPManagement() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>名称</TableHead>
-                <TableHead>类型</TableHead>
-                <TableHead>标签</TableHead>
-                <TableHead>来源</TableHead>
-                <TableHead>状态</TableHead>
-                <TableHead className="text-right">操作</TableHead>
+                <TableHead>{t('colName')}</TableHead>
+                <TableHead>{t('colType')}</TableHead>
+                <TableHead>{t('colTag')}</TableHead>
+                <TableHead>{t('colSource')}</TableHead>
+                <TableHead>{t('colStatus')}</TableHead>
+                <TableHead className="text-right">{t('colActions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -495,7 +495,7 @@ export default function MCPManagement() {
                   <Loader2 className="mx-auto h-5 w-5 animate-spin" /></TableCell></TableRow>
               ) : servers.length === 0 ? (
                 <TableRow><TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
-                  暂无 MCP 服务</TableCell></TableRow>
+                  {t('empty')}</TableCell></TableRow>
               ) : (
                 servers.map((server) => {
                   const busy = acting === server.id;
@@ -507,7 +507,7 @@ export default function MCPManagement() {
                       </TableCell>
                       <TableCell>{typeBadge(server.type)}</TableCell>
                       <TableCell>{server.tag || '—'}</TableCell>
-                      <TableCell><Badge variant="outline">{SOURCE_LABEL[server.source || ''] || server.source || '—'}</Badge></TableCell>
+                      <TableCell><Badge variant="outline">{SOURCE_KEYS[server.source || ''] ? t(SOURCE_KEYS[server.source || '']) : server.source || '—'}</Badge></TableCell>
                       <TableCell><Badge variant={statusVariant(server.status)}>{server.status}</Badge></TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
@@ -515,36 +515,36 @@ export default function MCPManagement() {
                             <Wrench className="h-4 w-4" />
                           </Button>
                           {server.status === 'running' ? (
-                            <Button variant="ghost" size="sm" disabled={busy} onClick={() => onStop(server)} title="停止">
+                            <Button variant="ghost" size="sm" disabled={busy} onClick={() => onStop(server)} title={t('stop')}>
                               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Square className="h-4 w-4" />}
                             </Button>
                           ) : (
-                            <Button variant="ghost" size="sm" disabled={busy} onClick={() => onStart(server)} title="启动">
+                            <Button variant="ghost" size="sm" disabled={busy} onClick={() => onStart(server)} title={t('start')}>
                               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
                             </Button>
                           )}
                           {canManage(server) && (
-                            <Button variant="ghost" size="sm" onClick={() => openEdit(server)} title="编辑">
+                            <Button variant="ghost" size="sm" onClick={() => openEdit(server)} title={t('edit')}>
                               <Pencil className="h-4 w-4" />
                             </Button>
                           )}
                           {canManage(server) && (
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
-                                <Button variant="ghost" size="sm" title="删除">
+                                <Button variant="ghost" size="sm" title={t('delete')}>
                                   <Trash2 className="h-4 w-4 text-destructive" />
                                 </Button>
                               </AlertDialogTrigger>
                               <AlertDialogContent>
                                 <AlertDialogHeader>
-                                  <AlertDialogTitle>确认删除「{server.name}」？</AlertDialogTitle>
-                                  <AlertDialogDescription>删除后该 MCP 服务将被移除，此操作不可撤销。</AlertDialogDescription>
+                                  <AlertDialogTitle>{t('deleteTitle', { name: server.name })}</AlertDialogTitle>
+                                  <AlertDialogDescription>{t('deleteDesc')}</AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
-                                  <AlertDialogCancel>取消</AlertDialogCancel>
+                                  <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
                                   <AlertDialogAction disabled={deleting === server.id} onClick={() => onDelete(server)}>
                                     {deleting === server.id && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                    删除
+                                    {t('delete')}
                                   </AlertDialogAction>
                                 </AlertDialogFooter>
                               </AlertDialogContent>
@@ -564,9 +564,9 @@ export default function MCPManagement() {
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
         <DialogContent className="max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editing ? '编辑 MCP 服务' : '新增 MCP 服务'}</DialogTitle>
+            <DialogTitle>{editing ? t('editTitle') : t('addTitle')}</DialogTitle>
             <DialogDescription>
-              配置外部 MCP 服务器。支持 streamable-http（URL）与 stdio（本地命令）两种类型。
+              {t('formDesc')}
             </DialogDescription>
           </DialogHeader>
           <Form {...form}>
@@ -576,17 +576,17 @@ export default function MCPManagement() {
                 name="type"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>类型</FormLabel>
+                    <FormLabel>{t('formType')}</FormLabel>
                     <FormControl>
                       <Select
                         value={field.value}
                         onValueChange={field.onChange}
                         disabled={!!editing}
                       >
-                        <SelectTrigger><SelectValue placeholder="选择类型" /></SelectTrigger>
+                        <SelectTrigger><SelectValue placeholder={t('typePh')} /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="streamable-http">Streamable HTTP (URL)</SelectItem>
-                          <SelectItem value="stdio">Stdio (命令)</SelectItem>
+                          <SelectItem value="stdio">{t('typeStdio')}</SelectItem>
                         </SelectContent>
                       </Select>
                     </FormControl>
@@ -598,8 +598,8 @@ export default function MCPManagement() {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>名称</FormLabel>
-                    <FormControl><Input placeholder="例如：论文搜索" {...field} /></FormControl>
+                    <FormLabel>{t('formName')}</FormLabel>
+                    <FormControl><Input placeholder={t('namePh')} {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -609,8 +609,8 @@ export default function MCPManagement() {
                 name="tag"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>标签（可选）</FormLabel>
-                    <FormControl><Input placeholder="例如：Research" {...field} /></FormControl>
+                    <FormLabel>{t('formTag')}</FormLabel>
+                    <FormControl><Input placeholder={t('tagPh')} {...field} /></FormControl>
                   </FormItem>
                 )}
               />
@@ -619,8 +619,8 @@ export default function MCPManagement() {
                 name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>描述（可选）</FormLabel>
-                    <FormControl><Input placeholder="服务描述" {...field} /></FormControl>
+                    <FormLabel>{t('formDescLabel')}</FormLabel>
+                    <FormControl><Input placeholder={t('descPh')} {...field} /></FormControl>
                   </FormItem>
                 )}
               />
@@ -630,7 +630,7 @@ export default function MCPManagement() {
                   name="url"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>服务 URL</FormLabel>
+                      <FormLabel>{t('formUrl')}</FormLabel>
                       <FormControl><Input placeholder="https://..." {...field} /></FormControl>
                       <FormMessage />
                     </FormItem>
@@ -643,8 +643,8 @@ export default function MCPManagement() {
                     name="command"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>启动命令</FormLabel>
-                        <FormControl><Input placeholder="例如：npx" {...field} /></FormControl>
+                        <FormLabel>{t('formCommand')}</FormLabel>
+                        <FormControl><Input placeholder={t('commandPh')} {...field} /></FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -654,8 +654,8 @@ export default function MCPManagement() {
                     name="args"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>参数（空格分隔，可选）</FormLabel>
-                        <FormControl><Input placeholder="例如：@modelcontextprotocol/server-git" {...field} /></FormControl>
+                        <FormLabel>{t('formArgs')}</FormLabel>
+                        <FormControl><Input placeholder="@modelcontextprotocol/server-git" {...field} /></FormControl>
                       </FormItem>
                     )}
                   />
@@ -667,7 +667,7 @@ export default function MCPManagement() {
                 render={({ field }) => (
                   <FormItem className="flex flex-row items-center justify-between rounded-md border p-3">
                     <div className="space-y-0.5">
-                      <FormLabel>需要鉴权</FormLabel>
+                      <FormLabel>{t('formAuthRequired')}</FormLabel>
                     </div>
                     <FormControl>
                       <Switch checked={!!field.value} onCheckedChange={field.onChange} />
@@ -680,7 +680,7 @@ export default function MCPManagement() {
                 name="authWebsite"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>获取密钥地址（可选）</FormLabel>
+                    <FormLabel>{t('formAuthWebsite')}</FormLabel>
                     <FormControl><Input placeholder="https://..." {...field} /></FormControl>
                   </FormItem>
                 )}
@@ -694,7 +694,7 @@ export default function MCPManagement() {
                     form.setValue('authHeaders', next as MCPFormValues['authHeaders']);
                   return (
                     <FormItem>
-                      <FormLabel>鉴权请求头</FormLabel>
+                      <FormLabel>{t('formAuthHeaders')}</FormLabel>
                       <div className="space-y-2">
                         {rows.map((row, idx) => {
                           const isPreset = HEADER_PRESETS.includes(row.key);
@@ -719,7 +719,7 @@ export default function MCPManagement() {
                                 }}
                               >
                                 <SelectTrigger className="w-[150px] shrink-0">
-                                  <SelectValue placeholder="选择 Header" />
+                                  <SelectValue placeholder={t('headerPh')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                   {HEADER_PRESETS.map((h) => (
@@ -727,20 +727,20 @@ export default function MCPManagement() {
                                       {h}
                                     </SelectItem>
                                   ))}
-                                  <SelectItem value="custom">自定义...</SelectItem>
+                                  <SelectItem value="custom">{t('headerCustom')}</SelectItem>
                                 </SelectContent>
                               </Select>
                               {!isPreset && (
                                 <Input
                                   className="w-[160px] shrink-0"
-                                  placeholder="自定义 Header 名"
+                                  placeholder={t('headerCustomPh')}
                                   value={row.key}
                                   onChange={(e) => updateRow({ key: e.target.value })}
                                 />
                               )}
                               <Input
                                 className="flex-1"
-                                placeholder="Header 值"
+                                placeholder={t('headerValuePh')}
                                 value={row.value}
                                 onChange={(e) =>
                                       updateRow({
@@ -767,7 +767,7 @@ export default function MCPManagement() {
                           onClick={() => setRows([...rows, { key: '', value: '' }])}
                         >
                           <Plus className="mr-1 h-4 w-4" />
-                          添加 Header
+                          {t('addHeader')}
                         </Button>
                       </div>
                     </FormItem>
@@ -775,10 +775,10 @@ export default function MCPManagement() {
                 }}
               />
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>取消</Button>
+                <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>{t('cancel')}</Button>
                 <Button type="submit" disabled={saving}>
                   {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  {saving ? '保存中...' : '保存'}
+                  {saving ? t('saving') : t('save')}
                 </Button>
               </DialogFooter>
             </form>
@@ -789,8 +789,8 @@ export default function MCPManagement() {
       <Dialog open={toolsOpen} onOpenChange={setToolsOpen}>
         <DialogContent className="flex max-h-[70vh] flex-col overflow-hidden">
           <DialogHeader>
-            <DialogTitle>「{toolsServer?.name || ''}」工具列表</DialogTitle>
-            <DialogDescription>该 MCP 服务对外提供的工具。</DialogDescription>
+            <DialogTitle>{t('toolsTitle', { name: toolsServer?.name || '' })}</DialogTitle>
+            <DialogDescription>{t('toolsDesc')}</DialogDescription>
           </DialogHeader>
           <div className="flex-1 space-y-3 overflow-y-auto pr-1">
             {toolsLoading ? (
@@ -798,7 +798,7 @@ export default function MCPManagement() {
                 <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
               </div>
             ) : tools.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">未发现工具</p>
+              <p className="py-6 text-center text-sm text-muted-foreground">{t('noTools')}</p>
             ) : (
               tools.map((tool) => (
                 <div key={tool.name} className="rounded-md border p-3">
@@ -816,9 +816,9 @@ export default function MCPManagement() {
       <Dialog open={importOpen} onOpenChange={setImportOpen}>
         <DialogContent className="max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>导入 MCP 配置</DialogTitle>
+            <DialogTitle>{t('importTitle')}</DialogTitle>
             <DialogDescription>
-              粘贴 mcpServers JSON 配置后点击「解析」，确认列表后导入。支持 command（stdio）与 url + headers（HTTP）两种格式。
+              {t('importDesc')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -834,11 +834,11 @@ export default function MCPManagement() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-10">导入</TableHead>
-                      <TableHead>名称</TableHead>
-                      <TableHead>类型</TableHead>
-                      <TableHead>地址 / 命令</TableHead>
-                      <TableHead>操作</TableHead>
+                      <TableHead className="w-10">{t('importCol')}</TableHead>
+                      <TableHead>{t('colName')}</TableHead>
+                      <TableHead>{t('colType')}</TableHead>
+                      <TableHead>{t('colAddr')}</TableHead>
+                      <TableHead>{t('colActions')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -856,7 +856,7 @@ export default function MCPManagement() {
                         <TableCell>
                           <div className="font-medium">{item.name}</div>
                           {item.existingId && (
-                            <div className="text-xs text-amber-600">已存在，将更新配置</div>
+                            <div className="text-xs text-amber-600">{t('exists')}</div>
                           )}
                         </TableCell>
                         <TableCell>{typeBadge(item.type)}</TableCell>
@@ -865,7 +865,7 @@ export default function MCPManagement() {
                         </TableCell>
                         <TableCell>
                           {item.authHeaders && Object.keys(item.authHeaders).length > 0 && (
-                            <Badge variant="outline">含鉴权头</Badge>
+                            <Badge variant="outline">{t('hasAuthHeaders')}</Badge>
                           )}
                         </TableCell>
                       </TableRow>
@@ -877,14 +877,14 @@ export default function MCPManagement() {
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setImportOpen(false)}>
-              取消
+              {t('cancel')}
             </Button>
             <Button type="button" variant="secondary" onClick={onImportParse} disabled={!importText.trim()}>
-              解析
+              {t('parse')}
             </Button>
             <Button type="button" onClick={onImportSubmit} disabled={importing || !importItems || importItems.length === 0}>
               {importing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {importing ? '导入中...' : '导入'}
+              {importing ? t('importing') : t('import')}
             </Button>
           </DialogFooter>
         </DialogContent>

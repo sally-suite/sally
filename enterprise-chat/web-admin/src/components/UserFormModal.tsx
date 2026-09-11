@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -26,15 +27,17 @@ import {
 import { createUser, updateUser } from '@/api/admin';
 import type { UserRow } from '@/types';
 
-const userSchema = z.object({
-  email: z.string().min(1, '请输入邮箱').email('邮箱格式不正确'),
-  name: z.string().optional(),
-  password: z.string().min(6, '密码至少 6 位').optional(),
-  isAdmin: z.boolean().default(false),
-  enabled: z.boolean().default(true),
-});
+type UserFormValues = z.infer<ReturnType<typeof buildUserSchema>>;
 
-type UserFormValues = z.infer<typeof userSchema>;
+/** schema 工厂：校验消息使用当前语言 */
+const buildUserSchema = (t: (key: string) => string) =>
+  z.object({
+    email: z.string().min(1, t('emailRequired')).email(t('emailInvalid')),
+    name: z.string().optional(),
+    password: z.string().refine((v) => !v || v.length >= 6, t('passwordMin')),
+    isAdmin: z.boolean().default(false),
+    enabled: z.boolean().default(true),
+  });
 
 export interface UserFormModalProps {
   open: boolean;
@@ -44,9 +47,10 @@ export interface UserFormModalProps {
 }
 
 export default function UserFormModal({ open, editing, onOpenChange, onSaved }: UserFormModalProps) {
+  const { t } = useTranslation(['users', 'common']);
   const [saving, setSaving] = useState(false);
   const form = useForm<UserFormValues>({
-    resolver: zodResolver(userSchema),
+    resolver: zodResolver(buildUserSchema(t)),
     defaultValues: { email: '', name: '', password: '', isAdmin: false, enabled: true },
   });
 
@@ -62,7 +66,7 @@ export default function UserFormModal({ open, editing, onOpenChange, onSaved }: 
 
   const onSubmit = async (values: UserFormValues) => {
     if (!editing && (!values.email || !values.password)) {
-      toast.error('请输入邮箱与密码');
+      toast.error(t('emailAndPasswordRequired'));
       return;
     }
     setSaving(true);
@@ -84,10 +88,10 @@ export default function UserFormModal({ open, editing, onOpenChange, onSaved }: 
           enabled: !!values.enabled,
         });
       }
-      toast.success(editing ? '已更新' : '已创建');
+      toast.success(editing ? t('updated') : t('created'));
       onSaved();
     } catch (e: any) {
-      toast.error(e.message || '操作失败');
+      toast.error(e.message || t('opFailed'));
     } finally {
       setSaving(false);
     }
@@ -97,8 +101,8 @@ export default function UserFormModal({ open, editing, onOpenChange, onSaved }: 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{editing ? '编辑用户' : '新增用户'}</DialogTitle>
-          <DialogDescription>{editing ? '修改用户信息与权限。' : '创建一个新用户。'}</DialogDescription>
+          <DialogTitle>{editing ? t('editTitle') : t('addTitle')}</DialogTitle>
+          <DialogDescription>{editing ? t('editDesc') : t('addDesc')}</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -108,9 +112,9 @@ export default function UserFormModal({ open, editing, onOpenChange, onSaved }: 
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>邮箱</FormLabel>
+                    <FormLabel>{t('emailLabel')}</FormLabel>
                     <FormControl>
-                      <Input placeholder="user@example.com" {...field} />
+                      <Input placeholder={t('emailPlaceholder')} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -122,9 +126,9 @@ export default function UserFormModal({ open, editing, onOpenChange, onSaved }: 
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>姓名</FormLabel>
+                  <FormLabel>{t('nameLabel')}</FormLabel>
                   <FormControl>
-                    <Input placeholder="可选" {...field} />
+                    <Input placeholder={t('namePlaceholder')} {...field} />
                   </FormControl>
                 </FormItem>
               )}
@@ -134,28 +138,28 @@ export default function UserFormModal({ open, editing, onOpenChange, onSaved }: 
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{editing ? '重置密码（留空不修改）' : '密码'}</FormLabel>
+                  <FormLabel>{editing ? t('resetPasswordLabel') : t('passwordLabel')}</FormLabel>
                   <FormControl>
-                    <Input type="password" placeholder="至少 6 位" {...field} />
+                    <Input type="password" placeholder={t('passwordPlaceholder')} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
             <div className="flex items-center justify-between">
-              <Label>管理员</Label>
+              <Label>{t('isAdmin')}</Label>
               <Switch checked={form.watch('isAdmin')} onCheckedChange={(v) => form.setValue('isAdmin', !!v)} />
             </div>
             <div className="flex items-center justify-between">
-              <Label>启用账号</Label>
+              <Label>{t('enabledAccount')}</Label>
               <Switch checked={form.watch('enabled')} onCheckedChange={(v) => form.setValue('enabled', !!v)} />
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                取消
+                {t('common:cancel')}
               </Button>
               <Button type="submit" disabled={saving}>
-                {saving ? '保存中...' : '保存'}
+                {saving ? t('saving') : t('common:save')}
               </Button>
             </DialogFooter>
           </form>

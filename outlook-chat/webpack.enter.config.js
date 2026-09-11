@@ -6,6 +6,8 @@ const FileManagerPlugin = require("filemanager-webpack-plugin");
 const package = require("./package.json");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
 const CustomFunctionsMetadataPlugin = require("custom-functions-metadata-plugin");
+const ReplaceInFileWebpackPlugin = require("replace-in-file-webpack-plugin");
+
 const minimist = require("minimist");
 
 const webpack = require("webpack");
@@ -17,7 +19,7 @@ const name = argv.name;
 
 const urlDev = "https://localhost:3001/";
 const urlProd = `{DOMAIN_NAME}/${package.name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
-const publicPath = `/${package.name}/${name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
+const publicPath = ``; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 
 async function getHttpsOptions() {
   const httpsOptions = await devCerts.getHttpsServerOptions();
@@ -228,7 +230,7 @@ module.exports = async (env, options) => {
           test: /\.(png|jpg|jpeg|gif|ico)$/,
           type: "asset/resource",
           generator: {
-            filename: "assets/[name][ext][query]",
+            filename: "../assets/[name][ext][query]",
           },
         },
         {
@@ -292,10 +294,30 @@ module.exports = async (env, options) => {
                 source: path.resolve(__dirname, `dist/${name}/`),
                 destination: path.resolve(__dirname, `../enterprise-chat/server/public/${package.name}/${name}/`),
               },
+                {
+                  source: path.resolve(__dirname, `dist/assets/`),
+                  destination: path.resolve(__dirname, `../enterprise-chat/server/public/${package.name}/assets/`),
+                },
             ],
           },
         },
       }),
+      new ReplaceInFileWebpackPlugin([
+        {
+          dir: path.resolve(__dirname, `../enterprise-chat/server/public/${package.name}/${name}/`),
+          files: ["index.html"],
+          rules: [
+            {
+              search: /https:\/\/cdn[0-9]*\.sally\.bot/g,
+              replace: "",
+            },
+            {
+              search: /https:\/\/appsforoffice\.microsoft\.com\/lib\/1.1\/hosted\/office\.js/g,
+              replace: "/lib/office/office.js",
+            },
+          ],
+        },
+      ]),
     ],
   };
 

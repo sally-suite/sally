@@ -1,6 +1,11 @@
 import { FastifyInstance } from 'fastify';
+import path from 'path';
+import fsp from 'fs/promises';
 import Project from '../models/projects';
-import { getDefaultProjectConfig, updateDefaultProjectConfig } from '../utils/default-project-config';
+import {
+  getUserSandboxRoot,
+  createProjectDirectory
+} from '../utils/sandbox';
 
 export async function projectRoutes(fastify: FastifyInstance) {
   // POST /api/project/add_project
@@ -9,11 +14,25 @@ export async function projectRoutes(fastify: FastifyInstance) {
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized: Missing email' });
     }
-    const { name, description, storage = 'local', path } = request.body as any;
+    // Enterprise: the storage path is decided by the server (per-user sandbox),
+    // any client-provided `path` is ignored for security reasons.
+    const { name, description } = request.body as any;
     if (!name) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing project name' });
     }
-    const project = await Project.create({ name, description, email, storage, path });
+    let projectPath: string;
+    try {
+      projectPath = await createProjectDirectory(email, name);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+    const project = await Project.create({
+      name,
+      description,
+      email,
+      storage: 'local',
+      path: projectPath
+    });
     return { code: 0, data: project, message: 'Project created successfully' };
   });
 
@@ -77,26 +96,29 @@ export async function projectRoutes(fastify: FastifyInstance) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing project ID' });
     }
 
-    // Default project (id === 0) is stored in ~/.Sally/config/default-project.json, not in the DB
+    // Default project (id === 0) in the enterprise server maps to the
+    // user's per-user sandbox directory ({sandbox}/default). It is NOT
+    // configurable to an arbitrary path.
     if (Number(id) === 0) {
-      const config = await updateDefaultProjectConfig(
-        updateFields.name || '',
-        updateFields.path || ''
-      );
+      const sandboxRoot = await getUserSandboxRoot(email);
+      const defaultRoot = path.join(sandboxRoot, 'default');
+      await fsp.mkdir(defaultRoot, { recursive: true });
       return {
         code: 0,
         data: {
           id: 0,
-          name: config.name,
+          name: updateFields.name || 'Default Project',
           email,
           storage: 'local',
-          path: config.path,
+          path: defaultRoot,
         },
         message: 'Project updated successfully',
       };
     }
 
-    const allowedFields = ['name', 'description', 'storage', 'path'];
+    // Enterprise: `storage` and `path` are server-managed and can never be
+    // changed by clients (would break sandbox isolation).
+    const allowedFields = ['name', 'description'];
     const sanitizedUpdates: any = {};
     for (const field of allowedFields) {
       if (field in updateFields) {
@@ -120,15 +142,17 @@ export async function projectRoutes(fastify: FastifyInstance) {
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
-    const config = await getDefaultProjectConfig();
+    const sandboxRoot = await getUserSandboxRoot(email);
+    const defaultRoot = path.join(sandboxRoot, 'default');
+    await fsp.mkdir(defaultRoot, { recursive: true });
     return {
       code: 0,
       data: {
         id: 0,
-        name: config.name,
+        name: 'Default Project',
         email,
         storage: 'local',
-        path: config.path,
+        path: defaultRoot,
       },
       message: '',
     };

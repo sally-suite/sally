@@ -22,17 +22,24 @@ const api = {
   setUserProperty: 'POST /user/set_property',
   getUserProperty: 'POST /user/get_property',
   checkUser: 'POST /user/check_state',
+
   getAgent: 'POST /agent/get_agent',
   getAgents: 'POST /agent/get_agents',
+  getBuiltinAgentConfigs: 'POST /agent/builtin_configs',
   addAgent: 'POST /agent/add_agent',
   updateAgent: 'POST /agent/update_agent',
   removeAgent: 'POST /agent/remove_agent',
+  getStoreAgents: 'POST /agent/get_store_agents',
+  installAgent: 'POST /agent/install_agent',
+  uninstallAgent: 'POST /agent/uninstall_agent',
+
   getPoints: "POST /user/get_points",
   search: 'POST /search/web_pages',
   getPageContent: 'POST /search/page_content',
   searchImages: 'POST /search/images',
   generateImages: 'POST /images/generations',
   getModels: 'POST /models/get_models',
+  getModelConfig: 'POST /models/get_model_config',
   addModel: 'POST /models/add_model',
   removeModel: 'POST /models/remove_model',
 
@@ -40,16 +47,6 @@ const api = {
   getProviders: 'POST /models/get_providers',
   addProvider: 'POST /models/add_provider',
   removeProvider: 'POST /models/remove_provider',
-
-  // getAdminModels: 'POST /models/get_admin_models',
-  // addAdminModel: 'POST /models/add_model',
-  // removeAdminModel: 'POST /models/remove_model',
-
-  // admin
-  getAdminModels: 'POST /admin/models/get_models',
-  addAdminModel: 'POST /admin/models/add_model',
-  removeAdminModel: 'POST /admin/models/remove_model',
-
 
   addPlan: 'POST /plans/add_plan',
   getPlan: 'POST /plans/get_plan',
@@ -71,9 +68,19 @@ const api = {
   removeUserPrompt: 'POST /prompts/remove_prompt',
   getMonthlyQuota: 'POST /user/get_monthly_quota',
   getInviteCode: 'GET /user/invite_code',
+  getSiteConfig: 'GET /site/config',
+
+  // Enabled tool list per doc type (admin-managed tool configs)
+  getTools: 'POST /tools/get_tools',
+  getToolsDetail: 'POST /tools/get_tools_detail',
+
   addSkill: 'POST /user/add_skill',
   getSkills: 'POST /user/get_skills',
   removeSkill: 'POST /user/remove_skill',
+  publishSkill: 'POST /skill/publish_skill',
+  getStoreSkills: 'POST /skill/get_store_skills',
+  installSkill: 'POST /skill/install_skill',
+  uninstallSkill: 'POST /skill/uninstall_skill',
 
   sendSms: 'POST /auth/sms/send',
   verifySms: 'POST /auth/sms/verify',
@@ -95,13 +102,6 @@ const api = {
   addMemory: 'POST /user/add_memory',
   getMemories: 'POST /user/get_memories',
   removeMemory: 'POST /user/remove_memory',
-
-  sallyFileList: 'POST /sally-file/list',
-  sallyFileRead: 'POST /sally-file/read',
-  sallyFileWrite: 'POST /sally-file/write',
-  sallyFileDelete: 'POST /sally-file/delete',
-  sallyFileMkdir: 'POST /sally-file/mkdir',
-  sallyFileExists: 'POST /sally-file/exists',
 
   // Session history APIs
   saveSession: 'POST /history/save_session',
@@ -134,8 +134,21 @@ const api = {
   wikiProcessedFiles: 'POST /wiki/processed-files',
   wikiResolveLink: 'POST /wiki/resolve-link',
 
+  sallyFileList: 'POST /sally-file/list',
+  sallyFileRead: 'POST /sally-file/read',
+  sallyFileWrite: 'POST /sally-file/write',
+  sallyFileDelete: 'POST /sally-file/delete',
+  sallyFileMkdir: 'POST /sally-file/mkdir',
+  sallyFileExists: 'POST /sally-file/exists',
+
+
   skillhubSearch: 'POST /skillhub/search',
   skillhubInstall: 'STREAMLINE /skillhub/install',
+
+  // admin
+  getAdminModels: 'POST /admin/models/get_models',
+  addAdminModel: 'POST /admin/models/add_model',
+  removeAdminModel: 'POST /admin/models/remove_model',
 };
 
 export default api;

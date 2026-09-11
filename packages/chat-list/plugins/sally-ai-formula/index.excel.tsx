@@ -3,7 +3,7 @@ import { IChatMessage } from "chat-list/types/message";
 import instruction from './promps/instruction.excel.md';
 import React from "react";
 import i18n from 'chat-list/locales/i18n';
-import sallyPng from 'chat-list/assets/img/sally-32.png';
+import sallyPng from 'chat-list/assets/img/sally.png';
 import ContextSheet from "chat-list/components/context-sheet";
 import { ISheetInfo } from "chat-list/types/api/sheet";
 

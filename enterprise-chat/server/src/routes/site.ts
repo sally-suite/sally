@@ -26,15 +26,29 @@ const PUBLIC_CONFIG_KEYS = [
   'allow_model_config',
   'contact_email',
   'contact_url',
+  // Brand primary color (#RRGGBB) configured by the admin; '' → client keeps
+  // its built-in default theme color.
+  'primary_color',
+  // Outlook add-in MSAL public-client settings. The client id is NOT a secret
+  // (it is embedded in the plugin bundle anyway); it is exposed so the Outlook
+  // add-in can initialize MSAL with an enterprise-registered Azure app without
+  // rebuilding the plugin.
+  'outlook_graph_client_id',
+  'outlook_graph_authority',
 ];
 
 const DEFAULTS: Record<string, string> = {
   site_name: 'Sally Enterprise',
   site_logo: '',
+  primary_color: '',
   supported_languages: '',
   enable_regist: 'true',
   allow_model_select: 'true',
   allow_model_config: 'true',
+  // Matches the client id historically hardcoded in
+  // outlook-chat/src/_share/add-on/outlook-auth.ts.
+  outlook_graph_client_id: 'd421ac7a-557d-40cd-b03f-72e4d3b05b3e',
+  outlook_graph_authority: 'https://login.microsoftonline.com/common',
 };
 
 /**
@@ -169,6 +183,15 @@ export async function siteRoutes(fastify: FastifyInstance) {
           // absent or blank → empty string so the UI hides the entry.
           contact_email: (map.contact_email || '').trim(),
           contact_url: (map.contact_url || '').trim(),
+          // Brand primary color. Only well-formed #RRGGBB values are exposed;
+          // anything else (absent / blank / malformed) falls back to '' which
+          // the client interprets as "keep the built-in default theme".
+          primary_color: /^#[0-9a-fA-F]{6}$/.test((map.primary_color || '').trim())
+            ? (map.primary_color || '').trim().toLowerCase()
+            : DEFAULTS.primary_color,
+          // Outlook add-in MSAL settings (see PUBLIC_CONFIG_KEYS above).
+          outlook_graph_client_id: (map.outlook_graph_client_id || DEFAULTS.outlook_graph_client_id).trim(),
+          outlook_graph_authority: (map.outlook_graph_authority || DEFAULTS.outlook_graph_authority).trim(),
         },
         message: '',
       };

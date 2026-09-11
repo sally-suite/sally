@@ -7,6 +7,7 @@ import {
   createUserWithPassword,
 } from '../service/local-auth';
 import { ENABLE_REGIST, ENABLE_PLUGIN_SSO, PLUGIN_SSO_SECRET } from '../constants/site';
+import { recordAudit } from '../service/audit-log';
 
 // Register routes are exposed at BOTH /auth/* (SPA-facing, public) and
 // /api/auth/* (public). See app.ts and routes/index.ts.
@@ -36,27 +37,48 @@ export async function authRoutes(fastify: FastifyInstance) {
 
     const user = await findUserByEmail(email);
     if (!user || !(await verifyPassword(password, user.passwordHash))) {
+      // 审计：登录失败（管理员登录失败也在此记录）
+      await recordAudit({
+        email: email || 'unknown',
+        path: '/api/auth/login_failed',
+        method: 'POST',
+        body: { email },
+        ip: (request.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || request.ip,
+        userAgent: request.headers['user-agent'] as string,
+        status: 401,
+        success: false,
+      });
       return reply.code(401).send({
         code: 401,
         message: 'Invalid email or password',
       });
     }
 
-    // Admin-only backend: non-admin accounts cannot log in to the admin SPA.
-    if (!user.isAdmin) {
-      return reply.code(403).send({
-        code: 403,
-        message: '非管理员账号无法登录管理后台',
-      });
-    }
-
+    // Note: this endpoint is shared by the user-facing SPA and the admin SPA.
+    // Non-admin users are allowed to log in here (the admin SPA checks
+    // payload.isAdmin client-side, and /api/admin/* routes enforce
+    // isAdmin server-side via the adminRoutes preHandler).
     const token = reply.signToken({
       email: user.email,
       userId: user.id,
       version: 'basic',
-      isAdmin: true,
+      isAdmin: !!user.isAdmin,
     });
     await setAuthCookie(reply, token);
+
+    // 审计：仅管理员登录成功记录（普通用户登录量太大，不属于管理员审计范围）
+    if (user.isAdmin) {
+      await recordAudit({
+        email: user.email,
+        path: '/api/auth/login',
+        method: 'POST',
+        body: { email: user.email },
+        ip: (request.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || request.ip,
+        userAgent: request.headers['user-agent'] as string,
+        status: 200,
+        success: true,
+      });
+    }
 
     return {
       code: 0,

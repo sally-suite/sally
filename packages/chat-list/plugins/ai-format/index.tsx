@@ -7,7 +7,7 @@ import description from './prompts/description.md';
 
 import React from 'react';
 import i18n from 'chat-list/locales/i18n';
-import imagePng from 'chat-list/assets/img/format-32.png';
+import imagePng from 'chat-list/assets/img/format.png';
 import AIFormat from 'chat-list/components/ai-format';
 
 export class AIFormatPlugin extends ChatPluginBase implements IChatPlugin {

@@ -265,7 +265,9 @@ export async function onlyofficeAddinRoutes(fastify: FastifyInstance) {
           message: `Invalid domain: ${domain}`,
         });
       }
-      serverUrl = parsed.origin.replace(/\/+$/, '');
+      // Keep the URL path (e.g. https://host/sally-ai) — `origin` alone
+      // would drop any base-path suffix the deployment lives under.
+      serverUrl = (parsed.origin + parsed.pathname).replace(/\/+$/, '');
     } else {
       // No domain given: derive it from the current request, honoring the
       // proxy-forwarded protocol so reverse-proxied https deployments do not

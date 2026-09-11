@@ -36,11 +36,23 @@ import type {
   UserPromptRow,
   ToolPage,
   ToolRow,
+  AuditLogPage,
+  AuditLogOptions,
+  AuditLogFilter,
 } from '../types';
 
+// ── Audit Logs（操作审计日志）──────────────────────────
+export function fetchAuditLogs(filter: AuditLogFilter = {}) {
+  return request<AuditLogPage>('/api/admin/audit-logs/list', { method: 'POST', body: filter });
+}
+
+export function fetchAuditLogOptions() {
+  return request<AuditLogOptions>('/api/admin/audit-logs/options', { method: 'POST', body: {} });
+}
+
 // ── Users ─────────────────────────────────────────────
-export function fetchUsers(keyword = '', offset = 0, limit = 20) {
-  return request<UserPage>('/api/admin/users', { method: 'POST', body: { keyword, offset, limit } });
+export function fetchUsers(keyword = '', offset = 0, limit = 20, role?: 'admin' | 'user') {
+  return request<UserPage>('/api/admin/users', { method: 'POST', body: { keyword, offset, limit, role } });
 }
 
 export function createUser(data: {
@@ -201,12 +213,22 @@ export function syncToolCatalog() {
 }
 
 // ── Usage ────────────────────────────────────────────
-export function fetchUsage(days = 30) {
-  return request<UsageStats>('/api/admin/usage', { method: 'POST', body: { days } });
+export function fetchUsage(days = 30, email?: string) {
+  return request<UsageStats>('/api/admin/usage', {
+    method: 'POST',
+    body: { days, ...(email ? { email } : {}) },
+  });
 }
 
-export function fetchUsageLogs(offset = 0, limit = 50) {
-  return request<UsageLogPage>('/api/admin/usage/logs', { method: 'POST', body: { offset, limit } });
+export function fetchUsageLogs(offset = 0, limit = 50, email?: string) {
+  return request<UsageLogPage>('/api/admin/usage/logs', {
+    method: 'POST',
+    body: { offset, limit, ...(email ? { email } : {}) },
+  });
+}
+
+export function fetchUsageUsers() {
+  return request<{ list: string[] }>('/api/admin/usage/users', { method: 'POST', body: {} });
 }
 
 // ── Session Logs ─────────────────────────────────────
@@ -262,7 +284,7 @@ export interface AgentFormPayload {
 
 export function fetchAgents(
   keyword = '',
-  status: AgentListingStatus = '',
+  status: AgentListingStatus | 'unlisted' = '',
   source = '',
   offset = 0,
   limit = 100

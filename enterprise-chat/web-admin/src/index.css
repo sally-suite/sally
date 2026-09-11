@@ -40,3 +40,17 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Admin-configured brand primary color (see src/lib/theme.ts). The --brand-*
+   variables are set inline on <html>; the .theme-primary class maps them onto
+   the shadcn color tokens. Higher specificity than the :root block above. */
+.theme-primary {
+  --primary: var(--brand-primary);
+  --primary-foreground: var(--brand-primary-foreground);
+  --ring: var(--brand-ring);
+}
+
+.dark.theme-primary {
+  --primary: var(--brand-primary-dark);
+  --ring: var(--brand-ring-dark);
+}

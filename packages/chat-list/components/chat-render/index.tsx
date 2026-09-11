@@ -106,6 +106,9 @@ const App = (props: IChatListProps) => {
           copyContentBtn={role === 'assistant'}
           className="bubble text"
           mathRender={(platform == 'google' || docType == 'slide') ? 'mathjax' : 'katex'}
+          onFlowAction={(action, data) => {
+            sendMsg?.(buildChatMessage(action, 'text', 'user'));
+          }}
         >
           {(content || text) + ''}
         </ReactMarkdown>

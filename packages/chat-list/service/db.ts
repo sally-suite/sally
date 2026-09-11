@@ -15,6 +15,7 @@ export interface Session {
     images: any;
     tasks?: any[];
     projectId?: number;
+    docType?: string;
     docId?: string;
     docName?: string;
     pinned?: boolean;

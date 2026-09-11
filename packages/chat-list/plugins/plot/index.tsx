@@ -8,7 +8,7 @@ import PythonRender from 'chat-list/components/render-python';
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
 import { initEnv, prepareFolder } from "chat-list/tools/sheet/python/util";
-import avatarPng from 'chat-list/assets/img/plot-32.png';
+import avatarPng from 'chat-list/assets/img/plot.png';
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 import ContextSheet from "chat-list/components/context-sheet";
 import { ISheetInfo } from "chat-list/types/api/sheet";

@@ -9,7 +9,7 @@ import { getSheetInfo } from "chat-list/service/sheet";
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
 import { initEnv } from "chat-list/tools/sheet/python/util";
-import avatarPng from 'chat-list/assets/img/python-32.png';
+import avatarPng from 'chat-list/assets/img/python.png';
 
 /**
  * Code generation and run it in Google Apps Script

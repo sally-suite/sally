@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import {
   Plus,
   RefreshCw,
@@ -70,6 +71,7 @@ interface ModelForm {
 }
 
 export default function Models() {
+  const { t } = useTranslation('models');
   // Providers (left sidebar)
   const [providers, setProviders] = useState<ProviderRow[]>([]);
   const [selectedProviderId, setSelectedProviderId] = useState<string>('');
@@ -124,7 +126,7 @@ export default function Models() {
       setProviders(list);
       setSelectedProviderId((prev) => prev || list[0]?.id || '');
     } catch (e: any) {
-      toast.error(e.message || '加载 Provider 列表失败');
+      toast.error(e.message || t('loadProvidersFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -149,7 +151,7 @@ export default function Models() {
         }))
       );
     } catch (e: any) {
-      toast.error(e.message || '加载已配置模型失败');
+      toast.error(e.message || t('loadConfiguredFailed'));
     }
   }, []);
 
@@ -167,7 +169,7 @@ export default function Models() {
       setModels(list);
       setModelList(list);
     } catch (e: any) {
-      toast.error(e.message || '加载模型列表失败');
+      toast.error(e.message || t('loadListFailed'));
     } finally {
       setIsLoadingModels(false);
     }
@@ -190,7 +192,7 @@ export default function Models() {
 
   const handleAddProvider = async () => {
     if (!newProvider.provider || !newProvider.baseUrl || !newProvider.apiKey) {
-      toast.error('请确保所有字段都已填写');
+      toast.error(t('fillAllFields'));
       return;
     }
     try {
@@ -211,9 +213,9 @@ export default function Models() {
         setSelectedProviderId(added.id);
         setApiKey(added.apiKey || '');
       }
-      toast.success('Provider 添加成功');
+      toast.success(t('providerAdded'));
     } catch (e: any) {
-      toast.error(e.message || '添加 Provider 失败');
+      toast.error(e.message || t('addProviderFailed'));
     } finally {
       setIsAddingProvider(false);
     }
@@ -228,10 +230,10 @@ export default function Models() {
         const remaining = providers.filter((p) => p.id !== id);
         setSelectedProviderId(remaining[0]?.id || 'all');
       }
-      toast.success('Provider 已删除');
+      toast.success(t('providerDeleted'));
       loadSelectedModels();
     } catch (e: any) {
-      toast.error(e.message || '删除 Provider 失败');
+      toast.error(e.message || t('deleteProviderFailed'));
     } finally {
       setDeletingId(null);
     }
@@ -267,7 +269,7 @@ export default function Models() {
         });
       }
     } catch (e: any) {
-      toast.error(e.message || '更新模型失败');
+      toast.error(e.message || t('updateModelFailed'));
       loadSelectedModels();
     }
   };
@@ -279,16 +281,16 @@ export default function Models() {
         prev.filter((m) => !(m.providerId === model.providerId && m.id === model.id))
       );
       await removeModel({ provider: model.providerId, model: model.id });
-      toast.success('模型已删除');
+      toast.success(t('modelDeleted'));
     } catch (e: any) {
-      toast.error(e.message || '删除模型失败');
+      toast.error(e.message || t('deleteModelFailed'));
       loadSelectedModels();
     }
   };
 
   const handleAddModel = async () => {
     if (!newModel.name || !newModel.baseUrl || !newModel.apiKey) {
-      toast.error('请确保所有字段都已填写');
+      toast.error(t('fillAllFields'));
       return;
     }
     try {
@@ -302,9 +304,9 @@ export default function Models() {
       setNewModel({ name: '', baseUrl: '', apiKey: '' });
       setAddModelOpen(false);
       await loadSelectedModels();
-      toast.success('模型添加成功');
+      toast.success(t('modelAdded'));
     } catch (e: any) {
-      toast.error(e.message || '添加模型失败');
+      toast.error(e.message || t('addModelFailed'));
     } finally {
       setIsAddingModel(false);
     }
@@ -324,7 +326,7 @@ export default function Models() {
       setProviders((prev) => prev.map((p) => (p.id === updated.id ? { ...p, apiKey: value } : p)));
       loadModels();
     } catch (err: any) {
-      toast.error(err.message || '保存 API Key 失败');
+      toast.error(err.message || t('saveKeyFailed'));
     }
   };
 
@@ -352,7 +354,7 @@ export default function Models() {
     return (
       <div className="flex h-full items-center justify-center gap-2 text-muted-foreground">
         <Loader2 className="h-6 w-6 animate-spin" />
-        <span>加载中...</span>
+        <span>{t('loading')}</span>
       </div>
     );
   }
@@ -362,7 +364,7 @@ export default function Models() {
       <div className="flex  h-[calc(100vh-3.5rem)] items-center justify-center">
         <div className="flex items-center gap-2 text-muted-foreground">
           <Loader2 className="h-6 w-6 animate-spin" />
-          <span>加载中...</span>
+          <span>{t('loading')}</span>
         </div>
       </div>
     );
@@ -374,16 +376,16 @@ export default function Models() {
         {/* Left Sidebar - Providers */}
         <div className="flex w-72 flex-col border-r bg-muted/30 p-0">
           <div className="flex shrink-0 items-center justify-between px-4 py-2">
-            <h2 className="px-2 text-lg font-semibold">Providers</h2>
+            <h2 className="px-2 text-lg font-semibold">{t('providers')}</h2>
             <Button size="sm" variant="outline" onClick={() => setAddProviderOpen(true)}>
-              <Plus className="h-4 w-4" /> 新增
+              <Plus className="h-4 w-4" /> {t('newBtn')}
             </Button>
           </div>
           <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2">
             {providers.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 text-center text-muted-foreground">
                 <Settings className="mb-2 h-8 w-8" />
-                <p className="text-sm">暂无 Provider</p>
+                <p className="text-sm">{t('noProviders')}</p>
               </div>
             ) : (
               providers.map((provider) => (
@@ -398,7 +400,7 @@ export default function Models() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{provider.name}</p>
                     <p className="truncate text-xs text-muted-foreground">
-                      {provider.baseUrl || '未配置'}
+                      {provider.baseUrl || t('notConfigured')}
                     </p>
                   </div>
                   {provider.id !== 'all' && (
@@ -420,15 +422,15 @@ export default function Models() {
                       </AlertDialogTrigger>
                       <AlertDialogContent onClick={(e) => e.stopPropagation()}>
                         <AlertDialogHeader>
-                          <AlertDialogTitle>确认删除该 Provider？</AlertDialogTitle>
+                          <AlertDialogTitle>{t('deleteProviderTitle')}</AlertDialogTitle>
                           <AlertDialogDescription>
-                            该操作不可撤销，Provider 下的模型配置也会被删除。
+                            {t('deleteProviderDesc')}
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                          <AlertDialogCancel>取消</AlertDialogCancel>
+                          <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
                           <AlertDialogAction onClick={() => handleDeleteProvider(provider.id)}>
-                            删除
+                            {t('delete')}
                           </AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>
@@ -446,8 +448,8 @@ export default function Models() {
           {!selectedProvider && (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <Server className="mb-4 h-12 w-12 text-muted-foreground" />
-              <h3 className="mb-2 text-lg font-medium">请选择 Provider</h3>
-              <p className="text-muted-foreground">从左侧选择一个 Provider 来查看和管理其模型。</p>
+              <h3 className="mb-2 text-lg font-medium">{t('selectProvider')}</h3>
+              <p className="text-muted-foreground">{t('selectProviderDesc')}</p>
             </div>
           )}
 
@@ -455,9 +457,9 @@ export default function Models() {
           {selectedProvider && selectedProvider.id === 'all' && (
             <div className="flex h-full flex-col">
               <div className="mb-4 flex shrink-0 items-center justify-between">
-                <h1 className="text-lg font-bold">全部已配置模型</h1>
+                <h1 className="text-lg font-bold">{t('allConfigured')}</h1>
                 <Button size="sm" variant="outline" onClick={() => setAddModelOpen(true)}>
-                  <Plus className="h-4 w-4" /> 新增模型
+                  <Plus className="h-4 w-4" /> {t('addModel')}
                 </Button>
               </div>
               {
@@ -491,8 +493,8 @@ export default function Models() {
               {selectedModels.length === 0 && (
                 <div className="m-auto flex flex-col items-center justify-center text-center">
                   <Settings className="mb-4 h-12 w-12 text-muted-foreground" />
-                  <h3 className="mb-2 text-lg font-medium">暂无已配置模型</h3>
-                  <p className="text-muted-foreground">选择一个 Provider 来添加模型，或直接新增自定义模型。</p>
+                  <h3 className="mb-2 text-lg font-medium">{t('noConfigured')}</h3>
+                  <p className="text-muted-foreground">{t('noConfiguredDesc')}</p>
                 </div>
               )}
             </div>
@@ -502,7 +504,7 @@ export default function Models() {
           {/* Per-provider available models */}
           {selectedProvider && selectedProvider.id !== 'all' && (
             <div className="flex h-full flex-col">
-              <h1 className="mb-4 shrink-0 text-lg font-bold">{selectedProvider.name} 模型</h1>
+              <h1 className="mb-4 shrink-0 text-lg font-bold">{t('providerModels', { name: selectedProvider.name })}</h1>
 
               <div className="mb-4 grid shrink-0 grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="space-y-2">
@@ -538,12 +540,12 @@ export default function Models() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="model-search">搜索模型</Label>
+                  <Label htmlFor="model-search">{t('searchModel')}</Label>
                   <div className="relative">
                     <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="model-search"
-                      placeholder="搜索模型..."
+                      placeholder={t('searchModelPh')}
                       value={searchQuery}
                       onChange={onSearchQueryChange}
                       className="pl-8"
@@ -569,7 +571,7 @@ export default function Models() {
               {isLoadingModels && (
                 <div className="flex h-20 shrink-0 items-center justify-center gap-2 text-muted-foreground">
                   <Loader2 className="h-6 w-6 animate-spin" />
-                  <span>加载中...</span>
+                  <span>{t('loading')}</span>
                 </div>
               )}
 
@@ -593,8 +595,8 @@ export default function Models() {
               {!isLoadingModels && models.length === 0 && (
                 <div className="m-auto flex flex-col items-center justify-center text-center">
                   <Settings className="mb-4 h-12 w-12 text-muted-foreground" />
-                  <h3 className="mb-2 text-lg font-medium">暂无可用模型</h3>
-                  <p className="text-muted-foreground">请确认已填写正确的 API Key 并刷新模型列表。</p>
+                  <h3 className="mb-2 text-lg font-medium">{t('noModels')}</h3>
+                  <p className="text-muted-foreground">{t('noModelsDesc')}</p>
                 </div>
               )}
             </div>
@@ -608,21 +610,25 @@ export default function Models() {
       <Dialog open={addProviderOpen} onOpenChange={setAddProviderOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>新增 Provider</DialogTitle>
-            <DialogDescription>配置一个新的 AI 模型 Provider。</DialogDescription>
+            <DialogTitle>{t('addProviderTitle')}</DialogTitle>
+            <DialogDescription>{t('addProviderDesc')}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="provider">Provider 名称</Label>
+              <Label htmlFor="provider">
+                {t('providerName')} <span className="text-destructive">*</span>
+              </Label>
               <Input
                 id="provider"
                 value={newProvider.provider}
                 onChange={(e) => setNewProvider({ ...newProvider, provider: e.target.value })}
-                placeholder="例如 openai"
+                placeholder={t('providerNamePh')}
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="provider-baseUrl">Base URL</Label>
+              <Label htmlFor="provider-baseUrl">
+                Base URL <span className="text-destructive">*</span>
+              </Label>
               <Input
                 id="provider-baseUrl"
                 value={newProvider.baseUrl}
@@ -631,7 +637,9 @@ export default function Models() {
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="provider-apiKey">API Key</Label>
+              <Label htmlFor="provider-apiKey">
+                API Key <span className="text-destructive">*</span>
+              </Label>
               <Input
                 id="provider-apiKey"
                 type="password"
@@ -643,11 +651,11 @@ export default function Models() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setAddProviderOpen(false)} disabled={isAddingProvider}>
-              取消
+              {t('cancel')}
             </Button>
             <Button onClick={handleAddProvider} disabled={isAddingProvider}>
               {isAddingProvider && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {isAddingProvider ? '添加中...' : '添加'}
+              {isAddingProvider ? t('adding') : t('add')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -657,21 +665,25 @@ export default function Models() {
       <Dialog open={addModelOpen} onOpenChange={setAddModelOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>新增模型</DialogTitle>
-            <DialogDescription>添加一个自定义模型。</DialogDescription>
+            <DialogTitle>{t('addModelTitle')}</DialogTitle>
+            <DialogDescription>{t('addModelDesc')}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="model-name">模型名称</Label>
+              <Label htmlFor="model-name">
+                {t('modelName')} <span className="text-destructive">*</span>
+              </Label>
               <Input
                 id="model-name"
                 value={newModel.name}
                 onChange={(e) => setNewModel({ ...newModel, name: e.target.value })}
-                placeholder="例如 gpt-4o"
+                placeholder={t('modelNamePh')}
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="model-baseUrl">Base URL</Label>
+              <Label htmlFor="model-baseUrl">
+                Base URL <span className="text-destructive">*</span>
+              </Label>
               <Input
                 id="model-baseUrl"
                 value={newModel.baseUrl}
@@ -680,7 +692,9 @@ export default function Models() {
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="model-apiKey">API Key</Label>
+              <Label htmlFor="model-apiKey">
+                API Key <span className="text-destructive">*</span>
+              </Label>
               <Input
                 id="model-apiKey"
                 type="password"
@@ -692,11 +706,11 @@ export default function Models() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setAddModelOpen(false)} disabled={isAddingModel}>
-              取消
+              {t('cancel')}
             </Button>
             <Button onClick={handleAddModel} disabled={isAddingModel}>
               {isAddingModel && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {isAddingModel ? '添加中...' : '添加'}
+              {isAddingModel ? t('adding') : t('add')}
             </Button>
           </DialogFooter>
         </DialogContent>

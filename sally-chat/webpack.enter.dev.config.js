@@ -177,11 +177,11 @@ module.exports = {
   resolve: {
     mainFields: ['main', 'module'],
     extensions: [
+      ...MockArray,
       '.enter.tsx',
       '.enter.ts',
       '.desk.tsx',
       '.desk.ts',
-      ...MockArray,
       ...ExtArray,
       '.tsx',
       '.ts',

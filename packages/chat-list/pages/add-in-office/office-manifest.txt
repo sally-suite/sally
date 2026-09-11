@@ -7,13 +7,13 @@
   <Version>1.16.0.0</Version>
   <ProviderName>Shenzhen Shitu Management Consulting Co., Ltd</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
-  <DisplayName DefaultValue="Sally Suite" />
-  <Description DefaultValue="Sally Suite is an artificial intelligence assistant." />
-  <IconUrl DefaultValue="{hostname}/office-chat/assets/logo-32.png" />
-  <HighResolutionIconUrl DefaultValue="{hostname}/office-chat/assets/logo-64.png" />
-  <SupportUrl DefaultValue="https://www.sally.bot/#contact" />
+  <DisplayName DefaultValue="{site_name}" />
+  <Description DefaultValue="{site_name} is an artificial intelligence assistant." />
+  <IconUrl DefaultValue="{hostname}/logo.png" />
+  <HighResolutionIconUrl DefaultValue="{hostname}/logo.png" />
+  <SupportUrl DefaultValue="{hostname}" />
   <AppDomains>
-    <AppDomain>https://www.sally.bot</AppDomain>
+    <AppDomain>{hostname}</AppDomain>
   </AppDomains>
   <Hosts>
     <Host Name="Workbook" />
@@ -792,9 +792,9 @@
     </Hosts>
     <Resources>
       <bt:Images>
-        <bt:Image id="Icon.16x16" DefaultValue="{hostname}/office-chat/assets/logo-16.png" />
-        <bt:Image id="Icon.32x32" DefaultValue="{hostname}/office-chat/assets/logo-32.png" />
-        <bt:Image id="Icon.80x80" DefaultValue="{hostname}/office-chat/assets/logo-80.png" />
+        <bt:Image id="Icon.16x16" DefaultValue="{hostname}/logo.png" />
+        <bt:Image id="Icon.32x32" DefaultValue="{hostname}/logo.png" />
+        <bt:Image id="Icon.80x80" DefaultValue="{hostname}/logo.png" />
         <bt:Image id="shorten-16" DefaultValue="{hostname}/office-chat/assets/icons/shorten-16.png" />
         <bt:Image id="shorten-32" DefaultValue="{hostname}/office-chat/assets/icons/shorten-32.png" />
         <bt:Image id="shorten-80" DefaultValue="{hostname}/office-chat/assets/icons/shorten-80.png" />
@@ -925,9 +925,9 @@
         <bt:Url id="Functions.Metadata.Url"
           DefaultValue="{hostname}/office-chat/functions/functions.json" />
         <bt:Url id="Functions.LearnMore.Url"
-          DefaultValue="https://www.sally.bot/guide/custom-functions" />
+          DefaultValue="{hostname}" />
         <bt:Url id="Functions.Page.Url" DefaultValue="{hostname}/office-chat/functions/index.html" />
-        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://www.sally.bot" />
+        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="{hostname}" />
         <bt:Url id="SheetChat.Url"
           DefaultValue="{hostname}/office-chat/sheet-chat/index.html?agent=sally" />
         <bt:Url id="Python.Url"
@@ -978,18 +978,18 @@
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="Functions.Namespace" DefaultValue="SL" />
-        <bt:String id="GetStarted.Title" DefaultValue="Get started with your Sally Suite!">
-          <bt:Override Locale="zh-cn" Value="开始使用您的Sally Office套件！" />
-          <bt:Override Locale="ja-jp" Value="Sally Officeスイートを始めましょう！" />
-          <bt:Override Locale="es-es" Value="Comience con su Sally Suite!" />
-          <bt:Override Locale="fr-fr" Value="Commencez avec votre Sally Suite !" />
-          <bt:Override Locale="ru-ru" Value="Начните работу с Sally Suite!" />
-          <bt:Override Locale="ko-kr" Value="Sally Suite를 시작하세요!" />
-          <bt:Override Locale="vi-vn" Value="Bắt đầu với Sally Suite của bạn!" />
-          <bt:Override Locale="de-de" Value="Starten Sie mit Ihrer Sally Suite!" />
-          <bt:Override Locale="ar-sa" Value="ابدأ مع Sally Suite الخاصة بك!" />
+        <bt:String id="GetStarted.Title" DefaultValue="Get started with your {site_name}!">
+          <bt:Override Locale="zh-cn" Value="开始使用您的{site_name}套件！" />
+          <bt:Override Locale="ja-jp" Value="{site_name} Officeスイートを始めましょう！" />
+          <bt:Override Locale="es-es" Value="Comience con su {site_name}!" />
+          <bt:Override Locale="fr-fr" Value="Commencez avec votre {site_name} !" />
+          <bt:Override Locale="ru-ru" Value="Начните работу с {site_name}!" />
+          <bt:Override Locale="ko-kr" Value="{site_name}를 시작하세요!" />
+          <bt:Override Locale="vi-vn" Value="Bắt đầu với {site_name} của bạn!" />
+          <bt:Override Locale="de-de" Value="Starten Sie mit Ihrer {site_name}!" />
+          <bt:Override Locale="ar-sa" Value="ابدأ مع {site_name} الخاصة بك!" />
         </bt:String>
-        <bt:String id="SallySuiteGroup" DefaultValue="Sally Suite" />
+        <bt:String id="SallySuiteGroup" DefaultValue="{site_name}" />
         <bt:String id="OtherAgentsGroup" DefaultValue="Other Agents">
           <bt:Override Locale="zh-cn" Value="其他助手" />
           <bt:Override Locale="ja-jp" Value="その他のアシスタント" />
@@ -1082,8 +1082,8 @@
           <bt:Override Locale="de-de" Value="Hilfe" />
           <bt:Override Locale="ar-sa" Value="مساعدة" />
         </bt:String>
-        <bt:String id="SheetChatButton.Label" DefaultValue="Sally">
-          <bt:Override Locale="zh-cn" Value="Sally" />
+        <bt:String id="SheetChatButton.Label" DefaultValue="{site_name}">
+          <bt:Override Locale="zh-cn" Value="{site_name}" />
         </bt:String>
         <bt:String id="DataAnalysis.Label" DefaultValue="Data Analysis">
           <bt:Override Locale="zh-cn" Value="数据分析" />
@@ -1180,11 +1180,11 @@
           <bt:Override Locale="de-de" Value="Word-Assistent" />
           <bt:Override Locale="ar-sa" Value="مساعد Word" />
         </bt:String>
-        <bt:String id="WordChatButton.Label" DefaultValue="Sally">
-          <bt:Override Locale="zh-cn" Value="Sally" />
+        <bt:String id="WordChatButton.Label" DefaultValue="{site_name}">
+          <bt:Override Locale="zh-cn" Value="{site_name}" />
         </bt:String>
-        <bt:String id="PPTChatButton.Label" DefaultValue="Sally">
-          <bt:Override Locale="zh-cn" Value="Sally" />
+        <bt:String id="PPTChatButton.Label" DefaultValue="{site_name}">
+          <bt:Override Locale="zh-cn" Value="{site_name}" />
         </bt:String>
         <bt:String id="ShorterButton.Label" DefaultValue="Make shorter">
           <bt:Override Locale="zh-cn" Value="缩写" />
@@ -1198,7 +1198,7 @@
           <bt:Override Locale="ar-sa" Value="اختصار" />
         </bt:String>
 
-        <bt:String id="SallySuiteButton.Label" DefaultValue="Sally" />
+        <bt:String id="SallySuiteButton.Label" DefaultValue="{site_name}" />
         <bt:String id="Writing.Makelonger.Label" DefaultValue="Expand">
           <bt:Override Locale="zh-cn" Value="扩写" />
           <bt:Override Locale="ja-jp" Value="拡張する" />
@@ -1502,12 +1502,12 @@
       </bt:ShortStrings>
       <bt:LongStrings>
         <bt:String id="GetStarted.Description"
-          DefaultValue="Your Sally Suite add-in loaded succesfully. Go to the Sally tab and click the 'Sally' button to get started.">
+          DefaultValue="Your {site_name} add-in loaded succesfully. Go to the {site_name} tab and click the '{site_name}' button to get started.">
           <bt:Override Locale="zh-cn"
-            Value="您的 Sally Office 套件加载项已成功加载。转到 Sally 选项卡并点击'Sally'按钮开始使用。" />
+            Value="您的 {site_name} 套件加载项已成功加载" />
         </bt:String>
-        <bt:String id="LaunchButton.Tooltip" DefaultValue="Click to Launch Sally">
-          <bt:Override Locale="zh-cn" Value="点击启动 Sally 助手" />
+        <bt:String id="LaunchButton.Tooltip" DefaultValue="Click to Launch {site_name}">
+          <bt:Override Locale="zh-cn" Value="点击启动 {site_name} 助手" />
         </bt:String>
         <bt:String id="Word.Paper.Tooltip" DefaultValue="Click to Show PaperWise">
           <bt:Override Locale="zh-cn" Value="点击显示论文助手" />

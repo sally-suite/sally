@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { Check, ImagePlus, Trash2 } from 'lucide-react';
 import {
   Card,
@@ -22,6 +23,7 @@ import {
   FormLabel,
 } from '@/components/ui/form';
 import { getConfig, saveConfig } from '@/api/admin';
+import { applyPrimaryColor, PRESET_PRIMARY_COLORS } from '@/lib/theme';
 
 // Languages supported by the product (see packages/chat-list/locales).
 const LANGUAGES: { code: string; label: string }[] = [
@@ -49,11 +51,17 @@ const configSchema = z.object({
   allow_model_config: z.boolean().default(true),
   contact_email: z.string().default(''),
   contact_url: z.string().default(''),
+  // Brand primary color (#RRGGBB); '' → keep the built-in default theme.
+  primary_color: z
+    .string()
+    .regex(/^$|^#[0-9a-fA-F]{6}$/, 'Invalid color')
+    .default(''),
 });
 
 type ConfigValues = z.infer<typeof configSchema>;
 
 export default function Config() {
+  const { t } = useTranslation('config');
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -70,13 +78,14 @@ export default function Config() {
       allow_model_config: true,
       contact_email: '',
       contact_url: '',
+      primary_color: '',
     },
   });
 
   useEffect(() => {
     (async () => {
       try {
-        const [site, domain, regist, logo, dark, langs, modelSelect, modelConfig, contactEmail, contactUrl] = await Promise.all([
+        const [site, domain, regist, logo, dark, langs, modelSelect, modelConfig, contactEmail, contactUrl, primaryColor] = await Promise.all([
           getConfig('site_name'),
           getConfig('domain_name'),
           getConfig('enable_regist'),
@@ -87,6 +96,7 @@ export default function Config() {
           getConfig('allow_model_config'),
           getConfig('contact_email'),
           getConfig('contact_url'),
+          getConfig('primary_color'),
         ]);
         form.reset({
           site_name: site?.value || '',
@@ -101,6 +111,9 @@ export default function Config() {
           allow_model_config: modelConfig?.value == null ? true : modelConfig.value !== 'false',
           contact_email: (contactEmail?.value || '').trim() === '' ? '' : (contactEmail?.value || '').trim(),
           contact_url: (contactUrl?.value || '').trim() === '' ? '' : (contactUrl?.value || '').trim(),
+          primary_color: /^#[0-9a-fA-F]{6}$/.test((primaryColor?.value || '').trim())
+            ? (primaryColor?.value || '').trim()
+            : '',
         });
       } catch (e: any) {
         toast.error(e.message);
@@ -138,7 +151,8 @@ export default function Config() {
       await saveConfig('allow_model_config', values.allow_model_config ? 'true' : 'false');
       await saveConfig('contact_email', values.contact_email.trim() || ' ');
       await saveConfig('contact_url', values.contact_url.trim() || ' ');
-      toast.success('配置已保存');
+      await saveConfig('primary_color', values.primary_color.trim() || ' ');
+      toast.success(t('saved'));
     } catch (e: any) {
       toast.error(e.message);
     } finally {
@@ -148,11 +162,11 @@ export default function Config() {
 
   return (
     <div className="max-w-5xl p-6">
-      <PageHeader title="站点配置" description="管理站点名称、Logo、主题、语言与注册策略" />
+      <PageHeader title={t('title')} description={t('desc')} />
       <Card>
         <CardContent className="pt-6">
           {loading ? (
-            <p className="text-sm text-muted-foreground">加载中...</p>
+            <p className="text-sm text-muted-foreground">{t('loading')}</p>
           ) : (
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -161,9 +175,9 @@ export default function Config() {
                   name="site_name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>站点名称</FormLabel>
+                      <FormLabel>{t('siteName')}</FormLabel>
                       <FormControl>
-                        <Input placeholder="Sally Enterprise" {...field} />
+                        <Input placeholder={t('siteNamePh')} {...field} />
                       </FormControl>
                     </FormItem>
                   )}
@@ -173,9 +187,9 @@ export default function Config() {
                   name="domain_name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>站点域名</FormLabel>
+                      <FormLabel>{t('domain')}</FormLabel>
                       <FormControl>
-                        <Input placeholder="http://chat.example.com" {...field} />
+                        <Input placeholder={t('domainPh')} {...field} />
                       </FormControl>
                     </FormItem>
                   )}
@@ -185,14 +199,14 @@ export default function Config() {
                   name="site_logo"
                   render={({ field }) => (
                     <FormItem className="lg:col-span-2">
-                      <FormLabel>站点 Logo</FormLabel>
+                      <FormLabel>{t('siteLogo')}</FormLabel>
                       <FormControl>
                         <div className="flex items-center gap-3">
                           <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
                             {field.value ? (
                               <img
                                 src={field.value}
-                                alt="站点 Logo"
+                                alt={t('siteLogo')}
                                 className="h-full w-full object-contain"
                               />
                             ) : (
@@ -211,7 +225,7 @@ export default function Config() {
                             variant="outline"
                             onClick={() => fileRef.current?.click()}
                           >
-                            上传图片 / SVG
+                            {t('uploadImage')}
                           </Button>
                           {field.value && (
                             <Button
@@ -220,9 +234,78 @@ export default function Config() {
                               onClick={() => field.onChange('')}
                             >
                               <Trash2 className="mr-1 h-4 w-4" />
-                              删除
+                              {t('common:delete')}
                             </Button>
                           )}
+                        </div>
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="primary_color"
+                  render={({ field }) => (
+                    <FormItem className="lg:col-span-2">
+                      <FormLabel>{t('themeColor')}</FormLabel>
+                      <p className="text-sm text-muted-foreground">{t('themeColorDesc')}</p>
+                      <FormControl>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {/* Preset brand colors; empty value = built-in default */}
+                          {PRESET_PRIMARY_COLORS.map((color) => (
+                            <button
+                              key={color}
+                              type="button"
+                              title={color}
+                              onClick={() => {
+                                field.onChange(color);
+                                applyPrimaryColor(color);
+                              }}
+                              className={cn(
+                                'h-8 w-8 rounded-full border-2 transition-transform hover:scale-110',
+                                field.value.toLowerCase() === color
+                                  ? 'border-foreground'
+                                  : 'border-transparent'
+                              )}
+                              style={{ backgroundColor: color }}
+                            />
+                          ))}
+                          {/* Built-in default (clears the override) */}
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              field.onChange('');
+                              applyPrimaryColor('');
+                            }}
+                          >
+                            {t('themeColorDefault')}
+                          </Button>
+                          {/* Custom color picker + hex input */}
+                          <input
+                            type="color"
+                            aria-label={t('themeColor')}
+                            value={field.value || '#22c55e'}
+                            onChange={(e) => {
+                              field.onChange(e.target.value);
+                              applyPrimaryColor(e.target.value);
+                            }}
+                            className="h-8 w-10 cursor-pointer rounded border bg-transparent p-0"
+                          />
+                          <Input
+                            className="w-32"
+                            placeholder="#22C55E"
+                            value={field.value}
+                            onChange={(e) => {
+                              field.onChange(e.target.value);
+                              if (/^#[0-9a-fA-F]{6}$/.test(e.target.value.trim())) {
+                                applyPrimaryColor(e.target.value.trim());
+                              } else if (e.target.value.trim() === '') {
+                                applyPrimaryColor('');
+                              }
+                            }}
+                          />
                         </div>
                       </FormControl>
                     </FormItem>
@@ -233,8 +316,8 @@ export default function Config() {
                   name="contact_email"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>联系邮箱</FormLabel>
-                      <p className="text-sm text-muted-foreground">用于"联系我们"，留空则不显示</p>
+                      <FormLabel>{t('contactEmail')}</FormLabel>
+                      <p className="text-sm text-muted-foreground">{t('contactEmailDesc')}</p>
                       <FormControl>
                         <Input type="email" placeholder="support@example.com" {...field} />
                       </FormControl>
@@ -246,8 +329,8 @@ export default function Config() {
                   name="contact_url"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>联系网址</FormLabel>
-                      <p className="text-sm text-muted-foreground">例如官网、工单系统或企业微信链接，留空则不显示</p>
+                      <FormLabel>{t('contactUrl')}</FormLabel>
+                      <p className="text-sm text-muted-foreground">{t('contactUrlDesc')}</p>
                       <FormControl>
                         <Input placeholder="https://example.com/contact" {...field} />
                       </FormControl>
@@ -259,8 +342,8 @@ export default function Config() {
                   name="supported_languages"
                   render={({ field }) => (
                     <FormItem className="lg:col-span-2">
-                      <FormLabel>支持的语言</FormLabel>
-                      <p className="text-sm text-muted-foreground">选择站点可切换显示的语言</p>
+                      <FormLabel>{t('supportedLanguages')}</FormLabel>
+                      <p className="text-sm text-muted-foreground">{t('supportedLanguagesDesc')}</p>
                       <FormControl>
                         <div className="flex flex-wrap gap-2">
                           {LANGUAGES.map((lang) => {
@@ -299,8 +382,8 @@ export default function Config() {
                   render={({ field }) => (
                     <FormItem className="flex items-center justify-between rounded-lg border p-3">
                       <div>
-                        <Label>深色模式</Label>
-                        <p className="text-sm text-muted-foreground">为站点启用深色主题</p>
+                        <Label>{t('darkMode')}</Label>
+                        <p className="text-sm text-muted-foreground">{t('darkModeDesc')}</p>
                       </div>
                       <FormControl>
                         <Switch checked={field.value} onCheckedChange={field.onChange} />
@@ -314,8 +397,8 @@ export default function Config() {
                   render={({ field }) => (
                     <FormItem className="flex items-center justify-between rounded-lg border p-3">
                       <div>
-                        <Label>开放用户注册</Label>
-                        <p className="text-sm text-muted-foreground">允许用户自助注册</p>
+                        <Label>{t('enableRegist')}</Label>
+                        <p className="text-sm text-muted-foreground">{t('enableRegistDesc')}</p>
                       </div>
                       <FormControl>
                         <Switch checked={field.value} onCheckedChange={field.onChange} />
@@ -329,8 +412,8 @@ export default function Config() {
                   render={({ field }) => (
                     <FormItem className="flex items-center justify-between rounded-lg border p-3">
                       <div>
-                        <Label>允许选择模型</Label>
-                        <p className="text-sm text-muted-foreground">允许用户切换/选择模型</p>
+                        <Label>{t('allowModelSelect')}</Label>
+                        <p className="text-sm text-muted-foreground">{t('allowModelSelectDesc')}</p>
                       </div>
                       <FormControl>
                         <Switch checked={field.value} onCheckedChange={field.onChange} />
@@ -344,8 +427,8 @@ export default function Config() {
                   render={({ field }) => (
                     <FormItem className="flex items-center justify-between rounded-lg border p-3">
                       <div>
-                        <Label>允许配置模型参数</Label>
-                        <p className="text-sm text-muted-foreground">允许用户调整温度、最大 Tokens、思考等参数</p>
+                        <Label>{t('allowModelConfig')}</Label>
+                        <p className="text-sm text-muted-foreground">{t('allowModelConfigDesc')}</p>
                       </div>
                       <FormControl>
                         <Switch checked={field.value} onCheckedChange={field.onChange} />
@@ -355,7 +438,7 @@ export default function Config() {
                 />
                 <div className="lg:col-span-2">
                   <Button type="submit" disabled={saving}>
-                    {saving ? '保存中...' : '保存配置'}
+                    {saving ? t('saving') : t('save')}
                   </Button>
                 </div>
               </form>

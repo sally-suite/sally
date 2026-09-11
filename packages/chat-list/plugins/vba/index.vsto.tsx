@@ -5,7 +5,7 @@ import instruction from './promps/instruction.md';
 // import { tools } from 'chat-list/tools/sheet/coder';
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
-import vbaPng from 'chat-list/assets/img/vba-32.png';
+import vbaPng from 'chat-list/assets/img/vba.png';
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 
 /**

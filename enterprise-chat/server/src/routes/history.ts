@@ -28,6 +28,7 @@ const toLightweight = (session: any) => {
     messages: input ? [{ content: input }] : [],
     tasks: safeJson(data.tasks),
     projectId: data.projectId,
+    docType: data.docType,
     docId: data.docId,
     docName: data.docName,
     pinned: data.pinned,
@@ -73,6 +74,7 @@ async function buildSessionDetail(session: any): Promise<any> {
     images: undefined,
     tasks: safeJson(data.tasks),
     projectId: data.projectId,
+    docType: data.docType,
     docId: data.docId,
     docName: data.docName,
     pinned: data.pinned,
@@ -109,6 +111,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
       images: sessionData.images || null,
       tasks: sessionData.tasks || [],
       projectId: sessionData.projectId !== undefined && sessionData.projectId !== null ? sessionData.projectId : null,
+      docType: sessionData.docType !== undefined ? sessionData.docType : (existing?.getDataValue('docType') ?? null),
       docId: sessionData.docId !== undefined ? sessionData.docId : (existing?.getDataValue('docId') ?? null),
       docName: sessionData.docName !== undefined ? sessionData.docName : (existing?.getDataValue('docName') ?? null),
       pinned: sessionData.pinned !== undefined ? sessionData.pinned : (existing?.getDataValue('pinned') || false),
@@ -160,11 +163,16 @@ export async function historyRoutes(fastify: FastifyInstance) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
 
-    const { offset = 0, limit = 20, projectId } = request.body as any;
+    const { offset = 0, limit = 20, projectId, docType } = request.body as any;
 
     const whereClause: any = { email };
     if (projectId !== undefined && projectId !== null) {
       whereClause.projectId = projectId;
+    }
+    if (docType) {
+      // Include legacy rows (docType = NULL) so sessions created before the
+      // docType column still show up.
+      whereClause.docType = { [Op.or]: [docType, null] };
     }
 
     const sessions = await Session.findAll({
@@ -189,11 +197,14 @@ export async function historyRoutes(fastify: FastifyInstance) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
 
-    const { offset = 0, limit = 20, projectId } = request.query as any;
+    const { offset = 0, limit = 20, projectId, docType } = request.query as any;
 
     const whereClause: any = { email };
     if (projectId !== undefined && projectId !== null) {
       whereClause.projectId = Number(projectId);
+    }
+    if (docType) {
+      whereClause.docType = { [Op.or]: [docType, null] };
     }
 
     const sessions = await Session.findAll({
@@ -216,11 +227,14 @@ export async function historyRoutes(fastify: FastifyInstance) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
 
-    const { keyword = '', field = 'input', projectId } = request.body as any;
+    const { keyword = '', field = 'input', projectId, docType } = request.body as any;
 
     const whereClause: any = { email };
     if (projectId !== undefined && projectId !== null) {
       whereClause.projectId = projectId;
+    }
+    if (docType) {
+      whereClause.docType = { [Op.or]: [docType, null] };
     }
 
     // SQLite uses LIKE for case-insensitive search
@@ -280,8 +294,15 @@ export async function historyRoutes(fastify: FastifyInstance) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
 
+    const { docType } = request.query as any;
+
+    const whereClause: any = { email };
+    if (docType) {
+      whereClause.docType = { [Op.or]: [docType, null] };
+    }
+
     const sessions = await Session.findAll({
-      where: { email },
+      where: whereClause,
       order: [['createdAt', 'DESC']],
     });
 
@@ -319,6 +340,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
       images: null,
       tasks: sessionData.tasks || [],
       projectId: sessionData.projectId !== undefined && sessionData.projectId !== null ? sessionData.projectId : null,
+      docType: sessionData.docType !== undefined ? sessionData.docType : (existing?.getDataValue('docType') ?? null),
       docId: sessionData.docId !== undefined ? sessionData.docId : (existing?.getDataValue('docId') ?? null),
       docName: sessionData.docName !== undefined ? sessionData.docName : (existing?.getDataValue('docName') ?? null),
       pinned: sessionData.pinned !== undefined ? sessionData.pinned : (existing?.getDataValue('pinned') || false),

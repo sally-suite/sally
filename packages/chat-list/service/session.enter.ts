@@ -18,13 +18,18 @@ export type { Session };
 
 // ── Session CRUD ────────────────────────────────────────────────
 
-export const initDB = async (_docType: string): Promise<void> => {
-    // No-op: backed by server API
+let currentDocType = '';
+
+export const initDB = async (docType: string): Promise<void> => {
+    // No-op: backed by server API. Enterprise sessions are partitioned by
+    // document type (doc / sheet / slide / ...) in the server's sessions table,
+    // so record the docType and attach it to every read / write below.
+    currentDocType = docType || '';
 };
 
 const saveSessionToDB = async (session: Session): Promise<void> => {
     try {
-        await api.syncSession(session);
+        await api.syncSession({ ...session, docType: session.docType || currentDocType });
         if (typeof window !== 'undefined') {
             window.dispatchEvent(
                 new CustomEvent('chat_history_changed', {
@@ -50,7 +55,7 @@ export const getSession = async (id: string): Promise<Session | undefined> => {
 
 export const getAllSessions = async (): Promise<Session[]> => {
     try {
-        return await api.getAllSessions() || [];
+        return await api.getAllSessions({ docType: currentDocType }) || [];
     } catch (e) {
         console.error('getAllSessions: failed', e);
     }
@@ -79,7 +84,7 @@ export const getSessionsPaginated = async (
     projectId?: number
 ): Promise<Session[]> => {
     try {
-        return await api.getSessions({ offset, limit, projectId }) || [];
+        return await api.getSessions({ offset, limit, projectId, docType: currentDocType }) || [];
     } catch (e) {
         console.error('getSessionsPaginated: failed', e);
     }
@@ -92,7 +97,7 @@ export const searchSessions = async (
     projectId?: number
 ): Promise<Session[]> => {
     try {
-        return await api.searchSessions({ keyword, field, projectId }) || [];
+        return await api.searchSessions({ keyword, field, projectId, docType: currentDocType }) || [];
     } catch (e) {
         console.error('searchSessions: failed', e);
     }

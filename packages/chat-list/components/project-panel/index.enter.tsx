@@ -51,8 +51,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
     // Form states
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
-    const [storage, setStorage] = useState('indexeddb');
-    const [path, setPath] = useState('/');
+    const [storage, setStorage] = useState('local');
     const [creating, setCreating] = useState(false);
     const [deletingId, setDeletingId] = useState<number | null>(null);
 
@@ -80,11 +79,12 @@ export default function ProjectPanel(props: IProjectPanelProps) {
 
         setCreating(true);
         try {
+            // Enterprise: storage path is decided by the server sandbox,
+            // no path is sent from the client.
             const newProject = await userApi.addProject({
                 name,
                 description,
-                storage,
-                path
+                storage
             });
 
             // Reload projects
@@ -98,7 +98,6 @@ export default function ProjectPanel(props: IProjectPanelProps) {
             setName('');
             setDescription('');
             setStorage('local');
-            setPath('');
             setCreateDialogOpen(false);
         } catch (error) {
             console.error('Failed to create project:', error);
@@ -130,7 +129,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                 id: 0,
                                 name: t('common.default_project', 'Default Project'),
                                 email: '',
-                                storage: 'indexeddb',
+                                storage: 'local',
                                 path: '/'
                             };
                             setCurrentProject(defaultProject);

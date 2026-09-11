@@ -139,6 +139,7 @@ export interface UsageGroupItem {
 
 export interface UsageStats {
   days: number;
+  email?: string | null;
   totals: UsageTotals;
   trend: UsageTrendItem[];
   byModel: UsageGroupItem[];
@@ -446,3 +447,42 @@ export interface UserPromptPage {
     agents: string[];
   };
 }
+
+// ── 操作审计日志（audit logs）────────────────────────
+export interface AuditLogRow {
+  id: number;
+  email: string;
+  module: string;
+  action: string;
+  method: string;
+  path: string;
+  requestBody?: string | null;
+  ip?: string;
+  userAgent?: string;
+  status?: number | null;
+  success: boolean;
+  durationMs?: number | null;
+  createdAt: string;
+}
+
+export interface AuditLogPage {
+  list: AuditLogRow[];
+  total: number;
+}
+
+export interface AuditLogOptions {
+  emails: string[];
+  modules: string[];
+}
+
+export interface AuditLogFilter {
+  email?: string;
+  module?: string;
+  keyword?: string;
+  failedOnly?: boolean;
+  startDate?: string;
+  endDate?: string;
+  offset?: number;
+  limit?: number;
+}
+

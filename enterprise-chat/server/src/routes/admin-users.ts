@@ -18,7 +18,13 @@ export async function registerAdminUserRoutes(fastify: FastifyInstance) {
     const keyword = (body.keyword || '').toString().trim();
     const offset = Math.max(0, Number(body.offset) || 0);
     const limit = Math.min(Math.max(1, Number(body.limit) || 20), 100);
+    const role = body.role;
     const where: any = {};
+    if (role === 'admin') {
+      where.isAdmin = true;
+    } else if (role === 'user') {
+      where.isAdmin = false;
+    }
     if (keyword) {
       where[Op.or] = [
         { email: { [Op.like]: '%' + keyword + '%' } },

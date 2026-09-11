@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -23,16 +24,22 @@ import {
 } from '@/components/ui/form';
 import { login, setSession, decodeTokenPayload, clearSession } from '@/api/client';
 
-const loginSchema = z.object({
-  email: z.string().min(1, '请输入邮箱').email('邮箱格式不正确'),
-  password: z.string().min(1, '请输入密码'),
-});
-
-type LoginValues = z.infer<typeof loginSchema>;
+type LoginValues = {
+  email: string;
+  password: string;
+};
 
 export default function Login() {
+  const { t } = useTranslation('login');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+
+  // Built inside the component so validation messages react to language changes.
+  const loginSchema = z.object({
+    email: z.string().min(1, t('emailRequired')).email(t('emailInvalid')),
+    password: z.string().min(1, t('passwordRequired')),
+  });
+
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
@@ -44,15 +51,15 @@ export default function Login() {
       const token = await login(values.email, values.password);
       const payload = decodeTokenPayload(token);
       if (!payload?.isAdmin) {
-        toast.error('非管理员账号无法登录管理后台');
+        toast.error(t('notAdmin'));
         return;
       }
       setSession(token, { email: values.email, isAdmin: !!payload.isAdmin });
-      toast.success('登录成功');
+      toast.success(t('success'));
       navigate('/', { replace: true });
     } catch (e: any) {
       clearSession();
-      toast.error(e.message || '登录失败');
+      toast.error(e.message || t('failed'));
     } finally {
       setLoading(false);
     }
@@ -62,8 +69,7 @@ export default function Login() {
     <div className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
-          <CardTitle className="text-xl">Sally Enterprise</CardTitle>
-          <CardDescription>管理后台登录</CardDescription>
+          <CardTitle className="text-xl">{t('title')}</CardTitle>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -73,9 +79,9 @@ export default function Login() {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>邮箱</FormLabel>
+                    <FormLabel>{t('email')}</FormLabel>
                     <FormControl>
-                      <Input placeholder="管理员邮箱" autoComplete="username" {...field} />
+                      <Input placeholder={t('emailPlaceholder')} autoComplete="username" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -86,16 +92,16 @@ export default function Login() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>密码</FormLabel>
+                    <FormLabel>{t('password')}</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="密码" autoComplete="current-password" {...field} />
+                      <Input type="password" placeholder={t('passwordPlaceholder')} autoComplete="current-password" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
               <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? '登录中...' : '登录'}
+                {loading ? t('submitting') : t('submit')}
               </Button>
             </form>
           </Form>

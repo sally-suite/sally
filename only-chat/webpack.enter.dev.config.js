@@ -84,11 +84,11 @@ module.exports = async (env, options) => {
     resolve: {
       mainFields: ["main", "module"],
       extensions: [
+          ...mockExts,
         '.enter.tsx', 
         '.enter.ts',
         ".only.tsx",
         ".only.ts",
-        ...mockExts,
         ...ExtArray,
         // ".excel.tsx",
         // ".excel.ts",
@@ -184,7 +184,7 @@ module.exports = async (env, options) => {
           test: /\.(png|jpg|jpeg|gif|ico)$/,
           type: "asset/resource",
           generator: {
-            filename: "assets/[name][ext][query]",
+            filename: "../assets/[name][ext][query]",
           },
         },
         {
@@ -243,7 +243,7 @@ module.exports = async (env, options) => {
           inject: "body"
         });
       }),
-      new BundleAnalyzerPlugin(),
+      // new BundleAnalyzerPlugin(),
     ],
     devServer: {
       static: {

@@ -3,8 +3,20 @@ import description from './description.md';
 import docApi from '@api/email';
 import { CalendarEvent } from 'chat-list/types/api/email';
 
-export const main: ITool['func'] = async ({ message, context, from, dataContext, ...args }) => {
-    const event = args as unknown as CalendarEvent;
+export const main: ITool['func'] = async (args) => {
+    const { subject, body, start, end, location, isAllDay, attendees, isOnlineMeeting, onlineMeetingProvider, transactionId } = args as unknown as CalendarEvent;
+    const event: CalendarEvent = {
+        subject,
+        body,
+        start,
+        end,
+        location,
+        isAllDay,
+        attendees,
+        isOnlineMeeting,
+        onlineMeetingProvider,
+        transactionId
+    };
     try {
         const result = await docApi.createCalendarEvent(event);
         return JSON.stringify(result);

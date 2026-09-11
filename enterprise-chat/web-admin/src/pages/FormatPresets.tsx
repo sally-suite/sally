@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { Plus, Search, Loader2, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,16 +28,17 @@ import {
 import type { FormatPresetRow } from '@/types';
 
 const TEXT_ELEMENT_KEYS = ['title', 'H1', 'H2', 'H3', 'H4', 'paragraph'] as const;
-const ELEMENT_LABELS: Record<string, string> = {
-  title: '文档标题',
-  H1: '一级标题',
-  H2: '二级标题',
-  H3: '三级标题',
-  H4: '四级标题',
-  paragraph: '正文段落',
-  image: '图片',
-  list: '列表',
-  table: '表格',
+// 元素 → i18n key 映射（label 通过 t() 解析）
+const ELEMENT_KEY: Record<string, string> = {
+  title: 'elTitle',
+  H1: 'elH1',
+  H2: 'elH2',
+  H3: 'elH3',
+  H4: 'elH4',
+  paragraph: 'elParagraph',
+  image: 'elImage',
+  list: 'elList',
+  table: 'elTable',
 };
 
 interface ElementState {
@@ -98,6 +100,7 @@ function fromElementState(s: ElementState, keepOriginal: any): any {
 }
 
 export default function FormatPresets() {
+  const { t } = useTranslation('formatPresets');
   const [presets, setPresets] = useState<FormatPresetRow[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -188,8 +191,16 @@ export default function FormatPresets() {
   }, [selectedId, isNew]);
 
   const buildConfig = () => {
-    const cfg = JSON.parse(configText);
-    const elements = cfg.elements || cfg;
+    let elements: any = {};
+    if (configText.trim()) {
+      try {
+        const cfg = JSON.parse(configText);
+        elements = cfg.elements || cfg;
+      } catch {
+        // configText 为空或非法时，以空 elements 为基础从表单状态构建
+        elements = {};
+      }
+    }
     const result: any = { elements: { ...elements } };
     for (const key of TEXT_ELEMENT_KEYS) {
       result.elements[key] = fromElementState(elementStates[key] || emptyElement(), elements[key]);
@@ -215,9 +226,9 @@ export default function FormatPresets() {
       setTemplateFile(res.url);
       if (res.config) {
         applyConfigText(JSON.stringify({ elements: res.config }, null, 2));
-        toast.success('模板已上传并解析出初始配置');
+        toast.success(t('uploadedParsed'));
       } else {
-        toast.warning('模板已上传，但样式解析失败，请手动填写配置');
+        toast.warning(t('uploadedNoParse'));
       }
     } catch (e: any) {
       toast.error(e.message);
@@ -237,19 +248,20 @@ export default function FormatPresets() {
     try {
       const cfg = buildConfig();
       setConfigText(JSON.stringify(cfg, null, 2));
-    } catch {
+    } catch (e: any) {
+      console.error('Failed to sync config from states:', e);
       // 忽略
     }
   };
 
   const onSave = async () => {
-    if (!presetId.trim()) return toast.error('请输入模板 ID（英文标识）');
-    if (!name.trim()) return toast.error('请输入模板名称');
+    if (!presetId.trim()) return toast.error(t('presetIdRequired'));
+    if (!name.trim()) return toast.error(t('nameRequired'));
     let config: any;
     try {
       config = buildConfig();
     } catch (e: any) {
-      return toast.error('样式配置 JSON 无效：' + (e?.message || 'parse error'));
+      return toast.error(t('invalidJson', { msg: e?.message || 'parse error' }));
     }
     setSaving(true);
     try {
@@ -262,7 +274,7 @@ export default function FormatPresets() {
         enabled,
         sortOrder: Number(sortOrder) || 0,
       });
-      toast.success('保存成功');
+      toast.success(t('saved'));
       await load();
     } catch (e: any) {
       toast.error(e.message);
@@ -276,7 +288,7 @@ export default function FormatPresets() {
     setDeleting(true);
     try {
       await removeFormatPreset(selectedPreset.id);
-      toast.success('已删除');
+      toast.success(t('deleted'));
       setSelectedId(null);
       await load();
     } catch (e: any) {
@@ -297,7 +309,7 @@ export default function FormatPresets() {
             <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               className="pl-8"
-              placeholder="搜索模板..."
+              placeholder={t('searchPlaceholder')}
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
             />
@@ -313,7 +325,7 @@ export default function FormatPresets() {
           </div>
         ) : presets.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">
-            暂无模板，点击右上角 + 新建
+            {t('empty')}
           </p>
         ) : (
           <div className="space-y-2">
@@ -331,13 +343,13 @@ export default function FormatPresets() {
                       <div className="flex items-center gap-2">
                         <span className="truncate text-sm font-medium">{p.name}</span>
                         {p.enabled ? (
-                          <Badge variant="default" className="text-[10px]">启用</Badge>
+                          <Badge variant="default" className="text-[10px]">{t('enabledBadge')}</Badge>
                         ) : (
-                          <Badge variant="secondary" className="text-[10px]">停用</Badge>
+                          <Badge variant="secondary" className="text-[10px]">{t('disabledBadge')}</Badge>
                         )}
                       </div>
                       <p className="truncate text-xs text-muted-foreground">
-                        {p.presetId} · {p.description || '无描述'}
+                        {p.presetId} · {p.description || t('noDescription')}
                       </p>
                     </div>
                   </div>
@@ -346,42 +358,42 @@ export default function FormatPresets() {
             ))}
           </div>
         )}
-        <p className="text-xs text-muted-foreground">共 {total} 个模板</p>
+        <p className="text-xs text-muted-foreground">{t('totalCount', { count: total })}</p>
       </main>
 
       {/* 右侧：编辑面板 */}
       <main className="flex-1 overflow-y-auto p-6">
         {!editing ? (
           <div className="flex h-full items-center justify-center text-muted-foreground">
-            <p>选择左侧模板进行编辑，或新建模板</p>
+            <p>{t('selectHint')}</p>
           </div>
         ) : (
           <div className="mx-auto max-w-3xl space-y-6">
             <h2 className="text-lg font-semibold">
-              {isNew ? '新建排版模板' : `编辑：${selectedPreset?.name}`}
+              {isNew ? t('titleNew') : t('titleEdit', { name: selectedPreset?.name })}
             </h2>
 
             {/* 基本信息 */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label>模板 ID（英文标识，唯一）</Label>
-                <Input value={presetId} onChange={(e) => setPresetId(e.target.value)} placeholder="如 custom-gongwen" />
+                <Label>{t('presetIdLabel')}</Label>
+                <Input value={presetId} onChange={(e) => setPresetId(e.target.value)} placeholder={t('presetIdPlaceholder')} />
               </div>
               <div className="space-y-1.5">
-                <Label>模板名称</Label>
-                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="如 公文标准格式" />
+                <Label>{t('nameLabel')}</Label>
+                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('namePlaceholder')} />
               </div>
               <div className="space-y-1.5 col-span-2">
-                <Label>描述</Label>
-                <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="适用场景说明" />
+                <Label>{t('descriptionLabel')}</Label>
+                <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('descriptionPlaceholder')} />
               </div>
               <div className="space-y-1.5">
-                <Label>排序（越小越靠前）</Label>
+                <Label>{t('sortOrderLabel')}</Label>
                 <Input type="number" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />
               </div>
               <div className="flex items-center gap-2 pt-6">
                 <Switch checked={enabled} onCheckedChange={setEnabled} id="enabled" />
-                <Label htmlFor="enabled">启用（停用后 C 端不显示该模板）</Label>
+                <Label htmlFor="enabled">{t('enabledToggleLabel')}</Label>
               </div>
             </div>
 
@@ -389,9 +401,9 @@ export default function FormatPresets() {
             <div className="space-y-2 rounded-lg border p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium">Word 模板</p>
+                  <p className="text-sm font-medium">{t('wordTemplate')}</p>
                   <p className="text-xs text-muted-foreground">
-                    上传 .docx 模板文件（原件保留在服务器），并自动从中解析样式生成初始配置
+                    {t('wordTemplateDesc')}
                   </p>
                 </div>
                 <label>
@@ -404,14 +416,14 @@ export default function FormatPresets() {
                   <Button size="sm" variant="outline" disabled={uploading} asChild>
                     <span className="cursor-pointer">
                       {uploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
-                      {uploading ? '上传中...' : '上传模板'}
+                      {uploading ? t('uploading') : t('uploadTemplate')}
                     </span>
                   </Button>
                 </label>
               </div>
               {templateFile && (
                 <p className="text-xs text-muted-foreground">
-                  当前模板：
+                  {t('currentTemplate')}
                   <a className="text-primary underline" href={templateFile} target="_blank" rel="noreferrer">
                     {templateFile}
                   </a>
@@ -422,35 +434,35 @@ export default function FormatPresets() {
             {/* 样式结构化编辑 */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <p className="text-sm font-medium">样式配置（常用字段）</p>
-                <p className="text-xs text-muted-foreground">修改后点击「同步到 JSON」再保存</p>
+                <p className="text-sm font-medium">{t('styleConfigTitle')}</p>
+                <p className="text-xs text-muted-foreground">{t('styleConfigHint')}</p>
               </div>
               {TEXT_ELEMENT_KEYS.map((key) => {
                 const s = elementStates[key] || emptyElement();
                 return (
                   <div key={key} className="rounded-lg border p-3">
-                    <p className="mb-2 text-xs font-medium text-muted-foreground">{ELEMENT_LABELS[key]}</p>
+                    <p className="mb-2 text-xs font-medium text-muted-foreground">{t(ELEMENT_KEY[key])}</p>
                     <div className="grid grid-cols-4 gap-2">
-                      <Input className="h-8" placeholder="字号pt" value={s.fontSize} onChange={(e) => updateElementState(key, 'fontSize', e.target.value)} />
-                      <Input className="h-8" placeholder="字体" value={s.fontFamily} onChange={(e) => updateElementState(key, 'fontFamily', e.target.value)} />
-                      <Input className="h-8" placeholder="行距" value={s.lineHeight} onChange={(e) => updateElementState(key, 'lineHeight', e.target.value)} />
-                      <Input className="h-8" placeholder="颜色#RRGGBB" value={s.color} onChange={(e) => updateElementState(key, 'color', e.target.value)} />
-                      <Input className="h-8" placeholder="段前pt" value={s.spacingBefore} onChange={(e) => updateElementState(key, 'spacingBefore', e.target.value)} />
-                      <Input className="h-8" placeholder="段后pt" value={s.spacingAfter} onChange={(e) => updateElementState(key, 'spacingAfter', e.target.value)} />
-                      <Input className="h-8" placeholder="缩进" value={s.textIndent} onChange={(e) => updateElementState(key, 'textIndent', e.target.value)} />
-                      <Input className="h-8" placeholder="bold/normal" value={s.fontWeight} onChange={(e) => updateElementState(key, 'fontWeight', e.target.value)} />
+                      <Input className="h-8" placeholder={t('phFontSize')} value={s.fontSize} onChange={(e) => updateElementState(key, 'fontSize', e.target.value)} />
+                      <Input className="h-8" placeholder={t('phFontFamily')} value={s.fontFamily} onChange={(e) => updateElementState(key, 'fontFamily', e.target.value)} />
+                      <Input className="h-8" placeholder={t('phLineHeight')} value={s.lineHeight} onChange={(e) => updateElementState(key, 'lineHeight', e.target.value)} />
+                      <Input className="h-8" placeholder={t('phColor')} value={s.color} onChange={(e) => updateElementState(key, 'color', e.target.value)} />
+                      <Input className="h-8" placeholder={t('phSpacingBefore')} value={s.spacingBefore} onChange={(e) => updateElementState(key, 'spacingBefore', e.target.value)} />
+                      <Input className="h-8" placeholder={t('phSpacingAfter')} value={s.spacingAfter} onChange={(e) => updateElementState(key, 'spacingAfter', e.target.value)} />
+                      <Input className="h-8" placeholder={t('phIndent')} value={s.textIndent} onChange={(e) => updateElementState(key, 'textIndent', e.target.value)} />
+                      <Input className="h-8" placeholder={t('phWeight')} value={s.fontWeight} onChange={(e) => updateElementState(key, 'fontWeight', e.target.value)} />
                     </div>
                   </div>
                 );
               })}
               <Button type="button" size="sm" variant="outline" onClick={syncConfigFromStates}>
-                同步到 JSON
+                {t('syncJson')}
               </Button>
             </div>
 
             {/* JSON 编辑 */}
             <div className="space-y-2">
-              <p className="text-sm font-medium">完整配置 JSON（elements，含 image/list/table 等）</p>
+              <p className="text-sm font-medium">{t('jsonTitle')}</p>
               <textarea
                 className="flex min-h-[240px] w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 value={configText}
@@ -467,17 +479,17 @@ export default function FormatPresets() {
                     <Button type="button" variant="destructive" disabled={deleting}>
                       {deleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                       <Trash2 className="mr-2 h-4 w-4" />
-                      删除模板
+                      {t('deleteTemplate')}
                     </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
-                      <AlertDialogTitle>确认删除该排版模板？</AlertDialogTitle>
-                      <AlertDialogDescription>该操作不可撤销，C 端将不再展示该模板。</AlertDialogDescription>
+                      <AlertDialogTitle>{t('deleteTitle')}</AlertDialogTitle>
+                      <AlertDialogDescription>{t('deleteDesc')}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>取消</AlertDialogCancel>
-                      <AlertDialogAction onClick={onDelete}>删除</AlertDialogAction>
+                      <AlertDialogCancel>{t('common:cancel')}</AlertDialogCancel>
+                      <AlertDialogAction onClick={onDelete}>{t('common:delete')}</AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
                 </AlertDialog>
@@ -503,11 +515,11 @@ export default function FormatPresets() {
                     }
                   }}
                 >
-                  重置
+                  {t('reset')}
                 </Button>
                 <Button type="button" onClick={onSave} disabled={saving}>
                   {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  {saving ? '保存中...' : '保存'}
+                  {saving ? t('saving') : t('save')}
                 </Button>
               </div>
             </div>

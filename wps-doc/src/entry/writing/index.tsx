@@ -2,11 +2,20 @@
 import { PromptType, callPrompt } from './util'
 /* global global, Office, self, window */
 import { insertMarkdown, insertFootnoteToDoc } from '../../_share/add-on/mark-katex';
-import { extractJsonDataFromMd, sleep, StreamingMarkdownProcessor } from 'chat-list/utils';
+import { extractJsonDataFromMd, sleep, StreamingMarkdownProcessor, uuid } from 'chat-list/utils';
 import api from '@api/index';
-import { getCurrentModelConfig } from 'chat-list/local/local';
 import docAPi from "@api/doc";
-import { DEFAULT_MODEL } from 'chat-list/config/llm';
+import { IChatBody } from 'chat-list/types/chat';
+
+/**
+ * 会话追踪：非聊天操作每次执行生成一个 sessionId，随模型调用上报。
+ * 服务端 session_llm_calls 按 sessionId 分组，sessions 表里也会惰性创建一条
+ * agent=source 的轻量记录，后台会话日志即可看到该操作。（对齐 only 版）
+ */
+const opOptions = (id: string): Partial<IChatBody> => ({
+  sessionId: uuid(),
+  source: id,
+});
 
 export async function generate(name: PromptType, event: any, position: string = 'after') {
   // Variable to store the notification UI element reference
@@ -37,11 +46,9 @@ export async function generate(name: PromptType, event: any, position: string = 
 
     // 创建Markdown处理器实例
     const markdownProcessor = new StreamingMarkdownProcessor();
-    const { apiKey } = await getCurrentModelConfig();
     await callPrompt(name, text, {
-      model: apiKey ? undefined : DEFAULT_MODEL,
       stream: true,
-      temperature: 0.8
+      ...opOptions(name),
     },
       async (done, result) => {
         // console.log(result.delta?.content)
@@ -145,14 +152,10 @@ export async function spellCheck() {
     // Store the original selection range for later use
     const originalRange = selection.Range;
 
-    // Get the API key from configuration
-    const { apiKey } = await getCurrentModelConfig();
-
     // Call AI model to check spelling and grammar
     const result = await callPrompt('spell_check', text, {
-      model: apiKey ? undefined : DEFAULT_MODEL,
       stream: false,
-      temperature: 0.8
+      ...opOptions('review.spellCheck'),
     });
 
     if (result) {
@@ -279,14 +282,10 @@ export async function grammarCheck(event: any) {
     // Store the original selection range for later use
     const originalRange = selection.Range;
 
-    // Get the API key from configuration
-    const { apiKey } = await getCurrentModelConfig();
-
     // Call AI model to check spelling and grammar
     const result = await callPrompt('spell_grammar', text, {
-      model: apiKey ? undefined : DEFAULT_MODEL,
       stream: false,
-      temperature: 0.8
+      ...opOptions('review.grammar'),
     });
 
     if (result) {

@@ -2,6 +2,8 @@ import { render } from "chat-list/apps/doc";
 import { runCommand, resetExecutionState } from "./commands";
 import i18n from "chat-list/locales/i18n";
 import { setLocalStore } from "chat-list/local/local";
+import { SHEET_CHAT_SITE } from "chat-list/config/site";
+
 import { loadPluginBrandName, getPluginBrandName } from "./plugin-brand";
 
 /* ============================================================
@@ -40,8 +42,8 @@ const t = (key: string) => i18n.t(`doc:${key}`);
 const sidebarItem = {
     id: "sally.sidebar",
     type: "big-button",
-    text: t("sidebar"),
-    hint: t("sidebar"),
+    text: getPluginBrandName(),
+    hint: getPluginBrandName(),
     icons: logoIcon,
     lockInViewMode: false,
 };
@@ -94,6 +96,13 @@ const helpItem: any = {
     separator: true,
 };
 
+function getFullUrl(name: string): string {
+    const location = window.location
+    const start = location.pathname.lastIndexOf("/") + 1
+    const file = location.pathname.slice(start)
+    return location.href.replace(file, name)
+}
+
 /**
  * 构建主工具栏菜单结构（AddToolbarMenuItem 需要的格式）。
  */
@@ -105,7 +114,7 @@ function buildToolbarMenu(): any {
                 id: TAB_ID,
                 text: getPluginBrandName(),
                 items: [
-                    // sidebarItem,
+                    sidebarItem,
                     // ...paperItems,
                     // ...toolItems,
                     ...writingItems,
@@ -125,7 +134,7 @@ function buildToolbarMenu(): any {
  * 因此干脆不放图标。
  */
 function buildContextMenu(): any {
-    const subItems = [...writingItems, ...reviewItems, ...transformItems].map(({ id, text, hint,separator }) => ({ id, text, hint,separator}));
+    const subItems = [...writingItems, ...reviewItems, ...transformItems].map(({ id, text, hint, separator }) => ({ id, text, hint, separator }));
     return {
         guid: (window as any).Asc.plugin.guid,
         items: [
@@ -147,7 +156,6 @@ function buildContextMenu(): any {
  */
 const contextMenuIds: string[] = [...writingItems, ...reviewItems, ...transformItems].map((i) => i.id);
 
-let sidebarWindow: any = null;
 
 // Host-editor user info captured in plugin.init, appended to the sidebar panel
 // URL so the panel can auto-login even when it runs on another origin and
@@ -162,20 +170,10 @@ function openSidebar(url: string) {
         return;
     }
 
-    if (sidebarWindow) {
-        try {
-            sidebarWindow.activate();
-        } catch (e) {
-            // eslint-disable-next-line no-console
-            console.error("[Sally] ActivateWindow failed:", e);
-        }
-        return;
-    }
-
     // Append the plugin-provided user info (used by the panel's SSO
     // auto-login as a fallback when localStorage is not shared cross-origin).
-    const baseUrl = "http://localhost:3001/doc-chat"; // "https://www.sally.bot/only-chat";
-    let targetUrl = `${baseUrl}/${url.replace(/^\/+/, "")}`;
+    // console.log(baseUrl, url, pluginUser);
+    let targetUrl = getFullUrl(url);
     if (pluginUser && pluginUser.id) {
         try {
             const sep = targetUrl.includes('?') ? '&' : '?';
@@ -185,10 +183,17 @@ function openSidebar(url: string) {
             console.error("[Sally] serialize plugin user failed:", e);
         }
     }
+
+    // 每次都重新实例化 PluginWindow，不做缓存：
+    // 当前已展开则关闭（isActivated: false），否则打开（isActivated: true）。
+    // 两种情况都通过 show() 完成，不调用 activate。
     const variation = {
         url: targetUrl,
         description: getPluginBrandName(),
         type: "panelRight", // "window" | "panel" | "panelRight"
+        isVisual: true,
+        isModal: true,
+        isActivated: true, // true: 展开/打开，false: 关闭/收起
         EditorsSupport: ["word", "cell", "slide"],
     };
 
@@ -197,8 +202,7 @@ function openSidebar(url: string) {
     // 并自动往 url 追加 ?windowID=<id>，子页面才能以插件窗口身份完成初始化。
     // 不要再直接 executeMethod("ShowWindow", ["iframe_asc.{占位GUID}", ...])。
     try {
-        sidebarWindow = new Asc.PluginWindow();
-        sidebarWindow.show(variation);
+        new Asc.PluginWindow().show(variation);
     } catch (e) {
         // eslint-disable-next-line no-console
         console.error("[Sally] ShowWindow failed:", e);
@@ -239,17 +243,19 @@ function handleMenuAction(id: string) {
 /* Render application after Office initializes */
 (function (window, undefined) {
     if (window.Asc) {
-        window.Asc.plugin.init = async function (args) {
+        window.Asc.plugin.init = async function () {
+            console.log("[only-office] plugin.init args:", window.Asc.plugin.info.options);
+            const args = window.Asc.plugin.info.options;
             // 先从同级 config.json 读取品牌名（打包时已被替换为站点名称），
             // 后续工具栏/右键菜单/面板描述都使用该名称。失败时回退默认值。
             await loadPluginBrandName();
 
-            if(args.user){
-                console.log('[only-office]',args)
+            if (args.user) {
+                console.log('[only-office]', args)
                 // Keep for the panel URL fallback (see openSidebar) as well.
                 pluginUser = args.user;
-                setLocalStore('user-info',args.user);
-                setLocalStore('doc-id',args.docid);
+                setLocalStore('user-info', args.user);
+                setLocalStore('doc-id', args.docid);
             }
             // 插件(重新)加载即视为无执行中任务，清掉可能因刷新/中断而残留的执行锁，
             // 否则后续菜单操作会被 debounce 误判为"正在执行"而全部拦截。
@@ -290,6 +296,19 @@ function handleMenuAction(id: string) {
                     console.error(`[Sally] attachContextMenuClickEvent(${id}) failed:`, e);
                 }
             });
+        };
+        // 插件按钮点击处理
+        window.Asc.plugin.button = (id, windowId) => {
+            if (windowId === undefined) {
+                window.Asc.plugin.executeCommand("close", "");
+            }
+
+            if (windowId) {
+                switch (id) {
+                    default:
+                        window.Asc.plugin.executeMethod("CloseWindow", [windowId]);
+                }
+            }
         };
     } else {
         render();

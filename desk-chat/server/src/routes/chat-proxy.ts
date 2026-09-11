@@ -4,6 +4,7 @@ import { chatProxy, chatStreamProxy } from '../llm/chat_proxy';
 import { getModelConfig } from '../service/model';
 import { getOpenaiInstance } from '../service/openai';
 import { buildModelOptions } from '../llm/model-config';
+import { buildPassthroughHeaders } from '../llm/passthrough-headers';
 import { hasToken, proxyToSally, proxyToSallyStream, getCachedUserState } from '../service/online-auth';
 import { buildCorsHeaders } from '../utils/cors';
 
@@ -118,12 +119,17 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
       reasoning_effort,
     });
 
+    // 根据 provider 配置（extraHeaders 白名单）将前端字段透传为目标 API 的自定义 header
+    // 例如 opencode-go: sessionId -> x-opencode-session
+    const passthroughHeaders = buildPassthroughHeaders(provider, { sessionId, ...rest });
+
     // tools can not be empty array []
     if (stream) {
       // chatStreamProxy returns a Web API Response with a ReadableStream
       const webResponse = await chatStreamProxy(
         { messages, model, tools, response_format, ...modelOptions } as IChatRequest,
-        openaiInstance
+        openaiInstance,
+        { headers: passthroughHeaders }
       );
 
       return forwardStream(webResponse, reply, request);
@@ -131,7 +137,8 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
 
     const result = await chatProxy(
       { messages, model, tools, response_format, ...modelOptions } as IChatRequest,
-      openaiInstance
+      openaiInstance,
+      { headers: passthroughHeaders }
     );
 
     return result;

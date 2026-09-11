@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { HashRouter } from 'react-router-dom';
+import './locales/i18n';
 import App from './App';
 import { Toaster } from '@/components/ui/sonner';
 import './index.css';

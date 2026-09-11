@@ -154,5 +154,14 @@ enterprise-chat/server/public/wps-sheet/*
 enterprise-chat/server/public/wps-slide/*
 enterprise-chat/server/public/admin/*
 
+desk-chat/server/public/only-chat/*
+desk-chat/server/public/doc-chat/*
+desk-chat/server/public/office-chat/*
+desk-chat/server/public/outlook-chat/*
+desk-chat/server/public/wps-doc/*
+desk-chat/server/public/wps-sheet/*
+desk-chat/server/public/wps-slide/*
+desk-chat/server/public/admin/*
+
 .github/
 .vscode/

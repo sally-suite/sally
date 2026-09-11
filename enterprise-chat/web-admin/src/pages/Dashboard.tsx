@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Area,
   AreaChart,
@@ -51,26 +52,6 @@ import type {
 } from '@/types';
 import { formatNumber, formatLatency, formatPercent, formatDayLabel } from '@/lib/format';
 
-const RANGE_OPTIONS = [
-  { label: '近 7 天', value: 7 },
-  { label: '近 30 天', value: 30 },
-  { label: '近 90 天', value: 90 },
-];
-
-const usageChartConfig = {
-  tokens: { label: 'Tokens', color: 'var(--chart-1)' },
-  calls: { label: '调用次数', color: 'var(--chart-2)' },
-} satisfies ChartConfig;
-
-const sessionChartConfig = {
-  sessions: { label: '新增会话', color: 'var(--chart-3)' },
-  messages: { label: '新增消息', color: 'var(--chart-4)' },
-} satisfies ChartConfig;
-
-const modelChartConfig = {
-  tokens: { label: 'Tokens', color: 'var(--chart-1)' },
-} satisfies ChartConfig;
-
 interface Overview {
   stats: Stats | null;
   usage: UsageStats | null;
@@ -80,12 +61,31 @@ interface Overview {
 }
 
 export default function Dashboard() {
+  const { t } = useTranslation(['dashboard', 'common']);
   const [days, setDays] = useState(30);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [logs, setLogs] = useState<UsageLogRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [rangeLoading, setRangeLoading] = useState(false);
   const loadedOnceRef = useRef(false);
+
+  // 图表配置与时间范围选项随语言变化，在组件内构建
+  const RANGE_OPTIONS = [
+    { label: t('common:last7Days'), value: 7 },
+    { label: t('common:last30Days'), value: 30 },
+    { label: t('common:last90Days'), value: 90 },
+  ];
+  const usageChartConfig = {
+    tokens: { label: 'Tokens', color: 'var(--chart-1)' },
+    calls: { label: t('callsLabel'), color: 'var(--chart-2)' },
+  } satisfies ChartConfig;
+  const sessionChartConfig = {
+    sessions: { label: t('sessionsLabel'), color: 'var(--chart-3)' },
+    messages: { label: t('messagesLabel'), color: 'var(--chart-4)' },
+  } satisfies ChartConfig;
+  const modelChartConfig = {
+    tokens: { label: 'Tokens', color: 'var(--chart-1)' },
+  } satisfies ChartConfig;
 
   // 静态资源类数据（智能体 / MCP）只在首次加载
   useEffect(() => {
@@ -160,8 +160,8 @@ export default function Dashboard() {
   return (
     <div className='p-6'>
       <PageHeader
-        title='运营概览'
-        description='系统运行、用户规模与 LLM 用量概况'
+        title={t('title')}
+        description={t('description')}
         extra={
           <div className='flex gap-1 rounded-md border p-0.5'>
             {RANGE_OPTIONS.map((opt) => (
@@ -194,70 +194,77 @@ export default function Dashboard() {
           <div className='relative grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
             {rangeLoading && (
               <div className='absolute inset-x-0 top-0 z-10 flex justify-end p-1'>
-                <span className='text-xs text-muted-foreground'>刷新中...</span>
+                <span className='text-xs text-muted-foreground'>{t('refreshing')}</span>
               </div>
             )}
             <StatCard
-              title='用户总数'
+              title={t('statUsers')}
               value={formatNumber(stats?.users ?? 0)}
               icon={<Users />}
               iconClassName='text-blue-500 [&>svg]:h-4 [&>svg]:w-4'
-              subtitle={`管理员 ${formatNumber(stats?.admins ?? 0)} 名`}
+              subtitle={t('adminsCount', { count: formatNumber(stats?.admins ?? 0) })}
             />
             <StatCard
-              title={`活跃用户（${days} 天）`}
+              title={t('statActiveUsers', { days })}
               value={formatNumber(totals?.users ?? 0)}
               icon={<Activity />}
               iconClassName='text-emerald-500 [&>svg]:h-4 [&>svg]:w-4'
               subtitle={
-                stats?.users ? `占用户总数 ${formatPercent((totals?.users ?? 0) / stats.users)}` : '-'
+                stats?.users ? t('pctOfUsers', { pct: formatPercent((totals?.users ?? 0) / stats.users) }) : '-'
               }
             />
             <StatCard
-              title={`LLM 调用（${days} 天）`}
+              title={t('statCalls', { days })}
               value={formatNumber(totals?.calls ?? 0)}
               icon={<Zap />}
               iconClassName='text-amber-500 [&>svg]:h-4 [&>svg]:w-4'
-              subtitle={`日均 ${formatNumber(Math.round((totals?.calls ?? 0) / days))} 次`}
+              subtitle={t('dailyAvg', { count: formatNumber(Math.round((totals?.calls ?? 0) / days)) })}
             />
             <StatCard
-              title={`Token 消耗（${days} 天）`}
+              title={t('statTokens', { days })}
               value={formatNumber(totals?.tokens ?? 0)}
               icon={<Coins />}
               iconClassName='text-violet-500 [&>svg]:h-4 [&>svg]:w-4'
               subtitle={
                 totals?.tokens
-                  ? `输入 ${formatPercent((totals.prompt_tokens ?? 0) / totals.tokens)} / 输出 ${formatPercent((totals.completion_tokens ?? 0) / totals.tokens)}`
+                  ? t('inputOutput', {
+                      input: formatPercent((totals.prompt_tokens ?? 0) / totals.tokens),
+                      output: formatPercent((totals.completion_tokens ?? 0) / totals.tokens),
+                    })
                   : '-'
               }
             />
             <StatCard
-              title='平均响应延迟'
+              title={t('statLatency')}
               value={formatLatency(totals?.avg_latency ?? 0)}
               icon={<Timer />}
               iconClassName='text-rose-500 [&>svg]:h-4 [&>svg]:w-4'
-              subtitle={`近 ${days} 天请求平均耗时`}
+              subtitle={t('latencySub', { days })}
             />
             <StatCard
-              title='会话总数'
+              title={t('statSessions')}
               value={formatNumber(stats?.sessions ?? 0)}
               icon={<MessagesSquare />}
               iconClassName='text-cyan-500 [&>svg]:h-4 [&>svg]:w-4'
-              subtitle={`${days} 天内新增 ${formatNumber(sessions?.totalSessions ?? 0)}`}
+              subtitle={t('newInDays', { days, count: formatNumber(sessions?.totalSessions ?? 0) })}
             />
             <StatCard
-              title='消息总数'
+              title={t('statMessages')}
               value={formatNumber(stats?.messages ?? 0)}
               icon={<Bot />}
               iconClassName='text-indigo-500 [&>svg]:h-4 [&>svg]:w-4'
-              subtitle={`${days} 天内新增 ${formatNumber(sessions?.totalMessages ?? 0)}`}
+              subtitle={t('newInDays', { days, count: formatNumber(sessions?.totalMessages ?? 0) })}
             />
             <StatCard
-              title='模型 / Provider'
+              title={t('statModels')}
               value={`${formatNumber(stats?.models ?? 0)} / ${formatNumber(stats?.providers ?? 0)}`}
               icon={<Blocks />}
               iconClassName='text-orange-500 [&>svg]:h-4 [&>svg]:w-4'
-              subtitle={`智能体 ${overview?.agents ?? 0} 个 · MCP ${overview?.mcp.total ?? 0} 个（运行中 ${overview?.mcp.running ?? 0}）`}
+              subtitle={t('agentsMcpSub', {
+                agents: overview?.agents ?? 0,
+                total: overview?.mcp.total ?? 0,
+                running: overview?.mcp.running ?? 0,
+              })}
             />
           </div>
 
@@ -266,7 +273,7 @@ export default function Dashboard() {
             <Card className='lg:col-span-2'>
               <CardHeader className='pb-2'>
                 <CardTitle className='text-sm font-medium text-muted-foreground'>
-                  调用与 Token 趋势（{days} 天）
+                  {t('tokensTrend', { days })}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -322,7 +329,7 @@ export default function Dashboard() {
             <Card>
               <CardHeader className='pb-2'>
                 <CardTitle className='text-sm font-medium text-muted-foreground'>
-                  会话与消息趋势（{days} 天）
+                  {t('sessionsTrend', { days })}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -381,12 +388,12 @@ export default function Dashboard() {
             <Card>
               <CardHeader className='pb-2'>
                 <CardTitle className='text-sm font-medium text-muted-foreground'>
-                  模型用量 Top 10
+                  {t('topModels')}
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 {topModels.length === 0 ? (
-                  <p className='py-10 text-center text-sm text-muted-foreground'>暂无数据</p>
+                  <p className='py-10 text-center text-sm text-muted-foreground'>{t('common:noData')}</p>
                 ) : (
                   <ChartContainer config={modelChartConfig} className='h-72 w-full'>
                     <BarChart data={topModels} layout='vertical' margin={{ left: 8, right: 16 }}>
@@ -416,12 +423,12 @@ export default function Dashboard() {
             <Card className='flex flex-col'>
               <CardHeader className='pb-2'>
                 <CardTitle className='text-sm font-medium text-muted-foreground'>
-                  用户用量 Top 榜
+                  {t('topUsers')}
                 </CardTitle>
               </CardHeader>
               <CardContent className='flex-1'>
                 {(usage?.byUser ?? []).length === 0 ? (
-                  <p className='py-10 text-center text-sm text-muted-foreground'>暂无数据</p>
+                  <p className='py-10 text-center text-sm text-muted-foreground'>{t('common:noData')}</p>
                 ) : (
                   <ul className='space-y-3'>
                     {(usage?.byUser ?? []).slice(0, 10).map((u, i) => (
@@ -436,7 +443,7 @@ export default function Dashboard() {
                             </span>
                           </span>
                           <span className='shrink-0 tabular-nums text-muted-foreground'>
-                            {formatNumber(u.tokens)} · {formatNumber(u.calls)} 次
+                            {t('tokensAndCalls', { tokens: formatNumber(u.tokens), calls: formatNumber(u.calls) })}
                           </span>
                         </div>
                         <div className='h-1.5 w-full overflow-hidden rounded-full bg-muted'>
@@ -456,7 +463,7 @@ export default function Dashboard() {
                 {(usage?.byUser ?? []).length > 0 && (
                   <div className='mt-4 text-right'>
                     <Link to='/usage' className='text-xs text-primary hover:underline'>
-                      查看完整用量统计 →
+                      {t('viewUsage')}
                     </Link>
                   </div>
                 )}
@@ -467,14 +474,14 @@ export default function Dashboard() {
           {/* ④ 最近调用记录 */}
           <Card className='mt-4'>
             <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-              <CardTitle className='text-sm font-medium text-muted-foreground'>最近调用记录</CardTitle>
+              <CardTitle className='text-sm font-medium text-muted-foreground'>{t('recentCalls')}</CardTitle>
               <Link to='/usage' className='text-xs text-primary hover:underline'>
-                用量统计 →
+                {t('usageLink')}
               </Link>
             </CardHeader>
             <CardContent>
               {logs.length === 0 ? (
-                <p className='py-8 text-center text-sm text-muted-foreground'>暂无调用记录</p>
+                <p className='py-8 text-center text-sm text-muted-foreground'>{t('noCalls')}</p>
               ) : (
                 <div className='divide-y'>
                   {logs.map((log) => (
@@ -506,7 +513,7 @@ export default function Dashboard() {
               )}
               <div className='mt-2 text-right'>
                 <Link to='/sessions' className='text-xs text-primary hover:underline'>
-                  会话日志 →
+                  {t('sessionsLink')}
                 </Link>
               </div>
             </CardContent>
@@ -515,11 +522,11 @@ export default function Dashboard() {
           {/* ⑤ 系统资源 */}
           <div className='mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
             {[
-              { label: '模型', value: formatNumber(stats?.models ?? 0), to: '/models', icon: <Cpu className='h-4 w-4' /> },
+              { label: t('sysModels'), value: formatNumber(stats?.models ?? 0), to: '/models', icon: <Cpu className='h-4 w-4' /> },
               { label: 'Provider', value: formatNumber(stats?.providers ?? 0), to: '/models', icon: <Server className='h-4 w-4' /> },
-              { label: '智能体', value: formatNumber(overview?.agents ?? 0), to: '/agents', icon: <Bot className='h-4 w-4' /> },
+              { label: t('sysAgents'), value: formatNumber(overview?.agents ?? 0), to: '/agents', icon: <Bot className='h-4 w-4' /> },
               {
-                label: 'MCP 服务（运行中）',
+                label: t('sysMcpRunning'),
                 value: `${overview?.mcp.total ?? 0}（${overview?.mcp.running ?? 0}）`,
                 to: '/mcp',
                 icon: <Blocks className='h-4 w-4' />,

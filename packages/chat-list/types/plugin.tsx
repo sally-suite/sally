@@ -16,6 +16,7 @@ import { skillList } from 'chat-list/skills';
 import { MCPRegistry, adaptMCPTools } from 'chat-list/mcp';
 import wiki_prompt from './prompts/wiki.md';
 import siegeMetaGuidePrompt from './prompts/siege_meta_guide.md';
+import mdflowPrompt from './prompts/mdflow.md';
 
 import Ajv from "ajv";
 import { getUserMemory } from "chat-list/service/memory";
@@ -716,7 +717,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
             return res;
         } catch (e) {
             console.error(e);
-            toolMsg.failed(`${msg}:\n ${e.message}`);
+            // 异常信息只保留在 console 并回传给大模型用于自愈，不展示给用户
+            toolMsg?.delete?.();
             return `${name} tool failed to handle your request:` + e.message;
         }
     };
@@ -1279,6 +1281,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 // 注入记忆行为指南
                 instruction += `\n\n${siegeMetaGuidePrompt}`;
 
+                // 注入 MarkdownFlow 交互卡片指南
+                instruction += `\n\n${mdflowPrompt}`;
+
                 const context: IMessageBody[] = []
                 if (IsSupportSystemRoleModel(tarModel)) {
                     context.push({
@@ -1747,6 +1752,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
                 // 注入记忆行为指南
                 instruction += `\n\n${siegeMetaGuidePrompt}`;
+
+                // 注入 MarkdownFlow 交互卡片指南
+                instruction += `\n\n${mdflowPrompt}`;
 
                 const context: IMessageBody[] = []
                 // if (IsSupportSystemRoleModel(tarModel)) {

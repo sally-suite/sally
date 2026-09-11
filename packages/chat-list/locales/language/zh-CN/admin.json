@@ -46,6 +46,8 @@
     "add_in_office.outlook": "Outlook",
     "add_in_office.hostname_label": "域名或 IP 地址",
     "add_in_office.hostname_placeholder": "请输入域名或 IP 地址",
+    "add_in_office.site_name_label": "插件名称",
+    "add_in_office.site_name_placeholder": "请输入插件名称，例如：Sally Suite",
     "add_in_office.preview": "预览",
     "add_in_wps.title": "WPS 加载项",
     "add_in_wps.description": "在本地或服务器上配置并安装 WPS Office 加载项。",

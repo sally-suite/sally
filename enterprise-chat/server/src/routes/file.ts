@@ -1,20 +1,16 @@
 import { FastifyInstance } from 'fastify';
-import Project from '../models/projects';
 import { spawn } from 'child_process';
 import fs from 'fs/promises';
 import fsSync from 'fs';
 import path from 'path';
 import {
-  getProjectRoot,
-  resolveProjectPath,
   validateRealPathWithinProject,
   assertNotProjectRoot
 } from '../utils/file-utils';
-import { resolveDefaultProjectRoot } from '../utils/default-project-config';
-import { PROJECTS_DIR } from '../constants/paths';
-
-const DEFAULT_PROJECT_ID = 0;
-const DEFAULT_PROJECT_ROOT = PROJECTS_DIR;
+import {
+  resolveProjectRootForUser,
+  resolveSandboxPath
+} from '../utils/sandbox';
 
 interface FileEntry {
   name: string;
@@ -25,36 +21,18 @@ interface FileEntry {
 }
 
 /**
- * Resolve the project root directory for a given project.
+ * Resolve the project root directory for a given project (enterprise).
  *
- * - For the default project (id === 0), returns `~/.Sally/data/` directly
- *   without querying the database. This allows the "Default Project" to work
- *   out of the box even when no project record exists in the DB.
- * - For real projects (id > 0), looks up the project in the database and
- *   returns its configured path.
+ * Delegates to the sandbox utility which enforces per-user confinement:
+ * - Default project (id === 0) → {DATA_DIR}/workspaces/{user}/default/
+ * - Real projects → the project's stored path, which must be inside the
+ *   user's sandbox; otherwise 403.
  *
  * @returns The project root directory path (always absolute, already existing)
  * @throws with statusCode property for HTTP error codes
  */
 async function resolveProjectRoot(projectId: number, email: string): Promise<string> {
-  if (projectId === DEFAULT_PROJECT_ID) {
-    // Read the default project root from config file (~/.Sally/config/default-project.json)
-    // Falls back to ~/.Sally/data if no custom path is configured
-    return await resolveDefaultProjectRoot();
-  }
-
-  const project = await Project.findOne({ where: { id: projectId, email } });
-  if (!project) {
-    const err: any = new Error('Project not found');
-    err.statusCode = 404;
-    throw err;
-  }
-  if (!project.path) {
-    const err: any = new Error('Project has no local storage path configured');
-    err.statusCode = 400;
-    throw err;
-  }
-  return project.path;
+  return await resolveProjectRootForUser(projectId, email);
 }
 
 function sendSse(raw: any, type: string, data: any) {
@@ -187,7 +165,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
 
-    const resolvedPath = resolveProjectPath(root, filePath);
+    const resolvedPath = resolveSandboxPath(root, filePath);
     const safePath = validateRealPathWithinProject(root, resolvedPath);
     await fs.stat(safePath);
     await openWithSystemApp(safePath);
@@ -208,7 +186,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
 
-    const resolvedPath = resolveProjectPath(root, dirPath);
+    const resolvedPath = resolveSandboxPath(root, dirPath);
     const safePath = validateRealPathWithinProject(root, resolvedPath);
     const stat = await fs.stat(safePath);
     if (!stat.isDirectory()) return reply.code(400).send({ code: 400, data: null, message: 'Path is not a directory' });
@@ -230,7 +208,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
 
-    const resolvedPath = resolveProjectPath(root, filePath);
+    const resolvedPath = resolveSandboxPath(root, filePath);
     const safePath = validateRealPathWithinProject(root, resolvedPath);
     await fs.unlink(safePath);
     return { code: 0, data: null, message: 'File deleted successfully' };
@@ -250,7 +228,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
 
-    const resolvedPath = resolveProjectPath(root, filePath);
+    const resolvedPath = resolveSandboxPath(root, filePath);
     await fs.access(resolvedPath);
     return { code: 0, data: { url: `file://${resolvedPath}` }, message: '' };
   });
@@ -269,7 +247,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
 
-    const resolvedPath = resolveProjectPath(root, filePath);
+    const resolvedPath = resolveSandboxPath(root, filePath);
     try {
       await fs.access(resolvedPath);
       return { code: 0, data: { exists: true }, message: '' };
@@ -292,7 +270,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
 
-    const resolvedPath = resolveProjectPath(root, dirPath);
+    const resolvedPath = resolveSandboxPath(root, dirPath);
     const stat = await fs.stat(resolvedPath);
     if (!stat.isDirectory()) return reply.code(400).send({ code: 400, data: null, message: 'Path is not a directory' });
     let entries: FileEntry[];
@@ -333,7 +311,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
 
-    const resolvedPath = resolveProjectPath(root, dirPath);
+    const resolvedPath = resolveSandboxPath(root, dirPath);
     await fs.mkdir(resolvedPath, { recursive: true });
     return { code: 0, data: null, message: 'Directory created successfully' };
   });
@@ -352,7 +330,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
 
-    const resolvedPath = resolveProjectPath(root, dirPath);
+    const resolvedPath = resolveSandboxPath(root, dirPath);
     const safePath = validateRealPathWithinProject(root, resolvedPath);
     assertNotProjectRoot(root, safePath);
     await fs.rm(safePath, { recursive, force: true });
@@ -373,7 +351,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
 
-    const resolvedPath = resolveProjectPath(root, filePath);
+    const resolvedPath = resolveSandboxPath(root, filePath);
     const stat = await fs.stat(resolvedPath);
     const relativePath = path.relative(root, resolvedPath);
     if (stat.isDirectory()) {
@@ -432,7 +410,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
 
-    const resolvedPath = resolveProjectPath(root, filePath);
+    const resolvedPath = resolveSandboxPath(root, filePath);
     if (encoding === 'base64') {
       const buffer = await fs.readFile(resolvedPath);
       const content = buffer.toString('base64');
@@ -476,7 +454,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
 
-    const resolvedPath = resolveProjectPath(root, filePath);
+    const resolvedPath = resolveSandboxPath(root, filePath);
     await fs.mkdir(path.dirname(resolvedPath), { recursive: true });
     if (encoding === 'base64') {
       const buffer = Buffer.from(content, 'base64');

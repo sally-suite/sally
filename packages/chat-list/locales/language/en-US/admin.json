@@ -46,6 +46,8 @@
   "add_in_office.outlook": "Outlook",
   "add_in_office.hostname_label": "Domain or IP Address",
   "add_in_office.hostname_placeholder": "Enter domain or IP address",
+  "add_in_office.site_name_label": "Add-in Name",
+  "add_in_office.site_name_placeholder": "Enter add-in name, e.g. Sally Suite",
   "add_in_office.preview": "Preview",
   "add_in_wps.title": "WPS Add-in",
   "add_in_wps.description": "Configure and install the WPS Office add-in locally or on a server.",

@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import {
   Plus, Search, Loader2, Trash2, Bot, X, Rocket,
   ShieldCheck, ShieldX, PackageOpen,
@@ -33,28 +34,32 @@ import {
 } from '@/api/admin';
 import type { AgentRow, AgentListingStatus } from '@/types';
 
-const agentSchema = z.object({
-  avatar: z.string(),
-  type: z.string().min(1, '请选择文档类型'),
-  name: z
-    .string()
-    .min(2, '名称至少 2 个字符')
-    .refine((v) => !/\s/.test(v), '名称不能包含空格'),
-  description: z.string().min(2, '描述至少 2 个字符'),
-  introduce: z.string().default(''),
-  instruction: z.string().min(1, '请输入指令/系统提示'),
-  version: z.string().default('1.0'),
-  tools: z.array(z.string()).default([]),
-});
+type AgentFormValues = {
+  avatar: string;
+  type: string;
+  name: string;
+  description: string;
+  introduce: string;
+  instruction: string;
+  version: string;
+  tools: string[];
+};
 
-type AgentFormValues = z.infer<typeof agentSchema>;
+// 状态 → i18n key 映射（label 通过 t() 解析，跟随语言切换）
+const STATUS_KEY: Record<AgentListingStatus, string> = {
+  '': 'statusUnlisted',
+  pending: 'statusPending',
+  approved: 'statusApproved',
+  rejected: 'statusRejected',
+  deprecated: 'statusDeprecated',
+};
 
-const STATUS_META: Record<AgentListingStatus, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' }> = {
-  '': { label: '未上架', variant: 'outline' },
-  pending: { label: '待审核', variant: 'secondary' },
-  approved: { label: '已上架', variant: 'default' },
-  rejected: { label: '已驳回', variant: 'destructive' },
-  deprecated: { label: '已下架', variant: 'outline' },
+const STATUS_VARIANT: Record<AgentListingStatus, 'default' | 'secondary' | 'destructive' | 'outline'> = {
+  '': 'outline',
+  pending: 'secondary',
+  approved: 'default',
+  rejected: 'destructive',
+  deprecated: 'outline',
 };
 
 /* 头像通过 AvatarPicker 组件选择（Emoji 或上传图片 base64） */
@@ -63,14 +68,15 @@ const STATUS_META: Record<AgentListingStatus, { label: string; variant: 'default
 const DEFAULT_FORM = { avatar: '🤖', type: 'doc', name: '', description: '', introduce: '', instruction: '', version: '1.0', tools: [] as string[] };
 
 export default function Agents() {
+  const { t } = useTranslation('agents');
   const [agents, setAgents] = useState<AgentRow[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [keyword, setKeyword] = useState('');
-  const [statusFilter, setStatusFilter] = useState<AgentListingStatus>('');
+  const [statusFilter, setStatusFilter] = useState<AgentListingStatus | 'all' | 'unlisted'>('all');
   const [sourceFilter, setSourceFilter] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [isNew, setIsNew] = useState(false);
+  const [isNew, setIsNew] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [publishOnCreate, setPublishOnCreate] = useState(false);
@@ -78,6 +84,21 @@ export default function Agents() {
   const [reviewMode, setReviewMode] = useState<'approve' | 'reject'>('approve');
   const [reviewComment, setReviewComment] = useState('');
   const [reviewing, setReviewing] = useState(false);
+
+  // 校验消息随语言变化，schema 在组件内构建
+  const agentSchema = z.object({
+    avatar: z.string(),
+    type: z.string().min(1, t('typeRequired')),
+    name: z
+      .string()
+      .min(2, t('nameMin'))
+      .refine((v) => !/\s/.test(v), t('nameNoSpace')),
+    description: z.string().min(2, t('descMin')),
+    introduce: z.string(),
+    instruction: z.string().min(1, t('instructionRequired')),
+    version: z.string(),
+    tools: z.array(z.string()),
+  });
 
   const form = useForm<AgentFormValues>({
     resolver: zodResolver(agentSchema),
@@ -92,12 +113,13 @@ export default function Agents() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetchAgents(keyword, statusFilter, sourceFilter, 0, 500);
+      // 'all' → 后端空字符串（不过滤）；'unlisted' → 未上架（后端单独处理）
+      const res = await fetchAgents(keyword, statusFilter === 'all' ? '' : statusFilter, sourceFilter, 0, 500);
       setAgents(res.list);
       setTotal(res.total);
       if (selectedId && !res.list.some((a) => a.id === selectedId)) {
         setSelectedId(null);
-        setIsNew(false);
+        setIsNew(true);
       }
     } catch (e: any) {
       toast.error(e.message);
@@ -157,16 +179,16 @@ export default function Agents() {
       };
       if (isNew || !selectedAgent) {
         const saved = await addAgent(payload);
-        toast.success('智能体已创建');
+        toast.success(t('created'));
         setIsNew(false);
         setSelectedId(saved.id);
       } else {
         await updateAgent({ ...payload, id: selectedAgent.id });
-        toast.success('智能体已更新');
+        toast.success(t('updated'));
       }
       await load();
     } catch (e: any) {
-      toast.error(e.message || '保存失败');
+      toast.error(e.message || t('saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -177,12 +199,12 @@ export default function Agents() {
     setDeleting(true);
     try {
       await removeAgent(selectedAgent.id);
-      toast.success('智能体已删除');
+      toast.success(t('deleted'));
       setSelectedId(null);
-      setIsNew(false);
+      setIsNew(true);
       await load();
     } catch (e: any) {
-      toast.error(e.message || '删除失败');
+      toast.error(e.message || t('deleteFailed'));
     } finally {
       setDeleting(false);
     }
@@ -200,15 +222,15 @@ export default function Agents() {
     try {
       if (reviewMode === 'approve') {
         await approveAgent(selectedAgent.id, reviewComment.trim());
-        toast.success('已审核通过并上架到市场');
+        toast.success(t('approvedToast'));
       } else {
         await rejectAgent(selectedAgent.id, reviewComment.trim());
-        toast.success('已驳回该智能体');
+        toast.success(t('rejectedToast'));
       }
       setReviewOpen(false);
       await load();
     } catch (e: any) {
-      toast.error(e.message || '操作失败');
+      toast.error(e.message || t('opFailed'));
     } finally {
       setReviewing(false);
     }
@@ -218,16 +240,17 @@ export default function Agents() {
     if (!selectedAgent) return;
     try {
       await unpublishAgent(selectedAgent.id);
-      toast.success('已从市场下架');
+      toast.success(t('unpublishedToast'));
       await load();
     } catch (e: any) {
-      toast.error(e.message || '下架失败');
+      toast.error(e.message || t('unpublishFailed'));
     }
   };
 
 
   const agentStatus = (selectedAgent?.listingStatus as AgentListingStatus) || '';
-  const statusMeta = STATUS_META[agentStatus];
+  const statusLabel = t(STATUS_KEY[agentStatus]);
+  const statusVariant = STATUS_VARIANT[agentStatus];
 
   return (
     <div className="flex h-full overflow-hidden">
@@ -235,19 +258,19 @@ export default function Agents() {
       <aside className="flex w-80 shrink-0 flex-col border-r bg-background">
         <div className="flex items-center justify-between border-b px-4 py-3">
           <div>
-            <h2 className="text-sm font-semibold">智能体列表</h2>
-            <p className="text-xs text-muted-foreground">共 {total} 个</p>
+            <h2 className="text-sm font-semibold">{t('listTitle')}</h2>
+            <p className="text-xs text-muted-foreground">{t('totalCount', { count: total })}</p>
           </div>
           <Button size="sm" onClick={handleNew}>
             <Plus className="h-4 w-4" />
-            新建
+            {t('create')}
           </Button>
         </div>
 
         <div className="relative border-b p-3">
           <Search className="absolute left-5 top-5 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="搜索名称 / 描述 / 所有者..."
+            placeholder={t('searchPlaceholder')}
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             className="pl-8"
@@ -255,26 +278,26 @@ export default function Agents() {
         </div>
 
         <div className="flex flex-wrap gap-1 border-b p-2">
-          {(['', 'pending', 'approved', 'rejected', 'deprecated'] as AgentListingStatus[]).map((s) => (
+          {(['all', 'unlisted', 'pending', 'approved', 'rejected', 'deprecated'] as (AgentListingStatus | 'all' | 'unlisted')[]).map((s) => (
             <button
-              key={s || 'all'}
+              key={s}
               onClick={() => setStatusFilter(s)}
               className={`rounded-full border px-2.5 py-0.5 text-xs transition-colors ${
                 statusFilter === s ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent'
               }`}
             >
-              {STATUS_META[s].label}
+              {t(s === 'all' ? 'statusAll' : s === 'unlisted' ? 'statusUnlisted' : STATUS_KEY[s])}
             </button>
           ))}
         </div>
 
         <div className="flex-1 overflow-auto">
           {loading && agents.length === 0 ? (
-            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">加载中...</div>
+            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">{t('common:loading')}</div>
           ) : agents.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center p-6 text-center text-sm text-muted-foreground">
               <Bot className="mb-2 h-8 w-8 text-muted-foreground/60" />
-              暂无智能体
+              {t('empty')}
             </div>
           ) : (
             agents.map((agent) => {
@@ -295,11 +318,11 @@ export default function Agents() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{agent.name}</p>
                     <p className="truncate text-xs text-muted-foreground">
-                      {agent.isOfficial ? '官方' : agent.owner || '未知'}
+                      {agent.isOfficial ? t('official') : agent.owner || t('unknown')}
                     </p>
                   </div>
-                  <Badge variant={STATUS_META[st].variant} className="shrink-0">
-                    {STATUS_META[st].label}
+                  <Badge variant={STATUS_VARIANT[st]} className="shrink-0">
+                    {t(STATUS_KEY[st])}
                   </Badge>
                 </button>
               );
@@ -312,18 +335,18 @@ export default function Agents() {
       <main className="flex-1 overflow-auto p-6">
         <div className="mb-1 flex items-center gap-3">
           <h2 className="text-xl font-semibold tracking-tight">
-            {isNew ? '新建智能体' : selectedAgent ? `智能体 · ${selectedAgent.name}` : '智能体管理'}
+            {isNew ? t('titleNew') : selectedAgent ? t('titleAgent', { name: selectedAgent.name }) : t('titleDefault')}
           </h2>
           {selectedAgent && !isNew && (
-            <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
+            <Badge variant={statusVariant}>{statusLabel}</Badge>
           )}
         </div>
         <p className="mb-4 text-sm text-muted-foreground">
           {isNew
-            ? '创建由管理员拥有的智能体，可上架到智能体市场供用户安装。'
+            ? t('descNew')
             : selectedAgent
-              ? '查看并编辑智能体信息，或进行审核 / 上架 / 下架操作。'
-              : '从左侧选择智能体，或点击“新建”创建智能体。'}
+              ? t('descAgent')
+              : t('descEmpty')}
         </p>
 
         <Card className="max-w-3xl">
@@ -336,11 +359,11 @@ export default function Agents() {
                   name="avatar"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>头像</FormLabel>
+                      <FormLabel>{t('avatar')}</FormLabel>
                       <FormControl >
                         <AvatarPicker className='ml-1' value={field.value || ''} onChange={field.onChange} />
                       </FormControl>
-                      <FormDescription>支持选择 Emoji 或上传图片（自动压缩为 base64 保存）。</FormDescription>
+                      <FormDescription>{t('avatarDesc')}</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -353,11 +376,11 @@ export default function Agents() {
                   name="type"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>文档类型 *</FormLabel>
+                      <FormLabel>{t('docType')}</FormLabel>
                       <FormControl>
                         <DocTypeSelect value={field.value || 'doc'} onChange={field.onChange} />
                       </FormControl>
-                      <FormDescription>智能体所属的文档类型，对应数据表 type 字段。</FormDescription>
+                      <FormDescription>{t('docTypeDesc')}</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -369,9 +392,9 @@ export default function Agents() {
                     name="name"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>名称 *</FormLabel>
+                        <FormLabel>{t('nameLabel')}</FormLabel>
                         <FormControl>
-                          <Input placeholder="例如 doc-writer" {...field} />
+                          <Input placeholder={t('namePlaceholder')} {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -382,7 +405,7 @@ export default function Agents() {
                     name="version"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>版本</FormLabel>
+                        <FormLabel>{t('version')}</FormLabel>
                         <FormControl>
                           <Input placeholder="1.0" {...field} />
                         </FormControl>
@@ -396,9 +419,9 @@ export default function Agents() {
                   name="description"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>描述 *</FormLabel>
+                      <FormLabel>{t('descLabel')}</FormLabel>
                       <FormControl>
-                        <Input placeholder="简要描述该智能体的用途" {...field} />
+                        <Input placeholder={t('descPlaceholder')} {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -410,9 +433,9 @@ export default function Agents() {
                   name="introduce"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>欢迎语</FormLabel>
+                      <FormLabel>{t('welcome')}</FormLabel>
                       <FormControl>
-                        <Textarea rows={2} placeholder="智能体向用户打招呼的话..." {...field} />
+                        <Textarea rows={2} placeholder={t('welcomePlaceholder')} {...field} />
                       </FormControl>
                     </FormItem>
                   )}
@@ -423,9 +446,9 @@ export default function Agents() {
                   name="instruction"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>指令 / 系统提示 *</FormLabel>
+                      <FormLabel>{t('instruction')}</FormLabel>
                       <FormControl>
-                        <Textarea rows={6} placeholder="定义智能体的行为、职责与约束..." {...field} />
+                        <Textarea rows={6} placeholder={t('instructionPlaceholder')} {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -437,7 +460,7 @@ export default function Agents() {
                   name="tools"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>工具</FormLabel>
+                      <FormLabel>{t('tools')}</FormLabel>
                       <FormControl>
                         <ToolPicker
                           type={form.watch('type') || 'doc'}
@@ -446,7 +469,7 @@ export default function Agents() {
                         />
                       </FormControl>
                       <FormDescription>
-                        根据文档类型展示可用工具（含已停用状态），勾选后保存。通用工具始终可选。
+                        {t('toolsDesc')}
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -456,8 +479,8 @@ export default function Agents() {
                 {isNew && (
                   <div className="flex items-center justify-between rounded-md border p-3">
                     <div className="space-y-0.5">
-                      <p className="text-sm font-medium">创建后上架到市场</p>
-                      <p className="text-xs text-muted-foreground">直接以官方身份上架，无需审核。</p>
+                      <p className="text-sm font-medium">{t('publishOnCreate')}</p>
+                      <p className="text-xs text-muted-foreground">{t('publishOnCreateDesc')}</p>
                     </div>
                     <Switch checked={publishOnCreate} onCheckedChange={setPublishOnCreate} />
                   </div>
@@ -467,15 +490,15 @@ export default function Agents() {
                 {selectedAgent && !isNew && (
                   <div className="grid gap-3 rounded-md border bg-muted/40 p-3 text-sm sm:grid-cols-3">
                     <div>
-                      <p className="text-xs text-muted-foreground">所有者</p>
+                      <p className="text-xs text-muted-foreground">{t('owner')}</p>
                       <p className="truncate">{selectedAgent.owner || '-'}</p>
                     </div>
                     <div>
-                      <p className="text-xs text-muted-foreground">来源</p>
-                      <p>{selectedAgent.isOfficial ? '官方' : '用户发布'}</p>
+                      <p className="text-xs text-muted-foreground">{t('source')}</p>
+                      <p>{selectedAgent.isOfficial ? t('official') : t('userPublished')}</p>
                     </div>
                     <div>
-                      <p className="text-xs text-muted-foreground">安装次数</p>
+                      <p className="text-xs text-muted-foreground">{t('installCount')}</p>
                       <p>{selectedAgent.installCount ?? 0}</p>
                     </div>
                   </div>
@@ -488,17 +511,17 @@ export default function Agents() {
                         <Button type="button" variant="destructive" disabled={deleting}>
                           {deleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                           <Trash2 className="mr-2 h-4 w-4" />
-                          删除
+                          {t('common:delete')}
                         </Button>
                       </AlertDialogTrigger>
                       <AlertDialogContent>
                         <AlertDialogHeader>
-                          <AlertDialogTitle>确认删除该智能体？</AlertDialogTitle>
-                          <AlertDialogDescription>删除后将从市场下架且无法恢复。</AlertDialogDescription>
+                          <AlertDialogTitle>{t('deleteTitle')}</AlertDialogTitle>
+                          <AlertDialogDescription>{t('deleteDesc')}</AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                          <AlertDialogCancel>取消</AlertDialogCancel>
-                          <AlertDialogAction onClick={onDelete}>删除</AlertDialogAction>
+                          <AlertDialogCancel>{t('common:cancel')}</AlertDialogCancel>
+                          <AlertDialogAction onClick={onDelete}>{t('common:delete')}</AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>
                     </AlertDialog>
@@ -510,13 +533,13 @@ export default function Agents() {
                     {selectedAgent && !isNew && agentStatus === 'approved' && (
                       <Button type="button" variant="outline" onClick={onUnpublish}>
                         <PackageOpen className="mr-2 h-4 w-4" />
-                        下架
+                        {t('unpublish')}
                       </Button>
                     )}
                     {selectedAgent && !isNew && agentStatus === 'pending' && (
                       <Button type="button" variant="outline" onClick={() => openReview('reject')}>
                         <X className="mr-2 h-4 w-4" />
-                        驳回
+                        {t('reject')}
                       </Button>
                     )}
                     {selectedAgent && !isNew && agentStatus !== 'approved' && (
@@ -526,13 +549,13 @@ export default function Agents() {
                         className="bg-green-600 hover:bg-green-700"
                       >
                         <Rocket className="mr-2 h-4 w-4" />
-                        审核通过并上架
+                        {t('approveAndPublish')}
                       </Button>
                     )}
                     {(isNew || selectedAgent) && (
                       <Button type="submit" disabled={saving}>
                         {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        保存
+                        {t('common:save')}
                       </Button>
                     )}
                   </div>
@@ -549,26 +572,24 @@ export default function Agents() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {reviewMode === 'approve' ? '审核通过并上架' : '驳回智能体'}
+              {reviewMode === 'approve' ? t('reviewApproveTitle') : t('reviewRejectTitle')}
             </DialogTitle>
             <DialogDescription>
-              {reviewMode === 'approve'
-                ? '通过后将把该智能体上架到智能体市场，全局用户均可浏览与安装。'
-                : '驳回后该智能体将保持未上架状态。'}
+              {reviewMode === 'approve' ? t('reviewApproveDesc') : t('reviewRejectDesc')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
-            <Label>审核意见（可选）</Label>
+            <Label>{t('reviewCommentLabel')}</Label>
             <Textarea
               rows={3}
-              placeholder={reviewMode === 'approve' ? '可填写通过说明...' : '请填写驳回原因...'}
+              placeholder={reviewMode === 'approve' ? t('reviewApprovePlaceholder') : t('reviewRejectPlaceholder')}
               value={reviewComment}
               onChange={(e) => setReviewComment(e.target.value)}
             />
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setReviewOpen(false)}>
-              取消
+              {t('common:cancel')}
             </Button>
             <Button
               type="button"
@@ -579,11 +600,11 @@ export default function Agents() {
               {reviewing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {reviewMode === 'approve' ? (
                 <>
-                  <ShieldCheck className="mr-2 h-4 w-4" /> 通过并上架
+                  <ShieldCheck className="mr-2 h-4 w-4" /> {t('approveConfirm')}
                 </>
               ) : (
                 <>
-                  <ShieldX className="mr-2 h-4 w-4" /> 驳回
+                  <ShieldX className="mr-2 h-4 w-4" /> {t('reject')}
                 </>
               )}
             </Button>

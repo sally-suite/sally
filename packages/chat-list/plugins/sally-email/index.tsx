@@ -4,7 +4,7 @@ import React from 'react';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 // import SallyAvatar from 'chat-list/components/avatars/sally'
-import sallyPng from 'chat-list/assets/img/sally-32.png';
+import sallyPng from 'chat-list/assets/img/sally.png';
 // import SallyRender from 'chat-list/components/render-sally'
 import CardIntroduce from 'chat-list/components/card-introduce';
 import CardPrompts from 'chat-list/components/card-prompts';

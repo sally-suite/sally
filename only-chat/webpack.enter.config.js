@@ -15,7 +15,6 @@ const argv = minimist(process.argv.slice(2));
 const name = argv.name;
 
 const urlDev = "https://localhost:3001/";
-const urlProd = `https://www.sally.bot/${package.name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 const publicPath = ``; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 
 async function getHttpsOptions() {
@@ -61,9 +60,9 @@ module.exports = async (env, options) => {
   const isProd = options.mode === "production";
   // 生产环境下移除 console.*（保留 error / warn，如需全部移除可去掉 exclude）
   const babelPlugins = ["@babel/plugin-transform-runtime", "styled-jsx/babel"];
-  if (isProd) {
-    babelPlugins.push(["babel-plugin-transform-remove-console", { exclude: ["error", "warn"] }]);
-  }
+  // if (isProd) {
+  //   babelPlugins.push(["babel-plugin-transform-remove-console", { exclude: ["error", "warn"] }]);
+  // }
   const config = {
     devtool: false,
     mode: options.mode || "production",
@@ -227,7 +226,7 @@ module.exports = async (env, options) => {
           test: /\.(png|jpg|jpeg|gif|ico)$/,
           type: "asset/resource",
           generator: {
-            filename: "assets/[name][ext][query]",
+            filename: "../assets/[name][ext][query]",
           },
         },
         {
@@ -300,6 +299,10 @@ module.exports = async (env, options) => {
                 source: path.resolve(__dirname, `dist/${name}/`),
                 destination: path.resolve(__dirname, `../enterprise-chat/server/public/${package.name}/${name}/`),
               },
+                {
+                  source: path.resolve(__dirname, `dist/assets/`),
+                  destination: path.resolve(__dirname, `../enterprise-chat/server/public/${package.name}/assets/`),
+                },
             ],
           },
         },

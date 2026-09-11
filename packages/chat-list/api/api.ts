@@ -50,6 +50,7 @@ const api = {
   removeBookmark: 'POST /bookmark/remove_bookmark',
   addProject: 'POST /project/add_project',
   getProjects: 'POST /project/get_projects',
+  getDefaultProject: 'GET /project/default_project',
   removeProject: 'POST /project/remove_project',
   updateProject: 'POST /project/update_project',
 

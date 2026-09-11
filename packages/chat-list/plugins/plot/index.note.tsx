@@ -12,7 +12,7 @@ import CardUpload from 'chat-list/components/card-upload';
 import { blobToBase64Image, resizeImg } from "chat-list/utils";
 import { IMessageBody } from "chat-list/types/chat";
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
-import avatarPng from 'chat-list/assets/img/plot-32.png';
+import avatarPng from 'chat-list/assets/img/plot.png';
 import { getSheetInfo } from "chat-list/service/sheet";
 /**
  * Generate python code and run it to browser to edit Excel

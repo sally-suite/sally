@@ -110,6 +110,9 @@ const App = (props: IChatListProps) => {
           copyContentBtn={role === 'assistant'}
           className="bubble text"
           mathRender={'katex'}
+          onFlowAction={(action, data) => {
+            sendMsg?.(buildChatMessage(action, 'text', 'user'));
+          }}
         >
           {(content || text) + ''}
         </ReactMarkdown>
@@ -230,6 +233,7 @@ const App = (props: IChatListProps) => {
   }
 
   const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+
     if (platform == 'wps') {
       return;
     }
@@ -343,6 +347,7 @@ const App = (props: IChatListProps) => {
           renderMessageContent={renderMessageContent}
         />
       )}
+  
       <TaskProgressBar />
       <div>
         <Composer
