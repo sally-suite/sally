@@ -276,7 +276,7 @@ const ChatProvider = ({
       plugins.forEach((plg) => {
         plg.memory = [];
         plg.conversationId = newId;
-        plugin.stop();
+        plg.stop();
       });
       plugin.stop();
       setTasks([]);
@@ -773,7 +773,8 @@ const ChatProvider = ({
           input: messages[0].content,
           messages: persistedMessages,
           memory: persistedMemory,
-          images: imageStore.values(),
+          // Enterprise sync_session discards images — don't ship base64 payloads.
+          images: undefined,
           tasks: getLocalStore('siege-tasks') || [],
           agent: plugin.action,
           createdAt: new Date().toISOString(),

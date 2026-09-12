@@ -5,6 +5,8 @@ import sequelize from "./db";
 interface SessionMessageAttributes {
   id: number;
   sessionId: string;
+  /** Client-side message `_id`, unique per session — enables idempotent upserts. */
+  msgId: string | null;
   seq: number;
   role: string;
   type: string;
@@ -23,7 +25,7 @@ interface SessionMessageAttributes {
 interface SessionMessageCreationAttributes
   extends Optional<
     SessionMessageAttributes,
-    "id" | "role" | "type" | "isDeleted" | "sender" | "mentions" | "contextItems" | "tool"
+    "id" | "role" | "type" | "isDeleted" | "sender" | "mentions" | "contextItems" | "tool" | "msgId"
   > {}
 
 class SessionMessage
@@ -31,6 +33,7 @@ class SessionMessage
   implements SessionMessageAttributes {
   public id!: number;
   public sessionId!: string;
+  public msgId!: string | null;
   public seq!: number;
   public role!: string;
   public type!: string;
@@ -56,6 +59,10 @@ class SessionMessage
     sessionId: {
       type: DataTypes.STRING,
       allowNull: false,
+    },
+    msgId: {
+      type: DataTypes.STRING,
+      allowNull: true,
     },
     seq: {
       type: DataTypes.BIGINT,
@@ -119,6 +126,13 @@ class SessionMessage
     indexes: [
       { name: "session_messages_session_id_seq", fields: ["session_id", "seq"] },
       { name: "session_messages_session_id_created", fields: ["session_id", "created_at"] },
+      {
+        // Unique per (session, client message id) so repeated upserts are idempotent.
+        // msgId is NULL for legacy rows — Postgres treats NULLs as distinct.
+        unique: true,
+        name: "session_messages_session_id_msg_id",
+        fields: ["session_id", "msg_id"],
+      },
     ],
   }
 );

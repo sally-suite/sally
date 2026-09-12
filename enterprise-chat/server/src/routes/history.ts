@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { Op } from 'sequelize';
+import sequelize from '../models/db';
 import Session from '../models/sessions';
 import SessionMessage from '../models/session_messages';
 import SessionMemory from '../models/session_memory';
@@ -13,6 +14,32 @@ const safeJson = (v: any): any => {
     return v;
   }
 };
+
+/** Normalize a client message into a session_messages row shape. */
+const toMessageRow = (sessionId: string, m: any, seq: number) => ({
+  sessionId,
+  // Client-side `_id` — powers the (session_id, msg_id) unique index so repeated
+  // upserts of the same message are idempotent.
+  msgId: m._id != null ? String(m._id) : null,
+  seq,
+  role: m.role || null,
+  type: m.type || null,
+  content: m,
+  sender: m.from ?? null,
+  mentions: m.mentions ?? null,
+  context: typeof m.context === 'string' ? m.context : null,
+  contextItems: m.contextItems ?? null,
+  tool: m.tool ?? null,
+  position: m.position ?? null,
+  isDeleted: false,
+});
+
+/** Bulk-create messages; on unique (session_id, msg_id) conflict, refresh the row. */
+const upsertMessageRows = (sessionId: string, rows: any[], transaction?: any) =>
+  SessionMessage.bulkCreate(rows, {
+    transaction,
+    updateOnDuplicate: ['msgId', 'seq', 'role', 'type', 'content', 'sender', 'mentions', 'context', 'contextItems', 'tool', 'position', 'isDeleted', 'updatedAt'],
+  });
 
 /** Convert a Session instance into a lightweight list item (no messages/memory/images/tree). */
 const toLightweight = (session: any) => {
@@ -196,8 +223,6 @@ export async function historyRoutes(fastify: FastifyInstance) {
   // GET /api/history/get_sessions — Also support GET
   fastify.get('/get_sessions', async (request, reply) => {
     const email = request.userEmail;
-    console.log('=======================')
-    console.log(email)
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
@@ -232,7 +257,11 @@ export async function historyRoutes(fastify: FastifyInstance) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
 
-    const { keyword = '', field = 'input', projectId, docType } = request.body as any;
+    const body = request.body as any;
+    const { keyword = '', projectId, docType } = body;
+    const field = ['input', 'docName'].includes(body?.field)
+      ? body.field
+      : 'input';
 
     const whereClause: any = { email };
     if (projectId !== undefined && projectId !== null) {
@@ -267,10 +296,12 @@ export async function historyRoutes(fastify: FastifyInstance) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing session id' });
     }
 
-    await Session.destroy({ where: { id, email } });
-    await SessionMessage.destroy({ where: { sessionId: id } });
-    await SessionMemory.destroy({ where: { sessionId: id } });
-    await SessionTree.destroy({ where: { sessionId: id } });
+    await sequelize.transaction(async (t) => {
+      await Session.destroy({ where: { id, email }, transaction: t });
+      await SessionMessage.destroy({ where: { sessionId: id }, transaction: t });
+      await SessionMemory.destroy({ where: { sessionId: id }, transaction: t });
+      await SessionTree.destroy({ where: { sessionId: id }, transaction: t });
+    });
     return { code: 0, data: null, message: 'Session deleted' };
   });
 
@@ -282,13 +313,17 @@ export async function historyRoutes(fastify: FastifyInstance) {
     }
 
     const rows = await Session.findAll({ where: { email }, attributes: ['id'] });
-    await Session.destroy({ where: { email } });
-    for (const r of rows) {
-      const id = String(r.getDataValue('id'));
-      await SessionMessage.destroy({ where: { sessionId: id } });
-      await SessionMemory.destroy({ where: { sessionId: id } });
-      await SessionTree.destroy({ where: { sessionId: id } });
+    const ids = rows.map((r) => String(r.getDataValue('id')));
+    if (ids.length === 0) {
+      return { code: 0, data: null, message: 'All sessions cleared' };
     }
+    // One batched transactional delete instead of N × 3 sequential destroys.
+    await sequelize.transaction(async (t) => {
+      await Session.destroy({ where: { email }, transaction: t });
+      await SessionMessage.destroy({ where: { sessionId: { [Op.in]: ids } }, transaction: t });
+      await SessionMemory.destroy({ where: { sessionId: { [Op.in]: ids } }, transaction: t });
+      await SessionTree.destroy({ where: { sessionId: { [Op.in]: ids } }, transaction: t });
+    });
     return { code: 0, data: null, message: 'All sessions cleared' };
   });
 
@@ -355,49 +390,45 @@ export async function historyRoutes(fastify: FastifyInstance) {
     if (existing) {
       record.createdAt = existing.getDataValue('createdAt');
     }
-    await Session.upsert(record);
 
-    // messages → session_messages
-    await SessionMessage.destroy({ where: { sessionId: id } });
     const messages = (sessionData.messages || []).filter((m: any) => m && m.type !== 'card');
-    if (messages.length) {
-      await SessionMessage.bulkCreate(
-        messages.map((m: any, idx: number) => ({
-          sessionId: id,
-          seq: idx,
-          role: m.role || null,
-          type: m.type || null,
-          content: m,
-          sender: m.from ?? null,
-          mentions: m.mentions ?? null,
-          context: typeof m.context === 'string' ? m.context : null,
-          contextItems: m.contextItems ?? null,
-          tool: m.tool ?? null,
-          position: m.position ?? null,
-          isDeleted: false,
-        }))
-      );
-    }
-
-    // memory → session_memory
-    await SessionMemory.destroy({ where: { sessionId: id } });
     const memory = sessionData.memory || [];
-    if (memory.length) {
-      await SessionMemory.bulkCreate(
-        memory.map((m: any, idx: number) => ({
-          sessionId: id,
-          memoryKey: m.key != null ? String(m.key) : `idx_${idx}`,
-          value: m,
-          seq: idx,
-        }))
-      );
-    }
 
-    // tree → session_trees
-    await SessionTree.destroy({ where: { sessionId: id } });
-    if (sessionData.tree) {
-      await SessionTree.create({ sessionId: id, tree: sessionData.tree });
-    }
+    // All split-table writes run in ONE transaction so a failure leaves the
+    // previous consistent state intact (no half-deleted messages).
+    await sequelize.transaction(async (t) => {
+      await Session.upsert(record, { transaction: t });
+
+      // messages → session_messages
+      await SessionMessage.destroy({ where: { sessionId: id }, transaction: t });
+      if (messages.length) {
+        await upsertMessageRows(
+          id,
+          messages.map((m: any, idx: number) => toMessageRow(id, m, idx)),
+          t
+        );
+      }
+
+      // memory → session_memory
+      await SessionMemory.destroy({ where: { sessionId: id }, transaction: t });
+      if (memory.length) {
+        await SessionMemory.bulkCreate(
+          memory.map((m: any, idx: number) => ({
+            sessionId: id,
+            memoryKey: m.key != null ? String(m.key) : `idx_${idx}`,
+            value: m,
+            seq: idx,
+          })),
+          { transaction: t }
+        );
+      }
+
+      // tree → session_trees
+      await SessionTree.destroy({ where: { sessionId: id }, transaction: t });
+      if (sessionData.tree) {
+        await SessionTree.create({ sessionId: id, tree: sessionData.tree }, { transaction: t });
+      }
+    });
 
     return { code: 0, data: { id }, message: existing ? 'Session updated' : 'Session created' };
   });
@@ -413,32 +444,18 @@ export async function historyRoutes(fastify: FastifyInstance) {
     const exists = await Session.findOne({ where: { id: sessionId, email } });
     if (!exists) return reply.code(404).send({ code: 404, data: null, message: 'Session not found' });
 
-    const last = await SessionMessage.findOne({
-      where: { sessionId },
-      order: [['seq', 'DESC']],
-    });
-    let base = last ? Number(last.getDataValue('seq')) + 1 : 0;
-
+    // Idempotent append/update: rows are deduped by (session_id, msg_id) unique
+    // index, so repeated syncs of the same message just refresh them.
     const list = (incoming || []).filter((m: any) => m && m.type !== 'card');
     if (list.length) {
-      await SessionMessage.bulkCreate(
-        list.map((m: any) => {
-          const seq = base++;
-          return {
-            sessionId,
-            seq,
-            role: m.role || null,
-            type: m.type || null,
-            content: m,
-            sender: m.from ?? null,
-            mentions: m.mentions ?? null,
-            context: typeof m.context === 'string' ? m.context : null,
-            contextItems: m.contextItems ?? null,
-            tool: m.tool ?? null,
-            position: m.position ?? null,
-            isDeleted: false,
-          };
-        })
+      const last = await SessionMessage.findOne({
+        where: { sessionId },
+        order: [['seq', 'DESC']],
+      });
+      let base = last ? Number(last.getDataValue('seq')) + 1 : 0;
+      await upsertMessageRows(
+        sessionId,
+        list.map((m: any) => toMessageRow(sessionId, m, base++))
       );
     }
 
@@ -458,7 +475,17 @@ export async function historyRoutes(fastify: FastifyInstance) {
     const exists = await Session.findOne({ where: { id: sessionId, email } });
     if (!exists) return reply.code(404).send({ code: 404, data: null, message: 'Session not found' });
 
-    await SessionMessage.destroy({ where: { sessionId, content: { _id: id } } });
+    // Primary: dedicated msgId column (reliable). Fallback: JSONB containment
+    // for rows written before the msgId column existed.
+    await SessionMessage.destroy({
+      where: {
+        sessionId,
+        [Op.or]: [
+          { msgId: String(id) },
+          { msgId: null, content: { _id: id } },
+        ],
+      } as any,
+    });
     return { code: 0, data: null, message: 'Message deleted' };
   });
 

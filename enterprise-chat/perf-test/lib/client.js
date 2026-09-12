@@ -35,8 +35,13 @@ export function login(email, password) {
     throw new Error(`login failed: ${res.status} ${res.body}`);
   }
   const body = res.json();
-  // 统一响应信封 { code, data, message }，token 在 data.token
-  const token = (body.data && (body.data.token || body.data.accessToken)) || body.token;
+  // 统一响应信封 { code, data, message }：
+  // data 可能直接是 token 字符串，也可能是 { token } 对象
+  const data = body.data;
+  const token =
+    (typeof data === 'string' && data) ||
+    (data && (data.token || data.accessToken)) ||
+    body.token;
   if (!token) throw new Error('no token in login response: ' + res.body);
   return token;
 }
