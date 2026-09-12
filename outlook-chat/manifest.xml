@@ -135,6 +135,7 @@
           <Scope>Mail.Read</Scope>
           <Scope>Tasks.ReadWrite</Scope>
           <Scope>Calendars.ReadWrite</Scope>
+          <Scope>Contacts.ReadWrite.Shared</Scope>
           <Scope>User.Read</Scope>
         </Scopes>
       </WebApplicationInfo>
