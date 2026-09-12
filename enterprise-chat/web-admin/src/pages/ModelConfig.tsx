@@ -22,24 +22,64 @@ const DEFAULT_MAX_TOKENS = 8000;
 
 // Max output tokens per model (defaults). Used to clamp the Max Tokens slider.
 const MODEL_MAX_OUTPUT_TOKENS: Record<string, number> = {
-  'gpt-4.1': 32768,
-  'gpt-4.1-mini': 32768,
-  'gpt-4o': 16384,
-  'gpt-4o-mini': 16384,
-  'gpt-5': 128000,
-  'gpt-5-mini': 128000,
-  'deepseek-chat': 8000,
-  'deepseek-reasoner': 8000,
-  'glm-4.5': 96000,
-  'glm-4.5-air': 96000,
-  'kimi-k3': 131072,
-  'qwen3.7-max': 65536,
-  'qwen3.7-plus': 65536,
-  'claude-sonnet-4.5': 64000,
-  'claude-sonnet-4.6': 64000,
-  'claude-haiku-4.5': 64000,
-  'gemini-3-pro': 65536,
-  default: 8000,
+// ===== OpenAI（当前旗舰为 GPT-5.6 系列，gpt-5.6 别名指向 gpt-5.6-sol）=====
+    'gpt-5.6-sol': 128000,      // = 'gpt-5.6' 别名，旗舰
+    'gpt-5.6-terra': 128000,    // 性价比款
+    'gpt-5.6-luna': 128000,     // 高吞吐/低成本款
+    // 下列 4.x 系列已从 ChatGPT 下线，Azure 也已陆续退役，仅作兼容保留，建议尽快迁移
+    'gpt-4.1': 32768,           // 官方 max_output_tokens 实为 32768（不是 64000）
+    'gpt-4.1-mini': 32768,
+    'gpt-4.1-nano': 32768,
+    'gpt-4o': 16384,
+    'gpt-4o-mini': 16384,
+
+    // ===== DeepSeek（deepseek-chat / deepseek-reasoner 即将于 2026-07-24 停用，请改用下方 v4 系列）=====
+    'deepseek-v4-flash': 384000,
+    'deepseek-v4-pro': 384000,
+    'deepseek-chat': 384000,       // 兼容别名，指向 v4-flash 非思考模式，停用倒计时中
+    'deepseek-reasoner': 384000,   // 兼容别名，指向 v4-flash 思考模式，停用倒计时中
+
+    // ===== 智谱 GLM（旗舰已是 GLM-5.2）=====
+    'glm-5.2': 131072,
+    'glm-4.5': 96000,           // 官方文档为 96K，非 64K
+    'glm-4.5-air': 96000,
+    'glm-4': 4096,               // 老模型，仍保留原值
+
+    // ===== Moonshot Kimi（旗舰已是 K3，K2 系列 2026-05-25 起停止维护）=====
+    'kimi-k3': 131072,           // 默认 max_completion_tokens，可配置到 1,048,576
+    'kimi-k2.7-code': 131072,
+    'kimi-k2.6': 131072,
+    'kimi-k2.5': 131072,         // K2.5 将于 2026-08-31 随 moonshot-v1 一起下线
+
+    // ===== 阿里云百炼 Qwen（旗舰已是 Qwen3.7，Qwen-Max/Plus 已过时）=====
+    'qwen3.7-max': 65536,
+    'qwen3.7-plus': 65536,
+    'qwen3.6-flash': 65536,
+    'qwen3.8-max-preview': 131072, // 仅 Token Plan 订阅可用，尚未开放按量 API
+
+    // ===== Anthropic Claude（旗舰已是 Sonnet 5 / Opus 4.8 / Fable 5）=====
+    'claude-fable-5': 128000,
+    'claude-mythos-5': 128000,   // 仅 Project Glasswing 可用
+    'claude-opus-4-8': 128000,
+    'claude-opus-4-7': 128000,
+    'claude-sonnet-5': 128000,
+    'claude-sonnet-4-6': 64000,
+    'claude-haiku-4-5-20251001': 64000,
+
+    // ===== Google Gemini（旗舰已是 3.1 Pro）=====
+    'gemini-3.1-pro': 65536,
+    'gemini-3-pro': 65536,       // 官方未升级过输出上限，与 3.1 一致
+    'gemini-3-pro-image': 65536,
+
+    // ===== xAI Grok（旗舰已是 Grok 4.5，2026-07-08 发布）=====
+    'grok-4.5': 128000,          // ⚠️ xAI 文档未单独公布输出上限，此为业内常见配置值，建议以控制台实测为准
+    'grok-4.3': 128000,
+
+    // ===== Meta Llama =====
+    'llama-4-maverick': 16384,   // 各托管商略有差异（8K~16K），16384 为 OpenRouter/多数第三方口径
+
+    // 默认兜底
+    'default': 8000,
 };
 
 function getModelMaxTokens(model: string): number {

@@ -392,10 +392,11 @@ const MODEL_MAX_OUTPUT_TOKENS: Record<string, number> = {
     'gpt-4o-mini': 16384,
 
     // ===== DeepSeek（deepseek-chat / deepseek-reasoner 即将于 2026-07-24 停用，请改用下方 v4 系列）=====
+    'deepseek-flash': 384000,
     'deepseek-v4-flash': 384000,
     'deepseek-v4-pro': 384000,
-    'deepseek-chat': 8000,       // 兼容别名，指向 v4-flash 非思考模式，停用倒计时中
-    'deepseek-reasoner': 8000,   // 兼容别名，指向 v4-flash 思考模式，停用倒计时中
+    'deepseek-chat': 384000,       // 兼容别名，指向 v4-flash 非思考模式，停用倒计时中
+    'deepseek-reasoner': 384000,   // 兼容别名，指向 v4-flash 思考模式，停用倒计时中
 
     // ===== 智谱 GLM（旗舰已是 GLM-5.2）=====
     'glm-5.2': 131072,
