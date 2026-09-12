@@ -602,6 +602,7 @@ export default {
     loadStatsFailed: '加载会话统计失败',
     loadDetailFailed: '加载会话详情失败',
     colId: '会话 ID',
+    colDocId: 'Doc ID',
     colEmail: '用户',
     colSource: '来源',
     colModel: '模型',

@@ -203,13 +203,14 @@ export const func = async ({
                     console.error('Failed to insert slides into document:', e);
                 }
             }
-            if (docType !== 'chat') {
-                try {
-                   await downloadFile(result, file_name);
-                } catch (e) {
-                    console.error('Failed to process download:', e);
-                }
-            }
+            
+            // if (docType !== 'chat') {
+            //     try {
+            //        await downloadFile(result, file_name);
+            //     } catch (e) {
+            //         console.error('Failed to process download:', e);
+            //     }
+            // }
 
             // Save to file system only when in chat mode
             try {

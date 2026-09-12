@@ -180,30 +180,6 @@
                   </Action>
                 </Control>
               </Group>
-              <Group id="SheetHelpGroup">
-                <Label resid="WordHelpGroup" />
-                <Icon>
-                  <bt:Image size="16" resid="connect-16" />
-                  <bt:Image size="32" resid="connect-32" />
-                  <bt:Image size="80" resid="connect-80" />
-                </Icon>
-                <Control xsi:type="Button" id="HelpPanelButton">
-                  <Label resid="Help.Label" />
-                  <Supertip>
-                    <Title resid="Help.Label" />
-                    <Description resid="Help.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="connect-16" />
-                    <bt:Image size="32" resid="connect-32" />
-                    <bt:Image size="80" resid="connect-80" />
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>SheetHelpPanel</TaskpaneId>
-                    <SourceLocation resid="SheetHelpChat.Url" />
-                  </Action>
-                </Control>
-              </Group>
               <Label resid="SallySuiteButton.Label" />
             </CustomTab>
           </ExtensionPoint>
@@ -656,30 +632,6 @@
                   </Action>
                 </Control>
               </Group>
-              <Group id="WordHelpGroup">
-                <Label resid="WordHelpGroup" />
-                <Icon>
-                  <bt:Image size="16" resid="connect-16" />
-                  <bt:Image size="32" resid="connect-32" />
-                  <bt:Image size="80" resid="connect-80" />
-                </Icon>
-                <Control xsi:type="Button" id="HelpPanelButton">
-                  <Label resid="Help.Label" />
-                  <Supertip>
-                    <Title resid="Help.Label" />
-                    <Description resid="Help.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="connect-16" />
-                    <bt:Image size="32" resid="connect-32" />
-                    <bt:Image size="80" resid="connect-80" />
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>WordHelpPanel</TaskpaneId>
-                    <SourceLocation resid="HelpChat.Url" />
-                  </Action>
-                </Control>
-              </Group>
               <Label resid="SallySuiteButton.Label" />
             </CustomTab>
           </ExtensionPoint>
@@ -760,30 +712,6 @@
                   </Action>
                 </Control>
               </Group>
-              <Group id="PPTHelpGroup">
-                <Label resid="WordHelpGroup" />
-                <Icon>
-                  <bt:Image size="16" resid="connect-16" />
-                  <bt:Image size="32" resid="connect-32" />
-                  <bt:Image size="80" resid="connect-80" />
-                </Icon>
-                <Control xsi:type="Button" id="HelpPanelButton">
-                  <Label resid="Help.Label" />
-                  <Supertip>
-                    <Title resid="Help.Label" />
-                    <Description resid="Help.Tooltip" />
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="connect-16" />
-                    <bt:Image size="32" resid="connect-32" />
-                    <bt:Image size="80" resid="connect-80" />
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>WordHelpPanel</TaskpaneId>
-                    <SourceLocation resid="PPTHelpChat.Url" />
-                  </Action>
-                </Control>
-              </Group>
               <Label resid="SallySuiteButton.Label" />
             </CustomTab>
           </ExtensionPoint>
@@ -858,9 +786,6 @@
           DefaultValue="{hostname}/office-chat/assets/icons/make-titles-32.png" />
         <bt:Image id="make-titles-80"
           DefaultValue="{hostname}/office-chat/assets/icons/make-titles-80.png" />
-        <bt:Image id="connect-16" DefaultValue="{hostname}/office-chat/assets/icons/connect-16.png" />
-        <bt:Image id="connect-32" DefaultValue="{hostname}/office-chat/assets/icons/connect-32.png" />
-        <bt:Image id="connect-80" DefaultValue="{hostname}/office-chat/assets/icons/connect-80.png" />
 
         <bt:Image id="vba-16" DefaultValue="{hostname}/office-chat/assets/icons/vba-16.png" />
         <bt:Image id="vba-32" DefaultValue="{hostname}/office-chat/assets/icons/vba-32.png" />
@@ -942,8 +867,6 @@
           DefaultValue="{hostname}/office-chat/sheet-chat/index.html?agent=vision" />
         <bt:Url id="SheetFormula.Url"
           DefaultValue="{hostname}/office-chat/sheet-chat/index.html?agent=function" />
-        <bt:Url id="SheetHelpChat.Url"
-          DefaultValue="{hostname}/office-chat/sheet-chat/index.html?agent=eric" />
         <bt:Url id="Jupyter.Url" DefaultValue="{hostname}/office-chat/jupyter/index.html" />
         <bt:Url id="WordChat.Url"
           DefaultValue="{hostname}/office-chat/doc-chat/index.html?agent=sally" />
@@ -956,11 +879,7 @@
 
         <bt:Url id="PPTData.Url"
           DefaultValue="{hostname}/office-chat/slide-chat/index.html?agent=python" />
-        <bt:Url id="PPTHelpChat.Url"
-          DefaultValue="{hostname}/office-chat/slide-chat/index.html?agent=eric" />
         <bt:Url id="WordReferences.Url" DefaultValue="{hostname}/office-chat/references/index.html" />
-        <bt:Url id="HelpChat.Url"
-          DefaultValue="{hostname}/office-chat/doc-chat/index.html?agent=eric" />
         <bt:Url id="Formula.Url"
           DefaultValue="{hostname}/office-chat/doc-chat/index.html?agent=formula" />
         <bt:Url id="FormulaNumbering.Url"
@@ -1071,17 +990,6 @@
           <bt:Override Locale="ar-sa" Value="ماسح الصور" />
         </bt:String>
 
-        <bt:String id="WordHelpGroup" DefaultValue="Help">
-          <bt:Override Locale="zh-cn" Value="帮助" />
-          <bt:Override Locale="ja-jp" Value="ヘルプ" />
-          <bt:Override Locale="es-es" Value="Ayuda" />
-          <bt:Override Locale="fr-fr" Value="Aide" />
-          <bt:Override Locale="ru-ru" Value="Справка" />
-          <bt:Override Locale="ko-kr" Value="도움말" />
-          <bt:Override Locale="vi-vn" Value="Trợ giúp" />
-          <bt:Override Locale="de-de" Value="Hilfe" />
-          <bt:Override Locale="ar-sa" Value="مساعدة" />
-        </bt:String>
         <bt:String id="SheetChatButton.Label" DefaultValue="{site_name}">
           <bt:Override Locale="zh-cn" Value="{site_name}" />
         </bt:String>
@@ -1487,17 +1395,6 @@
           <bt:Override Locale="ar-sa" Value="تحويل Markdown إلى Word" />
         </bt:String>
 
-        <bt:String id="Help.Label" DefaultValue="Help">
-          <bt:Override Locale="zh-cn" Value="帮助" />
-          <bt:Override Locale="ja-jp" Value="ヘルプ" />
-          <bt:Override Locale="es-es" Value="Ayuda" />
-          <bt:Override Locale="fr-fr" Value="Aide" />
-          <bt:Override Locale="ru-ru" Value="Справка" />
-          <bt:Override Locale="ko-kr" Value="도움말" />
-          <bt:Override Locale="vi-vn" Value="Trợ giúp" />
-          <bt:Override Locale="de-de" Value="Hilfe" />
-          <bt:Override Locale="ar-sa" Value="مساعدة" />
-        </bt:String>
 
       </bt:ShortStrings>
       <bt:LongStrings>
@@ -1601,9 +1498,6 @@
         </bt:String>
         <bt:String id="Word.MarkToWord.Tooltip" DefaultValue="Convert Markdown to Word">
           <bt:Override Locale="zh-cn" Value="将 Markdown 转换为 Word 格式" />
-        </bt:String>
-        <bt:String id="Help.Tooltip" DefaultValue="Help">
-          <bt:Override Locale="zh-cn" Value="帮助" />
         </bt:String>
       </bt:LongStrings>
     </Resources>

@@ -226,7 +226,7 @@ module.exports = async (env, options) => {
           test: /\.(png|jpg|jpeg|gif|ico)$/,
           type: "asset/resource",
           generator: {
-            filename: "../assets/[name][ext][query]",
+            filename: "resources/icons/[name][ext][query]", // 相对 dist/${name}，随插件一起打包
           },
         },
         {

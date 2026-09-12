@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { Bot, Loader2, RotateCcw, Save, Trash2, ShieldCheck } from 'lucide-react';
+import { Bot, Loader2, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -29,7 +29,7 @@ interface FormState {
 const EMPTY_FORM: FormState = {
   id: undefined,
   name: '',
-  avatar: '🤖',
+  avatar: '',
   description: '',
   introduce: '',
   instruction: '',
@@ -86,7 +86,8 @@ export default function BuiltinAgents() {
     setForm({
       id: ov?.id ?? undefined,
       name: ov?.name ?? item.name,
-      avatar: ov?.avatar ?? '🤖',
+      // 无覆盖头像时清空（AvatarPicker 会显示占位图标），避免残留上一个智能体的头像
+      avatar: ov?.avatar ?? '',
       description: ov?.description ?? item.description,
       introduce: ov?.introduce ?? item.defaultIntroduce ?? '',
       instruction: ov?.instruction ?? item.defaultInstruction ?? '',
@@ -106,7 +107,7 @@ export default function BuiltinAgents() {
     setForm({
       id: item.override?.id ?? undefined,
       name: item.name,
-      avatar: '🤖',
+      avatar: '',
       description: item.description,
       introduce: item.defaultIntroduce ?? '',
       instruction: item.defaultInstruction ?? '',
@@ -124,7 +125,7 @@ export default function BuiltinAgents() {
         type: item.type,
         action: item.action,
         name: form.name,
-        avatar: form.avatar || '🤖',
+        avatar: form.avatar,
         description: form.description,
         introduce: form.introduce,
         instruction: form.instruction,
@@ -183,15 +184,7 @@ export default function BuiltinAgents() {
                 <Bot className="h-5 w-5 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{it.override?.name || it.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">{it.action}</p>
                 </div>
-                {it.override ? (
-                  <Badge variant="default" className="shrink-0">
-                    <ShieldCheck className="mr-1 h-3 w-3" /> {t('overridden')}
-                  </Badge>
-                ) : (
-                  <Badge variant="outline" className="shrink-0">{t('defaultLabel')}</Badge>
-                )}
               </button>
             ))
           )}
@@ -221,7 +214,13 @@ export default function BuiltinAgents() {
               </div>
               <div className="space-y-1.5">
                 <Label>{t('avatarLabel')}</Label>
-                <AvatarPicker className='ml-2' value={form.avatar} onChange={(v) => setForm({ ...form, avatar: v })} />
+                {/* key 随智能体变化，切换时强制重挂载，避免任何内部状态残留 */}
+                <AvatarPicker
+                  key={item.action}
+                  className='ml-2'
+                  value={form.avatar}
+                  onChange={(v) => setForm({ ...form, avatar: v })}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label>{t('descLabel')}</Label>

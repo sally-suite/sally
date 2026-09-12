@@ -6,7 +6,7 @@ import {
   verifyPassword,
   createUserWithPassword,
 } from '../service/local-auth';
-import { ENABLE_REGIST, ENABLE_PLUGIN_SSO, PLUGIN_SSO_SECRET } from '../constants/site';
+import { ENABLE_REGIST, ENABLE_PLUGIN_SSO } from '../constants/site';
 import { recordAudit } from '../service/audit-log';
 
 // Register routes are exposed at BOTH /auth/* (SPA-facing, public) and
@@ -193,11 +193,9 @@ export async function authRoutes(fastify: FastifyInstance) {
   // POST /auth/plugin-sso – OnlyOffice plugin auto-register/login.
   //
   // The plugin passes the host-editor-provided user info (id = email, name)
-  // together with an HMAC-SHA256 signature computed with PLUGIN_SSO_SECRET
-  // (the same secret is embedded into the plugin package at download time by
-  // onlyoffice-addin.ts). Accounts created here get a random password the
-  // end user never knows, so they cannot be used for password login elsewhere.
-  // Idempotent: existing users are logged in, not modified.
+  // directly (no shared-secret signature). Accounts created here get a random
+  // password the end user never knows, so they cannot be used for password
+  // login elsewhere. Idempotent: existing users are logged in, not modified.
   fastify.post('/plugin-sso', async (request: FastifyRequest, reply) => {
     if (!ENABLE_PLUGIN_SSO) {
       return reply.code(403).send({ code: 403, message: 'Plugin SSO is disabled' });
@@ -206,23 +204,9 @@ export async function authRoutes(fastify: FastifyInstance) {
     const body = request.body as any;
     const email = (body?.email || '').toLowerCase().trim();
     const name = body?.name;
-    const timestamp = Number(body?.timestamp);
-    const sign = String(body?.sign || '');
 
     if (!email) {
       return reply.code(400).send({ code: 400, message: 'Missing email' });
-    }
-    if (!Number.isFinite(timestamp) || Math.abs(Date.now() - timestamp) > 5 * 60 * 1000) {
-      return reply.code(401).send({ code: 401, message: 'Invalid or expired request' });
-    }
-    const expected = crypto
-      .createHmac('sha256', PLUGIN_SSO_SECRET)
-      .update(`${email}|${timestamp}`)
-      .digest('hex');
-    const a = new Uint8Array(Buffer.from(expected, 'hex'));
-    const b = new Uint8Array(Buffer.from(sign, 'hex'));
-    if (a.length !== b.length || !crypto.timingSafeEqual(a as any, b as any)) {
-      return reply.code(401).send({ code: 401, message: 'Invalid signature' });
     }
 
     let user = await findUserByEmail(email);

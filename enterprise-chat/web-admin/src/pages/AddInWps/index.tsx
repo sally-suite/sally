@@ -51,8 +51,8 @@ function Wps2020Tab({
 }) {
   const { t } = useTranslation('addins');
   const base = /^https?:\/\//i.test(hostname) ? hostname : `http://${hostname}`;
-  const macCommand = macCmdTemplate.trim().replace(/https:\/\/www\.sally\.bot/g, base);
-  const winCommand = winCmdTemplate.trim().replace(/https:\/\/www\.sally\.bot/g, base);
+  const macCommand = macCmdTemplate.trim().replace(/\{\{BASE_URL\}\}/g, base);
+  const winCommand = winCmdTemplate.trim().replace(/\{\{BASE_URL\}\}/g, base);
 
   const winRunHint = t('wps.winRunHint');
   const restartWpsTip = t('wps.restartTip', { plugin_name: pluginName });

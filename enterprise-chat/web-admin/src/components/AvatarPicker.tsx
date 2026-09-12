@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ImagePlus, Smile, Trash2, Loader2, Bot, Upload } from 'lucide-react';
+import { ImagePlus, Smile, Trash2, Loader2, Bot, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -145,6 +145,20 @@ export function AvatarPicker({ value, onChange, className }: AvatarPickerProps) 
           更换
         </span>
       </button>
+      {/* 右上角清除按钮：有头像时显示，点击清空 */}
+      {value ? (
+        <button
+          type="button"
+          title="清除头像"
+          onClick={(e) => {
+            e.stopPropagation();
+            onChange('');
+          }}
+          className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-sm transition-colors hover:bg-destructive hover:text-destructive-foreground"
+        >
+          <X className="h-3 w-3" />
+        </button>
+      ) : null}
 
       {open && (
         <div className="absolute left-0 top-full z-50 mt-2 w-80 rounded-lg border bg-background p-3 shadow-lg">

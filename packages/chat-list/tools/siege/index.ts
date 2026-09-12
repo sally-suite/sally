@@ -19,7 +19,7 @@ Syntax:
 - task <create|update|list> [description|id status summary]
 - file <read|map|grep> [path|pattern] [--lines <n|S-E>] [--tail <n>] [--keywords <k1,k2>] [--interval <n>]
 - session <map|id> [--keywords <k1,k2>] [--limit <n>] [--summary|--messages]
-- memory <store|retrieve|list|delete> <content|query|page [limit]|indexOrId>
+- memory <store|search|list|read|update|delete> ["<title>" <content> | <query> | <id> ...] [--tags t1,t2] [--limit n]
 - help [command]`,
     parameters: {
         type: "object",
@@ -105,7 +105,12 @@ Commands:
 - skill: Manage specialized skills (search, install, uninstall, delete)
 - task: Track multi-step operations (create, update, list)
   Status: pending, running, completed, failed
-- memory: Persistent info storage (store, retrieve, list, delete)
+- memory: Persistent note storage (store, search, list, read, update, delete)
+  Each note has a readable title, date, optional tags and an auto-generated id.
+  memory store "<title>" <content> [--tags t1,t2]
+  memory search <query> [--tags t1,t2] [--limit n]
+  memory list [page] [limit]
+  memory read <id> | memory update <id> "<new_title>" <new_content> | memory delete <id>
 - file: Project file read and search operations (read/map/grep only)
   file read <path> [--lines <N|S-E>] [--tail <N>]
   file map [path] [--keywords <k1,k2>] [--interval <n>]

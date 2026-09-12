@@ -7,6 +7,7 @@ import SkillInstall from '../models/skill_installs';
 import SkillStore from '../models/skill_stores';
 import User from '../models/users';
 import { MEMORIES_DIR } from '../constants/paths';
+import UserMemory from '../models/user_memories';
 
 /**
  * Collect the ids of skills that should be directly visible to every user
@@ -30,8 +31,26 @@ async function getDirectShowSkillIds(): Promise<number[]> {
 interface MemoryInfo {
   name: string;
   content: string;
+  title?: string;
+  tags?: string[];
   createdAt?: string;
   updatedAt?: string;
+}
+
+/**
+ * Serialize a DB memory row into the API shape. `title` falls back to a
+ * content excerpt so legacy clients/records without a title still render
+ * a readable label.
+ */
+function serializeMemory(row: any): MemoryInfo {
+  return {
+    name: row.name,
+    content: row.content,
+    title: row.title || (row.content ? row.content.slice(0, 30) : row.name),
+    tags: row.tags || undefined,
+    createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : undefined,
+    updatedAt: row.updatedAt ? new Date(row.updatedAt).toISOString() : undefined,
+  };
 }
 
 async function readMemoryFromDir(memoryFilePath: string): Promise<MemoryInfo | null> {
@@ -92,42 +111,53 @@ export async function userRoutes(fastify: FastifyInstance) {
 
   fastify.get('/get_monthly_quota', async () => ({ code: 0, data: '', message: '' }));
 
-  // POST /api/user/add_memory
+  // POST /api/user/add_memory – upsert a memory note into the database.
+  // Accepts { name, content, title?, tags? }; `name` stays the external key
+  // so old clients keep working. Legacy records that live in MEMORIES_DIR
+  // files are left untouched (read via get_memories fallback).
   fastify.post('/add_memory', async (request, reply) => {
     const email = request.userEmail;
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized: Missing email' });
     }
-    const { name, content } = request.body as any;
+    const { name, content, title, tags } = request.body as any;
     if (!name) return reply.code(400).send({ code: 400, data: null, message: 'Missing memory name' });
     if (!content) return reply.code(400).send({ code: 400, data: null, message: 'Missing memory content' });
     if (name.includes('/') || name.includes('\\') || name === '..' || name === '.') {
       return reply.code(400).send({ code: 400, data: null, message: 'Invalid memory name' });
     }
 
-    await fs.mkdir(MEMORIES_DIR, { recursive: true });
-    const memoryFilePath = path.join(MEMORIES_DIR, `${name}.json`);
-    const now = new Date().toISOString();
-
-    let existingMemory: any = null;
-    try {
-      const existingContent = await fs.readFile(memoryFilePath, 'utf-8');
-      existingMemory = JSON.parse(existingContent);
-    } catch { /* ignore */ }
-
-    const memory = {
-      name,
-      content,
-      createdAt: existingMemory?.createdAt || now,
-      updatedAt: now,
+    const existingMemory = await UserMemory.findOne({ where: { email, name } });
+    let memory: any;
+    if (existingMemory) {
+      await existingMemory.update({
+        content,
+        title: title !== undefined ? title : existingMemory.title,
+        tags: tags !== undefined ? tags : existingMemory.tags,
+      });
+      memory = existingMemory;
+    } else {
+      memory = await UserMemory.create({
+        name,
+        content,
+        title: title !== undefined ? title : content.slice(0, 30),
+        tags: tags || null,
+        email,
+      });
+    }
+    return {
+      code: 0,
+      data: serializeMemory(memory),
+      message: existingMemory ? 'Memory updated successfully' : 'Memory created successfully',
     };
-    await fs.writeFile(memoryFilePath, JSON.stringify(memory, null, 2), 'utf-8');
-    return { code: 0, data: memory, message: existingMemory ? 'Memory updated successfully' : 'Memory created successfully' };
   });
 
   fastify.get('/add_memory', async () => ({ code: 0, data: '', message: '' }));
 
-  // POST /api/user/get_memories
+  // POST /api/user/get_memories – read memory notes from the database.
+  // For backward compatibility, records that still live in legacy
+  // MEMORIES_DIR files (not yet in the DB) are returned as read-only
+  // entries merged into the list.
   fastify.post('/get_memories', async (request, reply) => {
     const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
@@ -137,22 +167,32 @@ export async function userRoutes(fastify: FastifyInstance) {
       if (name.includes('/') || name.includes('\\') || name === '..' || name === '.') {
         return reply.code(400).send({ code: 400, data: null, message: 'Invalid memory name' });
       }
-      const memoryFilePath = path.join(MEMORIES_DIR, `${name}.json`);
-      const memory = await readMemoryFromDir(memoryFilePath);
-      if (!memory) return { code: 0, data: { name, content: '' }, message: 'Memory not found' };
-      return { code: 0, data: memory, message: '' };
+      const row = await UserMemory.findOne({ where: { email, name } });
+      if (row) return { code: 0, data: serializeMemory(row), message: '' };
+      // Fallback: legacy file-based record
+      const legacy = await readMemoryFromDir(path.join(MEMORIES_DIR, `${name}.json`));
+      if (!legacy) return { code: 0, data: { name, content: '' }, message: 'Memory not found' };
+      return { code: 0, data: legacy, message: '' };
     }
 
-    let memoryFiles: string[];
-    try { memoryFiles = await fs.readdir(MEMORIES_DIR); } catch { return { code: 0, data: [], message: '' }; }
+    const rows = await UserMemory.findAll({
+      where: { email },
+      order: [['createdAt', 'DESC']],
+    });
+    const memories: MemoryInfo[] = rows.map((r: any) => serializeMemory(r));
+    const dbNames = new Set(memories.map((m) => m.name));
 
-    const memories: MemoryInfo[] = [];
+    // Merge legacy file-based memories that have not been written to DB yet
+    let memoryFiles: string[] = [];
+    try { memoryFiles = await fs.readdir(MEMORIES_DIR); } catch { /* dir missing */ }
     for (const fileName of memoryFiles) {
       if (!fileName.endsWith('.json')) continue;
-      const memoryFilePath = path.join(MEMORIES_DIR, fileName);
-      const memory = await readMemoryFromDir(memoryFilePath);
-      if (!memory) continue;
-      memories.push(memory);
+      const legacy = await readMemoryFromDir(path.join(MEMORIES_DIR, fileName));
+      if (!legacy || dbNames.has(legacy.name)) continue;
+      memories.push({
+        ...legacy,
+        title: legacy.title || (legacy.content ? legacy.content.slice(0, 30) : legacy.name),
+      });
     }
     memories.sort((a, b) => {
       const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
@@ -164,7 +204,8 @@ export async function userRoutes(fastify: FastifyInstance) {
 
   fastify.get('/get_memories', async () => ({ code: 0, data: '', message: '' }));
 
-  // POST /api/user/remove_memory
+  // POST /api/user/remove_memory – delete from DB; falls back to the legacy
+  // MEMORIES_DIR file when the record was never migrated to the DB.
   fastify.post('/remove_memory', async (request, reply) => {
     const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
@@ -173,6 +214,9 @@ export async function userRoutes(fastify: FastifyInstance) {
     if (name.includes('/') || name.includes('\\') || name === '..' || name === '.') {
       return reply.code(400).send({ code: 400, data: null, message: 'Invalid memory name' });
     }
+    const deleted = await UserMemory.destroy({ where: { email, name } });
+    if (deleted > 0) return { code: 0, data: deleted, message: 'delete success' };
+    // Fallback: delete legacy file-based record
     const memoryFilePath = path.join(MEMORIES_DIR, `${name}.json`);
     try { await fs.unlink(memoryFilePath); } catch (err: any) {
       if (err.code === 'ENOENT') return { code: 404, data: 0, message: 'Memory not found' };

@@ -12,11 +12,7 @@ import { getLocalStore } from "chat-list/local/local";
  * keeps working unchanged.
  */
 
-const SSO_SECRET_KEY = 'SALLY_PLUGIN_SSO_SECRET';
 const SSO_USER_URL_PARAM = 'sallySsoUser';
-
-/** Secret injected into index.html at plugin package time ({PLUGIN_SSO_SECRET}). */
-const getSecret = (): string => (window as any)?.[SSO_SECRET_KEY] || '';
 
 /** Read the plugin-provided user ({ id, name, ... }): URL param first, then localStorage. */
 export const getPluginUserInfo = async (): Promise<{ id?: string; email?: string; name?: string } | null> => {
@@ -43,46 +39,27 @@ export const getPluginUserInfo = async (): Promise<{ id?: string; email?: string
     return null;
 };
 
-/** HMAC-SHA256 hex signature via Web Crypto. */
-const hmacSign = async (message: string, secret: string): Promise<string> => {
-    const enc = new TextEncoder();
-    const key = await crypto.subtle.importKey(
-        'raw',
-        enc.encode(secret),
-        { name: 'HMAC', hash: 'SHA-256' },
-        false,
-        ['sign']
-    );
-    const sig = await crypto.subtle.sign('HMAC', key, enc.encode(message));
-    return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, '0')).join('');
-};
-
 /**
  * Silent login/registration with the plugin-provided identity.
- * Returns the JWT on success, or null when there is no plugin user info /
- * no secret configured (caller then falls back to the normal login flow).
+ * Returns the JWT on success, or null when there is no plugin user info
+ * (caller then falls back to the normal login flow).
  * Throws on server-side rejection.
  */
 export const pluginSsoLogin = async (): Promise<string | null> => {
-    const secret = getSecret();
     const pluginUser = await getPluginUserInfo();
-    if (!secret || !pluginUser) {
+    if (!pluginUser) {
         return null;
     }
     const email = (pluginUser.email || pluginUser.id || '').toLowerCase().trim();
     if (!email) {
         return null;
     }
-    const timestamp = Date.now();
-    const sign = await hmacSign(`${email}|${timestamp}`, secret);
     const response = await fetch(`${SHEET_CHAT_SITE}/auth/plugin-sso`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
             email,
             name: pluginUser.name,
-            timestamp,
-            sign,
         }),
     });
     const result = await response.json();

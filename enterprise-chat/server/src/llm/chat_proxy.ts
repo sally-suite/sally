@@ -109,6 +109,24 @@ export function calculateTokens(request: IChatRequest): {
     };
 }
 
+/**
+ * Local usage estimation fallback (used when the upstream does not report
+ * usage). Input tokens cover messages + tools + response_format; output
+ * tokens cover the accumulated text and merged tool-call arguments.
+ */
+function estimateUsage(request: IChatRequest, outputContent: string, toolCalls?: any): TokenCount | null {
+    try {
+        const counter = calculateTokens(request);
+        const outputForCount = toolCalls?.length
+            ? `${outputContent || ''}${JSON.stringify(toolCalls)}`
+            : outputContent || '';
+        return counter.calculateOutput(outputForCount);
+    } catch {
+        // encodingForModel can fail for unexpected inputs — never break the stream.
+        return null;
+    }
+}
+
 export async function chatStreamProxy(
   { messages, model, ...rest }: IChatRequest,
   openai: OpenAI,
@@ -124,12 +142,27 @@ export async function chatStreamProxy(
         // Accumulate tool-call deltas (merged by index) so the recorded
         // assistant message keeps the full tool_calls payload.
         const toolCallMap: Record<number, any> = [];
-        const events = await openai.chat.completions.create({
+        // Ask the upstream to include usage in the final streamed chunk.
+        // Some OpenAI-compatible gateways reject the unknown `stream_options`
+        // parameter — retry once without it in that case.
+        const createParams = {
             model,
             messages,
             ...rest,
             stream: true,
-        } as any) as any;
+            stream_options: { include_usage: true },
+        } as any;
+        let events: any;
+        try {
+            events = await openai.chat.completions.create(createParams) as any;
+        } catch (err: any) {
+            if (createParams.stream_options && /stream_options|include_usage|unknown (parameter|field)|unrecognized/i.test(err?.message || '')) {
+                delete createParams.stream_options;
+                events = await openai.chat.completions.create(createParams) as any;
+            } else {
+                throw err;
+            }
+        }
 
         const textEncoder = new TextEncoder();
 
@@ -180,7 +213,22 @@ export async function chatStreamProxy(
                 if (onComplete) {
                     try {
                         const toolCalls = Object.keys(toolCallMap).length ? toolCallMap : undefined;
-                        onComplete(useage, Date.now() - startedAt, {
+                        let usage = useage;
+                        // Fallback: some providers never return usage even with
+                        // include_usage — estimate locally with tiktoken so the
+                        // usage dashboard is not stuck at 0.
+                        if (!usage?.total_tokens) {
+                            const estimated = estimateUsage({ messages, model, ...rest }, outputContent, toolCalls);
+                            if (estimated) {
+                                usage = {
+                                    prompt_tokens: estimated.inputTokens,
+                                    completion_tokens: estimated.outputTokens,
+                                    total_tokens: estimated.totalTokens,
+                                    estimated: true,
+                                };
+                            }
+                        }
+                        onComplete(usage, Date.now() - startedAt, {
                             role: 'assistant',
                             content: outputContent || '',
                             ...(toolCalls ? { tool_calls: toolCalls } : {}),

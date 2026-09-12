@@ -15,9 +15,7 @@ import { ComposerInput } from "./ComposerInput";
 import { SendButton } from "./SendButton";
 import { Action } from "./Action";
 export const CLASS_NAME_FOCUSING = "S--focusing";
-import Mentions, { completeTextWithMetion, completeTextWithSelectedMetion, IMention } from './Mentions';
-import Prompts, { IPrompts, completeTextWithPrompt, completeTextWithSelectedPrompt } from './Prompts';
-import { XCircle, File, Image, AtSign, Bot, Wand2, Paperclip } from "lucide-react";
+import { XCircle, File, Image, Bot, Wand2, Paperclip } from "lucide-react";
 import FileSelector from './FileSelector';
 import ActionSheet from 'chat-list/components/action-sheet';
 import { toggleClass } from "chat-list/utils";
@@ -45,8 +43,6 @@ export type ComposerProps = {
   onAccessoryToggle?: (isAccessoryOpen: boolean) => void;
   leftActions?: IconButtonProps[];
   rightActions?: IconButtonProps[];
-  mentions?: IMention[]
-  prompts?: IPrompts[]
   fileConfig?: any;
   files?: File[];
   onFilesChange?: (files: File[]) => void;
@@ -81,8 +77,6 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       rightActions,
       leftActions,
       inputOptions,
-      mentions,
-      prompts,
       fileConfig,
       files = [],
       onFilesChange,
@@ -103,7 +97,6 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     const popoverTarget = useRef<any>();
     const isMountRef = useRef(false);
     const [isWide, setWide] = useState(false);
-    const [cursorPosition, setCursorPosition] = useState(0);
     const [fileList, setFileList] = useState<File[]>(files);
 
     const handleInputFocus = useCallback(
@@ -169,30 +162,9 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
         }
 
         if (!e.shiftKey && e.key == "Tab") {
-          const output = completeTextWithMetion(mentions, text, cursorPosition);
-          if (output) {
-            e.preventDefault();
-            onChange(output, e as any);
-            return;
-          }
           e.preventDefault();
         }
         if (!e.shiftKey && e.key === "Enter") {
-          if (text.startsWith('/')) {
-            const output = completeTextWithPrompt(prompts, text);
-            if (output) {
-              e.preventDefault();
-              onChange(output, e as any);
-              return;
-            }
-          } else {
-            const output = completeTextWithMetion(mentions, text, cursorPosition);
-            if (output) {
-              e.preventDefault();
-              onChange(output, e as any);
-              return;
-            }
-          }
           send();
           e.preventDefault();
         }
@@ -202,10 +174,6 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
 
     const handleTextChange = useCallback(
       (value: string, e: React.ChangeEvent<HTMLInputElement>) => {
-        if (e) {
-          const newCursorPosition = e.target.selectionStart;
-          setCursorPosition(newCursorPosition);
-        }
         if (onChange) {
           onChange(value, e);
         }
@@ -224,13 +192,6 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       },
       [send, isStopping, onStop]
     );
-    const inputAt = () => {
-      // onSend("text", '@');
-      onChange('@', null);
-      setCursorPosition(1);
-      if (inputRef.current)
-        inputRef.current.focus();
-    };
     const inputSlash = () => {
       // onSend("text", '@');
       onChange(text+' /', null);
@@ -264,23 +225,6 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     );
     const handleClear = () => {
       onChange("", null);
-    };
-    const onMenionSelect = (item: any) => {
-      const output = completeTextWithSelectedMetion(item, text, cursorPosition);
-      if (output) {
-        onChange(output, null);
-        inputRef.current.focus();
-        return;
-      }
-    };
-
-    const onPromptSelect = (item: any) => {
-      const output = completeTextWithSelectedPrompt(item, text);
-      if (output) {
-        onChange(output, null);
-        inputRef.current.focus();
-        return;
-      }
     };
 
     const onFileSelect = useCallback(async (files: File[]) => {
@@ -476,17 +420,6 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
             )
           }
           <div className="w-full relative">
-            {/* <Prompts
-              prompts={prompts}
-              input={text}
-              onSelect={onPromptSelect}
-            /> */}
-            <Mentions
-              mentions={mentions}
-              input={text}
-              cursorPosition={cursorPosition}
-              onSelect={onMenionSelect}
-            />
             <ComposerInput invisible={false} {...inputProps} />
             {text && (
               <XCircle onClick={handleClear} className=" absolute top-1 w-5 h-5 right-1 sm:top-2 sm:right-2 opacity-50 text-gray-500 dark:text-slate-400 cursor-pointer" />
@@ -506,16 +439,6 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
                 icon={Wand2}
                 onClick={inputSlash}
               />
-              {
-                mentions.length > 0 && (
-                  <Action
-                    className="sm:h-9 sm:px-1"
-                    icon={AtSign}
-                    title="@ Agent"
-                    onClick={inputAt}
-                  />
-                )
-              }
               {hasToolbar && (
                 <Action
                   className="sm:h-9 sm:px-1"

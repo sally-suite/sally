@@ -56,6 +56,11 @@ fi
 
 info "打包平台: ${PLATFORM}   版本: ${VERSION}"
 
+# ---- 0. 清理历史构建产物，避免旧版本镜像 tar 混入交付包 ----
+info "清理历史构建产物: $IMAGES_DIR/*.tar"
+mkdir -p "$IMAGES_DIR"
+rm -f "$IMAGES_DIR"/*.tar
+
 # ---- 0. 按需替换图标（ICON_SET 为空则跳过）----
 "$DIR/scripts/update-office-icons.sh" "$ICON_SET"
 

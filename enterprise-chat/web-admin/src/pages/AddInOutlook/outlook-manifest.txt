@@ -114,7 +114,7 @@
         <bt:ShortStrings>
           <bt:String id="GetStarted.Title" DefaultValue="Get started with your {site_name}!"/>
           <bt:String id="MailGroup" DefaultValue="{site_name}"/>
-          <bt:String id="MailChatButton.Label" DefaultValue="Sally"/>
+          <bt:String id="MailChatButton.Label" DefaultValue="Agent"/>
           <bt:String id="Help.Label" DefaultValue="Help"/>
         </bt:ShortStrings>
         <bt:LongStrings>

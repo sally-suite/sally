@@ -12,7 +12,7 @@
   <Description DefaultValue="{site_name} is an artificial intelligence assistant."/>
   <IconUrl DefaultValue="{hostname}/logo.png"/>
   <HighResolutionIconUrl DefaultValue="{hostname}/logo.png"/>
-  <SupportUrl DefaultValue="{hostname}/#contact"/>
+  <SupportUrl DefaultValue="{hostname}"/>
   <AppDomains>
     <AppDomain>{hostname}</AppDomain>
   </AppDomains>
@@ -103,7 +103,7 @@
       <Resources>
         <bt:Images>
           <bt:Image id="Icon.16x16" DefaultValue="{hostname}/logo.png?size=16x16"/>
-          <bt:Image id="Icon.32x32" DefaultValue="{hostname}/logo.png?size=32x32/>
+          <bt:Image id="Icon.32x32" DefaultValue="{hostname}/logo.png?size=32x32"/>
           <bt:Image id="Icon.80x80" DefaultValue="{hostname}/logo.png?size=80x80"/>
         </bt:Images>
         <bt:Urls>
@@ -114,15 +114,25 @@
         <bt:ShortStrings>
           <bt:String id="GetStarted.Title" DefaultValue="Get started with your {site_name}!"/>
           <bt:String id="MailGroup" DefaultValue="{site_name}"/>
-          <bt:String id="MailChatButton.Label" DefaultValue="Sally"/>
-          <bt:String id="Help.Label" DefaultValue="Help"/>
+          <bt:String id="MailChatButton.Label" DefaultValue="Agent"/>
         </bt:ShortStrings>
         <bt:LongStrings>
-          <bt:String id="Mail.GetStarted.Description" DefaultValue="Your {site_name} add-in loaded succesfully. Go to the HOME tab and click the 'Sally' button to get started."/>
+          <bt:String id="Mail.GetStarted.Description" DefaultValue="Your {site_name} add-in loaded succesfully."/>
           <bt:String id="MailChatButton.Tooltip" DefaultValue="Click to Show {site_name}"/>
-          <bt:String id="Help.Tooltip" DefaultValue="Help"/>
         </bt:LongStrings>
       </Resources>
+      <WebApplicationInfo>
+        <Id>{client_id}</Id>
+        <Resource>api://{domain_name}/{client_id}</Resource>
+        <Scopes>
+          <Scope>openid</Scope>
+          <Scope>profile</Scope>
+          <Scope>Mail.Read</Scope>
+          <Scope>Tasks.ReadWrite</Scope>
+          <Scope>Calendars.ReadWrite</Scope>
+          <Scope>User.Read</Scope>
+        </Scopes>
+      </WebApplicationInfo>
     </VersionOverrides>
   </VersionOverrides>
 </OfficeApp>

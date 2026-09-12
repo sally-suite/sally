@@ -2,9 +2,6 @@ import { render } from "chat-list/apps/doc";
 import { runCommand, resetExecutionState } from "./commands";
 import i18n from "chat-list/locales/i18n";
 import { setLocalStore } from "chat-list/local/local";
-import { SHEET_CHAT_SITE } from "chat-list/config/site";
-
-import { loadPluginBrandName, getPluginBrandName } from "./plugin-brand";
 
 /* ============================================================
  * ONLYOFFICE 插件（主变体 type: "system"，index.html 为隐藏的系统上下文）
@@ -35,66 +32,10 @@ const logoIcon = "resources/light/icon.png";
  */
 const t = (key: string) => i18n.t(`doc:${key}`);
 
-/**
- * 侧边栏（主聊天面板）入口。
- * 点击该项通过 openSidebar('index.html') 打开一个右侧聊天面板。
- */
-const sidebarItem = {
-    id: "sally.sidebar",
-    type: "big-button",
-    text: getPluginBrandName(),
-    hint: getPluginBrandName(),
-    icons: logoIcon,
-    lockInViewMode: false,
-};
+const getPluginBrandName = () => {
+    return window.Asc.plugin.name || 'Open'
+}
 
-/* ---- 论文 / 学术写作 ---- */
-const paperItems: any[] = [
-    { id: "paper.equationNumbering", type: "button", text: t("equation_numbering"), hint: t("equation_numbering"), icons: icon("equation-numbering") },
-    { id: "paper.latex", type: "button", text: t("latex_to_word"), hint: t("latex_to_word"), icons: icon("latex") },
-    { id: "paper.markdown", type: "button", text: t("markdown_to_word"), hint: t("markdown_to_word"), icons: icon("mark") },
-];
-
-/* ---- 数据 / 图像 / 排版 ---- */
-const toolItems: any[] = [
-    // { id: "data.analysis", type: "button", text: "Data Analysis", hint: "Data Analysis", icons: icon("data"), separator: true },
-    // { id: "image.scanner", type: "button", text: "Image Scanner", hint: "Image Scanner", icons: icon("image") },
-    { id: "format.smart", type: "button", text: t("smart_format"), hint: t("smart_format"), icons: icon("format") },
-];
-
-/* ---- 写作（展开为独立按钮）---- */
-const writingItems: any[] = [
-    { id: "writing.expand", type: "button", text: t("expand"), hint: t("expand"), icons: icon("expand") },
-    { id: "writing.continue", type: "button", text: t("continue_writing"), hint: t("continue_writing"), icons: icon("continue") },
-    { id: "writing.paraphrase", type: "button", text: t("paraphrase"), hint: t("paraphrase"), icons: icon("paraphrase") },
-    { id: "writing.shorten", type: "button", text: t("shorten"), hint: t("shorten"), icons: icon("shorten") },
-    { id: "writing.summarize", type: "button", text: t("summarize"), hint: t("summarize"), icons: icon("summarize") },
-];
-
-/* ---- 审阅（展开为独立按钮）---- */
-const reviewItems: any[] = [
-    { id: "review.spellCheck", type: "button", text: t("spell_check"), hint: t("spell_check"), icons: icon("spell"), separator: true },
-    { id: "review.grammar", type: "button", text: t("spelling_grammar"), hint: t("spelling_grammar"), icons: icon("grammar") },
-    { id: "review.removeComments", type: "button", text: t("remove_comments"), hint: t("remove_comments"), icons: icon("remove-comments") },
-];
-
-/* ---- 文本转换（展开为独立按钮）---- */
-const transformItems: any[] = [
-    { id: "transform.toTable", type: "button", text: t("to_table"), hint: t("to_table"), icons: icon("table"), separator: true },
-    { id: "transform.toFlowchart", type: "button", text: t("to_flowchart"), hint: t("to_flowchart"), icons: icon("flowchart") },
-    { id: "transform.toList", type: "button", text: t("to_list"), hint: t("to_list"), icons: icon("list") },
-    { id: "transform.toEquation", type: "button", text: t("to_formula"), hint: t("to_formula"), icons: icon("equation") },
-];
-
-/* ---- 帮助 ---- */
-const helpItem: any = {
-    id: "help",
-    type: "button",
-    text: t("help"),
-    hint: t("help"),
-    icons: icon("connect"),
-    separator: true,
-};
 
 function getFullUrl(name: string): string {
     const location = window.location
@@ -103,10 +44,86 @@ function getFullUrl(name: string): string {
     return location.href.replace(file, name)
 }
 
+let itemChache: any = null;
+
+function buildMenuItems() {
+    if (itemChache) {
+        return itemChache;
+    }
+    const sidebarItem = {
+        id: "sally.sidebar",
+        type: "big-button",
+        text: getPluginBrandName(),
+        hint: getPluginBrandName(),
+        icons: logoIcon,
+        lockInViewMode: false,
+    };
+
+    /* ---- 论文 / 学术写作 ---- */
+    const paperItems: any[] = [
+        { id: "paper.equationNumbering", type: "button", text: t("equation_numbering"), hint: t("equation_numbering"), icons: icon("equation-numbering") },
+        { id: "paper.latex", type: "button", text: t("latex_to_word"), hint: t("latex_to_word"), icons: icon("latex") },
+        { id: "paper.markdown", type: "button", text: t("markdown_to_word"), hint: t("markdown_to_word"), icons: icon("mark") },
+    ];
+
+    /* ---- 数据 / 图像 / 排版 ---- */
+    const toolItems: any[] = [
+        // { id: "data.analysis", type: "button", text: "Data Analysis", hint: "Data Analysis", icons: icon("data"), separator: true },
+        // { id: "image.scanner", type: "button", text: "Image Scanner", hint: "Image Scanner", icons: icon("image") },
+        { id: "format.smart", type: "button", text: t("smart_format"), hint: t("smart_format"), icons: icon("format") },
+    ];
+
+    /* ---- 写作（展开为独立按钮）---- */
+    const writingItems: any[] = [
+        { id: "writing.expand", type: "button", text: t("expand"), hint: t("expand"), icons: icon("expand") },
+        { id: "writing.continue", type: "button", text: t("continue_writing"), hint: t("continue_writing"), icons: icon("continue") },
+        { id: "writing.paraphrase", type: "button", text: t("paraphrase"), hint: t("paraphrase"), icons: icon("paraphrase") },
+        { id: "writing.shorten", type: "button", text: t("shorten"), hint: t("shorten"), icons: icon("shorten") },
+        { id: "writing.summarize", type: "button", text: t("summarize"), hint: t("summarize"), icons: icon("summarize") },
+    ];
+
+    /* ---- 审阅（展开为独立按钮）---- */
+    const reviewItems: any[] = [
+        { id: "review.spellCheck", type: "button", text: t("spell_check"), hint: t("spell_check"), icons: icon("spell"), separator: true },
+        { id: "review.grammar", type: "button", text: t("spelling_grammar"), hint: t("spelling_grammar"), icons: icon("grammar") },
+        { id: "review.removeComments", type: "button", text: t("remove_comments"), hint: t("remove_comments"), icons: icon("remove-comments") },
+    ];
+
+    /* ---- 文本转换（展开为独立按钮）---- */
+    const transformItems: any[] = [
+        { id: "transform.toTable", type: "button", text: t("to_table"), hint: t("to_table"), icons: icon("table"), separator: true },
+        { id: "transform.toFlowchart", type: "button", text: t("to_flowchart"), hint: t("to_flowchart"), icons: icon("flowchart") },
+        { id: "transform.toList", type: "button", text: t("to_list"), hint: t("to_list"), icons: icon("list") },
+        { id: "transform.toEquation", type: "button", text: t("to_formula"), hint: t("to_formula"), icons: icon("equation") },
+    ];
+
+    /* ---- 帮助 ---- */
+    const helpItem: any = {
+        id: "help",
+        type: "button",
+        text: t("help"),
+        hint: t("help"),
+        icons: icon("connect"),
+        separator: true,
+    };
+
+    itemChache = {
+        sidebarItem,
+        paperItems,
+        toolItems,
+        writingItems,
+        reviewItems,
+        transformItems,
+        helpItem
+    }
+    return itemChache;
+}
+
 /**
  * 构建主工具栏菜单结构（AddToolbarMenuItem 需要的格式）。
  */
 function buildToolbarMenu(): any {
+    const { sidebarItem, paperItems, toolItems, writingItems, reviewItems, transformItems } = buildMenuItems();
     return {
         guid: (window as any).Asc.plugin.guid,
         tabs: [
@@ -134,6 +151,7 @@ function buildToolbarMenu(): any {
  * 因此干脆不放图标。
  */
 function buildContextMenu(): any {
+    const { sidebarItem, paperItems, toolItems, writingItems, reviewItems, transformItems } = buildMenuItems();
     const subItems = [...writingItems, ...reviewItems, ...transformItems].map(({ id, text, hint, separator }) => ({ id, text, hint, separator }));
     return {
         guid: (window as any).Asc.plugin.guid,
@@ -149,12 +167,6 @@ function buildContextMenu(): any {
         ],
     };
 }
-
-/**
- * 右键菜单子项 id 集合。与工具栏菜单共用同一批 id，因此点击后
- * 直接复用 handleMenuAction 做动作分发。
- */
-const contextMenuIds: string[] = [...writingItems, ...reviewItems, ...transformItems].map((i) => i.id);
 
 
 // Host-editor user info captured in plugin.init, appended to the sidebar panel
@@ -244,11 +256,8 @@ function handleMenuAction(id: string) {
 (function (window, undefined) {
     if (window.Asc) {
         window.Asc.plugin.init = async function () {
-            console.log("[only-office] plugin.init args:", window.Asc.plugin.info.options);
+            console.log("[only-office] plugin.init args:", window.Asc.plugin.name);
             const args = window.Asc.plugin.info.options;
-            // 先从同级 config.json 读取品牌名（打包时已被替换为站点名称），
-            // 后续工具栏/右键菜单/面板描述都使用该名称。失败时回退默认值。
-            await loadPluginBrandName();
 
             if (args.user) {
                 console.log('[only-office]', args)
@@ -284,6 +293,9 @@ function handleMenuAction(id: string) {
                 // eslint-disable-next-line no-console
                 console.error("[Sally] attachEditorEvent(onContextMenuShow) failed:", e);
             }
+
+            const { sidebarItem, paperItems, toolItems, writingItems, reviewItems, transformItems } = buildMenuItems();
+            const contextMenuIds: string[] = [...writingItems, ...reviewItems, ...transformItems].map((i) => i.id);
 
             // 右键菜单项点击：与工具栏共用同一批 id，直接复用 handleMenuAction 分发
             contextMenuIds.forEach((id) => {

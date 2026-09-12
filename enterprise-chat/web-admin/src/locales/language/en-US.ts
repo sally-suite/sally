@@ -600,6 +600,7 @@ export default {
     loadStatsFailed: 'Failed to load session stats',
     loadDetailFailed: 'Failed to load session detail',
     colId: 'Session ID',
+    colDocId: 'Doc ID',
     colEmail: 'User',
     colSource: 'Source',
     colModel: 'Model',

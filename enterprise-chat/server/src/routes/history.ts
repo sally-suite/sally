@@ -47,21 +47,26 @@ async function buildSessionDetail(session: any): Promise<any> {
   const data = session.toJSON ? session.toJSON() : session;
   const id = data.id;
 
-  const msgRows = await SessionMessage.findAll({
-    where: { sessionId: id, isDeleted: false },
-    order: [['seq', 'ASC'], ['id', 'ASC']],
-  });
+  // 三个查询相互独立，并行执行以降低会话详情接口延迟
+  const [msgRows, memRows, treeRow] = await Promise.all([
+    SessionMessage.findAll({
+      where: { sessionId: id, isDeleted: false },
+      order: [['seq', 'ASC'], ['id', 'ASC']],
+    }),
+    SessionMemory.findAll({
+      where: { sessionId: id },
+      order: [['seq', 'ASC']],
+    }),
+    SessionTree.findByPk(id),
+  ]);
+
   let messages = msgRows.map((r) => r.getDataValue('content')).filter(Boolean);
   if (!messages.length && data.messages) messages = safeJson(data.messages);
 
-  const memRows = await SessionMemory.findAll({
-    where: { sessionId: id },
-    order: [['seq', 'ASC']],
-  });
   let memory = memRows.map((r) => r.getDataValue('value')).filter(Boolean);
   if (!memory.length && data.memory) memory = safeJson(data.memory);
 
-  let tree = (await SessionTree.findByPk(id))?.getDataValue('tree') ?? null;
+  let tree = treeRow?.getDataValue('tree') ?? null;
   if (!tree && data.tree) tree = safeJson(data.tree);
 
   return {

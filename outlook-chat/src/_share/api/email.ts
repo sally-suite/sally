@@ -42,6 +42,11 @@ import {
   getMailFolders
 } from '../add-on/outlook-folder'
 
+import {
+  searchContacts,
+  getContacts
+} from '../add-on/outlook-contact'
+
 
 
 class EmailService implements IEmailService {
@@ -78,6 +83,9 @@ class EmailService implements IEmailService {
   moveEmail = moveEmail;
   createMailFolder = createMailFolder;
   getMailFolders = getMailFolders;
+
+  searchContacts = searchContacts;
+  getContacts = getContacts;
 
   sendEmail = sendEmail;
 }

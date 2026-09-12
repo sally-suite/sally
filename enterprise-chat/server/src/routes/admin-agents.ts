@@ -46,12 +46,13 @@ export async function registerAdminAgentRoutes(fastify: FastifyInstance) {
         override: override
           ? {
               id: override.id,
-              name: (override as any).name || null,
-              avatar: (override as any).avatar || null,
-              description: (override as any).description || null,
-              introduce: (override as any).introduce || null,
-              instruction: (override as any).instruction || null,
-              tools: (override as any).tools || [],
+              // 空字符串原样返回（管理员显式保存的"清空"），不要回退成默认值
+              name: (override as any).name ?? null,
+              avatar: (override as any).avatar ?? null,
+              description: (override as any).description ?? null,
+              introduce: (override as any).introduce ?? null,
+              instruction: (override as any).instruction ?? null,
+              tools: (override as any).tools ?? [],
             }
           : null,
       };

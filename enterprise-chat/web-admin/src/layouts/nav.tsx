@@ -48,9 +48,9 @@ export const navItems: NavEntry[] = [
     labelKey: 'plugins',
     icon: <Puzzle className="h-4 w-4" />,
     children: [
-      { id: 'add-in-office', labelKey: 'add-in-office', icon: <FileSpreadsheet className="h-4 w-4" />, path: '/add-in-office' },
-      { id: 'add-in-outlook', labelKey: 'add-in-outlook', icon: <Mail className="h-4 w-4" />, path: '/add-in-outlook' },
-      { id: 'add-in-wps', labelKey: 'add-in-wps', icon: <FileText className="h-4 w-4" />, path: '/add-in-wps' },
+      // { id: 'add-in-office', labelKey: 'add-in-office', icon: <FileSpreadsheet className="h-4 w-4" />, path: '/add-in-office' },
+      // { id: 'add-in-outlook', labelKey: 'add-in-outlook', icon: <Mail className="h-4 w-4" />, path: '/add-in-outlook' },
+      // { id: 'add-in-wps', labelKey: 'add-in-wps', icon: <FileText className="h-4 w-4" />, path: '/add-in-wps' },
       { id: 'add-in-onlyoffice', labelKey: 'add-in-onlyoffice', icon: <FileCode className="h-4 w-4" />, path: '/add-in-onlyoffice' },
     ],
   },

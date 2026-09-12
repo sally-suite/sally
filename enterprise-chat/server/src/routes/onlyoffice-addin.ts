@@ -3,7 +3,6 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'fs';
 import path from 'path';
 import JSZip from 'jszip';
 import Config from '../models/config';
-import { PLUGIN_SSO_SECRET } from '../constants/site';
 
 /**
  * Locate the OnlyOffice plugin source directory (contains `index.html`,
@@ -33,9 +32,6 @@ const DOC_CHAT_DIR = resolveDocChatDir();
 
 /** Placeholder replaced inside built assets (e.g. index.html). */
 const SERVER_URL_PLACEHOLDER = '{SERVER_URL}';
-
-/** Placeholder replaced with the plugin SSO secret at package time. */
-const PLUGIN_SSO_PLACEHOLDER = '{PLUGIN_SSO_SECRET}';
 
 /**
  * File extensions eligible for the SERVER_URL placeholder replacement.
@@ -162,13 +158,6 @@ async function buildPluginZip(serverUrl: string): Promise<Buffer> {
     const ext = path.extname(rel).toLowerCase();
     if (TEXT_EXTENSIONS.has(ext) && content.includes(SERVER_URL_PLACEHOLDER)) {
       content = content.toString('utf-8').replaceAll(SERVER_URL_PLACEHOLDER, serverUrl);
-    }
-
-    // Embed the plugin SSO secret so the packaged plugin can sign
-    // /auth/plugin-sso auto-login requests. The secret must exist in the
-    // built assets as the `{PLUGIN_SSO_SECRET}` placeholder.
-    if (TEXT_EXTENSIONS.has(ext) && content.includes(PLUGIN_SSO_PLACEHOLDER)) {
-      content = content.toString('utf-8').replaceAll(PLUGIN_SSO_PLACEHOLDER, PLUGIN_SSO_SECRET);
     }
 
     // Replace the plugin display name (name / nameLocale / offered) in

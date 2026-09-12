@@ -42,12 +42,11 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
   const { plugin, setText, plugins, docType, mute,
     setMute, resetList, appendMsg, setTyping, replies, quickReply,
-    colAgents, newChat, fileList, setFileList, platform, prompts,
+    colAgents, newChat, fileList, setFileList, platform,
     typing, status
   } = useContext(ChatContext);
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const [mentions, setMentions] = useState([]);
   const [toolbars, setToolbars] = useState([]);
   const inputPanelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef(null);
@@ -169,17 +168,9 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   }, [mute, plugin, rest?.rightActions]);
 
   useEffect(() => {
-    if (colAgents) {
-      const list = plugins
-        .filter(p => colAgents.some(a => a.id == p.action && a.enable))
-        .map(p => ({ name: p.action, avatar: p.icon, description: p.shortDescription }));
-
-      const extendAgens = plugins.filter(p => p.isCustom)
-        .map(p => ({ name: p.action, avatar: p.icon, description: p.description }));
-
-      setMentions(list.concat(extendAgens));
-    }
-
+    // if (colAgents) {
+    //   ...
+    // }
   }, [plugins, colAgents]);
   // useEffect(() => {
   //   if (docType === 'chat' || docType == 'side') {
@@ -228,9 +219,6 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           toolbar={toolbars}
           onToolbarClick={onToolbarClick}
           onAccessoryToggle={onAccessoryToggle}
-          mentions={[]}
-          prompts={prompts}
-          // prompts={[]}
           files={fileList}
           onFilesChange={onFilesChange}
           isStopping={typing || status !== 'done'}

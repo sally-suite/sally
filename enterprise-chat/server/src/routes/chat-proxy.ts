@@ -1,6 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { IChatRequest } from '../types/chat';
-import { chatProxy, chatStreamProxy } from '../llm/chat_proxy';
+import { chatProxy, chatStreamProxy, calculateTokens } from '../llm/chat_proxy';
 import { getModelConfig } from '../service/model';
 import { getEffectiveModelParams } from '../service/model-config';
 import { getOpenaiInstance } from '../service/openai';
@@ -72,7 +72,6 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
 
     // 根据 provider 和 model 构建最终请求参数（处理 enable_thinking、reasoning_effort 等差异）
     const modelOptions = buildModelOptions(provider, model, effectiveParams);
-    console.log('modelOptions', modelOptions);
     // tools can not be empty array []
     if (stream) {
       // chatStreamProxy returns a Web API Response with a ReadableStream
@@ -121,14 +120,37 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
 
     // Record token usage (skip when the upstream returned an error envelope).
     if (!result?.error?.message) {
+      // Fallback: some gateways strip the usage field from non-stream
+      // responses — estimate locally so usage stats are not 0.
+      const usage = result?.usage?.total_tokens
+        ? result.usage
+        : (() => {
+            try {
+              const est = calculateTokens(
+                { messages, model, tools, response_format, ...modelOptions } as IChatRequest
+              ).calculateOutput(
+                result?.choices?.[0]?.message?.tool_calls
+                  ? `${result?.choices?.[0]?.message?.content || ''}${JSON.stringify(result.choices[0].message.tool_calls)}`
+                  : result?.choices?.[0]?.message?.content || ''
+              );
+              return {
+                prompt_tokens: est.inputTokens,
+                completion_tokens: est.outputTokens,
+                total_tokens: est.totalTokens,
+                estimated: true,
+              };
+            } catch {
+              return result?.usage;
+            }
+          })();
       recordUsage({
         email: request.userEmail || '',
         provider,
         model,
         agent,
-        promptTokens: result?.usage?.prompt_tokens,
-        completionTokens: result?.usage?.completion_tokens,
-        totalTokens: result?.usage?.total_tokens,
+        promptTokens: usage?.prompt_tokens,
+        completionTokens: usage?.completion_tokens,
+        totalTokens: usage?.total_tokens,
         latencyMs: Date.now() - startTime,
         stream: false,
       });
@@ -142,9 +164,9 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
         request: messages,
         // Full assistant message incl. tool_calls / reasoning_content.
         response: result?.choices?.[0]?.message ?? null,
-        promptTokens: result?.usage?.prompt_tokens,
-        completionTokens: result?.usage?.completion_tokens,
-        totalTokens: result?.usage?.total_tokens,
+        promptTokens: usage?.prompt_tokens,
+        completionTokens: usage?.completion_tokens,
+        totalTokens: usage?.total_tokens,
         latencyMs: Date.now() - startTime,
         stream: false,
       });

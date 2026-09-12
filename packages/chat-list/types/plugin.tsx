@@ -20,6 +20,7 @@ import mdflowPrompt from './prompts/mdflow.md';
 
 import Ajv from "ajv";
 import { getUserMemory } from "chat-list/service/memory";
+import { buildMemorySummary } from "chat-list/tools/siege/memory";
 import { globalTools } from "chat-list/config/tools";
 import ContextChat from "chat-list/components/context-chat";
 import React from "react";
@@ -1278,6 +1279,12 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     instruction += `\n\n## User Personal Profile:\n${profile.content}`;
                 }
 
+                // 注入最近记忆笔记摘要（仅标题+日期+标签，全文按需读取）
+                const memorySummary = await buildMemorySummary(5);
+                if (memorySummary) {
+                    instruction += `\n\n${memorySummary}`;
+                }
+
                 // 注入记忆行为指南
                 instruction += `\n\n${siegeMetaGuidePrompt}`;
 
@@ -1748,6 +1755,12 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 const profile = await getUserMemory('user_personal_profile');
                 if (profile) {
                     instruction += `\n\n## User Personal Profile:\n${profile.content}`;
+                }
+
+                // 注入最近记忆笔记摘要（仅标题+日期+标签，全文按需读取）
+                const memorySummary = await buildMemorySummary(5);
+                if (memorySummary) {
+                    instruction += `\n\n${memorySummary}`;
                 }
 
                 // 注入记忆行为指南

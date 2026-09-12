@@ -169,6 +169,7 @@ export interface UsageLogPage {
 // ── Session Logs ───────────────────────────────────────
 export interface SessionLogRow {
   id: string;
+  docId?: string;
   email: string;
   agent?: string;
   model?: string;

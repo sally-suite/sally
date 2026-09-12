@@ -2,6 +2,7 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import formbody from '@fastify/formbody';
 import fastifyStatic from '@fastify/static';
+import compress from '@fastify/compress';
 import multipart from '@fastify/multipart';
 import { config } from 'dotenv';
 import path from 'path';
@@ -59,12 +60,31 @@ async function buildApp() {
     }
   });
 
+  // ── Compression (br/gzip) for static + JSON responses ──
+  // SSE/streaming replies hijack reply.raw and bypass this plugin, so
+  // /api/chat_proxy is unaffected.
+  await app.register(compress, {
+    threshold: 1024,
+  });
+
   // Serve static files from public/
   const publicDir = path.resolve(__dirname, '../public');
   await app.register(fastifyStatic, {
     root: publicDir,
     prefix: '/',
     decorateReply: false,
+    cacheControl: false,
+    // 插件页面加载大量 JS chunk：带 hash 的构建产物长期缓存，
+    // HTML 不缓存（保证发版后立即生效），其余静态资源短缓存。
+    setHeaders: (res, pathname) => {
+      if (/\/assets\//.test(pathname) || /\.[0-9a-f]{8,}\.[jt]s(\.map|\.css)?$/.test(pathname)) {
+        res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
+      } else if (pathname.endsWith('.html') || pathname.endsWith('/')) {
+        res.setHeader('Cache-Control', 'no-cache');
+      } else {
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+      }
+    },
   });
 
   // ── Database ─────────────────────────────────────────

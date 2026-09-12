@@ -7,8 +7,9 @@ import { IAgent } from "chat-list/types/agent";
  *
  * Only the data fields listed below are overridden — all behavior methods
  * (onReceive / onQuickReply / onSend / onLoad / fileConfig / render) are left
- * untouched. Any field that is empty in the override keeps the built-in
- * default, so a partially configured override never breaks the agent.
+ * untouched. A field present in the override row is applied only when its
+ * trimmed value is non-empty: empty strings are ignored so the built-in
+ * default is kept (guards against backend returning "" unintentionally).
  */
 export function applyBuiltinOverride(
   plugin: IChatPlugin,
@@ -16,20 +17,23 @@ export function applyBuiltinOverride(
 ): IChatPlugin {
   if (!override) return plugin;
 
-  if (typeof override.name === 'string' && override.name.trim()) {
+  const nonEmpty = (v: unknown): v is string =>
+    typeof v === 'string' && v.trim().length > 0;
+
+  if (nonEmpty(override.name)) {
     plugin.name = override.name.trim();
   }
-  if (typeof override.avatar === 'string' && override.avatar.trim()) {
+  if (nonEmpty(override.avatar)) {
     // Built-in plugins use an image import; overrides supply an emoji or URL.
     plugin.icon = override.avatar.trim();
   }
-  if (typeof override.description === 'string' && override.description.trim()) {
+  if (nonEmpty(override.description)) {
     plugin.description = override.description.trim();
   }
-  if (typeof override.introduce === 'string' && override.introduce.trim()) {
+  if (nonEmpty(override.introduce)) {
     plugin.introduce = override.introduce.trim();
   }
-  if (typeof override.instruction === 'string' && override.instruction.trim()) {
+  if (nonEmpty(override.instruction)) {
     plugin.instruction = override.instruction.trim();
   }
   if (Array.isArray(override.tools) && override.tools.length > 0) {

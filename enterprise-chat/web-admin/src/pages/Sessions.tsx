@@ -214,6 +214,15 @@ export default function Sessions() {
         </span>
       ),
     },
+    {
+      key: 'docId',
+      title: t('colDocId'),
+      render: (r: SessionLogRow) => (
+        <span className="block max-w-[180px] truncate font-mono text-xs text-muted-foreground" title={r.docId}>
+          {r.docId || '-'}
+        </span>
+      ),
+    },
     { key: 'email', title: t('colEmail') },
     {
       key: 'source',

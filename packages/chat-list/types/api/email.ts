@@ -124,6 +124,18 @@ export interface MailFolder {
     totalItemCount?: number;
 }
 
+/**
+ * 联系人
+ */
+export interface Contact {
+    id: string;
+    displayName: string;
+    emailAddresses: string[];
+    mobilePhone?: string;
+    jobTitle?: string;
+    companyName?: string;
+}
+
 export interface IEmailService {
     getAttachments: () => Promise<AttachmentResult[]>;
     insertTable: (value: string[][], options: ITableOption) => Promise<void>;
@@ -158,6 +170,10 @@ export interface IEmailService {
     getCalendarEvents?: (startDateTime?: string, endDateTime?: string) => Promise<CalendarEventResult[]>;
     updateCalendarEvent?: (eventId: string, updates: Partial<CalendarEvent>) => Promise<CalendarEventResult>;
     deleteCalendarEvent?: (eventId: string) => Promise<void>;
+
+    // 联系人相关（用于 @ 指定联系人）
+    searchContacts?: (keyword: string, maxResults?: number) => Promise<Contact[]>;
+    getContacts?: (maxResults?: number) => Promise<Contact[]>;
 
     // 文件夹操作
     getMailFolders?: () => Promise<MailFolder[]>;

@@ -11,4 +11,4 @@ import AIFormat from './ai-format';
 // import PythonPlot from './plot';
 
 
-export const plugins = [Home, Python, Infographic,Vision, AIFormat];
+export const plugins = [Home, Python, Infographic, Vision, AIFormat];
