@@ -13,8 +13,9 @@ const fs = require("fs");
 
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
+const PORT = process.env.PORT || 3002;
 
-const urlDev = "http://localhost:3002/";
+const urlDev = "http://localhost:" + PORT + "/";
 const urlProd = `https://www.sally.bot/${package.name}/${name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 
 // async function getHttpsOptions() {
@@ -247,7 +248,7 @@ module.exports = async (env, options) => {
       //   type: "https",
       //   options: env.WEBPACK_BUILD || options.https !== undefined ? options.https : await getHttpsOptions(),
       // },
-      port: process.env.npm_package_config_dev_server_port || 3002,
+      port: PORT,
       // proxy: {
       //   "/api": {
       //     target: "http://127.0.0.1:3000/", // 目标服务器地址

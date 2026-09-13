@@ -54,6 +54,8 @@ COPY --from=builder --chown=enterprise:nodejs /app/server/package*.json ./server
 COPY --from=builder --chown=enterprise:nodejs /app/server/node_modules ./server/node_modules
 COPY --from=builder --chown=enterprise:nodejs /app/server/dist ./server/dist
 COPY --from=builder --chown=enterprise:nodejs /app/server/public ./server/public
+COPY --chown=enterprise:nodejs server/docker-entrypoint.sh ./server/docker-entrypoint.sh
+RUN chmod +x ./server/docker-entrypoint.sh
 
 # Runtime data directory (uploads / projects / skills / mcp config)
 RUN mkdir -p /app/server/data && chown -R enterprise:nodejs /app/server/data
@@ -62,4 +64,8 @@ USER enterprise
 
 EXPOSE 3000
 
+# Entrypoint runs the DB migration (schema sync + admin seeding) first —
+# guarded by a PostgreSQL advisory lock so concurrent/rolling containers are
+# safe — then execs the app server.
+ENTRYPOINT ["/app/server/docker-entrypoint.sh"]
 CMD ["node", "server/dist/app.js"]

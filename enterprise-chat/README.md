@@ -38,9 +38,17 @@ docker compose up -d --build
 # 访问 http://localhost:3000
 ```
 
-首次启动会自动：
-1. 连接 PostgreSQL 并同步表结构（`sequelize.sync`）
+首次启动（以及每次版本更新）时，容器入口脚本会先运行数据库迁移再启动服务：
+1. 连接 PostgreSQL 并同步表结构（`sequelize.sync`），全程持有 PostgreSQL advisory lock，
+   多实例 / 滚动发布 / `--scale` 并发启动都不会互相冲突
 2. 用 `ADMIN_EMAILS` / `ADMIN_PASSWORD` 创建初始管理员账号
+   （已存在的账号不会被改动，密码不会被重置；如需强制重置，设置
+   `FORCE_RESET_ADMIN_PASSWORD=true` 后重新执行迁移）
+
+也可以单独执行迁移：`docker compose exec app node server/dist/migrate.js`
+
+> 多实例部署（PM2 cluster / 多容器）同样适用：应用启动只做数据库连通性检查，
+> 迁移和种子数据统一由 `npm run migrate`（或容器 entrypoint）执行。
 
 ## 本地开发
 

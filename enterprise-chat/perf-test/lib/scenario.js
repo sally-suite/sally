@@ -1,7 +1,7 @@
 import { group, sleep } from 'k6';
 import { check } from 'k6';
 import {
-  login, initSidebar, chatProxyStream, upsertMessages, newSessionId, metrics,
+  login, ensureUser, initSidebar, chatProxyStream, saveSession, upsertMessages, newSessionId, metrics,
 } from '../lib/client.js';
 
 /**
@@ -35,7 +35,13 @@ export function makeOptions({ vus, duration, ramp }) {
 }
 
 export function runScenario({ name, agentRegex, prompts }) {
-  const email = __ENV.EMAIL;
+  // 多用户模式：EMAIL_PREFIX=k6user USER_COUNT=50 → 每个 VU 使用
+  // k6user{1..USER_COUNT}@EMAIL_DOMAIN 中的一个账号（按 VU 取模分配）；
+  // 未设置 EMAIL_PREFIX 时退回单账号（EMAIL）。
+  const multi = __ENV.EMAIL_PREFIX;
+  const email = multi
+    ? `${multi}${((__VU - 1) % Number(__ENV.USER_COUNT || 50)) + 1}@${__ENV.EMAIL_DOMAIN || 'k6.local'}`
+    : __ENV.EMAIL;
   const password = __ENV.PASSWORD;
   const model = __ENV.MODEL;
   const provider = __ENV.PROVIDER;
@@ -43,7 +49,10 @@ export function runScenario({ name, agentRegex, prompts }) {
 
   group(`${name}: setup`, () => {
     if (!globalThis.__token) {
-      globalThis.__token = login(email, password);
+      globalThis.__token = multi
+        ? ensureUser(email, password)
+        : login(email, password);
+      globalThis.__email = email;
     }
     if (!globalThis.__sidebar) {
       globalThis.__sidebar = initSidebar(
@@ -59,6 +68,11 @@ export function runScenario({ name, agentRegex, prompts }) {
   const token = globalThis.__token;
   const prompt = prompts[Math.floor(Math.random() * prompts.length)];
   const sessionId = newSessionId();
+
+  group(`${name}: session`, () => {
+    const s = saveSession(token, sessionId, prompt);
+    check(s, { 'save_session ok': (x) => x.ok });
+  });
 
   group(`${name}: chat`, () => {
     const res = chatProxyStream(token, {

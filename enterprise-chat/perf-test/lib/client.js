@@ -46,6 +46,19 @@ export function login(email, password) {
   return token;
 }
 
+/** 确保测试用户存在（多用户模式：注册 409 视为已存在），返回 token */
+export function ensureUser(email, password) {
+  const reg = http.post(`${BASE_URL}/auth/register`,
+    JSON.stringify({ email, password, name: email.split('@')[0] }),
+    { headers: { 'Content-Type': 'application/json' }, timeout: '60s' }
+  );
+  // 409 = 已注册，可接受；403 = 服务端关闭注册（ENABLE_REGIST），此时依赖预建账号
+  if (reg.status !== 200 && reg.status !== 409) {
+    throw new Error(`register failed (${reg.status}): ${reg.body}`);
+  }
+  return login(email, password);
+}
+
 function authHeaders(token) {
   return {
     headers: {
@@ -128,6 +141,17 @@ export function chatProxyStream(token, { agent, model, provider, sessionId, mess
 }
 
 /** 会话消息落库（每轮对话会真实发生 1~2 次，纳入压测） */
+export function saveSession(token, sessionId, inputText) {
+  // upsert_messages 要求会话已存在（否则 404），先创建轻量会话
+  return api(token, '/api/history/save_session', {
+    id: sessionId,
+    input: inputText,
+    agent: 'k6',
+    messages: [],
+    memory: [],
+  });
+}
+
 export function upsertMessages(token, sessionId, userText, assistantText) {
   return api(token, '/api/history/upsert_messages', {
     sessionId,

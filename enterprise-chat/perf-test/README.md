@@ -37,6 +37,16 @@ VUS=50 DURATION=5m RAMP=1m ./run.sh excel
 # 指定各场景 agent（正则匹配 get_agents 返回的 name，默认自动匹配）
 AGENT_WORD='doc|文档' AGENT_OUTLOOK='email' ./run.sh word
 
+# 多用户模式（推荐，更接近真实场景）：
+# 每个 VU 使用 <EMAIL_PREFIX>N@<EMAIL_DOMAIN>（N 按取模分配，自动注册）
+# 注意：EMAIL 仍为必填（run.sh 会校验），可填账号池中的任一账号；
+#       EMAIL_DOMAIN 只是邮箱域名后缀（拼进邮箱），不是服务地址
+EMAIL_PREFIX=k6user USER_COUNT=50 EMAIL_DOMAIN=corp.com EMAIL=k6user1@corp.com PASSWORD=xxx \
+  MODEL=gpt-4o PROVIDER=openai VUS=50 ./run.sh all
+
+# 登录风暴专项（压 /auth/login 的 bcrypt CPU，需账号已存在）
+EMAIL_PREFIX=k6user USER_COUNT=50 EMAIL=k6user1@corp.com PASSWORD=xxx LOGIN_RATE=20 ./run.sh login-storm
+
 # 指定服务地址（默认 http://127.0.0.1:3000）
 BASE_URL=https://sally.corp.internal ./run.sh all
 ```
@@ -46,7 +56,7 @@ BASE_URL=https://sally.corp.internal ./run.sh all
 | 变量 | 默认 | 说明 |
 | --- | --- | --- |
 | `BASE_URL` | http://127.0.0.1:3000 | 服务地址 |
-| `EMAIL` / `PASSWORD` | 必填 | 压测账号（建议建专用账号） |
+| `EMAIL` / `PASSWORD` | 必填 | 压测账号（建议建专用账号）。**始终必填**（run.sh 无条件校验），多用户模式下可填账号池中任一账号，仅作兜底 |
 | `MODEL` / `PROVIDER` | - | 走 `user_models` 里已配置的模型 |
 | `VUS` | 20 | 稳态并发虚拟用户 |
 | `DURATION` | 3m | 稳态时长 |
@@ -54,6 +64,20 @@ BASE_URL=https://sally.corp.internal ./run.sh all
 | `THINK_TIME` | 3 | 每轮迭代后停留秒数（模拟阅读回复） |
 | `MAX_TOKENS` | 512 | chat_proxy max_tokens |
 | `AGENT_WORD/PPT/EXCEL/OUTLOOK` | 自动匹配 | 各场景 agent 名称正则 |
+| `EMAIL_PREFIX` | -（单账号） | 设置后进入**多用户模式**：VU 按取模使用 `<PREFIX><N>@<EMAIL_DOMAIN>`，首次运行自动注册 |
+| `USER_COUNT` | 50 | 多用户模式的账号池大小 |
+| `EMAIL_DOMAIN` | k6.local | 多用户模式账号的邮箱域名后缀（拼成 `<PREFIX>N@<EMAIL_DOMAIN>`），**不是服务地址**，服务地址用 `BASE_URL` |
+| `LOGIN_RATE` | 20 | login-storm 场景：每秒登录次数（constant-arrival-rate） |
+
+## 场景说明
+
+- **word / ppt / excel / outlook**：核心链路压测（save_session → chat_proxy SSE → upsert_messages）。
+  - 单账号模式（只传 EMAIL）：测的是「单用户 × 高并发」，适合找服务端/模型并发上限；
+  - 多用户模式（EMAIL_PREFIX）：测「多用户 × 并发」，会额外覆盖登录、注册、
+    按用户过滤的会话查询等路径，更接近真实容量。
+- **login-storm**：专压 `/auth/login`（bcryptjs 哈希是同步 CPU 密集型，登录风暴会阻塞
+  事件循环并拖垮并行 chat 请求）。thresholds：login P95 < 500ms、失败率 < 1%。
+  运行前确保账号池已存在（先跑一次多用户场景，或预建账号）。
 
 ## 每轮迭代做了什么（模拟真实插件行为）
 

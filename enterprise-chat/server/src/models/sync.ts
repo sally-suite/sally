@@ -48,4 +48,25 @@ export const sync = async (force: boolean = false) => {
         }
     }
     await sequelize.sync({ alter: true, force }) // 使用 `alter: true` 来修改表结构而不是重新创建
+
+    // Sequelize 的 sync(alter) 不会为已存在的表补建缺失的索引，这里显式保证。
+    // 用 IF NOT EXISTS 幂等执行，启动开销可忽略。
+    const ensureIndexes = [
+        // 会话列表/清理按 email 过滤（routes/history.ts get_sessions / clear_sessions）
+        `CREATE INDEX IF NOT EXISTS sessions_email_created ON sessions (email, created_at)`,
+        `CREATE INDEX IF NOT EXISTS sessions_email_updated ON sessions (email, updated_at)`,
+        // LLM 调用记录：按会话、按用户时间范围统计（service/llm-call.ts、usage 统计）
+        `CREATE INDEX IF NOT EXISTS session_llm_calls_session_id ON session_llm_calls (session_id)`,
+        `CREATE INDEX IF NOT EXISTS session_llm_calls_email_created ON session_llm_calls (email, created_at)`,
+        // token 用量统计
+        `CREATE INDEX IF NOT EXISTS usage_logs_email_created ON usage_logs (email, created_at)`,
+        `CREATE INDEX IF NOT EXISTS usage_logs_created_at ON usage_logs (created_at)`,
+    ];
+    for (const sql of ensureIndexes) {
+        try {
+            await sequelize.query(sql);
+        } catch (err: any) {
+            console.warn(`⚠️ ensureIndex failed: ${sql}\n  ${err.message}`);
+        }
+    }
 }

@@ -54,16 +54,35 @@ export async function createUserWithPassword(
 
 /**
  * Ensure admin accounts exist (from ADMIN_EMAILS / ADMIN_PASSWORD env).
- * Called once at startup after table sync.
+ *
+ * Idempotent and multi-instance safe: it is called by scripts/migrate.ts
+ * (guarded by a PostgreSQL advisory lock). Existing admin accounts are NOT
+ * touched — in particular their passwords are never reset on restart.
+ * Set FORCE_RESET_ADMIN_PASSWORD=true (env, read here) to explicitly reset
+ * the admin passwords back to ADMIN_PASSWORD.
  */
 export async function seedAdminUsers(): Promise<void> {
+  const forceReset = process.env.FORCE_RESET_ADMIN_PASSWORD === 'true';
   const emails = ADMIN_EMAILS.filter(Boolean).map((e: string) => e.trim().toLowerCase());
   if (emails.length === 0) return;
 
   for (const email of emails) {
     try {
+      const existing = await findUserByEmail(email);
+      if (existing) {
+        if (forceReset) {
+          await existing.update({
+            passwordHash: await hashPassword(ADMIN_PASSWORD),
+            isAdmin: true,
+          });
+          console.log(`♻️  Admin password reset (FORCE_RESET_ADMIN_PASSWORD): ${email}`);
+        } else {
+          console.log(`ℹ️  Admin account already exists, skipping: ${email}`);
+        }
+        continue;
+      }
       await createUserWithPassword(email, ADMIN_PASSWORD, { name: email, isAdmin: true });
-      console.log(`✅ Admin account ready: ${email}`);
+      console.log(`✅ Admin account created: ${email}`);
     } catch (err) {
       console.error(`❌ Failed to seed admin account ${email}:`, err);
     }

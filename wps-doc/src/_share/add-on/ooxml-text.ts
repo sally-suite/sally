@@ -19,14 +19,18 @@ export interface SelectionData {
 /**
  * 获取WPS选择数据
  */
-async function getWPSSelectionData(): Promise<SelectionData> {
+async function getWPSSelectionData(range?: { start: number, end: number }): Promise<SelectionData> {
     try {
         // 获取WPS选中的内容
         const app = wps.WpsApplication();
         const selection = app.Selection;
 
+        // 优先使用调用方传入的固定选区范围，避免多次读取 Selection 导致的竞态
+        const start = range ? range.start : selection.Start;
+        const end = range ? range.end : selection.End;
+
         // 检查是否有选中内容
-        if (selection.Start === selection.End) {
+        if (start === end) {
             return {
                 isEmpty: true,
                 plainText: '',
@@ -35,9 +39,9 @@ async function getWPSSelectionData(): Promise<SelectionData> {
         }
 
         // 获取选中范围
-        const range = app.ActiveDocument.Range(selection.Start, selection.End) as Wps.Range;
-        const plainText = range.Text;
-        const xmlContent = range.WordOpenXML;
+        const selectedRange = app.ActiveDocument.Range(start, end) as Wps.Range;
+        const plainText = selectedRange.Text;
+        const xmlContent = selectedRange.WordOpenXML;
 
         return {
             isEmpty: false,
@@ -57,8 +61,8 @@ async function getWPSSelectionData(): Promise<SelectionData> {
 /**
  * 获取WPS文档选择文本
  */
-export async function getDocumentSelectedText(): Promise<string | null> {
-    const selectionData = await getWPSSelectionData();
+export async function getDocumentSelectedText(range?: { start: number, end: number }): Promise<string | null> {
+    const selectionData = await getWPSSelectionData(range);
     try {
         const content = await convertFlatOpcToMarkdown(selectionData.ooxml, {
             imageMode: 'skip',

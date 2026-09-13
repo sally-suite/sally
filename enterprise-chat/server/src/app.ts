@@ -12,7 +12,6 @@ import authPlugin from './plugins/auth';
 import { registerRoutes } from './routes/index';
 import { authRoutes } from './routes/auth';
 import { logoRoutes } from './routes/site';
-import { seedAdminUsers } from './service/local-auth';
 
 // Load .env
 config();
@@ -88,9 +87,10 @@ async function buildApp() {
   });
 
   // ── Database ─────────────────────────────────────────
+  // Connectivity check only. Schema sync + seeding live in scripts/migrate.ts
+  // (run once per deployment, guarded by a PostgreSQL advisory lock) so that
+  // multiple instances / PM2 cluster workers can start concurrently.
   await initDatabase();
-  // Ensure admin accounts exist (from ADMIN_EMAILS / ADMIN_PASSWORD env).
-  await seedAdminUsers();
 
   // ── Auth Plugin (JWT verification on protected /api routes) ──
   app.register(authPlugin);

@@ -393,21 +393,33 @@ export const insertTable = async (values: string[][], options: ITableOption) => 
  * 获取当前选中的文本
  * @returns Promise<string>
  */
-export const getSelectedText = async (): Promise<string> => {
+export const getSelectedText = async (range?: { start: number, end: number }): Promise<string> => {
 
     try {
 
         const app = wps.WpsApplication() as typeof window.Application;
         const selection = app.ActiveDocument.Application.Selection;
-        console.log("当前选择类型:", selection.Type);
+
+        // 优先使用调用方传入的固定选区范围，避免多次读取 Selection 导致的竞态
+        const selStart = range ? range.start : selection.Start;
+        const selEnd = range ? range.end : selection.End;
+        const selectionType = range ? 2 : selection.Type;
+
+        // 折叠的光标（打字/光标移动）视为无选择
+        if (selStart === selEnd) {
+            return "";
+        }
+
+        const selRange = app.ActiveDocument.Range(selStart, selEnd) as any;
+
         // 判断选择类型
-        switch (selection.Type) {
+        switch (selectionType) {
             case 2: // 常规文本选择
-                const result = await getDocumentSelectedText();;
+                const result = await getDocumentSelectedText({ start: selStart, end: selEnd });;
                 if (result) {
                     return result;
                 }
-                return selection.Text.trim();
+                return (selRange.Text || '').trim();
             case 4:    // 整行选择
             case 5: // 整列选择
             // case 7: // 内嵌图片 InlineShape
@@ -489,45 +501,55 @@ export const getDocumentContent = async (): Promise<string> => {
 export const registSelectEvent = (callback: (text: string) => void) => {
     // 使用WPS的事件模型
     let eventHandler: any;
+    let debounceTimer: any = null;
 
     try {
         const app = wps.WpsApplication() as typeof window.Application;
 
         async function OnSelectionChanged(doc: any) {
-            // console.log("选择发生变化", doc);
-            // console.log(selection)
-            // // 获取当前选择
-            // var selection = wps.WpsApplication().ActiveDocument.Range(
-            //     wps.WpsApplication().Selection.Start,
-            //     wps.WpsApplication().Selection.End
-            // );
-            // console.log("当前选择内容:", selection.Text);
+            // 打字、移动光标会连续触发 WindowSelectionChange，先做防抖
+            if (debounceTimer) {
+                clearTimeout(debounceTimer);
+                debounceTimer = null;
+            }
 
-            setTimeout(async () => {
-                // var selection = wps.WpsApplication().ActiveDocument.Range(
-                //     wps.WpsApplication().Selection.Start,
-                //     wps.WpsApplication().Selection.End
-                // ) as Wps.Range;
+            let sel: any;
+            try {
+                sel = app.ActiveDocument.Application.Selection;
+            } catch (error) {
+                return;
+            }
+            if (!sel) {
+                return;
+            }
 
-                // console.log(selection.XML(true));
-                // console.log(selection.WordOpenXML);
-                // if (selection.Text) {
-                //     console.log("当前选择内容:", selection.Text.trim());
-                //     doc.selectedText = selection.Text.trim();
-                //     callback(selection.Text.trim());
-                // } else {
-                //     doc.selectedText = "";
-                //     callback("");
-                // }
-                const text = await getSelectedText();
-                if (text) {
-                    doc.selectedText = text.trim();
-                    callback(doc.selectedText);
-                } else {
-                    doc.selectedText = "";
-                    callback("");
+            const selectionType = sel.Type;
+            const start = sel.Start;
+            const end = sel.End;
+
+            // 折叠的光标（打字/光标移动）或非常规文本选择，不视为用户主动选择
+            if (selectionType !== 2 || start === end) {
+                doc.selectedText = "";
+                callback("");
+                return;
+            }
+
+            debounceTimer = setTimeout(async () => {
+                try {
+                    // 300ms 后校验选区没有变化：
+                    // 打字/输入法（IME）组词过程中 Start/End 会持续变化，此时忽略
+                    const cur = app.ActiveDocument.Application.Selection;
+                    if (!cur || cur.Type !== 2 || cur.Start !== start || cur.End !== end) {
+                        return;
+                    }
+                    // 传入固定的选区范围，避免多次读取 Selection 导致的竞态
+                    const text = await getSelectedText({ start, end });
+                    const trimmed = (text || '').trim();
+                    doc.selectedText = trimmed;
+                    callback(trimmed);
+                } catch (error) {
+                    console.error("处理选择变化失败:", error);
                 }
-
             }, 300);
         }
 
@@ -538,6 +560,10 @@ export const registSelectEvent = (callback: (text: string) => void) => {
         // 返回清理函数
         return () => {
             try {
+                if (debounceTimer) {
+                    clearTimeout(debounceTimer);
+                    debounceTimer = null;
+                }
                 if (OnSelectionChanged) {
                     wps.ApiEvent.RemoveApiEventListener("WindowSelectionChange", OnSelectionChanged);
                 }

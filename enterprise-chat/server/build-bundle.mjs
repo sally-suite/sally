@@ -61,6 +61,23 @@ async function bundle() {
     logLevel: 'info',
   });
 
+  // Standalone migration entry (run once per deployment, BEFORE starting the
+  // app instances). Bundled separately from the app so that running the
+  // migration never pulls in the HTTP server.
+  await esbuild.build({
+    entryPoints: [path.join(srcDir, 'scripts', 'migrate.ts')],
+    outfile: path.join(outDir, 'migrate-bundle.js'),
+    bundle: true,
+    platform: 'node',
+    target: 'node20',
+    format: 'cjs',
+    sourcemap: false,
+    minify: true,
+    treeShaking: true,
+    external: externalModules,
+    logLevel: 'info',
+  });
+
   // Write a small wrapper that loads the bundle (also copies package.json for version)
   const bundleContent = `#!/usr/bin/env node
 /**
@@ -70,6 +87,15 @@ require('./bundle');
 `;
 
   fs.writeFileSync(path.join(outDir, 'app.js'), bundleContent);
+
+  const migrateContent = `#!/usr/bin/env node
+/**
+ * Auto-generated migration entry point (built by esbuild).
+ */
+require('./migrate-bundle');
+`;
+
+  fs.writeFileSync(path.join(outDir, 'migrate.js'), migrateContent);
 
   console.log('\n✅ Bundle complete!');
 

@@ -20,7 +20,6 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC_DIR="$DIR/icons/$ICON_SET"
 TARGETS=(
   "$DIR/server/public/office-chat/assets"
-  "$DIR/server/public/only-chat/assets"
   "$DIR/server/public/outlook-chat/assets"
   "$DIR/server/public/wps-doc/assets"
   "$DIR/server/public/wps-sheet/assets"

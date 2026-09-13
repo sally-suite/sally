@@ -174,6 +174,12 @@ const Session = sequelize.define<SessionModel>('sessions' as any,
     {
         modelName: "sessions",
         underscored: true,
+        indexes: [
+            // 会话列表/清理按 email 过滤（history.ts get_sessions / clear_sessions）
+            { name: "sessions_email_created", fields: ["email", "created_at"] },
+            // 更新时间排序的分页查询
+            { name: "sessions_email_updated", fields: ["email", "updated_at"] },
+        ],
     }
 );
 

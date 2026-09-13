@@ -441,23 +441,36 @@ export async function historyRoutes(fastify: FastifyInstance) {
     const { sessionId, messages: incoming } = request.body as any;
     if (!sessionId) return reply.code(400).send({ code: 400, data: null, message: 'Missing sessionId' });
 
-    const exists = await Session.findOne({ where: { id: sessionId, email } });
-    if (!exists) return reply.code(404).send({ code: 404, data: null, message: 'Session not found' });
-
-    // Idempotent append/update: rows are deduped by (session_id, msg_id) unique
-    // index, so repeated syncs of the same message just refresh them.
+    // 事务 + 会话行锁：并发写同一会话（多设备/重试）时串行化 MAX(seq) 分配，
+    // 避免 seq 撞号导致消息乱序。
     const list = (incoming || []).filter((m: any) => m && m.type !== 'card');
-    if (list.length) {
+    if (!list.length) {
+      return { code: 0, data: { sessionId }, message: 'Messages upserted' };
+    }
+
+    await sequelize.transaction(async (t) => {
+      const exists = await Session.findOne({
+        where: { id: sessionId, email },
+        transaction: t,
+        lock: t.LOCK.UPDATE,
+      });
+      if (!exists) {
+        throw Object.assign(new Error('Session not found'), { statusCode: 404 });
+      }
+
       const last = await SessionMessage.findOne({
         where: { sessionId },
         order: [['seq', 'DESC']],
+        transaction: t,
+        lock: t.LOCK.UPDATE,
       });
       let base = last ? Number(last.getDataValue('seq')) + 1 : 0;
       await upsertMessageRows(
         sessionId,
-        list.map((m: any) => toMessageRow(sessionId, m, base++))
+        list.map((m: any) => toMessageRow(sessionId, m, base++)),
+        t
       );
-    }
+    });
 
     return { code: 0, data: { sessionId }, message: 'Messages upserted' };
   });

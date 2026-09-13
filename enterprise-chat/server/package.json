@@ -11,7 +11,10 @@
     "build:tsc": "tsc",
     "prune": "node prune-node-modules.mjs",
     "start": "node -r dotenv/config dist/app.js",
+    "migrate": "node -r dotenv/config --import tsx src/scripts/migrate.ts",
+    "migrate:bundle": "node dist/migrate.js",
     "start:pm2": "pm2 start ecosystem.config.js",
+    "stop:pm2": "pm2 stop ecosystem.config.js",
     "build:docker": "docker build -t sally-enterprise:latest .",
     "build:docker-for-amd64": "DOCKER_DEFAULT_PLATFORM=linux/amd64 docker build --platform=linux/amd64 -t sally-enterprise:latest ."
   },
@@ -55,7 +58,7 @@
     "@types/node": "20.4.2",
     "@types/randomstring": "^1.1.8",
     "esbuild": "^0.28.1",
-    "pm2": "^6.0.11",
+    "pm2": "^7.0.4",
     "tsx": "^4.19.3",
     "typescript": "^5.1.6"
   }
