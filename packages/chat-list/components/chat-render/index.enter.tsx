@@ -359,6 +359,11 @@ const App = (props: IChatListProps) => {
             {!hasMessages ? (
               <div className='flex-1 flex flex-col items-center justify-center px-4'>
                 <div className='w-full max-w-2xl flex flex-col items-center gap-6'>
+                  <div className='text-center'>
+                    <h1 className='text-2xl font-semibold text-gray-800 dark:text-slate-100 tracking-tight'>
+                      Let&apos;s get started. 🚀
+                    </h1>
+                  </div>
                   <div className='w-full'>
                     <Message
                       key={plugin.action}
@@ -403,6 +408,11 @@ const App = (props: IChatListProps) => {
           {!hasMessages ? (
             <div className='flex-1 flex flex-col items-center justify-center px-4'>
               <div className='w-full max-w-[700px] flex flex-col items-center gap-6'>
+                <div className='text-center'>
+                  <h1 className='text-2xl font-semibold text-gray-800 dark:text-slate-100 tracking-tight'>
+                    Let&apos;s get started. 🚀
+                  </h1>
+                </div>
                 <div className='w-full'>
                   <Message
                     key={plugin.action}

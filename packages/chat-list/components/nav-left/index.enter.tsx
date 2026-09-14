@@ -6,7 +6,7 @@ import { IChatPlugin } from 'chat-list/types/plugin';
 import { useNavigate } from 'react-router-dom';
 import ProjectList from './project-list';
 import Tooltip from '../tooltip';
-import Avatar from '../avatars';
+
 import { cn } from 'chat-list/lib/utils';
 import { getSessionsPaginated, getSession, deleteSession, saveSession } from 'chat-list/service/session.enter';
 import { Session } from 'chat-list/service/session.enter';
@@ -17,6 +17,7 @@ import LicenseSetting from '../license-setting';
 import LanguageSwitch from '../language-switch';
 import { ModeToggle } from '../mode-toggle';
 import UpdateNotification from '../update-notification';
+import logo from 'chat-list/assets/icon/logo.png';
 
 interface ILeftNavigationProps {
     onOpen: (open: boolean) => void;
@@ -177,20 +178,12 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
             <div className="px-4 flex-shrink-0 flex flex-col" >
                 <div className="flex flex-row justify-between items-center" style={{ WebkitAppRegion: 'drag' as any }}>
                     <div className="flex items-center gap-1">
-                        {platform === 'win32' && (
-                            <span className="text-sm font-semibold text-gray-800 tracking-wide dark:text-slate-100">Sally</span>
-                        )}
+                        <img src={logo} className='h-6 w-6' alt="loading" />
+                        <span className="text-sm font-semibold text-gray-800 tracking-wide dark:text-slate-100">Sally</span>
                     </div>
                     <div className="flex items-center gap-0.5">
-                        {/* <button
-                            onClick={onToggleCollapse}
-                            className="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 hover:text-primary transition-colors hidden sm:block dark:hover:bg-slate-800 dark:text-slate-400 dark:hover:text-slate-100"
-                            title="Collapse sidebar"
-                        >
-                            <PanelLeftClose size={18} />
-                        </button> */}
                         <div style={{ WebkitAppRegion: 'no-drag' as any }} onClick={onToggleCollapse} className="group w-auto border-none px-1 py-3 cursor-pointer hover:text-primary transition-colors">
-                            <PanelLeftClose size={18} className='text-gray-800 dark:text-slate-400'/>
+                            <PanelLeftClose size={18} className='text-gray-800 dark:text-slate-400' />
                         </div>
                         <div style={{ WebkitAppRegion: 'no-drag' as any }}>
                             <Tooltip tip={t('common.theme', 'Theme')}>
@@ -224,7 +217,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
             <div className="flex-1 overflow-y-auto px-3 py-2 flex flex-col gap-3">
 
                 {/* Agent Menu */}
-                <div className="flex flex-col gap-1">
+                {/* <div className="flex flex-col gap-1">
                     <span className="px-2 text-[11px] font-semibold text-gray-400 uppercase tracking-wider dark:text-slate-500">Agents</span>
                     <div className="flex flex-col gap-0.5 mt-1">
                         {plugins.map((item) => {
@@ -245,10 +238,10 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                             );
                         })}
                     </div>
-                </div>
+                </div> */}
 
                 {/* Skills */}
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1 mt-1">
 
                     <button
                         onClick={() => {

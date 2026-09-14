@@ -16,6 +16,7 @@
     "build": "rm -rf ../web-chat/public/sally-chat && NODE_ENV=production node ./script/build-cdn.mjs",
     "build:dev": "NODE_ENV=development node ./script/build-cdn.mjs",
     "build:desk": "rm -rf ../desk-chat/server/public/sally-chat && cross-env NODE_ENV=production  node ./script/build-desk.mjs",
+    "build:enter": "rm -rf ../enterprise-chat/server/public/sally-chat && cross-env NODE_ENV=production  node ./script/build-enter.mjs",
     "cdn": "NODE_ENV=production node ./script/build-cdn.mjs",
     "push": "NODE_ENV=production npm run build && git commit -am release && git push",
     "push:dev": "NODE_ENV=production npm run build:dev && git commit -am 'release test' && git push",

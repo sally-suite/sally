@@ -7,6 +7,7 @@ import * as os from 'os';
 import { pipeline } from 'stream';
 import JSZip from 'jszip';
 import { DATA_DIR, SKILLS_DIR } from '../constants/paths';
+import { buildCorsHeaders } from '../utils/cors';
 
 // URLs from metadata.json bundled with skillhub kit
 const SEARCH_API_URL = 'https://api.skillhub.cn/api/v1/search';
@@ -285,20 +286,30 @@ export async function skillhubRoutes(fastify: FastifyInstance) {
     const cleanSlug = slug.trim();
     let resolvedBase: string;
     if (hintDir) {
-      // Frontend sends dir relative to the data dir (e.g. "skills" or "/skills")
-      resolvedBase = hintDir.startsWith('/')
-        ? path.join(DATA_DIR, hintDir.replace(/^\//, ''))
-        : path.join(DATA_DIR, hintDir);
+      // Frontend sends dir relative to the data dir (e.g. "skills" or "/skills").
+      // Legacy desktop clients still send '.Sally/skills' (home-relative on the
+      // desktop app). On the server the skills directory is shared across all
+      // users, so normalize that hint to SKILLS_DIR instead of creating a
+      // nested DATA_DIR/.Sally/skills.
+      const cleaned = hintDir.replace(/^\//, '');
+      if (cleaned === 'skills' || cleaned === path.join('.Sally', 'skills')) {
+        resolvedBase = SKILLS_DIR;
+      } else {
+        resolvedBase = path.join(DATA_DIR, cleaned);
+      }
     } else {
       resolvedBase = resolveDefaultSkillsDir();
     }
     const targetDir = path.join(resolvedBase, cleanSlug);
 
     // SSE response
+    // reply.raw.writeHead() hijacks the reply and bypasses @fastify/cors, so
+    // CORS headers must be added manually (same as /api/chat_proxy).
     reply.raw.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
       Connection: 'keep-alive',
+      ...buildCorsHeaders(request),
     });
 
     const push = (type: string, data: SseProgressData) => {

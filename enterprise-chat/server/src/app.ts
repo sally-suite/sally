@@ -12,6 +12,7 @@ import authPlugin from './plugins/auth';
 import { registerRoutes } from './routes/index';
 import { authRoutes } from './routes/auth';
 import { logoRoutes } from './routes/site';
+import { SKILLS_DIR } from './constants/paths';
 
 // Load .env
 config();
@@ -155,6 +156,10 @@ async function buildApp() {
       // AI 智能排版（ai-format）模板由管理端维护；客户端据此决定是否拉取远端模板，
       // 拉取失败时回退内置默认配置。
       formatPresetsEnabled: true,
+      // Skills are installed server-side into a shared directory. Expose the
+      // absolute path so the client can inject it into the agent system prompt
+      // ({{SKILLS_DIR}} placeholder) — the desktop app keeps ~/.Sally/skills.
+      skillsPath: SKILLS_DIR,
     };
   });
 

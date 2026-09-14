@@ -3,6 +3,8 @@ import { spawn } from 'child_process';
 import fs from 'fs/promises';
 import fsSync from 'fs';
 import path from 'path';
+
+import { buildCorsHeaders } from '../utils/cors';
 import {
   validateRealPathWithinProject,
   assertNotProjectRoot
@@ -109,10 +111,13 @@ export async function fileRoutes(fastify: FastifyInstance) {
     const rootStat = await fs.stat(root);
     if (!rootStat.isDirectory()) return reply.code(400).send({ code: 400, data: null, message: 'Project path is not a directory' });
 
+    // reply.raw.writeHead() hijacks the reply and bypasses @fastify/cors, so
+    // CORS headers must be added manually (same as /api/chat_proxy).
     reply.raw.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache, no-transform',
       Connection: 'keep-alive',
+      ...buildCorsHeaders(request),
     });
     reply.raw.flushHeaders?.();
 

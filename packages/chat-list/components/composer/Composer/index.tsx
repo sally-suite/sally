@@ -195,7 +195,6 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     const inputSlash = () => {
       // onSend("text", '@');
       onChange(text+' /', null);
-      setCursorPosition(1);
       if (inputRef.current)
         inputRef.current.focus();
     };

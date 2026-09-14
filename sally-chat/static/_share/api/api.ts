@@ -145,6 +145,9 @@ const api = {
   skillhubSearch: 'POST /skillhub/search',
   skillhubInstall: 'STREAMLINE /skillhub/install',
 
+  // Server runtime config (enterprise): exposes skillsPath for prompt injection
+  getServerConfig: 'GET /server-config',
+
   // admin
   getAdminModels: 'POST /admin/models/get_models',
   addAdminModel: 'POST /admin/models/add_model',

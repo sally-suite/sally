@@ -142,6 +142,9 @@ const api = {
 
   skillhubSearch: 'POST /skillhub/search',
   skillhubInstall: 'STREAMLINE /skillhub/install',
+
+  // Server runtime config (enterprise): exposes skillsPath for prompt injection
+  getServerConfig: 'GET /server-config',
 };
 
 export default api;

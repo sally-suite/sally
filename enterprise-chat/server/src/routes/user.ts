@@ -2,11 +2,12 @@ import { FastifyInstance } from 'fastify';
 import fs from 'fs/promises';
 import path from 'path';
 import { Op } from 'sequelize';
+import matter from 'gray-matter';
 import UserSkill from '../models/user_skills';
 import SkillInstall from '../models/skill_installs';
 import SkillStore from '../models/skill_stores';
 import User from '../models/users';
-import { MEMORIES_DIR } from '../constants/paths';
+import { MEMORIES_DIR, SKILLS_DIR } from '../constants/paths';
 import UserMemory from '../models/user_memories';
 
 /**
@@ -68,6 +69,63 @@ async function readMemoryFromDir(memoryFilePath: string): Promise<MemoryInfo | n
   } catch {
     return null;
   }
+}
+
+/**
+ * List skills installed in the shared skills directory (SKILLS_DIR/<slug>/,
+ * each with a SKILL.md frontmatter). Mirrors the desktop implementation so
+ * Skill Hub–installed skills are visible to agents with type=chat.
+ */
+async function listDirSkills(): Promise<any[]> {
+  let skillDirs: string[];
+  try {
+    skillDirs = await fs.readdir(SKILLS_DIR);
+  } catch {
+    return [];
+  }
+
+  const skills: any[] = [];
+  for (const dirName of skillDirs) {
+    const skillDirPath = path.join(SKILLS_DIR, dirName);
+    let isDir: boolean;
+    try { isDir = (await fs.stat(skillDirPath)).isDirectory(); } catch { continue; }
+    if (!isDir) continue;
+
+    const skillMdPath = path.join(skillDirPath, 'SKILL.md');
+    let stat: any;
+    try { stat = await fs.stat(skillMdPath); } catch { continue; }
+    let content: string;
+    try { content = await fs.readFile(skillMdPath, 'utf-8'); } catch { continue; }
+
+    const { data, content: instruction } = matter(content);
+    if (!data.name || !data.description) continue;
+
+    let hasScripts = false, hasReferences = false, hasAssets = false;
+    try {
+      const entries = await fs.readdir(skillDirPath, { withFileTypes: true });
+      hasScripts = entries.some((e: any) => e.isDirectory() && e.name === 'scripts');
+      hasReferences = entries.some((e: any) => e.isDirectory() && e.name === 'references');
+      hasAssets = entries.some((e: any) => e.isDirectory() && e.name === 'assets');
+    } catch { /* ignore */ }
+
+    skills.push({
+      name: dirName,
+      description: data.description,
+      type: data.type,
+      displayName: data.displayName || data.name,
+      instruction: instruction.trim() || undefined,
+      hasScripts, hasReferences, hasAssets,
+      createdAt: stat.birthtime.toISOString(),
+      updatedAt: stat.mtime.toISOString(),
+    });
+  }
+
+  skills.sort((a, b) => {
+    const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+    const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+    return dateB - dateA;
+  });
+  return skills;
 }
 
 export async function userRoutes(fastify: FastifyInstance) {
@@ -246,9 +304,18 @@ export async function userRoutes(fastify: FastifyInstance) {
   fastify.get('/add_skill', async () => ({ code: 0, data: '', message: '' }));
 
   // POST /api/user/get_skills
+  // - type === 'chat': skills live in the shared skills directory on disk
+  //   (installed via Skill Hub) — list the directory, same shape as desktop.
+  // - other types (doc/sheet/slide/email/...): skills live in the database
+  //   (user-owned + Skill Hub installs + admin "direct show").
   fastify.post('/get_skills', async (request, reply) => {
     const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+
+    const { type } = (request.body || {}) as { type?: string };
+    if (type === 'chat') {
+      return { code: 0, data: await listDirSkills(), message: '' };
+    }
 
     // Visible skills: the current user's own skills, skills installed from the
     // Skill Hub, plus admin-marked "direct show" skills (no install needed).

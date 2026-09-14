@@ -6,6 +6,7 @@ import path, { delimiter, join } from 'path';
 import { promisify } from 'util';
 import * as iconv from 'iconv-lite';
 import { resolveProjectRootForUser, isSubPath, httpError } from '../utils/sandbox';
+import { buildCorsHeaders } from '../utils/cors';
 
 const execAsync = promisify(exec);
 const execFileAsync = promisify(execFile);
@@ -833,10 +834,13 @@ export async function cliRoutes(fastify: FastifyInstance) {
       return reply.code(403).send({ code: -1, message: 'Command rejected for security reasons' });
     }
 
+    // reply.raw.writeHead() hijacks the reply and bypasses @fastify/cors, so
+    // CORS headers must be added manually (same as /api/chat_proxy).
     reply.raw.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
       Connection: 'keep-alive',
+      ...buildCorsHeaders(request),
     });
 
     const abortController = new AbortController();
