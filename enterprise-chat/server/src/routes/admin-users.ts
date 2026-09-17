@@ -2,7 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { Op } from 'sequelize';
 import User from '../models/users';
 import Session from '../models/sessions';
-import Message from '../models/messages';
+import SessionMessage from '../models/session_messages';
 import Models from '../models/user_models';
 import Providers from '../models/user_providers';
 import { findUserByEmail, createUserWithPassword, hashPassword } from '../service/local-auth';
@@ -102,7 +102,7 @@ export async function registerAdminUserRoutes(fastify: FastifyInstance) {
       User.count(),
       User.count({ where: { isAdmin: true } }),
       Session.count(),
-      Message.count(),
+      SessionMessage.count(),
       Models.count(),
       Providers.count(),
     ]);

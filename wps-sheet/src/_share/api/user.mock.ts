@@ -46,10 +46,6 @@ class UserServiceMock implements IUserService {
 
         // } as unknown as IUserOrderState)
     };
-    sentMessage: (message: IUserMessage) => Promise<void> = async (message) => {
-        console.log(message)
-        return;
-    };
     deductPoints: (message: IUserMessage) => Promise<void> = async (message) => {
         console.log(message)
         return;

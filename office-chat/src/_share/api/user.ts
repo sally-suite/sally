@@ -2,7 +2,6 @@ import { IUserOrderState } from 'chat-list/types/license';
 import { IProject, IUserService, IUserSkill } from 'chat-list/types/api/user'
 import api from '@api/index';
 import { login } from 'chat-list/service/auth'
-import { IUserMessage, IUserMonthlyQuota } from 'chat-list/types/user';
 import { IAgent } from 'chat-list/types/agent';
 
 class UserService implements IUserService {
@@ -42,9 +41,6 @@ class UserService implements IUserService {
         //     gptLimit: 12,
         //     noApiKey: true,
         // } as unknown as IUserOrderState)
-    };
-    sentMessage? = async (message: IUserMessage) => {
-        // await api.sentMessage(message);
     };
     getAgent = async (id: string) => {
         return await api.getAgent({ id });

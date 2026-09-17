@@ -9,7 +9,6 @@ import i18n from 'chat-list/locales/i18n';
 import ContextText from 'chat-list/components/context-text';
 import { IsSupportSystemRoleModel, IsSupportToolCallModel } from "chat-list/config/model";
 import taskExecListPrompt from 'chat-list/service/react/task_exec_list.md';
-import userApi from '@api/user';
 import conversationCompressionPrompt from './prompts/conversation_compression_prompt.md'
 import siegeTool from "chat-list/tools/siege";
 import { skillList } from 'chat-list/skills';
@@ -256,16 +255,6 @@ export abstract class ChatPluginBase implements IChatPlugin {
         if (process.env.NODE_ENV === 'development') {
             console.log(this.action, this.memory);
         }
-        const { user, platform } = this.context;
-        userApi.sentMessage({
-            conversationId: this.conversationId,
-            senderId: message.role == 'user' ? user.email : message.role,
-            receiverId: this.action,
-            content: JSON.stringify(message),
-            agent: this.action,
-            model: this.context.model,
-            platform: platform
-        })
     };
     tools: string[] = [];
     dynamicTools: string[] = [];
