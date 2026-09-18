@@ -10,11 +10,11 @@ export const DOC_TOOLS = [
   'get_document_map', 'read_document', 'insert_element', 'search', 'get_page_content', 'append_text_chunk', 'commit_text_insert', 'get_comments', 'reply_to_comments', 'delete_comments', 'code_interpreter', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'add_comment', 'replace_text', 'ensure_bookmark', 'add_cross_ref', 'insert_page_break', 'set_page_layout', 'create_slide', 'insert_toc', 'python_interpreter', 'analyze_image', 'run_cli'
 ];
 
-export const SHEET_TOOLS = ['get_values_by_range', 'set_values_by_range', 'code_interpreter', 'create_pivot_table', 'create_pivot_chart', 'get_pivot_tables', 'create_slicer', 'search', 'get_page_content', 'create_slide', 'run_cli']
+export const SHEET_TOOLS = ['get_values_by_range', 'set_values_by_range', 'code_interpreter', 'create_pivot_table', 'create_pivot_chart', 'get_pivot_tables', 'create_slicer', 'search', 'get_page_content', 'create_slide', 'run_cli', 'analyze_image']
 
-export const SLIDE_TOOLS = ['search', 'get_slides_overview', 'get_slide_detail', 'get_selection', 'get_page_content', 'create_slide', 'edit_slide', 'run_cli'];
+export const SLIDE_TOOLS = ['search', 'get_slides_overview', 'get_slide_detail', 'get_selection', 'get_page_content', 'create_slide', 'edit_slide', 'run_cli', 'analyze_image'];
 
-export const EMAIL_TOOLS = ["read_email_content", "write_email", "send_email", "read_attachments", "get_recent_email_history", "create_todo_task", "get_todo_tasks", "update_todo_task", "delete_todo_task", "get_calendar_events", "create_calendar_event", "update_calendar_event", "delete_calendar_event", "create_mail_folder", "move_email", "get_mail_folders", "search_email", "search"];
+export const EMAIL_TOOLS = ["read_email_content", "write_email", "send_email", "read_attachments", "get_recent_email_history", "create_todo_task", "get_todo_tasks", "update_todo_task", "delete_todo_task", "get_calendar_events", "create_calendar_event", "update_calendar_event", "delete_calendar_event", "create_mail_folder", "move_email", "get_mail_folders", "search_email", "search", 'analyze_image'];
 
 /** Document types with a tool catalog. 'common' holds cross-type tools. */
 export const TOOL_TYPES = ['doc', 'sheet', 'slide', 'email', 'common'] as const;
