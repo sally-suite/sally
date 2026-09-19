@@ -112,6 +112,8 @@ export interface IFileTreeProps {
     onToggleSelect?: (path: string) => void;
     onPreviewFile?: (path: string) => void;
     selectedFiles?: Set<string>;
+    /** Path of the file currently being loaded for preview (shows a spinner on that node) */
+    previewLoadingPath?: string | null;
     viewMode?: string;
     onToggleViewMode?: () => void;
     fileFilter?: FileCategory;
@@ -130,6 +132,8 @@ interface TreeNodeRowProps {
     onOpenFile: (path: string, e: React.MouseEvent) => void;
     onDownloadFile: (path: string, e: React.MouseEvent) => void;
     onPreviewFile?: (path: string) => void;
+    /** True while this file's content is being loaded for preview */
+    isLoading?: boolean;
 }
 
 const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
@@ -142,6 +146,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
     onOpenFile,
     onDownloadFile,
     onPreviewFile,
+    isLoading,
 }) => {
     const { entry, depth, expanded } = item;
     const paddingLeft = 8 + depth * 16;
@@ -149,6 +154,11 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
     const FileIcon = getFileIconComponent(entry.name);
 
     const handleClick = () => {
+        // Ignore clicks on a file while its preview is loading to avoid
+        // triggering duplicate concurrent loads
+        if (isLoading && !entry.isDirectory) {
+            return;
+        }
         if (entry.isDirectory) {
             onToggle(item);
         } else {
@@ -163,7 +173,8 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                 entry.isDirectory
                     ? "cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-800"
                     : "cursor-default hover:bg-gray-50 dark:hover:bg-slate-800/50",
-                isSelected && !entry.isDirectory ? "bg-primary/5 dark:bg-primary/10" : ""
+                isSelected && !entry.isDirectory ? "bg-primary/5 dark:bg-primary/10" : "",
+                isLoading && !entry.isDirectory && "opacity-70"
             )}
             style={{ paddingLeft }}
             onClick={handleClick}
@@ -187,6 +198,8 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                 ) : (
                     <Folder className="h-4 w-4 flex-shrink-0 text-gray-400 dark:text-slate-500" />
                 )
+            ) : isLoading ? (
+                <Loader2 className="h-4 w-4 flex-shrink-0 animate-spin text-primary" />
             ) : (
                 <FileIcon className="h-4 w-4 flex-shrink-0 text-gray-400 dark:text-slate-500" />
             )}
@@ -272,7 +285,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
 // ─── FileTree ───────────────────────────────────────────
 
 export default function FileTree(props: IFileTreeProps) {
-    const { isLocalStorage, onDeleteFile, onOpenFile, onDownloadFile, onToggleSelect, onPreviewFile, fileFilter = 'all', searchQuery = '' } = props;
+    const { isLocalStorage, onDeleteFile, onOpenFile, onDownloadFile, onToggleSelect, onPreviewFile, previewLoadingPath, fileFilter = 'all', searchQuery = '' } = props;
     const { t } = useTranslation(['base']);
     const [rootItems, setRootItems] = useState<ITreeNode[]>([]);
     const [loading, setLoading] = useState(false);
@@ -397,13 +410,14 @@ export default function FileTree(props: IFileTreeProps) {
                     onOpenFile={onOpenFile || ((_path: string, _e: React.MouseEvent) => { /* no-op */ })}
                     onDownloadFile={onDownloadFile || ((_path: string, _e: React.MouseEvent) => { /* no-op */ })}
                     onPreviewFile={onPreviewFile}
+                    isLoading={item.entry.path === previewLoadingPath}
                 />
                 {item.expanded && item.children.length > 0 && (
                     <div>{renderTree(item.children)}</div>
                 )}
             </div>
         ));
-    }, [handleToggle, selectedFiles, isLocalStorage, onToggleSelect, onDeleteFile, onOpenFile, onDownloadFile]);
+    }, [handleToggle, selectedFiles, isLocalStorage, onToggleSelect, onDeleteFile, onOpenFile, onDownloadFile, previewLoadingPath]);
 
     if (!currentProject) {
         return (

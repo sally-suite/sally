@@ -20,6 +20,8 @@ interface IFileListViewerProps {
     hideHeader?: boolean;
     title?: string;
    onPreviewFile?: (path: string) => void;
+   /** Path of the file currently being loaded for preview (shows a spinner on the tree node) */
+   previewLoadingPath?: string | null;
 }
 
 // ─── helper functions ────────────────────────────────────
@@ -42,7 +44,7 @@ function getFileCategory(filename: string): FileCategory {
 }
 
 export default function FileListViewer(props: IFileListViewerProps) {
-    const { className, hideUpload, hideHeader, title } = props;
+    const { className, hideUpload, hideHeader, title, previewLoadingPath } = props;
     const { t } = useTranslation(['base']);
     const { currentProject, mergeDataContextItems, removeDataContextItemByType } = useChatState();
     const { showAlert } = useAlert();
@@ -381,6 +383,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                 onDeleteFile={handleDeleteFile}
                                 onOpenFile={handleOpenFile}
                                 onDownloadFile={handleDownloadFile}
+                                previewLoadingPath={previewLoadingPath}
                             />
                         ) : (
                             <FileTree

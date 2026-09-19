@@ -20,8 +20,12 @@ export class SallyFileService implements IFileService {
     private scopedPath(path: string): string {
         if (!this.scope) return path;
         // If it's an absolute filesystem path returned by the server, don't modify.
-        // Support both Unix (/Users/xxx/.Sally/) and Windows (C:\Users\xxx\.Sally\) paths.
+        // Support both Unix (/Users/xxx/.Sally/) and Windows (C:\Users\xxx\.Sally\) paths,
+        // and any absolute path that already contains the scope segment (e.g. servers
+        // rooted at a data dir other than ~/.Sally).
         if (path.includes('/.Sally/') || path.includes('\\.Sally\\')) return path;
+        const scopeSegment = this.scope.replace(/^\//, '');
+        if (scopeSegment && path.includes(`/${scopeSegment}/`)) return path;
         // Windows absolute path (e.g. C:\Users\...), return as-is.
         if (/^[A-Za-z]:[\\/]/.test(path)) return path;
         // If the path already starts with the scope, don't double-prefix.

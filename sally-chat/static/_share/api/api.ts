@@ -140,6 +140,7 @@ const api = {
   sallyFileDelete: 'POST /sally-file/delete',
   sallyFileMkdir: 'POST /sally-file/mkdir',
   sallyFileExists: 'POST /sally-file/exists',
+  sallyFileUpload: 'POST /sally-file/upload',
 
 
   skillhubSearch: 'POST /skillhub/search',

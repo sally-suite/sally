@@ -715,7 +715,7 @@ export const buildHtmlForPreview = async (text: string): Promise<string> => {
             allowDangerousCharacters: true
         } as any)
         .use(rehypeKatex)
-        .use(svgToImagePlugin)
+        // .use(svgToImagePlugin)
         .use(proxyImagePlugin, { proxyImages: true })
         .use(rehypeStringify, {
             allowDangerousHtml: true,

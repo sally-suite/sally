@@ -61,6 +61,8 @@ export interface IFileTreeViewProps {
     onDirClick?: (entry: FileEntry) => void;
     /** 删除文件或目录的回调（可选，用于外部做额外处理如 toast 提示） */
     onDelete?: (entry: FileEntry) => void;
+    /** 外部刷新 key，值变化时重新加载根目录 */
+    refreshKey?: number;
 }
 
 // ─── 排序：目录在前，按名称排序 ───────────────────────────────
@@ -185,6 +187,7 @@ export default function FileTreeView({
     onFileClick,
     onDirClick,
     onDelete,
+    refreshKey,
 }: IFileTreeViewProps) {
     const [rootItems, setRootItems] = useState<FileTreeItem[]>([]);
     const [loading, setLoading] = useState(false);
@@ -214,7 +217,7 @@ export default function FileTreeView({
 
     useEffect(() => {
         loadRoot();
-    }, [loadRoot]);
+    }, [loadRoot, refreshKey]);
 
     // 展开/折叠目录，懒加载子项
     const handleToggle = useCallback(async (targetItem: FileTreeItem) => {

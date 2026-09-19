@@ -104,6 +104,7 @@ const api = {
   sallyFileDelete: 'POST /sally-file/delete',
   sallyFileMkdir: 'POST /sally-file/mkdir',
   sallyFileExists: 'POST /sally-file/exists',
+  sallyFileUpload: 'POST /sally-file/upload',
 
   // Session history APIs
   saveSession: 'POST /history/save_session',

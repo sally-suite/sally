@@ -191,6 +191,9 @@ const App = () => {
 
     // File preview state
     const [previewFile, setPreviewFile] = useState<PreviewFile | null>(null);
+    // The path of the file currently being loaded for preview (drives the
+    // loading spinner on the file tree node)
+    const [previewLoadingPath, setPreviewLoadingPath] = useState<string | null>(null);
     const previewBlobUrlRef = useRef<string | null>(null);
 
     const revokePreviewBlobUrl = useCallback(() => {
@@ -200,7 +203,7 @@ const App = () => {
         }
     }, []);
 
-    const handlePreviewFile = useCallback(async (path: string) => {
+    const loadPreviewFile = useCallback(async (path: string) => {
         const service = getProjectFileService();
         if (!service) return;
         // Update data context for file preview: remove old file context first, then add new one
@@ -394,6 +397,18 @@ const App = () => {
             }
         }
     }, [revokePreviewBlobUrl]);
+
+    // Public preview handler: tracks the loading state so the file tree node
+    // can show a spinner while the file content is being fetched.
+    const handlePreviewFile = useCallback(async (path: string) => {
+        setPreviewLoadingPath(path);
+        try {
+            await loadPreviewFile(path);
+        } finally {
+            // Clear only if no newer load has started
+            setPreviewLoadingPath((current) => (current === path ? null : current));
+        }
+    }, [loadPreviewFile]);
 
     const handleClosePreview = useCallback(() => {
         revokePreviewBlobUrl();
@@ -605,6 +620,7 @@ const App = () => {
                     open={filePanelOpen && !skillPanelOpen}
                     onClose={handleCloseFilePanel}
                     onPreviewFile={handlePreviewFile}
+                    previewLoadingPath={previewLoadingPath}
                 />
             )}
 

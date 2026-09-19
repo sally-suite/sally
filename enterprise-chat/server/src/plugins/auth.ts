@@ -83,6 +83,17 @@ async function authPlugin(fastify: FastifyInstance) {
     if (!token) {
       token = (request.cookies as any)?.[AUTH_COOKIE_NAME] || '';
     }
+    // Fallback: read the JWT from the query string. Needed for EventSource
+    // (SSE) connections, which cannot set the Authorization header and are
+    // not always same-origin (so no cookie is sent).
+    if (!token) {
+      console.log('No token in header or cookie, checking query string...');
+      console.log('Request query:', request.query);
+      const queryToken = (request.query as any)?.token;
+      if (typeof queryToken === 'string' && queryToken) {
+        token = queryToken;
+      }
+    }
     if (!token) {
       return reply.code(401).send({
         code: 401,
@@ -91,12 +102,15 @@ async function authPlugin(fastify: FastifyInstance) {
     }
 
     try {
-      const decoded = await request.jwtVerify<{
+      // Verify the resolved token explicitly: request.jwtVerify() without
+      // arguments only extracts from the Authorization header / auth cookie,
+      // which misses the query-string token used by EventSource (SSE).
+      const decoded = fastify.jwt.verify(token) as {
         email?: string;
         userId?: string;
         version?: string;
         isAdmin?: boolean;
-      }>();
+      };
       const email = decoded.email || '';
       const version = decoded.version || 'basic';
       const isAdmin = !!decoded.isAdmin;

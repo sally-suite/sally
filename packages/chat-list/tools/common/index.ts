@@ -10,6 +10,7 @@ import createSlide from './create-slide'
 import execute from './cli'
 import wiki from './wiki'
 import analyzeImage from './analyze-image'
+import pdfToImage from './pdf-to-image'
 // import readFileContent from './read-file'
 // import createInfographic from './create-infographic'
 // import searchPaper from './search_papers';
@@ -28,6 +29,7 @@ export const tools: ITool[] = [
     execute,
     wiki,
     analyzeImage,
+    pdfToImage,
     // readFileContent
     // createInfographic
     // searchPaper,

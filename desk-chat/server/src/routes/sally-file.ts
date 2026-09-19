@@ -45,7 +45,7 @@ async function readDirRecursive(dir: string): Promise<FileEntry[]> {
     for (const item of items) {
         const fullPath = path.join(dir, item.name);
         const relativePath = toRelativePath(fullPath);
-        const entry: FileEntry = { name: item.name, path: item.isDirectory() ? relativePath : fullPath, isDirectory: item.isDirectory() };
+        const entry: FileEntry = { name: item.name, path: relativePath, isDirectory: item.isDirectory() };
         if (!item.isDirectory()) {
             try {
                 const stat = await fs.stat(fullPath);
@@ -87,7 +87,10 @@ export async function sallyFileRoutes(fastify: FastifyInstance) {
             entries = items.map((item) => {
                 const fullPath = path.join(resolvedPath, item.name);
                 const relativePath = toRelativePath(fullPath);
-                const entry: FileEntry = { name: item.name, path: item.isDirectory() ? relativePath : fullPath, isDirectory: item.isDirectory() };
+                // Always return paths relative to SALLY_ROOT (e.g. "/skills/a.md") so the
+                // frontend can pass them back consistently. Absolute filesystem paths
+                // break SallyFileService.scopedPath() scope-prefixing.
+                const entry: FileEntry = { name: item.name, path: relativePath, isDirectory: item.isDirectory() };
                 if (!item.isDirectory()) {
                     try {
                         const s = fsSync.statSync(fullPath);

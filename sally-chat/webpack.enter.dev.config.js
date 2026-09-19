@@ -43,7 +43,7 @@ module.exports = {
   output: {
     path: path.resolve(__dirname, `static/${name}/dist`),
     filename: 'index.js',
-    publicPath: `http://localhost:9000/`,
+    publicPath: `http://localhost:3001/`,
     // library: {
     //   name: "JiraVersion2",
     //   type: "umd",
@@ -59,7 +59,7 @@ module.exports = {
     },
     historyApiFallback: true,
     // compress: true,
-    port: 9000,
+    port: 3001,
     hot: true,
   },
   devtool: 'eval-source-map',

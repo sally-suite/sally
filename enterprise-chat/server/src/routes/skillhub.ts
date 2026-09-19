@@ -5,9 +5,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 import { pipeline } from 'stream';
-import JSZip from 'jszip';
 import { DATA_DIR, SKILLS_DIR } from '../constants/paths';
 import { buildCorsHeaders } from '../utils/cors';
+import { extractZip } from '../utils/zip';
 
 // URLs from metadata.json bundled with skillhub kit
 const SEARCH_API_URL = 'https://api.skillhub.cn/api/v1/search';
@@ -149,54 +149,6 @@ async function getSkillsIndex(): Promise<SkillIndexEntry[]> {
   } catch {
     // Return stale cache if available; otherwise empty
     return cachedIndex || [];
-  }
-}
-
-// ── Utility: extract zip archive (pure Node.js, no external unzip needed) ──
-async function extractZip(
-  zipPath: string,
-  destDir: string,
-  onProgress?: (msg: string) => void,
-): Promise<void> {
-  fs.mkdirSync(destDir, { recursive: true });
-
-  const zipData = fs.readFileSync(zipPath);
-  const zip = await JSZip.loadAsync(new Uint8Array(zipData));
-  const files = Object.keys(zip.files).filter(
-    (name) => !name.startsWith('__MACOSX/') && !name.endsWith('/'),
-  );
-
-  onProgress?.(`Extracting ${files.length} files...`);
-
-  for (const filePath of files) {
-    const entry = zip.files[filePath];
-    if (!entry) continue;
-    const fullPath = path.join(destDir, filePath);
-    fs.mkdirSync(path.dirname(fullPath), { recursive: true });
-    const content = await entry.async('nodebuffer');
-    fs.writeFileSync(fullPath, content);
-  }
-
-  // Flatten: if the zip content is entirely inside a single top-level dir,
-  // move its contents up one level so the skill ends up at destDir/ directly.
-  const entries = fs.readdirSync(destDir).filter((n) => n !== '__MACOSX');
-  if (entries.length === 1) {
-    const single = path.join(destDir, entries[0]);
-    if (fs.statSync(single).isDirectory()) {
-      const tmpDir = path.join(destDir, '.__tmp_flatten');
-      fs.renameSync(single, tmpDir);
-      const inner = fs.readdirSync(tmpDir);
-      for (const name of inner) {
-        fs.renameSync(path.join(tmpDir, name), path.join(destDir, name));
-      }
-      fs.rmdirSync(tmpDir);
-    }
-  }
-
-  // Remove macOS metadata dirs
-  const macosDir = path.join(destDir, '__MACOSX');
-  if (fs.existsSync(macosDir)) {
-    fs.rmSync(macosDir, { recursive: true, force: true });
   }
 }
 

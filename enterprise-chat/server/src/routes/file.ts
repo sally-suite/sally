@@ -96,6 +96,7 @@ async function readDirRecursive(dir: string, root: string): Promise<FileEntry[]>
 export async function fileRoutes(fastify: FastifyInstance) {
   // GET /api/file/watch?projectId=1
   fastify.get('/watch', async (request, reply) => {
+    console.log('file watch request', request.query);
     const email = request.userEmail;
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const { projectId } = request.query as any;

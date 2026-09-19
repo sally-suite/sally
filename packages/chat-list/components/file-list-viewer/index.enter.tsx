@@ -8,6 +8,7 @@ import useChatState from 'chat-list/hook/useChatState';
 import { DataContextItem } from 'chat-list/types/plugin';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
+import { getToken } from 'chat-list/local/local';
 import api from '@api/index';
 import userApi from '@api/user';
 import { FileListHeader } from './file-list';
@@ -32,6 +33,8 @@ interface IFileListViewerProps {
     title?: string;
     onPreviewFile?: (path: string) => void;
     onClose?: () => void;
+    /** Path of the file currently being loaded for preview (shows a spinner on the tree node) */
+    previewLoadingPath?: string | null;
 }
 
 // ─── helper functions ────────────────────────────────────
@@ -57,7 +60,7 @@ function getFileCategory(filename: string): FileCategory {
 const POLL_INTERVAL = 500;
 
 export default function FileListViewer(props: IFileListViewerProps) {
-    const { className, hideUpload, hideHeader, title, onPreviewFile, onClose } = props;
+    const { className, hideUpload, hideHeader, title, onPreviewFile, onClose, previewLoadingPath } = props;
     const { t } = useTranslation(['base']);
     const { currentProject, mergeDataContextItems, removeDataContextItemByType, setProjects, setCurrentProject } = useChatState() as any;
     const { showAlert } = useAlert();
@@ -72,8 +75,12 @@ export default function FileListViewer(props: IFileListViewerProps) {
     // Incremented to ask FileTree to refresh itself (e.g. after upload)
     const [treeRefreshSignal, setTreeRefreshSignal] = useState(0);
     const [dragOver, setDragOver] = useState(false);
+    // Path of the file currently being downloaded (drives the spinner on its tree node)
+    const [downloadingPath, setDownloadingPath] = useState<string | null>(null);
     const [fileFilter, setFileFilter] = useState<FileCategory>('all');
     const [searchQuery, setSearchQuery] = useState('');
+    // Name sort direction for the tree view (asc: A-Z / pinyin)
+    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
     const fileInputRef = useRef<HTMLInputElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
     const refreshTimerRef = useRef<number | null>(null);
@@ -155,8 +162,22 @@ export default function FileListViewer(props: IFileListViewerProps) {
     useEffect(() => {
         if (typeof currentProject?.id == 'undefined' || !isLocalStorage) return;
 
-        const watchUrl = `${SHEET_CHAT_SITE || ''}/api/file/watch?projectId=${encodeURIComponent(currentProject.id)}`;
-        const source = new EventSource(watchUrl);
+        let source: EventSource | null = null;
+        let disposed = false;
+
+        // EventSource cannot set the Authorization header, and the JWT lives in
+        // localStorage (not cookies), so pass it as a query parameter instead.
+        (async () => {
+            const token = await getToken();
+            if (disposed) return;
+            const watchUrl = `${SHEET_CHAT_SITE || ''}/api/file/watch?projectId=${encodeURIComponent(currentProject.id)}${token ? `&token=${encodeURIComponent(token)}` : ''}`;
+            source = new EventSource(watchUrl);
+
+            source.addEventListener('change', handleChange);
+            source.onerror = (error) => {
+                console.warn('Project file watcher disconnected:', error);
+            };
+        })();
 
         const scheduleRefresh = () => {
             if (refreshTimerRef.current) {
@@ -164,31 +185,35 @@ export default function FileListViewer(props: IFileListViewerProps) {
             }
             refreshTimerRef.current = window.setTimeout(() => {
                 loadFiles(false);
+                // Also ask the tree to reload so external changes are reflected
+                setTreeRefreshSignal(s => s + 1);
                 refreshTimerRef.current = null;
             }, 300);
         };
 
-        const handleChange = (e: MessageEvent) => {
+        const handleChange = async (e: MessageEvent) => {
             scheduleRefresh();
             // Notify preview to refresh when the current previewed file changes
             try {
                 const data = JSON.parse(e.data);
                 if (data.path) {
-                    window.dispatchEvent(new CustomEvent('file_watcher_change', {
-                        detail: { path: data.path },
-                    }));
+                    // The watcher also fires on file deletion (rename/unlink events).
+                    // Skip deleted files so we don't trigger a /read request for a
+                    // file that no longer exists.
+                    const service = getProjectFileService();
+                    if (!service || await service.exists(data.path)) {
+                        window.dispatchEvent(new CustomEvent('file_watcher_change', {
+                            detail: { path: data.path },
+                        }));
+                    }
                 }
             } catch { /* ignore parse errors */ }
         };
 
-        source.addEventListener('change', handleChange);
-        source.onerror = (error) => {
-            console.warn('Project file watcher disconnected:', error);
-        };
-
         return () => {
-            source.removeEventListener('change', handleChange);
-            source.close();
+            disposed = true;
+            source?.removeEventListener('change', handleChange);
+            source?.close();
             if (refreshTimerRef.current) {
                 window.clearTimeout(refreshTimerRef.current);
                 refreshTimerRef.current = null;
@@ -271,8 +296,39 @@ export default function FileListViewer(props: IFileListViewerProps) {
                         setSelectedFiles(updated);
                     }
                     await loadFiles();
+                    // Ask the tree to reload so the deleted node disappears
+                    setTreeRefreshSignal(s => s + 1);
                 } catch (error) {
                     console.error('Failed to delete file:', error);
+                }
+            },
+        });
+    };
+
+    const handleDeleteFolder = async (path: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        const service = getProjectFileService();
+        if (!service) return;
+
+        showAlert({
+            title: t('common.delete_folder', 'Delete Folder'),
+            description: t('common.confirm_delete_folder', 'Are you sure you want to delete this folder and all its contents?'),
+            confirmText: t('common.delete', 'Delete'),
+            cancelText: t('common.cancel', 'Cancel'),
+            onConfirm: async () => {
+                try {
+                    // Unselect all descendant files before removal
+                    const list = await service.readDir(path, { recursive: true });
+                    const filePaths = list.filter(f => !f.isDirectory).map(f => f.path);
+                    if (filePaths.length > 0) {
+                        toggleSelectPaths(filePaths, false);
+                    }
+                    setSelectedFolderPaths(prev => prev.filter(p => p !== path && !p.startsWith(`${path}/`)));
+                    await service.rmdir(path, true);
+                    // Ask the tree to reload so the deleted folder disappears
+                    setTreeRefreshSignal(s => s + 1);
+                } catch (error) {
+                    console.error('Failed to delete folder:', error);
                 }
             },
         });
@@ -303,6 +359,8 @@ export default function FileListViewer(props: IFileListViewerProps) {
         const service = getProjectFileService();
         if (!service) return;
 
+        // Track downloading state so the tree node can show a spinner
+        setDownloadingPath(path);
         try {
             // Read the file content as a Blob via the file service API
             const blob = await service.readBlob(path);
@@ -324,6 +382,9 @@ export default function FileListViewer(props: IFileListViewerProps) {
                 description: t('common.download_file_failed_desc', 'Unable to download this file.'),
                 confirmText: t('common.got_it', 'Got it'),
             });
+        } finally {
+            // Clear only if no newer download has started
+            setDownloadingPath((current) => (current === path ? null : current));
         }
     };
 
@@ -414,6 +475,8 @@ export default function FileListViewer(props: IFileListViewerProps) {
                     setSelectedFiles(new Set());
                     removeDataContextItemByType?.('file');
                     await loadFiles();
+                    // Ask the tree to reload so the deleted nodes disappear
+                    setTreeRefreshSignal(s => s + 1);
                 } catch (error) {
                     console.error('Failed to batch delete files:', error);
                 }
@@ -637,10 +700,15 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                 onFocusDirChange={setFocusDir}
                                 refreshSignal={treeRefreshSignal}
                                 onDeleteFile={handleDeleteFile}
+                                onDeleteFolder={handleDeleteFolder}
                                 onOpenFile={handleOpenFile}
                                 onDownloadFile={handleDownloadFile}
                                 onPreviewFile={onPreviewFile}
+                                previewLoadingPath={previewLoadingPath}
+                                downloadingPath={downloadingPath}
                                 viewMode="tree"
+                                sortOrder={sortOrder}
+                                onSortToggle={() => setSortOrder(o => (o === 'asc' ? 'desc' : 'asc'))}
                             />
                         </div>
 

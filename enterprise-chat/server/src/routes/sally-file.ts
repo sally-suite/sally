@@ -3,6 +3,10 @@ import fs from 'fs/promises';
 import fsSync from 'fs';
 import path from 'path';
 import { DATA_DIR } from '../constants/paths';
+import { extractZip } from '../utils/zip';
+
+/** Max upload size: 50MB (base64 payload is ~1.37x, so allow up to ~68MB body) */
+const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 interface FileEntry {
     name: string;
@@ -45,7 +49,7 @@ async function readDirRecursive(dir: string): Promise<FileEntry[]> {
     for (const item of items) {
         const fullPath = path.join(dir, item.name);
         const relativePath = toRelativePath(fullPath);
-        const entry: FileEntry = { name: item.name, path: item.isDirectory() ? relativePath : fullPath, isDirectory: item.isDirectory() };
+        const entry: FileEntry = { name: item.name, path: relativePath, isDirectory: item.isDirectory() };
         if (!item.isDirectory()) {
             try {
                 const stat = await fs.stat(fullPath);
@@ -87,7 +91,10 @@ export async function sallyFileRoutes(fastify: FastifyInstance) {
             entries = items.map((item) => {
                 const fullPath = path.join(resolvedPath, item.name);
                 const relativePath = toRelativePath(fullPath);
-                const entry: FileEntry = { name: item.name, path: item.isDirectory() ? relativePath : fullPath, isDirectory: item.isDirectory() };
+                // Always return paths relative to SALLY_ROOT (e.g. "/skills/a.md") so the
+                // frontend can pass them back consistently. Absolute filesystem paths
+                // break SallyFileService.scopedPath() scope-prefixing.
+                const entry: FileEntry = { name: item.name, path: relativePath, isDirectory: item.isDirectory() };
                 if (!item.isDirectory()) {
                     try {
                         const s = fsSync.statSync(fullPath);
@@ -189,6 +196,52 @@ export async function sallyFileRoutes(fastify: FastifyInstance) {
             return { code: 0, data: { exists: true }, message: '' };
         } catch {
             return { code: 0, data: { exists: false }, message: '' };
+        }
+    });
+
+    // POST /api/sally-file/upload — upload a zip archive, optionally extract it
+    fastify.post('/upload', { bodyLimit: 68 * 1024 * 1024 }, async (request, reply) => {
+        const email = request.userEmail;
+        if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+
+        const { filePath, content, extract = true } = request.body as any;
+        if (!filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing filePath' });
+        if (!content) return reply.code(400).send({ code: 400, data: null, message: 'Missing content' });
+
+        // Only .zip archives are supported (JSZip)
+        if (path.extname(filePath).toLowerCase() !== '.zip') {
+            return reply.code(400).send({ code: 400, data: null, message: 'Only .zip archives are supported' });
+        }
+
+        const buffer = Buffer.from(content, 'base64');
+        if (buffer.length === 0) return reply.code(400).send({ code: 400, data: null, message: 'Empty upload' });
+        if (buffer.length > MAX_UPLOAD_BYTES) {
+            return reply.code(413).send({ code: 413, data: null, message: 'File too large (max 50MB)' });
+        }
+
+        const resolvedPath = validatePathSafe(filePath);
+
+        try {
+            if (extract) {
+                // Extract directly into the parent directory (e.g. /skills/), so that
+                // each top-level entry in the archive lands flat at the root. The
+                // "single top-level dir" flatten in extractZip still applies, so a
+                // zip wrapping one skill folder resolves to /skills/<skill>/.
+                const destDir = path.dirname(resolvedPath);
+                const tmpZip = path.join(destDir, `.${path.basename(resolvedPath)}.uploading`);
+                await fs.writeFile(tmpZip, new Uint8Array(buffer));
+                try {
+                    await extractZip(tmpZip, destDir);
+                } finally {
+                    await fs.rm(tmpZip, { force: true }).catch(() => {});
+                }
+                return { code: 0, data: { extracted: true, path: toRelativePath(destDir) }, message: 'Archive uploaded and extracted' };
+            } else {
+                await fs.writeFile(resolvedPath, new Uint8Array(buffer));
+                return { code: 0, data: { extracted: false, path: toRelativePath(resolvedPath), size: buffer.length }, message: 'File uploaded successfully' };
+            }
+        } catch (err: any) {
+            return reply.code(400).send({ code: 400, data: null, message: err?.message || 'Upload failed' });
         }
     });
 }

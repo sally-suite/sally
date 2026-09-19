@@ -6,6 +6,8 @@ interface IProjectFilesSidebarProps {
     open: boolean;
     onClose: () => void;
     onPreviewFile?: (path: string) => void;
+    /** Path of the file currently being loaded for preview (shows a spinner on the tree node) */
+    previewLoadingPath?: string | null;
 }
 
 const SIDEBAR_MIN_WIDTH = 200;
@@ -13,7 +15,7 @@ const SIDEBAR_MAX_WIDTH = 500;
 const STORAGE_KEY = 'sally-project-files-width';
 
 export default function ProjectFilesSidebar(props: IProjectFilesSidebarProps) {
-    const { open, onClose, onPreviewFile } = props;
+    const { open, onClose, onPreviewFile, previewLoadingPath } = props;
     const [panelWidth, setPanelWidth] = useState(() => {
         if (typeof window !== 'undefined') {
             const saved = localStorage.getItem(STORAGE_KEY);
@@ -79,6 +81,7 @@ export default function ProjectFilesSidebar(props: IProjectFilesSidebarProps) {
                     hideUpload={false}
                     className="h-full"
                     onPreviewFile={onPreviewFile}
+                    previewLoadingPath={previewLoadingPath}
                     onClose={onClose}
                 />
             </div>

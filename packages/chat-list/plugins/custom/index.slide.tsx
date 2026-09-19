@@ -1,8 +1,9 @@
-import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
+import { ChatPluginBase, DataContextItem, IChatPlugin } from "chat-list/types/plugin";
 // import { tools } from 'chat-list/tools/sheet/coder';
 import { IAgent } from "chat-list/types/agent";
 import ContextSlide from "chat-list/components/context-slide";
 import React from "react";
+import ContextChat from "chat-list/components/context-chat";
 
 /**
  * Code generation and run it in Google Apps Script
@@ -23,10 +24,9 @@ export class CustomAgent extends ChatPluginBase implements IChatPlugin {
     this.isCustom = true;
   }
   dataAsContext: boolean;
-  renderMessageContext = (context: string) => {
-    const data = JSON.parse(context);
+  renderMessageContext = (context: string, items?: DataContextItem[]) => {
     return (
-      <ContextSlide type={data.type} text={data.text} slides={data.slides} />
+      <ContextChat content={context} items={items} />
     );
   };
   // tools = tools;

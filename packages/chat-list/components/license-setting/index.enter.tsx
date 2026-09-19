@@ -44,7 +44,7 @@ export default function LicenseSetting({ className = '' }: { className?: string 
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <div className='text-xs rounded-full border py-[2px] px-2 cursor-pointer select-none flex items-center gap-1'>
-                        <span>{t('common.sign_in', '已登录')}</span>
+                        <span className='whitespace-nowrap'>{t('common.sign_in', '已登录')}</span>
                         <ChevronUp width={12} height={12} />
                     </div>
                 </DropdownMenuTrigger>

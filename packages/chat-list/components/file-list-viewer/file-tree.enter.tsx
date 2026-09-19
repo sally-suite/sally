@@ -17,6 +17,8 @@ import {
     Download,
     FolderPlus,
     RefreshCw,
+    ArrowUpAZ,
+    ArrowDownAZ,
 } from "lucide-react";
 import Tooltip from 'chat-list/components/tooltip';
 import { cn } from 'chat-list/lib/utils';
@@ -83,10 +85,21 @@ function fileMatchesFilter(entry: FileEntry, fileFilter: FileCategory, searchQue
     return true;
 }
 
-function sortEntries(entries: FileEntry[]): FileEntry[] {
+// Pinyin-aware name collator: sorts Chinese names by pinyin and keeps
+// alphabetical order for Latin names (relies on the runtime's ICU data,
+// which is complete in Electron/Chromium and modern browsers).
+const nameCollator = new Intl.Collator('zh-Hans-CN-u-co-pinyin', { sensitivity: 'base' });
+
+export type SortOrder = 'asc' | 'desc';
+
+function compareNames(a: string, b: string, order: SortOrder = 'asc'): number {
+    return order === 'asc' ? nameCollator.compare(a, b) : nameCollator.compare(b, a);
+}
+
+function sortEntries(entries: FileEntry[], order: SortOrder = 'asc'): FileEntry[] {
     return [...entries].sort((a, b) => {
         if (a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1;
-        return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+        return compareNames(a.name, b.name, order);
     });
 }
 
@@ -104,9 +117,9 @@ function entryToNode(entry: FileEntry, depth: number): ITreeNode {
     return { entry, children: [], expanded: false, loaded: false, depth };
 }
 
-function compareNodes(a: ITreeNode, b: ITreeNode): number {
+function compareNodes(a: ITreeNode, b: ITreeNode, order: SortOrder = 'asc'): number {
     if (a.entry.isDirectory !== b.entry.isDirectory) return a.entry.isDirectory ? -1 : 1;
-    return a.entry.name.localeCompare(b.entry.name, undefined, { sensitivity: 'base' });
+    return compareNames(a.entry.name, b.entry.name, order);
 }
 
 /**
@@ -114,7 +127,7 @@ function compareNodes(a: ITreeNode, b: ITreeNode): number {
  * Directory nodes along each file path are synthesized automatically so that
  * matches in never-loaded subdirectories are visible with their location.
  */
-function buildSearchTree(files: FileEntry[]): ITreeNode[] {
+function buildSearchTree(files: FileEntry[], order: SortOrder = 'asc'): ITreeNode[] {
     const root: ITreeNode[] = [];
     const findOrCreateDir = (nodes: ITreeNode[], name: string, path: string, depth: number): ITreeNode => {
         let node = nodes.find(n => n.entry.isDirectory && n.entry.name === name);
@@ -124,7 +137,7 @@ function buildSearchTree(files: FileEntry[]): ITreeNode[] {
         }
         return node;
     };
-    const sorted = [...files].sort((a, b) => a.path.localeCompare(b.path));
+    const sorted = [...files].sort((a, b) => a.path.localeCompare(b.path) || compareNames(a.name, b.name, order));
     for (const file of sorted) {
         const segments = file.path.split('/').filter(Boolean);
         const fileName = segments.pop() as string;
@@ -138,7 +151,7 @@ function buildSearchTree(files: FileEntry[]): ITreeNode[] {
         nodes.push({ entry: { ...file, name: fileName }, children: [], expanded: false, loaded: true, depth: segments.length });
     }
     const sortNodes = (nodes: ITreeNode[]): ITreeNode[] => {
-        nodes.sort(compareNodes);
+        nodes.sort((a, b) => compareNodes(a, b, order));
         nodes.forEach(n => sortNodes(n.children));
         return nodes;
     };
@@ -150,6 +163,7 @@ function buildSearchTree(files: FileEntry[]): ITreeNode[] {
 export interface IFileTreeProps {
     isLocalStorage: boolean;
     onDeleteFile?: (path: string, e: React.MouseEvent) => void;
+    onDeleteFolder?: (path: string, e: React.MouseEvent) => void;
     onOpenFile?: (path: string, e: React.MouseEvent) => void;
     onDownloadFile?: (path: string, e: React.MouseEvent) => void;
     onToggleSelect?: (path: string) => void;
@@ -159,10 +173,18 @@ export interface IFileTreeProps {
     refreshSignal?: number;
     onPreviewFile?: (path: string) => void;
     selectedFiles?: Set<string>;
+    /** Path of the file currently being loaded for preview (shows a spinner on that node) */
+    previewLoadingPath?: string | null;
+    /** Path of the file currently being downloaded (shows a spinner on that node) */
+    downloadingPath?: string | null;
     viewMode?: string;
     onToggleViewMode?: () => void;
     fileFilter?: FileCategory;
     searchQuery?: string;
+    /** Name sort direction (asc: A-Z / pinyin, desc: reversed) */
+    sortOrder?: SortOrder;
+    /** Toggle the sort direction */
+    onSortToggle?: () => void;
 }
 
 // ─── TreeNodeRow ────────────────────────────────────────
@@ -175,12 +197,17 @@ interface TreeNodeRowProps {
     onToggle: (item: ITreeNode) => void;
     onToggleSelect: (path: string) => void;
     onDeleteFile: (path: string, e: React.MouseEvent) => void;
+    onDeleteFolder?: (path: string, e: React.MouseEvent) => void;
     onOpenFile: (path: string, e: React.MouseEvent) => void;
     onDownloadFile: (path: string, e: React.MouseEvent) => void;
     onPreviewFile?: (path: string) => void;
     onFocus: (path: string) => void;
     folderChecked: boolean;
     onToggleSelectFolder: (item: ITreeNode) => void;
+    /** True while this file's content is being loaded for preview */
+    isLoading?: boolean;
+    /** True while this file is being downloaded */
+    isDownloading?: boolean;
 }
 
 const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
@@ -191,12 +218,15 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
     onToggle,
     onToggleSelect,
     onDeleteFile,
+    onDeleteFolder,
     onOpenFile,
     onDownloadFile,
     onPreviewFile,
     onFocus,
     folderChecked,
     onToggleSelectFolder,
+    isLoading,
+    isDownloading,
 }) => {
     const { t } = useTranslation(['base']);
     const { entry, depth, expanded } = item;
@@ -205,6 +235,11 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
     const FileIcon = getFileIconComponent(entry.name);
 
     const handleClick = () => {
+        // Ignore clicks on a file while it is loading (preview or download)
+        // to avoid triggering duplicate concurrent operations
+        if ((isLoading || isDownloading) && !entry.isDirectory) {
+            return;
+        }
         // Track the clicked node (file or directory) as the focused one
         onFocus(entry.path);
         if (entry.isDirectory) {
@@ -222,7 +257,8 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                     ? "cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-800"
                     : "cursor-default hover:bg-gray-50 dark:hover:bg-slate-800/50",
                 isSelected && !entry.isDirectory ? "bg-primary/5 dark:bg-primary/10" : "",
-                isFocused && "bg-primary/10 dark:bg-primary/20"
+                isFocused && "bg-primary/10 dark:bg-primary/20",
+                (isLoading || isDownloading) && !entry.isDirectory && "opacity-70"
             )}
             style={{ paddingLeft }}
             onClick={handleClick}
@@ -246,6 +282,8 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                 ) : (
                     <Folder className="h-4 w-4 flex-shrink-0 text-gray-400 dark:text-slate-500" />
                 )
+            ) : (isLoading || isDownloading) ? (
+                <Loader2 className="h-4 w-4 flex-shrink-0 animate-spin text-primary" />
             ) : (
                 <FileIcon className="h-4 w-4 flex-shrink-0 text-gray-400 dark:text-slate-500" />
             )}
@@ -307,10 +345,9 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                 </span>
             )}
 
-            {/* action buttons (hover, files only) */}
-            {!entry.isDirectory && (
-                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-white dark:bg-black pl-1">
-                    {/* {isLocalStorage && (
+            {/* action buttons (hover; files: download + delete, directories: delete only) */}
+            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-white dark:bg-black pl-1">
+                {/* {isLocalStorage && !entry.isDirectory && (
                         <button
                             onClick={(e) => {
                                 e.stopPropagation();
@@ -321,26 +358,34 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                             <ExternalLink className="h-3.5 w-3.5" />
                         </button>
                     )} */}
+                    {!entry.isDirectory && (
+                        <button
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onDownloadFile(entry.path, e);
+                            }}
+                            className="p-1 text-gray-400 dark:text-slate-500 hover:text-primary rounded hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                        >
+                            <Download className="h-3.5 w-3.5" />
+                        </button>
+                    )}
                     <button
                         onClick={(e) => {
                             e.stopPropagation();
-                            onDownloadFile(entry.path, e);
-                        }}
-                        className="p-1 text-gray-400 dark:text-slate-500 hover:text-primary rounded hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
-                    >
-                        <Download className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onDeleteFile(entry.path, e);
+                            if (entry.isDirectory) {
+                                onDeleteFolder?.(entry.path, e);
+                            } else {
+                                onDeleteFile(entry.path, e);
+                            }
                         }}
                         className="p-1 text-gray-400 dark:text-slate-500 hover:text-red-500 rounded hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                        title={entry.isDirectory
+                            ? t('common.delete_folder', 'Delete Folder')
+                            : t('common.delete_file', 'Delete File')}
                     >
                         <Trash2 className="h-3.5 w-3.5" />
                     </button>
-                </div>
-            )}
+            </div>
         </div>
     );
 };
@@ -348,7 +393,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
 // ─── FileTree ───────────────────────────────────────────
 
 export default function FileTree(props: IFileTreeProps) {
-    const { isLocalStorage, onDeleteFile, onOpenFile, onDownloadFile, onToggleSelect, onToggleSelectPaths, onFolderSelectionChange, onFocusDirChange, refreshSignal, onPreviewFile, fileFilter = 'all', searchQuery = '' } = props;
+    const { isLocalStorage, onDeleteFile, onOpenFile, onDownloadFile, onToggleSelect, onToggleSelectPaths, onFolderSelectionChange, onFocusDirChange, refreshSignal, onPreviewFile, previewLoadingPath, downloadingPath, fileFilter = 'all', searchQuery = '', sortOrder = 'asc' } = props;
     const { t } = useTranslation(['base']);
     const [rootItems, setRootItems] = useState<ITreeNode[]>([]);
     const [loading, setLoading] = useState(false);
@@ -409,7 +454,7 @@ export default function FileTree(props: IFileTreeProps) {
         setLoading(true);
         try {
             const list = await service.readDir('/', {});
-            const sorted = sortEntries(list);
+            const sorted = sortEntries(list, sortOrder);
             setRootItems(sorted.map(e => entryToNode(e, 0)));
         } catch (err) {
             console.error('FileTree: failed to read root', err);
@@ -417,7 +462,7 @@ export default function FileTree(props: IFileTreeProps) {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [sortOrder]);
 
     useEffect(() => {
         setFocusPath('/');
@@ -448,7 +493,7 @@ export default function FileTree(props: IFileTreeProps) {
                 const list = await service.readDir('/', { recursive: true });
                 if (cancelled) return;
                 const matched = list.filter(e => !e.isDirectory && fileMatchesFilter(e, fileFilter, q));
-                setSearchTree(buildSearchTree(matched));
+                setSearchTree(buildSearchTree(matched, sortOrder));
             } catch (err) {
                 console.error('FileTree: deep search failed', err);
                 if (!cancelled) setSearchTree(null);
@@ -458,7 +503,7 @@ export default function FileTree(props: IFileTreeProps) {
             cancelled = true;
             clearTimeout(timer);
         };
-    }, [searchQuery, fileFilter]);
+    }, [searchQuery, fileFilter, sortOrder]);
 
     const handleToggle = useCallback(async (targetItem: ITreeNode) => {
         const service = serviceRef.current;
@@ -486,7 +531,7 @@ export default function FileTree(props: IFileTreeProps) {
                     if (!item.loaded) {
                         try {
                             const list = await service.readDir(item.entry.path, {});
-                            const sorted = sortEntries(list);
+                            const sorted = sortEntries(list, sortOrder);
                             children = sorted.map(e => entryToNode(e, item.depth + 1));
                         } catch (err) {
                             console.error('FileTree: failed to load children', item.entry.path, err);
@@ -504,7 +549,7 @@ export default function FileTree(props: IFileTreeProps) {
         };
 
         setRootItems(await expandAndLoad(rootItems));
-    }, [rootItems]);
+    }, [rootItems, sortOrder]);
 
     /**
      * Reload the children of a specific directory (by path), keeping it expanded.
@@ -520,7 +565,7 @@ export default function FileTree(props: IFileTreeProps) {
                     let children = item.children;
                     try {
                         const list = await service.readDir(item.entry.path, {});
-                        children = sortEntries(list).map(e => entryToNode(e, item.depth + 1));
+                        children = sortEntries(list, sortOrder).map(e => entryToNode(e, item.depth + 1));
                     } catch (err) {
                         console.error('FileTree: failed to reload children', item.entry.path, err);
                         children = [];
@@ -535,7 +580,7 @@ export default function FileTree(props: IFileTreeProps) {
             return result;
         };
         setRootItems(await update(rootItems));
-    }, [rootItems]);
+    }, [rootItems, sortOrder]);
 
     /**
      * Full reload of the tree that preserves the current expansion state:
@@ -563,7 +608,7 @@ export default function FileTree(props: IFileTreeProps) {
                     node.loaded = true;
                     try {
                         const list = await service.readDir(entry.path, {});
-                        node.children = await Promise.all(sortEntries(list).map(e => buildNode(e, depth + 1)));
+                        node.children = await Promise.all(sortEntries(list, sortOrder).map(e => buildNode(e, depth + 1)));
                     } catch (err) {
                         console.error('FileTree: failed to reload children', entry.path, err);
                         node.children = [];
@@ -572,11 +617,11 @@ export default function FileTree(props: IFileTreeProps) {
                 return node;
             };
             const list = await service.readDir('/', {});
-            setRootItems(await Promise.all(sortEntries(list).map(e => buildNode(e, 0))));
+            setRootItems(await Promise.all(sortEntries(list, sortOrder).map(e => buildNode(e, 0))));
         } catch (err) {
             console.error('FileTree: failed to refresh tree', err);
         }
-    }, [rootItems]);
+    }, [rootItems, sortOrder]);
 
     const handleRefresh = useCallback(async () => {
         // Refresh only the focused directory (or the whole tree when focus is root),
@@ -588,6 +633,73 @@ export default function FileTree(props: IFileTreeProps) {
             await refreshNode(target);
         }
     }, [resolveTargetDir, refreshAll, refreshNode]);
+
+    /**
+     * Delete a folder (recursively) after user confirmation.
+     * When the parent provides `onDeleteFolder` it is responsible for the
+     * confirmation dialog and the actual deletion (same UX as file deletion);
+     * otherwise fall back to an inline confirm() + rmdir.
+     * In both cases this function handles the cleanup and tree refresh.
+     */
+    const handleDeleteFolder = useCallback(async (path: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        const service = serviceRef.current;
+        if (!service) return;
+        if (props.onDeleteFolder) {
+            // Parent handles the confirmation dialog and the actual deletion
+            // asynchronously (showAlert does not await user confirmation), so
+            // we must NOT refresh here — the parent bumps refreshSignal after
+            // rmdir completes. Only clean up local folder selection state.
+            await props.onDeleteFolder(path, e);
+            setSelectedFolders(prev => {
+                const next = new Set(prev);
+                for (const folderPath of prev) {
+                    if (folderPath === path || folderPath.startsWith(`${path}/`)) {
+                        next.delete(folderPath);
+                    }
+                }
+                return next;
+            });
+            return;
+        }
+        const confirmed = window.confirm(
+            t('common.confirm_delete_folder', 'Are you sure you want to delete this folder and all its contents?')
+        );
+        if (!confirmed) return;
+        try {
+            // Unselect all descendant files before removal
+            if (onToggleSelectPaths) {
+                const list = await service.readDir(path, { recursive: true });
+                const filePaths = list.filter(f => !f.isDirectory).map(f => f.path);
+                if (filePaths.length > 0) {
+                    onToggleSelectPaths(filePaths, false);
+                }
+            }
+            await service.rmdir(path, true);
+        } catch (err) {
+            console.error('FileTree: failed to delete folder', path, err);
+            alert(t('common.delete_folder_failed', 'Failed to delete folder'));
+            return;
+        }
+        // Drop the folder (and any descendant marker) from folder selection
+        setSelectedFolders(prev => {
+            const next = new Set(prev);
+            for (const folderPath of prev) {
+                if (folderPath === path || folderPath.startsWith(`${path}/`)) {
+                    next.delete(folderPath);
+                }
+            }
+            return next;
+        });
+        // Refresh the deleted folder's parent (or the whole tree)
+        const idx = path.lastIndexOf('/');
+        const parent = idx > 0 ? path.slice(0, idx) : '/';
+        if (parent === '/') {
+            await refreshAll();
+        } else {
+            await refreshNode(parent);
+        }
+    }, [props.onDeleteFolder, onToggleSelectPaths, refreshAll, refreshNode, t]);
 
     const handleFocus = useCallback((path: string) => {
         setFocusPath(path);
@@ -668,8 +780,9 @@ export default function FileTree(props: IFileTreeProps) {
         const node = findNode(rootItems, focusPath);
         if (node?.entry.isDirectory) return node.entry.path;
         // Focused node is a file (or not found): fall back to its parent directory
-        const parent = focusPath.slice(0, focusPath.lastIndexOf('/'));
-        return parent || '/';
+        const idx = focusPath.lastIndexOf('/');
+        const parent = idx > 0 ? focusPath.slice(0, idx) : '/';
+        return parent;
     }, [focusPath, findNode, rootItems]);
 
     // Report the resolved focus directory to the parent (used as upload target)
@@ -685,12 +798,11 @@ export default function FileTree(props: IFileTreeProps) {
         if (refreshSignal === lastRefreshSignal.current) return;
         lastRefreshSignal.current = refreshSignal;
         (async () => {
-            const target = resolveTargetDir();
-            if (target === '/') {
-                await refreshAll();
-            } else {
-                await refreshNode(target);
-            }
+            // Always rebuild the whole tree (preserving expansion state):
+            // the signal may come from operations targeting directories other
+            // than the currently focused one (e.g. deleting a folder), so
+            // refreshing only the focused directory would miss the change.
+            await refreshAll();
         })();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [refreshSignal]);
@@ -714,7 +826,7 @@ export default function FileTree(props: IFileTreeProps) {
                     if (!item.loaded) {
                         try {
                             const list = await service.readDir(item.entry.path, {});
-                            children = sortEntries(list).map(e => entryToNode(e, item.depth + 1));
+                            children = sortEntries(list, sortOrder).map(e => entryToNode(e, item.depth + 1));
                         } catch (err) {
                             console.error('FileTree: failed to load children', item.entry.path, err);
                             children = [];
@@ -730,7 +842,7 @@ export default function FileTree(props: IFileTreeProps) {
             return result;
         };
         setRootItems(await update(rootItems));
-    }, [rootItems]);
+    }, [rootItems, sortOrder]);
 
     /** Enter inline creation mode: show an input row under the target directory. */
     const handleCreateFolder = useCallback(async () => {
@@ -812,9 +924,12 @@ export default function FileTree(props: IFileTreeProps) {
                     onToggleSelectFolder={handleToggleSelectFolder}
                     folderChecked={item.entry.isDirectory && selectedFolders.has(item.entry.path)}
                     onDeleteFile={onDeleteFile || ((_path: string, _e: React.MouseEvent) => { /* no-op */ })}
+                    onDeleteFolder={props.onDeleteFolder || handleDeleteFolder}
                     onOpenFile={onOpenFile || ((_path: string, _e: React.MouseEvent) => { /* no-op */ })}
                     onDownloadFile={onDownloadFile || ((_path: string, _e: React.MouseEvent) => { /* no-op */ })}
                     onPreviewFile={onPreviewFile}
+                    isLoading={item.entry.path === previewLoadingPath}
+                    isDownloading={item.entry.path === downloadingPath}
                 />
                 {item.expanded && creatingIn === item.entry.path && renderNewFolderInput(item.depth + 1)}
                 {item.expanded && item.children.length > 0 && (
@@ -822,7 +937,7 @@ export default function FileTree(props: IFileTreeProps) {
                 )}
             </div>
         ));
-    }, [handleToggle, handleFocus, focusPath, creatingIn, renderNewFolderInput, handleFileToggleSelect, handleToggleSelectFolder, selectedFolders, selectedFiles, isLocalStorage, onDeleteFile, onOpenFile, onDownloadFile]);
+    }, [handleToggle, handleFocus, focusPath, creatingIn, renderNewFolderInput, handleFileToggleSelect, handleToggleSelectFolder, selectedFolders, selectedFiles, isLocalStorage, onDeleteFile, handleDeleteFolder, onOpenFile, onDownloadFile, previewLoadingPath, downloadingPath]);
 
     if (!currentProject) {
         return (
@@ -843,6 +958,7 @@ export default function FileTree(props: IFileTreeProps) {
                     {t('common.files', 'Files')}
                 </div>
                 <div className="flex items-center gap-0.5">
+
                     <button
                         onClick={handleCreateFolder}
                         disabled={loading}
@@ -860,12 +976,23 @@ export default function FileTree(props: IFileTreeProps) {
                         <RefreshCw className="h-3.5 w-3.5" />
                     </button>
                     <button
+                        onClick={props.onSortToggle}
+                        className="p-0.5 rounded text-gray-400 hover:text-primary hover:bg-primary/8 transition-colors"
+                        title={sortOrder === 'asc'
+                            ? t('common.sort_name_asc', 'Sort by name (A-Z / pinyin)')
+                            : t('common.sort_name_desc', 'Sort by name (Z-A / pinyin)')}
+                    >
+                        {sortOrder === 'asc'
+                            ? <ArrowDownAZ className="h-3.5 w-3.5" />
+                            : <ArrowUpAZ className="h-3.5 w-3.5" />}
+                    </button>
+                    {/* <button
                         onClick={props.onToggleViewMode}
                         className="p-0.5 rounded text-gray-400 hover:text-primary hover:bg-primary/8 transition-colors"
                         title={props.viewMode === 'tree' ? 'List view' : 'Tree view'}
                     >
                         {props.viewMode === 'tree' ? <List className="h-3.5 w-3.5" /> : <ListTree className="h-3.5 w-3.5" />}
-                    </button>
+                    </button> */}
                 </div>
             </div>
             {loading ? (
