@@ -42,11 +42,40 @@ module.exports = {
     splitChunks: {
       chunks: 'all',
       cacheGroups: {
-        vendor: {
-          name: 'vendor',
-          test: /[\\/]node_modules[\\/]/,
+        // CodeMirror 系列单独拆
+        codemirror: {
+          test: /[\\/]node_modules[\\/](@codemirror|codemirror)[\\/]/,
+          name: 'codemirror-vendor',
+          chunks: 'all',
+          priority: 30,
+        },
+        // Math 相关依赖单独拆
+        math: {
+          test: /[\\/]node_modules[\\/](mathjax-full|katex|mermaid)[\\/]/,
+          name: 'math-vendor',
+          chunks: 'all',
+          priority: 25,
+        },
+        // document 相关依赖单独拆
+        docutil: {
+          test: /[\\/]node_modules[\\/](docx|pptxgenjs|elkjs|html2canvas|mammoth|marked)[\\/]/,
+          name: 'docutil-vendor',
+          chunks: 'all',
+          priority: 20,
+        },
+        // 工具类（dayjs, axios 等）
+        utils: {
+          test: /[\\/]node_modules[\\/](lucide-react|jszip|@emoji-mart|emoji-mart|cytoscape|lodash-es|parse5|canvg|zod|@lezer|@xmldom)[\\/]/,
+          name: 'utils-vendor',
           chunks: 'all',
           priority: 10,
+        },
+        // 其他 node_modules 公共依赖
+        commons: {
+          test: /[\\/]node_modules[\\/]/,
+          name: 'commons',
+          chunks: 'all',
+          priority: 5,
           enforce: true,
         },
       },
@@ -61,6 +90,13 @@ module.exports = {
   },
   module: {
     rules: [
+      {
+        test: /\.js$/,
+        include: /node_modules[\\/]@open-file-viewer[\\/]/,
+        resolve: {
+          fullySpecified: false,
+        },
+      },
       {
         test: /\.m?js$/,
         exclude: /(node_modules|bower_components)/,
@@ -160,6 +196,7 @@ module.exports = {
     // 'firebase/auth': 'firebaseAuth',
     echarts: 'echarts',
     pdfjsLib: 'pdfjsLib',
+    'pdfjs-dist': 'pdfjsLib',
     Tesseract: 'Tesseract',
     lunr: 'lunr',
     xlsx: 'XLSX',

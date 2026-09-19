@@ -8,9 +8,11 @@ const FileManagerPlugin = require('filemanager-webpack-plugin');
 const HtmlInlineScriptPlugin = require('html-inline-script-webpack-plugin');
 const BundleAnalyzerPlugin =
   require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
+const ReplaceInFileWebpackPlugin = require('replace-in-file-webpack-plugin');
+
 const package = require('./package.json');
 const isProd = process.env.NODE_ENV === 'production';
-const publicPath = isProd ? `https://www.sally.bot` : `http://localhost:3000`;
+const publicPath = '';
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
 const ExtConfig = {
@@ -88,6 +90,13 @@ module.exports = {
   },
   module: {
     rules: [
+      {
+        test: /\.js$/,
+        include: /node_modules[\\/]@open-file-viewer[\\/]/,
+        resolve: {
+          fullySpecified: false,
+        },
+      },
       {
         test: /\.m?js$/,
         exclude: /(node_modules|bower_components)/,
@@ -188,6 +197,7 @@ module.exports = {
     // 'firebase/auth': 'firebaseAuth',
     echarts: 'echarts',
     pdfjsLib: 'pdfjsLib',
+    'pdfjs-dist': 'pdfjsLib',
     Tesseract: 'Tesseract',
     lunr: 'lunr',
     xlsx: 'XLSX',
@@ -263,5 +273,20 @@ module.exports = {
         },
       },
     }),
+    new ReplaceInFileWebpackPlugin([
+      {
+        dir: path.resolve(
+          __dirname,
+          `../enterprise-chat/server/public/${package.name}/${name}/`
+        ),
+        files: ['index.html'],
+        rules: [
+          {
+            search: /https:\/\/cdn[0-9]*\.sally\.bot/g,
+            replace: '',
+          },
+        ],
+      },
+    ]),
   ],
 };
