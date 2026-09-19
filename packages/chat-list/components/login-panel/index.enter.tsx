@@ -6,7 +6,7 @@ import { loginByEmail, registerByEmail } from 'chat-list/service/auth';
 import useUserState from 'chat-list/hook/useUserState';
 import { useSiteConfig } from 'chat-list/store/siteConfig';
 import { useTranslation } from 'react-i18next';
-import Button from '../button';
+import { Button } from 'chat-list/components/ui/button';
 
 type AuthMode = 'login' | 'register';
 export type { AuthMode };
@@ -195,10 +195,11 @@ export default function LoginPanel({ onSuccess, onModeChange, compact = false }:
                         <Button
                             variant={"outline"}
                             disabled={loading}
-                            className="w-full rounded-sm"
+                            className="w-full rounded-sm text-center"
                             onClick={isLogin ? doLogin : doRegister}
+                            size="sm"
                         >
-                            <span className="ml-5">
+                            <span className="">
                                 {
                                     isLogin
                                         ? <><LogIn width={16} height={16} className="inline mr-1" />{t('common.enter.sign_in')}</>
