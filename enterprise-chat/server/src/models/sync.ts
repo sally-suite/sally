@@ -28,6 +28,7 @@ import './mcp_servers'
 import './format_presets'
 import './tool_configs'
 import './audit_logs'
+import './error_logs'
 
 // sequelize.sync({ alter: true }) // 使用 `alter: true` 来修改表结构而不是重新创建
 //     .then(() => {
@@ -61,6 +62,9 @@ export const sync = async (force: boolean = false) => {
         // token 用量统计
         `CREATE INDEX IF NOT EXISTS usage_logs_email_created ON usage_logs (email, created_at)`,
         `CREATE INDEX IF NOT EXISTS usage_logs_created_at ON usage_logs (created_at)`,
+        // 异常日志：按用户、时间范围检索（管理后台错误日志页）
+        `CREATE INDEX IF NOT EXISTS error_logs_email_created ON error_logs (email, created_at)`,
+        `CREATE INDEX IF NOT EXISTS error_logs_created_at ON error_logs (created_at)`,
     ];
     for (const sql of ensureIndexes) {
         try {

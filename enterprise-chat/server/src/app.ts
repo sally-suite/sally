@@ -2,7 +2,6 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import formbody from '@fastify/formbody';
 import fastifyStatic from '@fastify/static';
-import compress from '@fastify/compress';
 import multipart from '@fastify/multipart';
 import { config } from 'dotenv';
 import path from 'path';
@@ -13,6 +12,8 @@ import { registerRoutes } from './routes/index';
 import { authRoutes } from './routes/auth';
 import { logoRoutes } from './routes/site';
 import { SKILLS_DIR } from './constants/paths';
+import { recordErrorLog, cleanupOldErrors } from './service/error-log';
+import { randomUUID } from 'crypto';
 
 // Load .env
 config();
@@ -26,7 +27,49 @@ async function buildApp() {
       level: process.env.NODE_ENV === 'development' ? 'info' : 'warn',
     },
     bodyLimit: 50 * 1024 * 1024, // 50MB
+    // UUID request id：错误日志与 500 响应体都带该 id，便于用户报障时精确检索
+    genReqId: () => randomUUID(),
   });
+
+  // ── 全局错误处理：记录异常 + 返回 requestId ─────────────
+  // 未被路由 try/catch 捕获的异常统一到这里。5xx 详情由下方
+  // onResponse Hook 写入 error_logs（错误对象暂存在 request 上）。
+  app.setErrorHandler((error, request, reply) => {
+    const statusCode = (error as any).statusCode || 500;
+    if (statusCode >= 500) {
+      // 暂存错误对象，onResponse Hook 据此记录 message/stack
+      (request as any).__error = error;
+      request.log.error({ err: error, requestId: request.id, url: request.url }, 'unhandled server error');
+    }
+    // 客户端可拿到 requestId，报障时提供给管理员在"错误日志"页检索
+    return reply.status(statusCode).send({
+      error: (error as Error).message || 'Internal Server Error',
+      requestId: request.id,
+    });
+  });
+
+  // ── 全局异常日志 Hook：/api/* 的 5xx 请求写入 error_logs ──
+  // 流式响应（chat_proxy）已 hijack reply，状态码不在走这里，
+  // 由 routes/chat-proxy.ts 内部手动记录。
+  app.addHook('onResponse', async (request, reply) => {
+    if (!request.url.startsWith('/api/')) return;
+    if (reply.statusCode < 500) return;
+    const error = (request as any).__error;
+    await recordErrorLog({
+      requestId: request.id,
+      email: request.userEmail || '',
+      method: request.method,
+      path: request.url.split('?')[0],
+      statusCode: reply.statusCode,
+      error,
+      requestBody: request.body,
+      ip: (request.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || request.ip,
+      userAgent: request.headers['user-agent'] as string,
+    });
+  });
+
+  // 每天清理 30 天前的异常日志（尽力而为，失败不影响服务）
+  setInterval(() => { cleanupOldErrors(30); }, 24 * 60 * 60 * 1000).unref();
 
   // ── Plugins ──────────────────────────────────────────
   await app.register(cors, {
@@ -60,12 +103,9 @@ async function buildApp() {
     }
   });
 
-  // ── Compression (br/gzip) for static + JSON responses ──
-  // SSE/streaming replies hijack reply.raw and bypass this plugin, so
-  // /api/chat_proxy is unaffected.
-  await app.register(compress, {
-    threshold: 1024,
-  });
+  // NOTE: 不注册 @fastify/compress。8.3.1 版本在 Node 22 + fastify 5 下
+  // 所有压缩响应会返回 0 字节（premature close），desk-chat 也未启用。
+  // 生产环境建议由反向代理（nginx 等）统一做 gzip/br 压缩。
 
   // Serve static files from public/
   const publicDir = path.resolve(__dirname, '../public');
@@ -107,6 +147,18 @@ async function buildApp() {
   // bundled public/logo.png. Must be registered at the root (not under /api)
   // so it intercepts the static file references baked into HTML assets.
   app.register(logoRoutes, { publicDir });
+
+  // ── /chat: serve Sally chat SPA ──
+  // 构建产物以相对路径引用资源，直接走本机 fastifyStatic 静态服务。
+  const chatHtmlPath = path.join(publicDir, 'sally-chat/sally-chat/index.html');
+  const hasChatSpa = fs.existsSync(chatHtmlPath);
+  const chatIndexHtml = hasChatSpa ? fs.readFileSync(chatHtmlPath, 'utf-8') : '';
+  app.get('/chat', async (request, reply) => {
+    if (!hasChatSpa) {
+      return reply.code(404).send({ error: 'Not found' });
+    }
+    reply.header('Cache-Control', 'no-cache').type('text/html').send(chatIndexHtml);
+  });
 
   // ── Default route: serve admin SPA as homepage ──
   const adminHtmlPath = path.join(publicDir, 'admin/index.html');

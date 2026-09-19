@@ -130,7 +130,8 @@ function estimateUsage(request: IChatRequest, outputContent: string, toolCalls?:
 export async function chatStreamProxy(
   { messages, model, ...rest }: IChatRequest,
   openai: OpenAI,
-  onComplete?: (usage: any, latencyMs: number, outputMessage: any) => void
+  onComplete?: (usage: any, latencyMs: number, outputMessage: any) => void,
+  onError?: (err: Error) => void
 ) {
     try {
         // console.log(messages, model, rest)
@@ -249,6 +250,12 @@ export async function chatStreamProxy(
         return new Response(stream);
     } catch (e) {
         console.error(e);
+        // 上游调用失败（401 apiKey 无效、404 模型不存在等）。SDK 抛出的
+        // 异常在这里被吞掉并转成一条内容为错误文本的普通 SSE 流（HTTP 200），
+        // 全局 onResponse Hook 收集不到，必须通过 onError 回调显式上报。
+        if (onError) {
+            try { onError(e instanceof Error ? e : new Error(String(e))); } catch { /* ignore */ }
+        }
         const textEncoder = new TextEncoder();
         const stream = new ReadableStream({
             async start(controller) {

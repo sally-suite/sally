@@ -13,6 +13,7 @@ import { registerAdminUserPromptRoutes } from './admin-user-prompts';
 import { getUsageStats, getUsageLogs, getUsageUsers } from '../service/usage';
 import { recordAudit } from '../service/audit-log';
 import { registerAdminAuditLogRoutes } from './admin-audit-logs';
+import { registerAdminErrorLogRoutes } from './admin-error-logs';
 
 export async function adminRoutes(fastify: FastifyInstance) {
   // All /api/admin/* routes require an admin (isAdmin) account.
@@ -54,6 +55,7 @@ export async function adminRoutes(fastify: FastifyInstance) {
   await registerAdminUserPromptRoutes(fastify);
   await registerAdminToolRoutes(fastify);
   await registerAdminAuditLogRoutes(fastify);
+  await registerAdminErrorLogRoutes(fastify);
 
   // POST /api/admin/check_state
   fastify.post('/check_state', async (request) => {
