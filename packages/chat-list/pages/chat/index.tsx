@@ -12,6 +12,38 @@ import { getProjectFileService } from 'chat-list/service/file';
 import { SallyFileService } from 'chat-list/service/file/sally-file';
 import useChatState from 'chat-list/hook/useChatState';
 
+/** Office 二进制格式 → MIME 类型（pptx/xlsx/doc 等不能按文本读取，必须 readBlob） */
+const OFFICE_MIME_MAP: Record<string, string> = {
+    ppt: 'application/vnd.ms-powerpoint',
+    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    pptm: 'application/vnd.ms-powerpoint.presentation.macroEnabled.12',
+    pps: 'application/vnd.ms-powerpoint',
+    ppsx: 'application/vnd.openxmlformats-officedocument.presentationml.slideshow',
+    xls: 'application/vnd.ms-excel',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    xlsm: 'application/vnd.ms-excel.sheet.macroEnabled.12',
+    doc: 'application/msword',
+    docm: 'application/vnd.ms-word.document.macroEnabled.12',
+};
+
+/**
+ * Office 二进制文件统一按 Blob 读取并生成 blobUrl（与下方 docx 分支同一套路）。
+ * 若按 readText 读取会得到 UTF-8 解码后的乱码。
+ */
+const readOfficePreviewFile = async (
+    service: { readBlob: (path: string) => Promise<Blob> },
+    path: string,
+    name: string,
+    ext: string
+): Promise<PreviewFile> => {
+    const mimeType = OFFICE_MIME_MAP[ext] || 'application/octet-stream';
+    const blob = await service.readBlob(path);
+    const typedBlob = new Blob([blob], { type: mimeType });
+    const blobUrl = URL.createObjectURL(typedBlob);
+    return { name, path, content: '', blobUrl, mimeType };
+};
+
+
 const App = () => {
     const { mergeDataContextItems, removeDataContextItemByType } = useChatState();
     const [open, setOpen] = useState(false);
@@ -280,8 +312,25 @@ const App = () => {
             return;
         }
 
+        // Office 二进制文件（ppt/pptx/xls/xlsx/doc 等）：按 Blob 读取生成 blobUrl，避免 readText 乱码
+        if (OFFICE_MIME_MAP[ext]) {
+            try {
+                const officePreview = await readOfficePreviewFile(service, path, name, ext);
+                previewBlobUrlRef.current = officePreview.blobUrl;
+                setPreviewFile(officePreview);
+            } catch (err) {
+                console.error('Failed to read office blob:', err);
+                setPreviewFile({
+                    name,
+                    path,
+                    content: `> ⚠️ Preview not available\n\nFailed to load ${ext.toUpperCase()} file.\n\n\`${name}\``,
+                });
+            }
+            return;
+        }
+
         // Binary files that cannot be previewed as text: skip readText and show placeholder
-        const binaryExts = ['doc', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'rar', '7z', 'tar', 'gz'];
+        const binaryExts = ['zip', 'rar', '7z', 'tar', 'gz'];
         if (binaryExts.includes(ext)) {
             setPreviewFile({
                 name,
@@ -467,8 +516,20 @@ const App = () => {
             return;
         }
 
+        // Office 二进制文件（ppt/pptx/xls/xlsx/doc 等）：按 Blob 读取生成 blobUrl，避免 readText 乱码
+        if (OFFICE_MIME_MAP[ext]) {
+            try {
+                const officePreview = await readOfficePreviewFile(skillFileService, path, name, ext);
+                previewBlobUrlRef.current = officePreview.blobUrl;
+                setPreviewFile(officePreview);
+            } catch {
+                setPreviewFile({ name, path, content: `> ⚠️ Preview not available\n\nFailed to load ${ext.toUpperCase()} file.\n\n\`${name}\`` });
+            }
+            return;
+        }
+
         // Binary files
-        const binaryExts = ['doc', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'rar', '7z', 'tar', 'gz'];
+        const binaryExts = ['zip', 'rar', '7z', 'tar', 'gz'];
         if (binaryExts.includes(ext)) {
             setPreviewFile({
                 name, path,

@@ -685,6 +685,48 @@ const buildHtmlWithKatex = async (text: string): Promise<string> => {
 };
 
 /**
+ * 文件预览用：Markdown → HTML（独立管线，不影响 buildHtmlWithKatex 及其调用方）。
+ * 与 buildHtmlWithKatex 的差异：启用 proxyImagePlugin 做图片处理——
+ * - 项目相对路径图片：通过 imageStore（getProjectFileService）读取转 base64
+ * - http(s) 图片：走服务端代理转 base64
+ * - 自动补全 width/height 并保持原始宽高比
+ * 公式仍由 rehypeKatex 完整渲染成 HTML。
+ */
+export const buildHtmlForPreview = async (text: string): Promise<string> => {
+    const file = await unified()
+        .use(remarkParse)
+        .use(remarkGfm)
+        .use(remarkMath)
+        .use(remarkMathSlash)
+        .use(remarkMermaidPlugin as any)
+        .use(remarkDrawioPlugin as any)
+        .use(remarkEchart, {
+            renderEchart: renderEChart,
+            inlineImages: true,
+            theme: window.echartTheme
+        } as any)
+        .use(remarkSvgInline, {
+            language: 'svg',
+        } as any)
+        .use(remarkInfographic as any)
+        .use(preserveHtmlPlugin)
+        .use(remarkRehype, {
+            allowDangerousHtml: true,
+            allowDangerousCharacters: true
+        } as any)
+        .use(rehypeKatex)
+        .use(svgToImagePlugin)
+        .use(proxyImagePlugin, { proxyImages: true })
+        .use(rehypeStringify, {
+            allowDangerousHtml: true,
+            allowDangerousCharacters: true
+        })
+        .process(text);
+
+    return String(file);
+};
+
+/**
  * 将 Markdown 转换为 HTML，数学公式直接以 MathML 节点插入（不包裹 katex 标签）。
  * 基于 buildHtmlWithKatex 管线，使用 rehypeKatex 替换为 rehypeLatexToMathml。
  */
