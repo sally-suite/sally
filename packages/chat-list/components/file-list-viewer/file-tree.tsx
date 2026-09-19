@@ -438,13 +438,15 @@ export default function FileTree(props: IFileTreeProps) {
                         <div className="text-[10px] font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider">
                             {t('common.files', 'Files')}
                         </div>
-                        <button
-                            onClick={props.onToggleViewMode}
-                            className="p-0.5 rounded text-gray-400 hover:text-primary hover:bg-primary/8 transition-colors"
-                            title={props.viewMode === 'tree' ? 'List view' : 'Tree view'}
-                        >
-                            {props.viewMode === 'tree' ? <List className="h-3.5 w-3.5" /> : <ListTree className="h-3.5 w-3.5" />}
-                        </button>
+                        {props.onToggleViewMode && (
+                            <button
+                                onClick={props.onToggleViewMode}
+                                className="p-0.5 rounded text-gray-400 hover:text-primary hover:bg-primary/8 transition-colors"
+                                title={props.viewMode === 'tree' ? 'List view' : 'Tree view'}
+                            >
+                                {props.viewMode === 'tree' ? <List className="h-3.5 w-3.5" /> : <ListTree className="h-3.5 w-3.5" />}
+                            </button>
+                        )}
                     </div>
                     <div className="py-1">{renderTree(filteredRootItems)}</div>
                 </>

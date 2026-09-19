@@ -15,6 +15,8 @@ import {
     ListTree,
     Check,
     Download,
+    FolderPlus,
+    RefreshCw,
 } from "lucide-react";
 import Tooltip from 'chat-list/components/tooltip';
 import { cn } from 'chat-list/lib/utils';
@@ -102,6 +104,47 @@ function entryToNode(entry: FileEntry, depth: number): ITreeNode {
     return { entry, children: [], expanded: false, loaded: false, depth };
 }
 
+function compareNodes(a: ITreeNode, b: ITreeNode): number {
+    if (a.entry.isDirectory !== b.entry.isDirectory) return a.entry.isDirectory ? -1 : 1;
+    return a.entry.name.localeCompare(b.entry.name, undefined, { sensitivity: 'base' });
+}
+
+/**
+ * Build a fully expanded tree from a flat list of matched files (deep search).
+ * Directory nodes along each file path are synthesized automatically so that
+ * matches in never-loaded subdirectories are visible with their location.
+ */
+function buildSearchTree(files: FileEntry[]): ITreeNode[] {
+    const root: ITreeNode[] = [];
+    const findOrCreateDir = (nodes: ITreeNode[], name: string, path: string, depth: number): ITreeNode => {
+        let node = nodes.find(n => n.entry.isDirectory && n.entry.name === name);
+        if (!node) {
+            node = { entry: { name, path, isDirectory: true }, children: [], expanded: true, loaded: true, depth };
+            nodes.push(node);
+        }
+        return node;
+    };
+    const sorted = [...files].sort((a, b) => a.path.localeCompare(b.path));
+    for (const file of sorted) {
+        const segments = file.path.split('/').filter(Boolean);
+        const fileName = segments.pop() as string;
+        let nodes = root;
+        let prefix = '';
+        for (const seg of segments) {
+            prefix += `/${seg}`;
+            const dir = findOrCreateDir(nodes, seg, prefix, segments.length ? prefix.split('/').length - 1 : 0);
+            nodes = dir.children;
+        }
+        nodes.push({ entry: { ...file, name: fileName }, children: [], expanded: false, loaded: true, depth: segments.length });
+    }
+    const sortNodes = (nodes: ITreeNode[]): ITreeNode[] => {
+        nodes.sort(compareNodes);
+        nodes.forEach(n => sortNodes(n.children));
+        return nodes;
+    };
+    return sortNodes(root);
+}
+
 // ─── props ──────────────────────────────────────────────
 
 export interface IFileTreeProps {
@@ -110,6 +153,10 @@ export interface IFileTreeProps {
     onOpenFile?: (path: string, e: React.MouseEvent) => void;
     onDownloadFile?: (path: string, e: React.MouseEvent) => void;
     onToggleSelect?: (path: string) => void;
+    onToggleSelectPaths?: (paths: string[], selected: boolean) => void;
+    onFolderSelectionChange?: (folders: string[]) => void;
+    onFocusDirChange?: (dir: string) => void;
+    refreshSignal?: number;
     onPreviewFile?: (path: string) => void;
     selectedFiles?: Set<string>;
     viewMode?: string;
@@ -124,31 +171,42 @@ interface TreeNodeRowProps {
     item: ITreeNode;
     selectedFiles: Set<string>;
     isLocalStorage: boolean;
+    isFocused: boolean;
     onToggle: (item: ITreeNode) => void;
     onToggleSelect: (path: string) => void;
     onDeleteFile: (path: string, e: React.MouseEvent) => void;
     onOpenFile: (path: string, e: React.MouseEvent) => void;
     onDownloadFile: (path: string, e: React.MouseEvent) => void;
     onPreviewFile?: (path: string) => void;
+    onFocus: (path: string) => void;
+    folderChecked: boolean;
+    onToggleSelectFolder: (item: ITreeNode) => void;
 }
 
 const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
     item,
     selectedFiles,
     isLocalStorage,
+    isFocused,
     onToggle,
     onToggleSelect,
     onDeleteFile,
     onOpenFile,
     onDownloadFile,
     onPreviewFile,
+    onFocus,
+    folderChecked,
+    onToggleSelectFolder,
 }) => {
+    const { t } = useTranslation(['base']);
     const { entry, depth, expanded } = item;
     const paddingLeft = 8 + depth * 16;
     const isSelected = selectedFiles.has(entry.path);
     const FileIcon = getFileIconComponent(entry.name);
 
     const handleClick = () => {
+        // Track the clicked node (file or directory) as the focused one
+        onFocus(entry.path);
         if (entry.isDirectory) {
             onToggle(item);
         } else {
@@ -163,7 +221,8 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                 entry.isDirectory
                     ? "cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-800"
                     : "cursor-default hover:bg-gray-50 dark:hover:bg-slate-800/50",
-                isSelected && !entry.isDirectory ? "bg-primary/5 dark:bg-primary/10" : ""
+                isSelected && !entry.isDirectory ? "bg-primary/5 dark:bg-primary/10" : "",
+                isFocused && "bg-primary/10 dark:bg-primary/20"
             )}
             style={{ paddingLeft }}
             onClick={handleClick}
@@ -191,8 +250,25 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                 <FileIcon className="h-4 w-4 flex-shrink-0 text-gray-400 dark:text-slate-500" />
             )}
 
-            {/* checkbox (files only) */}
-            {!entry.isDirectory && (
+            {/* checkbox (files: toggle itself; directories: select all descendant files) */}
+            {entry.isDirectory ? (
+                <button
+                    type="button"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleSelectFolder(item);
+                    }}
+                    className={cn(
+                        "h-3 w-3 rounded border flex items-center justify-center flex-shrink-0 transition-colors cursor-pointer",
+                        folderChecked
+                            ? "bg-primary border-primary"
+                            : "border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900"
+                    )}
+                    title={t('common.select_all_files', 'Select all files in folder')}
+                >
+                    {folderChecked && <Check className="h-2 w-2 text-white stroke-[3]" />}
+                </button>
+            ) : (
                 <button
                     type="button"
                     onClick={(e) => {
@@ -234,7 +310,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
             {/* action buttons (hover, files only) */}
             {!entry.isDirectory && (
                 <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-white dark:bg-black pl-1">
-                    {isLocalStorage && (
+                    {/* {isLocalStorage && (
                         <button
                             onClick={(e) => {
                                 e.stopPropagation();
@@ -244,7 +320,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                         >
                             <ExternalLink className="h-3.5 w-3.5" />
                         </button>
-                    )}
+                    )} */}
                     <button
                         onClick={(e) => {
                             e.stopPropagation();
@@ -272,10 +348,20 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
 // ─── FileTree ───────────────────────────────────────────
 
 export default function FileTree(props: IFileTreeProps) {
-    const { isLocalStorage, onDeleteFile, onOpenFile, onDownloadFile, onToggleSelect, onPreviewFile, fileFilter = 'all', searchQuery = '' } = props;
+    const { isLocalStorage, onDeleteFile, onOpenFile, onDownloadFile, onToggleSelect, onToggleSelectPaths, onFolderSelectionChange, onFocusDirChange, refreshSignal, onPreviewFile, fileFilter = 'all', searchQuery = '' } = props;
     const { t } = useTranslation(['base']);
     const [rootItems, setRootItems] = useState<ITreeNode[]>([]);
     const [loading, setLoading] = useState(false);
+    // The currently focused node (file or directory): the last clicked one, defaults to root.
+    const [focusPath, setFocusPath] = useState('/');
+    // Inline folder creation: the directory path where the input row is shown.
+    const [creatingIn, setCreatingIn] = useState<string | null>(null);
+    const [newFolderName, setNewFolderName] = useState('');
+    // Directories whose descendant files are fully selected via folder checkbox.
+    const [selectedFolders, setSelectedFolders] = useState<Set<string>>(new Set());
+    // Deep search result tree (non-null while a search query is active):
+    // built by recursively listing ALL files (including unloaded subdirectories).
+    const [searchTree, setSearchTree] = useState<ITreeNode[] | null>(null);
     const { currentProject } = useChatState();
     const serviceRef = useRef<ReturnType<typeof getProjectFileService> | null>(null);
 
@@ -311,8 +397,11 @@ export default function FileTree(props: IFileTreeProps) {
     }, [fileFilter, searchQuery]);
 
     const filteredRootItems = useMemo(() => {
+        // While searching, show the deep-search result tree (covers all
+        // subdirectories, not just the ones already expanded/loaded).
+        if (searchTree !== null) return searchTree;
         return filterNodes(rootItems);
-    }, [rootItems, filterNodes]);
+    }, [rootItems, filterNodes, searchTree]);
 
     const loadRoot = useCallback(async () => {
         const service = serviceRef.current;
@@ -331,12 +420,45 @@ export default function FileTree(props: IFileTreeProps) {
     }, []);
 
     useEffect(() => {
+        setFocusPath('/');
+        setSelectedFolders(new Set());
         if (currentProject) {
             loadRoot();
         } else {
             setRootItems([]);
         }
     }, [currentProject, loadRoot]);
+
+    // Deep search: when a search query or category filter is active, fetch the
+    // full recursive file list (including subdirectories that were never expanded)
+    // and build an expanded tree of matching files. Debounced to avoid
+    // a request per keystroke.
+    useEffect(() => {
+        const q = searchQuery.trim();
+        const isFiltering = q.length > 0 || fileFilter !== 'all';
+        if (!isFiltering) {
+            setSearchTree(null);
+            return;
+        }
+        let cancelled = false;
+        const timer = setTimeout(async () => {
+            const service = serviceRef.current;
+            if (!service) return;
+            try {
+                const list = await service.readDir('/', { recursive: true });
+                if (cancelled) return;
+                const matched = list.filter(e => !e.isDirectory && fileMatchesFilter(e, fileFilter, q));
+                setSearchTree(buildSearchTree(matched));
+            } catch (err) {
+                console.error('FileTree: deep search failed', err);
+                if (!cancelled) setSearchTree(null);
+            }
+        }, 300);
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+        };
+    }, [searchQuery, fileFilter]);
 
     const handleToggle = useCallback(async (targetItem: ITreeNode) => {
         const service = serviceRef.current;
@@ -384,6 +506,298 @@ export default function FileTree(props: IFileTreeProps) {
         setRootItems(await expandAndLoad(rootItems));
     }, [rootItems]);
 
+    /**
+     * Reload the children of a specific directory (by path), keeping it expanded.
+     * Used after creating a folder inside it.
+     */
+    const refreshNode = useCallback(async (dirPath: string) => {
+        const service = serviceRef.current;
+        if (!service) return;
+        const update = async (items: ITreeNode[]): Promise<ITreeNode[]> => {
+            const result: ITreeNode[] = [];
+            for (const item of items) {
+                if (item.entry.isDirectory && item.entry.path === dirPath) {
+                    let children = item.children;
+                    try {
+                        const list = await service.readDir(item.entry.path, {});
+                        children = sortEntries(list).map(e => entryToNode(e, item.depth + 1));
+                    } catch (err) {
+                        console.error('FileTree: failed to reload children', item.entry.path, err);
+                        children = [];
+                    }
+                    result.push({ ...item, expanded: true, loaded: true, children });
+                } else if (item.children.length > 0) {
+                    result.push({ ...item, children: await update(item.children) });
+                } else {
+                    result.push(item);
+                }
+            }
+            return result;
+        };
+        setRootItems(await update(rootItems));
+    }, [rootItems]);
+
+    /**
+     * Full reload of the tree that preserves the current expansion state:
+     * snapshot expanded directory paths, refetch, and restore expanded nodes
+     * (eagerly loading their children).
+     */
+    const refreshAll = useCallback(async () => {
+        const service = serviceRef.current;
+        if (!service) return;
+        const expandedPaths = new Set<string>();
+        const collect = (items: ITreeNode[]) => {
+            for (const item of items) {
+                if (item.entry.isDirectory && item.expanded) {
+                    expandedPaths.add(item.entry.path);
+                    collect(item.children);
+                }
+            }
+        };
+        collect(rootItems);
+        try {
+            const buildNode = async (entry: FileEntry, depth: number): Promise<ITreeNode> => {
+                const node = entryToNode(entry, depth);
+                if (entry.isDirectory && expandedPaths.has(entry.path)) {
+                    node.expanded = true;
+                    node.loaded = true;
+                    try {
+                        const list = await service.readDir(entry.path, {});
+                        node.children = await Promise.all(sortEntries(list).map(e => buildNode(e, depth + 1)));
+                    } catch (err) {
+                        console.error('FileTree: failed to reload children', entry.path, err);
+                        node.children = [];
+                    }
+                }
+                return node;
+            };
+            const list = await service.readDir('/', {});
+            setRootItems(await Promise.all(sortEntries(list).map(e => buildNode(e, 0))));
+        } catch (err) {
+            console.error('FileTree: failed to refresh tree', err);
+        }
+    }, [rootItems]);
+
+    const handleRefresh = useCallback(async () => {
+        // Refresh only the focused directory (or the whole tree when focus is root),
+        // keeping the expansion/collapse state of the rest of the tree.
+        const target = resolveTargetDir();
+        if (target === '/') {
+            await refreshAll();
+        } else {
+            await refreshNode(target);
+        }
+    }, [resolveTargetDir, refreshAll, refreshNode]);
+
+    const handleFocus = useCallback((path: string) => {
+        setFocusPath(path);
+    }, []);
+
+    /**
+     * Toggle selection of all descendant files of a directory (fetched recursively).
+     */
+    const handleToggleSelectFolder = useCallback(async (targetItem: ITreeNode) => {
+        const service = serviceRef.current;
+        if (!service) return;
+        const dirPath = targetItem.entry.path;
+        const isSelected = selectedFolders.has(dirPath);
+        let filePaths: string[] = [];
+        try {
+            const list = await service.readDir(dirPath, { recursive: true });
+            filePaths = list.filter(e => !e.isDirectory).map(e => e.path);
+        } catch (err) {
+            console.error('FileTree: failed to list folder for selection', dirPath, err);
+            return;
+        }
+        const next = new Set(selectedFolders);
+        if (isSelected) {
+            next.delete(dirPath);
+        } else {
+            next.add(dirPath);
+        }
+        setSelectedFolders(next);
+        onToggleSelectPaths?.(filePaths, !isSelected);
+    }, [selectedFolders, onToggleSelectPaths]);
+
+    /**
+     * File checkbox toggle: unmark any ancestor folders that were folder-selected,
+     * since the selection is no longer "all files in that folder".
+     */
+    const handleFileToggleSelect = useCallback((path: string) => {
+        setSelectedFolders(prev => {
+            const next = new Set(prev);
+            for (const folderPath of prev) {
+                const prefix = folderPath === '/' ? '/' : `${folderPath}/`;
+                if (path.startsWith(prefix)) {
+                    next.delete(folderPath);
+                }
+            }
+            return next;
+        });
+        onToggleSelect?.(path);
+    }, [onToggleSelect]);
+
+    // Report folder (checkbox) selection to the parent so it can include
+    // folder paths in the chat context (e.g. empty folders).
+    useEffect(() => {
+        onFolderSelectionChange?.(Array.from(selectedFolders));
+    }, [selectedFolders, onFolderSelectionChange]);
+
+    /**
+     * Find a tree node by its entry path.
+     */
+    const findNode = useCallback((nodes: ITreeNode[], targetPath: string): ITreeNode | null => {
+        for (const node of nodes) {
+            if (node.entry.path === targetPath) return node;
+            if (node.children.length > 0) {
+                const found = findNode(node.children, targetPath);
+                if (found) return found;
+            }
+        }
+        return null;
+    }, []);
+
+    /**
+     * Resolve the directory that "new folder" should target:
+     * - root when nothing is focused;
+     * - the focused directory itself;
+     * - the parent directory of the focused file.
+     */
+    const resolveTargetDir = useCallback((): string => {
+        if (focusPath === '/') return '/';
+        const node = findNode(rootItems, focusPath);
+        if (node?.entry.isDirectory) return node.entry.path;
+        // Focused node is a file (or not found): fall back to its parent directory
+        const parent = focusPath.slice(0, focusPath.lastIndexOf('/'));
+        return parent || '/';
+    }, [focusPath, findNode, rootItems]);
+
+    // Report the resolved focus directory to the parent (used as upload target)
+    useEffect(() => {
+        onFocusDirChange?.(resolveTargetDir());
+    }, [focusPath, rootItems, resolveTargetDir, onFocusDirChange]);
+
+    // React to external refresh signals (e.g. after file upload): reload the
+    // focused directory (or the whole tree, preserving expansion, when focus is root)
+    const lastRefreshSignal = useRef(refreshSignal);
+    useEffect(() => {
+        if (refreshSignal === undefined) return;
+        if (refreshSignal === lastRefreshSignal.current) return;
+        lastRefreshSignal.current = refreshSignal;
+        (async () => {
+            const target = resolveTargetDir();
+            if (target === '/') {
+                await refreshAll();
+            } else {
+                await refreshNode(target);
+            }
+        })();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [refreshSignal]);
+
+    /**
+     * Expand a directory (by path) so the inline creation input becomes visible.
+     * Loads its children lazily if not loaded yet.
+     */
+    const expandNode = useCallback(async (dirPath: string) => {
+        const service = serviceRef.current;
+        if (!service) return;
+        const update = async (items: ITreeNode[]): Promise<ITreeNode[]> => {
+            const result: ITreeNode[] = [];
+            for (const item of items) {
+                if (item.entry.isDirectory && item.entry.path === dirPath) {
+                    if (item.expanded) {
+                        result.push(item);
+                        continue;
+                    }
+                    let children = item.children;
+                    if (!item.loaded) {
+                        try {
+                            const list = await service.readDir(item.entry.path, {});
+                            children = sortEntries(list).map(e => entryToNode(e, item.depth + 1));
+                        } catch (err) {
+                            console.error('FileTree: failed to load children', item.entry.path, err);
+                            children = [];
+                        }
+                    }
+                    result.push({ ...item, expanded: true, loaded: true, children });
+                } else if (item.children.length > 0) {
+                    result.push({ ...item, children: await update(item.children) });
+                } else {
+                    result.push(item);
+                }
+            }
+            return result;
+        };
+        setRootItems(await update(rootItems));
+    }, [rootItems]);
+
+    /** Enter inline creation mode: show an input row under the target directory. */
+    const handleCreateFolder = useCallback(async () => {
+        const parent = resolveTargetDir();
+        if (parent !== '/') {
+            await expandNode(parent);
+        }
+        setCreatingIn(parent);
+        setNewFolderName('');
+    }, [resolveTargetDir, expandNode]);
+
+    /** Commit the inline creation input: mkdir + refresh the parent directory. */
+    const submitNewFolder = useCallback(async () => {
+        const parent = creatingIn;
+        if (!parent) return;
+        const trimmed = newFolderName.trim();
+        setCreatingIn(null);
+        setNewFolderName('');
+        if (!trimmed) return;
+        if (trimmed.includes('/')) {
+            alert(t('common.invalid_folder_name', 'Folder name cannot contain "/"'));
+            return;
+        }
+        const target = `${parent === '/' ? '' : parent}/${trimmed}`;
+        try {
+            await serviceRef.current?.mkdir(target);
+            if (parent === '/') {
+                await loadRoot();
+            } else {
+                await refreshNode(parent);
+            }
+        } catch (err) {
+            console.error('FileTree: failed to create folder', target, err);
+            alert(t('common.create_folder_failed', 'Failed to create folder'));
+        }
+    }, [creatingIn, newFolderName, loadRoot, refreshNode, t]);
+
+    /** Inline input row that simulates a child folder under the target directory. */
+    const renderNewFolderInput = useCallback((depth: number) => (
+        <div
+            className="flex items-center gap-1.5 px-2 py-1 select-none"
+            style={{ paddingLeft: 8 + depth * 16 }}
+            onClick={(e) => e.stopPropagation()}
+        >
+            <span className="flex-shrink-0 w-4 flex items-center justify-center">
+                <ChevronRight className="h-3.5 w-3.5 text-gray-400 dark:text-slate-500" />
+            </span>
+            <input
+                autoFocus
+                value={newFolderName}
+                onChange={(e) => setNewFolderName(e.target.value)}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        submitNewFolder();
+                    } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        setCreatingIn(null);
+                    }
+                }}
+                onBlur={() => setCreatingIn(null)}
+                placeholder={t('common.folder_name', 'Folder name')}
+                className="flex-1 min-w-0 text-xs bg-transparent border border-primary/40 rounded px-1 py-0.5 outline-none focus:border-primary dark:bg-slate-900"
+            />
+        </div>
+    ), [newFolderName, submitNewFolder, t]);
+
     const renderTree = useCallback((items: ITreeNode[]): React.ReactNode => {
         return items.map(item => (
             <div key={item.entry.path}>
@@ -391,19 +805,24 @@ export default function FileTree(props: IFileTreeProps) {
                     item={item}
                     selectedFiles={selectedFiles}
                     isLocalStorage={isLocalStorage}
+                    isFocused={item.entry.path === focusPath}
                     onToggle={handleToggle}
-                    onToggleSelect={onToggleSelect || ((_path: string) => { /* no-op */ })}
+                    onFocus={handleFocus}
+                    onToggleSelect={handleFileToggleSelect}
+                    onToggleSelectFolder={handleToggleSelectFolder}
+                    folderChecked={item.entry.isDirectory && selectedFolders.has(item.entry.path)}
                     onDeleteFile={onDeleteFile || ((_path: string, _e: React.MouseEvent) => { /* no-op */ })}
                     onOpenFile={onOpenFile || ((_path: string, _e: React.MouseEvent) => { /* no-op */ })}
                     onDownloadFile={onDownloadFile || ((_path: string, _e: React.MouseEvent) => { /* no-op */ })}
                     onPreviewFile={onPreviewFile}
                 />
+                {item.expanded && creatingIn === item.entry.path && renderNewFolderInput(item.depth + 1)}
                 {item.expanded && item.children.length > 0 && (
                     <div>{renderTree(item.children)}</div>
                 )}
             </div>
         ));
-    }, [handleToggle, selectedFiles, isLocalStorage, onToggleSelect, onDeleteFile, onOpenFile, onDownloadFile]);
+    }, [handleToggle, handleFocus, focusPath, creatingIn, renderNewFolderInput, handleFileToggleSelect, handleToggleSelectFolder, selectedFolders, selectedFiles, isLocalStorage, onDeleteFile, onOpenFile, onDownloadFile]);
 
     if (!currentProject) {
         return (
@@ -417,15 +836,52 @@ export default function FileTree(props: IFileTreeProps) {
     const showEmpty = !loading && rootItems.length === 0;
 
     return (
-        <div className="flex-1 overflow-y-auto min-h-0 dark:bg-black">
+        <div className="flex-1 overflow-y-auto min-h-0 dark:bg-black flex flex-col">
+            {/* Header toolbar: always visible so folders can be created even when empty */}
+            <div className="flex items-center justify-between mb-1.5 px-2 flex-shrink-0">
+                <div className="text-[10px] font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider">
+                    {t('common.files', 'Files')}
+                </div>
+                <div className="flex items-center gap-0.5">
+                    <button
+                        onClick={handleCreateFolder}
+                        disabled={loading}
+                        className="p-0.5 rounded text-gray-400 hover:text-primary hover:bg-primary/8 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        title={t('common.new_folder', 'New folder') + (focusPath === '/' ? '' : ` (${focusPath})`)}
+                    >
+                        <FolderPlus className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                        onClick={handleRefresh}
+                        disabled={loading}
+                        className="p-0.5 rounded text-gray-400 hover:text-primary hover:bg-primary/8 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        title={t('common.refresh', 'Refresh')}
+                    >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                        onClick={props.onToggleViewMode}
+                        className="p-0.5 rounded text-gray-400 hover:text-primary hover:bg-primary/8 transition-colors"
+                        title={props.viewMode === 'tree' ? 'List view' : 'Tree view'}
+                    >
+                        {props.viewMode === 'tree' ? <List className="h-3.5 w-3.5" /> : <ListTree className="h-3.5 w-3.5" />}
+                    </button>
+                </div>
+            </div>
             {loading ? (
                 <div className="flex justify-center items-center py-12">
                     <Loader2 className="animate-spin h-6 w-6 text-primary" />
                 </div>
             ) : showEmpty ? (
                 <div className="flex flex-col items-center justify-center py-16 text-center px-3 dark:bg-black">
-                    <Inbox className="h-10 w-10 text-gray-300 dark:text-slate-600 mb-2" />
-                    <span className="text-sm text-gray-500 dark:text-slate-400 font-medium">{t('common.no_files', 'No files in this project')}</span>
+                    {creatingIn === '/' ? (
+                        renderNewFolderInput(0)
+                    ) : (
+                        <>
+                            <Inbox className="h-10 w-10 text-gray-300 dark:text-slate-600 mb-2" />
+                            <span className="text-sm text-gray-500 dark:text-slate-400 font-medium">{t('common.no_files', 'No files in this project')}</span>
+                        </>
+                    )}
                 </div>
             ) : filteredRootItems.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 text-center px-3 dark:bg-black">
@@ -433,21 +889,10 @@ export default function FileTree(props: IFileTreeProps) {
                     <span className="text-sm text-gray-500 dark:text-slate-400 font-medium">{t('common.no_matching_files', 'No matching files')}</span>
                 </div>
             ) : (
-                <>
-                    <div className="flex items-center justify-between mb-1.5 px-2">
-                        <div className="text-[10px] font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider">
-                            {t('common.files', 'Files')}
-                        </div>
-                        <button
-                            onClick={props.onToggleViewMode}
-                            className="p-0.5 rounded text-gray-400 hover:text-primary hover:bg-primary/8 transition-colors"
-                            title={props.viewMode === 'tree' ? 'List view' : 'Tree view'}
-                        >
-                            {props.viewMode === 'tree' ? <List className="h-3.5 w-3.5" /> : <ListTree className="h-3.5 w-3.5" />}
-                        </button>
-                    </div>
-                    <div className="py-1">{renderTree(filteredRootItems)}</div>
-                </>
+                <div className="py-1">
+                    {creatingIn === '/' && renderNewFolderInput(0)}
+                    {renderTree(filteredRootItems)}
+                </div>
             )}
         </div>
     );

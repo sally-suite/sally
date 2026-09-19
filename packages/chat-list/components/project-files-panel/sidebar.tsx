@@ -75,7 +75,7 @@ export default function ProjectFilesSidebar(props: IProjectFilesSidebarProps) {
 
                 {/* File list content */}
                 <FileListViewer
-                    hideHeader
+                    hideHeader={true}
                     hideUpload={false}
                     className="h-full"
                     onPreviewFile={onPreviewFile}
