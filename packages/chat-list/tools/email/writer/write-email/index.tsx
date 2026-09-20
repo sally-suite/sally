@@ -86,7 +86,7 @@ export const main = async ({
     if (writeSuccess) {
         return `Email has been written to Outlook successfully. The email preview is shown above — the user can review the content, make edits, or copy it if needed.`;
     } else {
-        return `Failed to write email to Outlook automatically. However, the email content is shown in the preview above — the user can copy the content manually or click "Write to Outlook" button to retry.`;
+        return `Failed to write email to Outlook automatically. However, the email content is shown in the preview above — the user can copy the content manually or click "Insert" button to retry.`;
     }
 };
 
