@@ -4,6 +4,7 @@ import { marked } from 'marked'
 import { mml2omml } from "./mathml2omml";
 import { Footnote } from 'chat-list/types/api/doc';
 import { buildHtml } from 'chat-list/utils/mark';
+import { INLINE_DOLLAR_RE, looksLikeInlineMath } from 'chat-list/utils/inline-math-detect';
 /**
  * 将LaTeX公式转换为MathML
  * @param {string} latex LaTeX公式
@@ -58,8 +59,12 @@ function processEquations(text: string) {
         return `<p math="true">EQUATION_${equations.length - 1}</p>`;
     });
 
-    // 处理行内公式 ($...$)
-    text = text.replace(/\$([^\$]*?)\$/g, (match: any, latex: string) => {
+    // 处理行内公式 ($...$)，使用 pandoc 边界规则 + 启发式判定，
+    // 排除货币/普通文本（如 "$1.5,$1.5"、"$5 apples and $3"）
+    text = text.replace(INLINE_DOLLAR_RE, (match: string, latex: string) => {
+        if (!looksLikeInlineMath(latex)) {
+            return match;
+        }
         const mathML = latexToMathML(latex.trim());
         const ooxml = mathMLToWordOOXML(mathML);
         equations.push({

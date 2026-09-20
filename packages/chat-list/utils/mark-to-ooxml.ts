@@ -9,6 +9,7 @@ import { base64ToBuffer } from './common';
 import { defaultConfig, getStyleConfig } from 'chat-list/config/word-style';
 import i18n from 'chat-list/locales/i18n';
 import { latexToOoxml } from './latex-to-ooxml';
+import { INLINE_DOLLAR_RE, looksLikeInlineMath } from './inline-math-detect';
 
 export type MathDisplayMode = "inline" | "display";
 
@@ -137,20 +138,12 @@ async function processEquations(text: string): Promise<{ text: string; equations
         return `<p math="true">EQUATION_${equations.length - 1}</p>`;
     });
 
-    // 处理行内公式 ($...$)，但排除货币格式
-    text = await replaceAsync(text, /\$([^$\n]*?)\$/g, async (match: string, content: string) => {
-        // 检查是否是表格中的货币格式 ($number|$number)
-        if (/\$\d+(?:\.\d+)?(?:\|\$\d+(?:\.\d+)?)+/.test(match)) {
-            return match;
-        }
-
-        // 检查是否确实包含数学表达式的特征
-        const hasMathFeatures = /[a-zA-Z\\×÷±∑∏∫√α-ωΑ-Ω\+\-\*\/\^_=<>≠≤≥≈\{\}]/.test(content) ||
-            /\d+[a-zA-Z]/.test(content) ||  // 数字后跟字母
-            /[a-zA-Z]\d+/.test(content);     // 字母后跟数字
-
-        if (!hasMathFeatures) {
-            return match;  // 不是数学表达式，保持原样
+    // 处理行内公式 ($...$)，使用 pandoc 边界规则 + 启发式判定，
+    // 排除货币/普通文本（如 "$1.5,$1.5"、"$5 apples and $3"、"价格$100和$200"）
+    text = await replaceAsync(text, INLINE_DOLLAR_RE, async (_match: string, content: string) => {
+        // 内容不像 LaTeX 公式（含自然语言、纯数字货币等）时保持原样
+        if (!looksLikeInlineMath(content)) {
+            return _match;
         }
 
         const ooxml = await latexToOoxml(content.trim(), false);

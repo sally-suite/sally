@@ -26,6 +26,7 @@ import rehypeLatexToMathml from './rehype-latex-to-mathml';
 import rehypeLatexPreserve from './rehype-latex-preserve';
 import { TABLE_PRESETS } from 'chat-list/types/table-styles';
 import { WORD_STYLE_CONFIG_KEY } from 'chat-list/config/word-style';
+import { escapeNonMathDollars } from './inline-math-detect';
 
 mermaid.initialize({
     theme: 'neutral',
@@ -648,6 +649,8 @@ export const buildHtml = async (text: string, isMathjax = false): Promise<string
 };
 
 const buildHtmlWithKatex = async (text: string): Promise<string> => {
+    // 预处理：把非公式的成对 "$...$"（如货币 "$1.5,$1.5"）转义为 "\$...\$"，避免被误解析为公式
+    text = escapeNonMathDollars(text);
 
     const file = await unified()
         .use(remarkParse)
@@ -693,6 +696,9 @@ const buildHtmlWithKatex = async (text: string): Promise<string> => {
  * 公式仍由 rehypeKatex 完整渲染成 HTML。
  */
 export const buildHtmlForPreview = async (text: string): Promise<string> => {
+    // 预处理：转义非公式的成对 "$...$"，避免被误解析为公式
+    text = escapeNonMathDollars(text);
+
     const file = await unified()
         .use(remarkParse)
         .use(remarkGfm)
@@ -731,6 +737,9 @@ export const buildHtmlForPreview = async (text: string): Promise<string> => {
  * 基于 buildHtmlWithKatex 管线，使用 rehypeKatex 替换为 rehypeLatexToMathml。
  */
 export const markToHtml = async (text: string): Promise<string> => {
+    // 预处理：转义非公式的成对 "$...$"，避免被误解析为公式
+    text = escapeNonMathDollars(text);
+
     const file = await unified()
         .use(remarkParse)
         .use(remarkGfm)
@@ -777,6 +786,9 @@ export const markToHtml = async (text: string): Promise<string> => {
  * 其余富内容处理（表格样式、svg->img、代码块包裹、mermaid/drawio/echart）完全一致。
  */
 export const markToHtmlWithLatex = async (text: string, options?: { proxyImages?: boolean }): Promise<string> => {
+    // 预处理：转义非公式的成对 "$...$"，避免被误解析为公式
+    text = escapeNonMathDollars(text);
+
     const file = await unified()
         .use(remarkParse)
         .use(remarkGfm)
@@ -816,6 +828,9 @@ export const markToHtmlWithLatex = async (text: string, options?: { proxyImages?
 };
 
 const buildHtmlWithMathjax = async (text: string) => {
+    // 预处理：转义非公式的成对 "$...$"，避免被误解析为公式
+    text = escapeNonMathDollars(text);
+
     const processor = unified()
         .use(remarkParse)
         .use(remarkGfm)
