@@ -7,6 +7,7 @@ const package = require("./package.json");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
 const CustomFunctionsMetadataPlugin = require("custom-functions-metadata-plugin");
 const minimist = require("minimist");
+const ReplaceInFileWebpackPlugin = require("replace-in-file-webpack-plugin");
 
 const webpack = require("webpack");
 const path = require("path");
@@ -198,7 +199,7 @@ module.exports = async (env, options) => {
           test: /\.(png|jpg|jpeg|gif|ico)$/,
           type: "asset/resource",
           generator: {
-            filename: "../assets/[name][ext][query]",
+            filename: "assets/[name][ext][query]",
           },
         },
         {
@@ -271,6 +272,18 @@ module.exports = async (env, options) => {
           },
         },
       }),
+      new ReplaceInFileWebpackPlugin([
+        {
+          dir: path.resolve(__dirname, `../enterprise-chat/server/public/${package.name}/${name}/`),
+          files: ["index.html"],
+          rules: [
+            {
+              search: /https:\/\/cdn[0-9]*\.sally\.bot/g,
+              replace: "",
+            }
+          ],
+        },
+      ]),
     ],
   };
 
