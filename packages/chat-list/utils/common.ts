@@ -928,4 +928,76 @@ export function processLineBreaks(text: string): string {
         }
         return para;
     }).join('\n\n');
+export function processLineBreaks(text: string): string {
+    if (!text) return text;
+    return text.split('\n\n').map(para => {
+        if (para.includes('\n')) {
+            return para.replace(/\n/g, '  \n');
+        }
+        return para;
+    }).join('\n\n');
+}
+
+/**
+ * Defensively parse tool_call.function.arguments.
+ *
+ * Some self-hosted inference servers (vLLM / sglang with a mismatched
+ * --tool-call-parser, or thinking models emitting tool calls) produce
+ * malformed arguments such as `undefined( {"command": "..."} )` instead of
+ * plain JSON. Try strict JSON.parse first, then fall back to extracting the
+ * first balanced JSON object/array from the raw text.
+ */
+export function safeParseToolArguments(raw: string): any {
+    if (typeof raw !== 'string') return raw ?? {};
+    try {
+        return JSON.parse(raw);
+    } catch {
+        // fallthrough to recovery
+    }
+    const text = raw.trim();
+    // Find the first balanced {...} or [...] block, ignoring braces inside strings.
+    const open = text.search(/[{[]/);
+    if (open !== -1) {
+        const openCh = text[open];
+        const closeCh = openCh === '{' ? '}' : ']';
+        let depth = 0, inStr = false, esc = false;
+        for (let i = open; i < text.length; i++) {
+            const ch = text[i];
+            if (inStr) {
+                if (esc) { esc = false; }
+                else if (ch === '\\') { esc = true; }
+                else if (ch === '"') { inStr = false; }
+                continue;
+            }
+            if (ch === '"') { inStr = true; continue; }
+            if (ch === openCh) depth++;
+            else if (ch === closeCh) {
+                depth--;
+                if (depth === 0) {
+                    try {
+                        return JSON.parse(text.slice(open, i + 1));
+                    } catch {
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    // Fallback for the pattern seen from broken tool-call parsers, e.g.
+    // `undefined( "command": "skill install create-slide" )` — a call-like
+    // wrapper around key/value pairs without enclosing braces. Strip the
+    // wrapper and wrap the remainder in braces, then try again.
+    const stripped = text.replace(/^\s*[A-Za-z_$][\w$]*\s*\(/, '').replace(/\)\s*$/, '').trim();
+    if (stripped !== text && stripped.startsWith('"') && stripped.includes(':')) {
+        try {
+            return JSON.parse('{' + stripped + '}');
+        } catch {
+            // fallthrough
+        }
+    }
+    // Unrecoverable: throw a descriptive error so the model can self-correct
+    // in the next turn (the caller already wraps tool execution in try/catch
+    // and feeds the error message back to the model as a tool response).
+    throw new Error(`Invalid tool arguments (not valid JSON): ${text.slice(0, 120)}`);
+}
 }

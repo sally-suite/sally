@@ -1,6 +1,6 @@
 import { ChatMessageType, ChatMessageWithoutId, IChatMessage, IChatOptions, QuickReplyItem, Sender } from "chat-list/types/message";
 import { ReactNode } from "react";
-import { adaptToolArguments, blobToBase64Image, extractToolJsonDataFromMd, memoize, removeMentions, resizeImg, sleep, snakeToWords, template, uuid } from "chat-list/utils";
+import { adaptToolArguments, blobToBase64Image, extractToolJsonDataFromMd, memoize, removeMentions, resizeImg, safeParseToolArguments, sleep, snakeToWords, template, uuid } from "chat-list/utils";
 import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody, Role, ToolFunctinCall, ToolFunction } from "./chat";
 import React from "react";
 import { IUserState } from "./user";
@@ -565,7 +565,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
     handleTools = async (tool_call: ToolFunctinCall, toolMap: { [x: string]: ITool }, message: any, dataContext: any) => {
         const { appendMsg, model, showMessage } = this.context;
         // console.log('tool_call.function.arguments', tool_call.function.arguments)
-        const args = JSON.parse(tool_call.function.arguments);
+        // 兜底解析：私有部署（vLLM 等）tool-call parser 异常时可能输出
+        // `undefined( {"command": "..."} )` 这类非法 JSON，尝试自救
+        const args = safeParseToolArguments(tool_call.function.arguments);
         const name = tool_call.function.name;
         const tool = toolMap[name];
         if (!tool) {
@@ -1384,7 +1386,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 let res;
                 if (typeof toolMap[name] === 'function') {
                     // res = await this.handleTools(tool_call, toolMap, message, dataContext)
-                    let args = JSON.parse(tool_call.function.arguments);
+                    let args = safeParseToolArguments(tool_call.function.arguments);
                     if (model.startsWith('glm')) {
                         args = adaptToolArguments(args);
                     }
