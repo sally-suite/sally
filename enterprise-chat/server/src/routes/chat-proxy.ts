@@ -2,10 +2,9 @@ import { FastifyInstance } from 'fastify';
 import { IChatRequest } from '../types/chat';
 import { chatProxy, chatStreamProxy, calculateTokens } from '../llm/chat_proxy';
 import { getModelConfig } from '../service/model';
-import { getEffectiveModelParams } from '../service/model-config';
+import { mergeModelParams, sanitizeMessagesForSelfHosted, getGlobalModelConfig } from '../service/model-config';
 import { getOpenaiInstance } from '../service/openai';
 import { buildModelOptions } from '../llm/model-config';
-import { isSelfHostedCompat, sanitizeMessagesForSelfHosted } from '../service/model-config';
 import { buildCorsHeaders } from '../utils/cors';
 import { recordUsage } from '../service/usage';
 import { recordLlmCall } from '../service/llm-call';
@@ -120,7 +119,9 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
     // Merge client-sent params with the admin global config (model_configs).
     // Priority: locked → admin overrides; otherwise client params win with
     // max_tokens clamped to the admin cap; built-in defaults as final fallback.
-    const effectiveParams = await getEffectiveModelParams(provider, model, {
+    // 全局配置只取一次：参数合并与私有部署兼容开关都从它读取。
+    const globalConfig = await getGlobalModelConfig(provider, model);
+    const effectiveParams = mergeModelParams(globalConfig, {
       temperature,
       max_tokens,
       enable_thinking,
@@ -128,7 +129,7 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
     });
 
     // 根据 provider 和 model 构建最终请求参数（处理 enable_thinking、reasoning_effort 等差异）
-    const selfHostedCompat = await isSelfHostedCompat(provider, model);
+    const selfHostedCompat = globalConfig?.self_hosted_compat === true;
     const modelOptions = buildModelOptions(provider, model, effectiveParams, { selfHostedCompat });
     // 私有部署（vLLM/sglang 等）对未知消息字段严格校验，剔除 reasoning_content 等
     const upstreamMessages = selfHostedCompat ? sanitizeMessagesForSelfHosted(messages) : messages;

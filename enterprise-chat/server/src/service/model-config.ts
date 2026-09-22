@@ -38,24 +38,6 @@ export const resetModelConfigCache = (provider?: string, model?: string) => {
 };
 
 /**
- * Self-hosted compatibility flag for a model.
- *
- * When true, /api/chat_proxy must:
- *  1. not send vendor-specific parameters (enable_thinking / thinking_budget
- *     etc.) — self-hosted OpenAI-compatible servers (vLLM / sglang) reject
- *     unknown fields with 400;
- *  2. strip non-standard fields (reasoning_content etc.) from the message
- *     history before forwarding upstream.
- */
-export const isSelfHostedCompat = async (
-    provider: string,
-    model: string
-): Promise<boolean> => {
-    const config = await getGlobalModelConfig(provider, model);
-    return config?.self_hosted_compat === true;
-};
-
-/**
  * Strip non-standard fields from message history. Official APIs ignore them,
  * but self-hosted servers (vLLM / sglang) validate strictly and return 400.
  */
