@@ -6,6 +6,7 @@ RULES:
 - A `pptxgen` instance (`pres`) is provided as a parameter. Do NOT create a new one using `new pptxgen()`.
 - Do NOT use import/export statements. Write plain JavaScript code.
 - The final `return await pres.write({ outputType: 'base64' })` is appended automatically. Do NOT include it in your code.
+- The helper functions `iconToPng` and `svgToDataUri` are built into the runtime. Call them directly — do NOT redefine them.
 - Do NOT call `pres.writeFile()`.
 - You MUST wrap each code chunk in an `await (async function() { ... })();` IIFE. This ensures that when multiple chunks are concatenated, any asynchronous operations (like loading icons) execute sequentially in the correct order. The `pres` instance is available globally.
 - 🔴 CRITICAL: All chunks for the same slide deck MUST use the IDENTICAL `chunk_id` value. Do NOT change `chunk_id` between calls — only increment `chunk_index`. Different `chunk_id` values create separate stores that will never merge.
@@ -34,6 +35,27 @@ PPTXGENJS BEST PRACTICES:
 
 9. For multi-line text arrays, the last item does not need `breakLine: true`.
 10. **NEVER use Emojis** (e.g., 🚀, ✅, 💡) in any text or as icons. Always use **Lucide icons** for visual elements.
+
+SVG (SCALABLE VECTOR GRAPHICS):
+
+- Small icons: use Lucide icons via the `iconToPng` helper — this is the default and most compatible path.
+- Complex vector graphics (architecture diagrams, process flows, custom connectors, timelines, infographics): build a self-contained SVG string and insert it via `svgToDataUri`. Keep business text OUT of the SVG (`<text>` is not editable in PowerPoint) — draw boxes/arrows/shapes in SVG and add labels with native `slide.addText()`.
+
+```javascript
+// ⚠️ `svgToDataUri` is ALREADY DEFINED by the runtime — do NOT redefine it.
+// SVG must have no external fonts, CSS, scripts, animations, or URLs.
+
+// Example: a simple SVG diagram element
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="9" fill="none" stroke="#2563EB" stroke-width="2"/>
+</svg>`;
+
+slide.addImage({ data: svgToDataUri(svg), x: 1, y: 1, w: 0.35, h: 0.35 });
+```
+
+- Color rules differ: PptxGenJS properties use hex WITHOUT `#` (`color: "2563EB"`); SVG attributes use `#` (`stroke="#2563EB"`).
+- Always keep the SVG `viewBox`. SVG colors may use `currentColor` replacement like iconToPng does.
+- Preserve aspect ratio for all images; never distort.
 
 CODE TEMPLATE:
 
@@ -91,8 +113,8 @@ slide.addText("Title", {
 MATHEMATICAL FORMULAS (LaTeX):
 
 ```javascript
-// LaTeX inline math: use $...$ or \(...\)
-slide.addText("The quadratic formula is $x = \\\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$", {
+// LaTeX inline math: use $...$ or \(...\). Note the escaped backslashes in JS strings.
+slide.addText("The quadratic formula is $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$", {
   x: 1, y: 1, w: 8, h: 1, fontSize: 10
 });
 
@@ -213,42 +235,12 @@ Use Lucide icons for visual enhancement. Icons are available in the global `luci
 - **Dynamic Coloring**: Lucide icons use `currentColor`. By replacing it with a specific hex color in the SVG string before rasterization, we can create icons in any color.
 
 **How to Handle Icons:**
-Use the following helper to convert SVG strings to PNG base64:
+🟢 The `iconToPng` helper is **already built into the runtime environment** (injected alongside `pres`). You can call it directly — do **NOT** redefine it and do **NOT** paste its implementation into your code.
+
+Signature: `iconToPng(svg, color = "000000", size = 256)` — returns a `Promise<string>` with a PNG data URI.
 
 ```javascript
-/**
- * Converts a Lucide SVG string to a PNG base64 string
- * @param {string} svg - The SVG string (e.g., lucide.AArrowDown)
- * @param {string} color - Hex color WITHOUT # (e.g., "FF0000")
- * @param {number} size - Resolution (default 256 for crispness)
- */
-async function iconToPng(svg, color = "000000", size = 256) {
-  return new Promise((resolve, reject) => {
-    // Replace currentColor with the target hex color
-    const styledSvg = svg
-      .replace(/currentColor/g, `#${color}`)
-      .replace(/width="\d+"/, `width="${size}"`)
-      .replace(/height="\d+"/, `height="${size}"`);
-    
-    const blob = new Blob([styledSvg], { type: 'image/svg+xml' });
-    const url = URL.createObjectURL(blob);
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = size; canvas.height = size;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, size, size);
-      const dataUrl = canvas.toDataURL('image/png');
-      URL.revokeObjectURL(url);
-      resolve(dataUrl);
-    };
-    img.onerror = () => reject(new Error("Failed to render icon"));
-    img.src = url;
-  });
-}
-
-// Example: Add Icon to Slide
+// Example: Add Icon to Slide (no definition needed — just call it)
 const iconData = await iconToPng(lucide.CheckCircle, "4472C4");
 slide.addImage({
   data: iconData,

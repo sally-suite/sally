@@ -16,7 +16,7 @@ For every visual element, choose the most appropriate representation, in this pr
 ```
 
 - **Native PowerPoint objects** (preferred): titles, body text, labels, tables, charts, simple rectangles/ovals/lines, background blocks, simple diagrams. These keep the deck fully editable.
-- **SVG** (second choice, great for vectors): icons beyond Lucide, architecture diagrams, process diagrams, custom arrows/connectors, timelines, infographics, decorative vector graphics. SVG stays sharp at any size. Use the `svgToDataUri` helper from the tool definition to insert SVG strings.
+- **SVG** (second choice, great for vectors): icons beyond Lucide, architecture diagrams, process diagrams, custom arrows/connectors, timelines, infographics, decorative vector graphics. SVG stays sharp at any size. Use the built-in `svgToDataUri` helper (available in the code runtime) to insert SVG strings.
 - **PNG/JPEG** (last resort): photographs, screenshots, AI-generated raster imagery, textures — things that cannot reasonably be represented as vectors.
 
 Additional SVG rules:

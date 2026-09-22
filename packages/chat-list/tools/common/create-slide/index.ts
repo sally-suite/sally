@@ -67,6 +67,52 @@ function ensureAwait(code: string): string {
 }
 
 /**
+ * Built-in helper functions injected into the slide code sandbox.
+ *
+ * These used to live in the prompt as code the LLM had to copy into every
+ * `code_chunk`. Models frequently forgot to include the definitions, causing
+ * "iconToPng is not defined" runtime errors. They are now injected as a
+ * prelude when the generated code is executed.
+ *
+ * NOTE: `function` declarations (not `const`) are used on purpose — if the
+ * model still embeds its own definition, the hoisted re-declaration overrides
+ * ours instead of throwing a "Identifier already declared" SyntaxError.
+ */
+export const RUNTIME_PRELUDE = `
+function iconToPng(svg, color = "000000", size = 256) {
+  return new Promise((resolve, reject) => {
+    const styledSvg = String(svg)
+      .replace(/currentColor/g, '#' + color)
+      .replace(/width="\\d+"/, 'width="' + size + '"')
+      .replace(/height="\\d+"/, 'height="' + size + '"');
+
+    const blob = new Blob([styledSvg], { type: 'image/svg+xml' });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, size, size);
+      const dataUrl = canvas.toDataURL('image/png');
+      URL.revokeObjectURL(url);
+      resolve(dataUrl);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Failed to render icon"));
+    };
+    img.src = url;
+  });
+}
+
+function svgToDataUri(svg) {
+  return "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svg)));
+}
+`;
+
+/**
  * Execute pptxgenjs code in the browser to generate PPT slides
  */
 const chunkStore = new Map<string, string[]>();
@@ -119,10 +165,10 @@ export const func = async ({
                 }
                 const hasMainFunc = /async\s+function\s+main\s*\(\s*pres\s*\)/.test(executableCode);
                 if (hasMainFunc) {
-                    const execFunc = new Function('pres', `${executableCode}\nreturn main(pres);`);
+                    const execFunc = new Function('pres', `${RUNTIME_PRELUDE}\n${executableCode}\nreturn main(pres);`);
                     await execFunc(pres);
                 } else {
-                    const execFunc = new Function('pres', `return (async function(pres) {\n${executableCode}\n})(pres)`);
+                    const execFunc = new Function('pres', `${RUNTIME_PRELUDE}\nreturn (async function(pres) {\n${executableCode}\n})(pres)`);
                     await execFunc(pres);
                 }
             } catch (error: any) {
@@ -181,6 +227,7 @@ export const func = async ({
         if (hasMainFunc) {
             // Preserve the function definition and call it
             const execFunc = new Function('pres', `
+                ${RUNTIME_PRELUDE}
                 ${executableCode}
                 return main(pres);
             `);
@@ -188,6 +235,7 @@ export const func = async ({
         } else {
             // Fallback: wrap raw code in async IIFE
             const execFunc = new Function('pres', `
+                ${RUNTIME_PRELUDE}
                 return (async function(pres) {
                     ${executableCode}
                 })(pres)

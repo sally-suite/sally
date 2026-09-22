@@ -94,7 +94,7 @@ Refer to the **slide-visual-guidelines** skill for a comprehensive set of color 
 
 - **Mandatory**: Use **Lucide icons** for all visual representations.
 - **Strict Prohibition**: **NEVER use Emojis** (e.g., 🚀, ✅, 📊) in slides. They look unprofessional and inconsistent.
-- **Implementation (default)**: Use the `iconToPng` helper function provided in the tool definition to convert Lucide SVG strings to PNG before adding them to the slide via `addImage`.
+- **Implementation (default)**: Use the built-in `iconToPng` helper (available in the code runtime, no need to define it) to convert Lucide SVG strings to PNG before adding them to the slide via `addImage`.
 - **Complex vector graphics (SVG)**: For architecture/process diagrams, custom connectors, timelines, and infographics, insert self-contained SVG via the `svgToDataUri` helper instead of composing dozens of shapes. Keep business text as native `addText()` outside the SVG. See the **Visual Representation Hierarchy** in slide-visual-guidelines.
 
 Always create fresh option objects per element — pptxgenjs mutates objects in-place.
