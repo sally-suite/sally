@@ -928,14 +928,6 @@ export function processLineBreaks(text: string): string {
         }
         return para;
     }).join('\n\n');
-export function processLineBreaks(text: string): string {
-    if (!text) return text;
-    return text.split('\n\n').map(para => {
-        if (para.includes('\n')) {
-            return para.replace(/\n/g, '  \n');
-        }
-        return para;
-    }).join('\n\n');
 }
 
 /**
@@ -999,5 +991,4 @@ export function safeParseToolArguments(raw: string): any {
     // in the next turn (the caller already wraps tool execution in try/catch
     // and feeds the error message back to the model as a tool response).
     throw new Error(`Invalid tool arguments (not valid JSON): ${text.slice(0, 120)}`);
-}
 }
