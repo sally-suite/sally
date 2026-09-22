@@ -760,6 +760,8 @@ export default {
     reasoningDesc: 'Reasoning depth. Only takes effect when Enable Thinking is on.',
     locked: 'Lock config',
     lockedDesc: 'When enabled, parameters from clients are ignored and this config is enforced.',
+    selfHostedCompat: 'Self-hosted compatibility',
+    selfHostedCompatDesc: 'For self-hosted OpenAI-compatible servers (vLLM/sglang etc.): vendor-specific parameters (enable_thinking/thinking_budget etc.) are not sent, and non-standard fields (reasoning_content) are stripped from message history to avoid upstream 400 errors.',
     saving: 'Saving...',
     save: 'Save config',
   },

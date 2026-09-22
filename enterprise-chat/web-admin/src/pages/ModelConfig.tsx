@@ -110,6 +110,7 @@ interface ConfigForm {
   enable_thinking: boolean;
   reasoning_effort: ReasoningEffort;
   locked: boolean;
+  self_hosted_compat: boolean;
 }
 
 export default function ModelConfig() {
@@ -123,6 +124,7 @@ export default function ModelConfig() {
     enable_thinking: false,
     reasoning_effort: 'medium',
     locked: false,
+    self_hosted_compat: false,
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -177,6 +179,7 @@ export default function ModelConfig() {
       enable_thinking: cfg?.enable_thinking ?? false,
       reasoning_effort: cfg?.reasoning_effort ?? 'medium',
       locked: cfg?.locked ?? false,
+      self_hosted_compat: cfg?.self_hosted_compat ?? false,
     });
   }, [selectedKey, selectedModel, configMap]);
 
@@ -187,6 +190,7 @@ export default function ModelConfig() {
       enable_thinking: false,
       reasoning_effort: 'medium',
       locked: false,
+      self_hosted_compat: false,
     });
   };
 
@@ -202,6 +206,7 @@ export default function ModelConfig() {
         enable_thinking: form.enable_thinking,
         reasoning_effort: form.reasoning_effort,
         locked: form.locked,
+        self_hosted_compat: form.self_hosted_compat,
       };
       const saved = await saveModelConfig(data);
       setConfigs((prev) => {
@@ -387,6 +392,23 @@ export default function ModelConfig() {
                   id="locked"
                   checked={form.locked}
                   onCheckedChange={(checked) => setForm((f) => ({ ...f, locked: checked }))}
+                />
+              </div>
+
+              {/* Self-hosted compat */}
+              <div className="flex items-center justify-between rounded-lg border p-3">
+                <div>
+                  <Label htmlFor="self-hosted-compat" className="text-sm">
+                    {t('selfHostedCompat')}
+                  </Label>
+                  <p className="text-sm text-muted-foreground">
+                    {t('selfHostedCompatDesc')}
+                  </p>
+                </div>
+                <Switch
+                  id="self-hosted-compat"
+                  checked={form.self_hosted_compat}
+                  onCheckedChange={(checked) => setForm((f) => ({ ...f, self_hosted_compat: checked }))}
                 />
               </div>
 

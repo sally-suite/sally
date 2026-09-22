@@ -762,6 +762,8 @@ export default {
     reasoningDesc: '思考深度，仅在开启 Enable Thinking 时生效。',
     locked: '锁定配置',
     lockedDesc: '开启后，用户端传入的参数将被忽略，强制使用此处配置。',
+    selfHostedCompat: '私有部署兼容模式',
+    selfHostedCompatDesc: '适用于 vLLM/sglang 等私有部署的 OpenAI 兼容服务：不下发厂商专有参数（enable_thinking/thinking_budget 等），并剔除消息历史中的非标准字段（reasoning_content），避免上游 400。',
     saving: '保存中...',
     save: '保存配置',
   },

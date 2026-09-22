@@ -20,6 +20,8 @@ export class ModelConfigModel extends Model {
     public enable_thinking!: boolean;
     public reasoning_effort!: string;
     public locked!: boolean;
+    /** 私有部署兼容模式：不下发厂商专有参数，并清洗消息中的非标准字段 */
+    public self_hosted_compat!: boolean;
     public createdAt?: Date;
     public updatedAt?: Date;
 }
@@ -60,6 +62,11 @@ const ModelConfig = sequelize.define<ModelConfigModel>('model_config',
             defaultValue: 'medium',
         },
         locked: {
+            type: DataTypes.BOOLEAN,
+            allowNull: false,
+            defaultValue: false,
+        },
+        self_hosted_compat: {
             type: DataTypes.BOOLEAN,
             allowNull: false,
             defaultValue: false,

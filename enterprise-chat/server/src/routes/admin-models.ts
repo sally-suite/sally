@@ -93,6 +93,7 @@ export async function registerAdminModelRoutes(fastify: FastifyInstance) {
       enable_thinking: false,
       reasoning_effort: 'medium',
       locked: false,
+      self_hosted_compat: false,
     };
 
     const data = {
@@ -103,6 +104,7 @@ export async function registerAdminModelRoutes(fastify: FastifyInstance) {
       enable_thinking: typeof body.enable_thinking === 'boolean' ? body.enable_thinking : defaults.enable_thinking,
       reasoning_effort: typeof body.reasoning_effort === 'string' ? body.reasoning_effort : defaults.reasoning_effort,
       locked: typeof body.locked === 'boolean' ? body.locked : defaults.locked,
+      self_hosted_compat: typeof body.self_hosted_compat === 'boolean' ? body.self_hosted_compat : defaults.self_hosted_compat,
     };
 
     const [config, created] = await ModelConfig.findOrCreate({

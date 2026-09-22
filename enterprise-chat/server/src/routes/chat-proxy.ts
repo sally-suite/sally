@@ -5,6 +5,7 @@ import { getModelConfig } from '../service/model';
 import { getEffectiveModelParams } from '../service/model-config';
 import { getOpenaiInstance } from '../service/openai';
 import { buildModelOptions } from '../llm/model-config';
+import { isSelfHostedCompat, sanitizeMessagesForSelfHosted } from '../service/model-config';
 import { buildCorsHeaders } from '../utils/cors';
 import { recordUsage } from '../service/usage';
 import { recordLlmCall } from '../service/llm-call';
@@ -127,12 +128,15 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
     });
 
     // 根据 provider 和 model 构建最终请求参数（处理 enable_thinking、reasoning_effort 等差异）
-    const modelOptions = buildModelOptions(provider, model, effectiveParams);
+    const selfHostedCompat = await isSelfHostedCompat(provider, model);
+    const modelOptions = buildModelOptions(provider, model, effectiveParams, { selfHostedCompat });
+    // 私有部署（vLLM/sglang 等）对未知消息字段严格校验，剔除 reasoning_content 等
+    const upstreamMessages = selfHostedCompat ? sanitizeMessagesForSelfHosted(messages) : messages;
     // tools can not be empty array []
     if (stream) {
       // chatStreamProxy returns a Web API Response with a ReadableStream
       const webResponse = await chatStreamProxy(
-        { messages, model, tools, response_format, ...modelOptions } as IChatRequest,
+        { messages: upstreamMessages, model, tools, response_format, ...modelOptions } as IChatRequest,
         openaiInstance,
         (usage, latencyMs, outputMessage) => {
           recordUsage({
@@ -173,7 +177,7 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
 
     const startTime = Date.now();
     const result = await chatProxy(
-      { messages, model, tools, response_format, ...modelOptions } as IChatRequest,
+      { messages: upstreamMessages, model, tools, response_format, ...modelOptions } as IChatRequest,
       openaiInstance
     );
 
@@ -186,7 +190,7 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
         : (() => {
             try {
               const est = calculateTokens(
-                { messages, model, tools, response_format, ...modelOptions } as IChatRequest
+                { messages: upstreamMessages, model, tools, response_format, ...modelOptions } as IChatRequest
               ).calculateOutput(
                 result?.choices?.[0]?.message?.tool_calls
                   ? `${result?.choices?.[0]?.message?.content || ''}${JSON.stringify(result.choices[0].message.tool_calls)}`

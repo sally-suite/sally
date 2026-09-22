@@ -64,9 +64,35 @@ function getEffort(reasoning_effort: string | undefined, defaultEffort = 'medium
 
 /**
  * 根据 provider 和 model 构建 API 请求参数
+ * opts.selfHostedCompat: 私有部署兼容模式 — 剥离各厂商专有的思考参数
+ * (enable_thinking / thinking_budget / reasoning / thinking 等)，仅保留
+ * OpenAI 标准字段。vLLM / sglang 等对未知字段严格校验并返回 400。
  */
-export const buildModelOptions = (provider: string, model: string, params: BuildModelParams): ModelBuildOptions => {
+export const buildModelOptions = (
+    provider: string,
+    model: string,
+    params: BuildModelParams,
+    opts?: { selfHostedCompat?: boolean }
+): ModelBuildOptions => {
     const { temperature, max_tokens, enable_thinking = false, reasoning_effort } = params;
+
+    const options = buildProviderOptions(provider, model, { temperature, max_tokens, enable_thinking, reasoning_effort });
+
+    // 私有部署兼容模式：剥离厂商专有的思考参数，仅保留 OpenAI 标准字段
+    if (opts?.selfHostedCompat) {
+        const { enable_thinking: _et, thinking_budget: _tb, reasoning: _r, thinking: _t, reasoning_effort: _re, thinkingConfig: _tc, thinkingBudget: _tb2, ...standard } = options;
+        return standard;
+    }
+
+    return options;
+};
+
+function buildProviderOptions(
+    provider: string,
+    model: string,
+    params: { temperature?: number; max_tokens?: number; enable_thinking: boolean; reasoning_effort?: string }
+): ModelBuildOptions {
+    const { temperature, max_tokens, enable_thinking, reasoning_effort } = params;
 
     switch (provider) {
         case 'openai':

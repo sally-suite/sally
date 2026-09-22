@@ -36,6 +36,8 @@ export interface ModelConfigRow {
   reasoning_effort?: ReasoningEffort;
   /** true = 管理端强制锁定，用户端传参将被忽略 */
   locked?: boolean;
+  /** 私有部署兼容模式：不下发厂商专有参数，清洗消息非标准字段 */
+  self_hosted_compat?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
