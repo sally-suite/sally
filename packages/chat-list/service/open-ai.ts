@@ -95,7 +95,10 @@ export function mergeToolCalls(toToolCalls: any[], fromToolCalls: any[]) {
         if (matchingIndex !== -1) {
             const toToolCall = toToolCalls[matchingIndex];
             Object.keys(fromToolCall.function).forEach(key => {
-                toToolCall.function[key] += fromToolCall.function[key];
+                // 防护：vLLM 等实现的首个 delta 只有 id/name、没有 arguments 字段，
+                // 此时 toToolCall.function[key] 为 undefined，直接 += 会拼出
+                // "undefined{...}" 前缀，导致后续 JSON.parse 失败。
+                toToolCall.function[key] = (toToolCall.function[key] ?? '') + fromToolCall.function[key];
             });
             Object.keys(fromToolCall).forEach(key => {
                 if (key !== 'function') {

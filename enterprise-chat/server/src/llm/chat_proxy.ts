@@ -326,8 +326,10 @@ function mergeToolCalls(toToolCalls, fromToolCalls) {
             const toToolCall = toToolCalls[matchingIndex];
 
             // 合并 function 对象的属性，例如 arguments 和 name
+            // 防护：vLLM 等实现的首个 delta 只有 id/name、没有 arguments 字段，
+            // 直接 += 会拼出 "undefined{...}" 前缀，导致 JSON.parse 失败。
             Object.keys(fromToolCall.function).forEach(key => {
-                toToolCall.function[key] += fromToolCall.function[key];
+                toToolCall.function[key] = (toToolCall.function[key] ?? '') + fromToolCall.function[key];
             });
 
             // 如果 fromToolCall 中有其他属性，也合并到 toToolCall 中
