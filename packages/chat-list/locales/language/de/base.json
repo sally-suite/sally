@@ -343,5 +343,6 @@
   "common.open_file_failed_desc": "Diese Datei kann nicht mit der Standardanwendung des Systems geöffnet werden.",
   "common.project_settings": "Projekteinstellungen",
   "common.update_project_failed": "Aktualisierung fehlgeschlagen",
-  "common.update_project_failed_desc": "Aktualisierung der Projekteinstellungen fehlgeschlagen. Bitte versuchen Sie es erneut."
+  "common.update_project_failed_desc": "Aktualisierung der Projekteinstellungen fehlgeschlagen. Bitte versuchen Sie es erneut.",
+  "common.add_to_chat": "Zum Chat hinzufügen"
 }

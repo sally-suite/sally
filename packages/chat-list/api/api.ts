@@ -139,6 +139,16 @@ const api = {
   wikiProcessedFiles: 'POST /wiki/processed-files',
   wikiResolveLink: 'POST /wiki/resolve-link',
 
+  zoteroGetConfig: 'GET /zotero/config',
+  zoteroSaveConfig: 'POST /zotero/config',
+  zoteroSaveLink: 'POST /zotero/link',
+  zoteroPing: 'POST /zotero/ping',
+  zoteroGroups: 'POST /zotero/groups',
+  zoteroCollections: 'POST /zotero/collections',
+  zoteroItems: 'POST /zotero/items',
+  zoteroItem: 'POST /zotero/item',
+  zoteroDownload: 'POST /zotero/download',
+
   skillhubSearch: 'POST /skillhub/search',
   skillhubInstall: 'STREAMLINE /skillhub/install',
 

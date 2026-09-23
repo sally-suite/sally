@@ -341,5 +341,6 @@
   "common.open_file_failed_desc": "Не удалось открыть этот файл с помощью приложения по умолчанию.",
   "common.project_settings": "Настройки проекта",
   "common.update_project_failed": "Ошибка обновления",
-  "common.update_project_failed_desc": "Не удалось обновить настройки проекта. Пожалуйста, попробуйте снова."
+  "common.update_project_failed_desc": "Не удалось обновить настройки проекта. Пожалуйста, попробуйте снова.",
+  "common.add_to_chat": "Добавить в чат"
 }

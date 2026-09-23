@@ -10,6 +10,7 @@ export const saveUserMemory = async (memory: UserMemory): Promise<void> => {
         await api.addMemory(memory);
     } catch (e) {
         console.error('saveUserMemory: failed', e);
+        throw e;
     }
 };
 
@@ -36,5 +37,6 @@ export const deleteUserMemory = async (name: string): Promise<void> => {
         await api.removeMemory({ name });
     } catch (e) {
         console.error('deleteUserMemory: failed', e);
+        throw e;
     }
 };

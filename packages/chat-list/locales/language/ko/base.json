@@ -341,5 +341,6 @@
   "common.open_file_failed_desc": "시스템 기본 응용 프로그램으로 이 파일을 열 수 없습니다.",
   "common.project_settings": "프로젝트 설정",
   "common.update_project_failed": "업데이트 실패",
-  "common.update_project_failed_desc": "프로젝트 설정 업데이트에 실패했습니다. 다시 시도해 주세요."
+  "common.update_project_failed_desc": "프로젝트 설정 업데이트에 실패했습니다. 다시 시도해 주세요.",
+  "common.add_to_chat": "채팅에 추가"
 }

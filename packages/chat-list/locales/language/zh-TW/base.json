@@ -357,5 +357,6 @@
   "email.card.cancel": "取消",
   "email.card.send_success": "郵件傳送成功！",
   "email.card.send_failed": "郵件傳送失敗",
-  "email.card.platform_not_available": "目前平台不支援傳送郵件"
+  "email.card.platform_not_available": "目前平台不支援傳送郵件",
+  "common.add_to_chat": "加入對話"
 }

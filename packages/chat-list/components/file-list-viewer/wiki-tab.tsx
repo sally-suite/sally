@@ -10,7 +10,7 @@
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, AlertTriangle, Wrench, Trash2, ChevronDown, ChevronRight, BookOpen, Play, Zap, X,CircleOff } from 'lucide-react';
+import { Loader2, AlertTriangle, Wrench, Trash2, ChevronDown, ChevronRight, BookOpen, Play, Zap, FilePlus } from 'lucide-react';
 import { Button } from 'chat-list/components/ui/button';
 import useChatState from 'chat-list/hook/useChatState';
 import { useAlert } from 'chat-list/components/ui/use-alert';
@@ -20,29 +20,27 @@ import {
     wikiIngestAll,
     wikiInit,
     wikiLint,
-    wikiRemove,
     wikiCancel,
     wikiJobStatus,
+    wikiProcessedFiles,
     WikiListData,
-    JobState,
     LintReportData,
 } from 'chat-list/service/wiki';
 import { getProjectFileService } from 'chat-list/service/file';
+import { getProjectWikiEnable, setProjectWikiEnable } from 'chat-list/local/local';
 import WikiGuide from './wiki-guide';
 import WikiIndexView from './wiki-index-view';
+import WikiFilePicker from './wiki-file-picker';
 
 type ViewState = 'loading' | 'guide' | 'index' | 'page' | 'lint';
 
 interface IWikiTabProps {
-    selectedFiles: string[];
     onPreviewFile?: (path: string) => void;
-    wikiEnabled?: boolean;
-    onToggleWiki?: (enabled: boolean) => void;
     onWikiFilesChanged?: () => void;
 }
 
 export default function WikiTab(props: IWikiTabProps) {
-    const { selectedFiles, onPreviewFile, wikiEnabled, onToggleWiki, onWikiFilesChanged } = props;
+    const { onPreviewFile, onWikiFilesChanged } = props;
     const { currentProject, model, provider } = useChatState();
     const { t } = useTranslation(['wiki','base']);
 
@@ -54,12 +52,46 @@ export default function WikiTab(props: IWikiTabProps) {
     const [lintReport, setLintReport] = useState<LintReportData | null>(null);
     const { showAlert } = useAlert();
     const [linting, setLinting] = useState(false);
-    const [removing, setRemoving] = useState(false);
     const [lintError, setLintError] = useState('');
     const [deleting, setDeleting] = useState(false);
     const [wikiCancelling, setWikiCancelling] = useState(false);
 
     const projectId = currentProject?.id ?? 0;
+
+    // ─── Wiki 开关（自治，存 localStorage）──────────────────────
+    const [wikiEnabled, setWikiEnabled] = useState(false);
+
+    useEffect(() => {
+        if (projectId != null) {
+            setWikiEnabled(getProjectWikiEnable(projectId) === true);
+        } else {
+            setWikiEnabled(false);
+        }
+    }, [projectId]);
+
+    const handleToggleWiki = useCallback((enabled: boolean) => {
+        setWikiEnabled(enabled);
+        if (projectId != null) {
+            setProjectWikiEnable(projectId, enabled);
+        }
+    }, [projectId]);
+
+    // ─── 文件选择弹窗（添加文件到 Wiki）────────────────────────
+    const [pickerOpen, setPickerOpen] = useState(false);
+    const [indexedFiles, setIndexedFiles] = useState<Set<string>>(new Set());
+    const [ingesting, setIngesting] = useState(false);
+
+    // 打开弹窗前加载已索引文件（用于 "Indexed" 标记）
+    const openFilePicker = useCallback(async () => {
+        try {
+            const files = await wikiProcessedFiles(projectId);
+            setIndexedFiles(new Set(files));
+        } catch {
+            setIndexedFiles(new Set());
+        }
+        setPickerOpen(true);
+    }, [projectId]);
+
     const wikiJobIdRef = useRef<string | null>(null);
     const wikiPollTimerRef = useRef<number | null>(null);
 
@@ -164,9 +196,12 @@ export default function WikiTab(props: IWikiTabProps) {
         };
     }, [stopPolling]);
 
-    // 添加选中文件到 Wiki
-    const handleStartBuild = useCallback(async () => {
-        if (selectedFiles.length === 0) return;
+    // ─── 将弹窗中选中的文件加入 Wiki ────────────────────────────
+    const handleIngest = useCallback(async (paths: string[]) => {
+        if (paths.length === 0) return;
+
+        // 使用 wiki 即视为开启
+        handleToggleWiki(true);
 
         try {
             await wikiInit(projectId);
@@ -174,18 +209,21 @@ export default function WikiTab(props: IWikiTabProps) {
             // 可能已初始化
         }
 
+        setIngesting(true);
         setBuilding(true);
         setWikiCancelling(false);
         setProgressMessage(t('tab_preparing'));
 
         try {
-            const jobId = await wikiIngest(projectId, selectedFiles, provider, model);
+            const jobId = await wikiIngest(projectId, paths, provider, model);
             startPolling(jobId);
         } catch (error: any) {
             setBuilding(false);
             setProgressMessage(t('tab_build_failed', { message: error.message }));
+        } finally {
+            setIngesting(false);
         }
-    }, [projectId, selectedFiles, provider, model, startPolling, t]);
+    }, [projectId, provider, model, startPolling, t, handleToggleWiki]);
 
     // 一键构建全部文件
     const handleStartBuildAll = useCallback(async () => {
@@ -223,21 +261,6 @@ export default function WikiTab(props: IWikiTabProps) {
         }
     }, [projectId, provider, model, t]);
 
-    // 从 Wiki 移除选中文件
-    const handleRemoveFromWiki = useCallback(async () => {
-        if (selectedFiles.length === 0) return;
-        setRemoving(true);
-        try {
-            await wikiRemove(projectId, selectedFiles, provider, model);
-            await loadWikiList();
-            onWikiFilesChanged?.();
-        } catch (error: any) {
-            console.error('Remove from wiki failed:', error);
-        } finally {
-            setRemoving(false);
-        }
-    }, [projectId, selectedFiles, loadWikiList, provider, model, onWikiFilesChanged]);
-
     // 删除整个 Wiki 目录
     const handleDeleteWiki = useCallback(() => {
         showAlert({
@@ -271,19 +294,35 @@ export default function WikiTab(props: IWikiTabProps) {
         setLintReport(null);
     }, []);
 
+    // Wiki 文件选择弹窗（各分支共用）
+    const filePicker = (
+        <WikiFilePicker
+            open={pickerOpen}
+            onOpenChange={setPickerOpen}
+            onConfirm={handleIngest}
+            indexedFiles={indexedFiles}
+            submitting={ingesting}
+        />
+    );
+
     // 加载中
     if (viewState === 'loading') {
         return (
-            <div className="flex items-center justify-center flex-1 dark:bg-black">
-                <Loader2 className="h-5 w-5 animate-spin text-gray-400 dark:text-slate-500" />
-            </div>
+            <>
+                {filePicker}
+                <div className="flex items-center justify-center flex-1 dark:bg-black">
+                    <Loader2 className="h-5 w-5 animate-spin text-gray-400 dark:text-slate-500" />
+                </div>
+            </>
         );
     }
 
     // Lint 报告页
     if (viewState === 'lint') {
         return (
-            <div className="flex flex-col flex-1 overflow-hidden dark:bg-black">
+            <>
+                {filePicker}
+                <div className="flex flex-col flex-1 overflow-hidden dark:bg-black">
                 <div className="flex items-center gap-2 px-3 py-2 border-b dark:border-slate-800 shrink-0">
                     <Button
                         variant="ghost"
@@ -376,13 +415,16 @@ export default function WikiTab(props: IWikiTabProps) {
                     )}
                 </div>
             </div>
+            </>
         );
     }
 
     // Wiki 未启用 — 显示引导开启页面
     if (wikiEnabled === false) {
         return (
-            <div className="flex flex-col items-center justify-center flex-1 text-center px-6 py-8 dark:bg-black">
+            <>
+                {filePicker}
+                <div className="flex flex-col items-center justify-center flex-1 text-center px-6 py-8 dark:bg-black">
                 <div className="h-14 w-14 rounded-full bg-gray-100 dark:bg-slate-900 flex items-center justify-center mb-3">
                     <BookOpen className="h-7 w-7 text-gray-400 dark:text-slate-500" />
                 </div>
@@ -399,36 +441,40 @@ export default function WikiTab(props: IWikiTabProps) {
                 <Button
                     variant="default"
                     size="sm"
-                    onClick={() => onToggleWiki?.(true)}
+                    onClick={() => handleToggleWiki(true)}
                     className="h-8"
                 >
                     <Play className="h-4 w-4" />
                     {t('tab_enable_button')}
                 </Button>
             </div>
+            </>
         );
     }
 
     // 引导页（未初始化）
     if (viewState === 'guide') {
         return (
-            <WikiGuide
-                selectedCount={selectedFiles.length}
-                onStartBuild={handleStartBuild}
-                onStartBuildAll={handleStartBuildAll}
-                building={building}
-                progressMessage={progressMessage}
-                onToggleWiki={onToggleWiki}
-                onCancelBuild={handleCancelBuild}
-                wikiCancelling={wikiCancelling}
-            />
+            <>
+                {filePicker}
+                <WikiGuide
+                    onAddFiles={openFilePicker}
+                    onStartBuildAll={handleStartBuildAll}
+                    building={building}
+                    progressMessage={progressMessage}
+                    onCancelBuild={handleCancelBuild}
+                    wikiCancelling={wikiCancelling}
+                />
+            </>
         );
     }
 
     // 目录页
     if (wikiData) {
         return (
-            <div className="flex flex-col flex-1 overflow-hidden dark:bg-black">
+            <>
+                {filePicker}
+                <div className="flex flex-col flex-1 overflow-hidden dark:bg-black">
                 {/* Delete Wiki button at top - ghost variant with Trash2 icon */}
                 {/* {wikiData.stats.totalPages > 0 && (
                     <div className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 border-b dark:border-slate-800">
@@ -505,14 +551,12 @@ export default function WikiTab(props: IWikiTabProps) {
                         variant="outline"
                         size="sm"
                         className="gap-1.5 h-8"
-                        onClick={()=>{
-                            onToggleWiki?.(false);
-                        }}
+                        onClick={openFilePicker}
+                        disabled={building}
                     >
-                        <CircleOff className="h-4 w-4" />
-                          {t('tab_disable_button')}
+                        <FilePlus className="h-4 w-4" />
+                        {t('tab_add_files', 'Add Files')}
                     </Button>
-                  
                     <div className="flex-1" />
                     <Button
                         variant="destructive"
@@ -535,10 +579,11 @@ export default function WikiTab(props: IWikiTabProps) {
                     </div>
                 )}
             </div>
+            </>
         );
     }
 
-    return null;
+    return filePicker;
 }
 
 // ─── LintSection: collapsible sub-component ────────────────────

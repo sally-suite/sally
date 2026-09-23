@@ -343,5 +343,6 @@
   "common.open_file_failed_desc": "No se puede abrir este archivo con la aplicación predeterminada del sistema.",
   "common.project_settings": "Configuración del proyecto",
   "common.update_project_failed": "Actualización fallida",
-  "common.update_project_failed_desc": "Error al actualizar la configuración del proyecto. Inténtelo de nuevo."
+  "common.update_project_failed_desc": "Error al actualizar la configuración del proyecto. Inténtelo de nuevo.",
+  "common.add_to_chat": "Añadir al chat"
 }

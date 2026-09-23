@@ -16,7 +16,14 @@ const publicPath = isProd ? `` : `http://localhost:3000`;
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
 const ExtConfig = {
-  'sally-chat': ['.desk.tsx', '.desk.ts', '.chat.tsx', '.chat.ts'],
+  'sally-chat': [
+    '.desk.tsx',
+    '.desk.ts',
+    '.enter.ts',
+    '.enter.tsx',
+    '.chat.tsx',
+    '.chat.ts',
+  ],
 };
 
 const ExtArray = ExtConfig[name] || [];
@@ -160,7 +167,8 @@ module.exports = {
         ],
       },
       {
-        test: /\.svg$/,exclude: /node_modules/,
+        test: /\.svg$/,
+        exclude: /node_modules/,
         use: [
           {
             loader: 'svg-sprite-loader',

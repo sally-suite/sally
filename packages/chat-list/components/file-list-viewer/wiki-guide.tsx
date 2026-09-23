@@ -7,21 +7,19 @@
 
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, Sparkles, Play, Zap, CircleOff, Loader2 } from 'lucide-react';
+import { BookOpen, Sparkles, FilePlus, Zap, Loader2 } from 'lucide-react';
 
 interface IWikiGuideProps {
-    selectedCount: number;
-    onStartBuild: () => void;
+    onAddFiles?: () => void;
     onStartBuildAll: () => void;
     building: boolean;
     progressMessage: string;
-    onToggleWiki?: (enabled: boolean) => void;
     onCancelBuild?: () => void;
     wikiCancelling?: boolean;
 }
 
 export default function WikiGuide(props: IWikiGuideProps) {
-    const { selectedCount, onStartBuild, onStartBuildAll, building, progressMessage, onToggleWiki, onCancelBuild, wikiCancelling } = props;
+    const { onAddFiles, onStartBuildAll, building, progressMessage, onCancelBuild, wikiCancelling } = props;
     const { t } = useTranslation(['wiki', 'base']);
 
     return (
@@ -53,12 +51,11 @@ export default function WikiGuide(props: IWikiGuideProps) {
             ) : (
                 <div className="flex flex-col gap-3 w-full max-w-[240px]">
                     <button
-                        onClick={onStartBuild}
-                        disabled={selectedCount === 0}
-                        className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        onClick={onAddFiles}
+                        className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90 transition-colors"
                     >
-                        <Play className="h-4 w-4" />
-                        {t('guide_build_selected', { count: selectedCount })}
+                        <FilePlus className="h-4 w-4" />
+                        {t('tab_add_files', 'Add Files')}
                     </button>
                     <button
                         onClick={onStartBuildAll}
@@ -66,13 +63,6 @@ export default function WikiGuide(props: IWikiGuideProps) {
                     >
                         <Zap className="h-4 w-4" />
                         {t('guide_build_all')}
-                    </button>
-                    <button
-                        onClick={() => onToggleWiki?.(false)}
-                        className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-gray-200 dark:border-slate-800 text-gray-500 dark:text-slate-500 text-sm hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
-                    >
-                        <CircleOff className="h-4 w-4" />
-                        {t('tab_disable_button')}
                     </button>
                 </div>
             )}

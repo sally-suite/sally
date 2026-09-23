@@ -25,6 +25,7 @@ import { historyRoutes } from './history';
 import { wikiRoutes } from './wiki';
 import { skillhubRoutes } from './skillhub';
 import { versionRoutes } from './version';
+import { zoteroRoutes } from './zotero';
 
 export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(authRoutes, { prefix: '/auth' });
@@ -52,6 +53,7 @@ export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(historyRoutes, { prefix: '/history' });
   await fastify.register(wikiRoutes, { prefix: '/wiki' });
   await fastify.register(skillhubRoutes, { prefix: '/skillhub' });
+  await fastify.register(zoteroRoutes, { prefix: '/zotero' });
   await fastify.register(versionRoutes);
 }
 

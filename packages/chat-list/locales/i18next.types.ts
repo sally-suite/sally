@@ -30,6 +30,7 @@ import language from './language/en-US/language.json';
 
 import wiki from './language/en-US/wiki.json';
 import skill from './language/en-US/skill.json';
+import zotero from './language/en-US/zotero.json';
 import admin from './language/en-US/admin.json';
 
 // import { languages } from './i18n'
@@ -63,6 +64,7 @@ const languageModules = {
   language,
   wiki,
   skill,
+  zotero,
   admin
 };
 

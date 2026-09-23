@@ -341,5 +341,6 @@
   "common.open_file_failed_desc": "Impossible d'ouvrir ce fichier avec l'application par défaut du système.",
   "common.project_settings": "Paramètres du projet",
   "common.update_project_failed": "Échec de la mise à jour",
-  "common.update_project_failed_desc": "Échec de la mise à jour des paramètres du projet. Veuillez réessayer."
+  "common.update_project_failed_desc": "Échec de la mise à jour des paramètres du projet. Veuillez réessayer.",
+  "common.add_to_chat": "Ajouter au chat"
 }

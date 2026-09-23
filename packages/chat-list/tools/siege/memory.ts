@@ -6,13 +6,25 @@ const PROFILE_KEY = 'user_personal_profile';
 
 // ── helpers ─────────────────────────────────────────────────────
 
-/** 生成稳定且按时间排序友好的 key，如 note_20260911143025_a3f2 */
-export const genMemoryName = (): string => {
+/** 从标题生成文件名友好的 slug：保留中英文/数字，空格与非法字符替换为下划线 */
+const slugifyTitle = (title: string): string => {
+    const slug = (title || '')
+        .trim()
+        .replace(/[\s/\\:*?"<>|.#]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+        .slice(0, 50);
+    return slug;
+};
+
+/** 生成稳定且按日期排序友好的 key：日期前缀 + 可读标题 + 随机后缀，
+ *  如 "20260510_部署流程-前端项目_a3f2"（桌面端同时作为文件名） */
+export const genMemoryName = (title?: string): string => {
     const d = new Date();
     const pad = (n: number, l = 2) => String(n).padStart(l, '0');
-    const ts = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+    const date = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
     const rand = Math.random().toString(36).slice(2, 6);
-    return `note_${ts}_${rand}`;
+    const slug = slugifyTitle(title) || 'note';
+    return `${date}_${slug}_${rand}`;
 };
 
 /** 从参数中提取 --tags t1,t2 和 --limit n 旗标，返回剩余位置参数 */
@@ -96,13 +108,18 @@ export const handleMemoryCommand = async (action: string, args: string[]): Promi
         if (!content.trim()) return 'Memory content is empty. Usage: memory store "<title>" <content> [--tags t1,t2]';
 
         const now = new Date().toISOString();
-        await saveUserMemory({
-            name: genMemoryName(),
-            title,
-            content,
-            tags: tags && tags.length > 0 ? tags : undefined,
-            createdAt: now
-        });
+        try {
+            await saveUserMemory({
+                name: genMemoryName(title),
+                title,
+                content,
+                tags: tags && tags.length > 0 ? tags : undefined,
+                createdAt: now
+            });
+        } catch (e) {
+            console.error('memory store: failed', e);
+            return `Failed to store memory note "${title}". Please check the connection and try again.`;
+        }
         return `Memory note stored: "${title}"${tags && tags.length ? ` (tags: ${tags.join(', ')})` : ''}. Use \`siege "memory list"\` to review.`;
     }
 
@@ -194,13 +211,18 @@ export const handleMemoryCommand = async (action: string, args: string[]): Promi
         if (!content.trim()) {
             return 'New content is empty. Usage: memory update <id> "<new_title>" <new_content>';
         }
-        await saveUserMemory({
-            ...existing,
-            title,
-            content,
-            tags: tags && tags.length > 0 ? tags : existing.tags,
-            createdAt: existing.createdAt || new Date().toISOString()
-        });
+        try {
+            await saveUserMemory({
+                ...existing,
+                title,
+                content,
+                tags: tags && tags.length > 0 ? tags : existing.tags,
+                createdAt: existing.createdAt || new Date().toISOString()
+            });
+        } catch (e) {
+            console.error('memory update: failed', e);
+            return `Failed to update memory note "${title}". Please check the connection and try again.`;
+        }
         return `Memory note updated: "${title}".`;
     }
 
@@ -227,7 +249,12 @@ export const handleMemoryCommand = async (action: string, args: string[]): Promi
             targetName = found.name;
         }
 
-        await deleteUserMemory(targetName);
+        try {
+            await deleteUserMemory(targetName);
+        } catch (e) {
+            console.error('memory delete: failed', e);
+            return `Failed to delete memory '${targetName}'. Please check the connection and try again.`;
+        }
         return `Memory '${targetName}' successfully deleted.`;
     }
 

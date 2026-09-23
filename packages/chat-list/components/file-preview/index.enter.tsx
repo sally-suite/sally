@@ -7,6 +7,7 @@ import { X } from 'lucide-react';
 import { cn } from "chat-list/lib/utils";
 import { useTheme } from "../theme-provider";
 import { markdownPlugin } from "./markdown-plugin";
+import { htmlPlugin } from "./html-plugin";
 import type { PreviewFile } from "./types";
 
 const PANEL_MIN_WIDTH = 350;
@@ -16,6 +17,8 @@ const STORAGE_KEY = 'sally-attachment-preview-width';
 const plugins = [
     // 自定义 Markdown 插件必须放在 textPlugin 之前，接管 .md/.markdown 的预览
     markdownPlugin(),
+    // 自定义 HTML 插件必须放在 textPlugin 之前，接管 .html/.htm 的预览（sandbox iframe 渲染）
+    htmlPlugin(),
     imagePlugin(),
     textPlugin(),
       pdfPlugin({ workerSrc: '/lib/pdfjs/pdf.worker.mjs' }),

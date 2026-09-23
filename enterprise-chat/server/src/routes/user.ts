@@ -230,7 +230,11 @@ export async function userRoutes(fastify: FastifyInstance) {
       // Fallback: legacy file-based record
       const legacy = await readMemoryFromDir(path.join(MEMORIES_DIR, `${name}.json`));
       if (!legacy) return { code: 0, data: { name, content: '' }, message: 'Memory not found' };
-      return { code: 0, data: legacy, message: '' };
+      return {
+        code: 0,
+        data: { ...legacy, title: legacy.title || (legacy.content ? legacy.content.slice(0, 30) : legacy.name) },
+        message: '',
+      };
     }
 
     const rows = await UserMemory.findAll({

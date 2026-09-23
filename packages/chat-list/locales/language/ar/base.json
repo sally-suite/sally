@@ -341,5 +341,6 @@
   "common.open_file_failed_desc": "تعذر فتح هذا الملف باستخدام التطبيق الافتراضي للنظام.",
   "common.project_settings": "إعدادات المشروع",
   "common.update_project_failed": "فشل التحديث",
-  "common.update_project_failed_desc": "فشل تحديث إعدادات المشروع. يرجى المحاولة مرة أخرى."
+  "common.update_project_failed_desc": "فشل تحديث إعدادات المشروع. يرجى المحاولة مرة أخرى.",
+  "common.add_to_chat": "أضف إلى الدردشة"
 }

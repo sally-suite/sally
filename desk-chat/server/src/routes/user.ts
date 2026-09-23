@@ -16,6 +16,8 @@ const SKILLS_DIR = path.join(os.homedir(), '.Sally', 'skills');
 interface MemoryInfo {
   name: string;
   content: string;
+  title?: string;
+  tags?: string[];
   createdAt?: string;
   updatedAt?: string;
 }
@@ -29,6 +31,8 @@ async function readMemoryFromDir(memoryFilePath: string): Promise<MemoryInfo | n
     return {
       name: data.name,
       content: data.content,
+      title: data.title || (data.content ? data.content.slice(0, 30) : data.name),
+      tags: data.tags || undefined,
       createdAt: data.createdAt || stat.birthtime.toISOString(),
       updatedAt: data.updatedAt || stat.mtime.toISOString(),
     };
@@ -141,7 +145,7 @@ export async function userRoutes(fastify: FastifyInstance) {
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized: Missing email' });
     }
-    const { name, content } = request.body as any;
+    const { name, content, title, tags } = request.body as any;
     if (!name) return reply.code(400).send({ code: 400, data: null, message: 'Missing memory name' });
     if (!content) return reply.code(400).send({ code: 400, data: null, message: 'Missing memory content' });
     if (name.includes('/') || name.includes('\\') || name === '..' || name === '.') {
@@ -161,6 +165,8 @@ export async function userRoutes(fastify: FastifyInstance) {
     const memory = {
       name,
       content,
+      title: title !== undefined ? title : existingMemory?.title || content.slice(0, 30),
+      tags: tags !== undefined ? tags : existingMemory?.tags,
       createdAt: existingMemory?.createdAt || now,
       updatedAt: now,
     };

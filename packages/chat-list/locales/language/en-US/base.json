@@ -404,5 +404,6 @@
   "email.card.underline": "Underline",
   "email.card.send_success": "Email sent successfully!",
   "email.card.send_failed": "Failed to send email",
-  "email.card.platform_not_available": "sendEmail is not available on this platform"
+  "email.card.platform_not_available": "sendEmail is not available on this platform",
+  "common.add_to_chat": "Add to chat"
 }
