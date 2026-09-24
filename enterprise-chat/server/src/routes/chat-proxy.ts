@@ -226,8 +226,11 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
         model,
         provider,
         request: messages,
-        // Full assistant message incl. tool_calls / reasoning_content.
-        response: result?.choices?.[0]?.message ?? null,
+        // Full assistant message incl. tool_calls / reasoning_content / finish_reason.
+        response: {
+          ...result?.choices?.[0]?.message,
+          finish_reason: result?.choices?.[0]?.finish_reason,
+        },
         promptTokens: usage?.prompt_tokens,
         completionTokens: usage?.completion_tokens,
         totalTokens: usage?.total_tokens,

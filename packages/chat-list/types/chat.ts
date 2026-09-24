@@ -78,6 +78,8 @@ export interface IChatBody {
   tool_choice?: IToolChoice;
   response_format?: { type: 'json_object' };
   enable_thinking?: boolean;
+  /** finish_reason === 'length' 时是否自动续传剩余内容（默认开启，仅纯文本，最多 2 次） */
+  auto_continue_on_length?: boolean;
   reasoning_effort?: string;
   // Session grouping key sent to /chat_proxy: conversationId for chat, a
   // fresh uuid per one-shot operation. Recorded in server session_llm_calls.

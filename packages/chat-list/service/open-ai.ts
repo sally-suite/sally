@@ -236,6 +236,11 @@ export const chatStream = async (body: any, callback: any, retry?: RetryConfig) 
                     if (toolCalls != undefined) {
                         res.tool_calls = mergeToolCalls(res.tool_calls, toolCalls);
                     }
+
+                    // 捕获结束原因：length=截断(触发上层自动续传) / tool_calls / stop
+                    if (choice.finish_reason !== undefined && choice.finish_reason !== null) {
+                        res.finish_reason = choice.finish_reason;
+                    }
                 } else if (data.error) {
                     fail(data.error.message);
                     throw new Error(JSON.stringify(data.error, null, 2));

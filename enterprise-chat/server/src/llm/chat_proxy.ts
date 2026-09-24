@@ -170,6 +170,9 @@ export async function chatStreamProxy(
         const stream = new ReadableStream({
             async start(controller) {
                 let useage;
+                // 记录最后一次非空的 finish_reason（length=截断 / tool_calls / stop），
+                // 随 outputMessage 落库到 session_llm_calls，便于诊断截断问题
+                let lastFinishReason: string | undefined;
                 for await (const event of events) {
                     // console.log(event.usage)
                     // console.log(event)
@@ -191,6 +194,9 @@ export async function chatStreamProxy(
                                 if (tc.function?.name) toolCallMap[idx].function.name = tc.function.name;
                                 if (tc.function?.arguments) toolCallMap[idx].function.arguments += tc.function.arguments;
                             }
+                        }
+                        if (choice.finish_reason) {
+                            lastFinishReason = choice.finish_reason;
                         }
                         choices.push({
                             index: choice.index,
@@ -233,6 +239,7 @@ export async function chatStreamProxy(
                             role: 'assistant',
                             content: outputContent || '',
                             ...(toolCalls ? { tool_calls: toolCalls } : {}),
+                            ...(lastFinishReason ? { finish_reason: lastFinishReason } : {}),
                         });
                     } catch (err) {
                         console.error('Usage onComplete error:', err);
