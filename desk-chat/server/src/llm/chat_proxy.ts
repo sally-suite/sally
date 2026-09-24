@@ -111,21 +111,62 @@ export function calculateTokens(request: IChatRequest): {
     };
 }
 
-export async function chatStreamProxy({ messages, model, ...rest }: IChatRequest, openai: OpenAI, requestOptions?: { headers?: Record<string, string> }) {
+/**
+ * Local usage estimation fallback (used when the upstream does not report
+ * usage). Input tokens cover messages + tools + response_format; output
+ * tokens cover the accumulated text and merged tool-call arguments.
+ */
+function estimateUsage(request: IChatRequest, outputContent: string, toolCalls?: any): TokenCount | null {
     try {
-        // console.log(messages, model, rest)
-        // const openai = client;
-        // 计算输入token
-        // const tokenCounter = calculateTokens({ messages, model, ...rest });
+        const counter = calculateTokens(request);
+        const outputForCount = toolCalls?.length
+            ? `${outputContent || ''}${JSON.stringify(toolCalls)}`
+            : outputContent || '';
+        return counter.calculateOutput(outputForCount);
+    } catch {
+        // encodingForModel can fail for unexpected inputs — never break the stream.
+        return null;
+    }
+}
+
+export async function chatStreamProxy(
+  { messages, model, ...rest }: IChatRequest,
+  openai: OpenAI,
+  requestOptions?: { headers?: Record<string, string> },
+  onComplete?: (usage: any, latencyMs: number, outputMessage: any) => void,
+  onError?: (err: Error) => void
+) {
+    try {
+        const startedAt = Date.now();
         let outputContent = '';
-        const events = await openai.chat.completions.create({
+        // Accumulate tool-call deltas (merged by index) so the recorded
+        // assistant message keeps the full tool_calls payload.
+        const toolCallMap: Record<number, any> = [];
+        // Ask the upstream to include usage in the final streamed chunk.
+        // Some OpenAI-compatible gateways reject the unknown `stream_options`
+        // parameter — retry once without it in that case.
+        const createParams = {
             model,
             messages,
             ...rest,
             stream: true,
-        } as any, {
-            headers: requestOptions?.headers,
-        }) as any;
+            stream_options: { include_usage: true },
+        } as any;
+        let events: any;
+        try {
+            events = await openai.chat.completions.create(createParams, {
+                headers: requestOptions?.headers,
+            }) as any;
+        } catch (err: any) {
+            if (createParams.stream_options && /stream_options|include_usage|unknown (parameter|field)|unrecognized/i.test(err?.message || '')) {
+                delete createParams.stream_options;
+                events = await openai.chat.completions.create(createParams, {
+                    headers: requestOptions?.headers,
+                }) as any;
+            } else {
+                throw err;
+            }
+        }
 
         const textEncoder = new TextEncoder();
 
@@ -141,6 +182,18 @@ export async function chatStreamProxy({ messages, model, ...rest }: IChatRequest
                         // 累积输出内容以计算token
                         if (choice.delta?.content) {
                             outputContent += choice.delta.content;
+                        }
+                        if (Array.isArray(choice.delta?.tool_calls)) {
+                            for (const tc of choice.delta.tool_calls) {
+                                const idx = tc.index ?? 0;
+                                if (!toolCallMap[idx]) {
+                                    toolCallMap[idx] = { id: tc.id || '', type: tc.type || 'function', function: { name: '', arguments: '' } };
+                                }
+                                if (tc.id) toolCallMap[idx].id = tc.id;
+                                if (tc.type) toolCallMap[idx].type = tc.type;
+                                if (tc.function?.name) toolCallMap[idx].function.name = tc.function.name;
+                                if (tc.function?.arguments) toolCallMap[idx].function.arguments += tc.function.arguments;
+                            }
                         }
                         choices.push({
                             index: choice.index,
@@ -161,6 +214,34 @@ export async function chatStreamProxy({ messages, model, ...rest }: IChatRequest
                     controller.enqueue(textEncoder.encode(`\n`));
                 }
 
+                if (onComplete) {
+                    try {
+                        const toolCalls = Object.keys(toolCallMap).length ? toolCallMap : undefined;
+                        let usage = useage;
+                        // Fallback: some providers never return usage even with
+                        // include_usage — estimate locally with tiktoken so the
+                        // usage stats are not stuck at 0.
+                        if (!usage?.total_tokens) {
+                            const estimated = estimateUsage({ messages, model, ...rest }, outputContent, toolCalls);
+                            if (estimated) {
+                                usage = {
+                                    prompt_tokens: estimated.inputTokens,
+                                    completion_tokens: estimated.outputTokens,
+                                    total_tokens: estimated.totalTokens,
+                                    estimated: true,
+                                };
+                            }
+                        }
+                        onComplete(usage, Date.now() - startedAt, {
+                            role: 'assistant',
+                            content: outputContent || '',
+                            ...(toolCalls ? { tool_calls: toolCalls } : {}),
+                        });
+                    } catch (err) {
+                        console.error('Usage onComplete error:', err);
+                    }
+                }
+
                 controller.enqueue(textEncoder.encode(`\n`));
                 const done = textEncoder.encode(`[DONE]`);
                 controller.enqueue(done);
@@ -172,6 +253,12 @@ export async function chatStreamProxy({ messages, model, ...rest }: IChatRequest
         return new Response(stream);
     } catch (e) {
         console.error(e);
+        // 上游调用失败（401 apiKey 无效、404 模型不存在等）。SDK 抛出的
+        // 异常在这里被吞掉并转成一条内容为错误文本的普通 SSE 流（HTTP 200），
+        // 全局 onResponse Hook 收集不到，必须通过 onError 回调显式上报。
+        if (onError) {
+            try { onError(e instanceof Error ? e : new Error(String(e))); } catch { /* ignore */ }
+        }
         const textEncoder = new TextEncoder();
         const stream = new ReadableStream({
             async start(controller) {
@@ -242,8 +329,10 @@ function mergeToolCalls(toToolCalls, fromToolCalls) {
             const toToolCall = toToolCalls[matchingIndex];
 
             // 合并 function 对象的属性，例如 arguments 和 name
+            // 防护：vLLM 等实现的首个 delta 只有 id/name、没有 arguments 字段，
+            // 直接 += 会拼出 "undefined{...}" 前缀，导致 JSON.parse 失败。
             Object.keys(fromToolCall.function).forEach(key => {
-                toToolCall.function[key] += fromToolCall.function[key];
+                toToolCall.function[key] = (toToolCall.function[key] ?? '') + fromToolCall.function[key];
             });
 
             // 如果 fromToolCall 中有其他属性，也合并到 toToolCall 中

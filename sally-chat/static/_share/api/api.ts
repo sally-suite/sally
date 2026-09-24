@@ -130,6 +130,7 @@ const api = {
   wikiExport: 'POST /wiki/export',
   wikiSearch: 'POST /wiki/search',
   wikiRelated: 'POST /wiki/related',
+  wikiGraph: 'POST /wiki/graph',
   wikiAddNote: 'POST /wiki/add-note',
   wikiProcessedFiles: 'POST /wiki/processed-files',
   wikiResolveLink: 'POST /wiki/resolve-link',

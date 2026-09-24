@@ -6,9 +6,9 @@ import matter from 'gray-matter';
 import UserSkill from '../models/user_skills';
 import { iniDatabase } from '../service/database';
 import { getAccessKey } from '../service/access';
-import { verifyLicense } from '../utils/license';
+import { verifyLicense, getLicenseVersion } from '../utils/license';
 import { SYSTEM_ACTIVATION_KEY } from '../plugins/auth';
-import { hasToken, getToken, proxyToSally, saveUserState, getCachedUserState } from '../service/online-auth';
+import { hasToken, getToken, proxyToSally, saveUserState, getCachedUserState, isUserStateExpired, clearToken } from '../service/online-auth';
 
 const MEMORIES_DIR = path.join(os.homedir(), '.Sally', 'memories');
 const SKILLS_DIR = path.join(os.homedir(), '.Sally', 'skills');
@@ -56,21 +56,35 @@ export async function userRoutes(fastify: FastifyInstance) {
           headers['email'] = cachedState.email;
         }
         const result = await proxyToSally('/api/user/check_state', { headers });
-        if (result.code === 0 && result.data) {
+        if (result.code === 0 && result.data && !isUserStateExpired(result.data)) {
           // Add activationType marker
           const data = { ...result.data, activationType: 'online' };
           await saveUserState(data);
           return { code: 0, data };
         }
+        // Online server rejected the key or reported it expired → clear local
+        // credentials so the user is forced to re-activate.
+        await clearToken();
       } catch {
-        // Fall through to offline check if online fails
+        // Online check failed (network or auth error). If the locally cached
+        // state is already past its expiry, treat the license as expired and
+        // clear local credentials instead of serving stale "paid" state.
+        const cachedState = await getCachedUserState();
+        if (isUserStateExpired(cachedState)) {
+          await clearToken();
+        } else {
+          // Fall through to cached / offline check if online fails
+        }
       }
     }
 
-    // Check cached user state as fallback (with activationType preserved)
+    // Check cached user state as fallback (never serve an expired state)
     const cachedState = await getCachedUserState();
-    if (cachedState) {
+    if (cachedState && !isUserStateExpired(cachedState)) {
       return { code: 0, data: cachedState, cached: true };
+    }
+    if (cachedState && isUserStateExpired(cachedState)) {
+      await clearToken();
     }
 
     // Fallback to offline RSA verification
@@ -90,10 +104,12 @@ export async function userRoutes(fastify: FastifyInstance) {
         type: 1,
         state: 'paid',
         email: result.data.user,
-        version: 'forever',
+        version: getLicenseVersion(result.data),
         interval: 'day',
         points: 999999,
-        exp: Date.now() + 999999999,
+        // Use the real license expiry (ms). Never fake `exp` — the client
+        // treats an `exp` in the past as an expired license.
+        exp: result.expiry,
         key: token,
         activationType: 'offline',
       };

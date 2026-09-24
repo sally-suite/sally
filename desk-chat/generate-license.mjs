@@ -17,6 +17,11 @@ const { values, positionals } = parseArgs({
       short: 'e',
       default: '2025-12-31',
     },
+    version: {
+      type: 'string',
+      short: 'v',
+      default: 'pro',
+    },
     help: {
       type: 'boolean',
       short: 'h',
@@ -73,6 +78,13 @@ try {
 
   const expiry = validateDate(values.expire);
 
+  // 订阅版本: trial / starter / lite / flex / pro 等，写入秘钥以便客户端展示真实版本
+  const KNOWN_VERSIONS = ['trial', 'starter', 'lite', 'flex', 'pro'];
+  const version = String(values.version || 'pro').trim().toLowerCase();
+  if (!KNOWN_VERSIONS.includes(version)) {
+    console.warn(`警告: 版本 "${version}" 不在已知列表 [${KNOWN_VERSIONS.join(', ')}] 中，仍将写入秘钥`);
+  }
+
   // 检查私钥文件是否存在
   if (!fs.existsSync('./private.pem')) {
     throw new Error('私钥文件 private.pem 不存在，请确保文件位于当前目录');
@@ -84,6 +96,7 @@ try {
   const licenseData = {
     user: user,
     expiry: expiry,
+    version: version,
     features: ['pro'],
     generated: new Date().toISOString(), // 添加生成时间
   };
@@ -93,6 +106,7 @@ try {
   console.log('生成许可证信息:');
   console.log(`用户: ${user}`);
   console.log(`过期日期: ${expiry}`);
+  console.log(`版本: ${version}`);
   console.log(`生成时间: ${licenseData.generated}`);
   console.log('---');
 

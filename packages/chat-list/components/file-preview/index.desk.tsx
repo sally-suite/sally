@@ -8,6 +8,7 @@ import { cn } from "chat-list/lib/utils";
 import { useTheme } from "../theme-provider";
 import { markdownPlugin } from "./markdown-plugin";
 import { htmlPlugin } from "./html-plugin";
+import WikiGraphPreview from "./wiki-graph-preview";
 import type { PreviewFile } from "./types";
 
 const PANEL_MIN_WIDTH = 350;
@@ -136,7 +137,7 @@ const bytesToUtf8 = (bytes: Uint8Array) => {
     return new TextDecoder().decode(bytes);
 };
 
-export function AttachmentPreview({ file, onClose }: { file: File | PreviewFile; onClose?: () => void }) {
+export function AttachmentPreview({ file, onClose, onPreviewFile }: { file: File | PreviewFile; onClose?: () => void; onPreviewFile?: (path: string) => void }) {
     const { setTheme, theme } = useTheme()
     const [normalizedFile, setNormalizedFile] = useState<File | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -177,6 +178,10 @@ export function AttachmentPreview({ file, onClose }: { file: File | PreviewFile;
         let cancelled = false;
         setNormalizedFile(null);
         setError(null);
+        // Wiki 知识图谱虚拟预览：不需要真实文件内容，跳过 normalize
+        if ((file as PreviewFile)?.name?.endsWith('.wikigraph')) {
+            return;
+        }
         normalizeBinaryFile(file as File)
             .then((result) => {
                 if (!cancelled) {
@@ -194,7 +199,14 @@ export function AttachmentPreview({ file, onClose }: { file: File | PreviewFile;
         };
     }, [file]);
 
+    const isWikiGraph = (file as PreviewFile)?.name?.endsWith('.wikigraph');
+
     const inner = useMemo(() => {
+        // Wiki 知识图谱虚拟预览（.wikigraph）：不走文件管线，直接渲染图谱组件
+        if (isWikiGraph) {
+            return <WikiGraphPreview file={file as PreviewFile} onSelectPage={onPreviewFile} />;
+        }
+
         if (error) {
             return (
                 <div className="flex items-center justify-center h-full text-sm text-red-400 px-4 text-center">
@@ -223,7 +235,7 @@ export function AttachmentPreview({ file, onClose }: { file: File | PreviewFile;
                 plugins={plugins}
             />
         );
-    }, [error, normalizedFile, theme]);
+    }, [error, normalizedFile, theme, file, onPreviewFile]);
 
     return (
         <div

@@ -55,6 +55,23 @@ export interface LintReportData {
     summary: string;
 }
 
+export interface WikiGraphNode {
+    path: string;
+    title: string;
+    type: 'entities' | 'concepts' | 'synthesis' | 'root';
+    degree: number;
+}
+
+export interface WikiGraphEdge {
+    source: string;
+    target: string;
+}
+
+export interface WikiGraphData {
+    nodes: WikiGraphNode[];
+    edges: WikiGraphEdge[];
+}
+
 // ═══════════════════════════════════════════════════════════════
 //  API 方法
 // ═══════════════════════════════════════════════════════════════
@@ -117,6 +134,13 @@ export async function wikiSynthesis(
 export async function wikiExport(projectId: number): Promise<string> {
     const res = await api.wikiExport({ projectId });
     return res?.content || '';
+}
+
+/**
+ * 获取整个 Wiki 的知识图谱数据（节点 = 页面，边 = [[link]] 引用）
+ */
+export async function wikiGraph(projectId: number): Promise<WikiGraphData> {
+    return await api.wikiGraph({ projectId });
 }
 
 /**

@@ -1,6 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { IChatRequest } from '../types/chat';
-import { chatProxy, chatStreamProxy } from '../llm/chat_proxy';
+import { chatProxy, chatStreamProxy, calculateTokens } from '../llm/chat_proxy';
+import { recordUsage } from '../service/usage';
 import { getModelConfig } from '../service/model';
 import { getOpenaiInstance } from '../service/openai';
 import { buildModelOptions } from '../llm/model-config';
@@ -123,23 +124,102 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
     // 例如 opencode-go: sessionId -> x-opencode-session
     const passthroughHeaders = buildPassthroughHeaders(provider, { sessionId, ...rest });
 
+    // usage 记录的用户标识：优先取在线激活账号的 email
+    const userState = await getCachedUserState();
+    const usageEmail = userState?.email || '';
+
     // tools can not be empty array []
     if (stream) {
       // chatStreamProxy returns a Web API Response with a ReadableStream
       const webResponse = await chatStreamProxy(
         { messages, model, tools, response_format, ...modelOptions } as IChatRequest,
         openaiInstance,
-        { headers: passthroughHeaders }
+        { headers: passthroughHeaders },
+        // 流结束回调：记录 token 用量（usage 由上游返回，缺失时 chat_proxy 内部本地估算）
+        (usage, latencyMs) => {
+          recordUsage({
+            email: usageEmail,
+            provider,
+            model,
+            agent,
+            promptTokens: usage?.prompt_tokens,
+            completionTokens: usage?.completion_tokens,
+            totalTokens: usage?.total_tokens,
+            latencyMs,
+            stream: true,
+          });
+        },
+        // 上游流式调用失败（401/404/5xx 等）：chatStreamProxy 会把异常转成
+        // 普通 SSE 流返回（HTTP 200），这里记录为 error 状态的 usage。
+        () => {
+          recordUsage({
+            email: usageEmail,
+            provider,
+            model,
+            agent,
+            stream: true,
+            status: 'error',
+          });
+        }
       );
 
       return forwardStream(webResponse, reply, request);
     }
 
+    const startTime = Date.now();
     const result = await chatProxy(
       { messages, model, tools, response_format, ...modelOptions } as IChatRequest,
       openaiInstance,
       { headers: passthroughHeaders }
     );
+
+    // Record token usage (skip when the upstream returned an error envelope).
+    if (!result?.error?.message) {
+      // Fallback: some gateways strip the usage field from non-stream
+      // responses — estimate locally so usage stats are not 0.
+      const usage = result?.usage?.total_tokens
+        ? result.usage
+        : (() => {
+            try {
+              const est = calculateTokens(
+                { messages, model, tools, response_format, ...modelOptions } as IChatRequest
+              ).calculateOutput(
+                result?.choices?.[0]?.message?.tool_calls
+                  ? `${result?.choices?.[0]?.message?.content || ''}${JSON.stringify(result.choices[0].message.tool_calls)}`
+                  : result?.choices?.[0]?.message?.content || ''
+              );
+              return {
+                prompt_tokens: est.inputTokens,
+                completion_tokens: est.outputTokens,
+                total_tokens: est.totalTokens,
+                estimated: true,
+              };
+            } catch {
+              return result?.usage;
+            }
+          })();
+      recordUsage({
+        email: usageEmail,
+        provider,
+        model,
+        agent,
+        promptTokens: usage?.prompt_tokens,
+        completionTokens: usage?.completion_tokens,
+        totalTokens: usage?.total_tokens,
+        latencyMs: Date.now() - startTime,
+        stream: false,
+      });
+    } else {
+      recordUsage({
+        email: usageEmail,
+        provider,
+        model,
+        agent,
+        latencyMs: Date.now() - startTime,
+        stream: false,
+        status: 'error',
+      });
+    }
 
     return result;
   });

@@ -4,6 +4,7 @@ import { cn } from 'chat-list/lib/utils';
 import type { PreviewFile, FilePreviewPanelProps, FilePreviewRenderer } from './types';
 import MarkdownRenderer, { MarkdownTitleBar } from './renderers/markdown-renderer';
 import RawContentRenderer from './renderers/raw-content-renderer';
+import WikiGraphPreview from './wiki-graph-preview';
 import CodeRenderer from './renderers/code-renderer';
 import PdfRenderer from './renderers/pdf-renderer';
 import ImageRenderer from './renderers/image-renderer';
@@ -19,6 +20,11 @@ const STORAGE_KEY = 'sally-file-preview-width';
  * 未来新增文件类型只需在这里添加注册项 + 对应的渲染器组件
  */
 const renderers: FilePreviewRenderer[] = [
+    // Wiki 知识图谱虚拟预览（虚拟文件 knowledge-graph.wikigraph，不走文件读取）
+    {
+        extensions: ['.wikigraph'],
+        component: WikiGraphPreview as unknown as React.ComponentType<{ file: PreviewFile; isEditing?: boolean }>,
+    },
     // .md / .markdown 使用 Markdown 渲染器（支持编辑/预览切换）
     {
         extensions: ['.md', '.markdown'],

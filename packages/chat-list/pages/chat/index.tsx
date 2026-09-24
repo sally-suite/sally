@@ -204,6 +204,16 @@ const App = () => {
     }, []);
 
     const loadPreviewFile = useCallback(async (path: string) => {
+        // Wiki 知识图谱虚拟预览：不对应真实文件，直接设置虚拟预览项
+        if (path.split('?')[0].endsWith('.wikigraph')) {
+            revokePreviewBlobUrl();
+            setPreviewFile({
+                name: 'knowledge-graph.wikigraph',
+                path,
+                content: '',
+            });
+            return;
+        }
         const service = getProjectFileService();
         if (!service) return;
         // Update data context for file preview: remove old file context first, then add new one
@@ -638,10 +648,11 @@ const App = () => {
                 <FilePreview
                     file={previewFile}
                     onClose={handleClosePreview}
+                    onPreviewFile={handlePreviewFile}
                 />
             )}
 
-            <div className="flex-1 flex h-full flex-row justify-center overflow-auto relative dark:bg-black">
+            <div className="flex-1 flex h-full flex-row justify-center overflow-auto relative dark:bg-black min-w-80">
                 {/* Drag region for frameless window - pointer-events: none allows clicks through to underlying elements */}
                 <div
                     className="absolute top-0 left-0 right-0 z-50 pointer-events-none"

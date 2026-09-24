@@ -122,6 +122,11 @@ export default function WikiTab(props: IWikiTabProps) {
         onPreviewFile?.(`wiki/${pagePath}`);
     }, [onPreviewFile]);
 
+    // 打开知识图谱 — 虚拟预览文件，由 FilePreview 特判渲染为图谱
+    const handleOpenGraph = useCallback(() => {
+        onPreviewFile?.('__graph__/knowledge-graph.wikigraph');
+    }, [onPreviewFile]);
+
     const stopPolling = useCallback(() => {
         if (wikiPollTimerRef.current !== null) {
             window.clearInterval(wikiPollTimerRef.current);
@@ -496,6 +501,7 @@ export default function WikiTab(props: IWikiTabProps) {
                     data={wikiData}
                     onSelectPage={handleSelectPage}
                     currentPage={currentPage}
+                    onOpenGraph={handleOpenGraph}
                 />
 
                 {/* Bottom toolbar */}

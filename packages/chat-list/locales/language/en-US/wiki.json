@@ -54,5 +54,10 @@
   "picker_search_placeholder": "Search files...",
   "picker_no_files": "No files found",
   "picker_indexed": "Indexed",
-  "picker_add_button": "Add Files"
+  "picker_add_button": "Add Files",
+  "graph_title": "Knowledge Graph",
+  "graph_empty": "No wiki pages yet. Build the wiki first.",
+  "graph_load_failed": "Failed to load graph",
+  "graph_links": "links",
+  "graph_hint": "Hover to explore · Double-click to open"
 }

@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { iniDatabase } from '../service/database';
 import { getAccessKey } from '../service/access';
-import { verifyLicense } from '../utils/license';
+import { verifyLicense, getLicenseVersion } from '../utils/license';
 import { SYSTEM_ACTIVATION_KEY } from '../plugins/auth';
 import Models from '../models/user_models';
 import Providers from '../models/user_providers';
@@ -25,7 +25,7 @@ export async function adminRoutes(fastify: FastifyInstance) {
           type: 1,
           state: 'paid',
           email: 'anonym@desk.chat',
-          version: 'forever',
+          version: getLicenseVersion(result.data),
           interval: 'day',
           points: 999999,
           exp: Date.now() + 999999999,

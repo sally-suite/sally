@@ -1,8 +1,8 @@
 import { FastifyInstance, FastifyRequest } from 'fastify';
 import { insertAccessKey } from '../service/access';
 import { iniDatabase } from '../service/database';
-import { verifyLicense } from '../utils/license';
-import { saveToken, hasToken, proxyToSally, clearToken } from '../service/online-auth';
+import { verifyLicense, getLicenseVersion } from '../utils/license';
+import { saveToken, hasToken, proxyToSally, clearToken, isUserStateExpired } from '../service/online-auth';
 
 // System-wide activation — stored under a fixed key, not per-user
 const SYSTEM_ACTIVATION_KEY = '__system_activation__';
@@ -30,7 +30,7 @@ export async function authRoutes(fastify: FastifyInstance) {
 
       const licenseData = result.data || {};
       const user = licenseData.user || 'unknown';
-      const version = licenseData.features?.includes('pro') ? 'pro' : 'basic';
+      const version = getLicenseVersion(licenseData);
 
       return reply.code(200).send({
         code: 0,
@@ -114,7 +114,7 @@ export async function authRoutes(fastify: FastifyInstance) {
     if (onlineToken) {
       try {
         const result = await proxyToSally('/api/user/check_state');
-        if (result.code === 0 && result.data) {
+        if (result.code === 0 && result.data && !isUserStateExpired(result.data)) {
           return {
             code: 0,
             data: {
@@ -127,6 +127,9 @@ export async function authRoutes(fastify: FastifyInstance) {
             message: '',
           };
         }
+        // Rejected or expired online license → clear local credentials and
+        // fall through (status will report not activated).
+        await clearToken();
       } catch {
         // Fall through to offline check if online fails
       }
@@ -152,7 +155,7 @@ export async function authRoutes(fastify: FastifyInstance) {
         data: {
           activated: true,
           licensedTo: licenseData.user || 'unknown',
-          version: licenseData.features?.includes('pro') ? 'pro' : 'basic',
+          version: getLicenseVersion(licenseData),
           expiry: licenseData.expiry,
           type: 'offline',
         },

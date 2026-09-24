@@ -1,12 +1,12 @@
 import React, { useContext, useEffect, useState } from 'react';
 import Tooltip from '../tooltip';
-import { Loader2, KeyRound, X, Globe, CreditCard } from 'lucide-react';
+import { Loader2, X, Globe } from 'lucide-react';
 import { Input } from 'chat-list/components/ui/input';
 import { getToken } from 'chat-list/local/local';
 import { openUrl } from 'chat-list/utils/common';
 import { UserContext } from 'chat-list/store/userContext';
 import { useTranslation } from 'react-i18next';
-import Button from '../button';
+import {Button} from 'chat-list/components/ui/button';
 import LanguageSwitch from '../language-switch';
 import VersionPopupCard from 'chat-list/components/version-card';
 import {
@@ -118,6 +118,11 @@ export default function LicenseSetting() {
         const versionMap: Record<string, string> = {
             trial: '体验版',
             starter: '标准版',
+            lite: '轻量版',
+            flex: '灵活版',
+            pro: '专业版',
+            basic: '基础版',
+            forever: '永久版',
         };
         return versionMap[version.toLowerCase()] || version.toUpperCase();
     };
@@ -156,9 +161,9 @@ export default function LicenseSetting() {
 
             <Dialog open={open} onOpenChange={(open) => { if (!open) setOpen(false); }}>
                 <DialogContent className="sm:max-w-[440px] p-0 gap-0 overflow-hidden dark:bg-black dark:border-slate-800" hideHeaderClose>
-                    {/* Header with language switch */}
-                    <div className="relative flex items-center justify-center px-6 py-5 border-b border-gray-100 dark:border-slate-800">
-                        <div className="absolute right-4 top-4 flex items-center">
+                    {/* Header: title + language switch, compact single row */}
+                    <div className="relative flex items-center justify-center px-6 py-3 border-b border-gray-100 dark:border-slate-800">
+                        <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center">
                             <span className="text-xs text-gray-400 dark:text-slate-500">{t('common.change_language')}</span>
                             <LanguageSwitch />
                             <button
@@ -170,15 +175,12 @@ export default function LicenseSetting() {
                             </button>
                         </div>
                         <div className="flex flex-col items-center gap-2">
-                            <div className="flex items-center justify-center w-12 h-12 rounded-full bg-primary/10">
-                                {activationMode === 'auto' ? (
-                                    <Globe className="w-6 h-6 text-primary" />
-                                ) : (
-                                    <KeyRound className="w-6 h-6 text-primary" />
-                                )}
-                            </div>
-                            <DialogTitle className="text-lg font-semibold text-gray-900 dark:text-slate-100">
-                                {t('license.activate')}
+                            <DialogTitle className="text-base font-semibold text-gray-900 dark:text-slate-100">
+                                {user?.expired
+                                    ? (isZh ? '您的许可已过期' : 'Your License Has Expired')
+                                    : activationMode === 'auto'
+                                        ? (isZh ? '激活 Sally AI 云端模型' : 'Activate Sally AI Cloud Models')
+                                        : (isZh ? '离线激活' : 'Offline Activation')}
                             </DialogTitle>
                         </div>
                     </div>
@@ -210,7 +212,7 @@ export default function LicenseSetting() {
                     </div>
 
                     {/* Body */}
-                    <div className="px-6 py-5 space-y-4">
+                    <div className="px-6 py-4 space-y-3">
                         {loading && (
                             <div className='flex flex-row justify-center py-8 dark:text-slate-300'>
                                 <Loader2 className="animate-spin" width={24} height={24} />
@@ -219,18 +221,56 @@ export default function LicenseSetting() {
 
                         {!loading && (
                             <>
-                                <div className="text-center space-y-2">
-                                <p className="text-base font-medium text-gray-800 dark:text-slate-200">
-                                    {activationMode === 'auto'
-                                        ? (isZh ? '输入在线许可秘钥' : 'Enter your online license key')
-                                        : (isZh ? '联系客服获取许可秘钥' : 'Contact support for license key')}
-                                </p>
-                                <DialogDescription className="text-sm text-gray-500 dark:text-slate-400">
-                                    {activationMode === 'auto'
-                                        ? (isZh ? '在线激活后即可使用 Sally AI 云端模型，无需配置 API Key' : 'Activate online to use Sally AI cloud models, no API key required')
-                                        : (isZh ? '离线许可秘钥需要通过邮箱、微信或 WhatsApp 私信获取，请联系我们的客服' : 'Offline license keys are obtained via email, WeChat or WhatsApp. Please contact our support team')}
+                                <DialogDescription className="text-sm text-gray-500 dark:text-slate-400 text-center">
+                                    {user?.expired
+                                        ? (isZh ? '您的许可秘钥已过期，请前往官网获取新秘钥后重新激活' : 'Your license key has expired. Please get a new key from our website and re-activate.')
+                                        : activationMode === 'auto'
+                                            ? (isZh ? '激活后即可使用 Sally AI 云端模型，无需配置 API Key' : 'Activate to use Sally AI cloud models, no API key required')
+                                            : (isZh ? '使用离线秘钥激活，秘钥需在官网个人后台获取' : 'Activate with an offline license key, obtained from your account console on our website')}
                                 </DialogDescription>
+
+                                {/* Steps guide */}
+                                <div className="rounded-lg bg-gray-50 dark:bg-slate-900 border border-gray-100 dark:border-slate-800 px-4 py-3 space-y-2">
+                                    <p className="text-xs font-medium text-gray-700 dark:text-slate-300">
+                                        {isZh ? '获取秘钥只需三步：' : 'Get your license key in 3 steps:'}
+                                    </p>
+                                    <ol className="text-xs text-gray-500 dark:text-slate-400 space-y-1 list-none">
+                                        <li>
+                                            <span className="font-medium text-gray-700 dark:text-slate-300">1.</span>{' '}
+                                            {isZh ? '点击下方按钮，前往官网注册/登录' : 'Click the button below to sign up / log in on our website'}
+                                        </li>
+                                        <li>
+                                            <span className="font-medium text-gray-700 dark:text-slate-300">2.</span>{' '}
+                                            {activationMode === 'auto'
+                                                ? (isZh ? '在个人后台「秘钥管理」中复制**上方**的在线激活秘钥' : 'Copy the online license key (the top one) from the console')
+                                                : (isZh ? '在个人后台「秘钥管理」中复制**下方**的离线激活秘钥' : 'Copy the offline license key (the bottom one) from the console')}
+                                        </li>
+                                        <li>
+                                            <span className="font-medium text-gray-700 dark:text-slate-300">3.</span>{' '}
+                                            {isZh ? '将秘钥粘贴到下方输入框，点击「立即激活」' : 'Paste the key below and click "Activate Now"'}
+                                        </li>
+                                    </ol>
+                                    {activationMode === 'offline' && (
+                                        <p className="text-xs text-gray-500 dark:text-slate-400 leading-relaxed">
+                                            {isZh
+                                                ? '后台暂无离线秘钥？请发邮件至 sally-suite@hotmail.com 申请开通。'
+                                                : 'No offline key in your console yet? Email sally-suite@hotmail.com to request one.'}
+                                        </p>
+                                    )}
                                 </div>
+
+                                {/* Primary CTA: go to website */}
+                                <Button
+                                    variant="outline"
+                                    disabled={loading}
+                                    className="w-full h-10 rounded-lg text-sm font-medium border-primary/40 text-primary hover:bg-primary/5 dark:border-primary/40"
+                                    onClick={() => openUrl(isZh ? 'https://sallybot.cn' : 'https://www.sally.bot')}
+                                >
+                                    <Globe className="w-4 h-4 mr-1" />
+                                    {user?.expired
+                                        ? (isZh ? '前往官网续订并获取新秘钥' : 'Renew on our website')
+                                        : (isZh ? '前往官网登录并获取秘钥' : 'Go to website to get a license key')}
+                                </Button>
 
                                 <div className="space-y-2">
                                     <Input
@@ -241,9 +281,22 @@ export default function LicenseSetting() {
                                         onKeyDown={(e) => { if (e.key === 'Enter') onConfirm(); }}
                                     />
                                     {error && (
-                                        <p className='text-red-500 text-xs dark:text-red-400'>
-                                            {error}
-                                        </p>
+                                        <div className='space-y-1'>
+                                            <p className='text-red-500 text-xs dark:text-red-400'>
+                                                {error}
+                                            </p>
+                                            <p className='text-xs text-gray-500 dark:text-slate-400'>
+                                                {activationMode === 'auto'
+                                                    ? (isZh ? '秘钥无效或已过期？' : 'Key invalid or expired?')
+                                                    : (isZh ? '离线秘钥无效？' : 'Offline key invalid?')}{' '}
+                                                <span
+                                                className='text-primary cursor-pointer hover:underline'
+                                                onClick={() => openUrl(isZh ? 'https://sallybot.cn' : 'https://www.sally.bot')}
+                                            >
+                                                {isZh ? '前往官网查看或重新获取 →' : 'Go to the website to check or get a new one →'}
+                                                </span>
+                                            </p>
+                                        </div>
                                     )}
                                 </div>
 
@@ -263,7 +316,9 @@ export default function LicenseSetting() {
                                 className="flex-1 h-10 rounded-lg text-sm font-medium"
                                 onClick={onConfirm}
                             >
-                                {t('license.activateNow')}
+                                {user?.expired
+                                    ? (isZh ? '重新激活' : 'Re-Activate')
+                                    : t('license.activateNow')}
                             </Button>
                             <Button
                                 variant="outline"
@@ -275,28 +330,17 @@ export default function LicenseSetting() {
                             </Button>
                         </div>
 
-                        {/* Footer note */}
-                        <p className="text-xs text-gray-400 dark:text-slate-500 text-center leading-relaxed">
-                            {activationMode === 'auto'
-                                ? t('license.footerNote')
-                                : (isZh ? '还没有许可秘钥？请联系我们的客服' : 'No license key yet? Contact our support team')}
-                        </p>
-
-                        {/* Contact info */}
-                        <div className="border-t border-gray-100 dark:border-slate-800 pt-3 mt-3">
-                            <p className="text-xs text-gray-400 dark:text-slate-500 text-center mb-1.5">
-                                {isZh ? '联系我们' : 'Contact us'}
-                            </p>
-                            <div className="flex items-center justify-center gap-3 text-xs text-gray-500 dark:text-slate-400">
-                                <button
-                                    onClick={() => openUrl(isZh ? 'https://sallybot.cn' : 'https://www.sally.bot')}
-                                    className="hover:text-primary transition-colors cursor-pointer"
-                                >
-                                    🌐 {isZh ? '官网' : 'Website'}
-                                </button>
-                                <a href="mailto:sally-suite@hotmail.com" className="hover:text-primary transition-colors">
-                                    📧 sally-suite@hotmail.com
-                                </a>
+                        {/* Contact info (single compact line) */}
+                        <div className="border-t border-gray-100 dark:border-slate-800 pt-2 mt-1 flex items-center justify-center gap-3 text-xs text-gray-400 dark:text-slate-500">
+                            <button
+                                onClick={() => openUrl(isZh ? 'https://sallybot.cn' : 'https://www.sally.bot')}
+                                className="hover:text-primary transition-colors cursor-pointer"
+                            >
+                                🌐 {isZh ? '官网' : 'Website'}
+                            </button>
+                            <a href="mailto:sally-suite@hotmail.com" className="hover:text-primary transition-colors">
+                                📧 sally-suite@hotmail.com
+                            </a>
                                 {isZh ? (
                                     <span className="flex items-center gap-1">
                                         💬 微信: sally-suite
@@ -306,7 +350,6 @@ export default function LicenseSetting() {
                                         💬 WhatsApp: 19066504137
                                     </button>
                                 )}
-                            </div>
                         </div>
                     </div>
                 </DialogContent>

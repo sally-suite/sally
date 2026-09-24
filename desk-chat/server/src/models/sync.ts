@@ -16,6 +16,7 @@ import './projects'
 import './user_skills'
 import './sessions'
 import './zotero'
+import './usage_logs'
 
 // sequelize.sync({ alter: true }) // 使用 `alter: true` 来修改表结构而不是重新创建
 //     .then(() => {

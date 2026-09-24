@@ -42,6 +42,8 @@ export interface IUserState {
   points?: number;
   // Is sign up
   isAuthenticated?: boolean;
+  /** License / subscription expired — show renewal prompt */
+  expired?: boolean;
   key?: string;
   activationType?: 'online' | 'offline';
 }

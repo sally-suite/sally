@@ -35,10 +35,16 @@ async function resolveUserFromLicense(): Promise<UserInfo | null> {
   }
 
   // First try online token
-  const { hasToken, getCachedUserState } = await import('../service/online-auth');
+  const { hasToken, getCachedUserState, isUserStateExpired, clearToken } = await import('../service/online-auth');
   const online = await hasToken();
   if (online) {
     const userState = await getCachedUserState();
+    // Expired online license → don't trust the cached state; clear credentials
+    // so the user is forced to re-activate.
+    if (isUserStateExpired(userState)) {
+      clearToken().catch(() => { /* ignore */ });
+      return null;
+    }
     if (userState && userState.email) {
       const email = userState.email;
       const version = userState.version || 'basic';
@@ -50,7 +56,7 @@ async function resolveUserFromLicense(): Promise<UserInfo | null> {
 
   // Fallback to offline RSA verification
   const { getAccessKey } = await import('../service/access');
-  const { verifyLicense } = await import('../utils/license');
+  const { verifyLicense, getLicenseVersion } = await import('../utils/license');
   const token = await getAccessKey(SYSTEM_ACTIVATION_KEY);
   if (!token) return null;
 
@@ -59,7 +65,7 @@ async function resolveUserFromLicense(): Promise<UserInfo | null> {
 
   const licenseData = result.data || {};
   const email =  licenseData.user;
-  const version = licenseData.features?.includes('pro') ? 'pro' : 'basic';
+  const version = getLicenseVersion(licenseData);
 
   const userData: UserInfo = { email, version, expiry: licenseData.expiry };
   cachedUserData = { userData, expiresAt: now + 60_000 }; // cache 60 seconds

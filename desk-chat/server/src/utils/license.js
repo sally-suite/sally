@@ -52,3 +52,17 @@ export function verifyLicense(licenseKey) {
     return { valid: false, error: e.message };
   }
 }
+
+/**
+ * Resolve the subscription version from license data.
+ * Prefers the `version` field (written by generate-license.mjs -v),
+ * falls back to the legacy features-based derivation.
+ */
+export function getLicenseVersion(licenseData) {
+  if (!licenseData) return 'basic';
+  const v = licenseData.version;
+  if (v && typeof v === 'string' && v.trim()) {
+    return v.trim().toLowerCase();
+  }
+  return licenseData.features?.includes('pro') ? 'pro' : 'basic';
+}

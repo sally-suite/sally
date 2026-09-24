@@ -18,6 +18,31 @@ const UserProvider = ({ children }: any) => {
       setLoading(true);
       const userState = await userApi.checkUser();
       const { state, email, version, exp, gptLimit, interval, type, points, activationType } = userState;
+      // License / subscription expiry check: an expired key must not keep the
+      // user authenticated — force re-activation with an "expired" notice.
+      let expNumber = Number(exp);
+      if (expNumber && !isNaN(expNumber) && expNumber < 1e12) {
+        expNumber = expNumber * 1000; // seconds → ms
+      }
+      const isExpired = !!expNumber && !isNaN(expNumber) && Date.now() > expNumber;
+      if (isExpired) {
+        setUser({
+          ...user,
+          type,
+          email,
+          state,
+          version,
+          exp,
+          gptLimit,
+          interval,
+          username: email.split('@')[0],
+          isAuthenticated: false,
+          expired: true,
+          activationType
+        });
+        setOpenLogin(true);
+        return;
+      }
       // debugger;
       setUser({
         ...user,
@@ -30,6 +55,7 @@ const UserProvider = ({ children }: any) => {
         interval,
         username: email.split('@')[0],
         isAuthenticated: true,
+        expired: false,
         activationType
       });
       if (userState.key) {
@@ -38,16 +64,12 @@ const UserProvider = ({ children }: any) => {
       setPoints(points);
 
     } catch (e) {
-      // setLoading(true);
-      // // if (e.code == 401) {
-      // //   window.location.href = '/auth/signin';
-      // // }
-      // setUser({
-      //   ...user,
-      //   isAuthenticated: true
-      // });
-      // setOpenLogin(true);
-
+      // checkUser failed (e.g. 401 not activated / license expired).
+      // Do not stay silently authenticated — force the activation dialog.
+      setUser({
+        ...user,
+        isAuthenticated: false
+      });
     } finally {
       setLoading(false);
     }
@@ -87,7 +109,8 @@ const UserProvider = ({ children }: any) => {
         exp,
         interval,
         username: email.split('@')[0],
-        isAuthenticated: true
+        isAuthenticated: true,
+        expired: false
       });
       setPoints(points);
     } catch (e) {
@@ -119,6 +142,7 @@ const UserProvider = ({ children }: any) => {
         interval,
         username: email.split('@')[0],
         isAuthenticated: true,
+        expired: false,
         activationType
       });
       setPoints(points);

@@ -78,6 +78,20 @@ export async function getCachedUserState(): Promise<any | null> {
 }
 
 /**
+ * Check if an online user state has expired based on its `exp` field.
+ * Handles both ms and (legacy) seconds timestamps. Returns false when no exp.
+ */
+export function isUserStateExpired(data: any): boolean {
+    if (!data) return false;
+    let exp = Number(data.exp);
+    if (!exp || isNaN(exp)) return false;
+    if (exp < 1e12) {
+        exp = exp * 1000; // seconds → ms
+    }
+    return Date.now() > exp;
+}
+
+/**
  * Check if an online token exists (fast check, uses cache)
  */
 export async function hasToken(): Promise<boolean> {

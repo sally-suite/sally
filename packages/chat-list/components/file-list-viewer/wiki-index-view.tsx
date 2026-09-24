@@ -7,7 +7,7 @@
 
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, ChevronDown, FileText, Box, Lightbulb, Layers } from 'lucide-react';
+import { ChevronRight, ChevronDown, FileText, Box, Lightbulb, Layers, Network } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { WikiListData, WikiPageEntry } from 'chat-list/service/wiki';
 
@@ -15,6 +15,8 @@ interface IWikiIndexViewProps {
     data: WikiListData;
     onSelectPage: (pagePath: string) => void;
     currentPage?: string;
+    /** 打开知识图谱（走 onPreviewFile 虚拟预览链路，在右侧预览面板展示） */
+    onOpenGraph?: () => void;
 }
 
 interface SectionConfig {
@@ -25,7 +27,7 @@ interface SectionConfig {
 }
 
 export default function WikiIndexView(props: IWikiIndexViewProps) {
-    const { data, onSelectPage, currentPage } = props;
+    const { data, onSelectPage, currentPage, onOpenGraph } = props;
     const { t } = useTranslation('wiki');
     const [expandedSections, setExpandedSections] = useState<Set<string>>(
         new Set(['entities', 'concepts', 'synthesis']),
@@ -63,16 +65,25 @@ export default function WikiIndexView(props: IWikiIndexViewProps) {
     ];
 
     return (
-        <div className="flex flex-col h-full overflow-y-auto dark:bg-black">
+        <div className="relative flex flex-col h-full overflow-y-auto dark:bg-black">
             {/* Stats header */}
             <div className="px-3 py-3 border-b dark:border-slate-800">
                 <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-gray-600 dark:text-slate-400">
                         {data.stats.totalPages} {t('index_pages')}
                     </span>
-                    <span className="text-[10px] text-gray-400 dark:text-slate-500">
-                        {t('index_updated')} {formatDate(data.stats.lastUpdate, t('index_never'))}
-                    </span>
+                    <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-gray-400 dark:text-slate-500">
+                            {t('index_updated')} {formatDate(data.stats.lastUpdate, t('index_never'))}
+                        </span>
+                        <button
+                            onClick={() => onOpenGraph?.()}
+                            className="p-1.5 rounded hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-400 dark:text-slate-500 hover:text-primary dark:hover:text-primary transition-colors"
+                            title={t('graph_title', 'Knowledge Graph')}
+                        >
+                            <Network className="h-3.5 w-3.5" />
+                        </button>
+                    </div>
                 </div>
             </div>
 
