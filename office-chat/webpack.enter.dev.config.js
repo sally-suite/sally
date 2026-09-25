@@ -124,8 +124,6 @@ module.exports = async (env, options) => {
         ...mockExts,
         ".enter.tsx",
         ".enter.ts",
-        ".desk.tsx",
-        ".desk.ts",
         ...ExtArray,
         // ".excel.tsx",
         // ".excel.ts",

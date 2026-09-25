@@ -52,7 +52,7 @@ export const chat = async (params: IChatBody, callback?: (done: boolean, result:
     }
     const tarReasoningEffort = modelParams.reasoning_effort;
 
-    debugger;
+  
     const chatBody: IChatBody = {
         ...params,
         model: tarModel,
