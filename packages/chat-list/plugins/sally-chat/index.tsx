@@ -69,6 +69,8 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   initialize = false;
   /** True while the server-side agent loop is running for this conversation (one live run per session). */
   serverRunInFlight = false;
+  /** True between a user-initiated stop and the next run start; suppresses legacy-loop fallback. */
+  serverRunCancelled = false;
 
   /** Stable session id shared by runs, cancel and trace replay. */
   getServerSessionId = (): string => {
@@ -124,6 +126,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       // One live run per session: reject concurrent sends, allow "stop" to cancel.
       if (this.serverRunInFlight) {
         if (text === 'stop' || text === '停止') {
+          this.serverRunCancelled = true;
           await this.cancelServerAgentLoop();
           showMessage?.('Agent run cancelled.');
         } else {
@@ -136,9 +139,17 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         // Catch up on runs that finished in the background since last turn.
         await this.syncServerTrace();
         this.serverRunInFlight = true;
+        this.serverRunCancelled = false;
         await this.runServerAgentLoop(message);
         return;
       } catch (error) {
+        // User-initiated stop (UI button or window.abort): the server run was
+        // cancelled via /cancel; do NOT fall back to the legacy loop or the
+        // answer would be generated twice.
+        if ((error as any)?.name === 'AbortError' || this.serverRunCancelled) {
+          console.log('[sally-chat] server run aborted by user');
+          return;
+        }
         console.error('[sally-chat] server agent loop failed, falling back to frontend loop', error);
         showMessage?.(`Server agent loop failed: ${String((error as any)?.message ?? error)}. Falling back to local loop.`);
       } finally {
@@ -149,6 +160,22 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     }
 
     return await super.onReceive(message);
+  };
+
+  /**
+   * UI stop button (composer onStop) → plugin.stop. During a server run this
+   * must cancel the server-side loop too, otherwise only the SSE connection
+   * dies and the run keeps consuming tokens in the background.
+   */
+  stop = () => {
+    if (this.serverRunInFlight) {
+      this.serverRunCancelled = true;
+      // Fire-and-forget: POST /agent-loop/cancel aborts the loop's AbortController.
+      this.cancelServerAgentLoop().catch((error) => {
+        console.warn('[sally-chat] server run cancel failed', error);
+      });
+    }
+    super.stop();
   };
 
   /**
