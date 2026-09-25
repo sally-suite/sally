@@ -217,7 +217,12 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       .filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.length > 0)
       .slice(-20)
       .map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content as string }));
-    history.push({ role: 'user', content: String(message.content) });
+    // Attach per-message context (dataContextItems, set by the store on send)
+    // to the user turn so it is visible in the trace and to the model.
+    const userContent = message.context
+      ? `${String(message.content)}\n\n(For reference:\n<context>\n${message.context}\n</context>)`
+      : String(message.content);
+    history.push({ role: 'user', content: userContent });
 
     // Streaming assistant bubble: append once, then update in place.
     let textId: string | undefined = '';
@@ -293,7 +298,12 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     try {
       await runAgentLoop({
         sessionId: this.getServerSessionId(),
-        instruction: this.instruction,
+        // Same prompt assembly as the frontend loop: OS, project, wiki,
+        // memory profile/summary, guides. The per-message context is attached
+        // to the user turn (below), not duplicated in the system prompt.
+        instruction: await this.buildSystemInstruction({
+          fileHint: 'To read or explore files, use the file_read / file_map tools with paths relative to the workspace root. To create or edit files, use the file_edit tool; use the shell tool for appends, batch operations and CLI commands.',
+        }),
         messages: history,
         tools: ['file_read', 'file_map', 'file_edit', 'shell', 'mcp:*'],
         ...(model ? { model } : {}),

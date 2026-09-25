@@ -411,6 +411,20 @@ const ChatProvider = ({
       }
       const { type, content } = message;
       const text = content as string;
+
+      // Attach structured data context to every outgoing user message
+      // (text, file and parts alike) before dispatching.
+      if (dataContextItems.length > 0) {
+        const contextStr = dataContextItems.map(item => {
+          const hint = item.hint ? `Hint: ${item.hint}\n` : '';
+          const dataStr = typeof item.data === 'string' ? item.data : JSON.stringify(item.data, null, 2);
+          return `[Context Type: ${item.type}]\n${hint}${dataStr}`;
+        }).join('\n\n---\n\n');
+        message.context = contextStr;
+        message.contextItems = [...dataContextItems];
+        setDataContextItems([]);
+      }
+
       if (type === 'text' && text) {
         if (text === '/') {
           const home = plugins.find((p) => p.action === plugins[0].action);
@@ -427,16 +441,6 @@ const ChatProvider = ({
         //   }
         // }
 
-        if (dataContextItems.length > 0) {
-          const contextStr = dataContextItems.map(item => {
-            const hint = item.hint ? `Hint: ${item.hint}\n` : '';
-            const dataStr = typeof item.data === 'string' ? item.data : JSON.stringify(item.data, null, 2);
-            return `[Context Type: ${item.type}]\n${hint}${dataStr}`;
-          }).join('\n\n---\n\n');
-          message.context = contextStr;
-          message.contextItems = [...dataContextItems];
-          setDataContextItems([]);
-        }
         currentAppend(message);
 
       } else if (type === 'file') {

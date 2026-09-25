@@ -325,6 +325,87 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
         return sections.join('\n\n');
     }
+    /**
+     * Assemble the full system instruction shared by the frontend loop
+     * (onReceive / handleByReact) and the server agent loop (sally-chat).
+     * Keeps prompt assembly in one place so both paths stay in sync.
+     */
+    async buildSystemInstruction(args: {
+        /** Injected context from plugin.injectContext() (data context). */
+        dataContext?: string;
+        /** Per-message context (dataContextItems attached by the store) — appended as a <context> block. */
+        extraContext?: string;
+        installedToolDescription?: string;
+        availableToolDescription?: string;
+        skillDescription?: string;
+        /** Hint for how to read files; defaults to the siege file command. */
+        fileHint?: string;
+    } = {}): Promise<string> {
+        const { currentProject } = this.context;
+        const {
+            dataContext,
+            extraContext,
+            installedToolDescription,
+            availableToolDescription,
+            skillDescription,
+        } = args;
+        let instruction = this.instruction;
+
+        // 注入当前操作系统信息
+        const osName = getOS();
+        instruction += `\n\n## System Info:\nPlatform: ${osName}\n(When executing CLI commands, use OS-appropriate commands: e.g., 'open' on macOS, 'start' on Windows)`;
+
+        const fileHint = args.fileHint
+            ?? `To read project document files, use the siege tool's file command: file <read|map|grep> "<path>" [--lines <N|S-E>] [--tail <N>]`;
+        instruction += `\n\n##Project & Document Library\nProject Name: ${currentProject?.name}\nProject root path: ${currentProject?.path}\n${fileHint}`;
+
+        // 根据项目Wiki开关注入Wiki提示
+        if (typeof currentProject?.id !== 'undefined' && getProjectWikiEnable(currentProject.id)) {
+            instruction += wiki_prompt;
+        }
+
+        // Tool registry section only applies to the siege-based dynamic tool
+        // mechanism; the server loop (no descriptions passed) skips it.
+        if (installedToolDescription !== undefined || availableToolDescription !== undefined || skillDescription) {
+            instruction += `\n\n${this.buildToolRegistryInstruction({
+                installedToolDescription,
+                availableToolDescription,
+                skillDescription
+            })}`;
+        }
+
+        if (dataContext) {
+            instruction += `\n\n${dataContext}`;
+        }
+
+        if (extraContext) {
+            instruction += `\n\n(For reference:\n<context>\n${extraContext}\n</context>)`;
+        }
+
+        if (i18n.resolvedLanguage) {
+            instruction += `\n\n[Language]: \nIf the user does not specify, prioritize responding in ${i18n.resolvedLanguage}.`;
+        }
+
+        // 注入个人画像
+        const profile = await getUserMemory('user_personal_profile');
+        if (profile) {
+            instruction += `\n\n## User Personal Profile:\n${profile.content}`;
+        }
+
+        // 注入最近记忆笔记摘要（仅标题+日期+标签，全文按需读取）
+        const memorySummary = await buildMemorySummary(5);
+        if (memorySummary) {
+            instruction += `\n\n${memorySummary}`;
+        }
+
+        // 注入记忆行为指南
+        instruction += `\n\n${siegeMetaGuidePrompt}`;
+
+        // 注入 MarkdownFlow 交互卡片指南
+        instruction += `\n\n${mdflowPrompt}`;
+
+        return instruction;
+    }
     buildChatMessage(content: string | React.ReactNode, type: ChatMessageType = 'text', to?: string, role?: Role, alt?: string): IChatMessage {
         // let msgContent = content;
 
@@ -1235,53 +1316,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
                 // ------------------ Moved inside ------------------
                 const { tools, toolMap, installedToolDescription, availableToolDescription, skillDescription } = await this.buildAllTools();
-                let instruction = this.instruction;
-
-                // 注入当前操作系统信息
-                const osName = getOS();
-                instruction += `\n\n## System Info:\nPlatform: ${osName}\n(When executing CLI commands, use OS-appropriate commands: e.g., 'open' on macOS, 'start' on Windows)`;
-
-                instruction += `\n\n##Project & Document Library\nProject Name: ${currentProject?.name}\nProject root path: ${currentProject?.path}\nTo read project document files, use the siege tool's file command: file <read|map|grep> "<path>" [--lines <N|S-E>] [--tail <N>]`
-
-                // 根据项目Wiki开关注入Wiki提示
-                if (typeof currentProject?.id !== 'undefined' && getProjectWikiEnable(currentProject.id)) {
-                    instruction += wiki_prompt;
-                }
-
-                instruction += `\n\n${this.buildToolRegistryInstruction({
+                const instruction = await this.buildSystemInstruction({
+                    dataContext,
                     installedToolDescription,
                     availableToolDescription,
                     skillDescription
-                })}`;
-
-
-
-                if (dataContext) {
-                    instruction += `\n\n${dataContext}`;
-                }
-
-                if (i18n.resolvedLanguage) {
-                    instruction += `\n\n[Language]: \nIf the user does not specify, prioritize responding in ${i18n.resolvedLanguage}.`
-                }
-
-
-                // 注入个人画像
-                const profile = await getUserMemory('user_personal_profile');
-                if (profile) {
-                    instruction += `\n\n## User Personal Profile:\n${profile.content}`;
-                }
-
-                // 注入最近记忆笔记摘要（仅标题+日期+标签，全文按需读取）
-                const memorySummary = await buildMemorySummary(5);
-                if (memorySummary) {
-                    instruction += `\n\n${memorySummary}`;
-                }
-
-                // 注入记忆行为指南
-                instruction += `\n\n${siegeMetaGuidePrompt}`;
-
-                // 注入 MarkdownFlow 交互卡片指南
-                instruction += `\n\n${mdflowPrompt}`;
+                });
+                // ------------------ Moved inside ------------------
 
                 const context: IMessageBody[] = []
                 if (IsSupportSystemRoleModel(tarModel)) {
@@ -1723,43 +1764,12 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 setStatus('typing');
 
                 const { tools = [], toolMap, installedToolDescription, availableToolDescription, skillDescription } = await this.buildAllTools();
-                let instruction = this.instruction;
-
-                // 注入当前操作系统信息
-                const osName = getOS();
-                instruction += `\n\n## System Info:\nPlatform: ${osName}\n(When executing CLI commands, use OS-appropriate commands: e.g., 'open' on macOS, 'start' on Windows)`;
-
-                instruction += `\n\n##Project & Document Library\nProject Name: ${currentProject?.name}\nProject Path: ${currentProject?.path}\nTo read project document files, use the siege tool's file command: file <read|map|grep> "<path>" [--lines <N|S-E>] [--tail <N>]`
-
-                // 根据项目Wiki开关注入Wiki提示
-                if (typeof currentProject?.id !== 'undefined' && getProjectWikiEnable(currentProject.id)) {
-                    instruction += wiki_prompt;
-                }
-
-                if (dataContext) {
-                    instruction += `\n\n${dataContext}`;
-                }
-                if (i18n.resolvedLanguage) {
-                    instruction += `\n\n[Language]: \nIf the user does not specify, prioritize responding in ${i18n.resolvedLanguage}.`
-                }
-
-                // 注入个人画像
-                const profile = await getUserMemory('user_personal_profile');
-                if (profile) {
-                    instruction += `\n\n## User Personal Profile:\n${profile.content}`;
-                }
-
-                // 注入最近记忆笔记摘要（仅标题+日期+标签，全文按需读取）
-                const memorySummary = await buildMemorySummary(5);
-                if (memorySummary) {
-                    instruction += `\n\n${memorySummary}`;
-                }
-
-                // 注入记忆行为指南
-                instruction += `\n\n${siegeMetaGuidePrompt}`;
-
-                // 注入 MarkdownFlow 交互卡片指南
-                instruction += `\n\n${mdflowPrompt}`;
+                const instruction = await this.buildSystemInstruction({
+                    dataContext,
+                    installedToolDescription,
+                    availableToolDescription,
+                    skillDescription
+                });
 
                 const context: IMessageBody[] = []
                 // if (IsSupportSystemRoleModel(tarModel)) {
