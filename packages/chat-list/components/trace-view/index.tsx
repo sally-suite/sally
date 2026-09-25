@@ -6,7 +6,7 @@
  */
 
 import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, RefreshCw, Wrench, Bot, User, CircleCheck, CircleX, Loader2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, RefreshCw, Wrench, Bot, User, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import { ChatContext } from 'chat-list/store/chatContext';
 import { getAgentLoopTrace, listAgentLoopRuns } from 'chat-list/service/agent-loop';
 import type { AgentEvent } from 'chat-list/service/agent-loop';
@@ -39,7 +39,7 @@ function prettyJson(raw: string): string {
 
 function ToolCell({ cell }: { cell: TraceToolCell }) {
   const [open, setOpen] = useState(false);
-  const StatusIcon = cell.status === 'running' ? Loader2 : cell.status === 'success' ? CircleCheck : CircleX;
+  const StatusIcon = cell.status === 'running' ? Loader2 : cell.status === 'success' ? CheckCircle2 : XCircle;
   return (
     <div className="text-xs">
       <button
