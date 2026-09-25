@@ -30,6 +30,7 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
     });
 
     const handle = startRun(body);
+    console.log(`[agent-loop] run ${handle.runId} started: session=${body.sessionId} provider=${body.provider ?? '(default)'} model=${body.model ?? '(default)'} steps<=${body.maxSteps ?? 25}`);
     // Announce the run id so the client can correlate /respond calls.
     reply.raw.write(`event: run\ndata: ${JSON.stringify({ runId: handle.runId })}\n\n`);
 

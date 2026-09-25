@@ -7,6 +7,7 @@ import { dataRangeAnalyzeMixin } from 'chat-list/plugins/_mixins/sheet';
 import React from 'react';
 import ContextChat from 'chat-list/components/context-chat';
 import { runAgentLoop, cancelAgentLoopRun, type AgentEvent } from 'chat-list/service/agent-loop';
+import { getModel, getProvider } from 'chat-list/local/local';
 
 /** Server-side agent loop switch (ported from DeepSeek Harness). Off → legacy frontend loop. */
 const useServerAgentLoop = () => localStorage.getItem('sally-server-agent-loop') !== 'off';
@@ -104,9 +105,14 @@ export class Start extends ChatPluginBase implements IChatPlugin {
    * as 'tool' cards that update in place when the result arrives.
    */
   runServerAgentLoop = async (message: IChatMessage) => {
-    const { setTyping, setStatus, appendMsg, updateMsg, chat } = this.context;
+    const { setTyping, setStatus, appendMsg, updateMsg, chat, model: ctxModel, provider: ctxProvider } = this.context;
     setTyping(true);
     setStatus('typing');
+
+    // Resolve model/provider the same way service/message.desk.ts does:
+    // context (useModel state) first, local store as fallback.
+    const model = ctxModel || await getModel();
+    const provider = ctxProvider || await getProvider();
 
     // History: prior memory (text turns only) + the current user input.
     const history = (this.memory || [])
@@ -192,6 +198,8 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         instruction: this.instruction,
         messages: history,
         tools: [],
+        ...(model ? { model } : {}),
+        ...(provider ? { provider } : {}),
       }, { onEvent });
     } finally {
       setTyping(false);

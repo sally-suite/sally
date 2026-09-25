@@ -10,10 +10,9 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import OpenAI from 'openai';
-import { DEEPSEEK_API_KEY, DEEPSEEK_BASE_URL } from '../../constants/llm';
 import { getTool, resolveTools } from './registry';
 import { waitForFrontendResult } from './pending';
+import { streamLlm } from './llm';
 import { appendTraceEvent } from './trace';
 import type {
   AgentEvent,
@@ -22,11 +21,6 @@ import type {
   ToolCallBlock,
 } from './types';
 import { DEFAULT_MAX_STEPS } from './types';
-
-const client = new OpenAI({
-  apiKey: process.env.DEEPSEEK_API_KEY || DEEPSEEK_API_KEY,
-  baseURL: process.env.DEEPSEEK_BASE_URL || DEEPSEEK_BASE_URL,
-});
 
 const DEFAULT_MODEL = process.env.AGENT_LOOP_MODEL || 'deepseek-chat';
 
@@ -111,7 +105,7 @@ export class AgentLoop {
           break;
         }
 
-        const assistant = await this.callModel(model, messages, allDefinitions, signal, turn, step);
+        const assistant = await this.callModel(model, body.provider, messages, allDefinitions, signal, turn, step);
         lastContent = assistant.content ?? '';
         messages.push({
           role: 'assistant',
@@ -163,26 +157,27 @@ export class AgentLoop {
   /** One streaming model call; emits reasoning.delta / message.delta / message.complete. */
   private async callModel(
     model: string,
+    provider: string | undefined,
     messages: LoopMessage[],
     tools: unknown[],
     signal: AbortSignal,
     turn: number,
     step: number,
   ): Promise<{ content: string; reasoningContent?: string; toolCalls?: ToolCallBlock[] }> {
-    const stream = await client.chat.completions.create({
+    const stream = streamLlm({
+      provider,
       model,
-      messages: messages as any,
-      ...(tools.length > 0 ? { tools } : {}),
-      stream: true,
-      stream_options: { include_usage: true },
-    } as any, { signal });
+      messages,
+      tools,
+      signal,
+    });
 
     let content = '';
     let reasoningContent = '';
     const toolCalls: ToolCallBlock[] = [];
     let usage: any = undefined;
 
-    for await (const chunk of stream as any) {
+    for await (const chunk of stream) {
       if (chunk.usage) usage = chunk.usage;
       const choice = chunk.choices?.[0];
       if (!choice) continue;

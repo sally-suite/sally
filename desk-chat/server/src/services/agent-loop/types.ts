@@ -139,6 +139,8 @@ export interface AgentRunBody {
   tools?: string[];
   /** Tools executed in the browser (declared by the client each run). */
   frontendTools?: ToolDefinition[];
+  /** Provider id, matching /chat_proxy semantics ("sally" = online proxy). */
+  provider?: string;
   model?: string;
   temperature?: number;
   maxSteps?: number;

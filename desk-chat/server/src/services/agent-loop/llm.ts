@@ -1,0 +1,120 @@
+/**
+ * LLM transport for the agent loop. Reuses the same model-configuration chain
+ * as /chat_proxy: provider "sally"/"online" streams through the sally.bot
+ * proxy; any other provider resolves its stored apiKey/baseUrl via
+ * getModelConfig + getOpenaiInstance. The loop never builds its own client.
+ * @module services/agent-loop/llm
+ */
+
+import { getOpenaiInstance } from '../../service/openai';
+import { getModelConfig } from '../../service/model';
+import { proxyToSallyStream, getCachedUserState } from '../../service/online-auth';
+
+/** One normalized streaming delta, in OpenAI chunk format. */
+export interface LlmChunk {
+  choices: { delta: { content?: string | null; reasoning_content?: string | null; tool_calls?: any[] } }[];
+  usage?: any;
+}
+
+export interface LlmStreamOptions {
+  provider?: string;
+  model: string;
+  messages: unknown[];
+  tools: unknown[];
+  temperature?: number;
+  signal: AbortSignal;
+}
+
+/**
+ * Yield normalized chunks for one streaming completion. Throws on HTTP errors
+ * so the loop can emit an `error` event instead of hanging silently.
+ */
+export async function* streamLlm(options: LlmStreamOptions): AsyncGenerator<LlmChunk> {
+  const { provider, model, messages, tools, temperature, signal } = options;
+
+  if (provider === 'sally' || provider === 'online') {
+    yield* streamViaSallyProxy({ messages, model, tools, temperature, signal });
+    return;
+  }
+
+  yield* streamViaLocalProvider({ provider: provider ?? '', model, messages, tools, temperature, signal });
+}
+
+/** Stream through the online sally.bot proxy (same path as /chat_proxy). */
+async function* streamViaSallyProxy(opts: {
+  messages: unknown[];
+  model: string;
+  tools: unknown[];
+  temperature?: number;
+  signal: AbortSignal;
+}): AsyncGenerator<LlmChunk> {
+  const userState = await getCachedUserState();
+  const response = await proxyToSallyStream('/api/chat_proxy', {
+    body: {
+      messages: opts.messages,
+      model: opts.model,
+      stream: true,
+      ...(opts.tools.length > 0 ? { tools: opts.tools } : {}),
+      ...(opts.temperature !== undefined ? { temperature: opts.temperature } : {}),
+    },
+    headers: {
+      email: userState?.email || '',
+      version: userState?.version || '',
+    },
+  });
+
+  if (!response.ok || !response.body) {
+    const text = await response.text().catch(() => '');
+    throw new Error(`sally proxy error ${response.status}: ${text.slice(0, 500)}`);
+  }
+
+  // The proxy answers with SSE (`data: {chunk}` lines) — parse line by line.
+  let buffer = '';
+  for await (const piece of response.body as any) {
+    if (opts.signal.aborted) throw new Error('AbortError');
+    buffer += typeof piece === 'string' ? piece : Buffer.from(piece).toString('utf-8');
+    const lines = buffer.split('\n');
+    buffer = lines.pop() ?? '';
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed.startsWith('data:')) continue;
+      const raw = trimmed.slice(5).trim();
+      if (raw === '[DONE]') return;
+      try {
+        const chunk = JSON.parse(raw);
+        if (chunk?.choices?.length || chunk?.usage) yield chunk as LlmChunk;
+      } catch {
+        // partial/keep-alive line — ignore
+      }
+    }
+  }
+}
+
+/** Stream via a locally configured provider (stored apiKey/baseUrl). */
+async function* streamViaLocalProvider(opts: {
+  provider: string;
+  model: string;
+  messages: unknown[];
+  tools: unknown[];
+  temperature?: number;
+  signal: AbortSignal;
+}): AsyncGenerator<LlmChunk> {
+  const config = await getModelConfig(opts.provider, opts.model);
+  if (!config?.apiKey || !config?.baseUrl) {
+    throw new Error(`no model configuration for provider "${opts.provider}" model "${opts.model}": add it in model settings first`);
+  }
+  const openai = await getOpenaiInstance(config.apiKey, config.baseUrl);
+
+  const stream = await openai.chat.completions.create({
+    model: opts.model,
+    messages: opts.messages as any,
+    ...(opts.tools.length > 0 ? { tools: opts.tools } : {}),
+    ...(opts.temperature !== undefined ? { temperature: opts.temperature } : {}),
+    stream: true,
+    stream_options: { include_usage: true },
+  } as any, { signal: opts.signal });
+
+  for await (const chunk of stream as any) {
+    yield chunk as LlmChunk;
+  }
+}
