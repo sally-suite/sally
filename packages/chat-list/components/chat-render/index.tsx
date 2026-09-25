@@ -15,6 +15,7 @@ import MessageList from 'chat-list/components/message-list';
 import { cn } from 'chat-list/lib/utils';
 import TreeView from 'chat-list/components/tree-view';
 import ViewToggle from 'chat-list/components/view-toggle';
+import TraceView from 'chat-list/components/trace-view';
 
 import Loading from '../loading-logo';
 import ErrorBoundary from 'chat-list/components/error-boundary';
@@ -75,6 +76,10 @@ const App = (props: IChatListProps) => {
     removeUserMCPServer,
     viewMode,
   } = context;
+
+  const onSendMsg = useCallback(async (type: ChatMessageType, content: string) => {
+    await sendMsg(buildChatMessage(content, type as ChatMessageType, 'user', { name: user.username }));
+  }, [sendMsg]);
 
   const renderMessageContent = useCallback(function (msg: IChatMessage) {
 
@@ -155,12 +160,7 @@ const App = (props: IChatListProps) => {
       );
     }
     return contentNode;
-  }, [platform, docType]);
-
-  const onSendMsg = useCallback(async (type: ChatMessageType, content: string) => {
-    await sendMsg(buildChatMessage(content, type as ChatMessageType, 'user', { name: user.username }));
-  }, [sendMsg]);
-
+  }, [platform, docType,sendMsg]);
 
   const onClearMessage = () => {
     newChat();
@@ -374,6 +374,8 @@ const App = (props: IChatListProps) => {
                   </div>
                 </div>
               </div>
+            ) : viewMode === 'trace' ? (
+              <TraceView className='flex-1' />
             ) : (
               <MessageList
                 className='flex-1 flex flex-col overflow-auto'
@@ -444,11 +446,15 @@ const App = (props: IChatListProps) => {
             </div>
           ) : (
             <div className='w-full max-w-[700px] mx-auto flex-1 flex flex-col overflow-hidden'>
-              <MessageList
-                className='flex-1 flex flex-col overflow-auto'
-                messages={messages}
-                renderMessageContent={renderMessageContent}
-              />
+              {viewMode === 'trace' ? (
+                <TraceView className='flex-1' />
+              ) : (
+                <MessageList
+                  className='flex-1 flex flex-col overflow-auto'
+                  messages={messages}
+                  renderMessageContent={renderMessageContent}
+                />
+              )}
             </div>
           )}
           {hasMessages && (

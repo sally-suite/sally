@@ -143,7 +143,7 @@ const ChatProvider = ({
   }, []);
   const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useAgentTools(plugin, plugins, docType, tools);
   const [replies, setReplies] = useState([]);
-  const [viewMode, setViewMode] = useState<'linear' | 'tree'>('linear');
+  const [viewMode, setViewMode] = useState<'linear' | 'tree' | 'trace'>('linear');
 
   // ─── 树形视图 ───────────────────────────────
   const pluginRef = useRef(plugin);

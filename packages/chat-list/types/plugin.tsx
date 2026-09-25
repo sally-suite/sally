@@ -2141,7 +2141,7 @@ export type ChatState = {
     chatTree?: IChatTree | null;
     setChatTree?: React.Dispatch<React.SetStateAction<IChatTree | null>>;
     /** 视图模式 */
-    viewMode?: 'linear' | 'tree';
+    viewMode?: 'linear' | 'tree' | 'trace';
     setViewMode?: (mode: 'linear' | 'tree') => void;
     /** 点击树节点，切换到该分支 */
     switchBranch?: (nodeId: string) => void;
