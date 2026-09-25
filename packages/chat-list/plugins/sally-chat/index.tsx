@@ -203,7 +203,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
    * as 'tool' cards that update in place when the result arrives.
    */
   runServerAgentLoop = async (message: IChatMessage) => {
-    const { setTyping, setStatus, appendMsg, updateMsg, chat, model: ctxModel, provider: ctxProvider } = this.context;
+    const { setTyping, setStatus, appendMsg, updateMsg, chat, showMessage, model: ctxModel, provider: ctxProvider } = this.context;
     setTyping(true);
     setStatus('typing');
 
