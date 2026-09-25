@@ -145,6 +145,18 @@ export default function TraceView({ className }: { className?: string }) {
   useEffect(() => {
     if (!autoRefresh || !layout?.live || !runId) return;
     const timer = setInterval(() => load(sessionId, runId, true), POLL_MS);
+    return () => clearInterval(timer);
+  }, [autoRefresh, layout?.live, runId, sessionId, load]);
+
+  const toggleTurn = (index: number) => {
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+  };
+
   return (
     <div className={cn('flex flex-col overflow-hidden', className)}>
       {/* toolbar */}
@@ -229,14 +241,3 @@ export default function TraceView({ className }: { className?: string }) {
     </div>
   );
 }
-    return () => clearInterval(timer);
-  }, [autoRefresh, layout?.live, runId, sessionId, load]);
-
-  const toggleTurn = (index: number) => {
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (next.has(index)) next.delete(index);
-      else next.add(index);
-      return next;
-    });
-  };
