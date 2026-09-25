@@ -225,6 +225,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     history.push({ role: 'user', content: userContent });
 
     // Streaming assistant bubble: append once, then update in place.
+    // A tool call "closes" the current bubble (textId reset) so the final
+    // reply after the tools appends as a NEW bubble below the tool cards —
+    // reusing the pre-tool bubble would update it in place, visually
+    // inserting the final answer above the tool messages.
     let textId: string | undefined = '';
     let textBuffer = '';
     const flushText = () => {
@@ -258,6 +262,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           break;
         case 'tool.call': {
           const { callId, name, arguments: args } = event.payload;
+          // Close the pre-tool text bubble; the next text delta (usually the
+          // final answer) appends a fresh bubble below the tool cards.
+          textId = '';
+          textBuffer = '';
           const handle = showMessage?.(name, 'tool');
           if (handle) {
             toolCards.set(callId, handle);
