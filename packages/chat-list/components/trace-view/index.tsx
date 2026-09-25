@@ -99,7 +99,14 @@ function Cell({ cell }: { cell: TraceCell }) {
 }
 export default function TraceView({ className }: { className?: string }) {
   const context = useContext(ChatContext);
-  const sessionId = String(context.chat?.id || 'sally-default');
+  // Resolve the session id exactly like sally-chat's runs do — prefer the
+  // plugin's own getServerSessionId() so trace lookup matches what the run
+  // wrote, and fall back to the chat id.
+  const sessionId = String(
+    (context.plugin as any)?.getServerSessionId?.()
+    ?? context.chat?.id
+    ?? 'sally-default'
+  );
 
   const [runs, setRuns] = useState<string[]>([]);
   const [runId, setRunId] = useState<string | undefined>();
