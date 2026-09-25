@@ -6,6 +6,7 @@
  */
 
 import fs from 'fs/promises';
+import fsSync from 'fs';
 import path from 'path';
 import os from 'os';
 import XLSX from 'xlsx';
@@ -53,11 +54,20 @@ export function validatePathSafe(requestPath: string): string {
     throw new Error(`Path "${requestPath}" is outside the allowed roots (workspace and project directory)`);
   }
   const sanitized = String(requestPath || '').replace(/^\//, '');
-  const resolved = path.resolve(SALLY_ROOT, sanitized);
-  if (!isWithinRoot(resolved, SALLY_ROOT)) {
+  const workspacePath = path.resolve(SALLY_ROOT, sanitized);
+  if (!isWithinRoot(workspacePath, SALLY_ROOT)) {
     throw new Error('Path traversal detected');
   }
-  return resolved;
+  // Relative paths prefer the workspace, but fall back to the project
+  // directory so a bare document name resolves against the user's project
+  // files (the project root is the more useful search target there).
+  if (projectRoot && !fsSync.existsSync(workspacePath)) {
+    const projectPath = path.resolve(projectRoot, sanitized);
+    if (isWithinRoot(projectPath, projectRoot) && fsSync.existsSync(projectPath)) {
+      return projectPath;
+    }
+  }
+  return workspacePath;
 }
 
 export function formatFileSize(bytes: number): string {
