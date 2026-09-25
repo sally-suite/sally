@@ -10,7 +10,8 @@ import { runAgentLoop, cancelAgentLoopRun, listAgentLoopRuns, getAgentLoopTrace,
 import { getModel, getProvider } from 'chat-list/local/local';
 
 /** Server-side agent loop switch (ported from DeepSeek Harness). Opt-in during migration: set localStorage sally-server-agent-loop=on to enable; default is the legacy frontend loop until tool migration completes. */
-const useServerAgentLoop = () => localStorage.getItem('sally-server-agent-loop') === 'on';
+// const useServerAgentLoop = () => localStorage.getItem('sally-server-agent-loop') === 'on';
+const useServerAgentLoop = () => true;
 // import mark from './mark.txt';
 
 export class Start extends ChatPluginBase implements IChatPlugin {
@@ -144,14 +145,16 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         return;
       } catch (error) {
         // User-initiated stop (UI button or window.abort): the server run was
-        // cancelled via /cancel; do NOT fall back to the legacy loop or the
-        // answer would be generated twice.
+        // cancelled via /cancel; nothing else to do.
         if ((error as any)?.name === 'AbortError' || this.serverRunCancelled) {
           console.log('[sally-chat] server run aborted by user');
           return;
         }
-        console.error('[sally-chat] server agent loop failed, falling back to frontend loop', error);
-        showMessage?.(`Server agent loop failed: ${String((error as any)?.message ?? error)}. Falling back to local loop.`);
+        // Debug mode: never fall back to the frontend loop — surface the
+        // failure instead so server-side issues are not masked.
+        console.error('[sally-chat] server agent loop failed', error);
+        showMessage?.(`Server agent loop failed: ${String((error as any)?.message ?? error)}`);
+        return;
       } finally {
         this.serverRunInFlight = false;
         setTyping(false);
