@@ -1,0 +1,318 @@
+/**
+ * The agent loop: one turn per user input, one step per model call. Derived
+ * from the DeepSeek Harness ReactLoopAgent structure (turn/step boundaries,
+ * ordered tool scheduling, event emission per boundary) but implemented
+ * directly against an OpenAI-compatible API with no Cordis dependency.
+ *
+ * Every state change is emitted as an AgentEvent: streamed to the subscriber,
+ * and appended to the JSONL trace.
+ * @module services/agent-loop/loop
+ */
+
+import { randomUUID } from 'node:crypto';
+import OpenAI from 'openai';
+import { DEEPSEEK_API_KEY, DEEPSEEK_BASE_URL } from '../../constants/llm';
+import { getTool, resolveTools } from './registry';
+import { waitForFrontendResult } from './pending';
+import { appendTraceEvent } from './trace';
+import type {
+  AgentEvent,
+  AgentRunBody,
+  LoopMessage,
+  ToolCallBlock,
+} from './types';
+import { DEFAULT_MAX_STEPS } from './types';
+
+const client = new OpenAI({
+  apiKey: process.env.DEEPSEEK_API_KEY || DEEPSEEK_API_KEY,
+  baseURL: process.env.DEEPSEEK_BASE_URL || DEEPSEEK_BASE_URL,
+});
+
+const DEFAULT_MODEL = process.env.AGENT_LOOP_MODEL || 'deepseek-chat';
+
+type Subscriber = (event: AgentEvent) => void;
+
+export interface LoopHandle {
+  runId: string;
+  promise: Promise<void>;
+  abort: AbortController;
+}
+
+export class AgentLoop {
+  private seq = 0;
+  private readonly sessionId: string;
+  private readonly runId: string;
+  private readonly subscriber: Subscriber;
+
+  constructor(sessionId: string, subscriber: Subscriber, runId?: string) {
+    this.sessionId = sessionId;
+    this.runId = runId || randomUUID();
+    this.subscriber = subscriber;
+  }
+
+  get id(): string {
+    return this.runId;
+  }
+
+  /** Emit one event: assign seq, append to trace, push to the live subscriber. */
+  private emit<P>(type: AgentEvent['type'], payload: P, turn?: number, step?: number): AgentEvent<P> {
+    const event: AgentEvent<P> = {
+      seq: ++this.seq,
+      sessionId: this.sessionId,
+      runId: this.runId,
+      ts: new Date().toISOString(),
+      type,
+      ...(turn !== undefined ? { turn } : {}),
+      ...(step !== undefined ? { step } : {}),
+      payload,
+    };
+    try {
+      appendTraceEvent(event as AgentEvent);
+    } catch (error) {
+      console.error('[agent-loop] trace append failed', error);
+    }
+    this.subscriber(event as AgentEvent);
+    return event;
+  }
+
+  /**
+   * Run the loop to completion. Resolves when the turn ends; the `loop.done`
+   * event carries the final outcome.
+   */
+  async run(body: AgentRunBody, signal: AbortSignal): Promise<void> {
+    const maxSteps = body.maxSteps ?? DEFAULT_MAX_STEPS;
+    const model = body.model || DEFAULT_MODEL;
+
+    const { definitions: serverDefs, known: serverNames } = resolveTools(body.tools);
+    const frontendDefs = body.frontendTools ?? [];
+    const frontendByName = new Map(frontendDefs.map((definition) => [definition.name, definition]));
+    const allDefinitions = [...serverDefs, ...frontendDefs];
+
+    const messages: LoopMessage[] = [];
+    if (body.instruction) {
+      messages.push({ role: 'system', content: body.instruction });
+    }
+    messages.push(...body.messages);
+
+    this.emit('run.start', { model, tools: [...serverNames, ...frontendByName.keys()], maxSteps });
+    this.emit('turn.start', { userInput: body.messages.at(-1)?.content ?? '' }, 1);
+
+    const turn = 1;
+    let step = 0;
+    let lastContent = '';
+    let doneReason: 'completed' | 'max-steps' | 'aborted' = 'completed';
+
+    try {
+      while (step < maxSteps) {
+        step += 1;
+        this.emit('step.start', { model }, turn, step);
+        if (signal.aborted) {
+          doneReason = 'aborted';
+          break;
+        }
+
+        const assistant = await this.callModel(model, messages, allDefinitions, signal, turn, step);
+        lastContent = assistant.content ?? '';
+        messages.push({
+          role: 'assistant',
+          content: assistant.content ?? '',
+          ...(assistant.reasoningContent ? { reasoning_content: assistant.reasoningContent } : {}),
+          ...(assistant.toolCalls?.length ? { tool_calls: assistant.toolCalls } : {}),
+        });
+
+        // No tool calls → the turn is complete.
+        if (!assistant.toolCalls || assistant.toolCalls.length === 0) {
+          break;
+        }
+
+        // Ordered tool scheduling (harness tool-calls semantics, simplified:
+        // sequential execution preserves model order and keeps v1 simple).
+        for (const call of assistant.toolCalls) {
+          if (signal.aborted) {
+            doneReason = 'aborted';
+            break;
+          }
+          const result = await this.executeCall(call, frontendByName, signal, turn, step);
+          messages.push({
+            role: 'tool',
+            tool_call_id: call.id,
+            content: result.content,
+          });
+        }
+        if (signal.aborted) {
+          doneReason = 'aborted';
+          break;
+        }
+      }
+      if (step >= maxSteps && doneReason === 'completed') {
+        doneReason = 'max-steps';
+      }
+    } catch (error: any) {
+      if (error?.name === 'AbortError' || signal.aborted) {
+        doneReason = 'aborted';
+      } else {
+        console.error('[agent-loop] fatal error', error);
+        this.emit('error', { message: String(error?.message ?? error), fatal: true }, turn, step);
+        doneReason = 'aborted';
+      }
+    }
+
+    this.emit('loop.done', { reason: doneReason, steps: step, content: lastContent }, turn, step);
+  }
+
+  /** One streaming model call; emits reasoning.delta / message.delta / message.complete. */
+  private async callModel(
+    model: string,
+    messages: LoopMessage[],
+    tools: unknown[],
+    signal: AbortSignal,
+    turn: number,
+    step: number,
+  ): Promise<{ content: string; reasoningContent?: string; toolCalls?: ToolCallBlock[] }> {
+    const stream = await client.chat.completions.create({
+      model,
+      messages: messages as any,
+      ...(tools.length > 0 ? { tools } : {}),
+      stream: true,
+      stream_options: { include_usage: true },
+    } as any, { signal });
+
+    let content = '';
+    let reasoningContent = '';
+    const toolCalls: ToolCallBlock[] = [];
+    let usage: any = undefined;
+
+    for await (const chunk of stream as any) {
+      if (chunk.usage) usage = chunk.usage;
+      const choice = chunk.choices?.[0];
+      if (!choice) continue;
+      const delta = choice.delta ?? {};
+      if (delta.reasoning_content) {
+        reasoningContent += delta.reasoning_content;
+        this.emit('reasoning.delta', { delta: delta.reasoning_content }, turn, step);
+      }
+      if (delta.content) {
+        content += delta.content;
+        this.emit('message.delta', { delta: delta.content }, turn, step);
+      }
+      if (delta.tool_calls) {
+        mergeToolCalls(toolCalls, delta.tool_calls);
+      }
+    }
+
+    if (usage) {
+      this.emit('usage', {
+        promptTokens: usage.prompt_tokens,
+        completionTokens: usage.completion_tokens,
+        totalTokens: usage.total_tokens,
+      }, turn, step);
+    }
+
+    this.emit('message.complete', {
+      content,
+      ...(reasoningContent ? { reasoningContent } : {}),
+    }, turn, step);
+
+    return {
+      content,
+      ...(reasoningContent ? { reasoningContent } : {}),
+      ...(toolCalls.length ? { toolCalls } : {}),
+    };
+  }
+
+  /** Execute one tool call: server tools in-process, frontend tools via round-trip. */
+  private async executeCall(
+    call: ToolCallBlock,
+    frontendByName: Map<string, unknown>,
+    signal: AbortSignal,
+    turn: number,
+    step: number,
+  ): Promise<{ content: string; isError: boolean }> {
+    const name = call.function?.name ?? '';
+    const argsRaw = call.function?.arguments ?? '{}';
+    const startedAt = Date.now();
+    const isFrontend = frontendByName.has(name);
+
+    this.emit('tool.call', {
+      callId: call.id,
+      name,
+      arguments: argsRaw,
+      mode: isFrontend ? 'frontend' : 'server',
+    }, turn, step);
+
+    let result: { content: string; isError: boolean };
+    if (isFrontend) {
+      result = await this.executeFrontendTool(call, argsRaw, signal);
+    } else {
+      const tool = getTool(name);
+      if (!tool) {
+        result = { content: `Error: unknown tool "${name}"`, isError: true };
+      } else {
+        try {
+          const args = JSON.parse(argsRaw || '{}');
+          const content = await tool.execute(args, signal);
+          result = { content, isError: false };
+        } catch (error: any) {
+          if (error?.name === 'AbortError') throw error;
+          result = { content: `Error: ${String(error?.message ?? error)}`, isError: true };
+        }
+      }
+    }
+
+    this.emit('tool.result', {
+      callId: call.id,
+      name,
+      content: result.content.slice(0, 8000),
+      isError: result.isError,
+      durationMs: Date.now() - startedAt,
+    }, turn, step);
+    return result;
+  }
+
+  /**
+   * Hand a tool call to the browser and await POST /respond. The pending
+   * promise is parked in the shared pending map; the route resolves it.
+   */
+  private async executeFrontendTool(
+    call: ToolCallBlock,
+    argsRaw: string,
+    signal: AbortSignal,
+  ): Promise<{ content: string; isError: boolean }> {
+    let args: unknown;
+    try {
+      args = JSON.parse(argsRaw || '{}');
+    } catch {
+      args = argsRaw;
+    }
+    this.emit('frontend.tool.request', {
+      callId: call.id,
+      name: call.function?.name ?? '',
+      arguments: args,
+    });
+    try {
+      const content = await waitForFrontendResult(this.sessionId, this.runId, call.id, signal);
+      return { content, isError: false };
+    } catch (error: any) {
+      if (error?.name === 'AbortError' || signal.aborted) throw error;
+      return { content: `Error: frontend tool failed: ${String(error?.message ?? error)}`, isError: true };
+    }
+  }
+}
+
+/** Merge one streaming tool_calls delta chunk into accumulated blocks. */
+function mergeToolCalls(acc: ToolCallBlock[], deltas: any[]): void {
+  for (const delta of deltas) {
+    const index = typeof delta.index === 'number' ? delta.index : acc.length;
+    if (!acc[index]) {
+      acc[index] = {
+        id: delta.id ?? '',
+        type: 'function',
+        function: { name: '', arguments: '' },
+      };
+    }
+    if (delta.id) acc[index].id = delta.id;
+    if (delta.function?.name) acc[index].function.name += delta.function.name;
+    if (delta.function?.arguments) acc[index].function.arguments += delta.function.arguments;
+  }
+}
+

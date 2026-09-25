@@ -1,0 +1,54 @@
+/**
+ * Append-only JSONL trace storage, modeled after the Harness
+ * session-persistence-jsonl package: every AgentEvent is one line, replay is a
+ * file read. Traces live under <cwd>/data/agent-traces/<sessionId>/<runId>.jsonl
+ * @module services/agent-loop/trace
+ */
+
+import fs from 'fs';
+import path from 'path';
+import type { AgentEvent } from './types';
+
+const TRACE_ROOT = path.resolve(process.cwd(), 'data', 'agent-traces');
+
+function traceFile(sessionId: string, runId: string): string {
+  // sessionId/runId are server-generated or client-provided; sanitize to stop path traversal.
+  const safeSession = sessionId.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const safeRun = runId.replace(/[^a-zA-Z0-9_-]/g, '_');
+  return path.join(TRACE_ROOT, safeSession, `${safeRun}.jsonl`);
+}
+
+/** Append one event as a single JSON line (sync writes: traces must survive crashes in order). */
+export function appendTraceEvent(event: AgentEvent): void {
+  const file = traceFile(event.sessionId, event.runId);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.appendFileSync(file, JSON.stringify(event) + '\n', 'utf-8');
+}
+
+/** Read one run's trace for replay. Missing file means unknown run. */
+export function readTrace(sessionId: string, runId: string): AgentEvent[] {
+  const file = traceFile(sessionId, runId);
+  if (!fs.existsSync(file)) return [];
+  return fs.readFileSync(file, 'utf-8')
+    .split('\n')
+    .filter((line) => line.trim().length > 0)
+    .map((line) => {
+      try {
+        return JSON.parse(line) as AgentEvent;
+      } catch {
+        return null;
+      }
+    })
+    .filter((event): event is AgentEvent => event !== null);
+}
+
+/** List run ids recorded for a session, newest first. */
+export function listRuns(sessionId: string): string[] {
+  const dir = path.join(TRACE_ROOT, sessionId.replace(/[^a-zA-Z0-9_-]/g, '_'));
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir)
+    .filter((name) => name.endsWith('.jsonl'))
+    .map((name) => name.slice(0, -'.jsonl'.length))
+    .sort()
+    .reverse();
+}

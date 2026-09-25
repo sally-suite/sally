@@ -6,6 +6,10 @@ import { dataRangeAnalyzeMixin } from 'chat-list/plugins/_mixins/sheet';
 // import CardTools from 'chat-list/components/card-tools';
 import React from 'react';
 import ContextChat from 'chat-list/components/context-chat';
+import { runAgentLoop, cancelAgentLoopRun, type AgentEvent } from 'chat-list/service/agent-loop';
+
+/** Server-side agent loop switch (ported from DeepSeek Harness). Off → legacy frontend loop. */
+const useServerAgentLoop = () => localStorage.getItem('sally-server-agent-loop') !== 'off';
 // import mark from './mark.txt';
 
 export class Start extends ChatPluginBase implements IChatPlugin {
@@ -68,7 +72,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     );
   };
   onReceive = async (message: IChatMessage) => {
-    const { setTyping, plugins, showMessage } = this.context;
+    const { setTyping, plugins, showMessage, appendMsg, updateMsg, setStatus } = this.context;
     // const text = message.content as string;
     // no plugin ,chat with GPT
     setTyping(true);
@@ -77,42 +81,130 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       return;
     }
 
-    // if (message.type == 'parts') {
-    //   if (message.files.some(p => p.name.includes('xlsx') || p.name.includes('xls'))) {
-
-    //     const { type, files } = message;
-    //     if (type == 'parts') {
-    //       window.INPUT_EXCEL_FILE = files[0];
-    //     }
-
-    //     if (!this.initialize) {
-    //       const toolMsg = showMessage(i18n.t('python:init_env', 'Initializing Python environment.Please wait a moment.'));
-    //       await initEnv();
-    //       toolMsg.succeeded(i18n.t('python:init_env_success', 'Python environment initialization completed.'));
-    //       this.initialize = true;
-    //     }
-    //     if (this.memory.length == 0) {
-    //       setTyping(true);
-    //       await (this as any).showSheetInfo(message);
-    //       return;
-    //     }
-    //   }
-    // }
-    // else if (window.INPUT_EXCEL_FILE) {
-    //   // 判断 file 是否是xlsx文件
-    //   const file = window.INPUT_EXCEL_FILE as File;
-
-    //   if (file.name.includes('xlsx') || file.name.includes('xls')) {
-    //     if (this.memory.length == 0) {
-    //       setTyping(true);
-    //       await (this as any).showSheetInfo(message);
-    //       return;
-    //     }
-    //   }
-
-    // }
+    // ── Server-side agent loop (DeepSeek Harness port) ──
+    if (useServerAgentLoop()) {
+      try {
+        await this.runServerAgentLoop(message);
+        return;
+      } catch (error) {
+        console.error('[sally-chat] server agent loop failed, falling back to frontend loop', error);
+        showMessage?.(`Server agent loop failed: ${String((error as any)?.message ?? error)}. Falling back to local loop.`);
+      } finally {
+        setTyping(false);
+        setStatus?.('done');
+      }
+    }
 
     return await super.onReceive(message);
+  };
+
+  /**
+   * One turn on the server loop: stream AgentEvents and map them onto the
+   * chat UI — text deltas stream into one assistant bubble, tool calls render
+   * as 'tool' cards that update in place when the result arrives.
+   */
+  runServerAgentLoop = async (message: IChatMessage) => {
+    const { setTyping, setStatus, appendMsg, updateMsg, chat } = this.context;
+    setTyping(true);
+    setStatus('typing');
+
+    // History: prior memory (text turns only) + the current user input.
+    const history = (this.memory || [])
+      .filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.length > 0)
+      .slice(-20)
+      .map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content as string }));
+    history.push({ role: 'user', content: String(message.content) });
+
+    // Streaming assistant bubble: append once, then update in place.
+    let textId: string | undefined = '';
+    let textBuffer = '';
+    const flushText = () => {
+      const content = textBuffer || '...';
+      if (!textId) {
+        const msg = this.buildChatMessage(content, 'text');
+        appendMsg(msg);
+        textId = msg._id;
+      } else {
+        updateMsg(textId, { ...this.buildChatMessage(content, 'text'), _id: textId } as any);
+      }
+    };
+
+    // Tool cards: one bubble per call, updated to its result.
+    const toolCards = new Map<string, string>();
+
+    const onEvent = (event: AgentEvent) => {
+      switch (event.type) {
+        case 'reasoning.delta':
+          // v1: reasoning stays in the trace; surfaced later in a thinking card.
+          break;
+        case 'message.delta':
+          textBuffer += event.payload?.delta ?? '';
+          flushText();
+          break;
+        case 'message.complete':
+          textBuffer = event.payload?.content ?? textBuffer;
+          flushText();
+          break;
+        case 'tool.call': {
+          const { callId, name, arguments: args } = event.payload;
+          const msg = this.buildChatMessage(`🔧 ${name}\n${typeof args === 'string' ? args : JSON.stringify(args)}`, 'tool');
+          appendMsg(msg);
+          toolCards.set(callId, msg._id);
+          break;
+        }
+        case 'tool.result': {
+          const { callId, name, content, isError, durationMs } = event.payload;
+          const id = toolCards.get(callId);
+          const summary = String(content).slice(0, 500);
+          const text = `${isError ? '❌' : '✅'} ${name} (${durationMs}ms)\n${summary}`;
+          if (id) {
+            updateMsg(id, { ...this.buildChatMessage(text, 'tool'), _id: id } as any);
+          }
+          break;
+        }
+        case 'error':
+          showMessage?.(`Agent error: ${event.payload?.message ?? 'unknown'}`);
+          break;
+        case 'loop.done': {
+          const { reason, content } = event.payload ?? {};
+          if (reason === 'completed' && content) {
+            textBuffer = content;
+            flushText();
+          } else if (reason !== 'completed') {
+            showMessage?.(`Agent stopped: ${reason}`);
+          }
+          // Record the final turn into memory so subsequent runs carry context.
+          if (history.length >= 2) {
+            const prevUser = history[history.length - 2];
+            this.push({ role: 'user', content: prevUser.content });
+          }
+          this.push({ role: 'assistant', content: textBuffer });
+          break;
+        }
+        default:
+          break;
+      }
+    };
+
+    try {
+      await runAgentLoop({
+        sessionId: chat?.id ? String(chat.id) : `sally-${Date.now()}`,
+        instruction: this.instruction,
+        messages: history,
+        tools: [],
+      }, { onEvent });
+    } finally {
+      setTyping(false);
+      setStatus('done');
+    }
+  };
+
+  /** Cancel the server-side run for the current chat session. */
+  cancelServerAgentLoop = async () => {
+    const { chat } = this.context;
+    if (chat?.id) {
+      await cancelAgentLoopRun(String(chat.id));
+    }
   };
 }
 

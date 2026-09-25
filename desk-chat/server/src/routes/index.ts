@@ -26,6 +26,7 @@ import { wikiRoutes } from './wiki';
 import { skillhubRoutes } from './skillhub';
 import { versionRoutes } from './version';
 import { zoteroRoutes } from './zotero';
+import { agentLoopRoutes } from './agent-loop';
 
 export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(authRoutes, { prefix: '/auth' });
@@ -33,6 +34,7 @@ export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(messageRoutes, { prefix: '/message' });
   await fastify.register(modelsRoutes, { prefix: '/models' });
   await fastify.register(agentRoutes, { prefix: '/agent' });
+  await fastify.register(agentLoopRoutes, { prefix: '/agent-loop' });
   await fastify.register(bookmarkRoutes, { prefix: '/bookmark' });
   await fastify.register(plansRoutes, { prefix: '/plans' });
   await fastify.register(projectRoutes, { prefix: '/project' });
