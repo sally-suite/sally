@@ -14,15 +14,32 @@ export function registerTool(tool: ServerTool): void {
   registry.set(tool.definition.name, tool);
 }
 
+/** Remove a dynamically registered tool (e.g. an MCP server went away). */
+export function unregisterTool(name: string): void {
+  registry.delete(name);
+}
+
 export function getTool(name: string): ServerTool | undefined {
   return registry.get(name);
 }
 
-/** Resolve the requested tool names to definitions; unknown names are skipped with a warning. */
+/**
+ * Resolve the requested tool names to definitions. Supports one dynamic
+ * wildcard: `'mcp:*'` expands to every registered MCP bridge tool
+ * (names starting with `mcp__`). Unknown names are skipped with a warning.
+ */
 export function resolveTools(names: string[] = []): { definitions: ToolDefinition[]; known: string[] } {
   const definitions: ToolDefinition[] = [];
   const known: string[] = [];
+  const expanded: string[] = [];
   for (const name of names) {
+    if (name === 'mcp:*') {
+      expanded.push(...[...registry.keys()].filter((n) => n.startsWith('mcp__')));
+    } else {
+      expanded.push(name);
+    }
+  }
+  for (const name of expanded) {
     const tool = registry.get(name);
     if (tool) {
       definitions.push(tool.definition);

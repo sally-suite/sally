@@ -11,6 +11,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { getTool, resolveTools } from './registry';
+import { refreshMcpTools } from './tools/mcp';
 import { waitForFrontendResult } from './pending';
 import { streamLlm } from './llm';
 import { appendTraceEvent } from './trace';
@@ -79,7 +80,16 @@ export class AgentLoop {
     const maxSteps = body.maxSteps ?? DEFAULT_MAX_STEPS;
     const model = body.model || DEFAULT_MODEL;
 
-    const { definitions: serverDefs, known: serverNames } = resolveTools(body.tools);
+    const { definitions: serverDefs, known: serverNames } = await (async () => {
+      // Non-fatal: MCP bridge refresh may be slow (lazy server start) or fail
+      // entirely; builtin tools must keep working when the gateway is down.
+      try {
+        await refreshMcpTools();
+      } catch (err: any) {
+        console.warn('[agent-loop] MCP tool refresh failed:', err?.message ?? err);
+      }
+      return resolveTools(body.tools);
+    })();
     const frontendDefs = body.frontendTools ?? [];
     const frontendByName = new Map(frontendDefs.map((definition) => [definition.name, definition]));
     const allDefinitions = [...serverDefs, ...frontendDefs];
