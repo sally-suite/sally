@@ -166,6 +166,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
    * UI stop button (composer onStop) → plugin.stop. During a server run this
    * must cancel the server-side loop too, otherwise only the SSE connection
    * dies and the run keeps consuming tokens in the background.
+   *
+   * NOTE: ChatPluginBase.stop is an instance field (not on the prototype), so
+   * `super.stop()` compiles to undefined here; the base body is inlined below.
    */
   stop = () => {
     if (this.serverRunInFlight) {
@@ -175,7 +178,20 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         console.warn('[sally-chat] server run cancel failed', error);
       });
     }
-    super.stop();
+    // ── base stop body (ChatPluginBase.stop, inlined) ──
+    if (window.abort) {
+      window.abort();
+    }
+    if (this.abort) {
+      this.abort();
+    }
+    if (this._typingTimer) {
+      clearTimeout(this._typingTimer);
+      this._typingTimer = null;
+    }
+    if (this.context?.setTyping) {
+      this.context.setTyping(false);
+    }
   };
 
   /**
