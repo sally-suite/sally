@@ -9,8 +9,8 @@ import ContextChat from 'chat-list/components/context-chat';
 import { runAgentLoop, cancelAgentLoopRun, type AgentEvent } from 'chat-list/service/agent-loop';
 import { getModel, getProvider } from 'chat-list/local/local';
 
-/** Server-side agent loop switch (ported from DeepSeek Harness). Off → legacy frontend loop. */
-const useServerAgentLoop = () => localStorage.getItem('sally-server-agent-loop') !== 'off';
+/** Server-side agent loop switch (ported from DeepSeek Harness). Opt-in during migration: set localStorage sally-server-agent-loop=on to enable; default is the legacy frontend loop until tool migration completes. */
+const useServerAgentLoop = () => localStorage.getItem('sally-server-agent-loop') === 'on';
 // import mark from './mark.txt';
 
 export class Start extends ChatPluginBase implements IChatPlugin {
