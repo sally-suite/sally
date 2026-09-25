@@ -232,7 +232,12 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     let textId: string | undefined = '';
     let textBuffer = '';
     const flushText = () => {
-      const content = textBuffer || '...';
+      // Nothing to show yet: skip instead of appending a '...' placeholder
+      // bubble (e.g. empty message.complete chunks around tool calls).
+      if (!textBuffer.trim()) {
+        return;
+      }
+      const content = textBuffer;
       if (!textId) {
         const msg = this.buildChatMessage(content, 'text');
         appendMsg(msg);
@@ -300,7 +305,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
             const prevUser = history[history.length - 2];
             this.push({ role: 'user', content: prevUser.content });
           }
-          this.push({ role: 'assistant', content: textBuffer });
+          this.push({ role: 'assistant', content: textBuffer || '(tool-only turn)' });
           break;
         }
         default:
