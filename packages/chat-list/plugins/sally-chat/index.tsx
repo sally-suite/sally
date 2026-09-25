@@ -239,7 +239,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     };
 
     // Tool cards: one bubble per call, updated to its result.
-    const toolCards = new Map<string, string>();
+    // showMessage('tool') returns a handle whose succeeded/failed flips the
+    // card's `tool.status` metadata — appendMsg alone leaves it loading forever.
+    const toolCards = new Map<string, { succeeded: (text: string) => void; failed: (text: string) => void }>();
 
     const onEvent = (event: AgentEvent) => {
       switch (event.type) {
@@ -256,18 +258,21 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           break;
         case 'tool.call': {
           const { callId, name, arguments: args } = event.payload;
-          const msg = this.buildChatMessage(`🔧 ${name}\n${typeof args === 'string' ? args : JSON.stringify(args)}`, 'tool');
-          appendMsg(msg);
-          toolCards.set(callId, msg._id);
+          const handle = showMessage?.(name, 'tool');
+          if (handle) {
+            toolCards.set(callId, handle);
+          }
           break;
         }
         case 'tool.result': {
           const { callId, name, content, isError, durationMs } = event.payload;
-          const id = toolCards.get(callId);
           const summary = String(content).slice(0, 500);
-          const text = `${isError ? '❌' : '✅'} ${name} (${durationMs}ms)\n${summary}`;
-          if (id) {
-            updateMsg(id, { ...this.buildChatMessage(text, 'tool'), _id: id } as any);
+          const text = `${name} (${durationMs}ms)\n${summary}`;
+          const handle = toolCards.get(callId);
+          if (isError) {
+            handle?.failed?.(text);
+          } else {
+            handle?.succeeded?.(text);
           }
           break;
         }
