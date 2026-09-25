@@ -1,5 +1,4 @@
 import { FastifyInstance } from 'fastify';
-import Project from '../models/projects';
 import { spawn } from 'child_process';
 import fs from 'fs/promises';
 import fsSync from 'fs';
@@ -11,9 +10,8 @@ import {
   validateRealPathWithinProject,
   assertNotProjectRoot
 } from '../utils/file-utils';
-import { resolveDefaultProjectRoot } from '../utils/default-project-config';
+import { resolveProjectRoot, DEFAULT_PROJECT_ID } from '../utils/project-root';
 
-const DEFAULT_PROJECT_ID = 0;
 const DEFAULT_PROJECT_ROOT = path.join(os.homedir(), '.Sally', 'data');
 
 interface FileEntry {
@@ -26,36 +24,8 @@ interface FileEntry {
 
 /**
  * Resolve the project root directory for a given project.
- *
- * - For the default project (id === 0), returns `~/.Sally/data/` directly
- *   without querying the database. This allows the "Default Project" to work
- *   out of the box even when no project record exists in the DB.
- * - For real projects (id > 0), looks up the project in the database and
- *   returns its configured path.
- *
- * @returns The project root directory path (always absolute, already existing)
- * @throws with statusCode property for HTTP error codes
+ * (Shared implementation lives in utils/project-root.ts.)
  */
-async function resolveProjectRoot(projectId: number, email: string): Promise<string> {
-  if (projectId === DEFAULT_PROJECT_ID) {
-    // Read the default project root from config file (~/.Sally/config/default-project.json)
-    // Falls back to ~/.Sally/data if no custom path is configured
-    return await resolveDefaultProjectRoot();
-  }
-
-  const project = await Project.findOne({ where: { id: projectId, email } });
-  if (!project) {
-    const err: any = new Error('Project not found');
-    err.statusCode = 404;
-    throw err;
-  }
-  if (!project.path) {
-    const err: any = new Error('Project has no local storage path configured');
-    err.statusCode = 400;
-    throw err;
-  }
-  return project.path;
-}
 
 function sendSse(raw: any, type: string, data: any) {
   raw.write(`event: ${type}\n`);

@@ -307,10 +307,11 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         // memory profile/summary, guides. The per-message context is attached
         // to the user turn (below), not duplicated in the system prompt.
         instruction: await this.buildSystemInstruction({
-          fileHint: 'To read or explore files, use the file_read / file_map tools with paths relative to the workspace root. To create or edit files, use the file_edit tool; use the shell tool for appends, batch operations and CLI commands.',
+          fileHint: 'File tools accept two kinds of paths: absolute paths under the workspace root or the project directory (shown above), and relative paths, which resolve against the workspace root (~/.Sally). To read or explore project files, use their absolute paths with file_read / file_map. To create or edit files, use the file_edit tool; use the shell tool for appends, batch operations and CLI commands.',
         }),
         messages: history,
         tools: ['file_read', 'file_map', 'file_edit', 'shell', 'mcp:*'],
+        ...(this.context.currentProject?.id ? { projectId: this.context.currentProject.id } : {}),
         ...(model ? { model } : {}),
         ...(provider ? { provider } : {}),
       }, { onEvent });

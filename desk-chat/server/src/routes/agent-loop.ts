@@ -13,6 +13,7 @@ import { cancelRun, startRun, subscribe } from '../services/agent-loop/manager';
 import { settleFrontendRequest } from '../services/agent-loop/pending';
 import { listRuns, readTrace } from '../services/agent-loop/trace';
 import type { AgentEvent, AgentRespondBody, AgentRunBody } from '../services/agent-loop/types';
+import { resolveProjectRoot } from '../utils/project-root';
 
 export async function agentLoopRoutes(fastify: FastifyInstance) {
   // POST /api/agent-loop/run — SSE stream of the run's events
@@ -20,6 +21,21 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
     const body = request.body as AgentRunBody;
     if (!body?.sessionId || !Array.isArray(body.messages)) {
       return reply.code(400).send({ error: 'sessionId and messages are required' });
+    }
+
+    // Resolve the project directory server-side from projectId + the
+    // authenticated user's email — same trust chain as /api/file/*. The
+    // client never supplies paths. Best-effort: a failure just means the
+    // run is limited to the ~/.Sally workspace root.
+    if (body.projectId !== undefined && body.projectId !== null) {
+      const email = (request as any).userEmail;
+      if (email) {
+        try {
+          body.projectRoot = await resolveProjectRoot(Number(body.projectId), email);
+        } catch (err: any) {
+          console.warn(`[agent-loop] project root resolution failed for project ${body.projectId}: ${err?.message ?? err}`);
+        }
+      }
     }
 
     reply.raw.writeHead(200, {

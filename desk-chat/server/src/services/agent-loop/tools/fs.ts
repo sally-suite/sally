@@ -17,16 +17,44 @@ const pdfParse: (buffer: Buffer) => Promise<{ text: string }> = require('pdf-par
 export const SALLY_ROOT = path.join(os.homedir(), '.Sally');
 
 /**
- * Validate that the resolved path is within the Sally root.
- * Prevents path traversal attacks (ported from routes/sally-file.ts).
+ * Per-run project directory (resolved server-side from projectId + user
+ * email by routes/agent-loop). Absolute paths under it are allowed in
+ * addition to SALLY_ROOT; relative paths still resolve against SALLY_ROOT.
+ */
+let projectRoot: string | null = null;
+
+/** Set (or clear with no argument) the run's project directory. */
+export function setProjectRoot(root?: string | null): void {
+  projectRoot = root && path.isAbsolute(root) ? path.resolve(root) : null;
+}
+
+export function getProjectRoot(): string | null {
+  return projectRoot;
+}
+
+function isWithinRoot(resolved: string, root: string): boolean {
+  return resolved === root || resolved.startsWith(root + path.sep);
+}
+
+/**
+ * Validate that the resolved path is within the Sally workspace root or the
+ * current project root. Prevents path traversal attacks (ported from
+ * routes/sally-file.ts).
  */
 export function validatePathSafe(requestPath: string): string {
-  if (path.isAbsolute(requestPath) && requestPath.startsWith(SALLY_ROOT)) {
-    return requestPath;
+  if (path.isAbsolute(requestPath)) {
+    const resolved = path.resolve(requestPath);
+    if (isWithinRoot(resolved, SALLY_ROOT)) {
+      return resolved;
+    }
+    if (projectRoot && isWithinRoot(resolved, projectRoot)) {
+      return resolved;
+    }
+    throw new Error(`Path "${requestPath}" is outside the allowed roots (workspace and project directory)`);
   }
   const sanitized = String(requestPath || '').replace(/^\//, '');
   const resolved = path.resolve(SALLY_ROOT, sanitized);
-  if (!resolved.startsWith(SALLY_ROOT)) {
+  if (!isWithinRoot(resolved, SALLY_ROOT)) {
     throw new Error('Path traversal detected');
   }
   return resolved;

@@ -12,6 +12,7 @@
 import { randomUUID } from 'node:crypto';
 import { getTool, resolveTools } from './registry';
 import { refreshMcpTools } from './tools/mcp';
+import { setProjectRoot } from './tools/fs';
 import { waitForFrontendResult } from './pending';
 import { streamLlm } from './llm';
 import { appendTraceEvent } from './trace';
@@ -102,6 +103,10 @@ export class AgentLoop {
 
     this.emit('run.start', { model, tools: [...serverNames, ...frontendByName.keys()], maxSteps });
     this.emit('turn.start', { userInput: body.messages.at(-1)?.content ?? '' }, 1);
+
+    // Scope file tools to this run's project directory (null clears any
+    // previous run's root, so nothing leaks across runs/sessions).
+    setProjectRoot(body.projectRoot ?? null);
 
     const turn = 1;
     let step = 0;

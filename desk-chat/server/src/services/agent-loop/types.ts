@@ -144,6 +144,14 @@ export interface AgentRunBody {
   model?: string;
   temperature?: number;
   maxSteps?: number;
+  /**
+   * Project id (frontend `currentProject.id`). Resolved server-side against
+   * the authenticated user's email to an absolute root; file tools then
+   * allow paths under both ~/.Sally and that project directory.
+   */
+  projectId?: number;
+  /** Server-resolved project root (routes/agent-loop from projectId + user email). Not client input. */
+  projectRoot?: string;
 }
 
 /** Body of POST /api/agent-loop/respond (answer to a frontend tool request). */
