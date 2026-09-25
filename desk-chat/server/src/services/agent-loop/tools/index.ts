@@ -8,7 +8,8 @@
 // Registration has side effects; every tool module must be imported here.
 import './file-read';
 import './file-map';
+import './file-edit';
 import './shell';
 
 /** Tool names exposed to the model by default. */
-export const BUILTIN_TOOL_NAMES = ['file_read', 'file_map', 'shell'];
+export const BUILTIN_TOOL_NAMES = ['file_read', 'file_map', 'file_edit', 'shell'];
