@@ -13,6 +13,7 @@ import api from 'chat-list/api/api';
 
 const cancelAgentLoop = gen(api.cancelAgentLoop);
 const respondAgentLoop = gen(api.respondAgentLoop);
+const getAgentLoopTraces = gen(api.getAgentLoopTraces);
 
 export type AgentEventType =
   | 'run'
@@ -152,4 +153,23 @@ export async function runAgentLoop(params: RunAgentLoopParams, handlers: AgentLo
 /** Abort the session's live server-side run. */
 export async function cancelAgentLoopRun(sessionId: string): Promise<void> {
   await cancelAgentLoop({ sessionId });
+}
+
+/** Extract the payload array from the standard {code, data} wrapper (or raw array). */
+function unwrap<T>(response: any): T | null {
+  if (Array.isArray(response)) return response;
+  if (response && Array.isArray(response.data)) return response.data;
+  return null;
+}
+
+/** List run ids of a session, newest first. */
+export async function listAgentLoopRuns(sessionId: string): Promise<string[]> {
+  const response = await getAgentLoopTraces({ sessionId });
+  return unwrap<string>(response) ?? [];
+}
+
+/** Replay one run's events (or the latest run when runId is omitted). */
+export async function getAgentLoopTrace(sessionId: string, runId?: string): Promise<AgentEvent[]> {
+  const response = await getAgentLoopTraces({ sessionId, ...(runId ? { runId } : {}) });
+  return unwrap<AgentEvent>(response) ?? [];
 }

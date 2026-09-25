@@ -62,20 +62,14 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
     return { code: settled ? 0 : 1, data: settled, message: settled ? '' : 'no pending request for this callId' };
   });
 
-  // GET /api/agent-loop/trace?sessionId=... — list runs
+  // GET /api/agent-loop/trace?sessionId=...[&runId=...]
+  // Without runId: list runs (newest first). With runId: replay that run's events.
   fastify.get('/trace', async (request) => {
-    const { sessionId } = request.query as any;
+    const { sessionId, runId } = request.query as any;
     if (!sessionId) return { code: 1, data: null, message: 'sessionId is required' };
-    return { code: 0, data: listRuns(sessionId), message: '' };
-  });
-
-  // GET /api/agent-loop/trace/:runId?sessionId=... — replay one run
-  fastify.get('/trace/:runId', async (request) => {
-    const { runId } = request.params as any;
-    const { sessionId } = request.query as any;
-    if (!sessionId || !runId) {
-      return { code: 1, data: null, message: 'sessionId and runId are required' };
+    if (runId) {
+      return { code: 0, data: readTrace(sessionId, runId), message: '' };
     }
-    return { code: 0, data: readTrace(sessionId, runId), message: '' };
+    return { code: 0, data: listRuns(sessionId), message: '' };
   });
 }

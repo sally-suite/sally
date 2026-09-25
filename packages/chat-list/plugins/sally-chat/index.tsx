@@ -6,7 +6,7 @@ import { dataRangeAnalyzeMixin } from 'chat-list/plugins/_mixins/sheet';
 // import CardTools from 'chat-list/components/card-tools';
 import React from 'react';
 import ContextChat from 'chat-list/components/context-chat';
-import { runAgentLoop, cancelAgentLoopRun, type AgentEvent } from 'chat-list/service/agent-loop';
+import { runAgentLoop, cancelAgentLoopRun, listAgentLoopRuns, getAgentLoopTrace, type AgentEvent } from 'chat-list/service/agent-loop';
 import { getModel, getProvider } from 'chat-list/local/local';
 
 /** Server-side agent loop switch (ported from DeepSeek Harness). Opt-in during migration: set localStorage sally-server-agent-loop=on to enable; default is the legacy frontend loop until tool migration completes. */
@@ -67,6 +67,41 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   tools: any[] = ['run_cli', 'wiki', 'markdown_to_word', 'create_slide', 'file_read', 'file_write', 'file_insert', 'file_replace', 'file_delete', 'file_mkdir', 'file_grep', 'file_map', 'analyze_image', 'pdf_to_image'];
   agents: any[] = ['vision'];
   initialize = false;
+  /** True while the server-side agent loop is running for this conversation (one live run per session). */
+  serverRunInFlight = false;
+
+  /** Stable session id shared by runs, cancel and trace replay. */
+  getServerSessionId = (): string => {
+    const conversationId = (this as any).conversationId || this.context.chat?.id;
+    return conversationId ? String(conversationId) : 'sally-default';
+  };
+
+  /**
+   * Catch up on background runs: replay the latest trace and render its final
+   * answer if it is not already on screen (e.g. the user switched away while
+   * the run was executing, or reloaded the page).
+   */
+  syncServerTrace = async () => {
+    try {
+      const sessionId = this.getServerSessionId();
+      const runs = await listAgentLoopRuns(sessionId);
+      if (runs.length === 0) return;
+      const events = await getAgentLoopTrace(sessionId, runs[0]);
+      const done = events.filter((e) => e.type === 'loop.done').at(-1);
+      const content = String((done?.payload as any)?.content ?? '').trim();
+      if (!content) return;
+      // Skip if the answer is already on screen (last memory assistant message).
+      const lastAssistant = [...(this.memory || [])].reverse().find((m) => m.role === 'assistant');
+      if (lastAssistant && String(lastAssistant.content).trim() === content) return;
+      const { appendMsg } = this.context;
+      appendMsg(this.buildChatMessage(content, 'text'));
+      this.push({ role: 'assistant', content });
+    } catch (error) {
+      // Replay is best-effort; never block the turn.
+      console.warn('[sally-chat] trace sync skipped', error);
+    }
+  };
+
   renderMessageContext = (context: string, items?: DataContextItem[]) => {
     return (
       <ContextChat content={context} items={items} />
@@ -82,15 +117,32 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       return;
     }
 
-    // ── Server-side agent loop (DeepSeek Harness port) ──
+    // ── Server-side agent loop (DeepSeek Harness port, opt-in) ──
     if (useServerAgentLoop()) {
+      const text = String(message.content).trim().toLowerCase();
+
+      // One live run per session: reject concurrent sends, allow "stop" to cancel.
+      if (this.serverRunInFlight) {
+        if (text === 'stop' || text === '停止') {
+          await this.cancelServerAgentLoop();
+          showMessage?.('Agent run cancelled.');
+        } else {
+          showMessage?.('Agent is still running in this conversation. Wait for it to finish, or send "stop" to cancel.');
+        }
+        return;
+      }
+
       try {
+        // Catch up on runs that finished in the background since last turn.
+        await this.syncServerTrace();
+        this.serverRunInFlight = true;
         await this.runServerAgentLoop(message);
         return;
       } catch (error) {
         console.error('[sally-chat] server agent loop failed, falling back to frontend loop', error);
         showMessage?.(`Server agent loop failed: ${String((error as any)?.message ?? error)}. Falling back to local loop.`);
       } finally {
+        this.serverRunInFlight = false;
         setTyping(false);
         setStatus?.('done');
       }
@@ -194,7 +246,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
 
     try {
       await runAgentLoop({
-        sessionId: chat?.id ? String(chat.id) : `sally-${Date.now()}`,
+        sessionId: this.getServerSessionId(),
         instruction: this.instruction,
         messages: history,
         tools: [],
@@ -209,10 +261,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
 
   /** Cancel the server-side run for the current chat session. */
   cancelServerAgentLoop = async () => {
-    const { chat } = this.context;
-    if (chat?.id) {
-      await cancelAgentLoopRun(String(chat.id));
-    }
+    await cancelAgentLoopRun(this.getServerSessionId());
   };
 }
 
