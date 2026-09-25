@@ -311,7 +311,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         }),
         messages: history,
         tools: ['file_read', 'file_map', 'file_edit', 'shell', 'mcp:*'],
-        ...(this.context.currentProject?.id ? { projectId: this.context.currentProject.id } : {}),
+        // Always send a project id: 0 = default project, whose root the
+        // server resolves from ~/.Sally/config/default-project.json.
+        projectId: this.context.currentProject?.id ?? 0,
         ...(model ? { model } : {}),
         ...(provider ? { provider } : {}),
       }, { onEvent });

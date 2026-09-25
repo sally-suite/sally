@@ -357,7 +357,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
         const fileHint = args.fileHint
             ?? `To read project document files, use the siege tool's file command: file <read|map|grep> "<path>" [--lines <N|S-E>] [--tail <N>]`;
-        instruction += `\n\n##Project & Document Library\nProject Name: ${currentProject?.name}\nProject root path: ${currentProject?.path}\n${fileHint}`;
+        instruction += `\n\n##Project & Document Library\nProject Name: ${currentProject?.name ?? 'Default Project'}\nProject root path: ${currentProject?.path || '(the configured default project directory)'}\n${fileHint}`;
 
         // 根据项目Wiki开关注入Wiki提示
         if (typeof currentProject?.id !== 'undefined' && getProjectWikiEnable(currentProject.id)) {
