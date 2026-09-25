@@ -25,19 +25,35 @@ export interface LlmStreamOptions {
   signal: AbortSignal;
 }
 
+/** OpenAI function-calling tool shape (required by DeepSeek/OpenAI-compatible APIs). */
+function toOpenAiTool(tool: unknown): unknown {
+  const t = tool as any;
+  // Already in OpenAI wire format (has type+function).
+  if (t && typeof t === 'object' && t.type === 'function' && t.function) return t;
+  // Our flat ToolDefinition { name, description, parameters }.
+  if (t && typeof t === 'object' && typeof t.name === 'string') {
+    return {
+      type: 'function',
+      function: { name: t.name, description: t.description ?? '', parameters: t.parameters ?? { type: 'object', properties: {} } },
+    };
+  }
+  return t;
+}
+
 /**
  * Yield normalized chunks for one streaming completion. Throws on HTTP errors
  * so the loop can emit an `error` event instead of hanging silently.
  */
 export async function* streamLlm(options: LlmStreamOptions): AsyncGenerator<LlmChunk> {
   const { provider, model, messages, tools, temperature, signal } = options;
+  const wireTools = (tools ?? []).map(toOpenAiTool);
 
   if (provider === 'sally' || provider === 'online') {
-    yield* streamViaSallyProxy({ messages, model, tools, temperature, signal });
+    yield* streamViaSallyProxy({ messages, model, tools: wireTools, temperature, signal });
     return;
   }
 
-  yield* streamViaLocalProvider({ provider: provider ?? '', model, messages, tools, temperature, signal });
+  yield* streamViaLocalProvider({ provider: provider ?? '', model, messages, tools: wireTools, temperature, signal });
 }
 
 /** Stream through the online sally.bot proxy (same path as /chat_proxy). */
