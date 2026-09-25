@@ -292,7 +292,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         sessionId: this.getServerSessionId(),
         instruction: this.instruction,
         messages: history,
-        tools: [],
+        tools: ['file_read', 'file_map', 'shell'],
         ...(model ? { model } : {}),
         ...(provider ? { provider } : {}),
       }, { onEvent });

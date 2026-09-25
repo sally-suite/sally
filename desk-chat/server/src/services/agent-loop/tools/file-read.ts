@@ -1,0 +1,116 @@
+/**
+ * file_read: read any supported file by relative path. Text files support
+ * line slicing (`lines: "50"` / `"10-30"` / `tail: "20"`); docx/pdf are parsed
+ * to text, xlsx renders as a markdown table; images return a presentation hint.
+ * Ported from packages/chat-list/tools/chat/file/file_read.
+ * @module services/agent-loop/tools/file-read
+ */
+
+import fs from 'fs/promises';
+import { registerTool } from '../registry';
+import { formatFileSize, isImageFile, readFileAsText, validatePathSafe } from './fs';
+
+const MAX_READ_CHARS = 20000;
+
+function truncate(text: string, maxChars = MAX_READ_CHARS): string {
+  if (text.length <= maxChars) return text;
+  const head = text.slice(0, Math.floor(maxChars * 0.7));
+  const tail = text.slice(-Math.floor(maxChars * 0.3));
+  const omitted = text.length - maxChars;
+  return `${head}\n\n... [${omitted} chars truncated] ...\n\n${tail}`;
+}
+
+function sliceLines(text: string, range: string): string {
+  const allLines = text.split('\n');
+  const total = allLines.length;
+  if (/^\d+$/.test(range)) {
+    const n = parseInt(range, 10);
+    const sliced = allLines.slice(0, n);
+    return sliced.join('\n') + (n < total ? `\n\n> Lines 1-${n} of ${total}` : '');
+  }
+  const match = range.match(/^(\d+)?-(\d+)?$/);
+  if (!match) return text;
+  const start = match[1] ? parseInt(match[1], 10) : 1;
+  const end = match[2] ? parseInt(match[2], 10) : total;
+  const zStart = Math.max(0, start - 1);
+  const zEnd = Math.min(total, end);
+  const sliced = allLines.slice(zStart, zEnd);
+  return sliced.join('\n') + `\n\n> Lines ${start}-${Math.min(end, total)} of ${total}`;
+}
+
+function sliceTail(text: string, n: number): string {
+  const allLines = text.split('\n');
+  const sliced = allLines.slice(-n);
+  return `> Last ${Math.min(n, allLines.length)} of ${allLines.length} lines\n\n${sliced.join('\n')}`;
+}
+
+registerTool({
+  definition: {
+    name: 'file_read',
+    description: `Read the content of a file by its path (relative to the workspace root, e.g. "/src/hello.py"). Supports text files, Excel (returns markdown table), Word docs and PDFs (parsed to text).
+Use optional parameters to read specific sections: lines (first N lines, e.g. "50", or a range, e.g. "10-30"), tail (last N lines). Combine with file_map to locate sections of long documents.`,
+    parameters: {
+      type: 'object',
+      properties: {
+        path: {
+          type: 'string',
+          description: 'The file path (relative to workspace root, e.g. /src/hello.py).',
+        },
+        lines: {
+          type: 'string',
+          description: 'Optional. Read first N lines (e.g. "50") or a range (e.g. "10-30").',
+        },
+        tail: {
+          type: 'string',
+          description: 'Optional. Read last N lines (e.g. "20"). Takes precedence over lines.',
+        },
+      },
+      required: ['path'],
+    },
+  },
+  mode: 'server',
+  execute: async (args, signal) => {
+    void signal;
+    const relPath = String(args.path ?? '');
+    const linesFlag = args.lines as string | undefined;
+    const tailFlag = args.tail as string | undefined;
+    if (!relPath) return 'Error: path is required';
+
+    let absolutePath: string;
+    try {
+      absolutePath = validatePathSafe(relPath);
+    } catch {
+      return `Error: invalid path "${relPath}"`;
+    }
+
+    let stat;
+    try {
+      stat = await fs.stat(absolutePath);
+    } catch {
+      return `File not found: ${relPath}`;
+    }
+    if (stat.isDirectory()) return `"${relPath}" is a directory. Use file_map to list contents.`;
+
+    const fileName = relPath.split('/').pop() || relPath;
+    if (isImageFile(fileName)) {
+      return `**${fileName}** (${formatFileSize(stat.size)})\n\nThis is an image file. Reference it as ![${fileName}](${relPath}) to show it to the user, or insert it into a document as markdown.`;
+    }
+
+    let text: string;
+    try {
+      text = await readFileAsText(absolutePath, fileName, undefined, 'markdown');
+    } catch (error: any) {
+      return `Failed to read file: ${relPath} (${String(error?.message ?? error)})`;
+    }
+
+    if (tailFlag) {
+      const n = parseInt(tailFlag, 10);
+      if (isNaN(n) || n <= 0) return 'tail requires a positive number';
+      return `**${fileName}** (${formatFileSize(stat.size)})\n\n${sliceTail(text, n)}`;
+    }
+    if (linesFlag) {
+      return `**${fileName}** (${formatFileSize(stat.size)})\n\n${sliceLines(text, linesFlag)}`;
+    }
+    return `**${fileName}** (${formatFileSize(stat.size)})\n\n${truncate(text)}`;
+  },
+});

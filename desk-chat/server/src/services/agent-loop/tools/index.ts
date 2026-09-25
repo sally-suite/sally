@@ -1,0 +1,14 @@
+/**
+ * Server tool registration entry: importing this module registers all built-in
+ * agent-loop tools into the registry. The agent run body refers to tools by
+ * name (e.g. ["file_read", "file_map", "shell"]).
+ * @module services/agent-loop/tools
+ */
+
+// Registration has side effects; every tool module must be imported here.
+import './file-read';
+import './file-map';
+import './shell';
+
+/** Tool names exposed to the model by default. */
+export const BUILTIN_TOOL_NAMES = ['file_read', 'file_map', 'shell'];

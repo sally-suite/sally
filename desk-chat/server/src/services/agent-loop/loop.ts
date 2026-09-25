@@ -14,6 +14,8 @@ import { getTool, resolveTools } from './registry';
 import { waitForFrontendResult } from './pending';
 import { streamLlm } from './llm';
 import { appendTraceEvent } from './trace';
+// Side-effect import: registers the built-in tools into the registry.
+import './tools';
 import type {
   AgentEvent,
   AgentRunBody,
