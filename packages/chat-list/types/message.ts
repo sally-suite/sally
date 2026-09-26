@@ -26,6 +26,26 @@ export interface IMessageEntity {
 /**
  * Used in chat ui
  */
+export interface ToolMessageMeta {
+  status: 'running' | 'success' | 'failed';
+  /** Wire tool name (e.g. file_read, mcp__x__y). */
+  name: string;
+  /** Human display name (tool displayName / formatDisplayName). */
+  title?: string;
+  /** Collapsed single-line summary (from the tool-summary registry). */
+  summary?: string;
+  /** Raw arguments JSON as sent by the model. */
+  args?: string;
+  /** Full result text (untruncated; display layers clamp). */
+  result?: string;
+  durationMs?: number;
+  /** Freeform body for non-CLI tool messages (code editors etc.). */
+  text?: string;
+}
+
+/**
+ * Used in chat ui
+ */
 export interface IChatMessage {
 
   _id: string;
@@ -43,10 +63,7 @@ export interface IChatMessage {
   card?: React.ReactNode;
   context?: string;
   contextItems?: DataContextItem[];
-  tool?: {
-    status: 'running' | 'success' | 'failed';
-    text: string;
-  };
+  tool?: ToolMessageMeta;
 }
 
 

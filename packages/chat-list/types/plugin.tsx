@@ -1,4 +1,5 @@
-import { ChatMessageType, ChatMessageWithoutId, IChatMessage, IChatOptions, QuickReplyItem, Sender } from "chat-list/types/message";
+import { ChatMessageType, ChatMessageWithoutId, IChatMessage, IChatOptions, QuickReplyItem, Sender, ToolMessageMeta } from "chat-list/types/message";
+import { summarizeToolArgs } from "chat-list/components/tool-message/summary";
 import { ReactNode } from "react";
 import { blobToBase64Image, extractToolJsonDataFromMd, getOS, memoize, removeMentions, resizeImg, safeParseToolArguments, sleep, snakeToWords, template, uuid } from "chat-list/utils";
 import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody, Role, ToolFunctinCall, ToolFunction } from "./chat";
@@ -767,8 +768,14 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
         console.log('this.dynamicTools', this.dynamicTools)
 
-        const toolMsg = showMessage?.(msg) as any;
+        const toolMsg = showMessage?.(displayName, 'tool', undefined, {
+            name,
+            title: displayName,
+            args: tool_call.function.arguments,
+            summary: summarizeToolArgs(name, args),
+        }) as any;
         await sleep(100);
+        const startedAt = Date.now();
         try {
             const res = await tool?.func({
                 ...args,
@@ -785,14 +792,15 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 appendMsg(res);
                 // deleteMsg(msg._id);
             } else {
-                toolMsg.succeeded(msg);
+                toolMsg?.setMeta?.({ result: String(res), durationMs: Date.now() - startedAt, status: 'success' });
             }
 
             return res;
-        } catch (e) {
+        } catch (e: any) {
             console.error(e);
-            // 异常信息只保留在 console 并回传给大模型用于自愈，不展示给用户
-            toolMsg?.delete?.();
+            // Surface the failure as a persistent red row; the message goes back
+            // to the model below for self-healing.
+            toolMsg?.failed?.(`${name} tool failed: ${e?.message ?? e}`);
             return `${name} tool failed to handle your request:` + e.message;
         }
     };
@@ -2112,10 +2120,11 @@ export type ChatState = {
     newChat?: () => void;
     status?: IChatStatus;
     setStatus?: (status: IChatStatus) => void;
-    showMessage?: (message: string | React.ReactNode, role?: 'tool' | 'assistant' | 'thinking', type?: ChatMessageType) => ({
+    showMessage?: (message: string | React.ReactNode, role?: 'tool' | 'assistant' | 'thinking', type?: ChatMessageType, toolMeta?: ToolMessageMeta) => ({
         delete?: () => void,
         update?: (message: string | React.ReactNode) => void,
-        succeeded?: (message: string) => void,
+        setMeta?: (partial: Partial<ToolMessageMeta>) => void,
+        succeeded?: (result?: string, durationMs?: number) => void,
         failed?: (error: string) => void
     });
     fileList?: File[];

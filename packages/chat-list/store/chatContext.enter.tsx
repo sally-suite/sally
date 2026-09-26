@@ -9,7 +9,7 @@ import {
   ModeType,
   SiegeTask,
 } from 'chat-list/types/plugin';
-import { ChatMessageType, ChatMessageWithoutId, IChatMessage } from 'chat-list/types/message';
+import { ChatMessageType, ChatMessageWithoutId, IChatMessage, ToolMessageMeta } from 'chat-list/types/message';
 import { useChatTree } from 'chat-list/hook/useChatTree';
 import { IChatTree, IChatTreeSnapshot } from 'chat-list/types/tree';
 import { serializeTree } from 'chat-list/utils/tree';
@@ -651,7 +651,7 @@ const ChatProvider = ({
     }
   };
 
-  const showMessage = (message: string | React.ReactNode, role: 'tool' | 'assistant' | 'thinking' = 'tool', type: ChatMessageType = 'text') => {
+  const showMessage = (message: string | React.ReactNode, role: 'tool' | 'assistant' | 'thinking' = 'tool', type: ChatMessageType = 'text', toolMeta?: ToolMessageMeta) => {
     const doAppend = (m: IChatMessage) => appendMsgRef.current(m);
     const doUpdate = (id: string, m: ChatMessageWithoutId) => updateMsgRef.current(id, m);
     if (role === 'thinking') {
@@ -683,20 +683,34 @@ const ChatProvider = ({
         }
       };
     } else if (role === 'tool') {
-      const msg = buildChatMessage('', 'tool', 'assistant', undefined, undefined, undefined, { status: 'running', text: `${message}` });
+      let meta: ToolMessageMeta = {
+        status: 'running',
+        name: toolMeta?.name ?? String(message ?? 'tool'),
+        ...(toolMeta ?? {}),
+        text: toolMeta?.text ?? (typeof message === 'string' ? message : ''),
+      };
+      const build = () => buildChatMessage('', 'tool', 'assistant', undefined, undefined, undefined, { ...meta });
+      const msg = build();
       doAppend(msg);
+      const apply = (partial: Partial<ToolMessageMeta>) => {
+        meta = { ...meta, ...partial };
+        doUpdate(msg._id, build());
+      };
       return {
         delete() {
           deleteMsg(msg._id);
         },
         update(message: string) {
-          doUpdate(msg._id, buildChatMessage('', 'tool', 'assistant', undefined, undefined, undefined, { status: 'running', text: `${message}` }));
+          apply({ text: message });
         },
-        succeeded(message: string) {
-          doUpdate(msg._id, buildChatMessage('', 'tool', 'assistant', undefined, undefined, undefined, { status: 'success', text: `${message}` }));
+        setMeta(partial: Partial<ToolMessageMeta>) {
+          apply(partial);
+        },
+        succeeded(result?: string, durationMs?: number) {
+          apply({ status: 'success', ...(result !== undefined ? { result } : {}), ...(durationMs !== undefined ? { durationMs } : {}) });
         },
         failed(error: string) {
-          doUpdate(msg._id, buildChatMessage('', 'tool', 'assistant', undefined, undefined, undefined, { status: 'failed', text: `${error}` }));
+          apply({ status: 'failed', result: error });
         }
       };
     } else if (role === 'assistant') {

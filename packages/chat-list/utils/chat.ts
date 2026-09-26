@@ -36,7 +36,7 @@ export const buildChatMessage = (
     from?: Sender,
     mentions?: string[],
     alt?: string,
-    tool?: { status: 'running' | 'success' | 'failed'; text: string }
+    tool?: ToolMessageMeta
 ): IChatMessage => {
     let text = '', files: File[] = [], card;
     if (type === 'parts') {

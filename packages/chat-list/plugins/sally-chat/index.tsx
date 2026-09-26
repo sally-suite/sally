@@ -10,6 +10,7 @@ import { runAgentLoop, cancelAgentLoopRun, listAgentLoopRuns, getAgentLoopTrace,
 import { getModel, getProvider } from 'chat-list/local/local';
 import CardMarkdownToWord from 'chat-list/components/card-markdown-to-word';
 import { registerServerCard, getServerCard } from 'chat-list/components/card-registry';
+import { summarizeToolArgs } from 'chat-list/components/tool-message/summary';
 
 // Server-pushed UI cards (ui.card events). Register new cards here as
 // server-side tools adopt ui.showCard.
@@ -260,10 +261,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       }
     };
 
-    // Tool cards: one bubble per call, updated to its result.
-    // showMessage('tool') returns a handle whose succeeded/failed flips the
-    // card's `tool.status` metadata — appendMsg alone leaves it loading forever.
-    const toolCards = new Map<string, { succeeded: (text: string) => void; failed: (text: string) => void }>();
+    // Tool cards: one bubble per call, updated to its result. The handle now
+    // carries structured ToolMessageMeta (name/args/result) for the
+    // collapsible ToolMessage row.
+    const toolCards = new Map<string, { setMeta: (m: any) => void; succeeded: (r?: string, ms?: number) => void; failed: (e: string) => void }>();
 
     const onEvent = (event: AgentEvent) => {
       switch (event.type) {
@@ -284,9 +285,13 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           // final answer) appends a fresh bubble below the tool cards.
           textId = '';
           textBuffer = '';
-          const handle = showMessage?.(name, 'tool');
+          const handle = showMessage?.(name, 'tool', undefined, {
+            name,
+            args,
+            summary: summarizeToolArgs(name, args),
+          });
           if (handle) {
-            toolCards.set(callId, handle);
+            toolCards.set(callId, handle as any);
           }
           break;
         }
@@ -314,14 +319,14 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           break;
         }
         case 'tool.result': {
-          const { callId, name, content, isError, durationMs } = event.payload;
-          const summary = String(content).slice(0, 500);
-          const text = `${name} (${durationMs}ms)\n${summary}`;
+          const { callId, content, isError, durationMs } = event.payload;
           const handle = toolCards.get(callId);
-          if (isError) {
-            handle?.failed?.(text);
-          } else {
-            handle?.succeeded?.(text);
+          if (handle) {
+            if (isError) {
+              handle.failed?.(String(content));
+            } else {
+              handle.setMeta?.({ result: String(content), durationMs, status: 'success' });
+            }
           }
           break;
         }

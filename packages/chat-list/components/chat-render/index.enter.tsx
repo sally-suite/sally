@@ -89,7 +89,7 @@ const App = (props: IChatListProps) => {
     if (type === 'tool') {
       contentNode = (
         <Bubble className="bubble" type="card">
-          <ToolMessage status={msg.tool?.status || 'running'} content={msg.tool?.text || ''} />
+          <ToolMessage tool={msg.tool || { status: 'running', name: 'tool' }} />
         </Bubble>
       );
     }

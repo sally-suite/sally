@@ -1,73 +1,101 @@
-import React, { useState, useEffect } from 'react';
-import { AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import React, { useState } from 'react';
+import { AlertCircle, CheckCircle2, ChevronDown, ChevronRight, Loader2, Wrench } from 'lucide-react';
 import ReactMarkdown from 'chat-list/components/markdown';
+import type { ToolMessageMeta } from 'chat-list/types/message';
 
 interface IToolMessageProps {
-    status: 'running' | 'success' | 'failed';
-    content: string;
+    tool: ToolMessageMeta;
 }
 
-const TypingText = ({ text }: { text: string }) => {
-    const [displayedText, setDisplayedText] = useState('');
+const RESULT_MAX_CHARS = 20000;
 
-    useEffect(() => {
-        let index = 0;
-        setDisplayedText('');
-        const timer = setInterval(() => {
-            if (index <= text.length) {
-                setDisplayedText(text.slice(0, index));
-                index++;
-            } else {
-                clearInterval(timer);
-            }
-        }, 30);
-        return () => clearInterval(timer);
-    }, [text]);
+function Section({ label, isError, children }: { label: string; isError?: boolean; children: React.ReactNode }) {
+    return (
+        <div className='mt-1.5'>
+            <div className='text-[10px] uppercase tracking-wide text-gray-400 dark:text-slate-500 mb-0.5'>{label}</div>
+            <pre className={`
+                text-xs whitespace-pre-wrap break-all rounded p-1.5 overflow-auto max-h-56
+                ${isError
+                    ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-300'
+                    : 'bg-gray-50 text-gray-700 dark:bg-slate-800 dark:text-slate-300'}
+            `}>
+                {children}
+            </pre>
+        </div>
+    );
+}
 
-    return <span>{displayedText}</span>;
-};
+function prettyJson(raw: string): string {
+    try {
+        return JSON.stringify(JSON.parse(raw), null, 2);
+    } catch {
+        return raw;
+    }
+}
 
 export default function ToolMessage(props: IToolMessageProps) {
-    const { status, content } = props;
+    const { tool } = props;
+    const { status, name, title, summary, args, result, durationMs, text } = tool;
+    const [open, setOpen] = useState(false);
 
-    const renderContent = () => {
-        if (status === 'running') {
-            return <TypingText text={content} />;
-        }
-        // success or failed: render markdown
-        return (
-            <ReactMarkdown
-                copyContentBtn={false}
-                className="text-sm"
-                showTableMenu={false}
-            >
-                {content}
-            </ReactMarkdown>
-        );
+    const running = status === 'running';
+    const failed = status === 'failed';
+
+    // Collapsed summary: on failure show the error's first line (red).
+    const errorFirstLine = failed && result ? result.split('\n')[0].slice(0, 120) : '';
+    const lineSummary = failed && errorFirstLine ? errorFirstLine : (summary || text?.split('\n')[0] || '');
+
+    const renderResult = () => {
+        const clipped = (result || '').slice(0, RESULT_MAX_CHARS);
+        return clipped + ((result || '').length > RESULT_MAX_CHARS ? '\n…(truncated)' : '');
     };
 
     return (
-        <div className='flex flex-row items-top p-3 transition-all duration-300 ease-in-out'>
-            <span className='w-5 h-5 my-1 shrink-0 flex items-center justify-center'>
-                {
-                    status === 'running' && (
-                        <Loader2 height={18} width={18} className='animate-spin text-gray-400' />
-                    )
-                }
-                {
-                    status === 'success' && (
-                        <CheckCircle2 height={18} width={18} className="text-emerald-500 animate-in fade-in zoom-in duration-300" />
-                    )
-                }
-                {
-                    status === 'failed' && (
-                        <AlertCircle height={18} width={18} className="text-rose-500 animate-in fade-in zoom-in duration-300" />
-                    )
-                }
-            </span>
-            <span className='ml-2 mt-1 text-sm font-medium text-gray-600 dark:text-gray-300'>
-                {renderContent()}
-            </span>
+        <div className='w-full'>
+            {/* collapsed row: the whole row is the toggle */}
+            <button
+                className='flex flex-row items-center w-full py-1 text-left group'
+                onClick={() => setOpen(!open)}
+            >
+                <span className='w-5 h-5 shrink-0 flex items-center justify-center'>
+                    {running && <Loader2 height={16} width={16} className='animate-spin text-gray-400' />}
+                    {!running && !failed && <CheckCircle2 height={16} width={16} className='text-emerald-500' />}
+                    {failed && <AlertCircle height={16} width={16} className='text-rose-500' />}
+                </span>
+                <Wrench height={13} width={13} className='ml-1 shrink-0 text-gray-400' />
+                <span className={`ml-1.5 text-sm font-medium shrink-0 ${failed ? 'text-rose-600 dark:text-rose-400' : 'text-gray-600 dark:text-gray-300'}`}>
+                    {title || name}
+                </span>
+                {lineSummary && (
+                    <span className={`ml-2 text-xs truncate flex-1 ${failed ? 'text-rose-500 dark:text-rose-400' : 'text-gray-400 dark:text-slate-500'}`}>
+                        {lineSummary}
+                    </span>
+                )}
+                {!running && durationMs !== undefined && (
+                    <span className='ml-2 text-[11px] text-gray-400 shrink-0'>
+                        {durationMs < 1000 ? `${Math.round(durationMs)}ms` : `${(durationMs / 1000).toFixed(1)}s`}
+                    </span>
+                )}
+                <span className='ml-1.5 shrink-0 text-gray-300 dark:text-slate-600 group-hover:text-gray-500'>
+                    {open ? <ChevronDown height={14} width={14} /> : <ChevronRight height={14} width={14} />}
+                </span>
+            </button>
+
+            {/* expanded body: IN/OUT sections, each internally scrollable */}
+            {open && (
+                <div className='ml-5 pl-3 border-l border-gray-100 dark:border-slate-800 pb-1'>
+                    {args && <Section label='in'>{prettyJson(args)}</Section>}
+                    {result !== undefined && <Section label={failed ? 'error' : 'out'} isError={failed}>{renderResult()}</Section>}
+                    {args === undefined && result === undefined && text && (
+                        <ReactMarkdown copyContentBtn={false} className='text-sm' showTableMenu={false}>
+                            {text}
+                        </ReactMarkdown>
+                    )}
+                    {running && !args && (
+                        <div className='text-xs text-gray-400 py-1'>running…</div>
+                    )}
+                </div>
+            )}
         </div>
     );
 }
