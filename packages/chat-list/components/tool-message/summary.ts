@@ -20,13 +20,17 @@ const firstStringValue = (args: Record<string, unknown>): string | undefined =>
 const compactJson = (args: Record<string, unknown>): string =>
   JSON.stringify(args).slice(0, 48);
 
-/** Resolve the collapsed summary for a tool call. */
-export function summarizeToolArgs(name: string, argsRaw?: string): string {
+/** Resolve the collapsed summary for a tool call. Accepts raw args JSON or a parsed object. */
+export function summarizeToolArgs(name: string, argsRaw?: string | Record<string, unknown>): string {
   let args: Record<string, unknown> = {};
   try {
-    args = argsRaw ? JSON.parse(argsRaw) : {};
+    if (argsRaw && typeof argsRaw === 'object') {
+      args = argsRaw as Record<string, unknown>;
+    } else if (typeof argsRaw === 'string' && argsRaw.trim()) {
+      args = JSON.parse(argsRaw);
+    }
   } catch {
-    return (argsRaw || '').slice(0, 48);
+    return String(argsRaw || '').slice(0, 48);
   }
   const registered = registry.get(name);
   if (registered) {
