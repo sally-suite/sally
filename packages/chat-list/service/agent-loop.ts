@@ -26,6 +26,7 @@ export type AgentEventType =
   | 'tool.call'
   | 'tool.result'
   | 'frontend.tool.request'
+  | 'ui.card'
   | 'loop.done'
   | 'error'
   | 'usage';

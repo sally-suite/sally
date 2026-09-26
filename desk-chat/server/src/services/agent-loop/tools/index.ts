@@ -10,6 +10,7 @@ import './file-read';
 import './file-map';
 import './file-edit';
 import './shell';
+import './mark-to-word';
 
 /** Tool names exposed to the model by default. */
 export const BUILTIN_TOOL_NAMES = ['file_read', 'file_map', 'file_edit', 'shell'];

@@ -12,6 +12,7 @@
 import { randomUUID } from 'node:crypto';
 import { getTool, resolveTools } from './registry';
 import { refreshMcpTools } from './tools/mcp';
+import { ToolUi } from './types';
 import { setProjectRoot } from './tools/fs';
 import { waitForFrontendResult } from './pending';
 import { streamLlm } from './llm';
@@ -262,7 +263,12 @@ export class AgentLoop {
       } else {
         try {
           const args = JSON.parse(argsRaw || '{}');
-          const content = await tool.execute(args, signal);
+          const ui: ToolUi = {
+            showCard: (card, data, title) => {
+              this.emit('ui.card', { card, title, data }, turn, step);
+            },
+          };
+          const content = await tool.execute(args, signal, ui);
           result = { content, isError: false };
         } catch (error: any) {
           if (error?.name === 'AbortError') throw error;

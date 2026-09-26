@@ -155,6 +155,16 @@ export function deriveTraceLayout(events: AgentEvent[]): TraceLayout {
         }
         break;
       }
+      case 'ui.card': {
+        openLlm = null;
+        ensureTurn().cells.push({
+          kind: 'note',
+          text: `card "${event.payload?.card}" shown${event.payload?.title ? ` — ${String(event.payload.title).slice(0, 80)}` : ''}`,
+          tone: 'info',
+          ts,
+        });
+        break;
+      }
       case 'loop.done': {
         openLlm = null;
         const t = ensureTurn();

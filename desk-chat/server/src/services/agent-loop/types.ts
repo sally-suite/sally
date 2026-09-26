@@ -16,6 +16,7 @@ export type AgentEventType =
   | 'tool.call'
   | 'tool.result'
   | 'frontend.tool.request'
+  | 'ui.card'
   | 'loop.done'
   | 'error'
   | 'usage';
@@ -121,11 +122,27 @@ export interface UsagePayload {
   totalTokens?: number;
 }
 
+/**
+ * UI card pushed by a server-side tool (extensible: any tool may render a
+ * chat card in the browser). `card` is a registry key resolved to a React
+ * component on the client; `data` is the serialized card input.
+ */
+export interface UICardPayload {
+  card: string;
+  title?: string;
+  data: unknown;
+}
+
 /** A server-side tool implementation. */
 export interface ServerTool {
   definition: ToolDefinition;
   mode: ToolExecutionMode;
-  execute: (args: Record<string, unknown>, signal: AbortSignal) => Promise<string>;
+  execute: (args: Record<string, unknown>, signal: AbortSignal, ui?: ToolUi) => Promise<string>;
+}
+
+/** UI hooks a server tool may use to render chat cards in the browser. */
+export interface ToolUi {
+  showCard: (card: string, data: unknown, title?: string) => void;
 }
 
 /** Body of POST /api/agent-loop/run. */

@@ -8,6 +8,18 @@ import React from 'react';
 import ContextChat from 'chat-list/components/context-chat';
 import { runAgentLoop, cancelAgentLoopRun, listAgentLoopRuns, getAgentLoopTrace, type AgentEvent } from 'chat-list/service/agent-loop';
 import { getModel, getProvider } from 'chat-list/local/local';
+import CardMarkdownToWord from 'chat-list/components/card-markdown-to-word';
+import { registerServerCard, getServerCard } from 'chat-list/components/card-registry';
+
+// Server-pushed UI cards (ui.card events). Register new cards here as
+// server-side tools adopt ui.showCard.
+registerServerCard('markdown_to_word', ({ data }) => (
+  <CardMarkdownToWord
+    filePath={data.filePath}
+    fileName={data.fileName}
+    content={data.content}
+  />
+));
 
 /** Server-side agent loop switch (ported from DeepSeek Harness). Opt-in during migration: set localStorage sally-server-agent-loop=on to enable; default is the legacy frontend loop until tool migration completes. */
 // const useServerAgentLoop = () => localStorage.getItem('sally-server-agent-loop') === 'on';
@@ -111,6 +123,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     );
   };
   onReceive = async (message: IChatMessage) => {
+    console.log('[sally-chat] onReceive', message);
     const { setTyping, plugins, showMessage, appendMsg, updateMsg, setStatus } = this.context;
     // const text = message.content as string;
     // no plugin ,chat with GPT
@@ -277,6 +290,29 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           }
           break;
         }
+        case 'ui.card': {
+          const { card, title, data } = event.payload ?? {};
+          const Comp = getServerCard(String(card));
+          if (Comp) {
+            appendMsg(this.buildChatMessage(
+              <Comp data={data} title={title} />,
+              'card',
+              'assistant',
+              undefined,
+              [],
+              title || `Card "${card}" was shown.`
+            ));
+          } else {
+            // Unregistered card: degrade to a plain message so the user still
+            // sees something and the model's tool result stays consistent.
+            appendMsg(this.buildChatMessage(
+              `*[card: ${card}]* ${title || ''}\n\`\`\`json\n${JSON.stringify(data, null, 2).slice(0, 1000)}\n\`\`\``,
+              'text',
+              'assistant'
+            ));
+          }
+          break;
+        }
         case 'tool.result': {
           const { callId, name, content, isError, durationMs } = event.payload;
           const summary = String(content).slice(0, 500);
@@ -323,7 +359,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           fileHint: 'File tools accept absolute paths under the workspace root or the project directory, and relative paths, which resolve against the workspace root (~/.Sally) and fall back to the project directory when not found there. To read or explore project files, use their paths with file_read / file_map (a bare file name resolves to the project directory). To create or edit files, use the file_edit tool; use the shell tool for appends, batch operations and CLI commands.',
         }),
         messages: history,
-        tools: ['file_read', 'file_map', 'file_edit', 'shell', 'mcp:*'],
+        tools: ['file_read', 'file_map', 'file_edit', 'shell', 'markdown_to_word', 'mcp:*'],
         // Always send a project id: 0 = default project, whose root the
         // server resolves from ~/.Sally/config/default-project.json.
         projectId: this.context.currentProject?.id ?? 0,
