@@ -70,6 +70,51 @@ export function validatePathSafe(requestPath: string): string {
   return workspacePath;
 }
 
+/**
+ * Suggest existing files similar to a missing path: tokenize the requested
+ * basename and match against directory listings of the requested directory
+ * (and the project root, when set). Helps the model self-heal hallucinated
+ * file names.
+ */
+export async function findSimilarFiles(missingAbsolutePath: string, limit = 5): Promise<string> {
+  const base = path.basename(missingAbsolutePath);
+  const dir = path.dirname(missingAbsolutePath);
+  const tokens = new Set(
+    (base.match(/[\p{L}\p{N}]+/gu) || []).map((t) => t.toLowerCase()).filter((t) => t.length >= 2)
+  );
+  if (tokens.size === 0) return '';
+  const ext = path.extname(base).toLowerCase();
+
+  const dirs = new Set<string>([dir]);
+  if (projectRoot) dirs.add(projectRoot);
+
+  const candidates: { name: string; score: number }[] = [];
+  for (const d of dirs) {
+    let entries: string[];
+    try {
+      entries = await fs.readdir(d);
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      const lower = entry.toLowerCase();
+      let score = 0;
+      for (const token of tokens) {
+        if (lower.includes(token)) score += token.length;
+      }
+      if (path.extname(entry).toLowerCase() === ext) score += 1;
+      if (score > 0) candidates.push({ name: entry, score });
+    }
+  }
+  const seen = new Set<string>();
+  const names = candidates
+    .sort((a, b) => b.score - a.score)
+    .filter((c) => (seen.has(c.name) ? false : (seen.add(c.name), true)))
+    .slice(0, limit)
+    .map((c) => c.name);
+  return names.join(', ');
+}
+
 export function formatFileSize(bytes: number): string {
   if (!bytes && bytes !== 0) return '';
   if (bytes < 1024) return `${bytes} B`;

@@ -8,7 +8,7 @@
 
 import fs from 'fs/promises';
 import { registerTool } from '../registry';
-import { formatFileSize, isImageFile, readFileAsText, validatePathSafe } from './fs';
+import { formatFileSize, isImageFile, readFileAsText, validatePathSafe, findSimilarFiles } from './fs';
 
 const MAX_READ_CHARS = 20000;
 
@@ -87,10 +87,10 @@ Use optional parameters to read specific sections: lines (first N lines, e.g. "5
     try {
       stat = await fs.stat(absolutePath);
     } catch {
-      return `File not found: ${relPath}`;
+      const suggestions = await findSimilarFiles(absolutePath);
+      return `File not found: ${relPath}` + (suggestions ? `. Closest files: ${suggestions}` : '');
     }
     if (stat.isDirectory()) return `"${relPath}" is a directory. Use file_map to list contents.`;
-
     const fileName = relPath.split('/').pop() || relPath;
     if (isImageFile(fileName)) {
       return `**${fileName}** (${formatFileSize(stat.size)})\n\nThis is an image file. Reference it as ![${fileName}](${relPath}) to show it to the user, or insert it into a document as markdown.`;
