@@ -121,15 +121,14 @@ export default function TraceView({ className }: { className?: string }) {
     try {
       const list = await listAgentLoopRuns(id);
       setRuns(list);
-      const target = run && list.includes(run) ? run : list[0];
-      if (!target) {
-        setEvents([]);
-        setError(null);
-        return;
-      }
-      setRunId(target);
-      const evts = await getAgentLoopTrace(id, target);
-      setEvents(evts);
+      // run === undefined → whole-session view (merge all runs by seq);
+      // a specific run id → single-run view. If the selected run was
+      // pruned, fall back to the session view.
+      const scope = run && list.includes(run) ? [run] : list;
+      setRunId(run && scope.length ? run : undefined);
+      const all = await Promise.all(scope.map((r) => getAgentLoopTrace(id, r)));
+      const merged = all.flat().sort((a, b) => a.seq - b.seq);
+      setEvents(merged);
       setError(null);
     } catch (e: any) {
       setError(e?.message ?? String(e));
@@ -174,6 +173,7 @@ export default function TraceView({ className }: { className?: string }) {
           className="max-w-[240px] bg-transparent border border-gray-200 dark:border-slate-700 rounded px-1 py-0.5 text-gray-600 dark:text-slate-300"
         >
           {runs.length === 0 && <option value="">no runs recorded</option>}
+          <option value="">(whole session)</option>
           {runs.map((r) => (
             <option key={r} value={r}>{r}</option>
           ))}
@@ -219,6 +219,11 @@ export default function TraceView({ className }: { className?: string }) {
                 {expanded ? <ChevronDown size={13} className="text-gray-400" /> : <ChevronRight size={13} className="text-gray-400" />}
                 <span className="text-xs font-semibold text-gray-700 dark:text-slate-200">Turn {turn.index}</span>
                 <span className="text-[11px] text-gray-400">{formatClock(turn.ts)}</span>
+                {turn.runLabel && (
+                  <span className="text-[10px] px-1.5 rounded bg-gray-100 text-gray-500 dark:bg-slate-800 dark:text-slate-400">
+                    {turn.runLabel}
+                  </span>
+                )}
                 {turn.done && (
                   <span className={cn(
                     'text-[11px] px-1.5 rounded-full',

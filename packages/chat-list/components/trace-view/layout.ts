@@ -46,6 +46,8 @@ export interface TraceTurn {
   ts: string;
   cells: TraceCell[];
   done?: { reason: string; steps?: number };
+  /** Run boundary label when this turn starts a new server run. */
+  runLabel?: string;
 }
 
 export interface TraceLayout {
@@ -63,6 +65,7 @@ export function deriveTraceLayout(events: AgentEvent[]): TraceLayout {
   let model: string | undefined;
   let tools: string[] | undefined;
   let openLlm: TraceLlmCell | null = null;
+  let pendingRunLabel: string | undefined;
 
   const ensureTurn = (): TraceTurn => {
     if (!turn) {
@@ -85,6 +88,7 @@ export function deriveTraceLayout(events: AgentEvent[]): TraceLayout {
       case 'run.start': {
         model = event.payload?.model;
         tools = event.payload?.tools;
+        pendingRunLabel = `run ${String(event.runId).slice(0, 8)} · ${event.payload?.model ?? ''}`;
         break;
       }
       case 'turn.start': {
@@ -94,7 +98,9 @@ export function deriveTraceLayout(events: AgentEvent[]): TraceLayout {
           input: String(event.payload?.userInput ?? '').trim(),
           ts,
           cells: [],
+          ...(pendingRunLabel ? { runLabel: pendingRunLabel } : {}),
         };
+        pendingRunLabel = undefined;
         turns.push(turn);
         break;
       }

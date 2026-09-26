@@ -52,3 +52,26 @@ export function listRuns(sessionId: string): string[] {
     .sort()
     .reverse();
 }
+
+/**
+ * Last `turn` number recorded for a session (scans the newest run's tail).
+ * Turns are session-monotonic because the manager enforces one live run per
+ * session; new runs continue the numbering.
+ */
+export function peekLastTurn(sessionId: string): number {
+  const runs = listRuns(sessionId);
+  for (const runId of runs) {
+    const file = traceFile(sessionId, runId);
+    if (!fs.existsSync(file)) continue;
+    const lines = fs.readFileSync(file, 'utf-8').split('\n').filter((l) => l.trim());
+    for (let i = lines.length - 1; i >= 0; i--) {
+      try {
+        const event = JSON.parse(lines[i]) as AgentEvent;
+        if (typeof event.turn === 'number') return event.turn;
+      } catch {
+        continue;
+      }
+    }
+  }
+  return 0;
+}

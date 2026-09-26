@@ -16,7 +16,7 @@ import { ToolUi } from './types';
 import { setProjectRoot } from './tools/fs';
 import { waitForFrontendResult } from './pending';
 import { streamLlm } from './llm';
-import { appendTraceEvent } from './trace';
+import { appendTraceEvent, peekLastTurn } from './trace';
 // Side-effect import: registers the built-in tools into the registry.
 import './tools';
 import type {
@@ -102,14 +102,16 @@ export class AgentLoop {
     }
     messages.push(...body.messages);
 
-    this.emit('run.start', { model, tools: [...serverNames, ...frontendByName.keys()], maxSteps });
-    this.emit('turn.start', { userInput: body.messages.at(-1)?.content ?? '' }, 1);
+    // Turns are session-global: continue the numbering from the previous run
+    // so the trace reads as one increasing ledger across user inputs.
+    const turn = peekLastTurn(body.sessionId) + 1;
+    this.emit('run.start', { model, tools: [...serverNames, ...frontendByName.keys()], maxSteps }, turn);
+    this.emit('turn.start', { userInput: body.messages.at(-1)?.content ?? '' }, turn);
 
     // Scope file tools to this run's project directory (null clears any
     // previous run's root, so nothing leaks across runs/sessions).
     setProjectRoot(body.projectRoot ?? null);
 
-    const turn = 1;
     let step = 0;
     let lastContent = '';
     let doneReason: 'completed' | 'max-steps' | 'aborted' = 'completed';
