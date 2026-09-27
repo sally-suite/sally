@@ -13,6 +13,7 @@ import type { AgentEvent } from 'chat-list/service/agent-loop';
 import {
   deriveTraceLayout,
   formatClock,
+  formatTokens,
   formatDuration,
   type TraceCell,
   type TraceLayout,
@@ -184,6 +185,14 @@ export default function TraceView({ className }: { className?: string }) {
             {layout.live && <span className="ml-1.5 text-amber-500">● live</span>}
           </span>
         )}
+        {layout?.usage && (
+          <span
+            className="text-[11px] text-gray-400 dark:text-slate-500"
+            title="token usage across the selected view (input ↑ / output ↓ / model calls)"
+          >
+            ↑{formatTokens(layout.usage.prompt)} ↓{formatTokens(layout.usage.completion)} · {layout.usage.calls} calls
+          </span>
+        )}
         <div className="ml-auto flex items-center gap-2">
           <label className="flex items-center gap-1 text-gray-500 dark:text-slate-400 cursor-pointer">
             <input type="checkbox" checked={autoRefresh} onChange={(e) => setAutoRefresh(e.target.checked)} className="accent-gray-500" />
@@ -232,6 +241,11 @@ export default function TraceView({ className }: { className?: string }) {
                         : 'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400'
                   )}>
                     {turn.done.reason}{turn.done.steps !== undefined ? ` · ${turn.done.steps} steps` : ''}
+                  </span>
+                )}
+                {turn.usage && (
+                  <span className="text-[10px] text-gray-400 dark:text-slate-500">
+                    ↑{formatTokens(turn.usage.prompt)} ↓{formatTokens(turn.usage.completion)}
                   </span>
                 )}
               </button>

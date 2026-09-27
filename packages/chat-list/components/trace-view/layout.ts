@@ -48,12 +48,23 @@ export interface TraceTurn {
   done?: { reason: string; steps?: number };
   /** Run boundary label when this turn starts a new server run. */
   runLabel?: string;
+  /** Token usage accumulated from this turn's model calls. */
+  usage?: { prompt: number; completion: number; total: number; calls: number };
+}
+
+export interface TraceUsage {
+  prompt: number;
+  completion: number;
+  total: number;
+  calls: number;
 }
 
 export interface TraceLayout {
   turns: TraceTurn[];
   model?: string;
   tools?: string[];
+  /** Token usage summed across all turns in the view. */
+  usage?: TraceUsage;
   /** True when the last event is not a terminal one (run still live). */
   live: boolean;
 }
@@ -171,6 +182,18 @@ export function deriveTraceLayout(events: AgentEvent[]): TraceLayout {
         });
         break;
       }
+      case 'usage': {
+        const t = ensureTurn();
+        const p = Number(event.payload?.promptTokens ?? 0);
+        const c = Number(event.payload?.completionTokens ?? 0);
+        const total = Number(event.payload?.totalTokens ?? p + c);
+        if (!t.usage) t.usage = { prompt: 0, completion: 0, total: 0, calls: 0 };
+        t.usage.prompt += p;
+        t.usage.completion += c;
+        t.usage.total += total;
+        t.usage.calls += 1;
+        break;
+      }
       case 'loop.done': {
         openLlm = null;
         const t = ensureTurn();
@@ -196,7 +219,21 @@ export function deriveTraceLayout(events: AgentEvent[]): TraceLayout {
   }
 
   const last = events[events.length - 1];
-  return { turns, model, tools, live: events.length > 0 && last.type !== 'loop.done' };
+  const usage: TraceUsage | undefined = turns.some((t) => t.usage)
+    ? turns.reduce<TraceUsage>(
+        (acc, t) => {
+          if (t.usage) {
+            acc.prompt += t.usage.prompt;
+            acc.completion += t.usage.completion;
+            acc.total += t.usage.total;
+            acc.calls += t.usage.calls;
+          }
+          return acc;
+        },
+        { prompt: 0, completion: 0, total: 0, calls: 0 },
+      )
+    : undefined;
+  return { turns, model, tools, usage, live: events.length > 0 && last.type !== 'loop.done' };
 }
 
 /** Compact duration formatter: 830ms / 12.4s / 1m02s. */
@@ -215,4 +252,12 @@ export function formatClock(ts: string): string {
   const d = new Date(ts);
   if (isNaN(d.getTime())) return '';
   return d.toTimeString().slice(0, 8);
+}
+
+/** Compact token count: 1234 → 1.2k. */
+export function formatTokens(n: number): string {
+  if (!Number.isFinite(n)) return '0';
+  if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
+  return String(Math.round(n));
 }
