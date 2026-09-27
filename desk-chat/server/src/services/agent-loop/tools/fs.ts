@@ -33,6 +33,11 @@ export function getProjectRoot(): string | null {
   return projectRoot;
 }
 
+/** Default working directory for shell commands: project dir when set, else the workspace root. */
+export function getShellCwd(): string {
+  return projectRoot ?? SALLY_ROOT;
+}
+
 function isWithinRoot(resolved: string, root: string): boolean {
   return resolved === root || resolved.startsWith(root + path.sep);
 }

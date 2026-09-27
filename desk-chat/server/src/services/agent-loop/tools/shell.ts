@@ -1,7 +1,8 @@
 /**
  * shell: execute a shell command and return stdout/stderr/exit code. This is
  * the universal executor — file writes/edits/deletes, search, package installs
- * all go through it. Commands default to the Sally workspace root; the
+ * all go through it. Commands default to the project directory when one is
+ * selected for the run, otherwise the Sally workspace root; the
  * subprocess inherits the user's login environment so locally installed CLIs
  * are on PATH.
  * @module services/agent-loop/tools/shell
@@ -9,9 +10,10 @@
 
 import { exec } from 'child_process';
 import { promisify } from 'util';
+import fs from 'fs/promises';
 import path from 'path';
 import { registerTool } from '../registry';
-import { SALLY_ROOT } from './fs';
+import { getShellCwd, validatePathSafe } from './fs';
 
 const execAsync = promisify(exec);
 
@@ -29,7 +31,7 @@ const BLOCKED_PATTERNS = [
 registerTool({
   definition: {
     name: 'shell',
-    description: `Execute a shell command and return stdout, stderr, and exit code. Commands run in a login shell with the user's environment (PATH, rc files). The default working directory is the workspace root (~/.Sally); use cwd to change it.
+    description: `Execute a shell command and return stdout, stderr, and exit code. Commands run in a login shell with the user's environment (PATH, rc files). The default working directory is the project directory when one is selected, otherwise the workspace root (~/.Sally); use cwd to change it.
 Use this for file system operations (create/modify/delete files and directories), searching, running scripts, installing packages, git, etc.
 - Blocked: sudo, mkfs, shutdown/reboot, 'rm -rf /'.
 - Default timeout is 30s (max 120s); pass timeout for long-running commands.
@@ -43,7 +45,7 @@ Use this for file system operations (create/modify/delete files and directories)
         },
         cwd: {
           type: 'string',
-          description: 'Optional. Working directory for the command (relative to workspace root or absolute).',
+          description: 'Optional. Working directory for the command (absolute path under the workspace or project directory, or relative to the default working directory).',
         },
         timeout: {
           type: 'number',
@@ -62,15 +64,21 @@ Use this for file system operations (create/modify/delete files and directories)
     }
 
     const timeout = Math.min(Number(args.timeout) || 30000, 120000);
-    let cwd = SALLY_ROOT;
+    // Default to the project directory when one is set for this run.
+    let cwd = getShellCwd();
     if (args.cwd) {
       const raw = String(args.cwd);
-      cwd = path.isAbsolute(raw)
-        ? raw
-        : path.resolve(SALLY_ROOT, raw.replace(/^\//, ''));
-      if (!cwd.startsWith(SALLY_ROOT)) {
-        return 'Error: cwd must stay within the workspace root';
+      try {
+        cwd = validatePathSafe(path.isAbsolute(raw) ? raw : path.join(cwd, raw));
+      } catch {
+        return 'Error: cwd must stay within the workspace root or the project directory';
       }
+    }
+    try {
+      const cwdStat = await fs.stat(cwd);
+      if (!cwdStat.isDirectory()) return `Error: cwd "${cwd}" is not a directory`;
+    } catch {
+      return `Error: cwd "${cwd}" does not exist`;
     }
 
     const isWindows = process.platform === 'win32';
