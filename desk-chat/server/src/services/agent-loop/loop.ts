@@ -29,6 +29,42 @@ import { DEFAULT_MAX_STEPS } from './types';
 
 const DEFAULT_MODEL = process.env.AGENT_LOOP_MODEL || 'deepseek-chat';
 
+/** Cap for a single tool result pushed into the model context. */
+export const TOOL_RESULT_CAP = 8000;
+/** After N recent tool messages are kept whole, older ones are squeezed. */
+const COMPACT_KEEP_RECENT = 3;
+/** Cap applied to tool messages older than the recent window. */
+const COMPACT_OLD_CAP = 1000;
+
+/** Truncate over-long content with an explicit omission note. */
+export function truncateToolContent(content: string, cap = TOOL_RESULT_CAP): string {
+  if (content.length <= cap) return content;
+  return `${content.slice(0, cap)}\n[... truncated, ${content.length - cap} chars omitted]`;
+}
+
+/**
+ * In-run context hygiene, applied before each model call: every tool result
+ * is capped, and tool results older than the recent window are squeezed to a
+ * small stub (the full originals still live in the trace). Mutates in place.
+ */
+export function compactToolResults(messages: LoopMessage[]): void {
+  const toolIdx: number[] = [];
+  for (let i = 0; i < messages.length; i++) {
+    const m = messages[i];
+    if (m.role === 'tool') {
+      m.content = truncateToolContent(m.content);
+      toolIdx.push(i);
+    }
+  }
+  const cutoff = toolIdx.length - COMPACT_KEEP_RECENT;
+  for (let k = 0; k < cutoff; k++) {
+    const m = messages[toolIdx[k]];
+    if (m.content.length > COMPACT_OLD_CAP) {
+      m.content = truncateToolContent(m.content, COMPACT_OLD_CAP);
+    }
+  }
+}
+
 type Subscriber = (event: AgentEvent) => void;
 
 export interface LoopHandle {
@@ -124,6 +160,10 @@ export class AgentLoop {
           doneReason = 'aborted';
           break;
         }
+
+        // Squeeze old tool outputs before the model call so a long run
+        // cannot blow up the context window (trace keeps the full text).
+        compactToolResults(messages);
 
         const assistant = await this.callModel(model, body.provider, messages, allDefinitions, signal, turn, step);
         lastContent = assistant.content ?? '';
