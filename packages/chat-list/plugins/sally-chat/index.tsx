@@ -266,6 +266,14 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // collapsible ToolMessage row.
     const toolCards = new Map<string, { setMeta: (m: any) => void; succeeded: (r?: string, ms?: number) => void; failed: (e: string) => void }>();
 
+    /** Close any still-open tool cards so no spinner outlives the run. */
+    const finalizeToolCards = (why: string) => {
+      for (const [, handle] of toolCards) {
+        handle.failed?.(why);
+      }
+      toolCards.clear();
+    };
+
     const onEvent = (event: AgentEvent) => {
       switch (event.type) {
         case 'reasoning.delta':
@@ -331,16 +339,21 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           break;
         }
         case 'error':
+          finalizeToolCards(`Agent error: ${event.payload?.message ?? 'unknown'}`);
           showMessage?.(`Agent error: ${event.payload?.message ?? 'unknown'}`);
           break;
         case 'loop.done': {
           const { reason, content } = event.payload ?? {};
-          if (reason === 'completed' && content) {
+          if ((reason === 'completed' || reason === 'max-steps') && content) {
             textBuffer = content;
             flushText();
+            if (reason === 'max-steps') {
+              showMessage?.('已达到单次任务步数上限，结果如上；直接发送新消息即可继续。');
+            }
           } else if (reason !== 'completed') {
             showMessage?.(`Agent stopped: ${reason}`);
           }
+          finalizeToolCards(reason === 'completed' ? '' : `Agent stopped: ${reason}`);
           // Record the final turn into memory so subsequent runs carry context.
           if (history.length >= 2) {
             const prevUser = history[history.length - 2];
@@ -371,6 +384,11 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         ...(model ? { model } : {}),
         ...(provider ? { provider } : {}),
       }, { onEvent });
+    } catch (error: any) {
+      // Stream died without a loop.done (network drop, HTTP error): settle
+      // the UI anyway so no tool card keeps spinning after the run is gone.
+      finalizeToolCards(`Agent stopped: ${error?.message ?? 'connection lost'}`);
+      throw error;
     } finally {
       setTyping(false);
       setStatus('done');

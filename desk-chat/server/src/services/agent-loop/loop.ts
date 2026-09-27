@@ -160,6 +160,23 @@ export class AgentLoop {
       }
       if (step >= maxSteps && doneReason === 'completed') {
         doneReason = 'max-steps';
+        // Wrap-up call (harness-style graceful stop): one final tool-less
+        // model call so the user gets a summary instead of a silent stop.
+        // Not counted against maxSteps; a failure falls back to a
+        // content-less max-steps ending.
+        try {
+          messages.push({
+            role: 'user',
+            content:
+              `You have reached the step limit (${maxSteps}) for this task. ` +
+              'Do not use any more tools. In 2-4 sentences, summarize what you completed and what remains.',
+          });
+          const summary = await this.callModel(model, body.provider, messages, [], signal, turn, step);
+          lastContent = summary.content;
+        } catch (e: any) {
+          if (e?.name === 'AbortError' || signal.aborted) doneReason = 'aborted';
+          // Otherwise keep the content-less max-steps ending.
+        }
       }
     } catch (error: any) {
       if (error?.name === 'AbortError' || signal.aborted) {
