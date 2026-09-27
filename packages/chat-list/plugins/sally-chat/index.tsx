@@ -105,9 +105,13 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       if (runs.length === 0) return;
       const events = await getAgentLoopTrace(sessionId, runs[0]);
       const done = events.filter((e) => e.type === 'loop.done').at(-1);
-      const content = String((done?.payload as any)?.content ?? '').trim();
+      // Only replay clean completions; max-steps/aborted wrap-up content was
+      // already shown live when that run ended.
+      if (done?.payload?.reason !== 'completed') return;
+      const content = String(done.payload?.content ?? '').trim();
       if (!content) return;
-      // Skip if the answer is already on screen (last memory assistant message).
+      // Only catch up when memory has no record of this answer (i.e. it
+      // finished in the background while we were away).
       const lastAssistant = [...(this.memory || [])].reverse().find((m) => m.role === 'assistant');
       if (lastAssistant && String(lastAssistant.content).trim() === content) return;
       const { appendMsg } = this.context;
@@ -373,11 +377,13 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           }
           finalizeToolCards(reason === 'completed' ? '' : `Agent stopped: ${reason}`);
           // Record the final turn into memory so subsequent runs carry context.
-          if (history.length >= 2) {
-            const prevUser = history[history.length - 2];
-            this.push({ role: 'user', content: prevUser.content });
+          // history ends with THIS turn's user input (pushed at line ~240),
+          // so record that verbatim — not history[length-2], which is a stale
+          // prior record and corrupted the memory across turns.
+          this.push({ role: 'user', content: userContent });
+          if (textBuffer.trim() && textBuffer.trim() !== '(tool-only turn)') {
+            this.push({ role: 'assistant', content: textBuffer });
           }
-          this.push({ role: 'assistant', content: textBuffer || '(tool-only turn)' });
           break;
         }
         default:
