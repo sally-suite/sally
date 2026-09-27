@@ -6,7 +6,7 @@ import { dataRangeAnalyzeMixin } from 'chat-list/plugins/_mixins/sheet';
 // import CardTools from 'chat-list/components/card-tools';
 import React from 'react';
 import ContextChat from 'chat-list/components/context-chat';
-import { runAgentLoop, cancelAgentLoopRun, listAgentLoopRuns, getAgentLoopTrace, type AgentEvent } from 'chat-list/service/agent-loop';
+import { runAgentLoop, cancelAgentLoopRun, type AgentEvent } from 'chat-list/service/agent-loop';
 import { getModel, getProvider } from 'chat-list/local/local';
 import CardMarkdownToWord from 'chat-list/components/card-markdown-to-word';
 import { registerServerCard, getServerCard } from 'chat-list/components/card-registry';
@@ -93,36 +93,6 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     return conversationId ? String(conversationId) : 'sally-default';
   };
 
-  /**
-   * Catch up on background runs: replay the latest trace and render its final
-   * answer if it is not already on screen (e.g. the user switched away while
-   * the run was executing, or reloaded the page).
-   */
-  syncServerTrace = async () => {
-    try {
-      const sessionId = this.getServerSessionId();
-      const runs = await listAgentLoopRuns(sessionId);
-      if (runs.length === 0) return;
-      const events = await getAgentLoopTrace(sessionId, runs[0]);
-      const done = events.filter((e) => e.type === 'loop.done').at(-1);
-      // Only replay clean completions; max-steps/aborted wrap-up content was
-      // already shown live when that run ended.
-      if (done?.payload?.reason !== 'completed') return;
-      const content = String(done.payload?.content ?? '').trim();
-      if (!content) return;
-      // Only catch up when memory has no record of this answer (i.e. it
-      // finished in the background while we were away).
-      const lastAssistant = [...(this.memory || [])].reverse().find((m) => m.role === 'assistant');
-      if (lastAssistant && String(lastAssistant.content).trim() === content) return;
-      const { appendMsg } = this.context;
-      appendMsg(this.buildChatMessage(content, 'text'));
-      this.push({ role: 'assistant', content });
-    } catch (error) {
-      // Replay is best-effort; never block the turn.
-      console.warn('[sally-chat] trace sync skipped', error);
-    }
-  };
-
   renderMessageContext = (context: string, items?: DataContextItem[]) => {
     return (
       <ContextChat content={context} items={items} />
@@ -156,8 +126,6 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       }
 
       try {
-        // Catch up on runs that finished in the background since last turn.
-        await this.syncServerTrace();
         this.serverRunInFlight = true;
         this.serverRunCancelled = false;
         await this.runServerAgentLoop(message);
