@@ -143,9 +143,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         if (text === 'stop' || text === '停止') {
           this.serverRunCancelled = true;
           await this.cancelServerAgentLoop();
-          showMessage?.('Agent run cancelled.');
+          appendMsg(this.buildChatMessage('Agent run cancelled.', 'text'));
         } else {
-          showMessage?.('Agent is still running in this conversation. Wait for it to finish, or send "stop" to cancel.');
+          appendMsg(this.buildChatMessage('Agent is still running in this conversation. Wait for it to finish, or send "stop" to cancel.', 'text'));
         }
         return;
       }
@@ -167,7 +167,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         // Debug mode: never fall back to the frontend loop — surface the
         // failure instead so server-side issues are not masked.
         console.error('[sally-chat] server agent loop failed', error);
-        showMessage?.(`Server agent loop failed: ${String((error as any)?.message ?? error)}`);
+        appendMsg(this.buildChatMessage(`Server agent loop failed: ${String((error as any)?.message ?? error)}`, 'text'));
         return;
       } finally {
         this.serverRunInFlight = false;
@@ -274,6 +274,15 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       toolCards.clear();
     };
 
+    /**
+     * Informational notice as a plain assistant text bubble. showMessage
+     * defaults to a tool card stuck in 'running' status forever — notices
+     * must not use it.
+     */
+    const notice = (text: string) => {
+      appendMsg(this.buildChatMessage(text, 'text'));
+    };
+
     const onEvent = (event: AgentEvent) => {
       switch (event.type) {
         case 'reasoning.delta':
@@ -340,7 +349,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         }
         case 'error':
           finalizeToolCards(`Agent error: ${event.payload?.message ?? 'unknown'}`);
-          showMessage?.(`Agent error: ${event.payload?.message ?? 'unknown'}`);
+          notice(`Agent error: ${event.payload?.message ?? 'unknown'}`);
           break;
         case 'loop.done': {
           const { reason, content } = event.payload ?? {};
@@ -348,10 +357,12 @@ export class Start extends ChatPluginBase implements IChatPlugin {
             textBuffer = content;
             flushText();
             if (reason === 'max-steps') {
-              showMessage?.('已达到单次任务步数上限，结果如上；直接发送新消息即可继续。');
+              // mdflow button: chat-render wires onFlowAction to send the
+              // label as a user message, which starts a follow-up run.
+              notice('已达到单次任务步数上限，以上是当前进展总结。\n<mdflow>?[▶ 继续此任务]');
             }
           } else if (reason !== 'completed') {
-            showMessage?.(`Agent stopped: ${reason}`);
+            notice(`Agent stopped: ${reason}`);
           }
           finalizeToolCards(reason === 'completed' ? '' : `Agent stopped: ${reason}`);
           // Record the final turn into memory so subsequent runs carry context.
