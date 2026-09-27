@@ -1,4 +1,11 @@
 {
+    "agent_loop.max_steps_notice": "已达到单次任务步数上限，以上是当前进展总结。",
+    "agent_loop.continue_label": "▶ 继续此任务",
+    "agent_loop.error": "Agent 出错：{{message}}",
+    "agent_loop.stopped": "Agent 已停止：{{reason}}",
+    "agent_loop.cancelled": "Agent 运行已取消。",
+    "agent_loop.still_running": "当前会话中的 Agent 正在运行，请等待完成，或发送“stop”取消。",
+    "agent_loop.run_failed": "服务端 Agent 循环失败：{{message}}",
     "avatar.field_name": "头像",
     "avatar.placeholder": "",
     "avatar.description": "",

@@ -11,6 +11,7 @@ import { getModel, getProvider } from 'chat-list/local/local';
 import CardMarkdownToWord from 'chat-list/components/card-markdown-to-word';
 import { registerServerCard, getServerCard } from 'chat-list/components/card-registry';
 import { summarizeToolArgs } from 'chat-list/components/tool-message/summary';
+import i18n from 'chat-list/locales/i18n';
 
 // Server-pushed UI cards (ui.card events). Register new cards here as
 // server-side tools adopt ui.showCard.
@@ -143,9 +144,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         if (text === 'stop' || text === '停止') {
           this.serverRunCancelled = true;
           await this.cancelServerAgentLoop();
-          appendMsg(this.buildChatMessage('Agent run cancelled.', 'text'));
+          appendMsg(this.buildChatMessage(i18n.t('agent:agent_loop.cancelled', 'Agent run cancelled.'), 'text'));
         } else {
-          appendMsg(this.buildChatMessage('Agent is still running in this conversation. Wait for it to finish, or send "stop" to cancel.', 'text'));
+          appendMsg(this.buildChatMessage(i18n.t('agent:agent_loop.still_running', 'Agent is still running in this conversation. Wait for it to finish, or send "stop" to cancel.'), 'text'));
         }
         return;
       }
@@ -167,7 +168,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         // Debug mode: never fall back to the frontend loop — surface the
         // failure instead so server-side issues are not masked.
         console.error('[sally-chat] server agent loop failed', error);
-        appendMsg(this.buildChatMessage(`Server agent loop failed: ${String((error as any)?.message ?? error)}`, 'text'));
+        appendMsg(this.buildChatMessage(i18n.t('agent:agent_loop.run_failed', `Server agent loop failed: ${String((error as any)?.message ?? error)}`), 'text'));
         return;
       } finally {
         this.serverRunInFlight = false;
@@ -283,6 +284,14 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       appendMsg(this.buildChatMessage(text, 'text'));
     };
 
+    // mdflow button: chat-render wires onFlowAction to send the submitted
+    // value as a user message, which starts a follow-up run. The label//id
+    // form submits the stable id regardless of the UI language.
+    const continueButton = () => {
+      const label = i18n.t('agent:agent_loop.continue_label', '▶ Continue this task');
+      notice(i18n.t('agent:agent_loop.max_steps_notice', 'Reached the per-task step limit; above is a summary of the progress so far.') + `\n<mdflow>?[${label}//continue]`);
+    };
+
     const onEvent = (event: AgentEvent) => {
       switch (event.type) {
         case 'reasoning.delta':
@@ -349,7 +358,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         }
         case 'error':
           finalizeToolCards(`Agent error: ${event.payload?.message ?? 'unknown'}`);
-          notice(`Agent error: ${event.payload?.message ?? 'unknown'}`);
+          notice(i18n.t('agent:agent_loop.error', { message: String(event.payload?.message ?? 'unknown'), defaultValue: `Agent error: ${event.payload?.message ?? 'unknown'}` }));
           break;
         case 'loop.done': {
           const { reason, content } = event.payload ?? {};
@@ -357,12 +366,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
             textBuffer = content;
             flushText();
             if (reason === 'max-steps') {
-              // mdflow button: chat-render wires onFlowAction to send the
-              // label as a user message, which starts a follow-up run.
-              notice('已达到单次任务步数上限，以上是当前进展总结。\n<mdflow>?[▶ 继续此任务]');
+              continueButton();
             }
           } else if (reason !== 'completed') {
-            notice(`Agent stopped: ${reason}`);
+            notice(i18n.t('agent:agent_loop.stopped', { reason: String(reason), defaultValue: `Agent stopped: ${reason}` }));
           }
           finalizeToolCards(reason === 'completed' ? '' : `Agent stopped: ${reason}`);
           // Record the final turn into memory so subsequent runs carry context.

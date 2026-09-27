@@ -1,4 +1,11 @@
 {
+    "agent_loop.max_steps_notice": "Reached the per-task step limit; above is a summary of the progress so far.",
+    "agent_loop.continue_label": "▶ Continue this task",
+    "agent_loop.error": "Agent error: {{message}}",
+    "agent_loop.stopped": "Agent stopped: {{reason}}",
+    "agent_loop.cancelled": "Agent run cancelled.",
+    "agent_loop.still_running": "Agent is still running in this conversation. Wait for it to finish, or send \"stop\" to cancel.",
+    "agent_loop.run_failed": "Server agent loop failed: {{message}}",
     "avatar.field_name": "Avatar",
     "avatar.placeholder": "",
     "avatar.description": "",
