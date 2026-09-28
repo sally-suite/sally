@@ -7,7 +7,7 @@
  *   - zotero_item_fulltext
  *   - zotero_search_items
  */
-import type { BuiltinMCPService, CallToolResult } from '../types';
+import type { BuiltinMCPService, BuiltinMCPContext, CallToolResult } from '../types';
 import { ZOTERO_TOOLS } from './tools';
 import {
   createZoteroClient,
@@ -16,6 +16,7 @@ import {
   searchItems,
   getFullText,
   getAttachmentDetails,
+  resolveZoteroConfig,
 } from './client';
 import { formatItem, formatSearchResults } from './formatter';
 
@@ -33,11 +34,11 @@ export function createZoteroService(): BuiltinMCPService {
     get tools() {
       return ZOTERO_TOOLS;
     },
-    async handleToolCall(name: string, args: any, env?: Record<string, string>): Promise<CallToolResult> {
-      console.log(`[zotero:index] handleToolCall: name="${name}", args=`, JSON.stringify(args), `, env keys=`, env ? Object.keys(env) : 'undefined');
+    async handleToolCall(name: string, args: any, env?: Record<string, string>, ctx?: BuiltinMCPContext): Promise<CallToolResult> {
+      console.log(`[zotero:index] handleToolCall: name="${name}", args=`, JSON.stringify(args), `, env keys=`, env ? Object.keys(env) : 'undefined', `, ctx=`, JSON.stringify(ctx));
       console.log(`[zotero:index]   process.env ZOTERO_*:`, Object.fromEntries(Object.entries(process.env).filter(([k]) => k.startsWith('ZOTERO_'))));
       try {
-        const result = await executeTool(name, args, env);
+        const result = await executeTool(name, args, env, ctx);
         console.log(`[zotero:index] handleToolCall: success, result length=${result.length}`);
         return {
           content: [{ type: 'text', text: result }],
@@ -66,10 +67,15 @@ export function createZoteroService(): BuiltinMCPService {
   return instance;
 }
 
-async function executeTool(name: string, args: any, env?: Record<string, string>): Promise<string> {
+async function executeTool(name: string, args: any, env?: Record<string, string>, ctx?: BuiltinMCPContext): Promise<string> {
   console.log(`[zotero:index] executeTool: name="${name}"`);
 
-  const client = createZoteroClient(env);
+  // Resolve per-user config: the account-level Zotero connection saved by the
+  // frontend (models/zotero DB) takes precedence over static config.json env.
+  // Falls back to config.json env when no user context or no DB config exists.
+  const resolved = await resolveZoteroConfig(ctx, env);
+  const client = createZoteroClient(resolved.env);
+  const collectionKey = resolved.collectionKey || undefined;
 
   switch (name) {
     case 'zotero_item_metadata': {
@@ -142,8 +148,8 @@ async function executeTool(name: string, args: any, env?: Record<string, string>
       const tag: string | undefined = args.tag;
       const limit: number = args.limit || 10;
 
-      console.log(`[zotero:index] executeTool: zotero_search_items query="${query}", qmode="${qmode}", tag="${tag || '(none)'}", limit=${limit}`);
-      const results = await searchItems(client, { q: query, qmode, tag, limit });
+      console.log(`[zotero:index] executeTool: zotero_search_items query="${query}", qmode="${qmode}", tag="${tag || '(none)'}", limit=${limit}, collection="${collectionKey || '(all)'}"`);
+      const results = await searchItems(client, { q: query, qmode, tag, limit, collection: collectionKey });
       console.log(`[zotero:index] executeTool: zotero_search_items - got ${results.length} results`);
       return formatSearchResults(query, results, tag);
     }

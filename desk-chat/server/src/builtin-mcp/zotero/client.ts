@@ -7,6 +7,8 @@
 import axios, { AxiosInstance } from 'axios';
 import * as fs from 'fs';
 import * as path from 'path';
+import { ZoteroAccountConfig, ZoteroProjectLink } from '../../models/zotero';
+import type { BuiltinMCPContext } from '../types';
 // @ts-ignore - pdf-parse doesn't have type definitions
 const pdfParse = require('pdf-parse');
 
@@ -16,6 +18,81 @@ export interface ZoteroAttachmentDetails {
   key: string;
   contentType: string;
 }
+
+export interface ResolvedZoteroConfig {
+  env: Record<string, string>;
+  /** Project-linked collection key (from zotero_project_links), if any. */
+  collectionKey?: string | null;
+}
+
+/**
+ * Resolve the Zotero connection for the current call.
+ *
+ * Priority: per-user DB config (saved by the Zotero tab frontend) > static
+ * config.json env (baseEnv). Falls back to baseEnv when no user context or
+ * the DB lookup fails, so legacy config.json setups keep working.
+ */
+export async function resolveZoteroConfig(
+  ctx?: BuiltinMCPContext,
+  baseEnv?: Record<string, string>
+): Promise<ResolvedZoteroConfig> {
+  const env: Record<string, string> = { ...(baseEnv || {}) };
+  const result: ResolvedZoteroConfig = { env, collectionKey: null };
+
+  if (!ctx?.email) {
+    console.log(`[zotero:client] resolveZoteroConfig: no user context, using config.json env`);
+    return result;
+  }
+
+  try {
+    const account = await ZoteroAccountConfig.findOne({ where: { email: ctx.email } });
+    if (account && account.mode === 'local') {
+      env.ZOTERO_LOCAL = 'true';
+      env.ZOTERO_LOCAL_API_URL = account.url || 'http://localhost:23119/api';
+      delete env.ZOTERO_LIBRARY_TYPE;
+      env.ZOTERO_LIBRARY_ID = env.ZOTERO_LIBRARY_ID || '';
+      console.log(`[zotero:client] resolveZoteroConfig: DB local mode, url="${env.ZOTERO_LOCAL_API_URL}"`);
+    } else if (account && account.mode === 'remote' && account.user_id) {
+      delete env.ZOTERO_LOCAL;
+      delete env.ZOTERO_LOCAL_API_URL;
+      env.ZOTERO_LIBRARY_ID = account.user_id;
+      env.ZOTERO_LIBRARY_TYPE = 'user';
+      env.ZOTERO_API_KEY = account.api_key || '';
+      console.log(`[zotero:client] resolveZoteroConfig: DB remote mode, userId="${account.user_id}", apiKey present=${!!account.api_key}`);
+    } else {
+      console.log(`[zotero:client] resolveZoteroConfig: no DB config for "${ctx.email}", falling back to config.json env`);
+      return result;
+    }
+
+    // Project-level link: narrow the library / collection scope.
+    if (ctx.projectId !== undefined && ctx.projectId !== null) {
+      const link = await ZoteroProjectLink.findOne({
+        where: { email: ctx.email, project_id: Number(ctx.projectId) },
+      });
+      if (link) {
+        if (link.library_scope && link.library_scope.startsWith('group:')) {
+          env.ZOTERO_LIBRARY_TYPE = 'group';
+          env.ZOTERO_LIBRARY_ID = link.library_scope.slice(6);
+          console.log(`[zotero:client] resolveZoteroConfig: project link group library id="${env.ZOTERO_LIBRARY_ID}"`);
+        }
+        if (link.collection_key) {
+          result.collectionKey = link.collection_key;
+          console.log(`[zotero:client] resolveZoteroConfig: project link collection="${link.collection_key}"`);
+        }
+      }
+    }
+  } catch (err: any) {
+    console.warn(`[zotero:client] resolveZoteroConfig: DB lookup failed, falling back to config.json env:`, err.message);
+  }
+
+  return result;
+}
+
+/**
+ * Cache of axios clients keyed by baseURL + auth, so repeated tool calls reuse
+ * the same instance instead of creating a new one per call.
+ */
+const clientCache = new Map<string, AxiosInstance>();
 
 /**
  * Create an axios instance configured for the Zotero Web API.
@@ -76,11 +153,21 @@ export function createZoteroClient(envOverrides?: Record<string, string>): Axios
     headers['Authorization'] = `Bearer ${apiKey}`;
   }
 
-  return axios.create({
+  // Reuse cached client for the same base URL + credentials
+  const cacheKey = `${baseURL}|${headers['Authorization'] || ''}`;
+  const cached = clientCache.get(cacheKey);
+  if (cached) {
+    console.log(`[zotero:client] createZoteroClient: reusing cached client for "${baseURL}"`);
+    return cached;
+  }
+
+  const client = axios.create({
     baseURL,
     headers,
     timeout: 30000,
   });
+  clientCache.set(cacheKey, client);
+  return client;
 }
 
 /**
@@ -140,6 +227,8 @@ export async function searchItems(
     qmode?: string;
     tag?: string;
     limit?: number;
+    /** Optional collection key to scope the search to a project-linked collection. */
+    collection?: string;
   }
 ): Promise<any[]> {
   const queryParams: Record<string, any> = {
@@ -150,7 +239,7 @@ export async function searchItems(
   if (params.tag) {
     queryParams.tag = params.tag;
   }
-  const url = `/items`;
+  const url = params.collection ? `/collections/${params.collection}/items` : `/items`;
   console.log(`[zotero:client] searchItems: GET ${client.defaults.baseURL}${url} params=`, queryParams);
   try {
     const response = await client.get(url, { params: queryParams });

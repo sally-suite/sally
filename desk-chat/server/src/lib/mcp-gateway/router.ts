@@ -84,7 +84,11 @@ class MessageRouter {
         method,
         params,
         undefined,
-        { passthroughAuthHeaders: context.passthroughAuthHeaders }
+        {
+          passthroughAuthHeaders: context.passthroughAuthHeaders,
+          userEmail: context.userEmail,
+          projectId: context.projectId,
+        }
       );
       return { jsonrpc: '2.0', id, result };
     } catch (err: any) {
