@@ -8,7 +8,7 @@ import type { BuildModelParams } from '../llm/model-config';
  *   locked=true  → admin config forcibly overrides everything
  *   locked=false → client-sent params win, admin config fills the gaps,
  *                  and max_tokens is clamped to the admin cap.
- * Fallback: built-in defaults (0.7 / 8000 / false / 'medium').
+ * Fallback: built-in defaults (0.7 / 65536 / false / 'medium').
  */
 
 const configCache = new Map<string, { data: ModelConfigModel | null; expiresAt: number }>();
@@ -51,7 +51,7 @@ export const sanitizeMessagesForSelfHosted = (messages: any[] = []): any[] =>
 
 const BUILT_IN_DEFAULTS: Required<BuildModelParams> = {
     temperature: 0.7,
-    max_tokens: 8000,
+    max_tokens: 65536,
     enable_thinking: false,
     reasoning_effort: 'medium',
 };

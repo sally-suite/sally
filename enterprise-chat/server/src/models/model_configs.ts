@@ -49,7 +49,7 @@ const ModelConfig = sequelize.define<ModelConfigModel>('model_config',
         max_tokens: {
             type: DataTypes.INTEGER,
             allowNull: false,
-            defaultValue: 8000,
+            defaultValue: 65536,
         },
         enable_thinking: {
             type: DataTypes.BOOLEAN,
