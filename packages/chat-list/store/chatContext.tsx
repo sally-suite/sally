@@ -752,6 +752,8 @@ const ChatProvider = ({
   const saveChatHistory = async () => {
     try {
       await initDB(docType)
+      console.log('saveChatHistory',messages);
+      
       if (messages.length > 0) {
         // 当树存在时，从树的所有节点（包括所有 fork 分支）收集完整的消息和记忆，
         // 否则仅保存当前活跃路径的消息/记忆会导致其他分支的 ID 引用失效。
@@ -772,6 +774,7 @@ const ChatProvider = ({
           }
           persistedMessages = [...msgMap.values()].filter(msg => msg.type !== 'card');
           persistedMemory = [...memMap.values()];
+          console.log('persistedMessages',persistedMessages)
         } else {
           persistedMessages = messages.filter(msg => msg.type !== 'card');
           persistedMemory = plugin.memory;
@@ -845,7 +848,13 @@ const ChatProvider = ({
     }
   }, [chatTree, updateMsg, onAssistantMsgUpdate]);
 
-
+  // Re-point the raw-function refs to the tree-aware wrappers AFTER they are
+  // defined. showMessage (tool cards, thinking cards) and sendMsg go through
+  // these refs; without this, tool messages appended via showMessage bypassed
+  // onAssistantMsg and never landed in tree.nodes — so saveChatHistory, which
+  // collects from tree nodes, silently dropped them on persist.
+  appendMsgRef.current = appendMsgWithTree;
+  updateMsgRef.current = updateMsgWithTree;
 
   context.current = {
     platform: PLATFORM,

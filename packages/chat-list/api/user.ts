@@ -1,56 +1,67 @@
 import { IUserOrderState } from 'chat-list/types/license';
-import { IUserService, IProject, IUserSkill } from '../types/api/user';
-import { IApiLimit, IPlan, IUserMessage, IUserMonthlyQuota } from 'chat-list/types/user';
-import { IAgent } from 'chat-list/types/agent';
-import { IConversation } from 'chat-list/types/conversation';
+import { IProject, IUserService, IUserSkill } from 'chat-list/types/api/user'
 import api from './index';
+import { login } from 'chat-list/service/auth'
+import { getLocalStore, setLocalStore } from 'chat-list/local/local'
+import { IUserMessage, IUserMonthlyQuota } from 'chat-list/types/user';
+import { IAgent } from 'chat-list/types/agent';
 
-class UserServiceMock implements IUserService {
-    login: (license: string) => Promise<string>;
-    getEmail: () => Promise<string>;
-    setUserProperty: (key: string, value: string) => Promise<void>;
-    getUserProperty: (key: string) => Promise<string>;
-    checkUser: () => Promise<IUserOrderState>;
-    deductPoints?: (message: IUserMessage) => Promise<void>;
-    getAgents = (params: { email: string, type: string }) => {
-        return Promise.resolve({} as IAgent[]);
+class UserService implements IUserService {
+    login: (license: string) => Promise<string> = async (licenseKey: string) => {
+        const token = await login(licenseKey)
+        return token;
     };
-    addAgent = (agent: IAgent) => {
+    getEmail = (): Promise<string> => {
+        return Promise.resolve('');
+    };
+    setUserProperty: (key: string, value: string) => Promise<void> = async (key: string, value: string) => {
+        // await sleep()
+        setLocalStore(key, value)
         return Promise.resolve();
     };
-    updateAgent = (agent: IAgent) => {
-        return Promise.resolve();
+    getUserProperty: (key: string) => Promise<string> = async (key: string) => {
+        const value = getLocalStore(key) as unknown as string;
+        return Promise.resolve(value);
     };
-    removeAgent = async (id: number) => {
+    checkUser = async (): Promise<IUserOrderState> => {
+        // await sleep();
+        const result = await api.checkUser(null);
+        // debugger;
+        return result;
+    };
+    sentMessage? = async (message: IUserMessage) => {
+        // await api.sentMessage(message);
+    };
+    getAgent = async (id: string) => {
+        return await api.getAgent({ id });
+    }
+    getAgents = async ({ email, type }: any) => {
+        return await api.getAgents({ email, type });
+    }
+    addAgent = async (agent: IAgent) => {
+        await api.addAgent(agent);
         return Promise.resolve();
     }
-    getAgent = (id: string) => {
-        return Promise.resolve({} as IAgent);
-    };
-    getPoints?: () => Promise<number>;
-    getConversation = async (): Promise<IConversation[]> => {
-        return [];
-    };
-    addPlan = async (plan: IPlan) => {
-        return;
-    };
-    getPlan = async (id: string): Promise<IPlan> => {
-        return null;
-    };
-    removePlan = async (id: string) => {
-        return;
-    };
-    getPlanList = async (): Promise<IPlan[]> => {
-        return;
-    };
+    updateAgent = async (agent: IAgent) => {
+        await api.updateAgent(agent)
+        return Promise.resolve();
+    }
+    getPoints = async () => {
+        return await api.getPoints({});
+    }
+    getConversation = async () => {
+        return await api.getConversation({
+            offset: 0
+        });
+    }
     getMonthlyQuota = async (): Promise<IUserMonthlyQuota> => {
-        return {};
+        return await api.getMonthlyQuota({});
     }
     getInviteCode = async (): Promise<string> => {
-        return "";
+        return await api.getInviteCode({});
     }
     getProjects = async (): Promise<IProject[]> => {
-        return api.getProjects(null);
+        return api.getProjects({});
     };
     addProject = async (project: Partial<IProject>): Promise<IProject> => {
         return api.addProject(project);
@@ -72,4 +83,4 @@ class UserServiceMock implements IUserService {
     };
 }
 
-export default new UserServiceMock();
+export default new UserService();

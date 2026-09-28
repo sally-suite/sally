@@ -10,7 +10,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { registerTool } from '../registry';
-import { SALLY_ROOT, formatFileSize, readFileAsText, validatePathSafe } from './fs';
+import { SALLY_ROOT, formatFileSize, getProjectRoot, readFileAsText, validatePathSafe } from './fs';
 
 const DEFAULT_SAMPLE_INTERVAL = 100;
 
@@ -31,12 +31,16 @@ function isReadableFile(fileName: string): boolean {
 interface FileEntry { name: string; path: string; isDirectory: boolean; size?: number }
 
 async function readDirFlat(dir: string): Promise<FileEntry[]> {
+  // Display paths must be relative to the same base validatePathSafe resolves
+  // against (project dir when set, else the workspace root), so paths the
+  // model copies into follow-up tool calls resolve back to the same files.
+  const basePath = getProjectRoot() ?? SALLY_ROOT;
   const items = await fs.readdir(dir, { withFileTypes: true });
   const entries: FileEntry[] = [];
   for (const item of items) {
     const entry: FileEntry = {
       name: item.name,
-      path: '/' + path.relative(SALLY_ROOT, path.join(dir, item.name)),
+      path: '/' + path.relative(basePath, path.join(dir, item.name)),
       isDirectory: item.isDirectory(),
     };
     if (!item.isDirectory()) {
@@ -200,7 +204,7 @@ Use the reported line numbers with file_read's "lines" parameter to read specifi
       properties: {
         path: {
           type: 'string',
-          description: 'Optional. File or directory path relative to workspace root. Defaults to the workspace root.',
+          description: 'Optional. File or directory path relative to the project directory (or workspace root when no project is set). Defaults to the project directory.',
         },
         keywords: {
           type: 'string',

@@ -11,7 +11,7 @@
     "forceConsistentCasingInFileNames": true,
     "baseUrl": "./",
     "paths": {
-      "@api/*": ["./src/_share/api/*"],
+      "@api/*": ["./src/_share/api/*", "../packages/chat-list/api/*"],
       "@/*": ["./src/*"],
       "chat-list": ["../packages/chat-list"]
     },

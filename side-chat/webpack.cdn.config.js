@@ -226,7 +226,7 @@ module.exports = {
       gapi: false,
     },
     alias: {
-      '@api': path.resolve(__dirname, 'static/_share/api'),
+      '@api': [path.resolve(__dirname, 'static/_share/api'), path.resolve(__dirname, '../packages/chat-list/api')],
       '@codemirror/state': 'chat-list/node_modules/@codemirror/state',
       pdfjsLib: 'pdfjs-dist',
       'posthog-js': path.resolve(__dirname, 'static/_share/lib/posthog-js'),

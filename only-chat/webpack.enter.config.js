@@ -170,7 +170,7 @@ module.exports = async (env, options) => {
         gapi: false,
       },
       alias: {
-        "@api": path.resolve(__dirname, "src/_share/api"),
+        "@api": [path.resolve(__dirname, "src/_share/api"), path.resolve(__dirname, "../packages/chat-list/api")],
         // '@share': path.resolve(__dirname, 'static/_share'),
         // 'chat-list': path.resolve(__dirname, '../packages/chat-list'),
         "@codemirror/state": "chat-list/node_modules/@codemirror/state",

@@ -175,7 +175,7 @@ module.exports = {
       gapi: false,
     },
     alias: {
-      '@api': path.resolve(__dirname, 'static/_share/api'),
+      '@api': [path.resolve(__dirname, 'static/_share/api'), path.resolve(__dirname, '../packages/chat-list/api')],
     },
   },
   plugins: [

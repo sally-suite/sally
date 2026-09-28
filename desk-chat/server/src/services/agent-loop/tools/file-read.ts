@@ -47,14 +47,14 @@ function sliceTail(text: string, n: number): string {
 registerTool({
   definition: {
     name: 'file_read',
-    description: `Read the content of a file by its path (relative to the workspace root, e.g. "/src/hello.py"). Supports text files, Excel (returns markdown table), Word docs and PDFs (parsed to text).
+    description: `Read the content of a file by its path (relative to the project directory, or workspace root when no project is set, e.g. "/src/hello.py"). Supports text files, Excel (returns markdown table), Word docs and PDFs (parsed to text).
 Use optional parameters to read specific sections: lines (first N lines, e.g. "50", or a range, e.g. "10-30"), tail (last N lines). Combine with file_map to locate sections of long documents.`,
     parameters: {
       type: 'object',
       properties: {
         path: {
           type: 'string',
-          description: 'The file path (relative to workspace root, e.g. /src/hello.py).',
+          description: 'The file path (relative to the project directory, or workspace root when no project is set, e.g. /src/hello.py).',
         },
         lines: {
           type: 'string',

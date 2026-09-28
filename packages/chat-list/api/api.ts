@@ -12,6 +12,8 @@
  */
 const api = {
   login: 'POST /auth/login', //token
+  getMessages: 'GET /message/get_messages',
+  sentMessage: 'POST /message/sent_message',
   chat: 'POST /chat_proxy',
   chatStreamLine: 'STREAMLINE /chat_proxy',
   embeddings: 'POST /embeddings',
@@ -22,6 +24,7 @@ const api = {
   checkUser: 'POST /user/check_state',
   getAgent: 'POST /agent/get_agent',
   getAgents: 'POST /agent/get_agents',
+  removeAgent: 'POST /agent/remove_agent',
   runAgentLoop: 'STREAM /agent-loop/run',
   cancelAgentLoop: 'POST /agent-loop/cancel',
   respondAgentLoop: 'POST /agent-loop/respond',
@@ -41,6 +44,10 @@ const api = {
   getModelConfig: 'POST /models/get_model_config',
   addModel: 'POST /models/add_model',
   removeModel: 'POST /models/remove_model',
+
+  // Enabled tool list per doc type (admin-managed tool configs)
+  getTools: 'POST /tools/get_tools',
+  getToolsDetail: 'POST /tools/get_tools_detail',
 
   addPlan: 'POST /plans/add_plan',
   getPlan: 'POST /plans/get_plan',

@@ -180,4 +180,4 @@ export interface AgentRespondBody {
   isError?: boolean;
 }
 
-export const DEFAULT_MAX_STEPS = 25;
+export const DEFAULT_MAX_STEPS = 30;

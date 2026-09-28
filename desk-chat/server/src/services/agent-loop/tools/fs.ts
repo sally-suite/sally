@@ -1,7 +1,8 @@
 /**
- * Shared filesystem helpers for server-side agent tools. All tool paths are
- * relative to the Sally workspace root (~/.Sally), the same storage the
- * sally-file routes and the frontend Project Files panel operate on.
+ * Shared filesystem helpers for server-side agent tools. Relative paths are
+ * resolved against the run's project directory when one is set (falling back
+ * to the Sally workspace root ~/.Sally), the same storage the sally-file
+ * routes and the frontend Project Files panel operate on.
  * @module services/agent-loop/tools/fs
  */
 
@@ -11,6 +12,8 @@ import path from 'path';
 import os from 'os';
 import XLSX from 'xlsx';
 import mammoth from 'mammoth';
+import { convertBufferToMarkdown } from '../../../utils/word-to-markdown';
+import { createImageStore } from '../../../utils/image-store';
 // pdf-parse ships no type declarations; typed locally to avoid the debug-mode
 // default-export quirk when required outside a module context.
 const pdfParse: (buffer: Buffer) => Promise<{ text: string }> = require('pdf-parse');
@@ -59,18 +62,21 @@ export function validatePathSafe(requestPath: string): string {
     throw new Error(`Path "${requestPath}" is outside the allowed roots (workspace and project directory)`);
   }
   const sanitized = String(requestPath || '').replace(/^\//, '');
-  const workspacePath = path.resolve(SALLY_ROOT, sanitized);
-  if (!isWithinRoot(workspacePath, SALLY_ROOT)) {
-    throw new Error('Path traversal detected');
-  }
-  // Relative paths prefer the workspace, but fall back to the project
-  // directory so a bare document name resolves against the user's project
-  // files (the project root is the more useful search target there).
-  if (projectRoot && !fsSync.existsSync(workspacePath)) {
+  // Relative paths prefer the project directory when one is set for the run,
+  // falling back to the workspace root only when the path does not exist in
+  // the project. This makes ".", "src", "README.md" etc. resolve against the
+  // user's project files instead of the Sally workspace (~/.Sally), whose
+  // own entries (config, data, ...) would otherwise always shadow the
+  // project when they share a name.
+  if (projectRoot) {
     const projectPath = path.resolve(projectRoot, sanitized);
     if (isWithinRoot(projectPath, projectRoot) && fsSync.existsSync(projectPath)) {
       return projectPath;
     }
+  }
+  const workspacePath = path.resolve(SALLY_ROOT, sanitized);
+  if (!isWithinRoot(workspacePath, SALLY_ROOT)) {
+    throw new Error('Path traversal detected');
   }
   return workspacePath;
 }
@@ -165,7 +171,8 @@ function bufferToTsv(buffer: Buffer): string {
 }
 
 /**
- * Read any supported file as text: docx via mammoth, pdf via pdf-parse, xlsx
+ * Read any supported file as text: docx via the frontend-ported OOXML→Markdown
+ * converter (mammoth fallback), pdf via pdf-parse, xlsx
  * via xlsx (markdown table for display or tsv for structural maps), everything
  * else as utf-8. Line numbers of the returned text are what file_map indexes
  * and file_read `lines` slices refer to.
@@ -179,6 +186,44 @@ export async function readFileAsText(
   const buffer = await fs.readFile(absolutePath);
   const ext = fileName.split('.').pop()?.toLowerCase() ?? '';
   if (ext === 'docx' || mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+    // Preferred path: OOXML -> Markdown converter ported from the frontend
+    // (packages/chat-list/utils/word-to-latex.tsx). Supports OMML formulas as
+    // $...$/$$...$$ LaTeX, headings, lists, tables, bold/italic, bookmarks.
+    // Images are extracted (content-hash deduped) into a folder named after
+    // the docx, and referenced by paths relative to the containing root
+    // (project dir when applicable, else the workspace root) so the agent can
+    // analyze them later. Falls back to mammoth plain text if conversion fails.
+    try {
+      const docDir = path.dirname(absolutePath);
+      const baseName = fileName.replace(/\.[^.]+$/, '');
+      const projectRoot = getProjectRoot();
+      const docRoot = projectRoot && isWithinRoot(docDir, projectRoot) ? projectRoot : SALLY_ROOT;
+      const imagesDir = path.join(docDir, baseName);
+      const baseRelativeDir = path.relative(docRoot, imagesDir).split(path.sep).join('/');
+      const imageStore = createImageStore(imagesDir, baseRelativeDir);
+      const savedPaths = new Set<string>();
+
+      const markdown = await convertBufferToMarkdown(buffer, {
+        imageMode: 'base64',
+        onProcessImage: async ({ base64, mimeType }) => {
+          const raw = base64.includes(';base64,') ? base64.split(';base64,')[1] : base64;
+          const imgBuffer = Buffer.from(raw, 'base64');
+          const imgExt = mimeType.split('/')[1] || 'png';
+          const saved = await imageStore.save(imgBuffer, imgExt);
+          savedPaths.add(saved);
+          return saved;
+        },
+      });
+      if (markdown && markdown.trim()) {
+        if (savedPaths.size > 0) {
+          const plural = savedPaths.size > 1 ? 's' : '';
+          return `${markdown}\n\n> Images extracted to: ${baseRelativeDir || '.'}/ (${savedPaths.size} file${plural}, deduplicated by content hash)`;
+        }
+        return markdown;
+      }
+    } catch (error: any) {
+      console.warn('[fs] docx->markdown conversion failed, falling back to mammoth:', error?.message ?? error);
+    }
     const result = await mammoth.extractRawText({ buffer });
     return result.value;
   }

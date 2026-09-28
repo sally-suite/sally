@@ -36,3 +36,5 @@ next-env.d.ts
 .env
 database.sqlite
 public/lib/pyodide
+# Sally agent runtime data
+data/

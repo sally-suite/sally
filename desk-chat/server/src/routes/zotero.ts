@@ -164,7 +164,12 @@ export async function zoteroRoutes(fastify: FastifyInstance) {
     fastify.post('/config', async (request, reply) => {
         const email = request.userEmail;
         if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
-        const { mode, url, userId, apiKey } = request.body as any;
+        // 兼容前端 snake_case / camelCase 两种字段名
+        const body = request.body as any;
+        const mode = body.mode;
+        const url = body.url;
+        const userId = body.userId ?? body.user_id;
+        const apiKey = body.apiKey ?? body.api_key;
         if (mode !== 'local' && mode !== 'remote') {
             return reply.code(400).send({ code: 400, data: null, message: 'Invalid mode' });
         }
