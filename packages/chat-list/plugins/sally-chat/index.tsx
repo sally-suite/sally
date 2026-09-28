@@ -238,6 +238,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // carries structured ToolMessageMeta (name/args/result) for the
     // collapsible ToolMessage row.
     const toolCards = new Map<string, { setMeta: (m: any) => void; succeeded: (r?: string, ms?: number) => void; failed: (e: string) => void }>();
+    // Compact per-turn tool log, recorded into memory with the final answer
+    // so the model sees what tools did in previous turns.
+    const toolLog: string[] = [];
+    const logIndex = new Map<string, number>();
 
     /** Close any still-open tool cards so no spinner outlives the run. */
     const finalizeToolCards = (why: string) => {
@@ -291,6 +295,8 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           if (handle) {
             toolCards.set(callId, handle as any);
           }
+          toolLog.push(`${name}(${String(args ?? '').slice(0, 200)})`);
+          logIndex.set(callId, toolLog.length - 1);
           break;
         }
         case 'ui.card': {
@@ -326,6 +332,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
               handle.setMeta?.({ result: String(content), durationMs, status: 'success' });
             }
           }
+          const idx = logIndex.get(callId);
+          if (idx !== undefined) {
+            toolLog[idx] += ` → ${isError ? 'ERROR' : 'ok'}: ${String(content ?? '').replace(/\s+/g, ' ').slice(0, 300)}`;
+          }
           break;
         }
         case 'error':
@@ -350,7 +360,12 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           // prior record and corrupted the memory across turns.
           this.push({ role: 'user', content: userContent });
           if (textBuffer.trim() && textBuffer.trim() !== '(tool-only turn)') {
-            this.push({ role: 'assistant', content: textBuffer });
+            // Attach this turn's tool log so the model sees what tools did
+            // in previous turns (traces are not sent back across runs).
+            const memoryContent = toolLog.length > 0
+              ? `${textBuffer}\n\n[Tool calls this turn]\n${toolLog.join('\n')}`
+              : textBuffer;
+            this.push({ role: 'assistant', content: memoryContent });
           }
           break;
         }
