@@ -23,6 +23,7 @@ import type {
   AgentEvent,
   AgentRunBody,
   LoopMessage,
+  RunToolContext,
   ToolCallBlock,
 } from './types';
 import { DEFAULT_MAX_STEPS } from './types';
@@ -117,6 +118,12 @@ export class AgentLoop {
   async run(body: AgentRunBody, signal: AbortSignal): Promise<void> {
     const maxSteps = body.maxSteps ?? DEFAULT_MAX_STEPS;
     const model = body.model || DEFAULT_MODEL;
+    // Per-run user context, handed to server tools (builtin MCP services use
+    // it to resolve per-user configuration). userEmail is injected by the route.
+    const toolCtx: RunToolContext = {
+      userEmail: body.userEmail,
+      projectId: body.projectId,
+    };
 
     const { definitions: serverDefs, known: serverNames } = await (async () => {
       // Non-fatal: MCP bridge refresh may be slow (lazy server start) or fail
@@ -186,7 +193,7 @@ export class AgentLoop {
             doneReason = 'aborted';
             break;
           }
-          const result = await this.executeCall(call, frontendByName, signal, turn, step);
+          const result = await this.executeCall(call, frontendByName, signal, turn, step, toolCtx);
           messages.push({
             role: 'tool',
             tool_call_id: call.id,
@@ -299,6 +306,7 @@ export class AgentLoop {
     signal: AbortSignal,
     turn: number,
     step: number,
+    toolCtx?: RunToolContext,
   ): Promise<{ content: string; isError: boolean }> {
     const name = call.function?.name ?? '';
     const argsRaw = call.function?.arguments ?? '{}';
@@ -327,7 +335,7 @@ export class AgentLoop {
               this.emit('ui.card', { card, title, data }, turn, step);
             },
           };
-          const content = await tool.execute(args, signal, ui);
+          const content = await tool.execute(args, signal, ui, toolCtx);
           result = { content, isError: false };
         } catch (error: any) {
           if (error?.name === 'AbortError') throw error;

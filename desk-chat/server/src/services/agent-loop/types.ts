@@ -47,6 +47,14 @@ export interface ToolDefinition {
   parameters: Record<string, unknown>;
 }
 
+/** Per-run user context handed to server tools (builtin MCP services etc.). */
+export interface RunToolContext {
+  /** Authenticated user's email (injected server-side; never client input). */
+  userEmail?: string;
+  /** Current project id, when the run is scoped to a project. */
+  projectId?: number;
+}
+
 /** How a tool is executed. `server` runs in-process; `frontend` round-trips to the browser. */
 export type ToolExecutionMode = 'server' | 'frontend';
 
@@ -137,7 +145,12 @@ export interface UICardPayload {
 export interface ServerTool {
   definition: ToolDefinition;
   mode: ToolExecutionMode;
-  execute: (args: Record<string, unknown>, signal: AbortSignal, ui?: ToolUi) => Promise<string>;
+  execute: (
+    args: Record<string, unknown>,
+    signal: AbortSignal,
+    ui?: ToolUi,
+    ctx?: RunToolContext
+  ) => Promise<string>;
 }
 
 /** UI hooks a server tool may use to render chat cards in the browser. */
@@ -169,6 +182,12 @@ export interface AgentRunBody {
   projectId?: number;
   /** Server-resolved project root (routes/agent-loop from projectId + user email). Not client input. */
   projectRoot?: string;
+  /**
+   * Authenticated user's email, injected by routes/agent-loop from the auth
+   * plugin. Not client input. Passed to server tools (e.g. builtin MCP
+   * services) so they can resolve per-user configuration.
+   */
+  userEmail?: string;
 }
 
 /** Body of POST /api/agent-loop/respond (answer to a frontend tool request). */

@@ -11,7 +11,7 @@
 
 import { getManager } from '../../../lib/mcp-gateway/manager';
 import { registerTool, unregisterTool } from '../registry';
-import type { ToolDefinition } from '../types';
+import type { ToolDefinition, RunToolContext } from '../types';
 
 /** How often tool listings are re-fetched from the gateway. */
 const REFRESH_TTL_MS = 5 * 60 * 1000;
@@ -121,13 +121,16 @@ function registerMcpBridgeTool(tool: DiscoveredTool): void {
   registerTool({
     definition,
     mode: 'server',
-    execute: async (args) => {
+    execute: async (args, _signal, _ui, ctx) => {
       const manager = getManager();
       const result = await manager.sendRequest(
         tool.serverId,
         'tools/call',
         { name: tool.name, arguments: args },
-        CALL_TIMEOUT_MS
+        CALL_TIMEOUT_MS,
+        // Pass the run's user context so builtin services (e.g. Zotero MCP)
+        // can resolve per-user configuration from the DB.
+        { userEmail: ctx?.userEmail, projectId: ctx?.projectId }
       );
       return extractText(result);
     },

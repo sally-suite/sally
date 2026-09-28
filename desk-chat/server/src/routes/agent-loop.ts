@@ -27,14 +27,15 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
     // authenticated user's email — same trust chain as /api/file/*. The
     // client never supplies paths. Best-effort: a failure just means the
     // run is limited to the ~/.Sally workspace root.
-    if (body.projectId !== undefined && body.projectId !== null) {
-      const email = (request as any).userEmail;
-      if (email) {
-        try {
-          body.projectRoot = await resolveProjectRoot(Number(body.projectId), email);
-        } catch (err: any) {
-          console.warn(`[agent-loop] project root resolution failed for project ${body.projectId}: ${err?.message ?? err}`);
-        }
+    const email = (request as any).userEmail;
+    if (email) {
+      body.userEmail = email;
+    }
+    if (body.projectId !== undefined && body.projectId !== null && email) {
+      try {
+        body.projectRoot = await resolveProjectRoot(Number(body.projectId), email);
+      } catch (err: any) {
+        console.warn(`[agent-loop] project root resolution failed for project ${body.projectId}: ${err?.message ?? err}`);
       }
     }
 
