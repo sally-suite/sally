@@ -122,14 +122,18 @@ export default function TraceView({ className }: { className?: string }) {
     try {
       const list = await listAgentLoopRuns(id);
       setRuns(list);
-      // run === undefined → whole-session view (merge all runs by seq);
-      // a specific run id → single-run view. If the selected run was
-      // pruned, fall back to the session view.
+      // run === undefined → whole-session view (merge all runs); a specific
+      // run id → single-run view. If the selected run was pruned, fall back
+      // to the session view.
       const scope = run && list.includes(run) ? [run] : list;
       setRunId(run && scope.length ? run : undefined);
-      const all = await Promise.all(scope.map((r) => getAgentLoopTrace(id, r)));
-      const merged = all.flat().sort((a, b) => a.seq - b.seq);
-      setEvents(merged);
+      // Runs are listed newest-first; reverse for chronological order and
+      // keep each run's events as-is. seq is per-run (restarts at 1), so it
+      // must NOT be used to sort across runs — doing so scrambles the runs
+      // together and misattaches tool calls to the wrong turns.
+      const ordered = [...scope].reverse();
+      const all = await Promise.all(ordered.map((r) => getAgentLoopTrace(id, r)));
+      setEvents(all.flat());
       setError(null);
     } catch (e: any) {
       setError(e?.message ?? String(e));
@@ -168,7 +172,7 @@ export default function TraceView({ className }: { className?: string }) {
     <div className={cn('flex flex-col overflow-hidden', className)}>
       {/* toolbar */}
       <div className="flex items-center gap-2 px-3 py-1.5 border-b border-gray-100 dark:border-slate-800 text-xs shrink-0">
-        <select
+        {/* <select
           value={runId ?? ''}
           onChange={(e) => load(sessionId, e.target.value)}
           className="max-w-[240px] bg-transparent border border-gray-200 dark:border-slate-700 rounded px-1 py-0.5 text-gray-600 dark:text-slate-300"
@@ -178,7 +182,7 @@ export default function TraceView({ className }: { className?: string }) {
           {runs.map((r) => (
             <option key={r} value={r}>{r}</option>
           ))}
-        </select>
+        </select> */}
         {layout && (
           <span className="text-gray-400">
             {layout.model}
@@ -193,7 +197,7 @@ export default function TraceView({ className }: { className?: string }) {
             ↑{formatTokens(layout.usage.prompt)} ↓{formatTokens(layout.usage.completion)} · {layout.usage.calls} calls
           </span>
         )}
-        <div className="ml-auto flex items-center gap-2">
+        {/* <div className="ml-auto flex items-center gap-2">
           <label className="flex items-center gap-1 text-gray-500 dark:text-slate-400 cursor-pointer">
             <input type="checkbox" checked={autoRefresh} onChange={(e) => setAutoRefresh(e.target.checked)} className="accent-gray-500" />
             auto
@@ -205,7 +209,7 @@ export default function TraceView({ className }: { className?: string }) {
           >
             <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
           </button>
-        </div>
+        </div> */}
       </div>
 
       {/* ledger */}
