@@ -15,11 +15,24 @@ export interface CallToolResult {
   isError?: boolean;
 }
 
+/** Per-call context passed from the HTTP layer (may be undefined for legacy callers). */
+export interface BuiltinMCPContext {
+  /** Authenticated user email (from auth plugin), if available. */
+  email?: string;
+  /** Current project id, if the caller provides one. */
+  projectId?: number;
+}
+
 export interface BuiltinMCPService {
   id: string;
   name: string;
   description: string;
   tag?: string;
   tools: MCPServerTool[];
-  handleToolCall(name: string, args: any, env?: Record<string, string>): Promise<CallToolResult>;
+  handleToolCall(
+    name: string,
+    args: any,
+    env?: Record<string, string>,
+    ctx?: BuiltinMCPContext
+  ): Promise<CallToolResult>;
 }

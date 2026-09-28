@@ -85,6 +85,11 @@ export async function mcpGatewayRoutes(fastify: FastifyInstance) {
     try {
       const payload = request.body as any;
       const passthroughAuthHeaders = extractPassthroughAuthHeaders(request);
+      const routeContext = {
+        passthroughAuthHeaders,
+        userEmail: request.userEmail,
+        projectId: payload?.projectId,
+      };
 
       if (Array.isArray(payload)) {
         if (payload.length === 0) {
@@ -99,7 +104,7 @@ export async function mcpGatewayRoutes(fastify: FastifyInstance) {
               return { jsonrpc: '2.0', id: msg?.id ?? null, error: { code: -32600, message: 'Invalid Request' } };
             }
             try {
-              return await router.route(parsed, { passthroughAuthHeaders });
+              return await router.route(parsed, routeContext);
             } catch (err: any) {
               return { jsonrpc: '2.0', id: parsed.id ?? null, error: { code: -32000, message: err.message } };
             }
@@ -115,7 +120,7 @@ export async function mcpGatewayRoutes(fastify: FastifyInstance) {
         });
       }
 
-      const response = await router.route(message, { passthroughAuthHeaders });
+      const response = await router.route(message, routeContext);
       return reply.send(response);
     } catch (err: any) {
       return reply.code(400).send({
@@ -143,7 +148,11 @@ export async function mcpGatewayRoutes(fastify: FastifyInstance) {
               return { jsonrpc: '2.0', id: msg?.id ?? null, error: { code: -32600, message: 'Invalid Request' } };
             }
             try {
-              return await router.route(parsed, { passthroughAuthHeaders });
+              return await router.route(parsed, {
+                passthroughAuthHeaders,
+                userEmail: request.userEmail,
+                projectId: (payload as any)?.projectId,
+              });
             } catch (err: any) {
               return { jsonrpc: '2.0', id: parsed.id ?? null, error: { code: -32000, message: err.message } };
             }
@@ -159,7 +168,11 @@ export async function mcpGatewayRoutes(fastify: FastifyInstance) {
         });
       }
 
-      const response = await router.route(message, { passthroughAuthHeaders });
+      const response = await router.route(message, {
+        passthroughAuthHeaders,
+        userEmail: request.userEmail,
+        projectId: (payload as any)?.projectId,
+      });
       return reply.send(response);
     } catch (err: any) {
       return reply.code(400).send({

@@ -18,7 +18,7 @@ import type { ModelRow, ModelConfigRow, ReasoningEffort } from '@/types';
 
 // Defaults mirror packages/chat-list/config/model.
 const DEFAULT_TEMPERATURE = 0.7;
-const DEFAULT_MAX_TOKENS = 8000;
+const DEFAULT_MAX_TOKENS = 65536;
 
 // Max output tokens per model (defaults). Used to clamp the Max Tokens slider.
 const MODEL_MAX_OUTPUT_TOKENS: Record<string, number> = {
@@ -79,7 +79,7 @@ const MODEL_MAX_OUTPUT_TOKENS: Record<string, number> = {
     'llama-4-maverick': 16384,   // 各托管商略有差异（8K~16K），16384 为 OpenRouter/多数第三方口径
 
     // 默认兜底
-    'default': 8000,
+    'default': 65536,
 };
 
 function getModelMaxTokens(model: string): number {

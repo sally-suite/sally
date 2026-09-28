@@ -89,7 +89,7 @@ export async function registerAdminModelRoutes(fastify: FastifyInstance) {
 
     const defaults = {
       temperature: 0.7,
-      max_tokens: 8000,
+      max_tokens: 65536,
       enable_thinking: false,
       reasoning_effort: 'medium',
       locked: false,

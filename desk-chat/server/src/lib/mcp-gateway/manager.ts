@@ -183,7 +183,7 @@ class MCPServerManager {
       return this._sendRequestToHttp(serverId, method, params, timeout, options);
     }
     if (entry.config.type === 'builtin') {
-      return this._sendRequestToBuiltin(serverId, method, params);
+      return this._sendRequestToBuiltin(serverId, method, params, options);
     }
     throw new Error(`Unsupported server type "${entry.config.type}" for "${serverId}"`);
   }
@@ -384,7 +384,8 @@ class MCPServerManager {
   private async _sendRequestToBuiltin(
     serverId: string,
     method: string,
-    params: Record<string, any>
+    params: Record<string, any>,
+    options: Record<string, any> = {}
   ): Promise<any> {
     const entry = this.servers.get(serverId);
     const service = getBuiltinService(serverId);
@@ -407,9 +408,14 @@ class MCPServerManager {
     if (method === 'tools/call') {
       const toolName = params?.name;
       const toolArgs = params?.arguments || {};
-      // Pass config.env to builtin services so they can read credentials from config.json
+      // Pass config.env to builtin services so they can read credentials from config.json,
+      // plus the per-call user context (email / projectId) resolved from the HTTP layer.
       const env = entry?.config?.env;
-      return await service.handleToolCall(toolName, toolArgs, env);
+      const ctx = {
+        email: options.userEmail,
+        projectId: options.projectId,
+      };
+      return await service.handleToolCall(toolName, toolArgs, env, ctx);
     }
 
     throw new Error(`Unsupported method "${method}" for builtin server "${serverId}"`);
