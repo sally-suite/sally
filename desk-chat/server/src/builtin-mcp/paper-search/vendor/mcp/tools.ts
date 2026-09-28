@@ -237,7 +237,7 @@ export const TOOLS: ToolDefinition[] = [
           },
           savePath: {
             type: 'string',
-            description: 'Directory to save the PDF file (default: ./downloads)'
+            description: 'Directory to save the PDF file, relative to the project directory (default: ./downloads). Leave empty to download into the project directory.'
           }
         },
         required: ['paperId', 'platform']
@@ -306,7 +306,7 @@ export const TOOLS: ToolDefinition[] = [
         },
         savePath: {
           type: 'string',
-          description: 'Directory to save the PDF file (if downloadPdf is true)'
+          description: 'Directory to save the PDF file (if downloadPdf is true), relative to the project directory (default: ./downloads).'
         }
       },
       required: ['doiOrUrl']

@@ -1,9 +1,40 @@
+import path from 'path';
 import type { Searchers } from './searchers';
 import type { ToolName } from './schemas';
 import { parseToolArgs } from './schemas';
 import { PaperFactory, type Paper } from '../models/Paper';
 import { PaperSource, type SearchOptions } from '../platforms/PaperSource';
 import { logDebug } from '../utils/Logger';
+
+/** Directory downloads resolve against when savePath is relative (project dir or workspace root). */
+const DEFAULT_BASE_DIR = process.cwd();
+
+function isWithinRoot(resolved: string, root: string): boolean {
+  return resolved === root || resolved.startsWith(root + path.sep);
+}
+
+/**
+ * Resolve a download directory: relative paths are anchored to the project
+ * directory (or workspace root), and the result is contained within it.
+ */
+function resolveSaveDir(savePath: string | undefined, baseDir: string): string {
+  const raw = savePath || './downloads';
+  const resolved = path.isAbsolute(raw) ? path.resolve(raw) : path.resolve(baseDir, raw);
+  if (!isWithinRoot(resolved, path.resolve(baseDir))) {
+    throw new Error(`savePath "${raw}" must stay within the project directory`);
+  }
+  return resolved;
+}
+
+/** Format a downloaded file path as project-relative (e.g. "/downloads/x.pdf") with absolute fallback info. */
+function formatSavedPath(filePath: string, baseDir: string): string {
+  const base = path.resolve(baseDir);
+  const rel = path.relative(base, filePath).split(path.sep).join('/');
+  if (rel && !rel.startsWith('..')) {
+    return `/${rel} (project-relative; absolute: ${filePath})`;
+  }
+  return filePath;
+}
 
 function jsonTextResponse(text: string) {
   return {
@@ -19,10 +50,13 @@ function jsonTextResponse(text: string) {
 export async function handleToolCall(
   toolNameRaw: string,
   rawArgs: unknown,
-  searchers: Searchers
+  searchers: Searchers,
+  baseDirArg?: string
 ) {
   const toolName = toolNameRaw as ToolName;
   const args = parseToolArgs(toolName, rawArgs);
+  // Per-call base directory for downloads (project dir / workspace root).
+  const baseDir = baseDirArg || DEFAULT_BASE_DIR;
 
   switch (toolName) {
     case 'search_papers': {
@@ -198,7 +232,7 @@ export async function handleToolCall(
 
     case 'download_paper': {
       const { paperId, platform, savePath } = args;
-      const resolvedSavePath = savePath || './downloads';
+      const resolvedSavePath = resolveSaveDir(savePath, baseDir);
 
       const searcher = (searchers as any)[platform];
       if (!searcher) {
@@ -211,7 +245,7 @@ export async function handleToolCall(
 
       try {
         const filePath = await searcher.downloadPdf(paperId, { savePath: resolvedSavePath });
-        return jsonTextResponse(`PDF downloaded successfully to: ${filePath}`);
+        return jsonTextResponse(`PDF downloaded successfully to: ${formatSavedPath(filePath, baseDir)}`);
       } catch (downloadError: any) {
         // Try to provide a PDF link as fallback
         try {
@@ -281,7 +315,7 @@ export async function handleToolCall(
 
     case 'search_scihub': {
       const { doiOrUrl, downloadPdf, savePath } = args;
-      const resolvedSavePath = savePath || './downloads';
+      const resolvedSavePath = resolveSaveDir(savePath, baseDir);
 
       const results = await searchers.scihub.search(doiOrUrl);
       if (results.length === 0) {
@@ -294,7 +328,7 @@ export async function handleToolCall(
       if (downloadPdf && paper.pdfUrl) {
         try {
           const filePath = await searchers.scihub.downloadPdf(doiOrUrl, { savePath: resolvedSavePath });
-          responseText += `\n\nPDF downloaded successfully to: ${filePath}`;
+          responseText += `\n\nPDF downloaded successfully to: ${formatSavedPath(filePath, baseDir)}`;
         } catch (downloadError: any) {
           responseText += `\n\nFailed to download PDF: ${downloadError.message}`;
         }
