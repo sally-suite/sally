@@ -373,7 +373,7 @@ export const ProvidersMap = Providers.reduce((acc: any, cur: any) => {
 }, {})
 
 export const TEMPERATURE = 0.7;
-export const MAX_TOKENS = 8000;
+export const MAX_TOKENS = 65536;
 
 /**
  * 每个模型的最大输出 Token 配置
@@ -438,7 +438,7 @@ const MODEL_MAX_OUTPUT_TOKENS: Record<string, number> = {
     'llama-4-maverick': 16384,   // 各托管商略有差异（8K~16K），16384 为 OpenRouter/多数第三方口径
 
     // 默认兜底
-    'default': 8000,
+    'default': 65536,
 };
 
 /**
