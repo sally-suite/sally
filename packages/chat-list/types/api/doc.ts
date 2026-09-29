@@ -274,6 +274,13 @@ export interface IDocService {
     moveCursor?: (anchorText: string) => Promise<void>;
 
     executeCommands?: (commands: IDocCommand[]) => Promise<IDocCommandResult>;
+    /**
+     * 提取 Word 图片并存入虚拟文件系统。
+     * - scope 'selection'（默认）：当前选区中的内嵌图片
+     * - scope 'anchor'：指定 §N 段落中的内嵌图片（需传 anchor）
+     * - scope 'all'：整篇文档的所有媒体图片
+     */
+    extractImages?: (options?: { anchor?: string; scope?: 'selection' | 'anchor' | 'all' }) => Promise<{ name: string; path: string }[]>;
 
     getComments?: () => Promise<IDocComment[]>;
     replyToComments?: (replies: IDocCommentReplyItem[]) => Promise<IDocCommentReplyResult[]>;

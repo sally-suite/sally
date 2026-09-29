@@ -5,7 +5,8 @@ const funs = [
   'insertTable',
   'insertText',
   'getSelectedText',
-  'getDocumentContent'
+  'getDocumentContent',
+  'extractImages'
 ];
 
 const obj = funs.reduce((pre, cur) => {

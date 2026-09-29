@@ -506,7 +506,6 @@ export const readFilesToData = async (folder: string, showFileContent = true): P
             if (showFileContent) {
                 base64Image = await readFileToBase64Image(path);
             }
-            // const url = image.set(base64Image, 'python.chart')
             // const msg = `${fileName}\n![${fileName}](${url})`;
             results.push({
                 type: ext,
@@ -620,7 +619,7 @@ export const convertFileToMark = async (files: {
             });
         }
         else if (type === 'png' || type === 'jpeg') {
-            const url = await image.set(data as string, `python.chart/${name}`);
+            const url = await image.set(data as string);
             console.log('image url', url);
             const msg = `**${name}**\n![${name}](${url})`;
             results.push({

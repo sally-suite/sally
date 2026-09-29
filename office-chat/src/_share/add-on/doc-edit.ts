@@ -471,49 +471,62 @@ export const updateDocumentContent = async (content: string) => {
 }
 
 export const registSelectEvent = (callback: (text: string) => void) => {
-    const handler = async () => {
-        // 获取当前选定的图片
-        // Word.run(async (context) => {
-        //     const range = context.document.getSelection();
-        //     await context.sync();
-        //     // 获取图片
-        //     const images = range.inlinePictures;
-        //     await context.load(images);
-        //     await context.sync();
-        //     console.log(images.items.length)
-        //     if (images.items.length > 0) {
-        //         const image = images.items[0];
-        //         image.load(['altTextTitle', 'altTextDescription', 'width', 'height']);
-        //         await context.sync();
-        //         console.log("Selected image: " + image.altTextTitle);
-        //         const result = image.getBase64ImageSrc();
-        //         await context.sync();
-        //         console.log(result)
-        //         console.log(('data' + result.value))
-        //     }
-        //     callback('');
-        // })
+    const DEBOUNCE_MS = 300;
+    let timer: any = null;
+    let running = false;
+    let pending = false;
+    let lastText: string | null = null;
 
-        // 处理文档选择文本事件
-        // Office.context.document.getSelectedDataAsync(Office.CoercionType.Html, function (result: any) {
-        //     if (result.status === Office.AsyncResultStatus.Succeeded) {
-        //         doc.selectedText = result.value;
-        //         console.log(result.value)
-        //         callback(result.value);
-        //     } else {
-        //         console.error("Error getting selected text: " + result.error.message);
-        //     }
-        // });
-        // const start = new Date().getTime();
-        doc.selectedText = await getSelectedText();
+    const process = async () => {
+        // Avoid running the heavy OOXML pipeline concurrently — coalesce to
+        // a single follow-up run if events arrived while we were busy.
+        if (running) {
+            pending = true;
+            return;
+        }
+        running = true;
+        try {
+            // Cheap short-circuit: read the plain selection text first and
+            // skip the expensive getOoxml/parse/image pipeline when the
+            // visible text is unchanged (e.g. re-selecting the same content).
+            let text: string;
+            try {
+                text = await Word.run(async (context) => {
+                    const selection = context.document.getSelection();
+                    selection.load(['isEmpty', 'text']);
+                    await context.sync();
+                    return selection.isEmpty ? '' : selection.text;
+                });
+            } catch {
+                text = '';
+            }
+            if (text === lastText) {
+                return;
+            }
+            lastText = text;
 
-        // const end = new Date().getTime();
-        // console.log("getSelectedText time: " + (end - start) + "ms");
+            doc.selectedText = await getSelectedText();
+            callback(doc.selectedText);
+        } finally {
+            running = false;
+            if (pending) {
+                pending = false;
+                process();
+            }
+        }
+    }
 
-        callback(doc.selectedText);
+    const handler = () => {
+        if (timer) {
+            clearTimeout(timer);
+        }
+        timer = setTimeout(process, DEBOUNCE_MS);
     }
     Office.context?.document?.addHandlerAsync(Office.EventType.DocumentSelectionChanged, handler);
     return () => {
+        if (timer) {
+            clearTimeout(timer);
+        }
         Office.context.document.removeHandlerAsync(Office.EventType.DocumentSelectionChanged, {
             handler
         });

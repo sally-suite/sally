@@ -259,8 +259,13 @@ class OOXMLConverter {
      */
     async processImage(embedId: string, altText = '') {
 
+        // 'skip': don't process the image at all; output an English
+        // placeholder so the model knows an image exists here and can
+        // request it via the extract_images tool.
         if (this.imageOutputMode === 'skip') {
-            return '';
+            const imageName = `image${this.imageCounter}`;
+            this.imageCounter++;
+            return `![${altText || imageName}](placeholder)`;
         }
 
         if (!this.relationshipMap[embedId]) {
@@ -316,7 +321,7 @@ class OOXMLConverter {
             }
 
             default:
-                return `![${altText || imageName}](图片)`;
+                return `![${altText || imageName}](placeholder)`;
         }
     }
 

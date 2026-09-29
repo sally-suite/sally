@@ -342,5 +342,7 @@
   "common.project_settings": "إعدادات المشروع",
   "common.update_project_failed": "فشل التحديث",
   "common.update_project_failed_desc": "فشل تحديث إعدادات المشروع. يرجى المحاولة مرة أخرى.",
-  "common.add_to_chat": "أضف إلى الدردشة"
+  "common.add_to_chat": "أضف إلى الدردشة",
+  "common.add_image": "إضافة صورة",
+  "common.add_image_tip": "إضافة الصورة المحددة إلى السياق"
 }

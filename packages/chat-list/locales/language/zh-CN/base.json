@@ -408,5 +408,7 @@
   "email.card.send_success": "邮件发送成功！",
   "email.card.send_failed": "邮件发送失败",
   "email.card.platform_not_available": "当前平台不支持发送邮件",
-  "common.add_to_chat": "添加到对话"
+  "common.add_to_chat": "添加到对话",
+  "common.add_image": "添加图片",
+  "common.add_image_tip": "把选中的图片添加到上下文"
 }

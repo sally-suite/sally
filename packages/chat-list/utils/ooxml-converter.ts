@@ -474,7 +474,14 @@ class OOXMLConverter {
     // 图片处理（修复路径映射 bug）
     // ─────────────────────────────────────────────────────────────
     async processImage(embedId: string): Promise<string> {
-        if (this.imageOutputMode === 'skip') return '';
+        // 'skip': don't process the image at all; output an English
+        // placeholder so the model knows an image exists here and can
+        // request it via the extract_images tool.
+        if (this.imageOutputMode === 'skip') {
+            const imageName = `image${this.imageCounter}`;
+            this.imageCounter++;
+            return `![${imageName}](placeholder)`;
+        }
 
         // FIX: 直接使用 relationshipMap 中的 target（形如 "media/image1.png"）
         //      作为 this.images 的 key，不再错误地去掉 "media/" 前缀

@@ -344,5 +344,7 @@
   "common.project_settings": "Configuración del proyecto",
   "common.update_project_failed": "Actualización fallida",
   "common.update_project_failed_desc": "Error al actualizar la configuración del proyecto. Inténtelo de nuevo.",
-  "common.add_to_chat": "Añadir al chat"
+  "common.add_to_chat": "Añadir al chat",
+  "common.add_image": "Añadir imagen",
+  "common.add_image_tip": "Añadir la imagen seleccionada al contexto"
 }
