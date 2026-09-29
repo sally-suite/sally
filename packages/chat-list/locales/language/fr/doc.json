@@ -22,5 +22,9 @@
     "to_flowchart": "Convertir en organigramme",
     "to_list": "Convertir en liste",
     "to_formula": "Convertir en formule",
-    "help": "Aide"
+    "help": "Aide",
+    "please_select_text": "Veuillez d'abord sélectionner dans le document le texte à traiter.",
+    "ok": "OK",
+    "operation_in_progress": "L'opération précédente est en cours, veuillez patienter",
+    "notice": "Avis"
 }

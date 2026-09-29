@@ -22,5 +22,9 @@
     "to_flowchart": "转成流程图",
     "to_list": "转成列表",
     "to_formula": "转成公式",
-    "help": "帮助"
+    "help": "帮助",
+    "please_select_text": "请先在文档中选中要处理的文字",
+    "ok": "知道了",
+    "operation_in_progress": "上一步操作正在执行，请稍候",
+    "notice": "提示"
 }

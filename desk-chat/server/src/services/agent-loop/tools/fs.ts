@@ -32,6 +32,23 @@ export function setProjectRoot(root?: string | null): void {
   projectRoot = root && path.isAbsolute(root) ? path.resolve(root) : null;
 }
 
+/**
+ * Per-run model context (provider/model chosen for the agent run), so tools
+ * that need their own LLM call (e.g. analyze_image) reuse the same model
+ * configuration chain as the loop itself.
+ */
+let runModel: { provider?: string; model: string } | null = null;
+
+/** Set (or clear with no argument) the run's provider/model. */
+export function setRunModel(provider?: string, model?: string): void {
+  runModel = model ? { provider, model } : null;
+}
+
+/** The current run's provider/model (falls back to the loop's default model). */
+export function getRunModel(): { provider?: string; model: string } {
+  return runModel ?? { model: process.env.AGENT_LOOP_MODEL || 'deepseek-chat' };
+}
+
 export function getProjectRoot(): string | null {
   return projectRoot;
 }

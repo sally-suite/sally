@@ -22,5 +22,9 @@
     "to_flowchart": "Chuyển thành lưu đồ",
     "to_list": "Chuyển thành danh sách",
     "to_formula": "Chuyển thành công thức",
-    "help": "Trợ giúp"
+    "help": "Trợ giúp",
+    "please_select_text": "Vui lòng chọn trước văn bản cần xử lý trong tài liệu.",
+    "ok": "OK",
+    "operation_in_progress": "Thao tác trước vẫn đang chạy, vui lòng đợi",
+    "notice": "Thông báo"
 }

@@ -384,7 +384,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           fileHint: 'File tools accept absolute paths under the workspace root or the project directory, and relative paths, which resolve against the project directory first and fall back to the workspace root (~/.Sally) when not found in the project. To read or explore project files, use their paths with file_read / file_map — a bare file name or "." resolves to the project directory. To create or edit files, use the file_edit tool; the shell tool runs in the project directory by default — use it for appends, batch operations and CLI commands.',
         }),
         messages: history,
-        tools: ['file_read', 'file_map', 'file_edit', 'shell', 'markdown_to_word', 'mcp:*'],
+        tools: ['file_read', 'file_map', 'file_edit', 'shell', 'markdown_to_word', 'pdf_to_image', 'analyze_image', 'mcp:*'],
         // Always send a project id: 0 = default project, whose root the
         // server resolves from ~/.Sally/config/default-project.json.
         projectId: this.context.currentProject?.id ?? 0,

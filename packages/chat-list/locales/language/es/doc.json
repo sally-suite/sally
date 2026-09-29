@@ -22,5 +22,9 @@
     "to_flowchart": "Convertir en diagrama de flujo",
     "to_list": "Convertir en lista",
     "to_formula": "Convertir en fórmula",
-    "help": "Ayuda"
+    "help": "Ayuda",
+    "please_select_text": "Primero seleccione en el documento el texto que desea procesar.",
+    "ok": "OK",
+    "operation_in_progress": "La operación anterior aún se está ejecutando, espere",
+    "notice": "Aviso"
 }

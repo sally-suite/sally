@@ -15,7 +15,7 @@ import { buildChatMessage } from 'chat-list/utils';
 // import docApi from '@api/doc';
 // import mark from './mark.txt';
 // import introduction from './prompt/introduction.md'
-// import docApi from '@api/doc';
+import docApi from '@api/doc';
 // import runAlignmentTest, { listAllParagraphs } from './anchor-wps';
 
 export class Sally extends ChatPluginBase implements IChatPlugin {
@@ -126,10 +126,11 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     // }
 
     // if (item.code === 'getDocumentMap') {
-    //   const result = await docApi.getDocumentContent();
-    //   console.log(result);
-    //   await runAlignmentTest(result)
-    // } else if (item.code === 'insert') {
+      // const result = await docApi.getDocumentContent();
+      // console.log(result);
+      // await runAlignmentTest(result)
+    // } 
+    // else if (item.code === 'insert') {
     //   const result = await docApi.executeCommands?.([
     //     {
     //       action: 'insert_element' as const,
@@ -140,14 +141,12 @@ export class Sally extends ChatPluginBase implements IChatPlugin {
     //     }
     //   ]);
     //   console.log(result);
-    //   // const insertResult = await docApi.insertTextAtBookmark('test-bookmark', 'Hello from Sally!');
-    //   // console.log('Insert Result:', insertResult);
-    //   // appendMsg({
-    //   //   type: 'text',
-    //   //   content: `Insert Result: ${JSON.stringify(insertResult)}`,
-    //   // });
-    // } else {
-    //   await listAllParagraphs();
+      // const insertResult = await docApi.insertTextAtBookmark('test-bookmark', 'Hello from Sally!');
+      // console.log('Insert Result:', insertResult);
+      // appendMsg({
+      //   type: 'text',
+      //   content: `Insert Result: ${JSON.stringify(insertResult)}`,
+      // });
     // }
   };
   onSend = (input: IChatMessage) => {

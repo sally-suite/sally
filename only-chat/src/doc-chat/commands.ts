@@ -12,6 +12,7 @@ import { insertMarkdownAfterCursor } from '../_share/add-on/plan-insert';
 import { PromptType, callPrompt } from 'chat-list/service/writing/util';
 import { StreamingMarkdownProcessor, extractJsonDataFromMd, sleep, uuid } from 'chat-list/utils';
 import { getCurrentModelConfig } from 'chat-list/local/local';
+import i18n from 'chat-list/locales/i18n';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
 import { IChatBody } from 'chat-list/types/chat';
 
@@ -84,6 +85,7 @@ function debounce(func: () => Promise<void>, actionName: string) {
     if (now - executionState.getLastExecutionTime() < executionState.debounceDelay) return;
     if (executionState.isExecuting()) {
       console.log(`[Sally] ${actionName} blocked - ${executionState.getCurrentOperation()} is executing`);
+      showStatus(i18n.t('doc:operation_in_progress'));
       return;
     }
     executionState.setExecuting(true, actionName);
@@ -94,6 +96,60 @@ function debounce(func: () => Promise<void>, actionName: string) {
       executionState.setExecuting(false);
     }
   };
+}
+
+// ---- 需要先选中文本才能执行的操作（写作/审阅检查/文本转换）----
+// review.removeComments（删除全部批注）、help 等不依赖选区，不在集合内。
+const REQUIRES_SELECTION = new Set<string>([
+  'writing.expand',
+  'writing.continue',
+  'writing.paraphrase',
+  'writing.shorten',
+  'writing.summarize',
+  'review.spellCheck',
+  'review.grammar',
+  'transform.toTable',
+  'transform.toFlowchart',
+  'transform.toList',
+  'transform.toEquation',
+]);
+
+/** 与 index.tsx 相同的 URL 换算（把当前文件名替换为目标 html）。 */
+function getPluginPageUrl(name: string): string {
+  const location = window.location;
+  const start = location.pathname.lastIndexOf('/') + 1;
+  const file = location.pathname.slice(start);
+  return location.href.replace(file, name);
+}
+
+/**
+ * 未选中文本时的提示：弹出一个居中模态子窗口（复用 index.html，以 alert 模式渲染，
+ * 见 index.tsx 的 isAlertMode / renderAlertDialog），必须点击"知道了"才会关闭。
+ * PluginWindow 不可用时降级为轻量 tip 提示。
+ */
+export async function showSelectTextAlert(): Promise<void> {
+  const Asc: any = (window as any).Asc;
+  const message = i18n.t('doc:please_select_text');
+  try {
+    if (!Asc || typeof Asc.PluginWindow !== 'function') {
+      throw new Error('[Sally] window.Asc.PluginWindow 不可用');
+    }
+    new Asc.PluginWindow().show({
+      url: `${getPluginPageUrl('alert.html')}&sallyAlert=${encodeURIComponent(message)}`,
+      description: i18n.t('doc:notice'),
+      type: 'window', // 居中弹窗（区别于 panelRight）
+      size: [343, 122], // 小尺寸提示框
+      buttons: [{ text: i18n.t('doc:ok'), primary: true }], // 使用外框自带按钮
+      isVisual: true,
+      isModal: true, // 模态，必须确认后才能继续操作
+      isActivated: true,
+      EditorsSupport: ['word', 'cell', 'slide'],
+    });
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.error('[Sally] showSelectTextAlert fallback to tip:', e);
+    showStatus(message);
+  }
 }
 
 // ---- 状态提示（轻量，不写文档）----
@@ -464,13 +520,21 @@ const handlers: Record<string, () => Promise<void>> = {
 
 const debounced: Record<string, () => Promise<void>> = {};
 
-/** 按菜单 id 分发（带防抖 + 执行中互斥）。 */
+/** 按菜单 id 分发（带防抖 + 执行中互斥）。
+ *  需要选区的操作在入口统一前置校验：未选中文字时弹模态提示，不再进入具体 handler。 */
 export async function runCommand(id: string): Promise<void> {
   executionState.cleanupStaleExecution();
   const fn = handlers[id];
   if (!fn) {
     console.warn('[Sally] no handler for menu id:', id);
     return;
+  }
+  if (REQUIRES_SELECTION.has(id)) {
+    const text = await docApi.getSelectedText();
+    if (!text || !text.trim()) {
+      await showSelectTextAlert();
+      return;
+    }
   }
   if (!debounced[id]) debounced[id] = debounce(fn, id);
   await debounced[id]();

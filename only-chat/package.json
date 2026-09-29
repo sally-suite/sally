@@ -6,8 +6,10 @@
   "scripts": {
     "build": "rm -rf ./dist && rm -rf ../web-chat/public/only-chat && node ./script/build-cdn.mjs",
     "build:enter": "rm -rf ./dist && rm -rf ../enterprise-chat/server/public/only-chat && node ./script/build-enter.mjs",
+    "build:desk": "rm -rf ./dist && rm -rf ../desk-chat/server/public/only-chat && node ./script/build-desk.mjs",
     "mock": "NODE_ENV=development MOCK=true webpack serve --config webpack.dev.config.js --mode development --name ",
     "mock:enter": "NODE_ENV=development MOCK=true webpack serve --config webpack.enter.dev.config.js --mode development --name ",
+    "mock:desk": "NODE_ENV=development MOCK=true webpack serve --config webpack.desk.dev.config.js --mode development --name ",
     "build:dev": "NODE_ENV=development webpack --mode development",
     "dev": "NODE_ENV=development webpack serve --mode development",
     "start": "NODE_ENV=development office-addin-debugging start manifest.xml",

@@ -22,5 +22,9 @@
     "to_flowchart": "To Flowchart",
     "to_list": "To List",
     "to_formula": "To Formula",
-    "help": "Help"
+    "help": "Help",
+    "please_select_text": "Please select the text you want to process in the document first.",
+    "ok": "OK",
+    "operation_in_progress": "The previous operation is still running, please wait",
+    "notice": "Notice"
 }

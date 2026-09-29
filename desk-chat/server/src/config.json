@@ -11,7 +11,7 @@
         },
         {
             "id": "zotero-mcp",
-            "name": "Zotero MCP (Local)",
+            "name": "Zotero MCP",
             "description": "Search and retrieve metadata/fulltext from your Zotero library",
             "tag": "Research",
             "type": "builtin",

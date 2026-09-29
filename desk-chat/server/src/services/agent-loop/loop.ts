@@ -13,7 +13,7 @@ import { randomUUID } from 'node:crypto';
 import { getTool, resolveTools } from './registry';
 import { refreshMcpTools } from './tools/mcp';
 import { ToolUi } from './types';
-import { setProjectRoot } from './tools/fs';
+import { setProjectRoot, setRunModel } from './tools/fs';
 import { waitForFrontendResult } from './pending';
 import { streamLlm } from './llm';
 import { appendTraceEvent, peekLastTurn } from './trace';
@@ -154,6 +154,8 @@ export class AgentLoop {
     // Scope file tools to this run's project directory (null clears any
     // previous run's root, so nothing leaks across runs/sessions).
     setProjectRoot(body.projectRoot ?? null);
+    // Expose the run's provider/model to tools that make their own LLM call.
+    setRunModel(body.provider, model);
 
     let step = 0;
     let lastContent = '';

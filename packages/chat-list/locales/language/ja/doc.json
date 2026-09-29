@@ -22,5 +22,9 @@
     "to_flowchart": "フローチャートに変換",
     "to_list": "リストに変換",
     "to_formula": "数式に変換",
-    "help": "ヘルプ"
+    "help": "ヘルプ",
+    "please_select_text": "処理したいテキストを先にドキュメント内で選択してください。",
+    "ok": "OK",
+    "operation_in_progress": "前の操作を実行中です。しばらくお待ちください",
+    "notice": "お知らせ"
 }

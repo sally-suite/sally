@@ -59,6 +59,7 @@ export const getSelectedImageInfo = async (): Promise<{ title: string; descripti
  */
 function getAnchoredData(): Promise<{ styles: any; numbering: any; blocks: AnchorBlock[] }> {
   return new Promise((resolve, reject) => {
+   
     try {
       (window as any).Asc.plugin.callCommand(
         () => {
@@ -204,6 +205,7 @@ function getAnchoredData(): Promise<{ styles: any; numbering: any; blocks: Ancho
  *   - Tn 单独对表格计数。
  */
 export const getDocumentContent = async (): Promise<string> => {
+  console.log('[doc-read] getDocumentContent 开始');
   try {
     const data = await getAnchoredData();
     console.log('[doc-read] getAnchoredData 结果:', {

@@ -42,15 +42,24 @@ export function readTrace(sessionId: string, runId: string): AgentEvent[] {
     .filter((event): event is AgentEvent => event !== null);
 }
 
-/** List run ids recorded for a session, newest first. */
+/**
+ * List run ids recorded for a session, newest first. Run ids are UUIDs whose
+ * lexical order says nothing about time, so sort by file mtime instead. The
+ * manager keeps at most one live run per session, so mtime order matches the
+ * order runs started (and thus the global turn numbering peekLastTurn relies
+ * on).
+ */
 export function listRuns(sessionId: string): string[] {
   const dir = path.join(TRACE_ROOT, sessionId.replace(/[^a-zA-Z0-9_-]/g, '_'));
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir)
     .filter((name) => name.endsWith('.jsonl'))
-    .map((name) => name.slice(0, -'.jsonl'.length))
-    .sort()
-    .reverse();
+    .map((name) => ({
+      name: name.slice(0, -'.jsonl'.length),
+      mtimeMs: fs.statSync(path.join(dir, name)).mtimeMs,
+    }))
+    .sort((a, b) => b.mtimeMs - a.mtimeMs)
+    .map((entry) => entry.name);
 }
 
 /**

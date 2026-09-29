@@ -62,7 +62,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
         await setModelConfig(id, {
             provider: sel.provider,
             model: sel.id,
-            apiKey: 'apikey',
+            apiKey: '',
             baseUrl: sel.baseUrl || '',
             custom: true
         });
@@ -177,7 +177,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
             await setModelConfig(id, {
                 provider: mod.provider,
                 model: mod.id,
-                apiKey: 'apikey',
+                apiKey: '',
                 baseUrl: mod.baseUrl || '',
                 custom: true
             });

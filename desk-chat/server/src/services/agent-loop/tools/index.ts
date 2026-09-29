@@ -11,6 +11,8 @@ import './file-map';
 import './file-edit';
 import './shell';
 import './mark-to-word';
+import './pdf-to-image';
+import './analyze-image';
 
 /** Tool names exposed to the model by default. */
-export const BUILTIN_TOOL_NAMES = ['file_read', 'file_map', 'file_edit', 'shell'];
+export const BUILTIN_TOOL_NAMES = ['file_read', 'file_map', 'file_edit', 'shell', 'pdf_to_image', 'analyze_image'];
