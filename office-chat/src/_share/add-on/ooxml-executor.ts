@@ -1694,6 +1694,7 @@ async function executeSingleCommandWithRef(
 // ─────────────────────────────────────────────
 
 import image, { flushPendingImages } from 'chat-list/utils/image';
+import { parseFlatOpcMediaImages as parseMediaImagesInOrder } from 'chat-list/utils/ooxml-media';
 
 export type ExtractImageScope = 'selection' | 'anchor' | 'all';
 
@@ -1702,67 +1703,6 @@ export interface ExtractedImage {
     name: string;
     /** 虚拟文件系统中的路径，可直接用于 markdown 或视觉读取 */
     path: string;
-}
-
-/**
- * 从 Flat OPC XML 中按文档出现顺序提取 /word/media/* 图片。
- * 顺序依据 document.xml 中 r:embed 的出现顺序（与占位符编号一致）。
- */
-function parseMediaImagesInOrder(ooxml: string): { target: string; base64: string }[] {
-    const doc = new DOMParser().parseFromString(ooxml, 'application/xml');
-
-    // 1. rels: rId → target (media/imageN.png)
-    const relMap = new Map<string, string>();
-    const relsParts = doc.getElementsByTagNameNS('*', 'Relationship');
-    for (let i = 0; i < relsParts.length; i++) {
-        const rel = relsParts[i];
-        const id = rel.getAttribute('Id');
-        const target = rel.getAttribute('Target');
-        if (id && target && target.includes('media/')) {
-            relMap.set(id, target);
-        }
-    }
-
-    // 2. media part: target → base64
-    const mediaMap = new Map<string, string>();
-    const allParts = doc.getElementsByTagNameNS('*', 'part');
-    for (let i = 0; i < allParts.length; i++) {
-        const part = allParts[i];
-        const name = part.getAttribute('name') || '';
-        if (!name.startsWith('/word/media/')) continue;
-        const binary = part.getElementsByTagNameNS('*', 'binaryData')[0];
-        if (binary?.textContent) {
-            mediaMap.set(name.replace('/word/', ''), binary.textContent.replace(/\s+/g, ''));
-        }
-    }
-
-    // 3. document.xml 中 r:embed 的出现顺序
-    const docParts = doc.getElementsByTagNameNS('*', 'part');
-    let documentXml = '';
-    for (let i = 0; i < docParts.length; i++) {
-        const name = docParts[i].getAttribute('name') || '';
-        if (name === '/word/document.xml') {
-            const xmlData = docParts[i].getElementsByTagNameNS('*', 'xmlData')[0];
-            if (xmlData) {
-                documentXml = new XMLSerializer().serializeToString(xmlData);
-            }
-            break;
-        }
-    }
-
-    const ordered: { target: string; base64: string }[] = [];
-    const embedRe = /r:embed="([^"]+)"/g;
-    let m: RegExpExecArray | null;
-    const seen = new Set<string>();
-    while ((m = embedRe.exec(documentXml)) !== null) {
-        const target = relMap.get(m[1]);
-        if (!target || seen.has(target)) continue;
-        const base64 = mediaMap.get(target);
-        if (!base64) continue;
-        seen.add(target);
-        ordered.push({ target, base64 });
-    }
-    return ordered;
 }
 
 /**

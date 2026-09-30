@@ -5,6 +5,8 @@ import { insertMarkdown, insertFootnoteToDoc, insertOoxml } from './mark-katex'
 import { Footnote } from "chat-list/types/api/doc";
 import { getDocumentSelectedText, getDocumentAllText } from './ooxml-text'
 import { convertBase64ToOoxml } from 'chat-list/utils/word-to-ooxml'
+import image, { flushPendingImages } from 'chat-list/utils/image';
+import { parseFlatOpcMediaImages, listFlatOpcPartNames } from 'chat-list/utils/ooxml-media';
 import { WordStyleConfig } from "chat-list/types/word-style";
 import { getStyleConfig } from "chat-list/config/word-style";
 import i18n from "chat-list/locales/i18n";
@@ -390,6 +392,21 @@ export const insertTable = async (values: string[][], options: ITableOption) => 
 
 
 /**
+ * 选区内含图片时，返回图片 markdown 形式（与 Word 版 getSelectedText 行为一致），
+ * 使组件层可以用同样的规则识别纯图片选区。
+ */
+const getSelectedImagePlaceholder = (selRange?: any, selection?: any): string => {
+    try {
+        const count = selRange?.InlineShapes?.Count || selection?.InlineShapes?.Count || 0;
+        console.log(`[wps-select] imagePlaceholder check: selRange.InlineShapes.Count=${selRange?.InlineShapes?.Count} selection.InlineShapes.Count=${selection?.InlineShapes?.Count} -> ${count > 0 ? 'IMAGE' : 'EMPTY'}`);
+        return count > 0 ? '![image](placeholder)' : '';
+    } catch (e) {
+        console.log(`[wps-select] imagePlaceholder check failed: ${e}`);
+        return '';
+    }
+};
+
+/**
  * 获取当前选中的文本
  * @returns Promise<string>
  */
@@ -414,12 +431,20 @@ export const getSelectedText = async (range?: { start: number, end: number }): P
 
         // 判断选择类型
         switch (selectionType) {
+            case 7: // 内嵌图片选择
+            case 8: // 浮动图片选择
+                return getSelectedImagePlaceholder(selRange, selection);
             case 2: // 常规文本选择
                 const result = await getDocumentSelectedText({ start: selStart, end: selEnd });;
                 if (result) {
                     return result;
                 }
-                return (selRange.Text || '').trim();
+                const plainText = (selRange.Text || '').trim();
+                if (plainText) {
+                    return plainText;
+                }
+                // 纯图片选区：文本为空但选区内有图片，返回图片 markdown 形式
+                return getSelectedImagePlaceholder(selRange, selection);
             case 4:    // 整行选择
             case 5: // 整列选择
             // case 7: // 内嵌图片 InlineShape
@@ -528,8 +553,10 @@ export const registSelectEvent = (callback: (text: string) => void) => {
             const start = sel.Start;
             const end = sel.End;
 
-            // 折叠的光标（打字/光标移动）或非常规文本选择，不视为用户主动选择
-            if (selectionType !== 2 || start === end) {
+            // 折叠的光标（打字/光标移动）或非常规文本选择，不视为用户主动选择。
+            // 2=文本选择，7=内嵌图片，8=浮动图片：图片选择也要回调，供组件提示添加图片
+            const isValidSelection = selectionType === 2 || selectionType === 7 || selectionType === 8;
+            if (!isValidSelection || start === end) {
                 doc.selectedText = "";
                 callback("");
                 return;
@@ -540,12 +567,14 @@ export const registSelectEvent = (callback: (text: string) => void) => {
                     // 300ms 后校验选区没有变化：
                     // 打字/输入法（IME）组词过程中 Start/End 会持续变化，此时忽略
                     const cur = app.ActiveDocument.Application.Selection;
-                    if (!cur || cur.Type !== 2 || cur.Start !== start || cur.End !== end) {
+                    const curValid = cur && (cur.Type === 2 || cur.Type === 7 || cur.Type === 8);
+                    if (!curValid || cur.Start !== start || cur.End !== end) {
                         return;
                     }
                     // 传入固定的选区范围，避免多次读取 Selection 导致的竞态
                     const text = await getSelectedText({ start, end });
                     const trimmed = (text || '').trim();
+                    console.log(`[wps-select] type=${selectionType} range=[${start},${end}] len=${trimmed.length} isImg=${trimmed === '![image](placeholder)'} preview=${trimmed.slice(0, 50)}`);
                     doc.selectedText = trimmed;
                     callback(trimmed);
                 } catch (error) {
@@ -816,6 +845,58 @@ export const getOoxml = async () => {
 export const updateOoxml = async (ooxml: string) => {
     await insertOoxml(ooxml);
 }
+
+export interface WpsExtractedImage {
+    /** 图片在本次提取中的名称（image1、image2…） */
+    name: string;
+    /** 虚拟文件系统中的路径，可直接用于 markdown 或视觉读取 */
+    path: string;
+}
+
+/**
+ * 提取 WPS 文档图片并存入虚拟文件系统。
+ *
+ * - scope 'selection'（默认）：当前选区中的图片
+ * - scope 'all'：整篇文档的所有媒体图片（按文档出现顺序）
+ *
+ * 通过 Flat OPC（Range.WordOpenXML）解析 /word/media/*，
+ * 与 Word 版 extractImages 的 scope 'all' 路径使用同一套解析逻辑。
+ */
+export const extractImages = async (options?: {
+    scope?: 'selection' | 'all';
+}): Promise<WpsExtractedImage[]> => {
+    const scope = options?.scope ?? 'selection';
+    const t0 = performance.now();
+    const app = wps.WpsApplication() as typeof window.Application;
+    const document = app.ActiveDocument;
+    const range = scope === 'all' ? document.Content : document.Application.Selection.Range;
+
+    const ooxml: string = range.WordOpenXML;
+    if (!ooxml) {
+        console.warn(`[wps-extract] scope=${scope} WordOpenXML is EMPTY`);
+        return [];
+    }
+    console.log(`[wps-extract] scope=${scope} WordOpenXML len=${ooxml.length} fetch=${(performance.now() - t0).toFixed(1)}ms hasBinaryData=${ooxml.includes('binaryData')} hasMedia=${ooxml.includes('/word/media/')}`);
+
+    const medias = parseFlatOpcMediaImages(ooxml);
+    console.log(`[wps-extract] parsed medias=${medias.length} parse=${(performance.now() - t0).toFixed(1)}ms targets=${medias.map(m => m.target).join(',')}`);
+    if (medias.length === 0) {
+        // 打印 XML 结构摘要，便于线上排查 Flat OPC 里媒体缺失的原因
+        console.warn(`[wps-extract] no media found. parts: ${listFlatOpcPartNames(ooxml).slice(0, 500)}`);
+        console.warn(`[wps-extract] xml head: ${ooxml.slice(0, 400)}`);
+    }
+    const out: WpsExtractedImage[] = [];
+    for (let i = 0; i < medias.length; i++) {
+        const b64Len = medias[i].base64.length;
+        const path = image.setLazy(`data:image/png;base64,${medias[i].base64}`);
+        out.push({ name: `image${i + 1}`, path });
+        console.log(`[wps-extract] image${i + 1} target=${medias[i].target} base64Len=${b64Len} path=${path}`);
+    }
+    await flushPendingImages();
+    console.log(`[wps-extract] done images=${out.length} total=${(performance.now() - t0).toFixed(1)}ms`);
+    return out;
+}
+
 
 export interface ReplacementResult {
     success: boolean;

@@ -5,7 +5,8 @@ import {
   removeLineBreaks, openDialog, insertFootnote, showSidePanel, insertFileFromBase64,
   updateDocumentContent, updateOoxml, getOoxml, replaceTextAndComment,
   getDocumentStructure,
-  setTitleStyle, setParagraphStyle, setTableStyle, setListStyle, setImageStyle
+  setTitleStyle, setParagraphStyle, setTableStyle, setListStyle, setImageStyle,
+  extractImages
 } from '../add-on/doc'
 
 import { addEquationNumbering, batchAddEquationNumbering } from '../add-on/equation'
@@ -33,6 +34,7 @@ class DocService implements IDocService {
 
   getOoxml = getOoxml;
   updateOoxml = updateOoxml;
+  extractImages = extractImages;
   getDocumentContent = getDocumentContent;
   updateDocumentContent = updateDocumentContent;
 
