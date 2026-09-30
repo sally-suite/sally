@@ -1,5 +1,6 @@
 import { ChatMessageType, ChatMessageWithoutId, IChatMessage, IChatOptions, QuickReplyItem, Sender, ToolMessageMeta } from "chat-list/types/message";
 import { summarizeToolArgs } from "chat-list/components/tool-message/summary";
+import { toolResultToString } from "chat-list/utils/tool-result";
 import { ReactNode } from "react";
 import { blobToBase64Image, extractToolJsonDataFromMd, getOS, memoize, removeMentions, resizeImg, safeParseToolArguments, sleep, snakeToWords, template, uuid } from "chat-list/utils";
 import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody, Role, ToolFunctinCall, ToolFunction } from "./chat";
@@ -792,7 +793,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 appendMsg(res);
                 // deleteMsg(msg._id);
             } else {
-                toolMsg?.setMeta?.({ result: String(res), durationMs: Date.now() - startedAt, status: 'success' });
+                toolMsg?.setMeta?.({ result: toolResultToString(res), durationMs: Date.now() - startedAt, status: 'success' });
             }
 
             return res;

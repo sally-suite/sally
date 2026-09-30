@@ -709,19 +709,32 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
         }
         let titleXml = '';
         if (title && title !== 'none') {
-            const rPr = buildParagraphTextProperties({
-                ...ctx.getStyle().paragraph,
-                bold: true,
-            })
+            const fontFamily = ctx.getStyle().paragraph?.fontFamily || 'Times New Roman';
             titleXml = `
             <w:p>
                 <w:pPr>
+                    <w:pStyle w:val="Caption"/>
+                    <w:keepLines/>
+                    <w:spacing w:before="60" w:after="120" w:line="240" w:lineRule="auto"/>
                     <w:jc w:val="center"/>
                     <w:ind w:left="0" w:right="0" w:firstLine="0"/>
+                    <w:rPr>
+                        <w:rFonts w:ascii="${fontFamily}" w:hAnsi="${fontFamily}" w:eastAsia="宋体"/>
+                        <w:sz w:val="21"/>
+                        <w:szCs w:val="21"/>
+                        <w:b w:val="false"/>
+                        <w:bCs w:val="false"/>
+                    </w:rPr>
                 </w:pPr>
                 <w:r>
-                    ${rPr}
-                    <w:t xml:space="preserve">${title}</w:t>
+                    <w:rPr>
+                        <w:rFonts w:ascii="${fontFamily}" w:hAnsi="${fontFamily}" w:eastAsia="宋体"/>
+                        <w:sz w:val="21"/>
+                        <w:szCs w:val="21"/>
+                        <w:b w:val="false"/>
+                        <w:bCs w:val="false"/>
+                    </w:rPr>
+                    <w:t xml:space="preserve">${escapeXmlSpecialChars(title)}</w:t>
                 </w:r>
             </w:p>`
         }
@@ -2118,6 +2131,27 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
             <w:style w:type="paragraph" w:styleId="ListBullet">
                 <w:name w:val="List Bullet"/>
                 <w:basedOn w:val="Normal"/>
+            </w:style>
+
+            <w:style w:type="paragraph" w:styleId="Caption">
+                <w:name w:val="caption"/>
+                <w:basedOn w:val="Normal"/>
+                <w:uiPriority w:val="35"/>
+                <w:qFormat/>
+                <w:pPr>
+                    <w:keepLines/>
+                    <w:spacing w:before="60" w:after="120" w:line="240" w:lineRule="auto"/>
+                    <w:jc w:val="center"/>
+                    <w:ind w:left="0" w:right="0" w:firstLine="0"/>
+                </w:pPr>
+                <w:rPr>
+                    <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="宋体"/>
+                    <w:sz w:val="21"/>
+                    <w:szCs w:val="21"/>
+                    <w:b w:val="false"/>
+                    <w:bCs w:val="false"/>
+                    <w:i w:val="false"/>
+                </w:rPr>
             </w:style>
         </w:styles>
     `;

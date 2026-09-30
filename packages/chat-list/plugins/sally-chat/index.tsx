@@ -11,6 +11,7 @@ import { getModel, getProvider } from 'chat-list/local/local';
 import CardMarkdownToWord from 'chat-list/components/card-markdown-to-word';
 import { registerServerCard, getServerCard } from 'chat-list/components/card-registry';
 import { summarizeToolArgs } from 'chat-list/components/tool-message/summary';
+import { toolResultToString } from 'chat-list/utils/tool-result';
 import i18n from 'chat-list/locales/i18n';
 
 // Server-pushed UI cards (ui.card events). Register new cards here as
@@ -329,7 +330,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
             if (isError) {
               handle.failed?.(String(content));
             } else {
-              handle.setMeta?.({ result: String(content), durationMs, status: 'success' });
+              handle.setMeta?.({ result: toolResultToString(content), durationMs, status: 'success' });
             }
           }
           const idx = logIndex.get(callId);

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AlertCircle, CheckCircle2, ChevronDown, ChevronRight, Loader2, Wrench } from 'lucide-react';
 import ReactMarkdown from 'chat-list/components/markdown';
 import type { ToolMessageMeta } from 'chat-list/types/message';
+import { toolResultToString } from 'chat-list/utils/tool-result';
 
 interface IToolMessageProps {
     tool: ToolMessageMeta;
@@ -41,13 +42,15 @@ export default function ToolMessage(props: IToolMessageProps) {
     const running = status === 'running';
     const failed = status === 'failed';
 
+    const resultText = toolResultToString(result);
+
     // Collapsed summary: on failure show the error's first line (red).
-    const errorFirstLine = failed && result ? result.split('\n')[0].slice(0, 120) : '';
+    const errorFirstLine = failed && resultText ? resultText.split('\n')[0].slice(0, 120) : '';
     const lineSummary = failed && errorFirstLine ? errorFirstLine : (summary || text?.split('\n')[0] || '');
 
     const renderResult = () => {
-        const clipped = (result || '').slice(0, RESULT_MAX_CHARS);
-        return clipped + ((result || '').length > RESULT_MAX_CHARS ? '\n…(truncated)' : '');
+        const clipped = resultText.slice(0, RESULT_MAX_CHARS);
+        return clipped + (resultText.length > RESULT_MAX_CHARS ? '\n…(truncated)' : '');
     };
 
     return (
@@ -62,7 +65,7 @@ export default function ToolMessage(props: IToolMessageProps) {
                     {!running && !failed && <CheckCircle2 height={16} width={16} className='text-emerald-500' />}
                     {failed && <AlertCircle height={16} width={16} className='text-rose-500' />}
                 </span>
-                <Wrench height={13} width={13} className='ml-1 shrink-0 text-gray-400' />
+                {/* <Wrench height={13} width={13} className='ml-1 shrink-0 text-gray-400' /> */}
                 <span className={`ml-1.5 text-sm font-medium shrink-0 ${failed ? 'text-rose-600 dark:text-rose-400' : 'text-gray-600 dark:text-gray-300'}`}>
                     {title || name}
                 </span>

@@ -525,9 +525,7 @@ export default {
       move_email: '移动邮件',
       get_mail_folders: '获取邮件文件夹',
       search_email: '搜索邮件',
-
       pdf_to_image: 'PDF 转图片'
-      extract_images: '提取图片'
     },
   },
   config: {

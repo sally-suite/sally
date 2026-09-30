@@ -36,8 +36,8 @@ export interface ToolMessageMeta {
   summary?: string;
   /** Raw arguments JSON as sent by the model. */
   args?: string;
-  /** Full result text (untruncated; display layers clamp). */
-  result?: string;
+  /** Full result (untruncated; display layers clamp). May be a string or structured object. */
+  result?: string | object;
   durationMs?: number;
   /** Freeform body for non-CLI tool messages (code editors etc.). */
   text?: string;
