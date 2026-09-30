@@ -5,7 +5,7 @@ import {
   insertImage, getDocumentContent, getSelectedImageInfo, deselect, insertParagraph, insertTitle,
   removeLineBreaks, openDialog, insertFootnote, setTitleStyle, setTitlesStyle, setParagraphStyle, setTableStyle,
   setListStyle, setImageStyle, insertFileFromBase64, moveCursor, getOoxml, updateOoxml,
-  updateDocumentContent, replaceTextAndComment, showSidePanel, getDocumentStructure
+  updateDocumentContent, replaceTextAndComment, showSidePanel, getDocumentStructure, extractImages
 } from '../add-on/doc'
 
 import { generateDocumentReferences } from '../add-on/doc-references';
@@ -47,6 +47,7 @@ class DocServiceMock implements IDocService {
   moveCursor = moveCursor;
   replaceTextAndComment = replaceTextAndComment;
   executeCommands = executeCommands;
+  extractImages = extractImages;
   getComments = getComments;
   replyToComments = replyToComments;
   deleteComments = deleteComments;

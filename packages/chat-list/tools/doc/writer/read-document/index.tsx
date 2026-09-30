@@ -16,10 +16,14 @@ export const main: ITool['func'] = async ({ context, ...options }: any): Promise
         end_anchor = null,
         around_keyword = null,
         return_metadata = false,
-        context_blocks = 50
+        context_blocks = 50,
+        include_images = false
     } = options;
 
-    const TOOL_HINT = '\n\n---\n\n(Hint: When citing document content, extract the `§N` from `[§N|STYLE]` prefixes and ALWAYS use the clickable Markdown link format `[§N](§N)` (e.g., `[§2](§2)`).)';
+    const TOOL_HINT = '\n\n---\n\n(Hint: When citing document content, extract the `§N` from `[§N|STYLE]` prefixes and ALWAYS use the clickable Markdown link format `[§N](§N)` (e.g., `[§2](§2)`).\n\n'
+        + (include_images
+            ? 'Images in the document have been extracted and saved to the project folder. Each image placeholder has been replaced with its real file path in the `![imageN](path)` markdown above. Other tools can read these image files directly from the project folder.)'
+            : 'If the content contains an image placeholder like `[§15|IMG] ![image1](placeholder)` and you need the actual image, call `read_document` again with `include_images=true` (e.g., with `start_anchor="§15"` and `end_anchor="§15"` to limit scope) to extract the images to the project folder and get their real file paths.)');
 
     // If user specified range or keyword, use readDoc directly
     if (start_anchor !== null || end_anchor !== null || around_keyword !== null) {
@@ -30,7 +34,8 @@ export const main: ITool['func'] = async ({ context, ...options }: any): Promise
         return res;
     }
 
-    // Otherwise, check document length first
+    // Otherwise, check document length first (skip image extraction for the
+    // length probe; images are only extracted on the final full-content read)
     const fullContent = await docApi.getDocumentContent();
 
     if (fullContent.length > MAX_LENGTH_THRESHOLD) {
@@ -51,6 +56,17 @@ export const main: ITool['func'] = async ({ context, ...options }: any): Promise
 
     if (!fullContent)
         return 'No content found in the document, use "§0" as anchor to insert content at the beginning of the document.' + TOOL_HINT;
+
+    // Document is not too long, return full content.
+    // When include_images is true, extract images to the project folder and
+    // replace placeholders with real file paths (extraction is skipped during
+    // the length probe above, so this is the only extraction pass).
+    if (include_images) {
+        const contentWithImages = await docApi.getDocumentContent({ includeImages: true });
+        if (contentWithImages) {
+            return contentWithImages + TOOL_HINT;
+        }
+    }
 
     return fullContent + TOOL_HINT;
 };
@@ -104,6 +120,11 @@ export default {
             },
             "return_metadata": {
                 "type": "boolean",
+                "default": false
+            },
+            "include_images": {
+                "type": "boolean",
+                "description": "Optional: Extract document images to the project folder and return their real file paths in the content (default: false, only placeholders are returned). Extraction is time-consuming, so only enable when image content is actually needed.",
                 "default": false
             }
         },

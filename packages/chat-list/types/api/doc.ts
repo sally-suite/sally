@@ -263,7 +263,7 @@ export interface IDocService {
     getOoxml?: () => Promise<string>;
     updateOoxml?: (ooxml: string) => Promise<void>;
 
-    getDocumentContent: () => Promise<string>;
+    getDocumentContent: (options?: { includeImages?: boolean }) => Promise<string>;
     updateDocumentContent?: (content: string) => Promise<void>;
 
     getDocumentStructure?: () => Promise<{

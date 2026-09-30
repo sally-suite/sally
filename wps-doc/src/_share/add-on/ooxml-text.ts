@@ -76,8 +76,12 @@ export async function getDocumentSelectedText(range?: { start: number, end: numb
 
 /**
  * 获取整个文档的文本
+ * @param options.includeImages 为 true 时，将文档中的图片提取保存到
+ *        项目文件夹（虚拟文件系统），正文中以 `![imageN](文件路径)` 形式
+ *        返回路径，供后续工具读取。默认 false，仅输出图片占位符。
  */
-export async function getDocumentAllText(): Promise<string> {
+export async function getDocumentAllText(options: { includeImages?: boolean } = {}): Promise<string> {
+    const { includeImages = false } = options;
     try {
         const app = wps.WpsApplication() as typeof window.Application;
         const document = app.ActiveDocument;
@@ -88,13 +92,17 @@ export async function getDocumentAllText(): Promise<string> {
         const xmlContent = range.WordOpenXML;
 
         try {
+            // skip 模式：图片默认输出 ![imageN](placeholder) 占位符，不做任何图片处理；
+            // includeImages 为 true 时通过 onProcessImage 把图片保存到项目文件夹并返回路径
             const content = await convertFlatOpcToAnchored(xmlContent, {
-                imageMode: 'base64',
-                includeTableParagraphs:false,
-                onProcessImage: async ({ base64, path, mimeType, imageName }) => {
-                    const url = await image.set(base64);
-                    return url;
-                }
+                imageMode: 'skip',
+                includeTableParagraphs: false,
+                ...(includeImages ? {
+                    onProcessImage: async (img: { base64: string, imageName: string }) => {
+                        const path = await image.set(img.base64);
+                        return `![${img.imageName}](${path})`;
+                    }
+                } : {})
             })
             return content;
         } catch (error) {

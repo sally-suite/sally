@@ -487,10 +487,11 @@ export const getSelectedText = async (range?: { start: number, end: number }): P
 export const runCode = _runCode;
 /**
  * 获取文档内容
+ * @param options.includeImages 为 true 时提取文档图片到项目文件夹并返回路径（默认 false，仅输出占位符）
  * @returns 文档内容文本
  */
-export const getDocumentContent = async (): Promise<string> => {
-    return await getDocumentAllText();
+export const getDocumentContent = async (options?: { includeImages?: boolean }): Promise<string> => {
+    return await getDocumentAllText(options);
 };
 
 /**

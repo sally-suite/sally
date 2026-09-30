@@ -495,8 +495,8 @@ export const getSelectedText = async (): Promise<string> => {
     }
 }
 
-export const getDocumentContent = async () => {
-    return await getDocumentAllText();
+export const getDocumentContent = async (options?: { includeImages?: boolean }) => {
+    return await getDocumentAllText(options);
 }
 
 /**

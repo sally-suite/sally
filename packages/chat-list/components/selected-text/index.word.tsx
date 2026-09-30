@@ -42,7 +42,7 @@ export default function index(props: ISelectedTextProps) {
             }
             // 文本/混合选择：清掉 pending 图片，按文本上下文处理。
             // 混合选择不建图片 item：模型可根据上下文锚点定位图片，
-            // 需要看图时用 extract_images（scope: 'anchor'）按锚点提取。
+            // 需要看图时用 read_document（include_images: true）按锚点提取。
             setPendingImage(null);
             mergeDataContextItems?.([{
                 type: 'selected_text',

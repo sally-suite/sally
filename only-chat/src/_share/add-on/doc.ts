@@ -15,7 +15,7 @@
 // 插入
 export { insertText, insertImage, insertTable, insertFileFromBase64, insertFootnote, insertTitle, insertParagraph } from './doc-insert';
 // 读取
-export { getSelectedText, deselect, getSelectedImageInfo, getDocumentContent, getDocumentStructure, getOoxml, updateOoxml, updateDocumentContent } from './doc-read';
+export { getSelectedText, deselect, getSelectedImageInfo, getDocumentContent, getDocumentStructure, getOoxml, updateOoxml, updateDocumentContent, extractImages } from './doc-read';
 // 编辑
 export { registSelectEvent, runScript, moveCursor, removeLineBreaks, replaceTextAndComment, openDialog, showSidePanel } from './doc-edit';
 // 样式

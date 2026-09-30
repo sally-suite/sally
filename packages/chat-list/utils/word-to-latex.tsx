@@ -261,7 +261,7 @@ class OOXMLConverter {
 
         // 'skip': don't process the image at all; output an English
         // placeholder so the model knows an image exists here and can
-        // request it via the extract_images tool.
+        // request it via read_document with include_images=true.
         if (this.imageOutputMode === 'skip') {
             const imageName = `image${this.imageCounter}`;
             this.imageCounter++;

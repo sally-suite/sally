@@ -6,6 +6,7 @@
  * getOoxml / updateOoxml 采用 HTML/纯文本降级实现。
  */
 import { callMethod, runCommand, setScope } from './doc-utils';
+import image from 'chat-list/utils/image';
 import { convertBlocksToAnchoredText, AnchorBlock } from './paragraph-anchors';
 import { buildDocumentBlocks } from './paragraph-walk';
 
@@ -42,6 +43,41 @@ export const getSelectedImageInfo = async (): Promise<{ title: string; descripti
     };
   } catch (e) {
     return { title: '', description: '', src: '' };
+  }
+};
+
+/**
+ * 提取选区中的图片到虚拟文件系统。
+ *
+ * ONLYOFFICE 插件 API 无法在 callCommand 里读取图片二进制，只能通过
+ * GetImageDataFromSelection 获取当前选中图片的数据，因此这里只支持
+ * scope='selection'（用户在文档中点击/选中图片后提取）。
+ * scope='anchor' / 'all' 不支持，返回空数组。
+ *
+ * 返回结构 { name, path } 与 Word 版 extractImages 保持一致。
+ */
+export const extractImages = async (options?: {
+  anchor?: string;
+  scope?: 'selection' | 'anchor' | 'all';
+}): Promise<{ name: string; path: string }[]> => {
+  const scope = options?.scope ?? (options?.anchor ? 'anchor' : 'selection');
+  if (scope !== 'selection') {
+    console.warn('[doc-read] extractImages: ONLYOFFICE only supports scope="selection"');
+    return [];
+  }
+  try {
+    const img = await callMethod<any>('GetImageDataFromSelection', []);
+    let src: string = (img && img.src) || '';
+    if (!src) return [];
+    if (!src.startsWith('data:')) {
+      // 部分版本返回裸 base64，补上 data URI 前缀
+      src = `data:image/png;base64,${src}`;
+    }
+    const path = await image.set(src);
+    return [{ name: 'image1', path }];
+  } catch (e) {
+    console.error('[doc-read] extractImages failed:', e);
+    return [];
   }
 };
 

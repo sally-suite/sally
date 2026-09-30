@@ -474,24 +474,26 @@ class OOXMLConverter {
     // 图片处理（修复路径映射 bug）
     // ─────────────────────────────────────────────────────────────
     async processImage(embedId: string): Promise<string> {
-        // 'skip': don't process the image at all; output an English
-        // placeholder so the model knows an image exists here and can
-        // request it via the extract_images tool.
-        if (this.imageOutputMode === 'skip') {
-            const imageName = `image${this.imageCounter}`;
-            this.imageCounter++;
-            return `![${imageName}](placeholder)`;
-        }
-
         // FIX: 直接使用 relationshipMap 中的 target（形如 "media/image1.png"）
         //      作为 this.images 的 key，不再错误地去掉 "media/" 前缀
         const imagePath = this.relationshipMap[embedId];
         if (!imagePath) {
+            // 路径映射失败时，仍输出占位符让模型知道这里有图片
+            if (this.imageOutputMode === 'skip') {
+                const imageName = `image${this.imageCounter}`;
+                this.imageCounter++;
+                return `![${imageName}](placeholder)`;
+            }
             return '';
         }
 
         const imageBase64 = this.images[imagePath];
         if (!imageBase64) {
+            if (this.imageOutputMode === 'skip') {
+                const imageName = `image${this.imageCounter}`;
+                this.imageCounter++;
+                return `![${imageName}](placeholder)`;
+            }
             return '';
         }
 
@@ -511,6 +513,10 @@ class OOXMLConverter {
         };
         const mimeType = mimeTypes[ext] ?? 'image/png';
 
+        // 自定义图片处理回调优先：
+        // 即使 imageOutputMode === 'skip'（不内联 base64），也允许通过
+        // onProcessImage 把图片落盘（如保存到项目文件夹）并返回文件路径。
+        // 回调失败时回退到默认逻辑。
         if (this.onProcessImage) {
             try {
                 const url = await this.onProcessImage({
@@ -524,6 +530,10 @@ class OOXMLConverter {
                 console.error('Custom image processing failed:', error);
                 // 失败后回退到默认逻辑
             }
+        }
+
+        if (this.imageOutputMode === 'skip') {
+            return `![${imageName}](placeholder)`;
         }
 
         if (this.imageOutputMode === 'base64') {

@@ -1,6 +1,7 @@
 /// <reference types="office-js" />
 import { convertFlatOpcToMarkdown } from 'chat-list/utils/word-to-latex'
 import { convertFlatOpcToAnchored } from 'chat-list/utils/ooxml-converter';
+import imageCache from 'chat-list/utils/image';
 
 export interface SelectionData {
     isEmpty: boolean;
@@ -54,8 +55,12 @@ export async function getDocumentSelectedText(): Promise<string | null> {
 
 /**
  * 获取整个文档的文本
+ * @param options.includeImages 为 true 时，将文档中的图片提取保存到
+ *        项目文件夹（虚拟文件系统），正文中以 `![imageN](文件路径)` 形式
+ *        返回路径，供后续工具读取。默认 false，仅输出图片占位符。
  */
-export async function getDocumentAllText(): Promise<string> {
+export async function getDocumentAllText(options: { includeImages?: boolean } = {}): Promise<string> {
+    const { includeImages = false } = options;
     return await Word.run(async (context) => {
         const selection = context.document.body;
         selection.load(['text']);
@@ -70,9 +75,16 @@ export async function getDocumentAllText(): Promise<string> {
 
             await context.sync();
 
-            // skip 模式：图片输出 ![imageN](placeholder) 占位符，不做任何图片处理
+            // skip 模式：图片默认输出 ![imageN](placeholder) 占位符，不做任何图片处理；
+            // includeImages 为 true 时通过 onProcessImage 把图片保存到项目文件夹并返回路径
             const content = await convertFlatOpcToAnchored(ooxml.value, {
-                imageMode: 'skip'
+                imageMode: 'skip',
+                ...(includeImages ? {
+                    onProcessImage: async (img: { base64: string, imageName: string }) => {
+                        const path = await imageCache.set(img.base64);
+                        return `![${img.imageName}](${path})`;
+                    }
+                } : {})
             })
             return content;
         } catch (error) {

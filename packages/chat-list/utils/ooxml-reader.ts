@@ -21,6 +21,8 @@ export interface IReadOptions {
     return_metadata?: boolean;
     around_keyword?: string | null;
     context_blocks?: number;
+    /** 是否提取图片到项目文件夹并返回文件路径（默认 false，仅输出占位符） */
+    include_images?: boolean;
 }
 
 export interface IReadMetadata {
@@ -297,7 +299,9 @@ class OoxmlReader {
         } = options;
 
         try {
-            const fullContent = await docApi.getDocumentContent();
+            const fullContent = await docApi.getDocumentContent(
+                options.include_images ? { includeImages: true } : undefined
+            );
             const lines = fullContent.split('\n');
             const totalBlocks = lines.length;
 
