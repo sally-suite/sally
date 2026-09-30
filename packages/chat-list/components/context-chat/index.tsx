@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { Folder, FileText, MousePointerSquareDashed, Mail, TextCursorInput } from 'lucide-react';
+import { Folder, FileText, MousePointerSquareDashed, Mail, TextCursorInput, Image as ImageIcon } from 'lucide-react';
 import { DataContextItem } from 'chat-list/types/plugin';
 
 const ContextIcon = ({ type }: { type: string }) => {
@@ -11,6 +11,8 @@ const ContextIcon = ({ type }: { type: string }) => {
             return <MousePointerSquareDashed height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
         case 'selected_text':
             return <TextCursorInput height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
+        case 'selected_image':
+            return <ImageIcon height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
         case 'email':
             return <Mail height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
         case 'file':
@@ -31,6 +33,7 @@ const getItemLabel = (item: DataContextItem): string => {
             case 'file':
                 return item.data.name || item.data.path || JSON.stringify(item.data);
             case 'selected_text':
+            case 'selected_image':
             case 'email':
                 return ((item.data as string) || '').slice(0, 50) + (((item.data as string) || '').length > 50 ? '...' : '');
             case 'project_folder':

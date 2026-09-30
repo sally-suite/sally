@@ -522,7 +522,9 @@ export default {
       move_email: 'Move Email',
       get_mail_folders: 'Get Mail Folders',
       search_email: 'Search Email',
+
       pdf_to_image: 'PDF to Image',
+      extract_images: 'Extract Images',
     },
     totalCount: '{{count}} tools in total',
   },

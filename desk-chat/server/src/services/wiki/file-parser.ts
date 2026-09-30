@@ -1,14 +1,24 @@
 /**
  * file-parser.ts — File Parser
  *
- * Converts PDF / Word / Markdown / code files into plain text for LLM processing.
- * Uses pdf-parse and mammoth for PDF and Word extraction.
+ * Converts PDF / Word / Excel / Markdown / code files into plain text or
+ * markdown for LLM processing. Parsing is aligned with the agent-loop
+ * file_read tool (services/agent-loop/tools/fs.ts): docx via the OOXML→
+ * Markdown converter (mammoth fallback, images extracted content-hash
+ * deduped), pdf via pdf-parse, xlsx via a markdown table.
  * Extraction results are cached to wiki/.cache/ directory.
  */
 
 import path from 'path';
 import fs from 'fs';
-import { parseWordFile } from '../../utils/parse-word';
+import fsp from 'fs/promises';
+import mammoth from 'mammoth';
+import { convertBufferToMarkdown } from '../../utils/word-to-markdown';
+import { createImageStore } from '../../utils/image-store';
+import { bufferToMarkdownTable } from '../agent-loop/tools/fs';
+// pdf-parse ships no type declarations; typed locally to avoid the debug-mode
+// default-export quirk when required outside a module context.
+const pdfParse: (buffer: Buffer) => Promise<{ text: string; numpages?: number }> = require('pdf-parse');
 
 // ─── Supported code extensions ──────────────────────────────────────
 const CODE_EXTS = new Set([
@@ -61,17 +71,19 @@ export async function parseFile(filePath: string, cacheDir: string): Promise<Par
         if (ext === '.pdf') {
             text = await extractPDF(filePath);
         } else if (ext === '.docx') {
-            text = await extractDocx(filePath);
+            text = await extractDocx(filePath, cacheDir);
+        } else if (ext === '.xlsx' || ext === '.xls') {
+            text = extractExcel(filePath);
         } else if (ext === '.doc') {
             // .doc (legacy format) cannot be parsed directly; provide a notice
             text = `[Cannot parse legacy .doc format. Please convert to .docx and retry]\nFile: ${fileName}`;
         } else if (TEXT_EXTS.has(ext)) {
-            text = extractText(filePath);
+            text = await extractText(filePath);
         } else if (CODE_EXTS.has(ext)) {
-            text = extractCode(filePath);
+            text = await extractCode(filePath);
         } else {
             // Attempt to read as plain text
-            text = extractText(filePath);
+            text = await extractText(filePath);
         }
     } catch (error: any) {
         text = `[Parse failed] ${fileName}: ${error.message}`;
@@ -91,6 +103,7 @@ export async function parseFile(filePath: string, cacheDir: string): Promise<Par
 function guessFileType(ext: string): string {
     if (ext === '.pdf') return 'PDF document';
     if (ext === '.docx' || ext === '.doc') return 'Word document';
+    if (ext === '.xlsx' || ext === '.xls') return 'Excel document';
     if (ext === '.md' || ext === '.rst') return 'Markdown document';
     if (ext === '.txt') return 'Text file';
     if (CODE_EXTS.has(ext)) return 'Code file';
@@ -98,53 +111,81 @@ function guessFileType(ext: string): string {
 }
 
 /**
- * Extracts text and tables from PDF
+ * Extracts text and tables from PDF (aligned with agent-loop/tools/fs.ts)
  */
 async function extractPDF(filePath: string): Promise<string> {
-    try {
-        // eslint-disable-next-line @typescript-eslint/no-var-requires
-        const pdfParse = require('pdf-parse');
-        const dataBuffer = fs.readFileSync(filePath);
-        const data = await pdfParse(dataBuffer);
+    const buffer = await fsp.readFile(filePath);
+    const data = await pdfParse(buffer);
 
-        let text = `[PDF document: ${path.basename(filePath)}]\n`;
-        text += `Pages: ${data.numpages}\n\n`;
-        text += data.text || '';
+    let text = `[PDF document: ${path.basename(filePath)}]\n`;
+    text += `Pages: ${data.numpages ?? 'unknown'}\n\n`;
+    text += data.text || '';
 
-        // Detect scanned documents: warn when content is too short
-        if (!text || text.trim().length < 200) {
-            text += '\n\n[⚠️ The PDF contains very little text and may be a scanned document. For better results, please convert to a searchable PDF.]';
-        }
-
-        return text;
-    } catch (error: any) {
-        if (error.code === 'MODULE_NOT_FOUND') {
-            throw new Error('Missing dependency pdf-parse. Run: npm install pdf-parse');
-        }
-        throw error;
+    // Detect scanned documents: warn when content is too short
+    if (!text || text.trim().length < 200) {
+        text += '\n\n[⚠️ The PDF contains very little text and may be a scanned document. For better results, please convert to a searchable PDF.]';
     }
+
+    return text;
 }
 
 /**
- * Extracts text from Word (.docx) files using the project's parse-word.ts utility.
- * Returns content converted to Markdown format for LLM processing.
+ * Extracts text from Word (.docx) files via the OOXML→Markdown converter
+ * (aligned with agent-loop/tools/fs.ts readFileAsText). Supports OMML formulas
+ * as $...$/$$...$$ LaTeX, headings, lists, tables, bold/italic and bookmarks.
+ * Images are extracted (content-hash deduped) into a folder named after the
+ * docx under <cacheDir>/images/, referenced by paths relative to cacheDir.
+ * Falls back to mammoth plain text if conversion fails.
  */
-async function extractDocx(filePath: string): Promise<string> {
+async function extractDocx(filePath: string, cacheDir: string): Promise<string> {
+    const buffer = await fsp.readFile(filePath);
     try {
-        const { markdown } = await parseWordFile(filePath, { imageMode: 'skip' });
-        let text = `[Word document: ${path.basename(filePath)}]\n\n`;
-        text += markdown || '';
-        return text;
+        const docDir = path.dirname(filePath);
+        const baseName = path.basename(filePath).replace(/\.[^.]+$/, '');
+        const imagesDir = path.join(cacheDir, 'images', baseName);
+        const imageStore = createImageStore(imagesDir, path.relative(cacheDir, imagesDir));
+        const savedPaths = new Set<string>();
+
+        const markdown = await convertBufferToMarkdown(buffer, {
+            imageMode: 'base64',
+            onProcessImage: async ({ base64, mimeType }) => {
+                const raw = base64.includes(';base64,') ? base64.split(';base64,')[1] : base64;
+                const imgBuffer = Buffer.from(raw, 'base64');
+                const imgExt = mimeType.split('/')[1] || 'png';
+                const saved = await imageStore.save(imgBuffer, imgExt);
+                savedPaths.add(saved);
+                return saved;
+            },
+        });
+        if (markdown && markdown.trim()) {
+            let text = `[Word document: ${path.basename(filePath)}]\n\n${markdown}`;
+            if (savedPaths.size > 0) {
+                const plural = savedPaths.size > 1 ? 's' : '';
+                text += `\n\n> Images extracted to: ${path.relative(cacheDir, imagesDir)} (${savedPaths.size} file${plural}, deduplicated by content hash)`;
+            }
+            return text;
+        }
     } catch (error: any) {
-        throw new Error(`Word parse failed: ${error.message}`);
+        console.warn('[file-parser] docx->markdown conversion failed, falling back to mammoth:', error?.message ?? error);
     }
+    const result = await mammoth.extractRawText({ buffer });
+    return `[Word document: ${path.basename(filePath)}]\n\n${result.value}`;
+}
+
+/**
+ * Extracts an Excel workbook's first sheet as a markdown table
+ * (reuses agent-loop/tools/fs.ts bufferToMarkdownTable, first 50 rows).
+ */
+function extractExcel(filePath: string): string {
+    const buffer = fs.readFileSync(filePath);
+    return `[Excel document: ${path.basename(filePath)}]\n\n${bufferToMarkdownTable(buffer)}`;
 }
 
 /**
  * Extracts plain text files
  */
-function extractText(filePath: string): string {
-    const raw = fs.readFileSync(filePath, 'utf-8');
+async function extractText(filePath: string): Promise<string> {
+    const raw = await fsp.readFile(filePath, 'utf-8');
     return `[Text file: ${path.basename(filePath)}]\n\n${raw}`;
 }
 
@@ -152,8 +193,8 @@ function extractText(filePath: string): string {
  * Extracts structural information from code files:
  * header comments + function/class signatures + docstrings
  */
-function extractCode(filePath: string): string {
-    const raw = fs.readFileSync(filePath, 'utf-8');
+async function extractCode(filePath: string): Promise<string> {
+    const raw = await fsp.readFile(filePath, 'utf-8');
     const lines = raw.split('\n');
     const ext = path.extname(filePath).toLowerCase();
     const result: string[] = [];

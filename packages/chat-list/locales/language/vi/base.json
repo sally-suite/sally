@@ -342,5 +342,7 @@
   "common.project_settings": "Cài đặt dự án",
   "common.update_project_failed": "Cập nhật thất bại",
   "common.update_project_failed_desc": "Không thể cập nhật cài đặt dự án. Vui lòng thử lại.",
-  "common.add_to_chat": "Thêm vào chat"
+  "common.add_to_chat": "Thêm vào chat",
+  "common.add_image": "Thêm ảnh",
+  "common.add_image_tip": "Thêm ảnh đã chọn vào ngữ cảnh"
 }

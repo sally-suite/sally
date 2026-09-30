@@ -33,7 +33,6 @@
     "jszip": "^3.10.1",
     "lru-cache": "^11.2.5",
     "module-alias": "^2.3.4",
-    "omml-to-latex": "*",
     "openai": "^4.49.0",
     "p-limit": "^3.1.0",
     "pdf-parse": "^1.1.4",
@@ -48,6 +47,12 @@
     "uuid": "^9.0.1",
     "xml2js": "^0.6.2",
     "zod": "^3.23.8"
+  },
+  "optionalDependencies": {
+    "@napi-rs/canvas-darwin-arm64": "^1.0.9",
+    "@napi-rs/canvas-darwin-x64": "^1.0.9",
+    "@napi-rs/canvas-win32-x64-msvc": "^1.0.9",
+    "@napi-rs/canvas-linux-x64-gnu": "^1.0.9"
   },
   "devDependencies": {
     "@types/node": "20.4.2",

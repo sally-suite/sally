@@ -790,9 +790,8 @@ export async function cliRoutes(fastify: FastifyInstance) {
     const abortController = new AbortController();
 
     // Resolve the command and determine how to spawn it.
-    const shell = isValidShellKind(request.body?.shell)
-      ? (request.body.shell as ShellKind)
-      : 'auto';
+    const shellRaw = (request.body as any)?.shell;
+    const shell = isValidShellKind(shellRaw) ? shellRaw : 'auto';
 
     let resolvedCommand = command;
     let resolvedArgs: string[] = [];

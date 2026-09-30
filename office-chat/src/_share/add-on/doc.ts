@@ -454,6 +454,30 @@ export const insertTable = async (values: string[][], options: ITableOption) => 
 
 export const getSelectedText = async (): Promise<string> => {
 
+    // 纯图片选区快速通道：不取 OOXML。图片选区的 OOXML 内嵌完整 base64 字节
+    // （可达数 MB），跨 bridge 传输 + DOMParser 解析是选图卡顿的根源，
+    // 而占位符输出根本不需要这些字节。
+    try {
+        const pureImage = await Word.run(async (context) => {
+            const selection = context.document.getSelection();
+            selection.load(['isEmpty', 'text', 'inlinePictures']);
+            await context.sync();
+            const count = selection.inlinePictures?.items?.length ?? 0;
+            return {
+                pure: !selection.isEmpty && selection.text.trim() === '' && count > 0,
+                count
+            };
+        });
+        if (pureImage.pure) {
+            return Array.from(
+                { length: pureImage.count },
+                (_, i) => `![image${i + 1}](placeholder)`
+            ).join('\n\n');
+        }
+    } catch {
+        // 检测失败则回退到原链路
+    }
+
     const selected = await getDocumentSelectedText();
     if (selected) {
         return selected;
@@ -523,49 +547,89 @@ export const updateDocumentContent = async (content: string) => {
 }
 
 export const registSelectEvent = (callback: (text: string) => void) => {
-    const handler = async () => {
-        // 获取当前选定的图片
-        // Word.run(async (context) => {
-        //     const range = context.document.getSelection();
-        //     await context.sync();
-        //     // 获取图片
-        //     const images = range.inlinePictures;
-        //     await context.load(images);
-        //     await context.sync();
-        //     console.log(images.items.length)
-        //     if (images.items.length > 0) {
-        //         const image = images.items[0];
-        //         image.load(['altTextTitle', 'altTextDescription', 'width', 'height']);
-        //         await context.sync();
-        //         console.log("Selected image: " + image.altTextTitle);
-        //         const result = image.getBase64ImageSrc();
-        //         await context.sync();
-        //         console.log(result)
-        //         console.log(('data' + result.value))
-        //     }
-        //     callback('');
-        // })
+    const DEBOUNCE_MS = 150;
+    let timer: any = null;
+    let running = false;
+    let pending = false;
+    let lastText: string | null = null;
 
-        // 处理文档选择文本事件
-        // Office.context.document.getSelectedDataAsync(Office.CoercionType.Html, function (result: any) {
-        //     if (result.status === Office.AsyncResultStatus.Succeeded) {
-        //         doc.selectedText = result.value;
-        //         console.log(result.value)
-        //         callback(result.value);
-        //     } else {
-        //         console.error("Error getting selected text: " + result.error.message);
-        //     }
-        // });
-        // const start = new Date().getTime();
-        doc.selectedText = await getSelectedText();
+    const process = async () => {
+        // Avoid running the heavy OOXML pipeline concurrently — coalesce to
+        // a single follow-up run if events arrived while we were busy.
+        if (running) {
+            pending = true;
+            return;
+        }
+        running = true;
+        try {
+            // Cheap short-circuit: read the plain selection text first and
+            // skip the expensive getOoxml/parse/image pipeline when the
+            // visible text is unchanged (e.g. re-selecting the same content).
+            let text: string;
+            let imageCount = 0;
+            let selectionText = '';
+            let selectionEmpty = true;
+            try {
+                const sig = await Word.run(async (context) => {
+                    const selection = context.document.getSelection();
+                    // 图片选区没有可见文本，必须把图片数量一并读出：
+                    // 1) 图片选区之间签名相同（都是空文本+1张图），不能靠文本短路区分
+                    // 2) 图片选区不做短路 —— 连续点击不同图片每次都要触发新增 context item
+                    selection.load(['isEmpty', 'text', 'inlinePictures']);
+                    await context.sync();
+                    const count = selection.inlinePictures?.items?.length ?? 0;
+                    return {
+                        text: selection.isEmpty ? '' : `${selection.text}\u0000${count}`,
+                        imageCount: count,
+                        selectionText: selection.text || '',
+                        selectionEmpty: !!selection.isEmpty
+                    };
+                });
+                text = sig.text;
+                imageCount = sig.imageCount;
+                selectionText = sig.selectionText;
+                selectionEmpty = sig.selectionEmpty;
+            } catch {
+                text = '';
+            }
+            // 只对纯文本选区短路（避免重复文本的昂贵 OOXML 解析）；
+            // 图片选区每次都触发（点不同的图要各自新增 context item）
+            if (text === lastText && imageCount === 0) {
+                return;
+            }
+            lastText = text;
 
-        // const end = new Date().getTime();
-        // console.log("getSelectedText time: " + (end - start) + "ms");
+            if (imageCount > 0 && !selectionEmpty && selectionText.trim() === '') {
+                // 纯图片选区：签名读取时已拿到图片数量，直接拼占位符，
+                // 跳过 getSelectedText 的第二次 Word.run 往返
+                doc.selectedText = Array.from(
+                    { length: imageCount },
+                    (_, i) => `![image${i + 1}](placeholder)`
+                ).join('\n\n');
+            } else {
+                doc.selectedText = await getSelectedText();
+            }
+            callback(doc.selectedText);
+        } finally {
+            running = false;
+            if (pending) {
+                pending = false;
+                process();
+            }
+        }
+    }
 
-        callback(doc.selectedText);
+    const handler = () => {
+        if (timer) {
+            clearTimeout(timer);
+        }
+        timer = setTimeout(process, DEBOUNCE_MS);
     }
     Office.context?.document?.addHandlerAsync(Office.EventType.DocumentSelectionChanged, handler);
     return () => {
+        if (timer) {
+            clearTimeout(timer);
+        }
         Office.context.document.removeHandlerAsync(Office.EventType.DocumentSelectionChanged, {
             handler
         });

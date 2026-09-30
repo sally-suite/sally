@@ -21,11 +21,24 @@ const _esmImport = new Function('specifier', 'return import(specifier)') as (
 // @napi-rs/canvas ships prebuilt binaries; its 2D context is compatible with
 // pdfjs-dist's render pipeline on Node. pdfjs expects the browser globals
 // (Path2D, ImageData, DOMMatrix) to exist, so polyfill them from the canvas pkg.
-const canvasPkg = require('@napi-rs/canvas') as typeof import('@napi-rs/canvas');
-const { createCanvas } = canvasPkg;
-for (const key of ['Path2D', 'ImageData', 'DOMMatrix'] as const) {
-  if (!(globalThis as any)[key] && (canvasPkg as any)[key]) {
-    (globalThis as any)[key] = (canvasPkg as any)[key];
+// NOTE: the binary lives in a platform-specific optional dependency
+// (e.g. @napi-rs/canvas-darwin-arm64). Load lazily and tolerate absence so a
+// missing native package degrades to a per-call error instead of crashing the
+// whole agent tool chain at startup.
+let canvasPkg: (typeof import('@napi-rs/canvas')) | null = null;
+try {
+  canvasPkg = require('@napi-rs/canvas') as typeof import('@napi-rs/canvas');
+} catch (err) {
+  console.warn(
+    '[pdf-to-image] @napi-rs/canvas is not available; pdf_to_image tool will be disabled.',
+    err instanceof Error ? err.message : err,
+  );
+}
+if (canvasPkg) {
+  for (const key of ['Path2D', 'ImageData', 'DOMMatrix'] as const) {
+    if (!(globalThis as any)[key] && (canvasPkg as any)[key]) {
+      (globalThis as any)[key] = (canvasPkg as any)[key];
+    }
   }
 }
 
@@ -65,6 +78,12 @@ function parsePageRanges(expr?: string, numPages = 0): number[] | null {
 
 /** 将单个 PDF 页面渲染为 PNG Buffer（白色背景，避免透明 PNG 显示异常） */
 async function renderPageToPng(page: any, scale: number): Promise<Buffer> {
+  if (!canvasPkg) {
+    throw new Error(
+      '@napi-rs/canvas native module is not available in this installation',
+    );
+  }
+  const { createCanvas } = canvasPkg;
   const viewport = page.getViewport({ scale });
   const canvas = createCanvas(Math.floor(viewport.width), Math.floor(viewport.height));
   const ctx = canvas.getContext('2d');

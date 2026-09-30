@@ -342,5 +342,7 @@
   "common.project_settings": "Paramètres du projet",
   "common.update_project_failed": "Échec de la mise à jour",
   "common.update_project_failed_desc": "Échec de la mise à jour des paramètres du projet. Veuillez réessayer.",
-  "common.add_to_chat": "Ajouter au chat"
+  "common.add_to_chat": "Ajouter au chat",
+  "common.add_image": "Ajouter l'image",
+  "common.add_image_tip": "Ajouter l'image sélectionnée au contexte"
 }

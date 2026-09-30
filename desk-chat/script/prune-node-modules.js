@@ -25,6 +25,14 @@ const EXTERNAL_MODULES = [
   '@sequelize/sqlite3',
   'pg',
   'module-alias',
+  // Native canvas (used by pdf-to-image tool). The platform-specific
+  // binary sub-packages must survive pruning so the packaged app can
+  // require them at runtime (both arches needed for universal builds).
+  '@napi-rs/canvas',
+  '@napi-rs/canvas-darwin-arm64',
+  '@napi-rs/canvas-darwin-x64',
+  '@napi-rs/canvas-win32-x64-msvc',
+  '@napi-rs/canvas-linux-x64-gnu',
 ];
 
 let stats = { deleted: 0, kept: 0, savedBytes: 0 };

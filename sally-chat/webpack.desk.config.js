@@ -19,8 +19,6 @@ const ExtConfig = {
   'sally-chat': [
     '.desk.tsx',
     '.desk.ts',
-    '.enter.ts',
-    '.enter.tsx',
     '.chat.tsx',
     '.chat.ts',
   ],

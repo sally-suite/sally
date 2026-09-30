@@ -218,7 +218,7 @@ async function extractZip(
 export async function skillhubRoutes(fastify: FastifyInstance) {
   // ── POST /api/skillhub/search ──────────────────────────────
   fastify.post('/search', async (request, reply) => {
-    const email = (request as Record<string, unknown>).userEmail as string | undefined;
+    const email = request.userEmail as string | undefined;
     if (!email) {
       return reply
         .code(401)
@@ -281,7 +281,7 @@ export async function skillhubRoutes(fastify: FastifyInstance) {
 
   // ── POST /api/skillhub/install ─────────────────────────────
   fastify.post('/install', async (request, reply) => {
-    const email = (request as Record<string, unknown>).userEmail as string | undefined;
+    const email = request.userEmail as string | undefined;
     if (!email) {
       return reply
         .code(401)

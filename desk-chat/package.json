@@ -1,6 +1,6 @@
 {
   "name": "sally",
-  "version": "1.31.0",
+  "version": "1.35.0",
   "description": "Sally Desktop Chat Application",
   "main": "electron/main.js",
   "homepage": "./",
@@ -126,7 +126,7 @@
       "gatekeeperAssess": false,
       "entitlements": "assets/entitlements.mac.plist",
       "entitlementsInherit": "assets/entitlements.mac.plist",
-      "x64ArchFiles": "Contents/Resources/server/node_modules/sqlite3/build/Release/node_sqlite3.node"
+      "x64ArchFiles": "{Contents/Resources/server/node_modules/sqlite3/build/Release/node_sqlite3.node,Contents/Resources/server/node_modules/@napi-rs/canvas*/**/*.node}"
     },
     "win": {
       "icon": "assets/icon.ico",

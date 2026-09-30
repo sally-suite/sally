@@ -10,7 +10,7 @@ import {
 import { generateDocumentReferences } from '../add-on/doc-references';
 
 import { addEquationNumbering, batchAddEquationNumbering } from '../add-on/equation'
-import { executeCommands } from '../add-on/ooxml-executor';
+import { executeCommands, extractImages } from '../add-on/ooxml-executor';
 import { getComments, replyToComments, deleteComments } from '../add-on/doc-review';
 
 class DocServiceMock implements IDocService {
@@ -49,6 +49,7 @@ class DocServiceMock implements IDocService {
   replaceTextAndComment = replaceTextAndComment;
 
   executeCommands = executeCommands;
+  extractImages = extractImages;
 
   getComments = getComments;
   replyToComments = replyToComments;

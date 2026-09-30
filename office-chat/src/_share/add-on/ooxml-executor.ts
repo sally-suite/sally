@@ -1689,3 +1689,154 @@ async function executeSingleCommandWithRef(
         default: throw new Error(`Unknown action: ${(cmd as any).action}`);
     }
 }
+// ─────────────────────────────────────────────
+// 图片提取：按锚点/选区/全文把 Word 图片存入虚拟文件系统
+// ─────────────────────────────────────────────
+
+import image, { flushPendingImages } from 'chat-list/utils/image';
+
+export type ExtractImageScope = 'selection' | 'anchor' | 'all';
+
+export interface ExtractedImage {
+    /** 图片在本次提取中的名称（image1、image2…，与文档占位符编号对应） */
+    name: string;
+    /** 虚拟文件系统中的路径，可直接用于 markdown 或视觉读取 */
+    path: string;
+}
+
+/**
+ * 从 Flat OPC XML 中按文档出现顺序提取 /word/media/* 图片。
+ * 顺序依据 document.xml 中 r:embed 的出现顺序（与占位符编号一致）。
+ */
+function parseMediaImagesInOrder(ooxml: string): { target: string; base64: string }[] {
+    const doc = new DOMParser().parseFromString(ooxml, 'application/xml');
+
+    // 1. rels: rId → target (media/imageN.png)
+    const relMap = new Map<string, string>();
+    const relsParts = doc.getElementsByTagNameNS('*', 'Relationship');
+    for (let i = 0; i < relsParts.length; i++) {
+        const rel = relsParts[i];
+        const id = rel.getAttribute('Id');
+        const target = rel.getAttribute('Target');
+        if (id && target && target.includes('media/')) {
+            relMap.set(id, target);
+        }
+    }
+
+    // 2. media part: target → base64
+    const mediaMap = new Map<string, string>();
+    const allParts = doc.getElementsByTagNameNS('*', 'part');
+    for (let i = 0; i < allParts.length; i++) {
+        const part = allParts[i];
+        const name = part.getAttribute('name') || '';
+        if (!name.startsWith('/word/media/')) continue;
+        const binary = part.getElementsByTagNameNS('*', 'binaryData')[0];
+        if (binary?.textContent) {
+            mediaMap.set(name.replace('/word/', ''), binary.textContent.replace(/\s+/g, ''));
+        }
+    }
+
+    // 3. document.xml 中 r:embed 的出现顺序
+    const docParts = doc.getElementsByTagNameNS('*', 'part');
+    let documentXml = '';
+    for (let i = 0; i < docParts.length; i++) {
+        const name = docParts[i].getAttribute('name') || '';
+        if (name === '/word/document.xml') {
+            const xmlData = docParts[i].getElementsByTagNameNS('*', 'xmlData')[0];
+            if (xmlData) {
+                documentXml = new XMLSerializer().serializeToString(xmlData);
+            }
+            break;
+        }
+    }
+
+    const ordered: { target: string; base64: string }[] = [];
+    const embedRe = /r:embed="([^"]+)"/g;
+    let m: RegExpExecArray | null;
+    const seen = new Set<string>();
+    while ((m = embedRe.exec(documentXml)) !== null) {
+        const target = relMap.get(m[1]);
+        if (!target || seen.has(target)) continue;
+        const base64 = mediaMap.get(target);
+        if (!base64) continue;
+        seen.add(target);
+        ordered.push({ target, base64 });
+    }
+    return ordered;
+}
+
+/**
+ * 提取 Word 图片并存入虚拟文件系统。
+ *
+ * - scope 'selection'（默认）：当前选区中的内嵌图片
+ * - scope 'anchor'：指定 §N 段落中的内嵌图片
+ * - scope 'all'：整篇文档的所有媒体图片（按文档出现顺序）
+ *
+ * 返回的 name（image1、image2…）与文档读取时占位符 ![imageN](placeholder)
+ * 的编号保持同一文档内顺序对应。
+ */
+export async function extractImages(options: {
+    anchor?: string;
+    scope?: ExtractImageScope;
+} = {}): Promise<ExtractedImage[]> {
+    const scope: ExtractImageScope = options.scope ?? (options.anchor ? 'anchor' : 'selection');
+
+    // scope 'all'：整篇 OOXML 解析媒体
+    if (scope === 'all') {
+        const ooxml = await Word.run(async (ctx) => {
+            const result = ctx.document.body.getOoxml();
+            await ctx.sync();
+            return result.value;
+        });
+        const medias = parseMediaImagesInOrder(ooxml);
+        const out: ExtractedImage[] = [];
+        for (let i = 0; i < medias.length; i++) {
+            const path = image.setLazy(`data:image/png;base64,${medias[i].base64}`);
+            out.push({ name: `image${i + 1}`, path });
+        }
+        await flushPendingImages();
+        return out;
+    }
+
+    // selection / anchor：走 Word API 直取内嵌图片
+    return Word.run(async (ctx) => {
+        let pictures: Word.InlinePictureCollection;
+        if (scope === 'anchor') {
+            const anchor = options.anchor;
+            if (!anchor || !anchor.startsWith('§')) {
+                throw new Error(`Invalid paragraph anchor: ${anchor}`);
+            }
+            const n = parseInt(anchor.substring(1), 10);
+            if (isNaN(n) || n < 1) throw new Error(`Invalid paragraph anchor: ${anchor}`);
+            const paragraphs = ctx.document.body.paragraphs;
+            paragraphs.load('items');
+            await ctx.sync();
+            const para = paragraphs.items[n - 1];
+            if (!para) throw new Error(`Paragraph ${anchor} not found`);
+            pictures = para.getRange(Word.RangeLocation.whole).inlinePictures;
+        } else {
+            pictures = ctx.document.getSelection().inlinePictures;
+        }
+
+        pictures.load('items');
+        await ctx.sync();
+        const items = pictures.items || [];
+        if (items.length === 0) return [];
+
+        // 批量请求 base64，一次 sync
+        const results = items.map(p => p.getBase64ImageSrc());
+        await ctx.sync();
+
+        const out: ExtractedImage[] = [];
+        for (let i = 0; i < items.length; i++) {
+            let b64: string = results[i]?.value || '';
+            if (!b64) continue;
+            if (!b64.startsWith('data:')) {
+                b64 = `data:image/png;base64,${b64}`;
+            }
+            out.push({ name: `image${i + 1}`, path: image.setLazy(b64) });
+        }
+        await flushPendingImages();
+        return out;
+    });
+}

@@ -1,7 +1,6 @@
 /// <reference types="office-js" />
 import { convertFlatOpcToMarkdown } from 'chat-list/utils/word-to-latex'
 import { convertFlatOpcToAnchored } from 'chat-list/utils/ooxml-converter';
-import image from 'chat-list/utils/image';
 
 export interface SelectionData {
     isEmpty: boolean;
@@ -42,17 +41,9 @@ async function getOfficeSelectionData(): Promise<SelectionData> {
 export async function getDocumentSelectedText(): Promise<string | null> {
     const selectionData = await getOfficeSelectionData();
     try {
-        // const content = await convertFlatOpcToAnchored(selectionData.ooxml, {
-        //     imageMode: 'skip',
-        //     showParagraphNumber: false
-        // })
-        // return content;
+        // skip 模式：图片输出 ![imageN](placeholder) 占位符，不做任何图片处理
         const content = await convertFlatOpcToMarkdown(selectionData.ooxml, {
-            imageMode: 'base64',
-            onProcessImage: async ({ base64, path, mimeType, imageName }) => {
-                const url = await image.set(base64);
-                return url;
-            }
+            imageMode: 'skip'
         })
         return content;
     } catch (error) {
@@ -79,13 +70,9 @@ export async function getDocumentAllText(): Promise<string> {
 
             await context.sync();
 
+            // skip 模式：图片输出 ![imageN](placeholder) 占位符，不做任何图片处理
             const content = await convertFlatOpcToAnchored(ooxml.value, {
-                imageMode: 'base64',
-                onProcessImage: async ({ base64, path, mimeType, imageName }) => {
-                    const url = await image.set(base64);
-                    return url;
-                }
-
+                imageMode: 'skip'
             })
             return content;
         } catch (error) {

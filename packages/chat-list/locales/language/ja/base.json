@@ -344,5 +344,7 @@
   "common.project_settings": "プロジェクト設定",
   "common.update_project_failed": "更新に失敗しました",
   "common.update_project_failed_desc": "プロジェクト設定の更新に失敗しました。もう一度お試しください。",
-  "common.add_to_chat": "チャットに追加"
+  "common.add_to_chat": "チャットに追加",
+  "common.add_image": "画像を追加",
+  "common.add_image_tip": "選択した画像をコンテキストに追加"
 }

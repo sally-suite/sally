@@ -83,7 +83,7 @@ export async function getGraphAccessToken(): Promise<string> {
     await initMsal();
     // Specify minimum scopes needed for the access token.
     const tokenRequest: SilentRequest = {
-        scopes: ["User.Read", "Mail.ReadWrite", "Tasks.ReadWrite", "Mail.Read", "Calendars.ReadWrite", "Contacts.ReadWrite.Shared", "Mail.Send"],
+        scopes: ["User.Read", "Mail.ReadWrite", "Tasks.ReadWrite", "Mail.Read", "Calendars.ReadWrite", "Mail.Send"],
         // redirectUri: "https://localhost:3001/email-chat/index.html",
     };
     let accessToken = null;

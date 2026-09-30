@@ -342,5 +342,7 @@
   "common.project_settings": "Настройки проекта",
   "common.update_project_failed": "Ошибка обновления",
   "common.update_project_failed_desc": "Не удалось обновить настройки проекта. Пожалуйста, попробуйте снова.",
-  "common.add_to_chat": "Добавить в чат"
+  "common.add_to_chat": "Добавить в чат",
+  "common.add_image": "Добавить изображение",
+  "common.add_image_tip": "Добавить выбранное изображение в контекст"
 }

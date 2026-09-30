@@ -128,7 +128,12 @@ const ChatProvider = ({
         const key = item.type + '::' + JSON.stringify(item.data);
         keyMap.set(key, item);
       }
-      return Array.from(keyMap.values());
+      const next = Array.from(keyMap.values());
+      // 内容未变化时返回原引用，让 React 跳过重渲染
+      if (next.length === prev.length && next.every((item, i) => item === prev[i])) {
+        return prev;
+      }
+      return next;
     });
   }, []);
 

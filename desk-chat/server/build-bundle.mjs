@@ -28,6 +28,12 @@ const nativeModules = [
   'pg-native',
   'pg-hstore',
   // canvas / sharp if present
+  '@napi-rs/canvas',
+  '@napi-rs/canvas-darwin-arm64',
+  '@napi-rs/canvas-darwin-x64',
+  '@napi-rs/canvas-win32-x64-msvc',
+  '@napi-rs/canvas-linux-x64-gnu',
+  'sharp',
 ];
 
 async function bundle() {

@@ -35,7 +35,7 @@ export const func = async ({ crypto_ticker, timespan, user_requirement, context 
 
         const file = await base64ToFile(base64, 'stock_image');
         //`![${crypto_ticker}](${url})\n\n` +
-        const url = await image.set(base64, 'chart.crypto');
+        const url = await image.set(base64);
         const chartMsg = buildChatMessage(`Crypto Ticker: ${crypto_ticker}, Timespan: ${timespan}\n\n![${crypto_ticker}](${url})\n\n`, 'text', 'assistant');
         appendMsg(chartMsg);
 

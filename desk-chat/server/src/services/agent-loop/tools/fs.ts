@@ -158,7 +158,7 @@ export function isImageFile(fileName: string): boolean {
 }
 
 /** Convert an xlsx workbook's first sheet to a markdown table (first 50 rows). */
-function bufferToMarkdownTable(buffer: Buffer): string {
+export function bufferToMarkdownTable(buffer: Buffer): string {
   const workbook = XLSX.read(buffer, { type: 'buffer' });
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
   if (!sheet) return '(empty workbook)';
