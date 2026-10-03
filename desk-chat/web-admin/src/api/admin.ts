@@ -14,6 +14,7 @@ import type {
   ToolRow,
   ErrorLogPage,
   ErrorLogFilter,
+  ErrorLogOptions,
 } from '../types';
 
 // ── Usage ───────────────────────────────────────────────
@@ -156,5 +157,9 @@ export function fetchMCPServerTools(serverId: string) {
 // ── Error Logs（错误日志）───────────────────────────────
 export function fetchErrorLogs(filter: ErrorLogFilter = {}) {
   return request<ErrorLogPage>('/api/admin/error-logs/list', { method: 'POST', body: filter });
+}
+
+export function fetchErrorLogOptions() {
+  return request<ErrorLogOptions>('/api/admin/error-logs/options', { method: 'POST', body: {} });
 }
 

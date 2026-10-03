@@ -62,7 +62,7 @@ export default function AddInWps() {
 
         {/* 环境检测 */}
         <Card className="mt-6">
-          <CardTitle className="text-lg px-6 pt-6 flex items-center gap-2">
+          <CardTitle className="text-lg px-6 py-3 flex items-center gap-2">
             {status ? (
               status.wpsInstalled ? (
                 <CheckCircle2 className="h-4 w-4 text-green-500" />

@@ -70,6 +70,9 @@ export default function AddInOffice() {
   return (
     <div className="flex flex-col w-full">
       <div className="container mx-auto py-8 max-w-4xl px-4">
+        <h1 className="text-3xl font-bold tracking-tight">{t('office.title')}</h1>
+        <p className="text-muted-foreground mt-1">{t('office.subtitle')}</p>
+
         {/* 环境检测 */}
         <Card className="mt-6">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">

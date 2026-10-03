@@ -2,6 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { IChatRequest } from '../types/chat';
 import { chatProxy, chatStreamProxy, calculateTokens } from '../llm/chat_proxy';
 import { recordUsage } from '../service/usage';
+import { recordErrorLog } from '../service/error-log';
 import { getModelConfig } from '../service/model';
 import { getOpenaiInstance } from '../service/openai';
 import { buildModelOptions } from '../llm/model-config';
@@ -39,6 +40,16 @@ async function forwardStream(webResponse: Response, reply: any, request: any) {
         reply.raw.write(value);
       }
     } catch (err) {
+      // 流式传输中断（客户端断开 / 上游断流）。reply 已 hijack，
+      // onResponse Hook 拿不到 5xx 状态码，这里手动记录。
+      recordErrorLog({
+        requestId: request.id,
+        email: (request as any).userEmail || '',
+        method: request.method,
+        path: request.url.split('?')[0],
+        statusCode: 502,
+        error: err,
+      });
       console.error('Stream error:', err);
       reply.raw.end();
     }
@@ -160,6 +171,16 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
             stream: true,
             status: 'error',
           });
+          // 同步写入错误日志（HTTP 200 SSE 包裹的上游失败，错误钩子捕获不到）
+          recordErrorLog({
+            requestId: request.id,
+            email: usageEmail,
+            method: request.method,
+            path: request.url.split('?')[0],
+            statusCode: 502,
+            error: new Error(`Upstream streaming request failed (provider: ${provider}, model: ${model})`),
+            requestBody: { messages, model, provider, agent, stream: true },
+          });
         }
       );
 
@@ -218,6 +239,16 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
         latencyMs: Date.now() - startTime,
         stream: false,
         status: 'error',
+      });
+      // 上游返回错误 envelope（HTTP 200 包裹），错误钩子捕获不到，手动记录
+      recordErrorLog({
+        requestId: request.id,
+        email: usageEmail,
+        method: request.method,
+        path: request.url.split('?')[0],
+        statusCode: (result?.error?.status as number) || 500,
+        error: new Error(result?.error?.message || 'Upstream chat request failed'),
+        requestBody: { messages, model, provider, agent, stream: false },
       });
     }
 

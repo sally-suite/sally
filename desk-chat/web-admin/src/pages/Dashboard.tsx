@@ -110,7 +110,7 @@ export default function Dashboard() {
 
             <Card className="mt-4">
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">{t('dashboard:usageTrend')}</CardTitle>
+                <CardTitle className="text-sm font-medium text-muted-foreground">{t('dashboard:usageTrend', { days })}</CardTitle>
               </CardHeader>
               <CardContent>
                 <ChartContainer config={usageChartConfig} className="h-64 w-full">

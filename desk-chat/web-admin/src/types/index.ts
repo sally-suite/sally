@@ -493,8 +493,8 @@ export interface AuditLogFilter {
 // ── Error Logs（服务端异常日志）──────────────────────
 export interface ErrorLogRow {
   id: number;
-  requestId?: string | null;
-  email?: string;
+  requestId: string;
+  email: string;
   method: string;
   path: string;
   statusCode: number;
@@ -503,7 +503,7 @@ export interface ErrorLogRow {
   requestBody?: string | null;
   ip?: string;
   userAgent?: string;
-  createdAt?: string;
+  createdAt: string;
 }
 
 export interface ErrorLogPage {
@@ -511,7 +511,15 @@ export interface ErrorLogPage {
   total: number;
 }
 
+export interface ErrorLogOptions {
+  emails: string[];
+  paths: string[];
+}
+
 export interface ErrorLogFilter {
+  email?: string;
+  requestId?: string;
+  path?: string;
   keyword?: string;
   startDate?: string;
   endDate?: string;
