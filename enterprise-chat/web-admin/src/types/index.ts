@@ -489,3 +489,40 @@ export interface AuditLogFilter {
   limit?: number;
 }
 
+// ── 服务端异常日志（error logs）────────────────────────
+export interface ErrorLogRow {
+  id: number;
+  requestId: string;
+  email: string;
+  method: string;
+  path: string;
+  statusCode: number;
+  errorMessage?: string | null;
+  errorStack?: string | null;
+  requestBody?: string | null;
+  ip?: string;
+  userAgent?: string;
+  createdAt: string;
+}
+
+export interface ErrorLogPage {
+  list: ErrorLogRow[];
+  total: number;
+}
+
+export interface ErrorLogOptions {
+  emails: string[];
+  paths: string[];
+}
+
+export interface ErrorLogFilter {
+  email?: string;
+  requestId?: string;
+  path?: string;
+  keyword?: string;
+  startDate?: string;
+  endDate?: string;
+  offset?: number;
+  limit?: number;
+}
+

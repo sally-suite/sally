@@ -25,6 +25,7 @@ const FormatPresets = lazy(() => import('./pages/FormatPresets'));
 const UserPrompts = lazy(() => import('./pages/UserPrompts'));
 const Tools = lazy(() => import('./pages/Tools'));
 const AuditLogs = lazy(() => import('./pages/AuditLogs'));
+const ErrorLogs = lazy(() => import('./pages/ErrorLogs'));
 
 function RequireAuth({ children }: { children: JSX.Element }) {
   if (!getToken()) {
@@ -71,6 +72,7 @@ export default function App() {
 
         <Route path="/sessions" element={<Sessions />} />
         <Route path="/audit-logs" element={<AuditLogs />} />
+        <Route path="/error-logs" element={<ErrorLogs />} />
         <Route path="/mcp" element={<MCPManagement />} />
         <Route path="/add-in-office" element={<AddInOffice />} />
         <Route path="/add-in-outlook" element={<AddInOutlook />} />

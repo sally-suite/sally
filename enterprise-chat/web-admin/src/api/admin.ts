@@ -39,6 +39,9 @@ import type {
   AuditLogPage,
   AuditLogOptions,
   AuditLogFilter,
+  ErrorLogPage,
+  ErrorLogOptions,
+  ErrorLogFilter,
 } from '../types';
 
 // ── Audit Logs（操作审计日志）──────────────────────────
@@ -48,6 +51,15 @@ export function fetchAuditLogs(filter: AuditLogFilter = {}) {
 
 export function fetchAuditLogOptions() {
   return request<AuditLogOptions>('/api/admin/audit-logs/options', { method: 'POST', body: {} });
+}
+
+// ── Error Logs（服务端异常日志）────────────────────────
+export function fetchErrorLogs(filter: ErrorLogFilter = {}) {
+  return request<ErrorLogPage>('/api/admin/error-logs/list', { method: 'POST', body: filter });
+}
+
+export function fetchErrorLogOptions() {
+  return request<ErrorLogOptions>('/api/admin/error-logs/options', { method: 'POST', body: {} });
 }
 
 // ── Users ─────────────────────────────────────────────

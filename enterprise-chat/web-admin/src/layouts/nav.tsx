@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, Users, Cpu, Settings, FileSpreadsheet, FileText, FileCode, Mail, Wand2, BarChart3, SlidersHorizontal, History, Bot, BotMessageSquare, Plug, Sparkles, Wrench, Puzzle, ScrollText } from 'lucide-react';
+import { LayoutDashboard, Users, Cpu, Settings, FileSpreadsheet, FileText, FileCode, Mail, Wand2, BarChart3, SlidersHorizontal, History, Bot, BotMessageSquare, Plug, Sparkles, Wrench, Puzzle, ScrollText, AlertTriangle } from 'lucide-react';
 
 
 export interface NavItem {
@@ -42,6 +42,7 @@ export const navItems: NavEntry[] = [
   { id: 'mcp', labelKey: 'mcp', icon: <Plug className="h-4 w-4" />, path: '/mcp' },
   { id: 'sessions', labelKey: 'sessions', icon: <History className="h-4 w-4" />, path: '/sessions' },
   { id: 'audit-logs', labelKey: 'audit-logs', icon: <ScrollText className="h-4 w-4" />, path: '/audit-logs' },
+  { id: 'error-logs', labelKey: 'error-logs', icon: <AlertTriangle className="h-4 w-4" />, path: '/error-logs' },
   { id: 'config', labelKey: 'config', icon: <Settings className="h-4 w-4" />, path: '/config' },
   {
     id: 'plugins',
