@@ -288,12 +288,7 @@ async function installWpsManifestWindows(hostname: string): Promise<string> {
 export async function wpsAddinRoutes(fastify: FastifyInstance) {
   // POST /api/wps-addin/install — WPS 2020+ (publish.xml)
   fastify.post('/wps-addin/install', async (request, reply) => {
-    const email = request.userEmail;
     const lang = getLang(request);
-    if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: t('unauthorized', lang) });
-    }
-
     const { hostname } = request.body as { hostname?: string };
 
     const httpPort = process.env.PORT || '5893';
@@ -344,12 +339,7 @@ export async function wpsAddinRoutes(fastify: FastifyInstance) {
 
   // GET /api/wps-addin/status — check if WPS is installed
   fastify.get('/wps-addin/status', async (request, reply) => {
-    const email = request.userEmail;
     const lang = getLang(request);
-    if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: t('unauthorized', lang) });
-    }
-
     const installed = await detectWpsInstalled();
 
     return reply.code(200).send({
@@ -368,12 +358,7 @@ export async function wpsAddinRoutes(fastify: FastifyInstance) {
 
   // GET /api/wps-addin/jsplugins-xml — return generated jsplugins.xml content
   fastify.get('/wps-addin/jsplugins-xml', async (request, reply) => {
-    const email = request.userEmail;
     const lang = getLang(request);
-    if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: t('unauthorized', lang) });
-    }
-
     const { hostname: queryHostname } = request.query as { hostname?: string };
     const httpPort = process.env.PORT || '5893';
     const hostname = queryHostname || `http://localhost:${httpPort}`;
@@ -393,12 +378,7 @@ export async function wpsAddinRoutes(fastify: FastifyInstance) {
 
   // POST /api/wps-addin/install-wps2019 — auto-install for WPS 2019+
   fastify.post('/wps-addin/install-wps2019', async (request, reply) => {
-    const email = request.userEmail;
     const lang = getLang(request);
-    if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: t('unauthorized', lang) });
-    }
-
     const { hostname } = request.body as { hostname?: string };
 
     const httpPort = process.env.PORT || '5893';

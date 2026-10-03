@@ -13,6 +13,7 @@ export class UserPrompts extends Model {
     public prompt: string;
     public email!: string;
     public order: number;
+    public isOfficial?: boolean;
     public createdAt?: Date;
     public updatedAt?: Date;
 }
@@ -45,6 +46,11 @@ const UserPrompt = sequelize.define<UserPrompts>('user_prompts',
         order: {
             type: DataTypes.INTEGER,
             defaultValue: 0
+        },
+        isOfficial: {
+            type: DataTypes.BOOLEAN,
+            allowNull: true,
+            defaultValue: false
         },
         createdAt: {
             type: DataTypes.DATE,

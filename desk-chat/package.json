@@ -13,6 +13,7 @@
     "start": "cross-env NODE_ENV=development DEV_FRONTEND_PORT=9000 electron .",
     "start:prod": "cross-env NODE_ENV=production electron .",
     "build:server": "cd server && npm run build",
+    "build:admin": "cd web-admin && npm run build",
     "build:bundle": "cd server && npm run build:bundle",
     "install:server": "cd server && npm install",
     "prebuild": "npm run build:server",

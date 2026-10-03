@@ -13,6 +13,15 @@ function createMenu(logMessage, windowManager, serverManager, portUtils) {
         },
         { type: 'separator' },
         {
+          label: '管理后台',
+          click: function () {
+            var serverConfig = serverManager.getServerConfig();
+            var baseUrl =
+              serverConfig.NEXT_URL || 'http://127.0.0.1:' + serverConfig.NEXT_PORT;
+            shell.openExternal(baseUrl + '/admin/');
+          },
+        },
+        {
           label: '打开日志文件夹',
           click: function () {
             var logPath = path.join(app.getPath('userData'), 'logs');

@@ -6,10 +6,12 @@ import multipart from '@fastify/multipart';
 import { config } from 'dotenv';
 import path from 'path';
 import fs from 'fs';
+import { randomUUID } from 'crypto';
 import { initDatabase } from './plugins/database';
 import authPlugin from './plugins/auth';
 import { registerRoutes } from './routes/index';
 import { authRoutes } from './routes/auth';
+import { recordErrorLog, cleanupOldErrors } from './service/error-log';
 
 // Load .env
 config();
@@ -23,7 +25,44 @@ async function buildApp() {
       level: process.env.NODE_ENV === 'development' ? 'info' : 'warn',
     },
     bodyLimit: 50 * 1024 * 1024, // 50MB
+    // UUID request id：错误日志与 500 响应体都带该 id，便于检索
+    genReqId: () => randomUUID(),
   });
+
+  // ── 全局错误处理：记录异常 + 返回 requestId ─────────────
+  app.setErrorHandler((error, request, reply) => {
+    const statusCode = (error as any).statusCode || 500;
+    if (statusCode >= 500) {
+      // 暂存错误对象，onResponse Hook 据此写入 error_logs
+      (request as any).__error = error;
+      request.log.error({ err: error, requestId: request.id, url: request.url }, 'unhandled server error');
+    }
+    return reply.status(statusCode).send({
+      error: (error as Error).message || 'Internal Server Error',
+      requestId: request.id,
+    });
+  });
+
+  // ── 全局异常日志 Hook：/api/* 的 5xx 请求写入 error_logs ──
+  app.addHook('onResponse', async (request, reply) => {
+    if (!request.url.startsWith('/api/')) return;
+    if (reply.statusCode < 500) return;
+    const error = (request as any).__error;
+    await recordErrorLog({
+      requestId: request.id,
+      email: (request as any).userEmail || '',
+      method: request.method,
+      path: request.url.split('?')[0],
+      statusCode: reply.statusCode,
+      error,
+      requestBody: request.body,
+      ip: (request.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || request.ip,
+      userAgent: request.headers['user-agent'] as string,
+    });
+  });
+
+  // 每天清理 30 天前的异常日志（尽力而为，失败不影响服务）
+  setInterval(() => { cleanupOldErrors(30); }, 24 * 60 * 60 * 1000).unref();
 
   // ── Plugins ──────────────────────────────────────────
   await app.register(cors, {
@@ -87,13 +126,14 @@ async function buildApp() {
   // API routes that don't exist → 404
   // /admin/* → admin SPA
   // Everything else → sally-chat SPA (supports client-side routes like /chat)
+  const adminIndexHtml = fs.readFileSync(path.join(publicDir, 'admin/index.html'), 'utf-8');
   app.setNotFoundHandler(async (request, reply) => {
     const url = request.url;
     if (url.startsWith('/api/')) {
       return reply.code(404).send({ error: 'Not found' });
     }
     if (url.startsWith('/admin/')) {
-      return reply.sendFile('admin/index.html');
+      return reply.type('text/html').send(adminIndexHtml);
     }
     return reply.type('text/html').send(indexHtml);
   });

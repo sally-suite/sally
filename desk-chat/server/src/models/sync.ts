@@ -17,6 +17,8 @@ import './user_skills'
 import './sessions'
 import './zotero'
 import './usage_logs'
+import './error_logs'
+import './tool_configs'
 
 // sequelize.sync({ alter: true }) // 使用 `alter: true` 来修改表结构而不是重新创建
 //     .then(() => {
@@ -34,6 +36,17 @@ export const sync = async (force: boolean = false) => {
         for (const table of backupTables) {
             console.log(`🧹 Cleaning up stale backup table: ${table}`);
             await sequelize.getQueryInterface().dropTable(table);
+        }
+        // tool_configs 历史上曾带唯一索引（type[,name]），SQLite sync(alter)
+        // 重建表时会原样保留旧索引并因同 type 多行数据而失败。这里显式清掉。
+        if ((tables as string[]).includes('tool_configs')) {
+            const indexes = (await sequelize.getQueryInterface().showIndex('tool_configs')) as any[];
+            for (const idx of indexes) {
+                if (idx.unique && idx.primary === false && idx.name && idx.name !== 'tool_configs_id_pk') {
+                    console.log(`🧹 Dropping legacy unique index on tool_configs: ${idx.name}`);
+                    await sequelize.getQueryInterface().removeIndex('tool_configs', idx.name);
+                }
+            }
         }
     }
     await sequelize.sync({ alter: true, force }) // 使用 `alter: true` 来修改表结构而不是重新创建

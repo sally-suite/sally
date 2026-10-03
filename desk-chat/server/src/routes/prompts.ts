@@ -26,7 +26,14 @@ export async function promptsRoutes(fastify: FastifyInstance) {
   fastify.post('/get_prompts', async (request) => {
     const userEmail = request.userEmail;
     const { type } = request.body as any;
-    const list = await UserPrompts.findAll({ where: { type, email: userEmail } });
+    const { Op } = require('sequelize');
+    // 本地用户的提示词 + 管理后台创建的官方提示词
+    const list = await UserPrompts.findAll({
+      where: {
+        type,
+        [Op.or]: [{ email: userEmail }, { isOfficial: true }],
+      },
+    });
     return { code: 0, data: list, message: '' };
   });
 

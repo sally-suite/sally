@@ -16,6 +16,7 @@ import { adminRoutes } from './admin';
 import { cliRoutes } from './cli';
 import { officeAddinRoutes } from './office-addin';
 import { wpsAddinRoutes } from './wps-addin';
+import { onlyofficeAddinRoutes } from './onlyoffice-addin';
 // import { mcpProxyRoutes } from './mcp-proxy';
 import { pandocRoutes } from './pandoc';
 import { accessKeyRoutes } from './access-key';
@@ -46,6 +47,7 @@ export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(cliRoutes, { prefix: '/cli' });
   await fastify.register(officeAddinRoutes, { prefix: '/' });
   await fastify.register(wpsAddinRoutes, { prefix: '/' });
+  await fastify.register(onlyofficeAddinRoutes, { prefix: '/' });
   // await fastify.register(mcpProxyRoutes, { prefix: '/mcp_proxy' });
   await fastify.register(pandocRoutes, { prefix: '/pandoc' });
   await fastify.register(accessKeyRoutes, { prefix: '/access-key' });

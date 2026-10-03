@@ -473,12 +473,7 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
 
   // POST /api/office-addin/install
   fastify.post('/office-addin/install', async (request, reply) => {
-    const email = request.userEmail;
     const lang = getLang(request);
-    if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: t('unauthorized', lang) });
-    }
-
     const httpPort = getHttpPort();
     const certUrl = `http://localhost:${httpPort}/certificates/rootCA.crt`;
     const manifestUrl = `http://localhost:${httpPort}/api/manifest/office-addin.xml`;
@@ -661,12 +656,7 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
 
   // POST /api/office-addin/uninstall
   fastify.post('/office-addin/uninstall', async (request, reply) => {
-    const email = request.userEmail;
     const lang = getLang(request);
-    if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: t('unauthorized', lang) });
-    }
-
     const addinName = 'MyOfficeAddin';
 
     try {
@@ -705,12 +695,7 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
 
   // GET /api/office-addin/status — check if Office apps are installed
   fastify.get('/office-addin/status', async (request, reply) => {
-    const email = request.userEmail;
     const lang = getLang(request);
-    if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: t('unauthorized', lang) });
-    }
-
     const apps = await detectOfficeApps();
 
     return reply.code(200).send({
