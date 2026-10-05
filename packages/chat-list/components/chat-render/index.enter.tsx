@@ -155,7 +155,7 @@ const App = (props: IChatListProps) => {
       );
     }
     return contentNode;
-  }, [platform, docType]);
+  }, [platform, docType, sendMsg]);
 
   const onSendMsg = useCallback(async (type: ChatMessageType, content: string) => {
     await sendMsg(buildChatMessage(content, type as ChatMessageType, 'user', { name: user.username }));

@@ -4,6 +4,7 @@ import { Button } from 'chat-list/components/ui/button';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { getProjectFileService, FileEntry } from 'chat-list/service/file';
+import { zoteroItem, zoteroDownload, ZoteroItem, ZoteroAttachment } from 'chat-list/service/zotero';
 import useChatState from 'chat-list/hook/useChatState';
 import { DataContextItem } from 'chat-list/types/plugin';
 import { useAlert } from 'chat-list/components/ui/use-alert';
@@ -73,6 +74,13 @@ export default function FileListViewer(props: IFileListViewerProps) {
     const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
     // Folder paths checked via folder checkboxes (reported by FileTree)
     const [selectedFolderPaths, setSelectedFolderPaths] = useState<string[]>([]);
+    // Wiki pages checked in the Wiki tab (paths relative to the wiki/ directory)
+    const [selectedWikiPages, setSelectedWikiPages] = useState<Set<string>>(new Set());
+    // Zotero items checked in the Zotero tab (key -> item metadata)
+    const [selectedZoteroItems, setSelectedZoteroItems] = useState<Map<string, ZoteroItem>>(new Map());
+    // Progress message while downloading Zotero attachments for "Add to chat"
+    const [addingZotero, setAddingZotero] = useState(false);
+    const [zoteroProgress, setZoteroProgress] = useState('');
     // Resolved focus directory reported by FileTree (upload target)
     const [focusDir, setFocusDir] = useState<string>('/');
     // Incremented to ask FileTree to refresh itself (e.g. after upload)
@@ -158,6 +166,8 @@ export default function FileListViewer(props: IFileListViewerProps) {
             setFiles([]);
         }
         setSelectedFiles(new Set());
+        setSelectedWikiPages(new Set());
+        setSelectedZoteroItems(new Map());
         setFileFilter('all');
         setSearchQuery('');
     }, [currentProject, loadProjectFiles]);
@@ -420,6 +430,165 @@ export default function FileListViewer(props: IFileListViewerProps) {
                 hint: `The following project folder is referenced by its full path from the project root: ${cleanPath || '/'}. Parent-to-child path chain: ${pathChain.join(' / ')}. You can list and read the files inside it using file tools.`
             };
         });
+    };
+
+    // ─── Wiki selection ───────────────────────────────────────
+    const toggleWikiPageSelection = (pagePath: string) => {
+        setSelectedWikiPages(prev => {
+            const updated = new Set(prev);
+            if (updated.has(pagePath)) {
+                updated.delete(pagePath);
+            } else {
+                updated.add(pagePath);
+            }
+            return updated;
+        });
+    };
+
+    // Wiki pages live in the project's wiki/ directory, so they can be read
+    // with the regular file tools.
+    const buildWikiContext = (pagePaths: string[]): DataContextItem[] => {
+        return pagePaths.map(pagePath => {
+            const fullPath = `wiki/${pagePath}`;
+            const name = pagePath.split('/').pop() || pagePath;
+            return {
+                type: 'wiki_page',
+                data: { path: fullPath, name },
+                hint: `The following project wiki page is being referenced: ${fullPath}. You can read it using file tools.`
+            };
+        });
+    };
+
+    // ─── Zotero selection ─────────────────────────────────────
+    const toggleZoteroItemSelection = (item: ZoteroItem) => {
+        setSelectedZoteroItems(prev => {
+            const updated = new Map(prev);
+            if (updated.has(item.key)) {
+                updated.delete(item.key);
+            } else {
+                updated.set(item.key, item);
+            }
+            return updated;
+        });
+    };
+
+    /** 取条目的最佳可下载附件（与 zotero-tab 的预览逻辑一致：优先 PDF） */
+    const pickBestZoteroAttachment = (attachments: ZoteroAttachment[]): ZoteroAttachment | null => {
+        if (!attachments || attachments.length === 0) return null;
+        return (
+            attachments.find((a) => a.linkMode === 'imported_file' && (a.contentType || '').includes('pdf')) ||
+            attachments.find((a) => (a.contentType || '').includes('pdf')) ||
+            attachments.find((a) => a.linkMode === 'imported_file') ||
+            attachments[0]
+        );
+    };
+
+    // Build context items for the selected Zotero references. When a suitable
+    // attachment can be downloaded into the project, reference it as a project
+    // file; otherwise fall back to the item metadata and point the model to the
+    // built-in Zotero MCP tools. Returns per-item stats so the caller can tell
+    // the user which items were added only as metadata.
+    const buildZoteroContext = async (items: ZoteroItem[]): Promise<{
+        items: DataContextItem[];
+        downloaded: number;
+        noAttachment: number;
+        failed: number;
+    }> => {
+        const result: DataContextItem[] = [];
+        let downloaded = 0;
+        let noAttachment = 0;
+        let failed = 0;
+        const projectId = currentProject?.id ?? 0;
+        for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            setZoteroProgress(t('common.downloading_reference_progress', 'Downloading reference {{count}}/{{total}}...', { count: i + 1, total: items.length }));
+            let downloadedPath: string | null = null;
+            try {
+                const res = await zoteroItem(projectId, item.key);
+                const att = pickBestZoteroAttachment(res.attachments || []);
+                if (att) {
+                    const dl = await zoteroDownload(projectId, item.key, att);
+                    downloadedPath = dl?.relativePath || null;
+                    if (!downloadedPath) {
+                        failed += 1;
+                    }
+                } else {
+                    noAttachment += 1;
+                }
+            } catch (error) {
+                console.warn('Failed to download Zotero attachment, falling back to item metadata:', error);
+                failed += 1;
+            }
+
+            if (downloadedPath) {
+                downloaded += 1;
+                result.push({
+                    type: 'zotero_file',
+                    data: { path: downloadedPath, name: item.title, zoteroKey: item.key },
+                    hint: `The following reference attachment is a project file: ${downloadedPath} (Zotero item: ${item.creators.slice(0, 3).join(', ')}${item.date ? `, ${item.date.slice(0, 4)}` : ''}). You can read it using file tools.`
+                });
+            } else {
+                result.push({
+                    type: 'zotero_item',
+                    data: {
+                        key: item.key,
+                        title: item.title,
+                        itemType: item.itemType,
+                        creators: item.creators,
+                        date: item.date,
+                        doi: item.doi,
+                        publicationTitle: item.publicationTitle,
+                        abstract: item.abstract,
+                        tags: item.tags,
+                    },
+                    hint: `This is a Zotero reference item (key: ${item.key}) without a locally downloaded attachment. Use the built-in Zotero MCP tools to retrieve details: 'zotero_item_metadata' or 'zotero_item_fulltext' with item_key="${item.key}", and 'zotero_search_items' to search the library.`
+                });
+            }
+        }
+        return { items: result, downloaded, noAttachment, failed };
+    };
+
+    const handleAddWikiToChat = () => {
+        if (selectedWikiPages.size === 0) return;
+        const items = buildWikiContext(Array.from(selectedWikiPages));
+        mergeDataContextItems?.(items);
+        setSelectedWikiPages(new Set());
+    };
+
+    const handleAddZoteroToChat = async () => {
+        if (selectedZoteroItems.size === 0 || addingZotero) return;
+        setAddingZotero(true);
+        try {
+            const { items, downloaded, noAttachment, failed } = await buildZoteroContext(Array.from(selectedZoteroItems.values()));
+            if (items.length > 0) {
+                mergeDataContextItems?.(items);
+            }
+            setSelectedZoteroItems(new Map());
+
+            // Tell the user when some references could not be added as local
+            // files (download failed or no attachment): they were still added
+            // as item metadata for the Zotero MCP tools to look up.
+            const fallbackCount = noAttachment + failed;
+            if (fallbackCount > 0) {
+                showAlert({
+                    title: t('common.zotero_partial_added', 'References Added'),
+                    description: failed > 0
+                        ? t('common.zotero_download_failed_desc', '{{downloaded}} attachment(s) downloaded. {{fallback}} item(s) could not be downloaded and were added as metadata only — the assistant can still look them up with the Zotero tools.', { downloaded, fallback: fallbackCount })
+                        : t('common.zotero_no_attachment_desc', '{{downloaded}} attachment(s) downloaded. {{noAttachment}} item(s) have no downloadable attachment and were added as metadata — the assistant can look them up with the Zotero tools.', { downloaded, noAttachment }),
+                    confirmText: t('common.got_it', 'Got it'),
+                });
+            }
+        } catch (error) {
+            console.error('Failed to add Zotero items to chat:', error);
+            showAlert({
+                title: t('common.add_to_chat_failed', 'Add to Chat Failed'),
+                description: t('common.add_to_chat_failed_desc', 'Failed to prepare the selected references. Please try again.'),
+                confirmText: t('common.got_it', 'Got it'),
+            });
+        } finally {
+            setAddingZotero(false);
+            setZoteroProgress('');
+        }
     };
 
     const toggleFileSelection = (path: string) => {
@@ -733,9 +902,17 @@ export default function FileListViewer(props: IFileListViewerProps) {
 
                     </div>
                     ) : activeTab === 'wiki' ? (
-                        <WikiTab onPreviewFile={onPreviewFile} />
+                        <WikiTab
+                            onPreviewFile={onPreviewFile}
+                            selectedPages={selectedWikiPages}
+                            onToggleSelectPage={toggleWikiPageSelection}
+                        />
                     ) : (
-                        <ZoteroTab onPreviewFile={onPreviewFile} />
+                        <ZoteroTab
+                            onPreviewFile={onPreviewFile}
+                            selectedItems={new Set(selectedZoteroItems.keys())}
+                            onToggleSelectItem={toggleZoteroItemSelection}
+                        />
                     )}
 
                     {/* Footer: Add to chat (files tab only) */}
@@ -771,6 +948,63 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                     title={t('common.delete_selected', 'Delete') + ` (${selectedFiles.size})`}
                                 >
                                     <Trash2 className="h-4 w-4" />
+                                </Button>
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === 'wiki' && selectedWikiPages.size > 0 && (
+                        <div className="flex-shrink-0 py-2 px-3 border-t dark:border-slate-800 space-y-1.5 dark:bg-black">
+                            <div className="text-xs text-gray-500 dark:text-slate-400 font-medium">
+                                {t('common.selected_count_pages', 'Selected {{count}} pages', { count: selectedWikiPages.size })}
+                            </div>
+                            <div className="flex gap-2">
+                                <Button
+                                    variant="default"
+                                    size="sm"
+                                    className="flex-1 h-8"
+                                    onClick={handleAddWikiToChat}
+                                >
+                                    {t('common.add_to_chat', 'Add to chat')}
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="flex-1 h-8"
+                                    onClick={() => setSelectedWikiPages(new Set())}
+                                >
+                                    {t('common.cancel', 'Cancel')}
+                                </Button>
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === 'zotero' && selectedZoteroItems.size > 0 && (
+                        <div className="flex-shrink-0 py-2 px-3 border-t dark:border-slate-800 space-y-1.5 dark:bg-black">
+                            <div className="text-xs text-gray-500 dark:text-slate-400 font-medium">
+                                {addingZotero
+                                    ? zoteroProgress
+                                    : t('common.selected_count_references', 'Selected {{count}} references', { count: selectedZoteroItems.size })}
+                            </div>
+                            <div className="flex gap-2">
+                                <Button
+                                    variant="default"
+                                    size="sm"
+                                    className="flex-1 h-8"
+                                    onClick={handleAddZoteroToChat}
+                                    disabled={addingZotero}
+                                >
+                                    {addingZotero && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
+                                    {t('common.add_to_chat', 'Add to chat')}
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="flex-1 h-8"
+                                    onClick={() => setSelectedZoteroItems(new Map())}
+                                    disabled={addingZotero}
+                                >
+                                    {t('common.cancel', 'Cancel')}
                                 </Button>
                             </div>
                         </div>

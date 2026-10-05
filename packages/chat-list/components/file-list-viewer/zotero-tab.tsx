@@ -23,6 +23,7 @@ import {
     XCircle,
     RefreshCw,
     Link2,
+    Check,
 } from 'lucide-react';
 import { Button } from 'chat-list/components/ui/button';
 import { Input } from 'chat-list/components/ui/input';
@@ -58,10 +59,14 @@ const PAGE_SIZE = 25;
 
 interface IZoteroTabProps {
     onPreviewFile?: (path: string) => void;
+    /** 已勾选的条目 key 集合，用于"添加到聊天" */
+    selectedItems?: Set<string>;
+    /** 勾选/取消勾选某个条目 */
+    onToggleSelectItem?: (item: ZoteroItem) => void;
 }
 
 export default function ZoteroTab(props: IZoteroTabProps) {
-    const { onPreviewFile } = props;
+    const { onPreviewFile, selectedItems, onToggleSelectItem } = props;
     const { currentProject } = useChatState();
     const { t } = useTranslation(['zotero', 'base']);
     const { showAlert } = useAlert();
@@ -504,6 +509,25 @@ export default function ZoteroTab(props: IZoteroTabProps) {
                                 onClick={() => handleItemPreview(item)}
                                 className="w-full text-left px-3 py-2 border-b dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-900 flex items-start gap-2 cursor-pointer"
                             >
+                                {/* checkbox: add item to chat context */}
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        onToggleSelectItem?.(item);
+                                    }}
+                                    className={cn(
+                                        "h-3 w-3 rounded border flex items-center justify-center flex-shrink-0 mt-1 transition-colors cursor-pointer",
+                                        selectedItems?.has(item.key)
+                                            ? "bg-primary border-primary"
+                                            : "border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900"
+                                    )}
+                                    title={t('select_item', 'Select for chat')}
+                                >
+                                    {selectedItems?.has(item.key) && (
+                                        <Check className="h-2 w-2 text-white stroke-[3]" />
+                                    )}
+                                </button>
                                 {busyPreview ? (
                                     <Loader2 className="h-4 w-4 text-gray-400 shrink-0 mt-0.5 animate-spin" />
                                 ) : (

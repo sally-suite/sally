@@ -68,7 +68,7 @@ export default function SkillsPanelSidebar(props: ISkillsPanelSidebarProps) {
             }
             const content = btoa(binary);
             await APIFunction.sallyFileUpload({
-                filePath: `/skills/${fileName}`,
+                filePath: `skills/${fileName}`,
                 content,
                 extract: true,
             });

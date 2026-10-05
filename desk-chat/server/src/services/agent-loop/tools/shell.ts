@@ -45,7 +45,7 @@ Use this for file system operations (create/modify/delete files and directories)
         },
         cwd: {
           type: 'string',
-          description: 'Optional. Working directory for the command (absolute path under the workspace or project directory, or relative to the default working directory).',
+          description: 'Optional. Working directory for the command. A relative path is resolved against the default working directory; an absolute path (starting with "/" or a drive letter) is used as-is.',
         },
         timeout: {
           type: 'number',

@@ -75,6 +75,51 @@ function trimUrl(url: string): string {
     return (url || '').replace(/\/+$/, '');
 }
 
+/**
+ * 文本类附件（HTML 快照等）编码归一化：统一转成 UTF-8。
+ *
+ * Zotero 的网页快照常来自 GBK/GB2312/Big5 等编码的页面，文件本身不是 UTF-8；
+ * 而下游（VSCode、内置 HTML 预览的 iframe srcdoc）都按 UTF-8 解码，
+ * 且 srcdoc 场景下文件内的 <meta charset=gbk> 声明已失效，导致中文乱码。
+ * 这里根据 Content-Type / HTML meta 嗅探真实编码，转码为 UTF-8 后再落盘。
+ */
+function normalizeTextToUtf8(data: Buffer, contentType?: unknown): Buffer {
+    if (!data || data.length === 0) return data;
+    const headLatin1 = data.subarray(0, 4096).toString('latin1');
+    // 内容疑似文本（HTML/XML/JSON 等）才做转码
+    const contentTypeStr = contentType == null ? '' : String(contentType);
+    const looksText =
+        /text\/|application\/(xhtml|xml|json|javascript|rss)/i.test(contentTypeStr) ||
+        /^\s*(<\?xml|<!doctype\s+html|<html[\s>])/i.test(headLatin1);
+    if (!looksText) return data;
+
+    // 1) 优先取 Content-Type 中的 charset，其次嗅探 HTML meta 声明
+    let charset = /charset\s*=\s*["']?([\w-]+)/i.exec(contentTypeStr)?.[1]?.toLowerCase() || '';
+    if (!charset) {
+        charset = /<meta[^>]+charset\s*=\s*["']?\s*([\w-]+)/i.exec(headLatin1)?.[1]?.toLowerCase() || '';
+    }
+    // BOM / UTF-8 声明无需处理
+    if (
+        (data[0] === 0xef && data[1] === 0xbb && data[2] === 0xbf) ||
+        !charset ||
+        /^(utf-?8|us-ascii|ascii)$/.test(charset)
+    ) {
+        return data;
+    }
+    try {
+        const text = new TextDecoder(charset).decode(data);
+        // 转码后同步把文档内的编码声明改写为 utf-8，避免下游误判
+        const normalized = text.replace(
+            /(<meta[^>]+charset\s*=\s*["']?)([\w-]+)/i,
+            '$1utf-8',
+        );
+        return Buffer.from(normalized, 'utf8');
+    } catch {
+        // 不支持的编码（缺少 ICU 等），保留原始字节
+        return data;
+    }
+}
+
 /** 构造请求头 */
 function buildHeaders(config: ZoteroConfigRow): Record<string, string> {
     const headers: Record<string, string> = {
@@ -421,7 +466,7 @@ export async function zoteroRoutes(fastify: FastifyInstance) {
             }
 
             if (firstResp.status >= 200 && firstResp.status < 300) {
-                fileData = Buffer.from(firstResp.data);
+                fileData = normalizeTextToUtf8(Buffer.from(firstResp.data), firstResp.headers?.['content-type']);
             } else {
                 const location = firstResp.headers?.location;
                 if (!location) {
@@ -433,7 +478,8 @@ export async function zoteroRoutes(fastify: FastifyInstance) {
                     if (/^\/[A-Za-z]:/.test(filePath)) {
                         filePath = filePath.slice(1); // Windows: file:///C:/... → C:/...
                     }
-                    fileData = await fs.readFile(filePath);
+                    // file:// 读取没有响应头，仅按内容嗅探（仅文本会被转码）
+                    fileData = normalizeTextToUtf8(await fs.readFile(filePath));
                 } else {
                     // 远端模式：跟随 http(s) 重定向（S3 等）
                     const dlResp = await axios.get(location, {
@@ -441,7 +487,7 @@ export async function zoteroRoutes(fastify: FastifyInstance) {
                         timeout: 120000,
                         maxRedirects: 5,
                     });
-                    fileData = Buffer.from(dlResp.data);
+                    fileData = normalizeTextToUtf8(Buffer.from(dlResp.data), dlResp.headers?.['content-type']);
                 }
             }
 

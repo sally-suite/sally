@@ -185,9 +185,9 @@ module.exports = {
   resolve: {
     mainFields: ['main', 'module'],
     extensions: [
+      ...MockArray,
       '.desk.tsx',
       '.desk.ts',
-      ...MockArray,
       ...ExtArray,
       '.tsx',
       '.ts',

@@ -169,7 +169,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     const setting = () => {
         // window.location.href = "/admin/models";
         // onOpen?.(false);
-        navigate('/admin');
+        window.location.href = "/admin";
     };
 
     return (
@@ -185,7 +185,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                         <div style={{ WebkitAppRegion: 'no-drag' as any }} onClick={onToggleCollapse} className="group w-auto border-none px-1 py-3 cursor-pointer hover:text-primary transition-colors">
                             <PanelLeftClose size={18} className='text-gray-800 dark:text-slate-400' />
                         </div>
-                        <div style={{ WebkitAppRegion: 'no-drag' as any }}>
+                        {/* <div style={{ WebkitAppRegion: 'no-drag' as any }}>
                             <Tooltip tip={t('common.theme', 'Theme')}>
                                 <ModeToggle />
                             </Tooltip>
@@ -194,7 +194,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                             <Tooltip tip={t('common.change_language', 'Change Language')}>
                                 <LanguageSwitch className='mx-0 hover:scale-110 hover:rotate-90 transition-all text-gray-800 dark:text-slate-400' />
                             </Tooltip>
-                        </div>
+                        </div> */}
                         <button
                             style={{ WebkitAppRegion: 'no-drag' as any }}
                             className="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 sm:hidden transition-colors dark:hover:bg-slate-800 dark:text-slate-400"

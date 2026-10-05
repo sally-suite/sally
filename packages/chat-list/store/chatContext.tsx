@@ -295,7 +295,46 @@ const ChatProvider = ({
     setLoading(false);
   };
 
+  /** 终止当前会话的流式输出与任务执行：不清空消息和 memory，用户可继续发消息 */
+  const stopChat = useCallback(() => {
+    try {
+      // 停止所有插件的运行（流式 abort + 前端 agent 循环 + server 端 run）
+      plugins.forEach((plg) => {
+        plg.stop?.();
+      });
+      plugin?.stop?.();
+    } catch (e) {
+      console.log(e);
+    }
+    setTyping(false);
+    setStatus('done');
+  }, [plugin, plugins]);
+
+  /**
+   * 切换 agent：先终止旧 agent 正在运行的流式输出/任务（避免消息串台、
+   * typing/status 竞态、LLM 请求 agent 字段串掉），再清空消息列表与树。
+   * 每个 agent 拥有独立的 memory 和 conversationId，会话彼此隔离。
+   * 通过 context.setPlugin 暴露给所有 UI 调用点，替代直接的 setPlugin。
+   */
+  const switchPlugin = useCallback((plg: IChatPlugin) => {
+    const prev = pluginRef.current;
+    if (prev && prev !== plg) {
+      // 1. 先终止旧 agent 的运行（必须在切 plugin 之前，
+      //    保证 cancel/abort 拿到正确的会话标识）
+      stopChat();
+      // 2. 每 agent 独立会话：清空消息列表，重建该 agent 的树
+      resetList([]);
+      clearTree(plg?.conversationId || uuid());
+      setViewMode('linear');
+    }
+    setPlugin(plg);
+  }, [stopChat, resetList, clearTree]);
+
   const newChat = () => {
+    // 1. 先终止所有运行（必须在改 conversationId 之前，
+    //    否则 sally-chat 的 cancelServerAgentLoop 会拿到新的 session id，取消不到旧 run）
+    stopChat();
+    // 2. 清空并开启新会话
     resetList([]);
     imageStore.clear();
     const newId = uuid();
@@ -304,9 +343,14 @@ const ChatProvider = ({
       plugins.forEach((plg) => {
         plg.memory = [];
         plg.conversationId = newId;
-        plugin.stop();
+        // 重置停止标志，新会话可正常运行
+        (plg as any).stopped = false;
+        // sally-chat 特有：防止 cancel 悬挂时新会话收到 "still running" 死锁
+        (plg as any).serverRunInFlight = false;
+        (plg as any).serverRunCancelled = false;
       });
-      plugin.stop();
+      plugin.memory = [];
+      plugin.conversationId = newId;
       setTasks([]);
       setLocalStore('siege-tasks', null);
       setViewMode('linear');
@@ -318,24 +362,14 @@ const ChatProvider = ({
   };
   const quickReply = useCallback((item: any) => {
     if (item.action === 'abort') {
-      // if (typing) {
-      setMute(!mute);
-      setTyping(false);
-      appendMsg({
-        role: 'user',
-        content: mute ? 'Okay, you guys keep talking.' : 'Okay, you guys, stop talking!',
-        type: 'text',
-        position: 'right'
-      });
-      // }
-
-      // abort();
+      // 终止当前会话的流式输出与任务执行（保留消息，可继续发消息）
+      stopChat();
       return;
     }
     if (plugin) {
       plugin.onQuickReply(item);
     }
-  }, [plugin, typing, setTyping, mute]);
+  }, [plugin, stopChat]);
 
 
   const showProgress = () => {
@@ -866,7 +900,8 @@ const ChatProvider = ({
     typing,
     placeholder,
     setPlaceholder,
-    setPlugin,
+    // 切换 agent 时先终止旧 agent 运行并隔离会话（防止消息串台/状态竞态）
+    setPlugin: switchPlugin,
     setPlugins,
     appendMsg: appendMsgWithTree,
     resetList,
@@ -911,6 +946,7 @@ const ChatProvider = ({
     setColAgent,
     setColAgents,
     newChat,
+    stopChat,
     status,
     setStatus,
     showMessage,

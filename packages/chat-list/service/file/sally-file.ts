@@ -6,17 +6,19 @@ import api from '@api/index';
  * This does NOT use projectId — it operates directly on the user's home directory.
  *
  * @param scope - Optional subdirectory scope (e.g. 'skills', 'memories').
- *                When set, all paths are automatically prefixed with '/{scope}'.
- *                The root '/' path will list contents of ~/.Sally/{scope}/.
+ *                When set, all paths are automatically prefixed with '{scope}'
+ *                (no leading "/"). The root '/' path lists contents of ~/.Sally/{scope}/.
+ *                Returned paths look like "skills/subdir/file.md" — workspace-relative,
+ *                resolvable by the agent-loop file tools as-is.
  */
 export class SallyFileService implements IFileService {
     private scope: string;
 
     constructor(scope?: string) {
-        this.scope = scope ? (scope.startsWith('/') ? scope : `/${scope}`) : '';
+        this.scope = scope ? scope.replace(/^\/+|\/+$/g, '') : '';
     }
 
-    /** Wrap a user-facing path to include the scope prefix. */
+    /** Wrap a user-facing path to include the scope prefix (no leading "/"). */
     private scopedPath(path: string): string {
         if (!this.scope) return path;
         // If it's an absolute filesystem path returned by the server, don't modify.
@@ -24,18 +26,16 @@ export class SallyFileService implements IFileService {
         // and any absolute path that already contains the scope segment (e.g. servers
         // rooted at a data dir other than ~/.Sally).
         if (path.includes('/.Sally/') || path.includes('\\.Sally\\')) return path;
-        const scopeSegment = this.scope.replace(/^\//, '');
-        if (scopeSegment && path.includes(`/${scopeSegment}/`)) return path;
         // Windows absolute path (e.g. C:\Users\...), return as-is.
         if (/^[A-Za-z]:[\\/]/.test(path)) return path;
+        // Root listing: '' or '/' → the scope directory itself ("skills").
+        const clean = path === '/' ? '' : path.replace(/^\/+/, '');
+        if (!clean) return this.scope;
         // If the path already starts with the scope, don't double-prefix.
-        // The server returns paths relative to ~/.Sally, e.g. "/skills/subdir/file.md".
+        // The server returns paths relative to ~/.Sally (e.g. "skills/subdir/file.md").
         // FileTreeView will pass those paths back to us when loading children.
-        if (path.startsWith(this.scope)) return path;
-        // If path is '/', return '/{scope}'
-        // If path is '/file.md', return '/{scope}/file.md'
-        const cleanPath = path === '/' ? '' : path;
-        return `${this.scope}${cleanPath}`;
+        if (clean === this.scope || clean.startsWith(`${this.scope}/`)) return clean;
+        return `${this.scope}/${clean}`;
     }
 
     async exists(path: string): Promise<boolean> {

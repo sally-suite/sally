@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle2, Loader2, RefreshCw, ShieldCheck, XCircle } from 'lucide-react';
+import { CheckCircle2, Loader2, RefreshCw, ShieldCheck, Unplug, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { request } from '@/api/client';
@@ -116,7 +116,8 @@ export default function AddInOffice() {
                 {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />}
                 {t('office.installBtn')}
               </Button>
-              <Button variant="outline" onClick={runUninstall} disabled={busy}>
+              <Button onClick={runUninstall} disabled={busy} variant="outline" className="border-red-300 text-red-600 hover:bg-red-50 hover:text-red-700">
+                <Unplug className="mr-2 h-4 w-4" />
                 {t('office.uninstallBtn')}
               </Button>
             </div>

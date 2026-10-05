@@ -256,6 +256,62 @@ function getWpsInstallCfgsDir(): string | null {
 }
 
 // ─────────────────────────────────────────────
+// WPS manifest uninstall (WPS 2020+)
+// ─────────────────────────────────────────────
+
+/**
+ * Remove our plugins (WPS_ADDONS names) from publish.xml, keeping all other
+ * (user-installed) plugins untouched.
+ *
+ * - If the file does not exist, it is treated as already uninstalled.
+ * - Only <jspluginonline> tags whose `name` attribute matches one of our
+ *   plugin names are removed; everything else is preserved verbatim.
+ */
+function removeWpsPluginsFromPublishXml(existingPath: string): { removed: number } {
+  const ourNames = new Set(WPS_ADDONS.map((a) => a.name));
+
+  if (!existsSync(existingPath)) {
+    return { removed: 0 };
+  }
+
+  const raw = readFileSync(existingPath, 'utf-8');
+
+  // Iterate over each <jspluginonline .../> tag and drop ours.
+  const re = /<jspluginonline[^>]*\/?>/gi;
+  let removed = 0;
+  const result = raw.replace(re, (tag) => {
+    const nameMatch = /\bname="([^"]*)"/i.exec(tag);
+    if (nameMatch && ourNames.has(nameMatch[1])) {
+      removed++;
+      return '';
+    }
+    return tag;
+  });
+
+  if (removed > 0) {
+    writeFileSync(existingPath, result, 'utf-8');
+  }
+
+  return { removed };
+}
+
+/**
+ * Uninstall our WPS plugins on macOS.
+ */
+function uninstallWpsManifestMacOS(): string {
+  const dir = getWpsAddonsDirMacOS();
+  return path.join(dir, 'publish.xml');
+}
+
+/**
+ * Uninstall our WPS plugins on Windows.
+ */
+function uninstallWpsManifestWindows(): string {
+  const dir = getWpsAddonsDirWindows();
+  return path.join(dir, 'publish.xml');
+}
+
+// ─────────────────────────────────────────────
 // WPS manifest install (WPS 2020+)
 // ─────────────────────────────────────────────
 
@@ -335,6 +391,52 @@ export async function wpsAddinRoutes(fastify: FastifyInstance) {
       },
       message: '',
     });
+  });
+
+  // POST /api/wps-addin/uninstall — remove our plugins from publish.xml,
+  // keeping user-installed plugins intact.
+  fastify.post('/wps-addin/uninstall', async (request, reply) => {
+    const lang = getLang(request);
+
+    // ── Step 1: Detect platform ──
+    if (process.platform !== 'darwin' && process.platform !== 'win32') {
+      return reply.code(200).send({
+        code: 0,
+        data: {
+          result: 'script_required',
+          message: t('wps_platform_unsupported', lang),
+        },
+        message: '',
+      });
+    }
+
+    // ── Step 2: Remove our plugins from publish.xml ──
+    try {
+      const destPath =
+        process.platform === 'darwin'
+          ? uninstallWpsManifestMacOS()
+          : uninstallWpsManifestWindows();
+
+      const { removed } = removeWpsPluginsFromPublishXml(destPath);
+
+      return reply.code(200).send({
+        code: 0,
+        data: {
+          result: 'success',
+          platform: process.platform,
+          publishXmlPath: destPath,
+          removed,
+          message: t('wps_uninstall_success', lang),
+        },
+        message: '',
+      });
+    } catch (err: any) {
+      return reply.code(500).send({
+        code: -1,
+        data: null,
+        message: t('wps_uninstall_failed', lang, { error: err.message }),
+      });
+    }
   });
 
   // GET /api/wps-addin/status — check if WPS is installed

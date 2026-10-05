@@ -26,7 +26,7 @@ Workflow: file_read first to get the verbatim text, then edit. Prefer this over 
       properties: {
         path: {
           type: 'string',
-          description: 'File path relative to the project directory (or workspace root when no project is set), e.g. /src/main.py.',
+          description: 'File path. Relative without a leading "/" (e.g. "src/main.py"): resolved against the project directory first, then the workspace root (~/.Sally). A path starting with "/" is a real absolute filesystem path, used as-is.',
         },
         old_text: {
           type: 'string',

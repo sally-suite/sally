@@ -22,8 +22,8 @@ export const SALLY_ROOT = path.join(os.homedir(), '.Sally');
 
 /**
  * Per-run project directory (resolved server-side from projectId + user
- * email by routes/agent-loop). Absolute paths under it are allowed in
- * addition to SALLY_ROOT; relative paths still resolve against SALLY_ROOT.
+ * email by routes/agent-loop). Relative paths prefer it; absolute paths
+ * are used as-is per the general filesystem convention.
  */
 let projectRoot: string | null = null;
 
@@ -63,22 +63,20 @@ function isWithinRoot(resolved: string, root: string): boolean {
 }
 
 /**
- * Validate that the resolved path is within the Sally workspace root or the
- * current project root. Prevents path traversal attacks (ported from
- * routes/sally-file.ts).
+ * Validate and resolve a request path.
+ *
+ * Path semantics (general filesystem convention):
+ * - Absolute paths (starting with "/" or a drive letter) are real filesystem
+ *   paths and are used as-is.
+ * - Relative paths (no leading "/") are resolved against the run's project
+ *   directory when one is set, falling back to the Sally workspace root
+ *   (~/.Sally) when the path does not exist in the project.
  */
 export function validatePathSafe(requestPath: string): string {
   if (path.isAbsolute(requestPath)) {
-    const resolved = path.resolve(requestPath);
-    if (isWithinRoot(resolved, SALLY_ROOT)) {
-      return resolved;
-    }
-    if (projectRoot && isWithinRoot(resolved, projectRoot)) {
-      return resolved;
-    }
-    throw new Error(`Path "${requestPath}" is outside the allowed roots (workspace and project directory)`);
+    return path.resolve(requestPath);
   }
-  const sanitized = String(requestPath || '').replace(/^\//, '');
+  const sanitized = String(requestPath || '');
   // Relative paths prefer the project directory when one is set for the run,
   // falling back to the workspace root only when the path does not exist in
   // the project. This makes ".", "src", "README.md" etc. resolve against the
@@ -92,9 +90,6 @@ export function validatePathSafe(requestPath: string): string {
     }
   }
   const workspacePath = path.resolve(SALLY_ROOT, sanitized);
-  if (!isWithinRoot(workspacePath, SALLY_ROOT)) {
-    throw new Error('Path traversal detected');
-  }
   return workspacePath;
 }
 

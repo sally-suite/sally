@@ -7,7 +7,7 @@
 
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, ChevronDown, FileText, Box, Lightbulb, Layers, Network } from 'lucide-react';
+import { ChevronRight, ChevronDown, FileText, Box, Lightbulb, Layers, Network, Check } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { WikiListData, WikiPageEntry } from 'chat-list/service/wiki';
 
@@ -17,6 +17,10 @@ interface IWikiIndexViewProps {
     currentPage?: string;
     /** 打开知识图谱（走 onPreviewFile 虚拟预览链路，在右侧预览面板展示） */
     onOpenGraph?: () => void;
+    /** 已勾选的页面路径（相对 wiki/ 目录，如 'entities/xxx.md'） */
+    selectedPages?: Set<string>;
+    /** 勾选/取消勾选某个页面（不触发预览） */
+    onToggleSelectPage?: (pagePath: string) => void;
 }
 
 interface SectionConfig {
@@ -27,7 +31,7 @@ interface SectionConfig {
 }
 
 export default function WikiIndexView(props: IWikiIndexViewProps) {
-    const { data, onSelectPage, currentPage, onOpenGraph } = props;
+    const { data, onSelectPage, currentPage, onOpenGraph, selectedPages, onToggleSelectPage } = props;
     const { t } = useTranslation('wiki');
     const [expandedSections, setExpandedSections] = useState<Set<string>>(
         new Set(['entities', 'concepts', 'synthesis']),
@@ -121,19 +125,42 @@ export default function WikiIndexView(props: IWikiIndexViewProps) {
                                     </div>
                                 ) : (
                                     section.items.map((item) => (
-                                        <button
+                                        <div
                                             key={item.path}
-                                            onClick={() => onSelectPage(item.path)}
                                             className={cn(
-                                                'flex items-center gap-1.5 px-3 py-1 w-full text-left text-xs transition-colors',
+                                                'flex items-center gap-1.5 pl-1 pr-3 py-1 text-xs transition-colors rounded',
                                                 currentPage === item.path
                                                     ? 'bg-primary/10 text-primary font-medium'
                                                     : 'text-gray-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800',
                                             )}
                                         >
-                                            <FileText className="h-3 w-3 shrink-0 opacity-60" />
-                                            <span className="truncate">{item.title}</span>
-                                        </button>
+                                            {/* checkbox: add page to chat context */}
+                                            <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    onToggleSelectPage?.(item.path);
+                                                }}
+                                                className={cn(
+                                                    "h-3 w-3 rounded border flex items-center justify-center flex-shrink-0 transition-colors cursor-pointer",
+                                                    selectedPages?.has(item.path)
+                                                        ? "bg-primary border-primary"
+                                                        : "border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900"
+                                                )}
+                                                title={t('index_select_page', 'Select for chat')}
+                                            >
+                                                {selectedPages?.has(item.path) && (
+                                                    <Check className="h-2 w-2 text-white stroke-[3]" />
+                                                )}
+                                            </button>
+                                            <button
+                                                onClick={() => onSelectPage(item.path)}
+                                                className="flex items-center gap-1.5 py-0.5 flex-1 min-w-0 text-left"
+                                            >
+                                                <FileText className="h-3 w-3 shrink-0 opacity-60" />
+                                                <span className="truncate">{item.title}</span>
+                                            </button>
+                                        </div>
                                     ))
                                 )}
                             </div>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle2, Loader2, Plug, XCircle } from 'lucide-react';
+import { CheckCircle2, Loader2, Plug, Unplug, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { request } from '@/api/client';
@@ -52,6 +52,19 @@ export default function AddInWps() {
     } finally { setBusy(false); }
   };
 
+  const runUninstall = async () => {
+    setBusy(true); setMessage(''); setError('');
+    try {
+      const res: any = await request('/api/wps-addin/uninstall', {
+        method: 'POST',
+        body: {},
+      });
+      setMessage(res?.data?.message || res?.message || t('wps.uninstallDone'));
+    } catch (e: any) {
+      setError(e?.message || t('wps.uninstallFailed'));
+    } finally { setBusy(false); }
+  };
+
   const base = `http://localhost:${httpPort}`;
 
   return (
@@ -81,10 +94,16 @@ export default function AddInWps() {
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground">{t('wps.autoDesc')}</p>
-            <Button onClick={runInstall} disabled={busy} className="bg-blue-600 hover:bg-blue-700 text-white">
-              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plug className="mr-2 h-4 w-4" />}
-              {t('wps.installBtn')}
-            </Button>
+            <div className="flex items-center gap-3">
+              <Button onClick={runInstall} disabled={busy} className="bg-blue-600 hover:bg-blue-700 text-white">
+                {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plug className="mr-2 h-4 w-4" />}
+                {t('wps.installBtn')}
+              </Button>
+              <Button onClick={runUninstall} disabled={busy} variant="outline" className="border-red-300 text-red-600 hover:bg-red-50 hover:text-red-700">
+                <Unplug className="mr-2 h-4 w-4" />
+                {t('wps.uninstallBtn')}
+              </Button>
+            </div>
             {message && <p className="text-sm text-green-600">{message}</p>}
             {error && <p className="text-sm text-red-600">{error}</p>}
           </CardContent>

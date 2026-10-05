@@ -1,6 +1,6 @@
 import { ChatPluginBase, DataContextItem, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
-import instruction from './prompt/instruction.md';
+import instruction from './prompt/instruction.desk.md';
 import sallyPng from 'chat-list/assets/img/sally.png';
 import { dataRangeAnalyzeMixin } from 'chat-list/plugins/_mixins/sheet';
 // import CardTools from 'chat-list/components/card-tools';
@@ -129,6 +129,8 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       try {
         this.serverRunInFlight = true;
         this.serverRunCancelled = false;
+        // 复位基类停止标志（上一轮 stop 设置的），本次运行视为新运行
+        this.stopped = false;
         await this.runServerAgentLoop(message);
         return;
       } catch (error) {
@@ -176,12 +178,22 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     if (this.abort) {
       this.abort();
     }
+    // 任务级中止（与 ChatPluginBase.stop 保持一致）
+    this.stopped = true;
+    try {
+      this.abortController?.abort();
+    } catch (e) {
+      // ignore
+    }
     if (this._typingTimer) {
       clearTimeout(this._typingTimer);
       this._typingTimer = null;
     }
     if (this.context?.setTyping) {
       this.context.setTyping(false);
+    }
+    if (this.context?.setStatus) {
+      this.context.setStatus('done');
     }
   };
 
@@ -194,6 +206,23 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     const { setTyping, setStatus, appendMsg, updateMsg, chat, showMessage, model: ctxModel, provider: ctxProvider } = this.context;
     setTyping(true);
     setStatus('typing');
+
+    // ── 防串会话守卫：newChat/会话切换后，旧 run 的残存 SSE 事件
+    //    不得写入新会话的消息列表和 memory ──
+    const convIdAtStart = this.conversationId;
+    const isStaleRun = () => this.serverRunCancelled || this.conversationId !== convIdAtStart;
+    const guardedAppend = (msg: IChatMessage) => {
+      if (isStaleRun()) return;
+      appendMsg(msg);
+    };
+    const guardedUpdate = (id: string, msg: any) => {
+      if (isStaleRun()) return;
+      updateMsg(id, msg);
+    };
+    const guardedShowMessage = (...args: Parameters<typeof showMessage>) => {
+      if (isStaleRun()) return null;
+      return showMessage?.(...args);
+    };
 
     // Resolve model/provider the same way service/message.desk.ts does:
     // context (useModel state) first, local store as fallback.
@@ -228,10 +257,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       const content = textBuffer;
       if (!textId) {
         const msg = this.buildChatMessage(content, 'text');
-        appendMsg(msg);
+        guardedAppend(msg);
         textId = msg._id;
       } else {
-        updateMsg(textId, { ...this.buildChatMessage(content, 'text'), _id: textId } as any);
+        guardedUpdate(textId, { ...this.buildChatMessage(content, 'text'), _id: textId } as any);
       }
     };
 
@@ -258,7 +287,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
      * must not use it.
      */
     const notice = (text: string) => {
-      appendMsg(this.buildChatMessage(text, 'text'));
+      guardedAppend(this.buildChatMessage(text, 'text'));
     };
 
     // mdflow button: chat-render wires onFlowAction to send the submitted
@@ -288,7 +317,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           // final answer) appends a fresh bubble below the tool cards.
           textId = '';
           textBuffer = '';
-          const handle = showMessage?.(name, 'tool', undefined, {
+          const handle = guardedShowMessage(name, 'tool', undefined, {
             name,
             args,
             summary: summarizeToolArgs(name, args),
@@ -304,7 +333,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           const { card, title, data } = event.payload ?? {};
           const Comp = getServerCard(String(card));
           if (Comp) {
-            appendMsg(this.buildChatMessage(
+            guardedAppend(this.buildChatMessage(
               <Comp data={data} title={title} />,
               'card',
               'assistant',
@@ -315,7 +344,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           } else {
             // Unregistered card: degrade to a plain message so the user still
             // sees something and the model's tool result stays consistent.
-            appendMsg(this.buildChatMessage(
+            guardedAppend(this.buildChatMessage(
               `*[card: ${card}]* ${title || ''}\n\`\`\`json\n${JSON.stringify(data, null, 2).slice(0, 1000)}\n\`\`\``,
               'text',
               'assistant'
@@ -359,14 +388,17 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           // history ends with THIS turn's user input (pushed at line ~240),
           // so record that verbatim — not history[length-2], which is a stale
           // prior record and corrupted the memory across turns.
-          this.push({ role: 'user', content: userContent });
-          if (textBuffer.trim() && textBuffer.trim() !== '(tool-only turn)') {
-            // Attach this turn's tool log so the model sees what tools did
-            // in previous turns (traces are not sent back across runs).
-            const memoryContent = toolLog.length > 0
-              ? `${textBuffer}\n\n[Tool calls this turn]\n${toolLog.join('\n')}`
-              : textBuffer;
-            this.push({ role: 'assistant', content: memoryContent });
+          // 防串会话：newChat 后旧 run 的 loop.done 不得写入新会话的 memory。
+          if (!isStaleRun()) {
+            this.push({ role: 'user', content: userContent });
+            if (textBuffer.trim() && textBuffer.trim() !== '(tool-only turn)') {
+              // Attach this turn's tool log so the model sees what tools did
+              // in previous turns (traces are not sent back across runs).
+              const memoryContent = toolLog.length > 0
+                ? `${textBuffer}\n\n[Tool calls this turn]\n${toolLog.join('\n')}`
+                : textBuffer;
+              this.push({ role: 'assistant', content: memoryContent });
+            }
           }
           break;
         }
@@ -382,7 +414,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         // memory profile/summary, guides. The per-message context is attached
         // to the user turn (below), not duplicated in the system prompt.
         instruction: await this.buildSystemInstruction({
-          fileHint: 'File tools accept absolute paths under the workspace root or the project directory, and relative paths, which resolve against the project directory first and fall back to the workspace root (~/.Sally) when not found in the project. To read or explore project files, use their paths with file_read / file_map — a bare file name or "." resolves to the project directory. To create or edit files, use the file_edit tool; the shell tool runs in the project directory by default — use it for appends, batch operations and CLI commands.',
+          fileHint: 'Path semantics: relative paths (no leading "/") resolve against the project directory first and fall back to the workspace root (~/.Sally) when not found in the project; paths starting with "/" or a drive letter are real absolute filesystem paths, used as-is (expand "~" to the real home directory). To read or explore project files, use file_read / file_map — a bare file name or "." resolves to the project directory. To create or edit files, use the file_edit tool; the shell tool runs in the project directory by default — use it for searches (grep), appends, batch operations and CLI commands.',
         }),
         messages: history,
         tools: ['file_read', 'file_map', 'file_edit', 'shell', 'markdown_to_word', 'pdf_to_image', 'analyze_image', 'mcp:*'],

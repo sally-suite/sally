@@ -145,7 +145,7 @@ export default function Dashboard() {
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-medium text-muted-foreground">{t('dashboard:byModel')}</CardTitle>
                 </CardHeader>
-                <CardContent className="p-0">
+                <CardContent className='pt-2'>
                   {(usage?.byModel ?? []).length === 0 ? (
                     <p className="py-8 text-center text-sm text-muted-foreground">{t('common:noData')}</p>
                   ) : (

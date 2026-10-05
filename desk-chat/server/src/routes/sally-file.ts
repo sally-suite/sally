@@ -32,11 +32,14 @@ function validatePathSafe(requestPath: string): string {
 }
 
 /**
- * Convert an absolute filesystem path to a relative path starting with '/'
- * (e.g., "/Users/xxx/.Sally/skills/a.md" → "/skills/a.md")
+ * Convert an absolute filesystem path to a relative path WITHOUT a leading "/"
+ * (e.g., "/Users/xxx/.Sally/skills/a.md" → "skills/a.md").
+ * Paths returned to the frontend are workspace-relative so they can be passed
+ * back and resolved by the agent-loop file tools (project dir first, then the
+ * ~/.Sally workspace root).
  */
 function toRelativePath(absolutePath: string): string {
-    return '/' + path.relative(SALLY_ROOT, absolutePath);
+    return path.relative(SALLY_ROOT, absolutePath);
 }
 
 async function readDirRecursive(dir: string): Promise<FileEntry[]> {
@@ -87,9 +90,9 @@ export async function sallyFileRoutes(fastify: FastifyInstance) {
             entries = items.map((item) => {
                 const fullPath = path.join(resolvedPath, item.name);
                 const relativePath = toRelativePath(fullPath);
-                // Always return paths relative to SALLY_ROOT (e.g. "/skills/a.md") so the
-                // frontend can pass them back consistently. Absolute filesystem paths
-                // break SallyFileService.scopedPath() scope-prefixing.
+                // Always return paths relative to SALLY_ROOT WITHOUT a leading "/"
+                // (e.g. "skills/a.md") so the frontend can pass them back consistently.
+                // Leading-"/" paths would be treated as absolute filesystem paths.
                 const entry: FileEntry = { name: item.name, path: relativePath, isDirectory: item.isDirectory() };
                 if (!item.isDirectory()) {
                     try {

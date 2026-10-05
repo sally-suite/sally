@@ -40,7 +40,7 @@ async function readDirFlat(dir: string): Promise<FileEntry[]> {
   for (const item of items) {
     const entry: FileEntry = {
       name: item.name,
-      path: '/' + path.relative(basePath, path.join(dir, item.name)),
+      path: path.relative(basePath, path.join(dir, item.name)),
       isDirectory: item.isDirectory(),
     };
     if (!item.isDirectory()) {
@@ -204,7 +204,7 @@ Use the reported line numbers with file_read's "lines" parameter to read specifi
       properties: {
         path: {
           type: 'string',
-          description: 'Optional. File or directory path relative to the project directory (or workspace root when no project is set). Defaults to the project directory.',
+          description: 'Optional. File or directory path. Relative without a leading "/": resolved against the project directory first, then the workspace root (~/.Sally). A path starting with "/" is a real absolute filesystem path. Defaults to the project directory.',
         },
         keywords: {
           type: 'string',

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -37,34 +38,39 @@ export default function AddInOnlyOffice() {
   return (
     <div className="flex flex-col w-full">
       <div className="container mx-auto py-8 max-w-4xl px-4">
-        <h1 className="text-2xl font-bold">{t('onlyoffice.title')}</h1>
+        <h1 className="text-3xl font-bold tracking-tight">{t('onlyoffice.title')}</h1>
+        <p className="text-muted-foreground mt-1">{t('onlyoffice.subtitle')}</p>
 
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-6 mt-4">
-          <h2 className="text-xl font-semibold text-blue-800 mb-2">{'\u{1F4E6}'} {t('onlyoffice.dlSection')}</h2>
-          <p className="text-blue-600 text-sm mb-4">{t('onlyoffice.dlDesc')}</p>
-          <div className="space-y-2 mb-4">
-            <Label htmlFor="server-url">{t('onlyoffice.serverUrl')}</Label>
-            <Input
-              id="server-url"
-              placeholder={`https://localhost:${httpsPort}`}
-              value={serverUrl}
-              onChange={(e) => setServerUrl(e.target.value)}
-              className="max-w-md"
-            />
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Button onClick={() => handleDownload()} disabled={!serverUrl.trim()} className="bg-blue-600 hover:bg-blue-700 text-white">
-              <Download className="mr-2 h-4 w-4" />
-              {t('onlyoffice.dlZip')}
-            </Button>
-            <Button onClick={() => handleDownload('plugin')} disabled={!serverUrl.trim()} className="bg-blue-600 hover:bg-blue-700 text-white">
-              <Download className="mr-2 h-4 w-4" />
-              {t('onlyoffice.dlPlugin')}
-            </Button>
-          </div>
-        </div>
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle className="text-lg">{'\u{1F4E6}'} {t('onlyoffice.dlSection')}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">{t('onlyoffice.dlDesc')}</p>
+            <div className="space-y-2">
+              <Label htmlFor="server-url">{t('onlyoffice.serverUrl')}</Label>
+              <Input
+                id="server-url"
+                placeholder={`https://localhost:${httpsPort}`}
+                value={serverUrl}
+                onChange={(e) => setServerUrl(e.target.value)}
+                className="max-w-md"
+              />
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Button onClick={() => handleDownload('plugin')} disabled={!serverUrl.trim()} className="bg-blue-600 hover:bg-blue-700 text-white">
+                <Download className="mr-2 h-4 w-4" />
+                {t('onlyoffice.dlPlugin')}
+              </Button>
+              <Button onClick={() => handleDownload()} disabled={!serverUrl.trim()} className="bg-blue-600 hover:bg-blue-700 text-white">
+                <Download className="mr-2 h-4 w-4" />
+                {t('onlyoffice.dlZip')}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
 
-        <details>
+        <details className="mt-6">
           <summary className="text-lg font-semibold cursor-pointer text-muted-foreground hover:text-foreground">
             {t('onlyoffice.guideTitle')}
           </summary>

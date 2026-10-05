@@ -160,7 +160,7 @@ const App = (props: IChatListProps) => {
       );
     }
     return contentNode;
-  }, [platform, docType,sendMsg]);
+  }, [platform, docType, sendMsg]);
 
   const onClearMessage = () => {
     newChat();

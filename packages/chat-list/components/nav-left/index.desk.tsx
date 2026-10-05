@@ -12,6 +12,7 @@ import { getSessionsPaginated, getSession, deleteSession, saveSession } from 'ch
 import { Session } from 'chat-list/service/session.enter';
 import imageStore from 'chat-list/utils/image';
 import { useTranslation } from 'react-i18next';
+import useMacElectron from 'chat-list/hook/useMacElectron';
 import InviteEarn from '../invite-earn';
 import LicenseSetting from '../license-setting';
 import LanguageSwitch from '../language-switch';
@@ -45,6 +46,8 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     } = useChatState();
 
     const platform = (window as any).electronAPI?.platform;
+    // macOS Electron 下红绿灯悬浮在左上角，需要为其留出空间
+    const isMacElectron = useMacElectron();
     const navigate = useNavigate();
     const [sessions, setSessions] = useState<Session[]>([]);
     const [loadingSessions, setLoadingSessions] = useState(false);
@@ -169,32 +172,24 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     const setting = () => {
         // window.location.href = "/admin/models";
         // onOpen?.(false);
-        navigate('/admin');
+        // navigate('/admin');
+        window.location.href = "/admin";
     };
 
     return (
         <div className="flex flex-col h-full w-full bg-gray-50 text-gray-900 border-r border-gray-200 dark:bg-black dark:text-slate-100 dark:border-slate-800">
             {/* Top Header & New Session Button */}
-            <div className="px-4 flex-shrink-0 flex flex-col" >
+            <div className="px-3 flex-shrink-0 flex flex-col" >
                 <div className="flex flex-row justify-between items-center" style={{ WebkitAppRegion: 'drag' as any }}>
-                    <div className="flex items-center gap-1">
+                    <div className={cn('flex items-center gap-1', isMacElectron ? 'pl-16' : '')}>
                         <img src={logo} className='h-6 w-6' alt="loading" />
                         <span className="text-sm font-semibold text-gray-800 tracking-wide dark:text-slate-100">Sally</span>
                     </div>
-                    <div className="flex items-center gap-0.5">
-                        <div style={{ WebkitAppRegion: 'no-drag' as any }} onClick={onToggleCollapse} className="group w-auto border-none px-1 py-3 cursor-pointer hover:text-primary transition-colors">
+                    <div className="flex items-center gap-0.5 h-10">
+                        <div style={{ WebkitAppRegion: 'no-drag' as any }} onClick={onToggleCollapse} className="group w-auto border-none px-0 py-3 cursor-pointer hover:text-primary transition-colors hidden sm:flex">
                             <PanelLeftClose size={18} className='text-gray-800 dark:text-slate-400' />
                         </div>
-                        <div style={{ WebkitAppRegion: 'no-drag' as any }}>
-                            <Tooltip tip={t('common.theme', 'Theme')}>
-                                <ModeToggle />
-                            </Tooltip>
-                        </div>
-                        <div style={{ WebkitAppRegion: 'no-drag' as any }}>
-                            <Tooltip tip={t('common.change_language', 'Change Language')}>
-                                <LanguageSwitch className='mx-0 hover:scale-110 hover:rotate-90 transition-all text-gray-800 dark:text-slate-400' />
-                            </Tooltip>
-                        </div>
+
                         <button
                             style={{ WebkitAppRegion: 'no-drag' as any }}
                             className="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 sm:hidden transition-colors dark:hover:bg-slate-800 dark:text-slate-400"
@@ -203,6 +198,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                             <X size={16} />
                         </button>
                     </div>
+
                 </div>
                 <button
                     onClick={handleNewSession}

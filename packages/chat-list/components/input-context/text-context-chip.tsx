@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Folder, FileText, MousePointerSquareDashed, Mail, TextCursorInput } from 'lucide-react';
+import { X, Folder, FileText, MousePointerSquareDashed, Mail, TextCursorInput, BookOpen, Library } from 'lucide-react';
 import { DataContextItem } from 'chat-list/types/plugin';
 import { cn } from 'chat-list/lib/utils';
 import api from '@api/index';
@@ -19,6 +19,11 @@ const ContextIcon = ({ type }: { type: string }) => {
             return <Mail height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
         case 'file':
             return <FileText height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
+        case 'wiki_page':
+            return <BookOpen height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
+        case 'zotero_file':
+        case 'zotero_item':
+            return <Library height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
         default:
             return <Folder height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
     }
@@ -36,7 +41,11 @@ const getItemLabel = (item: DataContextItem): string => {
             case 'sheet_range':
                 return item.data.activeRange || item.data.current || JSON.stringify(item.data);
             case 'file':
+            case 'wiki_page':
+            case 'zotero_file':
                 return item.data.name || item.data.path || JSON.stringify(item.data);
+            case 'zotero_item':
+                return item.data.title || JSON.stringify(item.data);
             case 'selected_text':
             case 'email':
                 return (item.data as string || '').slice(0, 50) + ((item.data as string || '').length > 50 ? '...' : '');

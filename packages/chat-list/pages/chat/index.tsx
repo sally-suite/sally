@@ -11,6 +11,10 @@ import type { PreviewFile } from 'chat-list/components/file-preview/types';
 import { getProjectFileService } from 'chat-list/service/file';
 import { SallyFileService } from 'chat-list/service/file/sally-file';
 import useChatState from 'chat-list/hook/useChatState';
+import Tooltip from 'chat-list/components/tooltip';
+import { ModeToggle } from 'chat-list/components/mode-toggle';
+import LanguageSwitch from 'chat-list/components/language-switch';
+import { useTranslation } from 'react-i18next';
 
 /** Office 二进制格式 → MIME 类型（pptx/xlsx/doc 等不能按文本读取，必须 readBlob） */
 const OFFICE_MIME_MAP: Record<string, string> = {
@@ -46,6 +50,7 @@ const readOfficePreviewFile = async (
 
 const App = () => {
     const { mergeDataContextItems, removeDataContextItemByType } = useChatState();
+     const { t } = useTranslation(['base']);
     const [open, setOpen] = useState(false);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
         if (typeof window !== 'undefined') {
@@ -673,12 +678,25 @@ const App = () => {
                 )}
                 <div className='w-full fixed left-0 top-0 right-0 sm:hidden bg-white dark:bg-black border-b dark:border-slate-800 p-3 z-10 flex items-center gap-2'>
                     <Menu onClick={() => setOpen(!open)} className="cursor-pointer text-gray-600 dark:text-slate-400" />
-                    <span className="font-semibold text-sm dark:text-slate-100">Sally Chat</span>
+                    <span className="font-semibold text-sm dark:text-slate-100">Sally</span>
                 </div>
                 <ChatRender className={cn(
                     'h-full flex-1 pt-8 overflow-hidden'
                 )} />
                 <PreviewRender />
+            </div>
+
+            <div className=" fixed top-0 right-0 hidden sm:flex items-center gap-1 px-4">
+                <div style={{ WebkitAppRegion: 'no-drag' as any }}>
+                    <Tooltip tip={t('common.theme', 'Theme')}>
+                        <ModeToggle />
+                    </Tooltip>
+                </div>
+                <div style={{ WebkitAppRegion: 'no-drag' as any }}>
+                    <Tooltip tip={t('common.change_language', 'Change Language')}>
+                        <LanguageSwitch className='mx-0 hover:scale-110 hover:rotate-90 transition-all text-gray-800 dark:text-slate-400' />
+                    </Tooltip>
+                </div>
             </div>
         </div>
     );

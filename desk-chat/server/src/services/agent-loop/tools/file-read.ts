@@ -47,14 +47,14 @@ function sliceTail(text: string, n: number): string {
 registerTool({
   definition: {
     name: 'file_read',
-    description: `Read the content of a file by its path (relative to the project directory, or workspace root when no project is set, e.g. "/src/hello.py"). Supports text files, Excel (returns markdown table), Word docs and PDFs (parsed to text).
+    description: `Read the content of a file by its path. Relative paths (no leading "/") resolve against the project directory first, falling back to the workspace root (~/.Sally) when not found. Absolute paths (starting with "/" or a drive letter) are real filesystem paths, used as-is. Supports text files, Excel (returns markdown table), Word docs and PDFs (parsed to text).
 Use optional parameters to read specific sections: lines (first N lines, e.g. "50", or a range, e.g. "10-30"), tail (last N lines). Combine with file_map to locate sections of long documents.`,
     parameters: {
       type: 'object',
       properties: {
         path: {
           type: 'string',
-          description: 'The file path (relative to the project directory, or workspace root when no project is set, e.g. /src/hello.py).',
+          description: 'The file path. Relative without a leading "/" (e.g. "src/hello.py"): resolved against the project directory first, then the workspace root (~/.Sally). A path starting with "/" (e.g. "/Users/you/notes/a.md") is a real absolute filesystem path, used as-is.',
         },
         lines: {
           type: 'string',

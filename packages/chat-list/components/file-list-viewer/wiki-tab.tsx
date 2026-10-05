@@ -37,10 +37,14 @@ type ViewState = 'loading' | 'guide' | 'index' | 'page' | 'lint';
 interface IWikiTabProps {
     onPreviewFile?: (path: string) => void;
     onWikiFilesChanged?: () => void;
+    /** 已勾选的页面路径（相对 wiki/ 目录），用于"添加到聊天" */
+    selectedPages?: Set<string>;
+    /** 勾选/取消勾选某个页面 */
+    onToggleSelectPage?: (pagePath: string) => void;
 }
 
 export default function WikiTab(props: IWikiTabProps) {
-    const { onPreviewFile, onWikiFilesChanged } = props;
+    const { onPreviewFile, onWikiFilesChanged, selectedPages, onToggleSelectPage } = props;
     const { currentProject, model, provider } = useChatState();
     const { t } = useTranslation(['wiki','base']);
 
@@ -502,6 +506,8 @@ export default function WikiTab(props: IWikiTabProps) {
                     onSelectPage={handleSelectPage}
                     currentPage={currentPage}
                     onOpenGraph={handleOpenGraph}
+                    selectedPages={selectedPages}
+                    onToggleSelectPage={onToggleSelectPage}
                 />
 
                 {/* Bottom toolbar */}
