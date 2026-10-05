@@ -90,8 +90,13 @@ export default function FileListViewer(props: IFileListViewerProps) {
     const [downloadingPath, setDownloadingPath] = useState<string | null>(null);
     const [fileFilter, setFileFilter] = useState<FileCategory>('all');
     const [searchQuery, setSearchQuery] = useState('');
-    // Name sort direction for the tree view (asc: A-Z / pinyin)
+    // Sort settings for the tree view (key: name / time, direction asc / desc)
+    const [sortKey, setSortKey] = useState<'name' | 'time'>('name');
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+    const handleSortChange = useCallback((key: 'name' | 'time', order: 'asc' | 'desc') => {
+        setSortKey(key);
+        setSortOrder(order);
+    }, []);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
     const refreshTimerRef = useRef<number | null>(null);
@@ -894,8 +899,9 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                 previewLoadingPath={previewLoadingPath}
                                 downloadingPath={downloadingPath}
                                 viewMode="tree"
+                                sortKey={sortKey}
                                 sortOrder={sortOrder}
-                                onSortToggle={() => setSortOrder(o => (o === 'asc' ? 'desc' : 'asc'))}
+                                onSortChange={handleSortChange}
                             />
                         </div>
 

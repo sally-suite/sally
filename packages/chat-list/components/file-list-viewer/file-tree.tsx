@@ -19,6 +19,8 @@ import {
     RefreshCw,
     ArrowUpAZ,
     ArrowDownAZ,
+    ArrowUpNarrowWide,
+    ArrowDownWideNarrow,
 } from "lucide-react";
 import Tooltip from 'chat-list/components/tooltip';
 import { cn } from 'chat-list/lib/utils';
@@ -57,7 +59,6 @@ function formatBytes(bytes?: number, decimals = 2): string {
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
 }
-
 function getFileIconComponent(filename: string): React.ComponentType<{ className?: string }> {
     const ext = filename.split('.').pop()?.toLowerCase() || '';
     const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico'];
@@ -90,16 +91,29 @@ function fileMatchesFilter(entry: FileEntry, fileFilter: FileCategory, searchQue
 // which is complete in Electron/Chromium and modern browsers).
 const nameCollator = new Intl.Collator('zh-Hans-CN-u-co-pinyin', { sensitivity: 'base' });
 
+export type SortKey = 'name' | 'time';
 export type SortOrder = 'asc' | 'desc';
 
 function compareNames(a: string, b: string, order: SortOrder = 'asc'): number {
     return order === 'asc' ? nameCollator.compare(a, b) : nameCollator.compare(b, a);
 }
 
-function sortEntries(entries: FileEntry[], order: SortOrder = 'asc'): FileEntry[] {
+/** Compare two file entries by the given key, falling back to name order for ties. */
+function compareEntries(a: FileEntry, b: FileEntry, sortKey: SortKey, order: SortOrder): number {
+    if (sortKey === 'time') {
+        const ta = a.lastModified ?? 0;
+        const tb = b.lastModified ?? 0;
+        if (ta !== tb) {
+            return order === 'asc' ? ta - tb : tb - ta;
+        }
+    }
+    return compareNames(a.name, b.name, 'asc');
+}
+
+function sortEntries(entries: FileEntry[], sortKey: SortKey, order: SortOrder = 'asc'): FileEntry[] {
     return [...entries].sort((a, b) => {
         if (a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1;
-        return compareNames(a.name, b.name, order);
+        return compareEntries(a, b, sortKey, order);
     });
 }
 
@@ -117,9 +131,9 @@ function entryToNode(entry: FileEntry, depth: number): ITreeNode {
     return { entry, children: [], expanded: false, loaded: false, depth };
 }
 
-function compareNodes(a: ITreeNode, b: ITreeNode, order: SortOrder = 'asc'): number {
+function compareNodes(a: ITreeNode, b: ITreeNode, sortKey: SortKey = 'name', order: SortOrder = 'asc'): number {
     if (a.entry.isDirectory !== b.entry.isDirectory) return a.entry.isDirectory ? -1 : 1;
-    return compareNames(a.entry.name, b.entry.name, order);
+    return compareEntries(a.entry, b.entry, sortKey, order);
 }
 
 /**
@@ -127,7 +141,7 @@ function compareNodes(a: ITreeNode, b: ITreeNode, order: SortOrder = 'asc'): num
  * Directory nodes along each file path are synthesized automatically so that
  * matches in never-loaded subdirectories are visible with their location.
  */
-function buildSearchTree(files: FileEntry[], order: SortOrder = 'asc'): ITreeNode[] {
+function buildSearchTree(files: FileEntry[], sortKey: SortKey = 'name', order: SortOrder = 'asc'): ITreeNode[] {
     const root: ITreeNode[] = [];
     const findOrCreateDir = (nodes: ITreeNode[], name: string, path: string, depth: number): ITreeNode => {
         let node = nodes.find(n => n.entry.isDirectory && n.entry.name === name);
@@ -137,7 +151,7 @@ function buildSearchTree(files: FileEntry[], order: SortOrder = 'asc'): ITreeNod
         }
         return node;
     };
-    const sorted = [...files].sort((a, b) => a.path.localeCompare(b.path) || compareNames(a.name, b.name, order));
+    const sorted = [...files].sort((a, b) => a.path.localeCompare(b.path) || compareEntries(a, b, sortKey, order));
     for (const file of sorted) {
         const segments = file.path.split('/').filter(Boolean);
         const fileName = segments.pop() as string;
@@ -151,7 +165,7 @@ function buildSearchTree(files: FileEntry[], order: SortOrder = 'asc'): ITreeNod
         nodes.push({ entry: { ...file, name: fileName }, children: [], expanded: false, loaded: true, depth: segments.length });
     }
     const sortNodes = (nodes: ITreeNode[]): ITreeNode[] => {
-        nodes.sort((a, b) => compareNodes(a, b, order));
+        nodes.sort((a, b) => compareNodes(a, b, sortKey, order));
         nodes.forEach(n => sortNodes(n.children));
         return nodes;
     };
@@ -181,10 +195,12 @@ export interface IFileTreeProps {
     onToggleViewMode?: () => void;
     fileFilter?: FileCategory;
     searchQuery?: string;
-    /** Name sort direction (asc: A-Z / pinyin, desc: reversed) */
+    /** Sort key: by name (pinyin) or by modification time */
+    sortKey?: SortKey;
+    /** Sort direction (asc, desc) */
     sortOrder?: SortOrder;
-    /** Toggle the sort direction */
-    onSortToggle?: () => void;
+    /** Change the sort key and/or direction */
+    onSortChange?: (key: SortKey, order: SortOrder) => void;
 }
 
 // ─── TreeNodeRow ────────────────────────────────────────
@@ -393,7 +409,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
 // ─── FileTree ───────────────────────────────────────────
 
 export default function FileTree(props: IFileTreeProps) {
-    const { isLocalStorage, onDeleteFile, onOpenFile, onDownloadFile, onToggleSelect, onToggleSelectPaths, onFolderSelectionChange, onFocusDirChange, refreshSignal, onPreviewFile, previewLoadingPath, downloadingPath, fileFilter = 'all', searchQuery = '', sortOrder = 'asc' } = props;
+    const { isLocalStorage, onDeleteFile, onOpenFile, onDownloadFile, onToggleSelect, onToggleSelectPaths, onFolderSelectionChange, onFocusDirChange, refreshSignal, onPreviewFile, previewLoadingPath, downloadingPath, fileFilter = 'all', searchQuery = '', sortKey = 'name', sortOrder = 'asc' } = props;
     const { t } = useTranslation(['base']);
     const [rootItems, setRootItems] = useState<ITreeNode[]>([]);
     const [loading, setLoading] = useState(false);
@@ -454,7 +470,7 @@ export default function FileTree(props: IFileTreeProps) {
         setLoading(true);
         try {
             const list = await service.readDir('/', {});
-            const sorted = sortEntries(list, sortOrder);
+            const sorted = sortEntries(list, sortKey, sortOrder);
             setRootItems(sorted.map(e => entryToNode(e, 0)));
         } catch (err) {
             console.error('FileTree: failed to read root', err);
@@ -493,7 +509,7 @@ export default function FileTree(props: IFileTreeProps) {
                 const list = await service.readDir('/', { recursive: true });
                 if (cancelled) return;
                 const matched = list.filter(e => !e.isDirectory && fileMatchesFilter(e, fileFilter, q));
-                setSearchTree(buildSearchTree(matched, sortOrder));
+                setSearchTree(buildSearchTree(matched, sortKey, sortOrder));
             } catch (err) {
                 console.error('FileTree: deep search failed', err);
                 if (!cancelled) setSearchTree(null);
@@ -531,7 +547,7 @@ export default function FileTree(props: IFileTreeProps) {
                     if (!item.loaded) {
                         try {
                             const list = await service.readDir(item.entry.path, {});
-                            const sorted = sortEntries(list, sortOrder);
+                            const sorted = sortEntries(list, sortKey, sortOrder);
                             children = sorted.map(e => entryToNode(e, item.depth + 1));
                         } catch (err) {
                             console.error('FileTree: failed to load children', item.entry.path, err);
@@ -565,7 +581,7 @@ export default function FileTree(props: IFileTreeProps) {
                     let children = item.children;
                     try {
                         const list = await service.readDir(item.entry.path, {});
-                        children = sortEntries(list, sortOrder).map(e => entryToNode(e, item.depth + 1));
+                        children = sortEntries(list, sortKey, sortOrder).map(e => entryToNode(e, item.depth + 1));
                     } catch (err) {
                         console.error('FileTree: failed to reload children', item.entry.path, err);
                         children = [];
@@ -608,7 +624,7 @@ export default function FileTree(props: IFileTreeProps) {
                     node.loaded = true;
                     try {
                         const list = await service.readDir(entry.path, {});
-                        node.children = await Promise.all(sortEntries(list, sortOrder).map(e => buildNode(e, depth + 1)));
+                        node.children = await Promise.all(sortEntries(list, sortKey, sortOrder).map(e => buildNode(e, depth + 1)));
                     } catch (err) {
                         console.error('FileTree: failed to reload children', entry.path, err);
                         node.children = [];
@@ -617,7 +633,7 @@ export default function FileTree(props: IFileTreeProps) {
                 return node;
             };
             const list = await service.readDir('/', {});
-            setRootItems(await Promise.all(sortEntries(list, sortOrder).map(e => buildNode(e, 0))));
+            setRootItems(await Promise.all(sortEntries(list, sortKey, sortOrder).map(e => buildNode(e, 0))));
         } catch (err) {
             console.error('FileTree: failed to refresh tree', err);
         }
@@ -826,7 +842,7 @@ export default function FileTree(props: IFileTreeProps) {
                     if (!item.loaded) {
                         try {
                             const list = await service.readDir(item.entry.path, {});
-                            children = sortEntries(list, sortOrder).map(e => entryToNode(e, item.depth + 1));
+                            children = sortEntries(list, sortKey, sortOrder).map(e => entryToNode(e, item.depth + 1));
                         } catch (err) {
                             console.error('FileTree: failed to load children', item.entry.path, err);
                             children = [];
@@ -937,7 +953,7 @@ export default function FileTree(props: IFileTreeProps) {
                 )}
             </div>
         ));
-    }, [handleToggle, handleFocus, focusPath, creatingIn, renderNewFolderInput, handleFileToggleSelect, handleToggleSelectFolder, selectedFolders, selectedFiles, isLocalStorage, onDeleteFile, handleDeleteFolder, onOpenFile, onDownloadFile, previewLoadingPath, downloadingPath]);
+    }, [handleToggle, handleFocus, focusPath, creatingIn, renderNewFolderInput, handleFileToggleSelect, handleToggleSelectFolder, selectedFolders, selectedFiles, isLocalStorage, onDeleteFile, handleDeleteFolder, onOpenFile, onDownloadFile, previewLoadingPath, downloadingPath, sortKey]);
 
     if (!currentProject) {
         return (
@@ -975,9 +991,13 @@ export default function FileTree(props: IFileTreeProps) {
                     >
                         <RefreshCw className="h-3.5 w-3.5" />
                     </button>
+                    {/* Sort by name */}
                     <button
-                        onClick={props.onSortToggle}
-                        className="p-0.5 rounded text-gray-400 hover:text-primary hover:bg-primary/8 transition-colors"
+                        onClick={() => props.onSortChange?.('name', sortKey === 'name' ? (sortOrder === 'asc' ? 'desc' : 'asc') : 'asc')}
+                        className={cn(
+                            "p-0.5 rounded hover:bg-primary/8 transition-colors",
+                            sortKey === 'name' ? "text-primary" : "text-gray-400 hover:text-primary"
+                        )}
                         title={sortOrder === 'asc'
                             ? t('common.sort_name_asc', 'Sort by name (A-Z / pinyin)')
                             : t('common.sort_name_desc', 'Sort by name (Z-A / pinyin)')}
@@ -985,6 +1005,21 @@ export default function FileTree(props: IFileTreeProps) {
                         {sortOrder === 'asc'
                             ? <ArrowDownAZ className="h-3.5 w-3.5" />
                             : <ArrowUpAZ className="h-3.5 w-3.5" />}
+                    </button>
+                    {/* Sort by modification time */}
+                    <button
+                        onClick={() => props.onSortChange?.('time', sortKey === 'time' ? (sortOrder === 'asc' ? 'desc' : 'asc') : 'desc')}
+                        className={cn(
+                            "p-0.5 rounded hover:bg-primary/8 transition-colors",
+                            sortKey === 'time' ? "text-primary" : "text-gray-400 hover:text-primary"
+                        )}
+                        title={sortOrder === 'desc'
+                            ? t('common.sort_time_desc', 'Sort by modified time (newest first)')
+                            : t('common.sort_time_asc', 'Sort by modified time (oldest first)')}
+                    >
+                        {sortOrder === 'desc'
+                            ? <ArrowDownWideNarrow className="h-3.5 w-3.5" />
+                            : <ArrowUpNarrowWide className="h-3.5 w-3.5" />}
                     </button>
                     {/* <button
                         onClick={props.onToggleViewMode}
