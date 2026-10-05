@@ -8,6 +8,7 @@ import React from 'react';
 import ContextChat from 'chat-list/components/context-chat';
 import { runAgentLoop, cancelAgentLoopRun, type AgentEvent } from 'chat-list/service/agent-loop';
 import { getModel, getProvider } from 'chat-list/local/local';
+import type { TokenUsage } from 'chat-list/types/message';
 import CardMarkdownToWord from 'chat-list/components/card-markdown-to-word';
 import { registerServerCard, getServerCard } from 'chat-list/components/card-registry';
 import { summarizeToolArgs } from 'chat-list/components/tool-message/summary';
@@ -248,6 +249,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // inserting the final answer above the tool messages.
     let textId: string | undefined = '';
     let textBuffer = '';
+    // Token usage of the current turn, accumulated from the run's `usage`
+    // events (one per model call) and attached to the final assistant bubble
+    // at loop.done — same per-turn bucketing as DeepSeek Harness token-meter.
+    let turnUsage: TokenUsage | undefined;
     const flushText = () => {
       // Nothing to show yet: skip instead of appending a '...' placeholder
       // bubble (e.g. empty message.complete chunks around tool calls).
@@ -372,6 +377,23 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           finalizeToolCards(`Agent error: ${event.payload?.message ?? 'unknown'}`);
           notice(i18n.t('agent:agent_loop.error', { message: String(event.payload?.message ?? 'unknown'), defaultValue: `Agent error: ${event.payload?.message ?? 'unknown'}` }));
           break;
+        case 'usage': {
+          // Accumulate per-call usage into the turn's buckets (Harness-style
+          // additive fold). cacheReadTokens only tracked when reported.
+          const p = Number(event.payload?.promptTokens ?? 0);
+          const c = Number(event.payload?.completionTokens ?? 0);
+          const total = Number(event.payload?.totalTokens ?? p + c);
+          const cached = event.payload?.cacheReadTokens;
+          if (!turnUsage) turnUsage = { promptTokens: 0, completionTokens: 0, totalTokens: 0, calls: 0 };
+          turnUsage.promptTokens += p;
+          turnUsage.completionTokens += c;
+          turnUsage.totalTokens += total;
+          turnUsage.calls += 1;
+          if (cached !== undefined) {
+            turnUsage.cacheReadTokens = (turnUsage.cacheReadTokens ?? 0) + Number(cached);
+          }
+          break;
+        }
         case 'loop.done': {
           const { reason, content } = event.payload ?? {};
           if ((reason === 'completed' || reason === 'max-steps') && content) {
@@ -384,6 +406,15 @@ export class Start extends ChatPluginBase implements IChatPlugin {
             notice(i18n.t('agent:agent_loop.stopped', { reason: String(reason), defaultValue: `Agent stopped: ${reason}` }));
           }
           finalizeToolCards(reason === 'completed' ? '' : `Agent stopped: ${reason}`);
+          // Attach the turn's token usage to the final assistant bubble so it
+          // renders next to the bubble actions and persists with the session.
+          if (turnUsage && textId && !isStaleRun()) {
+            guardedUpdate(textId, {
+              ...this.buildChatMessage(textBuffer, 'text'),
+              _id: textId,
+              usage: turnUsage,
+            } as any);
+          }
           // Record the final turn into memory so subsequent runs carry context.
           // history ends with THIS turn's user input (pushed at line ~240),
           // so record that verbatim — not history[length-2], which is a stale
@@ -428,6 +459,15 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       // Stream died without a loop.done (network drop, HTTP error): settle
       // the UI anyway so no tool card keeps spinning after the run is gone.
       finalizeToolCards(`Agent stopped: ${error?.message ?? 'connection lost'}`);
+      // Flush whatever usage the calls before the failure reported so the
+      // session totals don't silently drop the aborted turn's consumption.
+      if (turnUsage && textId && !isStaleRun()) {
+        guardedUpdate(textId, {
+          ...this.buildChatMessage(textBuffer, 'text'),
+          _id: textId,
+          usage: turnUsage,
+        } as any);
+      }
       throw error;
     } finally {
       setTyping(false);

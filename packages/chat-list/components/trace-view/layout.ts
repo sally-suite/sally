@@ -254,10 +254,5 @@ export function formatClock(ts: string): string {
   return d.toTimeString().slice(0, 8);
 }
 
-/** Compact token count: 1234 → 1.2k. */
-export function formatTokens(n: number): string {
-  if (!Number.isFinite(n)) return '0';
-  if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
-  return String(Math.round(n));
-}
+/** Compact token count: 1234 → 1.2k. Re-exported from the shared util. */
+export { formatTokens } from 'chat-list/utils/format';

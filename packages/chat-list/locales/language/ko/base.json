@@ -344,5 +344,6 @@
   "common.update_project_failed_desc": "프로젝트 설정 업데이트에 실패했습니다. 다시 시도해 주세요.",
   "common.add_to_chat": "채팅에 추가",
   "common.add_image": "이미지 추가",
-  "common.add_image_tip": "선택한 이미지를 컨텍스트에 추가"
+  "common.add_image_tip": "선택한 이미지를 컨텍스트에 추가",
+  "common.cache_hit": "캐시"
 }

@@ -282,10 +282,21 @@ export class AgentLoop {
     }
 
     if (usage) {
+      // Cache-hit normalization per the DeepSeek Harness adapter contract:
+      // OpenAI-compatible wire exposes prompt_tokens_details.cached_tokens,
+      // DeepSeek's OpenAI-wire API exposes prompt_cache_hit_tokens. Both are
+      // a subset of prompt_tokens. Field stays undefined when the provider
+      // does not report it (0 → undefined, so UI can tell "unsupported").
+      const cacheRead = Number(
+        usage.prompt_tokens_details?.cached_tokens
+        ?? usage.prompt_cache_hit_tokens
+        ?? 0
+      );
       this.emit('usage', {
         promptTokens: usage.prompt_tokens,
         completionTokens: usage.completion_tokens,
         totalTokens: usage.total_tokens,
+        ...(cacheRead > 0 ? { cacheReadTokens: cacheRead } : {}),
       }, turn, step);
     }
 

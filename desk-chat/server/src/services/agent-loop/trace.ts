@@ -2,6 +2,11 @@
  * Append-only JSONL trace storage, modeled after the Harness
  * session-persistence-jsonl package: every AgentEvent is one line, replay is a
  * file read. Traces live under <cwd>/data/agent-traces/<sessionId>/<runId>.jsonl
+ *
+ * Writing is OPT-IN via AGENT_LOOP_TRACE=on: the JSONL ledger (streamed deltas
+ * + full tool results) grows to tens of MB per session, so by default nothing
+ * is written to disk. Replay endpoints (readTrace/listRuns) still work for any
+ * traces recorded while the flag was on.
  * @module services/agent-loop/trace
  */
 
@@ -10,6 +15,9 @@ import path from 'path';
 import type { AgentEvent } from './types';
 
 const TRACE_ROOT = path.resolve(process.cwd(), 'data', 'agent-traces');
+
+/** Trace writing is opt-in: set AGENT_LOOP_TRACE=on to record runs to disk. */
+const TRACE_ENABLED = process.env.AGENT_LOOP_TRACE === 'on';
 
 function traceFile(sessionId: string, runId: string): string {
   // sessionId/runId are server-generated or client-provided; sanitize to stop path traversal.
@@ -20,6 +28,7 @@ function traceFile(sessionId: string, runId: string): string {
 
 /** Append one event as a single JSON line (sync writes: traces must survive crashes in order). */
 export function appendTraceEvent(event: AgentEvent): void {
+  if (!TRACE_ENABLED) return;
   const file = traceFile(event.sessionId, event.runId);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.appendFileSync(file, JSON.stringify(event) + '\n', 'utf-8');

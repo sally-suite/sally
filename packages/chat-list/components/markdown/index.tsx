@@ -53,6 +53,8 @@ interface IMarkdownProps {
   onFlowAction?: (value: string, data: import('./flow-interaction').IFlowInteractionData) => void;
   /** 禁用 MarkdownFlow 交互卡片（如 AI 正在回复时） */
   flowDisabled?: boolean;
+  /** 本条消息所属 agent-loop 轮次的 token 统计，透传给 BubbleMenu 展示 */
+  usage?: import('chat-list/types/message').TokenUsage;
 }
 
 
@@ -130,6 +132,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     mathRender = 'katex',
     onFlowAction,
     flowDisabled,
+    usage,
   } = props;
   const [root, setRoot] = useState(null);
   const container = useRef();
@@ -229,6 +232,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
             content={content}
             showBookmark={showBookmark}
             showDownload={showDownload}
+            usage={usage}
           />
         )}
       </div>

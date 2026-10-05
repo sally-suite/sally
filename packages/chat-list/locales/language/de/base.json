@@ -346,5 +346,6 @@
   "common.update_project_failed_desc": "Aktualisierung der Projekteinstellungen fehlgeschlagen. Bitte versuchen Sie es erneut.",
   "common.add_to_chat": "Zum Chat hinzufügen",
   "common.add_image": "Bild hinzufügen",
-  "common.add_image_tip": "Ausgewähltes Bild zum Kontext hinzufügen"
+  "common.add_image_tip": "Ausgewähltes Bild zum Kontext hinzufügen",
+  "common.cache_hit": "Cache"
 }

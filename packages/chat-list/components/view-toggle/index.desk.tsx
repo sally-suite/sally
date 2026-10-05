@@ -16,7 +16,7 @@ export default function ViewToggle() {
   const modes = [
     { id: 'linear', icon: LayoutList, title: '线性视图' },
     { id: 'tree', icon: GitFork, title: '树形视图' },
-    { id: 'trace', icon: ScrollText, title: '轨迹视图' },
+    // { id: 'trace', icon: ScrollText, title: '轨迹视图' },
   ] as const;
 
   return (

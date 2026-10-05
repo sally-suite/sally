@@ -360,5 +360,6 @@
   "email.card.platform_not_available": "目前平台不支援傳送郵件",
   "common.add_to_chat": "加入對話",
   "common.add_image": "添加圖片",
-  "common.add_image_tip": "把選取的圖片加入上下文"
+  "common.add_image_tip": "把選取的圖片加入上下文",
+  "common.cache_hit": "快取"
 }

@@ -15,7 +15,7 @@ import MessageList from 'chat-list/components/message-list';
 import { cn } from 'chat-list/lib/utils';
 import TreeView from 'chat-list/components/tree-view';
 import ViewToggle from 'chat-list/components/view-toggle';
-import TraceView from 'chat-list/components/trace-view';
+import SessionUsage from 'chat-list/components/session-usage';
 
 import Loading from '../loading-logo';
 import ErrorBoundary from 'chat-list/components/error-boundary';
@@ -111,6 +111,7 @@ const App = (props: IChatListProps) => {
           copyContentBtn={role === 'assistant'}
           className="bubble text"
           mathRender={(platform == 'google' || docType == 'slide') ? 'mathjax' : 'katex'}
+          usage={msg.usage}
           onFlowAction={(action, data) => {
             sendMsg?.(buildChatMessage(action, 'text', 'user'));
           }}
@@ -374,8 +375,6 @@ const App = (props: IChatListProps) => {
                   </div>
                 </div>
               </div>
-            ) : viewMode === 'trace' ? (
-              <TraceView className='flex-1' />
             ) : (
               <MessageList
                 className='flex-1 flex flex-col overflow-auto'
@@ -400,7 +399,7 @@ const App = (props: IChatListProps) => {
                 rightActions={composerActions.rightActions}
                 leftActions={composerActions.leftActions}
               />
-              <p className="text-xs text-gray-400 dark:text-slate-500 text-center py-1">AI-generated, for reference only</p>
+              <div className="flex items-center justify-center gap-3 py-1"><SessionUsage messages={messages} /><p className="text-xs text-gray-400 dark:text-slate-500">AI-generated, for reference only</p></div>
             </div>
           </div>
         </div>
@@ -440,21 +439,17 @@ const App = (props: IChatListProps) => {
                     rightActions={composerActions.rightActions}
                     leftActions={composerActions.leftActions}
                   />
-                  <p className="text-xs text-gray-400 dark:text-slate-500 text-center py-1">AI-generated, for reference only</p>
+                  <div className="flex items-center justify-center gap-3 py-1"><SessionUsage messages={messages} /><p className="text-xs text-gray-400 dark:text-slate-500">AI-generated, for reference only</p></div>
                 </div>
               </div>
             </div>
           ) : (
             <div className='w-full max-w-[700px] mx-auto flex-1 flex flex-col overflow-hidden'>
-              {viewMode === 'trace' ? (
-                <TraceView className='flex-1' />
-              ) : (
-                <MessageList
-                  className='flex-1 flex flex-col overflow-auto'
-                  messages={messages}
-                  renderMessageContent={renderMessageContent}
-                />
-              )}
+              <MessageList
+                className='flex-1 flex flex-col overflow-auto'
+                messages={messages}
+                renderMessageContent={renderMessageContent}
+              />
             </div>
           )}
           {hasMessages && (
@@ -476,7 +471,7 @@ const App = (props: IChatListProps) => {
                   rightActions={composerActions.rightActions}
                   leftActions={composerActions.leftActions}
                 />
-                <p className="text-xs text-gray-400 dark:text-slate-500 text-center py-1">AI-generated, for reference only</p>
+                <div className="flex items-center justify-center gap-3 py-1"><SessionUsage messages={messages} /><p className="text-xs text-gray-400 dark:text-slate-500">AI-generated, for reference only</p></div>
               </div>
             </div>
           )}

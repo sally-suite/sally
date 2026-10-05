@@ -44,6 +44,25 @@ export interface ToolMessageMeta {
 }
 
 /**
+ * Token usage of one agent-loop turn, as reported by the model.
+ *
+ * Naming mirrors the DeepSeek Harness `TokenUsage` contract. `promptTokens`
+ * follows the OpenAI-compatible wire convention (cache hits are a SUBSET of
+ * the prompt count); `cacheReadTokens` is the cached portion and stays
+ * `undefined` when the model/gateway does not report it, so the UI can tell
+ * "unsupported" apart from "0% hit".
+ */
+export interface TokenUsage {
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  /** Model calls accumulated into this usage. */
+  calls: number;
+  /** Cached input tokens (prompt subset); undefined = not reported upstream. */
+  cacheReadTokens?: number;
+}
+
+/**
  * Used in chat ui
  */
 export interface IChatMessage {
@@ -64,6 +83,8 @@ export interface IChatMessage {
   context?: string;
   contextItems?: DataContextItem[];
   tool?: ToolMessageMeta;
+  /** Token usage of the agent-loop turn that produced this assistant message. */
+  usage?: TokenUsage;
 }
 
 

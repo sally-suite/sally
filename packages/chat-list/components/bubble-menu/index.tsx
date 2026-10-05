@@ -15,6 +15,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../ui/dr
 import { ooxmlToWordBuffer } from 'chat-list/utils/ooxml-to-word';
 import { markdownToWordOOXML } from 'chat-list/utils/mark-to-ooxml';
 import { getStyleConfig } from 'chat-list/config/word-style';
+import { formatTokens, cacheHitPercent } from 'chat-list/utils/format';
+import type { TokenUsage } from 'chat-list/types/message';
 
 interface IBubbleMenuProps {
   element?: HTMLElement;
@@ -25,10 +27,12 @@ interface IBubbleMenuProps {
   showInsert?: boolean;
   showBookmark?: boolean;
   showDownload?: boolean;
+  /** Token usage of the agent-loop turn that produced this message. */
+  usage?: TokenUsage;
 }
 
 export default React.memo(function index(props: IBubbleMenuProps) {
-  const { element, content, showCopy = true, showCopyMark = true, showBookmark = true, showInsert = true, showDownload = false, className } = props;
+  const { element, content, showCopy = true, showCopyMark = true, showBookmark = true, showInsert = true, showDownload = false, usage, className } = props;
   const [waiting, setWaiting] = useState(false);
   const { docType, platform, plugin } = useChatState();
   const [copyOk, setCopyOk] = React.useState(false);
@@ -263,6 +267,18 @@ export default React.memo(function index(props: IBubbleMenuProps) {
           </DropdownMenu>
         )
       }
+
+      {usage && (
+        <span
+          className="ml-2 text-[11px] leading-6 text-gray-400 dark:text-slate-500 select-none whitespace-nowrap"
+          title={`input ↑${usage.promptTokens} · output ↓${usage.completionTokens} · ${usage.calls} model call${usage.calls > 1 ? 's' : ''}${usage.cacheReadTokens ? ` · cache hit ${usage.cacheReadTokens}/${usage.promptTokens} tokens` : ''}`}
+        >
+          ↑{formatTokens(usage.promptTokens)} ↓{formatTokens(usage.completionTokens)}
+          {cacheHitPercent(usage.promptTokens, usage.cacheReadTokens) !== null && (
+            <span> · {t('common.cache_hit', '缓存')} {cacheHitPercent(usage.promptTokens, usage.cacheReadTokens)}%</span>
+          )}
+        </span>
+      )}
 
     </div>
   );
