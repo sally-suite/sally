@@ -83,6 +83,7 @@
   "license": "MIT",
   "dependencies": {
     "@babel/runtime": "^7.27.1",
-    "docx": "^9.6.1"
+    "docx": "^9.6.1",
+    "pdfjs-dist": "^4.2.67"
   }
 }

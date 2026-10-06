@@ -224,6 +224,16 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       if (isStaleRun()) return null;
       return showMessage?.(...args);
     };
+    // Re-arm the typing indicator between agent steps. The typing bubble is a
+    // one-shot: the next appendMsg (tool card, text bubble) consumes it, so
+    // after a tool result there is no feedback while the next model call runs.
+    // step.start / tool.result restore it; setTyping(true) is a no-op when
+    // already visible, so repeated calls are safe.
+    const showTyping = () => {
+      if (isStaleRun()) return;
+      setTyping(true);
+      setStatus?.('typing');
+    };
 
     // Resolve model/provider the same way service/message.desk.ts does:
     // context (useModel state) first, local store as fallback.
@@ -305,6 +315,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
 
     const onEvent = (event: AgentEvent) => {
       switch (event.type) {
+        case 'step.start':
+          // Waiting on the model again (first call or after tool results).
+          showTyping();
+          break;
         case 'reasoning.delta':
           // v1: reasoning stays in the trace; surfaced later in a thinking card.
           break;
@@ -371,6 +385,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           if (idx !== undefined) {
             toolLog[idx] += ` → ${isError ? 'ERROR' : 'ok'}: ${String(content ?? '').replace(/\s+/g, ' ').slice(0, 300)}`;
           }
+          // Tool finished — while waiting for the model's next output, show
+          // typing again (also covers frontend tools answered via /respond).
+          showTyping();
           break;
         }
         case 'error':

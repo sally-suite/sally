@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify';
-import { spawn } from 'child_process';
+import { spawn, execFile } from 'child_process';
+import { promisify } from 'util';
 import fs from 'fs/promises';
 import fsSync from 'fs';
 import path from 'path';
@@ -32,6 +33,23 @@ function sendSse(raw: any, type: string, data: any) {
   raw.write(`data: ${JSON.stringify(data)}\n\n`);
 }
 
+const execFileAsync = promisify(execFile);
+
+export interface OpenableApp {
+    /** 平台相关标识：macOS 为 .app 路径，Windows 为 exe 路径，Linux 为 desktop-id；空字符串表示系统默认应用 */
+    id: string;
+    /** 展示名称 */
+    name: string;
+    /** 可执行文件/应用路径（open-with 时直接使用） */
+    path: string;
+    /** 是否系统默认处理程序 */
+    isDefault?: boolean;
+}
+
+/** 无磁盘路径的内存文件写到这里，再交给系统应用打开 */
+const TEMP_PREVIEW_DIR = path.join(os.tmpdir(), 'sally-preview-open');
+const MAX_TEMP_FILE_SIZE = 50 * 1024 * 1024;
+
 function openWithSystemApp(filePath: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const command = process.platform === 'darwin'
@@ -54,6 +72,244 @@ function openWithSystemApp(filePath: string): Promise<void> {
       resolve();
     });
   });
+}
+
+function spawnDetached(command: string, args: string[]): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+    child.once('error', reject);
+    child.once('spawn', () => {
+      child.unref();
+      resolve();
+    });
+  });
+}
+
+/** macOS：通过 NSWorkspace 枚举能打开该文件的所有应用 */
+async function listOpenableAppsMac(absPath: string): Promise<OpenableApp[]> {
+  const script = `
+    ObjC.import('AppKit');
+    ObjC.import('Foundation');
+    const url = $.NSURL.fileURLWithPath(${JSON.stringify(absPath)});
+    const urls = $.NSWorkspace.sharedWorkspace.URLsForApplicationsToOpenURL(url);
+    const out = [];
+    const count = urls ? urls.count : 0;
+    for (let i = 0; i < count; i++) {
+      const p = String(urls.objectAtIndex(i).path.js);
+      let name = p.split('/').pop() || p;
+      if (name.endsWith('.app')) name = name.slice(0, -4);
+      out.push({ id: p, name: name, path: p });
+    }
+    JSON.stringify(out);
+  `;
+  const { stdout } = await execFileAsync('osascript', ['-l', 'JavaScript', '-e', script], { timeout: 10000 });
+  const parsed = JSON.parse(stdout.trim());
+  return parsed.map((app: any) => ({ id: String(app.id), name: String(app.name), path: String(app.path) }));
+}
+
+/** Windows：查注册表 OpenWithProgids / OpenWithList，解析 ProgID 的友好名称和 exe 路径 */
+async function listOpenableAppsWindows(absPath: string): Promise<OpenableApp[]> {
+  const ext = path.extname(absPath);
+  if (!ext) return [];
+  const apps: OpenableApp[] = [];
+  const seen = new Set<string>();
+
+  const query = async (key: string): Promise<string[]> => {
+    try {
+      const { stdout } = await execFileAsync('reg', ['query', key], { timeout: 10000 });
+      return stdout.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    } catch {
+      return [];
+    }
+  };
+
+  const parseLines = (lines: string[]) =>
+    lines.map(l => l.split(/\s{2,}/)[0].trim()).filter(Boolean);
+
+  const progIdLines = await query(`HKCR\\${ext}\\OpenWithProgids`);
+  const progIds = parseLines(progIdLines).filter(l => l && !l.startsWith('HKEY_') && l !== ext);
+  // OpenWithList: HKCR\<ext>\OpenWithList\<letter> 的 REG_SZ 值是 exe 文件名
+  const owlLines = await query(`HKCR\\${ext}\\OpenWithList`);
+  const owlKeys = parseLines(owlLines).filter(l => /^[a-zA-Z]$/.test(l));
+  const owlExeNames: string[] = [];
+  for (const key of owlKeys) {
+    try {
+      const { stdout } = await execFileAsync('reg', ['query', `HKCR\\${ext}\\OpenWithList\\${key}`], { timeout: 10000 });
+      const match = stdout.match(/REG_SZ\s+(\S+\.exe)/i);
+      if (match) owlExeNames.push(match[1]);
+    } catch { /* ignore */ }
+  }
+
+  const resolveProgId = async (progId: string) => {
+    if (seen.has(progId)) return;
+    seen.add(progId);
+    let name = progId;
+    try {
+      const { stdout } = await execFileAsync('reg', ['query', `HKCR\\${progId}`, '/ve'], { timeout: 10000 });
+      const m = stdout.match(/REG_SZ\s+(.+)/);
+      if (m && m[1].trim()) name = m[1].trim();
+    } catch { /* ignore */ }
+    try {
+      const { stdout } = await execFileAsync('reg', ['query', `HKCR\\${progId}\\FriendlyName`, '/ve'], { timeout: 10000 });
+      const m = stdout.match(/REG_SZ\s+(.+)/);
+      if (m && m[1].trim()) name = m[1].trim();
+    } catch { /* ignore */ }
+    try {
+      const { stdout } = await execFileAsync('reg', ['query', `HKCR\\${progId}\\shell\\open\\command`, '/ve'], { timeout: 10000 });
+      const m = stdout.match(/REG_SZ\s+(.+)/);
+      if (!m) return;
+      const cmdLine = m[1].trim();
+      let exePath = '';
+      if (cmdLine.startsWith('"')) {
+        const end = cmdLine.indexOf('"', 1);
+        exePath = end > 0 ? cmdLine.slice(1, end) : cmdLine.slice(1);
+      } else {
+        exePath = cmdLine.split(/\s+/)[0];
+      }
+      if (!exePath || !/\.exe$/i.test(exePath)) return;
+      if (!seen.has(exePath)) {
+        seen.add(exePath);
+        apps.push({ id: exePath, name, path: exePath });
+      }
+    } catch { /* ignore */ }
+  };
+
+  for (const progId of progIds) await resolveProgId(progId);
+  for (const exeName of owlExeNames) await resolveProgId(exeName);
+  return apps;
+}
+
+/** Linux：解析 .desktop 文件 MimeType 关联 */
+async function listOpenableAppsLinux(absPath: string): Promise<OpenableApp[]> {
+  let mime = '';
+  try {
+    const { stdout } = await execFileAsync('xdg-mime', ['query', 'filetype', absPath], { timeout: 10000 });
+    mime = stdout.trim();
+  } catch {
+    return [];
+  }
+  if (!mime) return [];
+  const dirs = [
+    path.join(process.env.HOME || '', '.local/share/applications'),
+    '/usr/local/share/applications',
+    '/usr/share/applications',
+  ];
+  const apps: OpenableApp[] = [];
+  const seen = new Set<string>();
+  const mimeEscaped = mime.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const mimeRegex = new RegExp(`(?:^|;)MimeType=;?[^\\n]*\\b${mimeEscaped}\\b(?:;|\\n)`);
+  for (const dir of dirs) {
+    let files: string[] = [];
+    try {
+      files = await fs.readdir(dir);
+    } catch {
+      continue;
+    }
+    for (const file of files) {
+      if (!file.endsWith('.desktop')) continue;
+      const desktopId = file.replace(/\.desktop$/, '');
+      if (seen.has(desktopId)) continue;
+      try {
+        const content = await fs.readFile(path.join(dir, file), 'utf-8');
+        if (!mimeRegex.test(content + '\n')) continue;
+        const nameMatch = content.match(/^Name=([^\n]*)/m);
+        const execMatch = content.match(/^Exec=([^\n]*)/m);
+        const name = (nameMatch ? nameMatch[1] : desktopId).trim();
+        const exec = execMatch ? execMatch[1] : '';
+        seen.add(desktopId);
+        apps.push({ id: desktopId, name, path: exec });
+      } catch { /* ignore */ }
+    }
+  }
+  return apps;
+}
+
+/** 枚举系统中能打开指定文件的应用列表（首项为系统默认） */
+async function listOpenableApps(absPath: string): Promise<OpenableApp[]> {
+  const stat = await fs.stat(absPath);
+  if (!stat.isFile()) throw new Error('Path is not a file');
+  let apps: OpenableApp[] = [];
+  try {
+    if (process.platform === 'darwin') {
+      apps = await listOpenableAppsMac(absPath);
+    } else if (process.platform === 'win32') {
+      apps = await listOpenableAppsWindows(absPath);
+    } else {
+      apps = await listOpenableAppsLinux(absPath);
+    }
+  } catch (err) {
+    console.warn('[file] failed to list openable apps:', err);
+    apps = [];
+  }
+  const defaults: OpenableApp[] = [{ id: '', name: '系统默认应用', path: '', isDefault: true }];
+  return [...defaults, ...apps];
+}
+
+/** 用指定应用打开文件；appId 为空则走系统默认 */
+async function openWithApp(absPath: string, appId?: string): Promise<void> {
+  if (!appId) {
+    await openWithSystemApp(absPath);
+    return;
+  }
+  if (process.platform === 'darwin') {
+    // appId 为 .app 完整路径
+    if (!appId.endsWith('.app') || appId.includes('..')) throw new Error('Invalid appId');
+    await spawnDetached('open', ['-a', appId, absPath]);
+    return;
+  }
+  if (process.platform === 'win32') {
+    // appId 为 exe 路径
+    if (!/\.exe$/i.test(appId) || appId.includes('..')) throw new Error('Invalid appId');
+    await fs.access(appId);
+    await spawnDetached(appId, [absPath]);
+    return;
+  }
+  // Linux: appId 为 desktop-id，仅允许安全字符
+  if (!/^[a-zA-Z0-9._-]+$/.test(appId)) throw new Error('Invalid appId');
+  try {
+    await spawnDetached('gtk-launch', [appId, absPath]);
+  } catch {
+    await openWithSystemApp(absPath);
+  }
+}
+
+/** 将内存文件写入临时预览目录（保留原文件名），返回绝对路径 */
+async function saveTempPreviewFile(fileName: string, contentBase64: string): Promise<string> {
+  const safeName = path.basename(fileName || 'file').replace(/[\\/:*?"<>|\x00-\x1f]/g, '_');
+  if (!safeName || safeName === '.' || safeName === '..') throw new Error('Invalid fileName');
+  const buffer = Buffer.from(contentBase64, 'base64');
+  if (buffer.length > MAX_TEMP_FILE_SIZE) throw new Error('File too large (max 50MB)');
+  await fs.mkdir(TEMP_PREVIEW_DIR, { recursive: true });
+  const tempPath = path.join(TEMP_PREVIEW_DIR, safeName);
+  await fs.writeFile(tempPath, new Uint8Array(buffer));
+  return tempPath;
+}
+
+/** 校验 tempPath 确实位于临时预览目录内，防止路径穿越 */
+function validateTempPath(tempPath: string): string {
+  const resolved = path.resolve(tempPath);
+  const dir = path.resolve(TEMP_PREVIEW_DIR) + path.sep;
+  if (!resolved.startsWith(dir)) throw new Error('Invalid tempPath');
+  return resolved;
+}
+
+/** 清理过期的临时预览文件（> 24h） */
+async function cleanupTempPreviewFiles(): Promise<void> {
+  try {
+    const entries = await fs.readdir(TEMP_PREVIEW_DIR);
+    const now = Date.now();
+    for (const entry of entries) {
+      const full = path.join(TEMP_PREVIEW_DIR, entry);
+      try {
+        const stat = await fs.stat(full);
+        if (now - stat.mtimeMs > 24 * 60 * 60 * 1000) await fs.unlink(full);
+      } catch { /* ignore */ }
+    }
+  } catch { /* ignore */ }
 }
 
 async function readDirRecursive(dir: string, root: string): Promise<FileEntry[]> {
@@ -162,6 +418,74 @@ export async function fileRoutes(fastify: FastifyInstance) {
     await fs.stat(safePath);
     await openWithSystemApp(safePath);
     return { code: 0, data: null, message: 'Opened successfully' };
+  });
+
+  // POST /api/file/apps — 枚举能打开指定文件的应用列表
+  // 入参二选一：{ projectId, filePath } 项目内文件；{ projectId, fileName, contentBase64 } 内存文件（写入临时目录后枚举）
+  fastify.post('/apps', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    const { projectId, filePath, fileName, contentBase64 } = request.body as any;
+    if (projectId === undefined || projectId === null || projectId === '') return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
+
+    let root: string;
+    try {
+      root = await resolveProjectRoot(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+
+    let absPath: string;
+    let tempPath: string | undefined;
+    try {
+      if (filePath) {
+        const resolvedPath = resolveProjectPath(root, filePath);
+        absPath = validateRealPathWithinProject(root, resolvedPath);
+      } else if (fileName && contentBase64) {
+        cleanupTempPreviewFiles();
+        tempPath = await saveTempPreviewFile(fileName, contentBase64);
+        absPath = tempPath;
+      } else {
+        return reply.code(400).send({ code: 400, data: null, message: 'Missing filePath or fileName/contentBase64' });
+      }
+      const apps = await listOpenableApps(absPath);
+      return { code: 0, data: { apps, tempPath }, message: '' };
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+  });
+
+  // POST /api/file/open-with — 用指定应用打开文件
+  // 入参：{ projectId, filePath, appId? } 项目内文件；或 { projectId, tempPath, appId? }（/apps 返回的临时文件）
+  fastify.post('/open-with', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    const { projectId, filePath, tempPath, appId } = request.body as any;
+    if (projectId === undefined || projectId === null || projectId === '') return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
+
+    let root: string;
+    try {
+      root = await resolveProjectRoot(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+
+    try {
+      let absPath: string;
+      if (filePath) {
+        const resolvedPath = resolveProjectPath(root, filePath);
+        absPath = validateRealPathWithinProject(root, resolvedPath);
+      } else if (tempPath) {
+        absPath = validateTempPath(tempPath);
+      } else {
+        return reply.code(400).send({ code: 400, data: null, message: 'Missing filePath or tempPath' });
+      }
+      await fs.stat(absPath);
+      await openWithApp(absPath, appId);
+      return { code: 0, data: null, message: 'Opened successfully' };
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
   });
 
   // POST /api/file/open-folder

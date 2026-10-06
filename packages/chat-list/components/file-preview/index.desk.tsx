@@ -3,11 +3,20 @@ import { imagePlugin, pdfPlugin, officePlugin, textPlugin } from "@open-file-vie
 import "@open-file-viewer/core/style.css";
 // import pdfWorkerSrc from "pdfjs-dist/build/pdf.worker.mjs?url";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { X } from 'lucide-react';
+import { X, ExternalLink, Loader2 } from 'lucide-react';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "../ui/dropdown-menu";
 import { cn } from "chat-list/lib/utils";
 import { useTheme } from "../theme-provider";
+import useChatState from 'chat-list/hook/useChatState';
+import api from '@api/index';
 import { markdownPlugin } from "./markdown-plugin";
 import { htmlPlugin } from "./html-plugin";
+import ExcelRenderer from "./renderers/excel-renderer";
 import WikiGraphPreview from "./wiki-graph-preview";
 import type { PreviewFile } from "./types";
 
@@ -20,11 +29,20 @@ const plugins = [
     markdownPlugin(),
     // 自定义 HTML 插件必须放在 textPlugin 之前，接管 .html/.htm 的预览（sandbox iframe 渲染）
     htmlPlugin(),
+    // Excel (.xlsx/.xls/.csv 等) 不走 ofv 插件，由下面的 ExcelRenderer React 组件渲染，
+    // 以便访问 ChatContext（选区写入聊天上下文）
     imagePlugin(),
     textPlugin(),
       pdfPlugin({ workerSrc: '/lib/pdfjs/pdf.worker.mjs' }),
     officePlugin()
 ];
+
+/** Excel 类扩展名：由 ExcelRenderer（React 组件）接管，不走 ofv 插件管线 */
+const EXCEL_EXTENSIONS = ['.xlsx', '.xlsm', '.xlsb', '.xls', '.csv'];
+const isExcelFile = (f: File | null | undefined): boolean => {
+    const name = f?.name?.toLowerCase() || '';
+    return EXCEL_EXTENSIONS.some(ext => name.endsWith(ext));
+};
 
 /** ZIP (docx/xlsx/pptx) local file header: "PK\x03\x04" */
 const ZIP_SIGNATURE = [0x50, 0x4b, 0x03, 0x04];
@@ -137,10 +155,31 @@ const bytesToUtf8 = (bytes: Uint8Array) => {
     return new TextDecoder().decode(bytes);
 };
 
+const blobToBase64 = async (blob: Blob): Promise<string> => {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + chunkSize)) as unknown as number[]);
+    }
+    return btoa(binary);
+};
+
 export function AttachmentPreview({ file, onClose, onPreviewFile }: { file: File | PreviewFile; onClose?: () => void; onPreviewFile?: (path: string) => void }) {
     const { setTheme, theme } = useTheme()
+    const { currentProject } = useChatState() as any;
     const [normalizedFile, setNormalizedFile] = useState<File | null>(null);
     const [error, setError] = useState<string | null>(null);
+
+    // "用其他应用打开" 下拉菜单状态
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [appsLoading, setAppsLoading] = useState(false);
+    const [appsError, setAppsError] = useState<string | null>(null);
+    const [openableApps, setOpenableApps] = useState<{ id: string; name: string; path: string; isDefault?: boolean }[]>([]);
+    const tempPathRef = React.useRef<string | null>(null);
+
+    const previewFilePath = (file as PreviewFile)?.path || '';
+    const hasPath = previewFilePath.length > 0;
 
     const [panelWidth, setPanelWidth] = useState(() => {
         if (typeof window !== 'undefined') {
@@ -201,16 +240,77 @@ export function AttachmentPreview({ file, onClose, onPreviewFile }: { file: File
 
     const isWikiGraph = (file as PreviewFile)?.name?.endsWith('.wikigraph');
 
+    const loadOpenableApps = useCallback(async () => {
+        const projectId = currentProject?.id;
+        if (projectId === undefined || projectId === null) {
+            setAppsError('当前项目不可用，无法获取应用列表');
+            return;
+        }
+        setAppsLoading(true);
+        setOpenableApps([]);
+        setAppsError(null);
+        try {
+            let res: any;
+            if (hasPath) {
+                res = await api.fileApps({ projectId, filePath: previewFilePath });
+            } else {
+                const source = (normalizedFile || (file as File)) as File;
+                if (!source || typeof source.arrayBuffer !== 'function') return;
+                const contentBase64 = await blobToBase64(source);
+                res = await api.fileApps({ projectId, fileName: source.name, contentBase64 });
+                if (res?.tempPath) tempPathRef.current = res.tempPath;
+            }
+            // interceptFetch 在 code==0 时直接返回 data 字段，这里 res 即 { apps, tempPath }
+            if (res && Array.isArray(res.apps)) {
+                // 按名称去重（系统可能同时返回 bundle id 与路径重复项）
+                const seen = new Set<string>();
+                const apps = res.apps.filter((app: any) => {
+                    const key = String(app?.name || '').toLowerCase();
+                    if (!key || seen.has(key)) return false;
+                    seen.add(key);
+                    return true;
+                });
+                setOpenableApps(apps);
+            }
+        } catch (err) {
+            console.error('[AttachmentPreview] failed to list openable apps:', err);
+            setOpenableApps([]);
+            setAppsError(String(err?.message || err || '获取应用列表失败'));
+        } finally {
+            setAppsLoading(false);
+        }
+    }, [currentProject?.id, hasPath, previewFilePath, normalizedFile, file]);
+
+    const handleOpenWith = useCallback(async (app: { id: string }) => {
+        const projectId = currentProject?.id;
+        if (projectId === undefined || projectId === null) return;
+        try {
+            await api.fileOpenWith({
+                projectId,
+                filePath: hasPath ? previewFilePath : undefined,
+                tempPath: hasPath ? undefined : (tempPathRef.current || undefined),
+                appId: app.id || undefined,
+            });
+        } catch (err) {
+            console.error('[AttachmentPreview] failed to open file with app:', err);
+        }
+    }, [currentProject?.id, hasPath, previewFilePath]);
+
     const inner = useMemo(() => {
         // Wiki 知识图谱虚拟预览（.wikigraph）：不走文件管线，直接渲染图谱组件
         if (isWikiGraph) {
             return <WikiGraphPreview file={file as PreviewFile} onSelectPage={onPreviewFile} />;
         }
 
+        // Excel 类文件：React 组件渲染（可访问 ChatContext，选区写入聊天上下文）
+        if (isExcelFile(file)) {
+            return <ExcelRenderer file={file as File} />;
+        }
+
         if (error) {
             return (
                 <div className="flex items-center justify-center h-full text-sm text-red-400 px-4 text-center">
-                    文件预览失败：{error}
+                    Preview failed: {error}
                 </div>
             );
         }
@@ -218,7 +318,7 @@ export function AttachmentPreview({ file, onClose, onPreviewFile }: { file: File
         if (!normalizedFile) {
             return (
                 <div className="flex items-center justify-center h-full text-sm text-gray-400">
-                    加载中...
+                    Loading...
                 </div>
             );
         }
@@ -251,15 +351,56 @@ export function AttachmentPreview({ file, onClose, onPreviewFile }: { file: File
                 className="absolute top-0 -right-[4px] w-1.5 h-full cursor-col-resize hover:bg-primary/40 active:bg-primary transition-colors z-30"
             />
 
-            {/* Close button (top-right, above FileViewer toolbar) */}
+            {/* Top-right actions (above FileViewer toolbar): open-with menu + close */}
             {onClose && (
-                <button
-                    onClick={onClose}
-                    className="absolute top-[12px] right-2 z-40 p-1 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300"
-                    title="关闭预览"
-                >
-                    <X className="h-4 w-4" />
-                </button>
+                <div className="absolute top-[10px] right-2 z-40 flex items-center gap-1">
+                    <DropdownMenu
+                        open={menuOpen}
+                        onOpenChange={(open) => {
+                            setMenuOpen(open);
+                            if (open) loadOpenableApps();
+                        }}
+                    >
+                        <DropdownMenuTrigger asChild>
+                            <button
+                                className="p-1 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300"
+                                title="用其他应用打开"
+                            >
+                                {appsLoading
+                                    ? <Loader2 className="h-4 w-4 animate-spin" />
+                                    : <ExternalLink className="h-4 w-4" />}
+                            </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="max-h-72 overflow-y-auto min-w-48">
+                            {appsError && (
+                                <div className="px-2 py-1.5 text-xs text-red-400 max-w-56 break-words">
+                                    {appsError}
+                                </div>
+                            )}
+                            {!appsError && openableApps.length === 0 && !appsLoading && (
+                                <div className="px-2 py-1.5 text-xs text-gray-400 dark:text-slate-500">
+                                    没有找到可用的应用
+                                </div>
+                            )}
+                            {openableApps.map((app) => (
+                                <DropdownMenuItem
+                                    key={app.id || '__default__'}
+                                    onSelect={() => handleOpenWith(app)}
+                                    className="cursor-pointer"
+                                >
+                                    {app.name}
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                    <button
+                        onClick={onClose}
+                        className="p-1 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300"
+                        title="关闭预览"
+                    >
+                        <X className="h-4 w-4" />
+                    </button>
+                </div>
             )}
 
             <div className="flex flex-col h-full overflow-hidden">

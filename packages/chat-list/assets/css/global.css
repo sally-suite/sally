@@ -113,3 +113,7 @@
 .docx-preview-container {
     padding: 0 !important; /* 或者你想要的任意内边距值 */
 }
+
+.ofv-toolbar{
+  padding-right: 60px !important;
+}

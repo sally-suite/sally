@@ -8,6 +8,7 @@ import { cn } from "chat-list/lib/utils";
 import { useTheme } from "../theme-provider";
 import { markdownPlugin } from "./markdown-plugin";
 import { htmlPlugin } from "./html-plugin";
+import ExcelRenderer from "./renderers/excel-renderer";
 import type { PreviewFile } from "./types";
 
 const PANEL_MIN_WIDTH = 350;
@@ -19,11 +20,21 @@ const plugins = [
     markdownPlugin(),
     // 自定义 HTML 插件必须放在 textPlugin 之前，接管 .html/.htm 的预览（sandbox iframe 渲染）
     htmlPlugin(),
+    // Excel (.xlsx/.xls/.csv 等) 不走 ofv 插件，由 ExcelRenderer React 组件渲染，
+    // 以便访问 ChatContext（选区写入聊天上下文）
     imagePlugin(),
     textPlugin(),
       pdfPlugin({ workerSrc: '/lib/pdfjs/pdf.worker.mjs' }),
     officePlugin()
 ];
+
+/** Excel 类扩展名：由 ExcelRenderer（React 组件）接管，不走 ofv 插件管线 */
+const EXCEL_EXTENSIONS = ['.xlsx', '.xlsm', '.xlsb', '.xls', '.csv'];
+const isExcelFile = (f: File | null | undefined): boolean => {
+    const name = f?.name?.toLowerCase() || '';
+    return EXCEL_EXTENSIONS.some(ext => name.endsWith(ext));
+};
+
 
 /** ZIP (docx/xlsx/pptx) local file header: "PK\x03\x04" */
 const ZIP_SIGNATURE = [0x50, 0x4b, 0x03, 0x04];
@@ -195,6 +206,11 @@ export function AttachmentPreview({ file, onClose }: { file: File | PreviewFile;
     }, [file]);
 
     const inner = useMemo(() => {
+        // Excel 类文件：React 组件渲染（可访问 ChatContext，选区写入聊天上下文）
+        if (isExcelFile(file)) {
+            return <ExcelRenderer file={file as File} />;
+        }
+
         if (error) {
             return (
                 <div className="flex items-center justify-center h-full text-sm text-red-400 px-4 text-center">
@@ -223,7 +239,7 @@ export function AttachmentPreview({ file, onClose }: { file: File | PreviewFile;
                 plugins={plugins}
             />
         );
-    }, [error, normalizedFile, theme]);
+    }, [error, normalizedFile, theme, file]);
 
     return (
         <div
