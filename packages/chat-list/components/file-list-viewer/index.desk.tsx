@@ -90,12 +90,33 @@ export default function FileListViewer(props: IFileListViewerProps) {
     const [downloadingPath, setDownloadingPath] = useState<string | null>(null);
     const [fileFilter, setFileFilter] = useState<FileCategory>('all');
     const [searchQuery, setSearchQuery] = useState('');
-    // Sort settings for the tree view (key: name / time, direction asc / desc)
-    const [sortKey, setSortKey] = useState<'name' | 'time'>('name');
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+    // Sort settings for the tree view (key: name / time, direction asc / desc),
+    // persisted to localStorage so the choice survives page reloads.
+    const SORT_STORAGE_KEY = 'sally-project-files-sort';
+    const [sortKey, setSortKey] = useState<'name' | 'time'>(() => {
+        if (typeof window !== 'undefined') {
+            try {
+                const saved = JSON.parse(localStorage.getItem(SORT_STORAGE_KEY) || '');
+                if (saved?.key === 'name' || saved?.key === 'time') return saved.key;
+            } catch { /* ignore invalid stored value */ }
+        }
+        return 'name';
+    });
+    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>(() => {
+        if (typeof window !== 'undefined') {
+            try {
+                const saved = JSON.parse(localStorage.getItem(SORT_STORAGE_KEY) || '');
+                if (saved?.order === 'asc' || saved?.order === 'desc') return saved.order;
+            } catch { /* ignore invalid stored value */ }
+        }
+        return 'asc';
+    });
     const handleSortChange = useCallback((key: 'name' | 'time', order: 'asc' | 'desc') => {
         setSortKey(key);
         setSortOrder(order);
+        try {
+            localStorage.setItem(SORT_STORAGE_KEY, JSON.stringify({ key, order }));
+        } catch { /* ignore storage errors */ }
     }, []);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);

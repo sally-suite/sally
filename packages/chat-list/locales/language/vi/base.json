@@ -345,5 +345,9 @@
   "common.add_to_chat": "Thêm vào chat",
   "common.add_image": "Thêm ảnh",
   "common.add_image_tip": "Thêm ảnh đã chọn vào ngữ cảnh",
-  "common.cache_hit": "bộ nhớ đệm"
+  "common.cache_hit": "bộ nhớ đệm",
+  "common.sort_name_asc": "Sắp xếp theo tên (A-Z)",
+  "common.sort_name_desc": "Sắp xếp theo tên (Z-A)",
+  "common.sort_time_asc": "Sắp xếp theo thời gian sửa (cũ nhất trước)",
+  "common.sort_time_desc": "Sắp xếp theo thời gian sửa (mới nhất trước)"
 }

@@ -408,5 +408,9 @@
   "common.add_to_chat": "Add to chat",
   "common.add_image": "Add Image",
   "common.add_image_tip": "Add the selected image to context",
-  "common.cache_hit": "cache"
+  "common.cache_hit": "cache",
+  "common.sort_name_asc": "Sort by name (A-Z)",
+  "common.sort_name_desc": "Sort by name (Z-A)",
+  "common.sort_time_asc": "Sort by modified time (oldest first)",
+  "common.sort_time_desc": "Sort by modified time (newest first)"
 }

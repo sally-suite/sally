@@ -361,5 +361,9 @@
   "common.add_to_chat": "加入對話",
   "common.add_image": "添加圖片",
   "common.add_image_tip": "把選取的圖片加入上下文",
-  "common.cache_hit": "快取"
+  "common.cache_hit": "快取",
+  "common.sort_name_asc": "按名稱排序（A-Z / 拼音）",
+  "common.sort_name_desc": "按名稱排序（Z-A / 拼音）",
+  "common.sort_time_asc": "按修改時間排序（從舊到新）",
+  "common.sort_time_desc": "按修改時間排序（從新到舊）"
 }

@@ -345,5 +345,9 @@
   "common.add_to_chat": "أضف إلى الدردشة",
   "common.add_image": "إضافة صورة",
   "common.add_image_tip": "إضافة الصورة المحددة إلى السياق",
-  "common.cache_hit": "ذاكرة مؤقتة"
+  "common.cache_hit": "ذاكرة مؤقتة",
+  "common.sort_name_asc": "ترتيب حسب الاسم (أ-ي)",
+  "common.sort_name_desc": "ترتيب حسب الاسم (ي-أ)",
+  "common.sort_time_asc": "ترتيب حسب وقت التعديل (الأقدم أولاً)",
+  "common.sort_time_desc": "ترتيب حسب وقت التعديل (الأحدث أولاً)"
 }

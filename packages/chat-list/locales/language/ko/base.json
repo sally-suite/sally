@@ -345,5 +345,9 @@
   "common.add_to_chat": "채팅에 추가",
   "common.add_image": "이미지 추가",
   "common.add_image_tip": "선택한 이미지를 컨텍스트에 추가",
-  "common.cache_hit": "캐시"
+  "common.cache_hit": "캐시",
+  "common.sort_name_asc": "이름순 정렬 (A-Z)",
+  "common.sort_name_desc": "이름 역순 정렬 (Z-A)",
+  "common.sort_time_asc": "수정 시간순 정렬 (오래된 순)",
+  "common.sort_time_desc": "수정 시간 역순 정렬 (최신 순)"
 }

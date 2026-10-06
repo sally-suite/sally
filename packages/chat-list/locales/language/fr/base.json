@@ -345,5 +345,9 @@
   "common.add_to_chat": "Ajouter au chat",
   "common.add_image": "Ajouter l'image",
   "common.add_image_tip": "Ajouter l'image sélectionnée au contexte",
-  "common.cache_hit": "cache"
+  "common.cache_hit": "cache",
+  "common.sort_name_asc": "Trier par nom (A-Z)",
+  "common.sort_name_desc": "Trier par nom (Z-A)",
+  "common.sort_time_asc": "Trier par date de modification (plus ancien)",
+  "common.sort_time_desc": "Trier par date de modification (plus récent)"
 }

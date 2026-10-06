@@ -411,5 +411,9 @@
   "common.add_to_chat": "添加到对话",
   "common.add_image": "添加图片",
   "common.add_image_tip": "把选中的图片添加到上下文",
-  "common.cache_hit": "缓存"
+  "common.cache_hit": "缓存",
+  "common.sort_name_asc": "按名称排序（A-Z / 拼音）",
+  "common.sort_name_desc": "按名称排序（Z-A / 拼音）",
+  "common.sort_time_asc": "按修改时间排序（从旧到新）",
+  "common.sort_time_desc": "按修改时间排序（从新到旧）"
 }

@@ -345,5 +345,9 @@
   "common.add_to_chat": "Добавить в чат",
   "common.add_image": "Добавить изображение",
   "common.add_image_tip": "Добавить выбранное изображение в контекст",
-  "common.cache_hit": "кэш"
+  "common.cache_hit": "кэш",
+  "common.sort_name_asc": "Сортировать по имени (А-Я)",
+  "common.sort_name_desc": "Сортировать по имени (Я-А)",
+  "common.sort_time_asc": "Сортировать по времени изменения (сначала старые)",
+  "common.sort_time_desc": "Сортировать по времени изменения (сначала новые)"
 }

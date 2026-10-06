@@ -364,7 +364,7 @@ export function AttachmentPreview({ file, onClose, onPreviewFile }: { file: File
                         <DropdownMenuTrigger asChild>
                             <button
                                 className="p-1 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300"
-                                title="用其他应用打开"
+                                title="Open with another app"
                             >
                                 {appsLoading
                                     ? <Loader2 className="h-4 w-4 animate-spin" />
@@ -379,7 +379,7 @@ export function AttachmentPreview({ file, onClose, onPreviewFile }: { file: File
                             )}
                             {!appsError && openableApps.length === 0 && !appsLoading && (
                                 <div className="px-2 py-1.5 text-xs text-gray-400 dark:text-slate-500">
-                                    没有找到可用的应用
+                                    No other apps available to open this file.
                                 </div>
                             )}
                             {openableApps.map((app) => (
@@ -396,7 +396,7 @@ export function AttachmentPreview({ file, onClose, onPreviewFile }: { file: File
                     <button
                         onClick={onClose}
                         className="p-1 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300"
-                        title="关闭预览"
+                        title="Close Preview"
                     >
                         <X className="h-4 w-4" />
                     </button>

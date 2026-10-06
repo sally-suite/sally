@@ -465,11 +465,10 @@ const App = () => {
         return () => window.removeEventListener('file_watcher_change', handler);
     }, [previewFile?.path, handlePreviewFile]);
 
-    // Close preview when file panel closes
+    // Close file panel but keep the FilePreview open
     const handleCloseFilePanel = useCallback(() => {
         setFilePanelOpen(false);
         saveFilePanelState(false);
-        setPreviewFile(null);
     }, [saveFilePanelState]);
 
     // ──── Skills panel ──────────────────────────────────────────

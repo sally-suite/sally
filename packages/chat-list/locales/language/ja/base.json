@@ -347,5 +347,9 @@
   "common.add_to_chat": "チャットに追加",
   "common.add_image": "画像を追加",
   "common.add_image_tip": "選択した画像をコンテキストに追加",
-  "common.cache_hit": "キャッシュ"
+  "common.cache_hit": "キャッシュ",
+  "common.sort_name_asc": "名前順（A-Z）で並べ替え",
+  "common.sort_name_desc": "名前逆順（Z-A）で並べ替え",
+  "common.sort_time_asc": "更新日時順（古い順）で並べ替え",
+  "common.sort_time_desc": "更新日時順（新しい順）で並べ替え"
 }

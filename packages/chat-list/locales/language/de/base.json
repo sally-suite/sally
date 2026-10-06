@@ -347,5 +347,9 @@
   "common.add_to_chat": "Zum Chat hinzufügen",
   "common.add_image": "Bild hinzufügen",
   "common.add_image_tip": "Ausgewähltes Bild zum Kontext hinzufügen",
-  "common.cache_hit": "Cache"
+  "common.cache_hit": "Cache",
+  "common.sort_name_asc": "Nach Name sortieren (A-Z)",
+  "common.sort_name_desc": "Nach Name sortieren (Z-A)",
+  "common.sort_time_asc": "Nach Änderungszeit sortieren (älteste zuerst)",
+  "common.sort_time_desc": "Nach Änderungszeit sortieren (neueste zuerst)"
 }
