@@ -2,41 +2,23 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
     Folder,
     FolderOpen,
-    FileText,
-    Image,
-    Code,
-    FileSpreadsheet,
     ChevronRight,
     Loader2,
     Trash2,
 } from "lucide-react";
 import { cn } from 'chat-list/lib/utils';
 import { getProjectFileService, FileEntry, IFileService } from 'chat-list/service/file';
+import FileIcon from 'chat-list/components/file-list-viewer/file-icon';
 
 // ─── 辅助函数 ──────────────────────────────────────────────────
 
 /** 格式化文件大小 */
 function formatBytes(bytes?: number, decimals = 2): string {
-    if (!bytes) return '0 Bytes';
     const k = 1024;
     const dm = decimals < 0 ? 0 : decimals;
     const sizes = ['Bytes', 'KB', 'MB', 'GB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
-}
-
-/** 根据扩展名获取文件图标组件 */
-function getFileIconComponent(filename: string): React.ComponentType<{ className?: string }> {
-    const ext = filename.split('.').pop()?.toLowerCase() || '';
-    const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico'];
-    const codeExts = ['js', 'ts', 'jsx', 'tsx', 'py', 'java', 'c', 'cpp', 'h', 'hpp', 'cs', 'go', 'rs', 'rb', 'php', 'swift', 'kt', 'scala', 'sh', 'bash', 'zsh', 'ps1', 'bat', 'sql', 'html', 'css', 'scss', 'less', 'vue', 'svelte', 'gradle', 'cmake', 'makefile'];
-    const dataExts = ['json', 'xml', 'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf'];
-    const excelExts = ['xls', 'xlsx', 'csv'];
-
-    if (imageExts.includes(ext)) return Image;
-    if (codeExts.includes(ext) || dataExts.includes(ext)) return Code;
-    if (excelExts.includes(ext)) return FileSpreadsheet;
-    return FileText;
 }
 
 // ─── 类型定义 ──────────────────────────────────────────────────
@@ -108,7 +90,6 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({ item, onToggle, onDelete }) =
     };
 
     const FolderIcon = item.expanded ? FolderOpen : Folder;
-    const FileIcon = getFileIconComponent(entry.name);
 
     return (
         <div
@@ -140,7 +121,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({ item, onToggle, onDelete }) =
                     item.expanded ? "text-primary" : "text-gray-400 dark:text-slate-500"
                 )} />
             ) : (
-                <FileIcon className="h-4 w-4 flex-shrink-0 text-gray-400 dark:text-slate-500" />
+                <FileIcon filename={entry.name} className="h-[18px] w-[18px] flex-shrink-0" />
             )}
 
             {/* 文件名 */}

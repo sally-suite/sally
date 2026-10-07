@@ -2,10 +2,6 @@ import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react'
 import {
     Folder,
     FolderOpen,
-    FileText,
-    Image,
-    Code,
-    FileSpreadsheet,
     ChevronRight,
     Loader2,
     Inbox,
@@ -23,6 +19,7 @@ import {
     ArrowDownWideNarrow,
 } from "lucide-react";
 import Tooltip from 'chat-list/components/tooltip';
+import FileIcon from 'chat-list/components/file-list-viewer/file-icon';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { getProjectFileService, FileEntry } from 'chat-list/service/file';
@@ -58,18 +55,6 @@ function formatBytes(bytes?: number, decimals = 2): string {
     const sizes = ['Bytes', 'KB', 'MB', 'GB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
-}
-function getFileIconComponent(filename: string): React.ComponentType<{ className?: string }> {
-    const ext = filename.split('.').pop()?.toLowerCase() || '';
-    const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico'];
-    const codeExts = ['js', 'ts', 'jsx', 'tsx', 'py', 'java', 'c', 'cpp', 'h', 'hpp', 'cs', 'go', 'rs', 'rb', 'php', 'swift', 'kt', 'scala', 'sh', 'bash', 'zsh', 'ps1', 'bat', 'sql', 'html', 'css', 'scss', 'less', 'vue', 'svelte', 'gradle', 'cmake', 'makefile'];
-    const dataExts = ['json', 'xml', 'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf'];
-    const excelExts = ['xls', 'xlsx', 'csv'];
-
-    if (imageExts.includes(ext)) return Image;
-    if (codeExts.includes(ext) || dataExts.includes(ext)) return Code;
-    if (excelExts.includes(ext)) return FileSpreadsheet;
-    return FileText;
 }
 
 /**
@@ -248,7 +233,6 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
     const { entry, depth, expanded } = item;
     const paddingLeft = 8 + depth * 16;
     const isSelected = selectedFiles.has(entry.path);
-    const FileIcon = getFileIconComponent(entry.name);
 
     const handleClick = () => {
         // Ignore clicks on a file while it is loading (preview or download)
@@ -301,7 +285,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
             ) : (isLoading || isDownloading) ? (
                 <Loader2 className="h-4 w-4 flex-shrink-0 animate-spin text-primary" />
             ) : (
-                <FileIcon className="h-4 w-4 flex-shrink-0 text-gray-400 dark:text-slate-500" />
+                <FileIcon filename={entry.name} className="h-[18px] w-[18px] flex-shrink-0" />
             )}
 
             {/* checkbox (files: toggle itself; directories: select all descendant files) */}

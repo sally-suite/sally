@@ -17,6 +17,7 @@ import {
     Download,
 } from "lucide-react";
 import Tooltip from 'chat-list/components/tooltip';
+import FileIcon from 'chat-list/components/file-list-viewer/file-icon';
 import { Button } from 'chat-list/components/ui/button';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
@@ -41,18 +42,6 @@ function getFileCategory(filename: string): FileCategory {
     return 'word';
 }
 
-function getFileIcon(filename: string) {
-    const ext = filename.split('.').pop()?.toLowerCase() || '';
-    const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico'];
-    const codeExts = ['js', 'ts', 'jsx', 'tsx', 'py', 'java', 'c', 'cpp', 'h', 'hpp', 'cs', 'go', 'rs', 'rb', 'php', 'swift', 'kt', 'scala', 'sh', 'bash', 'zsh', 'ps1', 'bat', 'sql', 'html', 'css', 'scss', 'less', 'vue', 'svelte', 'gradle', 'cmake', 'makefile'];
-    const dataExts = ['json', 'xml', 'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf'];
-    const excelExts = ['xls', 'xlsx', 'csv'];
-
-    if (imageExts.includes(ext)) return Image;
-    if (codeExts.includes(ext) || dataExts.includes(ext)) return Code;
-    if (excelExts.includes(ext)) return FileSpreadsheet;
-    return FileText;
-}
 
 function formatBytes(bytes?: number, decimals = 2): string {
     if (!bytes) return '0 Bytes';
@@ -299,10 +288,7 @@ export default function FileList(props: IFileListProps) {
                                 >
                                     {isSelected && <Check className="h-2.5 w-2.5 text-white stroke-[3]" />}
                                 </button>
-                                {(() => {
-                                    const Icon = getFileIcon(item.name);
-                                    return <Icon className={cn("h-3.5 w-3.5 flex-shrink-0", isSelected ? "text-primary" : "text-gray-400 dark:text-slate-500")} />;
-                                })()}
+                                <FileIcon filename={item.name} className={cn("h-4 w-4 flex-shrink-0", !isSelected && "opacity-80")} />
                                 <div className="flex items-baseline gap-1.5 truncate min-w-0">
                                     <Tooltip tip={item.name}>
                                         <span className="text-xs font-medium text-gray-700 dark:text-slate-400 truncate">{item.name}</span>
