@@ -349,5 +349,22 @@
   "common.sort_name_asc": "이름순 정렬 (A-Z)",
   "common.sort_name_desc": "이름 역순 정렬 (Z-A)",
   "common.sort_time_asc": "수정 시간순 정렬 (오래된 순)",
-  "common.sort_time_desc": "수정 시간 역순 정렬 (최신 순)"
+  "common.sort_time_desc": "수정 시간 역순 정렬 (최신 순)",
+  "common.selected_count_pages": "{{count}}개 페이지 선택됨",
+  "common.selected_count_references": "{{count}}개 문헌 선택됨",
+  "common.selected_count_with_folders": "{{count}}개 파일, {{folderCount}}개 폴더 선택됨",
+  "common.wiki": "위키",
+  "common.zotero": "Zotero",
+  "common.open_wiki_folder": "위키 폴더 열기",
+  "common.open_project_folder": "프로젝트 폴더 열기",
+  "common.downloading_reference_progress": "문헌 다운로드 중 {{count}}/{{total}}...",
+  "common.zotero_partial_added": "문헌 추가됨",
+  "common.zotero_download_failed_desc": "{{downloaded}}개의 첨부 파일을 다운로드했습니다. {{fallback}}개 항목은 다운로드할 수 없어 메타데이터로만 추가되었습니다 — 어시스턴트가 Zotero 도구로 조회할 수 있습니다.",
+  "common.zotero_no_attachment_desc": "{{downloaded}}개의 첨부 파일을 다운로드했습니다. {{noAttachment}}개 항목은 다운로드 가능한 첨부 파일이 없어 메타데이터로 추가되었습니다 — 어시스턴트가 Zotero 도구로 조회할 수 있습니다.",
+  "common.add_to_chat_failed": "채팅에 추가 실패",
+  "common.add_to_chat_failed_desc": "선택한 문헌을 준비하지 못했습니다. 다시 시도해 주세요.",
+  "common.delete_folder": "폴더 삭제",
+  "common.confirm_delete_folder": "이 폴더와 모든 내용을 삭제하시겠습니까?",
+  "common.download_file_failed": "파일 다운로드 실패",
+  "common.download_file_failed_desc": "이 파일을 다운로드할 수 없습니다."
 }

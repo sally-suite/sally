@@ -351,5 +351,22 @@
   "common.sort_name_asc": "名前順（A-Z）で並べ替え",
   "common.sort_name_desc": "名前逆順（Z-A）で並べ替え",
   "common.sort_time_asc": "更新日時順（古い順）で並べ替え",
-  "common.sort_time_desc": "更新日時順（新しい順）で並べ替え"
+  "common.sort_time_desc": "更新日時順（新しい順）で並べ替え",
+  "common.selected_count_pages": "{{count}}個のページを選択",
+  "common.selected_count_references": "{{count}}件の文献を選択",
+  "common.selected_count_with_folders": "{{count}}個のファイル、{{folderCount}}個のフォルダーを選択",
+  "common.wiki": "Wiki",
+  "common.zotero": "Zotero",
+  "common.open_wiki_folder": "Wikiフォルダーを開く",
+  "common.open_project_folder": "プロジェクトフォルダーを開く",
+  "common.downloading_reference_progress": "文献をダウンロード中 {{count}}/{{total}}...",
+  "common.zotero_partial_added": "文献を追加しました",
+  "common.zotero_download_failed_desc": "{{downloaded}}件の添付ファイルをダウンロードしました。{{fallback}}件はダウンロードできず、メタデータのみ追加されました——アシスタントはZoteroツールで参照できます。",
+  "common.zotero_no_attachment_desc": "{{downloaded}}件の添付ファイルをダウンロードしました。{{noAttachment}}件にはダウンロード可能な添付ファイルがなく、メタデータとして追加されました——アシスタントはZoteroツールで参照できます。",
+  "common.add_to_chat_failed": "チャットへの追加に失敗しました",
+  "common.add_to_chat_failed_desc": "選択した文献の準備に失敗しました。もう一度お試しください。",
+  "common.delete_folder": "フォルダーを削除",
+  "common.confirm_delete_folder": "このフォルダーとその内容をすべて削除しますか？",
+  "common.download_file_failed": "ファイルのダウンロードに失敗しました",
+  "common.download_file_failed_desc": "このファイルをダウンロードできません。"
 }

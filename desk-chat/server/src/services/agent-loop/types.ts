@@ -53,6 +53,10 @@ export interface RunToolContext {
   userEmail?: string;
   /** Current project id, when the run is scoped to a project. */
   projectId?: number;
+  /** Session id the run belongs to (used by siege for per-session state). */
+  sessionId?: string;
+  /** Tool name pool declared by the client for this run (siege install pool). */
+  toolPool?: string[];
 }
 
 /** How a tool is executed. `server` runs in-process; `frontend` round-trips to the browser. */

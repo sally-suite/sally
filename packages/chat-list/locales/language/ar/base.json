@@ -349,5 +349,22 @@
   "common.sort_name_asc": "ترتيب حسب الاسم (أ-ي)",
   "common.sort_name_desc": "ترتيب حسب الاسم (ي-أ)",
   "common.sort_time_asc": "ترتيب حسب وقت التعديل (الأقدم أولاً)",
-  "common.sort_time_desc": "ترتيب حسب وقت التعديل (الأحدث أولاً)"
+  "common.sort_time_desc": "ترتيب حسب وقت التعديل (الأحدث أولاً)",
+  "common.selected_count_pages": "تم تحديد {{count}} صفحة",
+  "common.selected_count_references": "تم تحديد {{count}} مرجع",
+  "common.selected_count_with_folders": "تم تحديد {{count}} ملف و{{folderCount}} مجلد",
+  "common.wiki": "الويكي",
+  "common.zotero": "Zotero",
+  "common.open_wiki_folder": "فتح مجلد الويكي",
+  "common.open_project_folder": "فتح مجلد المشروع",
+  "common.downloading_reference_progress": "جارٍ تنزيل المرجع {{count}}/{{total}}...",
+  "common.zotero_partial_added": "تمت إضافة المراجع",
+  "common.zotero_download_failed_desc": "تم تنزيل {{downloaded}} مرفق. تعذر تنزيل {{fallback}} عنصر وأُضيفت كبيانات وصفية فقط — لا يزال بإمكان المساعد البحث عنها باستخدام أدوات Zotero.",
+  "common.zotero_no_attachment_desc": "تم تنزيل {{downloaded}} مرفق. {{noAttachment}} عنصر ليس له مرفق قابل للتنزيل وأُضيفت كبيانات وصفية — يمكن للمساعد البحث عنها باستخدام أدوات Zotero.",
+  "common.add_to_chat_failed": "فشل الإضافة إلى الدردشة",
+  "common.add_to_chat_failed_desc": "تعذر تجهيز المراجع المحددة. يرجى المحاولة مرة أخرى.",
+  "common.delete_folder": "حذف المجلد",
+  "common.confirm_delete_folder": "هل أنت متأكد أنك تريد حذف هذا المجلد وجميع محتوياته؟",
+  "common.download_file_failed": "فشل تنزيل الملف",
+  "common.download_file_failed_desc": "تعذر تنزيل هذا الملف."
 }

@@ -351,5 +351,22 @@
   "common.sort_name_asc": "Ordenar por nombre (A-Z)",
   "common.sort_name_desc": "Ordenar por nombre (Z-A)",
   "common.sort_time_asc": "Ordenar por fecha de modificación (más antiguo primero)",
-  "common.sort_time_desc": "Ordenar por fecha de modificación (más reciente primero)"
+  "common.sort_time_desc": "Ordenar por fecha de modificación (más reciente primero)",
+  "common.selected_count_pages": "{{count}} página(s) seleccionadas",
+  "common.selected_count_references": "{{count}} referencia(s) seleccionadas",
+  "common.selected_count_with_folders": "{{count}} archivo(s) y {{folderCount}} carpeta(s) seleccionados",
+  "common.wiki": "Wiki",
+  "common.zotero": "Zotero",
+  "common.open_wiki_folder": "Abrir carpeta Wiki",
+  "common.open_project_folder": "Abrir carpeta del proyecto",
+  "common.downloading_reference_progress": "Descargando referencia {{count}}/{{total}}...",
+  "common.zotero_partial_added": "Referencias añadidas",
+  "common.zotero_download_failed_desc": "{{downloaded}} adjunto(s) descargado(s). {{fallback}} elemento(s) no se pudieron descargar y se añadieron solo como metadatos — el asistente puede consultarlos con las herramientas de Zotero.",
+  "common.zotero_no_attachment_desc": "{{downloaded}} adjunto(s) descargado(s). {{noAttachment}} elemento(s) no tienen adjunto descargable y se añadieron como metadatos — el asistente puede consultarlos con las herramientas de Zotero.",
+  "common.add_to_chat_failed": "Error al añadir al chat",
+  "common.add_to_chat_failed_desc": "No se pudieron preparar las referencias seleccionadas. Inténtalo de nuevo.",
+  "common.delete_folder": "Eliminar carpeta",
+  "common.confirm_delete_folder": "¿Seguro que quieres eliminar esta carpeta y todo su contenido?",
+  "common.download_file_failed": "Error al descargar el archivo",
+  "common.download_file_failed_desc": "No se puede descargar este archivo."
 }

@@ -351,5 +351,22 @@
   "common.sort_name_asc": "Nach Name sortieren (A-Z)",
   "common.sort_name_desc": "Nach Name sortieren (Z-A)",
   "common.sort_time_asc": "Nach Änderungszeit sortieren (älteste zuerst)",
-  "common.sort_time_desc": "Nach Änderungszeit sortieren (neueste zuerst)"
+  "common.sort_time_desc": "Nach Änderungszeit sortieren (neueste zuerst)",
+  "common.selected_count_pages": "{{count}} Seite(n) ausgewählt",
+  "common.selected_count_references": "{{count}} Referenz(en) ausgewählt",
+  "common.selected_count_with_folders": "{{count}} Datei(en) und {{folderCount}} Ordner ausgewählt",
+  "common.wiki": "Wiki",
+  "common.zotero": "Zotero",
+  "common.open_wiki_folder": "Wiki-Ordner öffnen",
+  "common.open_project_folder": "Projektordner öffnen",
+  "common.downloading_reference_progress": "Referenz {{count}}/{{total}} wird heruntergeladen...",
+  "common.zotero_partial_added": "Referenzen hinzugefügt",
+  "common.zotero_download_failed_desc": "{{downloaded}} Anhang/Anhänge heruntergeladen. {{fallback}} Element(e) konnten nicht heruntergeladen werden und wurden nur als Metadaten hinzugefügt – der Assistent kann sie weiterhin mit den Zotero-Tools nachschlagen.",
+  "common.zotero_no_attachment_desc": "{{downloaded}} Anhang/Anhänge heruntergeladen. {{noAttachment}} Element(e) haben keinen herunterladbaren Anhang und wurden als Metadaten hinzugefügt – der Assistent kann sie mit den Zotero-Tools nachschlagen.",
+  "common.add_to_chat_failed": "Hinzufügen zum Chat fehlgeschlagen",
+  "common.add_to_chat_failed_desc": "Die ausgewählten Referenzen konnten nicht vorbereitet werden. Bitte versuchen Sie es erneut.",
+  "common.delete_folder": "Ordner löschen",
+  "common.confirm_delete_folder": "Möchten Sie diesen Ordner und alle Inhalte wirklich löschen?",
+  "common.download_file_failed": "Datei-Download fehlgeschlagen",
+  "common.download_file_failed_desc": "Diese Datei kann nicht heruntergeladen werden."
 }

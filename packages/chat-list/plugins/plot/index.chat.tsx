@@ -6,7 +6,7 @@ import instruction from './promps/instruction.md';
 import PythonRender from 'chat-list/components/render-python';
 import description from './promps/description.md';
 import i18n from 'chat-list/locales/i18n';
-import avatarPng from 'chat-list/assets/img/excel-32.png';
+import avatarPng from 'chat-list/assets/img/excel.png';
 import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
 
 /**

@@ -349,5 +349,22 @@
   "common.sort_name_asc": "Trier par nom (A-Z)",
   "common.sort_name_desc": "Trier par nom (Z-A)",
   "common.sort_time_asc": "Trier par date de modification (plus ancien)",
-  "common.sort_time_desc": "Trier par date de modification (plus récent)"
+  "common.sort_time_desc": "Trier par date de modification (plus récent)",
+  "common.selected_count_pages": "{{count}} page(s) sélectionnée(s)",
+  "common.selected_count_references": "{{count}} référence(s) sélectionnée(s)",
+  "common.selected_count_with_folders": "{{count}} fichier(s) et {{folderCount}} dossier(s) sélectionné(s)",
+  "common.wiki": "Wiki",
+  "common.zotero": "Zotero",
+  "common.open_wiki_folder": "Ouvrir le dossier Wiki",
+  "common.open_project_folder": "Ouvrir le dossier du projet",
+  "common.downloading_reference_progress": "Téléchargement de la référence {{count}}/{{total}}...",
+  "common.zotero_partial_added": "Références ajoutées",
+  "common.zotero_download_failed_desc": "{{downloaded}} pièce(s) jointe(s) téléchargée(s). {{fallback}} élément(s) n'ont pas pu être téléchargés et ont été ajoutés en métadonnées uniquement — l'assistant peut toujours les consulter avec les outils Zotero.",
+  "common.zotero_no_attachment_desc": "{{downloaded}} pièce(s) jointe(s) téléchargée(s). {{noAttachment}} élément(s) n'ont pas de pièce jointe téléchargeable et ont été ajoutés en métadonnées — l'assistant peut les consulter avec les outils Zotero.",
+  "common.add_to_chat_failed": "Échec de l'ajout au chat",
+  "common.add_to_chat_failed_desc": "Impossible de préparer les références sélectionnées. Veuillez réessayer.",
+  "common.delete_folder": "Supprimer le dossier",
+  "common.confirm_delete_folder": "Voulez-vous vraiment supprimer ce dossier et tout son contenu ?",
+  "common.download_file_failed": "Échec du téléchargement du fichier",
+  "common.download_file_failed_desc": "Impossible de télécharger ce fichier."
 }

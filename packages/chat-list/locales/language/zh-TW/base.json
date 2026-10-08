@@ -365,5 +365,22 @@
   "common.sort_name_asc": "按名稱排序（A-Z / 拼音）",
   "common.sort_name_desc": "按名稱排序（Z-A / 拼音）",
   "common.sort_time_asc": "按修改時間排序（從舊到新）",
-  "common.sort_time_desc": "按修改時間排序（從新到舊）"
+  "common.sort_time_desc": "按修改時間排序（從新到舊）",
+  "common.selected_count_pages": "已選擇 {{count}} 個頁面",
+  "common.selected_count_references": "已選擇 {{count}} 條文獻",
+  "common.selected_count_with_folders": "已選擇 {{count}} 個檔案、{{folderCount}} 個資料夾",
+  "common.wiki": "Wiki",
+  "common.zotero": "Zotero",
+  "common.open_wiki_folder": "開啟 Wiki 資料夾",
+  "common.open_project_folder": "開啟專案資料夾",
+  "common.downloading_reference_progress": "正在下載文獻 {{count}}/{{total}}...",
+  "common.zotero_partial_added": "文獻已加入",
+  "common.zotero_download_failed_desc": "已下載 {{downloaded}} 個附件。{{fallback}} 條文獻下載失敗，僅以詮釋資料形式加入——助理仍可透過 Zotero 工具查詢它們。",
+  "common.zotero_no_attachment_desc": "已下載 {{downloaded}} 個附件。{{noAttachment}} 條文獻沒有可下載的附件，已以詮釋資料形式加入——助理可透過 Zotero 工具查詢它們。",
+  "common.add_to_chat_failed": "加入對話失敗",
+  "common.add_to_chat_failed_desc": "準備所選文獻失敗，請重試。",
+  "common.delete_folder": "刪除資料夾",
+  "common.confirm_delete_folder": "確定要刪除此資料夾及其全部內容嗎？",
+  "common.download_file_failed": "下載檔案失敗",
+  "common.download_file_failed_desc": "無法下載此檔案。"
 }

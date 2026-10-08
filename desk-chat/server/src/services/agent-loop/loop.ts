@@ -10,7 +10,11 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { getTool, resolveTools } from './registry';
+import { getTool, resolveToolsForSession, buildRegistryInstruction, listCatalog } from './registry';
+import { getDynamicState } from './dynamic-state';
+import { markToolUsed } from './tools/siege';
+import { buildMemorySummary } from '../../service/memories-dir';
+import { listDirSkills, SKILLS_DIR } from '../../service/skills-dir';
 import { refreshMcpTools } from './tools/mcp';
 import { ToolUi } from './types';
 import { setProjectRoot, setRunModel } from './tools/fs';
@@ -25,6 +29,7 @@ import type {
   LoopMessage,
   RunToolContext,
   ToolCallBlock,
+  ToolDefinition,
 } from './types';
 import { DEFAULT_MAX_STEPS } from './types';
 
@@ -79,6 +84,10 @@ export class AgentLoop {
   private readonly sessionId: string;
   private readonly runId: string;
   private readonly subscriber: Subscriber;
+  /** Current tool definitions exposed to the model; rebuilt when siege changes the installed set. */
+  private toolDefinitions: ToolDefinition[] = [];
+  /** Name pool declared by the client for this run (siege install pool). */
+  private toolPool: string[] = [];
 
   constructor(sessionId: string, subscriber: Subscriber, runId?: string) {
     this.sessionId = sessionId;
@@ -120,12 +129,29 @@ export class AgentLoop {
     const model = body.model || DEFAULT_MODEL;
     // Per-run user context, handed to server tools (builtin MCP services use
     // it to resolve per-user configuration). userEmail is injected by the route.
+    // sessionId/toolPool let the siege tool mutate per-session lazy-tool state.
     const toolCtx: RunToolContext = {
       userEmail: body.userEmail,
       projectId: body.projectId,
+      sessionId: this.sessionId,
+      toolPool: body.tools,
     };
+    this.toolPool = body.tools ?? [];
+    // Recent memory notes (~/.Sally/memories) as a lightweight prompt section.
+    try {
+      this.memorySummarySection = await buildMemorySummary(5);
+    } catch {
+      this.memorySummarySection = '';
+    }
+    // Local skill catalog (~/.Sally/skills) for the prompt's Skills section.
+    // Refreshed again after siege skill install/delete within the run.
+    try {
+      this.skillCatalog = (await listDirSkills()).map((s) => ({ name: s.name, description: s.description }));
+    } catch {
+      this.skillCatalog = [];
+    }
 
-    const { definitions: serverDefs, known: serverNames } = await (async () => {
+    const { definitions: serverDefs } = await (async () => {
       // Non-fatal: MCP bridge refresh may be slow (lazy server start) or fail
       // entirely; builtin tools must keep working when the gateway is down.
       try {
@@ -133,22 +159,32 @@ export class AgentLoop {
       } catch (err: any) {
         console.warn('[agent-loop] MCP tool refresh failed:', err?.message ?? err);
       }
-      return resolveTools(body.tools);
+      // Lazy loading: default tools + siege + whatever the session has
+      // installed via siege so far (per-session state, LRU-capped).
+      const state = getDynamicState(this.sessionId);
+      const { definitions } = resolveToolsForSession(this.toolPool, state);
+      this.toolDefinitions = definitions;
+      console.log(
+        `[agent-loop] lazy tool resolution: session=${this.sessionId} ` +
+        `pool=[${this.toolPool.join(',')}] ` +
+        `dynamicTools=[${state.dynamicTools.join(',')}] ` +
+        `exposed=${definitions.length} [${definitions.map((d) => d.name).join(',')}]`
+      );
+      return { definitions };
     })();
     const frontendDefs = body.frontendTools ?? [];
     const frontendByName = new Map(frontendDefs.map((definition) => [definition.name, definition]));
-    const allDefinitions = [...serverDefs, ...frontendDefs];
 
     const messages: LoopMessage[] = [];
     if (body.instruction) {
-      messages.push({ role: 'system', content: body.instruction });
+      messages.push({ role: 'system', content: this.buildSystemPrompt(body) });
     }
     messages.push(...body.messages);
 
     // Turns are session-global: continue the numbering from the previous run
     // so the trace reads as one increasing ledger across user inputs.
     const turn = peekLastTurn(body.sessionId) + 1;
-    this.emit('run.start', { model, tools: [...serverNames, ...frontendByName.keys()], maxSteps }, turn);
+    this.emit('run.start', { model, tools: [...this.toolDefinitions.map((d) => d.name), ...frontendByName.keys()], maxSteps }, turn);
     this.emit('turn.start', { userInput: body.messages.at(-1)?.content ?? '' }, turn);
 
     // Scope file tools to this run's project directory (null clears any
@@ -174,7 +210,7 @@ export class AgentLoop {
         // cannot blow up the context window (trace keeps the full text).
         compactToolResults(messages);
 
-        const assistant = await this.callModel(model, body.provider, messages, allDefinitions, signal, turn, step);
+        const assistant = await this.callModel(model, body.provider, messages, [...this.toolDefinitions, ...frontendDefs], signal, turn, step);
         lastContent = assistant.content ?? '';
         messages.push({
           role: 'assistant',
@@ -201,6 +237,15 @@ export class AgentLoop {
             tool_call_id: call.id,
             content: result.content,
           });
+          // siege can install/uninstall tools and download skills; refresh the
+          // tool set and the system prompt immediately so subsequent tool_calls
+          // in the same assistant turn can use them (mirrors the frontend loop).
+          const calledName = call.function?.name ?? '';
+          if (calledName === 'siege') {
+            await this.refreshToolSet(body, messages);
+          } else if (calledName && !frontendByName.has(calledName)) {
+            markToolUsed(this.sessionId, calledName);
+          }
         }
         if (signal.aborted) {
           doneReason = 'aborted';
@@ -238,6 +283,59 @@ export class AgentLoop {
     }
 
     this.emit('loop.done', { reason: doneReason, steps: step, content: lastContent }, turn, step);
+  }
+
+  /** Recent memory-notes summary (prefetched once per run, appended to the prompt). */
+  private memorySummarySection = '';
+
+  /** Local skill catalog (prefetched per run; refreshed after siege skill ops). */
+  private skillCatalog: { name: string; description: string }[] = [];
+
+  /**
+   * Assemble the system prompt: the client instruction (with the legacy
+   * {{SKILLS_DIR}} template resolved) plus the server-side tool-registry state
+   * (lazy loading rules, skill catalog) and the recent memory-notes summary —
+   * all sourced from the ~/.Sally stores so they stay in sync with what the
+   * siege tool operates on.
+   */
+  private buildSystemPrompt(body: AgentRunBody): string {
+    let prompt = (body.instruction ?? '').split('{{SKILLS_DIR}}').join(SKILLS_DIR);
+    const registrySection = this.buildRegistrySection();
+    if (registrySection) prompt += `\n\n${registrySection}`;
+    if (this.memorySummarySection) prompt += `\n\n${this.memorySummarySection}`;
+    return prompt;
+  }
+
+  /** Registry-state section (installed/available tools + local skill catalog). */
+  private buildRegistrySection(): string {
+    const state = getDynamicState(this.sessionId);
+    const catalog = listCatalog(this.toolPool);
+    const desc = (name: string) => catalog.find((t) => t.name === name);
+    const { installed, available } = resolveToolsForSession(this.toolPool, state);
+    return buildRegistryInstruction({
+      installed: installed.map((n) => desc(n) ?? { name: n, description: '' }),
+      available: available.map((n) => desc(n) ?? { name: n, description: '' }),
+      skillCatalog: this.skillCatalog,
+      skillsDir: SKILLS_DIR,
+    });
+  }
+
+  /**
+   * Re-resolve the tool definitions and rewrite the system message after a
+   * siege call changed the per-session lazy-tool state or the skills directory.
+   */
+  private async refreshToolSet(body: AgentRunBody, messages: LoopMessage[]): Promise<void> {
+    try {
+      this.skillCatalog = (await listDirSkills()).map((s) => ({ name: s.name, description: s.description }));
+    } catch {
+      /* keep the previous catalog */
+    }
+    const state = getDynamicState(this.sessionId);
+    const { definitions } = resolveToolsForSession(this.toolPool, state);
+    this.toolDefinitions = definitions;
+    if (body.instruction && messages.length > 0 && messages[0].role === 'system') {
+      messages[0].content = this.buildSystemPrompt(body);
+    }
   }
 
   /** One streaming model call; emits reasoning.delta / message.delta / message.complete. */

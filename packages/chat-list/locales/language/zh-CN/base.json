@@ -415,5 +415,22 @@
   "common.sort_name_asc": "按名称排序（A-Z / 拼音）",
   "common.sort_name_desc": "按名称排序（Z-A / 拼音）",
   "common.sort_time_asc": "按修改时间排序（从旧到新）",
-  "common.sort_time_desc": "按修改时间排序（从新到旧）"
+  "common.sort_time_desc": "按修改时间排序（从新到旧）",
+  "common.selected_count_pages": "已选择 {{count}} 个页面",
+  "common.selected_count_references": "已选择 {{count}} 条文献",
+  "common.selected_count_with_folders": "已选择 {{count}} 个文件、{{folderCount}} 个文件夹",
+  "common.wiki": "Wiki",
+  "common.zotero": "Zotero",
+  "common.open_wiki_folder": "打开 Wiki 文件夹",
+  "common.open_project_folder": "打开项目文件夹",
+  "common.downloading_reference_progress": "正在下载文献 {{count}}/{{total}}...",
+  "common.zotero_partial_added": "文献已添加",
+  "common.zotero_download_failed_desc": "已下载 {{downloaded}} 个附件。{{fallback}} 条文献下载失败，仅以元数据形式添加——助手仍可通过 Zotero 工具查询它们。",
+  "common.zotero_no_attachment_desc": "已下载 {{downloaded}} 个附件。{{noAttachment}} 条文献没有可下载的附件，已以元数据形式添加——助手可通过 Zotero 工具查询它们。",
+  "common.add_to_chat_failed": "添加到对话失败",
+  "common.add_to_chat_failed_desc": "准备所选文献失败，请重试。",
+  "common.delete_folder": "删除文件夹",
+  "common.confirm_delete_folder": "确定要删除该文件夹及其全部内容吗？",
+  "common.download_file_failed": "下载文件失败",
+  "common.download_file_failed_desc": "无法下载该文件。"
 }

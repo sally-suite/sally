@@ -349,5 +349,22 @@
   "common.sort_name_asc": "Sắp xếp theo tên (A-Z)",
   "common.sort_name_desc": "Sắp xếp theo tên (Z-A)",
   "common.sort_time_asc": "Sắp xếp theo thời gian sửa (cũ nhất trước)",
-  "common.sort_time_desc": "Sắp xếp theo thời gian sửa (mới nhất trước)"
+  "common.sort_time_desc": "Sắp xếp theo thời gian sửa (mới nhất trước)",
+  "common.selected_count_pages": "Đã chọn {{count}} trang",
+  "common.selected_count_references": "Đã chọn {{count}} tài liệu tham khảo",
+  "common.selected_count_with_folders": "Đã chọn {{count}} tệp, {{folderCount}} thư mục",
+  "common.wiki": "Wiki",
+  "common.zotero": "Zotero",
+  "common.open_wiki_folder": "Mở thư mục Wiki",
+  "common.open_project_folder": "Mở thư mục dự án",
+  "common.downloading_reference_progress": "Đang tải tài liệu {{count}}/{{total}}...",
+  "common.zotero_partial_added": "Đã thêm tài liệu tham khảo",
+  "common.zotero_download_failed_desc": "Đã tải {{downloaded}} tệp đính kèm. {{fallback}} mục không thể tải xuống và chỉ được thêm dưới dạng siêu dữ liệu — trợ lý vẫn có thể tra cứu chúng bằng công cụ Zotero.",
+  "common.zotero_no_attachment_desc": "Đã tải {{downloaded}} tệp đính kèm. {{noAttachment}} mục không có tệp đính kèm để tải và được thêm dưới dạng siêu dữ liệu — trợ lý có thể tra cứu chúng bằng công cụ Zotero.",
+  "common.add_to_chat_failed": "Thêm vào chat thất bại",
+  "common.add_to_chat_failed_desc": "Không thể chuẩn bị các tài liệu đã chọn. Vui lòng thử lại.",
+  "common.delete_folder": "Xóa thư mục",
+  "common.confirm_delete_folder": "Bạn có chắc muốn xóa thư mục này cùng toàn bộ nội dung của nó không?",
+  "common.download_file_failed": "Tải tệp thất bại",
+  "common.download_file_failed_desc": "Không thể tải tệp này."
 }

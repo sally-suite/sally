@@ -4,7 +4,7 @@ import { IChatMessage } from 'chat-list/types/message';
 import i18n from 'chat-list/locales/i18n';
 import instruction from './prompt/instruction.md';
 import React from 'react';
-import avatar from 'chat-list/assets/img/powerpoint-32.png';
+import avatar from 'chat-list/assets/img/powerpoint.png';
 // import docApi from '@api/doc'
 // import CardCalogConfirm from 'chat-list/components/card-catalog-confirm';
 import SlideRender from 'chat-list/components/render-slide';

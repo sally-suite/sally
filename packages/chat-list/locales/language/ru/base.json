@@ -349,5 +349,22 @@
   "common.sort_name_asc": "Сортировать по имени (А-Я)",
   "common.sort_name_desc": "Сортировать по имени (Я-А)",
   "common.sort_time_asc": "Сортировать по времени изменения (сначала старые)",
-  "common.sort_time_desc": "Сортировать по времени изменения (сначала новые)"
+  "common.sort_time_desc": "Сортировать по времени изменения (сначала новые)",
+  "common.selected_count_pages": "Выбрано страниц: {{count}}",
+  "common.selected_count_references": "Выбрано ссылок: {{count}}",
+  "common.selected_count_with_folders": "Выбрано файлов: {{count}}, папок: {{folderCount}}",
+  "common.wiki": "Вики",
+  "common.zotero": "Zotero",
+  "common.open_wiki_folder": "Открыть папку вики",
+  "common.open_project_folder": "Открыть папку проекта",
+  "common.downloading_reference_progress": "Загрузка ссылки {{count}}/{{total}}...",
+  "common.zotero_partial_added": "Ссылки добавлены",
+  "common.zotero_download_failed_desc": "Загружено вложений: {{downloaded}}. {{fallback}} запись(и) не удалось загрузить, они добавлены только как метаданные — ассистент всё равно найдёт их с помощью инструментов Zotero.",
+  "common.zotero_no_attachment_desc": "Загружено вложений: {{downloaded}}. У {{noAttachment}} записи(ей) нет загружаемого вложения, они добавлены как метаданные — ассистент найдёт их с помощью инструментов Zotero.",
+  "common.add_to_chat_failed": "Не удалось добавить в чат",
+  "common.add_to_chat_failed_desc": "Не удалось подготовить выбранные ссылки. Попробуйте ещё раз.",
+  "common.delete_folder": "Удалить папку",
+  "common.confirm_delete_folder": "Вы уверены, что хотите удалить эту папку и всё её содержимое?",
+  "common.download_file_failed": "Не удалось скачать файл",
+  "common.download_file_failed_desc": "Не удалось скачать этот файл."
 }
