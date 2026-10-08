@@ -18,6 +18,7 @@ let selectedTextCache = '';
  */
 export const getSelectedText = async (): Promise<string> => {
   const text = await callMethod<string>('GetSelectedText', []);
+  console.log('[doc-read] getSelectedText 结果:', text);
   selectedTextCache = text || '';
   return selectedTextCache;
 };
@@ -36,6 +37,7 @@ export const deselect = (): void => {
 export const getSelectedImageInfo = async (): Promise<{ title: string; description: string; src: string }> => {
   try {
     const img = await callMethod<any>('GetImageDataFromSelection', []);
+    console.log('[doc-read] getSelectedImageInfo 结果:', img);
     return {
       title: '',
       description: '',
@@ -90,13 +92,23 @@ export const extractImages = async (options?: {
  *     的顶层段落索引一一对应）；
  *   - 按文档顺序产出 blocks（顶层段落 / 表格，表格为单块）；
  *   - styles / numbering 仅作为样式/列表解析的查表，不参与 §N 计数。
+ *   - includeImages 为 true 时，把 blipFill.rasterImageId 里的 base64 图片摘出
+ *     （rasterImageId 原地替换为 __ONLY_IMG_TOKEN_n__ 短 token，避免大段 base64
+ *     留在文档 JSON 里），随 payload 一并带回插件侧，由插件侧写入项目文件夹。
  *
  * 返回值为可序列化的普通对象，交由纯函数 convertBlocksToAnchoredText 渲染。
  */
-function getAnchoredData(): Promise<{ styles: any; numbering: any; blocks: AnchorBlock[] }> {
+function getAnchoredData(includeImages = false): Promise<{
+  styles: any;
+  numbering: any;
+  blocks: AnchorBlock[];
+  imagePathMap: Map<string, string>;
+}> {
   return new Promise((resolve, reject) => {
-   
     try {
+      // callCommand 的函数体在编辑器隔离环境运行，无法引用外部模块变量，
+      // 参数统一通过 Asc.scope 传入。
+      setScope({ includeImages });
       (window as any).Asc.plugin.callCommand(
         () => {
           const doc = Api.GetDocument();
@@ -148,6 +160,41 @@ function getAnchoredData(): Promise<{ styles: any; numbering: any; blocks: Ancho
             content = [];
           }
 
+          // includeImages 时，深度遍历文档 JSON，把 paraDrawing 里 blipFill.rasterImageId
+          // 的 base64（data: URI）摘出来，替换为短 token，避免大段 base64 残留在
+          // content 里随 payload 传输。图片数据单独放 images 数组带回插件侧写盘。
+          // 注意：callCommand 函数体会被转译成字符串在编辑器环境 eval 运行，
+          // 不能使用 typeof（会被 babel 换成未定义的 _typeof helper），
+          // 也不能引用外部模块；参数经 Asc.scope 传入，类型判断用 x === Object(x) 等写法。
+          let wantImages = false;
+          try { wantImages = Asc.scope.includeImages === true; } catch (err0) { wantImages = false; }
+          const images: any[] = [];
+          if (wantImages) {
+            let imageSeq = 0;
+            const collectImages = function collectImages(node: any): void {
+              if (!node || node !== Object(node)) return;
+              if (Array.isArray(node)) {
+                for (let i = 0; i < node.length; i++) collectImages(node[i]);
+                return;
+              }
+              const bf = node.graphic && node.graphic.blipFill;
+              if (node.type === 'paraDrawing' && bf) {
+                const rid = bf.rasterImageId == null ? '' : String(bf.rasterImageId);
+                if (rid && rid.indexOf('data:') === 0) {
+                  imageSeq += 1;
+                  const token = '__ONLY_IMG_TOKEN_' + imageSeq + '__';
+                  images.push({ token: token, base64: rid });
+                  bf.rasterImageId = token;
+                }
+              }
+              for (const k in node) {
+                const v = node[k];
+                if (v && v === Object(v)) collectImages(v);
+              }
+            };
+            for (let i = 0; i < content.length; i++) collectImages(content[i]);
+          }
+
           // [debug] 沙箱内统计，便于排查空返回值
           // 注意：此处只能返回序列化数据，blocks 在插件侧 resolve 里由共享纯函数构建，
           // 不能在 callCommand 内引用模块里的函数（函数体会被转字符串在隔离环境执行）。
@@ -184,10 +231,11 @@ function getAnchoredData(): Promise<{ styles: any; numbering: any; blocks: Ancho
           // 额外带出 content，供插件侧 resolve 里用 buildDocumentBlocks 构建 blocks。
           let payload = '';
           try {
-            payload = JSON.stringify({ styles, numbering, content });
+            payload = JSON.stringify({ styles, numbering, content, images });
           } catch (e) {
-            payload = JSON.stringify({ styles: {}, numbering: {}, content: [], error: 'stringify-failed' });
+            payload = JSON.stringify({ styles: {}, numbering: {}, content: [], images: [], error: 'stringify-failed' });
           }
+          console.log('[doc-read] callCommand payload 长度=%d images=%d', payload.length, images.length);
           return payload;
         },
         false,
@@ -219,7 +267,26 @@ function getAnchoredData(): Promise<{ styles: any; numbering: any; blocks: Ancho
             }
             // 在插件上下文（resolve 回调）里用共享纯函数构建 blocks——此处可安全引用模块函数
             const blocks = buildDocumentBlocks(val && val.content);
-            resolve({ styles: val && val.styles, numbering: val && val.numbering, blocks });
+            // includeImages 时把沙箱内摘出的 base64 图片写入项目文件夹（/images/<hash>.png，
+            // imageCache 按 hash 去重），建立 token → 文件路径 映射，供锚点渲染输出真实路径。
+            const imagePathMap = new Map<string, string>();
+            const imgs = val && Array.isArray(val.images) ? val.images : [];
+            (async () => {
+              try {
+                for (const img of imgs) {
+                  if (!img || !img.token || !img.base64) continue;
+                  try {
+                    const path = await image.set(img.base64);
+                    if (path) imagePathMap.set(img.token, path);
+                  } catch (e) {
+                    console.warn('[doc-read] 图片写入项目文件夹失败:', img.token, e);
+                  }
+                }
+                resolve({ styles: val && val.styles, numbering: val && val.numbering, blocks, imagePathMap });
+              } catch (e) {
+                reject(e);
+              }
+            })();
           } catch (e) {
             reject(e);
           }
@@ -239,11 +306,17 @@ function getAnchoredData(): Promise<{ styles: any; numbering: any; blocks: Ancho
  *     保证 §N 与正文顶层段落数组（GetElementsCount()/GetElement() 遍历，不含表格内段落、不含页眉/页脚）
  *     的索引一一对应；
  *   - Tn 单独对表格计数。
+ *
+ * @param options.includeImages 为 true 时，把文档中的图片（blipFill.rasterImageId 的
+ *        base64）提取保存到项目文件夹（/images/<hash>.png），正文图片位置以
+ *        `[§N|IMG] ![imageN](文件路径)` 形式返回真实路径，供后续工具读取。
+ *        默认 false，仅输出 `[§N|IMG:placeholder]` 占位符。
  */
-export const getDocumentContent = async (): Promise<string> => {
-  console.log('[doc-read] getDocumentContent 开始');
+export const getDocumentContent = async (options?: { includeImages?: boolean }): Promise<string> => {
+  const includeImages = !!(options && options.includeImages);
+  console.log('[doc-read] getDocumentContent 开始, includeImages=%s', includeImages);
   try {
-    const data = await getAnchoredData();
+    const data = await getAnchoredData(includeImages);
     console.log('[doc-read] getAnchoredData 结果:', {
       hasData: !!data,
       blocksIsArray: !!(data && Array.isArray(data.blocks)),
@@ -254,7 +327,9 @@ export const getDocumentContent = async (): Promise<string> => {
       numberingKeys: data ? Object.keys(data.numbering || {}).length : null,
     });
     if (data && Array.isArray(data.blocks) && data.blocks.length > 0) {
-      const text = convertBlocksToAnchoredText(data.styles, data.numbering, data.blocks);
+      const text = convertBlocksToAnchoredText(data.styles, data.numbering, data.blocks, {
+        imagePathMap: data.imagePathMap,
+      });
       console.log(
         '[doc-read] convertBlocksToAnchoredText 结果: length=%d preview=%s',
         text ? text.length : 0,

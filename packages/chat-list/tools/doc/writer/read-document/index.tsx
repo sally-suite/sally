@@ -34,9 +34,10 @@ export const main: ITool['func'] = async ({ context, ...options }: any): Promise
         return res;
     }
 
-    // Otherwise, check document length first (skip image extraction for the
-    // length probe; images are only extracted on the final full-content read)
-    const fullContent = await docApi.getDocumentContent();
+    // Otherwise, check document length first, then return full content.
+    // Only one read is performed: include_images=true 时提取逻辑在同一次读取里完成，
+    // 避免两次 ToJSON 调用（带图片提取耗时较长）。
+    const fullContent = await docApi.getDocumentContent({ includeImages: include_images });
 
     if (fullContent.length > MAX_LENGTH_THRESHOLD) {
         return `# Alert:\n\nThe document is too long (${Math.round(fullContent.length / 1000)}K characters, limit is ${Math.round(MAX_LENGTH_THRESHOLD / 1000)}K). \n\nPlease use the \`get_document_map\` tool first to understand the document structure, then call \`read_document\` with specific \`start_anchor\` and \`end_anchor\` or \`around_keyword\` parameters to read the relevant sections.\n\nExample:\n1. Call \`get_document_map\` to see the document overview\n2. Find the section you're interested in\n3. Call \`read_document\` with \`start_anchor="§1"\` and \`end_anchor="§10"\` or \`around_keyword="your keyword"\` to read that section`;
@@ -56,17 +57,6 @@ export const main: ITool['func'] = async ({ context, ...options }: any): Promise
 
     if (!fullContent)
         return 'No content found in the document, use "§0" as anchor to insert content at the beginning of the document.' + TOOL_HINT;
-
-    // Document is not too long, return full content.
-    // When include_images is true, extract images to the project folder and
-    // replace placeholders with real file paths (extraction is skipped during
-    // the length probe above, so this is the only extraction pass).
-    if (include_images) {
-        const contentWithImages = await docApi.getDocumentContent({ includeImages: true });
-        if (contentWithImages) {
-            return contentWithImages + TOOL_HINT;
-        }
-    }
 
     return fullContent + TOOL_HINT;
 };

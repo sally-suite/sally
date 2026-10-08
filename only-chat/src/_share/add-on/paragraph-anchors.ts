@@ -105,14 +105,34 @@ function resolveStyleTag(
 }
 
 /**
- * 检测 paraDrawing 是否为图片（不再提取 base64 src）。
- * 参考 ooxml-converter：图片一律只输出占位标记，不携带图片数据。
+ * 图片渲染上下文：includeImages=true 提取图片后，token → 项目文件夹路径 的映射，
+ * 以及 imageN 全局编号计数。
  */
-function getImageSrc(paraDrawing: any): string {
-  const hasBlip = paraDrawing
-    && paraDrawing.graphic
-    && paraDrawing.graphic.blipFill;
-  return hasBlip ? IMG_MARK : '';
+export interface ImageRenderCtx {
+    pathMap: Map<string, string>;
+    counter: { n: number };
+}
+
+/**
+ * 解析 paraDrawing 的图片引用：
+ * - 有 graphic.blipFill.rasterImageId 时，优先在 ctx.pathMap 里查 token
+ *   （doc-read 在 callCommand 里把 base64 替换成的 __ONLY_IMG_TOKEN_n__ 短 token），
+ *   命中则输出 `![imageN](路径)`；
+ * - 未提取（ctx 为空）或查不到路径时，回退 IMG_MARK 占位标记
+ *   （与 ooxml-converter 的 imageMode='skip' 行为一致，不携带图片数据）。
+ */
+function resolveImageMark(paraDrawing: any, ctx: ImageRenderCtx | null): string {
+    const rasterImageId = paraDrawing
+        && paraDrawing.graphic
+        && paraDrawing.graphic.blipFill
+        && paraDrawing.graphic.blipFill.rasterImageId;
+    if (!rasterImageId) return '';
+    const path = ctx && ctx.pathMap.get(String(rasterImageId));
+    if (path) {
+        ctx.counter.n += 1;
+        return `![image${ctx.counter.n}](${path})`;
+    }
+    return IMG_MARK;
 }
 
 /* ── 数学表达式渲染（mathRun / fraction / nary / supScript / ... ） ── */
@@ -254,16 +274,21 @@ function renderMathContent(nodes: any[]): string {
 
 /* ── run / 段落内容渲染 ── */
 
-/** 渲染单个 run（文本 + 行内格式标记 + 图片 src） */
-function renderRun(run: any): { text: string; imageSrc: string } {
+/** 渲染单个 run（文本 + 行内格式标记 + 图片标记） */
+function renderRun(run: any, ctx: ImageRenderCtx | null = null): { text: string; imageSrc: string; images: string[] } {
   let text = '';
   let imageSrc = '';
+  const images: string[] = [];
   for (const child of run.content || []) {
     if (typeof child === 'string') {
       text += child;
     } else if (child && typeof child === 'object') {
       if (child.type === 'paraDrawing') {
-        if (!imageSrc) imageSrc = getImageSrc(child);
+        const mark = resolveImageMark(child, ctx);
+        if (mark) {
+          if (!imageSrc) imageSrc = mark;
+          images.push(mark);
+        }
       } else if (child.type === 'paraMath') {
         text += `\\(${renderMathContent(child.content)}\\)`;
       }
@@ -276,7 +301,7 @@ function renderRun(run: any): { text: string; imageSrc: string } {
     const u = rPr.u;
     if (u && u !== false && u !== 'none') text = `<u>${text}</u>`;
   }
-  return { text, imageSrc };
+  return { text, imageSrc, images };
 }
 
 /** 解析字段指令里的类型与书签名（REF <bookmark> \h 等） */
@@ -301,10 +326,11 @@ function extractPlainText(run: any): string {
 }
 
 /** 渲染段落 content（run / paraMath / bookmarkStart / 跨 run 字段 REF 等） */
-function renderContent(blocks: any[]): { text: string; hasImage: boolean; imageSrc: string } {
+function renderContent(blocks: any[], ctx: ImageRenderCtx | null = null): { text: string; hasImage: boolean; imageSrc: string; images: string[] } {
   let text = '';
   let hasImage = false;
   let imageSrc = '';
+  const images: string[] = [];
   // 三段式字段状态（REF/PAGEREF 等跨多个 run：begin -> instr -> separate -> 显示文本 -> end）
   let fieldActive = false;
   let fieldInstr = '';
@@ -342,8 +368,12 @@ function renderContent(blocks: any[]): { text: string; hasImage: boolean; imageS
             } else if (child.type === 'instrText') {
               if (child.instr) fieldInstr += child.instr;
             } else if (child.type === 'paraDrawing') {
-              const s = getImageSrc(child);
-              if (s) { hasImage = true; if (!imageSrc) imageSrc = s; }
+              const mark = resolveImageMark(child, ctx);
+              if (mark) {
+                hasImage = true;
+                if (!imageSrc) imageSrc = mark;
+                images.push(mark);
+              }
             } else if (child.type === 'paraMath') {
               const m = `\\(${renderMathContent(child.content)}\\)`;
               if (fieldActive) fieldDisplay += m; else text += m;
@@ -356,9 +386,10 @@ function renderContent(blocks: any[]): { text: string; hasImage: boolean; imageS
       if (fieldActive && fieldSeparated) {
         fieldDisplay += extractPlainText(b);
       } else {
-        const r = renderRun(b);
+        const r = renderRun(b, ctx);
         text += r.text;
         if (r.imageSrc) { hasImage = true; if (!imageSrc) imageSrc = r.imageSrc; }
+        for (const m of r.images) images.push(m);
       }
     } else if (b.type === 'paraMath') {
       text += `\\(${renderMathContent(b.content)}\\)`;
@@ -369,18 +400,19 @@ function renderContent(blocks: any[]): { text: string; hasImage: boolean; imageS
       text += `{MARK:${b.name}${id !== '' ? ':' + id : ''}}`;
     }
   }
-  return { text, hasImage, imageSrc };
+  return { text, hasImage, imageSrc, images };
 }
 
 /** 提取表格单元格文本（多个段落用空格连接） */
-function extractCellText(cell: any): string {
+function extractCellText(cell: any, ctx: ImageRenderCtx | null = null): string {
   const docContent = cell && cell.content;
   const paras = docContent && Array.isArray(docContent.content) ? docContent.content : [];
   const parts: string[] = [];
   for (const p of paras) {
     if (!p || typeof p !== 'object' || p.type !== 'paragraph') continue;
-    const { text } = renderContent(p.content || []);
-    const t = text.trim();
+    const { text, images } = renderContent(p.content || [], ctx);
+    const marks = images.filter((m) => m && m !== IMG_MARK);
+    const t = (text.trim() + (marks.length ? ' ' + marks.join(' ') : '')).trim();
     if (t) parts.push(t);
   }
   return parts.join(' ') || ' ';
@@ -389,7 +421,8 @@ function extractCellText(cell: any): string {
 /** 渲染表格为锚点文本（tableDisplayIndex 即 Tn，从 1 开始） */
 function renderTable(
   table: any,
-  tableDisplayIndex: number
+  tableDisplayIndex: number,
+  ctx: ImageRenderCtx | null = null
 ): string {
   const rows = (table.content || []).filter((r: any) => r && r.type === 'tblRow');
   if (rows.length === 0) return '';
@@ -402,7 +435,7 @@ function renderTable(
   const lines: string[] = [`[T${tableDisplayIndex}:${rows.length}x${colCount}]`];
   rows.forEach((row: any, ri: number) => {
     const cells = (row.content || []).filter((c: any) => c && c.type === 'tblCell');
-    const cellTexts = cells.map((c: any) => extractCellText(c));
+    const cellTexts = cells.map((c: any) => extractCellText(c, ctx));
     while (cellTexts.length < colCount) cellTexts.push(' ');
     const rowTag = ri === 0
       ? `[T${tableDisplayIndex}-R${ri}|H]`
@@ -421,6 +454,7 @@ interface WalkerState {
   tableIndex: number;
   listCounter: number;
   lastListTag: string | null;
+  imageCtx: ImageRenderCtx | null;
 }
 
 /** 渲染单个段落（含 §N 前缀、样式标签、列表序号） */
@@ -428,7 +462,7 @@ function renderParagraph(state: WalkerState, para: any): string | null {
   const pPr = para.pPr || {};
   const list = resolveList(pPr.numPr, state.numbering);
   const tag = resolveStyleTag(pPr.pStyle, state.styles, list);
-  const { text, hasImage } = renderContent(para.content || []);
+  const { text, hasImage, images } = renderContent(para.content || [], state.imageCtx);
 
   let finalTag = tag;
   if (list) {
@@ -445,6 +479,12 @@ function renderParagraph(state: WalkerState, para: any): string | null {
   }
 
   if (hasImage) {
+    // includeImages 提取成功时 images 里是 `![imageN](路径)`，输出真实路径；
+    // 否则全部是 IMG_MARK 占位标记，保持原有占位行为。
+    const marks = images.filter((m) => m && m !== IMG_MARK);
+    if (marks.length > 0) {
+      return `[§${state.paraIndex}|IMG] ${marks.join(' ')}`;
+    }
     return `[§${state.paraIndex}|IMG:placeholder]`;
   }
   const trimmed = text.trim();
@@ -470,9 +510,13 @@ export type AnchorBlock =
 export function convertBlocksToAnchoredText(
   styles: any,
   numbering: any,
-  blocks: AnchorBlock[]
+  blocks: AnchorBlock[],
+  options: { imagePathMap?: Map<string, string> } = {}
 ): string {
   if (!Array.isArray(blocks) || blocks.length === 0) return '';
+  const imageCtx: ImageRenderCtx | null = options.imagePathMap
+    ? { pathMap: options.imagePathMap, counter: { n: 0 } }
+    : null;
   const state: WalkerState = {
     styles: styles || {},
     numbering: numbering || {},
@@ -480,6 +524,7 @@ export function convertBlocksToAnchoredText(
     tableIndex: 0,
     listCounter: 0,
     lastListTag: null,
+    imageCtx,
   };
   const out: string[] = [];
 
@@ -490,7 +535,7 @@ export function convertBlocksToAnchoredText(
       const line = renderParagraph(state, block.para);
       if (line) out.push(line);
     } else if (block.kind === 'table') {
-      const tableText = renderTable(block.table, state.tableIndex + 1);
+      const tableText = renderTable(block.table, state.tableIndex + 1, imageCtx);
       if (tableText) out.push(tableText);
       state.tableIndex++;
       // 表格内段落不参与 §N 计数：§N 只数顶层段落（与执行端 GetElementsCount()/GetElement()
