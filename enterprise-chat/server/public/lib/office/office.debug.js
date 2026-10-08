@@ -64,7 +64,7 @@ OSFPerformance.officeExecuteStart = OSFPerformance.now();
 
 
 /*
-    Your use of this file is governed by the Microsoft Services Agreement http://go.microsoft.com/fwlink/?LinkId=266419.
+    Your use of this file is governed by the license terms for the Microsoft Office JavaScript (Office.js) API library: https://github.com/OfficeDev/office-js/blob/release/LICENSE.md
 
     This file also contains the following Promise implementation (with a few small modifications):
         * @overview es6-promise - a tiny implementation of Promises/A+.
@@ -83,6 +83,7 @@ OSF.HostSpecificFileVersionMap = {
         "winrt": "16.00"
     },
     "excel": {
+        "android": "16.00",
         "ios": "16.00",
         "mac": "16.00",
         "web": "16.00",
@@ -91,11 +92,14 @@ OSF.HostSpecificFileVersionMap = {
     },
     "onenote": {
         "android": "16.00",
+        "ios": "16.00",
+        "mac": "16.00",
         "web": "16.00",
         "win32": "16.00",
         "winrt": "16.00"
     },
     "outlook": {
+        "android": "16.00",
         "ios": "16.00",
         "mac": "16.00",
         "web": "16.01",
@@ -227,6 +231,12 @@ OSF.AssociatedLocales = {
     vi: "vi-vn",
     zh: "zh-cn"
 };
+OSF.SupportedRTLLocales = {
+    "ar-sa": true,
+    "he-il": true,
+    "fa-ir": true,
+    "ur-pk": true
+};
 OSF.getSupportedLocale = function OSF$getSupportedLocale(locale, defaultLocale) {
     if (defaultLocale === void 0) { defaultLocale = "en-us"; }
     if (!locale) {
@@ -247,6 +257,12 @@ OSF.getSupportedLocale = function OSF$getSupportedLocale(locale, defaultLocale) 
         supportedLocale = defaultLocale;
     }
     return supportedLocale;
+};
+OSF.isRTLLocale = function OSF$isRTLLocale(locale) {
+    if (!locale) {
+        return false;
+    }
+    return OSF.SupportedRTLLocales[locale.toLowerCase()] || false;
 };
 var ScriptLoading;
 (function (ScriptLoading) {
@@ -282,58 +298,78 @@ var ScriptLoading;
             this.scriptTelemetryBuffer = [];
             this.osfControlAppCorrelationId = "";
             this.basePath = null;
-            this.getUseAssociatedActionsOnly = null;
+            this.getUseAssociatedActionsOnly = false;
+            this.trustedTypesOptIn = undefined;
         }
         LoadScriptHelper.prototype.isScriptLoading = function (id) {
             return !!(this.loadedScriptByIds[id] && this.loadedScriptByIds[id].hasStarted);
         };
-        LoadScriptHelper.prototype.getOfficeJsBasePath = function () {
-            if (this.basePath) {
-                return this.basePath;
+        LoadScriptHelper.prototype.getOfficeJsBasePathFromScript = function (script) {
+            var officeScripts = [this.constantNames.OfficeJS, this.constantNames.OfficeDebugJS];
+            var scriptSrc = script.src;
+            if (!scriptSrc) {
+                return "";
             }
-            else {
-                var getScriptBase = function (scriptSrc, scriptNameToCheck) {
-                    var scriptBase, indexOfJS, scriptSrcLowerCase;
-                    scriptSrcLowerCase = scriptSrc.toLowerCase();
-                    indexOfJS = scriptSrcLowerCase.indexOf(scriptNameToCheck);
-                    if (indexOfJS >= 0 && indexOfJS === (scriptSrc.length - scriptNameToCheck.length) && (indexOfJS === 0 || scriptSrc.charAt(indexOfJS - 1) === '/' || scriptSrc.charAt(indexOfJS - 1) === '\\')) {
-                        scriptBase = scriptSrc.substring(0, indexOfJS);
-                    }
-                    else if (indexOfJS >= 0
-                        && indexOfJS < (scriptSrc.length - scriptNameToCheck.length)
-                        && scriptSrc.charAt(indexOfJS + scriptNameToCheck.length) === '?'
-                        && (indexOfJS === 0 || scriptSrc.charAt(indexOfJS - 1) === '/' || scriptSrc.charAt(indexOfJS - 1) === '\\')) {
-                        scriptBase = scriptSrc.substring(0, indexOfJS);
-                    }
-                    return scriptBase;
-                };
-                var scripts = document.getElementsByTagName("script");
-                var scriptsCount = scripts.length;
-                var officeScripts = [this.constantNames.OfficeJS, this.constantNames.OfficeDebugJS];
-                var officeScriptsCount = officeScripts.length;
-                this.getUseAssociatedActionsOnly = false;
-                var i, j;
-                for (i = 0; !this.basePath && i < scriptsCount; i++) {
-                    if (scripts[i].src) {
-                        for (j = 0; !this.basePath && j < officeScriptsCount; j++) {
-                            this.basePath = getScriptBase(scripts[i].src, officeScripts[j]);
-                            if (this.basePath) {
-                                try {
-                                    var attr = scripts[i].getAttribute("data-use-associated-actions-only");
-                                    this.getUseAssociatedActionsOnly = attr === "1";
-                                }
-                                catch (ex) {
-                                }
-                            }
-                        }
-                    }
+            var scriptSrcLowerCase = scriptSrc.toLowerCase();
+            var scriptBase = "";
+            for (var i = 0; !scriptBase && i < officeScripts.length; i++) {
+                var scriptNameToCheck = officeScripts[i];
+                var indexOfJS = scriptSrcLowerCase.indexOf(scriptNameToCheck);
+                if (indexOfJS >= 0 && indexOfJS === (scriptSrc.length - scriptNameToCheck.length) && (indexOfJS === 0 || scriptSrc.charAt(indexOfJS - 1) === '/' || scriptSrc.charAt(indexOfJS - 1) === '\\')) {
+                    scriptBase = scriptSrc.substring(0, indexOfJS);
                 }
-                return this.basePath;
+                else if (indexOfJS >= 0
+                    && indexOfJS < (scriptSrc.length - scriptNameToCheck.length)
+                    && scriptSrc.charAt(indexOfJS + scriptNameToCheck.length) === '?'
+                    && (indexOfJS === 0 || scriptSrc.charAt(indexOfJS - 1) === '/' || scriptSrc.charAt(indexOfJS - 1) === '\\')) {
+                    scriptBase = scriptSrc.substring(0, indexOfJS);
+                }
             }
+            return scriptBase;
+        };
+        LoadScriptHelper.prototype.getOfficeJsScriptElement = function () {
+            if (document.currentScript) {
+                var currentScript = document.currentScript;
+                var basePath = this.getOfficeJsBasePathFromScript(currentScript);
+                if (basePath) {
+                    return { script: currentScript, basePath: basePath };
+                }
+            }
+            var scripts = document.getElementsByTagName("script");
+            for (var i = 0; i < scripts.length; i++) {
+                var basePath = this.getOfficeJsBasePathFromScript(scripts[i]);
+                if (basePath) {
+                    return { script: scripts[i], basePath: basePath };
+                }
+            }
+            return null;
+        };
+        LoadScriptHelper.prototype.getOfficeJsBasePath = function () {
+            if (!this.basePath) {
+                var result = this.getOfficeJsScriptElement();
+                if (!result) {
+                    return "";
+                }
+                var script = result.script, basePath = result.basePath;
+                this.basePath = basePath;
+                try {
+                    var associatedActionsOnlyAttr = script.getAttribute("data-use-associated-actions-only");
+                    this.getUseAssociatedActionsOnly = associatedActionsOnlyAttr === "1";
+                    var trustedTypesOptInAttr = script.getAttribute("data-enable-trusted-types");
+                    this.trustedTypesOptIn = trustedTypesOptInAttr != null ? trustedTypesOptInAttr === "1" : undefined;
+                }
+                catch (ex) {
+                }
+            }
+            return this.basePath;
         };
         LoadScriptHelper.prototype.getUseAssociatedActionsOnlyDefined = function () {
             this.getOfficeJsBasePath();
             return this.getUseAssociatedActionsOnly;
+        };
+        LoadScriptHelper.prototype.getTrustedTypesOptIn = function () {
+            this.getOfficeJsBasePath();
+            return this.trustedTypesOptIn;
         };
         LoadScriptHelper.prototype.loadScript = function (url, scriptId, callback, highPriority, timeoutInMs) {
             this.loadScriptInternal(url, scriptId, callback, highPriority, timeoutInMs);
@@ -520,7 +556,7 @@ var ScriptLoading;
                     loadedScriptEntry.timer = setTimeout(onLoadError, timeoutInMs);
                     loadedScriptEntry.hasStarted = true;
                     script.setAttribute("crossOrigin", "anonymous");
-                    script.src = url;
+                    script.src = OSF.TrustedTypesPolicy ? OSF.TrustedTypesPolicy.createScriptURL(url) : url;
                     doc.getElementsByTagName("head")[0].appendChild(script);
                 }
                 else if (loadedScriptEntry.isReady) {
@@ -1181,6 +1217,56 @@ var Office;
     var OfficePromise = _Internal.OfficePromise;
     Office.Promise = OfficePromise;
 })(Office || (Office = {}));
+var SDX;
+(function (SDX) {
+    function getFields(instanceName, contract) {
+        var dataFields = [];
+        if (contract.id !== undefined) {
+            dataFields.push(oteljs.makeStringDataField(instanceName + ".Id", contract.id));
+        }
+        if (contract.version !== undefined) {
+            dataFields.push(oteljs.makeStringDataField(instanceName + ".Version", contract.version));
+        }
+        if (contract.instanceId !== undefined) {
+            dataFields.push(oteljs.makeStringDataField(instanceName + ".InstanceId", contract.instanceId));
+        }
+        if (contract.name !== undefined) {
+            dataFields.push(oteljs.makeStringDataField(instanceName + ".Name", contract.name));
+        }
+        if (contract.marketplaceType !== undefined) {
+            dataFields.push(oteljs.makeStringDataField(instanceName + ".MarketplaceType", contract.marketplaceType));
+        }
+        if (contract.sessionId !== undefined) {
+            dataFields.push(oteljs.makeStringDataField(instanceName + ".SessionId", contract.sessionId));
+        }
+        if (contract.browserToken !== undefined) {
+            dataFields.push(oteljs.makeStringDataField(instanceName + ".BrowserToken", contract.browserToken));
+        }
+        if (contract.osfRuntimeVersion !== undefined) {
+            dataFields.push(oteljs.makeStringDataField(instanceName + ".OsfRuntimeVersion", contract.osfRuntimeVersion));
+        }
+        if (contract.officeJsVersion !== undefined) {
+            dataFields.push(oteljs.makeStringDataField(instanceName + ".OfficeJsVersion", contract.officeJsVersion));
+        }
+        if (contract.hostJsVersion !== undefined) {
+            dataFields.push(oteljs.makeStringDataField(instanceName + ".HostJsVersion", contract.hostJsVersion));
+        }
+        if (contract.assetId !== undefined) {
+            dataFields.push(oteljs.makeStringDataField(instanceName + ".AssetId", contract.assetId));
+        }
+        if (contract.providerName !== undefined) {
+            dataFields.push(oteljs.makeStringDataField(instanceName + ".ProviderName", contract.providerName));
+        }
+        if (contract.type !== undefined) {
+            dataFields.push(oteljs.makeStringDataField(instanceName + ".Type", contract.type));
+        }
+        if (contract.isSecureDefaultsEnabled !== undefined) {
+            dataFields.push(oteljs.makeBooleanDataField(instanceName + ".IsSecureDefaultsEnabled", contract.isSecureDefaultsEnabled));
+        }
+        return dataFields;
+    }
+    SDX.getFields = getFields;
+})(SDX || (SDX = {}));
 var OTel;
 (function (OTel) {
     var CDN_PATH_OTELJS_AGAVE = 'telemetry/oteljs_agave.js';
@@ -1241,9 +1327,10 @@ var OTel;
                 hostJsVersion: info.hostJSVersion,
                 browserToken: info.clientId,
                 instanceId: info.appInstanceId,
-                sessionId: info.sessionId
+                sessionId: info.sessionId,
+                isSecureDefaultsEnabled: info.isSecureDefaultsEnabled
             };
-            var fields = oteljs.Contracts.Office.System.SDX.getFields("SDX", contract);
+            var fields = SDX.getFields("SDX", contract);
             var host = OTelLogger.getHost();
             var flavor = OTelLogger.getFlavor();
             var version = (flavor === "Web" && info.hostVersion.slice(0, 2) === "0.") ? "16.0.0.0" : info.hostVersion;
@@ -1287,7 +1374,7 @@ var OTel;
                 });
             };
             var timeoutAfterFiveSeconds = 5000;
-            OSF.OUtil.loadScript(OTelLogger.getOtelSinkCDNLocation(), afterLoadOtelSink, timeoutAfterFiveSeconds);
+            OSF.OUtil.loadScript(OTelLogger.getOtelSinkCDNLocation(), afterLoadOtelSink, timeoutAfterFiveSeconds, OSF.TrustedTypesPolicy);
         };
         OTelLogger.initialize = function (info) {
             if (!OTelLogger.Enabled) {
@@ -1423,18 +1510,76 @@ var CustomFunctions;
     (function (actions) {
         actions._association = new OfficeExt.Association();
         function associate() {
+            if (OTel && OTel.OTelLogger) {
+                OTel.OTelLogger.onTelemetryLoaded(function () {
+                    Microsoft.Office.WebExtension.sendTelemetryEvent({
+                        eventName: "Office.Extensibility.OfficeJs.ApiCall",
+                        dataFields: [
+                            oteljs.makeStringDataField("Api", "Office.actions.associate")
+                        ],
+                        eventFlags: {
+                            dataCategories: 2,
+                            diagnosticLevel: 110
+                        }
+                    });
+                });
+            }
             actions._association.associate.apply(actions._association, arguments);
         }
         actions.associate = associate;
         ;
     })(actions = Office.actions || (Office.actions = {}));
 })(Office || (Office = {}));
+var OSFTrustedTypes;
+(function (OSFTrustedTypes) {
+    function addAllowedScriptUrl() {
+    }
+    OSFTrustedTypes.addAllowedScriptUrl = addAllowedScriptUrl;
+    ;
+    function isEnabled() {
+        return !!OSF.TrustedTypesPolicy;
+    }
+    OSFTrustedTypes.isEnabled = isEnabled;
+    function initialize() {
+        if (!(window.trustedTypes && window.trustedTypes.createPolicy)) {
+            return;
+        }
+        var currentScript = document.currentScript;
+        var officeJsSrc = currentScript.src;
+        var baseOrigin = new URL(officeJsSrc).origin.toLowerCase();
+        if (!baseOrigin) {
+            return;
+        }
+        var policy = window.trustedTypes.createPolicy('officejs', {
+            createScriptURL: function (url) {
+                var lowercaseUrl = url.toLowerCase();
+                var urlOrigin = new URL(lowercaseUrl).origin;
+                if (baseOrigin && baseOrigin === urlOrigin) {
+                    return url;
+                }
+                var extraAllowedScriptUrl = [
+                    "https://alcdn.msauth.net/browser-1p/2.28.1/js/msal-browser-1p.min.js"
+                ];
+                for (var _i = 0, extraAllowedScriptUrl_1 = extraAllowedScriptUrl; _i < extraAllowedScriptUrl_1.length; _i++) {
+                    var scriptUrl = extraAllowedScriptUrl_1[_i];
+                    if (lowercaseUrl === scriptUrl) {
+                        return url;
+                    }
+                }
+                throw new Error('Untrusted script URL');
+            }
+        });
+        OSF.TrustedTypesPolicy = policy;
+    }
+    OSFTrustedTypes.initialize = initialize;
+})(OSFTrustedTypes || (OSFTrustedTypes = {}));
+OSF.TrustedTypes = OSFTrustedTypes;
 var g_isExpEnabled = g_isExpEnabled || false;
 var g_isOfflineLibrary = g_isOfflineLibrary || false;
 (function () {
     var previousConstantNames = OSF.ConstantNames || {};
     OSF.ConstantNames = {
-        FileVersion: "16.0.15407.10000",
+        FileVersion: "16.0.20431.15130",
         OfficeJS: "office.js",
         OfficeDebugJS: "office.debug.js",
         DefaultLocale: "en-us",
@@ -1478,9 +1623,13 @@ OSF.HostInfoFlags = {
     CustomFunction: 2,
     ProtectedDocDisable: 4,
     ExperimentJsEnabled: 8,
-    PublicAddin: 0x10
+    PublicAddin: 0x10,
+    IsMos: 0x40,
+    IsMonarch: 0x80,
+    CustomFunctionsInitAfterCFRuntimeReady: 0x100
 };
 OSF._OfficeAppFactory = (function OSF__OfficeAppFactory() {
+    var _secureDefaultsEnabled = typeof isOsfSecurityDefaultsEnabled !== 'undefined' && isOsfSecurityDefaultsEnabled;
     var _setNamespace = function OSF_OUtil$_setNamespace(name, parent) {
         if (parent && name && !parent[name]) {
             parent[name] = {};
@@ -1531,64 +1680,245 @@ OSF._OfficeAppFactory = (function OSF__OfficeAppFactory() {
     var _initializationHelper = {};
     var _appInstanceId = null;
     var _isOfficeJsLoaded = false;
-    var _officeOnReadyPendingResolves = [];
+    var _officeOnReadyInternalCallbacks = [];
+    var _officeOnReadyExternalResolves = [];
+    var _officeOnReadyExternalRejects = [];
+    var _onReadyAllowsRejection = false;
+    var _onReadyRejected = false;
+    var _onReadyRejectionError = null;
     var _isOfficeOnReadyCalled = false;
+    var _checkDeveloperReadyFunction = function () { return Microsoft.Office.WebExtension.initialize != undefined || _isOfficeOnReadyCalled; };
     var _officeOnReadyHostAndPlatformInfo = { host: null, platform: null, addin: null };
+    var _heldLocks = {};
+    var _onReadyLockTimeStore = {};
+    if (!window.__initializeNestedAppAuth) {
+        window.__initializeNestedAppAuth = function () {
+            if (_checkDeveloperReadyFunction()) {
+                return Microsoft.Office.WebExtension.onReadyInternal().then(function () { return void 0; });
+            }
+            console.warn('Your add-in should call "Office.onReady()" or set "Office.initialize" before using Nested App Auth.');
+            return Office.Promise.resolve();
+        };
+    }
     var _loadScriptHelper = new ScriptLoading.LoadScriptHelper({
         OfficeJS: OSF.ConstantNames.OfficeJS,
         OfficeDebugJS: OSF.ConstantNames.OfficeDebugJS
     });
+    try {
+        var trustedTypesOptIn = _loadScriptHelper.getTrustedTypesOptIn();
+        var trustedTypesEnabled = trustedTypesOptIn != null ? trustedTypesOptIn : _secureDefaultsEnabled;
+        if (trustedTypesEnabled) {
+            self.osfLoadMsAjax = false;
+            OSFTrustedTypes.initialize();
+        }
+    }
+    catch (ex) {
+    }
     if (window.performance && window.performance.now) {
         _loadScriptHelper.logScriptLoading(OSF.ConstantNames.OfficeJsId, -1, window.performance.now());
     }
     var _windowLocationHash = window.location.hash;
     var _windowLocationSearch = window.location.search;
     var _windowName = window.name;
-    var setOfficeJsAsLoadedAndDispatchPendingOnReadyCallbacks = function (_a) {
-        var host = _a.host, platform = _a.platform, addin = _a.addin;
-        _isOfficeJsLoaded = true;
+    var dispatchInternalCallbacks = function () {
+        sendOnReadyCallbackInvocationTelemetry("InvokeInternalCallbacks", _officeOnReadyInternalCallbacks.length > 1);
+        while (_officeOnReadyInternalCallbacks.length > 0) {
+            _officeOnReadyInternalCallbacks.shift()(_officeOnReadyHostAndPlatformInfo);
+        }
+    };
+    var dispatchExternalResolves = function () {
+        sendOnReadyCallbackInvocationTelemetry("InvokeExternalCallbacks", _officeOnReadyExternalResolves.length > 1);
         if (typeof OSFPerformance !== "undefined") {
             OSFPerformance.officeOnReady = OSFPerformance.now();
         }
-        _officeOnReadyHostAndPlatformInfo = { host: host, platform: platform, addin: addin };
-        while (_officeOnReadyPendingResolves.length > 0) {
-            _officeOnReadyPendingResolves.shift()(_officeOnReadyHostAndPlatformInfo);
+        while (_officeOnReadyExternalResolves.length > 0) {
+            _officeOnReadyExternalResolves.shift()(_officeOnReadyHostAndPlatformInfo);
         }
+        _officeOnReadyExternalRejects = [];
+    };
+    var dispatchExternalRejectsIfAllowed = function (error) {
+        if (!_onReadyAllowsRejection) {
+            return;
+        }
+        while (_officeOnReadyExternalRejects.length > 0) {
+            _officeOnReadyExternalRejects.shift()(error);
+        }
+        _officeOnReadyExternalResolves = [];
+    };
+    var rejectOfficeOnReadyForExternal = function (error) {
+        if (_onReadyRejected) {
+            return;
+        }
+        _onReadyRejected = true;
+        _onReadyRejectionError = error;
+        dispatchExternalRejectsIfAllowed(error);
+    };
+    var setOfficeJsAsLoadedAndDispatchPendingOnReadyCallbacks = function (_a) {
+        var host = _a.host, platform = _a.platform, addin = _a.addin;
+        _isOfficeJsLoaded = true;
+        var hostAndPlatformInfo = { host: host, platform: platform, addin: addin };
+        if ((_hostInfo.flags & OSF.HostInfoFlags.CustomFunctionsInitAfterCFRuntimeReady) !== 0 && (_hostInfo.flags & OSF.HostInfoFlags.CustomFunction) !== 0 && !_hostInfo.isDialog) {
+            acquireOnReadyLock(_OnReadyLockId.CustomFunctionsRuntimeReady);
+        }
+        _officeOnReadyHostAndPlatformInfo = hostAndPlatformInfo;
+        dispatchInternalCallbacks();
+        if (Object.keys(_heldLocks).length > 0) {
+            return;
+        }
+        dispatchExternalResolves();
     };
     Microsoft.Office.WebExtension.FeatureGates = {};
+    var _OnReadyLockId = {
+        CustomFunctionsRuntimeReady: "CustomFunctionsRuntimeReady"
+    };
     Microsoft.Office.WebExtension.sendTelemetryEvent = function Microsoft_Office_WebExtension_sendTelemetryEvent(telemetryEvent) {
         OTel.OTelLogger.sendTelemetryEvent(telemetryEvent);
     };
     Microsoft.Office.WebExtension.telemetrySink = OTel.OTelLogger;
     Microsoft.Office.WebExtension.onReadyInternal = function Microsoft_Office_WebExtension_onReadyInternal(callback) {
-        if (_isOfficeJsLoaded) {
-            var host_1 = _officeOnReadyHostAndPlatformInfo.host, platform_1 = _officeOnReadyHostAndPlatformInfo.platform, addin_1 = _officeOnReadyHostAndPlatformInfo.addin;
+        return _onReadyInternalWithLockAwareness(callback, false);
+    };
+    var _onReadyInternalWithLockAwareness = function _onReadyInternalWithLockAwareness(callback, isExternal) {
+        var canResolveImmediately = _isOfficeJsLoaded && (!isExternal || Object.keys(_heldLocks).length === 0);
+        var shouldRejectImmediately = _onReadyAllowsRejection && isExternal && _onReadyRejected;
+        if (shouldRejectImmediately) {
+            return Office.Promise.reject(_onReadyRejectionError);
+        }
+        if (canResolveImmediately) {
             if (callback) {
-                var result = callback({ host: host_1, platform: platform_1, addin: addin_1 });
+                sendOnReadyCallbackInvocationTelemetry(isExternal ? "InvokeExternalCallbacks" : "InvokeInternalCallbacks", false);
+                var result = callback(_officeOnReadyHostAndPlatformInfo);
                 if (result && result.then && typeof result.then === "function") {
-                    return result.then(function () { return Office.Promise.resolve({ host: host_1, platform: platform_1, addin: addin_1 }); });
+                    return result.then(function () { return Office.Promise.resolve(_officeOnReadyHostAndPlatformInfo); });
                 }
             }
-            return Office.Promise.resolve({ host: host_1, platform: platform_1, addin: addin_1 });
+            return Office.Promise.resolve(_officeOnReadyHostAndPlatformInfo);
         }
         if (callback) {
-            return new Office.Promise(function (resolve) {
-                _officeOnReadyPendingResolves.push(function (receivedHostAndPlatform) {
+            return new Office.Promise(function (resolve, reject) {
+                var wrappedCallback = function (receivedHostAndPlatform) {
                     var result = callback(receivedHostAndPlatform);
                     if (result && result.then && typeof result.then === "function") {
                         return result.then(function () { return resolve(receivedHostAndPlatform); });
                     }
                     resolve(receivedHostAndPlatform);
-                });
+                };
+                if (isExternal) {
+                    _officeOnReadyExternalResolves.push(wrappedCallback);
+                    _officeOnReadyExternalRejects.push(reject);
+                }
+                else {
+                    _officeOnReadyInternalCallbacks.push(wrappedCallback);
+                }
             });
         }
-        return new Office.Promise(function (resolve) {
-            _officeOnReadyPendingResolves.push(resolve);
+        return new Office.Promise(function (resolve, reject) {
+            if (isExternal) {
+                _officeOnReadyExternalResolves.push(resolve);
+                _officeOnReadyExternalRejects.push(reject);
+            }
+            else {
+                _officeOnReadyInternalCallbacks.push(function () { return resolve(_officeOnReadyHostAndPlatformInfo); });
+            }
         });
     };
     Microsoft.Office.WebExtension.onReady = function Microsoft_Office_WebExtension_onReady(callback) {
         _isOfficeOnReadyCalled = true;
-        return Microsoft.Office.WebExtension.onReadyInternal(callback);
+        return _onReadyInternalWithLockAwareness(callback, true);
+    };
+    function isOTelAvailable() {
+        try {
+            if (typeof OTel !== "undefined" && OTel && OTel.OTelLogger && typeof oteljs !== "undefined") {
+                return true;
+            }
+        }
+        catch (e) { }
+        return false;
+    }
+    function sendOnReadyLockTelemetry(granularEventName, lockId, durationMs) {
+        if (!isOTelAvailable()) {
+            return;
+        }
+        try {
+            OTel.OTelLogger.onTelemetryLoaded(function () {
+                var dataFields = [
+                    oteljs.makeStringDataField("GranularEventName", granularEventName),
+                    oteljs.makeStringDataField("LockId", lockId),
+                    oteljs.makeStringDataField("CodeSource", "osfweb-Office.ts")
+                ];
+                if (durationMs !== undefined) {
+                    dataFields.push(oteljs.makeDoubleDataField("DurationMs", durationMs));
+                }
+                OTel.OTelLogger.sendTelemetryEvent({
+                    eventName: "Office.Extensibility.OfficeJs.OnReadyLock",
+                    dataFields: dataFields,
+                    eventFlags: {
+                        dataCategories: oteljs.DataCategories.ProductServiceUsage,
+                        diagnosticLevel: oteljs.DiagnosticLevel.NecessaryServiceDataEvent
+                    }
+                });
+            });
+        }
+        catch (e) { }
+    }
+    function sendOnReadyCallbackInvocationTelemetry(granularEventName, isBulkProcessing) {
+        if (!isOTelAvailable()) {
+            return;
+        }
+        try {
+            OTel.OTelLogger.onTelemetryLoaded(function () {
+                OTel.OTelLogger.sendTelemetryEvent({
+                    eventName: "Office.Extensibility.OfficeJs.OnReadyCallbackInvocation",
+                    dataFields: [
+                        oteljs.makeStringDataField("GranularEventName", granularEventName),
+                        oteljs.makeBooleanDataField("IsBulkProcessing", isBulkProcessing)
+                    ],
+                    eventFlags: {
+                        dataCategories: oteljs.DataCategories.ProductServiceUsage,
+                        diagnosticLevel: oteljs.DiagnosticLevel.NecessaryServiceDataEvent
+                    }
+                });
+            });
+        }
+        catch (e) { }
+    }
+    Microsoft.Office.WebExtension.onReadyOptions = {
+        setRejectionEnabled: function Microsoft_Office_WebExtension_onReadyOptions_setRejectionEnabled() {
+            _onReadyAllowsRejection = true;
+        }
+    };
+    var acquireOnReadyLock = function acquireOnReadyLock(lockId) {
+        var isValidLockId = Object.keys(_OnReadyLockId).some(function (key) { return _OnReadyLockId[key] === lockId; });
+        if (!isValidLockId) {
+            throw new Error("invalid lockId passed");
+        }
+        _heldLocks[lockId] = true;
+        if (typeof OSFPerformance !== "undefined") {
+            var acquireTime = OSFPerformance.now();
+            if (acquireTime > 0) {
+                _onReadyLockTimeStore[lockId] = acquireTime;
+            }
+        }
+        sendOnReadyLockTelemetry("AcquireOnReadyLock", lockId);
+        return lockId;
+    };
+    var releaseOnReadyLock = function releaseOnReadyLock(lockId) {
+        if (_heldLocks[lockId]) {
+            delete _heldLocks[lockId];
+            var startTime = _onReadyLockTimeStore[lockId];
+            delete _onReadyLockTimeStore[lockId];
+            if (typeof OSFPerformance !== "undefined") {
+                var endTime = OSFPerformance.now();
+                var durationMs = startTime && endTime ? endTime - startTime : undefined;
+                sendOnReadyLockTelemetry("ReleaseOnReadyLock", lockId, durationMs);
+            }
+            else {
+                sendOnReadyLockTelemetry("ReleaseOnReadyLock", lockId, undefined);
+            }
+            if (Object.keys(_heldLocks).length === 0 && _isOfficeJsLoaded) {
+                dispatchExternalResolves();
+            }
+        }
     };
     var getQueryStringValue = function OSF__OfficeAppFactory$getQueryStringValue(paramName) {
         var hostInfoValue;
@@ -1841,6 +2171,16 @@ OSF._OfficeAppFactory = (function OSF__OfficeAppFactory() {
                             Microsoft.Office.WebExtension.FeatureGates = featureGates;
                         }
                     }
+                    var defaultGates = OSF.DefaultFeatureGates;
+                    if (defaultGates) {
+                        for (var key in defaultGates) {
+                            if (defaultGates.hasOwnProperty(key)) {
+                                if (!Microsoft.Office.WebExtension.FeatureGates.hasOwnProperty(key)) {
+                                    Microsoft.Office.WebExtension.FeatureGates[key] = defaultGates[key];
+                                }
+                            }
+                        }
+                    }
                     var updateVersionInfo = function updateVersionInfo() {
                         var hostVersionItems = _hostInfo.hostSpecificFileVersion.split(".");
                         if (appContext.get_appMinorVersion) {
@@ -1861,7 +2201,7 @@ OSF._OfficeAppFactory = (function OSF__OfficeAppFactory() {
                     updateVersionInfo();
                     var appReady = function appReady() {
                         _initializationHelper.prepareApiSurface && _initializationHelper.prepareApiSurface(appContext);
-                        _loadScriptHelper.waitForFunction(function () { return (Microsoft.Office.WebExtension.initialize != undefined || _isOfficeOnReadyCalled); }, function (initializedDeclaredOrOfficeOnReadyCalled) {
+                        _loadScriptHelper.waitForFunction(_checkDeveloperReadyFunction, function (initializedDeclaredOrOfficeOnReadyCalled) {
                             if (initializedDeclaredOrOfficeOnReadyCalled) {
                                 if (_initializationHelper.prepareApiSurface) {
                                     if (Microsoft.Office.WebExtension.initialize) {
@@ -1906,7 +2246,7 @@ OSF._OfficeAppFactory = (function OSF__OfficeAppFactory() {
                         }
                     });
                 });
-                if (_hostInfo.isO15) {
+                if (_hostInfo.isO15 && !_secureDefaultsEnabled) {
                     var wacXdmInfoIsMissing = (OSF.OUtil.parseXdmInfo() == null);
                     if (wacXdmInfoIsMissing) {
                         var isPlainBrowser = true;
@@ -1953,10 +2293,18 @@ OSF._OfficeAppFactory = (function OSF__OfficeAppFactory() {
                 _loadScriptHelper.waitForFunction(isMicrosftAjaxLoaded, onAppCodeAndMSAjaxReady, 500, 100);
             }
         };
-        if (_hostInfo.isO15) {
+        if (_hostInfo.isO15 && !_secureDefaultsEnabled) {
             _loadScriptHelper.loadScript(basePath + OSF.ConstantNames.O15InitHelper, OSF.ConstantNames.O15MappingId, onAppCodeReady);
         }
         else {
+            var hostTypeLowerCase = _hostInfo.hostType.toLowerCase();
+            var hostPlatformLowerCase = _hostInfo.hostPlatform.toLowerCase();
+            var versionRegExp = new RegExp("^\\d\\d\[.\]\\d\\d$");
+            if ((OSF.HostSpecificFileVersionMap[hostTypeLowerCase]) == null ||
+                (OSF.HostSpecificFileVersionMap[hostTypeLowerCase][hostPlatformLowerCase]) == null ||
+                (!versionRegExp.test(_hostInfo.hostSpecificFileVersion))) {
+                throw "hostInfo validation failed";
+            }
             var hostSpecificFileName;
             hostSpecificFileName = ([
                 _hostInfo.hostType,
@@ -1976,8 +2324,48 @@ OSF._OfficeAppFactory = (function OSF__OfficeAppFactory() {
         if (_hostInfo.hostLocale) {
             loadLocaleStrings(_hostInfo.hostLocale);
         }
+        var isFeatureEnabled = function OSF__OfficeAppFactory_initialize$isFeatureEnabled(featureName) {
+            var externalAny = window.external;
+            var featuresJson = externalAny && externalAny.GetContext && externalAny.GetContext().GetFeaturesForSolution ? externalAny.GetContext().GetFeaturesForSolution() : undefined;
+            if (!featuresJson) {
+                return undefined;
+            }
+            try {
+                var features = JSON.parse(featuresJson);
+                var feature = features[featureName];
+                return feature;
+            }
+            catch (_a) {
+                return undefined;
+            }
+        };
+        var hasDisabledChangeGate = function OSF__OfficeAppFactory_initialize$hasDisabledChangeGate(gateSubstring) {
+            try {
+                var windowNameObj = JSON.parse(window.name);
+                if (!windowNameObj.disabledChangeGates) {
+                    return false;
+                }
+                var disabledChangeGates = JSON.parse(windowNameObj.disabledChangeGates);
+                return disabledChangeGates.some(function (gate) { return gate.toLowerCase().indexOf(gateSubstring.toLowerCase()) !== -1; });
+            }
+            catch (_a) {
+                return false;
+            }
+        };
+        var loadMsAjaxFromOfficeJsCDN = function OSF__OfficeAppFactory_initialize$loadMsAjaxFromOfficeJsCDN() {
+            if (isFeatureEnabled('EnableOfficeJsCDNForMsAjaxJs') === false) {
+                return false;
+            }
+            if (hasDisabledChangeGate('EnableOfficeJsCDNForMsAjaxJs')) {
+                return false;
+            }
+            return true;
+        };
         if (requiresMsAjax && !isMicrosftAjaxLoaded()) {
             var msAjaxCDNPath = (window.location.protocol.toLowerCase() === 'https:' ? 'https:' : 'http:') + '//ajax.aspnetcdn.com/ajax/3.5/MicrosoftAjax.js';
+            if (loadMsAjaxFromOfficeJsCDN()) {
+                msAjaxCDNPath = basePath + "microsoftajax.js";
+            }
             _loadScriptHelper.loadScriptParallel(msAjaxCDNPath, OSF.ConstantNames.MicrosoftAjaxId);
         }
         window.confirm = function OSF__OfficeAppFactory_initialize$confirm(message) {
@@ -2022,193 +2410,456 @@ OSF._OfficeAppFactory = (function OSF__OfficeAppFactory() {
         getWindowLocationHash: function OSF__OfficeAppFactory$getHash() { return _windowLocationHash; },
         getWindowLocationSearch: function OSF__OfficeAppFactory$getSearch() { return _windowLocationSearch; },
         getLoadScriptHelper: function OSF__OfficeAppFactory$getLoadScriptHelper() { return _loadScriptHelper; },
-        getWindowName: function OSF__OfficeAppFactory$getWindowName() { return _windowName; }
+        getWindowName: function OSF__OfficeAppFactory$getWindowName() { return _windowName; },
+        getOnReadyLockId: function OSF__OfficeAppFactory$getOnReadyLockId() { return _OnReadyLockId; },
+        acquireOnReadyLock: function OSF__OfficeAppFactory$acquireOnReadyLock(lockId) { return acquireOnReadyLock(lockId); },
+        releaseOnReadyLock: function OSF__OfficeAppFactory$releaseOnReadyLock(lockId) { return releaseOnReadyLock(lockId); },
+        rejectOfficeOnReadyPromise: function OSF__OfficeAppFactory$rejectOfficeOnReadyPromise(reason) { return rejectOfficeOnReadyForExternal(reason); }
     };
 })();
 
 
 
-var oteljs = function(modules) {
-    var installedModules = {};
-    function __webpack_require__(moduleId) {
-        if (installedModules[moduleId]) return installedModules[moduleId].exports;
-        var module = installedModules[moduleId] = {
-            i: moduleId,
-            l: !1,
-            exports: {}
-        };
-        return modules[moduleId].call(module.exports, module, module.exports, __webpack_require__), 
-        module.l = !0, module.exports;
-    }
-    return __webpack_require__.m = modules, __webpack_require__.c = installedModules, 
-    __webpack_require__.d = function(exports, name, getter) {
-        __webpack_require__.o(exports, name) || Object.defineProperty(exports, name, {
-            enumerable: !0,
-            get: getter
-        });
-    }, __webpack_require__.r = function(exports) {
-        "undefined" != typeof Symbol && Symbol.toStringTag && Object.defineProperty(exports, Symbol.toStringTag, {
-            value: "Module"
-        }), Object.defineProperty(exports, "__esModule", {
-            value: !0
-        });
-    }, __webpack_require__.t = function(value, mode) {
-        if (1 & mode && (value = __webpack_require__(value)), 8 & mode) return value;
-        if (4 & mode && "object" == typeof value && value && value.__esModule) return value;
-        var ns = Object.create(null);
-        if (__webpack_require__.r(ns), Object.defineProperty(ns, "default", {
-            enumerable: !0,
-            value: value
-        }), 2 & mode && "string" != typeof value) for (var key in value) __webpack_require__.d(ns, key, function(key) {
-            return value[key];
-        }.bind(null, key));
-        return ns;
-    }, __webpack_require__.n = function(module) {
-        var getter = module && module.__esModule ? function() {
-            return module.default;
-        } : function() {
-            return module;
-        };
-        return __webpack_require__.d(getter, "a", getter), getter;
-    }, __webpack_require__.o = function(object, property) {
-        return Object.prototype.hasOwnProperty.call(object, property);
-    }, __webpack_require__.p = "", __webpack_require__(__webpack_require__.s = 19);
-}([ function(module, __webpack_exports__, __webpack_require__) {
+var oteljs;
+
+!function() {
     "use strict";
-    __webpack_require__.d(__webpack_exports__, "a", (function() {
-        return makeBooleanDataField;
-    })), __webpack_require__.d(__webpack_exports__, "d", (function() {
-        return makeInt64DataField;
-    })), __webpack_require__.d(__webpack_exports__, "b", (function() {
-        return makeDoubleDataField;
-    })), __webpack_require__.d(__webpack_exports__, "e", (function() {
-        return makeStringDataField;
-    })), __webpack_require__.d(__webpack_exports__, "c", (function() {
-        return makeGuidDataField;
-    }));
-    var _DataFieldType__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(3), _DataClassification__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(4);
-    function makeBooleanDataField(name, value) {
+    var Result, Activity, Host, User, Funnel, UserAction, Office_System_Error_Error, __webpack_require__ = {
+        d: function(exports, definition) {
+            for (var key in definition) __webpack_require__.o(definition, key) && !__webpack_require__.o(exports, key) && Object.defineProperty(exports, key, {
+                enumerable: !0,
+                get: definition[key]
+            });
+        },
+        o: function(obj, prop) {
+            return Object.prototype.hasOwnProperty.call(obj, prop);
+        },
+        r: function(exports) {
+            "undefined" != typeof Symbol && Symbol.toStringTag && Object.defineProperty(exports, Symbol.toStringTag, {
+                value: "Module"
+            }), Object.defineProperty(exports, "__esModule", {
+                value: !0
+            });
+        }
+    }, __webpack_exports__ = {};
+    function makeBooleanDataField(name, value, classification) {
+        return makeDataField(name, 1, value, classification);
+    }
+    function makeInt64DataField(name, value, classification) {
+        return makeDataField(name, 2, value, classification);
+    }
+    function makeDoubleDataField(name, value, classification) {
+        return makeDataField(name, 3, value, classification);
+    }
+    function makeStringDataField(name, value, classification) {
+        return makeDataField(name, 0, value, classification);
+    }
+    function makeGuidDataField(name, value, classification) {
+        return makeDataField(name, 4, value, classification);
+    }
+    function makeDataField(name, dataType, value, classification) {
         return {
             name: name,
-            dataType: _DataFieldType__WEBPACK_IMPORTED_MODULE_0__.a.Boolean,
+            dataType: dataType,
             value: value,
-            classification: _DataClassification__WEBPACK_IMPORTED_MODULE_1__.a.SystemMetadata
+            classification: classification || 4
         };
     }
-    function makeInt64DataField(name, value) {
-        return {
-            name: name,
-            dataType: _DataFieldType__WEBPACK_IMPORTED_MODULE_0__.a.Int64,
-            value: value,
-            classification: _DataClassification__WEBPACK_IMPORTED_MODULE_1__.a.SystemMetadata
+    __webpack_require__.r(__webpack_exports__), __webpack_require__.d(__webpack_exports__, {
+        Activity: function() {
+            return Contracts_Activity;
+        },
+        AllowedPartA: function() {
+            return AllowedPartA;
+        },
+        App: function() {
+            return App;
+        },
+        Asha: function() {
+            return Asha;
+        },
+        AudienceGroup: function() {
+            return AudienceGroup;
+        },
+        CV: function() {
+            return CV;
+        },
+        Category: function() {
+            return Category;
+        },
+        Contracts: function() {
+            return Contracts;
+        },
+        Copilot: function() {
+            return Copilot;
+        },
+        CostPriority: function() {
+            return CostPriority;
+        },
+        CustomerContentType: function() {
+            return CustomerContentType;
+        },
+        DataCategories: function() {
+            return DataCategories;
+        },
+        DataClassification: function() {
+            return DataClassification;
+        },
+        DataFieldType: function() {
+            return DataFieldType;
+        },
+        DiagnosticLevel: function() {
+            return DiagnosticLevel;
+        },
+        DnmInterval: function() {
+            return DnmInterval;
+        },
+        EnumObjects: function() {
+            return EnumObjects;
+        },
+        EventType: function() {
+            return EventType;
+        },
+        Funnel: function() {
+            return Contracts_Funnel;
+        },
+        HealthQosError: function() {
+            return HealthQosError;
+        },
+        LogLevel: function() {
+            return LogLevel;
+        },
+        PersistencePriority: function() {
+            return PersistencePriority;
+        },
+        Platform: function() {
+            return Platform;
+        },
+        PrimaryIdentitySpace: function() {
+            return PrimaryIdentitySpace;
+        },
+        QosPillarName: function() {
+            return QosPillarName;
+        },
+        Release: function() {
+            return Release;
+        },
+        Result: function() {
+            return Contracts_Result;
+        },
+        SamplingPolicy: function() {
+            return SamplingPolicy;
+        },
+        Session: function() {
+            return Session;
+        },
+        SimpleTelemetryLogger: function() {
+            return SimpleTelemetryLogger;
+        },
+        SuppressNexus: function() {
+            return SuppressNexus;
+        },
+        TelemetryLogger: function() {
+            return TelemetryLogger;
+        },
+        TraceContext: function() {
+            return TraceContext;
+        },
+        TraceFlags: function() {
+            return TraceFlags;
+        },
+        TraceParent: function() {
+            return TraceParent;
+        },
+        TraceState: function() {
+            return TraceState;
+        },
+        User: function() {
+            return Contracts_User;
+        },
+        UserAction: function() {
+            return Contracts_UserAction;
+        },
+        cloneEvent: function() {
+            return cloneEvent;
+        },
+        createTraceContext: function() {
+            return createTraceContext;
+        },
+        getEffectiveEventFlags: function() {
+            return getEffectiveEventFlags;
+        },
+        logError: function() {
+            return logError;
+        },
+        logNotification: function() {
+            return logNotification;
+        },
+        makeBooleanDataField: function() {
+            return makeBooleanDataField;
+        },
+        makeDoubleDataField: function() {
+            return makeDoubleDataField;
+        },
+        makeGuidDataField: function() {
+            return makeGuidDataField;
+        },
+        makeInt64DataField: function() {
+            return makeInt64DataField;
+        },
+        makeStringDataField: function() {
+            return makeStringDataField;
+        },
+        onNotification: function() {
+            return onNotification;
+        },
+        parseTraceContext: function() {
+            return parseTraceContext;
+        },
+        sendHealthQosError: function() {
+            return sendHealthQosError;
+        }
+    }), function(Result) {
+        Result.getFields = function(instanceName, contract) {
+            var dataFields = [];
+            return dataFields.push(makeInt64DataField("".concat(instanceName, ".Code"), contract.code)), 
+            void 0 !== contract.type && dataFields.push(makeStringDataField("".concat(instanceName, ".Type"), contract.type)), 
+            void 0 !== contract.tag && dataFields.push(makeInt64DataField("".concat(instanceName, ".Tag"), contract.tag)), 
+            void 0 !== contract.isExpected && dataFields.push(makeBooleanDataField("".concat(instanceName, ".IsExpected"), contract.isExpected)), 
+            dataFields.push(makeStringDataField("zC.Activity.Result", "Office.System.Result")), 
+            dataFields;
         };
-    }
-    function makeDoubleDataField(name, value) {
-        return {
-            name: name,
-            dataType: _DataFieldType__WEBPACK_IMPORTED_MODULE_0__.a.Double,
-            value: value,
-            classification: _DataClassification__WEBPACK_IMPORTED_MODULE_1__.a.SystemMetadata
+    }(Result || (Result = {})), function(Activity) {
+        Activity.contractName = "Office.System.Activity", Activity.getFields = function(contract) {
+            var dataFields = [];
+            return void 0 !== contract.cV && dataFields.push(makeStringDataField("".concat("Activity", ".CV"), contract.cV)), 
+            dataFields.push(makeInt64DataField("".concat("Activity", ".Duration"), contract.duration)), 
+            dataFields.push(makeInt64DataField("".concat("Activity", ".Count"), contract.count)), 
+            dataFields.push(makeInt64DataField("".concat("Activity", ".AggMode"), contract.aggMode)), 
+            void 0 !== contract.success && dataFields.push(makeBooleanDataField("".concat("Activity", ".Success"), contract.success)), 
+            void 0 !== contract.result && dataFields.push.apply(dataFields, Result.getFields("".concat("Activity", ".Result"), contract.result)), 
+            dataFields.push(makeStringDataField("zC.Activity", Activity.contractName)), dataFields;
         };
-    }
-    function makeStringDataField(name, value) {
-        return {
-            name: name,
-            dataType: _DataFieldType__WEBPACK_IMPORTED_MODULE_0__.a.String,
-            value: value,
-            classification: _DataClassification__WEBPACK_IMPORTED_MODULE_1__.a.SystemMetadata
+    }(Activity || (Activity = {})), function(Host) {
+        Host.getFields = function(instanceName, contract) {
+            var dataFields = [];
+            return void 0 !== contract.id && dataFields.push(makeStringDataField("".concat(instanceName, ".Id"), contract.id)), 
+            void 0 !== contract.version && dataFields.push(makeStringDataField("".concat(instanceName, ".Version"), contract.version)), 
+            void 0 !== contract.sessionId && dataFields.push(makeStringDataField("".concat(instanceName, ".SessionId"), contract.sessionId)), 
+            dataFields;
         };
-    }
-    function makeGuidDataField(name, value) {
-        return {
-            name: name,
-            dataType: _DataFieldType__WEBPACK_IMPORTED_MODULE_0__.a.Guid,
-            value: value,
-            classification: _DataClassification__WEBPACK_IMPORTED_MODULE_1__.a.SystemMetadata
+    }(Host || (Host = {})), function(User) {
+        User.getFields = function(instanceName, contract) {
+            var dataFields = [];
+            return void 0 !== contract.alias && dataFields.push(makeStringDataField("".concat(instanceName, ".Alias"), contract.alias)), 
+            void 0 !== contract.primaryIdentityHash && dataFields.push(makeStringDataField("".concat(instanceName, ".PrimaryIdentityHash"), contract.primaryIdentityHash)), 
+            void 0 !== contract.primaryIdentitySpace && dataFields.push(makeStringDataField("".concat(instanceName, ".PrimaryIdentitySpace"), contract.primaryIdentitySpace)), 
+            void 0 !== contract.tenantId && dataFields.push(makeStringDataField("".concat(instanceName, ".TenantId"), contract.tenantId)), 
+            void 0 !== contract.tenantGroup && dataFields.push(makeStringDataField("".concat(instanceName, ".TenantGroup"), contract.tenantGroup)), 
+            void 0 !== contract.isAnonymous && dataFields.push(makeBooleanDataField("".concat(instanceName, ".IsAnonymous"), contract.isAnonymous)), 
+            dataFields;
         };
+    }(User || (User = {})), function(Funnel) {
+        Funnel.getFields = function(instanceName, contract) {
+            var dataFields = [];
+            return void 0 !== contract.name && dataFields.push(makeStringDataField("".concat(instanceName, ".Name"), contract.name)), 
+            void 0 !== contract.state && dataFields.push(makeStringDataField("".concat(instanceName, ".State"), contract.state)), 
+            dataFields;
+        };
+    }(Funnel || (Funnel = {})), function(UserAction) {
+        UserAction.getFields = function(instanceName, contract) {
+            var dataFields = [];
+            return void 0 !== contract.id && dataFields.push(makeInt64DataField("".concat(instanceName, ".Id"), contract.id)), 
+            void 0 !== contract.name && dataFields.push(makeStringDataField("".concat(instanceName, ".Name"), contract.name)), 
+            void 0 !== contract.commandSurface && dataFields.push(makeStringDataField("".concat(instanceName, ".CommandSurface"), contract.commandSurface)), 
+            void 0 !== contract.parentName && dataFields.push(makeStringDataField("".concat(instanceName, ".ParentName"), contract.parentName)), 
+            void 0 !== contract.triggerMethod && dataFields.push(makeStringDataField("".concat(instanceName, ".TriggerMethod"), contract.triggerMethod)), 
+            void 0 !== contract.timeOffsetMs && dataFields.push(makeInt64DataField("".concat(instanceName, ".TimeOffsetMs"), contract.timeOffsetMs)), 
+            dataFields;
+        };
+    }(UserAction || (UserAction = {})), function(Error) {
+        Error.getFields = function(instanceName, contract) {
+            var dataFields = [];
+            return dataFields.push(makeStringDataField("".concat(instanceName, ".ErrorGroup"), contract.errorGroup)), 
+            dataFields.push(makeInt64DataField("".concat(instanceName, ".Tag"), contract.tag)), 
+            void 0 !== contract.code && dataFields.push(makeInt64DataField("".concat(instanceName, ".Code"), contract.code)), 
+            void 0 !== contract.id && dataFields.push(makeInt64DataField("".concat(instanceName, ".Id"), contract.id)), 
+            void 0 !== contract.count && dataFields.push(makeInt64DataField("".concat(instanceName, ".Count"), contract.count)), 
+            dataFields;
+        };
+    }(Office_System_Error_Error || (Office_System_Error_Error = {}));
+    var Contracts, _Activity = Activity, _Result = Result, _Error = Office_System_Error_Error, _Funnel = Funnel, _Host = Host, _UserAction = UserAction, _User = User;
+    function getFullFieldName(instanceName, fieldName) {
+        return instanceName ? instanceName + "." + fieldName : fieldName;
     }
-}, function(module, __webpack_exports__, __webpack_require__) {
-    "use strict";
-    __webpack_require__.d(__webpack_exports__, "b", (function() {
-        return LogLevel;
-    })), __webpack_require__.d(__webpack_exports__, "a", (function() {
-        return Category;
-    })), __webpack_require__.d(__webpack_exports__, "e", (function() {
-        return onNotification;
-    })), __webpack_require__.d(__webpack_exports__, "d", (function() {
-        return logNotification;
-    })), __webpack_require__.d(__webpack_exports__, "c", (function() {
-        return logError;
-    }));
-    var LogLevel, Category, onNotificationEvent = new (__webpack_require__(10).a);
-    function onNotification() {
-        return onNotificationEvent;
+    function addStringDataField(dataFields, instanceName, fieldName, value, dataClassification) {
+        void 0 === dataClassification && (dataClassification = 4), value && dataFields.push(makeStringDataField("".concat(getFullFieldName(instanceName, fieldName)), value, dataClassification));
     }
-    function logNotification(level, category, message) {
-        onNotificationEvent.fireEvent({
-            level: level,
-            category: category,
-            message: message
-        });
+    function addBooleanDataField(dataFields, instanceName, fieldName, value) {
+        "boolean" == typeof value && dataFields.push(makeBooleanDataField("".concat(getFullFieldName(instanceName, fieldName)), value));
     }
-    function logError(category, message, error) {
-        logNotification(LogLevel.Error, category, (function() {
-            var errorMessage = error instanceof Error ? error.message : "";
-            return message + ": " + errorMessage;
-        }));
+    function addInt64DataField(dataFields, instanceName, fieldName, value) {
+        "number" == typeof value && dataFields.push(makeInt64DataField("".concat(getFullFieldName(instanceName, fieldName)), value));
     }
-    !function(LogLevel) {
-        LogLevel[LogLevel.Error = 0] = "Error", LogLevel[LogLevel.Warning = 1] = "Warning", 
-        LogLevel[LogLevel.Info = 2] = "Info", LogLevel[LogLevel.Verbose = 3] = "Verbose";
-    }(LogLevel || (LogLevel = {})), function(Category) {
-        Category[Category.Core = 0] = "Core", Category[Category.Sink = 1] = "Sink", Category[Category.Transport = 2] = "Transport";
-    }(Category || (Category = {}));
-}, function(module, __webpack_exports__, __webpack_require__) {
-    "use strict";
-    __webpack_require__.d(__webpack_exports__, "a", (function() {
-        return addContractField;
-    }));
-    var _DataFieldHelper__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(0);
-    function addContractField(dataFields, instanceName, contractName) {
-        dataFields.push(Object(_DataFieldHelper__WEBPACK_IMPORTED_MODULE_0__.e)("zC." + instanceName, contractName));
-    }
-}, function(module, __webpack_exports__, __webpack_require__) {
-    "use strict";
-    var DataFieldType;
-    __webpack_require__.d(__webpack_exports__, "a", (function() {
-        return DataFieldType;
-    })), function(DataFieldType) {
-        DataFieldType[DataFieldType.String = 0] = "String", DataFieldType[DataFieldType.Boolean = 1] = "Boolean", 
-        DataFieldType[DataFieldType.Int64 = 2] = "Int64", DataFieldType[DataFieldType.Double = 3] = "Double", 
-        DataFieldType[DataFieldType.Guid = 4] = "Guid";
-    }(DataFieldType || (DataFieldType = {}));
-}, function(module, __webpack_exports__, __webpack_require__) {
-    "use strict";
-    var DataClassification;
-    __webpack_require__.d(__webpack_exports__, "a", (function() {
-        return DataClassification;
-    })), function(DataClassification) {
+    !function(Contracts) {
+        !function(Office) {
+            !function(System) {
+                System.Activity = _Activity, System.Result = _Result, System.Error = _Error, System.Funnel = _Funnel, 
+                System.Host = _Host, System.User = _User, System.UserAction = _UserAction;
+            }(Office.System || (Office.System = {}));
+        }(Contracts.Office || (Contracts.Office = {}));
+    }(Contracts || (Contracts = {}));
+    var PrimaryIdentitySpace, Contracts_Result = {
+        getFields: function(contract) {
+            var dataFields = [];
+            return addInt64DataField(dataFields, "Activity.Result", "Code", contract.code), 
+            addStringDataField(dataFields, "Activity.Result", "Type", contract.type), addInt64DataField(dataFields, "Activity.Result", "Tag", contract.tag), 
+            addBooleanDataField(dataFields, "Activity.Result", "IsExpected", contract.isExpected), 
+            dataFields.push(makeStringDataField("zC.Activity.Result", "Office.System.Result")), 
+            dataFields;
+        }
+    }, Contracts_Activity = {
+        contractName: "Office.System.Activity",
+        getFields: function(contract) {
+            var dataFields = [];
+            return addStringDataField(dataFields, "Activity", "CV", contract.cV), addInt64DataField(dataFields, "Activity", "Duration", contract.duration), 
+            addInt64DataField(dataFields, "Activity", "Count", contract.count), addInt64DataField(dataFields, "Activity", "AggMode", contract.aggMode), 
+            addBooleanDataField(dataFields, "Activity", "Success", contract.success), contract.result && dataFields.push.apply(dataFields, Contracts_Result.getFields(contract.result)), 
+            dataFields.push(makeStringDataField("zC.Activity", this.contractName)), dataFields;
+        }
+    };
+    !function(PrimaryIdentitySpace) {
+        PrimaryIdentitySpace.UserObjectId = "UserObjectId", PrimaryIdentitySpace.MSACID = "MSACID", 
+        PrimaryIdentitySpace.MsaPuid = "MsaPuid", PrimaryIdentitySpace.MSAPUID = "MSAPUID", 
+        PrimaryIdentitySpace.OrgIdPuid = "OrgIdPuid", PrimaryIdentitySpace.OrgIdPUID = "OrgIdPUID", 
+        PrimaryIdentitySpace.OrgIdCID = "OrgIdCID", PrimaryIdentitySpace.WopiAuth = "WopiAuth", 
+        PrimaryIdentitySpace.ThirdParty = "ThirdParty", PrimaryIdentitySpace.Anonymous = "Anonymous", 
+        PrimaryIdentitySpace.Other = "Other";
+    }(PrimaryIdentitySpace || (PrimaryIdentitySpace = {}));
+    var Platform, Contracts_User = {
+        getFields: function(contract) {
+            var dataFields = [];
+            return addStringDataField(dataFields, "User", "PrimaryIdentityHash", contract.primaryIdentityHash), 
+            addStringDataField(dataFields, "User", "PrimaryIdentitySpace", contract.primaryIdentitySpace), 
+            addStringDataField(dataFields, "User", "TenantId", contract.tenantId, 1), addStringDataField(dataFields, "User", "TenantGroup", contract.tenantGroup, 1), 
+            addBooleanDataField(dataFields, "User", "IsAnonymous", contract.isAnonymous), addBooleanDataField(dataFields, "User", "IsSignedIn", contract.isSignedIn), 
+            dataFields;
+        }
+    }, Contracts_Funnel = {
+        getFields: function(instanceName, contract) {
+            var dataFields = [];
+            return addStringDataField(dataFields, instanceName, "Name", contract.name), addStringDataField(dataFields, instanceName, "State", contract.state), 
+            dataFields;
+        }
+    }, Contracts_UserAction = {
+        getFields: function(contract) {
+            var dataFields = [];
+            return addInt64DataField(dataFields, "UserAction", "Id", contract.id), addStringDataField(dataFields, "UserAction", "Name", contract.name), 
+            addStringDataField(dataFields, "UserAction", "CommandSurface", contract.commandSurface), 
+            addStringDataField(dataFields, "UserAction", "ParentName", contract.parentName), 
+            addStringDataField(dataFields, "UserAction", "TriggerMethod", contract.triggerMethod), 
+            addInt64DataField(dataFields, "UserAction", "TimeOffsetMs", contract.timeOffsetMs), 
+            dataFields;
+        }
+    };
+    !function(Platform) {
+        Platform.Web = "Web", Platform.Desktop = "Desktop", Platform.Universal = "Universal", 
+        Platform.Mobile = "Mobile", Platform.Win32 = "Win32", Platform.iOS = "iOS", Platform.Android = "Android";
+    }(Platform || (Platform = {}));
+    var QosPillarName, App = {
+        getFields: function(contract) {
+            var dataFields = [];
+            return addStringDataField(dataFields, "App", "Name", contract.name, 1), addStringDataField(dataFields, "App", "Platform", contract.platform, 1), 
+            addStringDataField(dataFields, "App", "Version", contract.version, 1), dataFields;
+        }
+    }, Session = {
+        getFields: function(contract) {
+            var dataFields = [];
+            return addStringDataField(dataFields, "Session", "Id", contract.id, 1), addStringDataField(dataFields, "Session", "EcsETag", contract.ecsETag, 1), 
+            dataFields;
+        }
+    };
+    !function(QosPillarName) {
+        QosPillarName.Interruptions = "Interruptions", QosPillarName.Open = "Open", QosPillarName.Save = "Save", 
+        QosPillarName.RealTimeCoauth = "RealTimeCoauth", QosPillarName.NotebookNavigation = "NotebookNavigation", 
+        QosPillarName.Fidelity = "Fidelity", QosPillarName.AsyncCollab = "AsyncCollab", 
+        QosPillarName.Present = "Present", QosPillarName.ContentConsumption = "ContentConsumption", 
+        QosPillarName.ContentCreation = "ContentCreation";
+    }(QosPillarName || (QosPillarName = {}));
+    var AudienceGroup, HealthQosError = {
+        getFields: function(contract) {
+            var dataFields = [];
+            return dataFields.push(makeStringDataField("Pillar", contract.pillar)), dataFields.push(makeStringDataField("Veto", contract.veto)), 
+            dataFields.push(makeBooleanDataField("IsIntentional", contract.isIntentional)), 
+            dataFields.push(makeBooleanDataField("IsInternal", contract.isInternal)), dataFields.push(makeBooleanDataField("AlertOnPillar", contract.alertOnPillar)), 
+            dataFields.push(makeBooleanDataField("IsSessionEndingError", contract.isSessionEndingError)), 
+            addBooleanDataField(dataFields, void 0, "InStaging", contract.inStaging), dataFields;
+        }
+    };
+    !function(AudienceGroup) {
+        AudienceGroup.Automation = "Automation", AudienceGroup.Dogfood = "Dogfood", AudienceGroup.Microsoft = "Microsoft", 
+        AudienceGroup.Insiders = "Insiders", AudienceGroup.Production = "Production";
+    }(AudienceGroup || (AudienceGroup = {}));
+    var Copilot, Asha, DataClassification, DataFieldType, SamplingPolicy, PersistencePriority, CostPriority, DataCategories, DiagnosticLevel, CustomerContentType, LogLevel, Category, DnmInterval, AllowedPartA, EventType, baseCv, Release = {
+        getFields: function(contract) {
+            var dataFields = [];
+            return addStringDataField(dataFields, "Release", "AudienceGroup", contract.audienceGroup, 1), 
+            dataFields;
+        }
+    };
+    !function(Copilot) {
+        !function(FeatureActionType) {
+            FeatureActionType.IsEnabled = "IsEnabled", FeatureActionType.IsSeen = "IsSeen", 
+            FeatureActionType.IsTried = "IsTried", FeatureActionType.IsKept = "IsKept", FeatureActionType.IsRejected = "IsRejected";
+        }(Copilot.FeatureActionType || (Copilot.FeatureActionType = {})), function(Capability) {
+            Capability.ContentGeneration = "Content Generation", Capability.Commanding = "Commanding", 
+            Capability.QAandSummaries = "QA and Summaries", Capability.Collaboration = "Collaboration", 
+            Capability.Suggestions = "Suggestions";
+        }(Copilot.Capability || (Copilot.Capability = {})), function(EntryPoint) {
+            EntryPoint.Chat = "Chat", EntryPoint.Canvas = "Canvas";
+        }(Copilot.EntryPoint || (Copilot.EntryPoint = {})), function(Verb) {
+            Verb.Create = "Create", Verb.Command = "Command", Verb.Ask = "Ask", Verb.Summarize = "Summarize", 
+            Verb.Share = "Share", Verb.Analyze = "Analyze";
+        }(Copilot.Verb || (Copilot.Verb = {})), Copilot.getFields = function(contract) {
+            var dataFields = [];
+            return addStringDataField(dataFields, "Copilot", "FeatureActionType", contract.featureActionType), 
+            addBooleanDataField(dataFields, "Copilot", "IsUserInitiated", contract.isUserInitiated), 
+            addStringDataField(dataFields, "Copilot", "FeatureName", contract.featureName), 
+            addStringDataField(dataFields, "Copilot", "SubFeatureName", contract.subFeatureName), 
+            addStringDataField(dataFields, "Copilot", "Capability", contract.capability), addBooleanDataField(dataFields, "Copilot", "IsThumbsUp", contract.isThumbsUp), 
+            addStringDataField(dataFields, "Copilot", "EntryPoint", contract.entryPoint), addStringDataField(dataFields, "Copilot", "Verb", contract.verb), 
+            dataFields.push(makeStringDataField("zC.".concat("Copilot"), "Office.System.Copilot")), 
+            dataFields;
+        };
+    }(Copilot || (Copilot = {})), function(Asha) {
+        !function(EventType) {
+            EventType.Pillar = "Pillar", EventType.Error = "Error";
+        }(Asha.EventType || (Asha.EventType = {})), Asha.getFields = function(contract) {
+            var dataFields = [];
+            return addStringDataField(dataFields, "Asha", "EventType", contract.eventType), 
+            addStringDataField(dataFields, "Asha", "Pillar", contract.pillar), addStringDataField(dataFields, "Asha", "Scenario", contract.scenario), 
+            addStringDataField(dataFields, "Asha", "Veto", contract.veto), addStringDataField(dataFields, "Asha", "Error", contract.error), 
+            addBooleanDataField(dataFields, "Asha", "InStaging", contract.inStaging), addBooleanDataField(dataFields, "Asha", "IsSessionEndingError", contract.isSessionEndingError), 
+            addBooleanDataField(dataFields, "Asha", "IsIntentional", contract.isIntentional), 
+            addBooleanDataField(dataFields, "Asha", "IsInternal", contract.isInternal), dataFields.push(makeStringDataField("zC.".concat("Asha"), "Office.System.Asha")), 
+            dataFields;
+        };
+    }(Asha || (Asha = {})), function(DataClassification) {
         DataClassification[DataClassification.EssentialServiceMetadata = 1] = "EssentialServiceMetadata", 
         DataClassification[DataClassification.AccountData = 2] = "AccountData", DataClassification[DataClassification.SystemMetadata = 4] = "SystemMetadata", 
         DataClassification[DataClassification.OrganizationIdentifiableInformation = 8] = "OrganizationIdentifiableInformation", 
         DataClassification[DataClassification.EndUserIdentifiableInformation = 16] = "EndUserIdentifiableInformation", 
         DataClassification[DataClassification.CustomerContent = 32] = "CustomerContent", 
-        DataClassification[DataClassification.AccessControl = 64] = "AccessControl";
-    }(DataClassification || (DataClassification = {}));
-}, function(module, __webpack_exports__, __webpack_require__) {
-    "use strict";
-    var SamplingPolicy, PersistencePriority, CostPriority, DataCategories, DiagnosticLevel;
-    __webpack_require__.d(__webpack_exports__, "e", (function() {
-        return SamplingPolicy;
-    })), __webpack_require__.d(__webpack_exports__, "d", (function() {
-        return PersistencePriority;
-    })), __webpack_require__.d(__webpack_exports__, "a", (function() {
-        return CostPriority;
-    })), __webpack_require__.d(__webpack_exports__, "b", (function() {
-        return DataCategories;
-    })), __webpack_require__.d(__webpack_exports__, "c", (function() {
-        return DiagnosticLevel;
-    })), function(SamplingPolicy) {
+        DataClassification[DataClassification.AccessControl = 64] = "AccessControl", DataClassification[DataClassification.PublicNonPersonalData = 128] = "PublicNonPersonalData", 
+        DataClassification[DataClassification.EndUserPseudonymousInformation = 256] = "EndUserPseudonymousInformation", 
+        DataClassification[DataClassification.PublicPersonalData = 512] = "PublicPersonalData", 
+        DataClassification[DataClassification.SupportData = 1024] = "SupportData", DataClassification[DataClassification.DirectMeasurementData = 2048] = "DirectMeasurementData", 
+        DataClassification[DataClassification.Everything = 65535] = "Everything";
+    }(DataClassification || (DataClassification = {})), function(DataFieldType) {
+        DataFieldType[DataFieldType.String = 0] = "String", DataFieldType[DataFieldType.Boolean = 1] = "Boolean", 
+        DataFieldType[DataFieldType.Int64 = 2] = "Int64", DataFieldType[DataFieldType.Double = 3] = "Double", 
+        DataFieldType[DataFieldType.Guid = 4] = "Guid";
+    }(DataFieldType || (DataFieldType = {})), function(SamplingPolicy) {
         SamplingPolicy[SamplingPolicy.NotSet = 0] = "NotSet", SamplingPolicy[SamplingPolicy.Measure = 1] = "Measure", 
         SamplingPolicy[SamplingPolicy.Diagnostics = 2] = "Diagnostics", SamplingPolicy[SamplingPolicy.CriticalBusinessImpact = 191] = "CriticalBusinessImpact", 
         SamplingPolicy[SamplingPolicy.CriticalCensus = 192] = "CriticalCensus", SamplingPolicy[SamplingPolicy.CriticalExperimentation = 193] = "CriticalExperimentation", 
@@ -2226,621 +2877,73 @@ var oteljs = function(modules) {
         DataCategories[DataCategories.DeviceConfiguration = 8] = "DeviceConfiguration", 
         DataCategories[DataCategories.InkingTypingSpeech = 16] = "InkingTypingSpeech";
     }(DataCategories || (DataCategories = {})), function(DiagnosticLevel) {
-        DiagnosticLevel[DiagnosticLevel.ReservedDoNotUse = 0] = "ReservedDoNotUse", DiagnosticLevel[DiagnosticLevel.BasicEvent = 10] = "BasicEvent", 
-        DiagnosticLevel[DiagnosticLevel.FullEvent = 100] = "FullEvent", DiagnosticLevel[DiagnosticLevel.NecessaryServiceDataEvent = 110] = "NecessaryServiceDataEvent", 
+        DiagnosticLevel[DiagnosticLevel.ReservedDoNotUse = 0] = "ReservedDoNotUse", DiagnosticLevel[DiagnosticLevel.Required = 10] = "Required", 
+        DiagnosticLevel[DiagnosticLevel.BasicEvent = 10] = "BasicEvent", DiagnosticLevel[DiagnosticLevel.Optional = 100] = "Optional", 
+        DiagnosticLevel[DiagnosticLevel.FullEvent = 100] = "FullEvent", DiagnosticLevel[DiagnosticLevel.RequiredServiceData = 110] = "RequiredServiceData", 
+        DiagnosticLevel[DiagnosticLevel.NecessaryServiceDataEvent = 110] = "NecessaryServiceDataEvent", 
+        DiagnosticLevel[DiagnosticLevel.RequiredServiceDataForEssentialServices = 120] = "RequiredServiceDataForEssentialServices", 
         DiagnosticLevel[DiagnosticLevel.AlwaysOnNecessaryServiceDataEvent = 120] = "AlwaysOnNecessaryServiceDataEvent";
-    }(DiagnosticLevel || (DiagnosticLevel = {}));
-}, function(module, __webpack_exports__, __webpack_require__) {
-    "use strict";
-    __webpack_require__.d(__webpack_exports__, "a", (function() {
-        return Contracts;
-    }));
-    var officeeventschema_tml_Result, officeeventschema_tml_Activity, Activity, officeeventschema_tml_Host, officeeventschema_tml_User, officeeventschema_tml_SDX, officeeventschema_tml_Funnel, officeeventschema_tml_UserAction, Office_System_Error_Error, DataFieldHelper = __webpack_require__(0), Contract = __webpack_require__(2);
-    (officeeventschema_tml_Result || (officeeventschema_tml_Result = {})).getFields = function(instanceName, contract) {
-        var dataFields = [];
-        return dataFields.push(Object(DataFieldHelper.d)(instanceName + ".Code", contract.code)), 
-        void 0 !== contract.type && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".Type", contract.type)), 
-        void 0 !== contract.tag && dataFields.push(Object(DataFieldHelper.d)(instanceName + ".Tag", contract.tag)), 
-        void 0 !== contract.isExpected && dataFields.push(Object(DataFieldHelper.a)(instanceName + ".IsExpected", contract.isExpected)), 
-        Object(Contract.a)(dataFields, instanceName, "Office.System.Result"), dataFields;
-    }, (Activity = officeeventschema_tml_Activity || (officeeventschema_tml_Activity = {})).contractName = "Office.System.Activity", 
-    Activity.getFields = function(contract) {
-        var dataFields = [];
-        return void 0 !== contract.cV && dataFields.push(Object(DataFieldHelper.e)("Activity.CV", contract.cV)), 
-        dataFields.push(Object(DataFieldHelper.d)("Activity.Duration", contract.duration)), 
-        dataFields.push(Object(DataFieldHelper.d)("Activity.Count", contract.count)), dataFields.push(Object(DataFieldHelper.d)("Activity.AggMode", contract.aggMode)), 
-        void 0 !== contract.success && dataFields.push(Object(DataFieldHelper.a)("Activity.Success", contract.success)), 
-        void 0 !== contract.result && dataFields.push.apply(dataFields, officeeventschema_tml_Result.getFields("Activity.Result", contract.result)), 
-        Object(Contract.a)(dataFields, "Activity", Activity.contractName), dataFields;
-    }, (officeeventschema_tml_Host || (officeeventschema_tml_Host = {})).getFields = function(instanceName, contract) {
-        var dataFields = [];
-        return void 0 !== contract.id && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".Id", contract.id)), 
-        void 0 !== contract.version && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".Version", contract.version)), 
-        void 0 !== contract.sessionId && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".SessionId", contract.sessionId)), 
-        Object(Contract.a)(dataFields, instanceName, "Office.System.Host"), dataFields;
-    }, (officeeventschema_tml_User || (officeeventschema_tml_User = {})).getFields = function(instanceName, contract) {
-        var dataFields = [];
-        return void 0 !== contract.alias && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".Alias", contract.alias)), 
-        void 0 !== contract.primaryIdentityHash && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".PrimaryIdentityHash", contract.primaryIdentityHash)), 
-        void 0 !== contract.primaryIdentitySpace && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".PrimaryIdentitySpace", contract.primaryIdentitySpace)), 
-        void 0 !== contract.tenantId && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".TenantId", contract.tenantId)), 
-        void 0 !== contract.tenantGroup && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".TenantGroup", contract.tenantGroup)), 
-        void 0 !== contract.isAnonymous && dataFields.push(Object(DataFieldHelper.a)(instanceName + ".IsAnonymous", contract.isAnonymous)), 
-        Object(Contract.a)(dataFields, instanceName, "Office.System.User"), dataFields;
-    }, (officeeventschema_tml_SDX || (officeeventschema_tml_SDX = {})).getFields = function(instanceName, contract) {
-        var dataFields = [];
-        return void 0 !== contract.id && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".Id", contract.id)), 
-        void 0 !== contract.version && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".Version", contract.version)), 
-        void 0 !== contract.instanceId && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".InstanceId", contract.instanceId)), 
-        void 0 !== contract.name && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".Name", contract.name)), 
-        void 0 !== contract.marketplaceType && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".MarketplaceType", contract.marketplaceType)), 
-        void 0 !== contract.sessionId && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".SessionId", contract.sessionId)), 
-        void 0 !== contract.browserToken && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".BrowserToken", contract.browserToken)), 
-        void 0 !== contract.osfRuntimeVersion && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".OsfRuntimeVersion", contract.osfRuntimeVersion)), 
-        void 0 !== contract.officeJsVersion && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".OfficeJsVersion", contract.officeJsVersion)), 
-        void 0 !== contract.hostJsVersion && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".HostJsVersion", contract.hostJsVersion)), 
-        void 0 !== contract.assetId && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".AssetId", contract.assetId)), 
-        void 0 !== contract.providerName && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".ProviderName", contract.providerName)), 
-        void 0 !== contract.type && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".Type", contract.type)), 
-        Object(Contract.a)(dataFields, instanceName, "Office.System.SDX"), dataFields;
-    }, (officeeventschema_tml_Funnel || (officeeventschema_tml_Funnel = {})).getFields = function(instanceName, contract) {
-        var dataFields = [];
-        return void 0 !== contract.name && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".Name", contract.name)), 
-        void 0 !== contract.state && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".State", contract.state)), 
-        Object(Contract.a)(dataFields, instanceName, "Office.System.Funnel"), dataFields;
-    }, (officeeventschema_tml_UserAction || (officeeventschema_tml_UserAction = {})).getFields = function(instanceName, contract) {
-        var dataFields = [];
-        return void 0 !== contract.id && dataFields.push(Object(DataFieldHelper.d)(instanceName + ".Id", contract.id)), 
-        void 0 !== contract.name && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".Name", contract.name)), 
-        void 0 !== contract.commandSurface && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".CommandSurface", contract.commandSurface)), 
-        void 0 !== contract.parentName && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".ParentName", contract.parentName)), 
-        void 0 !== contract.triggerMethod && dataFields.push(Object(DataFieldHelper.e)(instanceName + ".TriggerMethod", contract.triggerMethod)), 
-        void 0 !== contract.timeOffsetMs && dataFields.push(Object(DataFieldHelper.d)(instanceName + ".TimeOffsetMs", contract.timeOffsetMs)), 
-        Object(Contract.a)(dataFields, instanceName, "Office.System.UserAction"), dataFields;
-    }, function(Error) {
-        Error.getFields = function(instanceName, contract) {
-            var dataFields = [];
-            return dataFields.push(Object(DataFieldHelper.e)(instanceName + ".ErrorGroup", contract.errorGroup)), 
-            dataFields.push(Object(DataFieldHelper.d)(instanceName + ".Tag", contract.tag)), 
-            void 0 !== contract.code && dataFields.push(Object(DataFieldHelper.d)(instanceName + ".Code", contract.code)), 
-            void 0 !== contract.id && dataFields.push(Object(DataFieldHelper.d)(instanceName + ".Id", contract.id)), 
-            void 0 !== contract.count && dataFields.push(Object(DataFieldHelper.d)(instanceName + ".Count", contract.count)), 
-            Object(Contract.a)(dataFields, instanceName, "Office.System.Error"), dataFields;
-        };
-    }(Office_System_Error_Error || (Office_System_Error_Error = {}));
-    var Contracts, _Activity = officeeventschema_tml_Activity, _Result = officeeventschema_tml_Result, _Error = Office_System_Error_Error, _Funnel = officeeventschema_tml_Funnel, _Host = officeeventschema_tml_Host, _SDX = officeeventschema_tml_SDX, _UserAction = officeeventschema_tml_UserAction, _User = officeeventschema_tml_User;
-    !function(Contracts) {
-        !function(Office) {
-            !function(System) {
-                System.Activity = _Activity, System.Result = _Result, System.Error = _Error, System.Funnel = _Funnel, 
-                System.Host = _Host, System.SDX = _SDX, System.User = _User, System.UserAction = _UserAction;
-            }(Office.System || (Office.System = {}));
-        }(Contracts.Office || (Contracts.Office = {}));
-    }(Contracts || (Contracts = {}));
-}, function(module, __webpack_exports__, __webpack_require__) {
-    "use strict";
-    function cloneEvent(event) {
-        var localEvent = {
-            eventName: event.eventName,
-            eventFlags: event.eventFlags
-        };
-        return event.telemetryProperties && (localEvent.telemetryProperties = {
-            ariaTenantToken: event.telemetryProperties.ariaTenantToken,
-            nexusTenantToken: event.telemetryProperties.nexusTenantToken
-        }), event.eventContract && (localEvent.eventContract = {
-            name: event.eventContract.name,
-            dataFields: event.eventContract.dataFields.slice()
-        }), localEvent.dataFields = event.dataFields ? event.dataFields.slice() : [], localEvent;
-    }
-    __webpack_require__.d(__webpack_exports__, "a", (function() {
-        return cloneEvent;
-    }));
-}, function(module, __webpack_exports__, __webpack_require__) {
-    "use strict";
-    __webpack_require__.d(__webpack_exports__, "b", (function() {
-        return SuppressNexus;
-    })), __webpack_require__.d(__webpack_exports__, "a", (function() {
-        return SimpleTelemetryLogger_SimpleTelemetryLogger;
-    }));
-    var TokenType, TenantTokenManager_TenantTokenManager, TelemetryEvent = __webpack_require__(7), OTelNotifications = __webpack_require__(1);
-    !function(TokenType) {
-        TokenType[TokenType.Aria = 0] = "Aria", TokenType[TokenType.Nexus = 1] = "Nexus";
-    }(TokenType || (TokenType = {})), function(TenantTokenManager) {
-        var ariaTokenMap = {}, nexusTokenMap = {}, tenantTokens = {};
-        function setTenantTokens(tokenTree) {
-            if ("object" != typeof tokenTree) throw new Error("tokenTree must be an object");
-            tenantTokens = function mergeTenantTokens(existingTokenTree, newTokenTree) {
-                if ("object" != typeof newTokenTree) return newTokenTree;
-                for (var _i = 0, _a = Object.keys(newTokenTree); _i < _a.length; _i++) {
-                    var key = _a[_i];
-                    key in existingTokenTree && (existingTokenTree[key], 1) ? existingTokenTree[key] = mergeTenantTokens(existingTokenTree[key], newTokenTree[key]) : existingTokenTree[key] = newTokenTree[key];
-                }
-                return existingTokenTree;
-            }(tenantTokens, tokenTree);
+    }(DiagnosticLevel || (DiagnosticLevel = {})), function(CustomerContentType) {
+        CustomerContentType[CustomerContentType.None = 0] = "None", CustomerContentType[CustomerContentType.MocaAddIn = 1] = "MocaAddIn";
+    }(CustomerContentType || (CustomerContentType = {})), function(LogLevel) {
+        LogLevel[LogLevel.Error = 0] = "Error", LogLevel[LogLevel.Warning = 1] = "Warning", 
+        LogLevel[LogLevel.Info = 2] = "Info", LogLevel[LogLevel.Verbose = 3] = "Verbose";
+    }(LogLevel || (LogLevel = {})), function(Category) {
+        Category[Category.Core = 0] = "Core", Category[Category.Sink = 1] = "Sink", Category[Category.Transport = 2] = "Transport";
+    }(Category || (Category = {})), function(DnmInterval) {
+        DnmInterval[DnmInterval.Hourly = 1] = "Hourly", DnmInterval[DnmInterval.Daily = 2] = "Daily";
+    }(DnmInterval || (DnmInterval = {})), function(AllowedPartA) {
+        AllowedPartA[AllowedPartA.ReleaseAudienceGroup = 1] = "ReleaseAudienceGroup", AllowedPartA[AllowedPartA.WacRing = 2] = "WacRing", 
+        AllowedPartA[AllowedPartA.AppName = 3] = "AppName", AllowedPartA[AllowedPartA.AppPlatform = 4] = "AppPlatform", 
+        AllowedPartA[AllowedPartA.AppVersion = 5] = "AppVersion";
+    }(AllowedPartA || (AllowedPartA = {})), function(EventType) {
+        EventType[EventType.SendTelemetryEvent = 1] = "SendTelemetryEvent", EventType[EventType.CustomerContent = 2] = "CustomerContent", 
+        EventType[EventType.DirectNumericEvent = 3] = "DirectNumericEvent";
+    }(EventType || (EventType = {}));
+    var CV = function() {
+        function CV(value) {
+            this.value = value, this.nextChild = 0;
         }
-        function getAriaTenantToken(eventName) {
-            if (ariaTokenMap[eventName]) return ariaTokenMap[eventName];
-            var ariaToken = getTenantToken(eventName, TokenType.Aria);
-            return "string" == typeof ariaToken ? (ariaTokenMap[eventName] = ariaToken, ariaToken) : void 0;
-        }
-        function getNexusTenantToken(eventName) {
-            if (nexusTokenMap[eventName]) return nexusTokenMap[eventName];
-            var nexusToken = getTenantToken(eventName, TokenType.Nexus);
-            return "number" == typeof nexusToken ? (nexusTokenMap[eventName] = nexusToken, nexusToken) : void 0;
-        }
-        function getTenantToken(eventName, tokenType) {
-            var pieces = eventName.split("."), node = tenantTokens, token = void 0;
-            if (node) {
-                for (var i = 0; i < pieces.length - 1; i++) node[pieces[i]] && (node = node[pieces[i]], 
-                tokenType === TokenType.Aria && "string" == typeof node.ariaTenantToken ? token = node.ariaTenantToken : tokenType === TokenType.Nexus && "number" == typeof node.nexusTenantToken && (token = node.nexusTenantToken));
-                return token;
-            }
-        }
-        TenantTokenManager.setTenantToken = function(namespace, ariaTenantToken, nexusTenantToken) {
-            var parts = namespace.split(".");
-            if (parts.length < 2 || "Office" !== parts[0]) Object(OTelNotifications.d)(OTelNotifications.b.Error, OTelNotifications.a.Core, (function() {
-                return "Invalid namespace: " + namespace;
-            })); else {
-                var leaf = Object.create(Object.prototype);
-                ariaTenantToken && (leaf.ariaTenantToken = ariaTenantToken), nexusTenantToken && (leaf.nexusTenantToken = nexusTenantToken);
-                var index, node = leaf;
-                for (index = parts.length - 1; index >= 0; --index) {
-                    var parentNode = Object.create(Object.prototype);
-                    parentNode[parts[index]] = node, node = parentNode;
-                }
-                setTenantTokens(node);
-            }
-        }, TenantTokenManager.setTenantTokens = setTenantTokens, TenantTokenManager.getTenantTokens = function(eventName) {
-            var ariaTenantToken = getAriaTenantToken(eventName), nexusTenantToken = getNexusTenantToken(eventName);
-            if (!nexusTenantToken || !ariaTenantToken) throw new Error("Could not find tenant token for " + eventName);
-            return {
-                ariaTenantToken: ariaTenantToken,
-                nexusTenantToken: nexusTenantToken
-            };
-        }, TenantTokenManager.getAriaTenantToken = getAriaTenantToken, TenantTokenManager.getNexusTenantToken = getNexusTenantToken, 
-        TenantTokenManager.clear = function() {
-            ariaTokenMap = {}, nexusTokenMap = {}, tenantTokens = {};
-        };
-    }(TenantTokenManager_TenantTokenManager || (TenantTokenManager_TenantTokenManager = {}));
-    var TelemetryEventValidator_TelemetryEventValidator, DataFieldType = __webpack_require__(3);
-    !function(TelemetryEventValidator) {
-        var StartsWithCapitalRegex = /^[A-Z][a-zA-Z0-9]*$/, AlphanumericRegex = /^[a-zA-Z0-9_\.]*$/;
-        function isNameValid(name) {
-            return void 0 !== name && AlphanumericRegex.test(name);
-        }
-        function validateDataField(dataField) {
-            if (!((dataFieldName = dataField.name) && isNameValid(dataFieldName) && dataFieldName.length + 5 < 100)) throw new Error("Invalid dataField name");
-            var dataFieldName;
-            dataField.dataType === DataFieldType.a.Int64 && validateInt(dataField.value);
-        }
-        function validateInt(value) {
-            if ("number" != typeof value || !isFinite(value) || Math.floor(value) !== value || value < -9007199254740991 || value > 9007199254740991) throw new Error("Invalid integer " + JSON.stringify(value));
-        }
-        TelemetryEventValidator.validateTelemetryEvent = function(event) {
-            if (!function(eventName) {
-                if (!eventName || eventName.length > 98) return !1;
-                var eventNamePieces = eventName.split("."), eventNodeName = eventNamePieces[eventNamePieces.length - 1];
-                return function(eventNamePieces) {
-                    return !!eventNamePieces && eventNamePieces.length >= 3 && "Office" === eventNamePieces[0];
-                }(eventNamePieces) && (eventNode = eventNodeName, void 0 !== eventNode && StartsWithCapitalRegex.test(eventNode));
-                var eventNode;
-            }(event.eventName)) throw new Error("Invalid eventName");
-            if (event.eventContract && !isNameValid(event.eventContract.name)) throw new Error("Invalid eventContract");
-            if (null != event.dataFields) for (var i = 0; i < event.dataFields.length; i++) validateDataField(event.dataFields[i]);
-        }, TelemetryEventValidator.validateInt = validateInt;
-    }(TelemetryEventValidator_TelemetryEventValidator || (TelemetryEventValidator_TelemetryEventValidator = {}));
-    var Event = __webpack_require__(10), DataFieldHelper = __webpack_require__(0), __assign = function() {
-        return (__assign = Object.assign || function(t) {
-            for (var s, i = 1, n = arguments.length; i < n; i++) for (var p in s = arguments[i]) Object.prototype.hasOwnProperty.call(s, p) && (t[p] = s[p]);
-            return t;
-        }).apply(this, arguments);
-    }, SuppressNexus = -1, SimpleTelemetryLogger_SimpleTelemetryLogger = function() {
-        function SimpleTelemetryLogger(parent, persistentDataFields, config) {
-            var _a, _b;
-            this.onSendEvent = new Event.a, this.persistentDataFields = [], this.config = config || {}, 
-            parent && (this.onSendEvent = parent.onSendEvent, (_a = this.persistentDataFields).push.apply(_a, parent.persistentDataFields), 
-            this.config = __assign(__assign({}, parent.getConfig()), this.config)), persistentDataFields && (_b = this.persistentDataFields).push.apply(_b, persistentDataFields);
-        }
-        return SimpleTelemetryLogger.prototype.sendTelemetryEvent = function(event) {
-            var localEvent;
-            try {
-                if (0 === this.onSendEvent.getListenerCount()) return void Object(OTelNotifications.d)(OTelNotifications.b.Warning, OTelNotifications.a.Core, (function() {
-                    return "No telemetry sinks are attached.";
-                }));
-                localEvent = this.cloneEvent(event), this.processTelemetryEvent(localEvent);
-            } catch (error) {
-                return void Object(OTelNotifications.c)(OTelNotifications.a.Core, "SendTelemetryEvent", error);
-            }
-            try {
-                this.onSendEvent.fireEvent(localEvent);
-            } catch (_e) {}
-        }, SimpleTelemetryLogger.prototype.processTelemetryEvent = function(event) {
-            var _a;
-            event.telemetryProperties || (event.telemetryProperties = TenantTokenManager_TenantTokenManager.getTenantTokens(event.eventName)), 
-            event.dataFields && (event.dataFields.unshift(Object(DataFieldHelper.e)("OTelJS.Version", "3.1.74")), 
-            this.persistentDataFields && (_a = event.dataFields).unshift.apply(_a, this.persistentDataFields)), 
-            this.config.disableValidation || TelemetryEventValidator_TelemetryEventValidator.validateTelemetryEvent(event);
-        }, SimpleTelemetryLogger.prototype.addSink = function(sink) {
-            this.onSendEvent.addListener((function(event) {
-                return sink.sendTelemetryEvent(event);
-            }));
-        }, SimpleTelemetryLogger.prototype.setTenantToken = function(namespace, ariaTenantToken, nexusTenantToken) {
-            TenantTokenManager_TenantTokenManager.setTenantToken(namespace, ariaTenantToken, nexusTenantToken);
-        }, SimpleTelemetryLogger.prototype.setTenantTokens = function(tokenTree) {
-            TenantTokenManager_TenantTokenManager.setTenantTokens(tokenTree);
-        }, SimpleTelemetryLogger.prototype.cloneEvent = function(event) {
-            return Object(TelemetryEvent.a)(event);
-        }, SimpleTelemetryLogger.prototype.getConfig = function() {
-            return this.config;
-        }, SimpleTelemetryLogger;
+        return CV.prototype.getNext = function() {
+            return new CV("".concat(this.value, ".").concat(++this.nextChild));
+        }, CV;
     }();
-}, function(module, __webpack_exports__, __webpack_require__) {
-    "use strict";
-    var CorrelationVector;
-    __webpack_require__.d(__webpack_exports__, "a", (function() {
-        return Activity_ActivityScope;
-    })), function(CorrelationVector) {
-        var baseHash, baseId = 0;
-        CorrelationVector.getNext = function() {
-            return void 0 === baseHash && (baseHash = function() {
-                for (var characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", result = [], i = 0; i < 22; i++) result.push(characters.charAt(Math.floor(Math.random() * characters.length)));
-                return result.join("");
-            }()), new CV(baseHash, ++baseId);
-        }, CorrelationVector.getNextChild = function(parent) {
-            return new CV(parent.getString(), ++parent.nextChild);
-        };
-        var CV = function() {
-            function CV(base, id) {
-                this.base = base, this.id = id, this.nextChild = 0;
-            }
-            return CV.prototype.getString = function() {
-                return this.base + "." + this.id;
-            }, CV;
-        }();
-        CorrelationVector.CV = CV;
-    }(CorrelationVector || (CorrelationVector = {}));
-    var OTelNotifications = __webpack_require__(1), __awaiter = function(thisArg, _arguments, P, generator) {
-        return new (P || (P = Promise))((function(resolve, reject) {
-            function fulfilled(value) {
-                try {
-                    step(generator.next(value));
-                } catch (e) {
-                    reject(e);
-                }
-            }
-            function rejected(value) {
-                try {
-                    step(generator.throw(value));
-                } catch (e) {
-                    reject(e);
-                }
-            }
-            function step(result) {
-                var value;
-                result.done ? resolve(result.value) : (value = result.value, value instanceof P ? value : new P((function(resolve) {
-                    resolve(value);
-                }))).then(fulfilled, rejected);
-            }
-            step((generator = generator.apply(thisArg, _arguments || [])).next());
-        }));
-    }, __generator = function(thisArg, body) {
-        var f, y, t, g, _ = {
-            label: 0,
-            sent: function() {
-                if (1 & t[0]) throw t[1];
-                return t[1];
-            },
-            trys: [],
-            ops: []
-        };
-        return g = {
-            next: verb(0),
-            throw: verb(1),
-            return: verb(2)
-        }, "function" == typeof Symbol && (g[Symbol.iterator] = function() {
-            return this;
-        }), g;
-        function verb(n) {
-            return function(v) {
-                return function(op) {
-                    if (f) throw new TypeError("Generator is already executing.");
-                    for (;_; ) try {
-                        if (f = 1, y && (t = 2 & op[0] ? y.return : op[0] ? y.throw || ((t = y.return) && t.call(y), 
-                        0) : y.next) && !(t = t.call(y, op[1])).done) return t;
-                        switch (y = 0, t && (op = [ 2 & op[0], t.value ]), op[0]) {
-                          case 0:
-                          case 1:
-                            t = op;
-                            break;
-
-                          case 4:
-                            return _.label++, {
-                                value: op[1],
-                                done: !1
-                            };
-
-                          case 5:
-                            _.label++, y = op[1], op = [ 0 ];
-                            continue;
-
-                          case 7:
-                            op = _.ops.pop(), _.trys.pop();
-                            continue;
-
-                          default:
-                            if (!(t = _.trys, (t = t.length > 0 && t[t.length - 1]) || 6 !== op[0] && 2 !== op[0])) {
-                                _ = 0;
-                                continue;
-                            }
-                            if (3 === op[0] && (!t || op[1] > t[0] && op[1] < t[3])) {
-                                _.label = op[1];
-                                break;
-                            }
-                            if (6 === op[0] && _.label < t[1]) {
-                                _.label = t[1], t = op;
-                                break;
-                            }
-                            if (t && _.label < t[2]) {
-                                _.label = t[2], _.ops.push(op);
-                                break;
-                            }
-                            t[2] && _.ops.pop(), _.trys.pop();
-                            continue;
-                        }
-                        op = body.call(thisArg, _);
-                    } catch (e) {
-                        op = [ 6, e ], y = 0;
-                    } finally {
-                        f = t = 0;
-                    }
-                    if (5 & op[0]) throw op[1];
-                    return {
-                        value: op[0] ? op[1] : void 0,
-                        done: !0
-                    };
-                }([ n, v ]);
-            };
-        }
-    }, getCurrentMicroseconds = function() {
-        return 1e3 * Date.now();
-    };
-    "object" == typeof window && "object" == typeof window.performance && "now" in window.performance && (getCurrentMicroseconds = function() {
-        return 1e3 * Math.floor(window.performance.now());
-    });
-    var Activity_ActivityScope = function() {
-        function ActivityScope(telemetryLogger, activityName, parent) {
-            this._optionalEventFlags = {}, this._ended = !1, this._telemetryLogger = telemetryLogger, 
-            this._activityName = activityName, this._cv = parent ? CorrelationVector.getNextChild(parent._cv) : CorrelationVector.getNext(), 
-            this._dataFields = [], this._success = void 0, this._startTime = getCurrentMicroseconds();
-        }
-        return ActivityScope.createNew = function(telemetryLogger, activityName) {
-            return new ActivityScope(telemetryLogger, activityName);
-        }, ActivityScope.prototype.createChildActivity = function(activityName) {
-            return new ActivityScope(this._telemetryLogger, activityName, this);
-        }, ActivityScope.prototype.setEventFlags = function(eventFlags) {
-            this._optionalEventFlags = eventFlags;
-        }, ActivityScope.prototype.addDataField = function(dataField) {
-            this._dataFields.push(dataField);
-        }, ActivityScope.prototype.addDataFields = function(dataFields) {
-            var _a;
-            (_a = this._dataFields).push.apply(_a, dataFields);
-        }, ActivityScope.prototype.setSuccess = function(success) {
-            this._success = success;
-        }, ActivityScope.prototype.setResult = function(code, type, tag) {
-            this._result = {
-                code: code,
-                type: type,
-                tag: tag
-            };
-        }, ActivityScope.prototype.endNow = function() {
-            if (!this._ended) {
-                void 0 === this._success && void 0 === this._result && Object(OTelNotifications.d)(OTelNotifications.b.Warning, OTelNotifications.a.Core, (function() {
-                    return "Activity does not have success or result set";
-                }));
-                var duration = getCurrentMicroseconds() - this._startTime;
-                this._ended = !0;
-                var activity = {
-                    duration: duration,
-                    count: 1,
-                    aggMode: 0,
-                    cV: this._cv.getString(),
-                    success: this._success,
-                    result: this._result
-                };
-                return this._telemetryLogger.sendActivity(this._activityName, activity, this._dataFields, this._optionalEventFlags);
-            }
-            Object(OTelNotifications.d)(OTelNotifications.b.Error, OTelNotifications.a.Core, (function() {
-                return "Activity has already ended";
-            }));
-        }, ActivityScope.prototype.executeAsync = function(activityBody) {
-            return __awaiter(this, void 0, void 0, (function() {
-                var _this = this;
-                return __generator(this, (function(_a) {
-                    return [ 2, activityBody(this).then((function(result) {
-                        return _this.endNow(), result;
-                    })).catch((function(e) {
-                        throw _this.endNow(), e;
-                    })) ];
-                }));
-            }));
-        }, ActivityScope.prototype.executeSync = function(activityBody) {
-            try {
-                var ret = activityBody(this);
-                return this.endNow(), ret;
-            } catch (e) {
-                throw this.endNow(), e;
-            }
-        }, ActivityScope.prototype.executeChildActivityAsync = function(activityName, activityBody) {
-            return __awaiter(this, void 0, void 0, (function() {
-                return __generator(this, (function(_a) {
-                    return [ 2, this.createChildActivity(activityName).executeAsync(activityBody) ];
-                }));
-            }));
-        }, ActivityScope.prototype.executeChildActivitySync = function(activityName, activityBody) {
-            return this.createChildActivity(activityName).executeSync(activityBody);
-        }, ActivityScope;
-    }();
-}, function(module, __webpack_exports__, __webpack_require__) {
-    "use strict";
-    __webpack_require__.d(__webpack_exports__, "a", (function() {
-        return Event;
-    }));
-    var Event = function() {
-        function Event() {
-            this._listeners = [];
-        }
-        return Event.prototype.fireEvent = function(args) {
-            this._listeners.forEach((function(listener) {
+    var _listeners, notificationHandler = (_listeners = [], {
+        fireEvent: function(args) {
+            _listeners.forEach((function(listener) {
                 return listener(args);
             }));
-        }, Event.prototype.addListener = function(listener) {
-            listener && this._listeners.push(listener);
-        }, Event.prototype.removeListener = function(listener) {
-            this._listeners = this._listeners.filter((function(h) {
-                return h !== listener;
-            }));
-        }, Event.prototype.getListenerCount = function() {
-            return this._listeners.length;
-        }, Event;
-    }();
-}, function(module, __webpack_exports__, __webpack_require__) {
-    "use strict";
-    __webpack_require__.r(__webpack_exports__);
-    var _contracts_Contracts__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(6);
-    __webpack_require__.d(__webpack_exports__, "Contracts", (function() {
-        return _contracts_Contracts__WEBPACK_IMPORTED_MODULE_0__.a;
-    }));
-    var _Activity__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(9);
-    __webpack_require__.d(__webpack_exports__, "ActivityScope", (function() {
-        return _Activity__WEBPACK_IMPORTED_MODULE_1__.a;
-    }));
-    var _Contract__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(2);
-    __webpack_require__.d(__webpack_exports__, "addContractField", (function() {
-        return _Contract__WEBPACK_IMPORTED_MODULE_2__.a;
-    }));
-    var _CustomContract__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(12);
-    __webpack_require__.d(__webpack_exports__, "getFieldsForContract", (function() {
-        return _CustomContract__WEBPACK_IMPORTED_MODULE_3__.a;
-    }));
-    var _DataClassification__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(4);
-    __webpack_require__.d(__webpack_exports__, "DataClassification", (function() {
-        return _DataClassification__WEBPACK_IMPORTED_MODULE_4__.a;
-    }));
-    var _DataField__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(13);
-    for (var __WEBPACK_IMPORT_KEY__ in _DataField__WEBPACK_IMPORTED_MODULE_5__) [ "default", "Contracts", "ActivityScope", "addContractField", "getFieldsForContract", "DataClassification" ].indexOf(__WEBPACK_IMPORT_KEY__) < 0 && function(key) {
-        __webpack_require__.d(__webpack_exports__, key, (function() {
-            return _DataField__WEBPACK_IMPORTED_MODULE_5__[key];
-        }));
-    }(__WEBPACK_IMPORT_KEY__);
-    var _DataFieldHelper__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(0);
-    __webpack_require__.d(__webpack_exports__, "makeBooleanDataField", (function() {
-        return _DataFieldHelper__WEBPACK_IMPORTED_MODULE_6__.a;
-    })), __webpack_require__.d(__webpack_exports__, "makeInt64DataField", (function() {
-        return _DataFieldHelper__WEBPACK_IMPORTED_MODULE_6__.d;
-    })), __webpack_require__.d(__webpack_exports__, "makeDoubleDataField", (function() {
-        return _DataFieldHelper__WEBPACK_IMPORTED_MODULE_6__.b;
-    })), __webpack_require__.d(__webpack_exports__, "makeStringDataField", (function() {
-        return _DataFieldHelper__WEBPACK_IMPORTED_MODULE_6__.e;
-    })), __webpack_require__.d(__webpack_exports__, "makeGuidDataField", (function() {
-        return _DataFieldHelper__WEBPACK_IMPORTED_MODULE_6__.c;
-    }));
-    var _DataFieldType__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(3);
-    __webpack_require__.d(__webpack_exports__, "DataFieldType", (function() {
-        return _DataFieldType__WEBPACK_IMPORTED_MODULE_7__.a;
-    }));
-    var _EventFlagFiller__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(14);
-    __webpack_require__.d(__webpack_exports__, "getEffectiveEventFlags", (function() {
-        return _EventFlagFiller__WEBPACK_IMPORTED_MODULE_8__.a;
-    }));
-    var _EventFlagsProperties__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(5);
-    __webpack_require__.d(__webpack_exports__, "SamplingPolicy", (function() {
-        return _EventFlagsProperties__WEBPACK_IMPORTED_MODULE_9__.e;
-    })), __webpack_require__.d(__webpack_exports__, "PersistencePriority", (function() {
-        return _EventFlagsProperties__WEBPACK_IMPORTED_MODULE_9__.d;
-    })), __webpack_require__.d(__webpack_exports__, "CostPriority", (function() {
-        return _EventFlagsProperties__WEBPACK_IMPORTED_MODULE_9__.a;
-    })), __webpack_require__.d(__webpack_exports__, "DataCategories", (function() {
-        return _EventFlagsProperties__WEBPACK_IMPORTED_MODULE_9__.b;
-    })), __webpack_require__.d(__webpack_exports__, "DiagnosticLevel", (function() {
-        return _EventFlagsProperties__WEBPACK_IMPORTED_MODULE_9__.c;
-    }));
-    var _OptionalEventFlags__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(15);
-    for (var __WEBPACK_IMPORT_KEY__ in _OptionalEventFlags__WEBPACK_IMPORTED_MODULE_10__) [ "default", "Contracts", "ActivityScope", "addContractField", "getFieldsForContract", "DataClassification", "makeBooleanDataField", "makeInt64DataField", "makeDoubleDataField", "makeStringDataField", "makeGuidDataField", "DataFieldType", "getEffectiveEventFlags", "SamplingPolicy", "PersistencePriority", "CostPriority", "DataCategories", "DiagnosticLevel" ].indexOf(__WEBPACK_IMPORT_KEY__) < 0 && function(key) {
-        __webpack_require__.d(__webpack_exports__, key, (function() {
-            return _OptionalEventFlags__WEBPACK_IMPORTED_MODULE_10__[key];
-        }));
-    }(__WEBPACK_IMPORT_KEY__);
-    var _OTelNotifications__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(1);
-    __webpack_require__.d(__webpack_exports__, "LogLevel", (function() {
-        return _OTelNotifications__WEBPACK_IMPORTED_MODULE_11__.b;
-    })), __webpack_require__.d(__webpack_exports__, "Category", (function() {
-        return _OTelNotifications__WEBPACK_IMPORTED_MODULE_11__.a;
-    })), __webpack_require__.d(__webpack_exports__, "onNotification", (function() {
-        return _OTelNotifications__WEBPACK_IMPORTED_MODULE_11__.e;
-    })), __webpack_require__.d(__webpack_exports__, "logNotification", (function() {
-        return _OTelNotifications__WEBPACK_IMPORTED_MODULE_11__.d;
-    })), __webpack_require__.d(__webpack_exports__, "logError", (function() {
-        return _OTelNotifications__WEBPACK_IMPORTED_MODULE_11__.c;
-    }));
-    var _SimpleTelemetryLogger__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(8);
-    __webpack_require__.d(__webpack_exports__, "SuppressNexus", (function() {
-        return _SimpleTelemetryLogger__WEBPACK_IMPORTED_MODULE_12__.b;
-    })), __webpack_require__.d(__webpack_exports__, "SimpleTelemetryLogger", (function() {
-        return _SimpleTelemetryLogger__WEBPACK_IMPORTED_MODULE_12__.a;
-    }));
-    var _TelemetryLogger__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(16);
-    __webpack_require__.d(__webpack_exports__, "TelemetryLogger", (function() {
-        return _TelemetryLogger__WEBPACK_IMPORTED_MODULE_13__.a;
-    }));
-    var _TelemetryEvent__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(7);
-    __webpack_require__.d(__webpack_exports__, "cloneEvent", (function() {
-        return _TelemetryEvent__WEBPACK_IMPORTED_MODULE_14__.a;
-    }));
-    var _TelemetryProperties__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(17);
-    for (var __WEBPACK_IMPORT_KEY__ in _TelemetryProperties__WEBPACK_IMPORTED_MODULE_15__) [ "default", "Contracts", "ActivityScope", "addContractField", "getFieldsForContract", "DataClassification", "makeBooleanDataField", "makeInt64DataField", "makeDoubleDataField", "makeStringDataField", "makeGuidDataField", "DataFieldType", "getEffectiveEventFlags", "SamplingPolicy", "PersistencePriority", "CostPriority", "DataCategories", "DiagnosticLevel", "LogLevel", "Category", "onNotification", "logNotification", "logError", "SuppressNexus", "SimpleTelemetryLogger", "TelemetryLogger", "cloneEvent" ].indexOf(__WEBPACK_IMPORT_KEY__) < 0 && function(key) {
-        __webpack_require__.d(__webpack_exports__, key, (function() {
-            return _TelemetryProperties__WEBPACK_IMPORTED_MODULE_15__[key];
-        }));
-    }(__WEBPACK_IMPORT_KEY__);
-    var _TelemetrySink__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(18);
-    for (var __WEBPACK_IMPORT_KEY__ in _TelemetrySink__WEBPACK_IMPORTED_MODULE_16__) [ "default", "Contracts", "ActivityScope", "addContractField", "getFieldsForContract", "DataClassification", "makeBooleanDataField", "makeInt64DataField", "makeDoubleDataField", "makeStringDataField", "makeGuidDataField", "DataFieldType", "getEffectiveEventFlags", "SamplingPolicy", "PersistencePriority", "CostPriority", "DataCategories", "DiagnosticLevel", "LogLevel", "Category", "onNotification", "logNotification", "logError", "SuppressNexus", "SimpleTelemetryLogger", "TelemetryLogger", "cloneEvent" ].indexOf(__WEBPACK_IMPORT_KEY__) < 0 && function(key) {
-        __webpack_require__.d(__webpack_exports__, key, (function() {
-            return _TelemetrySink__WEBPACK_IMPORTED_MODULE_16__[key];
-        }));
-    }(__WEBPACK_IMPORT_KEY__);
-}, function(module, __webpack_exports__, __webpack_require__) {
-    "use strict";
-    __webpack_require__.d(__webpack_exports__, "a", (function() {
-        return getFieldsForContract;
-    }));
-    var _Contract__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2);
-    function getFieldsForContract(instanceName, contractName, contractFields) {
-        var dataFields = contractFields.map((function(contractField) {
-            return {
-                name: instanceName + "." + contractField.name,
-                value: contractField.value,
-                dataType: contractField.dataType
-            };
-        }));
-        return Object(_Contract__WEBPACK_IMPORTED_MODULE_0__.a)(dataFields, instanceName, contractName), 
-        dataFields;
+        },
+        addListener: function(listener) {
+            listener && _listeners.push(listener);
+        }
+    });
+    function onNotification() {
+        return notificationHandler;
     }
-}, function(module, exports) {}, function(module, __webpack_exports__, __webpack_require__) {
-    "use strict";
-    __webpack_require__.d(__webpack_exports__, "a", (function() {
-        return getEffectiveEventFlags;
-    }));
-    var _EventFlagsProperties__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(5), ___WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(1);
+    function logNotification(level, category, message) {
+        notificationHandler.fireEvent({
+            level: level,
+            category: category,
+            message: message
+        });
+    }
+    function logError(category, message, error) {
+        logNotification(0, category, (function() {
+            var errorMessage = error instanceof Error ? error.message : "";
+            return "".concat(message, ": ").concat(errorMessage);
+        }));
+    }
     function getEffectiveEventFlags(telemetryEvent) {
         var eventFlags = {
-            costPriority: _EventFlagsProperties__WEBPACK_IMPORTED_MODULE_0__.a.Normal,
-            samplingPolicy: _EventFlagsProperties__WEBPACK_IMPORTED_MODULE_0__.e.Measure,
-            persistencePriority: _EventFlagsProperties__WEBPACK_IMPORTED_MODULE_0__.d.Normal,
-            dataCategories: _EventFlagsProperties__WEBPACK_IMPORTED_MODULE_0__.b.NotSet,
-            diagnosticLevel: _EventFlagsProperties__WEBPACK_IMPORTED_MODULE_0__.c.FullEvent
+            costPriority: 1,
+            samplingPolicy: 1,
+            persistencePriority: 1,
+            dataCategories: 0,
+            diagnosticLevel: 100
         };
-        return telemetryEvent.eventFlags && telemetryEvent.eventFlags.dataCategories || Object(___WEBPACK_IMPORTED_MODULE_1__.d)(___WEBPACK_IMPORTED_MODULE_1__.b.Error, ___WEBPACK_IMPORTED_MODULE_1__.a.Core, (function() {
-            return "Event is missing DataCategories event flag";
+        return telemetryEvent.eventFlags && telemetryEvent.eventFlags.dataCategories || logNotification(0, 0, (function() {
+            return "DataCategories";
         })), telemetryEvent.eventFlags ? (telemetryEvent.eventFlags.costPriority && (eventFlags.costPriority = telemetryEvent.eventFlags.costPriority), 
         telemetryEvent.eventFlags.samplingPolicy && (eventFlags.samplingPolicy = telemetryEvent.eventFlags.samplingPolicy), 
         telemetryEvent.eventFlags.persistencePriority && (eventFlags.persistencePriority = telemetryEvent.eventFlags.persistencePriority), 
@@ -2848,164 +2951,530 @@ var oteljs = function(modules) {
         telemetryEvent.eventFlags.diagnosticLevel && (eventFlags.diagnosticLevel = telemetryEvent.eventFlags.diagnosticLevel), 
         eventFlags) : eventFlags;
     }
-}, function(module, exports) {}, function(module, __webpack_exports__, __webpack_require__) {
-    "use strict";
-    __webpack_require__.d(__webpack_exports__, "a", (function() {
-        return TelemetryLogger;
-    }));
-    var extendStatics, _SimpleTelemetryLogger__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8), _Activity__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(9), _contracts_Contracts__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(6), __extends = (extendStatics = function(d, b) {
-        return (extendStatics = Object.setPrototypeOf || {
+    var extendStatics = function(d, b) {
+        return extendStatics = Object.setPrototypeOf || {
             __proto__: []
         } instanceof Array && function(d, b) {
             d.__proto__ = b;
         } || function(d, b) {
-            for (var p in b) b.hasOwnProperty(p) && (d[p] = b[p]);
-        })(d, b);
-    }, function(d, b) {
+            for (var p in b) Object.prototype.hasOwnProperty.call(b, p) && (d[p] = b[p]);
+        }, extendStatics(d, b);
+    };
+    function __extends(d, b) {
+        if ("function" != typeof b && null !== b) throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
         function __() {
             this.constructor = d;
         }
         extendStatics(d, b), d.prototype = null === b ? Object.create(b) : (__.prototype = b.prototype, 
         new __);
-    }), __awaiter = function(thisArg, _arguments, P, generator) {
-        return new (P || (P = Promise))((function(resolve, reject) {
-            function fulfilled(value) {
-                try {
-                    step(generator.next(value));
-                } catch (e) {
-                    reject(e);
-                }
-            }
-            function rejected(value) {
-                try {
-                    step(generator.throw(value));
-                } catch (e) {
-                    reject(e);
-                }
-            }
-            function step(result) {
-                var value;
-                result.done ? resolve(result.value) : (value = result.value, value instanceof P ? value : new P((function(resolve) {
-                    resolve(value);
-                }))).then(fulfilled, rejected);
-            }
-            step((generator = generator.apply(thisArg, _arguments || [])).next());
+    }
+    var __assign = function() {
+        return __assign = Object.assign || function(t) {
+            for (var s, i = 1, n = arguments.length; i < n; i++) for (var p in s = arguments[i]) Object.prototype.hasOwnProperty.call(s, p) && (t[p] = s[p]);
+            return t;
+        }, __assign.apply(this, arguments);
+    };
+    Object.create;
+    function __spreadArray(to, from, pack) {
+        if (pack || 2 === arguments.length) for (var ar, i = 0, l = from.length; i < l; i++) !ar && i in from || (ar || (ar = Array.prototype.slice.call(from, 0, i)), 
+        ar[i] = from[i]);
+        return to.concat(ar || Array.prototype.slice.call(from));
+    }
+    Object.create;
+    "function" == typeof SuppressedError && SuppressedError;
+    var tenantTokens = {};
+    function setTenantTokens(namespace, telemetryProperties) {
+        "Office." === namespace.substring(0, 7) && "." !== namespace[namespace.length - 1] ? tenantTokens[namespace] ? (telemetryProperties.ariaTenantToken && (tenantTokens[namespace].ariaTenantToken = telemetryProperties.ariaTenantToken), 
+        telemetryProperties.dnmToken && (tenantTokens[namespace].dnmToken = telemetryProperties.dnmToken)) : tenantTokens[namespace] = telemetryProperties : logNotification(0, 0, (function() {
+            return "Namespace: ".concat(namespace);
         }));
-    }, __generator = function(thisArg, body) {
-        var f, y, t, g, _ = {
-            label: 0,
-            sent: function() {
-                if (1 & t[0]) throw t[1];
-                return t[1];
-            },
-            trys: [],
-            ops: []
+    }
+    function fillTenantTokens(eventName, telemetryProperties) {
+        for (var indexOfCharacterAfterNamespace = eventName.length; indexOfCharacterAfterNamespace > 0; ) {
+            var namespaceCandidate = eventName.substr(0, indexOfCharacterAfterNamespace);
+            if (tenantTokens[namespaceCandidate]) {
+                var storedTelemetryProperties = tenantTokens[namespaceCandidate];
+                return telemetryProperties.ariaTenantToken = storedTelemetryProperties.ariaTenantToken, 
+                telemetryProperties.dnmToken = storedTelemetryProperties.dnmToken, !0;
+            }
+            indexOfCharacterAfterNamespace = eventName.lastIndexOf(".", indexOfCharacterAfterNamespace - 1);
+        }
+        return !1;
+    }
+    var INT64_MAX = 9007199254740991, INT64_MIN = -INT64_MAX, MaxEventNameLength = 98, EventNameRegex = /^Office(\.[A-Z][a-zA-Z0-9]*){2,}$/, AlphanumericRegex = /^[a-zA-Z0-9_\.]{1,95}$/;
+    function validateTelemetryEvent(telemetryEvent) {
+        if (!function(eventName) {
+            if (!eventName || eventName.length > MaxEventNameLength) return !1;
+            return EventNameRegex.test(eventName);
+        }(telemetryEvent.eventName)) throw new Error("Invalid eventName");
+        var eventContract = telemetryEvent.eventContract;
+        if (eventContract) {
+            if (eventContract.name && !isNameValid(eventContract.name)) throw new Error("Invalid eventContract");
+            validateDataFields(eventContract.dataFields);
+        }
+        validateDataFields(telemetryEvent.dataFields);
+    }
+    function isNameValid(name) {
+        return AlphanumericRegex.test(name);
+    }
+    function validateDataFields(dataFields) {
+        dataFields && dataFields.forEach((function(dataField) {
+            if ("string" != typeof dataField.name || !isNameValid(dataField.name)) throw new Error("Invalid dataField name");
+            2 === dataField.dataType && function(value) {
+                if ("number" != typeof value || !isFinite(value) || Math.floor(value) !== value || value < INT64_MIN || value > INT64_MAX) throw new Error("Invalid integer ".concat(JSON.stringify(value)));
+            }(dataField.value);
+        }));
+    }
+    var ContentType;
+    !function(ContentType) {
+        ContentType[ContentType.TelemetryData = 0] = "TelemetryData", ContentType[ContentType.AnonymousData = 1] = "AnonymousData", 
+        ContentType[ContentType.CustomerContent = 2] = "CustomerContent";
+    }(ContentType || (ContentType = {}));
+    var SuppressNexus = -1;
+    function cloneEvent(telemetryEvent) {
+        var localEvent = {
+            eventName: telemetryEvent.eventName,
+            eventFlags: telemetryEvent.eventFlags || {},
+            telemetryProperties: telemetryEvent.telemetryProperties ? __assign({}, telemetryEvent.telemetryProperties) : {},
+            dataFields: telemetryEvent.dataFields ? telemetryEvent.dataFields.slice() : [],
+            timestamp: telemetryEvent.timestamp || (new Date).getTime()
         };
-        return g = {
-            next: verb(0),
-            throw: verb(1),
-            return: verb(2)
-        }, "function" == typeof Symbol && (g[Symbol.iterator] = function() {
-            return this;
-        }), g;
-        function verb(n) {
-            return function(v) {
-                return function(op) {
-                    if (f) throw new TypeError("Generator is already executing.");
-                    for (;_; ) try {
-                        if (f = 1, y && (t = 2 & op[0] ? y.return : op[0] ? y.throw || ((t = y.return) && t.call(y), 
-                        0) : y.next) && !(t = t.call(y, op[1])).done) return t;
-                        switch (y = 0, t && (op = [ 2 & op[0], t.value ]), op[0]) {
-                          case 0:
-                          case 1:
-                            t = op;
-                            break;
-
-                          case 4:
-                            return _.label++, {
-                                value: op[1],
-                                done: !1
-                            };
-
-                          case 5:
-                            _.label++, y = op[1], op = [ 0 ];
-                            continue;
-
-                          case 7:
-                            op = _.ops.pop(), _.trys.pop();
-                            continue;
-
-                          default:
-                            if (!(t = _.trys, (t = t.length > 0 && t[t.length - 1]) || 6 !== op[0] && 2 !== op[0])) {
-                                _ = 0;
-                                continue;
-                            }
-                            if (3 === op[0] && (!t || op[1] > t[0] && op[1] < t[3])) {
-                                _.label = op[1];
-                                break;
-                            }
-                            if (6 === op[0] && _.label < t[1]) {
-                                _.label = t[1], t = op;
-                                break;
-                            }
-                            if (t && _.label < t[2]) {
-                                _.label = t[2], _.ops.push(op);
-                                break;
-                            }
-                            t[2] && _.ops.pop(), _.trys.pop();
-                            continue;
-                        }
-                        op = body.call(thisArg, _);
-                    } catch (e) {
-                        op = [ 6, e ], y = 0;
-                    } finally {
-                        f = t = 0;
-                    }
-                    if (5 & op[0]) throw op[1];
-                    return {
-                        value: op[0] ? op[1] : void 0,
-                        done: !0
-                    };
-                }([ n, v ]);
-            };
+        return telemetryEvent.eventContract && (localEvent.eventContract = {
+            name: telemetryEvent.eventContract.name,
+            dataFields: telemetryEvent.eventContract.dataFields.slice()
+        }), localEvent;
+    }
+    var SimpleTelemetryLogger = function() {
+        function SimpleTelemetryLogger(parent, persistentDataFields, config) {
+            var _a, _b, _c;
+            this.telemetrySinks = [], this.persistentDataFields = [], this.partAFields = [], 
+            this.eventQueue = [], this.config = config || {}, parent && (this.telemetrySinks = parent.telemetrySinks, 
+            (_a = this.persistentDataFields).push.apply(_a, parent.persistentDataFields), this.config = __assign(__assign({}, parent.getConfig()), this.config), 
+            (_b = this.partAFields).push.apply(_b, parent.partAFields)), persistentDataFields && (_c = this.persistentDataFields).push.apply(_c, persistentDataFields);
         }
-    }, TelemetryLogger = function(_super) {
-        function TelemetryLogger() {
-            return null !== _super && _super.apply(this, arguments) || this;
-        }
-        return __extends(TelemetryLogger, _super), TelemetryLogger.prototype.executeActivityAsync = function(activityName, activityBody) {
-            return __awaiter(this, void 0, void 0, (function() {
-                return __generator(this, (function(_a) {
-                    return [ 2, this.createNewActivity(activityName).executeAsync(activityBody) ];
-                }));
+        return SimpleTelemetryLogger.prototype.addEventContentType = function(dataFields, eventContentType) {
+            dataFields.push(makeInt64DataField("EventContent.Type", eventContentType));
+        }, SimpleTelemetryLogger.prototype.sendTelemetryEvent = function(telemetryEvent) {
+            var clonedEvent = cloneEvent(telemetryEvent), telemetryProperties = clonedEvent.telemetryProperties;
+            telemetryProperties.nexusTenantToken = SuppressNexus;
+            var ariaTenantToken = telemetryProperties.ariaTenantToken;
+            if (!ariaTenantToken && (!fillTenantTokens(clonedEvent.eventName, telemetryProperties) && !ariaTenantToken)) return void logNotification(0, 0, (function() {
+                return "No tenant token: " + telemetryEvent.eventName;
             }));
-        }, TelemetryLogger.prototype.executeActivitySync = function(activityName, activityBody) {
-            return this.createNewActivity(activityName).executeSync(activityBody);
-        }, TelemetryLogger.prototype.createNewActivity = function(activityName) {
-            return _Activity__WEBPACK_IMPORTED_MODULE_1__.a.createNew(this, activityName);
-        }, TelemetryLogger.prototype.sendActivity = function(activityName, activity, dataFields, optionalEventFlags) {
+            this.sendTelemetryEventInternal(clonedEvent, 1);
+        }, SimpleTelemetryLogger.prototype.sendNonStandardEvent = function(telemetryEvent, eventType) {
+            var clonedEvent = cloneEvent(telemetryEvent);
+            this.sendTelemetryEventInternal(clonedEvent, eventType);
+        }, SimpleTelemetryLogger.prototype.sendCustomerContent = function(customerContentEvent) {
+            var clonedEvent = cloneEvent(customerContentEvent), telemetryProperties = clonedEvent.telemetryProperties, customerContentVersion = telemetryProperties.customerContentVersion;
+            return (!customerContentVersion || customerContentVersion > 2) && (telemetryProperties.customerContentVersion = 2), 
+            telemetryProperties.ariaTenantToken = void 0, telemetryProperties.nexusTenantToken = void 0, 
+            telemetryProperties.dnmToken = void 0, this.addEventContentType(clonedEvent.dataFields, 2), 
+            this.sendTelemetryEventInternal(clonedEvent, 2);
+        }, SimpleTelemetryLogger.prototype.sendDirectNumericEvent = function(directNumericEvent) {
+            var clonedEvent = cloneEvent(directNumericEvent), telemetryProperties = clonedEvent.telemetryProperties;
+            if (!telemetryProperties.dnmToken && (!fillTenantTokens(clonedEvent.eventName, telemetryProperties) && !telemetryProperties.dnmToken)) return void logNotification(0, 0, (function() {
+                return "No dnm token: " + clonedEvent.eventName;
+            }));
+            this.addEventContentType(clonedEvent.dataFields, 1), this.sendTelemetryEventInternal(clonedEvent, 3);
+        }, SimpleTelemetryLogger.prototype.sendTelemetryEventInternal = function(telemetryEvent, eventType) {
+            if (2 === eventType || !telemetryEvent.telemetryProperties.customerContentVersion && !telemetryEvent.telemetryProperties.customerContentType) {
+                try {
+                    if (0 === this.telemetrySinks.length) return void (this.config.enableQueue && this.eventQueue.length < 1e3 ? this.eventQueue.push([ telemetryEvent, eventType ]) : logNotification(1, 0, (function() {
+                        return "No telemetry sinks are attached.";
+                    })));
+                    this.processTelemetryEvent(telemetryEvent, eventType);
+                } catch (error) {
+                    return void logError(0, "SendTelemetryEvent", error);
+                }
+                this.telemetrySinks.forEach((function(telemetrySink) {
+                    try {
+                        3 === eventType || 2 === eventType ? telemetrySink.sendNonStandardEvent && telemetrySink.sendNonStandardEvent(telemetryEvent, eventType) : telemetrySink.sendTelemetryEvent(telemetryEvent);
+                    } catch (_e) {}
+                }));
+            } else logNotification(0, 0, (function() {
+                return "Customer content";
+            }));
+        }, SimpleTelemetryLogger.prototype.processTelemetryEvent = function(telemetryEvent, eventType) {
+            var _a, _b, _c;
+            if (telemetryEvent.dataFields && (null === (_c = telemetryEvent.dataFields) || void 0 === _c || _c.unshift(makeStringDataField("OTelJS.Version", "4.18.2")), 
+            3 !== eventType && this.persistentDataFields && (_a = telemetryEvent.dataFields).unshift.apply(_a, this.persistentDataFields)), 
+            this.partAFields.length > 0) {
+                var eventContract = telemetryEvent.eventContract || {
+                    name: "",
+                    dataFields: []
+                };
+                (_b = eventContract.dataFields).push.apply(_b, this.partAFields), telemetryEvent.eventContract = eventContract;
+            }
+            this.config.disableValidation || validateTelemetryEvent(telemetryEvent);
+        }, SimpleTelemetryLogger.prototype.addSink = function(sink) {
+            this.telemetrySinks.push(sink), this.flushQueue();
+        }, SimpleTelemetryLogger.prototype.flushQueue = function() {
+            var eventQueue = this.eventQueue;
+            if (this.eventQueue = [], this.telemetrySinks.length > 0) for (var _i = 0, eventQueue_1 = eventQueue; _i < eventQueue_1.length; _i++) {
+                var _a = eventQueue_1[_i], telemetryEvent = _a[0], eventType = _a[1];
+                this.sendTelemetryEventInternal(telemetryEvent, eventType);
+            }
+        }, SimpleTelemetryLogger.prototype.setTenantToken = function(namespace, ariaTenantToken, nexusTenantToken) {
+            setTenantTokens(namespace, {
+                ariaTenantToken: ariaTenantToken,
+                nexusTenantToken: nexusTenantToken
+            });
+        }, SimpleTelemetryLogger.prototype.setDNMToken = function(namespace, dnmToken) {
+            setTenantTokens(namespace, {
+                dnmToken: dnmToken
+            });
+        }, SimpleTelemetryLogger.prototype.cloneEvent = function(telemetryEvent) {
+            return cloneEvent(telemetryEvent);
+        }, SimpleTelemetryLogger.prototype.getConfig = function() {
+            return this.config;
+        }, SimpleTelemetryLogger;
+    }(), getCurrentMicroseconds = function() {
+        return 1e3 * Date.now();
+    };
+    "object" == typeof window && "object" == typeof window.performance && "now" in window.performance && (getCurrentMicroseconds = function() {
+        return 1e3 * Math.floor(window.performance.now());
+    });
+    var EnumObjects, TraceFlags, createActivity = function(activityProperties) {
+        var _ended, _startTime = getCurrentMicroseconds(), clonedEvent = cloneEvent(activityProperties.telemetryEvent);
+        return __assign(__assign({
+            cv: activityProperties.parentCv.getNext()
+        }, clonedEvent), {
+            createChildActivity: function(telemetryEvent) {
+                return createActivity({
+                    telemetryEvent: telemetryEvent,
+                    sendTelemetryEvent: activityProperties.sendTelemetryEvent,
+                    parentCv: this.cv
+                });
+            },
+            setResult: function(code, type, tag) {
+                this.result = {
+                    code: code,
+                    type: type,
+                    tag: tag
+                };
+            },
+            endNow: function() {
+                var _a, _b;
+                if (!_ended) {
+                    void 0 === this.success && void 0 === this.result && logNotification(1, 0, (function() {
+                        return "Activity does not have success or result set";
+                    }));
+                    var endTime = getCurrentMicroseconds();
+                    _ended = !0;
+                    var activity = {
+                        duration: endTime - _startTime,
+                        count: 1,
+                        aggMode: 0,
+                        cV: this.cv.value,
+                        success: this.success,
+                        result: this.result
+                    }, newDataFields = null !== (_b = null === (_a = this.eventContract) || void 0 === _a ? void 0 : _a.dataFields) && void 0 !== _b ? _b : [];
+                    return newDataFields.push.apply(newDataFields, Contracts_Activity.getFields(activity)), 
+                    this.eventContract = {
+                        name: Contracts_Activity.contractName,
+                        dataFields: newDataFields
+                    }, activityProperties.sendTelemetryEvent(this);
+                }
+                logNotification(0, 0, (function() {
+                    return "Already ended";
+                }));
+            }
+        });
+    }, InternalContracts_Error_getFields = function(contract) {
+        var dataFields = [];
+        return dataFields.push(makeStringDataField("".concat("Error", ".ErrorGroup"), contract.errorGroup)), 
+        dataFields.push(makeInt64DataField("".concat("Error", ".Tag"), contract.tag)), void 0 !== contract.code && dataFields.push(makeInt64DataField("".concat("Error", ".Code"), contract.code)), 
+        void 0 !== contract.id && dataFields.push(makeInt64DataField("".concat("Error", ".Id"), contract.id)), 
+        void 0 !== contract.count && dataFields.push(makeInt64DataField("".concat("Error", ".Count"), contract.count)), 
+        dataFields;
+    }, TelemetryLogger = function(_super) {
+        function TelemetryLogger(parent, persistentDataFields, config) {
+            var _this = _super.call(this, parent, persistentDataFields, config) || this;
+            return _this.baseCv = function() {
+                if (!baseCv) {
+                    for (var characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", result = [], i = 0; i < 22; i++) result.push(characters.charAt(Math.floor(64 * Math.random())));
+                    baseCv = new CV(result.join(""));
+                }
+                return baseCv;
+            }(), _this;
+        }
+        return __extends(TelemetryLogger, _super), TelemetryLogger.prototype.createActivity = function(telemetryEvent) {
+            return createActivity({
+                sendTelemetryEvent: this.sendTelemetryEvent.bind(this),
+                telemetryEvent: telemetryEvent,
+                parentCv: this.baseCv
+            });
+        }, TelemetryLogger.prototype.sendActivity = function(activityName, activity, dataFields, eventFlags) {
             return this.sendTelemetryEvent({
                 eventName: activityName,
                 eventContract: {
-                    name: _contracts_Contracts__WEBPACK_IMPORTED_MODULE_2__.a.Office.System.Activity.contractName,
-                    dataFields: _contracts_Contracts__WEBPACK_IMPORTED_MODULE_2__.a.Office.System.Activity.getFields(activity)
+                    name: Contracts_Activity.contractName,
+                    dataFields: Contracts_Activity.getFields(activity)
                 },
                 dataFields: dataFields,
-                eventFlags: optionalEventFlags
+                eventFlags: eventFlags
             });
         }, TelemetryLogger.prototype.sendError = function(error) {
-            var dataFields = _contracts_Contracts__WEBPACK_IMPORTED_MODULE_2__.a.Office.System.Error.getFields("Error", error.error);
+            var dataFields = InternalContracts_Error_getFields(error.error);
             return null != error.dataFields && dataFields.push.apply(dataFields, error.dataFields), 
             this.sendTelemetryEvent({
                 eventName: error.eventName,
                 dataFields: dataFields,
                 eventFlags: error.eventFlags
             });
+        }, TelemetryLogger.prototype.createCustomerContentActivity = function(customerContentEvent) {
+            return createActivity({
+                sendTelemetryEvent: this.sendCustomerContent.bind(this),
+                telemetryEvent: customerContentEvent,
+                parentCv: this.baseCv
+            });
         }, TelemetryLogger;
-    }(_SimpleTelemetryLogger__WEBPACK_IMPORTED_MODULE_0__.a);
-}, function(module, exports) {}, function(module, exports) {}, function(module, exports, __webpack_require__) {
-    module.exports = __webpack_require__(11);
-} ]);
+    }(SimpleTelemetryLogger);
+    function sendHealthQosError(telemetryLogger, tenant, errorName, vetoes, pillar, isIntentional, isInternal, alertOnPillar, isSessionEndingError, inStaging, additionalDataFields) {
+        vetoes.forEach((function(veto) {
+            telemetryLogger.sendTelemetryEvent({
+                eventName: tenant.name + ".Qos.Error." + errorName,
+                eventFlags: {
+                    diagnosticLevel: 110
+                },
+                dataFields: __spreadArray(__spreadArray([], HealthQosError.getFields({
+                    veto: veto,
+                    pillar: pillar,
+                    isIntentional: isIntentional,
+                    isInternal: isInternal,
+                    alertOnPillar: alertOnPillar,
+                    isSessionEndingError: isSessionEndingError,
+                    inStaging: inStaging
+                }), !0), additionalDataFields || [], !0),
+                telemetryProperties: {
+                    ariaTenantToken: tenant.token,
+                    nexusTenantToken: SuppressNexus
+                }
+            });
+        }));
+    }
+    !function(EnumObjects) {
+        EnumObjects.DataClassification = {
+            EssentialServiceMetadata: 1,
+            AccountData: 2,
+            SystemMetadata: 4,
+            OrganizationIdentifiableInformation: 8,
+            EndUserIdentifiableInformation: 16,
+            CustomerContent: 32,
+            AccessControl: 64,
+            PublicNonPersonalData: 128,
+            EndUserPseudonymousInformation: 256,
+            PublicPersonalData: 512,
+            SupportData: 1024,
+            DirectMeasurementData: 2048,
+            Everything: 65535
+        }, EnumObjects.DataFieldType = {
+            String: 0,
+            Boolean: 1,
+            Int64: 2,
+            Double: 3,
+            Guid: 4
+        }, EnumObjects.SamplingPolicy = {
+            NotSet: 0,
+            Measure: 1,
+            Diagnostics: 2,
+            CriticalBusinessImpact: 191,
+            CriticalCensus: 192,
+            CriticalExperimentation: 193,
+            CriticalUsage: 194
+        }, EnumObjects.PersistencePriority = {
+            NotSet: 0,
+            Normal: 1,
+            High: 2
+        }, EnumObjects.CostPriority = {
+            NotSet: 0,
+            Normal: 1,
+            High: 2
+        }, EnumObjects.DataCategories = {
+            NotSet: 0,
+            SoftwareSetup: 1,
+            ProductServiceUsage: 2,
+            ProductServicePerformance: 4,
+            DeviceConfiguration: 8,
+            InkingTypingSpeech: 16
+        }, EnumObjects.DiagnosticLevel = {
+            ReservedDoNotUse: 0,
+            Required: 10,
+            BasicEvent: 10,
+            Optional: 100,
+            FullEvent: 100,
+            RequiredServiceData: 110,
+            NecessaryServiceDataEvent: 110,
+            RequiredServiceDataForEssentialServices: 120,
+            AlwaysOnNecessaryServiceDataEvent: 120
+        }, EnumObjects.DnmInterval = {
+            Hourly: 1,
+            Daily: 2
+        }, EnumObjects.AllowedPartA = {
+            ReleaseAudienceGroup: 1,
+            WacRing: 2,
+            AppName: 3,
+            AppPlatform: 4,
+            AppVersion: 5
+        }, EnumObjects.CustomerContentType = {
+            None: 0,
+            MocaAddIn: 1
+        }, EnumObjects.LogLevel = {
+            Error: 0,
+            Warning: 1,
+            Info: 2,
+            Verbose: 3
+        }, EnumObjects.Category = {
+            Core: 0,
+            Sink: 1,
+            Transport: 2
+        }, EnumObjects.PrimaryIdentitySpace = {
+            UserObjectId: "UserObjectId",
+            MSACID: "MSACID",
+            OrgIdPuid: "OrgIdPuid",
+            OrgIdPUID: "OrgIdPUID",
+            OrgIdCID: "OrgIdCID",
+            MsaPuid: "MsaPuid",
+            MSAPUID: "MSAPUID",
+            WopiAuth: "WopiAuth",
+            ThirdParty: "ThirdParty",
+            Other: "Other"
+        }, EnumObjects.AudienceGroup = {
+            Automation: "Automation",
+            Dogfood: "Dogfood",
+            Microsoft: "Microsoft",
+            Insiders: "Insiders",
+            Production: "Production"
+        };
+    }(EnumObjects || (EnumObjects = {})), function(TraceFlags) {
+        TraceFlags[TraceFlags.None = 0] = "None", TraceFlags[TraceFlags.Sampled = 1] = "Sampled";
+    }(TraceFlags || (TraceFlags = {}));
+    var ValidSimpleKey = "[a-z]".concat("[-_*/0-9a-z]", "{0,255}"), ValidMultiTenantId = "[0-9a-z]".concat("[-_*/0-9a-z]", "{0,240}"), ValidSystemId = "[a-z]".concat("[-_*/0-9a-z]", "{0,13}"), ValidMultiTenantKey = "".concat(ValidMultiTenantId, "@").concat(ValidSystemId), ValidKeyRegex = new RegExp("^(?:".concat(ValidSimpleKey, "|").concat(ValidMultiTenantKey, ")$")), ValidValueRegex = /^[ -+--<>-~]{0,255}[!-+--<>-~]$/, TraceState = function() {
+        function TraceState() {
+            this._listMemberMap = new Map;
+        }
+        return TraceState.prototype.set = function(key, value) {
+            if (!ValidKeyRegex.test(key) || !ValidValueRegex.test(value)) return !1;
+            var listMemberMap = this._listMemberMap;
+            return listMemberMap.has(key) && listMemberMap.delete(key), listMemberMap.set(key, value), 
+            listMemberMap.size > 32 && listMemberMap.delete(listMemberMap.keys().next().value), 
+            !0;
+        }, TraceState.prototype.unset = function(key) {
+            this._listMemberMap.delete(key);
+        }, TraceState.prototype.get = function(key) {
+            return this._listMemberMap.get(key);
+        }, Object.defineProperty(TraceState.prototype, "keys", {
+            get: function() {
+                return Array.from(this._listMemberMap.keys()).reverse();
+            },
+            enumerable: !1,
+            configurable: !0
+        }), TraceState.prototype.serialize = function() {
+            var _this = this;
+            return this.keys.map((function(key) {
+                return "".concat(key).concat("=").concat(_this._listMemberMap.get(key));
+            })).join(",");
+        }, TraceState.parse = function(state) {
+            var traceState = new TraceState, listMembers = state.split(","), isValid = !0;
+            return listMembers.reverse().forEach((function(untrimmedListMember) {
+                var listMember = untrimmedListMember.trim();
+                if (listMember) {
+                    var parts = listMember.split("=");
+                    2 === parts.length && traceState.set(parts[0], parts[1]) || (logNotification(1, 0, (function() {
+                        return "Invalid trace state entry '".concat(listMember, "'");
+                    })), isValid = !1);
+                }
+            })), isValid ? traceState : void 0;
+        }, TraceState;
+    }(), TraceParentRegex = /^([\da-f]{2})-([\da-f]{32})-([\da-f]{16})-([\da-f]{2})(-\S+)?$/, isZeroString = function(str) {
+        return /^0+$/.test(str);
+    }, ParentIdRegex = /^([\da-f]{16})$/, Base16 = 16, TraceParent = function() {
+        function TraceParent(traceId, parentId, traceFlags) {
+            void 0 === traceId && (traceId = getNewTraceId()), void 0 === parentId && (parentId = getNewParentId()), 
+            this.traceId = traceId, this.version = "00", this._parentId = parentId, this._traceFlags = function(traceFlags) {
+                void 0 === traceFlags && (traceFlags = TraceFlags.None);
+                return traceFlags & TraceFlags.Sampled;
+            }(traceFlags);
+        }
+        return Object.defineProperty(TraceParent.prototype, "parentId", {
+            get: function() {
+                return this._parentId;
+            },
+            enumerable: !1,
+            configurable: !0
+        }), Object.defineProperty(TraceParent.prototype, "traceFlags", {
+            get: function() {
+                return this._traceFlags;
+            },
+            enumerable: !1,
+            configurable: !0
+        }), TraceParent.prototype.isValid = function() {
+            return TraceParentRegex.test(this.serialize()) && !isZeroString(this.traceId) && !isZeroString(this._parentId);
+        }, TraceParent.prototype.isSampled = function() {
+            return (this.traceFlags & TraceFlags.Sampled) === TraceFlags.Sampled;
+        }, TraceParent.prototype.updateSampled = function(sampled, parentId) {
+            return parentId !== this._parentId && (!!this.updateParentId(parentId) && (this._traceFlags = sampled ? this._traceFlags | TraceFlags.Sampled : this._traceFlags & ~TraceFlags.Sampled, 
+            !0));
+        }, TraceParent.prototype.updateParentId = function(parentId) {
+            return parentId ? !(!ParentIdRegex.test(parentId) || isZeroString(parentId)) && (this._parentId = parentId, 
+            !0) : (this._parentId = getNewParentId(), !0);
+        }, TraceParent.prototype.serialize = function() {
+            return "".concat(this.version, "-").concat(this.traceId, "-").concat(this._parentId, "-0").concat(this._traceFlags);
+        }, TraceParent.create = function(traceId, parentId, traceFlags) {
+            var traceParent = new TraceParent(traceId, parentId, traceFlags);
+            return traceParent.isValid() ? traceParent : void 0;
+        }, TraceParent.createNew = function(traceFlags) {
+            return new TraceParent(getNewTraceId(), getNewParentId(), traceFlags);
+        }, TraceParent.parse = function(parent) {
+            var match = TraceParentRegex.exec(parent);
+            if (match && "ff" !== match[1] && ("00" !== match[1] || !match[5])) return TraceParent.create(match[2], match[3], parseInt(match[4], Base16));
+        }, TraceParent;
+    }();
+    function getNonZeroRandomHexBytes(byteCount) {
+        var array = new Uint8Array(byteCount);
+        window.crypto.getRandomValues(array);
+        var str = Array.from(array).map((function(byte) {
+            return (256 + byte).toString(Base16).slice(1);
+        })).join("");
+        return isZeroString(str) ? str.slice(1) + "1" : str;
+    }
+    function getNewTraceId() {
+        return getNonZeroRandomHexBytes(16);
+    }
+    function getNewParentId() {
+        return getNonZeroRandomHexBytes(8);
+    }
+    var TraceContext = function() {
+        function TraceContext() {}
+        return TraceContext.getFields = function(traceContext) {
+            var traceParent = traceContext.parent, traceState = traceContext.state, traceStateString = traceState ? traceState.serialize() : void 0;
+            return __spreadArray([ makeStringDataField("Event.TraceId", traceParent.traceId), makeStringDataField("Event.TraceParentId", traceParent.parentId), makeInt64DataField("Event.TraceFlags", traceParent.traceFlags) ], traceStateString ? [ makeStringDataField("Event.TraceState", traceStateString) ] : [], !0);
+        }, TraceContext;
+    }();
+    function parseTraceContext(traceParentString, traceStateString) {
+        var traceState, traceParent = TraceParent.parse(traceParentString);
+        return traceParent && traceStateString && (traceState = TraceState.parse(traceStateString)), 
+        traceState = traceState || new TraceState, {
+            parent: traceParent || TraceParent.createNew(),
+            state: traceState
+        };
+    }
+    function createTraceContext(traceFlags) {
+        return {
+            parent: TraceParent.createNew(traceFlags),
+            state: new TraceState
+        };
+    }
+    oteljs = __webpack_exports__;
+}();
+
+
+
+Object.defineProperty(OSF, "DefaultFeatureGates", { get: function() { return {
+"Microsoft.Office.OEP.BlockSetAutoOpenInOfficeJs":"true",
+"Microsoft.Office.OEP.SetAutoOpenAllowList":""
+}; }})
 
 
 
