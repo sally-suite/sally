@@ -24,12 +24,6 @@ export const registSelectEvent = (callback: (text: string, type?: string) => voi
       let currentText = text?.trim() || '';
       if (!currentText) {
         const img = await callMethod<any>('GetImageDataFromSelection', []);
-        // console.log('[doc-read] getSelectedImageInfo 结果:', img);
-        // return {
-        //   title: '',
-        //   description: '',
-        //   src: (img && img.src) || '',
-        // };
         if(img && img.src){
           currentText = '![IMG](placeholder)';
         }
@@ -57,31 +51,13 @@ export const registSelectEvent = (callback: (text: string, type?: string) => voi
     }, 200);
   };
 
-  // if ((window as any).Asc?.plugin?.attachEvent) {
-  //   try {
-  //     (window as any).Asc.plugin.attachEvent('onExternalMouseUp', onExternalMouseUp);
-  //     isRegistered = true;
-  //   } catch (e) {
-  //     console.error('Failed to attach onExternalMouseUp event:', e);
-  //   }
-  // }
+
   document.addEventListener('focusin', onDocumentMouseUp);
-  // document.addEventListener('mouseup', onDocumentMouseUp);
-  // document.addEventListener('selectionchange', onDocumentSelectionChange);
-  // document.addEventListener('keyup', onDocumentSelectionChange);
 
   return () => {
-    // if ((window as any).Asc?.plugin?.detachEvent && isRegistered) {
-    //   try {
-    //     (window as any).Asc.plugin.detachEvent('onExternalMouseUp', onExternalMouseUp);
-    //   } catch (e) {
-    //     console.error('Failed to detach onExternalMouseUp event:', e);
-    //   }
-    //   isRegistered = false;
-    // }
+
     document.removeEventListener('focusin', onDocumentMouseUp);
-    // document.removeEventListener('selectionchange', onDocumentSelectionChange);
-    // document.removeEventListener('keyup', onDocumentSelectionChange);
+
     if (debounceTimer) clearTimeout(debounceTimer);
   };
 };
