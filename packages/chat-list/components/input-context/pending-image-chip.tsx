@@ -34,6 +34,7 @@ export default function PendingImageChip({ onAdd, onCancel }: IPendingImageChipP
     return (
         <div
             className='flex flex-row items-center max-w-[160px] h-6 px-1 rounded-sm border border-gray-200 dark:border-slate-600 bg-gray-50 dark:bg-slate-800 flex-shrink-0'
+            onFocus={(e) => e.stopPropagation()}
         >
             {loading
                 ? <Loader2 height={14} width={14} className='text-gray-400 dark:text-slate-500 animate-spin' />

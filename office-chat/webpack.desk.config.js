@@ -293,6 +293,10 @@ module.exports = async (env, options) => {
               search: /https:\/\/cdn[0-9]*\.sally\.bot/g,
               replace: "",
             },
+            {
+              search: /https:\/\/appsforoffice\.microsoft\.com\/lib\/1.1\/hosted\/office\.js/g,
+              replace: "/lib/office/office.js",
+            },
           ],
         },
       ]),

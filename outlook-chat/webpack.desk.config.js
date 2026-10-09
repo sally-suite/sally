@@ -147,8 +147,7 @@ module.exports = async (env, options) => {
     },
     resolve: {
       mainFields: ["main", "module"],
-      extensions: [
-        ...ExtArray, ".tsx", ".ts", ".js", ".md"],
+      extensions: [...ExtArray, ".tsx", ".ts", ".js", ".md"],
       fallback: {
         os: require.resolve("os-browserify/browser"),
         buffer: false,
@@ -234,7 +233,8 @@ module.exports = async (env, options) => {
           },
         },
         {
-          test: /\.svg$/,exclude: /node_modules/,
+          test: /\.svg$/,
+          exclude: /node_modules/,
           use: [
             {
               loader: "svg-sprite-loader",
@@ -296,10 +296,10 @@ module.exports = async (env, options) => {
                 source: path.resolve(__dirname, `dist/${name}/`),
                 destination: path.resolve(__dirname, `../desk-chat/server/public/${package.name}/${name}/`),
               },
-                {
-                  source: path.resolve(__dirname, `dist/assets/`),
-                  destination: path.resolve(__dirname, `../desk-chat/server/public/${package.name}/assets/`),
-                },
+              {
+                source: path.resolve(__dirname, `dist/assets/`),
+                destination: path.resolve(__dirname, `../desk-chat/server/public/${package.name}/assets/`),
+              },
             ],
           },
         },
@@ -312,6 +312,10 @@ module.exports = async (env, options) => {
             {
               search: /https:\/\/cdn[0-9]*\.sally\.bot/g,
               replace: "",
+            },
+            {
+              search: /https:\/\/appsforoffice\.microsoft\.com\/lib\/1.1\/hosted\/office\.js/g,
+              replace: "/lib/office/office.js",
             },
           ],
         },
