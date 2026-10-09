@@ -36,7 +36,7 @@ registerTool({
 Use this for file system operations (create/modify/delete files and directories), searching, running scripts, installing packages, git, etc.
 - Blocked: sudo, mkfs, shutdown/reboot, 'rm -rf /'.
 - Default timeout is 30s (max 120s); pass timeout for long-running commands.
-- On Windows commands run via cmd; on macOS/Linux via the user's default shell.`,
+- On Windows commands run via Windows PowerShell (powershell.exe); on macOS/Linux via the user's default shell. On Windows PowerShell 5.1 use ';' instead of '&&' to chain commands.`,
     parameters: {
       type: 'object',
       properties: {
@@ -109,6 +109,9 @@ Use this for file system operations (create/modify/delete files and directories)
       }
     }
 
+    // Windows runs via PowerShell (PS cmdlets and cmd-style aliases both
+    // work there); Unix sources rc files so freshly installed CLIs are on
+    // PATH, then execs.
     const isWindows = process.platform === 'win32';
     const loginCommand = isWindows
       ? command
@@ -121,7 +124,7 @@ Use this for file system operations (create/modify/delete files and directories)
         timeout,
         maxBuffer: 10 * 1024 * 1024,
         env: process.env,
-        shell: isWindows ? undefined : (process.env.SHELL || '/bin/zsh'),
+        shell: isWindows ? 'powershell.exe' : (process.env.SHELL || '/bin/zsh'),
         signal,
       });
       const stdout = (result.stdout as string) || '';

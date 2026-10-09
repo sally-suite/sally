@@ -51,12 +51,28 @@ export function commandPrefix(command: string): string {
 
 // ── Command classification ─────────────────────────────────────────────────
 
-/** Read-only commands that never need approval. */
+/**
+ * Read-only commands that never need approval. Includes Unix commands plus
+ * Windows cmd built-ins and PowerShell read-only cmdlets/aliases (matched
+ * case-insensitively, since PowerShell is).
+ */
 const SAFE_COMMANDS = new Set([
   'ls', 'pwd', 'echo', 'printf', 'cat', 'head', 'tail', 'wc', 'grep', 'rg',
   'find', 'tree', 'stat', 'file', 'du', 'which', 'whoami', 'id', 'date',
   'uname', 'hostname', 'env', 'printenv', 'diff', 'sort', 'uniq', 'cut',
   'awk', 'true', 'false', 'test', 'basename', 'dirname', 'realpath',
+  // Windows cmd read-only built-ins / tools
+  'dir', 'type', 'where', 'ver', 'systeminfo', 'tasklist', 'ipconfig',
+  'netstat', 'nbtstat', 'arp', 'driverquery',
+  // PowerShell read-only cmdlets and aliases
+  'get-childitem', 'gci', 'get-content', 'gc', 'get-item', 'get-itemproperty',
+  'get-itemvalue', 'get-location', 'gl', 'test-path', 'resolve-path',
+  'split-path', 'join-path', 'get-command', 'get-help', 'get-member',
+  'get-date', 'get-process', 'ps', 'get-service', 'get-psdrive', 'get-psprovider',
+  'get-variable', 'get-filehash', 'measure-object', 'select-string', 'sls',
+  'compare-object', 'write-output', 'write-host', 'out-string', 'out-default',
+  'format-table', 'ft', 'format-list', 'fl', 'format-wide', 'fw', 'get-host',
+  'get-culture', 'get-uiculture', 'get-tracesource', 'get-random',
 ]);
 
 /** git subcommands that only read. */
@@ -73,12 +89,20 @@ const NETWORK_COMMANDS = new Set([
 ]);
 
 /** Commands that delete, move, or overwrite. */
-const DESTRUCTIVE_COMMANDS = new Set(['rm', 'rmdir', 'shred', 'truncate', 'kill', 'killall', 'pkill']);
+const DESTRUCTIVE_COMMANDS = new Set([
+  'rm', 'rmdir', 'shred', 'truncate', 'kill', 'killall', 'pkill',
+  // PowerShell/cmd equivalents (aliases)
+  'remove-item', 'ri', 'del', 'erase', 'rd',
+]);
 
 /** Commands that change system state beyond the project. */
 const SYSTEM_COMMANDS = new Set([
   'chmod', 'chown', 'chgrp', 'ln', 'launchctl', 'systemctl', 'service',
   'defaults', 'csrutil', 'xattr', 'diskutil', 'hdiutil', 'mv', 'cp', 'mkdir', 'touch',
+  // PowerShell/cmd equivalents
+  'new-item', 'ni', 'set-content', 'add-content', 'out-file', 'clear-content',
+  'copy-item', 'cpi', 'copy', 'move-item', 'mi', 'move', 'rename-item', 'ren',
+  'set-itemproperty', 'clear-item', 'stop-process', 'stop-service', 'restart-service',
 ]);
 
 /** Split a command line into simple segments on compound operators. */
@@ -118,18 +142,22 @@ export function analyzeCommand(command: string): CommandAnalysis {
   for (const segment of splitSegments(cmd)) {
     const { token, rest } = firstToken(segment);
     if (!token) continue;
-    if (token === 'cd' || token === 'export' || token === 'source' || token === '.') continue;
-    if (SAFE_COMMANDS.has(token)) continue;
-    if (token === 'git' && rest.length > 0 && SAFE_GIT_SUBCOMMANDS.has(rest[0])) continue;
-    if (token === 'sed' && rest[0] === '-n') continue;
+    // Windows shells (cmd / PowerShell) are case-insensitive; normalize so
+    // `Get-ChildItem` and `get-childitem` classify identically.
+    const key = token.toLowerCase();
+    const restLower = rest.map((t) => t.toLowerCase());
+    if (key === 'cd' || key === 'export' || key === 'source' || key === '.') continue;
+    if (SAFE_COMMANDS.has(key)) continue;
+    if (key === 'git' && restLower.length > 0 && SAFE_GIT_SUBCOMMANDS.has(restLower[0])) continue;
+    if (key === 'sed' && restLower[0] === '-n') continue;
 
-    if (DESTRUCTIVE_COMMANDS.has(token)) {
+    if (DESTRUCTIVE_COMMANDS.has(key)) {
       reason = reason || `deletes or terminates processes (${token})`;
       risk = 'destructive';
-    } else if (NETWORK_COMMANDS.has(token)) {
+    } else if (NETWORK_COMMANDS.has(key)) {
       reason = reason || `accesses the network or installs software (${token})`;
       if (risk === 'write') risk = 'network';
-    } else if (SYSTEM_COMMANDS.has(token)) {
+    } else if (SYSTEM_COMMANDS.has(key)) {
       reason = reason || `modifies files or system state (${token})`;
       if (risk === 'write') risk = 'system';
     } else {
