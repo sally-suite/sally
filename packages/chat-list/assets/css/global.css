@@ -117,3 +117,59 @@
 .ofv-toolbar{
   padding-right: 60px !important;
 }
+
+/* ---------------------------------------------------------------------------
+ * Dialog / AlertDialog 动画（替代 tailwindcss-animate 的 animate-in/out）
+ *
+ * tailwindcss-animate 依赖全局 @keyframes enter / exit（变量名 --tw-enter-*）。
+ * @univerjs/preset-sheets-core 的 CSS 里也编译进了同名 enter/exit keyframes
+ * （变量名 --univer-tw-enter-*），一旦其 chunk 在运行时后加载，就会覆盖应用
+ * 自己的 keyframes，导致弹窗动画起点丢失 -50% 偏移：
+ * 打开时从右下角闪到中间，关闭时先漂移到右下角。
+ * 这里改用带 mc- 前缀的独立 keyframes，不再依赖全局 enter/exit，避免冲突。
+ * ------------------------------------------------------------------------- */
+@keyframes mc-dialog-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes mc-dialog-overlay-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* 内容：fade(0→1) + zoom(95%→100%) + slide(自 left 1/2 / top 48% 进入)，与原 tailwindcss-animate 行为一致 */
+@keyframes mc-dialog-content-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes mc-dialog-content-out {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.95);
+  }
+}
+
+.mc-dialog-overlay[data-state='open'] {
+  animation: mc-dialog-overlay-in 200ms ease;
+}
+.mc-dialog-overlay[data-state='closed'] {
+  animation: mc-dialog-overlay-out 200ms ease;
+}
+.mc-dialog-content[data-state='open'] {
+  animation: mc-dialog-content-in 200ms ease;
+}
+.mc-dialog-content[data-state='closed'] {
+  animation: mc-dialog-content-out 200ms ease;
+}
