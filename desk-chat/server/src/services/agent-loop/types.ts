@@ -15,6 +15,8 @@ export type AgentEventType =
   | 'message.complete'
   | 'tool.call'
   | 'tool.result'
+  | 'approval.request'
+  | 'approval.decision'
   | 'frontend.tool.request'
   | 'ui.card'
   | 'loop.done'
@@ -57,6 +59,18 @@ export interface RunToolContext {
   sessionId?: string;
   /** Tool name pool declared by the client for this run (siege install pool). */
   toolPool?: string[];
+  /** Permission preset chosen for this run (see AgentRunBody.permissionMode). */
+  permissionMode?: 'read-only' | 'workspace-write' | 'full-access';
+  /**
+   * Ask the user to approve a sensitive action before the tool performs it
+   * (shell commands that are not provably read-only). Resolves with the
+   * user's decision; 'reject' means the action must not be performed and the
+   * tool returns a normalized error instead of executing.
+   */
+  requestApproval?: (
+    request: import('./permissions').ApprovalToolRequest,
+    signal: AbortSignal
+  ) => Promise<import('./permissions').ApprovalDecision>;
 }
 
 /** How a tool is executed. `server` runs in-process; `frontend` round-trips to the browser. */
@@ -115,6 +129,26 @@ export interface FrontendToolRequestPayload {
   callId: string;
   name: string;
   arguments: unknown;
+}
+
+/**
+ * A tool asks the user to approve a sensitive action (currently: shell
+ * commands that are not provably read-only). The decision round-trips through
+ * POST /respond with kind='approval' and settles the parked approval promise.
+ */
+export interface ApprovalRequestPayload {
+  callId: string;
+  tool: string;
+  command: string;
+  cwd: string;
+  reason: string;
+  risk: string;
+}
+
+/** The user's (or a timeout's) decision on one approval request. */
+export interface ApprovalDecisionPayload {
+  callId: string;
+  decision: 'allow-once' | 'allow-always' | 'reject';
 }
 
 export interface LoopDonePayload {
@@ -187,6 +221,12 @@ export interface AgentRunBody {
   /** Server-resolved project root (routes/agent-loop from projectId + user email). Not client input. */
   projectRoot?: string;
   /**
+   * Permission preset for this run (Harness permission-presets port):
+   * 'read-only' | 'workspace-write' (default) | 'full-access'. Passed to
+   * tools via RunToolContext; the shell approval gate branches on it.
+   */
+  permissionMode?: 'read-only' | 'workspace-write' | 'full-access';
+  /**
    * Authenticated user's email, injected by routes/agent-loop from the auth
    * plugin. Not client input. Passed to server tools (e.g. builtin MCP
    * services) so they can resolve per-user configuration.
@@ -201,6 +241,11 @@ export interface AgentRespondBody {
   callId: string;
   content: string;
   isError?: boolean;
+  /**
+   * 'approval' settles a parked approval request: content is the decision
+   * string ('allow-once' | 'allow-always' | 'reject'). Default 'tool-result'.
+   */
+  kind?: 'tool-result' | 'approval';
 }
 
 export const DEFAULT_MAX_STEPS = 30;

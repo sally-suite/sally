@@ -12,7 +12,7 @@ import { gen } from 'chat-list/utils/api';
 import api from 'chat-list/api/api';
 
 const cancelAgentLoop = gen(api.cancelAgentLoop);
-const respondAgentLoop = gen(api.respondAgentLoop);
+export const respondAgentLoop = gen(api.respondAgentLoop);
 const getAgentLoopTraces = gen(api.getAgentLoopTraces);
 
 export type AgentEventType =
@@ -25,6 +25,8 @@ export type AgentEventType =
   | 'message.complete'
   | 'tool.call'
   | 'tool.result'
+  | 'approval.request'
+  | 'approval.decision'
   | 'frontend.tool.request'
   | 'ui.card'
   | 'loop.done'
@@ -57,6 +59,12 @@ export interface RunAgentLoopParams {
   tools?: string[];
   /** Tools the model may call but that execute in this browser. */
   frontendTools?: FrontendToolDefinition[];
+  /**
+   * Permission preset for this run (Harness permission-presets port):
+   * 'read-only' rejects mutating shell commands, 'workspace-write' asks for
+   * approval on risky ones (default), 'full-access' runs without approval.
+   */
+  permissionMode?: 'read-only' | 'workspace-write' | 'full-access';
   model?: string;
   temperature?: number;
   maxSteps?: number;

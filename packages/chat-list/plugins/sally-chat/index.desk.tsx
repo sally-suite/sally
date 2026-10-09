@@ -11,6 +11,8 @@ import { getModel, getProvider } from 'chat-list/local/local';
 import type { TokenUsage } from 'chat-list/types/message';
 import CardMarkdownToWord from 'chat-list/components/card-markdown-to-word';
 import { registerServerCard, getServerCard } from 'chat-list/components/card-registry';
+import { ShellApprovalCard } from 'chat-list/components/card-shell-approval';
+import { getPermissionMode } from 'chat-list/components/permission-mode-select';
 import { summarizeToolArgs } from 'chat-list/components/tool-message/summary';
 import { toolResultToString } from 'chat-list/utils/tool-result';
 import i18n from 'chat-list/locales/i18n';
@@ -371,6 +373,28 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           }
           break;
         }
+        case 'approval.request': {
+          // Shell permission gate: render an interactive approval card whose
+          // buttons POST the decision back via /respond (kind='approval').
+          // The run pauses server-side until the decision arrives (or the
+          // 120s server timeout auto-rejects).
+          const p = event.payload ?? {};
+          guardedAppend(this.buildChatMessage(
+            <ShellApprovalCard
+              sessionId={event.sessionId}
+              runId={event.runId}
+              callId={String(p.callId ?? '')}
+              toolName={String(p.tool ?? 'shell')}
+              command={String(p.command ?? '')}
+              cwd={String(p.cwd ?? '')}
+              reason={String(p.reason ?? '')}
+              risk={String(p.risk ?? '')}
+            />,
+            'card',
+            'assistant'
+          ));
+          break;
+        }
         case 'tool.result': {
           const { callId, content, isError, durationMs } = event.payload;
           const handle = toolCards.get(callId);
@@ -473,6 +497,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         // Always send a project id: 0 = default project, whose root the
         // server resolves from ~/.Sally/config/default-project.json.
         projectId: this.context.currentProject?.id ?? 0,
+        // Permission preset chosen in the composer dropdown; read at run
+        // start so a mid-run switch does not affect the running loop.
+        permissionMode: getPermissionMode(),
         ...(model ? { model } : {}),
         ...(provider ? { provider } : {}),
       }, { onEvent });

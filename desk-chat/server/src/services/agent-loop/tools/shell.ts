@@ -14,6 +14,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import { registerTool } from '../registry';
 import { getShellCwd, validatePathSafe } from './fs';
+import { analyzeCommand, isCommandAllowed, commandPrefix } from '../permissions';
 
 const execAsync = promisify(exec);
 
@@ -56,7 +57,7 @@ Use this for file system operations (create/modify/delete files and directories)
     },
   },
   mode: 'server',
-  execute: async (args, signal) => {
+  execute: async (args, signal, ui, ctx) => {
     const command = String(args.command ?? '').trim();
     if (!command) return 'Error: command is required';
     for (const pattern of BLOCKED_PATTERNS) {
@@ -64,7 +65,6 @@ Use this for file system operations (create/modify/delete files and directories)
     }
 
     const timeout = Math.min(Number(args.timeout) || 30000, 120000);
-    // Default to the project directory when one is set for this run.
     let cwd = getShellCwd();
     if (args.cwd) {
       const raw = String(args.cwd);
@@ -79,6 +79,34 @@ Use this for file system operations (create/modify/delete files and directories)
       if (!cwdStat.isDirectory()) return `Error: cwd "${cwd}" is not a directory`;
     } catch {
       return `Error: cwd "${cwd}" does not exist`;
+    }
+
+    // Permission gate (Harness permission-presets semantics), branching on
+    // the run's preset:
+    // - full-access: skip the interactive gate (hard blocklist above still
+    //   applies; approval policy 'never')
+    // - read-only: mutating commands are rejected outright, no card ('never'
+    //   ask, sandbox denies writes)
+    // - workspace-write (default): non-read-only commands ask via the
+    //   approval card unless an "always allow" prefix rule was remembered.
+    if (ctx?.requestApproval) {
+      const analysis = analyzeCommand(command);
+      if (analysis.needsApproval) {
+        const mode = ctx.permissionMode ?? 'workspace-write';
+        if (mode === 'full-access') {
+          // Approval policy 'never': run without asking.
+        } else if (mode === 'read-only') {
+          return `Error: the current session is in read-only mode, this command was not executed: ${command}. The command ${analysis.reason}; ask the user to switch the permission mode if it is needed.`;
+        } else if (!(await isCommandAllowed(ctx.userEmail, commandPrefix(command)))) {
+          const decision = await ctx.requestApproval(
+            { tool: 'shell', command, cwd, reason: analysis.reason, risk: analysis.risk },
+            signal
+          );
+          if (decision === 'reject') {
+            return `Error: the user rejected the approval for this command, it was not executed: ${command}. Ask the user how to proceed or try a different approach.`;
+          }
+        }
+      }
     }
 
     const isWindows = process.platform === 'win32';
