@@ -1,0 +1,181 @@
+/**
+ * Shell permission approval (DeepSeek Harness tool-bash escalation semantics,
+ * de-Cordis-ized): commands are classified, non-read-only ones require user
+ * approval before execution, and "always allow" decisions persist as per-user
+ * command-prefix rules. A rejected approval is a normalized tool error — the
+ * command does not run.
+ * @module services/agent-loop/permissions
+ */
+
+import fs from 'fs/promises';
+import path from 'path';
+import { SALLY_ROOT } from './tools/fs';
+
+/** User decision on one approval request. */
+export type ApprovalDecision = 'allow-once' | 'allow-always' | 'reject';
+
+/** Risk bucket shown on the approval card. */
+export type ApprovalRisk = 'write' | 'network' | 'destructive' | 'system';
+
+/** What the loop shows the user for one gated command. */
+export interface ApprovalToolRequest {
+  tool: string;
+  command: string;
+  cwd: string;
+  /** Human-readable reason this command needs approval. */
+  reason: string;
+  risk: ApprovalRisk;
+}
+
+/** Result of classifying one command string. */
+export interface CommandAnalysis {
+  needsApproval: boolean;
+  reason: string;
+  risk: ApprovalRisk;
+}
+
+/** Set SHELL_APPROVAL=off to disable the interactive gate (requests auto-reject). */
+export function isApprovalDisabled(): boolean {
+  return process.env.SHELL_APPROVAL === 'off';
+}
+
+/** Prefix rule remembered by "always allow" (first two significant tokens). */
+export function commandPrefix(command: string): string {
+  const tokens = String(command ?? '')
+    .trim()
+    .split(/\s+/)
+    .filter((t) => /^[A-Za-z0-9_./@+-]+$/.test(t) && !/^[A-Za-z_][A-Za-z0-9_]*=/.test(t))
+    .map((t) => path.basename(t));
+  return tokens.slice(0, 2).join(' ') || command.slice(0, 60);
+}
+
+// ── Command classification ─────────────────────────────────────────────────
+
+/** Read-only commands that never need approval. */
+const SAFE_COMMANDS = new Set([
+  'ls', 'pwd', 'echo', 'printf', 'cat', 'head', 'tail', 'wc', 'grep', 'rg',
+  'find', 'tree', 'stat', 'file', 'du', 'which', 'whoami', 'id', 'date',
+  'uname', 'hostname', 'env', 'printenv', 'diff', 'sort', 'uniq', 'cut',
+  'awk', 'true', 'false', 'test', 'basename', 'dirname', 'realpath',
+]);
+
+/** git subcommands that only read. */
+const SAFE_GIT_SUBCOMMANDS = new Set([
+  'status', 'log', 'diff', 'show', 'branch', 'blame', 'remote', 'tag',
+  'rev-parse', 'describe', 'ls-files', 'ls-remote',
+]);
+
+/** Commands that reach the network or install software. */
+const NETWORK_COMMANDS = new Set([
+  'curl', 'wget', 'ssh', 'scp', 'rsync', 'ftp', 'nc', 'telnet', 'ping',
+  'npm', 'npx', 'pnpm', 'yarn', 'bun', 'pip', 'pip3', 'uv', 'brew',
+  'apt', 'apt-get', 'yum', 'dnf', 'gem', 'cargo', 'go',
+]);
+
+/** Commands that delete, move, or overwrite. */
+const DESTRUCTIVE_COMMANDS = new Set(['rm', 'rmdir', 'shred', 'truncate', 'kill', 'killall', 'pkill']);
+
+/** Commands that change system state beyond the project. */
+const SYSTEM_COMMANDS = new Set([
+  'chmod', 'chown', 'chgrp', 'ln', 'launchctl', 'systemctl', 'service',
+  'defaults', 'csrutil', 'xattr', 'diskutil', 'hdiutil', 'mv', 'cp', 'mkdir', 'touch',
+]);
+
+/** Split a command line into simple segments on compound operators. */
+function splitSegments(command: string): string[] {
+  return String(command ?? '')
+    .split(/&&|\|\||;|\n|\|/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+/** First significant token of one segment (skips env assignments and paths). */
+function firstToken(segment: string): { token: string; rest: string[] } {
+  const tokens = segment.trim().split(/\s+/);
+  let i = 0;
+  // Skip FOO=bar style env assignments.
+  while (i < tokens.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(tokens[i])) i += 1;
+  const token = path.basename(tokens[i] ?? '');
+  return { token, rest: tokens.slice(i + 1) };
+}
+
+/**
+ * Best-effort classification of a shell command. Any segment that is not
+ * provably read-only makes the whole command require approval; command
+ * substitution ($(), backticks) and file redirections are treated as
+ * unanalyzable/writes respectively.
+ */
+export function analyzeCommand(command: string): CommandAnalysis {
+  const cmd = String(command ?? '');
+  if (/\$\(|`/.test(cmd)) {
+    return { needsApproval: true, reason: 'contains command substitution that cannot be analyzed', risk: 'write' };
+  }
+  if (/(^|\s)(>>?|2>|&>)\s*\S/.test(cmd)) {
+    return { needsApproval: true, reason: 'writes or overwrites files via redirection', risk: 'write' };
+  }
+  let reason = '';
+  let risk: ApprovalRisk = 'write';
+  for (const segment of splitSegments(cmd)) {
+    const { token, rest } = firstToken(segment);
+    if (!token) continue;
+    if (token === 'cd' || token === 'export' || token === 'source' || token === '.') continue;
+    if (SAFE_COMMANDS.has(token)) continue;
+    if (token === 'git' && rest.length > 0 && SAFE_GIT_SUBCOMMANDS.has(rest[0])) continue;
+    if (token === 'sed' && rest[0] === '-n') continue;
+
+    if (DESTRUCTIVE_COMMANDS.has(token)) {
+      reason = reason || `deletes or terminates processes (${token})`;
+      risk = 'destructive';
+    } else if (NETWORK_COMMANDS.has(token)) {
+      reason = reason || `accesses the network or installs software (${token})`;
+      if (risk === 'write') risk = 'network';
+    } else if (SYSTEM_COMMANDS.has(token)) {
+      reason = reason || `modifies files or system state (${token})`;
+      if (risk === 'write') risk = 'system';
+    } else {
+      reason = reason || `runs a non-read-only program (${token})`;
+    }
+  }
+  if (!reason) return { needsApproval: false, reason: '', risk: 'write' };
+  return { needsApproval: true, reason, risk };
+}
+
+// ── Per-user allow list ("always allow" prefixes) ──────────────────────────
+
+const PERMISSIONS_FILE = path.join(SALLY_ROOT, 'config', 'permissions.json');
+/** Allow-list file cache keyed by mtime so hot paths skip re-reading. */
+let allowListCache: { mtimeMs: number; data: Record<string, string[]> } | null = null;
+
+async function readAllowList(): Promise<Record<string, string[]>> {
+  try {
+    const stat = await fs.stat(PERMISSIONS_FILE);
+    if (allowListCache && allowListCache.mtimeMs === stat.mtimeMs) return allowListCache.data;
+    const data = JSON.parse(await fs.readFile(PERMISSIONS_FILE, 'utf-8'));
+    const table = data && typeof data === 'object' ? data : {};
+    allowListCache = { mtimeMs: stat.mtimeMs, data: table };
+    return table;
+  } catch {
+    return {};
+  }
+}
+
+/** True when the command's prefix was remembered as always-allowed for the user. */
+export async function isCommandAllowed(userEmail: string | undefined, prefix: string): Promise<boolean> {
+  if (!userEmail || !prefix) return false;
+  const table = await readAllowList();
+  const prefixes = table[userEmail];
+  return Array.isArray(prefixes) && prefixes.includes(prefix);
+}
+
+/** Persist an "always allow" prefix rule for the user. */
+export async function rememberAllowedCommand(userEmail: string | undefined, prefix: string): Promise<void> {
+  if (!userEmail || !prefix) return;
+  const table = await readAllowList();
+  const prefixes = Array.isArray(table[userEmail]) ? table[userEmail] : [];
+  if (!prefixes.includes(prefix)) prefixes.push(prefix);
+  table[userEmail] = prefixes;
+  await fs.mkdir(path.dirname(PERMISSIONS_FILE), { recursive: true });
+  await fs.writeFile(PERMISSIONS_FILE, JSON.stringify(table, null, 2), 'utf-8');
+  allowListCache = null;
+}
+

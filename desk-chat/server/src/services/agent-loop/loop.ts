@@ -18,7 +18,14 @@ import { listDirSkills, SKILLS_DIR } from '../../service/skills-dir';
 import { refreshMcpTools } from './tools/mcp';
 import { ToolUi } from './types';
 import { setProjectRoot, setRunModel } from './tools/fs';
-import { waitForFrontendResult } from './pending';
+import { waitForFrontendResult, settleFrontendRequest } from './pending';
+import {
+  isApprovalDisabled,
+  rememberAllowedCommand,
+  commandPrefix,
+  type ApprovalDecision,
+  type ApprovalToolRequest,
+} from './permissions';
 import { streamLlm } from './llm';
 import { appendTraceEvent, peekLastTurn } from './trace';
 // Side-effect import: registers the built-in tools into the registry.
@@ -41,6 +48,9 @@ export const TOOL_RESULT_CAP = 8000;
 const COMPACT_KEEP_RECENT = 3;
 /** Cap applied to tool messages older than the recent window. */
 const COMPACT_OLD_CAP = 1000;
+/** How long an unanswered approval request waits before auto-rejecting. */
+const APPROVAL_TIMEOUT_MS = 120_000;
+const VALID_APPROVAL_DECISIONS: ApprovalDecision[] = ['allow-once', 'allow-always', 'reject'];
 
 /** Truncate over-long content with an explicit omission note. */
 export function truncateToolContent(content: string, cap = TOOL_RESULT_CAP): string {
@@ -135,6 +145,7 @@ export class AgentLoop {
       projectId: body.projectId,
       sessionId: this.sessionId,
       toolPool: body.tools,
+      permissionMode: body.permissionMode,
     };
     this.toolPool = body.tools ?? [];
     // Recent memory notes (~/.Sally/memories) as a lightweight prompt section.
@@ -410,6 +421,58 @@ export class AgentLoop {
     };
   }
 
+  /**
+   * Ask the user to approve one tool action. Emits approval.request, parks a
+   * promise until POST /respond (kind='approval') settles it, and emits
+   * approval.decision so the trace records the outcome. Timeout, abort, and
+   * invalid answers all normalize to 'reject' — nothing runs unapproved.
+   */
+  private async requestApproval(
+    callId: string,
+    turn: number,
+    step: number,
+    userEmail: string | undefined,
+    request: ApprovalToolRequest,
+    signal: AbortSignal,
+  ): Promise<ApprovalDecision> {
+    if (isApprovalDisabled()) {
+      this.emit('approval.decision', { callId, decision: 'reject' }, turn, step);
+      return 'reject';
+    }
+    this.emit('approval.request', { callId, ...request }, turn, step);
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      const answer = await Promise.race([
+        waitForFrontendResult(this.sessionId, this.runId, callId, signal),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error('approval timeout')), APPROVAL_TIMEOUT_MS);
+          timer.unref?.();
+        }),
+      ]);
+      const decision = VALID_APPROVAL_DECISIONS.includes(answer as ApprovalDecision)
+        ? (answer as ApprovalDecision)
+        : 'reject';
+      if (decision === 'allow-always') {
+        try {
+          await rememberAllowedCommand(userEmail, commandPrefix(request.command));
+        } catch (err: any) {
+          console.warn('[agent-loop] failed to persist allow rule:', err?.message ?? err);
+        }
+      }
+      this.emit('approval.decision', { callId, decision }, turn, step);
+      return decision;
+    } catch (error: any) {
+      // Timeout or abort: clear the parked entry so it cannot settle later.
+      if (error?.message === 'approval timeout') {
+        settleFrontendRequest(this.sessionId, this.runId, callId, 'reject', false);
+      }
+      this.emit('approval.decision', { callId, decision: 'reject' }, turn, step);
+      return 'reject';
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
   /** Execute one tool call: server tools in-process, frontend tools via round-trip. */
   private async executeCall(
     call: ToolCallBlock,
@@ -446,7 +509,16 @@ export class AgentLoop {
               this.emit('ui.card', { card, title, data }, turn, step);
             },
           };
-          const content = await tool.execute(args, signal, ui, toolCtx);
+          // Per-call context: the approval gate is bound to this call's id so
+          // the parked promise, SSE events, and trace rows all correlate.
+          const ctx: RunToolContext | undefined = toolCtx
+            ? {
+                ...toolCtx,
+                requestApproval: (request, approvalSignal) =>
+                  this.requestApproval(call.id, turn, step, toolCtx.userEmail, request, approvalSignal),
+              }
+            : undefined;
+          const content = await tool.execute(args, signal, ui, ctx);
           result = { content, isError: false };
         } catch (error: any) {
           if (error?.name === 'AbortError') throw error;

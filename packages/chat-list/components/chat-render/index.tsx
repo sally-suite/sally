@@ -30,6 +30,7 @@ import TextSelectionToolbar from 'chat-list/components/text-selection-toolbar';
 // import EnalbeThinking from '../enable-thinking';
 import ToolMessage from 'chat-list/components/tool-message';
 import MCPManagerAction from 'chat-list/components/mcp-manager';
+import PermissionModeSelect from 'chat-list/components/permission-mode-select';
 import InputContext from 'chat-list/components/input-context';
 import ModelSelect from 'chat-list/components/model-select/selector';
 import ModelConfig from 'chat-list/components/model-config';
@@ -330,6 +331,7 @@ const App = (props: IChatListProps) => {
     leftActions: [
       // { children: <ProjectFilesPanel /> },
       { children: <MCPManagerAction context={{ mcpRegistry, addUserMCPServer, removeUserMCPServer }} /> },
+      { children: <PermissionModeSelect /> },
     ],
   };
 
