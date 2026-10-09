@@ -9,18 +9,18 @@
   "private": true,
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "MOCK=false webpack serve --config webpack.dev.config.js --name sally-chat",
-    "mock": "MOCK=true webpack serve --config webpack.dev.config.js --name sally-chat",
-    "mock:desk": "MOCK=true webpack serve --config webpack.desk.dev.config.js --name sally-chat",
-    "mock:enter": "MOCK=true webpack serve --config webpack.enter.dev.config.js --name sally-chat",
-    "build": "rm -rf ../web-chat/public/sally-chat && NODE_ENV=production node ./script/build-cdn.mjs",
-    "build:dev": "NODE_ENV=development node ./script/build-cdn.mjs",
+    "dev": "cross-env MOCK=false webpack serve --config webpack.dev.config.js --name sally-chat",
+    "mock": "cross-env MOCK=true webpack serve --config webpack.dev.config.js --name sally-chat",
+    "mock:desk": "cross-env MOCK=true webpack serve --config webpack.desk.dev.config.js --name sally-chat",
+    "mock:enter": "cross-env MOCK=true webpack serve --config webpack.enter.dev.config.js --name sally-chat",
+    "build": "rm -rf ../web-chat/public/sally-chat && cross-env NODE_ENV=production node ./script/build-cdn.mjs",
+    "build:dev": "cross-env NODE_ENV=development node ./script/build-cdn.mjs",
     "build:desk": "rm -rf ../desk-chat/server/public/sally-chat && cross-env NODE_ENV=production  node ./script/build-desk.mjs",
     "build:enter": "rm -rf ../enterprise-chat/server/public/sally-chat && cross-env NODE_ENV=production  node ./script/build-enter.mjs",
-    "cdn": "NODE_ENV=production node ./script/build-cdn.mjs",
-    "push": "NODE_ENV=production npm run build && git commit -am release && git push",
-    "push:dev": "NODE_ENV=production npm run build:dev && git commit -am 'release test' && git push",
-    "push:test": "NODE_ENV=test npm run build && git commit -am release && git push"
+    "cdn": "cross-env NODE_ENV=production node ./script/build-cdn.mjs",
+    "push": "cross-env NODE_ENV=production npm run build && git commit -am release && git push",
+    "push:dev": "cross-env NODE_ENV=production npm run build:dev && git commit -am 'release test' && git push",
+    "push:test": "cross-env NODE_ENV=test npm run build && git commit -am release && git push"
   },
   "repository": {
     "type": "git",
