@@ -88,9 +88,9 @@ function PermissionModeSelect() {
             className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-gray-600 hover:bg-gray-100 dark:text-slate-300 dark:hover:bg-slate-800"
             title={t('permission_mode.title', 'Permission mode')}
           >
-            {current.icon}
-            <span>{label(current)}</span>
-            <ChevronDown className="h-3 w-3 opacity-60" />
+            <span className="shrink-0">{current.icon}</span>
+            <span className="truncate whitespace-nowrap">{label(current)}</span>
+            <ChevronDown className="h-3 w-3 opacity-60 shrink-0" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-72">

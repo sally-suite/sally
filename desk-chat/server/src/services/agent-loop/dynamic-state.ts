@@ -6,16 +6,20 @@
  * - dynamicSkills: skills installed via `siege "skill install <name>"`, their
  *   instructions are injected into the system prompt
  *
- * State persists to ~/.Sally/agent-loop-state/<sessionId>.json so installs
- * survive run boundaries and server restarts (the frontend kept this on the
- * plugin instance; the server is stateless, so it must persist explicitly).
+ * State persists to the `session_tool_states` table (one row per session, the
+ * whole DynamicState serialized into `data`) so installs survive run
+ * boundaries and server restarts. Reads go through an in-memory Map cache;
+ * `loadDynamicState(sessionId)` is the async warm-up that pulls the row into
+ * the cache — the sync accessors only ever read the cache. Legacy JSON files
+ * under ~/.Sally/agent-loop-state/ are imported once on first load.
  * @module services/agent-loop/dynamic-state
  */
 
-import fs from 'fs/promises';
 import fsSync from 'fs';
+import fsp from 'fs/promises';
 import path from 'path';
 import os from 'os';
+import SessionToolState from '../../models/session_tool_states';
 
 export interface DynamicToolMeta {
   installedAt: number;
@@ -47,7 +51,8 @@ export const MAX_DYNAMIC_TOOLS = 5;
  */
 export const DEFAULT_TOOLS = ['file_read', 'file_edit', 'shell'];
 
-const STATE_DIR = path.join(os.homedir(), '.Sally', 'agent-loop-state');
+/** Legacy pre-DB storage location, only used for the one-time import. */
+const LEGACY_STATE_DIR = path.join(os.homedir(), '.Sally', 'agent-loop-state');
 
 const states = new Map<string, DynamicState>();
 
@@ -55,40 +60,104 @@ function emptyState(): DynamicState {
   return { dynamicTools: [], dynamicToolMeta: {}, dynamicSkills: [] };
 }
 
-function stateFile(sessionId: string): string {
+function legacyStateFile(sessionId: string): string {
   // Session ids are conversation ids from the client; keep them filesystem-safe.
   const safe = sessionId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120) || 'default';
-  return path.join(STATE_DIR, `${safe}.json`);
+  return path.join(LEGACY_STATE_DIR, `${safe}.json`);
 }
 
+/** Parse a raw DynamicState blob; anything malformed yields an empty state. */
+function parseState(raw: unknown): DynamicState {
+  const state = emptyState();
+  if (raw && typeof raw === 'object') {
+    const parsed = raw as Partial<DynamicState>;
+    if (Array.isArray(parsed.dynamicTools)) state.dynamicTools = parsed.dynamicTools;
+    if (parsed.dynamicToolMeta && typeof parsed.dynamicToolMeta === 'object') {
+      state.dynamicToolMeta = parsed.dynamicToolMeta as DynamicState['dynamicToolMeta'];
+    }
+    if (Array.isArray(parsed.dynamicSkills)) state.dynamicSkills = parsed.dynamicSkills;
+  }
+  return state;
+}
+
+/**
+ * Sync cache accessor. Only reads the in-memory Map; never touches the DB.
+ * Call `loadDynamicState(sessionId)` first (the loop does this at run start)
+ * so the cache is warm — otherwise this returns a fresh empty state, the same
+ * as the old behavior when no file existed.
+ */
 export function getDynamicState(sessionId: string): DynamicState {
   let state = states.get(sessionId);
   if (!state) {
     state = emptyState();
-    try {
-      const raw = fsSync.readFileSync(stateFile(sessionId), 'utf-8');
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed.dynamicTools)) state.dynamicTools = parsed.dynamicTools;
-      if (parsed.dynamicToolMeta && typeof parsed.dynamicToolMeta === 'object') state.dynamicToolMeta = parsed.dynamicToolMeta;
-      if (Array.isArray(parsed.dynamicSkills)) state.dynamicSkills = parsed.dynamicSkills;
-    } catch {
-      // first run for this session, or unreadable file — start fresh
-    }
     states.set(sessionId, state);
   }
   return state;
 }
 
-/** Atomic-ish write; failures are logged and swallowed (state is an optimization). */
-function persist(sessionId: string, state: DynamicState): void {
+/**
+ * Async warm-up: load the persisted state for a session into the in-memory
+ * cache. Reads the `session_tool_states` row; if absent, falls back to the
+ * legacy JSON file and imports it into the DB (one-time migration). Awaited
+ * once per run in AgentLoop.run().
+ */
+export async function loadDynamicState(sessionId: string): Promise<DynamicState> {
+  const cached = states.get(sessionId);
+  if (cached) return cached;
+  let state: DynamicState | undefined;
   try {
-    fsSync.mkdirSync(STATE_DIR, { recursive: true });
-    const tmp = `${stateFile(sessionId)}.${process.pid}.tmp`;
-    fsSync.writeFileSync(tmp, JSON.stringify(state, null, 2), 'utf-8');
-    fsSync.renameSync(tmp, stateFile(sessionId));
+    const row = await SessionToolState.findOne({ where: { sessionId } });
+    if (row) state = parseState(row.get('data'));
   } catch (err) {
-    console.warn('[agent-loop] dynamic-state persist failed:', err);
+    console.warn('[agent-loop] dynamic-state DB load failed:', err);
   }
+  if (!state) {
+    // No DB row yet: try the legacy JSON file and import it.
+    state = readLegacyState(sessionId);
+    if (state) void persist(sessionId, state);
+  }
+  if (!state) state = emptyState();
+  states.set(sessionId, state);
+  return state;
+}
+
+/** Read the legacy ~/.Sally/agent-loop-state/<sessionId>.json, if present. */
+function readLegacyState(sessionId: string): DynamicState | undefined {
+  try {
+    const raw = fsSync.readFileSync(legacyStateFile(sessionId), 'utf-8');
+    return parseState(JSON.parse(raw));
+  } catch {
+    return undefined; // first run, or unreadable file — start fresh
+  }
+}
+
+/**
+ * Fire-and-forget persist: upsert the session's state row. Failures are
+ * logged and swallowed (state is an optimization, same policy as before).
+ * Writes are serialized per session so concurrent mutations cannot interleave.
+ */
+const persistChains = new Map<string, Promise<void>>();
+
+function persist(sessionId: string, state: DynamicState): Promise<void> {
+  const prev = persistChains.get(sessionId) ?? Promise.resolve();
+  const next = prev
+    .then(async () => {
+      const existing = await SessionToolState.findOne({ where: { sessionId } });
+      if (existing) {
+        existing.set('data', state);
+        await existing.save();
+      } else {
+        await SessionToolState.create({ sessionId, data: JSON.stringify(state) } as any);
+      }
+    })
+    .catch((err) => {
+      console.warn('[agent-loop] dynamic-state persist failed:', err);
+    })
+    .finally(() => {
+      if (persistChains.get(sessionId) === next) persistChains.delete(sessionId);
+    });
+  persistChains.set(sessionId, next);
+  return next;
 }
 
 /** Update the LRU timestamp when an installed dynamic tool is called. */
@@ -100,7 +169,7 @@ export function touchDynamicTool(sessionId: string, name: string): void {
     installedAt: meta?.installedAt ?? Date.now(),
     lastUsedAt: Date.now(),
   };
-  persist(sessionId, state);
+  void persist(sessionId, state);
 }
 
 /**
@@ -130,7 +199,7 @@ export function installDynamicTool(sessionId: string, name: string): { installed
   const now = Date.now();
   state.dynamicTools = [...state.dynamicTools, name];
   state.dynamicToolMeta[name] = { installedAt: now, lastUsedAt: now };
-  persist(sessionId, state);
+  void persist(sessionId, state);
   return { installed: true, evicted };
 }
 
@@ -139,15 +208,23 @@ export function uninstallDynamicTool(sessionId: string, name: string): boolean {
   if (!state.dynamicTools.includes(name)) return false;
   state.dynamicTools = state.dynamicTools.filter((t) => t !== name);
   delete state.dynamicToolMeta[name];
-  persist(sessionId, state);
+  void persist(sessionId, state);
   return true;
 }
 
-/** fs helper kept for tests/manual cleanup. */
+/**
+ * Drop the session's state from the cache and the DB (plus the legacy file,
+ * for manual cleanup of pre-DB installs).
+ */
 export async function clearPersistedState(sessionId: string): Promise<void> {
   states.delete(sessionId);
   try {
-    await fs.unlink(stateFile(sessionId));
+    await SessionToolState.destroy({ where: { sessionId } });
+  } catch (err) {
+    console.warn('[agent-loop] dynamic-state clear failed:', err);
+  }
+  try {
+    await fsp.unlink(legacyStateFile(sessionId));
   } catch {
     // ignore
   }

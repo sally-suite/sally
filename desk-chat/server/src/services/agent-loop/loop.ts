@@ -11,7 +11,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { getTool, resolveToolsForSession, buildRegistryInstruction, listCatalog } from './registry';
-import { getDynamicState } from './dynamic-state';
+import { getDynamicState, loadDynamicState } from './dynamic-state';
 import { markToolUsed } from './tools/siege';
 import { buildMemorySummary } from '../../service/memories-dir';
 import { listDirSkills, SKILLS_DIR } from '../../service/skills-dir';
@@ -171,7 +171,9 @@ export class AgentLoop {
         console.warn('[agent-loop] MCP tool refresh failed:', err?.message ?? err);
       }
       // Lazy loading: default tools + siege + whatever the session has
-      // installed via siege so far (per-session state, LRU-capped).
+      // installed via siege so far (per-session state, DB-backed). Warm the
+      // per-session state cache from the DB before resolving.
+      await loadDynamicState(this.sessionId);
       const state = getDynamicState(this.sessionId);
       const { definitions } = resolveToolsForSession(this.toolPool, state);
       this.toolDefinitions = definitions;
