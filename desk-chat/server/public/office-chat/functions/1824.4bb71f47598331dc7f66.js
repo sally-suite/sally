@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkoffice_chat=self.webpackChunkoffice_chat||[]).push([[1824],{61824:function(e,c,f){f.d(c,{createWardleyServices:function(){return t.L}});var t=f(79507);f(57845)}}]);
