@@ -20,11 +20,3 @@ access_keys.json
 server/public/lib/pyodide
 license*.txt
 
-server/public/only-chat/*
-server/public/doc-chat/*
-server/public/office-chat/*
-server/public/outlook-chat/*
-server/public/wps-doc/*
-server/public/wps-sheet/*
-server/public/wps-slide/*
-server/public/admin/*
