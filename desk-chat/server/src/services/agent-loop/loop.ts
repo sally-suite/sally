@@ -28,6 +28,8 @@ import {
 } from './permissions';
 import { streamLlm } from './llm';
 import { appendTraceEvent, peekLastTurn } from './trace';
+import { recordUsage } from '../../service/usage';
+import { recordErrorLog } from '../../service/error-log';
 // Side-effect import: registers the built-in tools into the registry.
 import './tools';
 import type {
@@ -98,6 +100,8 @@ export class AgentLoop {
   private toolDefinitions: ToolDefinition[] = [];
   /** Name pool declared by the client for this run (siege install pool). */
   private toolPool: string[] = [];
+  /** Per-run user email, used to attribute usage records. */
+  private userEmail: string | undefined;
 
   constructor(sessionId: string, subscriber: Subscriber, runId?: string) {
     this.sessionId = sessionId;
@@ -109,7 +113,14 @@ export class AgentLoop {
     return this.runId;
   }
 
-  /** Emit one event: assign seq, append to trace, push to the live subscriber. */
+  /**
+   * Emit one event: assign seq, append to trace (except `error` events),
+   * push to the live subscriber.
+   *
+   * Error events are NOT written to the JSONL trace — all agent-loop errors
+   * go to the error_logs table instead (via recordErrorLog), so the admin
+   * error console is the single place to find them.
+   */
   private emit<P>(type: AgentEvent['type'], payload: P, turn?: number, step?: number): AgentEvent<P> {
     const event: AgentEvent<P> = {
       seq: ++this.seq,
@@ -121,10 +132,29 @@ export class AgentLoop {
       ...(step !== undefined ? { step } : {}),
       payload,
     };
-    try {
-      appendTraceEvent(event as AgentEvent);
-    } catch (error) {
-      console.error('[agent-loop] trace append failed', error);
+    if (type === 'error') {
+      // To error_logs, not to the trace. Fire-and-forget: recording must not
+      // break the run.
+      recordErrorLog({
+        email: this.userEmail ?? '',
+        method: 'POST',
+        path: '/api/agent-loop/run',
+        statusCode: 500,
+        error: new Error(String((payload as any)?.message ?? 'agent loop error')),
+        requestBody: {
+          sessionId: this.sessionId,
+          runId: this.runId,
+          turn,
+          step,
+          payload,
+        },
+      }).catch(() => {});
+    } else {
+      try {
+        appendTraceEvent(event as AgentEvent);
+      } catch (error) {
+        console.error('[agent-loop] trace append failed', error);
+      }
     }
     this.subscriber(event as AgentEvent);
     return event;
@@ -148,6 +178,8 @@ export class AgentLoop {
       permissionMode: body.permissionMode,
     };
     this.toolPool = body.tools ?? [];
+    this.userEmail = body.userEmail;
+    let startupFailed = false;
     // Recent memory notes (~/.Sally/memories) as a lightweight prompt section.
     try {
       this.memorySummarySection = await buildMemorySummary(5);
@@ -184,7 +216,26 @@ export class AgentLoop {
         `exposed=${definitions.length} [${definitions.map((d) => d.name).join(',')}]`
       );
       return { definitions };
-    })();
+    })().catch((error: any) => {
+      // Startup failure (dynamic-state DB, tool registry, ...): before this
+      // catch the rejection was swallowed by manager's promise.catch(() => {})
+      // — no SSE event, no error log. Settle the run visibly instead.
+      // emit('error') records into error_logs (not the JSONL trace).
+      console.error('[agent-loop] startup failed', error);
+      this.emit('error', {
+        message: String(error?.message ?? error),
+        fatal: true,
+        phase: 'startup',
+        model: body.model,
+        provider: body.provider,
+        tools: [...this.toolPool],
+      });
+      this.emit('loop.done', { reason: 'aborted', steps: 0, content: '' });
+      startupFailed = true;
+      return { definitions: [] };
+    });
+    // Do not fall through to a tool-less model loop when startup failed.
+    if (startupFailed) return;
     const frontendDefs = body.frontendTools ?? [];
     const frontendByName = new Map(frontendDefs.map((definition) => [definition.name, definition]));
 
@@ -281,8 +332,20 @@ export class AgentLoop {
           const summary = await this.callModel(model, body.provider, messages, [], signal, turn, step);
           lastContent = summary.content;
         } catch (e: any) {
-          if (e?.name === 'AbortError' || signal.aborted) doneReason = 'aborted';
-          // Otherwise keep the content-less max-steps ending.
+          if (e?.name === 'AbortError' || signal.aborted) {
+            doneReason = 'aborted';
+          } else {
+            // Wrap-up failure was previously silent — record it (not trace).
+            recordErrorLog({
+              email: this.userEmail ?? '',
+              method: 'POST',
+              path: '/api/agent-loop/run (max-steps summary)',
+              statusCode: 500,
+              error: e,
+              requestBody: { sessionId: this.sessionId, runId: this.runId, model: body.model, provider: body.provider },
+            }).catch(() => {});
+            // Otherwise keep the content-less max-steps ending.
+          }
         }
       }
     } catch (error: any) {
@@ -290,7 +353,13 @@ export class AgentLoop {
         doneReason = 'aborted';
       } else {
         console.error('[agent-loop] fatal error', error);
-        this.emit('error', { message: String(error?.message ?? error), fatal: true }, turn, step);
+        // emit('error') routes into error_logs (see emit) — no trace write.
+        this.emit('error', {
+          message: String(error?.message ?? error),
+          fatal: true,
+          model: body.model,
+          provider: body.provider,
+        }, turn, step);
         doneReason = 'aborted';
       }
     }
@@ -373,23 +442,43 @@ export class AgentLoop {
     let reasoningContent = '';
     const toolCalls: ToolCallBlock[] = [];
     let usage: any = undefined;
+    const startedAt = Date.now();
 
-    for await (const chunk of stream) {
-      if (chunk.usage) usage = chunk.usage;
-      const choice = chunk.choices?.[0];
-      if (!choice) continue;
-      const delta = choice.delta ?? {};
-      if (delta.reasoning_content) {
-        reasoningContent += delta.reasoning_content;
-        this.emit('reasoning.delta', { delta: delta.reasoning_content }, turn, step);
+    try {
+      for await (const chunk of stream) {
+        if (chunk.usage) usage = chunk.usage;
+        const choice = chunk.choices?.[0];
+        if (!choice) continue;
+        const delta = choice.delta ?? {};
+        if (delta.reasoning_content) {
+          reasoningContent += delta.reasoning_content;
+          this.emit('reasoning.delta', { delta: delta.reasoning_content }, turn, step);
+        }
+        if (delta.content) {
+          content += delta.content;
+          this.emit('message.delta', { delta: delta.content }, turn, step);
+        }
+        if (delta.tool_calls) {
+          mergeToolCalls(toolCalls, delta.tool_calls);
+        }
       }
-      if (delta.content) {
-        content += delta.content;
-        this.emit('message.delta', { delta: delta.content }, turn, step);
-      }
-      if (delta.tool_calls) {
-        mergeToolCalls(toolCalls, delta.tool_calls);
-      }
+    } catch (error: any) {
+      // Upstream stream failed (HTTP error, network drop): record an
+      // error-status usage row so failed calls still show up in the stats,
+      // same as the /chat_proxy streaming error branch.
+      recordUsage({
+        email: this.userEmail ?? '',
+        provider: provider ?? '',
+        model,
+        agent: 'sally-agent-loop',
+        latencyMs: Date.now() - startedAt,
+        stream: true,
+        status: 'error',
+      });
+      // User-initiated cancel is not a server error — don't spam error logs.
+      // The failure itself is recorded by the run's fatal-error handler via
+      // emit('error') → error_logs (this error propagates up).
+      throw error;
     }
 
     if (usage) {
@@ -410,6 +499,21 @@ export class AgentLoop {
         ...(cacheRead > 0 ? { cacheReadTokens: cacheRead } : {}),
       }, turn, step);
     }
+
+    // Persist the call's token usage (agent loop bypasses /chat_proxy, where
+    // recordUsage used to live — without this, server-loop runs never show up
+    // in the usage stats). Same attribution fields as the chat-proxy branch.
+    recordUsage({
+      email: this.userEmail ?? '',
+      provider: provider ?? '',
+      model,
+      agent: 'sally-agent-loop',
+      promptTokens: usage?.prompt_tokens,
+      completionTokens: usage?.completion_tokens,
+      totalTokens: usage?.total_tokens,
+      latencyMs: Date.now() - startedAt,
+      stream: true,
+    });
 
     this.emit('message.complete', {
       content,
@@ -527,6 +631,20 @@ export class AgentLoop {
           result = { content: `Error: ${String(error?.message ?? error)}`, isError: true };
         }
       }
+    }
+
+    // Tool execution failures also go to error_logs (not the trace) so the
+    // admin console sees repeated tool breakdowns. Frontend tool errors come
+    // back as a content string from the browser — record those too.
+    if (result.isError) {
+      recordErrorLog({
+        email: this.userEmail ?? '',
+        method: 'POST',
+        path: '/api/agent-loop/run (tool)',
+        statusCode: 500,
+        error: new Error(`tool "${name}" failed: ${result.content.slice(0, 500)}`),
+        requestBody: { callId: call.id, name, arguments: argsRaw, mode: isFrontend ? 'frontend' : 'server' },
+      }).catch(() => {});
     }
 
     this.emit('tool.result', {
