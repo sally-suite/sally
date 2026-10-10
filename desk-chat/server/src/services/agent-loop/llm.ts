@@ -70,6 +70,10 @@ async function* streamViaSallyProxy(opts: {
       messages: opts.messages,
       model: opts.model,
       stream: true,
+      // Ask the upstream gateway to include the final usage chunk in the
+      // SSE stream (OpenAI-compatible stream_options contract); without it
+      // most gateways strip usage from streaming responses entirely.
+      stream_options: { include_usage: true },
       ...(opts.tools.length > 0 ? { tools: opts.tools } : {}),
       ...(opts.temperature !== undefined ? { temperature: opts.temperature } : {}),
     },
