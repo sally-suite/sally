@@ -28,14 +28,17 @@ export class SallyFileService implements IFileService {
         if (path.includes('/.Sally/') || path.includes('\\.Sally\\')) return path;
         // Windows absolute path (e.g. C:\Users\...), return as-is.
         if (/^[A-Za-z]:[\\/]/.test(path)) return path;
-        // Root listing: '' or '/' → the scope directory itself ("skills").
+        // Normalize backslashes to forward slashes first — the server may have
+        // returned Windows-style paths (e.g. "skills\dir"), which would otherwise
+        // fail the scope-prefix check below and get double-prefixed.
         const clean = path === '/' ? '' : path.replace(/^\/+/, '');
-        if (!clean) return this.scope;
+        const normalized = clean.replace(/\\/g, '/');
+        if (!normalized) return this.scope;
         // If the path already starts with the scope, don't double-prefix.
         // The server returns paths relative to ~/.Sally (e.g. "skills/subdir/file.md").
         // FileTreeView will pass those paths back to us when loading children.
-        if (clean === this.scope || clean.startsWith(`${this.scope}/`)) return clean;
-        return `${this.scope}/${clean}`;
+        if (normalized === this.scope || normalized.startsWith(`${this.scope}/`)) return normalized;
+        return `${this.scope}/${normalized}`;
     }
 
     async exists(path: string): Promise<boolean> {

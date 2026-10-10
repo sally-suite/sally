@@ -39,7 +39,11 @@ function validatePathSafe(requestPath: string): string {
  * ~/.Sally workspace root).
  */
 function toRelativePath(absolutePath: string): string {
-    return path.relative(SALLY_ROOT, absolutePath);
+    // Always use forward slashes so paths are consistent across platforms.
+    // path.relative() returns backslashes on Windows, which the frontend would
+    // fail to recognize as already scope-prefixed (causing double prefixes like
+    // "skills/skills\dir" and empty listings).
+    return path.relative(SALLY_ROOT, absolutePath).split(path.sep).join('/');
 }
 
 async function readDirRecursive(dir: string): Promise<FileEntry[]> {
