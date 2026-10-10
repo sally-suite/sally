@@ -64,6 +64,10 @@ Use optional parameters to read specific sections: lines (first N lines, e.g. "5
           type: 'string',
           description: 'Optional. Read last N lines (e.g. "20"). Takes precedence over lines.',
         },
+        encoding: {
+          type: 'string',
+          description: 'Optional. Text file encoding override, when auto-detection is wrong or the content is known to be non-UTF-8. Supported: utf-8, utf-16le, utf-16be, gb18030 (also for gbk), big5, shift_jis, windows-1252. Use for Windows "ANSI" files, Excel CSV exports, or legacy logs. Text files are otherwise auto-detected (BOM, UTF-8, GBK/Big5/Shift-JIS fallback).',
+        },
       },
       required: ['path'],
     },
@@ -74,6 +78,7 @@ Use optional parameters to read specific sections: lines (first N lines, e.g. "5
     const relPath = String(args.path ?? '');
     const linesFlag = args.lines as string | undefined;
     const tailFlag = args.tail as string | undefined;
+    const encodingFlag = args.encoding ? String(args.encoding) : undefined;
     if (!relPath) return 'Error: path is required';
 
     let absolutePath: string;
@@ -97,20 +102,32 @@ Use optional parameters to read specific sections: lines (first N lines, e.g. "5
     }
 
     let text: string;
+    let decodeMeta: { detected?: string; byBom?: boolean } = {};
     try {
-      text = await readFileAsText(absolutePath, fileName, undefined, 'markdown');
+      text = await readFileAsText(
+        absolutePath, fileName, undefined, 'markdown', encodingFlag, decodeMeta,
+      );
     } catch (error: any) {
       return `Failed to read file: ${relPath} (${String(error?.message ?? error)})`;
+    }
+
+    // Surface the decode outcome so the model (and user) is never misled by a
+    // silently mis-decoded file. Only non-plain-UTF-8 outcomes are noted: a
+    // BOM was stripped, an explicit override ran, or a fallback chain engaged.
+    let decodeNotice = '';
+    if (decodeMeta?.detected && !(decodeMeta.detected === 'utf-8' && !decodeMeta.byBom)) {
+      const how = decodeMeta.byBom ? 'BOM-detected' : 'auto-detected';
+      decodeNotice = `> [file encoding: ${decodeMeta.detected} (${how}); pass encoding="..." if this looks wrong]\n\n`;
     }
 
     if (tailFlag) {
       const n = parseInt(tailFlag, 10);
       if (isNaN(n) || n <= 0) return 'tail requires a positive number';
-      return `**${fileName}** (${formatFileSize(stat.size)})\n\n${sliceTail(text, n)}`;
+      return `**${fileName}** (${formatFileSize(stat.size)})\n\n${decodeNotice}${sliceTail(text, n)}`;
     }
     if (linesFlag) {
-      return `**${fileName}** (${formatFileSize(stat.size)})\n\n${sliceLines(text, linesFlag)}`;
+      return `**${fileName}** (${formatFileSize(stat.size)})\n\n${decodeNotice}${sliceLines(text, linesFlag)}`;
     }
-    return `**${fileName}** (${formatFileSize(stat.size)})\n\n${truncate(text)}`;
+    return `**${fileName}** (${formatFileSize(stat.size)})\n\n${decodeNotice}${truncate(text)}`;
   },
 });

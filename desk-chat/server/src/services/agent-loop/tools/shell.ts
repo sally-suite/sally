@@ -15,6 +15,7 @@ import path from 'path';
 import { registerTool } from '../registry';
 import { getShellCwd, validatePathSafe } from './fs';
 import { analyzeCommand, isCommandAllowed, commandPrefix } from '../permissions';
+import { decodeBufferOutput, getEncodingEnv, PWSH_UTF8_PRELUDE } from '../../../utils/shell-encoding';
 
 const execAsync = promisify(exec);
 
@@ -113,8 +114,19 @@ Use this for file system operations (create/modify/delete files and directories)
     // work there); Unix sources rc files so freshly installed CLIs are on
     // PATH, then execs.
     const isWindows = process.platform === 'win32';
+    // Windows mojibake fix (same treatment as routes/cli.ts):
+    // 1. PWSH_UTF8_PRELUDE forces [Console]::OutputEncoding / $OutputEncoding
+    //    to UTF-8 so PowerShell 5.1/pwsh decode native-program output as
+    //    UTF-8 instead of the system OEM code page (cp936).
+    // 2. getEncodingEnv() injects PYTHONUTF8/LANG/LC_ALL (and merges the
+    //    registry PATH) so subprocesses are encouraged to emit UTF-8.
+    // 3. exec runs with encoding:'buffer' and the output is decoded with
+    //    decodeBufferOutput(): strict UTF-8 first, falling back to the
+    //    detected OEM code page for legacy GBK tools.
+    // Non-Windows: none of this applies (env stays process.env, output is
+    // plain UTF-8) — macOS/Linux behavior is unchanged.
     const loginCommand = isWindows
-      ? command
+      ? PWSH_UTF8_PRELUDE + command
       : // Source rc files so freshly installed CLIs are on PATH, then exec.
       `${[...RC_SOURCES].filter(Boolean).map((f) => `[ -f ${f} ] && . ${f} 2>/dev/null;`).join(' ')} ${command}`;
 
@@ -123,12 +135,13 @@ Use this for file system operations (create/modify/delete files and directories)
         cwd,
         timeout,
         maxBuffer: 10 * 1024 * 1024,
-        env: process.env,
+        env: isWindows ? getEncodingEnv() : process.env,
         shell: isWindows ? 'powershell.exe' : (process.env.SHELL || '/bin/zsh'),
         signal,
+        encoding: 'buffer', // raw bytes; decode via decodeBufferOutput below
       });
-      const stdout = (result.stdout as string) || '';
-      const stderr = (result.stderr as string) || '';
+      const stdout = decodeBufferOutput(result.stdout as unknown as Buffer) || '';
+      const stderr = decodeBufferOutput(result.stderr as unknown as Buffer) || '';
       let output = '';
       if (stdout.trim()) output += `stdout:\n${stdout.trimEnd()}\n`;
       if (stderr.trim()) output += `stderr:\n${stderr.trimEnd()}\n`;
@@ -137,8 +150,10 @@ Use this for file system operations (create/modify/delete files and directories)
       if (error?.killed || error?.signal === 'SIGTERM') {
         return `Command timed out after ${timeout}ms.`;
       }
-      const stdout = (error?.stdout as string) || '';
-      const stderr = (error?.stderr as string) || '';
+      const safeDecode = (v: any) =>
+        Buffer.isBuffer(v) ? decodeBufferOutput(v) : String(v || '');
+      const stdout = safeDecode(error?.stdout);
+      const stderr = safeDecode(error?.stderr);
       const code = error?.code ?? 1;
       let output = '';
       if (stdout.trim()) output += `stdout:\n${stdout.trimEnd()}\n`;

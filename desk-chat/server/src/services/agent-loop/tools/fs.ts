@@ -14,6 +14,7 @@ import XLSX from 'xlsx';
 import mammoth from 'mammoth';
 import { convertBufferToMarkdown } from '../../../utils/word-to-markdown';
 import { createImageStore } from '../../../utils/image-store';
+import { decodeTextBuffer } from '../../../utils/text-decode';
 // pdf-parse ships no type declarations; typed locally to avoid the debug-mode
 // default-export quirk when required outside a module context.
 const pdfParse: (buffer: Buffer) => Promise<{ text: string }> = require('pdf-parse');
@@ -186,14 +187,18 @@ function bufferToTsv(buffer: Buffer): string {
  * Read any supported file as text: docx via the frontend-ported OOXML→Markdown
  * converter (mammoth fallback), pdf via pdf-parse, xlsx
  * via xlsx (markdown table for display or tsv for structural maps), everything
- * else as utf-8. Line numbers of the returned text are what file_map indexes
- * and file_read `lines` slices refer to.
+ * else as detected-encoding text (BOM strip, strict UTF-8, then a CJK fallback
+ * chain - see utils/text-decode). Line numbers of the returned text are what
+ * file_map indexes and file_read `lines` slices refer to.
  */
 export async function readFileAsText(
   absolutePath: string,
   fileName: string,
   mimeType?: string,
   excelFormat: 'markdown' | 'tsv' = 'markdown',
+  encoding?: string,
+  /** Optional out-param: filled with how the text content was decoded. */
+  decodeMeta?: { detected?: string; byBom?: boolean },
 ): Promise<string> {
   const buffer = await fs.readFile(absolutePath);
   const ext = fileName.split('.').pop()?.toLowerCase() ?? '';
@@ -246,5 +251,10 @@ export async function readFileAsText(
   if (ext === 'xlsx' || ext === 'xls') {
     return excelFormat === 'markdown' ? bufferToMarkdownTable(buffer) : bufferToTsv(buffer);
   }
-  return buffer.toString('utf-8');
+  const decoded = decodeTextBuffer(buffer, encoding);
+  if (decodeMeta) {
+    decodeMeta.detected = decoded.detected;
+    decodeMeta.byBom = decoded.byBom;
+  }
+  return decoded.text;
 }

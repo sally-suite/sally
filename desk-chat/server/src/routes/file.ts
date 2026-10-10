@@ -112,11 +112,14 @@ async function listOpenableAppsMac(absPath: string): Promise<OpenableApp[]> {
 }
 
 /** Windows：查注册表 OpenWithProgids / OpenWithList，解析 ProgID 的友好名称和 exe 路径 */
-async function listOpenableAppsWindows(absPath: string): Promise<OpenableApp[]> {
+export async function listOpenableAppsWindows(absPath: string): Promise<OpenableApp[]> {
   const ext = path.extname(absPath);
   if (!ext) return [];
   const apps: OpenableApp[] = [];
   const seen = new Set<string>();
+
+  /** reg query 输出的空值占位符（各语言系统不同） */
+  const UNSET_VALUE_RE = /^\((value not set|数值未设置|値が設定されていません)\)$/i;
 
   const query = async (key: string): Promise<string[]> => {
     try {
@@ -129,6 +132,54 @@ async function listOpenableAppsWindows(absPath: string): Promise<OpenableApp[]> 
 
   const parseLines = (lines: string[]) =>
     lines.map(l => l.split(/\s{2,}/)[0].trim()).filter(Boolean);
+
+  /** 查询某个注册表值的 REG_SZ 内容；未设置时返回空串 */
+  const queryValue = async (key: string, valueName?: string): Promise<string> => {
+    try {
+      const args = valueName ? ['reg', 'query', key, '/v', valueName] : ['reg', 'query', key, '/ve'];
+      const { stdout } = await execFileAsync(args[0], args.slice(1), { timeout: 10000 });
+      const m = stdout.match(/REG_SZ\s+(.*)/);
+      const val = m ? m[1].trim() : '';
+      if (!val || UNSET_VALUE_RE.test(val)) return '';
+      return val;
+    } catch {
+      return '';
+    }
+  };
+
+  /** exe 文件描述缓存：Code.exe -> "Visual Studio Code" */
+  const fileDescriptionCache = new Map<string, string>();
+  /** 取 exe 的版本信息 FileDescription（任务管理器/资源管理器显示的名称） */
+  const getFileDescription = async (exePath: string): Promise<string> => {
+    if (fileDescriptionCache.has(exePath)) return fileDescriptionCache.get(exePath) || '';
+    let desc = '';
+    try {
+      const { stdout } = await execFileAsync('powershell.exe',
+        ['-NoProfile', '-NonInteractive', '-Command',
+          `(Get-Item -LiteralPath ${JSON.stringify(exePath)}).VersionInfo.FileDescription`],
+        { timeout: 15000 });
+      desc = stdout.trim();
+      if (!desc || UNSET_VALUE_RE.test(desc)) desc = '';
+    } catch { /* ignore */ }
+    fileDescriptionCache.set(exePath, desc);
+    return desc;
+  };
+
+  /** 解析 Windows 间接字符串 "@file,-id" 为实际显示名；不支持 @{package?resource} 形式 */
+  const loadIndirectString = (s: string): Promise<string> => new Promise((resolve) => {
+    if (!s.startsWith('@') || s.startsWith('@{')) return resolve('');
+    const ps = `
+      Add-Type -MemberDefinition '
+        [DllImport("shlwapi.dll", CharSet=CharSet.Unicode)]
+        public static extern int SHLoadIndirectString(string pszSource, System.Text.StringBuilder pszOutBuf, int cchOutBuf, System.IntPtr ppvReserved);
+      ' -Name Shlwapi -Namespace Win32;
+      $sb = New-Object System.Text.StringBuilder 1024;
+      if ([Win32.Shlwapi]::SHLoadIndirectString(${JSON.stringify(s)}, $sb, 1024, [System.IntPtr]::Zero) -eq 0) { $sb.ToString() }
+    `;
+    execFileAsync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { timeout: 15000 })
+      .then(({ stdout }) => resolve(stdout.trim()))
+      .catch(() => resolve(''));
+  });
 
   const progIdLines = await query(`HKCR\\${ext}\\OpenWithProgids`);
   const progIds = parseLines(progIdLines).filter(l => l && !l.startsWith('HKEY_') && l !== ext);
@@ -147,17 +198,6 @@ async function listOpenableAppsWindows(absPath: string): Promise<OpenableApp[]> 
   const resolveProgId = async (progId: string) => {
     if (seen.has(progId)) return;
     seen.add(progId);
-    let name = progId;
-    try {
-      const { stdout } = await execFileAsync('reg', ['query', `HKCR\\${progId}`, '/ve'], { timeout: 10000 });
-      const m = stdout.match(/REG_SZ\s+(.+)/);
-      if (m && m[1].trim()) name = m[1].trim();
-    } catch { /* ignore */ }
-    try {
-      const { stdout } = await execFileAsync('reg', ['query', `HKCR\\${progId}\\FriendlyName`, '/ve'], { timeout: 10000 });
-      const m = stdout.match(/REG_SZ\s+(.+)/);
-      if (m && m[1].trim()) name = m[1].trim();
-    } catch { /* ignore */ }
     try {
       const { stdout } = await execFileAsync('reg', ['query', `HKCR\\${progId}\\shell\\open\\command`, '/ve'], { timeout: 10000 });
       const m = stdout.match(/REG_SZ\s+(.+)/);
@@ -171,6 +211,20 @@ async function listOpenableAppsWindows(absPath: string): Promise<OpenableApp[]> 
         exePath = cmdLine.split(/\s+/)[0];
       }
       if (!exePath || !/\.exe$/i.test(exePath)) return;
+      // 按优先级解析展示名：
+      // 1) FriendlyTypeName 值（@file,-id 间接字符串，解析出实际资源名）
+      // 2) exe 的版本信息 FileDescription（如 "Visual Studio Code"、"Notepad"）
+      // 3) exe 文件名去扩展名
+      // 避免拿到 ProgID 默认值里的无意义描述（如 VS Code 写入的 "Text 源文件"）或 "(value not set)"
+      let name = '';
+      const friendlyTypeName = await queryValue(`HKCR\\${progId}`, 'FriendlyTypeName');
+      if (friendlyTypeName) name = await loadIndirectString(friendlyTypeName);
+      if (!name) name = await getFileDescription(exePath);
+      // 有些 exe（如 MSIX 版 Notepad.exe）的 FileDescription 就是自身文件名，去掉扩展名
+      if (/\.exe$/i.test(name) && name.toLowerCase() === path.basename(exePath).toLowerCase()) {
+        name = name.replace(/\.exe$/i, '');
+      }
+      if (!name) name = path.basename(exePath).replace(/\.exe$/i, '');
       if (!seen.has(exePath)) {
         seen.add(exePath);
         apps.push({ id: exePath, name, path: exePath });

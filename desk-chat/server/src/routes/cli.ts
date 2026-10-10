@@ -1,10 +1,18 @@
 import { FastifyInstance } from 'fastify';
-import { exec, execFile, execSync, spawn } from 'child_process';
+import { exec, execFile, spawn } from 'child_process';
 import { accessSync, constants, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { delimiter, join } from 'path';
 import { promisify } from 'util';
 import * as iconv from 'iconv-lite';
+import {
+  createStreamOutputDecoder,
+  decodeBufferOutput,
+  detectWindowsConsoleEncoding,
+  getEncodingEnv,
+  PWSH_UTF8_PRELUDE,
+  quoteShellArg,
+} from '../utils/shell-encoding';
 
 const execAsync = promisify(exec);
 const execFileAsync = promisify(execFile);
@@ -76,14 +84,6 @@ function resolveNodeCommand(): string {
   return resolveSystemNode() || process.execPath;
 }
 
-function quoteShellArg(value: string): string {
-  if (process.platform === 'win32') {
-    return `"${value.replace(/"/g, '""')}"`;
-  }
-
-  return `'${value.replace(/'/g, `'\\''`)}'`;
-}
-
 function resolveCommandForExec(command: string): string {
   const trimmedCommand = command.trim();
   if (!/^node\b/.test(trimmedCommand)) {
@@ -130,160 +130,6 @@ function buildShellInvocation(command: string): { cmd: string; args: string[] } 
   // avoiding an extra layer of process nesting.
   const wrapper = `${RC_SOURCE_SNIPPET}exec ${command}`;
   return { cmd: shell, args: ['-c', wrapper] };
-}
-
-/**
- * Standard Windows system directories that must always be on PATH.
- *
- * When an Electron desktop app is launched by double-clicking its icon,
- * the process may inherit a minimal PATH that omits System32. Built-in
- * tools like chcp and reg live in System32, so without these entries
- * subprocesses would fail with "not recognized as an internal or external
- * command".
- */
-function windowsSystemPaths(): string[] {
-  const systemRoot = process.env.SystemRoot || 'C:\\Windows';
-  return [
-    join(systemRoot, 'System32'),
-    systemRoot,
-    join(systemRoot, 'System32', 'Wbem'),
-    join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0'),
-  ];
-}
-
-/**
- * Read the latest user-level PATH from the Windows registry.
- * Install scripts (e.g. `irm | iex`) typically write to
- * HKCU\Environment\Path via [Environment]::SetEnvironmentVariable().
- * The current process does not pick up these changes automatically,
- * so we query the registry on every invocation to ensure newly
- * installed CLI tools are immediately available.
- */
-// TTL cache for the registry PATH reads below. Without this, every single
-// /exec or /stream request would spawn a synchronous `reg.exe` child process
-// (blocking the Node event loop) twice per request. 10s keeps freshly
-// installed CLI tools available quickly while avoiding that per-request cost.
-const PATH_CACHE_TTL_MS = 10_000;
-interface TtlCacheEntry {
-  value: string;
-  expiresAt: number;
-}
-let cachedUserPathEntry: TtlCacheEntry | null = null;
-let cachedSystemPathEntry: TtlCacheEntry | null = null;
-
-function readWindowsUserPath(): string {
-  const now = Date.now();
-  if (cachedUserPathEntry && cachedUserPathEntry.expiresAt > now) {
-    return cachedUserPathEntry.value;
-  }
-  let value = '';
-  try {
-    // Use an absolute path to reg.exe so the query never depends on PATH,
-    // which may be incomplete when the app is launched by double-click.
-    const reg = quoteShellArg(
-      join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'reg.exe'),
-    );
-    const out = execSync(`${reg} query "HKCU\\Environment" /v Path`, {
-      encoding: 'utf8',
-      stdio: ['pipe', 'pipe', 'ignore'],
-    });
-    const m = out.match(/Path\s+REG_(?:SZ|EXPAND_SZ)\s+([^\r\n]+)/);
-    if (m && m[1].trim()) {
-      value = m[1].trim();
-    }
-  } catch {
-    // Registry read failed — fall through to system-level PATH
-  }
-  cachedUserPathEntry = { value, expiresAt: now + PATH_CACHE_TTL_MS };
-  return value;
-}
-
-/**
- * Read the latest system-level PATH from the Windows registry.
- * Covers tools installed for all users (e.g. via elevated installers).
- */
-function readWindowsSystemPath(): string {
-  const now = Date.now();
-  if (cachedSystemPathEntry && cachedSystemPathEntry.expiresAt > now) {
-    return cachedSystemPathEntry.value;
-  }
-  let value = '';
-  try {
-    const reg = quoteShellArg(
-      join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'reg.exe'),
-    );
-    const out = execSync(
-      `${reg} query "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment" /v Path`,
-      { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] },
-    );
-    const m = out.match(/Path\s+REG_(?:SZ|EXPAND_SZ)\s+([^\r\n]+)/);
-    if (m && m[1].trim()) {
-      value = m[1].trim();
-    }
-  } catch {
-    // Registry read failed — fall through
-  }
-  cachedSystemPathEntry = { value, expiresAt: now + PATH_CACHE_TTL_MS };
-  return value;
-}
-
-/**
- * Build environment variables that enforce UTF-8 encoding for subprocesses.
- * This addresses Windows GBK/code-page-936 issues where CLI tools default
- * to the system ANSI code page instead of UTF-8.
- *
- * On Windows, also merges the latest user-level and system-level PATH from
- * the registry so that CLI tools installed by scripts (e.g. `irm | iex`)
- * are immediately available without restarting the application.
- */
-function getEncodingEnv(): Record<string, string> {
-  const extra: Record<string, string> = {
-    PYTHONIOENCODING: 'utf-8',
-    PYTHONUTF8: '1',
-    LANG: 'en_US.UTF-8',
-    LC_ALL: 'en_US.UTF-8',
-  };
-
-  // .NET / PowerShell
-  if (process.platform === 'win32') {
-    extra.DOTNET_CLI_UI_LANGUAGE = 'en';
-    extra.DOTNET_SYSTEM_GLOBALIZATION_INVARIANT = 'false';
-  }
-
-  const env = { ...process.env, ...extra } as Record<string, string>;
-
-  // On Windows, merge the latest registry PATH entries so that CLI tools
-  // installed after the application started are immediately findable.
-  if (process.platform === 'win32') {
-    const existingParts = (env.PATH || '').split(';').filter(Boolean);
-    const existingLower = new Set(existingParts.map((p) => p.toLowerCase()));
-
-    // Ensure standard system directories are always on PATH. When the
-    // Electron app is launched by double-click, the inherited PATH may
-    // omit System32 — without it, built-in tools like chcp/reg would be
-    // "not found" inside subprocesses.
-    for (const sysPath of windowsSystemPaths()) {
-      if (!existingLower.has(sysPath.toLowerCase())) {
-        existingParts.unshift(sysPath);
-        existingLower.add(sysPath.toLowerCase());
-      }
-    }
-
-    // System-level PATH first (higher priority), then user-level PATH
-    for (const regPath of [readWindowsSystemPath(), readWindowsUserPath()]) {
-      if (!regPath) continue;
-      for (const part of regPath.split(';').filter(Boolean)) {
-        if (!existingLower.has(part.toLowerCase())) {
-          existingParts.push(part);
-          existingLower.add(part.toLowerCase());
-        }
-      }
-    }
-
-    env.PATH = existingParts.join(';');
-  }
-
-  return env;
 }
 
 let cachedChcpCommand: string | null | undefined;
@@ -429,22 +275,6 @@ function resolveWindowsPowerShellCommand(): string | null {
  * then pwsh 7+) over cmd.exe. Set to false to always use cmd.exe + chcp.
  */
 const PREFER_POWERSHELL_ON_WINDOWS = true;
-
-/**
- * PowerShell 7's own text layer defaults to UTF-8, but that does not
- * guarantee [Console]::OutputEncoding is UTF-8 when pwsh is launched
- * non-interactively with redirected stdio (our case, via Node's spawn/
- * execFile) — this is what pwsh uses to decode bytes coming back from any
- * native console program *it* launches internally. On some locales (seen
- * with Korean, code page 949) this still falls back to the system OEM code
- * page, corrupting non-ASCII output even though our own subprocess is
- * already forced to UTF-8. $OutputEncoding covers the reverse direction
- * (text PowerShell sends into a native command's stdin via the pipeline).
- * try/catch guards the rare case of no real console handle being available.
- */
-const PWSH_UTF8_PRELUDE =
-  "try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}; " +
-  "try { $OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}; ";
 
 /**
  * Shell kind the model may request via the `shell` tool parameter.
@@ -605,161 +435,6 @@ function resolveShellInvocation(shell: ShellKind, command: string): ShellInvocat
     return buildPosixShellInvocation(invocation.cmd, `${RC_SOURCE_SNIPPET}${command}`);
   }
   return { cmd: command, args: [], useShell: true };
-}
-
-// ---------- Windows code-page detection & decoding utilities ----------
-
-// Windows code page -> iconv-lite encoding name mapping
-const CODEPAGE_MAP: Record<string, string> = {
-  '936': 'cp936',   // Simplified Chinese GBK
-  '950': 'cp950',   // Traditional Chinese Big5
-  '932': 'cp932',   // Japanese Shift-JIS
-  '949': 'cp949',   // Korean
-  '65001': 'utf-8', // UTF-8
-  '437': 'cp437',   // English default
-  '850': 'cp850',
-  '1252': 'windows-1252',
-};
-
-interface WindowsCodePages {
-  acp: string; // "ANSI" code page — locale for non-Unicode GUI programs
-  oemcp: string; // "OEM" code page — governs console-subsystem byte I/O
-  // (cmd.exe built-ins, legacy console tools) even when output is piped.
-  // This is the one relevant to decoding a spawned subprocess's
-  // stdout/stderr bytes; ACP and OEMCP happen to coincide on
-  // Simplified Chinese Windows (both 936) but can differ on other
-  // locales (e.g. Western European: ACP 1252 vs OEMCP 850).
-}
-
-let cachedCodePages: WindowsCodePages | null = null;
-
-/**
- * Detect the current Windows ACP and OEMCP together in a single reg query.
- * Result is cached for the process lifetime to avoid spawning a child
- * process on every chunk decode.
- */
-function detectWindowsCodePages(): WindowsCodePages {
-  if (cachedCodePages) return cachedCodePages;
-  if (process.platform !== 'win32') {
-    cachedCodePages = { acp: 'utf-8', oemcp: 'utf-8' };
-    return cachedCodePages;
-  }
-  // Fallback assumes Simplified Chinese Windows (most common GBK scenario).
-  const fallback: WindowsCodePages = { acp: 'cp936', oemcp: 'cp936' };
-  try {
-    // Absolute path to reg.exe so detection never depends on the
-    // subprocess PATH (which may omit System32 when the Electron app
-    // is launched by double-click).
-    const reg = quoteShellArg(
-      join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'reg.exe'),
-    );
-    const out = execSync(
-      `${reg} query "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Nls\\CodePage"`,
-      { encoding: 'utf8' },
-    );
-    const acpMatch = out.match(/\bACP\s+REG_SZ\s+(\d+)/);
-    const oemMatch = out.match(/\bOEMCP\s+REG_SZ\s+(\d+)/);
-    cachedCodePages = {
-      acp: (acpMatch && CODEPAGE_MAP[acpMatch[1]]) || fallback.acp,
-      oemcp: (oemMatch && CODEPAGE_MAP[oemMatch[1]]) || fallback.oemcp,
-    };
-  } catch {
-    cachedCodePages = fallback;
-  }
-  return cachedCodePages;
-}
-
-/** Non-Unicode program locale ("ANSI" code page). Kept for compatibility. */
-function detectWindowsAnsiEncoding(): string {
-  return detectWindowsCodePages().acp;
-}
-
-/**
- * Console-subsystem byte encoding ("OEM" code page). Use this to decode a
- * spawned subprocess's stdout/stderr — it's what governs the bytes cmd.exe
- * built-ins and legacy console tools emit when their output is redirected
- * through a pipe, which is the case for every command this file spawns.
- */
-function detectWindowsConsoleEncoding(): string {
-  return detectWindowsCodePages().oemcp;
-}
-
-/**
- * Decode a complete subprocess output buffer.
- *
- * Subprocesses are launched with UTF-8 forced (chcp 65001 on Windows plus
- * PYTHONUTF8 / LANG / LC_ALL env vars), and modern CLIs such as officecli
- * (Node.js based) always write UTF-8 bytes to the pipe. We therefore decode
- * as UTF-8 first; if the bytes are not valid UTF-8 (legacy native tools that
- * ignore the code page and still emit ANSI/GBK), fall back to the system
- * ANSI code page.
- */
-function decodeBufferOutput(buffer: Buffer): string {
-  if (process.platform !== 'win32') {
-    return buffer.toString('utf8');
-  }
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(buffer);
-  } catch {
-    // Invalid UTF-8 — legacy GBK/ANSI output.
-    return iconv.decode(buffer, detectWindowsConsoleEncoding());
-  }
-}
-
-/**
- * Create a streaming decoder for chunked subprocess output (SSE stream).
- *
- * Keeps a persistent TextDecoder so a multi-byte UTF-8 character split
- * across two chunks is correctly reassembled. If a chunk contains bytes
- * that are not valid UTF-8 (legacy GBK tools), the UTF-8 decoder is
- * abandoned and all subsequent chunks are decoded with the system ANSI
- * code page. On Windows, stdout and stderr must each have their own
- * decoder because the two are independent byte streams.
- */
-function createStreamOutputDecoder() {
-  const ansiEncoding =
-    process.platform === 'win32' ? detectWindowsConsoleEncoding() : 'utf-8';
-  let utf8Decoder: TextDecoder | null = new TextDecoder('utf-8', {
-    fatal: true,
-  });
-  // Start in UTF-8 streaming mode on every platform (subprocesses are
-  // forced to UTF-8). Only switch to the ANSI code page after a chunk
-  // fails strict UTF-8 validation, which indicates a legacy tool that
-  // ignores the code page and still emits ANSI/GBK bytes.
-  let useAnsi = false;
-
-  function decode(chunk: Buffer): string {
-    if (useAnsi || !utf8Decoder) {
-      return iconv.decode(chunk, ansiEncoding);
-    }
-    try {
-      return utf8Decoder.decode(chunk, { stream: true });
-    } catch {
-      // Invalid UTF-8 — switch to the system ANSI code page for the rest
-      // of the stream. Bytes still buffered in the abandoned UTF-8 decoder
-      // are dropped; this only happens at a UTF-8/ANSI mixing boundary,
-      // which is acceptable.
-      useAnsi = true;
-      utf8Decoder = null;
-      return iconv.decode(chunk, ansiEncoding);
-    }
-  }
-
-  function flush(): string {
-    if (utf8Decoder && !useAnsi) {
-      try {
-        const tail = utf8Decoder.decode();
-        utf8Decoder = null;
-        return tail;
-      } catch {
-        // Trailing incomplete UTF-8 sequence — nothing to flush.
-      }
-    }
-    utf8Decoder = null;
-    return '';
-  }
-
-  return { decode, flush };
 }
 
 // ---------------------------------------------------------------------
