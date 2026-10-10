@@ -19,4 +19,5 @@ server/public/outlook-chat/*
 server/public/wps-doc/*
 server/public/wps-sheet/*
 server/public/wps-slide/*
+server/public/sally-chat/*
 server/public/admin/*
