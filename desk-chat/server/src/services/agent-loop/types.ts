@@ -148,7 +148,7 @@ export interface ApprovalRequestPayload {
 /** The user's (or a timeout's) decision on one approval request. */
 export interface ApprovalDecisionPayload {
   callId: string;
-  decision: 'allow-once' | 'allow-always' | 'reject';
+  decision: 'allow-once' | 'allow-always' | 'allow-run' | 'reject';
 }
 
 export interface LoopDonePayload {
@@ -243,9 +243,9 @@ export interface AgentRespondBody {
   isError?: boolean;
   /**
    * 'approval' settles a parked approval request: content is the decision
-   * string ('allow-once' | 'allow-always' | 'reject'). Default 'tool-result'.
+   * string ('allow-once' | 'allow-always' | 'allow-run' | 'reject'). Default 'tool-result'.
    */
   kind?: 'tool-result' | 'approval';
 }
 
-export const DEFAULT_MAX_STEPS = 30;
+export const DEFAULT_MAX_STEPS = 50;

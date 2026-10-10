@@ -52,7 +52,7 @@ const COMPACT_KEEP_RECENT = 3;
 const COMPACT_OLD_CAP = 1000;
 /** How long an unanswered approval request waits before auto-rejecting. */
 const APPROVAL_TIMEOUT_MS = 120_000;
-const VALID_APPROVAL_DECISIONS: ApprovalDecision[] = ['allow-once', 'allow-always', 'reject'];
+const VALID_APPROVAL_DECISIONS: ApprovalDecision[] = ['allow-once', 'allow-always', 'allow-run', 'reject'];
 
 /** Truncate over-long content with an explicit omission note. */
 export function truncateToolContent(content: string, cap = TOOL_RESULT_CAP): string {
@@ -565,6 +565,8 @@ export class AgentLoop {
           console.warn('[agent-loop] failed to persist allow rule:', err?.message ?? err);
         }
       }
+      // 'allow-run' needs no persistence: the shell tool appends a hint to its
+      // result telling the model to set trust: true on subsequent commands.
       this.emit('approval.decision', { callId, decision }, turn, step);
       return decision;
     } catch (error: any) {

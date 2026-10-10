@@ -12,6 +12,7 @@ import { FastifyInstance } from 'fastify';
 import { cancelRun, startRun, subscribe } from '../services/agent-loop/manager';
 import { settleFrontendRequest } from '../services/agent-loop/pending';
 import { listRuns, readTrace } from '../services/agent-loop/trace';
+import { DEFAULT_MAX_STEPS } from '../services/agent-loop/types';
 import type { AgentEvent, AgentRespondBody, AgentRunBody } from '../services/agent-loop/types';
 import { resolveProjectRoot } from '../utils/project-root';
 
@@ -47,7 +48,7 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
     });
 
     const handle = startRun(body);
-    console.log(`[agent-loop] run ${handle.runId} started: session=${body.sessionId} provider=${body.provider ?? '(default)'} model=${body.model ?? '(default)'} steps<=${body.maxSteps ?? 25}`);
+    console.log(`[agent-loop] run ${handle.runId} started: session=${body.sessionId} provider=${body.provider ?? '(default)'} model=${body.model ?? '(default)'} steps<=${body.maxSteps ?? DEFAULT_MAX_STEPS}`);
     console.log(`[agent-loop] incoming pool: tools(${body.tools?.length ?? 0})=[${(body.tools ?? []).join(',')}] frontendTools(${body.frontendTools?.length ?? 0})=[${(body.frontendTools ?? []).map((t) => t.name).join(',')}]`);
     // Announce the run id so the client can correlate /respond calls.
     reply.raw.write(`event: run\ndata: ${JSON.stringify({ runId: handle.runId })}\n\n`);

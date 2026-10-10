@@ -11,11 +11,13 @@ import fs from 'fs/promises';
 import path from 'path';
 import { SALLY_ROOT } from './tools/fs';
 
-/** User decision on one approval request. */
-export type ApprovalDecision = 'allow-once' | 'allow-always' | 'reject';
+/** User decision on one approval request. 'allow-run' approves the command
+ * for the remainder of the current task (hint-driven, not persisted). */
+export type ApprovalDecision = 'allow-once' | 'allow-always' | 'allow-run' | 'reject';
 
-/** Risk bucket shown on the approval card. */
-export type ApprovalRisk = 'write' | 'network' | 'destructive' | 'system';
+/** Risk bucket shown on the approval card. 'unknown' marks commands that are
+ * not in any list — unclassified, could be read-only or mutating. */
+export type ApprovalRisk = 'write' | 'network' | 'destructive' | 'system' | 'unknown';
 
 /** What the loop shows the user for one gated command. */
 export interface ApprovalToolRequest {
@@ -39,14 +41,26 @@ export function isApprovalDisabled(): boolean {
   return process.env.SHELL_APPROVAL === 'off';
 }
 
-/** Prefix rule remembered by "always allow" (first two significant tokens). */
+/**
+ * Prefix rule remembered by "always allow" / reported in allow-run hints:
+ * the first two significant tokens (basenames) of the first segment that
+ * actually executes something. Segments are split on compound operators like
+ * analyzeCommand does; navigation/no-op builtins (cd, export, source, .) are
+ * skipped so `cd /tmp && officecli create x` scopes to "officecli create",
+ * not "cd tmp". Env assignments (FOO=bar) are filtered. When nothing executes
+ * (e.g. a bare `cd`), falls back to the first 60 chars of the command.
+ */
 export function commandPrefix(command: string): string {
-  const tokens = String(command ?? '')
-    .trim()
-    .split(/\s+/)
-    .filter((t) => /^[A-Za-z0-9_./@+-]+$/.test(t) && !/^[A-Za-z_][A-Za-z0-9_]*=/.test(t))
-    .map((t) => path.basename(t));
-  return tokens.slice(0, 2).join(' ') || command.slice(0, 60);
+  for (const segment of splitSegments(command)) {
+    const tokens = segment
+      .split(/\s+/)
+      .filter((t) => /^[A-Za-z0-9_./@+-]+$/.test(t) && !/^[A-Za-z_][A-Za-z0-9_]*=/.test(t));
+    if (tokens.length === 0) continue;
+    const first = path.basename(tokens[0]).toLowerCase();
+    if (first === 'cd' || first === 'export' || first === 'source' || first === '.') continue;
+    return tokens.slice(0, 2).map((t) => path.basename(t)).join(' ');
+  }
+  return String(command ?? '').trim().slice(0, 60);
 }
 
 // ── Command classification ─────────────────────────────────────────────────
@@ -134,11 +148,12 @@ export function analyzeCommand(command: string): CommandAnalysis {
   if (/\$\(|`/.test(cmd)) {
     return { needsApproval: true, reason: 'contains command substitution that cannot be analyzed', risk: 'write' };
   }
-  if (/(^|\s)(>>?|2>|&>)\s*\S/.test(cmd)) {
-    return { needsApproval: true, reason: 'writes or overwrites files via redirection', risk: 'write' };
-  }
   let reason = '';
   let risk: ApprovalRisk = 'write';
+  // True once a segment was classified into a concrete risk bucket (or skipped
+  // as provably read-only); used to avoid labeling purely-unknown commands as
+  // 'write' when nothing actually writes.
+  let sawConcreteRisk = false;
   for (const segment of splitSegments(cmd)) {
     const { token, rest } = firstToken(segment);
     if (!token) continue;
@@ -154,17 +169,36 @@ export function analyzeCommand(command: string): CommandAnalysis {
     if (DESTRUCTIVE_COMMANDS.has(key)) {
       reason = reason || `deletes or terminates processes (${token})`;
       risk = 'destructive';
+      sawConcreteRisk = true;
     } else if (NETWORK_COMMANDS.has(key)) {
       reason = reason || `accesses the network or installs software (${token})`;
-      if (risk === 'write') risk = 'network';
+      const cur = risk as ApprovalRisk;
+      if (cur === 'write' || cur === 'unknown') risk = 'network';
+      sawConcreteRisk = true;
     } else if (SYSTEM_COMMANDS.has(key)) {
       reason = reason || `modifies files or system state (${token})`;
-      if (risk === 'write') risk = 'system';
+      const cur = risk as ApprovalRisk;
+      if (cur === 'write' || cur === 'unknown') risk = 'system';
+      sawConcreteRisk = true;
     } else {
       reason = reason || `runs a non-read-only program (${token})`;
     }
   }
+  // Redirection fallback (checked AFTER the segment loop so a destructive or
+  // network command keeps its stronger risk classification): `2>&1` merges
+  // stderr into stdout and `/dev/null` is a sink — neither writes a file, so
+  // strip them before probing for file-writing redirections (`> f`, `>> f`).
+  if (!reason) {
+    const redirectProbe = cmd.replace(/2>&1/g, ' ').replace(/(>>?|2>|&>)\s*\/dev\/null\b/g, ' ');
+    if (/(^|\s)(>>?|2>|&>)\s*\S/.test(redirectProbe)) {
+      reason = 'writes or overwrites files via redirection';
+      sawConcreteRisk = true;
+    }
+  }
   if (!reason) return { needsApproval: false, reason: '', risk: 'write' };
+  // Purely-unknown commands (no write/network/system evidence): label them
+  // 'unknown' instead of the misleading default 'write'.
+  if (!sawConcreteRisk) risk = 'unknown';
   return { needsApproval: true, reason, risk };
 }
 

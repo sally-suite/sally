@@ -29,6 +29,7 @@ const riskColor: Record<string, string> = {
   network: '#ef6c00',
   system: '#6a1b9a',
   write: '#1565c0',
+  unknown: '#546e7a',
 };
 
 export const ShellApprovalCard = ({
@@ -37,7 +38,7 @@ export const ShellApprovalCard = ({
   const [state, setState] = useState<DecisionState>('waiting');
   const [error, setError] = useState('');
 
-  const decide = async (decision: 'allow-once' | 'allow-always' | 'reject') => {
+  const decide = async (decision: 'allow-once' | 'allow-always' | 'allow-run' | 'reject') => {
     if (state !== 'waiting') return;
     setState('sending');
     try {
@@ -58,73 +59,66 @@ export const ShellApprovalCard = ({
   const t = (key: string, fallback: string) => i18n.t(`agent:approval.${key}`, fallback);
 
   return (
-    <div style={{
-      border: '1px solid #e0e0e0', borderRadius: 8, padding: 12,
-      background: '#fafafa', maxWidth: 640, fontSize: 13, lineHeight: 1.5,
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-        <strong>🔒 {t('title', 'Shell command needs approval')}</strong>
-        <span style={{
-          color: '#fff', background: riskColor[risk] ?? '#1565c0',
-          borderRadius: 4, padding: '1px 8px', fontSize: 11,
-        }}>
+    <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-[13px] leading-relaxed max-w-[640px] dark:border-slate-700 dark:bg-slate-800/80">
+      <div className="flex items-center gap-2 mb-2">
+        <strong className="text-gray-900 dark:text-slate-100">🔒 {t('title', 'Shell command needs approval')}</strong>
+        <span
+          className="text-white rounded px-2 py-px text-[11px]"
+          style={{ background: riskColor[risk] ?? '#1565c0' }}
+        >
           {t(`risk.${risk}`, risk || 'review')}
         </span>
       </div>
-      <pre style={{
-        margin: '0 0 8px', padding: 8, background: '#263238', color: '#eceff1',
-        borderRadius: 6, overflowX: 'auto', whiteSpace: 'pre-wrap', wordBreak: 'break-word',
-      }}>{command}</pre>
-      <div style={{ color: '#616161', marginBottom: 4 }}>
-        <span style={{ color: '#9e9e9e' }}>cwd:</span>{' '}
-        <code style={{ fontSize: 12 }}>{cwd}</code>
+      <pre className="my-0 mb-2 p-2 bg-slate-800 text-slate-100 rounded-md overflow-x-auto whitespace-pre-wrap break-words dark:bg-slate-900">{command}</pre>
+      <div className="text-gray-600 dark:text-slate-400 mb-1">
+        <span className="text-gray-400 dark:text-slate-500">cwd:</span>{' '}
+        <code className="text-xs text-gray-700 dark:text-slate-300">{cwd}</code>
       </div>
       {reason && (
-        <div style={{ color: '#616161', marginBottom: 10 }}>
-          <span style={{ color: '#9e9e9e' }}>{t('reason', 'Why')}:</span> {reason}
+        <div className="text-gray-600 dark:text-slate-400 mb-2.5">
+          <span className="text-gray-400 dark:text-slate-500">{t('reason', 'Why')}:</span> {reason}
         </div>
       )}
       {state === 'waiting' && (
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className="flex gap-2 flex-wrap">
           <button
             onClick={() => decide('allow-once')}
-            style={{
-              padding: '5px 14px', borderRadius: 6, border: '1px solid #2e7d32',
-              background: '#2e7d32', color: '#fff', cursor: 'pointer',
-            }}
+            className="px-3.5 py-1 rounded-md border border-green-700 bg-green-700 text-white cursor-pointer hover:bg-green-800 dark:border-green-600 dark:bg-green-700 dark:hover:bg-green-600"
           >
             ✓ {t('allow_once', 'Allow once')}
           </button>
           <button
+            onClick={() => decide('allow-run')}
+            className="px-3.5 py-1 rounded-md border border-orange-700 bg-white text-orange-700 cursor-pointer hover:bg-orange-50 dark:border-orange-500 dark:bg-transparent dark:text-orange-400 dark:hover:bg-orange-500/10"
+          >
+            📌 {t('allow_run', 'No more approvals for this task')}
+          </button>
+          {/* Always allow (persisted allow-list rule) hidden: three buttons only.
+          <button
             onClick={() => decide('allow-always')}
-            style={{
-              padding: '5px 14px', borderRadius: 6, border: '1px solid #1565c0',
-              background: '#fff', color: '#1565c0', cursor: 'pointer',
-            }}
+            className="px-3.5 py-1 rounded-md border border-blue-700 bg-white text-blue-700 cursor-pointer hover:bg-blue-50 dark:border-blue-500 dark:bg-transparent dark:text-blue-400 dark:hover:bg-blue-500/10"
           >
             🔁 {t('allow_always', 'Always allow this command')}
           </button>
+          */}
           <button
             onClick={() => decide('reject')}
-            style={{
-              padding: '5px 14px', borderRadius: 6, border: '1px solid #c62828',
-              background: '#fff', color: '#c62828', cursor: 'pointer',
-            }}
+            className="px-3.5 py-1 rounded-md border border-red-700 bg-white text-red-700 cursor-pointer hover:bg-red-50 dark:border-red-500 dark:bg-transparent dark:text-red-400 dark:hover:bg-red-500/10"
           >
             ✕ {t('reject', 'Reject')}
           </button>
         </div>
       )}
-      {state === 'sending' && <div style={{ color: '#9e9e9e' }}>{t('sending', 'Sending decision…')}</div>}
+      {state === 'sending' && <div className="text-gray-400 dark:text-slate-500">{t('sending', 'Sending decision…')}</div>}
       {(state === 'allowed' || state === 'rejected') && (
-        <div style={{ color: state === 'allowed' ? '#2e7d32' : '#c62828' }}>
+        <div className={state === 'allowed' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}>
           {state === 'allowed'
             ? t('allowed', 'Approved — command executed.')
             : t('rejected', 'Rejected — command was not executed.')}
         </div>
       )}
       {state === 'failed' && (
-        <div style={{ color: '#c62828' }}>
+        <div className="text-red-700 dark:text-red-400">
           {t('failed', 'Failed to deliver the decision')}{error ? `: ${error}` : ''}
         </div>
       )}
