@@ -2,9 +2,10 @@ import React, { useEffect, useState } from 'react';
 import useChatState from 'chat-list/hook/useChatState';
 import { useTranslation } from 'react-i18next';
 import { snakeToWords } from 'chat-list/utils';
-import { HelpCircle, Store } from 'lucide-react';
+import { HelpCircle, Settings, Store } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Tooltip from '../tooltip';
+import TipRow from '../tip-row';
 import { UserSkill } from 'chat-list/service/db';
 import { skillList } from 'chat-list/skills'
 export default function CardSkills() {
@@ -35,15 +36,15 @@ export default function CardSkills() {
         <div className='flex flex-col text-sm mt-4 mb-20'>
             <h3 className='py-1 text-base flex flex-row items-center dark:text-gray-200'>
                 {t('common.skill', 'Skills')}
-                <Tooltip className='' tip={t('common.skill_tip', 'Click to quickly use skills in chat.')}>
+                <Tooltip className='' align='start' side='bottom' tip={t('common.skill_tip', 'Click to quickly use skills in chat.')}>
                     <HelpCircle className='text-gray-500 dark:text-gray-400 ml-1' height={16} width={16} />
                 </Tooltip>
-                <Tooltip tip={t('common.skill_store_tip', 'Browse and install skills from the Skill Hub.')} align='end' side="left">
-                    <Store
+                <Tooltip align='end' side='bottom' tip={t('common.skill_manage_tip', 'Manage your skills.')}>
+                    <Settings
                         className='text-gray-500 dark:text-gray-400 ml-auto cursor-pointer hover:text-gray-700 dark:hover:text-gray-200'
                         height={16}
                         width={16}
-                        onClick={() => navigate('/skill-store')}
+                        onClick={() => navigate('/skill-manage')}
                     />
                 </Tooltip>
             </h3>
@@ -59,6 +60,7 @@ export default function CardSkills() {
                         </div>
                     ))}
                 </div>
+                <TipRow text={t('common.skill_save_tip', 'Tip: You can save a conversation as a skill — just say "Save this as a skill" in the chat.')} storageKey='skill_save_tip_dismissed' />
             </div>
         </div>
     );

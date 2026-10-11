@@ -159,7 +159,7 @@
   "common.project_name_placeholder": "Dự án Tuyệt vời của Tôi",
   "common.projects": "Dự án",
   "common.prompt": "Lời nhắc",
-  "common.prompt_manage": "Quản lý lời nhắc",
+  "common.prompt_manage": "Quản lý prompt của bạn.",
   "common.prompt_placeholder": "Nhập lời nhắc của bạn",
   "common.prompt_tip": "Đây là các lời nhắc đã lưu của bạn. Nhấp để nhanh chóng gửi chúng đến Sally.",
   "common.random_layout": "Bố cục ngẫu nhiên",
@@ -366,5 +366,9 @@
   "common.delete_folder": "Xóa thư mục",
   "common.confirm_delete_folder": "Bạn có chắc muốn xóa thư mục này cùng toàn bộ nội dung của nó không?",
   "common.download_file_failed": "Tải tệp thất bại",
-  "common.download_file_failed_desc": "Không thể tải tệp này."
+  "common.download_file_failed_desc": "Không thể tải tệp này.",
+  "common.skill_save_tip": "Mẹo: Bạn có thể lưu cuộc trò chuyện thành kỹ năng — chỉ cần nói \"Lưu cái này thành kỹ năng\" trong trò chuyện.",
+  "common.skill_manage_tip": "Quản lý kỹ năng của bạn.",
+  "common.skill_store_tip": "Duyệt và cài đặt kỹ năng từ Trung tâm kỹ năng.",
+  "common.prompt_save_tip": "Mẹo: Nhấp vào biểu tượng + bên dưới tin nhắn để lưu nó thành prompt."
 }

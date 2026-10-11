@@ -159,7 +159,7 @@
   "common.project_name_placeholder": "Мой отличный проект",
   "common.projects": "Проекты",
   "common.prompt": "Запрос",
-  "common.prompt_manage": "Управление подсказками",
+  "common.prompt_manage": "Управляйте своими промптами.",
   "common.prompt_placeholder": "Введите вашу подсказку",
   "common.prompt_tip": "Вот ваши сохраненные подсказки. Нажмите, чтобы быстро отправить их Салли.",
   "common.random_layout": "Случайная раскладка",
@@ -366,5 +366,9 @@
   "common.delete_folder": "Удалить папку",
   "common.confirm_delete_folder": "Вы уверены, что хотите удалить эту папку и всё её содержимое?",
   "common.download_file_failed": "Не удалось скачать файл",
-  "common.download_file_failed_desc": "Не удалось скачать этот файл."
+  "common.download_file_failed_desc": "Не удалось скачать этот файл.",
+  "common.skill_save_tip": "Совет: вы можете сохранить беседу как навык — просто скажите в чате «Сохрани это как навык».",
+  "common.skill_manage_tip": "Управляйте своими навыками.",
+  "common.skill_store_tip": "Просматривайте и устанавливайте навыки из центра навыков.",
+  "common.prompt_save_tip": "Совет: нажмите на значок + под сообщением, чтобы сохранить его как промпт."
 }

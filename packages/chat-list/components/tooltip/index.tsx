@@ -24,7 +24,7 @@ export const TooltipComponent = (props: ITooltipProps) => {
             <TooltipContent align={align} side={side} >
                 {
                     typeof tip === 'string' && (
-                        <div className='max-w-[260px] flex-wrap font-normal' dangerouslySetInnerHTML={{
+                        <div className='max-w-[200px] flex-wrap font-normal' dangerouslySetInnerHTML={{
                             __html: tip
                         }} >
                         </div>

@@ -9,6 +9,7 @@ const BundleAnalyzerPlugin = require("webpack-bundle-analyzer").BundleAnalyzerPl
 
 const webpack = require("webpack");
 const path = require("path");
+const fs = require("fs");
 
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
@@ -40,7 +41,7 @@ const SupportConfig = {
 
 const SubPages = {
   "sheet-chat": [],
-  "doc-chat": ["ai-format"],
+  "doc-chat": ["alert"],
   "slide-chat": [],
 };
 
@@ -182,7 +183,7 @@ module.exports = async (env, options) => {
           test: /\.(png|jpg|jpeg|gif|ico)$/,
           type: "asset/resource",
           generator: {
-            filename: "../assets/[name][ext][query]",
+            filename: "resources/icons/[name][ext][query]", // 相对 dist/${name}，随插件一起打包
           },
         },
         {
@@ -229,18 +230,25 @@ module.exports = async (env, options) => {
           },
         ],
       }),
-      ...[
-        { pageName: name, subPage: null },
-        ...subPages.map((subPage) => ({ pageName: subPage, subPage })),
-      ].map(({ pageName, subPage }) => {
-        return new HtmlWebpackPlugin({
-          filename: subPage ? `${name}/${subPage}.html` : `${name}/index.html`,
-          template: `src/${name}/index.html`,
-          chunks: [pageName],
-          hash: true,
-          inject: "body",
-        });
-      }),
+      ...[{ pageName: name, subPage: null }, ...subPages.map((subPage) => ({ pageName: subPage, subPage }))].map(
+        ({ pageName, subPage }) => {
+          return new HtmlWebpackPlugin({
+            filename: subPage ? `${name}/${subPage}.html` : `${name}/index.html`,
+            template: subPage ? `src/${name}/${subPage}.html` : `src/${name}/index.html`,
+            templateContent: () =>
+              fs
+                .readFileSync(
+                  path.resolve(__dirname, subPage ? `src/${name}/${subPage}.html` : `src/${name}/index.html`),
+                  "utf8"
+                )
+                .replace(/\{SERVER_URL\}/g, "https://www.sally.bot"),
+
+            chunks: [pageName],
+            hash: true,
+            inject: "body",
+          });
+        }
+      ),
       new BundleAnalyzerPlugin(),
     ],
     devServer: {

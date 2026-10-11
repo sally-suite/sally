@@ -159,7 +159,7 @@
   "common.project_name_placeholder": "مشروعي الرائع",
   "common.projects": "المشاريع",
   "common.prompt": "موجه",
-  "common.prompt_manage": "إدارة الموجهات",
+  "common.prompt_manage": "إدارة الموجهات الخاصة بك.",
   "common.prompt_placeholder": "أدخل الموجه الخاص بك",
   "common.prompt_tip": "هذه هي مطالباتك المحفوظة. انقر لإرسالها بسرعة إلى سالي.",
   "common.random_layout": "تصميم عشوائي",
@@ -366,5 +366,9 @@
   "common.delete_folder": "حذف المجلد",
   "common.confirm_delete_folder": "هل أنت متأكد أنك تريد حذف هذا المجلد وجميع محتوياته؟",
   "common.download_file_failed": "فشل تنزيل الملف",
-  "common.download_file_failed_desc": "تعذر تنزيل هذا الملف."
+  "common.download_file_failed_desc": "تعذر تنزيل هذا الملف.",
+  "common.skill_save_tip": "نصيحة: يمكنك حفظ المحادثة كمهارة — فقط قل في الدردشة «احفظ هذا كمهارة».",
+  "common.skill_manage_tip": "إدارة مهاراتك.",
+  "common.skill_store_tip": "تصفح وتثبيت المهارات من متجر المهارات.",
+  "common.prompt_save_tip": "نصيحة: انقر على أيقونة + أسفل الرسالة لحفظها كموجه."
 }

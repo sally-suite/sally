@@ -2,10 +2,8 @@
 import { ChatState, ITool } from "chat-list/types/plugin";
 import instruction from './instruction.md';
 import { buildChatMessage, extractCodeFromMd } from "chat-list/utils";
-import { createXlsxFile, prepareFolder, writeFile, runFunction, readFilesToData, convertFileToMark, updateFileToSheet, prepareFont, readFileToBase64, initEnv } from '../util';
-import CardDownloadFile from 'chat-list/components/card-download-from-python';
+import { createXlsxFile, prepareFolder, writeFile, runFunction, readFilesToData, convertFileToMark, prepareFont, readFileToBase64, initEnv } from '../util';
 import React from "react";
-import sheetApi from '@api/sheet';
 import slideApi from '@api/slide';
 import { getProjectFileService } from 'chat-list/service/file';
 

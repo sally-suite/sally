@@ -160,7 +160,7 @@
   "common.project_name_placeholder": "私の素晴らしいプロジェクト",
   "common.projects": "プロジェクト",
   "common.prompt": "プロンプト",
-  "common.prompt_manage": "プロンプト管理",
+  "common.prompt_manage": "プロンプトを管理します。",
   "common.prompt_placeholder": "プロンプトを入力してください",
   "common.prompt_tip": "保存されたプロンプトです。クリックするとSallyに素早く送信できます。",
   "common.random_layout": "ランダムレイアウト",
@@ -368,5 +368,9 @@
   "common.delete_folder": "フォルダーを削除",
   "common.confirm_delete_folder": "このフォルダーとその内容をすべて削除しますか？",
   "common.download_file_failed": "ファイルのダウンロードに失敗しました",
-  "common.download_file_failed_desc": "このファイルをダウンロードできません。"
+  "common.download_file_failed_desc": "このファイルをダウンロードできません。",
+  "common.skill_save_tip": "ヒント：会話をスキルとして保存できます。チャットで「これをスキルとして保存」と言うだけです。",
+  "common.skill_manage_tip": "スキルを管理します。",
+  "common.skill_store_tip": "スキルハブからスキルを閲覧してインストールします。",
+  "common.prompt_save_tip": "ヒント：メッセージ下の + アイコンをクリックすると、プロンプトとして保存できます。"
 }

@@ -160,7 +160,7 @@
   "common.project_name_placeholder": "Mein tolles Projekt",
   "common.projects": "Projekte",
   "common.prompt": "Prompt",
-  "common.prompt_manage": "Prompt-Verwaltung",
+  "common.prompt_manage": "Verwalten Sie Ihre Prompts.",
   "common.prompt_placeholder": "Geben Sie Ihren Prompt ein",
   "common.prompt_tip": "Hier sind Ihre gespeicherten Eingabeaufforderungen. Klicken Sie, um sie schnell an Sally zu senden.",
   "common.random_layout": "Zufälliges Layout",
@@ -368,5 +368,9 @@
   "common.delete_folder": "Ordner löschen",
   "common.confirm_delete_folder": "Möchten Sie diesen Ordner und alle Inhalte wirklich löschen?",
   "common.download_file_failed": "Datei-Download fehlgeschlagen",
-  "common.download_file_failed_desc": "Diese Datei kann nicht heruntergeladen werden."
+  "common.download_file_failed_desc": "Diese Datei kann nicht heruntergeladen werden.",
+  "common.skill_save_tip": "Tipp: Sie können eine Unterhaltung als Fertigkeit speichern – sagen Sie einfach „Speichere das als Fertigkeit“ im Chat.",
+  "common.skill_manage_tip": "Verwalten Sie Ihre Fertigkeiten.",
+  "common.skill_store_tip": "Durchsuchen und installieren Sie Fertigkeiten aus dem Fertigkeits-Hub.",
+  "common.prompt_save_tip": "Tipp: Klicken Sie auf das + Symbol unter einer Nachricht, um sie als Prompt zu speichern."
 }

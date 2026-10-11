@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { HelpCircle, Settings } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Tooltip from '../tooltip';
+import TipRow from '../tip-row';
 
 /**
  * 欢迎页「提示词」卡片：展示已保存的提示词，点击快速填充输入框
@@ -19,10 +20,10 @@ export default function CardPrompts() {
         <div className='flex flex-col text-sm mt-4 mb-2'>
             <h3 className='py-1 text-base flex flex-row items-center dark:text-gray-200'>
                 {t('common.prompt')}
-                <Tooltip className='' tip={t('common.prompt_tip', 'Here are your saved prompts. Click to quickly send them to Sally.')}>
+                <Tooltip className='' align='start' side='bottom' tip={t('common.prompt_tip', 'Here are your saved prompts. Click to quickly send them to Sally.')}>
                     <HelpCircle className='text-gray-500 dark:text-gray-400 ml-1' height={16} width={16} />
                 </Tooltip>
-                <Tooltip tip={t('common.prompt_manage')} align='end' side="left">
+                <Tooltip tip={t('common.prompt_manage')} align='end' side="bottom">
                     <Settings
                         className='text-gray-500 dark:text-gray-400 ml-auto cursor-pointer hover:text-gray-700 dark:hover:text-gray-200'
                         height={16}
@@ -47,6 +48,7 @@ export default function CardPrompts() {
                         })
                     }
                 </div>
+                <TipRow text={t('common.prompt_save_tip', 'Tip: Click the + icon below a message to save it as a prompt.')} storageKey='prompt_save_tip_dismissed' />
             </div>
         </div>
     );

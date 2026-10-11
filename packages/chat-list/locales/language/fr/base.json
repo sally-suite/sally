@@ -159,7 +159,7 @@
   "common.project_name_placeholder": "Mon super projet",
   "common.projects": "Projets",
   "common.prompt": "Prompt",
-  "common.prompt_manage": "Gestion des invites",
+  "common.prompt_manage": "Gérez vos prompts.",
   "common.prompt_placeholder": "Entrez votre invite",
   "common.prompt_tip": "Voici vos invites enregistrées. Cliquez pour les envoyer rapidement à Sally.",
   "common.random_layout": "Mise en page aléatoire",
@@ -366,5 +366,9 @@
   "common.delete_folder": "Supprimer le dossier",
   "common.confirm_delete_folder": "Voulez-vous vraiment supprimer ce dossier et tout son contenu ?",
   "common.download_file_failed": "Échec du téléchargement du fichier",
-  "common.download_file_failed_desc": "Impossible de télécharger ce fichier."
+  "common.download_file_failed_desc": "Impossible de télécharger ce fichier.",
+  "common.skill_save_tip": "Astuce : vous pouvez enregistrer une conversation comme compétence — dites simplement « Enregistre ceci comme compétence » dans le chat.",
+  "common.skill_manage_tip": "Gérez vos compétences.",
+  "common.skill_store_tip": "Parcourez et installez des compétences depuis le centre de compétences.",
+  "common.prompt_save_tip": "Astuce : cliquez sur l'icône + sous un message pour l'enregistrer comme prompt."
 }

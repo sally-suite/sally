@@ -44,7 +44,7 @@ const ExtArray = ExtConfig[name] || [];
 
 const SubPages = {
   "sheet-chat": [],
-  "doc-chat": ["ai-format"],
+  "doc-chat": ["alert"],
   "slide-chat": [],
 };
 
@@ -59,6 +59,11 @@ subPages.forEach((subPage) => {
 
 module.exports = async (env, options) => {
   const isProd = options.mode === "production";
+  // 生产环境下移除 console.*（保留 error / warn，如需全部移除可去掉 exclude）
+  const babelPlugins = ["@babel/plugin-transform-runtime", "styled-jsx/babel"];
+  // if (isProd) {
+  //   babelPlugins.push(["babel-plugin-transform-remove-console", { exclude: ["error", "warn"] }]);
+  // }
   const config = {
     devtool: false,
     mode: options.mode || "production",
@@ -171,7 +176,7 @@ module.exports = async (env, options) => {
             loader: "babel-loader",
             options: {
               presets: ["@babel/preset-env", "@babel/preset-react"],
-              plugins: ["@babel/plugin-transform-runtime", "styled-jsx/babel"],
+              plugins: babelPlugins,
             },
           },
         },
@@ -182,7 +187,7 @@ module.exports = async (env, options) => {
             loader: "babel-loader",
             options: {
               presets: ["@babel/preset-env", "@babel/preset-typescript", "@babel/preset-react"],
-              plugins: ["@babel/plugin-transform-runtime", "styled-jsx/babel"],
+              plugins: babelPlugins,
             },
           },
         },
@@ -212,7 +217,7 @@ module.exports = async (env, options) => {
           test: /\.(png|jpg|jpeg|gif|ico)$/,
           type: "asset/resource",
           generator: {
-            filename: "../assets/[name][ext][query]",
+            filename: "resources/icons/[name][ext][query]", // 相对 dist/${name}，随插件一起打包
           },
         },
         {
@@ -249,6 +254,10 @@ module.exports = async (env, options) => {
             to: `resources`,
           },
           {
+            from: "translations",
+            to: `translations`,
+          },
+          {
             from: "config.json",
             to: `[name][ext]`,
             transform(content) {
@@ -259,21 +268,24 @@ module.exports = async (env, options) => {
           },
         ],
       }),
-      ...[
-        { pageName: name, subPage: null },
-        ...subPages.map((subPage) => ({ pageName: subPage, subPage })),
-      ].map(({ pageName, subPage }) => {
-        const pageTemplate = path.resolve(__dirname, `src/${name}/index.html`);
+      ...[{ pageName: name, subPage: null }, ...subPages.map((subPage) => ({ pageName: subPage, subPage }))].map(
+        ({ pageName, subPage }) => {
+          // const pageTemplate = path.resolve(__dirname, `src/${name}/index.html`);
 
-        return new HtmlWebpackPlugin({
-          filename: subPage ? `${subPage}.html` : "index.html",
-          template: pageTemplate,
-          chunks: [pageName],
-          publicPath: isProd ? "" : urlDev,
-          hash: true,
-          inject: "body",
-        });
-      }),
+          return new HtmlWebpackPlugin({
+            filename: subPage ? `${subPage}.html` : "index.html",
+            // template: pageTemplate,
+            template: subPage ? `src/${name}/${subPage}.html` :`src/${name}/index.html`,
+            // 模板中的 {SERVER_URL} 占位符在 CDN 构建时替换为空字符串
+            templateContent: () =>
+              fs.readFileSync(path.resolve(__dirname, subPage ? `src/${name}/${subPage}.html` : `src/${name}/index.html`), "utf8").replace(/\{SERVER_URL\}/g, "https://www.sally.bot"),
+            chunks: [pageName],
+            publicPath: isProd ? "" : urlDev,
+            hash: true,
+            inject: "body",
+          });
+        }
+      ),
       new FileManagerPlugin({
         events: {
           onEnd: {
@@ -282,10 +294,10 @@ module.exports = async (env, options) => {
                 source: path.resolve(__dirname, `dist/${name}/`),
                 destination: path.resolve(__dirname, `../web-chat/public/${package.name}/${name}/`),
               },
-                {
-                  source: path.resolve(__dirname, `dist/assets/`),
-                  destination: path.resolve(__dirname, `../web-chat/public/${package.name}/assets/`),
-                },
+              {
+                source: path.resolve(__dirname, `dist/assets/`),
+                destination: path.resolve(__dirname, `../web-chat/public/${package.name}/assets/`),
+              },
             ],
           },
         },

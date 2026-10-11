@@ -43,7 +43,7 @@ const ExtArray = ExtConfig[name] || [];
 
 const SubPages = {
   "sheet-chat": [],
-  "doc-chat": [],
+  "doc-chat": ["alert"],
   "slide-chat": [],
 };
 
@@ -279,11 +279,12 @@ module.exports = async (env, options) => {
       }),
       ...[{ pageName: name, subPage: null }, ...subPages.map((subPage) => ({ pageName: subPage, subPage }))].map(
         ({ pageName, subPage }) => {
-          const pageTemplate = path.resolve(__dirname, `src/${name}/index.html`);
+          // const pageTemplate = path.resolve(__dirname, `src/${name}/index.html`);
 
           return new HtmlWebpackPlugin({
             filename: subPage ? `${subPage}.html` : "index.html",
-            template: pageTemplate,
+            // template: pageTemplate,
+            template: subPage ? `src/${name}/${subPage}.html` :`src/${name}/index.html`,
             chunks: [pageName],
             publicPath: isProd ? "" : urlDev,
             hash: true,

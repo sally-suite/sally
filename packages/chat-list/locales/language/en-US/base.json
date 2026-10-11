@@ -163,7 +163,7 @@
   "common.earn_free_trial": "Earn Free Trial",
   "common.add_prompt": "Add Prompt",
   "common.no_prompt": "No prompts found",
-  "common.prompt_manage": "Prompt Management",
+  "common.prompt_manage": "Manage your prompts.",
   "common.inside_tool_tip": "Select the text in the document and use the following tools.",
   "common.prompt_tip": "Here are your saved prompts. Click to quickly send them to me.",
   "common.add": "Add",
@@ -429,5 +429,9 @@
   "common.delete_folder": "Delete Folder",
   "common.confirm_delete_folder": "Are you sure you want to delete this folder and all its contents?",
   "common.download_file_failed": "Download File Failed",
-  "common.download_file_failed_desc": "Unable to download this file."
+  "common.download_file_failed_desc": "Unable to download this file.",
+  "common.skill_save_tip": "Tip: You can save a conversation as a skill — just say \"Save this as a skill\" in the chat.",
+  "common.skill_manage_tip": "Manage your skills.",
+  "common.skill_store_tip": "Browse and install skills from the Skill Hub.",
+  "common.prompt_save_tip": "Tip: Click the + icon below a message to save it as a prompt."
 }

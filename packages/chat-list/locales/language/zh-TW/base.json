@@ -159,7 +159,7 @@
   "common.project_name_placeholder": "我的專案",
   "common.projects": "專案",
   "common.prompt": "提示词",
-  "common.prompt_manage": "提示词管理",
+  "common.prompt_manage": "管理你的提示詞。",
   "common.prompt_placeholder": "輸入你的提示词",
   "common.prompt_tip": "這裡是您保存的提示。點擊即可快速發送給 Sally。",
   "common.random_layout": "隨機佈局",
@@ -382,5 +382,9 @@
   "common.delete_folder": "刪除資料夾",
   "common.confirm_delete_folder": "確定要刪除此資料夾及其全部內容嗎？",
   "common.download_file_failed": "下載檔案失敗",
-  "common.download_file_failed_desc": "無法下載此檔案。"
+  "common.download_file_failed_desc": "無法下載此檔案。",
+  "common.skill_save_tip": "提示：你可以把會話儲存為技能，在對話中說「把這個儲存為技能」即可。",
+  "common.skill_manage_tip": "管理你的技能。",
+  "common.skill_store_tip": "瀏覽並安裝技能中心的技能。",
+  "common.prompt_save_tip": "提示：點擊訊息下方的 + 圖示按鈕，即可儲存提示詞。"
 }

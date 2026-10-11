@@ -7,16 +7,18 @@ import Loading from 'chat-list/components/loading';
 import SkillFormModal from './SkillFormModal';
 import { getSkills, removeSkill, UserSkill } from 'chat-list/service/user-skill';
 import api from '@api/index';
+import useChatState from 'chat-list/hook/useChatState';
 
 const SkillManagement = () => {
     const [skills, setSkills] = useState<UserSkill[]>([]);
+    const { docType } = useChatState();
     const [loading, setLoading] = useState(false);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [editingSkill, setEditingSkill] = useState<UserSkill | null>(null);
 
     const loadData = async () => {
         setLoading(true);
-        const result = await getSkills();
+        const result = await getSkills(docType);
         setSkills((result || []).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')));
         setLoading(false);
     };
@@ -77,17 +79,17 @@ const SkillManagement = () => {
                             <div className="space-y-2 flex-1 pr-12">
                                 <h3 className="font-medium">{skill.name}</h3>
                                 {skill.description && <p className="text-sm text-gray-500">{skill.description}</p>}
-                                <p className="text-sm text-gray-500 whitespace-pre-wrap break-words">{skill.instruction}</p>
+                                <p className="text-sm text-gray-500 whitespace-pre-wrap break-words max-h-20 overflow-hidden">{skill.instruction}</p>
                             </div>
                             <div className='flex flex-row items-center space-x-1 absolute top-1 right-1'>
-                                {item.listingStatus !== 'approved' && item.listingStatus !== 'pending' && (
+                                {/* {item.listingStatus !== 'approved' && item.listingStatus !== 'pending' && (
                                     <IconButton
                                         icon={Rocket}
                                         onClick={() => handlePublish(item)}
                                         className="h-6 w-6"
                                         title="Submit to Skill Hub"
                                     />
-                                )}
+                                )} */}
                                 <IconButton
                                     icon={Edit}
                                     onClick={() => handleEdit(skill)}

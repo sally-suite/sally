@@ -160,7 +160,7 @@
   "common.project_name_placeholder": "Mi Gran Proyecto",
   "common.projects": "Proyectos",
   "common.prompt": "Prompt",
-  "common.prompt_manage": "Gestión de prompts",
+  "common.prompt_manage": "Administra tus prompts.",
   "common.prompt_placeholder": "Introduce tu prompt",
   "common.prompt_tip": "Aquí están sus indicaciones guardadas. Haga clic para enviarlas rápidamente a Sally.",
   "common.random_layout": "Diseño aleatorio",
@@ -368,5 +368,9 @@
   "common.delete_folder": "Eliminar carpeta",
   "common.confirm_delete_folder": "¿Seguro que quieres eliminar esta carpeta y todo su contenido?",
   "common.download_file_failed": "Error al descargar el archivo",
-  "common.download_file_failed_desc": "No se puede descargar este archivo."
+  "common.download_file_failed_desc": "No se puede descargar este archivo.",
+  "common.skill_save_tip": "Consejo: puedes guardar una conversación como habilidad; solo di «Guarda esto como habilidad» en el chat.",
+  "common.skill_manage_tip": "Administra tus habilidades.",
+  "common.skill_store_tip": "Explora e instala habilidades desde el centro de habilidades.",
+  "common.prompt_save_tip": "Consejo: haz clic en el icono + debajo de un mensaje para guardarlo como prompt."
 }
