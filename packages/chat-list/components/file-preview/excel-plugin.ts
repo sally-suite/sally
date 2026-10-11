@@ -1,6 +1,8 @@
 import type { PreviewPlugin, PreviewSource } from "@open-file-viewer/core";
 // Univer 表格预设样式（js 部分在 render 中动态 import，按需加载）
 import "@univerjs/preset-sheets-core/lib/index.css";
+// SheetJS 社区版不解析字体/填充/边框，这里自建解析补齐（参考 genoffice）
+import { parseExcelCellStyles, applyCellStylesToWorkbook, mergeTableBanding } from "./renderers/excel-styles";
 
 const EXCEL_EXTENSIONS = ['xlsx', 'xlsm', 'xlsb', 'xls', 'csv'];
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -61,6 +63,12 @@ export async function buildWorkbookData(bytes: ArrayBuffer, fileName: string): P
     const XLSX = await import("xlsx");
     const wb = XLSX.read(bytes, { type: "array", cellNF: true, cellDates: false });
 
+    // 字体/填充/边框/对齐：SheetJS 社区版不解析，自建解析补齐（fail-open）；
+    // 同时解析内置表格样式（TableStyleMedium 等，表头色带 + 隔行条纹）
+    const parsed = await parseExcelCellStyles(bytes).catch(() => ({ cellStyles: {}, tables: [] }));
+    const styleMap = parsed.cellStyles as Record<string, Record<string, any>>;
+    mergeTableBanding(styleMap, parsed.tables || []);
+
     const sheets: Record<string, any> = {};
     const sheetOrder: string[] = [];
     // workbook 级样式表（数字格式），所有 sheet 共用
@@ -80,6 +88,7 @@ export async function buildWorkbookData(bytes: ArrayBuffer, fileName: string): P
         const range = XLSX.utils.decode_range(ws["!ref"]);
         const cellData: Record<number, Record<number, any>> = {};
         const styleIdByPattern: Record<string, string> = {};
+        const styleOverlay = styleMap[name] || {};
 
         for (let r = range.s.r; r <= range.e.r; r++) {
             const rowData: Record<number, any> = {};
@@ -125,11 +134,33 @@ export async function buildWorkbookData(bytes: ArrayBuffer, fileName: string): P
                     uc.s = styleId;
                 }
 
+                // 字体/填充/边框/对齐（自建解析结果）：与数字格式样式合并。
+                // Univer 的 cell.s 支持内联样式对象；同一单元格两者都有时合并成对象。
+                const so = styleOverlay[addr];
+                if (so) {
+                    const pattern = typeof uc.s === "string" ? styles[uc.s]?.n?.pattern : undefined;
+                    uc.s = pattern ? { ...so, n: { pattern } } : so;
+                }
+
                 rowData[c] = uc;
             }
             if (Object.keys(rowData).length > 0) {
                 cellData[r] = rowData;
             }
+        }
+
+        // 只有样式没有值的单元格（如仅带边框/底色的空白格）也要创建 cellData 条目；
+        // 同时保证 rowCount/columnCount 覆盖这些格子，否则样式会被截掉
+        let styledMaxR = range.e.r;
+        let styledMaxC = range.e.c;
+        for (const [addr, so] of Object.entries(styleOverlay)) {
+            const dec = XLSX.utils.decode_cell(addr);
+            if (!cellData[dec.r]?.[dec.c]) {
+                if (!cellData[dec.r]) cellData[dec.r] = {};
+                cellData[dec.r][dec.c] = { s: so };
+            }
+            if (dec.r > styledMaxR) styledMaxR = dec.r;
+            if (dec.c > styledMaxC) styledMaxC = dec.c;
         }
 
         // 列宽（px）
@@ -162,8 +193,8 @@ export async function buildWorkbookData(bytes: ArrayBuffer, fileName: string): P
             id,
             name,
             // 数据范围外预留少量行列，保证滚动体验
-            rowCount: Math.min(Math.max(range.e.r + 100, 200), 500000),
-            columnCount: Math.min(Math.max(range.e.c + 30, 60), 20000),
+            rowCount: Math.min(Math.max(styledMaxR + 100, 200), 500000),
+            columnCount: Math.min(Math.max(styledMaxC + 30, 60), 20000),
             defaultRowHeight: 24,
             defaultColumnWidth: 88,
             cellData,
@@ -181,6 +212,8 @@ export async function buildWorkbookData(bytes: ArrayBuffer, fileName: string): P
         sheets,
         sheetOrder,
         styles,
+        // 供创建 workbook 后用 Facade API 回放样式（见 excel-styles.ts）
+        __cellStyles: styleMap,
         appVersion: "1.0.3"
     };
 }
@@ -302,6 +335,8 @@ export function excelPlugin(): PreviewPlugin {
                     }
 
                     const workbook = univerAPI.createWorkbook(workbookData);
+                    // 样式回放：cellData 内联样式不保证渲染，用 Facade API 再应用一次
+                    applyCellStylesToWorkbook(workbook, (workbookData as any).__cellStyles || {});
                     // 只读预览，不修改原文件
                     try {
                         (workbook as any)?.setEditable?.(false);

@@ -1,10 +1,17 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import useChatState from 'chat-list/hook/useChatState';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from 'chat-list/components/theme-provider';
 import { readSourceBytes, buildWorkbookData } from '../excel-plugin';
+import { applyCellStylesToWorkbook } from './excel-styles';
+import { parseExcelCharts, resolveSeriesRefs, type ChartInfo } from './excel-charts';
+import ExcelChartOverlay, { type PlacedChart } from './excel-chart-overlay';
+
+/** Univer 默认行列表头尺寸（随缩放） */
+const ROW_HEADER_WIDTH = 46;
+const COLUMN_HEADER_HEIGHT = 24;
 
 /** 超过该大小的文件不做网格预览 */
 const MAX_PREVIEW_BYTES = 50 * 1024 * 1024;
@@ -101,6 +108,12 @@ export default function ExcelRenderer({ file, className }: ExcelRendererProps) {
     const univerReadOnlyRef = useRef<Array<{ dispose?: () => void } | undefined>>([]);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
+    // 文件内解析出的图表（fail-open：解析失败为空数组，不影响表格预览）
+    const [charts, setCharts] = useState<ChartInfo[]>([]);
+    // 图表浮层的视图状态：当前 sheet、滚动偏移、缩放（由 Univer 事件驱动）
+    const [chartView, setChartView] = useState<{ sheetIndex: number; scrollX: number; scrollY: number; zoom: number }>({
+        sheetIndex: 0, scrollX: 0, scrollY: 0, zoom: 1
+    });
 
     // 引用最新的回调，避免 Univer 事件持有过期闭包
     const setDataRef = useRef(setDataContextItems);
@@ -114,6 +127,9 @@ export default function ExcelRenderer({ file, className }: ExcelRendererProps) {
         const container = document.createElement('div');
         container.style.cssText = 'position:relative;width:100%;height:100%;overflow:hidden;background:transparent;';
         host.append(container);
+        // 重置图表浮层状态（切换文件时不残留上一个文件的图表）
+        setCharts([]);
+        setChartView({ sheetIndex: 0, scrollX: 0, scrollY: 0, zoom: 1 });
 
         /**
          * Univer 弹层（公式下拉提示、右键菜单）是 position: fixed + 视口坐标定位，
@@ -142,6 +158,8 @@ export default function ExcelRenderer({ file, className }: ExcelRendererProps) {
                     throw new Error('文件过大，无法进行表格预览，请下载后查看');
                 }
 
+                // 图表解析与表格数据并行（fail-open，失败不影响网格预览）
+                const chartsPromise = parseExcelCharts(bytes).catch(() => [] as ChartInfo[]);
                 const workbookData = await buildWorkbookData(bytes, file.name);
                 if (disposed) return;
 
@@ -190,6 +208,9 @@ export default function ExcelRenderer({ file, className }: ExcelRendererProps) {
                 univerAPIRef.current = univerAPI;
 
                 const workbook: any = univerAPI.createWorkbook(workbookData);
+                // 样式回放：cellData 内联样式不保证渲染（参考 genoffice univer-sync.ts），
+                // 创建后用 Facade Range API 统一再应用一次
+                applyCellStylesToWorkbook(workbook, (workbookData as any).__cellStyles || {});
                 // 只读预览，不修改原文件
                 try {
                     workbook?.setEditable?.(false);
@@ -209,6 +230,105 @@ export default function ExcelRenderer({ file, className }: ExcelRendererProps) {
                     }));
                 } catch (e) {
                     console.warn('[ExcelRenderer] failed to register read-only events:', e);
+                }
+
+                const sheetIndexOf = (worksheet: any): number => {
+                    try {
+                        const sheets: any[] = workbook.getSheets?.() || [];
+                        const id = worksheet?.getSheetId?.();
+                        const idx = sheets.findIndex((s) => s.getSheetId?.() === id);
+                        return idx >= 0 ? idx : 0;
+                    } catch (e) {
+                        return 0;
+                    }
+                };
+                // rAF 节流滚动事件
+                let rafId = 0;
+                let pendingScroll: { scrollX: number; scrollY: number } | null = null;
+                const flushScroll = () => {
+                    rafId = 0;
+                    if (pendingScroll && !disposed) {
+                        const s = pendingScroll;
+                        pendingScroll = null;
+                        setChartView((prev) => ({ ...prev, scrollX: s.scrollX, scrollY: s.scrollY }));
+                    }
+                };
+                const registerChartEvent = (name: string, handler: (params: any) => void) => {
+                    try {
+                        if (!univerAPI.Event || !(univerAPI.Event as any)[name]) {
+                            console.warn('[ExcelRenderer] chart event missing:', name);
+                            return;
+                        }
+                        const d = univerAPI.addEvent((univerAPI.Event as any)[name], handler);
+                        if (d) readOnlyDisposables.push(d);
+                    } catch (e) {
+                        // 事件不存在（版本差异）时忽略
+                        console.warn('[ExcelRenderer] failed to register chart event:', name, e);
+                    }
+                };
+                registerChartEvent('Scroll', (params: any) => {
+                    // viewportScrollX/Y 是内容坐标系（未乘缩放）的滚动偏移，
+                    // Univer 内部用它直接换算行列；优先使用，缺省回退 scrollX/Y
+                    pendingScroll = {
+                        scrollX: Number(params?.viewportScrollX ?? params?.scrollX) || 0,
+                        scrollY: Number(params?.viewportScrollY ?? params?.scrollY) || 0
+                    };
+                    if (!rafId) rafId = requestAnimationFrame(flushScroll);
+                    // 切 sheet 后的滚动同时更新 sheetIndex
+                    if (params?.worksheet) {
+                        const idx = sheetIndexOf(params.worksheet);
+                        setChartView((prev) => (prev.sheetIndex === idx ? prev : { ...prev, sheetIndex: idx }));
+                    }
+                });
+                registerChartEvent('SelectionChanged', (params: any) => {
+                    if (params?.worksheet) {
+                        const idx = sheetIndexOf(params.worksheet);
+                        setChartView((prev) => (prev.sheetIndex === idx ? prev : { ...prev, sheetIndex: idx }));
+                    }
+                });
+                registerChartEvent('SheetZoomChanged', (params: any) => {
+                    const zoom = Number(params?.zoom) || 1;
+                    setChartView((prev) => ({ ...prev, zoom, ...(params?.worksheet ? { sheetIndex: sheetIndexOf(params.worksheet) } : {}) }));
+                });
+
+                // 图表浮层：解析结果（缺缓存时用工作簿数据回填 c:f 引用）
+                try {
+                    const parsedCharts = await chartsPromise;
+                    if (disposed) return;
+                    const resolved = resolveSeriesRefs(parsedCharts, workbookData);
+                    console.log('[ExcelRenderer] charts resolved:', resolved.length,
+                        resolved.map((c) => `sheet#${c.sheetIndex} ${c.type} "${c.title}" series=${c.series.length}`).join(' | '));
+
+                    // 图表加载完成时同步一次当前滚动状态：加载期间用户可能已经滚动过，
+                    // 而那时的 Scroll 事件发生在订阅建立之前，不补同步浮层会停留在 scroll=0
+                    try {
+                        const activeSheet: any = workbook.getActiveSheet?.();
+                        const st = activeSheet?.getScrollState?.();
+                        if (st) {
+                            const cw = (c: number) => {
+                                try { const w = activeSheet.getColumnWidth(c); return typeof w === 'number' && w > 0 ? w : 88; } catch (e) { return 88; }
+                            };
+                            const rh = (r: number) => {
+                                try { const h = activeSheet.getRowHeight(r); return typeof h === 'number' && h > 0 ? h : 24; } catch (e) { return 24; }
+                            };
+                            let sx = 0;
+                            for (let i = 0; i < (Number(st.sheetViewStartColumn) || 0); i++) sx += cw(i);
+                            sx += Number(st.offsetX) || 0;
+                            let sy = 0;
+                            for (let i = 0; i < (Number(st.sheetViewStartRow) || 0); i++) sy += rh(i);
+                            sy += Number(st.offsetY) || 0;
+                            setChartView((prev) => ({ ...prev, scrollX: sx, scrollY: sy, sheetIndex: sheetIndexOf(activeSheet) }));
+                            console.log('[ExcelRenderer] initial scroll sync:', sx.toFixed(0), sy.toFixed(0),
+                                'startCol:', st.sheetViewStartColumn, 'offsetX:', st.offsetX);
+                        }
+                    } catch (e) {
+                        console.warn('[ExcelRenderer] initial scroll sync failed:', e);
+                    }
+
+                    setCharts(resolved);
+                } catch (e) {
+                    // 图表解析失败不影响表格预览
+                    console.warn('[ExcelRenderer] chart parse/resolve error:', e);
                 }
 
                 // 选区变化 → 写入聊天上下文（参考 check-context/index.excel.tsx 的模式）
@@ -291,6 +411,135 @@ export default function ExcelRenderer({ file, className }: ExcelRendererProps) {
         };
     }, [file, isDark, univerLocale]);
 
+    /**
+     * 计算 chartView 视图状态下每个图表的屏幕位置：
+     * anchor 行列累计尺寸（读 Univer sheet 模型，反映自定义行高列宽）× 缩放
+     * - 滚动偏移 - canvas 相对 host 的偏移（扣除 Univer 自绘行列表头）。
+     */
+    const placedCharts = useMemo<{ placed: PlacedChart[]; clip: { left: number; top: number } }>(() => {
+        const host = hostRef.current;
+        if (!charts.length || !host) {
+            if (charts.length) console.warn('[ExcelRenderer] overlay: no host el');
+            return [];
+        }
+        try {
+            const workbook: any = univerAPIRef.current?.getActiveWorkbook?.();
+            const sheet: any = workbook?.getSheets?.()[chartView.sheetIndex];
+            if (!sheet) {
+                console.warn('[ExcelRenderer] overlay: no sheet for index', chartView.sheetIndex,
+                    'workbook:', !!workbook);
+                return [];
+            }
+
+            // Univer 会渲染多个 canvas（含离屏的渲染缓冲层），
+            // 必须选中可见的主网格画布作为定位参照，否则 offset 会算出离屏坐标
+            const canvases = Array.from(host.querySelectorAll('canvas'));
+            let canvas: HTMLCanvasElement | undefined;
+            if (canvases.length > 0) {
+                const hr = host.getBoundingClientRect();
+                const visible = canvases.filter((cv) => {
+                    const r = cv.getBoundingClientRect();
+                    return r.width > 0 && r.height > 0
+                        && r.left < hr.right && r.right > hr.left
+                        && r.top < hr.bottom && r.bottom > hr.top;
+                });
+                const pool = visible.length > 0 ? visible : canvases;
+                canvas = pool.reduce((best, cv) => {
+                    const area = (s: HTMLCanvasElement) => s.getBoundingClientRect().width * s.getBoundingClientRect().height;
+                    return !best || area(cv) > area(best) ? cv : best;
+                }, undefined as HTMLCanvasElement | undefined);
+            }
+            let ox = 0;
+            let oy = 0;
+            if (canvas) {
+                const cr = canvas.getBoundingClientRect();
+                const hr = host.getBoundingClientRect();
+                ox = cr.left - hr.left;
+                oy = cr.top - hr.top;
+                if (ox < -50 || oy < -50) {
+                    // 参照物仍疑似离屏 canvas：降级为原点，避免图表被画到可视区外
+                    console.warn('[ExcelRenderer] overlay: canvas offset abnormal, fallback to (0,0):',
+                        ox.toFixed(0), oy.toFixed(0),
+                        'canvas size:', cr.width.toFixed(0), 'x', cr.height.toFixed(0),
+                        'candidates:', canvases.map((c) => {
+                            const r = c.getBoundingClientRect();
+                            return `${r.width.toFixed(0)}x${r.height.toFixed(0)}@(${r.left.toFixed(0)},${r.top.toFixed(0)})`;
+                        }).join(' | '));
+                    ox = 0;
+                    oy = 0;
+                }
+            } else {
+                console.warn('[ExcelRenderer] overlay: no canvas el in host');
+            }
+            const z = chartView.zoom || 1;
+            // 网格可视区（扣除行号列/列头），浮层容器按此裁剪，防止图表盖住表头
+            const clip = { left: ox + ROW_HEADER_WIDTH * z, top: oy + COLUMN_HEADER_HEIGHT * z };
+
+            const colWidth = (c: number): number => {
+                try {
+                    const w = sheet.getColumnWidth(c);
+                    return typeof w === 'number' && w > 0 ? w : 88;
+                } catch (e) {
+                    return 88;
+                }
+            };
+            const rowHeight = (r: number): number => {
+                try {
+                    const h = sheet.getRowHeight(r);
+                    return typeof h === 'number' && h > 0 ? h : 24;
+                } catch (e) {
+                    return 24;
+                }
+            };
+            const cumX = (c: number) => {
+                let s = 0;
+                for (let i = 0; i < c; i++) s += colWidth(i);
+                return s;
+            };
+            const cumY = (r: number) => {
+                let s = 0;
+                for (let i = 0; i < r; i++) s += rowHeight(i);
+                return s;
+            };
+
+            const out: PlacedChart[] = [];
+            for (const chart of charts) {
+                if (chart.sheetIndex !== chartView.sheetIndex) continue;
+                const a = chart.anchor;
+                const x = ox
+                    + ROW_HEADER_WIDTH * z
+                    + (cumX(a.fromCol) + a.fromColOffPx - chartView.scrollX) * z;
+                const y = oy
+                    + COLUMN_HEADER_HEIGHT * z
+                    + (cumY(a.fromRow) + a.fromRowOffPx - chartView.scrollY) * z;
+                const width = a.widthPx !== undefined
+                    ? a.widthPx * z
+                    : ((cumX(a.toCol || 0) + (a.toColOffPx || 0)) - (cumX(a.fromCol) + a.fromColOffPx)) * z;
+                const height = a.heightPx !== undefined
+                    ? a.heightPx * z
+                    : ((cumY(a.toRow || 0) + (a.toRowOffPx || 0)) - (cumY(a.fromRow) + a.fromRowOffPx)) * z;
+                if (!(width > 30 && height > 24)) {
+                    console.warn('[ExcelRenderer] overlay: skip tiny chart',
+                        `w=${width.toFixed(0)} h=${height.toFixed(0)} anchor=`, a);
+                    continue;
+                }
+                console.log('[ExcelRenderer] overlay place:',
+                    `"${chart.title || chart.type}"`,
+                    `x=${x.toFixed(0)} y=${y.toFixed(0)} w=${width.toFixed(0)} h=${height.toFixed(0)}`,
+                    `canvasOffset=(${ox.toFixed(0)},${oy.toFixed(0)}) canvas=${canvas ? `${canvas.getBoundingClientRect().width.toFixed(0)}x${canvas.getBoundingClientRect().height.toFixed(0)}` : 'none'} zoom=${z} scroll=(${chartView.scrollX.toFixed(0)},${chartView.scrollY.toFixed(0)})`);
+                out.push({ chart, x, y, width: Math.max(width, 40), height: Math.max(height, 30) });
+            }
+            if (charts.length && out.length === 0) {
+                console.warn('[ExcelRenderer] overlay: charts exist but none placed,',
+                    'charts on other sheets:', charts.filter((c) => c.sheetIndex !== chartView.sheetIndex).length);
+            }
+            return { placed: out, clip };
+        } catch (e) {
+            console.warn('[ExcelRenderer] overlay placement error:', e);
+            return { placed: [], clip: { left: 0, top: 0 } };
+        }
+    }, [charts, chartView]);
+
     return (
         <div className={cn('relative flex flex-col h-full w-full bg-white dark:bg-slate-950', className)}>
             {/* 头部 — 47px 含 1px 底边框，与 WikiGraphView 头部高度对齐 */}
@@ -300,8 +549,10 @@ export default function ExcelRenderer({ file, className }: ExcelRendererProps) {
                 </span>
             </div>
 
-            {/* Univer 表格 */}
-            <div ref={hostRef} className='flex-1 min-h-0' />
+            {/* Univer 表格（图表浮层叠加在同一 host 内，随滚动/缩放/切 sheet 更新） */}
+            <div ref={hostRef} className='flex-1 min-h-0 relative'>
+                <ExcelChartOverlay placed={placedCharts.placed} dark={isDark} clip={placedCharts.clip} />
+            </div>
 
             {loading && (
                 <div className='absolute inset-0 flex items-center justify-center bg-white/70 dark:bg-slate-950/70 z-10'>
