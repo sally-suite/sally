@@ -12,6 +12,7 @@ import type { TokenUsage } from 'chat-list/types/message';
 import CardMarkdownToWord from 'chat-list/components/card-markdown-to-word';
 import { registerServerCard, getServerCard } from 'chat-list/components/card-registry';
 import { ShellApprovalCard } from 'chat-list/components/card-shell-approval';
+import { CardError } from 'chat-list/components/card-error';
 import { getPermissionMode } from 'chat-list/components/permission-mode-select';
 import { summarizeToolArgs } from 'chat-list/components/tool-message/summary';
 import { toolResultToString } from 'chat-list/utils/tool-result';
@@ -86,6 +87,8 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   tools: any[] = ['run_cli', 'wiki', 'markdown_to_word', 'create_slide', 'file_read', 'file_write', 'file_insert', 'file_replace', 'file_delete', 'file_mkdir', 'file_grep', 'file_map', 'analyze_image', 'pdf_to_image'];
   agents: any[] = ['vision'];
   initialize = false;
+  /** Raw user input of the most recent run, for the error card's Retry action. */
+  lastUserMessage = '';
   /** True while the server-side agent loop is running for this conversation (one live run per session). */
   serverRunInFlight = false;
   /** True between a user-initiated stop and the next run start; suppresses legacy-loop fallback. */
@@ -112,6 +115,8 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     if (!message.content) {
       return;
     }
+    // Remember the raw input so the error card's Retry button can re-send it.
+    this.lastUserMessage = String(message.content);
 
     // ── Server-side agent loop (DeepSeek Harness port, opt-in) ──
     if (useServerAgentLoop()) {
@@ -144,9 +149,19 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           return;
         }
         // Debug mode: never fall back to the frontend loop — surface the
-        // failure instead so server-side issues are not masked.
+        // failure as an error card (with a Retry action) so server-side
+        // issues are not masked.
         console.error('[sally-chat] server agent loop failed', error);
-        appendMsg(this.buildChatMessage(i18n.t('agent:agent_loop.run_failed', `Server agent loop failed: ${String((error as any)?.message ?? error)}`), 'text'));
+        const errMsg = String((error as any)?.message ?? error);
+        appendMsg(this.buildChatMessage(
+          <CardError
+            i18nKey="agent_loop.run_failed"
+            message={errMsg}
+            retryText={this.lastUserMessage}
+          />,
+          'card',
+          'assistant'
+        ));
         return;
       } finally {
         this.serverRunInFlight = false;
@@ -416,7 +431,16 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         }
         case 'error':
           finalizeToolCards(`Agent error: ${event.payload?.message ?? 'unknown'}`);
-          notice(i18n.t('agent:agent_loop.error', { message: String(event.payload?.message ?? 'unknown'), defaultValue: `Agent error: ${event.payload?.message ?? 'unknown'}` }));
+          // Error card with the {{message}} variable interpolated and a Retry
+          // button that re-sends the failed user input.
+          guardedAppend(this.buildChatMessage(
+            <CardError
+              message={String(event.payload?.message ?? 'unknown')}
+              retryText={this.lastUserMessage}
+            />,
+            'card',
+            'assistant'
+          ));
           break;
         case 'usage': {
           // Accumulate per-call usage into the turn's buckets (Harness-style

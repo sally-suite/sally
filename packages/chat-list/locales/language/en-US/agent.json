@@ -6,6 +6,8 @@
   "agent_loop.cancelled": "Agent run cancelled.",
   "agent_loop.still_running": "Agent is still running in this conversation. Wait for it to finish, or send \"stop\" to cancel.",
   "agent_loop.run_failed": "Server agent loop failed: {{message}}",
+  "agent_loop.error_retry": "Retry",
+  "agent_loop.error_hint": "If retrying keeps failing, check your network or model config, or start a new conversation.",
   "avatar.field_name": "Avatar",
   "avatar.placeholder": "",
   "avatar.description": "",

@@ -6,6 +6,8 @@
   "agent_loop.cancelled": "Agent 运行已取消。",
   "agent_loop.still_running": "当前会话中的 Agent 正在运行，请等待完成，或发送“stop”取消。",
   "agent_loop.run_failed": "服务端 Agent 循环失败：{{message}}",
+  "agent_loop.error_retry": "重试",
+  "agent_loop.error_hint": "如果重试仍失败，请检查网络或模型配置，或新建会话再试。",
   "avatar.field_name": "头像",
   "avatar.placeholder": "",
   "avatar.description": "",
