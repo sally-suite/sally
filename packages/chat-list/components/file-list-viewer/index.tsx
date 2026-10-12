@@ -19,9 +19,11 @@ interface IFileListViewerProps {
     hideUpload?: boolean;
     hideHeader?: boolean;
     title?: string;
-   onPreviewFile?: (path: string) => void;
-   /** Path of the file currently being loaded for preview (shows a spinner on the tree node) */
-   previewLoadingPath?: string | null;
+    onPreviewFile?: (path: string) => void;
+    /** Called when the viewer should be closed (e.g. after adding files to chat) */
+    onClose?: () => void;
+    /** Path of the file currently being loaded for preview (shows a spinner on the tree node) */
+    previewLoadingPath?: string | null;
 }
 
 // ─── helper functions ────────────────────────────────────
@@ -44,7 +46,7 @@ function getFileCategory(filename: string): FileCategory {
 }
 
 export default function FileListViewer(props: IFileListViewerProps) {
-    const { className, hideUpload, hideHeader, title, previewLoadingPath } = props;
+    const { className, hideUpload, hideHeader, title, onClose, previewLoadingPath } = props;
     const { t } = useTranslation(['base']);
     const { currentProject, mergeDataContextItems, removeDataContextItemByType } = useChatState();
     const { showAlert } = useAlert();
@@ -306,15 +308,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
         }));
     };
 
-    const syncDataContext = (paths: Set<string>) => {
-        const arr = Array.from(paths);
-        if (arr.length > 0) {
-            mergeDataContextItems?.(buildDataContext(arr));
-        } else {
-            removeDataContextItemByType?.('file');
-        }
-    };
-
     const toggleFileSelection = (path: string) => {
         const updated = new Set(selectedFiles);
         if (updated.has(path)) {
@@ -322,8 +315,26 @@ export default function FileListViewer(props: IFileListViewerProps) {
         } else {
             updated.add(path);
         }
-        syncDataContext(updated);
         setSelectedFiles(updated);
+    };
+
+    // Add selected files to chat context (explicit user action)
+    const handleAddToChat = () => {
+        if (selectedFiles.size === 0) return;
+        const items = buildDataContext(Array.from(selectedFiles));
+        if (items.length > 0) {
+            mergeDataContextItems?.(items);
+        } else {
+            removeDataContextItemByType?.('file');
+        }
+        setSelectedFiles(new Set());
+        // Close the containing panel/sheet after adding files to chat
+        onClose?.();
+    };
+
+    const handleClearSelection = () => {
+        setSelectedFiles(new Set());
+        removeDataContextItemByType?.('file');
     };
 
 
@@ -349,7 +360,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
             )}
 
             {currentProject ? (
-                <div className="flex flex-col flex-1 overflow-hidden">
+                <div className="flex flex-col flex-1 overflow-auto">
                     {/* Shared: upload + search + filter */}
                     <FileListHeader
                         files={files}
@@ -369,7 +380,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                     />
 
                     {/* Content: list or tree */}
-                    <div className="flex-1 overflow-y-auto min-h-0 dark:bg-black">
+                    <div className=" min-h-0 dark:bg-black ">
                         {viewMode === 'list' ? (
                             <FileList
                                 files={files}
@@ -400,29 +411,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
                             />
                         )}
                     </div>
-
-                    {/* Footer Selected Action */}
-                    {selectedFiles.size > 0 && (
-                        <div className="flex-shrink-0 py-2 px-3 border-t dark:border-slate-800 space-y-1.5 dark:bg-black">
-                            <div className="text-xs text-gray-500 dark:text-slate-400 font-medium">
-                                {t('common.selected_count', 'Selected {{count}} files', { count: selectedFiles.size })}
-                            </div>
-                            <div className="flex gap-2">
-                                <button
-                                    onClick={() => setSelectedFiles(new Set())}
-                                    className="flex-1 px-3 py-1.5 text-xs font-medium rounded-md border border-gray-300 dark:border-slate-700 text-gray-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
-                                >
-                                    {t('common.clear', 'Clear')}
-                                </button>
-                                {/* <button
-                                    onClick={() => handleBatchDelete()}
-                                    className="flex-1 px-3 py-1.5 text-xs font-medium rounded-md border border-transparent bg-red-600 text-white hover:bg-red-700 transition-colors"
-                                >
-                                    {t('common.delete_selected', 'Delete')} ({selectedFiles.size})
-                                </button> */}
-                            </div>
-                        </div>
-                    )}
                 </div>
             ) : (
                 <div className="flex flex-col items-center justify-center flex-1 text-center py-20 dark:bg-black">
@@ -431,6 +419,35 @@ export default function FileListViewer(props: IFileListViewerProps) {
                     <span className="text-xs text-gray-400 dark:text-slate-500 mt-1 max-w-[200px]">
                         {t('common.select_project_first_desc', 'Please choose or create a project from the project selector first.')}
                     </span>
+                </div>
+            )}
+
+            {/* Footer Selected Action */}
+            {selectedFiles.size > 0 && (
+                <div className="flex-shrink-0 py-2 px-3 border-t dark:border-slate-800 space-y-1.5 dark:bg-black">
+                    <div className="text-xs text-gray-500 dark:text-slate-400 font-medium">
+                        {t('common.selected_count', 'Selected {{count}} files', { count: selectedFiles.size })}
+                    </div>
+                    <div className="flex gap-2">
+                        <button
+                            onClick={handleAddToChat}
+                            className="flex-1 px-3 py-1.5 text-xs font-medium rounded-md border border-transparent bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+                        >
+                            {t('common.add_to_chat', 'Add to chat')}
+                        </button>
+                        <button
+                            onClick={handleClearSelection}
+                            className="flex-1 px-3 py-1.5 text-xs font-medium rounded-md border border-gray-300 dark:border-slate-700 text-gray-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                        >
+                            {t('common.cancel', 'Cancel')}
+                        </button>
+                        {/* <button
+                                    onClick={() => handleBatchDelete()}
+                                    className="flex-1 px-3 py-1.5 text-xs font-medium rounded-md border border-transparent bg-red-600 text-white hover:bg-red-700 transition-colors"
+                                >
+                                    {t('common.delete_selected', 'Delete')} ({selectedFiles.size})
+                                </button> */}
+                    </div>
                 </div>
             )}
         </div>

@@ -169,9 +169,13 @@ function buildContextMenu(): any {
 }
 
 
-// Host-editor user info captured in plugin.init, appended to the sidebar panel
-// URL so the panel can auto-login even when it runs on another origin and
-// cannot read the plugin's localStorage.
+// 已创建的插件面板窗口缓存（key: 目标页面文件名，如 index.html / ai-format.html）。
+// 桌面端每次 new PluginWindow().show() 都会生成新 frameId 并真正新开一个面板，
+// 因此必须缓存实例：面板已存在时改用 activate() 复用（网页版编辑器会自行按插件
+// guid 去重，缓存逻辑对其同样兼容）。面板被关闭时通过 event_asc_onPluginWindowClose
+// 清除对应缓存，下次点击才能重新创建。
+const pluginWindows: { [key: string]: any } = {};
+
 let pluginUser: any = null;
 
 function openSidebar(url: string) {
@@ -180,6 +184,19 @@ function openSidebar(url: string) {
         // eslint-disable-next-line no-console
         console.error("[Sally] window.Asc.PluginWindow 不可用");
         return;
+    }
+
+    // 复用已打开的同页面板（桌面端防止重复新开；网页版行为不变）
+    const cachedWindow = pluginWindows[url];
+    if (cachedWindow) {
+        try {
+            cachedWindow.activate(true);
+            return;
+        } catch (e) {
+            // eslint-disable-next-line no-console
+            console.error("[Sally] ActivateWindow failed:", e);
+            delete pluginWindows[url];
+        }
     }
 
     // Append the plugin-provided user info (used by the panel's SSO
@@ -196,16 +213,15 @@ function openSidebar(url: string) {
         }
     }
 
-    // 每次都重新实例化 PluginWindow，不做缓存：
-    // 当前已展开则关闭（isActivated: false），否则打开（isActivated: true）。
-    // 两种情况都通过 show() 完成，不调用 activate。
+    // 仅在面板不存在时新建 PluginWindow（show 会生成新 frameId 并注册到
+    // plugin._windows）；已存在的情况已在上方通过 activate() 复用。
     const variation = {
         url: targetUrl,
         description: getPluginBrandName(),
         type: "panelRight", // "window" | "panel" | "panelRight"
         isVisual: true,
         isModal: true,
-        isActivated: true, // true: 展开/打开，false: 关闭/收起
+        isActivated: true, // 创建即展开
         EditorsSupport: ["word", "cell", "slide"],
     };
 
@@ -214,11 +230,27 @@ function openSidebar(url: string) {
     // 并自动往 url 追加 ?windowID=<id>，子页面才能以插件窗口身份完成初始化。
     // 不要再直接 executeMethod("ShowWindow", ["iframe_asc.{占位GUID}", ...])。
     try {
-        new Asc.PluginWindow().show(variation);
+        const pluginWindow = new Asc.PluginWindow();
+        pluginWindow.show(variation);
+        pluginWindows[url] = pluginWindow;
     } catch (e) {
         // eslint-disable-next-line no-console
         console.error("[Sally] ShowWindow failed:", e);
     }
+}
+
+// 面板被关闭（无论通过代码 CloseWindow 还是用户在编辑器里手动关闭）时，
+// SDK 会向插件主页面派发 asc_onPluginWindowClose 事件（见 plugin_base.js
+// 的 onEvent 分支），在这里清除对应缓存，下次点击可重新创建面板。
+if ((window as any).Asc && (window as any).Asc.plugin) {
+    (window as any).Asc.plugin.event_asc_onPluginWindowClose = function (frameId: string) {
+    for (const key of Object.keys(pluginWindows)) {
+        if (pluginWindows[key] && pluginWindows[key].id === frameId) {
+            delete pluginWindows[key];
+            break;
+        }
+    }
+};
 }
 
 /**

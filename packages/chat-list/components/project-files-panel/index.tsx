@@ -86,7 +86,7 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
                     </div>
                 )} */}
 
-                <FileListViewer hideHeader hideUpload={false} />
+                <FileListViewer hideHeader hideUpload={false} onClose={() => setSheetOpen(false)} />
             </SheetContent>
         </Sheet>
     );

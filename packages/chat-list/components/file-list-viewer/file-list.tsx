@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import {
     FolderOpen,
     Trash2,
@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import Tooltip from 'chat-list/components/tooltip';
 import FileIcon from 'chat-list/components/file-list-viewer/file-icon';
+import ImageHoverCard, { IHoverPreviewState } from './image-hover-card';
+import { isImageFile } from './image-preview';
 import { Button } from 'chat-list/components/ui/button';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
@@ -228,6 +230,30 @@ export default function FileList(props: IFileListProps) {
         wikiFiles,
     } = props;
 
+    // Hover image preview state: one card for the whole list
+    const [hoverPreview, setHoverPreview] = useState<IHoverPreviewState | null>(null);
+    const hoverTimerRef = useRef<number | null>(null);
+
+    const clearHoverPreview = () => {
+        if (hoverTimerRef.current) {
+            window.clearTimeout(hoverTimerRef.current);
+            hoverTimerRef.current = null;
+        }
+        setHoverPreview(null);
+    };
+
+    const handleRowMouseEnter = (e: React.MouseEvent, item: FileEntry) => {
+        if (!isImageFile(item.name)) return;
+        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        if (hoverTimerRef.current) {
+            window.clearTimeout(hoverTimerRef.current);
+        }
+        hoverTimerRef.current = window.setTimeout(() => {
+            setHoverPreview({ path: item.path, name: item.name, rect });
+            hoverTimerRef.current = null;
+        }, 300);
+    };
+
     if (loading) {
         return (
             <div className="flex justify-center items-center py-12">
@@ -267,6 +293,8 @@ export default function FileList(props: IFileListProps) {
                         <div
                             key={item.path}
                             onClick={() => onPreviewFile?.(item.path)}
+                            onMouseEnter={(e) => handleRowMouseEnter(e, item)}
+                            onMouseLeave={clearHoverPreview}
                             className={cn(
                                 "group relative flex items-center px-2 py-1.5 border-b transition-all cursor-pointer",
                                 isSelected ? "bg-primary/5 border-primary dark:bg-primary/10" : "border-gray-100 dark:border-slate-800 dark:bg-black hover:bg-gray-50 dark:hover:bg-slate-800"
@@ -290,9 +318,7 @@ export default function FileList(props: IFileListProps) {
                                 </button>
                                 <FileIcon filename={item.name} className={cn("h-4 w-4 flex-shrink-0", !isSelected && "opacity-80")} />
                                 <div className="flex items-baseline gap-1.5 truncate min-w-0">
-                                    <Tooltip tip={item.name}>
-                                        <span className="text-xs font-medium text-gray-700 dark:text-slate-400 truncate">{item.name}</span>
-                                    </Tooltip>
+                                    <span title={item.name} className="text-xs font-medium text-gray-700 dark:text-slate-400 truncate">{item.name}</span>
                                     <span className="text-[10px] text-gray-400 dark:text-slate-500 flex-shrink-0">{formatBytes(item.size)}</span>
                                     {wikiEnabled && wikiFiles?.has(item.path) && (
                                         <span className="text-[9px] px-1 py-0 rounded font-medium flex-shrink-0 text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-950">
@@ -327,6 +353,7 @@ export default function FileList(props: IFileListProps) {
                     );
                 })}
             </div>
+            <ImageHoverCard preview={hoverPreview} />
         </>
     );
 }
