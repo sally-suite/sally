@@ -186,18 +186,11 @@ function openSidebar(url: string) {
         return;
     }
 
-    // 复用已打开的同页面板（桌面端防止重复新开；网页版行为不变）
-    const cachedWindow = pluginWindows[url];
-    if (cachedWindow) {
-        try {
-            cachedWindow.activate(true);
-            return;
-        } catch (e) {
-            // eslint-disable-next-line no-console
-            console.error("[Sally] ActivateWindow failed:", e);
-            delete pluginWindows[url];
-        }
-    }
+    // 复用已打开/已存在的同页面板（桌面端防止重复新开；网页版行为不变）。
+    // 注意：不要在这里用 activate() 复用——面板被用户手动关闭后，SDK 不会把
+    // asc_onPluginWindowClose 事件转发回插件主页面，缓存会失效，对已销毁的
+    // frameId 调 activate() 会毫无反应。这里改用同一个 PluginWindow 实例
+    // （即同一个 window id）重新 show()：窗口还在则复用，已关闭则重建。
 
     // Append the plugin-provided user info (used by the panel's SSO
     // auto-login as a fallback when localStorage is not shared cross-origin).
@@ -213,8 +206,9 @@ function openSidebar(url: string) {
         }
     }
 
-    // 仅在面板不存在时新建 PluginWindow（show 会生成新 frameId 并注册到
-    // plugin._windows）；已存在的情况已在上方通过 activate() 复用。
+    // 每次调用都会重新 show()：同一实例重复 show 传给 SDK 的是同一个 window id，
+    // 编辑器/桌面端会复用或重建该窗口（show 内部会用当前 variation.url 重新拼接
+    // windowID，targetUrl 每次都新建，不会重复追加参数）。
     const variation = {
         url: targetUrl,
         description: getPluginBrandName(),
@@ -230,27 +224,30 @@ function openSidebar(url: string) {
     // 并自动往 url 追加 ?windowID=<id>，子页面才能以插件窗口身份完成初始化。
     // 不要再直接 executeMethod("ShowWindow", ["iframe_asc.{占位GUID}", ...])。
     try {
-        const pluginWindow = new Asc.PluginWindow();
+        let pluginWindow = pluginWindows[url];
+        if (!pluginWindow) {
+            pluginWindow = new Asc.PluginWindow();
+            pluginWindows[url] = pluginWindow;
+        }
         pluginWindow.show(variation);
-        pluginWindows[url] = pluginWindow;
     } catch (e) {
         // eslint-disable-next-line no-console
         console.error("[Sally] ShowWindow failed:", e);
+        delete pluginWindows[url];
     }
 }
 
-// 面板被关闭（无论通过代码 CloseWindow 还是用户在编辑器里手动关闭）时，
-// SDK 会向插件主页面派发 asc_onPluginWindowClose 事件（见 plugin_base.js
-// 的 onEvent 分支），在这里清除对应缓存，下次点击可重新创建面板。
+// 面板被关闭时清除缓存（SDK 会向编辑器派发 asc_onPluginWindowClose，若转发到
+// 插件主页面则在此清理；主要兜底逻辑是上方“同一实例重新 show”，不依赖本事件）。
 if ((window as any).Asc && (window as any).Asc.plugin) {
     (window as any).Asc.plugin.event_asc_onPluginWindowClose = function (frameId: string) {
-    for (const key of Object.keys(pluginWindows)) {
-        if (pluginWindows[key] && pluginWindows[key].id === frameId) {
-            delete pluginWindows[key];
-            break;
+        for (const key of Object.keys(pluginWindows)) {
+            if (pluginWindows[key] && pluginWindows[key].id === frameId) {
+                delete pluginWindows[key];
+                break;
+            }
         }
-    }
-};
+    };
 }
 
 /**
