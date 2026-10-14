@@ -52,7 +52,7 @@ export class Code extends ChatPluginBase implements IChatPlugin {
     // 用户发送的消息，拦截，自定义一些操作
     return input;
   };
-  tools = ['python_interpreter', 'get_values_by_range', 'set_values_by_range', 'create_slide'];
+  tools = ['python_interpreter', 'get_values_by_range', 'set_values_by_range', 'create_slide', 'code_interpreter'];
   renderMessageContext = (context: string) => {
     const sheetInfo: ISheetInfo = JSON.parse(context);
     return (
