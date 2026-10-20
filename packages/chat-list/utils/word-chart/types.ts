@@ -2,6 +2,9 @@
  * Word native chart (OOXML) — shared types for template bundles and chart data input.
  */
 
+/** Max data series for column / line charts (cloned from template c:ser at runtime). */
+export const MAX_WORD_CHART_CATEGORY_VALUE_SERIES = 12;
+
 export interface WordChartExtent {
   cx: number;
   cy: number;

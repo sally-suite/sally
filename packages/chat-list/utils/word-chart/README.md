@@ -9,7 +9,7 @@ Insert **editable** Word charts via Flat OPC packages (`Range.insertOoxml`), usi
 | `types.ts` | Input / template / kind definition types |
 | `registry.ts` | Kind registry + template bundle lookup |
 | `kinds/` | Per–chart-type validation + `patchChartXml` |
-| `patch-xml.ts` | Shared DrawingML cache patching |
+| `patch-xml.ts` | Shared DrawingML cache patching (`ensureChartSeriesCount` clones `c:ser` beyond template) |
 | `build-flat-opc.ts` | Assemble `pkg:package` for Office.js |
 | `generated/bundles.ts` | **Generated** template payloads (run extract script) |
 | `data/word-chart-templates/` | Human-readable template parts (source of truth on disk) |

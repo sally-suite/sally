@@ -147,7 +147,43 @@ function patchSeriesName(ser: Element, name: string, colLetter: string): void {
   patchStrCache(tx, [name]);
 }
 
-const COL_LETTERS = ['B', 'C', 'D', 'E', 'F', 'G', 'H'];
+/** Excel column letter for series value column: series 0 → B, 1 → C, … 25 → Z, 26 → AA. */
+export function seriesValueColumnLetter(seriesIndex: number): string {
+  let n = seriesIndex + 2;
+  let s = '';
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    s = String.fromCharCode(65 + rem) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+
+/** Clone c:ser nodes so the chart has at least targetCount series (column / line / scatter). */
+export function ensureChartSeriesCount(doc: Document, targetCount: number): void {
+  if (targetCount <= 0) return;
+  if (getElementsByLocal(doc, C_NS, 'pieChart').length) return;
+
+  let seriesEls = getElementsByLocal(doc, C_NS, 'ser');
+  if (!seriesEls.length) return;
+
+  const prototype = seriesEls[0];
+  const parent = prototype.parentNode;
+  if (!parent) return;
+
+  while (seriesEls.length < targetCount) {
+    const clone = prototype.cloneNode(true) as Element;
+    parent.appendChild(clone);
+    seriesEls = getElementsByLocal(doc, C_NS, 'ser');
+  }
+
+  seriesEls.forEach((ser, i) => {
+    const idx = ser.getElementsByTagNameNS(C_NS, 'idx')[0];
+    const order = ser.getElementsByTagNameNS(C_NS, 'order')[0];
+    if (idx) idx.setAttribute('val', String(i));
+    if (order) order.setAttribute('val', String(i));
+  });
+}
 
 /** Remove extra c:ser nodes (templates ship with 3 series; input may have 1–N). */
 export function trimChartSeries(doc: Document, keepCount: number): void {
@@ -181,12 +217,12 @@ export function patchCategoryValueSeries(
   categories: string[],
   series: { name: string; values: number[] }[],
 ): void {
+  ensureChartSeriesCount(doc, series.length);
   const seriesEls = getElementsByLocal(doc, C_NS, 'ser');
-  const count = Math.min(seriesEls.length, series.length);
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < series.length; i++) {
     const ser = seriesEls[i];
     const s = series[i];
-    const col = COL_LETTERS[i] || 'B';
+    const col = seriesValueColumnLetter(i);
     patchSeriesName(ser, s.name, col);
     patchStrRef(ser, categories.map(String));
     patchValRef(ser, s.values, col);
@@ -202,9 +238,9 @@ export function patchScatterSeries(
   doc: Document,
   series: { name: string; values: number[]; x_values: number[] }[],
 ): void {
+  ensureChartSeriesCount(doc, series.length);
   const seriesEls = getElementsByLocal(doc, C_NS, 'ser');
-  const count = Math.min(seriesEls.length, series.length);
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < series.length; i++) {
     const ser = seriesEls[i];
     const s = series[i];
     patchSeriesName(ser, s.name, 'B');

@@ -96,7 +96,7 @@ export default {
           },
           required: ['name', 'values'],
         },
-        description: 'Data series. Pie: exactly one series. Column/line: up to 3 series.',
+        description: 'Data series. Pie: exactly one series. Column/line: up to 12 series.',
       },
     },
     required: ['anchor', 'chart_kind', 'series'],

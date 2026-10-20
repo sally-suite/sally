@@ -1,4 +1,8 @@
-import type { WordChartDataInput, WordChartKindDefinition } from '../types';
+import {
+  MAX_WORD_CHART_CATEGORY_VALUE_SERIES,
+  type WordChartDataInput,
+  type WordChartKindDefinition,
+} from '../types';
 import { parseChartXml, patchCategoryValueSeries, patchChartTitle, serializeChartXml } from '../patch-xml';
 import { registerWordChartKind } from '../registry';
 
@@ -34,13 +38,13 @@ export function registerCategoryValueKinds(): void {
   const column: WordChartKindDefinition = {
     id: 'column',
     label: 'Clustered column (bar)',
-    validate: (data) => validateCategorySeries(data, 3),
+    validate: (data) => validateCategorySeries(data, MAX_WORD_CHART_CATEGORY_VALUE_SERIES),
     patchChartXml: patchCategoryChart,
   };
   const line: WordChartKindDefinition = {
     id: 'line',
     label: 'Line chart',
-    validate: (data) => validateCategorySeries(data, 3),
+    validate: (data) => validateCategorySeries(data, MAX_WORD_CHART_CATEGORY_VALUE_SERIES),
     patchChartXml: patchCategoryChart,
   };
   const pie: WordChartKindDefinition = {
