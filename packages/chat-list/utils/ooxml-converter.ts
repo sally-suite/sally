@@ -60,16 +60,20 @@ const ONOFF_FALSE = new Set(['0', 'false', 'off']);
  *
  * 其他标记：
  *   [§N|IMG] data:image/png;base64,...  图片段落
+ *   [§N|CHART] type=column title="..." series="A|B" categories="1月|2月"  原生图表段落
  *   [§N|TOC-START]  目录开始
  *   [§N|TOC-END]    目录结束
  */
 class OOXMLConverter {
     images: Record<string, string>;
+    /** chart part XML keyed by target path, e.g. charts/chart1.xml */
+    chartParts: Record<string, string>;
     relationshipMap: Record<string, string>;
     commentsMap: Record<string, CommentData>;
     footnoteMap: Record<string, NoteData>;
     endnoteMap: Record<string, NoteData>;
     imageCounter: number;
+    chartCounter: number;
     bookmarkCounter: number;
     imageOutputMode: 'base64' | 'skip';
     showParagraphNumber: boolean;
@@ -82,12 +86,14 @@ class OOXMLConverter {
 
     constructor() {
         this.images = {};
+        this.chartParts = {};
         this.relationshipMap = {};
         this.styleMap = {};
         this.commentsMap = {};
         this.footnoteMap = {};
         this.endnoteMap = {};
         this.imageCounter = 1;
+        this.chartCounter = 1;
         this.bookmarkCounter = 1;
         this.imageOutputMode = 'base64';
         this.showParagraphNumber = true;
@@ -125,9 +131,14 @@ class OOXMLConverter {
                 const target = rel.getAttribute('Target');
                 const type = rel.getAttribute('Type');
 
-                if (type && type.includes('image') && id && target) {
+                if (!id || !target || !type) continue;
+
+                if (type.includes('image')) {
                     // target 形如 "media/image1.png"，直接存储，与 this.images 的 key 保持一致
                     map[id] = target;
+                } else if (type.includes('/relationships/chart')) {
+                    // charts/chart1.xml
+                    map[id] = target.replace(/^\//, '');
                 }
             }
 
@@ -323,6 +334,7 @@ class OOXMLConverter {
             let footnotesXml = '';
             let endnotesXml = '';
             this.images = {};
+            this.chartParts = {};
 
             for (let i = 0; i < parts.length; i++) {
                 const part = parts[i];
@@ -408,6 +420,24 @@ class OOXMLConverter {
                         // key 形如 "media/image1.png"，与关系映射的 target 保持一致
                         const relativePath = name.replace('/word/', '');
                         this.images[relativePath] = binaryData.textContent.replace(/\s+/g, '');
+                    }
+                } else if (
+                    name
+                    && name.startsWith('/word/charts/')
+                    && name.endsWith('.xml')
+                    && !name.includes('/_rels/')
+                ) {
+                    const xmlData = part.getElementsByTagNameNS(pkgNs, 'xmlData')[0];
+                    if (xmlData) {
+                        for (let j = 0; j < xmlData.childNodes.length; j++) {
+                            if (xmlData.childNodes[j].nodeType === 1) {
+                                const relativePath = name.replace('/word/', '');
+                                this.chartParts[relativePath] = new XMLSerializer().serializeToString(
+                                    xmlData.childNodes[j] as Element,
+                                );
+                                break;
+                            }
+                        }
                     }
                 }
             }
@@ -554,6 +584,148 @@ class OOXMLConverter {
         }
 
         return imageIds;
+    }
+
+    /** c:chart @r:id in a chart drawing (not picture blip). */
+    extractChartRelId(node: Element): string | null {
+        const chartNodes = node.getElementsByTagName('c:chart');
+        for (let i = 0; i < chartNodes.length; i++) {
+            const relId =
+                chartNodes[i].getAttribute('r:id')
+                ?? chartNodes[i].getAttributeNS(
+                    'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+                    'id',
+                );
+            if (relId) return relId;
+        }
+
+        const graphicDataList = node.getElementsByTagName('a:graphicData');
+        for (let i = 0; i < graphicDataList.length; i++) {
+            const uri = graphicDataList[i].getAttribute('uri') ?? '';
+            if (!uri.includes('/chart')) continue;
+            const inner = graphicDataList[i].getElementsByTagName('c:chart');
+            if (inner.length > 0) {
+                const relId =
+                    inner[0].getAttribute('r:id')
+                    ?? inner[0].getAttributeNS(
+                        'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+                        'id',
+                    );
+                if (relId) return relId;
+            }
+        }
+        return null;
+    }
+
+    private readChartStrCache(parent: Element): string[] {
+        const C_NS = 'http://schemas.openxmlformats.org/drawingml/2006/chart';
+        const cache = parent.getElementsByTagNameNS(C_NS, 'strCache')[0];
+        if (!cache) return [];
+        const pts = cache.getElementsByTagNameNS(C_NS, 'pt');
+        const row: { idx: number; v: string }[] = [];
+        for (let p = 0; p < pts.length; p++) {
+            const idx = parseInt(pts[p].getAttribute('idx') ?? String(p), 10);
+            const vNode = pts[p].getElementsByTagNameNS(C_NS, 'v')[0];
+            row.push({ idx, v: vNode?.textContent ?? '' });
+        }
+        row.sort((a, b) => a.idx - b.idx);
+        return row.map((r) => r.v);
+    }
+
+    private detectChartType(chartRoot: Element): string {
+        const C_NS = 'http://schemas.openxmlformats.org/drawingml/2006/chart';
+        const typeMap: [string, string][] = [
+            ['barChart', 'column'],
+            ['lineChart', 'line'],
+            ['pieChart', 'pie'],
+            ['scatterChart', 'scatter'],
+            ['areaChart', 'area'],
+            ['doughnutChart', 'doughnut'],
+            ['radarChart', 'radar'],
+            ['bubbleChart', 'bubble'],
+            ['stockChart', 'stock'],
+            ['surfaceChart', 'surface'],
+        ];
+        for (const [tag, label] of typeMap) {
+            if (chartRoot.getElementsByTagNameNS(C_NS, tag).length > 0) {
+                if (tag === 'barChart') {
+                    const bar = chartRoot.getElementsByTagNameNS(C_NS, 'barChart')[0];
+                    const dir = bar?.getElementsByTagNameNS(C_NS, 'barDir')[0]?.getAttribute('val');
+                    return dir === 'bar' ? 'bar' : 'column';
+                }
+                return label;
+            }
+        }
+        return 'chart';
+    }
+
+    private summarizeChartXml(chartXml: string): string {
+        try {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(chartXml, 'text/xml');
+            const C_NS = 'http://schemas.openxmlformats.org/drawingml/2006/chart';
+            const A_NS = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+            const root = doc.documentElement;
+            if (!root) return 'type=chart';
+
+            const chartType = this.detectChartType(root);
+
+            let title = '';
+            const titleNodes = doc.getElementsByTagNameNS(C_NS, 'title');
+            if (titleNodes.length) {
+                const t = titleNodes[0].getElementsByTagNameNS(A_NS, 't');
+                if (t.length) title = (t[0].textContent ?? '').trim();
+            }
+
+            const seriesNames: string[] = [];
+            const serNodes = doc.getElementsByTagNameNS(C_NS, 'ser');
+            for (let i = 0; i < serNodes.length; i++) {
+                const tx = serNodes[i].getElementsByTagNameNS(C_NS, 'tx')[0];
+                if (!tx) continue;
+                const cached = this.readChartStrCache(tx);
+                if (cached.length) seriesNames.push(cached[0]);
+            }
+
+            let categories: string[] = [];
+            if (serNodes.length > 0) {
+                const cat = serNodes[0].getElementsByTagNameNS(C_NS, 'cat')[0];
+                if (cat) categories = this.readChartStrCache(cat);
+            }
+
+            const parts: string[] = [`type=${chartType}`];
+            if (title) parts.push(`title="${this.escapeChartMeta(title)}"`);
+            if (seriesNames.length) {
+                parts.push(`series="${this.escapeChartMeta(seriesNames.slice(0, 6).join('|'))}"`);
+            }
+            if (categories.length) {
+                parts.push(`categories="${this.escapeChartMeta(categories.slice(0, 12).join('|'))}"`);
+            }
+            return parts.join(' ');
+        } catch {
+            return 'type=chart';
+        }
+    }
+
+    private escapeChartMeta(text: string): string {
+        return text.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    }
+
+    describeChart(chartRelId: string): string {
+        const chartName = `chart${this.chartCounter}`;
+        this.chartCounter++;
+
+        const target = this.relationshipMap[chartRelId];
+        if (!target) {
+            return `id=${chartName} type=chart (metadata unavailable)`;
+        }
+
+        const chartXml = this.chartParts[target];
+        if (!chartXml) {
+            return `id=${chartName} type=chart target=${target} (chart part not in OOXML package)`;
+        }
+
+        const summary = this.summarizeChartXml(chartXml);
+        return `id=${chartName} ${summary}`;
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -1415,6 +1587,15 @@ class OOXMLConverter {
     private async processParagraph(node: Element, displayIndex: number, doc: Document): Promise<string> {
         const prefix = this.showParagraphNumber ? `§${displayIndex}|` : '';
 
+        // 原生 Word 图表（drawing 内 c:chart，非图片 blip）
+        const chartRelId = this.extractChartRelId(node);
+        if (chartRelId) {
+            this.listCounter = 0;
+            this.lastListType = null;
+            const detail = this.describeChart(chartRelId);
+            return `[${prefix}CHART] ${detail}`;
+        }
+
         // 处理图片段落
         const imageIds = this.extractImageIds(node);
         if (imageIds.length > 0) {
@@ -1652,12 +1833,14 @@ class OOXMLConverter {
     // ─────────────────────────────────────────────────────────────
     reset() {
         this.images = {};
+        this.chartParts = {};
         this.relationshipMap = {};
         this.styleMap = {};
         this.commentsMap = {};
         this.footnoteMap = {};
         this.endnoteMap = {};
         this.imageCounter = 1;
+        this.chartCounter = 1;
         this.bookmarkCounter = 1;
         this.listCounter = 0;
         this.lastListType = null;

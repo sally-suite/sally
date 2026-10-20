@@ -18,6 +18,7 @@ import { markdownToWordOOXML } from 'chat-list/utils/mark-to-ooxml';
 import { WordStyleConfig, ParagraphStyle } from 'chat-list/types/word-style';
 import { getStyleConfig } from 'chat-list/config/word-style';
 import i18n from 'chat-list/locales/i18n';
+import { buildWordChartFlatOpc } from 'chat-list/utils/word-chart';
 
 // ─────────────────────────────────────────────
 // 指令类型
@@ -1891,6 +1892,71 @@ function buildTocOoxml(minLevel = 1, maxLevel = 3, title?: string): string {
 </pkg:package>`;
 }
 
+async function cmdInsertChart(
+    cmd: Extract<ICommand, { action: 'insert_chart' }>,
+    map: ResolvedMap,
+    insertionTail: Map<string, number>,
+    dummyParas: any[],
+): Promise<void> {
+    const entry = map.get(cmd.anchor);
+    if (!entry) throw new Error(`${cmd.anchor} not found`);
+
+    const chartOoxml = buildWordChartFlatOpc({
+        kind: cmd.chart_kind,
+        data: {
+            title: cmd.title,
+            categories: cmd.categories,
+            series: cmd.series,
+        },
+    });
+
+    const doc = window.Application.ActiveDocument;
+    const position = cmd.position === 'before' ? 'before' : 'after';
+    const tailPos = insertionTail.get(cmd.anchor);
+    const effectivePosition = tailPos !== undefined ? 'after' : position;
+
+    const insertChartAtPos = (insertPos: number, document: any) => {
+        const bufferRange = document.Range(insertPos, insertPos);
+        bufferRange.InsertAfter('\r');
+        const bufferStart = insertPos;
+        const bufferPara = document.Range(bufferStart, bufferRange.End).Paragraphs.Item(1);
+        dummyParas.push(bufferPara);
+
+        const safeRange = document.Range(bufferPara.Range.End, bufferPara.Range.End);
+        safeRange.InsertXML(chartOoxml);
+
+        const sepRange = document.Range(safeRange.End, safeRange.End);
+        sepRange.InsertAfter('\r');
+        try {
+            const sepPara = document.Range(safeRange.End, sepRange.End).Paragraphs.Item(1);
+            dummyParas.push(sepPara);
+        } catch { /* ignore */ }
+        return sepRange.End;
+    };
+
+    if (entry.type === 'document_start') {
+        const startPos: number = doc.Content.Start;
+        const tail = insertChartAtPos(startPos, doc);
+        insertionTail.set(cmd.anchor, tail);
+        return;
+    }
+
+    const range = entry.obj.Range;
+    const document = range.Document;
+
+    let insertPos: number;
+    if (tailPos !== undefined) {
+        insertPos = tailPos;
+    } else if (effectivePosition === 'before') {
+        insertPos = range.Start;
+    } else {
+        insertPos = range.End;
+    }
+
+    const tail = insertChartAtPos(insertPos, document);
+    insertionTail.set(cmd.anchor, tail);
+}
+
 async function cmdInsertToc(
     cmd: Extract<ICommand, { action: 'insert_toc' }>,
     map: ResolvedMap,
@@ -2029,6 +2095,12 @@ async function executeSingleCommand(
             case 'set_page_layout': return cmdSetPageLayout(cmd as Extract<ICommand, { action: 'set_page_layout' }>);
             case 'insert_toc': return cmdInsertToc(
                 cmd as Extract<ICommand, { action: 'insert_toc' }>,
+                map,
+                insertionTail ?? new Map(),
+                dummyParas ?? [],
+            );
+            case 'insert_chart': return cmdInsertChart(
+                cmd as Extract<ICommand, { action: 'insert_chart' }>,
                 map,
                 insertionTail ?? new Map(),
                 dummyParas ?? [],

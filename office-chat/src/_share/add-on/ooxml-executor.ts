@@ -18,6 +18,7 @@ import { markdownToWordOOXML } from 'chat-list/utils/mark-to-ooxml';
 import { WordStyleConfig, HeadingStyle, ParagraphStyle } from 'chat-list/types/word-style';
 import { getStyleConfig } from 'chat-list/config/word-style';
 import i18n from 'chat-list/locales/i18n';
+import { buildWordChartFlatOpc } from 'chat-list/utils/word-chart';
 
 // ─────────────────────────────────────────────
 // 指令类型
@@ -1604,6 +1605,89 @@ function buildTocOoxml(minLevel = 1, maxLevel = 3, title?: string): string {
 </pkg:package>`;
 }
 
+/**
+ * Insert chart Flat OPC via an empty buffer paragraph.
+ * Chart insertOoxml returns a Range that cannot chain insertParagraph — use buffer + sync.
+ */
+async function insertChartOoxmlWithBuffer(
+    ctx: Word.RequestContext,
+    chartOoxml: string,
+    baseRange: Word.Range,
+    position: 'before' | 'after',
+    dummyParas: Word.Paragraph[],
+): Promise<Word.Range> {
+    const insertLoc = position === 'before' ? Word.InsertLocation.before : Word.InsertLocation.after;
+    const bufferPara = baseRange.insertParagraph('', insertLoc);
+    await ctx.sync();
+    const wholeRange = bufferPara.getRange(Word.RangeLocation.whole);
+    wholeRange.insertOoxml(chartOoxml, Word.InsertLocation.replace);
+    await ctx.sync();
+    const sep = bufferPara.insertParagraph('', Word.InsertLocation.after);
+    dummyParas.push(sep);
+    return sep.getRange(Word.RangeLocation.whole);
+}
+
+async function cmdInsertChartWithRef(
+    ctx: Word.RequestContext,
+    cmd: Extract<ICommand, { action: 'insert_chart' }>,
+    map: ResolvedMap,
+    insertionTail: Map<string, Word.Range>,
+    dummyParas: Word.Paragraph[],
+): Promise<void> {
+    const entry = map.get(cmd.anchor);
+    if (!entry) throw new Error(`${cmd.anchor} not found`);
+
+    const chartOoxml = buildWordChartFlatOpc({
+        kind: cmd.chart_kind,
+        data: {
+            title: cmd.title,
+            categories: cmd.categories,
+            series: cmd.series,
+        },
+    });
+
+    const position = cmd.position === 'before' ? 'before' : 'after';
+
+    if (entry.type === 'document_start') {
+        const paragraphs = entry.body.paragraphs;
+        paragraphs.load('items');
+        await ctx.sync();
+
+        if (paragraphs.items.length === 0) {
+            const bufferPara = entry.body.insertParagraph('', Word.InsertLocation.start);
+            await ctx.sync();
+            bufferPara.getRange(Word.RangeLocation.whole).insertOoxml(chartOoxml, Word.InsertLocation.replace);
+            await ctx.sync();
+            return;
+        }
+
+        const base = paragraphs.items[0].getRange(Word.RangeLocation.whole);
+        const tail = await insertChartOoxmlWithBuffer(ctx, chartOoxml, base, position, dummyParas);
+        insertionTail.set(cmd.anchor, tail);
+        return;
+    }
+
+    const tailRange = insertionTail.get(cmd.anchor);
+    let baseRange: Word.Range;
+
+    if (entry.type === 'paragraph') {
+        baseRange = tailRange ?? entry.obj.getRange(Word.RangeLocation.whole);
+    } else {
+        baseRange = tailRange ?? entry.obj.getRange(Word.RangeLocation.whole);
+    }
+
+    // Chained inserts at the same anchor always append after the previous tail.
+    const insertPosition = tailRange ? 'after' : position;
+    const tail = await insertChartOoxmlWithBuffer(
+        ctx,
+        chartOoxml,
+        baseRange,
+        insertPosition,
+        dummyParas,
+    );
+    insertionTail.set(cmd.anchor, tail);
+}
+
 async function cmdInsertTocWithRef(
     ctx: Word.RequestContext,
     cmd: Extract<ICommand, { action: 'insert_toc' }>,
@@ -1682,6 +1766,13 @@ async function executeSingleCommandWithRef(
         case 'insert_toc': return cmdInsertTocWithRef(
             ctx,
             cmd as Extract<ICommand, { action: 'insert_toc' }>,
+            map,
+            insertionTail ?? new Map(),
+            dummyParas ?? [],
+        );
+        case 'insert_chart': return cmdInsertChartWithRef(
+            ctx,
+            cmd as Extract<ICommand, { action: 'insert_chart' }>,
             map,
             insertionTail ?? new Map(),
             dummyParas ?? [],

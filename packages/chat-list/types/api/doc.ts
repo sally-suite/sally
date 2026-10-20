@@ -177,6 +177,19 @@ export type IDocCommand =
         min_level?: number;
         max_level?: number;
         title?: string;
+      }
+    | {
+        action: 'insert_chart';
+        anchor: string;
+        position?: 'before' | 'after';
+        chart_kind: string;
+        title?: string;
+        categories?: (string | number)[];
+        series: Array<{
+          name: string;
+          values: number[];
+          x_values?: number[];
+        }>;
       };
 
 export interface IDocCommandResult {

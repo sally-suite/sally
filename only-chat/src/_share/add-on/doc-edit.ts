@@ -15,7 +15,6 @@ import { addComment } from './doc-review';
  * 同时提供 DOM 事件兜底方案，确保在不同环境下都能生效。
  */
 export const registSelectEvent = (callback: (text: string, type?: string) => void): (() => void) => {
-  let lastText = '';
   let debounceTimer: any = null;
 
   const fireCallback = async () => {
@@ -28,8 +27,6 @@ export const registSelectEvent = (callback: (text: string, type?: string) => voi
           currentText = '![IMG](placeholder)';
         }
       }
-      if (currentText && currentText === lastText) return;
-      lastText = currentText;
       callback(currentText);
     } catch (e) {
       // 忽略读取失败

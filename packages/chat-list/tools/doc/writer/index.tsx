@@ -23,6 +23,7 @@ import setPageLayout from './set-page-layout';
 import editOoxml from './edit-ooxml'
 import queryOoxml from './query-ooxml'
 import insertToc from './insert-toc'
+import insertChart from './insert-chart'
 // import extractImages from './extract-images'
 
 /**
@@ -32,7 +33,7 @@ export const tools: ITool[] = [
   readDocument, InsertText, getOoxmlMap, getDocumentMap, appendTextChunk, commitTextInsert, replaceText, executeCommands,
   // Individual document modification tools
   applyStyle, insertElement, deleteElement, replaceCell, addComment, getStyle, ensureBookmark, addCrossRef, insertPageBreak, setPageLayout,
-  editOoxml, queryOoxml, insertToc
+  editOoxml, queryOoxml, insertToc, insertChart
 ];
 
 export default tools;

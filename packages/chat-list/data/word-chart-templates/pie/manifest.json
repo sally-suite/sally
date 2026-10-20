@@ -1,0 +1,13 @@
+{
+  "kind": "pie",
+  "label": "Pie chart",
+  "sourceChartIndex": 3,
+  "chartPartPath": "charts/chart3.xml",
+  "stylePartPath": "charts/style3.xml",
+  "colorsPartPath": "charts/colors3.xml",
+  "embeddingPartPath": "embeddings/Microsoft_Excel____2.xlsx",
+  "extent": {
+    "cx": 5274310,
+    "cy": 3076575
+  }
+}
