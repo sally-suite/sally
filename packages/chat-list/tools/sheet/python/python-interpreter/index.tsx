@@ -324,7 +324,7 @@ export default {
                 "description": "List of file paths from the project library to make available to Python. Each file is copied to /input/<baseFilename> in the Python sandbox. Your Python code must read from /input/<baseFilename> using the exact same filename. Example: input_file_paths=['/测试数据2.xlsx'] → Python reads pd.read_excel('/input/测试数据2.xlsx'). Omit this if analyzing the current spreadsheet (it is auto-saved to /input/data.xlsx).",
                 "items": {
                     "type": "string",
-                    "description": "File path from the project library (e.g. '/data/report.xlsx'). Do NOT use paths starting with /input/ — those are internal to the sandbox."
+                    "description": "File path from the project library (e.g. 'data/report.xlsx'). Do NOT use paths starting with /input/ — those are internal to the sandbox."
                 },
                 "default": []
             }
