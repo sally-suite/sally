@@ -23,6 +23,14 @@ const isImageItem = (item: DataContextItem): boolean => {
     return item.type === 'selected_image';
 };
 
+/** 上下文里是否已有相同内容的选中文本项（避免重复选同一段文字时多建 chip） */
+export function hasSelectedTextContext(
+    items: DataContextItem[] | undefined,
+    text: string
+): boolean {
+    return (items || []).some((it) => it.type === 'selected_text' && it.data === text);
+}
+
 export default function InputContext({
     pendingImage,
     onAddImage,

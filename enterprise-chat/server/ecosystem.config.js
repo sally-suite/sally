@@ -5,8 +5,10 @@ module.exports = {
       cwd: __dirname,
       script: "node",
       args: "-r dotenv/config dist/app.js",
-      instances: "max",
-      exec_mode: "cluster",
+      // Agent-loop run/cancel/pending state is per-process; scale HTTP with
+      // sticky sessions + shared store before raising instances above 1.
+      instances: 1,
+      exec_mode: "fork",
       watch: false,
       env: {
         PORT: 3000,

@@ -17,7 +17,9 @@ import { buildMemorySummary } from '../../service/memories-dir';
 import { listDirSkills, SKILLS_DIR } from '../../service/skills-dir';
 import { refreshMcpTools } from './tools/mcp';
 import { ToolUi } from './types';
-import { setProjectRoot, setRunModel } from './tools/fs';
+import fsSync from 'node:fs';
+import { createDeskPathSandbox, runInAgentContext } from 'agent-loop-sandbox';
+import { SALLY_ROOT } from './tools/fs';
 import { waitForFrontendResult, settleFrontendRequest } from './pending';
 import {
   isApprovalDisabled,
@@ -251,12 +253,16 @@ export class AgentLoop {
     this.emit('run.start', { model, tools: [...this.toolDefinitions.map((d) => d.name), ...frontendByName.keys()], maxSteps }, turn);
     this.emit('turn.start', { userInput: body.messages.at(-1)?.content ?? '' }, turn);
 
-    // Scope file tools to this run's project directory (null clears any
-    // previous run's root, so nothing leaks across runs/sessions).
-    setProjectRoot(body.projectRoot ?? null);
-    // Expose the run's provider/model to tools that make their own LLM call.
-    setRunModel(body.provider, model);
+    const agentStore = {
+      paths: createDeskPathSandbox({
+        workspaceRoot: SALLY_ROOT,
+        projectRoot: body.projectRoot ?? null,
+        existsSync: (p) => fsSync.existsSync(p),
+      }),
+      model: { provider: body.provider, model },
+    };
 
+    await runInAgentContext(agentStore, async () => {
     let step = 0;
     let lastContent = '';
     let doneReason: 'completed' | 'max-steps' | 'aborted' = 'completed';
@@ -365,6 +371,7 @@ export class AgentLoop {
     }
 
     this.emit('loop.done', { reason: doneReason, steps: step, content: lastContent }, turn, step);
+    });
   }
 
   /** Recent memory-notes summary (prefetched once per run, appended to the prompt). */

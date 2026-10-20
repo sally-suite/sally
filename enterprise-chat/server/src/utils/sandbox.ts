@@ -1,6 +1,15 @@
 import path from 'path';
 import fs from 'fs';
 import fsp from 'fs/promises';
+import {
+  createEnterprisePathSandbox,
+  isSubPath as isSubPathShared,
+  resolveStrictProjectPath,
+  SandboxPathError,
+} from 'agent-loop-sandbox';
+
+/** Re-export for future server-side agent-loop tool wiring. */
+export { createEnterprisePathSandbox };
 import { DATA_DIR } from '../constants/paths';
 import Project from '../models/projects';
 
@@ -39,45 +48,9 @@ export function slugifyEmail(email: string): string {
   );
 }
 
-/**
- * Case-insensitive subpath check (realpath-normalized on macOS/Windows).
- */
+/** Case-insensitive subpath check (shared with agent-loop-sandbox). */
 export function isSubPath(parent: string, child: string): boolean {
-  const normalizedParent = path.resolve(parent);
-  const normalizedChild = path.resolve(child);
-
-  if (process.platform === 'darwin' || process.platform === 'win32') {
-    let realParent: string;
-    try {
-      realParent = fs.realpathSync(normalizedParent);
-    } catch {
-      realParent = normalizedParent;
-    }
-    const inside = (p: string) =>
-      p.toLowerCase().startsWith(realParent.toLowerCase() + path.sep) ||
-      p.toLowerCase() === realParent.toLowerCase();
-
-    // Check the path as written AND (when the file exists) its real path,
-    // so symlinked ancestors (e.g. /tmp -> /private/tmp) don't cause
-    // false negatives for legitimate paths inside the project.
-    if (inside(normalizedChild)) return true;
-    try {
-      return inside(fs.realpathSync(normalizedChild));
-    } catch {
-      return false;
-    }
-  }
-
-  if (
-    normalizedChild.startsWith(normalizedParent + path.sep) ||
-    normalizedChild === normalizedParent
-  ) {
-    return true;
-  }
-  // Symlink defense for the POSIX case: if the textual path is outside but
-  // the real path is inside, still allow (existing behavior relies on
-  // textual checks; realpath validation happens separately in callers).
-  return false;
+  return isSubPathShared(parent, child, fs.realpathSync);
 }
 
 /**
@@ -174,36 +147,12 @@ export async function createProjectDirectory(email: string, name: string): Promi
  * @throws Error with statusCode 403 on path traversal / escape attempts.
  */
 export function resolveSandboxPath(root: string, filePath: string): string {
-  let normalizedPath = filePath;
   try {
-    normalizedPath = decodeURIComponent(filePath);
-  } catch {
-    normalizedPath = filePath;
-  }
-
-  const rootNormalized = path.resolve(root);
-
-  if (normalizedPath === '/') {
-    return rootNormalized;
-  }
-
-  if (path.isAbsolute(normalizedPath)) {
-    const resolved = path.resolve(normalizedPath);
-    // isSubPath checks the path as written and (when it exists) its real
-    // path, covering both textual traversal and symlink escapes.
-    if (isSubPath(rootNormalized, resolved)) {
-      return path.join(rootNormalized, resolved.slice(rootNormalized.length));
+    return resolveStrictProjectPath(root, filePath, { realpathSync: fs.realpathSync });
+  } catch (err) {
+    if (err instanceof SandboxPathError) {
+      throw httpError(err.statusCode, err.message);
     }
-    // Absolute path outside the root (e.g. "/docs/a.md" or "/etc/passwd"):
-    // keep the desktop convention of treating a leading "/" as
-    // project-relative — it is confined to the root anyway, so it cannot
-    // escape the sandbox.
+    throw err;
   }
-
-  const sanitized = normalizedPath.replace(/^\//, '');
-  const resolved = path.resolve(rootNormalized, sanitized);
-  if (!isSubPath(rootNormalized, resolved)) {
-    throw httpError(403, 'Path traversal detected: path is outside the project directory');
-  }
-  return resolved;
 }

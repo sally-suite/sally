@@ -1,0 +1,16 @@
+{
+  "name": "agent-loop-sandbox",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared path sandbox for desk + enterprise agent-loop file/shell tools",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test:concurrency": "tsx scripts/smoke-concurrency.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

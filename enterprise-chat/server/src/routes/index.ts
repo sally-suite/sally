@@ -29,6 +29,7 @@ import { skillRoutes } from './skill';
 import { versionRoutes } from './version';
 import { formatPresetRoutes } from './format-presets';
 import { toolRoutes } from './tools';
+import { agentLoopRoutes } from './agent-loop';
 
 export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(authRoutes, { prefix: '/auth' });
@@ -61,5 +62,6 @@ export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(versionRoutes);
   await fastify.register(formatPresetRoutes, { prefix: '/' });
   await fastify.register(toolRoutes, { prefix: '/tools' });
+  await fastify.register(agentLoopRoutes, { prefix: '/agent-loop' });
 }
 

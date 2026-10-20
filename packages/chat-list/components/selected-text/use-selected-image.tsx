@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import docApi from '@api/doc';
 import useChatState from 'chat-list/hook/useChatState';
-import { IPendingImage } from '../input-context';
+import { hasSelectedTextContext, IPendingImage } from '../input-context';
 
 const IMAGE_MARKDOWN_RE = /!\[([^\]]*)\]\(([^)]+)\)/;
 const PURE_IMAGE_RE = /!\[[^\]]*\]\([^)]*\)/g;
@@ -17,6 +17,8 @@ export function useSelectedImageContext(props: { onSelect?: (text: string) => vo
     const { onSelect } = props;
     const { dataContextItems, mergeDataContextItems, messages, fileList } = useChatState();
     const lastText = useRef({ text: '' });
+    const dataContextItemsRef = useRef(dataContextItems);
+    dataContextItemsRef.current = dataContextItems;
     // 待添加的图片选区：局部状态，选图事件不触发全局重渲染
     const [pendingImage, setPendingImage] = React.useState<IPendingImage | null>(null);
 
@@ -47,11 +49,14 @@ export function useSelectedImageContext(props: { onSelect?: (text: string) => vo
             // 混合选择不建图片 item：模型可根据上下文锚点定位图片，
             // 需要看图时用 read_document（include_images: true）按锚点提取。
             setPendingImage(null);
-            mergeDataContextItems?.([{
-                type: 'selected_text',
-                data,
-                hint: 'The user selected this text in the document.'
-            }]);
+            const alreadyInContext = hasSelectedTextContext(dataContextItemsRef.current, data);
+            if (!alreadyInContext) {
+                mergeDataContextItems?.([{
+                    type: 'selected_text',
+                    data,
+                    hint: 'The user selected this text in the document.'
+                }]);
+            }
             logTiming();
         }
     };
@@ -91,7 +96,7 @@ export function useSelectedImageContext(props: { onSelect?: (text: string) => vo
     useEffect(() => {
         const unregist = docApi.registSelectEvent((text: string) => {
             // 注意：不能按占位符字符串去重，否则连续选图事件会被吞掉。
-            // 防抖/合并已由 registSelectEvent 内部处理。
+            // 相同文本仍会触发事件；重复加入上下文由 updateContext 内按 items 判断。
             lastText.current.text = text;
             updateContext(text);
             onSelect?.(text);

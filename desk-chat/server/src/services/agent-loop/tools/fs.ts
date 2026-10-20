@@ -15,83 +15,47 @@ import mammoth from 'mammoth';
 import { convertBufferToMarkdown } from '../../../utils/word-to-markdown';
 import { createImageStore } from '../../../utils/image-store';
 import { decodeTextBuffer } from '../../../utils/text-decode';
+import { getAgentPathSandbox, getAgentRunModel } from 'agent-loop-sandbox';
 // pdf-parse ships no type declarations; typed locally to avoid the debug-mode
 // default-export quirk when required outside a module context.
 const pdfParse: (buffer: Buffer) => Promise<{ text: string }> = require('pdf-parse');
 
 export const SALLY_ROOT = path.join(os.homedir(), '.Sally');
 
-/**
- * Per-run project directory (resolved server-side from projectId + user
- * email by routes/agent-loop). Relative paths prefer it; absolute paths
- * are used as-is per the general filesystem convention.
- */
-let projectRoot: string | null = null;
-
-/** Set (or clear with no argument) the run's project directory. */
-export function setProjectRoot(root?: string | null): void {
-  projectRoot = root && path.isAbsolute(root) ? path.resolve(root) : null;
-}
-
-/**
- * Per-run model context (provider/model chosen for the agent run), so tools
- * that need their own LLM call (e.g. analyze_image) reuse the same model
- * configuration chain as the loop itself.
- */
-let runModel: { provider?: string; model: string } | null = null;
-
-/** Set (or clear with no argument) the run's provider/model. */
-export function setRunModel(provider?: string, model?: string): void {
-  runModel = model ? { provider, model } : null;
-}
-
-/** The current run's provider/model (falls back to the loop's default model). */
-export function getRunModel(): { provider?: string; model: string } {
-  return runModel ?? { model: process.env.AGENT_LOOP_MODEL || 'deepseek-chat' };
-}
-
-export function getProjectRoot(): string | null {
-  return projectRoot;
-}
-
-/** Default working directory for shell commands: project dir when set, else the workspace root. */
-export function getShellCwd(): string {
-  return projectRoot ?? SALLY_ROOT;
-}
+const DEFAULT_LOOP_MODEL = process.env.AGENT_LOOP_MODEL || 'deepseek-chat';
 
 function isWithinRoot(resolved: string, root: string): boolean {
   return resolved === root || resolved.startsWith(root + path.sep);
 }
 
+/** The current run's provider/model (falls back when called outside a run). */
+export function getRunModel(): { provider?: string; model: string } {
+  return getAgentRunModel(DEFAULT_LOOP_MODEL);
+}
+
+export function getProjectRoot(): string | null {
+  try {
+    return getAgentPathSandbox().getProjectRoot();
+  } catch {
+    return null;
+  }
+}
+
+/** Default working directory for shell commands: project dir when set, else the workspace root. */
+export function getShellCwd(): string {
+  try {
+    return getAgentPathSandbox().getShellCwd();
+  } catch {
+    return SALLY_ROOT;
+  }
+}
+
 /**
- * Validate and resolve a request path.
- *
- * Path semantics (general filesystem convention):
- * - Absolute paths (starting with "/" or a drive letter) are real filesystem
- *   paths and are used as-is.
- * - Relative paths (no leading "/") are resolved against the run's project
- *   directory when one is set, falling back to the Sally workspace root
- *   (~/.Sally) when the path does not exist in the project.
+ * Validate and resolve a request path (desk semantics via agent-loop-sandbox).
+ * Must run inside AgentLoop.run's runInAgentContext for per-run isolation.
  */
 export function validatePathSafe(requestPath: string): string {
-  if (path.isAbsolute(requestPath)) {
-    return path.resolve(requestPath);
-  }
-  const sanitized = String(requestPath || '');
-  // Relative paths prefer the project directory when one is set for the run,
-  // falling back to the workspace root only when the path does not exist in
-  // the project. This makes ".", "src", "README.md" etc. resolve against the
-  // user's project files instead of the Sally workspace (~/.Sally), whose
-  // own entries (config, data, ...) would otherwise always shadow the
-  // project when they share a name.
-  if (projectRoot) {
-    const projectPath = path.resolve(projectRoot, sanitized);
-    if (isWithinRoot(projectPath, projectRoot) && fsSync.existsSync(projectPath)) {
-      return projectPath;
-    }
-  }
-  const workspacePath = path.resolve(SALLY_ROOT, sanitized);
-  return workspacePath;
+  return getAgentPathSandbox().resolvePath(requestPath);
 }
 
 /**
@@ -110,6 +74,7 @@ export async function findSimilarFiles(missingAbsolutePath: string, limit = 5): 
   const ext = path.extname(base).toLowerCase();
 
   const dirs = new Set<string>([dir]);
+  const projectRoot = getProjectRoot();
   if (projectRoot) dirs.add(projectRoot);
 
   const candidates: { name: string; score: number }[] = [];
@@ -214,7 +179,8 @@ export async function readFileAsText(
       const docDir = path.dirname(absolutePath);
       const baseName = fileName.replace(/\.[^.]+$/, '');
       const projectRoot = getProjectRoot();
-      const docRoot = projectRoot && isWithinRoot(docDir, projectRoot) ? projectRoot : SALLY_ROOT;
+      const workspaceRoot = getAgentPathSandbox().workspaceRoot;
+      const docRoot = projectRoot && isWithinRoot(docDir, projectRoot) ? projectRoot : workspaceRoot;
       const imagesDir = path.join(docDir, baseName);
       const baseRelativeDir = path.relative(docRoot, imagesDir).split(path.sep).join('/');
       const imageStore = createImageStore(imagesDir, baseRelativeDir);

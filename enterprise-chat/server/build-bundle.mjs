@@ -20,6 +20,11 @@ import fs from 'fs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const srcDir = path.join(__dirname, 'src');
 const outDir = path.join(__dirname, 'dist');
+/** Monorepo workspace package (file:../../packages/agent-loop-sandbox) */
+const agentLoopSandboxEntry = path.join(
+  __dirname,
+  '../../packages/agent-loop-sandbox/dist/index.js',
+);
 
 // Native modules that cannot be bundled - they have .node binary files
 const nativeModules = [
@@ -34,6 +39,8 @@ const nativeModules = [
 const externalModules = [
   ...nativeModules,
   'pdfjs-dist',
+  // pdf_to_image tool — native .node bindings, loaded at runtime when installed
+  '@napi-rs/canvas',
 ];
 
 async function bundle() {
@@ -58,6 +65,9 @@ async function bundle() {
     treeShaking: true,
     // Keep native modules + pdfjs-dist as external - they cannot be bundled
     external: externalModules,
+    alias: {
+      'agent-loop-sandbox': agentLoopSandboxEntry,
+    },
     logLevel: 'info',
   });
 
@@ -75,6 +85,9 @@ async function bundle() {
     minify: true,
     treeShaking: true,
     external: externalModules,
+    alias: {
+      'agent-loop-sandbox': agentLoopSandboxEntry,
+    },
     logLevel: 'info',
   });
 

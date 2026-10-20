@@ -9,7 +9,7 @@
  */
 
 import { FastifyInstance } from 'fastify';
-import { cancelRun, startRun, subscribe } from '../services/agent-loop/manager';
+import { cancelRun, startRun, subscribe, verifyRunAccess, verifySessionAccess } from '../services/agent-loop/manager';
 import { settleFrontendRequest } from '../services/agent-loop/pending';
 import { listRuns, readTrace } from '../services/agent-loop/trace';
 import { DEFAULT_MAX_STEPS } from '../services/agent-loop/types';
@@ -67,7 +67,11 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
   // POST /api/agent-loop/cancel
   fastify.post('/cancel', async (request) => {
     const { sessionId } = request.body as any;
-    const ok = cancelRun(sessionId);
+    const email = (request as any).userEmail as string | undefined;
+    if (!verifySessionAccess(sessionId, email)) {
+      return { code: 403, data: false, message: 'forbidden' };
+    }
+    const ok = cancelRun(sessionId, email);
     return { code: ok ? 0 : 1, data: ok, message: ok ? 'cancelled' : 'no live run' };
   });
 
@@ -76,6 +80,10 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
     const body = request.body as AgentRespondBody;
     if (!body?.sessionId || !body?.runId || !body?.callId) {
       return { code: 1, data: null, message: 'sessionId, runId and callId are required' };
+    }
+    const email = (request as any).userEmail as string | undefined;
+    if (!verifySessionAccess(body.sessionId, email) || !verifyRunAccess(body.sessionId, body.runId, email)) {
+      return { code: 403, data: false, message: 'forbidden' };
     }
     const settled = settleFrontendRequest(body.sessionId, body.runId, body.callId, body.content ?? '', body.isError === true);
     return { code: settled ? 0 : 1, data: settled, message: settled ? '' : 'no pending request for this callId' };
@@ -86,6 +94,10 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
   fastify.get('/trace', async (request) => {
     const { sessionId, runId } = request.query as any;
     if (!sessionId) return { code: 1, data: null, message: 'sessionId is required' };
+    const email = (request as any).userEmail as string | undefined;
+    if (!verifySessionAccess(sessionId, email)) {
+      return { code: 403, data: null, message: 'forbidden' };
+    }
     if (runId) {
       return { code: 0, data: readTrace(sessionId, runId), message: '' };
     }
