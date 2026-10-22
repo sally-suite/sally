@@ -3,7 +3,8 @@ import { imagePlugin, pdfPlugin, officePlugin, textPlugin } from "@open-file-vie
 import "@open-file-viewer/core/style.css";
 // import pdfWorkerSrc from "pdfjs-dist/build/pdf.worker.mjs?url";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { X } from 'lucide-react';
+import { Pencil, X } from 'lucide-react';
+import { isOnlyOfficeEditablePath } from 'chat-list/utils/onlyoffice-editable';
 import { cn } from "chat-list/lib/utils";
 import { useTheme } from "../theme-provider";
 import { markdownPlugin } from "./markdown-plugin";
@@ -147,7 +148,15 @@ const bytesToUtf8 = (bytes: Uint8Array) => {
     return new TextDecoder().decode(bytes);
 };
 
-export function AttachmentPreview({ file, onClose }: { file: File | PreviewFile; onClose?: () => void }) {
+export function AttachmentPreview({
+    file,
+    onClose,
+    onOpenInEditor,
+}: {
+    file: File | PreviewFile;
+    onClose?: () => void;
+    onOpenInEditor?: (file: PreviewFile) => void;
+}) {
     const { setTheme, theme } = useTheme()
     const [normalizedFile, setNormalizedFile] = useState<File | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -205,6 +214,22 @@ export function AttachmentPreview({ file, onClose }: { file: File | PreviewFile;
         };
     }, [file]);
 
+    const previewMeta = useMemo((): PreviewFile | null => {
+        if (!file || typeof file !== 'object') return null;
+        const candidate = file as PreviewFile;
+        if (typeof candidate.path === 'string' && typeof candidate.name === 'string') {
+            return candidate;
+        }
+        const name = (file as File).name || 'file';
+        return { name, path: name, content: '' };
+    }, [file]);
+
+    const showEditButton = Boolean(
+        onOpenInEditor &&
+        previewMeta &&
+        isOnlyOfficeEditablePath(previewMeta.path || previewMeta.name)
+    );
+
     const inner = useMemo(() => {
         // Excel 类文件：React 组件渲染（可访问 ChatContext，选区写入聊天上下文）
         if (isExcelFile(file)) {
@@ -255,15 +280,30 @@ export function AttachmentPreview({ file, onClose }: { file: File | PreviewFile;
                 className="absolute top-0 -right-[4px] w-1.5 h-full cursor-col-resize hover:bg-primary/40 active:bg-primary transition-colors z-30"
             />
 
-            {/* Close button (top-right, above FileViewer toolbar) */}
-            {onClose && (
-                <button
-                    onClick={onClose}
-                    className="absolute top-[12px] right-2 z-40 p-1 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300"
-                    title="关闭预览"
-                >
-                    <X className="h-4 w-4" />
-                </button>
+            {/* Edit / close (top-right, above FileViewer toolbar) */}
+            {(onClose || showEditButton) && (
+                <div className="absolute top-[12px] right-2 z-40 flex items-center gap-0.5">
+                    {showEditButton && previewMeta && (
+                        <button
+                            type="button"
+                            onClick={() => onOpenInEditor?.(previewMeta)}
+                            className="p-1 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-primary dark:hover:text-primary"
+                            title="在 OnlyOffice 中编辑"
+                        >
+                            <Pencil className="h-4 w-4" />
+                        </button>
+                    )}
+                    {onClose && (
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="p-1 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300"
+                            title="关闭预览"
+                        >
+                            <X className="h-4 w-4" />
+                        </button>
+                    )}
+                </div>
             )}
 
             <div className="flex flex-col h-full overflow-hidden">

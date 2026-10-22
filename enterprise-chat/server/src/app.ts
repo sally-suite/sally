@@ -15,8 +15,8 @@ import { SKILLS_DIR } from './constants/paths';
 import { recordErrorLog, cleanupOldErrors } from './service/error-log';
 import { randomUUID } from 'crypto';
 
-// Load .env
-config();
+// Load enterprise-chat/server/.env (not repo root), regardless of process cwd.
+config({ path: path.resolve(__dirname, '../.env') });
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -153,7 +153,13 @@ async function buildApp() {
   const chatHtmlPath = path.join(publicDir, 'sally-chat/sally-chat/index.html');
   const hasChatSpa = fs.existsSync(chatHtmlPath);
   const chatIndexHtml = hasChatSpa ? fs.readFileSync(chatHtmlPath, 'utf-8') : '';
-  app.get('/chat', async (request, reply) => {
+  app.get('/chat', async (_request, reply) => {
+    if (!hasChatSpa) {
+      return reply.code(404).send({ error: 'Not found' });
+    }
+    reply.header('Cache-Control', 'no-cache').type('text/html').send(chatIndexHtml);
+  });
+  app.get('/chat/*', async (_request, reply) => {
     if (!hasChatSpa) {
       return reply.code(404).send({ error: 'Not found' });
     }
@@ -177,6 +183,12 @@ async function buildApp() {
   app.setNotFoundHandler(async (request, reply) => {
     const url = request.url;
     if (url.startsWith('/api/')) {
+      return reply.code(404).send({ error: 'Not found' });
+    }
+    if (url === '/chat' || url.startsWith('/chat/')) {
+      if (hasChatSpa) {
+        return reply.header('Cache-Control', 'no-cache').type('text/html').send(chatIndexHtml);
+      }
       return reply.code(404).send({ error: 'Not found' });
     }
     if (hasAdminSpa) {
@@ -212,6 +224,12 @@ async function buildApp() {
       // absolute path so the client can inject it into the agent system prompt
       // ({{SKILLS_DIR}} placeholder) — the desktop app keeps ~/.Sally/skills.
       skillsPath: SKILLS_DIR,
+      onlyOfficeUrl: (process.env.ONLYOFFICE_URL || 'http://localhost:8000').replace(/\/+$/, ''),
+      // Developer image (documentserver-de); Automation APIs wired in a later phase.
+      onlyOfficeEdition:
+        (process.env.ONLYOFFICE_EDITION || 'developer').toLowerCase() === 'community'
+          ? 'community'
+          : 'developer',
     };
   });
 

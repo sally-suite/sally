@@ -39,6 +39,9 @@ const PUBLIC_API_PREFIXES = [
   '/api/server-config',
   // Public, read-only site config (site_name/logo/dark mode/languages/registration).
   '/api/site/',
+  // OnlyOffice Document Server fetches files and posts callbacks without user JWT.
+  '/api/onlyoffice/file/',
+  '/api/onlyoffice/callback',
 ];
 
 async function authPlugin(fastify: FastifyInstance) {

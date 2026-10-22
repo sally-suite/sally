@@ -1,6 +1,7 @@
+# OnlyOffice Document Server Developer Edition (Automation API when licensed).
 services:
   documentserver:
-    image: onlyoffice/documentserver:latest
+    image: onlyoffice/documentserver-de:latest
     container_name: onlyoffice-documentserver
     restart: unless-stopped
     ports:
@@ -10,6 +11,9 @@ services:
       - JWT_SECRET=${JWT_SECRET:-my-super-secret-jwt-key-change-me}
       - JWT_HEADER=Authorization
       - JWT_IN_BODY=true
+      # Allow DS to fetch document.url on private IPs (host.docker.internal, LAN, etc.)
+      - ALLOW_PRIVATE_IP_ADDRESS=true
+      - ALLOW_META_IP_ADDRESS=true
     volumes:
       - onlyoffice-data:/var/www/onlyoffice/Data
       - onlyoffice-logs:/var/log/onlyoffice

@@ -1,0 +1,171 @@
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import api from '@api/index';
+import { cn } from 'chat-list/lib/utils';
+
+declare global {
+  interface Window {
+    DocsAPI?: {
+      DocEditor: (placeholderId: string, config: Record<string, unknown>) => { destroyEditor?: () => void };
+    };
+  }
+}
+
+const OO_ERROR_HINTS: Record<number, string> = {
+  [-4]: 'Document Server 无法下载文档（请检查 ONLYOFFICE_INTERNAL_URL，Docker 内应使用 host.docker.internal:3000）',
+  [-3]: '文档转换失败',
+  [-2]: '转换超时',
+  [-6]: '无法连接 Document Server',
+};
+
+let cachedDocumentServerUrl: string | null = null;
+
+async function resolveDocumentServerUrl(): Promise<string> {
+  if (cachedDocumentServerUrl) return cachedDocumentServerUrl;
+  try {
+    const cfg = await api.getServerConfig();
+    const url = (cfg as { onlyOfficeUrl?: string })?.onlyOfficeUrl;
+    if (url) {
+      cachedDocumentServerUrl = url.replace(/\/+$/, '');
+      return cachedDocumentServerUrl;
+    }
+  } catch {
+    // fall through
+  }
+  cachedDocumentServerUrl = 'http://localhost:8000';
+  return cachedDocumentServerUrl;
+}
+
+function loadOnlyOfficeApi(documentServerUrl: string): Promise<void> {
+  const src = `${documentServerUrl}/web-apps/apps/api/documents/api.js`;
+  const existing = document.querySelector(`script[data-onlyoffice-api="1"]`) as HTMLScriptElement | null;
+  if (existing && existing.src === src && window.DocsAPI) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.async = true;
+    script.dataset.onlyofficeApi = '1';
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error(`Failed to load OnlyOffice API from ${src}`));
+    document.head.appendChild(script);
+  });
+}
+
+export interface OnlyOfficeEditorProps {
+  projectId: number;
+  filePath: string;
+  className?: string;
+}
+
+const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({ projectId, filePath, className }) => {
+  const containerId = useRef(`onlyoffice-editor-${Math.random().toString(36).slice(2)}`);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const editorRef = useRef<{ destroyEditor?: () => void } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const formatOoError = useCallback((event: { data?: number | string }) => {
+    const code = typeof event?.data === 'number' ? event.data : Number(event?.data);
+    const hint = OO_ERROR_HINTS[code];
+    return hint || `OnlyOffice 错误码 ${event?.data ?? 'unknown'}`;
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const boot = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const documentServerUrl = await resolveDocumentServerUrl();
+        await loadOnlyOfficeApi(documentServerUrl);
+        const session = await api.onlyofficeSession({
+          projectId,
+          filePath,
+          mode: 'edit',
+        });
+        if (cancelled) return;
+
+        const config = session?.config;
+        if (!config) {
+          throw new Error('Empty OnlyOffice session config');
+        }
+
+        // Events must be set in the browser (cannot live inside server-signed JWT).
+        const editorInit: Record<string, unknown> = {
+          ...(config as Record<string, unknown>),
+          width: session?.width ?? '100%',
+          height: session?.height ?? '100%',
+          events: {
+            onAppReady: () => {
+              if (!cancelled) setLoading(false);
+            },
+            onDocumentReady: () => {
+              if (!cancelled) setLoading(false);
+            },
+            onError: (event: { data?: number | string }) => {
+              if (!cancelled) {
+                setError(formatOoError(event));
+                setLoading(false);
+              }
+            },
+          },
+        };
+
+        editorRef.current?.destroyEditor?.();
+        // Ensure layout has non-zero height before embedding (avoids blank iframe).
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        if (cancelled) return;
+
+        const el = containerRef.current;
+        if (el && el.offsetHeight < 80) {
+          el.style.minHeight = '480px';
+        }
+
+        editorRef.current = window.DocsAPI?.DocEditor(containerId.current, editorInit) ?? null;
+        if (!editorRef.current) {
+          throw new Error('DocsAPI.DocEditor unavailable');
+        }
+      } catch (e: any) {
+        if (!cancelled) {
+          setError(e?.message || String(e));
+          setLoading(false);
+        }
+      }
+    };
+
+    boot();
+
+    return () => {
+      cancelled = true;
+      editorRef.current?.destroyEditor?.();
+      editorRef.current = null;
+    };
+  }, [projectId, filePath, formatOoError]);
+
+  if (error) {
+    return (
+      <div className={cn('flex items-center justify-center h-full p-6 text-sm text-red-500', className)}>
+        OnlyOffice 加载失败：{error}
+      </div>
+    );
+  }
+
+  return (
+    <div className={cn('relative flex-1 h-full w-full min-h-[480px] bg-white dark:bg-slate-950', className)}>
+      {loading && (
+        <div className="absolute inset-0 flex items-center justify-center text-sm text-gray-500 z-10">
+          正在打开编辑器…
+        </div>
+      )}
+      <div
+        ref={containerRef}
+        id={containerId.current}
+        className="absolute inset-0 h-full w-full"
+      />
+    </div>
+  );
+};
+
+export default OnlyOfficeEditor;

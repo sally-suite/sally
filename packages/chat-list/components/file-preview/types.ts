@@ -43,4 +43,6 @@ export interface FilePreviewPanelProps {
     file: PreviewFile | null;
     /** 关闭预览回调 */
     onClose: () => void;
+    /** 在 OnlyOffice 新页签中打开（企业版） */
+    onOpenInEditor?: (file: PreviewFile) => void;
 }

@@ -1,0 +1,85 @@
+# OnlyOffice + Sally Enterprise（全 Docker 联调）
+
+使用 **OnlyOffice Document Server Developer Edition** 镜像：`onlyoffice/documentserver-de`。
+
+与社区版相比，开发者版在有效许可下支持 **Automation API**（Command Service、DocBuilder、自定义插件等）。当前 Sally 集成仍走 **session + callback** 编辑链路；Automation 接入见 `docs/ai-office-tech-design.md` Phase 3。
+
+宿主机 `npm run dev` + 独立 OnlyOffice 容器时，`document.url` 需要 `host.docker.internal`，且 OnlyOffice 默认会拦截私有 IP 下载。
+
+**推荐联调方式**：企业端与 OnlyOffice 在同一 `docker compose` 网络内，由 Document Server 访问 `http://app:3000/api/onlyoffice/file/...`。
+
+## 一键启动
+
+```bash
+cd enterprise-chat
+cp .env.example .env   # 首次：设置 POSTGRES_PASSWORD / JWT_SECRET / ADMIN_PASSWORD
+
+chmod +x scripts/up-onlyoffice-stack.sh
+./scripts/up-onlyoffice-stack.sh
+```
+
+脚本会：
+
+1. `sally-chat` 执行 `npm run build:enter`（含文档新 Tab 编辑前端）
+2. 构建并启动 `app` + `db` + `nginx` + `onlyoffice`（**documentserver-de**）
+3. 若存在旧的 `onlyoffice-documentserver` 容器，会先停掉以释放 8000 端口
+
+## 访问
+
+| 服务 | 地址 |
+|------|------|
+| Sally | http://localhost:3000/chat |
+| OnlyOffice 欢迎页 | http://localhost:8000/welcome/ |
+
+## 开发者版许可
+
+1. 从 OnlyOffice 获取 **license.lic**（试用或正式）。
+2. 任选一种方式：
+   - **挂载文件**（推荐）：在 `.env` 设置 `ONLYOFFICE_LICENSE_FILE=/绝对路径/license.lic`，并在 `docker-compose.onlyoffice.yml` 中取消注释 license 卷映射后 `docker compose up -d`。
+   - **写入数据卷**：`docker cp license.lic sally-enterprise-onlyoffice:/var/www/onlyoffice/Data/license.lic` 后重启容器。
+
+无有效许可时编辑器可能受限或提示过期；在线编辑 POC 仍建议先确认欢迎页与 `healthcheck` 正常。
+
+## 环境变量（`enterprise-chat/.env` 可选）
+
+```env
+ONLYOFFICE_URL=http://localhost:8000
+ONLYOFFICE_INTERNAL_URL=http://app:3000
+ONLYOFFICE_JWT_SECRET=my-super-secret-jwt-key-change-me
+ONLYOFFICE_DEBUG=true
+ONLYOFFICE_PORT=8000
+# ONLYOFFICE_LICENSE_FILE=/path/to/license.lic
+```
+
+`ONLYOFFICE_JWT_SECRET` 必须与 OnlyOffice 容器的 `JWT_SECRET` 一致（compose 里已用同一变量）。全 Docker 联调默认 `ONLYOFFICE_JWT_ENABLED=false`，避免 JWT 不一致导致 DS 无法拉取 `document.url`。
+
+## 验证镜像与 JWT
+
+```bash
+docker exec sally-enterprise-onlyoffice documentserver-jwt-status.sh
+docker exec sally-enterprise-onlyoffice curl -sS http://localhost/healthcheck
+```
+
+## 验证 Document Server 能否拉文件
+
+```bash
+# 1. 浏览器登录 Sally，点编辑，从 app 日志复制 documentUrl 里的 token
+docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml logs -f app | rg onlyoffice
+
+# 2. 在 OnlyOffice 容器内 curl（token 需未过期）
+docker exec sally-enterprise-onlyoffice curl -sS -o /tmp/t.docx -w "code=%{http_code}\n" \
+  "http://app:3000/api/onlyoffice/file/<token>"
+```
+
+打开编辑时，app 日志应出现 `GET /file/:token — download requested`（userAgent **不是** curl）。
+
+## 停止
+
+```bash
+cd enterprise-chat
+docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml down
+```
+
+## 独立 OnlyOffice（only-chat）
+
+`only-chat/onlyoffice/docker-compose.yml` 同样使用 `onlyoffice/documentserver-de:latest`。不要与 `sally-enterprise-onlyoffice` 同时占用 8000 端口。

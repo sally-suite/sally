@@ -30,6 +30,8 @@ import { versionRoutes } from './version';
 import { formatPresetRoutes } from './format-presets';
 import { toolRoutes } from './tools';
 import { agentLoopRoutes } from './agent-loop';
+import { onlyofficeEditorRoutes } from './onlyoffice-editor';
+import { documentWorkspaceRoutes } from './document-workspace';
 
 export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(authRoutes, { prefix: '/auth' });
@@ -44,6 +46,8 @@ export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(siteRoutes, { prefix: '/site' });
   await fastify.register(imagesRoutes, { prefix: '/images' });
   await fastify.register(fileRoutes, { prefix: '/file' });
+  await fastify.register(onlyofficeEditorRoutes, { prefix: '/onlyoffice' });
+  await fastify.register(documentWorkspaceRoutes, { prefix: '/document' });
   await fastify.register(adminRoutes, { prefix: '/admin' });
   await fastify.register(cliRoutes, { prefix: '/cli' });
   await fastify.register(officeAddinRoutes, { prefix: '/' });

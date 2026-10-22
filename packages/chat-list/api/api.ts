@@ -168,6 +168,12 @@ const api = {
 
   // Server runtime config (enterprise): exposes skillsPath for prompt injection
   getServerConfig: 'GET /server-config',
+
+  onlyofficeSession: 'POST /onlyoffice/session',
+
+  documentResolve: 'GET /document/resolve',
+  documentStatus: 'GET /document/status',
+  documentPresence: 'POST /document/presence',
 };
 
 export default api;

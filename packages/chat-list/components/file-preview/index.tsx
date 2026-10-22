@@ -92,7 +92,7 @@ const findRenderer = (fileName: string): FilePreviewRenderer | undefined => {
  * 支持左侧边缘拖拽调整宽度（类似 ProjectFilesSidebar）
  * 未来扩展只需扩展 renderers 注册表和对应的渲染器组件
  */
-const FilePreview: React.FC<FilePreviewPanelProps> = ({ file, onClose }) => {
+const FilePreview: React.FC<FilePreviewPanelProps> = ({ file, onClose, onOpenInEditor }) => {
     const renderer = useMemo(() => {
         if (!file) return undefined;
         return findRenderer(file.name);
@@ -169,14 +169,28 @@ const FilePreview: React.FC<FilePreviewPanelProps> = ({ file, onClose }) => {
                         <span className="text-sm font-medium text-gray-700 dark:text-slate-300 truncate">
                             {file.name}
                         </span>
-                        <button
-                            onClick={onClose}
-                            style={{ WebkitAppRegion: 'no-drag' as any }}
-                            className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 shrink-0"
-                            title="关闭预览"
-                        >
-                            <X className="h-4 w-4" />
-                        </button>
+                        <div className="flex items-center gap-0.5 shrink-0">
+                            {onOpenInEditor && (
+                                <button
+                                    type="button"
+                                    onClick={() => onOpenInEditor(file)}
+                                    style={{ WebkitAppRegion: 'no-drag' as any }}
+                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-primary shrink-0"
+                                    title="在 OnlyOffice 中编辑"
+                                >
+                                    <span className="sr-only">Edit</span>
+                                    ✎
+                                </button>
+                            )}
+                            <button
+                                onClick={onClose}
+                                style={{ WebkitAppRegion: 'no-drag' as any }}
+                                className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 shrink-0"
+                                title="关闭预览"
+                            >
+                                <X className="h-4 w-4" />
+                            </button>
+                        </div>
                     </div>
                 )}
                 {/* 预览内容 */}
