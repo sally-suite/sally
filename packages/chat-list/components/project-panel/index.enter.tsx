@@ -259,7 +259,10 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                     <DialogHeader>
                         <DialogTitle>{t('common.create_project', 'Create Project')}</DialogTitle>
                         <DialogDescription>
-                            {t('common.create_project_desc', 'Add a new project to organize your conversations and file workspace.')}
+                            {t(
+                                'common.create_project_desc_enterprise',
+                                'Create a project on the server. Files are stored in your workspace sandbox — you do not pick a folder path on your computer.',
+                            )}
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={onCreateProject} className="space-y-4 py-2">
@@ -301,17 +304,6 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                 <option value="google">{t('common.storage_google', 'Google Drive')}</option>
                                 <option value="indexeddb">{t('common.storage_indexeddb', 'IndexedDB (Browser)')}</option>
                             </select>
-                        </div> */}
-                        {/* <div className="space-y-1">
-                            <Label htmlFor="path" className="text-right">
-                                {t('common.storage_path', 'Storage Path')}
-                            </Label>
-                            <Input
-                                id="path"
-                                value={path}
-                                onChange={(e) => setPath(e.target.value)}
-                                placeholder={t('common.storage_path_placeholder', '/documents/projects/my-great-project')}
-                            />
                         </div> */}
                         <DialogFooter className="pt-2">
                             <Button

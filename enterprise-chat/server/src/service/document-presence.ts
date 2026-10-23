@@ -9,6 +9,7 @@ type DocKey = string;
 
 interface SessionEntry {
   lastSeen: number;
+  email: string;
 }
 
 interface DocPresence {
@@ -36,7 +37,8 @@ export function touchDocumentSession(
   projectId: number,
   filePath: string,
   sessionId: string,
-): number {
+  email: string,
+): { sessionCount: number; uniqueEditors: number } {
   const key = docKey(projectId, filePath);
   let doc = byDoc.get(key);
   if (!doc) {
@@ -44,40 +46,57 @@ export function touchDocumentSession(
     byDoc.set(key, doc);
   }
   pruneStale(doc);
-  doc.sessions.set(sessionId, { lastSeen: Date.now() });
-  return doc.sessions.size;
+  doc.sessions.set(sessionId, { lastSeen: Date.now(), email: email.trim().toLowerCase() });
+  const emails = new Set<string>();
+  for (const entry of doc.sessions.values()) {
+    if (entry.email) emails.add(entry.email);
+  }
+  return { sessionCount: doc.sessions.size, uniqueEditors: emails.size };
 }
 
 export function releaseDocumentSession(
   projectId: number,
   filePath: string,
   sessionId: string,
-): number {
+): { sessionCount: number; uniqueEditors: number } {
   const key = docKey(projectId, filePath);
   const doc = byDoc.get(key);
-  if (!doc) return 0;
+  if (!doc) return { sessionCount: 0, uniqueEditors: 0 };
   doc.sessions.delete(sessionId);
   pruneStale(doc);
   if (doc.sessions.size === 0) {
     byDoc.delete(key);
-    return 0;
+    return { sessionCount: 0, uniqueEditors: 0 };
   }
-  return doc.sessions.size;
+  const emails = new Set<string>();
+  for (const entry of doc.sessions.values()) {
+    if (entry.email) emails.add(entry.email);
+  }
+  return { sessionCount: doc.sessions.size, uniqueEditors: emails.size };
 }
 
 export function getDocumentPresence(projectId: number, filePath: string): {
   onlineCount: number;
+  sessionCount: number;
+  uniqueEditors: number;
   state: DocumentLifecycleState;
 } {
   const key = docKey(projectId, filePath);
   const doc = byDoc.get(key);
   if (!doc) {
-    return { onlineCount: 0, state: 'IDLE' };
+    return { onlineCount: 0, sessionCount: 0, uniqueEditors: 0, state: 'IDLE' };
   }
   pruneStale(doc);
-  const onlineCount = doc.sessions.size;
+  const sessionCount = doc.sessions.size;
+  const emails = new Set<string>();
+  for (const entry of doc.sessions.values()) {
+    if (entry.email) emails.add(entry.email);
+  }
+  const uniqueEditors = emails.size;
   return {
-    onlineCount,
-    state: onlineCount > 0 ? 'ONLINE_EDITING' : 'IDLE',
+    onlineCount: uniqueEditors,
+    sessionCount,
+    uniqueEditors,
+    state: sessionCount > 0 ? 'ONLINE_EDITING' : 'IDLE',
   };
 }

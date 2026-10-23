@@ -29,6 +29,9 @@ import Message from '../message';
 import TextSelectionToolbar from 'chat-list/components/text-selection-toolbar';
 // import EnalbeThinking from '../enable-thinking';
 import ToolMessage from 'chat-list/components/tool-message';
+import StructuredMessageRender, {
+  thinkingPayloadFromMessage,
+} from 'chat-list/components/structured-message-render';
 import MCPManagerAction from 'chat-list/components/mcp-manager';
 import PermissionModeSelect from 'chat-list/components/permission-mode-select';
 import InputContext from 'chat-list/components/input-context';
@@ -100,7 +103,11 @@ const App = (props: IChatListProps) => {
       );
     }
 
-    if (type === 'card') {
+    if (type === 'thinking' || thinkingPayloadFromMessage(msg)) {
+      contentNode = <StructuredMessageRender message={msg} />;
+    }
+
+    if (type === 'card' && !thinkingPayloadFromMessage(msg)) {
       contentNode = <Bubble className="bubble" type="card" content={card || content} />;
     }
 

@@ -179,11 +179,11 @@ export default function useAgentTools(plugin: IChatPlugin, plugins: IChatPlugin[
         // setColAgents(colAgents);
     };
     useEffect(() => {
-        if(!plugin){
+        if (!plugin) {
             return;
         }
         init();
-    }, [plugin]);
+    }, [plugin, docType, tools]);
 
     return {
         agentTools,

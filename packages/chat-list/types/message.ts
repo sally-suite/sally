@@ -1,13 +1,27 @@
 import { GptModel, Role, ToolFunction } from "./chat";
 import { DataContextItem } from "./plugin";
+import type { ThinkingMessagePayload } from "./message-payloads";
 
 export type Sender = {
   name: string;
   avatar?: string;
   icon?: string;
+  email?: string;
 }
 
-export type ChatMessageType = 'text' | 'card' | 'image' | 'file' | 'video' | 'audio' | 'progress' | 'parts' | 'typing' | 'tool' | 'email';
+export type ChatMessageType =
+  | 'text'
+  | 'card'
+  | 'thinking'
+  | 'image'
+  | 'file'
+  | 'video'
+  | 'audio'
+  | 'progress'
+  | 'parts'
+  | 'typing'
+  | 'tool'
+  | 'email';
 
 /**
  * Used in API , server datebase entity 
@@ -81,8 +95,14 @@ export interface IChatMessage {
   text?: string;
   card?: React.ReactNode;
   context?: string;
+  /** Document workspace: tab that originated this message (P2 thread sync). */
+  documentBrowserSessionId?: string;
+  /** Document thread: account that authored this message (user turns). */
+  documentAuthorEmail?: string;
   contextItems?: DataContextItem[];
   tool?: ToolMessageMeta;
+  /** Serializable thinking / reasoning UI (replaces React-in-card for sync). */
+  thinking?: ThinkingMessagePayload;
   /** Token usage of the agent-loop turn that produced this assistant message. */
   usage?: TokenUsage;
 }

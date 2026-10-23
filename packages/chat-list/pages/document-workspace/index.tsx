@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ExternalLink, Users } from 'lucide-react';
+import { Users } from 'lucide-react';
 import OnlyOfficeEditor from 'chat-list/components/onlyoffice-editor';
-import ChatRender from 'chat-list/components/chat-render';
+import DocumentWorkspaceChat from 'chat-list/components/document-workspace-chat';
+import Header from 'chat-list/components/header';
 import { decodeFileRef, getChatSpaBase } from 'chat-list/utils/document-url';
 import api from '@api/index';
 import userApi from '@api/user';
@@ -48,17 +49,24 @@ const DocumentWorkspacePage: React.FC = () => {
 
   const postPresence = useCallback(
     async (action: 'join' | 'leave' | 'heartbeat') => {
-      if (!projectId || !filePath) return;
+      if (!Number.isFinite(projectId) || !filePath) return;
       try {
         const data = (await api.documentPresence({
           projectId,
           filePath,
           sessionId: sessionIdRef.current,
           action,
-        })) as { onlineCount?: number };
-        if (typeof data?.onlineCount === 'number') {
-          setOnlineCount(data.onlineCount);
+        })) as {
+          onlineCount?: number;
+          uniqueEditors?: number;
+          sessionCount?: number;
+          state?: 'IDLE' | 'ONLINE_EDITING';
+        };
+        const editors = data?.uniqueEditors ?? data?.onlineCount;
+        if (typeof editors === 'number') {
+          setOnlineCount(editors);
         }
+        return data;
       } catch {
         // non-fatal
       }
@@ -102,8 +110,8 @@ const DocumentWorkspacePage: React.FC = () => {
   useEffect(() => {
     if (!meta?.canEdit) return undefined;
     const interval = window.setInterval(() => {
-      postPresence('heartbeat');
-    }, 45_000);
+      void postPresence('heartbeat');
+    }, 20_000);
 
     const onLeave = () => {
       const body = JSON.stringify({
@@ -164,53 +172,45 @@ const DocumentWorkspacePage: React.FC = () => {
   }
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-white dark:bg-black overflow-hidden">
-      <header
-        className="flex-shrink-0 h-12 border-b border-gray-200 dark:border-slate-800 flex items-center gap-3 px-4 text-sm"
-        style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
-      >
-        <a
-          href={projectChatUrl}
-          className="inline-flex items-center gap-1 text-gray-600 dark:text-slate-400 hover:text-primary"
-          style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+    <div className="h-screen w-screen flex flex-row bg-white dark:bg-black overflow-hidden">
+      <div className="w-[70%] min-w-0 h-full border-r border-gray-200 dark:border-slate-800">
+        <OnlyOfficeEditor
+          className="h-full w-full"
+          projectId={meta.projectId}
+          filePath={meta.filePath}
+        />
+      </div>
+      <div className={cn('w-[30%] min-w-[280px] h-full flex flex-col min-h-0')}>
+        <Header
+          className="flex-shrink-0 rounded-none border-b border-gray-200 dark:border-slate-800 bg-white dark:bg-black px-2 py-1.5"
+          onBack={() => {
+            window.location.href = projectChatUrl;
+          }}
+          rightActions={
+            <span
+              className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-slate-400 shrink-0"
+              title="当前在线编辑人数（按账号去重）"
+            >
+              <Users className="h-3.5 w-3.5" />
+              {onlineCount}
+            </span>
+          }
         >
-          <ArrowLeft className="h-4 w-4" />
-          项目聊天
-        </a>
-        <span className="text-gray-300 dark:text-slate-600">|</span>
-        <span className="font-medium truncate flex-1 dark:text-slate-100" title={meta.name}>
-          {meta.name}
-        </span>
-        <span className="inline-flex items-center gap-1 text-gray-500 dark:text-slate-400 text-xs">
-          <Users className="h-3.5 w-3.5" />
-          {onlineCount} 在线
-        </span>
-        <a
-          href={window.location.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="p-1 rounded hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-500"
-          title="新窗口打开"
-          style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-        >
-          <ExternalLink className="h-4 w-4" />
-        </a>
-      </header>
-
-      <div className="flex-1 flex flex-row min-h-0">
-        <div className="w-[70%] min-w-0 border-r border-gray-200 dark:border-slate-800">
-          <OnlyOfficeEditor
-            className="h-full w-full"
-            projectId={meta.projectId}
-            filePath={meta.filePath}
-          />
-        </div>
-        <div className={cn('w-[30%] min-w-[280px] flex flex-col min-h-0')}>
-          <div className="flex-shrink-0 px-3 py-2 border-b border-gray-200 dark:border-slate-800 text-xs font-medium text-gray-600 dark:text-slate-400">
-            文档协作（与项目会话共用，专属文档会话后续版本）
-          </div>
-          <ChatRender className="flex-1 min-h-0 overflow-hidden" />
-        </div>
+          <span
+            className="truncate text-sm font-medium text-gray-800 dark:text-slate-100 max-w-full"
+            title={meta.name}
+          >
+            {meta.name}
+          </span>
+        </Header>
+        <DocumentWorkspaceChat
+          projectId={meta.projectId}
+          filePath={meta.filePath}
+          fileName={meta.name}
+          browserSessionId={sessionIdRef.current}
+          onlineCount={onlineCount}
+          className="flex-1 min-h-0"
+        />
       </div>
     </div>
   );

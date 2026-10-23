@@ -6,6 +6,10 @@ import {
   resolveProjectRootForUser,
   resolveSandboxPath,
 } from '../utils/sandbox';
+import {
+  assertProjectAccess,
+  canEditProjectFiles,
+} from '../service/project-access';
 import { validateRealPathWithinProject } from '../utils/file-utils';
 import {
   buildDocumentKey,
@@ -119,7 +123,12 @@ export async function onlyofficeEditorRoutes(fastify: FastifyInstance) {
     }
 
     let root: string;
+    let effectiveMode = mode;
     try {
+      const access = await assertProjectAccess(Number(projectId), email, 'viewer');
+      if (mode === 'edit' && !canEditProjectFiles(access.role)) {
+        effectiveMode = 'view';
+      }
       root = await resolveProjectRootForUser(Number(projectId), email);
     } catch (err: any) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
@@ -172,14 +181,14 @@ export async function onlyofficeEditorRoutes(fastify: FastifyInstance) {
         title: fileName,
         url: fileUrl,
         permissions: {
-          edit: mode === 'edit',
+          edit: effectiveMode === 'edit',
           download: true,
           print: true,
           review: true,
         },
       },
       editorConfig: {
-        mode,
+        mode: effectiveMode,
         callbackUrl,
         lang: 'zh-CN',
         user: {

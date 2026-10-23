@@ -17,6 +17,7 @@ import {
     ArrowDownAZ,
     ArrowUpNarrowWide,
     ArrowDownWideNarrow,
+    Settings,
 } from "lucide-react";
 import Tooltip from 'chat-list/components/tooltip';
 import FileIcon from 'chat-list/components/file-list-viewer/file-icon';
@@ -186,6 +187,8 @@ export interface IFileTreeProps {
     sortOrder?: SortOrder;
     /** Change the sort key and/or direction */
     onSortChange?: (key: SortKey, order: SortOrder) => void;
+    /** Open enterprise project settings (name + members) */
+    onOpenProjectSettings?: () => void;
 }
 
 // ─── TreeNodeRow ────────────────────────────────────────
@@ -393,7 +396,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
 // ─── FileTree ───────────────────────────────────────────
 
 export default function FileTree(props: IFileTreeProps) {
-    const { isLocalStorage, onDeleteFile, onOpenFile, onDownloadFile, onToggleSelect, onToggleSelectPaths, onFolderSelectionChange, onFocusDirChange, refreshSignal, onPreviewFile, previewLoadingPath, downloadingPath, fileFilter = 'all', searchQuery = '', sortKey = 'name', sortOrder = 'asc' } = props;
+    const { isLocalStorage, onDeleteFile, onOpenFile, onDownloadFile, onToggleSelect, onToggleSelectPaths, onFolderSelectionChange, onFocusDirChange, refreshSignal, onPreviewFile, previewLoadingPath, downloadingPath, fileFilter = 'all', searchQuery = '', sortKey = 'name', sortOrder = 'asc', onOpenProjectSettings } = props;
     const { t } = useTranslation(['base']);
     const [rootItems, setRootItems] = useState<ITreeNode[]>([]);
     const [loading, setLoading] = useState(false);
@@ -472,7 +475,7 @@ export default function FileTree(props: IFileTreeProps) {
         } else {
             setRootItems([]);
         }
-    }, [currentProject, loadRoot]);
+    }, [currentProject?.id, loadRoot]);
 
     // Deep search: when a search query or category filter is active, fetch the
     // full recursive file list (including subdirectories that were never expanded)
@@ -975,6 +978,16 @@ export default function FileTree(props: IFileTreeProps) {
                     >
                         <RefreshCw className="h-3.5 w-3.5" />
                     </button>
+                    {onOpenProjectSettings && (
+                        <button
+                            type="button"
+                            onClick={onOpenProjectSettings}
+                            className="p-0.5 rounded text-gray-400 hover:text-primary hover:bg-primary/8 transition-colors"
+                            title={t('common.project_settings', 'Project Settings')}
+                        >
+                            <Settings className="h-3.5 w-3.5" />
+                        </button>
+                    )}
                     {/* Sort by name */}
                     <button
                         onClick={() => props.onSortChange?.('name', sortKey === 'name' ? (sortOrder === 'asc' ? 'desc' : 'asc') : 'asc')}

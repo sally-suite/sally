@@ -57,6 +57,40 @@ export interface IUserService {
     addProject?: (project: Partial<IProject>) => Promise<IProject>;
     removeProject?: (id: number) => Promise<void>;
     updateProject?: (project: Partial<IProject>) => Promise<IProject>;
+    getProjectMembers?: (projectId: number) => Promise<{ email: string; role: string }[]>;
+    addProjectMember?: (body: {
+        projectId: number;
+        memberEmail: string;
+        role?: 'editor' | 'viewer';
+    }) => Promise<unknown>;
+    removeProjectMember?: (body: {
+        projectId: number;
+        memberEmail: string;
+    }) => Promise<unknown>;
+    getProjectSharePreview?: (projectId: number) => Promise<{
+        projectId: number;
+        name: string;
+        ownerEmail: string;
+        access: 'owner' | 'member' | 'pending' | 'none';
+        pendingRole?: 'editor' | 'viewer';
+    }>;
+    requestProjectAccess?: (body: {
+        projectId: number;
+        role?: 'editor' | 'viewer';
+        message?: string;
+    }) => Promise<unknown>;
+    getProjectAccessRequests?: (projectId: number) => Promise<
+        { requesterEmail: string; requestedRole: string; message: string | null }[]
+    >;
+    approveProjectAccess?: (body: {
+        projectId: number;
+        requesterEmail: string;
+        role?: 'editor' | 'viewer';
+    }) => Promise<unknown>;
+    rejectProjectAccess?: (body: {
+        projectId: number;
+        requesterEmail: string;
+    }) => Promise<unknown>;
     getSkills?: (type?: string) => Promise<IUserSkill[]>;
     addSkill?: (skill: Partial<IUserSkill>) => Promise<IUserSkill>;
     removeSkill?: (name: string) => Promise<void>;

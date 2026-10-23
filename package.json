@@ -69,7 +69,8 @@
     "build-dev:sheet": "cd sheet-chat && npm run build:dev ",
     "build-dev:doc": "cd doc-chat && npm run build:dev ",
     "push:dev": "npm run build-dev:sheet && npm run build-dev:doc && npm run push:code",
-    "push-dev:google": "npm run build-dev:sheet && npm run build-dev:doc && npm run push:code"
+    "push-dev:google": "npm run build-dev:sheet && npm run build-dev:doc && npm run push:code",
+    "deploy:enterprise-docker": "bash enterprise-chat/scripts/deploy-docker-hot.sh"
   },
   "workspaces": {
     "packages": [

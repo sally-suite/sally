@@ -1,11 +1,21 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import api from '@api/index';
 import { cn } from 'chat-list/lib/utils';
+import {
+  setOnlyOfficeEnterpriseConnector,
+  type OnlyOfficeAutomationConnector,
+} from 'chat-list/utils/onlyoffice-enterprise-connector';
 
 declare global {
   interface Window {
     DocsAPI?: {
-      DocEditor: (placeholderId: string, config: Record<string, unknown>) => { destroyEditor?: () => void };
+      DocEditor: (
+        placeholderId: string,
+        config: Record<string, unknown>
+      ) => {
+        destroyEditor?: () => void;
+        createConnector?: () => OnlyOfficeAutomationConnector;
+      };
     };
   }
 }
@@ -61,7 +71,11 @@ export interface OnlyOfficeEditorProps {
 const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({ projectId, filePath, className }) => {
   const containerId = useRef(`onlyoffice-editor-${Math.random().toString(36).slice(2)}`);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const editorRef = useRef<{ destroyEditor?: () => void } | null>(null);
+  const editorRef = useRef<{
+    destroyEditor?: () => void;
+    createConnector?: () => OnlyOfficeAutomationConnector;
+  } | null>(null);
+  const connectorRef = useRef<OnlyOfficeAutomationConnector | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -102,7 +116,20 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({ projectId, filePath
               if (!cancelled) setLoading(false);
             },
             onDocumentReady: () => {
-              if (!cancelled) setLoading(false);
+              if (cancelled) return;
+              try {
+                connectorRef.current?.disconnect?.();
+                const connector = editorRef.current?.createConnector?.() ?? null;
+                connectorRef.current = connector;
+                setOnlyOfficeEnterpriseConnector(connector);
+                if (connector) {
+                  window.dispatchEvent(new CustomEvent('onlyoffice-connector-ready'));
+                }
+              } catch (e) {
+                console.warn('[OnlyOffice] createConnector failed (Automation API may require Docs Developer):', e);
+                setOnlyOfficeEnterpriseConnector(null);
+              }
+              setLoading(false);
             },
             onError: (event: { data?: number | string }) => {
               if (!cancelled) {
@@ -139,6 +166,9 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({ projectId, filePath
 
     return () => {
       cancelled = true;
+      connectorRef.current?.disconnect?.();
+      connectorRef.current = null;
+      setOnlyOfficeEnterpriseConnector(null);
       editorRef.current?.destroyEditor?.();
       editorRef.current = null;
     };

@@ -48,6 +48,8 @@ export const buildChatMessage = (
         files = content as File[];
     } else if (type === 'card') {
         card = content as React.ReactNode;
+    } else if (type === 'thinking') {
+        text = typeof content === 'string' ? content : '';
     }
 
     return {

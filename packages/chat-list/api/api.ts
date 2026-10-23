@@ -62,6 +62,14 @@ const api = {
   getDefaultProject: 'GET /project/default_project',
   removeProject: 'POST /project/remove_project',
   updateProject: 'POST /project/update_project',
+  addProjectMember: 'POST /project/members/add',
+  removeProjectMember: 'POST /project/members/remove',
+  getProjectMembers: 'GET /project/members',
+  getProjectSharePreview: 'GET /project/share/preview',
+  requestProjectAccess: 'POST /project/access/request',
+  getProjectAccessRequests: 'GET /project/access/requests',
+  approveProjectAccess: 'POST /project/access/approve',
+  rejectProjectAccess: 'POST /project/access/reject',
 
   selectFolder: 'POST /project/select_folder',
   addSkill: 'POST /user/add_skill',
@@ -174,6 +182,13 @@ const api = {
   documentResolve: 'GET /document/resolve',
   documentStatus: 'GET /document/status',
   documentPresence: 'POST /document/presence',
+  documentThreadMessages: 'GET /document/thread/messages',
+  documentThreadMessage: 'POST /document/thread/message',
+  documentThreadEvents: 'GET /document/thread/events',
+  documentAgentStart: 'POST /document/agent/start',
+  documentLeaseList: 'GET /document/lease/list',
+  documentLeaseAcquire: 'POST /document/lease/acquire',
+  documentLeaseRelease: 'POST /document/lease/release',
 };
 
 export default api;

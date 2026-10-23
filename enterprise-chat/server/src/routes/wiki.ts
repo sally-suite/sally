@@ -8,10 +8,9 @@
  */
 
 import { FastifyInstance } from 'fastify';
-import Project from '../models/projects';
 import { WikiManager, IngestProgressEvent } from '../services/wiki/wiki-manager';
 import { resolveProjectPath } from '../utils/file-utils';
-import { resolveDefaultProjectRoot } from '../utils/default-project-config';
+import { resolveProjectRootForUser } from '../utils/sandbox';
 import { wikiJobQueue } from '../services/wiki/job-queue';
 import path from 'path';
 import fs from 'fs/promises';
@@ -25,23 +24,7 @@ const DEFAULT_PROJECT_ROOT = PROJECTS_DIR;
  * 解析项目根目录（与 file.ts 中的逻辑保持一致）
  */
 async function resolveProjectRoot(projectId: number, email: string): Promise<string> {
-    if (projectId === DEFAULT_PROJECT_ID) {
-        // Read from config file, falls back to ~/.Sally/data
-        return await resolveDefaultProjectRoot();
-    }
-
-    const project = await Project.findOne({ where: { id: projectId, email } });
-    if (!project) {
-        const err: any = new Error('Project not found');
-        err.statusCode = 404;
-        throw err;
-    }
-    if (!project.path) {
-        const err: any = new Error('Project has no local storage path configured');
-        err.statusCode = 400;
-        throw err;
-    }
-    return project.path;
+    return resolveProjectRootForUser(projectId, email);
 }
 
 /**

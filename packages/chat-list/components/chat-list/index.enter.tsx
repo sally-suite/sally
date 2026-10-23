@@ -23,6 +23,12 @@ import { pageView } from 'chat-list/service/log';
 import CheckContext from 'chat-list/components/check-context';
 import SelectText from 'chat-list/components/selected-text';
 import Avatar from 'chat-list/components/avatars';
+import StructuredMessageRender, {
+  thinkingPayloadFromMessage,
+} from 'chat-list/components/structured-message-render';
+import DocumentMessageAuthorLabel from 'chat-list/components/document-message-author-label';
+import { getDocumentSession } from 'chat-list/utils/document-session';
+import { senderFromAuthorEmail } from 'chat-list/utils/document-message-author';
 import ChatHeader from 'chat-list/components/chat-header';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -94,7 +100,11 @@ const App = (props: IChatListProps) => {
       );
     }
 
-    if (type === 'card') {
+    if (type === 'thinking' || thinkingPayloadFromMessage(msg)) {
+      contentNode = <StructuredMessageRender message={msg} />;
+    }
+
+    if (type === 'card' && !thinkingPayloadFromMessage(msg)) {
       contentNode = <Bubble className="bubble" type="card" content={card || content} />;
     }
 
@@ -164,22 +174,41 @@ const App = (props: IChatListProps) => {
         );
       }
     }
+    const wrapWithAuthor = (node: React.ReactNode) => (
+      <div className="w-full flex flex-col">
+        <DocumentMessageAuthorLabel message={msg} />
+        {node}
+      </div>
+    );
+
     if (msg?.from?.icon) {
-      return (
+      return wrapWithAuthor(
         <div className=' w-full'>
           <div className='flex flex-row items-center '>
             <Avatar icon={msg?.from?.icon} name={msg?.from?.name} />
           </div>
           {contentNode}
-        </div>
+        </div>,
       );
     }
-    return contentNode;
+    return wrapWithAuthor(contentNode);
   }, [platform, docType, sendMsg]);
 
   const onSendMsg = useCallback(async (type: ChatMessageType, content: string) => {
-    await sendMsg?.(buildChatMessage(content, type as ChatMessageType, 'user', { name: user.username }));
-  }, [sendMsg]);
+    const session = getDocumentSession();
+    const from =
+      session && user?.email
+        ? senderFromAuthorEmail(user.email)
+        : { name: user.username };
+    const outgoing = buildChatMessage(content, type as ChatMessageType, 'user', from);
+    if (session) {
+      outgoing.documentBrowserSessionId = session.browserSessionId;
+      if (user?.email) {
+        outgoing.documentAuthorEmail = user.email;
+      }
+    }
+    await sendMsg?.(outgoing);
+  }, [sendMsg, user.email, user.username]);
 
   const renderIntroduction = () => {
     let content: string | React.ReactNode = "";

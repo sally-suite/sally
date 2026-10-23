@@ -11,7 +11,6 @@ import {
 /** Re-export for future server-side agent-loop tool wiring. */
 export { createEnterprisePathSandbox };
 import { DATA_DIR } from '../constants/paths';
-import Project from '../models/projects';
 
 /**
  * Enterprise multi-user sandbox utilities.
@@ -62,55 +61,8 @@ export async function getUserSandboxRoot(email: string): Promise<string> {
   return root;
 }
 
-/**
- * Resolve the project root directory for a user, enforcing sandbox confinement.
- *
- * - projectId === 0 (Default Project) → {sandbox}/default/
- * - projectId > 0 → the project's stored path, which MUST be inside the
- *   user's sandbox (guards against legacy/tampered DB records).
- *
- * @throws Error with statusCode (403/404/400) for HTTP error codes.
- */
-export async function resolveProjectRootForUser(
-  projectId: number,
-  email: string
-): Promise<string> {
-  const sandboxRoot = await getUserSandboxRoot(email);
-
-  if (Number(projectId) === 0) {
-    const root = path.join(sandboxRoot, 'default');
-    await fsp.mkdir(root, { recursive: true });
-    return root;
-  }
-
-  const project = await Project.findOne({ where: { id: projectId, email } });
-  if (!project) {
-    throw httpError(404, 'Project not found');
-  }
-  if (!project.path) {
-    throw httpError(400, 'Project has no local storage path configured');
-  }
-
-  const resolved = path.resolve(project.path);
-  if (!isSubPath(sandboxRoot, resolved)) {
-    throw httpError(403, 'Project path is outside the user sandbox');
-  }
-
-  // Defense in depth: resolve symlinks on the project root itself and
-  // make sure the real location is still inside the sandbox.
-  try {
-    const real = fs.realpathSync(resolved);
-    if (!isSubPath(sandboxRoot, real)) {
-      throw httpError(403, 'Project path escapes the user sandbox via symlink');
-    }
-  } catch (err: any) {
-    if (err?.statusCode) throw err;
-    // Not found yet — will be created below.
-  }
-
-  await fsp.mkdir(resolved, { recursive: true });
-  return resolved;
-}
+/** @see service/project-access.ts — owner sandbox or shared member access */
+export { resolveProjectRootForUser } from '../service/project-access';
 
 /**
  * Create a unique project directory inside the user's sandbox and return it.

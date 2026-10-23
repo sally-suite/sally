@@ -20,10 +20,19 @@ export function isOnlyOfficeEditable(filePath: string): boolean {
   return WORD_EXT.has(ext) || CELL_EXT.has(ext) || SLIDE_EXT.has(ext);
 }
 
-export function onlyOfficeDocumentType(filePath: string): 'word' | 'cell' | 'slide' {
+/** App / chat-list docType from file path. */
+export function documentDocType(filePath: string): 'doc' | 'sheet' | 'slide' {
   const ext = fileExtension(filePath);
-  if (CELL_EXT.has(ext)) return 'cell';
+  if (CELL_EXT.has(ext)) return 'sheet';
   if (SLIDE_EXT.has(ext)) return 'slide';
+  return 'doc';
+}
+
+/** OnlyOffice DocsAPI `documentType` (not the same as app docType). */
+export function onlyOfficeDocumentType(filePath: string): 'word' | 'cell' | 'slide' {
+  const kind = documentDocType(filePath);
+  if (kind === 'sheet') return 'cell';
+  if (kind === 'slide') return 'slide';
   return 'word';
 }
 

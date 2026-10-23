@@ -291,4 +291,8 @@ packages/chat-list/
 
 ---
 
+文档协作 Agent（前端循环、@AI 执行端、range lease）详见 **[ai-office-document-agent.md](./ai-office-document-agent.md)**。
+
+---
+
 *文档版本：2026-10-22，分支：`feature/ai-office-workbuddy`。*

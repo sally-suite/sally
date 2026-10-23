@@ -72,6 +72,48 @@ class UserService implements IUserService {
     updateProject = async (project: Partial<IProject>): Promise<IProject> => {
         return api.updateProject(project);
     };
+    getProjectMembers = async (projectId: number): Promise<{ email: string; role: string }[]> => {
+        return api.getProjectMembers({ projectId });
+    };
+    addProjectMember = async (body: {
+        projectId: number;
+        memberEmail: string;
+        role?: 'editor' | 'viewer';
+    }): Promise<unknown> => {
+        return api.addProjectMember(body);
+    };
+    removeProjectMember = async (body: {
+        projectId: number;
+        memberEmail: string;
+    }): Promise<unknown> => {
+        return api.removeProjectMember(body);
+    };
+    getProjectSharePreview = async (projectId: number) => {
+        return api.getProjectSharePreview({ projectId });
+    };
+    requestProjectAccess = async (body: {
+        projectId: number;
+        role?: 'editor' | 'viewer';
+        message?: string;
+    }) => {
+        return api.requestProjectAccess(body);
+    };
+    getProjectAccessRequests = async (projectId: number) => {
+        return api.getProjectAccessRequests({ projectId });
+    };
+    approveProjectAccess = async (body: {
+        projectId: number;
+        requesterEmail: string;
+        role?: 'editor' | 'viewer';
+    }) => {
+        return api.approveProjectAccess(body);
+    };
+    rejectProjectAccess = async (body: {
+        projectId: number;
+        requesterEmail: string;
+    }) => {
+        return api.rejectProjectAccess(body);
+    };
     getSkills = async (type?: string): Promise<IUserSkill[]> => {
         return api.getSkills({ type });
     };

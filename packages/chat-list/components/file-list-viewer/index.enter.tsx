@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { FolderOpen, X, Loader2, Trash2, FileText, Settings } from "lucide-react";
+import { FolderOpen, X, Trash2, Settings } from "lucide-react";
 import { Button } from 'chat-list/components/ui/button';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
@@ -10,19 +10,9 @@ import { useAlert } from 'chat-list/components/ui/use-alert';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import { getToken } from 'chat-list/local/local';
 import api from '@api/index';
-import userApi from '@api/user';
 import { FileListHeader } from './file-list';
 import FileTree from './file-tree';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "chat-list/components/ui/dialog";
-import { Input } from "chat-list/components/ui/input";
-import { Label } from "chat-list/components/ui/label";
+import EnterpriseProjectSettingsDialog from 'chat-list/components/project-settings-dialog/index.enter';
 
 type FileCategory = 'all' | 'image' | 'code' | 'excel' | 'word' | 'pdf';
 
@@ -162,7 +152,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
         setSelectedFiles(new Set());
         setFileFilter('all');
         setSearchQuery('');
-    }, [currentProject, loadProjectFiles]);
+    }, [currentProject?.id, loadProjectFiles]);
 
     useEffect(() => {
         if (typeof currentProject?.id == 'undefined' || !isLocalStorage) return;
@@ -489,96 +479,12 @@ export default function FileListViewer(props: IFileListViewerProps) {
         });
     };
 
-    // ─── Edit Project (settings) ────────────────────────────────
     const [editDialogOpen, setEditDialogOpen] = useState(false);
-    const [editProjectName, setEditProjectName] = useState('');
-    const [editProjectPath, setEditProjectPath] = useState('');
-    const [editingProject, setEditingProject] = useState(false);
-    const editFolderInputRef = useRef<HTMLInputElement>(null);
 
     const openEditDialog = useCallback(() => {
         if (!currentProject) return;
-        setEditProjectName(currentProject.name || '');
-        setEditProjectPath(currentProject.path || '');
         setEditDialogOpen(true);
     }, [currentProject]);
-
-    const handleEditFolderSelect = async () => {
-        const electronAPI = (window as any).electronAPI;
-        if (electronAPI?.selectFolder) {
-            const folderPath = await electronAPI.selectFolder();
-            if (folderPath) {
-                setEditProjectPath(folderPath);
-            }
-        } else {
-            if (editFolderInputRef.current) {
-                editFolderInputRef.current.click();
-            }
-        }
-    };
-
-    const handleEditWebkitFolderSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = e.target.files;
-        if (files && files.length > 0) {
-            const firstFile = files[0] as File & { webkitRelativePath?: string };
-            if (firstFile.webkitRelativePath) {
-                const folderName = firstFile.webkitRelativePath.split('/')[0];
-                setEditProjectPath(folderName);
-            }
-            if (editFolderInputRef.current) {
-                editFolderInputRef.current.value = '';
-            }
-        }
-    };
-
-    const onUpdateProject = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!currentProject || !editProjectName.trim()) return;
-
-        setEditingProject(true);
-        try {
-            // For both default (id=0) and regular projects, call the API.
-            // The backend handles id=0 by writing to ~/.Sally/config/default-project.json.
-            const updated = await userApi.updateProject({
-                id: currentProject.id,
-                name: editProjectName.trim(),
-                path: editProjectPath || currentProject.path || '',
-            });
-
-            // Reload projects list and update current project
-            try {
-                const list = await userApi.getProjects();
-                // Normalize like project-list does: filter id===0, prepend default
-                const filtered = (list || []).filter((p: any) => p.id !== 0);
-                const defaultProj = {
-                    id: 0,
-                    name: editProjectName.trim(),
-                    email: '',
-                    storage: 'local',
-                    path: editProjectPath || currentProject.path || ''
-                };
-                const normalizedList = [defaultProj, ...filtered];
-                if (setProjects) setProjects(normalizedList);
-            } catch {
-                // ignore reload failure
-            }
-
-            // Update current project with new data
-            const newCurrent = updated || { ...currentProject, name: editProjectName.trim(), path: editProjectPath || currentProject.path };
-            if (setCurrentProject) setCurrentProject(newCurrent);
-
-            setEditDialogOpen(false);
-        } catch (error) {
-            console.error('Failed to update project:', error);
-            showAlert({
-                title: t('common.update_project_failed', 'Update Failed'),
-                description: t('common.update_project_failed_desc', 'Failed to update project settings. Please try again.'),
-                confirmText: t('common.got_it', 'Got it'),
-            });
-        } finally {
-            setEditingProject(false);
-        }
-    };
 
     const showUpload = !hideUpload;
 
@@ -715,6 +621,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                 sortKey={sortKey}
                                 sortOrder={sortOrder}
                                 onSortChange={handleSortChange}
+                                onOpenProjectSettings={openEditDialog}
                             />
                         </div>
 
@@ -769,85 +676,13 @@ export default function FileListViewer(props: IFileListViewerProps) {
                 </div>
             )}
 
-            {/* Edit Project Dialog */}
-            <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-                <DialogContent className="sm:max-w-[425px]">
-                    <DialogHeader>
-                        <DialogTitle>{t('common.project_settings', 'Project Settings')}</DialogTitle>
-                        <DialogDescription>
-                            {t('common.edit_project_desc', 'Update the project name and folder path.')}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <form onSubmit={onUpdateProject} className="space-y-4 py-2">
-                        <div className="space-y-1">
-                            <Label htmlFor="edit-name" className="text-left block text-sm font-medium text-gray-700">
-                                {t('common.project_name', 'Project Name')} <span className="text-red-500">*</span>
-                            </Label>
-                            <Input
-                                id="edit-name"
-                                value={editProjectName}
-                                onChange={(e) => setEditProjectName(e.target.value)}
-                                placeholder={t('common.project_name_placeholder', "My Great Project")}
-                                required
-                                className="w-full mt-1"
-                            />
-                        </div>
-
-                        {/* <div className="space-y-1">
-                            <Label htmlFor="edit-localPath" className="text-left block text-sm font-medium text-gray-700">
-                                {t('common.storage_path', 'Folder Path')}
-                            </Label>
-                            <div className="flex gap-2 mt-1">
-                                <Input
-                                    id="edit-localPath"
-                                    value={editProjectPath}
-                                    onChange={(e) => setEditProjectPath(e.target.value)}
-                                    placeholder={t('common.storage_path_placeholder', 'Select or type folder path...')}
-                                    className="flex-1"
-                                />
-                                <input
-                                    ref={editFolderInputRef}
-                                    type="file"
-                                    {...({ webkitdirectory: '', directory: '' } as any)}
-                                    className="hidden"
-                                    onChange={handleEditWebkitFolderSelected}
-                                />
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={handleEditFolderSelect}
-                                    className="flex-shrink-0"
-                                    title={t('common.browse_folder', 'Browse Folder')}
-                                >
-                                    <FolderOpen className="h-4 w-4 mr-1" />
-                                    {t('common.browse', 'Browse')}
-                                </Button>
-                            </div>
-                            {editProjectPath && (
-                                <p className="text-[11px] text-gray-400 flex items-center gap-1 mt-1">
-                                    <FileText className="h-3 w-3" />
-                                    {t('common.folder_selected_hint', 'Files in this folder will be accessible as project files.')}
-                                </p>
-                            )}
-                        </div> */}
-
-                        <DialogFooter className="pt-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setEditDialogOpen(false)}
-                            >
-                                {t('common.cancel', 'Cancel')}
-                            </Button>
-                            <Button type="submit" disabled={editingProject}>
-                                {editingProject && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                {t('common.save', 'Save')}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
+            <EnterpriseProjectSettingsDialog
+                open={editDialogOpen}
+                onOpenChange={setEditDialogOpen}
+                project={currentProject}
+                setCurrentProject={setCurrentProject}
+                setProjects={setProjects}
+            />
         </div>
     );
 }

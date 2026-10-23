@@ -1,135 +1,102 @@
 import { IUserOrderState } from 'chat-list/types/license';
-import { IUserService, IProject } from '../types/api/user';
-import { sleep } from 'chat-list/utils';
-import { login } from 'chat-list/service/auth';
-import { IApiLimit, IPlan, IUserMessage, IUserMonthlyQuota } from 'chat-list/types/user';
+import { IProject, IUserService, IUserSkill } from 'chat-list/types/api/user'
+import api from './index';
+import { login } from 'chat-list/service/auth'
+import { getLocalStore, setLocalStore } from 'chat-list/local/local'
+import { IUserMessage, IUserMonthlyQuota } from 'chat-list/types/user';
 import { IAgent } from 'chat-list/types/agent';
-import { IConversation } from 'chat-list/types/conversation';
 
-class UserServiceMock implements IUserService {
-    mockProjects: IProject[] = [
-        {
-            id: 1,
-            name: "Default Project",
-            description: "This is a default mock project",
-            email: "hongyin163@gmail.com",
-            storage: "local",
-            path: "/users/local/project-1",
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-        }
-    ];
-
+class UserService implements IUserService {
     login: (license: string) => Promise<string> = async (licenseKey: string) => {
-        const token = await login(licenseKey);
+        const token = await login(licenseKey)
         return token;
     };
     getEmail = (): Promise<string> => {
-        return Promise.resolve('hongyin163@gmail.com');
+        return Promise.resolve('');
     };
-    setUserProperty: (key: string, value: string) => Promise<void> = async () => {
-        await sleep();
+    setUserProperty: (key: string, value: string) => Promise<void> = async (key: string, value: string) => {
+        // await sleep()
+        setLocalStore(key, value)
         return Promise.resolve();
     };
     getUserProperty: (key: string) => Promise<string> = async (key: string) => {
-        const store: any = {
-            'OPENAI_API_MODEL': "gpt-3.5-turbo"
-        };
-        return store[key] || "";
+        const value = getLocalStore(key) as unknown as string;
+        return Promise.resolve(value);
     };
     checkUser = async (): Promise<IUserOrderState> => {
-        await sleep();
-        return Promise.resolve({
-            state: 'free',
-            email: 'hongyin163@gmail.com',
-            order: null,
-            version: 'standard',
-            gpt: 0,
-            exp: Date.now(),
-            gptLimit: 12,
-            noApiKey: true,
-        } as unknown as IUserOrderState);
+        // await sleep();
+        const result = await api.checkUser(null);
+        // debugger;
+        return result;
     };
-    deductPoints: (message: IUserMessage) => Promise<void> = async (message) => {
-        console.log(message);
-        return;
+    sentMessage? = async (message: IUserMessage) => {
+        // await api.sentMessage(message);
     };
-    getAgent = (id: string) => {
-        return Promise.resolve({} as IAgent[]);
-    };
-    getAgents = (email: string) => {
-        return Promise.resolve({} as IAgent[]);
-    };
-    addAgent = (agent: IAgent) => {
-        return Promise.resolve();
-    };
-    updateAgent = (agent: IAgent) => {
-        return Promise.resolve();
-    };
-    removeAgent = async (id: number) => {
+    getAgent = async (id: string) => {
+        return await api.getAgent({ id });
+    }
+    getAgents = async ({ email, type }: any) => {
+        return await api.getAgents({ email, type });
+    }
+    addAgent = async (agent: IAgent) => {
+        await api.addAgent(agent);
         return Promise.resolve();
     }
-    getPoints = () => {
-        return Promise.resolve(30000);
-    };
-    getConversation = async (): Promise<IConversation[]> => {
-        return [];
-    };
-    addPlan = async (plan: IPlan) => {
-        return;
-    };
-    getPlan = async (id: string) => {
-        return;
-    };
-    removePlan = async (id: string) => {
-        return;
-    };
-    getPlanList = async (): Promise<IPlan[]> => {
-        return;
-    };
+    updateAgent = async (agent: IAgent) => {
+        await api.updateAgent(agent)
+        return Promise.resolve();
+    }
+    getPoints = async () => {
+        return await api.getPoints({});
+    }
+    getConversation = async () => {
+        return await api.getConversation({
+            offset: 0
+        });
+    }
     getMonthlyQuota = async (): Promise<IUserMonthlyQuota> => {
-        return {};
+        return await api.getMonthlyQuota({});
     }
     getInviteCode = async (): Promise<string> => {
-        return "";
+        return await api.getInviteCode({});
     }
     getProjects = async (): Promise<IProject[]> => {
-        await sleep();
-        return this.mockProjects;
+        return api.getProjects({});
     };
     addProject = async (project: Partial<IProject>): Promise<IProject> => {
-        await sleep();
-        const newProj: IProject = {
-            id: this.mockProjects.length + 1,
-            name: project.name || "Untitled Project",
-            description: project.description || "",
-            email: "hongyin163@gmail.com",
-            storage: project.storage || "local",
-            path: project.path || "",
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-        };
-        this.mockProjects.push(newProj);
-        return newProj;
+        return api.addProject(project);
     };
     removeProject = async (id: number): Promise<void> => {
-        await sleep();
-        this.mockProjects = this.mockProjects.filter(p => p.id !== id);
-        return Promise.resolve();
+        return api.removeProject({ id });
     };
     updateProject = async (project: Partial<IProject>): Promise<IProject> => {
-        await sleep();
-        const idx = this.mockProjects.findIndex(p => p.id === project.id);
-        if (idx === -1) {
-            return Promise.reject(new Error('Project not found'));
-        }
-        this.mockProjects[idx] = {
-            ...this.mockProjects[idx],
-            ...project,
-            updatedAt: new Date().toISOString(),
-        } as IProject;
-        return this.mockProjects[idx];
+        return api.updateProject(project);
+    };
+    getProjectMembers = async (projectId: number): Promise<{ email: string; role: string }[]> => {
+        return api.getProjectMembers({ projectId });
+    };
+    addProjectMember = async (body: {
+        projectId: number;
+        memberEmail: string;
+        role?: 'editor' | 'viewer';
+    }): Promise<unknown> => {
+        return api.addProjectMember(body);
+    };
+    removeProjectMember = async (body: {
+        projectId: number;
+        memberEmail: string;
+    }): Promise<unknown> => {
+        return api.removeProjectMember(body);
+    };
+    getSkills = async (type?: string): Promise<IUserSkill[]> => {
+        return api.getSkills({ type });
+    };
+    addSkill = async (skill: Partial<IUserSkill>): Promise<IUserSkill> => {
+        return api.addSkill(skill);
+    };
+    removeSkill = async (name: string): Promise<void> => {
+        return api.removeSkill({ name });
     };
 }
 
-export default new UserServiceMock();
+export default new UserService();

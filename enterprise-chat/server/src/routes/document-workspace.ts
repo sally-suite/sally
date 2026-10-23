@@ -5,13 +5,18 @@ import {
   resolveProjectRootForUser,
   resolveSandboxPath,
 } from '../utils/sandbox';
+import {
+  assertProjectAccess,
+  canEditProjectFiles,
+} from '../service/project-access';
 import { validateRealPathWithinProject } from '../utils/file-utils';
-import { isOnlyOfficeEditable } from '../utils/onlyoffice-doc';
+import { documentDocType, isOnlyOfficeEditable } from '../utils/onlyoffice-doc';
 import {
   getDocumentPresence,
   releaseDocumentSession,
   touchDocumentSession,
 } from '../service/document-presence';
+import { releaseAllLeasesForSession } from '../service/document-lease';
 
 export async function documentWorkspaceRoutes(fastify: FastifyInstance) {
   // GET /api/document/resolve?projectId=&filePath=
@@ -31,7 +36,10 @@ export async function documentWorkspaceRoutes(fastify: FastifyInstance) {
     }
 
     let root: string;
+    let accessRole = 'owner';
     try {
+      const access = await assertProjectAccess(projectId, email, 'viewer');
+      accessRole = access.role;
       root = await resolveProjectRootForUser(projectId, email);
     } catch (err: any) {
       const code = err?.statusCode === 403 ? 403 : 404;
@@ -50,7 +58,8 @@ export async function documentWorkspaceRoutes(fastify: FastifyInstance) {
     }
 
     const name = path.basename(filePath);
-    const editable = isOnlyOfficeEditable(filePath);
+    const ooEditable = isOnlyOfficeEditable(filePath);
+    const canEdit = ooEditable && canEditProjectFiles(accessRole as 'owner' | 'editor' | 'viewer');
     return {
       code: 0,
       data: {
@@ -58,7 +67,9 @@ export async function documentWorkspaceRoutes(fastify: FastifyInstance) {
         filePath,
         name,
         canView: true,
-        canEdit: editable,
+        canEdit,
+        docType: documentDocType(filePath),
+        accessRole,
       },
       message: 'ok',
     };
@@ -124,16 +135,22 @@ export async function documentWorkspaceRoutes(fastify: FastifyInstance) {
       return reply.code(403).send({ code: 403, data: null, message: 'Forbidden' });
     }
 
-    let onlineCount: number;
+    let counts: { sessionCount: number; uniqueEditors: number };
     if (action === 'leave') {
-      onlineCount = releaseDocumentSession(Number(projectId), filePath, sessionId);
+      counts = releaseDocumentSession(Number(projectId), filePath, sessionId);
+      releaseAllLeasesForSession(sessionId);
     } else {
-      onlineCount = touchDocumentSession(Number(projectId), filePath, sessionId);
+      counts = touchDocumentSession(Number(projectId), filePath, sessionId, email);
     }
-    const state = onlineCount > 0 ? 'ONLINE_EDITING' : 'IDLE';
+    const state = counts.sessionCount > 0 ? 'ONLINE_EDITING' : 'IDLE';
     return {
       code: 0,
-      data: { onlineCount, state },
+      data: {
+        onlineCount: counts.uniqueEditors,
+        sessionCount: counts.sessionCount,
+        uniqueEditors: counts.uniqueEditors,
+        state,
+      },
       message: 'ok',
     };
   });

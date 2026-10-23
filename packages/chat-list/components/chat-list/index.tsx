@@ -23,6 +23,9 @@ import { pageView } from 'chat-list/service/log';
 import CheckContext from 'chat-list/components/check-context';
 import SelectText from 'chat-list/components/selected-text';
 import Avatar from 'chat-list/components/avatars';
+import StructuredMessageRender, {
+  thinkingPayloadFromMessage,
+} from 'chat-list/components/structured-message-render';
 import ChatHeader from 'chat-list/components/chat-header';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -99,7 +102,11 @@ const App = (props: IChatListProps) => {
       );
     }
 
-    if (type === 'card') {
+    if (type === 'thinking' || thinkingPayloadFromMessage(msg)) {
+      contentNode = <StructuredMessageRender message={msg} />;
+    }
+
+    if (type === 'card' && !thinkingPayloadFromMessage(msg)) {
       contentNode = <Bubble className="bubble" type="card" content={card || content} />;
     }
 

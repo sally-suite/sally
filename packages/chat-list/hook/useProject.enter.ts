@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
 import api from '@api/index';
@@ -68,14 +68,14 @@ export default function useProject() {
         }
     };
 
-    const setCurrentProject = (project: IProject | null) => {
+    const setCurrentProject = useCallback((project: IProject | null) => {
         setCurrentProjectState(project);
         if (project) {
             localStorage.setItem('current_project', JSON.stringify(project));
         } else {
             localStorage.removeItem('current_project');
         }
-    };
+    }, []);
 
     useEffect(() => {
         loadProjects();

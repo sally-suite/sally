@@ -51,7 +51,7 @@ import usePrompts from 'chat-list/hook/usePrompts';
 import imageStore from 'chat-list/utils/image';
 import { initDB, saveSession } from 'chat-list/service/session';
 import { getDocInfo } from 'chat-list/service/doc-info';
-import Thinking from 'chat-list/components/thinking-message';
+import { createThinkingMessageHandle } from 'chat-list/utils/structured-message';
 import { MCPRegistry } from 'chat-list/mcp';
 import { SHOW_PRIVATE_STATE, SHEET_CHAT_SITE, MCP_GATEWAY_URL } from 'chat-list/config/site';
 
@@ -687,33 +687,7 @@ const ChatProvider = ({
     const doAppend = (m: IChatMessage) => appendMsgRef.current(m);
     const doUpdate = (id: string, m: ChatMessageWithoutId) => updateMsgRef.current(id, m);
     if (role === 'thinking') {
-      const startTime = Date.now();
-      const msg = buildChatMessage(<Thinking status='running' content={`${message}`} startTime={startTime} />, 'card', 'assistant');
-      doAppend(msg);
-      return {
-        delete() {
-          deleteMsg(msg._id);
-        },
-        update(message: string) {
-          const result = buildChatMessage(<Thinking status='running' content={`${message}`} startTime={startTime} />, 'card', 'assistant',);
-          result._id = msg._id;
-          updateMsg(msg._id, result);
-        },
-        succeeded(message: string) {
-          const endTime = Date.now();
-          const duration = ((endTime - startTime) / 1000).toFixed(0) + 's';
-          const result = buildChatMessage(<Thinking status='success' content={`${message}`} time={duration} />, 'card', 'assistant',);
-          result._id = msg._id;
-          updateMsg(msg._id, result);
-        },
-        failed(error: string) {
-          const endTime = Date.now();
-          const duration = ((endTime - startTime) / 1000).toFixed(0) + 's';
-          const result = buildChatMessage(<Thinking status='failed' content={`${error}`} time={duration} />, 'card', 'assistant',);
-          result._id = msg._id;
-          updateMsg(msg._id, result);
-        }
-      };
+      return createThinkingMessageHandle(`${message}`, doAppend, doUpdate, deleteMsg);
     } else if (role === 'tool') {
       let meta: ToolMessageMeta = {
         status: 'running',

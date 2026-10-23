@@ -6,6 +6,17 @@ import {
   getUserSandboxRoot,
   createProjectDirectory
 } from '../utils/sandbox';
+import {
+  addProjectMember,
+  approveProjectAccessRequest,
+  getProjectSharePreview,
+  listPendingAccessRequests,
+  listProjectMembers,
+  listProjectsForUser,
+  rejectProjectAccessRequest,
+  removeProjectMember,
+  requestProjectAccess,
+} from '../service/project-access';
 
 export async function projectRoutes(fastify: FastifyInstance) {
   // POST /api/project/add_project
@@ -45,13 +56,9 @@ export async function projectRoutes(fastify: FastifyInstance) {
     let body: any = {};
     try { body = request.body as any; } catch { /* empty */ }
     const { limit = 9999, offset = 0 } = body;
-    const list = await Project.findAll({
-      where: { email },
-      order: [['createdAt', 'DESC']],
-      limit: Number(limit),
-      offset: Number(offset),
-    });
-    return { code: 0, data: list, message: '' };
+    const list = await listProjectsForUser(email);
+    const sliced = list.slice(Number(offset), Number(offset) + Number(limit));
+    return { code: 0, data: sliced, message: '' };
   });
 
   // GET /api/project/get_projects
@@ -60,11 +67,181 @@ export async function projectRoutes(fastify: FastifyInstance) {
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
-    const list = await Project.findAll({
-      where: { email },
-      order: [['createdAt', 'DESC']],
-    });
+    const list = await listProjectsForUser(email);
     return { code: 0, data: list, message: '' };
+  });
+
+  // POST /api/project/members/add — owner invites another registered user
+  fastify.post('/members/add', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) {
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    }
+    const { projectId, memberEmail, role } = request.body as {
+      projectId?: number;
+      memberEmail?: string;
+      role?: 'editor' | 'viewer';
+    };
+    if (!projectId || !memberEmail) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or memberEmail' });
+    }
+    try {
+      const row = await addProjectMember(email, Number(projectId), memberEmail, role || 'editor');
+      return { code: 0, data: row, message: 'ok' };
+    } catch (err: any) {
+      const code = err?.statusCode || 500;
+      return reply.code(code).send({ code, data: null, message: err?.message || 'Failed' });
+    }
+  });
+
+  // POST /api/project/members/remove
+  fastify.post('/members/remove', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) {
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    }
+    const { projectId, memberEmail } = request.body as { projectId?: number; memberEmail?: string };
+    if (!projectId || !memberEmail) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or memberEmail' });
+    }
+    try {
+      const ok = await removeProjectMember(email, Number(projectId), memberEmail);
+      if (!ok) {
+        return reply.code(404).send({ code: 404, data: null, message: 'Member not found' });
+      }
+      return { code: 0, data: { ok: true }, message: 'ok' };
+    } catch (err: any) {
+      const code = err?.statusCode || 500;
+      return reply.code(code).send({ code, data: null, message: err?.message || 'Failed' });
+    }
+  });
+
+  // GET /api/project/share/preview?projectId= — share link landing (logged-in)
+  fastify.get('/share/preview', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) {
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    }
+    const { projectId: raw } = request.query as { projectId?: string };
+    const projectId = raw ? Number(raw) : NaN;
+    if (!Number.isFinite(projectId) || projectId <= 0) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
+    }
+    try {
+      const preview = await getProjectSharePreview(projectId, email);
+      return { code: 0, data: preview, message: 'ok' };
+    } catch (err: any) {
+      const code = err?.statusCode || 500;
+      return reply.code(code).send({ code, data: null, message: err?.message || 'Failed' });
+    }
+  });
+
+  // POST /api/project/access/request
+  fastify.post('/access/request', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) {
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    }
+    const { projectId, role, message } = request.body as {
+      projectId?: number;
+      role?: 'editor' | 'viewer';
+      message?: string;
+    };
+    if (!projectId) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
+    }
+    try {
+      const row = await requestProjectAccess(email, Number(projectId), role || 'editor', message);
+      return { code: 0, data: row, message: 'ok' };
+    } catch (err: any) {
+      const code = err?.statusCode || 500;
+      return reply.code(code).send({ code, data: null, message: err?.message || 'Failed' });
+    }
+  });
+
+  // GET /api/project/access/requests?projectId= — owner: pending applications
+  fastify.get('/access/requests', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) {
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    }
+    const { projectId: raw } = request.query as { projectId?: string };
+    const projectId = raw ? Number(raw) : NaN;
+    if (!Number.isFinite(projectId)) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
+    }
+    try {
+      const list = await listPendingAccessRequests(email, projectId);
+      return { code: 0, data: list, message: 'ok' };
+    } catch (err: any) {
+      const code = err?.statusCode || 500;
+      return reply.code(code).send({ code, data: null, message: err?.message || 'Failed' });
+    }
+  });
+
+  // POST /api/project/access/approve
+  fastify.post('/access/approve', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) {
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    }
+    const { projectId, requesterEmail, role } = request.body as {
+      projectId?: number;
+      requesterEmail?: string;
+      role?: 'editor' | 'viewer';
+    };
+    if (!projectId || !requesterEmail) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or requesterEmail' });
+    }
+    try {
+      await approveProjectAccessRequest(email, Number(projectId), requesterEmail, role);
+      return { code: 0, data: { ok: true }, message: 'ok' };
+    } catch (err: any) {
+      const code = err?.statusCode || 500;
+      return reply.code(code).send({ code, data: null, message: err?.message || 'Failed' });
+    }
+  });
+
+  // POST /api/project/access/reject
+  fastify.post('/access/reject', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) {
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    }
+    const { projectId, requesterEmail } = request.body as {
+      projectId?: number;
+      requesterEmail?: string;
+    };
+    if (!projectId || !requesterEmail) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or requesterEmail' });
+    }
+    try {
+      await rejectProjectAccessRequest(email, Number(projectId), requesterEmail);
+      return { code: 0, data: { ok: true }, message: 'ok' };
+    } catch (err: any) {
+      const code = err?.statusCode || 500;
+      return reply.code(code).send({ code, data: null, message: err?.message || 'Failed' });
+    }
+  });
+
+  // GET /api/project/members?projectId=
+  fastify.get('/members', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) {
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    }
+    const { projectId: raw } = request.query as { projectId?: string };
+    const projectId = raw ? Number(raw) : NaN;
+    if (!Number.isFinite(projectId)) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
+    }
+    try {
+      const members = await listProjectMembers(email, projectId);
+      return { code: 0, data: members, message: 'ok' };
+    } catch (err: any) {
+      const code = err?.statusCode || 500;
+      return reply.code(code).send({ code, data: null, message: err?.message || 'Failed' });
+    }
   });
 
   // POST /api/project/remove_project
