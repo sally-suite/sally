@@ -1,9 +1,14 @@
+# Pin Node.js for security patches; override via: docker compose build --build-arg NODE_VERSION=...
+ARG NODE_VERSION=26.12.1
+# OfficeCLI (docx/xlsx/pptx CLI for agents): https://github.com/iOfficeAI/OfficeCLI
+ARG OFFICECLI_VERSION=v1.0.158
+
 # ==============================
 # Builder stage
 # Build context: monorepo root (mate-chat) — paths mirror local layout so
 # `file:../../../packages/agent-loop-sandbox` resolves correctly.
 # ==============================
-FROM node:22-alpine AS builder
+FROM node:${NODE_VERSION}-alpine AS builder
 
 RUN apk add --no-cache python3 py3-pip py3-setuptools make g++
 
@@ -31,11 +36,29 @@ RUN cd /app/mate-chat/enterprise-chat/server && npm run prune
 # ==============================
 # Production stage
 # ==============================
-FROM node:22-alpine AS runner
+ARG NODE_VERSION=26.12.1
+ARG OFFICECLI_VERSION=v1.0.158
+FROM node:${NODE_VERSION}-alpine AS runner
+
+ARG OFFICECLI_VERSION=v1.0.158
 
 WORKDIR /app
 
 ENV NODE_ENV=production
+
+# OfficeCLI (.NET): needs ICU on Alpine for globalization
+RUN apk add --no-cache curl icu-libs \
+    && ARCH="$(uname -m)" \
+    && case "$ARCH" in \
+         x86_64) OARCH=x64 ;; \
+         aarch64|arm64) OARCH=arm64 ;; \
+         *) echo "unsupported arch for officecli: $ARCH" >&2; exit 1 ;; \
+       esac \
+    && curl -fsSL -o /usr/local/bin/officecli \
+         "https://github.com/iOfficeAI/OfficeCLI/releases/download/${OFFICECLI_VERSION}/officecli-linux-alpine-${OARCH}" \
+    && chmod 755 /usr/local/bin/officecli \
+    && officecli --version \
+    && apk del curl
 
 RUN addgroup --system --gid 1001 nodejs \
     && adduser --system --uid 1001 enterprise
