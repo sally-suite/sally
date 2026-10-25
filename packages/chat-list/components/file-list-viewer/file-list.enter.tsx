@@ -9,6 +9,7 @@ import {
     Image,
     Code,
     FileSpreadsheet,
+    Presentation,
     Search,
     ExternalLink,
     List,
@@ -23,7 +24,7 @@ import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { FileEntry } from 'chat-list/service/file';
 
-type FileCategory = 'all' | 'image' | 'code' | 'excel' | 'word' | 'pdf';
+type FileCategory = 'all' | 'image' | 'code' | 'excel' | 'word' | 'slide' | 'pdf';
 
 function getFileCategory(filename: string): FileCategory {
     const ext = filename.split('.').pop()?.toLowerCase() || '';
@@ -32,12 +33,14 @@ function getFileCategory(filename: string): FileCategory {
     const dataExts = ['json', 'xml', 'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf'];
     const wordExts = ['doc', 'docx'];
     const excelExts = ['xls', 'xlsx', 'csv'];
+    const slideExts = ['ppt', 'pptx', 'pptm', 'pps', 'ppsx', 'odp'];
     const pdfExts = ['pdf'];
 
     if (imageExts.includes(ext)) return 'image';
     if (codeExts.includes(ext) || dataExts.includes(ext)) return 'code';
     if (excelExts.includes(ext)) return 'excel';
     if (wordExts.includes(ext)) return 'word';
+    if (slideExts.includes(ext)) return 'slide';
     if (pdfExts.includes(ext)) return 'pdf';
     return 'word';
 }
@@ -96,6 +99,7 @@ const CATEGORIES: { key: FileCategory; label: string; icon: React.ComponentType<
     { key: 'code', label: 'Code', icon: Code },
     { key: 'excel', label: 'Excel', icon: FileSpreadsheet },
     { key: 'word', label: 'Word', icon: FileText },
+    { key: 'slide', label: 'PPT', icon: Presentation },
     { key: 'pdf', label: 'PDF', icon: FileText },
 ];
 
@@ -155,7 +159,7 @@ export function FileListHeader(props: IFileListHeaderProps) {
                             type="file"
                             multiple
                             className="hidden"
-                            accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.md,.json,.xml"
+                            accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.md,.json,.xml,.pptx,.ppt"
                             onChange={(e) => onFileUpload(e)}
                             disabled={uploading}
                         />

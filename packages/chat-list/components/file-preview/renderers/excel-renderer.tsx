@@ -8,6 +8,7 @@ import { readSourceBytes, buildWorkbookData } from '../excel-plugin';
 import { applyCellStylesToWorkbook } from './excel-styles';
 import { parseExcelCharts, resolveSeriesRefs, type ChartInfo } from './excel-charts';
 import ExcelChartOverlay, { type PlacedChart } from './excel-chart-overlay';
+import PreviewFileToolbar from '../preview-file-toolbar.enter';
 
 /** Univer 默认行列表头尺寸（随缩放） */
 const ROW_HEADER_WIDTH = 46;
@@ -42,6 +43,11 @@ interface ExcelRendererProps {
     /** 已做二进制规范化的 File（由宿主 normalizeBinaryFile 处理过） */
     file: File;
     className?: string;
+    onClose?: () => void;
+    onShare?: () => void;
+    showShare?: boolean;
+    onOpenInEditor?: () => void;
+    showEdit?: boolean;
 }
 
 /**
@@ -94,7 +100,15 @@ async function resolveExcelBytes(file: any): Promise<ArrayBuffer> {
  *   <InputContext/> 会显示对应上下文 chip；
  * - 主题来自 useTheme()，不再依赖 DOM class 探测。
  */
-export default function ExcelRenderer({ file, className }: ExcelRendererProps) {
+export default function ExcelRenderer({
+    file,
+    className,
+    onClose,
+    onShare,
+    showShare,
+    onOpenInEditor,
+    showEdit,
+}: ExcelRendererProps) {
     const { setDataContextItems, removeDataContextItemByType } = useChatState();
     const { theme } = useTheme();
     const { i18n } = useTranslation();
@@ -542,12 +556,14 @@ export default function ExcelRenderer({ file, className }: ExcelRendererProps) {
 
     return (
         <div className={cn('relative flex flex-col h-full w-full bg-white dark:bg-slate-950', className)}>
-            {/* 头部 — 47px 含 1px 底边框，与 WikiGraphView 头部高度对齐 */}
-            <div className='flex items-center gap-2 px-3 h-[46px] border-b dark:border-slate-800 shrink-0'>
-                <span className='text-xs font-semibold text-gray-600 dark:text-slate-400 flex-1 truncate'>
-                    {file.name}
-                </span>
-            </div>
+            <PreviewFileToolbar
+                fileLabel={file.name}
+                onClose={onClose}
+                onShare={onShare}
+                showShare={showShare}
+                onOpenInEditor={onOpenInEditor}
+                showEdit={showEdit}
+            />
 
             {/* Univer 表格（图表浮层叠加在同一 host 内，随滚动/缩放/切 sheet 更新） */}
             <div ref={hostRef} className='flex-1 min-h-0 relative'>

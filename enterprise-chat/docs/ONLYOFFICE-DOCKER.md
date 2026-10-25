@@ -45,6 +45,7 @@ chmod +x scripts/up-onlyoffice-stack.sh
 ```env
 ONLYOFFICE_URL=http://localhost:8000
 ONLYOFFICE_INTERNAL_URL=http://app:3000
+ONLYOFFICE_DS_INTERNAL_URL=http://onlyoffice
 ONLYOFFICE_JWT_SECRET=my-super-secret-jwt-key-change-me
 ONLYOFFICE_DEBUG=true
 ONLYOFFICE_PORT=8000

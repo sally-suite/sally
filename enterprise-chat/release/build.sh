@@ -12,8 +12,10 @@
 # ============================================================
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-RELEASE_DIR="$REPO_ROOT/release"
+ENTERPRISE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Dockerfile COPY paths are relative to mate-chat monorepo root (see docker-compose.yml).
+MONOREPO_ROOT="$(cd "$ENTERPRISE_DIR/.." && pwd)"
+RELEASE_DIR="$ENTERPRISE_DIR/release"
 IMAGES_DIR="$RELEASE_DIR/images"
 
 VERSION="${1:-}"
@@ -32,8 +34,6 @@ info(){ echo -e "${C_GREEN}[INFO]${C_NC} $*"; }
 warn(){ echo -e "${C_YELLOW}[WARN]${C_NC} $*"; }
 err(){  echo -e "${C_RED}[ERROR]${C_NC} $*" >&2; }
 
-cd "$REPO_ROOT"
-
 # 提示确认目标架构（防止发错）
 HOST_ARCH="$(uname -m)"
 info "构建平台: ${PLATFORM}   (本机架构: ${HOST_ARCH})"
@@ -46,7 +46,11 @@ fi
 
 # ---- 1. 构建 app 镜像（打 latest 以匹配 compose）----
 info "构建 app 镜像 (${PLATFORM}) -> sally-enterprise:latest ..."
-docker build --platform="$PLATFORM" -t sally-enterprise:latest .
+info "构建上下文: ${MONOREPO_ROOT}  (Dockerfile: enterprise-chat/Dockerfile)"
+docker build --platform="$PLATFORM" \
+  -f "$ENTERPRISE_DIR/Dockerfile" \
+  -t sally-enterprise:latest \
+  "$MONOREPO_ROOT"
 
 # 保留一个带版本的参考 tag（便于本地识别，不用于 compose）
 docker tag sally-enterprise:latest "sally-enterprise:v${VERSION}"

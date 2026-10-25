@@ -23,6 +23,7 @@ import CheckContext from 'chat-list/components/check-context';
 import Avatar from 'chat-list/components/avatars';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
+import { chatHomePath } from 'chat-list/utils/chat-project-path.enter';
 import LanguageSelect from 'chat-list/components/language-select';
 import Message from '../message';
 import TextSelectionToolbar from 'chat-list/components/text-selection-toolbar';
@@ -77,6 +78,7 @@ const App = (props: IChatListProps) => {
     addUserMCPServer,
     removeUserMCPServer,
     viewMode,
+    currentProject,
   } = context;
 
   const renderMessageContent = useCallback(function (msg: IChatMessage) {
@@ -266,13 +268,13 @@ const App = (props: IChatListProps) => {
         setMode(plg.action, plg.mode || 'chat');
         setPlugin(plg);
       } else {
-        navigate('/');
+        navigate(chatHomePath(currentProject?.id ?? 0));
       }
     } else {
       setPlugin(plugins[0]);
     }
 
-  }, [agent]);
+  }, [agent, currentProject?.id, navigate, plugins, setMode, setPlugin]);
 
   useEffect(() => {
     if (!user.isAuthenticated) {
@@ -297,7 +299,7 @@ const App = (props: IChatListProps) => {
         {/* <ChatHeader /> */}
         <Header
           onBack={() => {
-            navigate(`/`);
+            navigate(chatHomePath(currentProject?.id ?? 0));
             setPlugin(plugins[0]);
             setMode(plugins[0].action, 'chat');
           }}

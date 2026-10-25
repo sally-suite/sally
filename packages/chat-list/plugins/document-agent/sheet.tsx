@@ -8,13 +8,8 @@ class SheetDocumentAgent extends DocumentAgentBase {
     'get_values_by_range',
     'set_values_by_range',
     'code_interpreter',
-    'create_pivot_table',
-    'create_pivot_chart',
-    'get_pivot_tables',
-    'create_slicer',
     'search',
     'get_page_content',
-    'create_slide',
   ];
 }
 

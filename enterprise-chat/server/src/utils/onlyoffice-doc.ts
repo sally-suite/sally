@@ -20,6 +20,16 @@ export function isOnlyOfficeEditable(filePath: string): boolean {
   return WORD_EXT.has(ext) || CELL_EXT.has(ext) || SLIDE_EXT.has(ext);
 }
 
+export function isHtmlWorkspaceFile(filePath: string): boolean {
+  const ext = fileExtension(filePath);
+  return ext === 'html' || ext === 'htm';
+}
+
+/** Office online editing or HTML preview via document share links. */
+export function isDocumentShareable(filePath: string): boolean {
+  return isOnlyOfficeEditable(filePath) || isHtmlWorkspaceFile(filePath);
+}
+
 /** App / chat-list docType from file path. */
 export function documentDocType(filePath: string): 'doc' | 'sheet' | 'slide' {
   const ext = fileExtension(filePath);

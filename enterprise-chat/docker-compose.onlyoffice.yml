@@ -14,6 +14,8 @@ services:
       ONLYOFFICE_URL: ${ONLYOFFICE_URL:-http://localhost:8000}
       # DS → enterprise API (service name `app`, not host.docker.internal)
       ONLYOFFICE_INTERNAL_URL: ${ONLYOFFICE_INTERNAL_URL:-http://app:3000}
+      # enterprise app → DS when saving (callback body.url is localhost:8000 from browser-facing DS)
+      ONLYOFFICE_DS_INTERNAL_URL: ${ONLYOFFICE_DS_INTERNAL_URL:-http://onlyoffice}
       ONLYOFFICE_JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:-my-super-secret-jwt-key-change-me}
       # Dev stack: JWT off first — mismatched JWT is the usual reason DS never GETs document.url
       ONLYOFFICE_JWT_ENABLED: ${ONLYOFFICE_JWT_ENABLED:-false}

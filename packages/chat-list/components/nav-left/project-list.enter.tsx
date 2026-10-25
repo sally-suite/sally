@@ -17,6 +17,8 @@ import {
 import { Input } from 'chat-list/components/ui/input';
 import { Label } from 'chat-list/components/ui/label';
 import { Button } from 'chat-list/components/ui/button';
+import { useNavigate } from 'react-router-dom';
+import { chatHomePath } from 'chat-list/utils/chat-project-path.enter';
 
 interface IProjectListProps {
     onOpen?: (open: boolean) => void;
@@ -35,6 +37,7 @@ export default function ProjectList(props: IProjectListProps) {
         projectsLoading,
     } = useChatState();
     const { showAlert } = useAlert();
+    const navigate = useNavigate();
     const [deletingId, setDeletingId] = useState<number | null>(null);
 
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -51,6 +54,7 @@ export default function ProjectList(props: IProjectListProps) {
             setCurrentProject(resolved);
         }
         window.dispatchEvent(new CustomEvent('project_changed', { detail: resolved }));
+        navigate(chatHomePath(resolved.id), { replace: true });
         onOpen?.(false);
     };
 
@@ -102,6 +106,7 @@ export default function ProjectList(props: IProjectListProps) {
                             }
                             setCurrentProject(target);
                             window.dispatchEvent(new CustomEvent('project_changed', { detail: target }));
+                            navigate(chatHomePath(target.id), { replace: true });
                         }
                     }
                 } catch (error) {
@@ -135,6 +140,7 @@ export default function ProjectList(props: IProjectListProps) {
                 setCurrentProject(newProject);
             }
             window.dispatchEvent(new CustomEvent('project_changed', { detail: newProject }));
+            navigate(chatHomePath(newProject.id), { replace: true });
 
             setProjectName('');
             setCreateDialogOpen(false);

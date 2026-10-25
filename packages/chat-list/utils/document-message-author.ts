@@ -1,5 +1,16 @@
+import { User } from 'lucide-react';
 import { DOCUMENT_AGENT_DISPLAY_NAME } from 'chat-list/plugins/document-agent/constants';
 import { IChatMessage, Sender } from 'chat-list/types/message';
+
+export type MessageSenderHeaderProps = {
+  icon: unknown;
+  name?: string;
+  /** Shown after name when different from display name (e.g. full email). */
+  email?: string;
+  align: 'left' | 'right';
+};
+
+type PluginSenderFallback = { icon?: unknown; name?: string } | null | undefined;
 
 export function shortNameFromEmail(email: string): string {
   const trimmed = email.trim();
@@ -38,6 +49,41 @@ export function getDocumentMessageAuthorDisplay(msg: IChatMessage): {
     msg.from?.name?.trim() ||
     'User';
   return { label, email: email || undefined, isAssistant: false };
+}
+
+function isHiddenSenderMessage(msg: IChatMessage): boolean {
+  return msg.type === 'typing' || msg.type === 'tool' || msg.type === 'thinking';
+}
+
+/** Single source for message list sender row (icon + name + align). */
+export function resolveMessageSenderHeader(
+  msg: IChatMessage,
+  plugin: PluginSenderFallback,
+): MessageSenderHeaderProps | null {
+  if (isHiddenSenderMessage(msg)) {
+    return null;
+  }
+
+  const { label, email, isAssistant } = getDocumentMessageAuthorDisplay(msg);
+
+  if (isAssistant) {
+    const icon = msg.from?.icon ?? plugin?.icon;
+    if (!icon) {
+      return null;
+    }
+    return {
+      icon,
+      name: msg.from?.name || plugin?.name || label,
+      align: 'left',
+    };
+  }
+
+  return {
+    icon: msg.from?.icon ?? User,
+    name: label,
+    email: email && email !== label ? email : undefined,
+    align: 'right',
+  };
 }
 
 export function applyDocumentThreadAuthor(

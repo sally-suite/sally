@@ -157,7 +157,7 @@ export function FileListHeader(props: IFileListHeaderProps) {
                             type="file"
                             multiple
                             className="hidden"
-                            accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.md,.json,.xml"
+                            accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.md,.json,.xml,.pptx,.ppt"
                             onChange={(e) => onFileUpload(e)}
                             disabled={uploading}
                         />

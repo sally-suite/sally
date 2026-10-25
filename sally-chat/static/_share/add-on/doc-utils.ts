@@ -110,7 +110,8 @@ export function setScope(values: Record<string, any>): void {
 /**
  * 执行编辑器命令（Office JS 语法）。
  *
- * @param func    命令函数，内部可使用全局 Api 对象，并通过 Asc.scope.xxx 读取外部数据
+ * @param func    命令函数，内部可使用全局 Api 对象，并通过 Asc.scope.xxx 读取外部数据。
+ *                函数体会被序列化到编辑器沙箱：禁止引用插件侧 import/闭包；辅助逻辑须写在 func 体内。
  * @param isClose 执行后是否关闭插件窗口（默认 false）
  * @param isCalc  执行后是否重新计算文档（默认 true）
  */

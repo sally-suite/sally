@@ -20,6 +20,17 @@
 
 文档页 Agent 对外 **白牌**：`@docagent`（`DOCUMENT_AGENT_ACTION`），展示名 `Assistant`，代码与 UI 文案不含特定产品名。
 
+### 聊天模式（Room / Solo）
+
+| 模式 | 文档 OO 协同 | 文档线程 `document_thread` | AI 触发 |
+|------|----------------|---------------------------|---------|
+| **协作（room）** | ✅ | 上传 + SSE | 多人在档时需 `@docagent` |
+| **仅 AI（solo）** | ✅ | 不挂载 `DocumentThreadSync` | 直接对话即可 |
+
+- 进入时若 **uniqueEditors > 1**，右侧先选模式（`DocumentChatModeGate`）；仅自己在线则默认 room。
+- 策略集中：`utils/document-collaboration.ts`（lease 仍按真实在档人数，与聊天模式无关）。
+- 顶栏可切换 **协作 ⟷ 仅 AI**（`DocumentChatModeSwitch`）。
+
 ---
 
 ## 2. 架构图
@@ -70,7 +81,7 @@
 | > 1 | 普通聊天 | ❌ |
 | 任意 | 非发送者 / 未收到 `document.agent.start` | ❌（后续与 server 对齐） |
 
-并行改稿（后续）：range lease + scope 校验。
+**并行改稿（多人）**：每个 **写工具** 调用前按参数推断 scope（`§` / `T{n}` / `bm:`），`POST /document/lease/acquire`；只读工具不抢锁；无锚点的 mutator 使用短时 **整文档** 锁（单次 tool call）。冲突时工具返回跳过说明，由模型改范围或协调。实现：`utils/document-tool-lease.ts` + `DocumentAgentBase.handleTools`。
 
 ---
 
@@ -95,17 +106,23 @@
 | `GET /api/document/lease/list` | ✅ | 当前 scope 锁列表 |
 | `POST /api/document/lease/acquire` | ✅ | 申请锁（冲突 409） |
 | `POST /api/document/lease/release` | ✅ | 释放锁 |
+| `GET /api/document/share/preview` | ✅ | 外链落地（登录） |
+| `POST /api/document/share/create` | ✅ | owner 创建链接 |
+| `POST /api/document/share/request` | ✅ | 访客申请编辑 |
+| `POST /api/document/share/approve` | ✅ | owner 审批 |
+| `POST /api/document/share/revoke` | ✅ | 撤销访客权限 |
 
 ---
 
 ## 7. 实施阶段
 
 - **P1（当前）**：`document-agent` 三类型 plugin + 文档页嵌套 ChatProvider + 触发规则。
-- **P2（进行中）**：文档会话 API + `DocumentThreadSync` 多端聊天一致 + `agent/start` 广播；**线程消息落库** `document_thread_messages`；多人 `@docagent` 规则与 `documentBrowserSessionId` 防双端 loop。
-- **P2+（可选）**：项目访问申请 **角标/toast**（非统一消息中心）。
-- **P3**：lease 并行 + OO 插件桥接企业编辑页。
+- **P2（当前）**：文档会话 API + `DocumentThreadSync` 多端聊天一致 + `agent/start` 广播；**线程消息落库** `document_thread_messages`；多人 `@docagent` 规则与 `documentBrowserSessionId` 防双端 loop；线程仅同步 **用户消息 + 每轮最终助手正文**（工具/思考本地）。
+- **P2+**：项目访问申请 **设置按钮角标** + 数量增加时 **toast**（owner 轮询 `GET /project/access/requests`）；线程 upsert **同 session 才可更新**，防跨端覆盖 `authorEmail`。
+- **P3（已完成）**：段落 / 表格锚点 / **Sheet A1 range** / **Slide** scope lease 并行；服务端 range 重叠检测；企业 Web OO `createConnector` → `doc-utils.runCommand`；`waitForOnlyOfficeDocumentApi` 防编辑器未就绪时跑 tool；sheet/slide `@api` + add-on（callCommand 沙箱约束）。
+- **P4（文档分享，MVP 已合入）**：`#/share/d/:token` 外链；只读 / 可申请编辑；owner 审批；访客仅文档会话（不进项目群）。离线整文件改写暂用 office cli，不做 DocBuilder。  
+  **生产级收尾**：见 [document-share-production-checklist.md](./document-share-production-checklist.md)（改一项勾一项）。
 - **P4+**：统一消息中心（审批、协作、系统通知）。
-- **P4**：IDLE 时 DocBuilder，与前端路径互斥。
 
 ---
 
@@ -116,5 +133,27 @@
 - 未授权用户直接访问文件/API 仍为 **404**（不泄露路径）；仅 share preview 接口在持有链接且已登录时返回项目名与申请状态。
 - 成员通过同一 `projectId` + `filePath` 解析到 **owner 沙箱路径**（`service/project-access.ts`）。
 - `get_projects` 返回自有项目 + `shared: true` 的协作项目。
+
+---
+
+## 8. E2E 验收清单（企业文档协作）
+
+1. **项目共享**：owner 邀请成员；非成员打开 `#/project/join/:id` 申请 → owner 在项目设置审批 → 协作项目出现在对方项目列表。
+2. **文档打开**：两用户同一 `projectId` + 文件路径进入文档工作区；presence 显示在线 ≥ 2。
+3. **聊天同步**：A 发普通消息 → B 可见且带正确 **作者邮箱**；B 的 `@docagent` 回合在 B 本地有 tool，B 端仅看到 A 的用户句 + A 的最终助手回复（无半截 tool 流）。
+4. **@docagent 单人规则**：仅 @ 发送者端跑前端 loop；`document/agent/start` 仅记执行端 session。
+5. **并行 lease**：Word：`§3` / `§5` 可并行；争同一 `§3` → locked。Sheet：`Data!A1:C10` 与 `D1:F10` 可并行；重叠 range → locked。Slide：`slide:1` 与 `slide:2` 可并行。
+6. **OnlyOffice**：正文变更经协同同步，不经 enterprise thread API。
+
+---
+
+## 9. 部署与迁移（简表）
+
+| 步骤 | 命令 / 说明 |
+|------|-------------|
+| DB 迁移 | 启动 `enterprise-chat/server` 时 Sequelize sync / migrate，确保表：`document_thread_messages`、`project_members`、`project_access_requests` |
+| 热更新 Docker | `npm run deploy:enterprise-docker` 或 `enterprise-chat/scripts/deploy-docker-hot.sh`（按环境变量配置镜像与 compose） |
+| OnlyOffice | Document Server **Developer**（Automation API）；`nginx` 反代见 `enterprise-chat/nginx.conf` |
+| 多实例 | 当前 presence / SSE fan-out / lease 为 **单进程内存**；水平扩展前需 Redis（路线图） |
 
 *分支：`feature/ai-office-workbuddy`*

@@ -32,3 +32,35 @@ export function getOnlyOfficeEnterpriseConnector(): OnlyOfficeAutomationConnecto
 export function isOnlyOfficeEnterpriseConnectorReady(): boolean {
   return activeConnector != null;
 }
+
+function pluginCallCommandReady(): boolean {
+  const Asc: any = (window as any).Asc;
+  return typeof Asc?.plugin?.callCommand === 'function';
+}
+
+/** Wait for Automation connector or plugin API before doc-agent tools run (enterprise embed). */
+export function waitForOnlyOfficeDocumentApi(timeoutMs = 90_000): Promise<boolean> {
+  if (typeof window === 'undefined') return Promise.resolve(false);
+  if (isOnlyOfficeEnterpriseConnectorReady() || pluginCallCommandReady()) {
+    return Promise.resolve(true);
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      window.clearInterval(poll);
+      window.clearTimeout(timer);
+      window.removeEventListener('onlyoffice-connector-ready', onReady);
+      resolve(ok);
+    };
+    const onReady = () => finish(true);
+    window.addEventListener('onlyoffice-connector-ready', onReady);
+    const poll = window.setInterval(() => {
+      if (isOnlyOfficeEnterpriseConnectorReady() || pluginCallCommandReady()) {
+        finish(true);
+      }
+    }, 400);
+    const timer = window.setTimeout(() => finish(false), timeoutMs);
+  });
+}

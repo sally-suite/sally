@@ -2,6 +2,7 @@ import React, { useCallback, useContext, useEffect, useState } from 'react';
 import { Check, Copy, Loader2, UserCheck, UserMinus, UserPlus, UserX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
+import { emitNotificationInboxChanged } from 'chat-list/utils/notification-inbox.enter';
 import { Button } from 'chat-list/components/ui/button';
 import { Input } from 'chat-list/components/ui/input';
 import { Label } from 'chat-list/components/ui/label';
@@ -118,6 +119,7 @@ const ProjectMembersSettingsEnter: React.FC<ProjectMembersSettingsProps> = ({
         requesterEmail,
         role: role === 'viewer' ? 'viewer' : 'editor',
       });
+      emitNotificationInboxChanged();
       await loadPendingRequests();
       await loadMembers();
     } catch (err: unknown) {
@@ -136,6 +138,7 @@ const ProjectMembersSettingsEnter: React.FC<ProjectMembersSettingsProps> = ({
     setActingOn(requesterEmail);
     try {
       await userApi.rejectProjectAccess?.({ projectId, requesterEmail });
+      emitNotificationInboxChanged();
       await loadPendingRequests();
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);

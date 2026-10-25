@@ -23,6 +23,16 @@ export type DocumentThreadEvent =
         projectId: number;
         filePath: string;
       };
+    }
+  | {
+      type: 'permission.change';
+      data: {
+        projectId: number;
+        filePath: string;
+        permissionEpoch: number;
+        reason: 'link_disabled' | 'guest_revoked';
+        guestEmail?: string;
+      };
     };
 
 type Subscriber = (event: DocumentThreadEvent) => void;
@@ -134,6 +144,17 @@ export async function upsertDocumentThreadMessage(
       where: { projectId, filePath, msgId },
     });
     if (existing) {
+      const sameSession = existing.browserSessionId === input.browserSessionId;
+      if (!sameSession) {
+        // Stale tab or wrong client — do not overwrite author or message body.
+        return rowToMessage({
+          seq: existing.seq,
+          browserSessionId: existing.browserSessionId,
+          authorEmail: existing.authorEmail,
+          message: existing.message as Record<string, unknown>,
+          createdAt: existing.createdAt,
+        });
+      }
       await existing.update({
         message: input.message,
         browserSessionId: input.browserSessionId,
@@ -202,6 +223,23 @@ export function publishDocumentAgentStart(
 ): void {
   const state = getOrCreateThread(key);
   emit(state, { type: 'agent.start', data });
+}
+
+export function publishDocumentPermissionChange(
+  projectId: number,
+  filePath: string,
+  data: {
+    permissionEpoch: number;
+    reason: 'link_disabled' | 'guest_revoked';
+    guestEmail?: string;
+  },
+): void {
+  const key = documentThreadKey(projectId, filePath);
+  const state = getOrCreateThread(key);
+  emit(state, {
+    type: 'permission.change',
+    data: { projectId, filePath, ...data },
+  });
 }
 
 export function subscribeDocumentThread(key: string, subscriber: Subscriber): () => void {

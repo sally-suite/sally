@@ -3,6 +3,8 @@
  * Prevents overlapping @docagent tool runs on the same anchor range.
  */
 
+import { rangeLeaseKeysConflict } from './document-range';
+
 const LEASE_TTL_MS = 5 * 60 * 1000;
 
 export type DocumentLeaseKind = 'paragraph' | 'table' | 'bookmark' | 'range' | 'document';
@@ -51,7 +53,9 @@ function scopesConflict(a: DocumentLeaseScope, b: DocumentLeaseScope): boolean {
   const sb = normalizeScope(b);
   if (sa.kind === 'document' || sb.kind === 'document') return true;
   if (sa.kind === sb.kind && sa.key === sb.key) return true;
-  // TODO(P3): range overlap for kind === 'range'
+  if (sa.kind === 'range' && sb.kind === 'range') {
+    return rangeLeaseKeysConflict(sa.key, sb.key);
+  }
   return false;
 }
 

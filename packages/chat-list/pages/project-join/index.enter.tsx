@@ -15,6 +15,7 @@ import {
 } from 'chat-list/components/ui/select';
 import { Textarea } from 'chat-list/components/ui/textarea';
 import { useAlert } from 'chat-list/components/ui/use-alert';
+import { chatHomePath } from 'chat-list/utils/chat-project-path.enter';
 
 type SharePreview = {
   projectId: number;
@@ -50,7 +51,7 @@ export default function ProjectJoinPage() {
       setCurrentProject(match);
       window.dispatchEvent(new CustomEvent('project_changed', { detail: match }));
     }
-    navigate('/', { replace: true });
+    navigate(chatHomePath(projectId), { replace: true });
   }, [navigate, projectId, setCurrentProject, setProjects]);
 
   const loadPreview = useCallback(async () => {

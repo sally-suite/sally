@@ -737,7 +737,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             availableToolDescription
         };
     };
-    handleTools = async (tool_call: ToolFunctinCall, toolMap: { [x: string]: ITool }, message: any, dataContext: any, runToken?: number) => {
+    async handleTools(tool_call: ToolFunctinCall, toolMap: { [x: string]: ITool }, message: any, dataContext: any, runToken?: number) {
         const { appendMsg, model, showMessage } = this.context;
         // console.log('tool_call.function.arguments', tool_call.function.arguments)
         // 兜底解析：私有部署（vLLM 等）tool-call parser 异常时可能输出
@@ -813,7 +813,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             toolMsg?.failed?.(`${name} tool failed: ${e?.message ?? e}`);
             return `${name} tool failed to handle your request:` + e.message;
         }
-    };
+    }
     handleAgents = async (message: IChatMessage, tool_call: ToolFunctinCall, agentMap: any,) => {
         const { text } = message;
         const { appendMsg } = this.context;

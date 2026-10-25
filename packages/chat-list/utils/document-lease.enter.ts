@@ -22,6 +22,7 @@ export async function acquireDocumentLeaseScope(
       filePath: session.filePath,
       sessionId: session.browserSessionId,
       scope,
+      ...(session.shareToken ? { shareToken: session.shareToken } : {}),
     });
     return { ok: true };
   } catch (e: unknown) {
@@ -46,6 +47,7 @@ export async function releaseDocumentLeaseScope(scope?: DocumentLeaseScope): Pro
       filePath: session.filePath,
       sessionId: session.browserSessionId,
       scope,
+      ...(session.shareToken ? { shareToken: session.shareToken } : {}),
     });
   } catch (e) {
     console.warn('[document-lease] release failed', e);

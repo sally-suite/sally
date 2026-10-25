@@ -11,10 +11,11 @@ import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import { getToken } from 'chat-list/local/local';
 import api from '@api/index';
 import { FileListHeader } from './file-list';
-import FileTree from './file-tree';
+import FileTree from './file-tree.enter';
 import EnterpriseProjectSettingsDialog from 'chat-list/components/project-settings-dialog/index.enter';
+import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index.enter';
 
-type FileCategory = 'all' | 'image' | 'code' | 'excel' | 'word' | 'pdf';
+type FileCategory = 'all' | 'image' | 'code' | 'excel' | 'word' | 'slide' | 'pdf';
 
 interface IFileListViewerProps {
     className?: string;
@@ -36,12 +37,14 @@ function getFileCategory(filename: string): FileCategory {
     const dataExts = ['json', 'xml', 'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf'];
     const wordExts = ['doc', 'docx'];
     const excelExts = ['xls', 'xlsx', 'csv'];
+    const slideExts = ['ppt', 'pptx', 'pptm', 'pps', 'ppsx', 'odp'];
     const pdfExts = ['pdf'];
 
     if (imageExts.includes(ext)) return 'image';
     if (codeExts.includes(ext) || dataExts.includes(ext)) return 'code';
     if (excelExts.includes(ext)) return 'excel';
     if (wordExts.includes(ext)) return 'word';
+    if (slideExts.includes(ext)) return 'slide';
     if (pdfExts.includes(ext)) return 'pdf';
     return 'word';
 }
@@ -72,6 +75,8 @@ export default function FileListViewer(props: IFileListViewerProps) {
     // Sort settings for the tree view (key: name / time, direction asc / desc)
     const [sortKey, setSortKey] = useState<'name' | 'time'>('name');
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+    const [shareDialogOpen, setShareDialogOpen] = useState(false);
+    const [shareTarget, setShareTarget] = useState<{ path: string; name: string } | null>(null);
     const handleSortChange = useCallback((key: 'name' | 'time', order: 'asc' | 'desc') => {
         setSortKey(key);
         setSortOrder(order);
@@ -79,7 +84,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
     const refreshTimerRef = useRef<number | null>(null);
-
     // 加载项目文件列表
     const loadProjectFiles = useCallback(async (showLoading = true) => {
         const service = getProjectFileService();
@@ -108,6 +112,15 @@ export default function FileListViewer(props: IFileListViewerProps) {
         return currentProject?.storage === 'local';
     }, [currentProject?.storage]);
 
+    const isProjectOwner = useMemo(() => {
+        const accessRole = currentProject?.accessRole as string | undefined;
+        const shared = currentProject?.shared as boolean | undefined;
+        return (
+            accessRole === 'owner' ||
+            (shared !== true && accessRole !== 'editor' && accessRole !== 'viewer')
+        );
+    }, [currentProject?.accessRole, currentProject?.shared]);
+
     const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setSearchQuery(e.target.value);
         if (e.target.value.trim()) {
@@ -129,6 +142,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
         'toml', 'gradle', 'cmake', 'makefile',
         'doc', 'docx',
         'xls', 'xlsx', 'csv',
+        'ppt', 'pptx', 'pptm', 'pps', 'ppsx',
         'pdf',
         'jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico',
     ]);
@@ -139,6 +153,12 @@ export default function FileListViewer(props: IFileListViewerProps) {
         if (file.type.startsWith('text/') || file.type.startsWith('image/')) return true;
         if (file.type === 'application/pdf' || file.type.includes('wordprocessingml') || file.type === 'application/msword') return true;
         if (file.type === 'application/vnd.ms-excel' || file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || file.type === 'text/csv') return true;
+        if (
+            file.type === 'application/vnd.ms-powerpoint' ||
+            file.type === 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||
+            file.type === 'application/vnd.ms-powerpoint.presentation.macroEnabled.12' ||
+            file.type.includes('presentationml')
+        ) return true;
         return false;
     };
 
@@ -486,6 +506,16 @@ export default function FileListViewer(props: IFileListViewerProps) {
         setEditDialogOpen(true);
     }, [currentProject]);
 
+    const handleDocumentShare = useCallback(
+        (path: string, fileName: string, e: React.MouseEvent) => {
+            e.stopPropagation();
+            if (!isProjectOwner || !currentProject?.id) return;
+            setShareTarget({ path, name: fileName });
+            setShareDialogOpen(true);
+        },
+        [isProjectOwner, currentProject?.id],
+    );
+
     const showUpload = !hideUpload;
 
     return (
@@ -622,6 +652,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                 sortOrder={sortOrder}
                                 onSortChange={handleSortChange}
                                 onOpenProjectSettings={openEditDialog}
+                                onDocumentShare={isProjectOwner ? handleDocumentShare : undefined}
                             />
                         </div>
 
@@ -683,6 +714,19 @@ export default function FileListViewer(props: IFileListViewerProps) {
                 setCurrentProject={setCurrentProject}
                 setProjects={setProjects}
             />
+            {shareTarget && currentProject?.id && (
+                <DocumentShareSettingsEnter
+                    open={shareDialogOpen}
+                    onOpenChange={(open) => {
+                        setShareDialogOpen(open);
+                        if (!open) setShareTarget(null);
+                    }}
+                    projectId={currentProject.id}
+                    filePath={shareTarget.path}
+                    fileName={shareTarget.name}
+                    isOwner={isProjectOwner}
+                />
+            )}
         </div>
     );
 }

@@ -110,14 +110,6 @@
   background: hsl(240 3% 45%);
 }
 
-.docx-preview-container {
-    padding: 0 !important; /* 或者你想要的任意内边距值 */
-}
-
-.ofv-toolbar{
-  padding-right: 60px !important;
-}
-
 /* ---------------------------------------------------------------------------
  * Dialog / AlertDialog 动画（替代 tailwindcss-animate 的 animate-in/out）
  *
@@ -172,4 +164,13 @@
 }
 .mc-dialog-content[data-state='closed'] {
   animation: mc-dialog-content-out 200ms ease;
+}
+
+/* open-file-viewer: Sally custom toolbar actions — icon only */
+.ofv-toolbar button[data-ofv-toolbar-action^='sally-'] .ofv-toolbar-label {
+  display: none;
+}
+.ofv-toolbar button[data-ofv-toolbar-action^='sally-'].ofv-toolbar-icon-button,
+.ofv-toolbar button[data-ofv-toolbar-action^='sally-'] {
+  padding: 0.35rem 0.45rem;
 }

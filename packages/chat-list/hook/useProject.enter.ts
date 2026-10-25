@@ -1,10 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
 import api from '@api/index';
 import { IProject } from 'chat-list/types/api/user';
+import {
+    DEFAULT_CHAT_PROJECT_ID,
+    resolveChatProjectIdFromLocation,
+} from 'chat-list/utils/chat-project-path.enter';
 
-const DEFAULT_PROJECT_ID = 0;
+const DEFAULT_PROJECT_ID = DEFAULT_CHAT_PROJECT_ID;
 // Enterprise: the default project is stored on the server (per-user sandbox
 // at {DATA_DIR}/workspaces/{user}/default). storage must be 'local' so that
 // getProjectFileService() routes file operations to the server instead of
@@ -57,9 +61,28 @@ export default function useProject() {
             } catch {
                 // Keep hardcoded defaults — server resolves the sandbox itself.
             }
-            setCurrentProjectState(defaultProject);
-            localStorage.setItem('current_project', JSON.stringify(defaultProject));
-            return defaultProject;
+
+            const preferredId = resolveChatProjectIdFromLocation();
+            let selected =
+                normalizedList.find((p) => p.id === preferredId) ??
+                normalizedList.find((p) => p.id === DEFAULT_PROJECT_ID) ??
+                defaultProject;
+
+            if (selected.id === DEFAULT_PROJECT_ID) {
+                selected = { ...defaultProject, ...selected, name: defaultProject.name };
+            }
+            if (selected.id === DEFAULT_PROJECT_ID && !selected.path) {
+                try {
+                    const res = await api.fileProjectPath({ projectId: 0 });
+                    selected = { ...selected, path: res?.path ?? '' };
+                } catch {
+                    /* server resolves sandbox */
+                }
+            }
+
+            setCurrentProjectState(selected);
+            localStorage.setItem('current_project', JSON.stringify(selected));
+            return selected;
         } catch (error) {
             console.error('Failed to load projects:', error);
             return null;
@@ -77,9 +100,7 @@ export default function useProject() {
         }
     }, []);
 
-    useEffect(() => {
-        loadProjects();
-    }, []);
+    // Initial load is triggered from ChatProvider after auth (chatContext.enter).
 
     return {
         currentProject,

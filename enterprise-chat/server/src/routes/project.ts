@@ -82,6 +82,11 @@ export async function projectRoutes(fastify: FastifyInstance) {
       memberEmail?: string;
       role?: 'editor' | 'viewer';
     };
+    if (Number(projectId) === 0) {
+      // Default project is a per-user private workspace — no membership sharing.
+      return reply.code(400).send({ code: 400, data: null, message: 'Default project cannot be shared' });
+    }
+
     if (!projectId || !memberEmail) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or memberEmail' });
     }

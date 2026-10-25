@@ -265,7 +265,7 @@ packages/chat-list/
 | **P0** | 分支 `feature/ai-office-workbuddy`；容器内 OO 保存闭环（已完成 POC） | — |
 | **P1** | 首页仅预览；Edit `window.open`；`DocumentWorkspacePage` + URL；SPA fallback 修正 | 无 Developer 许可亦可 |
 | **P2** | presence + `IDLE/ONLINE_EDITING`；文档主会话 API + 右侧面板 MVP | DB 迁移 |
-| **P3** | Developer DS + Command API 代理；Sally Plugin 骨架 | 许可镜像 |
+| **P3** | Developer DS + Automation `createConnector`；doc/sheet/slide add-on；range lease | ✅ 本分支 |
 | **P4** | DocBuilder worker + 版本链；AI 双通路 + 审批/分享 | 队列基础设施 |
 
 ---

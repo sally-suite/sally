@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { Folder, FileText, MousePointerSquareDashed, Mail, TextCursorInput, Image as ImageIcon, BookOpen, Library } from 'lucide-react';
+import { Folder, FileText, MousePointerSquareDashed, Mail, TextCursorInput, Image as ImageIcon, BookOpen, Library, MessageSquarePlus } from 'lucide-react';
 import { DataContextItem } from 'chat-list/types/plugin';
 
 const ContextIcon = ({ type }: { type: string }) => {
@@ -22,6 +22,8 @@ const ContextIcon = ({ type }: { type: string }) => {
         case 'zotero_file':
         case 'zotero_item':
             return <Library height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
+        case 'html_annotation':
+            return <MessageSquarePlus height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
         default:
             return <Folder height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
     }
@@ -47,6 +49,12 @@ const getItemLabel = (item: DataContextItem): string => {
                 return ((item.data as string) || '').slice(0, 50) + (((item.data as string) || '').length > 50 ? '...' : '');
             case 'project_folder':
                 return item.data.path || item.data || '';
+            case 'html_annotation': {
+                const tag = item.data.tagName ? `<${item.data.tagName}>` : 'element';
+                const c = item.data.comment || '';
+                const short = c.length > 28 ? `${c.slice(0, 28)}…` : c;
+                return `${tag} ${short}`.trim() || item.data.selector || item.data.filePath || '';
+            }
             default:
                 return JSON.stringify(item.data);
         }

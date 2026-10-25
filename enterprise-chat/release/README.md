@@ -44,13 +44,14 @@ PLATFORM=linux/arm64 ./build.sh 1.0.0
 ### 方式二：手动执行
 
 ```bash
-cd enterprise-chat
-# 1) 构建镜像。注意：必须用 :latest 打 tag，与 docker-compose.yml 的 image 一致，
+# 1) 构建镜像（上下文为 monorepo 根目录 mate-chat，与 docker-compose.yml 一致）。
+#    注意：必须用 :latest 打 tag，与 docker-compose.yml 的 image 一致，
 #    否则客户离线加载后 docker compose 找不到镜像会安装失败。
+cd /path/to/mate-chat
 #    x86_64 服务器：
-docker build --platform=linux/amd64 -t sally-enterprise:latest .
+docker build --platform=linux/amd64 -f enterprise-chat/Dockerfile -t sally-enterprise:latest .
 #    arm64 服务器：
-docker build --platform=linux/arm64 -t sally-enterprise:latest .
+docker build --platform=linux/arm64 -f enterprise-chat/Dockerfile -t sally-enterprise:latest .
 
 # 2) 可选：额外保留一个带版本的参考 tag（不影响 compose）
 docker tag sally-enterprise:latest sally-enterprise:v1.0.0

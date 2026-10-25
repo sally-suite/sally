@@ -11,6 +11,7 @@ import {
     ListTree,
     Check,
     Download,
+    Share2,
     FolderPlus,
     RefreshCw,
     ArrowUpAZ,
@@ -22,13 +23,14 @@ import {
 import Tooltip from 'chat-list/components/tooltip';
 import FileIcon from 'chat-list/components/file-list-viewer/file-icon';
 import { cn } from 'chat-list/lib/utils';
+import { isDocumentShareablePath } from 'chat-list/utils/onlyoffice-editable';
 import { useTranslation } from 'react-i18next';
 import { getProjectFileService, FileEntry } from 'chat-list/service/file';
 import useChatState from 'chat-list/hook/useChatState';
 
 // ─── types ──────────────────────────────────────────────
 
-type FileCategory = 'all' | 'image' | 'code' | 'excel' | 'word' | 'pdf';
+type FileCategory = 'all' | 'image' | 'code' | 'excel' | 'word' | 'slide' | 'pdf';
 
 // ─── helpers ────────────────────────────────────────────
 
@@ -39,12 +41,14 @@ function getFileCategory(filename: string): FileCategory {
     const dataExts = ['json', 'xml', 'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf'];
     const wordExts = ['doc', 'docx'];
     const excelExts = ['xls', 'xlsx', 'csv'];
+    const slideExts = ['ppt', 'pptx', 'pptm', 'pps', 'ppsx', 'odp'];
     const pdfExts = ['pdf'];
 
     if (imageExts.includes(ext)) return 'image';
     if (codeExts.includes(ext) || dataExts.includes(ext)) return 'code';
     if (excelExts.includes(ext)) return 'excel';
     if (wordExts.includes(ext)) return 'word';
+    if (slideExts.includes(ext)) return 'slide';
     if (pdfExts.includes(ext)) return 'pdf';
     return 'word';
 }
@@ -189,6 +193,8 @@ export interface IFileTreeProps {
     onSortChange?: (key: SortKey, order: SortOrder) => void;
     /** Open enterprise project settings (name + members) */
     onOpenProjectSettings?: () => void;
+    /** Owner: open document share settings for an OO-editable file */
+    onDocumentShare?: (path: string, fileName: string, e: React.MouseEvent) => void;
 }
 
 // ─── TreeNodeRow ────────────────────────────────────────
@@ -212,6 +218,7 @@ interface TreeNodeRowProps {
     isLoading?: boolean;
     /** True while this file is being downloaded */
     isDownloading?: boolean;
+    onDocumentShare?: (path: string, fileName: string, e: React.MouseEvent) => void;
 }
 
 const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
@@ -231,6 +238,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
     onToggleSelectFolder,
     isLoading,
     isDownloading,
+    onDocumentShare,
 }) => {
     const { t } = useTranslation(['base']);
     const { entry, depth, expanded } = item;
@@ -361,6 +369,18 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                             <ExternalLink className="h-3.5 w-3.5" />
                         </button>
                     )} */}
+                    {!entry.isDirectory && onDocumentShare && isDocumentShareablePath(entry.path) && (
+                        <button
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onDocumentShare(entry.path, entry.name, e);
+                            }}
+                            className="p-1 text-gray-400 dark:text-slate-500 hover:text-primary rounded hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                            title={t('document.share_permissions', 'Document sharing')}
+                        >
+                            <Share2 className="h-3.5 w-3.5" />
+                        </button>
+                    )}
                     {!entry.isDirectory && (
                         <button
                             onClick={(e) => {
@@ -396,7 +416,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
 // ─── FileTree ───────────────────────────────────────────
 
 export default function FileTree(props: IFileTreeProps) {
-    const { isLocalStorage, onDeleteFile, onOpenFile, onDownloadFile, onToggleSelect, onToggleSelectPaths, onFolderSelectionChange, onFocusDirChange, refreshSignal, onPreviewFile, previewLoadingPath, downloadingPath, fileFilter = 'all', searchQuery = '', sortKey = 'name', sortOrder = 'asc', onOpenProjectSettings } = props;
+    const { isLocalStorage, onDeleteFile, onOpenFile, onDownloadFile, onToggleSelect, onToggleSelectPaths, onFolderSelectionChange, onFocusDirChange, refreshSignal, onPreviewFile, previewLoadingPath, downloadingPath, fileFilter = 'all', searchQuery = '', sortKey = 'name', sortOrder = 'asc', onOpenProjectSettings, onDocumentShare } = props;
     const { t } = useTranslation(['base']);
     const [rootItems, setRootItems] = useState<ITreeNode[]>([]);
     const [loading, setLoading] = useState(false);
@@ -933,6 +953,7 @@ export default function FileTree(props: IFileTreeProps) {
                     onPreviewFile={onPreviewFile}
                     isLoading={item.entry.path === previewLoadingPath}
                     isDownloading={item.entry.path === downloadingPath}
+                    onDocumentShare={onDocumentShare}
                 />
                 {item.expanded && creatingIn === item.entry.path && renderNewFolderInput(item.depth + 1)}
                 {item.expanded && item.children.length > 0 && (
@@ -940,7 +961,7 @@ export default function FileTree(props: IFileTreeProps) {
                 )}
             </div>
         ));
-    }, [handleToggle, handleFocus, focusPath, creatingIn, renderNewFolderInput, handleFileToggleSelect, handleToggleSelectFolder, selectedFolders, selectedFiles, isLocalStorage, onDeleteFile, handleDeleteFolder, onOpenFile, onDownloadFile, previewLoadingPath, downloadingPath, sortKey]);
+    }, [handleToggle, handleFocus, focusPath, creatingIn, renderNewFolderInput, handleFileToggleSelect, handleToggleSelectFolder, selectedFolders, selectedFiles, isLocalStorage, onDeleteFile, handleDeleteFolder, onOpenFile, onDownloadFile, onDocumentShare, previewLoadingPath, downloadingPath, sortKey]);
 
     if (!currentProject) {
         return (
@@ -982,7 +1003,7 @@ export default function FileTree(props: IFileTreeProps) {
                         <button
                             type="button"
                             onClick={onOpenProjectSettings}
-                            className="p-0.5 rounded text-gray-400 hover:text-primary hover:bg-primary/8 transition-colors"
+                            className="relative p-0.5 rounded text-gray-400 hover:text-primary hover:bg-primary/8 transition-colors"
                             title={t('common.project_settings', 'Project Settings')}
                         >
                             <Settings className="h-3.5 w-3.5" />

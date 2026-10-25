@@ -19,6 +19,18 @@ export function isOnlyOfficeEditablePath(filePathOrName: string): boolean {
   return WORD_EXT.has(ext) || CELL_EXT.has(ext) || SLIDE_EXT.has(ext);
 }
 
+export function isHtmlWorkspacePath(filePathOrName: string): boolean {
+  const clean = filePathOrName.split('?')[0];
+  const name = clean.split('/').pop() || clean;
+  const ext = getFileExtension(name);
+  return ext === 'html' || ext === 'htm';
+}
+
+/** Matches server `isDocumentShareable` (OO + HTML). */
+export function isDocumentShareablePath(filePathOrName: string): boolean {
+  return isOnlyOfficeEditablePath(filePathOrName) || isHtmlWorkspacePath(filePathOrName);
+}
+
 /** Active project id; `0` is valid (enterprise default project). */
 export function getCurrentProjectId(): number {
   const saved = localStorage.getItem('current_project');

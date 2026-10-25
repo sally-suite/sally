@@ -1,13 +1,35 @@
 import React from 'react';
 import { Bot } from 'lucide-react';
-import { ChatPluginBase, DataContextItem, DocType, IChatPlugin } from 'chat-list/types/plugin';
+import {
+  ChatPluginBase,
+  DataContextItem,
+  DocType,
+  IChatPlugin,
+  ITool,
+} from 'chat-list/types/plugin';
+import { ToolFunctinCall } from 'chat-list/types/chat';
 import { IChatMessage } from 'chat-list/types/message';
 import ContextChat from 'chat-list/components/context-chat';
 import { extractMentions } from 'chat-list/utils/common';
 import { getDocumentSession } from 'chat-list/utils/document-session';
 import { DOCUMENT_AGENT_ACTION, DOCUMENT_AGENT_DISPLAY_NAME } from './constants';
 import api from '@api/index';
-import { acquireDocumentLeaseScope, releaseDocumentLeaseScope } from 'chat-list/utils/document-lease.enter';
+import {
+  acquireDocumentLeaseScope,
+  releaseDocumentLeaseScope,
+  type DocumentLeaseScope,
+} from 'chat-list/utils/document-lease.enter';
+import {
+  inferDocumentToolLeaseScopes,
+  isDocumentMutatingTool,
+} from 'chat-list/utils/document-tool-lease';
+import { safeParseToolArguments } from 'chat-list/utils';
+import {
+  shouldBroadcastDocumentAgentStart,
+  shouldRequireDocAgentMention,
+  shouldUseDocumentToolLeases,
+} from 'chat-list/utils/document-collaboration';
+import { waitForOnlyOfficeDocumentApi } from 'chat-list/utils/onlyoffice-enterprise-connector';
 
 /**
  * Document workspace agent: frontend loop (ChatPluginBase).
@@ -71,8 +93,9 @@ export abstract class DocumentAgentBase extends ChatPluginBase implements IChatP
       return false;
     }
 
-    const online = session.onlineCount ?? 1;
-    if (online <= 1) return true;
+    const editors = session.onlineCount ?? 1;
+    const mode = session.chatMode ?? 'room';
+    if (!shouldRequireDocAgentMention(mode, editors)) return true;
 
     const action = this.action.toLowerCase();
     const fromBus = (message.mentions || []).map((m) => m.toLowerCase());
@@ -85,13 +108,20 @@ export abstract class DocumentAgentBase extends ChatPluginBase implements IChatP
       return;
     }
     const session = getDocumentSession();
-    if (session && session.onlineCount > 1 && session.browserSessionId) {
+    const mode = session?.chatMode ?? 'room';
+    const editors = session?.onlineCount ?? 1;
+    if (
+      session &&
+      shouldBroadcastDocumentAgentStart(mode, editors) &&
+      session.browserSessionId
+    ) {
       void api
         .documentAgentStart({
           projectId: session.projectId,
           filePath: session.filePath,
           executorSessionId: session.browserSessionId,
           messageId: message._id,
+          ...(session.shareToken ? { shareToken: session.shareToken } : {}),
         })
         .catch((e) => console.warn('[document-agent] agent/start failed', e));
     }
@@ -103,28 +133,50 @@ export abstract class DocumentAgentBase extends ChatPluginBase implements IChatP
       message.text = message.content;
     }
 
-    const sessionNow = getDocumentSession();
-    if (sessionNow && sessionNow.onlineCount > 1) {
-      const lease = await acquireDocumentLeaseScope({ kind: 'document', key: '*' });
-      if (!lease.ok) {
-        setTyping(false);
-        appendMsg(
-          this.buildChatMessage(
-            `Another user (${lease.holderEmail || 'unknown'}) is running @${this.action} on this document. Wait or coordinate in chat.`,
-            'text',
-            'assistant',
-          ),
-        );
-        return;
+    return await super.onReceive(message);
+  };
+
+  async handleTools(
+    tool_call: ToolFunctinCall,
+    toolMap: { [x: string]: ITool },
+    message: unknown,
+    dataContext: unknown,
+    runToken?: number,
+  ) {
+    const session = getDocumentSession();
+    const multi = shouldUseDocumentToolLeases(session?.onlineCount ?? 1);
+    const name = tool_call.function.name;
+    const args = safeParseToolArguments(tool_call.function.arguments) as Record<string, unknown>;
+    const scopes: DocumentLeaseScope[] = multi ? inferDocumentToolLeaseScopes(name, args) : [];
+    const held: DocumentLeaseScope[] = [];
+
+    if (session && isDocumentMutatingTool(name)) {
+      if (session.canEdit === false) {
+        return `${name} skipped: read-only access — you can ask for suggestions but cannot apply edits to the document.`;
+      }
+      const ready = await waitForOnlyOfficeDocumentApi();
+      if (!ready) {
+        return `${name} skipped: OnlyOffice document API is not ready yet (wait for the editor to finish loading).`;
+      }
+    }
+
+    if (scopes.length > 0) {
+      for (const scope of scopes) {
+        const lease = await acquireDocumentLeaseScope(scope);
+        if (!lease.ok) {
+          const label = scope.kind === 'document' ? 'document' : `${scope.kind} ${scope.key}`;
+          return `${name} skipped: ${label} is locked by ${lease.holderEmail || 'another user'}. Coordinate in chat or choose another region.`;
+        }
+        held.push(scope);
       }
     }
 
     try {
-      return await super.onReceive(message);
+      return await super.handleTools(tool_call, toolMap, message, dataContext, runToken);
     } finally {
-      if (sessionNow && sessionNow.onlineCount > 1) {
-        void releaseDocumentLeaseScope({ kind: 'document', key: '*' });
+      for (const scope of held) {
+        void releaseDocumentLeaseScope(scope);
       }
     }
-  };
+  }
 }

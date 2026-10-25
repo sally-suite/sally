@@ -1,16 +1,35 @@
 import { FileViewer } from "@open-file-viewer/react";
-import { imagePlugin, pdfPlugin, officePlugin, textPlugin } from "@open-file-viewer/core";
+import {
+    imagePlugin,
+    pdfPlugin,
+    officePlugin,
+    textPlugin,
+    type PreviewToolbarCustomAction,
+    type PreviewToolbarOptions,
+} from "@open-file-viewer/core";
 import "@open-file-viewer/core/style.css";
 // import pdfWorkerSrc from "pdfjs-dist/build/pdf.worker.mjs?url";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Pencil, X } from 'lucide-react';
-import { isOnlyOfficeEditablePath } from 'chat-list/utils/onlyoffice-editable';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index.enter';
+import { isDocumentShareablePath, isOnlyOfficeEditablePath } from 'chat-list/utils/onlyoffice-editable';
+import { getOfvLucideActionIcon, getOfvLucideToolbarIcons } from './lucide-to-ofv.enter';
 import { cn } from "chat-list/lib/utils";
+import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield/index.enter';
+import { useColResizeDrag } from 'chat-list/hook/useColResizeDrag.enter';
 import { useTheme } from "../theme-provider";
 import { markdownPlugin } from "./markdown-plugin";
-import { htmlPlugin } from "./html-plugin";
+import { htmlPluginEnter } from "./html-plugin.enter";
+import useChatState from "chat-list/hook/useChatState";
+import { setWorkspacePreviewContext } from "./preview-workspace-context.enter";
 import ExcelRenderer from "./renderers/excel-renderer";
+import HtmlWorkspacePreview from "./html-workspace-preview.enter";
 import type { PreviewFile } from "./types";
+
+function isHtmlPath(path: string): boolean {
+    const ext = path.split('?')[0].split('.').pop()?.toLowerCase() || '';
+    return ext === 'html' || ext === 'htm';
+}
 
 const PANEL_MIN_WIDTH = 350;
 const PANEL_MAX_WIDTH = 850;
@@ -20,7 +39,7 @@ const plugins = [
     // 自定义 Markdown 插件必须放在 textPlugin 之前，接管 .md/.markdown 的预览
     markdownPlugin(),
     // 自定义 HTML 插件必须放在 textPlugin 之前，接管 .html/.htm 的预览（sandbox iframe 渲染）
-    htmlPlugin(),
+    htmlPluginEnter(),
     // Excel (.xlsx/.xls/.csv 等) 不走 ofv 插件，由 ExcelRenderer React 组件渲染，
     // 以便访问 ChatContext（选区写入聊天上下文）
     imagePlugin(),
@@ -157,9 +176,12 @@ export function AttachmentPreview({
     onClose?: () => void;
     onOpenInEditor?: (file: PreviewFile) => void;
 }) {
-    const { setTheme, theme } = useTheme()
+    const { setTheme, theme } = useTheme();
+    const { t } = useTranslation(['base']);
+    const { currentProject } = useChatState();
     const [normalizedFile, setNormalizedFile] = useState<File | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [documentShareOpen, setDocumentShareOpen] = useState(false);
 
     const [panelWidth, setPanelWidth] = useState(() => {
         if (typeof window !== 'undefined') {
@@ -168,30 +190,18 @@ export function AttachmentPreview({
         }
         return 650;
     });
-    const [isDragging, setIsDragging] = useState(false);
-
-    const handleMouseDown = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
-        setIsDragging(true);
-        const startX = e.clientX;
-        const startWidth = panelWidth;
-
-        const handleMouseMove = (moveEvent: MouseEvent) => {
-            // Right-edge drag: moving right expands, moving left shrinks
-            const newWidth = Math.max(PANEL_MIN_WIDTH, Math.min(PANEL_MAX_WIDTH, startWidth + (moveEvent.clientX - startX)));
+    const { isDragging, handlePointerDown: handleResizePointerDown } = useColResizeDrag(
+        () => panelWidth,
+        (newWidth) => {
             setPanelWidth(newWidth);
             localStorage.setItem(STORAGE_KEY, String(newWidth));
-        };
-
-        const handleMouseUp = () => {
-            setIsDragging(false);
-            window.removeEventListener('mousemove', handleMouseMove);
-            window.removeEventListener('mouseup', handleMouseUp);
-        };
-
-        window.addEventListener('mousemove', handleMouseMove);
-        window.addEventListener('mouseup', handleMouseUp);
-    }, [panelWidth]);
+        },
+        {
+            min: PANEL_MIN_WIDTH,
+            max: PANEL_MAX_WIDTH,
+            resolveWidth: (startWidth, deltaX) => startWidth + deltaX,
+        },
+    );
 
     useEffect(() => {
         let cancelled = false;
@@ -224,16 +234,172 @@ export function AttachmentPreview({
         return { name, path: name, content: '' };
     }, [file]);
 
+    useEffect(() => {
+        const path = previewMeta?.path?.split('?')[0] || '';
+        const ext = path.split('.').pop()?.toLowerCase() || '';
+        const isHtml = ext === 'html' || ext === 'htm';
+        if (isHtml && currentProject != null && typeof currentProject.id === 'number' && path) {
+            setWorkspacePreviewContext({ projectId: currentProject.id, filePath: path });
+        } else {
+            setWorkspacePreviewContext(null);
+        }
+        return () => setWorkspacePreviewContext(null);
+    }, [previewMeta?.path, currentProject?.id]);
+
     const showEditButton = Boolean(
         onOpenInEditor &&
         previewMeta &&
         isOnlyOfficeEditablePath(previewMeta.path || previewMeta.name)
     );
 
+    const htmlWorkspacePath = useMemo(() => {
+        const path = previewMeta?.path?.split('?')[0] || '';
+        if (!path || !isHtmlPath(path)) return null;
+        if (currentProject == null || typeof currentProject.id !== 'number') return null;
+        return { projectId: currentProject.id, filePath: path };
+    }, [previewMeta?.path, currentProject?.id]);
+
+    const isProjectOwner = useMemo(() => {
+        const accessRole = currentProject?.accessRole as string | undefined;
+        const shared = currentProject?.shared as boolean | undefined;
+        return (
+            accessRole === 'owner' ||
+            (shared !== true && accessRole !== 'editor' && accessRole !== 'viewer')
+        );
+    }, [currentProject?.accessRole, currentProject?.shared]);
+
+    const documentShareTarget = useMemo(() => {
+        const path = previewMeta?.path?.split('?')[0] || '';
+        if (!path || !isDocumentShareablePath(path)) return null;
+        if (currentProject == null || typeof currentProject.id !== 'number') return null;
+        return { projectId: currentProject.id, filePath: path };
+    }, [previewMeta?.path, currentProject?.id]);
+
+    const handleDocumentShare = useCallback(() => {
+        if (!documentShareTarget || !isProjectOwner) return;
+        setDocumentShareOpen(true);
+    }, [documentShareTarget, isProjectOwner]);
+
+    const fileViewerToolbar = useMemo((): boolean | PreviewToolbarOptions => {
+        const actions: PreviewToolbarCustomAction[] = [];
+        if (isProjectOwner && documentShareTarget) {
+            actions.push({
+                id: 'sally-share',
+                label: t('base:common.share', 'Share'),
+                title: t('base:common.share', 'Share'),
+                icon: getOfvLucideActionIcon('share'),
+                className: 'ofv-toolbar-icon-button',
+                order: 8,
+                onClick: () => handleDocumentShare(),
+            });
+        }
+        if (showEditButton && previewMeta && onOpenInEditor) {
+            actions.push({
+                id: 'sally-edit',
+                label: t('base:common.edit', 'Edit'),
+                title: t('base:common.open_in_onlyoffice', 'Edit in OnlyOffice'),
+                icon: getOfvLucideActionIcon('edit'),
+                className: 'ofv-toolbar-icon-button',
+                order: 10,
+                onClick: () => onOpenInEditor(previewMeta),
+            });
+        }
+        if (onClose) {
+            actions.push({
+                id: 'sally-close',
+                label: t('base:common.close', 'Close'),
+                title: t('base:common.close_preview', 'Close preview'),
+                icon: getOfvLucideActionIcon('close'),
+                className: 'ofv-toolbar-icon-button',
+                order: 20,
+                onClick: () => onClose(),
+            });
+        }
+        const baseOrder: PreviewToolbarOptions['order'] = [
+            'zoom-out',
+            'zoom-in',
+            'zoom-reset',
+            'rotate-left',
+            'rotate-right',
+            'download',
+            'fullscreen',
+            'print',
+            'search',
+            'sally-share',
+            'sally-edit',
+            'sally-close',
+        ] as PreviewToolbarOptions['order'];
+
+        const icons = getOfvLucideToolbarIcons();
+        if (actions.length === 0) {
+            return {
+                zoom: true,
+                rotate: true,
+                download: true,
+                fullscreen: true,
+                print: true,
+                search: true,
+                icons,
+            };
+        }
+        return {
+            zoom: true,
+            rotate: true,
+            download: true,
+            fullscreen: true,
+            print: true,
+            search: true,
+            icons,
+            order: baseOrder,
+            actions,
+        };
+    }, [
+        showEditButton,
+        previewMeta,
+        onOpenInEditor,
+        onClose,
+        t,
+        isProjectOwner,
+        documentShareTarget,
+        handleDocumentShare,
+    ]);
+
     const inner = useMemo(() => {
+        if (htmlWorkspacePath) {
+            return (
+                <HtmlWorkspacePreview
+                    projectId={htmlWorkspacePath.projectId}
+                    filePath={htmlWorkspacePath.filePath}
+                    enableAnnotate={isProjectOwner}
+                    showShare={isProjectOwner}
+                    onShare={handleDocumentShare}
+                    showEdit={showEditButton}
+                    onOpenInEditor={
+                        showEditButton && previewMeta && onOpenInEditor
+                            ? () => onOpenInEditor(previewMeta)
+                            : undefined
+                    }
+                    onClose={onClose}
+                />
+            );
+        }
+
         // Excel 类文件：React 组件渲染（可访问 ChatContext，选区写入聊天上下文）
         if (isExcelFile(file)) {
-            return <ExcelRenderer file={file as File} />;
+            return (
+                <ExcelRenderer
+                    file={file as File}
+                    onClose={onClose}
+                    showShare={Boolean(isProjectOwner && documentShareTarget)}
+                    onShare={handleDocumentShare}
+                    showEdit={showEditButton}
+                    onOpenInEditor={
+                        showEditButton && previewMeta && onOpenInEditor
+                            ? () => onOpenInEditor(previewMeta)
+                            : undefined
+                    }
+                />
+            );
         }
 
         if (error) {
@@ -259,12 +425,26 @@ export function AttachmentPreview({
                 // width="100%"
                 height="100%"
                 fit="contain"
-                toolbar
+                toolbar={fileViewerToolbar}
                 theme={theme==='dark'?'dark':'light'}
                 plugins={plugins}
             />
         );
-    }, [error, normalizedFile, theme, file]);
+    }, [
+        error,
+        normalizedFile,
+        theme,
+        file,
+        htmlWorkspacePath,
+        fileViewerToolbar,
+        handleDocumentShare,
+        documentShareTarget,
+        isProjectOwner,
+        showEditButton,
+        previewMeta,
+        onOpenInEditor,
+        onClose,
+    ]);
 
     return (
         <div
@@ -274,41 +454,29 @@ export function AttachmentPreview({
             )}
             style={{ width: `${panelWidth}px` }}
         >
+            <ColResizeDragShield active={isDragging} />
             {/* Right resize handle */}
             <div
-                onMouseDown={handleMouseDown}
-                className="absolute top-0 -right-[4px] w-1.5 h-full cursor-col-resize hover:bg-primary/40 active:bg-primary transition-colors z-30"
+                role="separator"
+                aria-orientation="vertical"
+                onPointerDown={handleResizePointerDown}
+                className="absolute top-0 -right-[4px] w-1.5 h-full cursor-col-resize hover:bg-primary/40 active:bg-primary transition-colors z-30 touch-none"
             />
-
-            {/* Edit / close (top-right, above FileViewer toolbar) */}
-            {(onClose || showEditButton) && (
-                <div className="absolute top-[12px] right-2 z-40 flex items-center gap-0.5">
-                    {showEditButton && previewMeta && (
-                        <button
-                            type="button"
-                            onClick={() => onOpenInEditor?.(previewMeta)}
-                            className="p-1 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-primary dark:hover:text-primary"
-                            title="在 OnlyOffice 中编辑"
-                        >
-                            <Pencil className="h-4 w-4" />
-                        </button>
-                    )}
-                    {onClose && (
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="p-1 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300"
-                            title="关闭预览"
-                        >
-                            <X className="h-4 w-4" />
-                        </button>
-                    )}
-                </div>
-            )}
 
             <div className="flex flex-col h-full overflow-hidden">
                 {inner}
             </div>
+
+            {documentShareTarget && previewMeta && isProjectOwner && (
+                <DocumentShareSettingsEnter
+                    open={documentShareOpen}
+                    onOpenChange={setDocumentShareOpen}
+                    projectId={documentShareTarget.projectId}
+                    filePath={documentShareTarget.filePath}
+                    fileName={previewMeta.name || previewMeta.path}
+                    isOwner={isProjectOwner}
+                />
+            )}
         </div>
     );
 }

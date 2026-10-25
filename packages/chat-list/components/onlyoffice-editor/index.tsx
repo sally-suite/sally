@@ -45,6 +45,36 @@ async function resolveDocumentServerUrl(): Promise<string> {
   return cachedDocumentServerUrl;
 }
 
+/** OnlyOffice connector.disconnect() may throw if the editor iframe is already gone (e.g. route unmount). */
+function safeDisconnectConnector(connector: OnlyOfficeAutomationConnector | null | undefined): void {
+  if (!connector?.disconnect) return;
+  try {
+    connector.disconnect();
+  } catch (e) {
+    console.warn('[OnlyOffice] connector.disconnect skipped:', e);
+  }
+}
+
+function safeDestroyEditor(
+  editor: { destroyEditor?: () => void } | null | undefined
+): void {
+  if (!editor?.destroyEditor) return;
+  try {
+    editor.destroyEditor();
+  } catch (e) {
+    console.warn('[OnlyOffice] destroyEditor skipped:', e);
+  }
+}
+
+function releaseOnlyOfficeEditor(
+  connector: OnlyOfficeAutomationConnector | null,
+  editor: { destroyEditor?: () => void } | null
+): void {
+  setOnlyOfficeEnterpriseConnector(null);
+  safeDestroyEditor(editor);
+  safeDisconnectConnector(connector);
+}
+
 function loadOnlyOfficeApi(documentServerUrl: string): Promise<void> {
   const src = `${documentServerUrl}/web-apps/apps/api/documents/api.js`;
   const existing = document.querySelector(`script[data-onlyoffice-api="1"]`) as HTMLScriptElement | null;
@@ -66,9 +96,17 @@ export interface OnlyOfficeEditorProps {
   projectId: number;
   filePath: string;
   className?: string;
+  mode?: 'edit' | 'view';
+  shareToken?: string;
 }
 
-const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({ projectId, filePath, className }) => {
+const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
+  projectId,
+  filePath,
+  className,
+  mode = 'edit',
+  shareToken,
+}) => {
   const containerId = useRef(`onlyoffice-editor-${Math.random().toString(36).slice(2)}`);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const editorRef = useRef<{
@@ -97,7 +135,8 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({ projectId, filePath
         const session = await api.onlyofficeSession({
           projectId,
           filePath,
-          mode: 'edit',
+          mode,
+          ...(shareToken ? { shareToken } : {}),
         });
         if (cancelled) return;
 
@@ -118,7 +157,7 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({ projectId, filePath
             onDocumentReady: () => {
               if (cancelled) return;
               try {
-                connectorRef.current?.disconnect?.();
+                safeDisconnectConnector(connectorRef.current);
                 const connector = editorRef.current?.createConnector?.() ?? null;
                 connectorRef.current = connector;
                 setOnlyOfficeEnterpriseConnector(connector);
@@ -140,7 +179,7 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({ projectId, filePath
           },
         };
 
-        editorRef.current?.destroyEditor?.();
+        safeDestroyEditor(editorRef.current);
         // Ensure layout has non-zero height before embedding (avoids blank iframe).
         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
         if (cancelled) return;
@@ -166,13 +205,13 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({ projectId, filePath
 
     return () => {
       cancelled = true;
-      connectorRef.current?.disconnect?.();
+      const connector = connectorRef.current;
+      const editor = editorRef.current;
       connectorRef.current = null;
-      setOnlyOfficeEnterpriseConnector(null);
-      editorRef.current?.destroyEditor?.();
       editorRef.current = null;
+      releaseOnlyOfficeEditor(connector, editor);
     };
-  }, [projectId, filePath, formatOoError]);
+  }, [projectId, filePath, mode, shareToken, formatOoError]);
 
   if (error) {
     return (

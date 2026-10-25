@@ -1,11 +1,6 @@
 import { FastifyInstance } from 'fastify';
-import fs from 'fs/promises';
-import {
-  resolveProjectRootForUser,
-  resolveSandboxPath,
-} from '../utils/sandbox';
-import { validateRealPathWithinProject } from '../utils/file-utils';
 import { buildCorsHeaders } from '../utils/cors';
+import { assertDocumentFileCapabilities } from '../service/document-share';
 import {
   upsertDocumentThreadMessage,
   documentThreadKey,
@@ -14,15 +9,14 @@ import {
   subscribeDocumentThread,
 } from '../service/document-thread-hub';
 
-async function assertDocumentFileAccess(
+async function assertDocumentThreadAccess(
   projectId: number,
   filePath: string,
   email: string,
+  need: 'view' | 'chat' | 'agent',
+  shareToken?: string,
 ): Promise<void> {
-  const root = await resolveProjectRootForUser(projectId, email);
-  const resolvedPath = resolveSandboxPath(root, filePath);
-  const safePath = validateRealPathWithinProject(root, resolvedPath);
-  await fs.stat(safePath);
+  await assertDocumentFileCapabilities(projectId, filePath, email, need, shareToken);
 }
 
 export async function documentThreadRoutes(fastify: FastifyInstance) {
@@ -32,10 +26,11 @@ export async function documentThreadRoutes(fastify: FastifyInstance) {
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
-    const { projectId: rawPid, filePath: rawPath, sinceSeq: rawSince } = request.query as {
+    const { projectId: rawPid, filePath: rawPath, sinceSeq: rawSince, shareToken } = request.query as {
       projectId?: string;
       filePath?: string;
       sinceSeq?: string;
+      shareToken?: string;
     };
     const projectId = rawPid !== undefined && rawPid !== '' ? Number(rawPid) : NaN;
     const filePath = (rawPath || '').trim();
@@ -44,7 +39,7 @@ export async function documentThreadRoutes(fastify: FastifyInstance) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
     }
     try {
-      await assertDocumentFileAccess(projectId, filePath, email);
+      await assertDocumentThreadAccess(projectId, filePath, email, 'chat', shareToken?.trim());
     } catch {
       return reply.code(403).send({ code: 403, data: null, message: 'Forbidden' });
     }
@@ -67,6 +62,7 @@ export async function documentThreadRoutes(fastify: FastifyInstance) {
       filePath?: string;
       browserSessionId?: string;
       message?: Record<string, unknown>;
+      shareToken?: string;
     };
     const projectId = body.projectId !== undefined ? Number(body.projectId) : NaN;
     const filePath = (body.filePath || '').trim();
@@ -76,7 +72,13 @@ export async function documentThreadRoutes(fastify: FastifyInstance) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing fields' });
     }
     try {
-      await assertDocumentFileAccess(projectId, filePath, email);
+      await assertDocumentThreadAccess(
+        projectId,
+        filePath,
+        email,
+        'chat',
+        body.shareToken?.trim(),
+      );
     } catch {
       return reply.code(403).send({ code: 403, data: null, message: 'Forbidden' });
     }
@@ -100,6 +102,7 @@ export async function documentThreadRoutes(fastify: FastifyInstance) {
       filePath?: string;
       executorSessionId?: string;
       messageId?: string;
+      shareToken?: string;
     };
     const projectId = body.projectId !== undefined ? Number(body.projectId) : NaN;
     const filePath = (body.filePath || '').trim();
@@ -108,7 +111,13 @@ export async function documentThreadRoutes(fastify: FastifyInstance) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing fields' });
     }
     try {
-      await assertDocumentFileAccess(projectId, filePath, email);
+      await assertDocumentThreadAccess(
+        projectId,
+        filePath,
+        email,
+        'agent',
+        body.shareToken?.trim(),
+      );
     } catch {
       return reply.code(403).send({ code: 403, data: null, message: 'Forbidden' });
     }
@@ -129,9 +138,10 @@ export async function documentThreadRoutes(fastify: FastifyInstance) {
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
-    const { projectId: rawPid, filePath: rawPath } = request.query as {
+    const { projectId: rawPid, filePath: rawPath, shareToken } = request.query as {
       projectId?: string;
       filePath?: string;
+      shareToken?: string;
     };
     const projectId = rawPid !== undefined && rawPid !== '' ? Number(rawPid) : NaN;
     const filePath = (rawPath || '').trim();
@@ -139,7 +149,7 @@ export async function documentThreadRoutes(fastify: FastifyInstance) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
     }
     try {
-      await assertDocumentFileAccess(projectId, filePath, email);
+      await assertDocumentThreadAccess(projectId, filePath, email, 'chat', shareToken?.trim());
     } catch {
       return reply.code(403).send({ code: 403, data: null, message: 'Forbidden' });
     }

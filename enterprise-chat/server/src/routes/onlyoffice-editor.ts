@@ -7,9 +7,10 @@ import {
   resolveSandboxPath,
 } from '../utils/sandbox';
 import {
-  assertProjectAccess,
-  canEditProjectFiles,
-} from '../service/project-access';
+  assertDocumentFileCapabilities,
+  resolveDocumentSandboxRoot,
+  resolveDocumentStorageOwnerEmail,
+} from '../service/document-share';
 import { validateRealPathWithinProject } from '../utils/file-utils';
 import {
   buildDocumentKey,
@@ -25,6 +26,46 @@ import { signOnlyOfficePayload, verifyOnlyOfficeToken } from '../utils/onlyoffic
 
 function onlyOfficePublicUrl(): string {
   return (process.env.ONLYOFFICE_URL || 'http://localhost:8000').replace(/\/+$/, '');
+}
+
+/**
+ * Base URL for Sally app → Document Server (callback save download).
+ * DS returns cache URLs on its public host (e.g. localhost:8000); inside the app container
+ * that must be the compose service (http://onlyoffice), not localhost.
+ */
+function onlyOfficeDocumentServerFetchBase(): string {
+  const explicit = (process.env.ONLYOFFICE_DS_INTERNAL_URL || '').trim();
+  if (explicit) return explicit.replace(/\/+$/, '');
+  const internalApi = (process.env.ONLYOFFICE_INTERNAL_URL || '').trim();
+  if (/^https?:\/\/app(?::|\/|$)/i.test(internalApi)) {
+    return 'http://onlyoffice';
+  }
+  return onlyOfficePublicUrl();
+}
+
+function rewriteOnlyOfficeDownloadUrl(downloadUrl: string): string {
+  const internalBase = onlyOfficeDocumentServerFetchBase();
+  const publicBase = onlyOfficePublicUrl();
+  if (internalBase === publicBase) return downloadUrl;
+  try {
+    const target = new URL(downloadUrl);
+    const pub = new URL(publicBase);
+    const pubPort = pub.port || (pub.protocol === 'https:' ? '443' : '80');
+    const targetPort = target.port || (target.protocol === 'https:' ? '443' : '80');
+    const matchesPublic =
+      target.hostname === pub.hostname && targetPort === pubPort;
+    const matchesLocalAlias =
+      (target.hostname === 'localhost' || target.hostname === '127.0.0.1') &&
+      (pub.hostname === 'localhost' || pub.hostname === '127.0.0.1');
+    if (!matchesPublic && !matchesLocalAlias) return downloadUrl;
+    const internal = new URL(internalBase);
+    target.protocol = internal.protocol;
+    target.hostname = internal.hostname;
+    target.port = internal.port;
+    return target.toString();
+  } catch {
+    return downloadUrl;
+  }
 }
 
 /**
@@ -110,10 +151,11 @@ export async function onlyofficeEditorRoutes(fastify: FastifyInstance) {
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
-    const { projectId, filePath, mode = 'edit' } = request.body as {
+    const { projectId, filePath, mode = 'edit', shareToken } = request.body as {
       projectId?: number;
       filePath?: string;
       mode?: 'edit' | 'view';
+      shareToken?: string;
     };
     if (projectId === undefined || projectId === null || !filePath) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
@@ -125,13 +167,27 @@ export async function onlyofficeEditorRoutes(fastify: FastifyInstance) {
     let root: string;
     let effectiveMode = mode;
     try {
-      const access = await assertProjectAccess(Number(projectId), email, 'viewer');
-      if (mode === 'edit' && !canEditProjectFiles(access.role)) {
+      const caps = await assertDocumentFileCapabilities(
+        Number(projectId),
+        filePath,
+        email,
+        mode === 'edit' ? 'edit' : 'view',
+        shareToken?.trim() || undefined,
+      );
+      if (mode === 'edit' && !caps.canEdit) {
         effectiveMode = 'view';
       }
-      root = await resolveProjectRootForUser(Number(projectId), email);
+      root = await resolveDocumentSandboxRoot(
+        Number(projectId),
+        email,
+        shareToken?.trim() || undefined,
+      );
     } catch (err: any) {
-      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+      return reply.code(err.statusCode || 500).send({
+        code: err.statusCode || 500,
+        data: null,
+        message: err.message,
+      });
     }
 
     const resolvedPath = resolveSandboxPath(root, filePath);
@@ -142,8 +198,14 @@ export async function onlyofficeEditorRoutes(fastify: FastifyInstance) {
     }
 
     const documentKey = buildDocumentKey(Number(projectId), filePath, stat.mtimeMs);
+    const sandboxOwnerEmail = await resolveDocumentStorageOwnerEmail(
+      Number(projectId),
+      email,
+      shareToken?.trim() || undefined,
+    );
     const downloadToken = issueOnlyOfficeFileToken({
       email,
+      sandboxOwnerEmail,
       projectId: Number(projectId),
       filePath,
       documentKey,
@@ -243,14 +305,15 @@ export async function onlyofficeEditorRoutes(fastify: FastifyInstance) {
       return reply.code(404).send({ code: 404, data: null, message: 'Invalid or expired token' });
     }
 
+    const storageEmail = payload.sandboxOwnerEmail || payload.email;
     let root: string;
     try {
-      root = await resolveProjectRootForUser(payload.projectId, payload.email);
+      root = await resolveProjectRootForUser(payload.projectId, storageEmail);
     } catch (err: any) {
       ooLog(
         request,
         'error',
-        { err, projectId: payload.projectId, filePath: payload.filePath },
+        { err, projectId: payload.projectId, filePath: payload.filePath, storageEmail },
         'GET /file/:token — resolve project failed',
       );
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
@@ -340,16 +403,26 @@ export async function onlyofficeEditorRoutes(fastify: FastifyInstance) {
         return reply.send({ error: 1 });
       }
       try {
-        const res = await axios.get<ArrayBuffer>(downloadUrl, {
+        const fetchUrl = rewriteOnlyOfficeDownloadUrl(downloadUrl);
+        if (fetchUrl !== downloadUrl && onlyOfficeDebugEnabled()) {
+          ooLog(
+            request,
+            'info',
+            { downloadUrl, fetchUrl },
+            'callback save — rewrote Document Server download URL for in-container fetch',
+          );
+        }
+        const res = await axios.get<ArrayBuffer>(fetchUrl, {
           responseType: 'arraybuffer',
           timeout: 120_000,
           maxContentLength: 100 * 1024 * 1024,
         });
         const buffer = Buffer.from(res.data);
 
+        const storageEmail = payload.sandboxOwnerEmail || payload.email;
         let root: string;
         try {
-          root = await resolveProjectRootForUser(payload.projectId, payload.email);
+          root = await resolveProjectRootForUser(payload.projectId, storageEmail);
         } catch (err: any) {
           request.log.error(err, 'onlyoffice save: resolve project failed');
           return reply.send({ error: 1 });
@@ -360,6 +433,23 @@ export async function onlyofficeEditorRoutes(fastify: FastifyInstance) {
         await fs.mkdir(path.dirname(safePath), { recursive: true });
         await fs.writeFile(safePath, new Uint8Array(buffer));
         request.log.info({ path: payload.filePath, status }, 'onlyoffice document saved');
+        const collaborator = payload.email.trim().toLowerCase();
+        const ownerSandbox = storageEmail.trim().toLowerCase();
+        if (collaborator !== ownerSandbox) {
+          const { recordAudit } = await import('../service/audit-log');
+          void recordAudit({
+            email: collaborator,
+            path: '/api/onlyoffice/callback/guest-save',
+            method: 'POST',
+            body: {
+              projectId: payload.projectId,
+              filePath: payload.filePath,
+              storageOwnerEmail: ownerSandbox,
+            },
+            ip: clientIp,
+            success: true,
+          });
+        }
       } catch (err) {
         request.log.error(err, 'onlyoffice save failed');
         return reply.send({ error: 1 });

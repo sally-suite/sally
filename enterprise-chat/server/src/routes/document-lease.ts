@@ -1,27 +1,11 @@
 import { FastifyInstance } from 'fastify';
-import fs from 'fs/promises';
-import {
-  resolveProjectRootForUser,
-  resolveSandboxPath,
-} from '../utils/sandbox';
-import { validateRealPathWithinProject } from '../utils/file-utils';
 import {
   acquireDocumentLease,
   listDocumentLeases,
   releaseDocumentLease,
   DocumentLeaseScope,
 } from '../service/document-lease';
-
-async function assertDocumentFileAccess(
-  projectId: number,
-  filePath: string,
-  email: string,
-): Promise<void> {
-  const root = await resolveProjectRootForUser(projectId, email);
-  const resolvedPath = resolveSandboxPath(root, filePath);
-  const safePath = validateRealPathWithinProject(root, resolvedPath);
-  await fs.stat(safePath);
-}
+import { assertDocumentFileCapabilities } from '../service/document-share';
 
 export async function documentLeaseRoutes(fastify: FastifyInstance) {
   // GET /api/document/lease/list?projectId=&filePath=
@@ -30,9 +14,10 @@ export async function documentLeaseRoutes(fastify: FastifyInstance) {
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
-    const { projectId: rawPid, filePath: rawPath } = request.query as {
+    const { projectId: rawPid, filePath: rawPath, shareToken } = request.query as {
       projectId?: string;
       filePath?: string;
+      shareToken?: string;
     };
     const projectId = rawPid !== undefined && rawPid !== '' ? Number(rawPid) : NaN;
     const filePath = (rawPath || '').trim();
@@ -40,7 +25,13 @@ export async function documentLeaseRoutes(fastify: FastifyInstance) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
     }
     try {
-      await assertDocumentFileAccess(projectId, filePath, email);
+      await assertDocumentFileCapabilities(
+        projectId,
+        filePath,
+        email,
+        'agent',
+        shareToken?.trim(),
+      );
     } catch {
       return reply.code(403).send({ code: 403, data: null, message: 'Forbidden' });
     }
@@ -59,6 +50,7 @@ export async function documentLeaseRoutes(fastify: FastifyInstance) {
       filePath?: string;
       sessionId?: string;
       scope?: DocumentLeaseScope;
+      shareToken?: string;
     };
     const projectId = body.projectId !== undefined ? Number(body.projectId) : NaN;
     const filePath = (body.filePath || '').trim();
@@ -68,7 +60,13 @@ export async function documentLeaseRoutes(fastify: FastifyInstance) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing fields' });
     }
     try {
-      await assertDocumentFileAccess(projectId, filePath, email);
+      await assertDocumentFileCapabilities(
+        projectId,
+        filePath,
+        email,
+        'agent',
+        body.shareToken?.trim(),
+      );
     } catch {
       return reply.code(403).send({ code: 403, data: null, message: 'Forbidden' });
     }
@@ -100,6 +98,7 @@ export async function documentLeaseRoutes(fastify: FastifyInstance) {
       filePath?: string;
       sessionId?: string;
       scope?: DocumentLeaseScope;
+      shareToken?: string;
     };
     const projectId = body.projectId !== undefined ? Number(body.projectId) : NaN;
     const filePath = (body.filePath || '').trim();
@@ -108,7 +107,13 @@ export async function documentLeaseRoutes(fastify: FastifyInstance) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing fields' });
     }
     try {
-      await assertDocumentFileAccess(projectId, filePath, email);
+      await assertDocumentFileCapabilities(
+        projectId,
+        filePath,
+        email,
+        'agent',
+        body.shareToken?.trim(),
+      );
     } catch {
       return reply.code(403).send({ code: 403, data: null, message: 'Forbidden' });
     }

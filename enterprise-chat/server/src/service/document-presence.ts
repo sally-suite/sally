@@ -10,6 +10,8 @@ type DocKey = string;
 interface SessionEntry {
   lastSeen: number;
   email: string;
+  /** Only true for users in an editable OnlyOffice session (counts toward co-edit lock). */
+  countsAsEditor: boolean;
 }
 
 interface DocPresence {
@@ -33,11 +35,21 @@ function pruneStale(doc: DocPresence): void {
 
 export type DocumentLifecycleState = 'IDLE' | 'ONLINE_EDITING';
 
+function countEditors(doc: DocPresence): { sessionCount: number; uniqueEditors: number } {
+  const editorSessions = [...doc.sessions.values()].filter((e) => e.countsAsEditor);
+  const emails = new Set<string>();
+  for (const entry of editorSessions) {
+    if (entry.email) emails.add(entry.email);
+  }
+  return { sessionCount: editorSessions.length, uniqueEditors: emails.size };
+}
+
 export function touchDocumentSession(
   projectId: number,
   filePath: string,
   sessionId: string,
   email: string,
+  countsAsEditor = true,
 ): { sessionCount: number; uniqueEditors: number } {
   const key = docKey(projectId, filePath);
   let doc = byDoc.get(key);
@@ -46,12 +58,12 @@ export function touchDocumentSession(
     byDoc.set(key, doc);
   }
   pruneStale(doc);
-  doc.sessions.set(sessionId, { lastSeen: Date.now(), email: email.trim().toLowerCase() });
-  const emails = new Set<string>();
-  for (const entry of doc.sessions.values()) {
-    if (entry.email) emails.add(entry.email);
-  }
-  return { sessionCount: doc.sessions.size, uniqueEditors: emails.size };
+  doc.sessions.set(sessionId, {
+    lastSeen: Date.now(),
+    email: email.trim().toLowerCase(),
+    countsAsEditor: !!countsAsEditor,
+  });
+  return countEditors(doc);
 }
 
 export function releaseDocumentSession(
@@ -68,11 +80,7 @@ export function releaseDocumentSession(
     byDoc.delete(key);
     return { sessionCount: 0, uniqueEditors: 0 };
   }
-  const emails = new Set<string>();
-  for (const entry of doc.sessions.values()) {
-    if (entry.email) emails.add(entry.email);
-  }
-  return { sessionCount: doc.sessions.size, uniqueEditors: emails.size };
+  return countEditors(doc);
 }
 
 export function getDocumentPresence(projectId: number, filePath: string): {
@@ -87,12 +95,7 @@ export function getDocumentPresence(projectId: number, filePath: string): {
     return { onlineCount: 0, sessionCount: 0, uniqueEditors: 0, state: 'IDLE' };
   }
   pruneStale(doc);
-  const sessionCount = doc.sessions.size;
-  const emails = new Set<string>();
-  for (const entry of doc.sessions.values()) {
-    if (entry.email) emails.add(entry.email);
-  }
-  const uniqueEditors = emails.size;
+  const { sessionCount, uniqueEditors } = countEditors(doc);
   return {
     onlineCount: uniqueEditors,
     sessionCount,

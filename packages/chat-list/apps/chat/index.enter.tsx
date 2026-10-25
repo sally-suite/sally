@@ -14,6 +14,7 @@ import 'chat-list/assets/css/markdown.less';
 import CreateAgent from 'chat-list/pages/create-agent';
 import Chat from 'chat-list/pages/chat';
 import DocumentWorkspacePage from 'chat-list/pages/document-workspace';
+import DocumentSharePage from 'chat-list/pages/document-share';
 
 import 'chat-list/locales/i18n';
 import PythonEditor from 'chat-list/pages/python-editor';
@@ -40,7 +41,24 @@ const router = createHashRouter(
             element: <Chat />,
         },
         {
-            path: '/p/:projectId/edit/:fileRef',
+            path: '/p/:projectId',
+            children: [
+                {
+                    index: true,
+                    element: <Chat />,
+                },
+                {
+                    path: 'edit/:fileRef',
+                    element: <DocumentWorkspacePage />,
+                },
+            ],
+        },
+        {
+            path: '/share/d/:token',
+            element: <DocumentSharePage />,
+        },
+        {
+            path: '/share/d/:token/edit',
             element: <DocumentWorkspacePage />,
         },
         {

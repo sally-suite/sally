@@ -9,7 +9,7 @@ import {
 import { getToken } from 'chat-list/local/local';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import { IChatMessage } from 'chat-list/types/message';
-import { patchDocumentSession } from 'chat-list/utils/document-session';
+import { getDocumentSession, patchDocumentSession } from 'chat-list/utils/document-session';
 import { buildChatMessage } from 'chat-list/utils';
 import { DOCUMENT_AGENT_ACTION } from 'chat-list/plugins/document-agent/constants';
 import {
@@ -66,12 +66,14 @@ const DocumentThreadSync: React.FC<DocumentThreadSyncProps> = ({
     const id = payload._id;
     if (!id) return;
     postingRef.current.add(id);
+    const shareToken = getDocumentSession()?.shareToken;
     void api
       .documentThreadMessage({
         projectId,
         filePath,
         browserSessionId: browserSessionId,
         message: payload as unknown as Record<string, unknown>,
+        ...(shareToken ? { shareToken } : {}),
       })
       .then(() => {
         syncedFingerprintRef.current.set(id, fingerprint);
@@ -110,10 +112,12 @@ const DocumentThreadSync: React.FC<DocumentThreadSyncProps> = ({
     let cancelled = false;
     (async () => {
       try {
+        const shareToken = getDocumentSession()?.shareToken;
         const res = (await api.documentThreadMessages({
           projectId,
           filePath,
           sinceSeq: 0,
+          ...(shareToken ? { shareToken } : {}),
         })) as {
           messages?: {
             message?: IChatMessage;
@@ -212,11 +216,13 @@ const DocumentThreadSync: React.FC<DocumentThreadSyncProps> = ({
       const token = await getToken();
       if (disposed) return;
       const origin = SHEET_CHAT_SITE || window.location.origin;
+      const shareToken = getDocumentSession()?.shareToken;
       const qs = new URLSearchParams({
         projectId: String(ctx.projectId),
         filePath: ctx.filePath,
       });
       if (token) qs.set('token', token);
+      if (shareToken) qs.set('shareToken', shareToken);
       const url = `${origin}/api/document/thread/events?${qs.toString()}`;
       source = new EventSource(url);
 

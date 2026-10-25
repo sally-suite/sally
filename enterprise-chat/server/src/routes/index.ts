@@ -34,6 +34,8 @@ import { onlyofficeEditorRoutes } from './onlyoffice-editor';
 import { documentWorkspaceRoutes } from './document-workspace';
 import { documentThreadRoutes } from './document-thread';
 import { documentLeaseRoutes } from './document-lease';
+import { documentShareRoutes } from './document-share';
+import { notificationRoutes } from './notifications';
 
 export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(authRoutes, { prefix: '/auth' });
@@ -52,6 +54,8 @@ export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(documentWorkspaceRoutes, { prefix: '/document' });
   await fastify.register(documentThreadRoutes, { prefix: '/document' });
   await fastify.register(documentLeaseRoutes, { prefix: '/document' });
+  await fastify.register(documentShareRoutes, { prefix: '/document' });
+  await fastify.register(notificationRoutes, { prefix: '/notifications' });
   await fastify.register(adminRoutes, { prefix: '/admin' });
   await fastify.register(cliRoutes, { prefix: '/cli' });
   await fastify.register(officeAddinRoutes, { prefix: '/' });

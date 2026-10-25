@@ -1,4 +1,5 @@
 import { FastifyInstance } from 'fastify';
+import { invalidateDocumentShareForFilePath } from '../service/document-share';
 import { spawn } from 'child_process';
 import fs from 'fs/promises';
 import fsSync from 'fs';
@@ -200,6 +201,55 @@ export async function fileRoutes(fastify: FastifyInstance) {
     return { code: 0, data: null, message: 'Folder opened successfully' };
   });
 
+  // POST /api/file/rename — move file within project sandbox; invalidates document share links on old path
+  fastify.post('/rename', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    const { projectId, fromPath, toPath } = request.body as {
+      projectId?: number;
+      fromPath?: string;
+      toPath?: string;
+    };
+    if (
+      projectId === undefined ||
+      projectId === null ||
+      projectId === '' ||
+      !fromPath?.trim() ||
+      !toPath?.trim()
+    ) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId, fromPath, or toPath' });
+    }
+    if (fromPath.trim() === toPath.trim()) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Paths must differ' });
+    }
+
+    let root: string;
+    try {
+      root = await resolveProjectRoot(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+
+    const fromResolved = resolveSandboxPath(root, fromPath.trim());
+    const toResolved = resolveSandboxPath(root, toPath.trim());
+    const fromSafe = validateRealPathWithinProject(root, fromResolved);
+    const toSafe = validateRealPathWithinProject(root, toResolved);
+    try {
+      await fs.access(toSafe);
+      return reply.code(409).send({ code: 409, data: null, message: 'Target path already exists' });
+    } catch {
+      // expected when target is free
+    }
+    await fs.mkdir(path.dirname(toSafe), { recursive: true });
+    await fs.rename(fromSafe, toSafe);
+    try {
+      await invalidateDocumentShareForFilePath(Number(projectId), fromPath.trim());
+    } catch (err) {
+      request.log.warn(err, 'invalidate document share after file rename failed');
+    }
+    return { code: 0, data: { fromPath: fromPath.trim(), toPath: toPath.trim() }, message: 'File renamed successfully' };
+  });
+
   // POST /api/file/delete
   fastify.post('/delete', async (request, reply) => {
     const email = request.userEmail;
@@ -217,6 +267,11 @@ export async function fileRoutes(fastify: FastifyInstance) {
     const resolvedPath = resolveSandboxPath(root, filePath);
     const safePath = validateRealPathWithinProject(root, resolvedPath);
     await fs.unlink(safePath);
+    try {
+      await invalidateDocumentShareForFilePath(Number(projectId), filePath);
+    } catch (err) {
+      request.log.warn(err, 'invalidate document share after file delete failed');
+    }
     return { code: 0, data: null, message: 'File deleted successfully' };
   });
 

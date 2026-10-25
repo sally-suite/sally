@@ -107,6 +107,7 @@ const api = {
   fileWrite: 'POST /file/write',
   fileList: 'POST /file/list',
   fileDelete: 'POST /file/delete',
+  fileRename: 'POST /file/rename',
   fileStat: 'POST /file/stat',
   fileExists: 'POST /file/exists',
   fileMkdir: 'POST /file/mkdir',
@@ -189,6 +190,24 @@ const api = {
   documentLeaseList: 'GET /document/lease/list',
   documentLeaseAcquire: 'POST /document/lease/acquire',
   documentLeaseRelease: 'POST /document/lease/release',
+
+  documentSharePreview: 'GET /document/share/preview',
+  documentShareResolve: 'GET /document/share/resolve',
+  documentSharePendingCount: 'GET /document/share/pending-count',
+  documentShareCreate: 'POST /document/share/create',
+  documentShareList: 'GET /document/share/list',
+  documentShareDisable: 'POST /document/share/disable',
+  documentShareRequest: 'POST /document/share/request',
+  documentShareRequests: 'GET /document/share/requests',
+  documentShareGuests: 'GET /document/share/guests',
+  documentShareApprove: 'POST /document/share/approve',
+  documentShareReject: 'POST /document/share/reject',
+  documentShareRevoke: 'POST /document/share/revoke',
+
+  notificationInbox: 'GET /notifications/inbox',
+  notificationPendingCount: 'GET /notifications/pending-count',
+  notificationMarkRead: 'POST /notifications/mark-read',
+  notificationMarkAllRead: 'POST /notifications/mark-all-read',
 };
 
 export default api;

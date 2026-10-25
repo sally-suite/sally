@@ -1,0 +1,118 @@
+import React from 'react';
+import { PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { cn } from 'chat-list/lib/utils';
+import { Button } from 'chat-list/components/ui/button';
+import {
+  DOCUMENT_WORKSPACE_SIDEBAR_RAIL_WIDTH,
+  useDocumentWorkspaceSidebar,
+} from 'chat-list/hook/useDocumentWorkspaceSidebar.enter';
+import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield/index.enter';
+
+interface DocumentWorkspaceSplitLayoutProps {
+  permissionNotice?: string | null;
+  editor: React.ReactNode;
+  renderSidebarHeader: (sidebarToggle: React.ReactNode) => React.ReactNode;
+  sidebar: React.ReactNode;
+  /** 折叠为窄条时，在展开按钮下方渲染的扩展区（如图标入口） */
+  renderCollapsedRail?: () => React.ReactNode;
+  footer?: React.ReactNode;
+}
+
+export function DocumentWorkspaceSidebarToggle({
+  collapsed,
+  onToggle,
+}: {
+  collapsed: boolean;
+  onToggle: () => void;
+}) {
+  const Icon = collapsed ? PanelRightOpen : PanelRightClose;
+  const title = collapsed ? '展开聊天侧栏' : '收起聊天侧栏';
+
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="h-8 w-8 shrink-0"
+      title={title}
+      onClick={onToggle}
+    >
+      <Icon className="h-4 w-4" />
+    </Button>
+  );
+}
+
+const DocumentWorkspaceSplitLayout: React.FC<DocumentWorkspaceSplitLayoutProps> = ({
+  permissionNotice,
+  editor,
+  renderSidebarHeader,
+  sidebar,
+  renderCollapsedRail,
+  footer,
+}) => {
+  const {
+    sidebarWidth,
+    sidebarCollapsed,
+    isDragging,
+    toggleCollapsed,
+    handleResizePointerDown,
+  } = useDocumentWorkspaceSidebar();
+
+  const sidebarToggle = (
+    <DocumentWorkspaceSidebarToggle collapsed={sidebarCollapsed} onToggle={toggleCollapsed} />
+  );
+
+  const panelWidth = sidebarCollapsed
+    ? DOCUMENT_WORKSPACE_SIDEBAR_RAIL_WIDTH
+    : sidebarWidth;
+
+  return (
+    <div className="h-screen w-screen flex flex-col bg-white dark:bg-black overflow-hidden">
+      <ColResizeDragShield active={isDragging} />
+      {permissionNotice && (
+        <p className="text-xs text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/50 px-4 py-2 border-b border-amber-200/60 dark:border-amber-900 shrink-0">
+          {permissionNotice}
+        </p>
+      )}
+      <div className="flex-1 min-h-0 flex flex-row">
+        <div className="flex-1 min-w-0 h-full border-r border-gray-200 dark:border-slate-800">
+          {editor}
+        </div>
+        <div
+          className={cn(
+            'h-full flex flex-col min-h-0 shrink-0 relative border-l border-gray-200 dark:border-slate-800 bg-white dark:bg-black',
+            !isDragging && 'transition-[width] duration-200',
+          )}
+          style={{ width: `${panelWidth}px` }}
+        >
+          {!sidebarCollapsed && (
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              onPointerDown={handleResizePointerDown}
+              className="absolute top-0 -left-[4px] w-1.5 h-full cursor-col-resize hover:bg-primary/40 active:bg-primary transition-colors z-30 touch-none"
+            />
+          )}
+          {sidebarCollapsed ? (
+            <div
+              className="flex flex-col items-center py-2 gap-1 min-h-0 flex-1 overflow-y-auto"
+              style={{ width: DOCUMENT_WORKSPACE_SIDEBAR_RAIL_WIDTH }}
+            >
+              {sidebarToggle}
+              {renderCollapsedRail?.()}
+            </div>
+          ) : (
+            <>
+              {renderSidebarHeader(sidebarToggle)}
+              {sidebar}
+            </>
+          )}
+        </div>
+      </div>
+      {footer}
+    </div>
+  );
+};
+
+export { useDocumentWorkspaceSidebar };
+export default DocumentWorkspaceSplitLayout;

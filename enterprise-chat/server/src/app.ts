@@ -11,6 +11,7 @@ import authPlugin from './plugins/auth';
 import { registerRoutes } from './routes/index';
 import { authRoutes } from './routes/auth';
 import { logoRoutes } from './routes/site';
+import { workspaceRoutes } from './routes/workspace';
 import { SKILLS_DIR } from './constants/paths';
 import { recordErrorLog, cleanupOldErrors } from './service/error-log';
 import { randomUUID } from 'crypto';
@@ -148,6 +149,9 @@ async function buildApp() {
   // so it intercepts the static file references baked into HTML assets.
   app.register(logoRoutes, { publicDir });
 
+  // Project sandbox files (HTML/CSS/assets) — must not fall through to admin SPA.
+  app.register(workspaceRoutes);
+
   // ── /chat: serve Sally chat SPA ──
   // 构建产物以相对路径引用资源，直接走本机 fastifyStatic 静态服务。
   const chatHtmlPath = path.join(publicDir, 'sally-chat/sally-chat/index.html');
@@ -183,6 +187,9 @@ async function buildApp() {
   app.setNotFoundHandler(async (request, reply) => {
     const url = request.url;
     if (url.startsWith('/api/')) {
+      return reply.code(404).send({ error: 'Not found' });
+    }
+    if (url.startsWith('/workspace/')) {
       return reply.code(404).send({ error: 'Not found' });
     }
     if (url === '/chat' || url.startsWith('/chat/')) {

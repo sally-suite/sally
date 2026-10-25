@@ -7,6 +7,10 @@ import ProjectMember, { ProjectMemberRole } from '../models/project_members';
 import ProjectAccessRequest, {
   ProjectAccessRequestModel,
 } from '../models/project_access_requests';
+import {
+  notifyProjectAccessRequested,
+  notifyProjectAccessReviewed,
+} from './notification-center';
 import User from '../models/users';
 import {
   getUserSandboxRoot,
@@ -346,9 +350,12 @@ export async function requestProjectAccess(
     throw err;
   }
 
+  const ownerEmail = normalizeEmail(project.email);
+
   if (row) {
     if (row.status === 'pending') {
       await row.update({ requestedRole: role, message: trimmedMessage });
+      void notifyProjectAccessRequested(ownerEmail, projectId, email, role, trimmedMessage);
       return row;
     }
     if (row.status === 'approved') {
@@ -360,10 +367,11 @@ export async function requestProjectAccess(
       message: trimmedMessage,
       reviewedBy: null,
     });
+    void notifyProjectAccessRequested(ownerEmail, projectId, email, role, trimmedMessage);
     return row;
   }
 
-  return ProjectAccessRequest.create({
+  const created = await ProjectAccessRequest.create({
     projectId,
     requesterEmail: email,
     requestedRole: role,
@@ -371,6 +379,8 @@ export async function requestProjectAccess(
     message: trimmedMessage,
     reviewedBy: null,
   });
+  void notifyProjectAccessRequested(ownerEmail, projectId, email, role, trimmedMessage);
+  return created;
 }
 
 export async function listPendingAccessRequests(
@@ -422,6 +432,7 @@ export async function approveProjectAccessRequest(
   const grantRole = role || (row.requestedRole as ProjectMemberRole) || 'editor';
   await addProjectMember(ownerEmail, projectId, normalized, grantRole);
   await row.update({ status: 'approved', reviewedBy: ownerEmail });
+  void notifyProjectAccessReviewed(ownerEmail, projectId, normalized, true, grantRole);
 }
 
 export async function rejectProjectAccessRequest(
@@ -438,4 +449,5 @@ export async function rejectProjectAccessRequest(
     throw httpError(404, 'Pending request not found');
   }
   await row.update({ status: 'rejected', reviewedBy: ownerEmail });
+  void notifyProjectAccessReviewed(ownerEmail, projectId, normalized, false);
 }

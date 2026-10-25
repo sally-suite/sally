@@ -2,7 +2,10 @@ import { randomUUID } from 'crypto';
 import { LRUCache } from 'lru-cache';
 
 export interface OnlyOfficeFileTokenPayload {
+  /** Acting user (OO co-author display / audit). */
   email: string;
+  /** Sandbox owner — file bytes live under this user's project root (required for share guests). */
+  sandboxOwnerEmail: string;
   projectId: number;
   filePath: string;
   documentKey: string;

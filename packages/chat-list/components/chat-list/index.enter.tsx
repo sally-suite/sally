@@ -32,6 +32,7 @@ import { senderFromAuthorEmail } from 'chat-list/utils/document-message-author';
 import ChatHeader from 'chat-list/components/chat-header';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
+import { chatHomePath } from 'chat-list/utils/chat-project-path.enter';
 import LanguageSelect from 'chat-list/components/language-select';
 import Message from '../message';
 import TextSelectionToolbar from 'chat-list/components/text-selection-toolbar';
@@ -80,6 +81,7 @@ const App = (props: IChatListProps) => {
     addUserMCPServer,
     removeUserMCPServer,
     viewMode,
+    currentProject,
   } = context;
 
   const renderMessageContent = useCallback(function (msg: IChatMessage) {
@@ -174,25 +176,13 @@ const App = (props: IChatListProps) => {
         );
       }
     }
-    const wrapWithAuthor = (node: React.ReactNode) => (
+    return (
       <div className="w-full flex flex-col">
-        <DocumentMessageAuthorLabel message={msg} />
-        {node}
+        <DocumentMessageAuthorLabel message={msg} plugin={plugin} />
+        {contentNode}
       </div>
     );
-
-    if (msg?.from?.icon) {
-      return wrapWithAuthor(
-        <div className=' w-full'>
-          <div className='flex flex-row items-center '>
-            <Avatar icon={msg?.from?.icon} name={msg?.from?.name} />
-          </div>
-          {contentNode}
-        </div>,
-      );
-    }
-    return wrapWithAuthor(contentNode);
-  }, [platform, docType, sendMsg]);
+  }, [platform, docType, sendMsg, plugin]);
 
   const onSendMsg = useCallback(async (type: ChatMessageType, content: string) => {
     const session = getDocumentSession();
@@ -301,7 +291,7 @@ const App = (props: IChatListProps) => {
         setMode(plg.action, plg.mode || 'chat');
         setPlugin(plg);
       } else {
-        navigate('/');
+        navigate(chatHomePath(currentProject?.id ?? 0));
       }
     } else {
       if (plugins?.length > 0) {
@@ -309,7 +299,7 @@ const App = (props: IChatListProps) => {
       }
     }
 
-  }, [agent]);
+  }, [agent, currentProject?.id, navigate, plugins, setMode, setPlugin]);
 
   useEffect(() => {
     if (!user.isAuthenticated) {
@@ -334,7 +324,7 @@ const App = (props: IChatListProps) => {
         {/* <ChatHeader /> */}
         <Header
           onBack={() => {
-            navigate(`/`);
+            navigate(chatHomePath(currentProject?.id ?? 0));
             setPlugin(plugins[0]);
             setMode(plugins[0].action, 'chat');
           }}

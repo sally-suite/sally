@@ -1,16 +1,9 @@
 import { FastifyInstance } from 'fastify';
-import fs from 'fs/promises';
-import path from 'path';
+import { documentDocType } from '../utils/onlyoffice-doc';
 import {
-  resolveProjectRootForUser,
-  resolveSandboxPath,
-} from '../utils/sandbox';
-import {
-  assertProjectAccess,
-  canEditProjectFiles,
-} from '../service/project-access';
-import { validateRealPathWithinProject } from '../utils/file-utils';
-import { documentDocType, isOnlyOfficeEditable } from '../utils/onlyoffice-doc';
+  assertDocumentFileCapabilities,
+  getShareLinkByToken,
+} from '../service/document-share';
 import {
   getDocumentPresence,
   releaseDocumentSession,
@@ -25,54 +18,61 @@ export async function documentWorkspaceRoutes(fastify: FastifyInstance) {
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
-    const { projectId: rawPid, filePath: rawPath } = request.query as {
+    const { projectId: rawPid, filePath: rawPath, shareToken: rawShare } = request.query as {
       projectId?: string;
       filePath?: string;
+      shareToken?: string;
     };
-    const projectId = rawPid !== undefined && rawPid !== '' ? Number(rawPid) : NaN;
-    const filePath = (rawPath || '').trim();
+    const shareToken = (rawShare || '').trim();
+
+    let projectId = rawPid !== undefined && rawPid !== '' ? Number(rawPid) : NaN;
+    let filePath = (rawPath || '').trim();
+
+    if (shareToken && (!Number.isFinite(projectId) || !filePath)) {
+      const link = await getShareLinkByToken(shareToken);
+      if (!link) {
+        return reply.code(404).send({ code: 404, data: null, message: 'Share link not found' });
+      }
+      projectId = link.projectId;
+      filePath = link.filePath;
+    }
+
     if (!Number.isFinite(projectId) || !filePath) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
     }
 
-    let root: string;
-    let accessRole = 'owner';
     try {
-      const access = await assertProjectAccess(projectId, email, 'viewer');
-      accessRole = access.role;
-      root = await resolveProjectRootForUser(projectId, email);
-    } catch (err: any) {
-      const code = err?.statusCode === 403 ? 403 : 404;
-      return reply.code(code).send({ code, data: null, message: err?.message || 'Project not found' });
-    }
-
-    const resolvedPath = resolveSandboxPath(root, filePath);
-    try {
-      const safePath = validateRealPathWithinProject(root, resolvedPath);
-      const stat = await fs.stat(safePath);
-      if (!stat.isFile()) {
-        return reply.code(400).send({ code: 400, data: null, message: 'Not a file' });
-      }
-    } catch {
-      return reply.code(404).send({ code: 404, data: null, message: 'File not found' });
-    }
-
-    const name = path.basename(filePath);
-    const ooEditable = isOnlyOfficeEditable(filePath);
-    const canEdit = ooEditable && canEditProjectFiles(accessRole as 'owner' | 'editor' | 'viewer');
-    return {
-      code: 0,
-      data: {
+      const caps = await assertDocumentFileCapabilities(
         projectId,
         filePath,
-        name,
-        canView: true,
-        canEdit,
-        docType: documentDocType(filePath),
-        accessRole,
-      },
-      message: 'ok',
-    };
+        email,
+        'view',
+        shareToken || undefined,
+      );
+      return {
+        code: 0,
+        data: {
+          projectId,
+          filePath,
+          name: caps.fileName,
+          canView: caps.canView,
+          canEdit: caps.canEdit,
+          canChat: caps.canChat,
+          canAgent: caps.canAgent,
+          docType: documentDocType(filePath),
+          accessRole: caps.projectAccessRole || caps.access,
+          shareToken: caps.shareToken || shareToken || undefined,
+          linkMode: caps.linkMode,
+          guestAccess: caps.access,
+          permissionEpoch: caps.permissionEpoch,
+          storageOwnerEmail: caps.storageOwnerEmail,
+        },
+        message: 'ok',
+      };
+    } catch (err: any) {
+      const code = err?.statusCode === 403 ? 403 : 404;
+      return reply.code(code).send({ code, data: null, message: err?.message || 'Not found' });
+    }
   });
 
   // GET /api/document/status?projectId=&filePath=
@@ -81,14 +81,39 @@ export async function documentWorkspaceRoutes(fastify: FastifyInstance) {
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
-    const { projectId: rawPid, filePath: rawPath } = request.query as {
+    const { projectId: rawPid, filePath: rawPath, shareToken: rawShare } = request.query as {
       projectId?: string;
       filePath?: string;
+      shareToken?: string;
     };
-    const projectId = rawPid !== undefined && rawPid !== '' ? Number(rawPid) : NaN;
-    const filePath = (rawPath || '').trim();
+    const shareToken = (rawShare || '').trim();
+    let projectId = rawPid !== undefined && rawPid !== '' ? Number(rawPid) : NaN;
+    let filePath = (rawPath || '').trim();
+
+    if (shareToken && (!Number.isFinite(projectId) || !filePath)) {
+      const link = await getShareLinkByToken(shareToken);
+      if (!link) {
+        return reply.code(404).send({ code: 404, data: null, message: 'Not found' });
+      }
+      projectId = link.projectId;
+      filePath = link.filePath;
+    }
+
     if (!Number.isFinite(projectId) || !filePath) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
+    }
+
+    try {
+      await assertDocumentFileCapabilities(
+        projectId,
+        filePath,
+        email,
+        'view',
+        shareToken || undefined,
+      );
+    } catch (err: any) {
+      const code = err?.statusCode === 403 ? 403 : 404;
+      return reply.code(code).send({ code, data: null, message: err?.message || 'Not found' });
     }
 
     const presence = getDocumentPresence(projectId, filePath);
@@ -114,8 +139,9 @@ export async function documentWorkspaceRoutes(fastify: FastifyInstance) {
       filePath?: string;
       sessionId?: string;
       action?: 'join' | 'leave' | 'heartbeat';
+      shareToken?: string;
     };
-    const { projectId, filePath, sessionId, action = 'heartbeat' } = body;
+    const { projectId, filePath, sessionId, action = 'heartbeat', shareToken } = body;
     if (
       projectId === undefined ||
       projectId === null ||
@@ -125,22 +151,33 @@ export async function documentWorkspaceRoutes(fastify: FastifyInstance) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing fields' });
     }
 
-    // Ensure user can access file before counting presence
+    let caps;
     try {
-      const root = await resolveProjectRootForUser(Number(projectId), email);
-      const resolvedPath = resolveSandboxPath(root, filePath);
-      const safePath = validateRealPathWithinProject(root, resolvedPath);
-      await fs.stat(safePath);
+      caps = await assertDocumentFileCapabilities(
+        Number(projectId),
+        filePath,
+        email,
+        'view',
+        shareToken?.trim() || undefined,
+      );
     } catch {
       return reply.code(403).send({ code: 403, data: null, message: 'Forbidden' });
     }
+
+    const countsAsEditor = caps.countsAsEditor;
 
     let counts: { sessionCount: number; uniqueEditors: number };
     if (action === 'leave') {
       counts = releaseDocumentSession(Number(projectId), filePath, sessionId);
       releaseAllLeasesForSession(sessionId);
     } else {
-      counts = touchDocumentSession(Number(projectId), filePath, sessionId, email);
+      counts = touchDocumentSession(
+        Number(projectId),
+        filePath,
+        sessionId,
+        email,
+        countsAsEditor,
+      );
     }
     const state = counts.sessionCount > 0 ? 'ONLINE_EDITING' : 'IDLE';
     return {

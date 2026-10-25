@@ -18,6 +18,8 @@ import LanguageSwitch from '../language-switch';
 import { ModeToggle } from '../mode-toggle';
 import UpdateNotification from '../update-notification';
 import logo from 'chat-list/assets/icon/logo.png';
+import { chatHomePath, chatPathWithAgent } from 'chat-list/utils/chat-project-path.enter';
+import NotificationCenterEnter from 'chat-list/components/notification-center/index.enter';
 
 interface ILeftNavigationProps {
     onOpen: (open: boolean) => void;
@@ -79,7 +81,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
 
     const handleNewSession = () => {
         newChat?.();
-        navigate('/');
+        navigate(chatHomePath(currentProject?.id ?? 0));
         onOpen?.(false);
     };
 
@@ -94,7 +96,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
             resetList([]);
         }
         setMode(plg.action, 'chat');
-        navigate(`/${plg.action}`);
+        navigate(chatPathWithAgent(currentProject?.id ?? 0, plg.action));
         onOpen?.(false);
     };
 
@@ -182,6 +184,9 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                         <span className="text-sm font-semibold text-gray-800 tracking-wide dark:text-slate-100">Sally</span>
                     </div>
                     <div className="flex items-center gap-0.5">
+                        <div style={{ WebkitAppRegion: 'no-drag' as any }}>
+                            <NotificationCenterEnter />
+                        </div>
                         <div style={{ WebkitAppRegion: 'no-drag' as any }} onClick={onToggleCollapse} className="group w-auto border-none px-1 py-3 cursor-pointer hover:text-primary transition-colors">
                             <PanelLeftClose size={18} className='text-gray-800 dark:text-slate-400' />
                         </div>
