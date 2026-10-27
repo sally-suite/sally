@@ -16,7 +16,6 @@ export default function index(props: ISelectedTextProps) {
     const textContent = selectedTextItem?.data ? String(selectedTextItem.data) : '';
 
     const updateContext = async () => {
-        console.log('focus')
         const selectedText = await docApi.getSelectedText();
         let data = '';
         if (selectedText?.trim()) {

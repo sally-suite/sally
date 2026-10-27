@@ -175,7 +175,6 @@ const attachEvents = (): boolean => {
 
 export const registSelectEvent = (callback: (text: string, type?: string) => void): (() => void) => {
   let debounceTimer: any = null;
-  console.log('[only-chat] registSelectEvent: callback registered');
   const fireCallback = async () => {
     try {
       const text = await callMethod<string>('GetSelectedText', []);
@@ -186,7 +185,6 @@ export const registSelectEvent = (callback: (text: string, type?: string) => voi
           currentText = '![IMG](placeholder)';
         }
       }
-      console.log('[only-chat] registSelectEvent: firing callback with text:', currentText);
       callback(currentText);
     } catch (e) {
       // 忽略读取失败

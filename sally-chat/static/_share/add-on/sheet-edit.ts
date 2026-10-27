@@ -337,12 +337,10 @@ export const registSelectEvent = (
     }
   };
   const onFocus = () => {
-    console.log('registSelectEvent onFocus');
     if (timer) clearTimeout(timer);
     timer = setTimeout(poll, 200);
   };
 
-  console.log('registSelectEvent addEventListener');
   document.addEventListener('focusin', onFocus);
 
   return () => {
