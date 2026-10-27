@@ -4,59 +4,180 @@
  * 负责选区事件监听、脚本执行、光标移动、去除换行、查找替换（可附带批注）以及弹窗。
  */
 import { ReplacementResult } from 'chat-list/types/api/doc';
+import { getOnlyOfficeEnterpriseConnector } from 'chat-list/utils/onlyoffice-enterprise-connector';
 import { callMethod, runCommand } from './doc-utils';
 import { addComment } from './doc-review';
+
+type SelectCallback = (text: string, type?: 'text' | 'image') => void;
+
+/**
+ * 是否同时监听 onTargetPositionChanged（键盘选区 / 光标移动）。
+ * 默认关闭：该事件在输入时会高频触发，每次都会跨 frame 读取选区；
+ * 键盘选区依赖点进聊天面板时的 focusin 兜底。需要时可改为 true。
+ */
+const ENABLE_TARGET_POSITION_EVENT = false;
+
+/** registSelectEvent 的订阅方。connector 同名事件只能挂一个监听，因此多个订阅方共享一条底层监听。 */
+const subscribers = new Set<SelectCallback>();
+let attached: { target: any; onMouseUp: () => void; onPos: () => void } | null = null;
+let debounceTimer: any = null;
+let seq = 0;
+
+/**
+ * 读取当前选区：文本优先；文本为空时尝试图片（GetImageDataFromSelection）。
+ * 图片选区以 '![IMG](placeholder)' 占位符回调，与 use-selected-image 的约定保持一致。
+ */
+const readSelection = async (): Promise<{ text: string; type: 'text' | 'image' }> => {
+  const text = (await callMethod<string>('GetSelectedText', []))?.trim() || '';
+  if (text) {
+    return { text, type: 'text' };
+  }
+  try {
+    const img = await callMethod<any>('GetImageDataFromSelection', []);
+    if (img && img.src) {
+      return { text: '![IMG](placeholder)', type: 'image' };
+    }
+  } catch {
+    // 无图片选区
+  }
+  return { text: '', type: 'text' };
+};
+
+/** 事件源对应的去抖延迟（ms）。 */
+const DEBOUNCE_ON_MOUSE_UP_MS = 80;
+const DEBOUNCE_TARGET_POSITION_MS = 250;
+/** 节流：两次实际读取选区的最小间隔（ms）。onTargetPositionChanged 开启后，输入/移动光标的高频事件依靠它兜底。 */
+const MIN_EMIT_INTERVAL_MS = 1000;
+
+let lastEmitAt = 0;
+
+/** 读取并广播选区。seq 用于丢弃过期的读取（连续触发时只保留最后一次）。 */
+const emit = async () => {
+  if (subscribers.size === 0) return;
+  const mySeq = ++seq;
+  let result: { text: string; type: 'text' | 'image' };
+  try {
+    result = await readSelection();
+  } catch {
+    // 忽略读取失败
+    return;
+  }
+  if (mySeq !== seq) return;
+  lastEmitAt = Date.now();
+  subscribers.forEach((cb) => {
+    try {
+      cb(result.text, result.type);
+    } catch (e) {
+      console.warn('[doc-edit] select callback error:', e);
+    }
+  });
+};
+
+/**
+ * 尾随去抖 + 节流：
+ *   1. debounce —— 连续事件只保留最后一次，delay 后才发起读取；
+ *   2. throttle —— 距上次实际读取不足 MIN_EMIT_INTERVAL_MS 时，顺延到间隔结束再读，
+ *      避免 onTargetPositionChanged 高频触发时密集跨 frame 读取选区。
+ */
+const runEmit = () => {
+  debounceTimer = null;
+  const wait = lastEmitAt + MIN_EMIT_INTERVAL_MS - Date.now();
+  if (wait > 0) {
+    debounceTimer = setTimeout(runEmit, wait);
+    return;
+  }
+  emit();
+};
+
+const schedule = (delay = DEBOUNCE_ON_MOUSE_UP_MS) => {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(runEmit, delay);
+};
+
+/** 事件目标优先级：Automation API connector（企业 Web 嵌入）> 插件 Asc.plugin。 */
+const getEventTarget = (): any => {
+  const connector = getOnlyOfficeEnterpriseConnector();
+  if (connector?.attachEvent) return connector;
+  const plugin = (window as any).Asc?.plugin;
+  if (plugin?.attachEvent) return plugin;
+  return null;
+};
+
+const detachEvents = () => {
+  if (!attached) return;
+  try {
+    attached.target.detachEvent?.('onExternalMouseUp');
+    if (ENABLE_TARGET_POSITION_EVENT) {
+      attached.target.detachEvent?.('onTargetPositionChanged');
+    }
+  } catch {
+    // 编辑器可能已销毁
+  }
+  attached = null;
+};
+
+/** 向当前 connector / plugin 挂载事件；目标实例变化（编辑器重建）时重新挂载。 */
+const attachEvents = (): boolean => {
+  const target = getEventTarget();
+  if (!target) return false;
+  if (attached?.target === target) return true;
+  detachEvents();
+  const onMouseUp = () => schedule(DEBOUNCE_ON_MOUSE_UP_MS);
+  const onPos = () => schedule(DEBOUNCE_TARGET_POSITION_MS);
+  try {
+    target.attachEvent('onExternalMouseUp', onMouseUp);
+    if (ENABLE_TARGET_POSITION_EVENT) {
+      target.attachEvent('onTargetPositionChanged', onPos);
+    }
+  } catch (e) {
+    console.warn('[doc-edit] attach selection events failed:', e);
+    attached = null;
+    return false;
+  }
+  attached = { target, onMouseUp, onPos };
+  return true;
+};
+
+/**
+ * 兜底：点进聊天面板（focusin）时读取当前选区。
+ * 模块级一次性绑定，不会随组件卸载反复叠加；插件场景 / 无 Automation connector 时主要靠它。
+ * 同时用于在 connector 就绪前捕获事件（attach 失败时 attachEvents 无副作用，可重复调用）。
+ */
+const onFocusIn = () => {
+  attachEvents();
+  schedule(0);
+};
+document.addEventListener('focusin', onFocusIn);
+// 编辑器重建 / 切换文件后 connector 会换实例，就绪事件里重新挂载
+window.addEventListener('onlyoffice-connector-ready', attachEvents);
 
 /**
  * 注册文本选择事件监听。
  *
- * ONLYOFFICE 插件 SDK 没有直接的文档选区变更事件，
- * 通过监听外部鼠标事件 onExternalMouseUp 在用户点击编辑器时获取当前选中的文本，
- * 同时提供 DOM 事件兜底方案，确保在不同环境下都能生效。
+ * 企业 Web（ONLYOFFICE Automation API，Docs Developer）：connector.attachEvent('onExternalMouseUp')
+ * —— 用户在编辑器中拖选完成即回调。
+ * 插件 / 无 Developer 许可：退回 focusin 兜底（点进聊天面板时读取当前选区）。
+ *
+ * 多个组件可同时订阅（use-selected-image / card-translate-doc / card-papers / index.side 等），
+ * 返回各自的取消订阅函数；最后一个订阅方退订后解绑 connector 事件。
  */
-export const registSelectEvent = (callback: (text: string, type?: string) => void): (() => void) => {
-  let debounceTimer: any = null;
-
-  const fireCallback = async () => {
-    try {
-      const text = await callMethod<string>('GetSelectedText', []);
-      let currentText = text?.trim() || '';
-      if (!currentText) {
-        const img = await callMethod<any>('GetImageDataFromSelection', []);
-        if(img && img.src){
-          currentText = '![IMG](placeholder)';
-        }
-      }
-      callback(currentText);
-    } catch (e) {
-      // 忽略读取失败
+export const registSelectEvent = (callback: SelectCallback): (() => void) => {
+  subscribers.add(callback);
+  attachEvents();
+  return () => {
+    subscribers.delete(callback);
+    if (subscribers.size === 0) {
+      detachEvents();
+      clearTimeout(debounceTimer);
     }
   };
+};
 
-  // 方式一：ONLYOFFICE 插件外部事件
-  let isRegistered = false;
-  const onExternalMouseUp = () => {
-    fireCallback();
-  };
-  const onDocumentMouseUp = () => {
-    fireCallback();
-  };
-  const onDocumentSelectionChange = () => {
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => {
-      fireCallback();
-    }, 200);
-  };
-
-
-  document.addEventListener('focusin', onDocumentMouseUp);
-
-  return () => {
-
-    document.removeEventListener('focusin', onDocumentMouseUp);
-
-    if (debounceTimer) clearTimeout(debounceTimer);
-  };
+/** 清空订阅并解绑所有事件（测试 / 热更新兜底用）。 */
+export const disposeSelectEvents = () => {
+  subscribers.clear();
+  detachEvents();
+  clearTimeout(debounceTimer);
 };
 
 /**

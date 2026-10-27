@@ -14,6 +14,9 @@ export type OnlyOfficeAutomationConnector = {
     args: unknown[] | null,
     callback: (value: unknown) => void
   ) => void;
+  /** Automation API 连接器事件（与插件 SDK 事件列表一致），例如 'onExternalMouseUp'。 */
+  attachEvent?: (name: string, callback: (...args: unknown[]) => void) => void;
+  detachEvent?: (name: string) => void;
   disconnect?: () => void;
 };
 

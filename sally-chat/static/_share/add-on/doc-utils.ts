@@ -130,7 +130,12 @@ export function runCommand(func: () => any, isClose = false, isCalc = true): Pro
       }
       if (connector?.callCommand) {
         // Automation API (Docs Developer embedding): isNoCalc is inverse of plugin isCalc
-        connector.callCommand(func, (returnValue: unknown) => resolve(returnValue), !isCalc);
+        connector.callCommand(func, (returnValue: unknown) => {
+          if (returnValue == null) {
+            console.warn('[doc-utils] connector.callCommand 回调返回空值（沙箱内可能抛错或未 return）');
+          }
+          resolve(returnValue);
+        }, !isCalc);
         return;
       }
       reject(

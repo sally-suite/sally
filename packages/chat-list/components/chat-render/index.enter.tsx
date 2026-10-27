@@ -19,7 +19,7 @@ import ViewToggle from 'chat-list/components/view-toggle';
 import Loading from '../loading-logo';
 import ErrorBoundary from 'chat-list/components/error-boundary';
 import { pageView } from 'chat-list/service/log';
-import CheckContext from 'chat-list/components/check-context';
+import { RenderContext } from 'chat-list/components/document-context';
 import Avatar from 'chat-list/components/avatars';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -33,7 +33,7 @@ import StructuredMessageRender, {
   thinkingPayloadFromMessage,
 } from 'chat-list/components/structured-message-render';
 import MCPManagerAction from 'chat-list/components/mcp-manager';
-import InputContext from 'chat-list/components/input-context';
+import { isTextSelectionDocType } from 'chat-list/utils/oo-document-kind';
 import ModelSelect from 'chat-list/components/model-select/selector';
 import ModelConfig from 'chat-list/components/model-config';
 
@@ -198,21 +198,6 @@ const App = (props: IChatListProps) => {
       </div>
     );
   };
-
-  function renderInputContext() {
-    if (docType == 'doc' || docType == 'slide' || docType == 'side' || docType == 'email') {
-      return null;
-    } else if (docType == 'sheet') {
-      return (
-        <CheckContext />
-      );
-    } else if (docType == 'chat') {
-      return (
-        <InputContext />
-      );
-    }
-    return null;
-  }
 
   function onAbort() {
     if (plugin) {
@@ -393,7 +378,7 @@ const App = (props: IChatListProps) => {
             <TaskProgressBar />
             <div>
               <Composer
-                context={renderInputContext()}
+                context={<RenderContext />}
                 canRecord={false}
                 text={text}
                 placeholder={placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.'}
@@ -433,7 +418,7 @@ const App = (props: IChatListProps) => {
                 <div className='w-full'>
                   <TaskProgressBar />
                   <Composer
-                    context={renderInputContext()}
+                    context={<RenderContext />}
                     canRecord={false}
                     text={text}
                     placeholder={placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.'}
@@ -465,7 +450,7 @@ const App = (props: IChatListProps) => {
               <TaskProgressBar />
               <div>
                 <Composer
-                  context={renderInputContext()}
+                  context={<RenderContext />}
                   canRecord={false}
                   text={text}
                   placeholder={placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.'}
@@ -488,7 +473,7 @@ const App = (props: IChatListProps) => {
 
       <LanguageSelect />
       {
-        (docType == 'doc' || docType == 'side' || docType == 'email' || docType == 'slide' || docType == 'chat') && (
+        (isTextSelectionDocType(docType) || docType == 'chat') && (
           <TextSelectionToolbar />
         )
       }

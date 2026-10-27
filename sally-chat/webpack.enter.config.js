@@ -208,6 +208,8 @@ module.exports = {
     extensions: [
       '.enter.tsx',
       '.enter.ts',
+      '.only.tsx',
+      '.only.ts',
       '.desk.tsx',
       '.desk.ts',
       ...ExtArray,

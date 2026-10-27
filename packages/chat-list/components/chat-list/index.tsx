@@ -20,8 +20,8 @@ import TreeView from 'chat-list/components/tree-view';
 import Loading from '../loading-logo';
 import ErrorBoundary from 'chat-list/components/error-boundary';
 import { pageView } from 'chat-list/service/log';
-import CheckContext from 'chat-list/components/check-context';
-import SelectText from 'chat-list/components/selected-text';
+import { isTextSelectionDocType } from 'chat-list/utils/oo-document-kind';
+import DocumentContext from 'chat-list/components/document-context';
 import Avatar from 'chat-list/components/avatars';
 import StructuredMessageRender, {
   thinkingPayloadFromMessage,
@@ -220,19 +220,6 @@ const App = (props: IChatListProps) => {
     );
   };
 
-  function renderInputContext() {
-    if (docType == 'doc' || docType == 'slide' || docType == 'side' || docType == 'email') {
-      return (
-        <SelectText />
-      );
-    } else if (docType == 'sheet') {
-      return (
-        <CheckContext />
-      );
-    }
-    return null;
-  }
-
   function onAbort() {
     if (plugin) {
       plugin.stop();
@@ -358,7 +345,7 @@ const App = (props: IChatListProps) => {
       <TaskProgressBar />
       <div>
         <Composer
-          context={renderInputContext()}
+          context={<DocumentContext />}
           canRecord={false}
           text={text}
           placeholder={placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.'}
@@ -388,7 +375,7 @@ const App = (props: IChatListProps) => {
       <LanguageSelect />
       <SurveyPopup />
       {
-        (docType == 'doc' || docType == 'side' || docType == 'email' || docType == 'slide') && (
+        isTextSelectionDocType(docType) && (
           <TextSelectionToolbar />
         )
       }

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Windows subprocess encoding utilities, shared by the legacy CLI routes
  * (`routes/cli.ts`) and the server-side agent-loop shell tool
  * (`services/agent-loop/tools/shell.ts`).
@@ -22,6 +22,18 @@
 import { execSync } from 'child_process';
 import { join } from 'path';
 import * as iconv from 'iconv-lite';
+
+/**
+ * Pick the login shell used to run subprocess commands on Unix hosts.
+ * Prefers the user's SHELL env var; falls back per-platform because Linux
+ * server deployments (Docker/systemd) usually have no SHELL set and no
+ * zsh installed — /bin/zsh as a hardcoded fallback fails there with
+ * spawn ENOENT ("no zsh"). zsh is only the right default on macOS.
+ */
+export function getDefaultShell(): string {
+  if (process.env.SHELL) return process.env.SHELL;
+  return process.platform === 'darwin' ? '/bin/zsh' : '/bin/bash';
+}
 
 /** Quote a string for cmd.exe / reg.exe command lines (Windows flavor). */
 export function quoteShellArg(value: string): string {

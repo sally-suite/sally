@@ -6,6 +6,7 @@ import path, { delimiter, join } from 'path';
 import { promisify } from 'util';
 import * as iconv from 'iconv-lite';
 import { resolveProjectRootForUser, isSubPath, httpError } from '../utils/sandbox';
+import { getDefaultShell } from '../utils/shell-encoding';
 import { buildCorsHeaders } from '../utils/cors';
 
 const execAsync = promisify(exec);
@@ -127,7 +128,7 @@ function buildShellInvocation(command: string): { cmd: string; args: string[] } 
   // Windows uses a different mechanism (registry PATH merge in getEncodingEnv).
   if (process.platform === 'win32') return null;
 
-  const shell = process.env.SHELL || '/bin/zsh';
+  const shell = getDefaultShell();
   // Use `exec` to replace the shell process with the target command,
   // avoiding an extra layer of process nesting.
   const wrapper = `${RC_SOURCE_SNIPPET}exec ${command}`;

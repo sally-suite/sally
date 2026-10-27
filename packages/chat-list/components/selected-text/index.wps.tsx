@@ -1,6 +1,6 @@
 import React from 'react';
 import InputContext from '../input-context';
-import { useSelectedImageContext } from './use-selected-image';
+import { useSelectedImageContext } from 'chat-list/hook/use-selected-image';
 
 interface ISelectedTextProps {
     onSelect?: (text: string) => void;

@@ -27,6 +27,12 @@ async function runSheetWrite(action: string, extra: Record<string, unknown> = {}
       return Api.GetActiveSheet();
     }
 
+    // 注意：ApiRange.GetResize 在部分 OnlyOffice 版本不存在，
+    // 统一用 GetRangeByNumber(r1, c1, r2, c2) 构造等价范围。
+    function resizeRange(ws: any, row: number, col: number, numRows: number, numCols: number) {
+      return ws.GetRangeByNumber(row, col, row + numRows - 1, col + numCols - 1);
+    }
+
     function writeCellValue(range: any, value: string) {
       const v = value == null ? '' : String(value);
       if (v.indexOf('eq:') === 0) {
@@ -53,8 +59,7 @@ async function runSheetWrite(action: string, extra: Record<string, unknown> = {}
         if (typeof s.rowOrA1 === 'string') {
           range = ws.GetRange(s.rowOrA1);
         } else {
-          const start = ws.GetRangeByNumber(s.rowOrA1 - 1, s.column - 1);
-          range = start.GetResize(s.numRows, s.numCols);
+          range = resizeRange(ws, s.rowOrA1 - 1, s.column - 1, s.numRows, s.numCols);
         }
         writeMatrix(range, s.values || []);
         return JSON.stringify({ ok: true });
@@ -82,8 +87,7 @@ async function runSheetWrite(action: string, extra: Record<string, unknown> = {}
         }
         const values = s.values || [];
         if (!values.length) return JSON.stringify({ ok: true });
-        const start = ws.GetRangeByNumber(nextRow, 0);
-        const target = start.GetResize(values.length, values[0].length);
+        const target = resizeRange(ws, nextRow, 0, values.length, values[0].length);
         writeMatrix(target, values);
         return JSON.stringify({ ok: true });
       }
@@ -92,8 +96,10 @@ async function runSheetWrite(action: string, extra: Record<string, unknown> = {}
         const ws = Api.GetActiveSheet();
         const values = s.values || [];
         if (!values.length) return JSON.stringify({ ok: true });
-        const start = ws.GetActiveCell();
-        const target = start.GetResize(values.length, values[0].length);
+        const cell = ws.GetActiveCell();
+        const cellRow = typeof cell.GetRow === 'function' ? cell.GetRow() : 0;
+        const cellCol = typeof cell.GetCol === 'function' ? cell.GetCol() : 0;
+        const target = resizeRange(ws, cellRow, cellCol, values.length, values[0].length);
         writeMatrix(target, values);
         return JSON.stringify({ ok: true });
       }
@@ -118,7 +124,7 @@ async function runSheetWrite(action: string, extra: Record<string, unknown> = {}
         const titles = s.titles || [];
         if (titles.length) {
           const ws = Api.GetActiveSheet();
-          const range = ws.GetRangeByNumber(0, 0).GetResize(1, titles.length);
+          const range = resizeRange(ws, 0, 0, 1, titles.length);
           range.SetValue([titles]);
         }
         return JSON.stringify({ ok: true });
@@ -153,7 +159,7 @@ async function runSheetWrite(action: string, extra: Record<string, unknown> = {}
         let colCount = 1;
         if (used && used.GetCols) colCount = used.GetCols().GetCount();
         for (let i = 0; i < rows.length; i++) {
-          const rowRange = ws.GetRangeByNumber(rows[i] - 1, 0).GetResize(1, colCount);
+          const rowRange = resizeRange(ws, rows[i] - 1, 0, 1, colCount);
           rowRange.SetFillColor(Api.CreateColorFromRGB(r, g, b));
         }
         return JSON.stringify({ ok: true });

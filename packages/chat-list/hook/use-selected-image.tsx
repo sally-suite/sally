@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import docApi from '@api/doc';
 import useChatState from 'chat-list/hook/useChatState';
-import { hasSelectedTextContext, IPendingImage } from '../input-context';
+import { hasSelectedTextContext, IPendingImage } from '../components/input-context';
 
 const IMAGE_MARKDOWN_RE = /!\[([^\]]*)\]\(([^)]+)\)/;
 const PURE_IMAGE_RE = /!\[[^\]]*\]\([^)]*\)/g;

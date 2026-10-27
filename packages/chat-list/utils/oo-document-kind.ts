@@ -20,3 +20,11 @@ export function getOoDocumentKind(filePathOrName: string): OoDocumentKind {
 export function ooKindToDocType(kind: OoDocumentKind): OoDocumentKind {
   return kind;
 }
+
+/**
+ * 支持文本选区（TextSelectionToolbar / 选区上下文组件）的 docType 集合 —— 唯一来源。
+ * chat-render 的工具栏判断额外包含 'chat'，属其特例，由调用处自行叠加。
+ */
+export function isTextSelectionDocType(docType: string): boolean {
+  return docType === 'doc' || docType === 'slide' || docType === 'side' || docType === 'email';
+}

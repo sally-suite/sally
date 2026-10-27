@@ -12,6 +12,7 @@ import { runCommand, setScope } from './doc-utils';
 
 async function runSheet<T>(action: string, extra: Record<string, unknown> = {}): Promise<T> {
   setScope({ action, ...extra });
+  const startedAt = Date.now();
   const raw = await runCommand(function sheetReadCommand() {
     const s = Asc.scope || {};
     const action = s.action;
@@ -40,6 +41,12 @@ async function runSheet<T>(action: string, extra: Record<string, unknown> = {}):
           return String(cell);
         });
       });
+    }
+
+    // 注意：ApiRange.GetResize 在部分 OnlyOffice 版本不存在，
+    // 统一用 GetRangeByNumber(r1, c1, r2, c2) 构造等价范围。
+    function resizeRange(ws: any, row: number, col: number, numRows: number, numCols: number) {
+      return ws.GetRangeByNumber(row, col, row + numRows - 1, col + numCols - 1);
     }
 
     function readRangeValues(range: any, includeFormulas: boolean) {
@@ -111,8 +118,7 @@ async function runSheet<T>(action: string, extra: Record<string, unknown> = {}):
         if (typeof s.rowOrA1 === 'string') {
           range = ws.GetRange(s.rowOrA1);
         } else {
-          const start = ws.GetRangeByNumber(s.rowOrA1 - 1, s.column - 1);
-          range = start.GetResize(s.numRows, s.numColumns);
+          range = resizeRange(ws, s.rowOrA1 - 1, s.column - 1, s.numRows, s.numColumns);
         }
         return JSON.stringify(readRangeValues(range, !!s.includeFormulas));
       }
@@ -134,6 +140,19 @@ async function runSheet<T>(action: string, extra: Record<string, unknown> = {}):
 
       if (action === 'getRangeA1Notation') {
         const ws = resolveWorksheet(s.sheetName || '');
+        // 语义与 Office.js 版（getSelectedRange）一致：返回当前选中区域的地址。
+        // 选区为单格时回退到已用区域，保持"未框选数据时用整表范围"的旧行为
+        //（与本文件 getRowColNum 的处理约定一致）。
+        try {
+          const sel = ws.GetSelection();
+          const selAddr = sel ? sel.GetAddress(true, true, 'xlA1', false) : '';
+          const selMeta = sel ? rangeMeta(sel) : null;
+          if (selAddr && selMeta && (selMeta.rowNum > 1 || selMeta.colNum > 1)) {
+            return JSON.stringify(selAddr);
+          }
+        } catch {
+          // 取不到选区时走回退
+        }
         const used = ws.GetUsedRange();
         const addr = used ? used.GetAddress(true, true, 'xlA1', false) : 'A1';
         return JSON.stringify(addr || 'A1');
@@ -173,8 +192,7 @@ async function runSheet<T>(action: string, extra: Record<string, unknown> = {}):
           const meta = rangeMeta(used);
           if (!meta.rowNum || !meta.colNum) continue;
           const sampleRows = Math.min(meta.rowNum, 10);
-          const start = sh.GetRangeByNumber(0, 0);
-          const sampleRange = start.GetResize(sampleRows, meta.colNum);
+          const sampleRange = resizeRange(sh, 0, 0, sampleRows, meta.colNum);
           const sample = readRangeValues(sampleRange, false);
           sheetInfo.push({
             sheetName: sh.GetName(),
@@ -195,9 +213,14 @@ async function runSheet<T>(action: string, extra: Record<string, unknown> = {}):
 
       return JSON.stringify({ error: 'unknown sheet read action: ' + action });
     } catch (e: any) {
+      console.warn(`[sheet-read] ${action} sandbox error:`, e && e.message ? e.message : e);
       return JSON.stringify({ error: e && e.message ? e.message : String(e) });
     }
   });
+  console.debug(`[sheet-read] ${action} took ${Date.now() - startedAt}ms, raw:`, raw);
+  if (raw == null) {
+    throw new Error(`[sheet-read] ${action}: 编辑器返回空结果（callCommand 出错或未回调）`);
+  }
   if (typeof raw === 'string') {
     try {
       const parsed = JSON.parse(raw);

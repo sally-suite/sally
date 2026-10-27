@@ -15,7 +15,7 @@ import path from 'path';
 import { registerTool } from '../registry';
 import { getShellCwd, validatePathSafe } from './fs';
 import { analyzeCommand, isCommandAllowed, commandPrefix } from '../permissions';
-import { decodeBufferOutput, getEncodingEnv, PWSH_UTF8_PRELUDE } from '../../../utils/shell-encoding';
+import { decodeBufferOutput, getDefaultShell, getEncodingEnv, PWSH_UTF8_PRELUDE } from '../../../utils/shell-encoding';
 
 const execAsync = promisify(exec);
 
@@ -151,7 +151,7 @@ Use this for file system operations (create/modify/delete files and directories)
         timeout,
         maxBuffer: 10 * 1024 * 1024,
         env: isWindows ? getEncodingEnv() : process.env,
-        shell: isWindows ? 'powershell.exe' : (process.env.SHELL || '/bin/zsh'),
+        shell: isWindows ? 'powershell.exe' : getDefaultShell(),
         signal,
         encoding: 'buffer', // raw bytes; decode via decodeBufferOutput below
       });

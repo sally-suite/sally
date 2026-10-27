@@ -115,8 +115,11 @@ export default function CheckContext({ className = '' }: { className?: string })
                 updateContext(contextType);
             }, 300);
         }
-        // 设置焦点事件监听器
+        // 设置焦点事件监听器：
+        //   window 'focus'  —— 整个窗口从其它窗口切回（例如从 OnlyOffice 编辑器独立窗口回来）
+        //   document 'focusin' —— 点击聊天输入框等面板内元素（同页嵌入时点击输入框不触发 window focus）
         window.addEventListener('focus', update);
+        document.addEventListener('focusin', update);
 
         // 清理函数，在组件卸载时移除监听器和防抖定时器
         return () => {
@@ -125,6 +128,7 @@ export default function CheckContext({ className = '' }: { className?: string })
                 focusTimer.current = null;
             }
             window.removeEventListener('focus', update);
+            document.removeEventListener('focusin', update);
         };
     }, [contextType]);
 
