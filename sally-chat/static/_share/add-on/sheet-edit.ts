@@ -11,6 +11,7 @@ import {
 import { runCommand, setScope } from './doc-utils';
 import { runScript } from './doc-edit';
 import { showSidePanel } from './doc-edit';
+import { getActiveRange } from './sheet-read';
 
 async function runSheetWrite(action: string, extra: Record<string, unknown> = {}): Promise<void> {
   setScope({ action, ...extra });
@@ -50,6 +51,35 @@ async function runSheetWrite(action: string, extra: Record<string, unknown> = {}
         return;
       }
       range.SetValue(values);
+    }
+
+    // "A1" -> { row: 0, col: 0 }（0 基），用于确定选区左上角
+    function a1ToRowCol(ref: string) {
+      const m = /^\$?([A-Za-z]+)\$?(\d+)$/.exec(ref || '');
+      if (!m) return null;
+      let col = 0;
+      for (let i = 0; i < m[1].length; i++) {
+        col = col * 26 + (m[1].toUpperCase().charCodeAt(i) - 64);
+      }
+      return { row: parseInt(m[2], 10) - 1, col: col - 1 };
+    }
+
+    function selectionTopLeft(ws: any) {
+      let sel = null;
+      try { sel = ws.GetSelection ? ws.GetSelection() : ws.GetActiveCell(); } catch (e) { sel = null; }
+      if (!sel) return { row: 0, col: 0 };
+      // 优先解析 A1 地址（最可靠），如 "B3:F8" / "$B$3:$F$8" -> 左上角 B3
+      let addr = '';
+      try { addr = typeof sel.GetAddress === 'function' ? (sel.GetAddress(true, true, 'xlA1', false) || '') : ''; } catch (e) { addr = ''; }
+      if (addr) {
+        const first = addr.split(':')[0];
+        const rc = a1ToRowCol(first);
+        if (rc) return rc;
+      }
+      // 回退：GetRow/GetCol（0 基）
+      const row = typeof sel.GetRow === 'function' ? sel.GetRow() : 0;
+      const col = typeof sel.GetCol === 'function' ? sel.GetCol() : 0;
+      return { row, col };
     }
 
     try {
@@ -95,12 +125,19 @@ async function runSheetWrite(action: string, extra: Record<string, unknown> = {}
       if (action === 'insertTable') {
         const ws = Api.GetActiveSheet();
         const values = s.values || [];
-        if (!values.length) return JSON.stringify({ ok: true });
-        const cell = ws.GetActiveCell();
-        const cellRow = typeof cell.GetRow === 'function' ? cell.GetRow() : 0;
-        const cellCol = typeof cell.GetCol === 'function' ? cell.GetCol() : 0;
-        const target = resizeRange(ws, cellRow, cellCol, values.length, values[0].length);
-        writeMatrix(target, values);
+        if (!values.length || !values[0] || !values[0].length) return JSON.stringify({ ok: true });
+        // 用选区左上角作为插入起点：
+        // GetActiveCell 在选区中是右下角单元格，会导致整体偏移一格；
+        // 通过解析选区 A1 地址确定左上角，比 GetRow/GetCol 更可靠。
+        const start = selectionTopLeft(ws);
+        // 逐格写入，避免部分版本 SetValue 对二维数组不展开、只写入第一个元素的问题
+        for (let r = 0; r < values.length; r++) {
+          const row = values[r] || [];
+          for (let c = 0; c < row.length; c++) {
+            const cellRange = ws.GetRangeByNumber(start.row + r, start.col + c, start.row + r, start.col + c);
+            writeCellValue(cellRange, row[c]);
+          }
+        }
         return JSON.stringify({ ok: true });
       }
 
@@ -110,8 +147,19 @@ async function runSheetWrite(action: string, extra: Record<string, unknown> = {}
       }
 
       if (action === 'activeSheet') {
-        const ws = Api.GetSheet(s.sheetName);
-        if (ws) ws.SetActive();
+        const ws = s.sheetName ? Api.GetSheet(s.sheetName) : Api.GetActiveSheet();
+        if (!ws) throw new Error('Sheet not found: ' + s.sheetName);
+        ws.SetActive();
+        // 定位/聚焦到指定单元格或区域，如 "F17" / "F17:G20"
+        const address = (s.address || '').trim();
+        if (address) {
+          try {
+            const range = ws.GetRange(address);
+            if (range) range.Select();
+          } catch (e) {
+            console.log('activeSheet select range failed', address, e);
+          }
+        }
         return JSON.stringify({ ok: true });
       }
 
@@ -160,7 +208,9 @@ async function runSheetWrite(action: string, extra: Record<string, unknown> = {}
         if (used && used.GetCols) colCount = used.GetCols().GetCount();
         for (let i = 0; i < rows.length; i++) {
           const rowRange = resizeRange(ws, rows[i] - 1, 0, 1, colCount);
-          rowRange.SetFillColor(Api.CreateColorFromRGB(r, g, b));
+          // 注意：Spreadsheet API 没有 CreateColorFromRGB，必须用 Api.RGB，
+          // 否则 SetFillColor 收到无效颜色对象，单元格会被渲染成红色背景
+          rowRange.SetFillColor(Api.RGB(r, g, b));
         }
         return JSON.stringify({ ok: true });
       }
@@ -168,7 +218,7 @@ async function runSheetWrite(action: string, extra: Record<string, unknown> = {}
       if (action === 'clearHighlightRows') {
         const ws = Api.GetActiveSheet();
         const used = ws.GetUsedRange();
-        if (used) used.SetFillColor(Api.CreateColorFromRGB(255, 255, 255));
+        if (used) used.SetFillColor(Api.RGB(255, 255, 255));
         return JSON.stringify({ ok: true });
       }
 
@@ -209,7 +259,7 @@ export const insertText = async (value: string): Promise<void> => {
   await runSheetWrite('insertText', { value });
 };
 
-export const insertTable = async (value: string[][] , _options?: ITableOption): Promise<void> => {
+export const insertTable = async (value: string[][], _options?: ITableOption): Promise<void> => {
   await runSheetWrite('insertTable', { values: value });
 };
 
@@ -221,8 +271,8 @@ export const setFormula = (formula: string): void => {
   void runSheetWrite('setFormula', { formula });
 };
 
-export const activeSheet = (sheetName: string): void => {
-  void runSheetWrite('activeSheet', { sheetName });
+export const activeSheet = (sheetName: string, address?: string): void => {
+  void runSheetWrite('activeSheet', { sheetName, address });
 };
 
 export const initSheet = async (
@@ -263,28 +313,44 @@ export const insertImage = async (dataUrl: string, width?: number, height?: numb
   });
 };
 
-export const showModalDialog = async (): Promise<void> => {};
+export const showModalDialog = async (): Promise<void> => { };
 
 export { runScript, showSidePanel };
 
-export const registSelectEvent = async (
-  callback: (args: { address: string; values: string[][] }) => void,
-): Promise<void> => {
+export const registSelectEvent = (
+  callback: (args: { address: string; sheetName?: string; values: string[][] }) => void,
+): (() => void) => {
   let timer: ReturnType<typeof setTimeout> | null = null;
   const poll = async () => {
     try {
-      const { getActiveRange } = await import('./sheet-read');
+
       const range = await getActiveRange();
-      callback({ address: range.address, values: range.values as string[][] });
+      let sheetName: string | undefined;
+      try {
+        sheetName = await import('./sheet-read').then((m) => m.getCurrentSheetName());
+      } catch {
+        sheetName = undefined;
+      }
+      callback({ address: range.address, sheetName, values: range.values as string[][] });
     } catch {
       // ignore
     }
   };
   const onFocus = () => {
+    console.log('registSelectEvent onFocus');
     if (timer) clearTimeout(timer);
     timer = setTimeout(poll, 200);
   };
+
+  console.log('registSelectEvent addEventListener');
   document.addEventListener('focusin', onFocus);
+
+  return () => {
+
+    document.removeEventListener('focusin', onFocus);
+
+    if (timer) clearTimeout(timer);
+  };
 };
 
 export const AddChart = async (_option: IAddChartOption): Promise<string> => '';
@@ -295,7 +361,7 @@ export const setDataValidationAfterRow = async (
   _urls: string[],
   _sheetName?: string,
   _address?: string,
-): Promise<void> => {};
+): Promise<void> => { };
 
 export const createPivotTable = async (
   _param: {

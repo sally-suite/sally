@@ -39,7 +39,7 @@ const getItemLabel = (item: DataContextItem): string => {
     if (item.data && typeof item.data === 'object') {
         switch (item.type) {
             case 'sheet_range':
-                return item.data.activeRange || item.data.current || JSON.stringify(item.data);
+                return item.data.address || item.data.activeRange || item.data.current || JSON.stringify(item.data);
             case 'file':
             case 'wiki_page':
             case 'zotero_file':

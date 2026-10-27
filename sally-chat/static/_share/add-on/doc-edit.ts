@@ -143,13 +143,13 @@ const attachEvents = (): boolean => {
  * 模块级一次性绑定，不会随组件卸载反复叠加；插件场景 / 无 Automation connector 时主要靠它。
  * 同时用于在 connector 就绪前捕获事件（attach 失败时 attachEvents 无副作用，可重复调用）。
  */
-const onFocusIn = () => {
-  attachEvents();
-  schedule(0);
-};
-document.addEventListener('focusin', onFocusIn);
-// 编辑器重建 / 切换文件后 connector 会换实例，就绪事件里重新挂载
-window.addEventListener('onlyoffice-connector-ready', attachEvents);
+// const onFocusIn = () => {
+//   attachEvents();
+//   schedule(0);
+// };
+// document.addEventListener('focusin', onFocusIn);
+// // 编辑器重建 / 切换文件后 connector 会换实例，就绪事件里重新挂载
+// window.addEventListener('onlyoffice-connector-ready', attachEvents);
 
 /**
  * 注册文本选择事件监听。
@@ -161,15 +161,61 @@ window.addEventListener('onlyoffice-connector-ready', attachEvents);
  * 多个组件可同时订阅（use-selected-image / card-translate-doc / card-papers / index.side 等），
  * 返回各自的取消订阅函数；最后一个订阅方退订后解绑 connector 事件。
  */
-export const registSelectEvent = (callback: SelectCallback): (() => void) => {
-  subscribers.add(callback);
-  attachEvents();
-  return () => {
-    subscribers.delete(callback);
-    if (subscribers.size === 0) {
-      detachEvents();
-      clearTimeout(debounceTimer);
+// export const registSelectEvent = (callback: SelectCallback): (() => void) => {
+//   subscribers.add(callback);
+//   attachEvents();
+//   return () => {
+//     subscribers.delete(callback);
+//     if (subscribers.size === 0) {
+//       detachEvents();
+//       clearTimeout(debounceTimer);
+//     }
+//   };
+// };
+
+export const registSelectEvent = (callback: (text: string, type?: string) => void): (() => void) => {
+  let debounceTimer: any = null;
+  console.log('[only-chat] registSelectEvent: callback registered');
+  const fireCallback = async () => {
+    try {
+      const text = await callMethod<string>('GetSelectedText', []);
+      let currentText = text?.trim() || '';
+      if (!currentText) {
+        const img = await callMethod<any>('GetImageDataFromSelection', []);
+        if(img && img.src){
+          currentText = '![IMG](placeholder)';
+        }
+      }
+      console.log('[only-chat] registSelectEvent: firing callback with text:', currentText);
+      callback(currentText);
+    } catch (e) {
+      // 忽略读取失败
     }
+  };
+
+  // 方式一：ONLYOFFICE 插件外部事件
+  let isRegistered = false;
+  const onExternalMouseUp = () => {
+    fireCallback();
+  };
+  const onDocumentMouseUp = () => {
+    fireCallback();
+  };
+  const onDocumentSelectionChange = () => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      fireCallback();
+    }, 200);
+  };
+
+
+  document.addEventListener('focusin', onDocumentMouseUp);
+
+  return () => {
+
+    document.removeEventListener('focusin', onDocumentMouseUp);
+
+    if (debounceTimer) clearTimeout(debounceTimer);
   };
 };
 

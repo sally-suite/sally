@@ -223,6 +223,21 @@ module.exports = {
     alias: {
       '@api': [path.resolve(__dirname, 'static/_share/api'), path.resolve(__dirname, '../packages/chat-list/api')],
       '@codemirror/state': 'chat-list/node_modules/@codemirror/state',
+      // react-dom is externalized to the UMD production build on window (React 18.2.0),
+      // but the exact-match external does NOT cover 'react-dom/server'.
+      // Without this alias, webpack bundles the hoisted react-dom 18.3.1 and — because
+      // webpack mode:development sets NODE_ENV=development — resolves its DEV build,
+      // which does `ReactSharedInternals.ReactDebugCurrentFrame.getCurrentStack`.
+      // The production UMD react on the CDN strips ReactDebugCurrentFrame from its
+      // shared internals, so that read throws
+      // "Cannot read properties of undefined (reading 'getCurrentStack')"
+      // inside renderToStaticMarkup (see lucide-to-ofv.enter.ts).
+      // Alias to the 18.2.0 PRODUCTION cjs build (matches the externalized window
+      // React version, and the prod build has no ReactDebugCurrentFrame dependency).
+      'react-dom/server': path.resolve(
+        __dirname,
+        'node_modules/react-dom/cjs/react-dom-server-legacy.browser.production.min.js',
+      ),
     },
   },
   plugins: [

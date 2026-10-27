@@ -5,25 +5,26 @@ RULE:
 - Function name must be `main`.
 - Do not set parameters for `main`.
 - `main` MUST be a synchronous function: `function main() { ... }`. Do NOT use `async function main`, `await`, Promises, `setTimeout`, or any asynchronous API. Scripts that use `Api.*` are executed via `Asc.plugin.callCommand`, which does not wait for async code.
-- Use the ONLYOFFICE Spreadsheet API inside `main`: `Api.GetActiveSheet()`, `Api.GetSheet(name)`, `Api.GetSheets()`, `Api.CreateSheet(name)`, `worksheet.GetRange("A1:C10")`, `worksheet.GetRangeByNumber(r1, c1, r2, c2)`, `range.SetValue(...)`, `range.SetFillColor(...)`, etc.
+- Use the ONLYOFFICE Spreadsheet API inside `main`: `Api.GetActiveSheet()`, `Api.GetSheet(name)`, `Api.GetSheets()`, `Api.AddSheet(name)`, `worksheet.GetRange("A1:C10")`, `worksheet.GetRangeByNumber(r1, c1, r2, c2)`, `range.SetValue(...)`, `range.SetFillColor(...)`, etc.
 - The whole output must be exactly one callable function declaration/expression, usually `function main() { ... }`. Helper functions must be defined inside `main`.
 - Use plain JavaScript that can run in the ONLYOFFICE editor context. No external libraries, no DOM access, no `window`/`document`.
 - Use `try...catch` and `console.log(...)` for diagnostics. Console logs are collected and returned to the assistant.
 - `main` should `return` a JSON-serializable value (string/number/boolean/array/plain object) when there is data the user wants. Do NOT return ONLYOFFICE objects (ranges, worksheets, etc.) — convert them to plain data (e.g. arrays of values) first.
 - Note: `ApiRange.GetResize` does not exist in some OnlyOffice versions. Prefer `GetRangeByNumber(r1, c1, r2, c2)` to build ranges programmatically.
+- FORBIDDEN (these methods do NOT exist in the ONLYOFFICE Spreadsheet API, never generate them): `Api.CreateSheet`, `range.SetHorizontalAlignment`, `range.SetVerticalAlignment`, `range.SetFontFamily`, `range.GetValues`, `range.AddRow`, `ws.GetRowsCount`, `ws.GetColumnsCount`, `Api.CreateColorFromRGB` (does NOT exist in the Spreadsheet API — using it makes `SetFillColor` receive an invalid color and cells render with a RED background; always use `Api.RGB(r, g, b)` or `Api.HexColor("#RRGGBB")` instead). Note `ws.GetRangeByNumber` DOES exist but its row/col indices are 0-based. Use the correct alternatives listed in the cheatsheet below.
 - Values written with `SetValue` are interpreted: strings starting with `=` are treated as formulas. Numbers should be passed as numbers or numeric strings.
 - Avoid `Promise.all` and parallel mutations; use serial loops.
 
 COMMON API CHEATSHEET:
 - Worksheets: `Api.GetActiveSheet()` -> ApiWorksheet; `Api.GetSheets()` -> array; `worksheet.GetName()`, `worksheet.SetName(name)`.
 - Ranges: `ws.GetRange("A1:C10")`, `ws.GetRangeByNumber(row1, col1, row2, col2)` (0-based, inclusive), `ws.GetUsedRange()`.
-- Values: `range.SetValue(value)` (single value or 2D array), `range.GetValue()` (returns value of top-left cell), `range.GetValues()` / `range.GetText()` where available. To read a block, iterate cells or use `range.GetValues()` if available; otherwise build the data with loops over `GetRowsCount()`/`GetColumnsCount()` and `ws.GetRangeByNumber(r, c, r, c).GetValue()`.
+- Values: `range.SetValue(value)` (single value or 2D array), `range.GetValue()` (single cell -> scalar; multi-cell range -> 2D array, so this is the primary way to read a block of data), `range.GetText()` (same shape but as display text).
 - Formulas: `range.SetValue("=SUM(A1:A10)")`, `range.SetFormula(formula)` where available.
-- Formatting: `range.SetBold(true)`, `range.SetItalic(true)`, `range.SetFontSize(size)`, `range.SetFontFamily(name)`, `range.SetFontColor(Api.CreateColorFromRGB(0x1F2937))`, `range.SetFillColor(Api.CreateColorFromRGB(0xEFEFEF))`, `range.SetHorizontalAlignment("center")`, `range.SetVerticalAlignment("center")`, `range.SetBorders("Left", "Thin", Api.CreateColorFromRGB(0x000000))`.
+- Formatting: `range.SetBold(true)`, `range.SetItalic(true)`, `range.SetFontSize(size)`, `range.SetFontName(name)`, `range.SetFontColor(Api.RGB(31, 41, 55))`, `range.SetFillColor(Api.RGB(239, 239, 239))`, `range.SetAlignHorizontal("center")`, `range.SetAlignVertical("center")`, `range.SetBorders("Left", "Thin", Api.RGB(0, 0, 0))`. Colors MUST be created with `Api.RGB(r, g, b)` (three 0-255 numbers) or `Api.HexColor("#RRGGBB")`.
 - Number format: `range.SetNumberFormat("0.00")`.
-- Rows/columns: `ws.GetRowsCount()`, `ws.GetColumnsCount()`, `range.AddRow(beforeRowIndexOrNull, ...values)`? (not available) — prefer inserting via `range.Insert("Down")` / `range.Delete("Up")` / `range.Delete("Left")`, `range.SetColumnWidth(width)`, `range.SetRowHeight(height)`; copy ranges with `range.Copy()` / `range.Paste()` where needed.
-- Creating sheets: `var ws2 = Api.CreateSheet("Report"); Api.GetActiveSheet()` — to append a sheet use the presentation of sheets returned by `Api.GetSheets()` and `Api.AddSheet(name)` if available; guard with existence checks and fall back gracefully.
-- Colors: use `Api.CreateColorFromRGB(0xRRGGBB)` (hex number without `#`).
+- Rows/columns: use `ws.GetUsedRange().GetRowsCount()` and `ws.GetUsedRange().GetColumnsCount()` (these methods are on ApiRange, NOT on ApiWorksheet); inserting/deleting rows: `range.Insert("Down")`; set sizes with `range.SetColumnWidth(width)`, `range.SetRowHeight(height)`; copy data by reading `GetValue()` and writing with `SetValue()` (there is no `range.Copy()`/`range.Paste()` pair to rely on).
+- Creating sheets: `var ws2 = Api.AddSheet("Report");` (Api.AddSheet is the ONLY way to create a worksheet; `Api.CreateSheet` does NOT exist). It appends a new sheet to the workbook and returns the ApiWorksheet. Guard with `Api.GetSheet(name)` existence checks before creating to avoid duplicates.
+- Colors: use `Api.RGB(r, g, b)` (three 0-255 numbers) or `Api.HexColor("#RRGGBB")`. `Api.CreateColorFromRGB` does NOT exist in the Spreadsheet API.
 
 EXAMPLE — write data and format the header:
 
@@ -42,7 +43,7 @@ function main() {
 
     var header = ws.GetRange("A1:B1");
     header.SetBold(true);
-    header.SetFillColor(Api.CreateColorFromRGB(0xE8F0FE));
+    header.SetFillColor(Api.RGB(232, 240, 254));
     header.SetHorizontalAlignment("center");
 
     console.log('Wrote ' + data.length + ' rows.');
@@ -71,6 +72,73 @@ function main() {
     }
     console.log('Read ' + out.length + ' rows from A1:C10.');
     return out;
+  } catch (error) {
+    console.log('Error: ' + (error && error.message ? error.message : error));
+    throw error;
+  }
+}
+```
+
+EXAMPLE — create a NEW sheet (guard against duplicates), write data, format and set column widths:
+
+```javascript
+function main() {
+  try {
+    var sheetName = 'Report';
+    if (Api.GetSheet(sheetName)) {
+      console.log('Sheet already exists: ' + sheetName);
+      return { created: false };
+    }
+    var ws = Api.AddSheet(sheetName); // Api.AddSheet creates and returns the ApiWorksheet; Api.CreateSheet does NOT exist
+
+    var header = ['Name', 'Amount'];
+    var data = [['Alice', 12500], ['Bob', 9800]];
+    for (var c = 0; c < header.length; c++) {
+      ws.GetRangeByNumber(0, c, 0, c).SetValue(header[c]);
+    }
+    for (var r = 0; r < data.length; r++) {
+      for (var col = 0; col < data[r].length; col++) {
+        ws.GetRangeByNumber(r + 1, col, r + 1, col).SetValue(data[r][col]);
+      }
+    }
+
+    var headerRange = ws.GetRangeByNumber(0, 0, 0, header.length - 1);
+    headerRange.SetBold(true);
+    headerRange.SetFillColor(Api.RGB(232, 240, 254)); // Api.RGB(r, g, b); Api.CreateColorFromRGB does NOT exist
+    headerRange.SetAlignHorizontal('center'); // NOT SetHorizontalAlignment
+
+    ws.GetRangeByNumber(0, 0, 0, 0).SetColumnWidth(12);
+    ws.GetRangeByNumber(0, 1, 0, 1).SetColumnWidth(10);
+    ws.GetRangeByNumber(1, 1, data.length, 1).SetNumberFormat('#,##0');
+
+    return { created: true, sheet: ws.GetName(), rows: data.length };
+  } catch (error) {
+    console.log('Error: ' + (error && error.message ? error.message : error));
+    throw error;
+  }
+}
+```
+
+EXAMPLE — workbook operations and formulas:
+
+```javascript
+function main() {
+  try {
+    // rename / activate / find a sheet
+    var ws = Api.GetActiveSheet();
+    ws.SetName('Data');
+    ws.SetActive();
+
+    // write a formula and use worksheet functions
+    ws.GetRangeByNumber(10, 0, 10, 0).SetValue('Total');
+    ws.GetRangeByNumber(10, 1, 10, 1).SetValue('=SUM(B2:B10)');
+    // Or compute in code: Api.GetWorksheetFunction().SUM(...) returns a value directly
+
+    // delete a sheet by name
+    var tmp = Api.GetSheet('Temp');
+    if (tmp) { tmp.Delete(); }
+
+    return { done: true };
   } catch (error) {
     console.log('Error: ' + (error && error.message ? error.message : error));
     throw error;

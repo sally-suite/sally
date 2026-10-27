@@ -1,10 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { RefreshCw, LucideMousePointerSquareDashed, X } from 'lucide-react';
 import sheetApi from '@api/sheet';
-import { cn } from 'chat-list/lib/utils';
 import useChatState from 'chat-list/hook/useChatState';
 import { useTranslation } from 'react-i18next';
-import '../../../check-context/index.less';
+// import '../../../check-context/index.less';
 import InputContext from '../../input-context';
 
 const memStore: any = {

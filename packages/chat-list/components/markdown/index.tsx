@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 // @ts-nocheck
 import React, { useEffect, useRef, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { uriTransformer as defaultUrlTransformer } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 // import remarkMath from 'remark-math';
 import remarkMath2 from 'remark-math-slash';
@@ -141,6 +141,25 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     setRoot(container.current);
   }, []);
 
+  // 放行内部约定的链接格式（单元格引用/锚点/wiki 解析链接），其余仍走默认安全转换
+  const urlTransform = (uri: string) => {
+    let decoded = uri || '';
+    try {
+      decoded = decodeURIComponent(decoded);
+    } catch (e) {
+      // ignore，保留原值
+    }
+    if (
+      decoded.startsWith('!') ||
+      decoded.startsWith('§') ||
+      /^T\d+/.test(decoded) ||
+      decoded.startsWith('wiki/')
+    ) {
+      return uri;
+    }
+    return defaultUrlTransformer(uri);
+  };
+
   const content = processMarkdown(children);
   let remarkPlugins = [remarkGfm];
   let rehypePlugins = [rehypeRaw];
@@ -170,6 +189,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
           <ReactMarkdown
             className={`markdown`}
             children={content}
+            transformLinkUri={urlTransform}
             components={{
               // ...comps,
               pre: (props: any) => {
@@ -186,6 +206,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
                 if (isImageLink(url)) {
                   return <Image src={url} />;
                 }
+                console.log('Markdown link', props);
                 return <Link target='_blank' {...props}></Link>;
               },
               img: ({ node, ...props }: any) => {

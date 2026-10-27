@@ -36,6 +36,7 @@ const TYPE_COMPONENTS: Record<string, React.ComponentType> = {
  */
 export default function DocumentContext() {
     const { docType } = useChatState();
+    console.log('DocumentContext docType', docType);
     const Component = TYPE_COMPONENTS[docType];
     return Component ? <Component /> : null;
 }

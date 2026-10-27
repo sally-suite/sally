@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
+import slideApi from '@api/slide';
+import emailApi from '@api/email';
+import { ITableOption } from 'chat-list/types/api/sheet';
 import Modal from 'chat-list/components/modal';
 import useChatState from 'chat-list/hook/useChatState';
 import { Grid3X3, ListEnd, Palette, Sheet, Layers3, Copy, Check } from 'lucide-react';
@@ -202,6 +205,7 @@ export default React.memo(function Table({
           const cell = row.cells[j];
           cell.style.border = 'none';
           cell.style.padding = '6px 12px';
+          cell.style.fontWeight = 'normal';
 
           if (isDark) {
             // Dark mode body styles
@@ -284,29 +288,11 @@ export default React.memo(function Table({
     matchTextBackgroundToCell();
   };
 
-  const onInsert = async () => {
-    // Always use text insertion to support custom styles via HTML/Markdown conversion
-    // This assumes htmlToMarkdown or the insertion process respects the inline styles we've applied
-
-    // @ts-ignore
-    //const preset: any = TABLE_PRESETS[selectedStyle] || TABLE_PRESETS.THREE_LINE;
-    const mark = table.current.outerHTML;//htmlToMarkdown(table.current.outerHTML);
-    //const style = wordStyleConfig || getStyleConfig(i18n.resolvedLanguage || 'es-US');
-    await docApi.insertText(mark, {
-      type: 'html',
-      // style: {
-      //   table: {
-      //     theme: selectedStyle,
-      //     config: preset
-      //   }
-      // }
-    });
-  };
-  const onNewsheet = async () => {
+  const getTableOption = (): ITableOption => {
     // @ts-ignore
     const preset = TABLE_PRESETS[selectedStyle] || TABLE_PRESETS.THREE_LINE;
 
-    // Map preset styles to ITableOption structure for sheetApi
+    // Map preset styles to ITableOption structure
     const headerRowColor = preset.cells.header.backgroundColor !== 'transparent' && preset.cells.header.backgroundColor ? '#' + preset.cells.header.backgroundColor : '#ffffff';
     const headerFontColor = preset.cells.header.fontColor ? '#' + preset.cells.header.fontColor : '#000000';
 
@@ -321,15 +307,49 @@ export default React.memo(function Table({
       secondRowColor = preset.cells.dataRows.even?.backgroundColor ? '#' + preset.cells.dataRows.even.backgroundColor : '#ffffff';
     }
 
-    await sheetApi.initSheet('Sheet', [], { active: true });
-    await sheetApi.insertTable(convertToArray(), {
+    return {
       theme: 'TableStyleMedium2', // This is a default theme name, actual colors are overridden below
       headerRowColor,
       headerFontColor,
       firstRowColor,
       secondRowColor,
-      footerRowColor: '#ffffff', // Assuming default white for footer if not specified in preset
+      footerRowColor: '#ffffff',
+    };
+  };
+
+  const onInsert = async () => {
+    if (docType === 'sheet') {
+      await sheetApi.insertTable(convertToArray(), getTableOption());
+      return;
+    }
+    if (docType === 'slide') {
+      await slideApi.insertTable(convertToArray(), getTableOption());
+      return;
+    }
+    if (docType === 'email') {
+      await emailApi.insertTable(convertToArray(), getTableOption());
+      return;
+    }
+    // doc: always use text insertion to support custom styles via HTML/Markdown conversion
+    // This assumes htmlToMarkdown or the insertion process respects the inline styles we've applied
+
+    // @ts-ignore
+    const preset: any = TABLE_PRESETS[selectedStyle] || TABLE_PRESETS.THREE_LINE;
+    const mark = htmlToMarkdown(table.current.outerHTML);
+    //const style = wordStyleConfig || getStyleConfig(i18n.resolvedLanguage || 'es-US');
+    await docApi.insertText(mark, {
+      type: 'markdown',
+      style: {
+        table: {
+          theme: selectedStyle,
+          config: preset
+        }
+      }
     });
+  };
+  const onNewsheet = async () => {
+    await sheetApi.initSheet('Sheet', [], { active: true });
+    await sheetApi.insertTable(convertToArray(), getTableOption());
   };
   const onAppend = async () => {
     await sheetApi.appendRows(convertToArray(false));
@@ -409,7 +429,7 @@ export default React.memo(function Table({
           {t('common.table.set_style')}
         </IconButton>
         {
-          (docType === 'doc' || docType === 'sheet' || docType == 'email') && (
+          (docType === 'doc' || docType === 'sheet' || docType === 'slide' || docType == 'email') && (
             <IconButton
               title={t('common.table.insert_tip')}
               className=' w-auto ml-1 px-1 py-3 shrink-0'

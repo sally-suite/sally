@@ -9,7 +9,7 @@ interface ISelectedTextProps {
 export default function index(props: ISelectedTextProps) {
     const { onSelect } = props;
     const { pendingImage, onAddImage, onCancelPendingImage } = useSelectedImageContext({ onSelect });
-
+    console.log('pendingImage', pendingImage);
     return (
         <InputContext
             pendingImage={pendingImage}

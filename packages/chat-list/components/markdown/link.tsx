@@ -29,6 +29,7 @@ export default function Link(props: any = {}) {
         e.preventDefault();
         openUrl(decodedHref)
     }
+    console.log('isAnchor', isAnchor, 'isCellRef', isCellRef, 'isResolveLink', isResolveLink, 'decodedHref', decodedHref);
 
     // [[页面名]] 解析链接：调用服务端 resolve，再派发 wiki_navigate 事件
     if (isResolveLink) {
@@ -99,6 +100,7 @@ export default function Link(props: any = {}) {
                     await docApi.executeCommands([{ action: 'focus', anchor: decodedHref }]);
                 }
             } else if (isCellRef) {
+                console.log('isCellRef', decodedHref);
                 const cellAddr = decodedHref.substring(1);
                 if (cellAddr.includes('!')) {
                     const [sheetName, range] = cellAddr.split('!');

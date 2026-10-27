@@ -211,6 +211,10 @@ async function runSheet<T>(action: string, extra: Record<string, unknown> = {}):
         });
       }
 
+      if (action === 'getCurrentSheetName') {
+        return JSON.stringify(Api.GetActiveSheet().GetName());
+      }
+
       return JSON.stringify({ error: 'unknown sheet read action: ' + action });
     } catch (e: any) {
       console.warn(`[sheet-read] ${action} sandbox error:`, e && e.message ? e.message : e);
@@ -275,6 +279,10 @@ export const getRowColNum = async (
   rangeAddress?: string,
 ): Promise<{ row: number; col: number; rowNum: number; colNum: number }> => {
   return runSheet('getRowColNum', { sheetName, rangeAddress });
+};
+
+export const getCurrentSheetName = async (): Promise<string> => {
+  return runSheet<string>('getCurrentSheetName');
 };
 
 export const getSheetInfo = async (): Promise<ISheetInfo> => {
