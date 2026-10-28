@@ -7,9 +7,10 @@
 ```
 sally-enterprise-release/
 ├── images/                    # ← 需要发布方按“第二部分”放入镜像 tar
-│   ├── sally-enterprise-vX.X.X.tar   # app 镜像（docker save）
-│   └── postgres-16-alpine.tar       # db 镜像（docker save）
-├── docker-compose.yml         # 编排文件（app + postgres + 数据卷）
+│   ├── sally-enterprise-vX.X.X.tar        # app 镜像（docker save）
+│   ├── postgres-16-alpine.tar             # db 镜像（docker save）
+│   └── onlyoffice-documentserver-de.tar   # OnlyOffice Document Server（DE）
+├── docker-compose.yml         # 编排文件（app + postgres + onlyoffice + 数据卷）
 ├── .env.example               # 配置模板（首次安装自动生成 .env）
 ├── install.sh                 # 一键安装
 ├── upgrade.sh                 # 版本升级
@@ -22,7 +23,7 @@ sally-enterprise-release/
 > 但客户侧安装不需要它。
 
 **客户环境要求**：已安装 Docker（含 docker compose v2，`docker compose version` 可执行）。
-硬件建议：2 核 CPU / 2 GB 内存 / 20 GB 磁盘起步（具体按并发量上浮）。
+硬件建议：4 核 CPU / 8 GB 内存 / 40 GB 磁盘起步（含 OnlyOffice；具体按并发量上浮）。
 
 ---
 
@@ -39,7 +40,11 @@ cd enterprise-chat/release
 PLATFORM=linux/arm64 ./build.sh 1.0.0
 ```
 
-脚本会自动完成：构建 app 镜像（打 `sally-enterprise:latest` tag）→ 导出 app + postgres 两个 tar 到 `release/images/`。
+在 monorepo 根目录也可执行：`cd enterprise-chat && npm run build:amd64`（会先构建 app 镜像，再导出 app + postgres + OnlyOffice 三个 tar 到 `release/images/`）。
+
+发布前请确保已将 **sally-chat 等企业前端** 构建产物放入 `enterprise-chat/server/public/`（再执行打包，app 镜像会 COPY 该目录）。
+
+脚本会自动完成：构建 app 镜像（打 `sally-enterprise:latest` tag）→ 导出 app + postgres + OnlyOffice 三个 tar 到 `release/images/`。
 
 ### 方式二：手动执行
 
@@ -56,10 +61,12 @@ docker build --platform=linux/arm64 -f enterprise-chat/Dockerfile -t sally-enter
 # 2) 可选：额外保留一个带版本的参考 tag（不影响 compose）
 docker tag sally-enterprise:latest sally-enterprise:v1.0.0
 
-# 3) 导出 app + postgres 两个镜像（app 导出 latest 即可，文件名里体现版本）：
+# 3) 导出 app + postgres + OnlyOffice 镜像（app 导出 latest 即可，文件名里体现版本）：
 docker save -o release/images/sally-enterprise-v1.0.0.tar sally-enterprise:latest
 docker pull --platform=linux/amd64 postgres:16-alpine
 docker save -o release/images/postgres-16-alpine.tar postgres:16-alpine
+docker pull --platform=linux/amd64 onlyoffice/documentserver-de:latest
+docker save -o release/images/onlyoffice-documentserver-de.tar onlyoffice/documentserver-de:latest
 ```
 
 > ⚠️ **架构务必一致**：客户服务器是 x86_64（最常见）就用 `--platform=linux/amd64`。
@@ -88,7 +95,10 @@ chmod +x *.sh
 完成后访问：
 - 聊天应用：`http://<服务器内网IP>:3000`
 - 管理后台：`http://<服务器内网IP>:3000/admin`
+- OnlyOffice 欢迎页：`http://<服务器内网IP>:8000/welcome/`（端口见 `.env` 的 `ONLYOFFICE_PORT`）
 - 管理员邮箱见 `.env` 的 `ADMIN_EMAILS`（默认 `admin@example.com`），密码见 `.env` 的 `ADMIN_PASSWORD`（首次安装自动生成）
+
+**OnlyOffice 在线编辑**：将 `.env` 中的 `ONLYOFFICE_URL` 改为用户浏览器可访问的 Document Server 地址（例如 `http://<内网IP>:8000`，不要尾斜杠），与 `DOMAIN_NAME`（Sally 站点）区分端口即可。Developer Edition 需向 OnlyOffice 获取 **license.lic** 并挂载到容器（见 `enterprise-chat/docs/ONLYOFFICE-DOCKER.md`）。
 
 ### 安装前可自定义（可选）
 编辑 `.env` 后再运行（或首次运行后编辑 `.env` 再 `docker compose up -d`）：
@@ -97,7 +107,9 @@ chmod +x *.sh
 | `PORT` | 对外端口（默认 3000） |
 | `ADMIN_EMAILS` | 管理员邮箱，多个用英文逗号 |
 | `ENABLE_REGIST` | 是否开放用户自助注册（true/false） |
-| `DOMAIN_NAME` | 部署后访问地址 |
+| `DOMAIN_NAME` | Sally 部署后访问地址 |
+| `ONLYOFFICE_URL` | 浏览器加载 OnlyOffice 脚本的地址（通常 `http://<IP>:8000`） |
+| `ONLYOFFICE_PORT` | Document Server 对外端口（默认 8000） |
 | `SITE_NAME` | 站点名称 |
 | `POSTGRES_USER` / `POSTGRES_DATABASE` | 数据库账号/库名（需在首次启动前改） |
 

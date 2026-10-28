@@ -15,9 +15,10 @@
 #     sally-enterprise-release-v<版本>.tar.gz
 #     release/images/sally-enterprise-v<版本>.tar
 #     release/images/postgres-16-alpine.tar
+#     release/images/onlyoffice-documentserver-de.tar
 #
 #  说明: 实际构建复用 release/build.sh（该脚本负责 docker build 镜像 +
-#        导出 app/postgres 两个镜像 tar），本脚本在完成后把整个 release/
+#        导出 app/postgres/onlyoffice 镜像 tar），本脚本在完成后把整个 release/
 #        目录重新压缩成离线交付包。若 release/build.sh 因网络问题拉取
 #        postgres 失败，但本地已有 postgres:16-alpine 缓存，则自动降级
 #        用缓存导出。
@@ -68,16 +69,29 @@ info "构建 + 导出镜像（调用 release/build.sh）..."
 
 # ---- 1. 构建并导出镜像 tar ----
 set +e
-PLATFORM="$PLATFORM" "$RELEASE_DIR/build.sh" "$VERSION"
+ONLYOFFICE_IMAGE="${ONLYOFFICE_IMAGE:-onlyoffice/documentserver-de:latest}"
+ONLYOFFICE_TAR_BASENAME="${ONLYOFFICE_TAR_BASENAME:-onlyoffice-documentserver-de}"
+
+PLATFORM="$PLATFORM" \
+  ONLYOFFICE_IMAGE="$ONLYOFFICE_IMAGE" \
+  ONLYOFFICE_TAR_BASENAME="$ONLYOFFICE_TAR_BASENAME" \
+  "$RELEASE_DIR/build.sh" "$VERSION"
 RC=$?
 set -e
 
 if [ "$RC" -ne 0 ]; then
   warn "release/build.sh 退出码 ${RC}，尝试降级处理……"
   APP_TAR="$IMAGES_DIR/sally-enterprise-v${VERSION}.tar"
+  OO_TAR="$IMAGES_DIR/${ONLYOFFICE_TAR_BASENAME}.tar"
   if [ -f "$APP_TAR" ] && docker image inspect postgres:16-alpine >/dev/null 2>&1; then
-    warn "app 镜像 tar 已生成；postgres 改用本地缓存导出（不重新拉取）。"
+    warn "app 镜像 tar 已生成；postgres / onlyoffice 改用本地缓存导出（不重新拉取）。"
     docker save -o "$IMAGES_DIR/postgres-16-alpine.tar" postgres:16-alpine
+    if docker image inspect "$ONLYOFFICE_IMAGE" >/dev/null 2>&1; then
+      docker save -o "$OO_TAR" "$ONLYOFFICE_IMAGE"
+    else
+      err "本地无 ${ONLYOFFICE_IMAGE} 镜像，无法导出 OnlyOffice tar。"
+      exit "$RC"
+    fi
   else
     err "构建失败，且无法降级（缺少 $APP_TAR 或本地无 postgres:16-alpine 镜像）。"
     err "请检查网络 / Docker 后重试。"
@@ -93,4 +107,4 @@ rm -f "$OUT"
 tar czf "$OUT" release/
 
 info "✅ 打包完成: $DIR/$OUT"
-info "请将 $OUT 交付给客户（内含 release/images/ 下的两个镜像 tar）。"
+info "请将 $OUT 交付给客户（内含 release/images/ 下的 app、postgres、onlyoffice 镜像 tar）。"

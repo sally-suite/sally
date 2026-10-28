@@ -40,7 +40,10 @@ info "使用 Docker Compose: ${COMPOSE}"
 IMAGES_DIR="$RELEASE_DIR/images"
 load_images() {
   local count=0 tarball
-  for tarball in "$IMAGES_DIR"/sally-enterprise-*.tar "$IMAGES_DIR"/postgres-*.tar; do
+  for tarball in \
+    "$IMAGES_DIR"/sally-enterprise-*.tar \
+    "$IMAGES_DIR"/postgres-*.tar \
+    "$IMAGES_DIR"/onlyoffice-*.tar; do
     [ -f "$tarball" ] || continue
     info "加载镜像: $(basename "$tarball")"
     docker load -i "$tarball" >/dev/null || { err "加载 $(basename "$tarball") 失败"; exit 1; }
@@ -48,7 +51,7 @@ load_images() {
   done
   if [ "$count" -eq 0 ]; then
     err "images/ 目录下未找到镜像 tar 包。"
-    err "请先把 app 与 postgres 镜像 tar 放到: $IMAGES_DIR"
+    err "请先把 app、postgres、onlyoffice 镜像 tar 放到: $IMAGES_DIR"
     exit 1
   fi
 }
@@ -78,9 +81,10 @@ if [ ! -f .env ]; then
     fi
   }
 
-  set_env POSTGRES_PASSWORD "$(gen_hex 16)"
-  set_env JWT_SECRET        "$(gen_hex 32)"
-  set_env ADMIN_PASSWORD    "$(gen_alnum 16)"
+  set_env POSTGRES_PASSWORD      "$(gen_hex 16)"
+  set_env JWT_SECRET             "$(gen_hex 32)"
+  set_env ADMIN_PASSWORD         "$(gen_alnum 16)"
+  set_env ONLYOFFICE_JWT_SECRET  "$(gen_hex 32)"
 
   warn "已自动生成随机密码。请确认 .env 中的 ADMIN_EMAILS（管理员邮箱）无误后继续。"
 else
@@ -94,6 +98,8 @@ $COMPOSE up -d
 # ---- 4. 健康检查 ----
 PORT_VAL="$(grep -E '^PORT=' .env 2>/dev/null | head -1 | cut -d= -f2)"
 PORT_VAL="${PORT_VAL:-3000}"
+OO_PORT_VAL="$(grep -E '^ONLYOFFICE_PORT=' .env 2>/dev/null | head -1 | cut -d= -f2)"
+OO_PORT_VAL="${OO_PORT_VAL:-8000}"
 
 check_ready(){
   local url="http://127.0.0.1:${PORT_VAL}/health"
@@ -121,8 +127,10 @@ if [ "$READY" -eq 1 ]; then
   info "✅ Sally Enterprise 部署成功！"
   echo -e "   访问地址: ${C_GREEN}http://<本机内网IP>:${PORT_VAL}${C_NC}"
   echo -e "   管理后台: ${C_GREEN}http://<本机内网IP>:${PORT_VAL}/admin${C_NC}"
+  echo -e "   OnlyOffice: ${C_GREEN}http://<本机内网IP>:${OO_PORT_VAL}/welcome/${C_NC}（请将 .env 的 ONLYOFFICE_URL 改为同地址根路径，无尾斜杠）"
   echo -e "   管理员邮箱: ${C_GREEN}${ADMIN_EMAIL}${C_NC}（密码见 .env 的 ADMIN_PASSWORD）"
   echo -e "   提示: 如需开放注册，保持 .env 的 ENABLE_REGIST=true"
+  echo -e "   提示: Developer Edition 需挂载 license.lic，见 release/README.md"
 else
   err "服务未在预期时间内就绪。请查看日志定位问题："
   err "   ${COMPOSE} logs app"

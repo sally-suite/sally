@@ -7,6 +7,7 @@
 #  产物：
 #     release/images/sally-enterprise-v<版本>.tar
 #     release/images/postgres-16-alpine.tar
+#     release/images/onlyoffice-documentserver-de.tar
 #  说明：app 镜像统一打为 sally-enterprise:latest（与 docker-compose.yml
 #        的 image 一致），版本号仅体现在 tar 文件名与参考 tag 上。
 # ============================================================
@@ -28,6 +29,10 @@ VERSION="${VERSION#v}"   # 允许传入 v1.0.0，统一去掉前导 v
 # 默认架构为 x86_64（最常见）；Apple Silicon 上交叉构建 amd64 也依赖 --platform。
 # 强制用 --platform，避免误产 arm64 镜像发给 x86 服务器。
 PLATFORM="${PLATFORM:-linux/amd64}"
+
+# 可从 enterprise-chat/build.conf 覆盖（release/build.sh 被根 build.sh 调用时由父进程 export）
+ONLYOFFICE_IMAGE="${ONLYOFFICE_IMAGE:-onlyoffice/documentserver-de:latest}"
+ONLYOFFICE_TAR_BASENAME="${ONLYOFFICE_TAR_BASENAME:-onlyoffice-documentserver-de}"
 
 C_GREEN='\033[0;32m'; C_YELLOW='\033[1;33m'; C_RED='\033[0;31m'; C_NC='\033[0m'
 info(){ echo -e "${C_GREEN}[INFO]${C_NC} $*"; }
@@ -67,10 +72,17 @@ info "拉取并导出 postgres:16-alpine (${PLATFORM}) -> $PG_TAR ..."
 docker pull --platform="$PLATFORM" postgres:16-alpine
 docker save -o "$PG_TAR" postgres:16-alpine
 
+# ---- 4. 导出 OnlyOffice Document Server 镜像 tar ----
+OO_TAR="$IMAGES_DIR/${ONLYOFFICE_TAR_BASENAME}.tar"
+info "拉取并导出 ${ONLYOFFICE_IMAGE} (${PLATFORM}) -> $OO_TAR ..."
+docker pull --platform="$PLATFORM" "$ONLYOFFICE_IMAGE"
+docker save -o "$OO_TAR" "$ONLYOFFICE_IMAGE"
+
 echo
 info "✅ 打包完成！产物位于:"
 echo "   $APP_TAR"
 echo "   $PG_TAR"
+echo "   $OO_TAR"
 echo
 info "请确认客户服务器架构后，将整个 release/ 目录拷给客户，执行 ./install.sh。"
 warn "若客户是 Apple Silicon / arm64 服务器，请用 PLATFORM=linux/arm64 ./build.sh ${VERSION} 重新打包。"
