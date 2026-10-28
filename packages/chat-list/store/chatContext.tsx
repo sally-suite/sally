@@ -29,20 +29,19 @@ import {
 import { UserContext } from 'chat-list/store/userContext';
 import { chat, completions } from 'chat-list/service/message';
 import { buildChatMessage, normalizeText } from 'chat-list/utils/chat';
-import { extractMentions, platform, removeMentions, sleep, uuid } from 'chat-list/utils';
+import { platform, sleep, uuid } from 'chat-list/utils';
 import CardPriacy from 'chat-list/components/card-privacy';
 import { getUserPrivacyState } from 'chat-list/service/users';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
-import { publish, subscribe, unsubscribe } from 'chat-list/msb/public';
 import { parseImage, formatFileSize } from 'chat-list/utils/file';
 import { getProjectFileService } from 'chat-list/service/file';
-import { logEvent } from 'chat-list/service/log';
 import useModel from 'chat-list/hook/useModel';
 import useProject from 'chat-list/hook/useProject';
 import toolMap from 'chat-list/tools';
 import useAgentTools from 'chat-list/hook/useAgentTools';
-import CardMute from 'chat-list/components/card-mute';
+import { useChatOutboundPipeline } from 'chat-list/hook/useChatOutboundPipeline';
+import { isUserChatMessage } from 'chat-list/utils/user-message';
 import userApi from '@api/user';
 import CustomAgent from 'chat-list/plugins/custom';
 import { IAgent } from 'chat-list/types/agent';
@@ -151,6 +150,9 @@ const ChatProvider = ({
   // ─── 树形视图 ───────────────────────────────
   const pluginRef = useRef(plugin);
   pluginRef.current = plugin;
+  const pluginsRef = useRef(plugins);
+  pluginsRef.current = plugins;
+  const commitUserMessageRef = useRef<(message: IChatMessage) => void | Promise<void>>(async () => { });
   const getPlugin = useCallback((): { memory: IMessageBody[]; setMemory: (m: IMessageBody[]) => void; conversationId: string; stop: () => void } | null => {
     const p = pluginRef.current;
     if (!p) return null;
@@ -178,6 +180,29 @@ const ChatProvider = ({
   } = useChatTree({ resetList, getPlugin });
   const [fileList, setFileList] = useState<File[]>([]);
   const [status, setStatus] = useState<IChatStatus>('done');
+  const {
+    outboundQueue,
+    dispatchOutboundMessage,
+    executeOutboundMessage,
+    removeOutboundMessage,
+    resumeOutboundQueue,
+    outboundDispatchPaused,
+    clearOutboundQueue,
+    stopAgent,
+    bindSendMsg,
+  } = useChatOutboundPipeline({
+    status,
+    typing,
+    mute,
+    setMute,
+    setTyping,
+    setStatus,
+    appendMsg,
+    setUserState,
+    getPlugin: () => pluginRef.current,
+    getPlugins: () => pluginsRef.current,
+    commitUserMessageRef,
+  });
   const [placeholder, setPlaceholder] = useState('');
   const [preview, setPreview] = useState<IPreview>(null);
   const [tasks, setTasks] = useState<SiegeTask[]>(getLocalStore('siege-tasks') || []);
@@ -297,18 +322,8 @@ const ChatProvider = ({
 
   /** 终止当前会话的流式输出与任务执行：不清空消息和 memory，用户可继续发消息 */
   const stopChat = useCallback(() => {
-    try {
-      // 停止所有插件的运行（流式 abort + 前端 agent 循环 + server 端 run）
-      plugins.forEach((plg) => {
-        plg.stop?.();
-      });
-      plugin?.stop?.();
-    } catch (e) {
-      console.log(e);
-    }
-    setTyping(false);
-    setStatus('done');
-  }, [plugin, plugins]);
+    stopAgent();
+  }, [stopAgent]);
 
   /**
    * 切换 agent：先终止旧 agent 正在运行的流式输出/任务（避免消息串台、
@@ -356,6 +371,7 @@ const ChatProvider = ({
       setViewMode('linear');
       setTyping(false);
       setStatus('done');
+      clearOutboundQueue();
     } catch (e) {
       console.log(e);
     }
@@ -431,9 +447,7 @@ const ChatProvider = ({
   const updateMsgRef = useRef<(messageId: string, msg: ChatMessageWithoutId) => void>(updateMsg);
 
   const sendMsg = useCallback(async (message: IChatMessage) => {
-    const currentAppend = appendMsgRef.current;
-    const currentUpdate = updateMsgRef.current;
-    if (!message.role || message.role === 'user') {
+    if (isUserChatMessage(message)) {
       // role is null or role is user
       const privacyState = await checkPrivacyState();
       if (!privacyState) {
@@ -475,8 +489,6 @@ const ChatProvider = ({
         //   }
         // }
 
-        currentAppend(message);
-
       } else if (type === 'file') {
         // Upload files to project-scoped file service; inject metadata as context hint.
         // Images are still converted to base64 for vision-capable models.
@@ -509,7 +521,6 @@ const ChatProvider = ({
         message.text = message.content;
         message.files = [];
         message.type = 'text';
-        currentAppend(message);
       } else if (type === 'parts') {
         // Mixed: text + files
         const progress = showProgress();
@@ -541,105 +552,13 @@ const ChatProvider = ({
         message.text = message.content;
         message.files = [];
         message.type = 'text';
-        currentAppend(message);
-      } else {
-        currentAppend(message);
       }
     }
-    setTimeout(() => {
-      publish(message);
-    }, 0);
-
-  }, [model, plugins, dataContextItems, user]);
-
-
-  const subscribeMessage = useCallback(() => {
-    if (!context.current) {
-      return;
+    if (isUserChatMessage(message)) {
+      await dispatchOutboundMessage(message);
     }
-    // subscribe all message from assistant
-    subscribe((message) => {
+  }, [model, plugins, dataContextItems, user, dispatchOutboundMessage]);
 
-      appendMsg(message);
-    }, {
-      sender: user.email,
-      mentions: [],
-      role: 'assistant'
-    });
-    // current plugin subscribe message from user,no mention
-    subscribe(async (message) => {
-      try {
-        setTyping(true);
-        // const { appendMsg } = this.context;
-        if (mute) {
-          appendMsg(buildChatMessage(<CardMute message={message} onContinue={() => {
-            setMute(false);
-            sendMsg(message);
-          }} />, 'card'));
-          return;
-        }
-        if (typeof message.content === 'string' && message.content.startsWith('@')) {
-          message.mentions = extractMentions(message.content);
-          message.content = removeMentions(message.content);
-          message.text = message.content;
-        }
-        await plugin.onReceive(message);
-
-        // check points, if points < 0, show message to user
-      } catch (e: any) {
-        console.error(e);
-        logEvent('exception', {
-          'agent': plugin.action,
-          'message': e.message,
-        });
-        if (e.code === 401) {
-          setUserState({
-            isAuthenticated: false
-          });
-        } else if (e.message) {
-          appendMsg(buildChatMessage(`${e.message}`, 'text'));
-        }
-
-      } finally {
-        setTyping(false);
-      }
-
-    }, {
-      sender: plugin.action,
-      mentions: [],
-      role: 'user'
-    });
-    // plugin only subscribe message that include mention
-    // plugins
-    //   .filter(p => p.action !== 'sally')
-    //   .forEach((plg) => {
-    //     subscribe(async (message) => {
-    //       plg.context = context.current;
-    //       try {
-    //         setTyping(true);
-    //         await plg.chatWithAgent(message)
-    //       } catch (e) {
-    //         console.error(e)
-    //         logEvent('exception', {
-    //           'agent': plg.action,
-    //           'message': e.message,
-    //         })
-    //         if (e.code === 401) {
-    //           setUserState({
-    //             isAuthenticated: false
-    //           })
-    //         } else {
-    //           appendMsg(buildChatMessage(`Exception: ${e.message}`, 'text'));
-    //         }
-    //       } finally {
-    //         setTyping(false);
-    //       }
-    //     }, {
-    //       sender: plg.action,
-    //       mentions: [plg.action]
-    //     })
-    //   })
-  }, [plugin, model]);
 
   const chatByModel = useCallback(async (args: IChatBody, callback: any) => {
 
@@ -820,25 +739,6 @@ const ChatProvider = ({
     treeRef.current = chatTree as IChatTree | null;
   }, [chatTree]);
 
-  // ─── 树：包装 sendMsg，拦截用户消息 ───────────────────────────────
-  const sendMsgWithTree = useCallback(async (message: IChatMessage) => {
-    if (chatTree) {
-      if (!plugin?._onMemoryPush) {
-        plugin!._onMemoryPush = (memMsg: IMessageBody) => {
-          if (memMsg.role === 'tool' || memMsg.role === 'assistant') {
-            onToolResult(null, memMsg);
-          }
-        };
-      }
-      onUserSend(message, {
-        role: 'user',
-        content: typeof message.content === 'string' ? message.content : '',
-        key: message._id,
-      });
-    }
-    await sendMsg(message);
-  }, [chatTree, sendMsg, onUserSend, plugin, onToolResult]);
-
   // ─── 树：包装 appendMsg ───────────────────────────────
   const appendMsgWithTree = useCallback((msg: IChatMessage) => {
     appendMsg(msg);
@@ -864,6 +764,30 @@ const ChatProvider = ({
   appendMsgRef.current = appendMsgWithTree;
   updateMsgRef.current = updateMsgWithTree;
 
+  useEffect(() => {
+    commitUserMessageRef.current = async (message: IChatMessage) => {
+      if (chatTree) {
+        if (!plugin?._onMemoryPush) {
+          plugin!._onMemoryPush = (memMsg: IMessageBody) => {
+            if (memMsg.role === 'tool' || memMsg.role === 'assistant') {
+              onToolResult(null, memMsg);
+            }
+          };
+        }
+        onUserSend(message, {
+          role: 'user',
+          content: typeof message.content === 'string' ? message.content : '',
+          key: message._id,
+        });
+      }
+      appendMsgWithTree(message);
+    };
+  }, [chatTree, plugin, onUserSend, onToolResult, appendMsgWithTree]);
+
+  useEffect(() => {
+    bindSendMsg(sendMsg);
+  }, [bindSendMsg, sendMsg]);
+
   context.current = {
     platform: PLATFORM,
     plugins,
@@ -883,7 +807,7 @@ const ChatProvider = ({
     prependMsgs,
     updateMsg: updateMsgWithTree,
     deleteMsg,
-    sendMsg: sendMsgWithTree,
+    sendMsg,
     quickReply,
     text,
     setText,
@@ -952,6 +876,13 @@ const ChatProvider = ({
     clearTree,
     restoreTree,
     getNodeIdByMsgId,
+
+    outboundQueue,
+    executeOutboundMessage,
+    removeOutboundMessage,
+    resumeOutboundQueue,
+    outboundDispatchPaused,
+    stopAgent,
   };
 
   // ─── 提前初始化 IndexedDB ──────────────────────────────────────────
@@ -1004,14 +935,6 @@ const ChatProvider = ({
       });
     }
   }, [context.current]);
-
-  useEffect(() => {
-    subscribeMessage();
-    return () => {
-      unsubscribe();
-    };
-  }, [subscribeMessage]);
-
 
   useEffect(() => {
     if (!user.isAuthenticated) {

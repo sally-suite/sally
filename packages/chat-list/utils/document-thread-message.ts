@@ -23,7 +23,7 @@ function coerceTextContent(msg: IChatMessage): string {
 function sharedMeta(msg: IChatMessage): Partial<IChatMessage> {
   const authorEmail = msg.documentAuthorEmail?.trim() || msg.from?.email?.trim();
   let from = msg.from?.name
-    ? { name: msg.from.name, avatar: msg.from.avatar, email: msg.from.email }
+    ? { name: msg.from.name, email: msg.from.email }
     : undefined;
   if (msg.role === 'assistant' || msg.role === 'system') {
     from = assistantDocumentSender();

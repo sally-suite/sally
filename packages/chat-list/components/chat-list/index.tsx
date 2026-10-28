@@ -2,6 +2,7 @@ import React, { useCallback, useContext, useEffect } from 'react';
 import { ChatMessageType, IChatMessage } from 'chat-list/types/message';
 import Composer from 'chat-list/components/composer';
 import TaskProgressBar from 'chat-list/components/task-progress-bar';
+import MessageOutboundQueue from 'chat-list/components/message-outbound-queue';
 
 import ReactMarkdown from 'chat-list/components/markdown';
 import CardProgress from 'chat-list/components/card-progress';
@@ -9,6 +10,7 @@ import { ChatContext } from '../../store/chatContext';
 import Bubble from 'chat-list/components/bubble';
 
 import { buildChatMessage } from 'chat-list/utils';
+import { stopChatAgent } from 'chat-list/utils/chat-agent';
 import FilesCard from 'chat-list/components/card-files';
 import CardEmailPreview from 'chat-list/components/card-email-preview';
 import Header from 'chat-list/components/header';
@@ -82,6 +84,7 @@ const App = (props: IChatListProps) => {
     addUserMCPServer,
     removeUserMCPServer,
     viewMode,
+    stopAgent,
   } = context;
 
   const renderMessageContent = useCallback(function (msg: IChatMessage) {
@@ -221,9 +224,7 @@ const App = (props: IChatListProps) => {
   };
 
   function onAbort() {
-    if (plugin) {
-      plugin.stop();
-    }
+    stopChatAgent(stopAgent, plugin);
   }
 
   const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
@@ -343,6 +344,7 @@ const App = (props: IChatListProps) => {
       )}
   
       <TaskProgressBar />
+      <MessageOutboundQueue />
       <div>
         <Composer
           context={<DocumentContext />}
@@ -353,7 +355,7 @@ const App = (props: IChatListProps) => {
           onChange={setText}
           inputOptions={{
             rows: 2,
-            disabled: typing || status !== 'done',
+            disabled: loading,
             autoSize: true,
           }}
           rightActions={[

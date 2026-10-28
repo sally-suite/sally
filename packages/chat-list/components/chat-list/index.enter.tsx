@@ -2,6 +2,7 @@ import React, { useCallback, useContext, useEffect } from 'react';
 import { ChatMessageType, IChatMessage } from 'chat-list/types/message';
 import Composer from 'chat-list/components/composer';
 import TaskProgressBar from 'chat-list/components/task-progress-bar';
+import MessageOutboundQueue from 'chat-list/components/message-outbound-queue';
 
 import ReactMarkdown from 'chat-list/components/markdown';
 import CardProgress from 'chat-list/components/card-progress';
@@ -9,6 +10,7 @@ import { ChatContext } from '../../store/chatContext';
 import Bubble from 'chat-list/components/bubble';
 
 import { buildChatMessage } from 'chat-list/utils';
+import { stopChatAgent } from 'chat-list/utils/chat-agent';
 import FilesCard from 'chat-list/components/card-files';
 import CardEmailPreview from 'chat-list/components/card-email-preview';
 import Header from 'chat-list/components/header';
@@ -43,10 +45,12 @@ import ProjectFilesPanel from '../project-files-panel';
 
 interface IChatListProps {
   className?: string;
+  /** Document workspace sidebar: avoid full-screen loading overlay */
+  embedded?: boolean;
 }
 
 const App = (props: IChatListProps) => {
-  const { className } = props;
+  const { className, embedded = false } = props;
   const { t } = useTranslation('base');
   const navigate = useNavigate();
   const { agent } = useParams();
@@ -82,6 +86,7 @@ const App = (props: IChatListProps) => {
     removeUserMCPServer,
     viewMode,
     currentProject,
+    stopAgent,
   } = context;
 
   const renderMessageContent = useCallback(function (msg: IChatMessage) {
@@ -225,9 +230,7 @@ const App = (props: IChatListProps) => {
   };
 
   function onAbort() {
-    if (plugin) {
-      plugin.stop();
-    }
+    stopChatAgent(stopAgent, plugin);
   }
 
   const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
@@ -296,9 +299,17 @@ const App = (props: IChatListProps) => {
   }, [user.isAuthenticated]);
 
 
+  const documentSession = getDocumentSession();
+  const embeddedInDocument = embedded || Boolean(documentSession);
+
   if (loading || !plugin) {
     return (
-      <div className={cn('flex fixed flex-col h-screen top-0 bottom-0 right-0 left-0 z-50 bg-white dark:bg-black items-center justify-center', className)}>
+      <div className={cn(
+        embeddedInDocument
+          ? 'flex flex-1 min-h-0 relative flex-col bg-white dark:bg-black items-center justify-center'
+          : 'flex fixed flex-col h-screen top-0 bottom-0 right-0 left-0 z-50 bg-white dark:bg-black items-center justify-center',
+        className,
+      )}>
         <Loading />
       </div>
     );
@@ -330,7 +341,12 @@ const App = (props: IChatListProps) => {
 
   return (
     <div
-      className={cn('flex flex-col h-screen relative bg-white dark:bg-black', className)}
+      className={cn(
+        embeddedInDocument
+          ? 'flex flex-col h-full min-h-0 flex-1 relative bg-white dark:bg-black'
+          : 'flex flex-col h-screen relative bg-white dark:bg-black',
+        className,
+      )}
       onPaste={handlePaste}
       onDrop={handleDrop}
     >
@@ -353,6 +369,7 @@ const App = (props: IChatListProps) => {
       )}
 
       <TaskProgressBar />
+      <MessageOutboundQueue />
       <div>
         <Composer
           context={<DocumentContext />}
@@ -363,7 +380,7 @@ const App = (props: IChatListProps) => {
           onChange={setText}
           inputOptions={{
             rows: 2,
-            disabled: typing || status !== 'done',
+            disabled: loading,
             autoSize: true,
           }}
           // leftActions={[

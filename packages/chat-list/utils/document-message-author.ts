@@ -1,4 +1,4 @@
-import { User } from 'lucide-react';
+import { Bot, User } from 'lucide-react';
 import { DOCUMENT_AGENT_DISPLAY_NAME } from 'chat-list/plugins/document-agent/constants';
 import { IChatMessage, Sender } from 'chat-list/types/message';
 
@@ -55,7 +55,7 @@ function isHiddenSenderMessage(msg: IChatMessage): boolean {
   return msg.type === 'typing' || msg.type === 'tool' || msg.type === 'thinking';
 }
 
-/** Single source for message list sender row (icon + name + align). */
+/** Message list sender row — icon comes from plugin / defaults, not from `msg.from`. */
 export function resolveMessageSenderHeader(
   msg: IChatMessage,
   plugin: PluginSenderFallback,
@@ -67,19 +67,15 @@ export function resolveMessageSenderHeader(
   const { label, email, isAssistant } = getDocumentMessageAuthorDisplay(msg);
 
   if (isAssistant) {
-    const icon = msg.from?.icon ?? plugin?.icon;
-    if (!icon) {
-      return null;
-    }
     return {
-      icon,
+      icon: plugin?.icon ?? Bot,
       name: msg.from?.name || plugin?.name || label,
       align: 'left',
     };
   }
 
   return {
-    icon: msg.from?.icon ?? User,
+    icon: User,
     name: label,
     email: email && email !== label ? email : undefined,
     align: 'right',
@@ -116,6 +112,5 @@ export function isLocalDocumentThreadMessage(
   if (origin) {
     return origin === localBrowserSessionId;
   }
-  // Composed on this tab before session id is stamped (user on send; assistant from local agent).
   return msg.role === 'user' || msg.role === 'assistant';
 }

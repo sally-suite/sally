@@ -49,6 +49,7 @@ class MentionedMessageBus {
     private queue: {
         [x: string]: MentionedMessage[]
     } = {};
+    private processing: Record<string, boolean> = {};
     private senders = new Map();
     private subscriptions: Record<string, SubscribeItem[]> = {};
 
@@ -87,9 +88,7 @@ class MentionedMessageBus {
         }
         this.queue[topic].push(message);
 
-        setTimeout(() => {
-            this.processQueue(topic);
-        }, 0);
+        await this.ensureProcessQueue(topic);
 
     }
 
@@ -118,9 +117,7 @@ class MentionedMessageBus {
         }
         this.queue[topic].push(message);
 
-        setTimeout(() => {
-            this.processQueue(topic);
-        }, 0);
+        await this.ensureProcessQueue(topic);
 
         // let message: MentionedMessage;
         // let mentions: string[] = [];
@@ -164,11 +161,23 @@ class MentionedMessageBus {
 
 
     }
-    async processQueue(topic: string) {
-        if (this.queue[topic]) {
-            while (this.queue[topic].length > 0) {
+    private async ensureProcessQueue(topic: string) {
+        if (this.processing[topic]) {
+            return;
+        }
+        this.processing[topic] = true;
+        try {
+            while (this.queue[topic]?.length > 0) {
                 const message = this.queue[topic].shift();
+                if (!message) {
+                    break;
+                }
                 await this.notifyListeners(topic, message);
+            }
+        } finally {
+            this.processing[topic] = false;
+            if (this.queue[topic]?.length > 0) {
+                await this.ensureProcessQueue(topic);
             }
         }
     }

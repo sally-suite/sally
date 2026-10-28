@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import { Composer, ComposerHandle, ComposerProps } from './Composer';
 import { ChatContext } from 'chat-list/store/chatContext';
+import { stopChatAgent } from 'chat-list/utils/chat-agent';
 import { IconButtonProps } from 'chat-list/components/icon-button';
 import { ToolbarItemProps } from "./Composer/Toolbar";
 import QuickReply from 'chat-list/components/quick-reply';
@@ -43,7 +44,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   const { plugin, setText, plugins, docType, mute,
     setMute, resetList, appendMsg, setTyping, replies, quickReply,
     colAgents, newChat, fileList, setFileList, platform,
-    typing, status
+    typing, status, stopAgent
   } = useContext(ChatContext);
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -124,10 +125,8 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     setFileList([...fileList, ...filesArray]);
   };
   const onStop = useCallback(() => {
-    if (plugin) {
-      plugin.stop();
-    }
-  }, [plugin]);
+    stopChatAgent(stopAgent, plugin);
+  }, [plugin, stopAgent]);
 
   const leftActions: IconButtonProps[] = useMemo(() => {
     let leftActions: IconButtonProps[] = rest?.leftActions || [];

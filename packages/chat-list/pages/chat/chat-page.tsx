@@ -19,6 +19,7 @@ import WorkbenchTabBar, { WorkbenchEditorTab } from 'chat-list/components/workbe
 import OnlyOfficeEditor from 'chat-list/components/onlyoffice-editor';
 import { getCurrentProjectId, isOnlyOfficeEditablePath } from 'chat-list/utils/onlyoffice-editable';
 import { buildDocumentEditUrl } from 'chat-list/utils/document-url';
+import { markDocumentEditOpenedFromChat } from 'chat-list/utils/document-workspace-exit.enter';
 
 /** Office 二进制格式 → MIME 类型（pptx/xlsx/doc 等不能按文本读取，必须 readBlob） */
 const OFFICE_MIME_MAP: Record<string, string> = {
@@ -633,8 +634,14 @@ const App = ({ layoutMode = 'default', editorOpenMode = 'none' }: ChatPageProps)
         if (showExternalEditor) {
             const filePath = file.path || file.name;
             const url = buildDocumentEditUrl(projectId, filePath);
-            const opened = window.open(url, '_blank', 'noopener,noreferrer');
-            if (!opened) {
+            // Avoid `noopener`/`noreferrer` in windowFeatures — browsers return null from window.open
+            // even when the tab opened; sever opener on the returned Window instead.
+            const tab = window.open(url, '_blank');
+            if (tab) {
+                markDocumentEditOpenedFromChat();
+                tab.opener = null;
+            } else {
+                // Popup blocked — open in the current tab as fallback.
                 window.location.assign(url);
             }
             return;

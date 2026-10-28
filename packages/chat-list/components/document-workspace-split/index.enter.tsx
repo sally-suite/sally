@@ -7,11 +7,12 @@ import {
   useDocumentWorkspaceSidebar,
 } from 'chat-list/hook/useDocumentWorkspaceSidebar.enter';
 import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield/index.enter';
+import { DocumentWorkspaceSidebarToggleProvider } from 'chat-list/components/document-workspace-chrome/context';
 
 interface DocumentWorkspaceSplitLayoutProps {
   permissionNotice?: string | null;
   editor: React.ReactNode;
-  renderSidebarHeader: (sidebarToggle: React.ReactNode) => React.ReactNode;
+  renderSidebarHeader: (sidebarToggle: React.ReactNode) => React.ReactNode | null;
   sidebar: React.ReactNode;
   /** 折叠为窄条时，在展开按钮下方渲染的扩展区（如图标入口） */
   renderCollapsedRail?: () => React.ReactNode;
@@ -102,10 +103,10 @@ const DocumentWorkspaceSplitLayout: React.FC<DocumentWorkspaceSplitLayoutProps> 
               {renderCollapsedRail?.()}
             </div>
           ) : (
-            <>
+            <DocumentWorkspaceSidebarToggleProvider toggle={sidebarToggle}>
               {renderSidebarHeader(sidebarToggle)}
-              {sidebar}
-            </>
+              <div className="flex flex-col flex-1 min-h-0 overflow-hidden">{sidebar}</div>
+            </DocumentWorkspaceSidebarToggleProvider>
           )}
         </div>
       </div>

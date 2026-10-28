@@ -1,14 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Share2, Users } from 'lucide-react';
+import { Share2 } from 'lucide-react';
 import OnlyOfficeEditor from 'chat-list/components/onlyoffice-editor';
 import { isHtmlWorkspacePath } from 'chat-list/utils/onlyoffice-editable';
 import DocumentWorkspaceChat from 'chat-list/components/document-workspace-chat';
 import { DocumentChatModeSwitch } from 'chat-list/components/document-chat-mode-gate';
-import Header from 'chat-list/components/header';
 import { useDocumentChatMode } from 'chat-list/hook/useDocumentChatMode';
 import { decodeFileRef, getChatSpaBase } from 'chat-list/utils/document-url';
 import { chatHomePath } from 'chat-list/utils/chat-project-path.enter';
+import { leaveDocumentWorkspace } from 'chat-list/utils/document-workspace-exit.enter';
 import {
   DOCUMENT_PERMISSION_CHANGE,
   type DocumentPermissionChangeDetail,
@@ -19,6 +19,8 @@ import userApi from '@api/user';
 import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index.enter';
 import DocumentWorkspaceSplitLayout from 'chat-list/components/document-workspace-split/index.enter';
 import { Button } from 'chat-list/components/ui/button';
+import { DocumentWorkspaceChromeProvider } from 'chat-list/components/document-workspace-chrome/context';
+import { DocumentWorkspaceGateHeader } from 'chat-list/components/document-workspace-chrome/gate-header';
 
 interface ResolveResult {
   projectId: number;
@@ -294,6 +296,54 @@ const DocumentWorkspacePageEnter: React.FC = () => {
 
   const editorShareToken = shareToken || meta.shareToken;
   const ooMode = meta.canEdit ? 'edit' : 'view';
+  const canChat = meta.canChat !== false;
+  const useIntegratedChatHeader =
+    canChat && Boolean(resolvedMode) && !waitingPresence && !showGate;
+
+  const chromeTrailing = (
+    <div className="flex flex-row items-center gap-1.5 shrink-0">
+      {meta.canEdit && isOwner && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 relative"
+          title={
+            sharePendingCount > 0
+              ? `文档分享（${sharePendingCount} 条待审批）`
+              : '文档分享'
+          }
+          onClick={() => setShareOpen(true)}
+        >
+          <Share2 className="h-4 w-4" />
+          {sharePendingCount > 0 && (
+            <span
+              className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-red-500 text-[9px] text-white flex items-center justify-center"
+              aria-hidden
+            >
+              {sharePendingCount > 9 ? '9+' : sharePendingCount}
+            </span>
+          )}
+        </Button>
+      )}
+      {resolvedMode && !showGate && meta.canEdit && canChat && (
+        <DocumentChatModeSwitch
+          mode={resolvedMode}
+          onChange={setChatMode}
+          onlineCount={meta.canEdit ? onlineCount : undefined}
+          className="scale-[0.92] origin-right"
+        />
+      )}
+    </div>
+  );
+
+  const chromeValue = {
+    onBack: () => {
+      leaveDocumentWorkspace(meta.projectId, navigate);
+    },
+    trailing: chromeTrailing,
+  };
+
   const workspaceChat = (
     <DocumentWorkspaceChat
       projectId={meta.projectId}
@@ -306,101 +356,49 @@ const DocumentWorkspacePageEnter: React.FC = () => {
       waitingPresence={waitingPresence}
       showGate={showGate}
       shareToken={editorShareToken}
-      canChat={meta.canChat !== false}
+      canChat={canChat}
       canAgent={meta.canAgent !== false}
       canEdit={meta.canEdit}
       className="flex-1 min-h-0"
     />
   );
 
-  const renderSidebarHeader = (sidebarToggle: React.ReactNode) => (
-    <Header
-      className="flex-shrink-0 rounded-none border-b border-gray-200 dark:border-slate-800 bg-white dark:bg-black px-2 py-1.5"
-      onBack={() => {
-        navigate(chatHomePath(meta.projectId), { replace: true });
-      }}
-      rightActions={
-        <div className="flex flex-row items-center gap-2 shrink-0">
-          {meta.canEdit && isOwner && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 relative"
-              title={
-                sharePendingCount > 0
-                  ? `文档分享（${sharePendingCount} 条待审批）`
-                  : '文档分享'
-              }
-              onClick={() => setShareOpen(true)}
-            >
-              <Share2 className="h-4 w-4" />
-              {sharePendingCount > 0 && (
-                <span
-                  className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-red-500 text-[9px] text-white flex items-center justify-center"
-                  aria-hidden
-                >
-                  {sharePendingCount > 9 ? '9+' : sharePendingCount}
-                </span>
-              )}
-            </Button>
-          )}
-          {meta.canEdit && resolvedMode && !showGate && meta.canChat !== false && (
-            <DocumentChatModeSwitch
-              mode={resolvedMode}
-              onChange={setChatMode}
-              className="scale-[0.92] origin-right"
-            />
-          )}
-          {meta.canEdit && (
-            <span
-              className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-slate-400"
-              title="当前在线编辑人数（按账号去重）"
-            >
-              <Users className="h-3.5 w-3.5" />
-              {onlineCount}
-            </span>
-          )}
-          {sidebarToggle}
-        </div>
-      }
-    >
-      <span
-        className="truncate text-sm font-medium text-gray-800 dark:text-slate-100 max-w-full"
-        title={meta.name}
-      >
-        {meta.name}
-      </span>
-    </Header>
-  );
+  const renderSidebarHeader = () => {
+    if (useIntegratedChatHeader) {
+      return null;
+    }
+    return <DocumentWorkspaceGateHeader />;
+  };
 
   return (
-    <DocumentWorkspaceSplitLayout
-      permissionNotice={permissionNotice}
-      editor={
-        <OnlyOfficeEditor
-          className="h-full w-full"
-          projectId={meta.projectId}
-          filePath={meta.filePath}
-          mode={ooMode}
-          shareToken={editorShareToken}
-        />
-      }
-      renderSidebarHeader={renderSidebarHeader}
-      sidebar={workspaceChat}
-      footer={
-        isOwner ? (
-          <DocumentShareSettingsEnter
-            open={shareOpen}
-            onOpenChange={setShareOpen}
+    <DocumentWorkspaceChromeProvider value={chromeValue}>
+      <DocumentWorkspaceSplitLayout
+        permissionNotice={permissionNotice}
+        editor={
+          <OnlyOfficeEditor
+            className="h-full w-full"
             projectId={meta.projectId}
             filePath={meta.filePath}
-            fileName={meta.name}
-            isOwner={isOwner}
+            mode={ooMode}
+            shareToken={editorShareToken}
           />
-        ) : null
-      }
-    />
+        }
+        renderSidebarHeader={renderSidebarHeader}
+        sidebar={workspaceChat}
+        footer={
+          isOwner ? (
+            <DocumentShareSettingsEnter
+              open={shareOpen}
+              onOpenChange={setShareOpen}
+              projectId={meta.projectId}
+              filePath={meta.filePath}
+              fileName={meta.name}
+              isOwner={isOwner}
+            />
+          ) : null
+        }
+      />
+    </DocumentWorkspaceChromeProvider>
   );
 };
 

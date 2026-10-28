@@ -7,7 +7,6 @@ import SessionList from 'chat-list/components/session-list';
 import { useTranslation } from 'react-i18next';
 import { cn } from 'chat-list/lib/utils';
 import Button from '../button';
-import Tooltip from 'chat-list/components/tooltip';
 import { useNavigate } from "react-router-dom";
 import userApi from '@api/user'
 
@@ -18,8 +17,8 @@ import { ViewModeIcon } from 'chat-list/components/view-toggle/view-mode-icon';
  * 聊天页头部：项目面板、会话列表、Agent 设置/删除、新对话等操作
  */
 export default function Header() {
-    const { plugin, newChat, messages, docType, loadAgents, setPlugin, plugins } = useChatState();
-    const { t, i18n, } = useTranslation('base');
+    const { plugin, newChat, messages, loadAgents, setPlugin, plugins } = useChatState();
+    const { t } = useTranslation('base');
     const [removing, setRemoving] = useState(false);
 
     const navigate = useNavigate();

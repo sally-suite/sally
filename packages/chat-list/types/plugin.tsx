@@ -2274,4 +2274,14 @@ export type ChatState = {
     restoreTree?: (snapshot: IChatTreeSnapshot, messages: IChatMessage[], memory: IMessageBody[]) => void;
     /** 根据消息 ID 获取树节点 ID */
     getNodeIdByMsgId?: (msgId: string) => string | undefined;
+
+    /** 用户消息出站队列（Stop 后手动执行） */
+    outboundQueue?: import('chat-list/hook/useOutboundMessageQueue').OutboundQueueItem[];
+    executeOutboundMessage?: (queueId: string) => void | Promise<void>;
+    removeOutboundMessage?: (queueId: string) => void;
+    /** Stop 后恢复按顺序自动执行待办队列 */
+    resumeOutboundQueue?: () => void | Promise<void>;
+    outboundDispatchPaused?: boolean;
+    /** Stop 当前 Agent，保留待办队列且不自动继续 */
+    stopAgent?: () => void;
 };

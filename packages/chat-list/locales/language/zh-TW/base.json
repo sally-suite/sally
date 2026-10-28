@@ -386,5 +386,12 @@
   "common.skill_save_tip": "提示：你可以把會話儲存為技能，在對話中說「把這個儲存為技能」即可。",
   "common.skill_manage_tip": "管理你的技能。",
   "common.skill_store_tip": "瀏覽並安裝技能中心的技能。",
-  "common.prompt_save_tip": "提示：點擊訊息下方的 + 圖示按鈕，即可儲存提示詞。"
+  "common.prompt_save_tip": "提示：點擊訊息下方的 + 圖示按鈕，即可儲存提示詞。",
+  "chat.outboundQueue.title": "訊息佇列",
+  "chat.outboundQueue.resumeAll": "繼續執行佇列",
+  "chat.outboundQueue.resumeOne": "繼續執行",
+  "chat.outboundQueue.run": "執行",
+  "chat.outboundQueue.running": "執行中",
+  "chat.outboundQueue.stopped": "已停止",
+  "chat.outboundQueue.remove": "移除"
 }

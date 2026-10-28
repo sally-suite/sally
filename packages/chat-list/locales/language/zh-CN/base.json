@@ -436,5 +436,12 @@
   "common.skill_save_tip": "提示：你可以把会话保存为技能，在对话中说“把这个保存为技能”即可。",
   "common.skill_manage_tip": "管理你的技能。",
   "common.skill_store_tip": "浏览并安装技能中心的技能。",
-  "common.prompt_save_tip": "提示：点击消息下方的 + 图标按钮，即可保存提示词。"
+  "common.prompt_save_tip": "提示：点击消息下方的 + 图标按钮，即可保存提示词。",
+  "chat.outboundQueue.title": "消息队列",
+  "chat.outboundQueue.resumeAll": "继续执行队列",
+  "chat.outboundQueue.resumeOne": "继续执行",
+  "chat.outboundQueue.run": "执行",
+  "chat.outboundQueue.running": "执行中",
+  "chat.outboundQueue.stopped": "已停止",
+  "chat.outboundQueue.remove": "移除"
 }

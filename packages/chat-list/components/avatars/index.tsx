@@ -1,5 +1,5 @@
 import { cn } from 'chat-list/lib/utils';
-import { containsEmoji } from 'chat-list/utils';
+import { isValidIconComponent } from 'chat-list/utils/icon-component';
 import React from 'react';
 
 interface IAvatarProps {
@@ -45,23 +45,16 @@ export default function Avatar(props: IAvatarProps) {
         avatar = <img src={icon} alt={props.alt} className={cn(iconClassName)} style={iconStyle} />;
     }
 
-    // if icon is lucide-react icon , lucide-react icon is object with displayName
-    if (typeof icon === 'object' && icon.displayName) {
-        const Icon = icon;
-        avatar = <Icon className={iconClassName} height={iconPx} width={iconPx} style={props.style} />;
-    }
-
-    // if icon is react node
-    if (typeof icon === 'object' && icon.type) {
+    if (React.isValidElement(icon)) {
         avatar = <div className={iconClassName} style={iconStyle}>{icon}</div>;
-    }
-
-    // if icon is react hook function or a react class
-    if (typeof icon === 'function') {
+    } else if (typeof icon === 'function') {
         const Icon = icon;
         avatar = (
             <Icon className={iconClassName} height={iconPx} width={iconPx} style={iconStyle} />
         );
+    } else if (typeof icon === 'object' && isValidIconComponent(icon)) {
+        const Icon = icon as React.ComponentType<{ className?: string; height?: number; width?: number; style?: React.CSSProperties }>;
+        avatar = <Icon className={iconClassName} height={iconPx} width={iconPx} style={props.style} />;
     }
 
     if (!name) {

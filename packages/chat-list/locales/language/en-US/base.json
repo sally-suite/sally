@@ -433,5 +433,12 @@
   "common.skill_save_tip": "Tip: You can save a conversation as a skill — just say \"Save this as a skill\" in the chat.",
   "common.skill_manage_tip": "Manage your skills.",
   "common.skill_store_tip": "Browse and install skills from the Skill Hub.",
-  "common.prompt_save_tip": "Tip: Click the + icon below a message to save it as a prompt."
+  "common.prompt_save_tip": "Tip: Click the + icon below a message to save it as a prompt.",
+  "chat.outboundQueue.title": "Message queue",
+  "chat.outboundQueue.resumeAll": "Resume queue",
+  "chat.outboundQueue.resumeOne": "Continue",
+  "chat.outboundQueue.run": "Run",
+  "chat.outboundQueue.running": "Running",
+  "chat.outboundQueue.stopped": "Stopped",
+  "chat.outboundQueue.remove": "Remove"
 }

@@ -9,6 +9,7 @@ import { ChatContext } from '../../store/chatContext';
 import Bubble from 'chat-list/components/bubble';
 
 import { buildChatMessage } from 'chat-list/utils';
+import { stopChatAgent } from 'chat-list/utils/chat-agent';
 import FilesCard from 'chat-list/components/card-files';
 import Header from 'chat-list/components/header';
 import MessageList from 'chat-list/components/message-list';
@@ -79,6 +80,7 @@ const App = (props: IChatListProps) => {
     removeUserMCPServer,
     viewMode,
     currentProject,
+    stopAgent,
   } = context;
 
   const renderMessageContent = useCallback(function (msg: IChatMessage) {
@@ -200,9 +202,7 @@ const App = (props: IChatListProps) => {
   };
 
   function onAbort() {
-    if (plugin) {
-      plugin.stop();
-    }
+    stopChatAgent(stopAgent, plugin);
   }
 
   const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {

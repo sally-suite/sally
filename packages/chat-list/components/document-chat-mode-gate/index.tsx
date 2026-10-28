@@ -69,20 +69,38 @@ const DocumentChatModeGate: React.FC<DocumentChatModeGateProps> = ({
 
 export default DocumentChatModeGate;
 
+function formatOnlineBadge(count: number): string {
+  if (count > 9) return '9+';
+  return String(count);
+}
+
 /** Compact room / solo switch for the chat column header area. */
 export function DocumentChatModeSwitch({
   mode,
   onChange,
+  onlineCount,
   className,
 }: {
   mode: DocumentChatMode;
   onChange: (mode: DocumentChatMode) => void;
+  /** Shown on the 协作 tab when canEdit (deduped editor count). */
+  onlineCount?: number;
   className?: string;
 }) {
+  const showOnline = typeof onlineCount === 'number' && onlineCount >= 0;
+  const onlineTitle = showOnline
+    ? `当前在线编辑人数（按账号去重）：${onlineCount}`
+    : undefined;
+
+  const tabBase =
+    'h-7 px-2.5 rounded-sm font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-muted/70';
+  const tabSelected =
+    'bg-primary text-primary-foreground shadow-sm hover:bg-primary hover:text-primary-foreground';
+
   return (
     <div
       className={cn(
-        'inline-flex rounded-md border border-border bg-muted/40 p-0.5 text-[11px]',
+        'inline-flex rounded-md border border-border bg-muted/60 dark:bg-muted/40 p-0.5 text-[11px]',
         className,
       )}
       role="tablist"
@@ -94,14 +112,27 @@ export function DocumentChatModeSwitch({
         size="sm"
         role="tab"
         aria-selected={mode === 'room'}
-        className={cn(
-          'h-7 px-2.5 rounded-sm font-medium',
-          mode === 'room' && 'bg-background shadow-sm text-foreground',
-        )}
+        title={onlineTitle}
+        className={cn(tabBase, mode === 'room' && tabSelected)}
         onClick={() => onChange('room')}
       >
-        <Users className="h-3 w-3 mr-1 inline" />
-        协作
+        <span className="relative inline-flex items-center">
+          <Users className="h-3 w-3 mr-1 inline" />
+          协作
+          {showOnline && (
+            <span
+              className={cn(
+                'absolute -top-1.5 -right-2 min-w-[14px] h-[14px] px-0.5 rounded-full text-[9px] flex items-center justify-center font-semibold leading-none',
+                mode === 'room'
+                  ? 'bg-primary-foreground text-primary'
+                  : 'bg-muted-foreground/90 text-background',
+              )}
+              aria-hidden
+            >
+              {formatOnlineBadge(onlineCount!)}
+            </span>
+          )}
+        </span>
       </Button>
       <Button
         type="button"
@@ -109,10 +140,7 @@ export function DocumentChatModeSwitch({
         size="sm"
         role="tab"
         aria-selected={mode === 'solo'}
-        className={cn(
-          'h-7 px-2.5 rounded-sm font-medium',
-          mode === 'solo' && 'bg-background shadow-sm text-foreground',
-        )}
+        className={cn(tabBase, mode === 'solo' && tabSelected)}
         onClick={() => onChange('solo')}
       >
         <Bot className="h-3 w-3 mr-1 inline" />
