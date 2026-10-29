@@ -5,7 +5,7 @@ Codebase: `web-chat/` (deploy via Vercel submodule).
 
 Legend: **Done** = implemented in repo · **Partial** = close but not byte-identical to doc · **N/A** = doc says no change · **Open** = not done
 
-Last updated: 2026-10-29 (batch 6: llms.txt Fix Pack merge, legal page meta)
+Last updated: 2026-10-29 (deploy: `web-chat` `057e06d21` pushed to `main`)
 
 ---
 
@@ -93,7 +93,36 @@ Shared helpers: `lib/seo-service-schema.ts`, `components/JsonLdScript.tsx`.
 
 ## Suggested reply to SEO vendor
 
-> We implemented approved on-page changes in our Next.js repo (no CMS access required). GA4, GSC, and Bing verification are live. llms.txt is published. Service schema is on pricing, download, enterprise, product landing pages, and Nextra /office/* guides. robots.txt unchanged per your audit. If you need byte-identical llms.txt or extra URLs from the Fix Pack, please send the full spreadsheet.
+See **Reply email (2026-10-29)** below — copy from there when sending to Sarvesh / Think Biz.
+
+### Reply email (2026-10-29)
+
+**To:** (your SEO contact — e.g. Sarvesh / ankit@thinkbizsolutions.com)  
+**Subject:** www.sally.bot — on-page SEO changes deployed
+
+Hi Sarvesh / team,
+
+Thank you for the on-page audit and the “All On Page Changes for Approval” document.
+
+We have implemented the recommended changes in our own Next.js codebase (we did not grant CMS or hosting access). The updates are deployed to production on www.sally.bot via our usual release process (commit `057e06d21` on the web-chat repository).
+
+**Completed as per your document:**
+- **§3 — All 25 listed URLs:** SEO titles, meta descriptions, and H1 updates (plus aligned copy on our locale marketing pages where applicable).
+- **§4 — Internal linking:** Links to `/auth/signin` from `/en`, `/en/excel`, and `/en/outlook` (and footer), using the suggested anchor text on English pages.
+- **§5 — Structured data:** Organization / WebSite / SoftwareApplication site-wide; **Service** schema on pricing, download, enterprise, product landing pages (Word, Excel, PowerPoint, Outlook, Sally Desktop), and Nextra `/office/*` guides.
+- **Analytics & verification:** GA4 (`G-QZT7XLZ61C`), Google Search Console, and Bing Webmaster verification tags.
+- **llms.txt:** Published at https://www.sally.bot/llms.txt (merged with the Fix Pack excerpt in your doc; the tail was truncated in the PDF/markdown you sent).
+- **robots.txt:** Left unchanged, per your “no change needed” note.
+
+**Please send:**
+1. The full **Fix Pack spreadsheet** for any remaining pages outside the 25-URL table (your summary mentions 41 pages / 97 changes) and the **4 additional schema blocks** referenced in §5.
+2. Confirmation once you have re-crawled, or any items that still fail validation.
+
+We consider the items in §3–§5 of your approval doc **approved as proposed**, unless we noted otherwise internally. If you need a signed §6 approval form, let us know and we will return it.
+
+Best regards,  
+[Your name]  
+[Company / Sally Suite]
 
 ---
 
