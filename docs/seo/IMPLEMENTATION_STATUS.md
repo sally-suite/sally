@@ -8,7 +8,7 @@ Codebase: `web-chat/` (deploy via Vercel submodule).
 
 Legend: **Done** = implemented in repo · **Partial** = close but not byte-identical to doc · **N/A** = doc says no change · **Open** = not done
 
-Last updated: 2026-10-29 (deploy: `web-chat` `057e06d21` pushed to `main`)
+Last updated: 2026-10-29 (Fix Pack batch: `web-chat` `40461ec9a` on `main`)
 
 ---
 
@@ -138,9 +138,9 @@ Best regards,
 | §3 (25 URLs) | **Done** |
 | §4 interlinking | **Done** |
 | §5 schema (approval doc Service + Organization) | **Done** |
-| Fix Pack: FAQPage `/en` | **Open** |
-| Fix Pack: 35 redirects + nav broken links | **Open** |
-| Fix Pack: sheet 5 copy (42 pages) | **Partial** — see analysis doc |
+| Fix Pack: 35 redirects + nav broken links | **Done** (deploy `40461ec9a`; privacy → `/legal/privacy`) |
+| Fix Pack: FAQPage `/en` | **Done** (same deploy) |
+| Fix Pack: sheet 5 copy (42 pages) | **Mostly done** — Nextra/legal/pricing EN; verify `/en/*` marketing vs sheet |
 | Fix Pack: 606 keyword/AEO rows | **Backlog** (after technical fixes) |
 
 ## Local checklist for approval md
