@@ -5,22 +5,24 @@
  * callCommand：命令函数内仅用 Api + Asc.scope（见 slide-edit / sheet-read 说明）。
  */
 import { Presentation, Slide } from 'chat-list/types/api/slide';
+import { ITableOption } from 'chat-list/types/api/sheet';
 import { callMethod, runCommand, setScope } from './doc-utils';
 import { runScript, showSidePanel, registSelectEvent as registDocSelectEvent } from './doc-edit';
 import * as slideEdit from './slide-edit';
 
-export const insertText = async (value: string): Promise<void> => {
+export const insertText = async (
+  value: string,
+  _options?: { type: 'svg' | 'html' | 'text' },
+): Promise<void> => {
   await callMethod('PasteText', [value]);
 };
 
-export const insertTable = async (value: string[][]): Promise<void> => {
-  await slideEdit.add_shape('0', {
-    type: 'textbox',
-    left: 1,
-    top: 1,
-    width: 8,
-    height: 4,
-    text: value.map((row) => row.join('\t')).join('\n'),
+export const insertTable = async (value: string[][], _options: ITableOption): Promise<void> => {
+  const sel = await slideEdit.get_selection();
+  const slideId = sel.slides[0] ?? '0';
+  await slideEdit.add_table(slideId, {
+    data: value,
+    hasHeader: true,
   });
 };
 

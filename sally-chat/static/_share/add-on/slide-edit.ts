@@ -28,13 +28,20 @@ async function runSlide<T>(action: string, extra: Record<string, unknown> = {}):
       return Api.GetPresentation();
     }
 
+    /** slideId 与 get_slides_overview 一致：0-based 索引字符串 "0"、"1"… */
     function slideIndexFromId(slideId: string) {
       if (slideId == null || slideId === '') return 0;
-      const n = parseInt(String(slideId), 10);
-      if (!Number.isNaN(n) && n > 0 && String(n) === String(slideId).trim()) {
-        return n - 1;
-      }
-      return parseInt(String(slideId), 10) || 0;
+      const n = parseInt(String(slideId).trim(), 10);
+      return Number.isNaN(n) || n < 0 ? 0 : n;
+    }
+
+    function addTextToShapeContent(shape: any, text: string) {
+      const content = shape.GetDocContent();
+      if (!content) return;
+      content.RemoveAllElements();
+      const para = Api.CreateParagraph();
+      para.AddText(text || '');
+      content.Push(para);
     }
 
     function getSlide(slideId: string) {
@@ -88,6 +95,8 @@ async function runSlide<T>(action: string, extra: Record<string, unknown> = {}):
         const pres = presentation();
         const count = pres.GetSlidesCount();
         const size = slideSizeInches();
+        const curIdx =
+          typeof pres.GetCurSlideIndex === 'function' ? pres.GetCurSlideIndex() : -1;
         const slides = [];
         for (let i = 0; i < count; i++) {
           const slide = pres.GetSlideByIndex(i);
@@ -97,7 +106,12 @@ async function runSlide<T>(action: string, extra: Record<string, unknown> = {}):
             const t = shapeText(shapes[j]);
             if (t) texts.push(t);
           }
-          slides.push({ slideId: String(i), num: i + 1, texts, selected: false });
+          slides.push({
+            slideId: String(i),
+            num: i + 1,
+            texts,
+            selected: curIdx === i,
+          });
         }
         return JSON.stringify({
           layout: 'LAYOUT_16x9',
@@ -127,10 +141,18 @@ async function runSlide<T>(action: string, extra: Record<string, unknown> = {}):
       }
 
       if (action === 'get_selection') {
+        const pres = presentation();
         const size = slideSizeInches();
+        const slides: string[] = [];
+        const shapes: string[] = [];
+        const curIdx =
+          typeof pres.GetCurSlideIndex === 'function' ? pres.GetCurSlideIndex() : -1;
+        if (curIdx >= 0) {
+          slides.push(String(curIdx));
+        }
         return JSON.stringify({
-          slides: [],
-          shapes: [],
+          slides,
+          shapes,
           width: size.width + 'in',
           height: size.height + 'in',
         });
@@ -138,13 +160,28 @@ async function runSlide<T>(action: string, extra: Record<string, unknown> = {}):
 
       if (action === 'add_slide') {
         const pres = presentation();
-        const slide = Api.CreateSlide();
-        pres.AddSlide(slide);
-        const newIndex = pres.GetSlidesCount() - 1;
-        if (s.afterSlideId != null && s.afterSlideId !== '') {
-          slide.MoveTo(slideIndexFromId(s.afterSlideId) + 1);
+        const afterIdx =
+          s.afterSlideId != null && s.afterSlideId !== ''
+            ? slideIndexFromId(s.afterSlideId) + 1
+            : pres.GetSlidesCount();
+
+        let slide: any;
+        if (s.duplicateFromId != null && s.duplicateFromId !== '') {
+          const source = getSlide(s.duplicateFromId);
+          slide = source && source.Duplicate ? source.Duplicate(afterIdx) : null;
+          if (!slide) {
+            return JSON.stringify({ error: 'duplicateFromId failed' });
+          }
+        } else {
+          slide = Api.CreateSlide();
+          pres.AddSlide(slide, afterIdx);
+          slide.RemoveAllObjects();
         }
-        slide.RemoveAllObjects();
+
+        const newIndex =
+          slide && typeof slide.GetSlideIndex === 'function'
+            ? slide.GetSlideIndex()
+            : Math.max(0, afterIdx);
         return JSON.stringify({ slideId: String(newIndex), num: newIndex + 1 });
       }
 
@@ -197,10 +234,7 @@ async function runSlide<T>(action: string, extra: Record<string, unknown> = {}):
         shape.SetPosition((p.left || 0) * EMU_PER_INCH, (p.top || 0) * EMU_PER_INCH);
         slide.AddObject(shape);
         if (p.text) {
-          const content = shape.GetDocContent();
-          const para = content.GetElement(0);
-          para.RemoveAllElements();
-          para.AddText(p.text);
+          addTextToShapeContent(shape, p.text);
         }
         const shapes = slide.GetAllShapes();
         const info = shapeInfo(shapes[shapes.length - 1], shapes.length - 1);
@@ -214,10 +248,7 @@ async function runSlide<T>(action: string, extra: Record<string, unknown> = {}):
         const idx = parseInt(s.shapeId, 10);
         const shape = shapes[idx];
         if (shape) {
-          const content = shape.GetDocContent();
-          const para = content.GetElement(0);
-          para.RemoveAllElements();
-          para.AddText(s.text || '');
+          addTextToShapeContent(shape, s.text || '');
         }
         const info = shapeInfo(shape, idx);
         info.text = s.text;
@@ -251,6 +282,9 @@ async function runSlide<T>(action: string, extra: Record<string, unknown> = {}):
           const g = parseInt(hex.slice(2, 4), 16) || 0;
           const b = parseInt(hex.slice(4, 6), 16) || 0;
           slide.SetBackground(Api.CreateSolidFill(Api.CreateRGBColor(r, g, b)));
+        } else if (p.type === 'image' && p.imageBase64) {
+          const blip = Api.CreateBlipFill(p.imageBase64, 'stretch');
+          slide.SetBackground(blip);
         } else if (p.type === 'none') {
           slide.ClearBackground();
         }
@@ -298,6 +332,153 @@ async function runSlide<T>(action: string, extra: Record<string, unknown> = {}):
         slide.AddObject(image);
         const shapes = slide.GetAllShapes();
         return JSON.stringify(shapeInfo(shapes[shapes.length - 1], shapes.length - 1));
+      }
+
+      if (action === 'add_table') {
+        const slide = getSlide(s.slideId);
+        const p = s.params || {};
+        const data = p.data || [['']];
+        const rowCount = data.length;
+        const colCount = data[0] ? data[0].length : 1;
+        const table = Api.CreateTable(rowCount, colCount);
+        const layout = p.layout || {};
+        const leftEmu = (layout.left != null ? layout.left : 72) * (EMU_PER_INCH / 72);
+        const topEmu = (layout.top != null ? layout.top : 108) * (EMU_PER_INCH / 72);
+        table.SetPosition(leftEmu, topEmu);
+        if (layout.width != null && layout.height != null) {
+          table.SetSize(
+            layout.width * (EMU_PER_INCH / 72),
+            layout.height * (EMU_PER_INCH / 72),
+          );
+        }
+        for (let r = 0; r < rowCount; r++) {
+          const row = table.GetRow(r);
+          for (let c = 0; c < colCount; c++) {
+            const cell = row.GetCell(c);
+            const cellContent = cell.GetContent();
+            cellContent.RemoveAllElements();
+            const para = Api.CreateParagraph();
+            para.AddText(String(data[r][c] != null ? data[r][c] : ''));
+            cellContent.Push(para);
+          }
+        }
+        slide.AddObject(table);
+        const tables = slide.GetAllTables ? slide.GetAllTables() : [];
+        const idx = Math.max(0, tables.length - 1);
+        const t = tables[idx];
+        let leftIn = layout.left != null ? layout.left / 72 : 1;
+        let topIn = layout.top != null ? layout.top / 72 : 1.5;
+        let wIn = 4;
+        let hIn = 2;
+        if (t) {
+          if (t.GetPosition) {
+            const pos = t.GetPosition();
+            leftIn = (pos[0] || 0) / EMU_PER_INCH;
+            topIn = (pos[1] || 0) / EMU_PER_INCH;
+          }
+          if (t.GetWidth && t.GetHeight) {
+            wIn = (t.GetWidth() || 0) / EMU_PER_INCH;
+            hIn = (t.GetHeight() || 0) / EMU_PER_INCH;
+          }
+        }
+        return JSON.stringify({
+          shapeId: String(idx),
+          type: 'table',
+          left: leftIn,
+          top: topIn,
+          width: wIn,
+          height: hIn,
+          table: data,
+        });
+      }
+
+      if (action === 'update_table') {
+        const slide = getSlide(s.slideId);
+        const tableIdx = parseInt(s.shapeId, 10) || 0;
+        const tables = slide.GetAllTables ? slide.GetAllTables() : [];
+        const table = tables[tableIdx];
+        if (!table) return JSON.stringify({ error: 'table not found' });
+        const opts = s.options || {};
+        if (opts.data) {
+          const data = opts.data;
+          for (let r = 0; r < data.length; r++) {
+            const row = table.GetRow(r);
+            for (let c = 0; c < (data[r] || []).length; c++) {
+              const cell = row.GetCell(c);
+              const cellContent = cell.GetContent();
+              cellContent.RemoveAllElements();
+              const para = Api.CreateParagraph();
+              para.AddText(String(data[r][c] != null ? data[r][c] : ''));
+              cellContent.Push(para);
+            }
+          }
+        }
+        if (opts.cells) {
+          const keys = Object.keys(opts.cells);
+          for (let k = 0; k < keys.length; k++) {
+            const parts = keys[k].split(',');
+            const r = parseInt(parts[0], 10);
+            const c = parseInt(parts[1], 10);
+            const cellDef = opts.cells[keys[k]];
+            if (cellDef && cellDef.text != null) {
+              const row = table.GetRow(r);
+              const cell = row.GetCell(c);
+              const cellContent = cell.GetContent();
+              cellContent.RemoveAllElements();
+              const para = Api.CreateParagraph();
+              para.AddText(String(cellDef.text));
+              cellContent.Push(para);
+            }
+          }
+        }
+        let leftIn = 0;
+        let topIn = 0;
+        let wIn = 0;
+        let hIn = 0;
+        if (table.GetPosition) {
+          const pos = table.GetPosition();
+          leftIn = (pos[0] || 0) / EMU_PER_INCH;
+          topIn = (pos[1] || 0) / EMU_PER_INCH;
+        }
+        if (table.GetWidth && table.GetHeight) {
+          wIn = (table.GetWidth() || 0) / EMU_PER_INCH;
+          hIn = (table.GetHeight() || 0) / EMU_PER_INCH;
+        }
+        return JSON.stringify({
+          shapeId: String(tableIdx),
+          type: 'table',
+          left: leftIn,
+          top: topIn,
+          width: wIn,
+          height: hIn,
+        });
+      }
+
+      if (action === 'get_table_style') {
+        const slide = getSlide(s.slideId);
+        const tableIdx = parseInt(s.shapeId, 10) || 0;
+        const tables = slide.GetAllTables ? slide.GetAllTables() : [];
+        const table = tables[tableIdx];
+        if (!table) {
+          return JSON.stringify({ rowCount: 0, colCount: 0, cells: {} });
+        }
+        const rowCount = table.GetRowsCount ? table.GetRowsCount() : 0;
+        const colCount = table.GetColsCount ? table.GetColsCount() : 0;
+        const cells = {};
+        for (let r = 0; r < rowCount; r++) {
+          const row = table.GetRow(r);
+          for (let c = 0; c < colCount; c++) {
+            const cell = row.GetCell(c);
+            const content = cell.GetContent();
+            let text = '';
+            try {
+              const el = content.GetElement(0);
+              text = el && el.GetText ? el.GetText() : '';
+            } catch (e) { /* ignore */ }
+            cells[r + ',' + c] = { text };
+          }
+        }
+        return JSON.stringify({ rowCount, colCount, cells });
       }
 
       if (action === 'getSlidesText') {
@@ -491,23 +672,23 @@ export async function insert_image(
   return runSlide('insert_image', { slideId, params });
 }
 
-export async function add_table(_slideId: string, _params: FriendlyTableOptions): Promise<ShapeInfo> {
-  throw new Error('ONLYOFFICE 幻灯片表格 API 尚未实现，请使用 add_shape(textbox) 或 insert_image');
+export async function add_table(slideId: string, params: FriendlyTableOptions): Promise<ShapeInfo> {
+  return runSlide('add_table', { slideId, params });
 }
 
 export async function update_table(
-  _slideId: string,
-  _shapeId: string,
-  _options: FriendlyTableUpdateOptions,
+  slideId: string,
+  shapeId: string,
+  options: FriendlyTableUpdateOptions,
 ): Promise<ShapeInfo> {
-  throw new Error('ONLYOFFICE 幻灯片表格 API 尚未实现');
+  return runSlide('update_table', { slideId, shapeId, options });
 }
 
 export async function get_table_style(
-  _slideId: string,
-  _shapeId: string,
+  slideId: string,
+  shapeId: string,
 ): Promise<{ tableBackground?: string; rowCount: number; colCount: number; cells: Record<string, CellStyle> }> {
-  return { rowCount: 0, colCount: 0, cells: {} };
+  return runSlide('get_table_style', { slideId, shapeId });
 }
 
 export async function apply_theme(_params: {
