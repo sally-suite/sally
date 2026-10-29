@@ -1,0 +1,114 @@
+# SEO implementation status (www.sally.bot)
+
+Source of truth for requirements: [All On Page Changes for Approval.md](./All%20On%20Page%20Changes%20for%20Approval.md)  
+Codebase: `web-chat/` (deploy via Vercel submodule).
+
+Legend: **Done** = implemented in repo · **Partial** = close but not byte-identical to doc · **N/A** = doc says no change · **Open** = not done
+
+Last updated: 2026-10-29 (batch 6: llms.txt Fix Pack merge, legal page meta)
+
+---
+
+## Verification & analytics (separate txt files in `docs/seo/`)
+
+| Item | Status | Location |
+| --- | --- | --- |
+| GA4 `G-QZT7XLZ61C` | Done | `app/(main)/[locale]/layout.tsx`, `public/script/google-track.js` |
+| Google Search Console meta | Done | `metadata.verification` on main + user layouts |
+| Bing `msvalidate.01` | Done | same |
+| Legacy GSC file `google700d5cdd6df4577d.html` | Unchanged | still in `public/` (can coexist) |
+
+---
+
+## §3 Proposed changes by page (25 URLs)
+
+| URL | web-chat location | Title / Meta / H1 | Status |
+| --- | --- | --- | --- |
+| `/auth/signin` | `app/(user)/layout.tsx`, `auth/signin/page.tsx` | all three | Done |
+| `/install/office` | `pages/install/office.md` | all three | Done |
+| `/academic/references` | `pages/academic/references.md` | all three | Done |
+| `/google-workspace/chrome-extension` | `pages/google-workspace/chrome-extension.md` | all three | Done |
+| `/guide/custom-functions-google` | `pages/guide/custom-functions-google.md` | all three | Done |
+| `/guide/tools` | `pages/guide/tools.md` | all three | Done |
+| `/install/onlyoffice` | `pages/install/onlyoffice.md` | all three | Done |
+| `/introduction` | `pages/introduction.md` | all three | Done |
+| `/office/outlook` | `pages/office/outlook.md` | all three | Done |
+| `/offline-deployment/deploy-on-windows` | `pages/offline-deployment/deploy-on-windows.md` | all three | Done |
+| `/earn-free-trial` | `pages/earn-free-trial.md` | all three | Done |
+| `/google-workspace/google-docs` | `pages/google-workspace/google-docs.md` | all three | Done |
+| `/google-workspace/google-sheets` | `pages/google-workspace/google-sheets.md` | all three | Done |
+| `/google-workspace/google-slides` | `pages/google-workspace/google-slides.md` | all three | Done |
+| `/guide/agents` | `pages/guide/agents.md` | all three | Done |
+| `/install/wps` | `pages/install/wps.md` | all three | Done |
+| `/office/excel` | `pages/office/excel.md` | all three | Done |
+| `/office/powerpoint` | `pages/office/powerpoint.md` | all three | Done |
+| `/en/download` | `download/layout.tsx`, `messages/*/download.json` | all three | Done (+ all locales) |
+| `/model-configuration` | `pages/model-configuration.md` | all three | Done |
+| `/office/copilot-vs-sally` | `pages/office/copilot-vs-sally.md` | all three | Done |
+| `/en` | `messages/*/home.json`, `home-client.tsx` | all three | Done (+ 11 locales) |
+| `/en/enterprise` | `messages/*/enterprise.json`, `enterprise/page.tsx` | meta + H1 | Done (+ locales) |
+| `/en/pricing` | `pricing/layout.tsx`, `pricing/page.tsx`, `messages/*/price.json` | meta + H1 (no SEO title in doc) | Done |
+| `/en/sally` | `messages/*/sally.json`, `sally/page.tsx` | meta + H1 | Done (+ locales) |
+
+**Also implemented (not in §3 table):** `/office/word`, `/en/word|excel|powerpoint|outlook` marketing pages, deploy Mac/Linux docs, Nextra `titleSuffix`, 11-locale product metadata.
+
+**Not in §3:** other `pages/academic/*` — already have title/description frontmatter (no vendor copy). `pages/legal/*` — **Done** (title + meta frontmatter only). `pages/guide/custom-functions.md` — **Done** (basic frontmatter + H1).
+
+---
+
+## §4 Interlinking
+
+| Requirement | Status | Notes |
+| --- | --- | --- |
+| Link to `/auth/signin` from `/en`, `/en/excel`, `/en/outlook` | Done | Footer + hero/body links (all locales on product pages) |
+
+---
+
+## §5 Structured data, robots, llms.txt
+
+| Item | Status | Notes |
+| --- | --- | --- |
+| Organization (site-wide) | Done | Richer JSON-LD in `app/(main)/[locale]/layout.tsx` (superset of doc proposed) |
+| Service on **pricing** (all locales, incl. `/ru`, `/ko`) | Done | `pricing/layout.tsx` |
+| Service on **download** (all locales) | Done | `download/layout.tsx` |
+| Service on **enterprise / excel / outlook / word / powerpoint / sally** (marketing) | Done | respective `page.tsx` |
+| Service on **Nextra** `/office/excel`, `/word`, `/powerpoint`, `/outlook` | Done | JSON-LD in each `.md` |
+| Doc-listed locale-specific blocks (14 URLs in §5) | Done | Covered by dynamic metadata or Nextra scripts above |
+| Remaining schema in Fix Pack (if any beyond §5 text) | Open | Vendor spreadsheet not in repo |
+| `robots.txt` | Done | Matches doc intent (*no change needed*); reverted extra `/profile/` + `host` |
+| `llms.txt` | Partial | Merged visible Fix Pack lines (799–808); tail still truncated in approval md |
+
+Shared helpers: `lib/seo-service-schema.ts`, `components/JsonLdScript.tsx`.
+
+---
+
+## §2 Summary vs reality
+
+| Doc claim | Notes |
+| --- | --- |
+| 41 pages / 97 changes | §3 lists **25 pages**; rest + extra schema in Fix Pack |
+| 29 SEO titles / 41 metas / 27 H1s | **25-page block** covered; extra locales are implementation choice, not in vendor table |
+
+---
+
+## Suggested reply to SEO vendor
+
+> We implemented approved on-page changes in our Next.js repo (no CMS access required). GA4, GSC, and Bing verification are live. llms.txt is published. Service schema is on pricing, download, enterprise, product landing pages, and Nextra /office/* guides. robots.txt unchanged per your audit. If you need byte-identical llms.txt or extra URLs from the Fix Pack, please send the full spreadsheet.
+
+---
+
+## Overall
+
+| Area | Status |
+| --- | --- |
+| §3 (25 URLs) | **Done** |
+| §4 interlinking | **Done** |
+| §5 schema (documented blocks) | **Done** (dynamic + Nextra) |
+| §5 llms.txt full Fix Pack text | **Partial** |
+| Fix Pack pages 26–41 | **Open** (need vendor file) |
+| `pages/academic/*` (except references in vendor table) | **N/A** (own frontmatter; not in §3) |
+| `pages/legal/*` | **Done** (meta frontmatter) |
+
+## Local checklist for approval md
+
+When you tick **Approve** in `All On Page Changes for Approval.md`, mirror any **Change** notes here and update the corresponding `web-chat` files above.
