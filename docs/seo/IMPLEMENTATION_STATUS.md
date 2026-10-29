@@ -140,7 +140,8 @@ Best regards,
 | §5 schema (approval doc Service + Organization) | **Done** |
 | Fix Pack: 35 redirects + nav broken links | **Done** (deploy `40461ec9a`; privacy → `/legal/privacy`) |
 | Fix Pack: FAQPage `/en` | **Done** (same deploy) |
-| Fix Pack: sheet 5 copy (42 pages) | **Mostly done** — Nextra/legal/pricing EN; verify `/en/*` marketing vs sheet |
+| Fix Pack: sheet 5 copy (42 pages) | **Mostly done** — EN marketing metadata/H1 aligned; Nextra H1 touch-ups ongoing |
+| Fix Pack: error messages / downloadUrl links | **Done** (batch 7) |
 | Fix Pack: 606 keyword/AEO rows | **Backlog** (after technical fixes) |
 
 ## Local checklist for approval md
