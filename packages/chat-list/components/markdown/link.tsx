@@ -19,7 +19,8 @@ export default function Link(props: any = {}) {
     } catch (e) {
         decodedHref = href || '';
     }
-    const isAnchor = decodedHref.startsWith('§') || /^T\d+/.test(decodedHref);
+    const isDocStableAnchor = docType === 'doc' && /^@[\w-]+$/.test(decodedHref);
+    const isAnchor = decodedHref.startsWith('§') || /^T\d+/.test(decodedHref) || isDocStableAnchor;
     const isCellRef = decodedHref.startsWith('!');
     const isResolveLink = decodedHref.startsWith('wiki/');
     const baseClass =
@@ -85,6 +86,7 @@ export default function Link(props: any = {}) {
 
     if (isAnchor || isCellRef) {
         const onClick = async (e: React.MouseEvent) => {
+            e.stopPropagation();
             e.preventDefault();
             if (isAnchor) {
                 // 解析表格单元格锚点: T1-R0-C2 → anchor: "T1-R0", col: 2

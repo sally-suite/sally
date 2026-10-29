@@ -1,5 +1,9 @@
 import { DOMParser, XMLSerializer } from '@xmldom/xmldom';
 import { parse } from 'omml-to-latex'
+import {
+    extractParaIdFromWpElement,
+    formatParagraphAnchorPrefix,
+} from 'chat-list/utils/paragraph-anchor-id';
 
 export interface CommentData {
     id: string;
@@ -1584,8 +1588,14 @@ class OOXMLConverter {
     }
 
     // 处理单个段落节点，返回格式化后的文本行（不含尾部换行）
+    private paragraphPrefix(node: Element, displayIndex: number): string {
+        if (!this.showParagraphNumber) return '';
+        const paraId = extractParaIdFromWpElement(node);
+        return formatParagraphAnchorPrefix(displayIndex, paraId);
+    }
+
     private async processParagraph(node: Element, displayIndex: number, doc: Document): Promise<string> {
-        const prefix = this.showParagraphNumber ? `§${displayIndex}|` : '';
+        const prefix = this.paragraphPrefix(node, displayIndex);
 
         // 原生 Word 图表（drawing 内 c:chart，非图片 blip）
         const chartRelId = this.extractChartRelId(node);

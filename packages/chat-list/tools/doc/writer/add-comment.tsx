@@ -2,6 +2,7 @@ import { ITool } from "chat-list/types/plugin";
 import docApi from '@api/doc';
 import { MessageSquare } from 'lucide-react';
 import { sanitizeText } from 'chat-list/utils';
+import { DOC_TOOL_ANCHOR_DESC } from 'chat-list/config/doc-anchor-prompt';
 
 export const func = async ({ operations }: { operations: { anchor: string; text: string; comment: string }[] }) => {
     if (!docApi.executeCommands) {
@@ -35,7 +36,7 @@ export default {
                     properties: {
                         anchor: {
                             type: 'string',
-                            description: 'The anchor identifier of the paragraph or table cell containing the text, e.g., "§1" for paragraphs, "T1-R0-C2" for a table cell (table 1, row 0, column 2, rows and columns are 0-based). Use read_document or get_document_map to find the anchor.'
+                            description: DOC_TOOL_ANCHOR_DESC
                         },
                         text: {
                             type: 'string',

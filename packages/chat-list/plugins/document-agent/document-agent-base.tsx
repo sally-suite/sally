@@ -72,7 +72,7 @@ export abstract class DocumentAgentBase extends ChatPluginBase implements IChatP
       `File name: ${session.fileName}`,
       `Online editors (approx): ${session.onlineCount}`,
       '',
-      'Use document tools (anchors §N, tables Tn) to read and modify. Do not modify paths outside this file unless the user explicitly asks.',
+      'Follow ANCHOR PROTOCOL in your system instructions when choosing anchors.',
       'When multiple users are online, only change regions the user asked for; avoid overlapping edits.',
     ].join('\n');
   };

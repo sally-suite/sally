@@ -1,6 +1,7 @@
 import { ITool } from "chat-list/types/plugin";
 import docApi from '@api/doc';
 import { Bookmark } from 'lucide-react';
+import { DOC_TOOL_ANCHOR_DESC } from 'chat-list/config/doc-anchor-prompt';
 
 export const func = async ({ operations }: { operations: { anchor: string; bookmarkName?: string }[] }) => {
     if (!docApi.executeCommands) {
@@ -33,7 +34,7 @@ export default {
                     properties: {
                         anchor: {
                             type: 'string',
-                            description: 'The anchor identifier of the paragraph, e.g., "§1", "§2". Use read_document or get_document_map to find the anchor.'
+                            description: DOC_TOOL_ANCHOR_DESC
                         },
                         bookmarkName: {
                             type: 'string',

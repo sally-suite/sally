@@ -14,7 +14,7 @@ export interface IInsertTextOption {
     position?: 'End' | 'After' | 'Replace';
     style?: WordStyleConfig
     /**
-     * 可选锚点（§N / Tn / §0）。不提供时在光标位置插入（光标处切分段落、有选区则替换）。
+     * 可选锚点（§N / @… / Tn / §0）。不提供时在光标位置插入。
      */
     anchor?: string;
 }

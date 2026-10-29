@@ -458,7 +458,7 @@ interface WalkerState {
 }
 
 /** 渲染单个段落（含 §N 前缀、样式标签、列表序号） */
-function renderParagraph(state: WalkerState, para: any): string | null {
+function renderParagraph(state: WalkerState, para: any, stableId?: string): string | null {
   const pPr = para.pPr || {};
   const list = resolveList(pPr.numPr, state.numbering);
   const tag = resolveStyleTag(pPr.pStyle, state.styles, list);
@@ -478,24 +478,27 @@ function renderParagraph(state: WalkerState, para: any): string | null {
     state.lastListTag = null;
   }
 
+  const sid = stableId != null && String(stableId).trim() ? String(stableId).trim() : '';
+  const idSeg = sid
+      ? `§${state.paraIndex}|@${sid}|`
+      : `§${state.paraIndex}|`;
+
   if (hasImage) {
-    // includeImages 提取成功时 images 里是 `![imageN](路径)`，输出真实路径；
-    // 否则全部是 IMG_MARK 占位标记，保持原有占位行为。
     const marks = images.filter((m) => m && m !== IMG_MARK);
     if (marks.length > 0) {
-      return `[§${state.paraIndex}|IMG] ${marks.join(' ')}`;
+      return `[${idSeg}IMG] ${marks.join(' ')}`;
     }
-    return `[§${state.paraIndex}|IMG:placeholder]`;
+    return `[${idSeg}IMG:placeholder]`;
   }
   const trimmed = text.trim();
   if (!trimmed) return null;
-  return `[§${state.paraIndex}|${finalTag}] ${trimmed}`;
+  return `[${idSeg}${finalTag}] ${trimmed}`;
 }
 
 
 /** 文档顺序的锚点块：paragraph = 表格外段落；table = 表格（Tn = index + 1） */
 export type AnchorBlock =
-  | { kind: 'paragraph'; para: any }
+  | { kind: 'paragraph'; para: any; stableId?: string }
   | { kind: 'table'; table: any };
 
 /**
@@ -532,7 +535,7 @@ export function convertBlocksToAnchoredText(
     if (!block || typeof block !== 'object') continue;
     if (block.kind === 'paragraph') {
       state.paraIndex++;
-      const line = renderParagraph(state, block.para);
+      const line = renderParagraph(state, block.para, block.stableId);
       if (line) out.push(line);
     } else if (block.kind === 'table') {
       const tableText = renderTable(block.table, state.tableIndex + 1, imageCtx);

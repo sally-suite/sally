@@ -1,6 +1,7 @@
 import { ITool } from "chat-list/types/plugin";
 import docApi from '@api/doc';
 import { Trash2 } from 'lucide-react';
+import { DOC_TOOL_ANCHOR_DESC } from 'chat-list/config/doc-anchor-prompt';
 
 export const func = async ({ operations }: { operations: { anchor: string }[] }) => {
     if (!docApi.executeCommands) {
@@ -35,7 +36,7 @@ export default {
                     properties: {
                         anchor: {
                             type: 'string',
-                            description: 'The anchor identifier of the paragraph or table to delete, e.g., "§1" for paragraphs, "T1" for tables. Use read_document or get_document_map to find the anchor.'
+                            description: DOC_TOOL_ANCHOR_DESC
                         }
                     },
                     required: ['anchor']

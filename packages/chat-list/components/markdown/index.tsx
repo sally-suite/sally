@@ -152,6 +152,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     if (
       decoded.startsWith('!') ||
       decoded.startsWith('§') ||
+      /^@[\w-]+$/.test(decoded) ||
       /^T\d+/.test(decoded) ||
       decoded.startsWith('wiki/')
     ) {
@@ -206,7 +207,6 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
                 if (isImageLink(url)) {
                   return <Image src={url} />;
                 }
-                console.log('Markdown link', props);
                 return <Link target='_blank' {...props}></Link>;
               },
               img: ({ node, ...props }: any) => {

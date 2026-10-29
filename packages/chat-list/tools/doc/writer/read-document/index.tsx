@@ -7,6 +7,7 @@ import docApi from '@api/doc';
 import { readDoc } from 'chat-list/utils/ooxml-reader';
 import description from './description.md';
 import React from 'react';
+import { DOC_TOOL_READ_RANGE_ANCHOR_DESC, DOC_READ_TOOL_HINT } from 'chat-list/config/doc-anchor-prompt';
 
 const MAX_LENGTH_THRESHOLD = 20000; // 50K characters threshold
 
@@ -20,7 +21,7 @@ export const main: ITool['func'] = async ({ context, ...options }: any): Promise
         include_images = false
     } = options;
 
-    const TOOL_HINT = '\n\n---\n\n(Hint: When citing document content, extract the `§N` from `[§N|STYLE]` prefixes and ALWAYS use the clickable Markdown link format `[§N](§N)` (e.g., `[§2](§2)`).\n\n'
+    const TOOL_HINT = DOC_READ_TOOL_HINT
         + (include_images
             ? 'Images in the document have been extracted and saved to the project folder. Each image placeholder has been replaced with its real file path in the `![imageN](path)` markdown above. Other tools can read these image files directly from the project folder.)'
             : 'If the content contains an image placeholder like `[§15|IMG] ![image1](placeholder)` and you need the actual image, call `read_document` again with `include_images=true` (e.g., with `start_anchor="§15"` and `end_anchor="§15"` to limit scope) to extract the images to the project folder and get their real file paths.)');
@@ -56,7 +57,7 @@ export const main: ITool['func'] = async ({ context, ...options }: any): Promise
     // }
 
     if (!fullContent)
-        return 'No content found in the document, use "§0" as anchor to insert content at the beginning of the document.' + TOOL_HINT;
+        return 'No content found in the document.' + TOOL_HINT;
 
     return fullContent + TOOL_HINT;
 };
@@ -90,12 +91,12 @@ export default {
         "properties": {
             "start_anchor": {
                 "type": "string",
-                "description": "Optional: Starting anchor to read from (e.g. '§5'). Used with end_anchor. Overrides around_keyword.",
+                "description": DOC_TOOL_READ_RANGE_ANCHOR_DESC,
                 "default": null
             },
             "end_anchor": {
                 "type": "string",
-                "description": "Optional: Ending anchor to stop reading at (e.g. '§15'). Used with start_anchor.",
+                "description": DOC_TOOL_READ_RANGE_ANCHOR_DESC,
                 "default": null
             },
             "around_keyword": {

@@ -3,6 +3,7 @@ import docApi from '@api/doc';
 import { ArrowDown } from 'lucide-react';
 import { buildHtml, sanitizeText } from 'chat-list/utils';
 import React from "react";
+import { DOC_TOOL_ANCHOR_DESC, DOC_TOOL_EMPTY_DOC_ANCHOR_DESC } from 'chat-list/config/doc-anchor-prompt';
 
 // 安全网：工具结果会整体回传给 LLM，任何超长字符串（如 base64 图片、长文本回显）
 // 都可能撑爆模型上下文。深度遍历结果对象，超过阈值的字符串替换为截断摘要。
@@ -73,7 +74,10 @@ export default {
         return `Insert content ${position} [${anchor}](${anchor})`;
     },
     icon: ArrowDown,
-    description: 'Insert rich Markdown content before or after a paragraph or table. Supports multiple paragraphs, tables, images (remote URLs like https://xxx.png), formulas (LaTeX), Mermaid diagrams, and ECharts. Use position "before" to insert content before the anchor (pushing the anchor element down), or "after" (default) to insert after it. IMPORTANT: Perform ONLY ONE insert operation per call. Each insertion changes document anchors, so you must call read_document or get_document_map to refresh the anchors before the next insertion.',
+    description:
+        'Insert rich Markdown content before or after a paragraph or table. Supports multiple paragraphs, tables, images (remote URLs like https://xxx.png), formulas (LaTeX), Mermaid diagrams, and ECharts. Use position "before" to insert content before the anchor (pushing the anchor element down), or "after" (default) to insert after it. ' +
+        DOC_TOOL_EMPTY_DOC_ANCHOR_DESC +
+        ' IMPORTANT: Perform ONLY ONE insert operation per call. Each insertion changes document anchors, so you must call read_document or get_document_map to refresh the anchors before the next insertion.',
     parameters: {
         type: 'object',
         properties: {
@@ -85,12 +89,12 @@ export default {
                     properties: {
                         anchor: {
                             type: 'string',
-                            description: 'The anchor identifier to insert relative to. For paragraphs: "§1", "§2" (paragraph index + 1). For tables: "T1", "T2" (insert relative to the entire table, NOT a specific row). If the document is empty or you want to insert at the very beginning, use "§0". Use read_document or get_document_map to find anchors.'
+                            description: `${DOC_TOOL_ANCHOR_DESC} ${DOC_TOOL_EMPTY_DOC_ANCHOR_DESC}`,
                         },
                         position: {
                             type: 'string',
                             enum: ['before', 'after'],
-                            description: 'Where to insert content relative to the anchor. "before" inserts before the anchor (pushing the anchor element down). "after" (default) inserts after the anchor. For §0 (document start), both values insert at the beginning.'
+                            description: 'Where to insert content relative to the anchor. "before" inserts before the anchor (pushing the anchor element down). "after" (default) inserts after the anchor. For anchor "§0" (empty document start), both values insert at the beginning.'
                         },
                         style: {
                             type: 'string',

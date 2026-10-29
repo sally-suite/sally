@@ -11,6 +11,12 @@
 
 // import { readDocument } from './ooxml-executor';
 import docApi from '@api/doc';
+import {
+    isDocStableParaAnchor,
+    normalizeStableIdToken,
+    parseParagraphAnchor,
+    stableIdFromParsed,
+} from 'chat-list/utils/paragraph-anchor-id';
 // ─────────────────────────────────────────────
 // 类型定义
 // ─────────────────────────────────────────────
@@ -112,7 +118,12 @@ export interface IDocMapResponse {
  *               [T1-R1] 内容       （无样式）
  * 说明: 表头统一映射为 style="TB:3x2"，以便复用结构分析中的表格判断。
  */
-function parseAnchorLine(line: string): { anchor: string; style: string; text: string } | null {
+function parseAnchorLine(line: string): {
+    anchor: string;
+    stableId?: string;
+    style: string;
+    text: string;
+} | null {
     // 表格头 [T1:3x2]
     let m = line.match(/^\s*\[(T\d+):([^\]]+)\](.*)$/);
     if (m) {
@@ -133,13 +144,15 @@ function parseAnchorLine(line: string): { anchor: string; style: string; text: s
         };
     }
 
-    // 普通锚点 [§N|样式]
-    m = line.match(/^\s*\[§([\w\-]+)\|([^\]]+)\](.*)$/);
+    // 普通锚点 [§N|样式] 或 [§N|@…|样式]
+    m = line.match(/^\s*\[§(\d+)\|(?:@([\w-]+)\|)?([^\]]+)\](.*)$/);
     if (!m) return null;
+    const stableId = m[2] ? normalizeStableIdToken(m[2]) : undefined;
     return {
         anchor: `§${m[1]}`,
-        style: m[2].trim(),
-        text: m[3].trim(),
+        stableId,
+        style: m[3].trim(),
+        text: m[4].trim(),
     };
 }
 
@@ -159,6 +172,25 @@ class OoxmlReader {
 
     private findIndexByAnchor(lines: string[], anchor: string): number {
         if (!anchor) return -1;
+
+        const trimmed = anchor.trim();
+        const parsedQuery = parseParagraphAnchor(
+            trimmed.startsWith('@')
+                ? trimmed
+                : trimmed.startsWith('§') || trimmed.startsWith('T') || /^T\d+/.test(trimmed)
+                  ? trimmed
+                  : `§${trimmed.replace(/^§/, '')}`,
+        );
+        const queryStable = stableIdFromParsed(parsedQuery);
+
+        if (queryStable) {
+            for (let i = 0; i < lines.length; i++) {
+                const parsed = parseAnchorLine(lines[i]);
+                if (parsed?.stableId && parsed.stableId === queryStable) return i;
+            }
+            return -1;
+        }
+
         // 表格锚点（T1 / T1-R0）本身不带 § 前缀，保持原样；其余统一补 §
         let normalizedAnchor: string;
         if (anchor.startsWith('§') || /^T\d+/.test(anchor)) {
@@ -323,16 +355,45 @@ class OoxmlReader {
                 endIdx = Math.min(totalBlocks - 1, kwIndex + context_blocks);
                 isPartial = true;
             } else if (start_anchor || end_anchor) {
+                if (
+                    (start_anchor && isDocStableParaAnchor(start_anchor)) ||
+                    (end_anchor && isDocStableParaAnchor(end_anchor))
+                ) {
+                    return {
+                        success: false,
+                        error:
+                            'read_document range must use §N or table anchors (Tn, Tn-Rx), not @token.',
+                        suggestion:
+                            'Use the §N from the same line as the @token in read output (e.g. start_anchor="§12"), or use around_keyword.',
+                    };
+                }
                 isPartial = true;
+                let startOk = !start_anchor;
+                let endOk = !end_anchor;
                 if (start_anchor) {
                     const idx = this.findIndexByAnchor(lines, start_anchor);
-                    if (idx !== -1) startIdx = idx;
+                    if (idx !== -1) {
+                        startIdx = idx;
+                        startOk = true;
+                    }
                 }
                 if (end_anchor) {
                     const idx = this.findIndexByAnchor(lines, end_anchor);
                     if (idx !== -1) {
                         endIdx = idx;
+                        endOk = true;
                     }
+                }
+                if (!startOk || !endOk) {
+                    const missing: string[] = [];
+                    if (!startOk) missing.push(`start_anchor "${start_anchor}"`);
+                    if (!endOk) missing.push(`end_anchor "${end_anchor}"`);
+                    return {
+                        success: false,
+                        error: `${missing.join(' and ')} not found in the current document read view.`,
+                        suggestion:
+                            'Use §N or table anchors (Tn, Tn-Rx) from the latest read_document output for ranges. @token is for write tools only — map tokens to §N on the same line, or use around_keyword.',
+                    };
                 }
                 // Ensure valid range
                 if (startIdx > endIdx) {

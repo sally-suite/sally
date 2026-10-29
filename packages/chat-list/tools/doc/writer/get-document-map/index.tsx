@@ -8,7 +8,7 @@ export const main: ITool['func'] = async ({ context, ...options }: any): Promise
 export default {
     "name": "get_document_map",
     "displayName":"Analyze Document",
-    "description": "Get a high-level overview of the document structure WITHOUT reading the full content. Returns: total paragraphs, sampled content preview anchors, keyword locations, headings, lists, and tables. Use this FIRST for large documents to understand what's where, then use read_document with targeted anchors. Very efficient: returns <5KB even for 500-page documents.",
+    "description": "Get a high-level overview of the document structure WITHOUT reading the full content. Returns: total paragraphs, sampled content preview anchors, keyword locations, headings, lists, and tables. Sampled lines include `@token` when present — use those tokens for paragraph writes (ANCHOR PROTOCOL). Use this FIRST for large documents, then use read_document with targeted anchors. Very efficient: returns <5KB even for 500-page documents.",
     "parameters": {
         "type": "object",
         "properties": {

@@ -1,6 +1,7 @@
 import { ITool } from "chat-list/types/plugin";
 import docApi from '@api/doc';
 import { ListTree } from 'lucide-react';
+import { DOC_TOOL_ANCHOR_DESC } from 'chat-list/config/doc-anchor-prompt';
 
 export const func = async ({ operations }: {
     operations: {
@@ -34,7 +35,7 @@ export default {
     name: 'insert_toc',
     displayName: "Insert Table of Contents",
     icon: ListTree,
-    description: 'Insert a Table of Contents (TOC) field at the specified anchor position in the document. The TOC is generated from Heading 1-3 styles by default. After insertion, the user must manually update the TOC field (right-click → Update Field). Use only once per document — insert at the beginning (§0) or after the title page.',
+    description: 'Insert a Table of Contents (TOC) field at the specified anchor in the document. The TOC is generated from Heading 1-3 styles by default. After insertion, the user must manually update the TOC field (right-click → Update Field). Use only once per document — at document start or after the title page (anchor from read_document; ANCHOR PROTOCOL).',
     parameters: {
         type: 'object',
         properties: {
@@ -46,7 +47,7 @@ export default {
                     properties: {
                         anchor: {
                             type: 'string',
-                            description: 'The anchor identifier where the TOC will be inserted. Use "§0" to insert at the very beginning of the document, or "§N" to insert after paragraph N. Use read_document or get_document_map to find anchors.'
+                            description: DOC_TOOL_ANCHOR_DESC
                         },
                         min_level: {
                             type: 'number',

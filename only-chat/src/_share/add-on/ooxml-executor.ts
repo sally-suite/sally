@@ -10,13 +10,20 @@
  * [appliedFlags, reasons] 回传每个指令的执行结果，再在插件上下文汇总。
  */
 import { IDocCommand, IDocCommandResult } from 'chat-list/types/api/doc';
+import { parseParagraphAnchor } from 'chat-list/utils/paragraph-anchor-id';
 import { setScope, getCurrentUserName } from './doc-utils';
 import { markToHtmlWithLatex } from 'chat-list/utils/mark';
 import { htmlToPlan } from './html-to-plan';
 
 
-/** 解析锚点：§N / Tn / Tn-Rx / Tn-Rx-Cy / §0 / §c */
-function resolveAnchor(anchor?: string): { type: 'start' | 'paragraph' | 'table' | 'row' | 'cell' | 'cursor'; index: number; row?: number; col?: number } {
+/** 解析锚点：§N / @… / Tn / Tn-Rx / Tn-Rx-Cy / §0 / §c */
+function resolveAnchor(anchor?: string): {
+  type: 'start' | 'paragraph' | 'table' | 'row' | 'cell' | 'cursor';
+  index: number;
+  row?: number;
+  col?: number;
+  stableId?: string;
+} {
   // 无锚点 或 '§c'：在光标当前位置插入。用 doc.InsertContent 直接在光标处插入，
   // 它会自动替换选区、并在段落中间正确切分段落（光标前文字 -> 插入内容 -> 光标后文字）。
   if (!anchor || anchor === '§c') return { type: 'cursor', index: 0 };
@@ -47,9 +54,18 @@ function resolveAnchor(anchor?: string): { type: 'start' | 'paragraph' | 'table'
     if (isNaN(n) || n < 1) throw new Error(`Invalid table anchor: ${anchor}`);
     return { type: 'table', index: n - 1 };
   }
-  const n = parseInt(anchor.replace('§', ''), 10);
-  if (isNaN(n) || n < 1) throw new Error(`Invalid paragraph anchor: ${anchor}`);
-  return { type: 'paragraph', index: n - 1 };
+
+  const parsed = parseParagraphAnchor(anchor);
+  if (parsed.kind === 'stable' || parsed.kind === 'both') {
+    return { type: 'paragraph', index: -1, stableId: parsed.stableId };
+  }
+  if (parsed.kind === 'index') {
+    return { type: 'paragraph', index: parsed.index - 1 };
+  }
+  if (parsed.kind === 'special' && parsed.special === 'invalid') {
+    throw new Error(`Invalid paragraph anchor: ${anchor}`);
+  }
+  throw new Error(`Invalid paragraph anchor: ${anchor}`);
 }
 
 /**
@@ -181,6 +197,18 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
               }
               return out;
             })();
+            const paraIdToParagraph: Record<string, any> = {};
+            for (let pi = 0; pi < paragraphs.length; pi++) {
+              const p = paragraphs[pi];
+              try {
+                const pid = String(p.GetParaId()).trim().toLowerCase();
+                if (pid && pid !== '0') paraIdToParagraph[pid] = p;
+              } catch (e) { /* ignore */ }
+              try {
+                const iid = String(p.GetInternalId()).trim().toLowerCase();
+                if (iid) paraIdToParagraph[iid] = p;
+              } catch (e) { /* ignore */ }
+            }
             console.log('[only-chat] paragraphs:', paragraphs);
             const paragraphCount = doc.GetElementsCount();
             console.log('[only-chat] paragraphCount:', paragraphCount);
@@ -232,6 +260,12 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
             };
             const getParagraph = (r: any) => {
               if (r && r.type === 'paragraph') {
+                if (r.stableId) {
+                  const key = String(r.stableId).trim().toLowerCase();
+                  const p = paraIdToParagraph[key];
+                  if (!p) throw new Error(`段落 id 未找到: @${r.stableId}`);
+                  return p;
+                }
                 const p = paragraphs[r.index];
                 if (!p) throw new Error(`段落锚点越界: §${r.index + 1}`);
                 return p;

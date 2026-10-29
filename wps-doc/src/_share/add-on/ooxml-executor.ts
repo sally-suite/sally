@@ -19,6 +19,11 @@ import { WordStyleConfig, ParagraphStyle } from 'chat-list/types/word-style';
 import { getStyleConfig } from 'chat-list/config/word-style';
 import i18n from 'chat-list/locales/i18n';
 import { buildWordChartFlatOpc } from 'chat-list/utils/word-chart';
+import {
+    extractTopLevelParagraphIdsFromBodyOoxml,
+    normalizeStableIdToken,
+    parseParagraphAnchor,
+} from 'chat-list/utils/paragraph-anchor-id';
 
 // ─────────────────────────────────────────────
 // 指令类型
@@ -56,17 +61,30 @@ const STYLE_TAG_TO_WORD: Record<string, string> = {
  * "T1" -> type: 'table', index: 0
  * "§0" -> type: 'document_start'
  */
-function resolveAnchor(anchor: string): { type: 'paragraph' | 'table', index: number } | { type: 'document_start' } {
+function resolveAnchor(anchor: string): { type: 'paragraph' | 'table', index: number, stableId?: string } | { type: 'document_start' } {
     if (anchor === '§0') return { type: 'document_start' };
 
     if (anchor.startsWith('T')) {
         const n = parseInt(anchor.substring(1), 10);
         if (isNaN(n) || n < 1) throw new Error(`Invalid table anchor: ${anchor}`);
         return { type: 'table', index: n - 1 };
-    } else if (anchor.startsWith('§')) {
-        const n = parseInt(anchor.substring(1), 10);
-        if (isNaN(n) || n < 1) throw new Error(`Invalid paragraph anchor: ${anchor}`);
-        return { type: 'paragraph', index: n - 1 };
+    }
+    if (anchor.startsWith('@')) {
+        const parsed = parseParagraphAnchor(anchor);
+        if (parsed.kind === 'stable' || parsed.kind === 'both') {
+            return { type: 'paragraph', index: -1, stableId: parsed.stableId };
+        }
+        throw new Error(`Invalid paragraph anchor: ${anchor}`);
+    }
+    if (anchor.startsWith('§')) {
+        const parsed = parseParagraphAnchor(anchor);
+        if (parsed.kind === 'stable' || parsed.kind === 'both') {
+            return { type: 'paragraph', index: -1, stableId: parsed.stableId };
+        }
+        if (parsed.kind === 'index') {
+            return { type: 'paragraph', index: parsed.index - 1 };
+        }
+        throw new Error(`Invalid paragraph anchor: ${anchor}`);
     }
 
     throw new Error(`Invalid anchor format: ${anchor}`);
@@ -227,16 +245,31 @@ export function getObjectByAnchor(anchor: string): any {
     if (!doc) throw new Error('No active document');
 
     // 处理 §N 格式
-    if (anchor.startsWith('§')) {
-        const n = parseInt(anchor.substring(1), 10);
-        if (isNaN(n) || n < 1) throw new Error(`Invalid paragraph anchor: ${anchor}`);
+        if (anchor.startsWith('§')) {
+            const parsed = parseParagraphAnchor(anchor);
+            if (parsed.kind === 'stable' || parsed.kind === 'both') {
+                const doc = window.Application.ActiveDocument;
+                const xml = doc.Content.WordOpenXML;
+                const ids = extractTopLevelParagraphIdsFromBodyOoxml(xml);
+                const mapping = buildOOXMLToWPSMapping(false);
+                const key = normalizeStableIdToken(parsed.stableId);
+                for (let i = 0; i < ids.length; i++) {
+                    if (ids[i] && normalizeStableIdToken(ids[i]!) === key) {
+                        const para = mapping.get(i + 1);
+                        if (para) return para;
+                    }
+                }
+                throw new Error(`Paragraph id not found: ${anchor}`);
+            }
+            const n = parsed.kind === 'index' ? parsed.index : parseInt(anchor.substring(1), 10);
+            if (isNaN(n) || n < 1) throw new Error(`Invalid paragraph anchor: ${anchor}`);
 
-        const mapping = buildOOXMLToWPSMapping(false);
-        const para = mapping.get(n);
-        if (!para) throw new Error(`Paragraph ${anchor} not found in document`);
+            const mapping = buildOOXMLToWPSMapping(false);
+            const para = mapping.get(n);
+            if (!para) throw new Error(`Paragraph ${anchor} not found in document`);
 
-        return para;
-    }
+            return para;
+        }
 
     // 处理 T# 格式（表格）
     if (anchor.startsWith('T')) {
@@ -289,7 +322,10 @@ export async function readDocument(): Promise<string> {
     const xml = range.WordOpenXML;
 
     const converter = new OOXMLConverter();
-    const anchored = await converter.convertFromXml(xml, { imageMode: 'skip' });
+    const anchored = await converter.convertFromXml(xml, {
+        imageMode: 'skip',
+        includeTableParagraphs: false,
+    });
     return anchored;
 }
 
@@ -401,6 +437,8 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
         // ── 构建OOXML到WPS的精确映射 ───────────────────────
         // 考虑WPS表格每行末尾的额外空段落
         const mapping = buildOOXMLToWPSMapping(false);
+        const bodyOoxml = doc.Content.WordOpenXML;
+        const ooxmlParaIds = extractTopLevelParagraphIdsFromBodyOoxml(bodyOoxml);
 
         // ── 构建 ResolvedMap ──────────────────────────────
         const map: ResolvedMap = new Map();
@@ -424,10 +462,26 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
             }
 
             if (resolved.type === 'paragraph') {
-                // §N（1-based）从mapping中查找对应的WPS段落
-                const obj = mapping.get(resolved.index + 1); // mapping用1-based索引
+                let obj: any;
+                if (resolved.stableId) {
+                    const key = normalizeStableIdToken(resolved.stableId);
+                    for (let i = 0; i < ooxmlParaIds.length; i++) {
+                        const pid = ooxmlParaIds[i];
+                        if (pid && normalizeStableIdToken(pid) === key) {
+                            obj = mapping.get(i + 1);
+                            break;
+                        }
+                    }
+                } else {
+                    obj = mapping.get(resolved.index + 1);
+                }
                 if (!obj) {
-                    failed.push({ command: cmd, reason: `${baseAnchor} paragraph not found (mapping索引 ${resolved.index + 1})` });
+                    failed.push({
+                        command: cmd,
+                        reason: resolved.stableId
+                            ? `${baseAnchor} paragraph id not found`
+                            : `${baseAnchor} paragraph not found (mapping索引 ${resolved.index + 1})`,
+                    });
                     continue;
                 }
                 map.set(baseAnchor, { type: 'paragraph', obj });

@@ -1,9 +1,10 @@
 /**
- * 文档读取类操作（ONLYOFFICE）
+ * 文档读取（企业 Web 嵌入 / Automation API）
  *
- * 负责从文档中读取选中文本、图片信息、文档内容，以及 OOXML/文档内容的更新。
- * 注：ONLYOFFICE 插件 API 没有直接的 OOXML 读写方法，
- * getOoxml / updateOoxml 采用 HTML/纯文本降级实现。
+ * 运行在 OnlyOffice 编辑器外部（sally-chat 侧栏），通过 doc-utils.runCommand →
+ * DocsAPI.DocEditor connector.callCommand 进入文档沙箱；勿直接使用 Asc.plugin.*。
+ *
+ * getOoxml / updateOoxml 无原生 OOXML，采用 HTML/纯文本降级。
  */
 import { callMethod, runCommand, setScope } from './doc-utils';
 import image from 'chat-list/utils/image';
@@ -98,46 +99,15 @@ export const extractImages = async (options?: {
  *
  * 返回值为可序列化的普通对象，交由纯函数 convertBlocksToAnchoredText 渲染。
  */
-function parseAnchoredPayload(returnValue: unknown): {
-  styles: any;
-  numbering: any;
-  content: any[];
-  images: any[];
-} {
-  let val: any = returnValue;
-  let guard = 0;
-  while (typeof val === 'string' && guard++ < 5) {
-    try {
-      val = JSON.parse(val);
-    } catch {
-      break;
-    }
-  }
-  if (val && typeof val === 'object' && !Array.isArray(val.content)) {
-    return {
-      styles: val.styles || {},
-      numbering: val.numbering || {},
-      content: [],
-      images: [],
-    };
-  }
-  return {
-    styles: (val && val.styles) || {},
-    numbering: (val && val.numbering) || {},
-    content: (val && Array.isArray(val.content) ? val.content : []) as any[],
-    images: (val && Array.isArray(val.images) ? val.images : []) as any[],
-  };
-}
-
-function getAnchoredData(includeImages = false): Promise<{
+async function getAnchoredData(includeImages = false): Promise<{
   styles: any;
   numbering: any;
   blocks: AnchorBlock[];
   imagePathMap: Map<string, string>;
 }> {
   setScope({ includeImages });
-  return runCommand(
-    () => {
+  const returnValue = await runCommand(
+        () => {
           const doc = Api.GetDocument();
           // §N 只统计正文【顶层段落】（GetElementsCount()/GetElement() 直接返回的段落）；表格内段落
           // 不参与，故遇表格直接跳过。避开 GetAllParagraphs 会把页眉/页脚段落排到最前的
@@ -258,37 +228,99 @@ function getAnchoredData(includeImages = false): Promise<{
           // 额外带出 content，供插件侧 resolve 里用 buildDocumentBlocks 构建 blocks。
           let payload = '';
           try {
-            payload = JSON.stringify({ styles, numbering, content, images });
+            const topStableIds: string[] = [];
+            try {
+              const nEl = doc.GetElementsCount();
+              for (let ei = 0; ei < nEl; ei++) {
+                const el = doc.GetElement(ei);
+                if (!el) continue;
+                let kind = '';
+                try { kind = String((el.GetClassType && el.GetClassType()) || '').toLowerCase(); } catch (e) { kind = ''; }
+                if (!kind) {
+                  if (el.GetRowsCount && el.GetColumnsCount && el.GetCell) kind = 'table';
+                  else if (el.AddText && el.GetText) kind = 'paragraph';
+                }
+                if (kind !== 'paragraph') continue;
+                let stable = '';
+                try {
+                  const pid = el.GetParaId();
+                  if (typeof pid === 'number' && pid > 0) stable = String(pid);
+                } catch (e) { /* ignore */ }
+                if (!stable) {
+                  try {
+                    const iid = el.GetInternalId();
+                    if (iid != null && String(iid).trim()) stable = String(iid).trim();
+                  } catch (e) { /* ignore */ }
+                }
+                topStableIds.push(stable ? stable.toLowerCase() : '');
+              }
+            } catch (e) { /* ignore */ }
+            payload = JSON.stringify({ styles, numbering, content, images, topStableIds });
           } catch (e) {
-            payload = JSON.stringify({ styles: {}, numbering: {}, content: [], images: [], error: 'stringify-failed' });
+            payload = JSON.stringify({ styles: {}, numbering: {}, content: [], images: [], topStableIds: [], error: 'stringify-failed' });
           }
           console.log('[doc-read] callCommand payload 长度=%d images=%d', payload.length, images.length);
           return payload;
-    },
+        },
     false,
     true,
-  ).then(async (returnValue) => {
-    const isStr = typeof returnValue === 'string';
-    let summary: any = { type: typeof returnValue };
-    if (isStr) {
-      summary.len = returnValue.length;
-      summary.preview = returnValue.slice(0, 200);
+  );
+
+  const isStr = typeof returnValue === 'string';
+  let summary: any = { type: typeof returnValue };
+  if (isStr) {
+    summary.len = returnValue.length;
+    summary.preview = returnValue.slice(0, 200);
+  } else if (returnValue && typeof returnValue === 'object') {
+    summary.blocks = Array.isArray(returnValue.content) ? returnValue.content.length : returnValue.content;
+    summary.stylesKeys = Object.keys(returnValue.styles || {}).length;
+    summary.numberingKeys = Object.keys(returnValue.numbering || {}).length;
+  } else {
+    summary.value = returnValue;
+  }
+  console.log('[doc-read] runCommand 返回:', JSON.stringify(summary));
+
+  let val: any = returnValue;
+  let guard = 0;
+  while (typeof val === 'string' && guard++ < 5) {
+    try {
+      val = JSON.parse(val);
+    } catch (e) {
+      break;
     }
-    console.log('[doc-read] runCommand 回调返回:', JSON.stringify(summary));
-    const val = parseAnchoredPayload(returnValue);
-    const blocks = buildDocumentBlocks(val.content);
-    const imagePathMap = new Map<string, string>();
-    for (const img of val.images) {
-      if (!img || !img.token || !img.base64) continue;
-      try {
-        const path = await image.set(img.base64);
-        if (path) imagePathMap.set(img.token, path);
-      } catch (e) {
-        console.warn('[doc-read] 图片写入项目文件夹失败:', img.token, e);
-      }
+  }
+  const blocks = buildDocumentBlocks(val && val.content);
+  const topStableIds: string[] =
+    val && Array.isArray(val.topStableIds)
+      ? val.topStableIds
+      : val && Array.isArray(val.topParaIds)
+        ? val.topParaIds.map((n: number) => (n > 0 ? String(n).toLowerCase() : ''))
+        : [];
+  let pi = 0;
+  for (const block of blocks) {
+    if (block.kind === 'paragraph') {
+      const sid = topStableIds[pi];
+      if (sid) block.stableId = sid;
+      pi++;
     }
-    return { styles: val.styles, numbering: val.numbering, blocks, imagePathMap };
-  });
+  }
+  const imagePathMap = new Map<string, string>();
+  const imgs = val && Array.isArray(val.images) ? val.images : [];
+  for (const img of imgs) {
+    if (!img || !img.token || !img.base64) continue;
+    try {
+      const path = await image.set(img.base64);
+      if (path) imagePathMap.set(img.token, path);
+    } catch (e) {
+      console.warn('[doc-read] 图片写入项目文件夹失败:', img.token, e);
+    }
+  }
+  return {
+    styles: val && val.styles,
+    numbering: val && val.numbering,
+    blocks,
+    imagePathMap,
+  };
 }
 
 /**

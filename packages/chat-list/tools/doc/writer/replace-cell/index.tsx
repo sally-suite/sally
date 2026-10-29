@@ -3,6 +3,7 @@ import docApi from '@api/doc';
 import { Table } from 'lucide-react';
 import { sanitizeText } from 'chat-list/utils';
 import description from './description.md';
+import { DOC_TOOL_ANCHOR_DESC } from 'chat-list/config/doc-anchor-prompt';
 
 export const func = async ({ operations }: { operations: { anchor: string; col: number; new_text: string }[] }) => {
     if (!docApi.executeCommands) {
@@ -36,7 +37,7 @@ export default {
                     properties: {
                         anchor: {
                             type: 'string',
-                            description: 'The anchor identifier of the table cell, e.g., "T1-R0" (table 1, row 0). Use read_document or get_document_map to find the anchor.'
+                            description: DOC_TOOL_ANCHOR_DESC
                         },
                         col: {
                             type: 'number',

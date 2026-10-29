@@ -13,6 +13,7 @@ import {
   validateWordChartInput,
   type WordChartDataInput,
 } from 'chat-list/utils/word-chart';
+import { DOC_TOOL_ANCHOR_DESC } from 'chat-list/config/doc-anchor-prompt';
 
 registerBuiltinWordChartKinds();
 const CHART_KINDS = listWordChartKindIds();
@@ -199,15 +200,15 @@ export default {
     return `Insert ${args.chart_kind || 'chart'} ${args.position || 'after'} ${args.anchor || ''}${src}`;
   },
   description:
-    'Insert a native editable Word chart before or after a paragraph anchor (§N). Chart kinds: column, line, pie, scatter. ' +
+    'Insert a native editable Word chart before or after a paragraph (anchor per ANCHOR PROTOCOL). Chart kinds: column, line, pie, scatter. ' +
     'Data: either inline categories + series, or data_source pointing at a project Excel file (column/line/pie). ' +
-    'Scatter: inline only (one series with x_values and values). Regenerate anchors after insert.',
+    'Scatter: inline only (one series with x_values and values). After insert, call read_document or get_document_map before the next anchored operation.',
   parameters: {
     type: 'object',
     properties: {
       anchor: {
         type: 'string',
-        description: 'Paragraph anchor from read_document / get_document_map, e.g. §3 or §0 for document start.',
+        description: DOC_TOOL_ANCHOR_DESC,
       },
       position: {
         type: 'string',

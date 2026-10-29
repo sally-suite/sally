@@ -231,9 +231,36 @@ function getAnchoredData(includeImages = false): Promise<{
           // 额外带出 content，供插件侧 resolve 里用 buildDocumentBlocks 构建 blocks。
           let payload = '';
           try {
-            payload = JSON.stringify({ styles, numbering, content, images });
+            const topStableIds: string[] = [];
+            try {
+              const nEl = doc.GetElementsCount();
+              for (let ei = 0; ei < nEl; ei++) {
+                const el = doc.GetElement(ei);
+                if (!el) continue;
+                let kind = '';
+                try { kind = String((el.GetClassType && el.GetClassType()) || '').toLowerCase(); } catch (e) { kind = ''; }
+                if (!kind) {
+                  if (el.GetRowsCount && el.GetColumnsCount && el.GetCell) kind = 'table';
+                  else if (el.AddText && el.GetText) kind = 'paragraph';
+                }
+                if (kind !== 'paragraph') continue;
+                let stable = '';
+                try {
+                  const pid = el.GetParaId();
+                  if (typeof pid === 'number' && pid > 0) stable = String(pid);
+                } catch (e) { /* ignore */ }
+                if (!stable) {
+                  try {
+                    const iid = el.GetInternalId();
+                    if (iid != null && String(iid).trim()) stable = String(iid).trim();
+                  } catch (e) { /* ignore */ }
+                }
+                topStableIds.push(stable ? stable.toLowerCase() : '');
+              }
+            } catch (e) { /* ignore */ }
+            payload = JSON.stringify({ styles, numbering, content, images, topStableIds });
           } catch (e) {
-            payload = JSON.stringify({ styles: {}, numbering: {}, content: [], images: [], error: 'stringify-failed' });
+            payload = JSON.stringify({ styles: {}, numbering: {}, content: [], images: [], topStableIds: [], error: 'stringify-failed' });
           }
           console.log('[doc-read] callCommand payload 长度=%d images=%d', payload.length, images.length);
           return payload;
@@ -267,6 +294,20 @@ function getAnchoredData(includeImages = false): Promise<{
             }
             // 在插件上下文（resolve 回调）里用共享纯函数构建 blocks——此处可安全引用模块函数
             const blocks = buildDocumentBlocks(val && val.content);
+            const topStableIds: string[] =
+              val && Array.isArray(val.topStableIds)
+                ? val.topStableIds
+                : val && Array.isArray(val.topParaIds)
+                  ? val.topParaIds.map((n: number) => (n > 0 ? String(n).toLowerCase() : ''))
+                  : [];
+            let pi = 0;
+            for (const block of blocks) {
+              if (block.kind === 'paragraph') {
+                const sid = topStableIds[pi];
+                if (sid) block.stableId = sid;
+                pi++;
+              }
+            }
             // includeImages 时把沙箱内摘出的 base64 图片写入项目文件夹（/images/<hash>.png，
             // imageCache 按 hash 去重），建立 token → 文件路径 映射，供锚点渲染输出真实路径。
             const imagePathMap = new Map<string, string>();

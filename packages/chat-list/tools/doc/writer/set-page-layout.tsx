@@ -1,6 +1,7 @@
 import { ITool } from "chat-list/types/plugin";
 import docApi from '@api/doc';
 import { LayoutTemplate } from 'lucide-react';
+import { DOC_TOOL_ANCHOR_DESC } from 'chat-list/config/doc-anchor-prompt';
 
 export const func = async ({ operations }: { 
     operations: { 
@@ -43,7 +44,7 @@ export default {
                     properties: {
                         anchor: {
                             type: 'string',
-                            description: 'Optional. The anchor identifier for the section to apply layout to. If omitted, applies to the current section or the whole document.'
+                            description: `Optional. ${DOC_TOOL_ANCHOR_DESC} If omitted, applies to the current section or the whole document.`
                         },
                         orientation: {
                             type: 'string',

@@ -1,6 +1,7 @@
 import { ITool } from "chat-list/types/plugin";
 import docApi from '@api/doc';
 import { Maximize } from 'lucide-react';
+import { DOC_TOOL_ANCHOR_DESC } from 'chat-list/config/doc-anchor-prompt';
 
 export const func = async ({ operations }: { operations: { anchor: string; col?: number }[] }) => {
     if (!docApi.executeCommands) {
@@ -33,7 +34,7 @@ export default {
                     properties: {
                         anchor: {
                             type: 'string',
-                            description: 'The anchor identifier of the element to focus on. For paragraphs: "§1", "§5". For table rows: "T1-R0" (table 1, row 0). For table cells: use anchor + col. Use read_document or get_document_map to find the correct anchor.'
+                            description: DOC_TOOL_ANCHOR_DESC
                         },
                         col: {
                             type: 'number',

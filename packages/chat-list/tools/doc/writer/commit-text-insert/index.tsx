@@ -5,6 +5,7 @@ import { buildChatMessage, buildHtml } from 'chat-list/utils';
 import { getTextChunks, clearTextChunks } from '../text-chunk-store';
 import CardInsertText from 'chat-list/components/card-insert-text';
 import React from 'react';
+import { DOC_TOOL_ANCHOR_DESC, DOC_TOOL_EMPTY_DOC_ANCHOR_DESC } from 'chat-list/config/doc-anchor-prompt';
 
 export const main: ITool['func'] = async ({ replace, context, anchor, style, position: insertPosition }: { replace?: boolean, context: ChatState, anchor?: string, style?: string, position?: 'before' | 'after' }): Promise<any> => {
     const text = getTextChunks();
@@ -73,7 +74,7 @@ export default {
         }
         return `Commit & Insert at cursor`;
     },
-    "description": "Insert all accumulated text chunks at the cursor position or before/after a specified anchor point (paragraph or table), then clear the chunk store. Call this after all append_text_chunk calls are done for a single insertion operation.",
+    "description": "Insert all accumulated text chunks at the cursor position or before/after a specified anchor point (paragraph or table), then clear the chunk store. Call this after all append_text_chunk calls are done for a single insertion operation. " + DOC_TOOL_EMPTY_DOC_ANCHOR_DESC,
     "parameters": {
         "type": "object",
         "properties": {
@@ -83,12 +84,12 @@ export default {
             },
             "anchor": {
                 "type": "string",
-                "description": "Optional: The anchor identifier to insert relative to. For paragraphs: '§1', '§2' (paragraph index + 1). For tables: 'T1', 'T2' (relative to the entire table). If the document is empty or you want to insert at the very beginning, use '§0'. If not provided, text is inserted at current cursor position."
+                "description": `${DOC_TOOL_ANCHOR_DESC} ${DOC_TOOL_EMPTY_DOC_ANCHOR_DESC}`
             },
             "position": {
                 "type": "string",
                 "enum": ["before", "after"],
-                "description": "Optional: Where to insert relative to the anchor. 'before' inserts before the anchor (pushing it down), 'after' (default) inserts after it. Only used when anchor is provided."
+                "description": "Optional: Where to insert relative to the anchor. 'before' inserts before the anchor (pushing it down), 'after' (default) inserts after it. Only used when anchor is provided. For anchor \"§0\" (empty document start), both values insert at the beginning."
             },
             "style": {
                 "type": "string",

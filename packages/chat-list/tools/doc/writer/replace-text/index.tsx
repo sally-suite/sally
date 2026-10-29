@@ -3,6 +3,7 @@ import docApi from '@api/doc';
 import { FileEdit } from 'lucide-react';
 import { buildChatMessage, sanitizeText } from 'chat-list/utils';
 import description from './description.md';
+import { DOC_TOOL_ANCHOR_DESC } from 'chat-list/config/doc-anchor-prompt';
 import Review from 'chat-list/components/card-review';
 import React from 'react';
 
@@ -80,7 +81,7 @@ export default {
                     properties: {
                         anchor: {
                             type: 'string',
-                            description: 'The anchor of the paragraph to replace, e.g., "§1", "§2"'
+                            description: DOC_TOOL_ANCHOR_DESC
                         },
                         new_text: {
                             type: 'string',

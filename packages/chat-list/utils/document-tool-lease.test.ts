@@ -26,6 +26,8 @@ function testSlideId(): void {
 function testParagraph(): void {
   const scopes = inferDocumentToolLeaseScopes('replace_text', { anchor: '§3' });
   assert.deepEqual(scopes, [{ kind: 'paragraph', key: '§3' }]);
+  const idScopes = inferDocumentToolLeaseScopes('replace_text', { anchor: '@920' });
+  assert.deepEqual(idScopes, [{ kind: 'paragraph', key: '@920' }]);
 }
 
 async function main(): Promise<void> {

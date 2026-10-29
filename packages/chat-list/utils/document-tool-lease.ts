@@ -1,5 +1,6 @@
 import type { DocumentLeaseScope } from 'chat-list/utils/document-lease.enter';
 import { buildSheetRangeLeaseKey, slideLeaseKey } from 'chat-list/utils/document-lease-range';
+import { paragraphAnchorLeaseKey } from 'chat-list/utils/paragraph-anchor-id';
 
 /** Tools that only read the document — no lease in multi-user mode. */
 const READ_ONLY_TOOLS = new Set([
@@ -64,9 +65,9 @@ function parseAnchorScope(anchor: unknown): DocumentLeaseScope | null {
   if (upper.startsWith('T') && /^T\d+/.test(upper)) {
     return { kind: 'table', key: upper.match(/^T\d+/)![0] };
   }
-  if (a.startsWith('§') || /^§?\d+/.test(a)) {
-    const key = a.startsWith('§') ? a : `§${a}`;
-    return { kind: 'paragraph', key };
+  const paraKey = paragraphAnchorLeaseKey(a);
+  if (paraKey) {
+    return { kind: 'paragraph', key: paraKey };
   }
   if (a.toLowerCase().startsWith('bm:')) {
     return { kind: 'bookmark', key: a };

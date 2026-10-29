@@ -19,6 +19,11 @@ import { WordStyleConfig, HeadingStyle, ParagraphStyle } from 'chat-list/types/w
 import { getStyleConfig } from 'chat-list/config/word-style';
 import i18n from 'chat-list/locales/i18n';
 import { buildWordChartFlatOpc } from 'chat-list/utils/word-chart';
+import {
+    extractTopLevelParagraphIdsFromBodyOoxml,
+    normalizeStableIdToken,
+    parseParagraphAnchor,
+} from 'chat-list/utils/paragraph-anchor-id';
 
 // ─────────────────────────────────────────────
 // 指令类型
@@ -71,17 +76,32 @@ function parseCellAnchor(anchor: string): { table: string; tableIdx: number; row
  * "T1" -> type: 'table', index: 0
  * "§0" -> type: 'document_start'
  */
-function resolveAnchor(anchor: string): { type: 'paragraph' | 'table', index: number } | { type: 'document_start' } {
+function resolveAnchor(anchor: string): { type: 'paragraph' | 'table', index: number, stableId?: string } | { type: 'document_start' } {
     if (anchor === '§0') return { type: 'document_start' };
 
     if (anchor.startsWith('T')) {
         const n = parseInt(anchor.substring(1), 10);
         if (isNaN(n) || n < 1) throw new Error(`Invalid table anchor: ${anchor}`);
         return { type: 'table', index: n - 1 };
-    } else if (anchor.startsWith('§')) {
-        const n = parseInt(anchor.substring(1), 10);
-        if (isNaN(n) || n < 1) throw new Error(`Invalid paragraph anchor: ${anchor}`);
-        return { type: 'paragraph', index: n - 1 };
+    }
+
+    if (anchor.startsWith('@')) {
+        const parsed = parseParagraphAnchor(anchor);
+        if (parsed.kind === 'stable' || parsed.kind === 'both') {
+            return { type: 'paragraph', index: -1, stableId: parsed.stableId };
+        }
+        throw new Error(`Invalid paragraph anchor: ${anchor}`);
+    }
+
+    if (anchor.startsWith('§')) {
+        const parsed = parseParagraphAnchor(anchor);
+        if (parsed.kind === 'stable' || parsed.kind === 'both') {
+            return { type: 'paragraph', index: -1, stableId: parsed.stableId };
+        }
+        if (parsed.kind === 'index') {
+            return { type: 'paragraph', index: parsed.index - 1 };
+        }
+        throw new Error(`Invalid paragraph anchor: ${anchor}`);
     }
 
     throw new Error(`Invalid anchor format: ${anchor}`);
@@ -213,7 +233,10 @@ export async function readDocument(): Promise<string> {
         await ctx.sync();
 
         const converter = new OOXMLConverter();
-        const anchored = await converter.convertFromXml(ooxml.value, { imageMode: 'skip' });
+        const anchored = await converter.convertFromXml(ooxml.value, {
+            imageMode: 'skip',
+            includeTableParagraphs: false,
+        });
         return anchored;
     });
 }
@@ -233,18 +256,48 @@ export async function getObjectByAnchor(anchor: string): Promise<Word.Paragraph 
         const body = ctx.document.body;
         const paragraphs = body.paragraphs;
         const tables = body.tables;
-        
-        // 处理 §N 格式
+        const ooxml = body.getOoxml();
+        paragraphs.load('items');
+        tables.load('items');
+        await ctx.sync();
+
         if (anchor.startsWith('§')) {
-            const n = parseInt(anchor.substring(1), 10);
+            const parsed = parseParagraphAnchor(anchor);
+            if (parsed.kind === 'stable' || parsed.kind === 'both') {
+                for (const para of paragraphs.items) {
+                    para.load('tableNestingLevel');
+                }
+                await ctx.sync();
+                const topLevel: Word.Paragraph[] = [];
+                for (const para of paragraphs.items) {
+                    if ((para as any).tableNestingLevel === 0) topLevel.push(para);
+                }
+                const ids = extractTopLevelParagraphIdsFromBodyOoxml(ooxml.value);
+                const key = normalizeStableIdToken(parsed.stableId);
+                for (let i = 0; i < ids.length; i++) {
+                    if (ids[i] && normalizeStableIdToken(ids[i]!) === key && topLevel[i]) {
+                        return topLevel[i];
+                    }
+                }
+                throw new Error(`Paragraph id not found: ${anchor}`);
+            }
+            const n = parsed.kind === 'index' ? parsed.index : parseInt(anchor.substring(1), 10);
             if (isNaN(n) || n < 1) throw new Error(`Invalid paragraph anchor: ${anchor}`);
-            
+
             paragraphs.load('items');
             await ctx.sync();
-            
-            const para = paragraphs.items[n - 1]; // §N is 1-based, items array is 0-based
+
+            for (const para of paragraphs.items) {
+                para.load('tableNestingLevel');
+            }
+            await ctx.sync();
+            const topLevel: Word.Paragraph[] = [];
+            for (const para of paragraphs.items) {
+                if ((para as any).tableNestingLevel === 0) topLevel.push(para);
+            }
+            const para = topLevel[n - 1] ?? paragraphs.items[n - 1];
             if (!para) throw new Error(`Paragraph ${anchor} not found in document`);
-            
+
             return para;
         }
         
@@ -305,10 +358,24 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
                     'font/size', 'font/name', 'font/bold', 'font/color','font/italic', 'font/underline',
                     'alignment', 'spaceBefore', 'spaceAfter',
                     'lineSpacing', 'lineSpacingRule', 'firstLineIndent',
-                    
+                    'tableNestingLevel',
                 ]);
             }
             await ctx.sync();
+
+            const topLevelParagraphs: Word.Paragraph[] = [];
+            for (const para of paragraphs.items) {
+                if ((para as any).tableNestingLevel === 0) {
+                    topLevelParagraphs.push(para);
+                }
+            }
+            const ooxmlParaIds = extractTopLevelParagraphIdsFromBodyOoxml(ooxml.value);
+            const stableIdToPara = new Map<string, Word.Paragraph>();
+            ooxmlParaIds.forEach((id, i) => {
+                if (id && topLevelParagraphs[i]) {
+                    stableIdToPara.set(normalizeStableIdToken(id), topLevelParagraphs[i]);
+                }
+            });
 
             // 构建 paragraphStyleCache (index → rawStyle + isHeading)，并确定 normalStyle
             const paragraphStyleCache: ParagraphStyleCache = new Map();
@@ -361,9 +428,19 @@ export async function executeCommands(commands: ICommand[]): Promise<ICommandRes
                 }
 
                 if (resolved.type === 'paragraph') {
-                    const obj = paragraphs.items[resolved.index];
+                    let obj: Word.Paragraph | undefined;
+                    if (resolved.stableId) {
+                        obj = stableIdToPara.get(normalizeStableIdToken(resolved.stableId));
+                    } else {
+                        obj = topLevelParagraphs[resolved.index] ?? paragraphs.items[resolved.index];
+                    }
                     if (!obj) {
-                        failed.push({ command: cmd, reason: `${baseAnchor} paragraph not found (out of range)` });
+                        failed.push({
+                            command: cmd,
+                            reason: resolved.stableId
+                                ? `${baseAnchor} paragraph id not found`
+                                : `${baseAnchor} paragraph not found (out of range)`,
+                        });
                         continue;
                     }
                     map.set(baseAnchor, { type: 'paragraph', obj });

@@ -1,6 +1,7 @@
 import { ITool } from 'chat-list/types/plugin';
 import docApi from '@api/doc';
 import { IDocCommand } from 'chat-list/types/api/doc';
+import { DOC_TOOL_ANCHOR_DESC } from 'chat-list/config/doc-anchor-prompt';
 
 export const main: ITool['func'] = async ({ commands }: { commands: IDocCommand[] }): Promise<any> => {
     if (!docApi.executeCommands) {
@@ -37,7 +38,7 @@ export default {
                         },
                         "anchor": {
                             "type": "string",
-                            "description": "The anchor of the paragraph or table, e.g., '§1', '§2' for paragraphs, 'T1' for tables, 'T1-R0' for table cells. Supports comma-separated multi-anchor: '§1,§3,§5' applies the exact same operation to all listed paragraphs, reducing total command count."
+                            "description": DOC_TOOL_ANCHOR_DESC
                         },
                         "new_text": {
                             "type": "string",

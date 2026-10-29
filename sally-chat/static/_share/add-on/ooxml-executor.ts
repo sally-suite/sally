@@ -1,22 +1,24 @@
 /**
- * 指令执行器（ONLYOFFICE）
+ * 指令执行器（ONLYOFFICE — 企业 Web 嵌入 / Automation API）
  *
- * 接收 §N 锚点指令并通过 callCommand（Office JS 语法）直接操作文档：
- *   §N  -> 第 N 段（1 起）
- *   Tn  -> 第 n 个表格（1 起）
- *   §0  -> 文档开头
- *
- * 说明：由于 callCommand 回调只能返回标准类型，这里通过并行数组
- * [appliedFlags, reasons] 回传每个指令的执行结果，再在插件上下文汇总。
+ * 文档内操作经 doc-utils.runCommand → connector.callCommand（勿直接用 Asc.plugin）。
+ * §N / @… / Tn 锚点语义与 only-chat 插件版一致。
  */
 import { IDocCommand, IDocCommandResult } from 'chat-list/types/api/doc';
-import { setScope, getCurrentUserName, runCommand } from './doc-utils';
+import { parseParagraphAnchor } from 'chat-list/utils/paragraph-anchor-id';
+import { runCommand, setScope, getCurrentUserName } from './doc-utils';
 import { markToHtmlWithLatex } from 'chat-list/utils/mark';
 import { htmlToPlan } from './html-to-plan';
 
 
-/** 解析锚点：§N / Tn / Tn-Rx / Tn-Rx-Cy / §0 / §c */
-function resolveAnchor(anchor?: string): { type: 'start' | 'paragraph' | 'table' | 'row' | 'cell' | 'cursor'; index: number; row?: number; col?: number } {
+/** 解析锚点：§N / @… / Tn / Tn-Rx / Tn-Rx-Cy / §0 / §c */
+function resolveAnchor(anchor?: string): {
+  type: 'start' | 'paragraph' | 'table' | 'row' | 'cell' | 'cursor';
+  index: number;
+  row?: number;
+  col?: number;
+  stableId?: string;
+} {
   // 无锚点 或 '§c'：在光标当前位置插入。用 doc.InsertContent 直接在光标处插入，
   // 它会自动替换选区、并在段落中间正确切分段落（光标前文字 -> 插入内容 -> 光标后文字）。
   if (!anchor || anchor === '§c') return { type: 'cursor', index: 0 };
@@ -47,9 +49,18 @@ function resolveAnchor(anchor?: string): { type: 'start' | 'paragraph' | 'table'
     if (isNaN(n) || n < 1) throw new Error(`Invalid table anchor: ${anchor}`);
     return { type: 'table', index: n - 1 };
   }
-  const n = parseInt(anchor.replace('§', ''), 10);
-  if (isNaN(n) || n < 1) throw new Error(`Invalid paragraph anchor: ${anchor}`);
-  return { type: 'paragraph', index: n - 1 };
+
+  const parsed = parseParagraphAnchor(anchor);
+  if (parsed.kind === 'stable' || parsed.kind === 'both') {
+    return { type: 'paragraph', index: -1, stableId: parsed.stableId };
+  }
+  if (parsed.kind === 'index') {
+    return { type: 'paragraph', index: parsed.index - 1 };
+  }
+  if (parsed.kind === 'special' && parsed.special === 'invalid') {
+    throw new Error(`Invalid paragraph anchor: ${anchor}`);
+  }
+  throw new Error(`Invalid paragraph anchor: ${anchor}`);
 }
 
 /**
@@ -144,8 +155,7 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
     const planPayload = JSON.stringify(inDocCommands);
     const planB64 = btoa(unescape(encodeURIComponent(planPayload)));
     setScope({ planB64, userName: getCurrentUserName() });
-    const [flags, reasons, styles, bookmarkMeta] = await runCommand(
-      () => {
+    const raw = await runCommand(() => {
             const doc = Api.GetDocument();
             const tables = doc.GetAllTables();
 
@@ -180,6 +190,18 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
               }
               return out;
             })();
+            const paraIdToParagraph: Record<string, any> = {};
+            for (let pi = 0; pi < paragraphs.length; pi++) {
+              const p = paragraphs[pi];
+              try {
+                const pid = String(p.GetParaId()).trim().toLowerCase();
+                if (pid && pid !== '0') paraIdToParagraph[pid] = p;
+              } catch (e) { /* ignore */ }
+              try {
+                const iid = String(p.GetInternalId()).trim().toLowerCase();
+                if (iid) paraIdToParagraph[iid] = p;
+              } catch (e) { /* ignore */ }
+            }
             console.log('[only-chat] paragraphs:', paragraphs);
             const paragraphCount = doc.GetElementsCount();
             console.log('[only-chat] paragraphCount:', paragraphCount);
@@ -231,6 +253,12 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
             };
             const getParagraph = (r: any) => {
               if (r && r.type === 'paragraph') {
+                if (r.stableId) {
+                  const key = String(r.stableId).trim().toLowerCase();
+                  const p = paraIdToParagraph[key];
+                  if (!p) throw new Error(`段落 id 未找到: @${r.stableId}`);
+                  return p;
+                }
                 const p = paragraphs[r.index];
                 if (!p) throw new Error(`段落锚点越界: §${r.index + 1}`);
                 return p;
@@ -1462,19 +1490,13 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                 }
               } catch (e) { /* 忽略 */ }
             }
-        return JSON.stringify([flags, reasons, styles, bookmarkMeta]);
-      },
-      false,
-      true,
-    ).then((v: any) => {
-      const parsed = JSON.parse(v) || [[], [], [], []];
-      return [parsed[0] || [], parsed[1] || [], parsed[2] || [], parsed[3] || []] as [
-        number[],
-        string[],
-        any[],
-        any[],
-      ];
-    });
+          return JSON.stringify([flags, reasons, styles, bookmarkMeta]);
+    }, false, true);
+    const parsed = JSON.parse(raw) || [[], [], [], []];
+    const flags: number[] = parsed[0] || [];
+    const reasons: string[] = parsed[1] || [];
+    const styles: any[] = parsed[2] || [];
+    const bookmarkMeta: any[] = parsed[3] || [];
     flags.forEach((f, idx) => {
       const originalIndex = inDocCommands[idx]?.i;
       if (originalIndex == null) return;

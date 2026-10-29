@@ -1,6 +1,7 @@
 import { ITool } from "chat-list/types/plugin";
 import docApi from '@api/doc';
 import { Search } from 'lucide-react';
+import { DOC_TOOL_ANCHOR_DESC } from 'chat-list/config/doc-anchor-prompt';
 
 export const func = async ({ operations }: {
     operations: {
@@ -36,7 +37,7 @@ export default {
                     properties: {
                         anchor: {
                             type: 'string',
-                            description: 'The anchor identifier(s) of the paragraph(s), e.g. "§1", "§3", "§5,§6". Use "§0" for the document body if the document is empty. For table cells: "T1-R0-C2" (table 1, row 0, col 2).'
+                            description: DOC_TOOL_ANCHOR_DESC
                         }
                     },
                     required: ['anchor']
