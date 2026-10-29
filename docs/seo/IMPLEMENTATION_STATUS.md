@@ -1,6 +1,9 @@
 # SEO implementation status (www.sally.bot)
 
-Source of truth for requirements: [All On Page Changes for Approval.md](./All%20On%20Page%20Changes%20for%20Approval.md)  
+Source of truth for requirements:
+
+- Client sign-off: [All On Page Changes for Approval.md](./All%20On%20Page%20Changes%20for%20Approval.md)
+- **Developer backlog:** [FIX_PACK_ANALYSIS.md](./FIX_PACK_ANALYSIS.md) + `sally.bot-fix-pack-2026-10-29.xlsx`
 Codebase: `web-chat/` (deploy via Vercel submodule).
 
 Legend: **Done** = implemented in repo · **Partial** = close but not byte-identical to doc · **N/A** = doc says no change · **Open** = not done
@@ -74,9 +77,9 @@ Last updated: 2026-10-29 (deploy: `web-chat` `057e06d21` pushed to `main`)
 | Service on **enterprise / excel / outlook / word / powerpoint / sally** (marketing) | Done | respective `page.tsx` |
 | Service on **Nextra** `/office/excel`, `/word`, `/powerpoint`, `/outlook` | Done | JSON-LD in each `.md` |
 | Doc-listed locale-specific blocks (14 URLs in §5) | Done | Covered by dynamic metadata or Nextra scripts above |
-| Remaining schema in Fix Pack (if any beyond §5 text) | Open | Vendor spreadsheet not in repo |
+| FAQPage on `/en` (Fix Pack sheet 4) | **Open** | Ready JSON in xlsx; fix `[confirm: Excel…]` before paste |
 | `robots.txt` | Done | Matches doc intent (*no change needed*); reverted extra `/profile/` + `host` |
-| `llms.txt` | Partial | Merged visible Fix Pack lines (799–808); tail still truncated in approval md |
+| `llms.txt` | Done | `public/llms.txt`; xlsx template fix T4 satisfied |
 
 Shared helpers: `lib/seo-service-schema.ts`, `components/JsonLdScript.tsx`.
 
@@ -114,11 +117,13 @@ We have implemented the recommended changes in our own Next.js codebase (we did 
 - **llms.txt:** Published at https://www.sally.bot/llms.txt (merged with the Fix Pack excerpt in your doc; the tail was truncated in the PDF/markdown you sent).
 - **robots.txt:** Left unchanged, per your “no change needed” note.
 
-**Please send:**
-1. The full **Fix Pack spreadsheet** for any remaining pages outside the 25-URL table (your summary mentions 41 pages / 97 changes) and the **4 additional schema blocks** referenced in §5.
-2. Confirmation once you have re-crawled, or any items that still fail validation.
+**Fix Pack received (`sally.bot-fix-pack-2026-10-29.xlsx`):** We are working through sheet **3 Redirects**, sheet **6 Broken links**, sheet **5** copy gaps, and **FAQPage** on `/en`. See [FIX_PACK_ANALYSIS.md](./FIX_PACK_ANALYSIS.md).
 
-We consider the items in §3–§5 of your approval doc **approved as proposed**, unless we noted otherwise internally. If you need a signed §6 approval form, let us know and we will return it.
+**Please confirm:**
+1. Redirect target for `/pages/legal/privacy.md` — your sheet points to `/legal/cookie-privacy`; we believe it should be `/legal/privacy`.
+2. Re-crawl after our next deploy and share anything still failing validation.
+
+We consider the items in §3–§5 of your approval doc **approved as proposed**. If you need a signed §6 approval form, let us know.
 
 Best regards,  
 [Your name]  
@@ -132,11 +137,11 @@ Best regards,
 | --- | --- |
 | §3 (25 URLs) | **Done** |
 | §4 interlinking | **Done** |
-| §5 schema (documented blocks) | **Done** (dynamic + Nextra) |
-| §5 llms.txt full Fix Pack text | **Partial** |
-| Fix Pack pages 26–41 | **Open** (need vendor file) |
-| `pages/academic/*` (except references in vendor table) | **N/A** (own frontmatter; not in §3) |
-| `pages/legal/*` | **Done** (meta frontmatter) |
+| §5 schema (approval doc Service + Organization) | **Done** |
+| Fix Pack: FAQPage `/en` | **Open** |
+| Fix Pack: 35 redirects + nav broken links | **Open** |
+| Fix Pack: sheet 5 copy (42 pages) | **Partial** — see analysis doc |
+| Fix Pack: 606 keyword/AEO rows | **Backlog** (after technical fixes) |
 
 ## Local checklist for approval md
 
