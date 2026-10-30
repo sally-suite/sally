@@ -1,10 +1,12 @@
 import { DocumentAgentBase } from './document-agent-base';
 import instruction from 'chat-list/plugins/sally-sheet/promps/instruction.md';
+import discussionToolGuide from './prompt/discussion-tool.md';
 
 class SheetDocumentAgent extends DocumentAgentBase {
   readonly documentDocType = 'sheet' as const;
-  instruction = instruction;
+  instruction = `${instruction}\n\n${discussionToolGuide}`;
   tools = [
+    'get_document_discussion',
     'get_values_by_range',
     'set_values_by_range',
     'code_interpreter',

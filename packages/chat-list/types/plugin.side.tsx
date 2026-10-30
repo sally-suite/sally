@@ -20,6 +20,7 @@ import { globalTools } from "chat-list/config/tools";
 import siegeMetaGuidePrompt from './prompts/siege_meta_guide.md';
 import mdflowPrompt from './prompts/mdflow.md';
 import ContextChat from "chat-list/components/context-chat";
+import { findPluginByMentionToken } from "chat-list/utils/agent-mention";
 
 export interface IModelConfig {
     model?: GptModel;
@@ -948,7 +949,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 if (agentName === plugin.action) {
                     continue;
                 }
-                const agent = plugins.find(p => p.action.toLowerCase() === agentName.toLowerCase());
+                const agent =
+                  findPluginByMentionToken(plugins, agentName) ||
+                  plugins.find((p) => p.action.toLowerCase() === agentName.toLowerCase());
                 if (!agent) {
                     continue;
                 }

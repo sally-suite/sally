@@ -1,10 +1,12 @@
 import { DocumentAgentBase } from './document-agent-base';
 import instruction from 'chat-list/plugins/sally-doc/prompt/instruction.md';
+import discussionToolGuide from './prompt/discussion-tool.md';
 
 class DocDocumentAgent extends DocumentAgentBase {
   readonly documentDocType = 'doc' as const;
-  instruction = instruction;
+  instruction = `${instruction}\n\n${discussionToolGuide}`;
   tools = [
+    'get_document_discussion',
     'get_document_map',
     'read_document',
     'insert_element',

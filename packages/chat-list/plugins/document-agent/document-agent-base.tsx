@@ -10,9 +10,9 @@ import {
 import { ToolFunctinCall } from 'chat-list/types/chat';
 import { IChatMessage } from 'chat-list/types/message';
 import ContextChat from 'chat-list/components/context-chat';
-import { extractMentions } from 'chat-list/utils/common';
 import { getDocumentSession } from 'chat-list/utils/document-session';
-import { DOCUMENT_AGENT_ACTION, DOCUMENT_AGENT_DISPLAY_NAME } from './constants';
+import { DOCUMENT_AGENT_ACTION } from './constants';
+import { formatAgentMentionForPlugin, messageMentionsPlugin } from 'chat-list/utils/agent-mention';
 import api from '@api/index';
 import {
   acquireDocumentLeaseScope,
@@ -41,7 +41,7 @@ export abstract class DocumentAgentBase extends ChatPluginBase implements IChatP
   abstract tools: string[];
   abstract instruction: string;
 
-  name = DOCUMENT_AGENT_DISPLAY_NAME;
+  name = 'Sally';
   icon = Bot;
   action = DOCUMENT_AGENT_ACTION;
   mode = 'chat' as const;
@@ -50,7 +50,7 @@ export abstract class DocumentAgentBase extends ChatPluginBase implements IChatP
 
   introduce = () => (
     <p className="text-sm text-gray-500 dark:text-slate-400 px-2">
-      {`可根据文档结构（锚点 § / 表格 T）修改当前文件。多人同时在线时请 @${DOCUMENT_AGENT_ACTION} 并说明修改范围。`}
+      {`可根据文档结构（锚点 § / 表格 T）修改当前文件。多人同时在线时请 ${formatAgentMentionForPlugin(this)} 并说明修改范围。`}
     </p>
   );
 
@@ -97,10 +97,7 @@ export abstract class DocumentAgentBase extends ChatPluginBase implements IChatP
     const mode = session.chatMode ?? 'room';
     if (!shouldRequireDocAgentMention(mode, editors)) return true;
 
-    const action = this.action.toLowerCase();
-    const fromBus = (message.mentions || []).map((m) => m.toLowerCase());
-    const fromText = extractMentions(text).map((m) => m.toLowerCase());
-    return fromBus.includes(action) || fromText.includes(action);
+    return messageMentionsPlugin(message, this);
   }
 
   onReceive = async (message: IChatMessage) => {

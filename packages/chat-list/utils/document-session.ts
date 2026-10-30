@@ -22,8 +22,13 @@ export interface DocumentSessionContext {
   onlineCount: number;
   /** Document lifecycle from presence API */
   presenceState?: 'IDLE' | 'ONLINE_EDITING';
-  /** Set when another tab is running @docagent (SSE agent.start) */
+  /** Set when another tab is running document agent (SSE agent.start) */
   remoteAgentExecutorSessionId?: string | null;
+  /** Built-in / admin-configured assistant (for labels & copy) */
+  agentAction?: string;
+  agentDisplayName?: string;
+  /** Token after @ in composer (from display name, not action). */
+  agentMentionHandle?: string;
 }
 
 let active: DocumentSessionContext | null = null;

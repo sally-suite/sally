@@ -4,8 +4,10 @@ import { ChatContext } from "chat-list/store/chatContext";
 import { matchTextWithWeight } from "chat-list/utils/search";
 import { skillList } from "chat-list/skills";
 import { getProjectFileService, FileEntry } from "chat-list/service/file";
-import { Loader2, FileText, Wand2, MessageSquare } from "lucide-react";
+import { Loader2, FileText, Wand2, MessageSquare, AtSign } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type { IChatPlugin } from "chat-list/types/plugin";
+import { filterAgentsByQuery, formatAgentMentionForPlugin } from "chat-list/utils/agent-mention";
 
 interface ICommandsProps {
   input: string;
@@ -19,15 +21,16 @@ interface IQuickPrompt {
 }
 
 interface IFlatItem {
-  type: "skill" | "file" | "prompt";
+  type: "skill" | "file" | "prompt" | "agent";
   skill?: { name: string; displayName?: string; description: string };
   file?: FileEntry;
   prompt?: IQuickPrompt;
+  agent?: IChatPlugin;
 }
 
 export default React.memo(function Commands(props: ICommandsProps) {
   const { input, className = "", style = {} } = props;
-   const { t } = useTranslation(['base']);
+  const { t } = useTranslation(['base']);
   const [visible, setVisible] = useState(false);
   const [skills, setSkills] = useState<
     { name: string; displayName?: string; description: string; instruction: string }[]
@@ -41,11 +44,23 @@ export default React.memo(function Commands(props: ICommandsProps) {
   const [loading, setLoading] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
 
-  const { docType, setText, currentProject, prompts } = React.useContext(ChatContext);
-  const [anchor, setAnchor] = useState<{ trigger: "/" | "@"; pos: number; query: string } | null>(null);
+  const { docType, setText, currentProject, prompts, plugins, plugin } =
+    React.useContext(ChatContext);
+  const [anchor, setAnchor] = useState<{ trigger: "/" | "@"; pos: number; query: string } | null>(
+    null,
+  );
 
-  // Build flattened list for keyboard navigation
+  const isAgentMode = anchor?.trigger === "@";
+
+  const filteredAgents = useMemo(() => {
+    if (!isAgentMode) return [];
+    return filterAgentsByQuery(plugins, anchor?.query ?? "");
+  }, [isAgentMode, plugins, anchor?.query]);
+
   const flatList = useMemo<IFlatItem[]>(() => {
+    if (isAgentMode) {
+      return filteredAgents.map((agent) => ({ type: "agent" as const, agent }));
+    }
     const items: IFlatItem[] = [];
     if (filteredSkills.length > 0) {
       filteredSkills.forEach((s) => items.push({ type: "skill", skill: s }));
@@ -57,7 +72,7 @@ export default React.memo(function Commands(props: ICommandsProps) {
       filteredPrompts.forEach((p) => items.push({ type: "prompt", prompt: p }));
     }
     return items;
-  }, [filteredSkills, filteredFiles, filteredPrompts]);
+  }, [isAgentMode, filteredAgents, filteredSkills, filteredFiles, filteredPrompts]);
 
   const showPanel = () => {
     setVisible(true);
@@ -102,17 +117,18 @@ export default React.memo(function Commands(props: ICommandsProps) {
     (item: IFlatItem) => {
       if (!setText || !anchor) return;
       const prefix = input.slice(0, anchor.pos);
-      if (item.type === "skill" && item.skill) {
+      if (item.type === "agent" && item.agent) {
+        setText(`${prefix}${formatAgentMentionForPlugin(item.agent)} `);
+      } else if (item.type === "skill" && item.skill) {
         setText(`${prefix}/${item.skill.name} `);
       } else if (item.type === "file" && item.file) {
         setText(`${prefix}${item.file.path} `);
       } else if (item.type === "prompt" && item.prompt) {
-        // Append prompt after the trigger position
         setText(`${prefix}${item.prompt.prompt} `);
       }
       setVisible(false);
     },
-    [setText, anchor, input]
+    [setText, anchor, input],
   );
 
   const onSelectSkill = (item: { name: string }) => {
@@ -136,11 +152,15 @@ export default React.memo(function Commands(props: ICommandsProps) {
     setVisible(false);
   };
 
-  // Find the last trigger character (@ or /) in the input
-  // Only triggers after a word boundary (space or start of string)
+  const onSelectAgent = (item: IChatPlugin) => {
+    if (!setText || !anchor) return;
+    const prefix = input.slice(0, anchor.pos);
+    setText(`${prefix}${formatAgentMentionForPlugin(item)} `);
+    setVisible(false);
+  };
+
   const parseInput = useCallback((text: string) => {
     if (!text) return null;
-    // Find the last occurrence of @ or / that's at word boundary
     let lastPos = -1;
     let lastTrigger: "/" | "@" | null = null;
     for (let i = 0; i < text.length; i++) {
@@ -152,14 +172,13 @@ export default React.memo(function Commands(props: ICommandsProps) {
     }
     if (lastPos === -1 || !lastTrigger) return null;
     const query = text.slice(lastPos + 1);
-    // Only show if there's no space in the query (i.e. still typing the command)
     if (query.includes(" ")) return null;
     return { trigger: lastTrigger, pos: lastPos, query };
   }, []);
 
-  const onInputChange = useCallback(() => {
+  const onSlashInputChange = useCallback(() => {
     const result = parseInput(input);
-    if (!result) {
+    if (!result || result.trigger !== "/") {
       setFilteredSkills(skills);
       setFilteredFiles(files);
       setFilteredPrompts(prompts || []);
@@ -168,41 +187,25 @@ export default React.memo(function Commands(props: ICommandsProps) {
     const { query } = result;
     if (query) {
       const lowerQ = query.toLowerCase();
+      const matchedSkills = skills.filter((s) => s.name.toLowerCase().startsWith(lowerQ));
+      const matchedFiles = files.filter((f) => f.name.toLowerCase().startsWith(lowerQ));
+      const matchedPrompts = (prompts || []).filter((p) => p.name.toLowerCase().startsWith(lowerQ));
 
-      // Check each skill: prefix match only (startswith)
-      const matchedSkills = skills.filter((s) =>
-        s.name.toLowerCase().startsWith(lowerQ)
-      );
-      // Check each file: prefix match only (startswith)
-      const matchedFiles = files.filter((f) =>
-        f.name.toLowerCase().startsWith(lowerQ)
-      );
-      // Check each prompt: prefix match only (startswith)
-      const matchedPrompts = (prompts || []).filter((p) =>
-        p.name.toLowerCase().startsWith(lowerQ)
-      );
-
-      // If no prefix matches at all across ALL sections, fallback
       if (matchedSkills.length === 0 && matchedFiles.length === 0 && matchedPrompts.length === 0) {
         setFilteredSkills(
           skills.filter((s) => {
-            const { weight, match } = matchTextWithWeight(s.name, query);
+            const { match } = matchTextWithWeight(s.name, query);
             return match;
-          })
+          }),
         );
         setFilteredFiles(
           files.filter((f) => {
-            const { weight, match } = matchTextWithWeight(f.name, query);
+            const { match } = matchTextWithWeight(f.name, query);
             return match;
-          })
+          }),
         );
-        setFilteredPrompts(
-          (prompts || []).filter((p) =>
-            p.name.toLowerCase().includes(lowerQ)
-          )
-        );
+        setFilteredPrompts((prompts || []).filter((p) => p.name.toLowerCase().includes(lowerQ)));
       } else {
-        // Only prefix-matched items
         setFilteredSkills(matchedSkills);
         setFilteredFiles(matchedFiles);
         setFilteredPrompts(matchedPrompts);
@@ -215,7 +218,6 @@ export default React.memo(function Commands(props: ICommandsProps) {
     setSelectedIndex(0);
   }, [input, skills, files, prompts, parseInput]);
 
-  // Keyboard navigation
   useEffect(() => {
     if (!visible) return;
 
@@ -237,7 +239,6 @@ export default React.memo(function Commands(props: ICommandsProps) {
       }
     };
 
-    // Use capture phase to intercept before send logic
     document.addEventListener("keydown", handleKeyDown, true);
     return () => {
       document.removeEventListener("keydown", handleKeyDown, true);
@@ -253,27 +254,86 @@ export default React.memo(function Commands(props: ICommandsProps) {
     }
     setAnchor(result);
     showPanel();
-    loadData();
-    onInputChange();
+    if (result.trigger === "/") {
+      loadData();
+      onSlashInputChange();
+    } else {
+      setSelectedIndex(0);
+    }
   }, [input]);
 
-  // Reset files when project changes so loadData re-fetches for the new project
   useEffect(() => {
     setFiles([]);
     setFilteredFiles([]);
   }, [currentProject]);
 
   useEffect(() => {
-    onInputChange();
+    onSlashInputChange();
   }, [skills, files]);
 
-  // Reset selection when list changes
   useEffect(() => {
     setSelectedIndex(0);
-  }, [filteredSkills.length, filteredFiles.length]);
+  }, [filteredSkills.length, filteredFiles.length, filteredAgents.length]);
 
-  if (!visible) {
+  if (!visible || !anchor) {
     return null;
+  }
+
+  if (isAgentMode) {
+    if (filteredAgents.length === 0) {
+      return null;
+    }
+
+    return (
+      <div
+        className={`markdown shadow shadow-gray-500 dark:shadow-slate-900 rounded overflow-hidden bg-white dark:bg-black dark:border dark:border-slate-800 ${className}`}
+        style={{
+          width: "auto",
+          margin: "0 5px 4px 5px",
+          zIndex: 200,
+          maxHeight: "40vh",
+          overflowY: "auto",
+          ...style,
+        }}
+      >
+        <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider border-b border-gray-100 dark:border-slate-800">
+          <AtSign className="h-3 w-3 dark:text-slate-500" />
+          <span>{t("common.agent", "Assistant")}</span>
+        </div>
+        {filteredAgents.length === 1 && (
+          <div className="px-3 py-1 text-[10px] text-muted-foreground border-b border-gray-100 dark:border-slate-800">
+            {t("composer.mention_enter_hint", "按 Enter 提及助手")}
+          </div>
+        )}
+        <div>
+          {filteredAgents.map((item, idx) => (
+            <div
+              className={`flex flex-row items-center gap-2 h-9 px-3 cursor-pointer ${
+                idx === selectedIndex
+                  ? "bg-gray-100 dark:bg-slate-800"
+                  : "hover:bg-gray-100 dark:hover:bg-slate-800 dark:text-slate-300"
+              }`}
+              key={item.action}
+              onClick={() => onSelectAgent(item)}
+              onMouseEnter={() => setSelectedIndex(idx)}
+            >
+              <span className="text-sm font-medium truncate">{item.name || item.action}</span>
+              <code
+                className="text-[11px] text-muted-foreground bg-transparent shrink-0"
+                style={{ background: "transparent", padding: 0 }}
+              >
+                {formatAgentMentionForPlugin(item)}
+              </code>
+              {plugin?.action === item.action && (
+                <span className="text-[10px] text-primary ml-auto shrink-0">
+                  {t("common.current", "当前")}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
   }
 
   const hasSkills = filteredSkills.length > 0;
@@ -308,9 +368,7 @@ export default React.memo(function Commands(props: ICommandsProps) {
         <>
           <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider border-b border-gray-100 dark:border-slate-800">
             <Wand2 className="h-3 w-3 dark:text-slate-500" />
-            <span>
-                {t("common.skill","Skills")}
-            </span>
+            <span>{t("common.skill", "Skills")}</span>
           </div>
           <div>
             {filteredSkills.map((item) => {
@@ -323,7 +381,12 @@ export default React.memo(function Commands(props: ICommandsProps) {
                   onClick={onSelectSkill.bind(null, item)}
                   onMouseEnter={() => setSelectedIndex(idx)}
                 >
-                  <code className="bg-transparent dark:text-slate-300" style={{ background: 'transparent', padding: 0 }}>{item.name}</code>
+                  <code
+                    className="bg-transparent dark:text-slate-300"
+                    style={{ background: "transparent", padding: 0 }}
+                  >
+                    {item.name}
+                  </code>
                 </div>
               );
             })}
@@ -335,7 +398,7 @@ export default React.memo(function Commands(props: ICommandsProps) {
         <>
           <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider border-b border-gray-100 dark:border-slate-800">
             <MessageSquare className="h-3 w-3 dark:text-slate-500" />
-            <span>{t("common.prompt","Prompts")}</span>
+            <span>{t("common.prompt", "Prompts")}</span>
           </div>
           <div>
             {filteredPrompts.map((item) => {
@@ -348,7 +411,12 @@ export default React.memo(function Commands(props: ICommandsProps) {
                   onClick={onSelectPrompt.bind(null, item)}
                   onMouseEnter={() => setSelectedIndex(idx)}
                 >
-                  <code className="bg-transparent dark:text-slate-300" style={{ background: 'transparent', padding: 0 }}>{item.name}</code>
+                  <code
+                    className="bg-transparent dark:text-slate-300"
+                    style={{ background: "transparent", padding: 0 }}
+                  >
+                    {item.name}
+                  </code>
                 </div>
               );
             })}
@@ -360,9 +428,7 @@ export default React.memo(function Commands(props: ICommandsProps) {
         <>
           <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider border-b border-gray-100 dark:border-slate-800">
             <FileText className="h-3 w-3 dark:text-slate-500" />
-            <span>
-              {t("common.files","Files")}
-            </span>
+            <span>{t("common.files", "Files")}</span>
           </div>
           <div>
             {filteredFiles.map((item) => {
@@ -375,7 +441,12 @@ export default React.memo(function Commands(props: ICommandsProps) {
                   onClick={onSelectFile.bind(null, item)}
                   onMouseEnter={() => setSelectedIndex(idx)}
                 >
-                  <code className="truncate bg-transparent dark:text-slate-300" style={{ background: 'transparent', padding: 0 }}>{item.path}</code>
+                  <code
+                    className="truncate bg-transparent dark:text-slate-300"
+                    style={{ background: "transparent", padding: 0 }}
+                  >
+                    {item.path}
+                  </code>
                 </div>
               );
             })}

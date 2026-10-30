@@ -6,7 +6,7 @@ import DocumentChatModeGate from 'chat-list/components/document-chat-mode-gate';
 import { getDocumentAgentPlugins } from 'chat-list/plugins/document-agent';
 import { getOoDocumentKind } from 'chat-list/utils/oo-document-kind';
 import { setDocumentSession } from 'chat-list/utils/document-session';
-import { DOCUMENT_AGENT_ACTION } from 'chat-list/plugins/document-agent/constants';
+import { formatAgentMentionForPlugin } from 'chat-list/utils/agent-mention';
 import DocumentChatNoticeBar from 'chat-list/components/document-chat-notice-bar';
 import {
   type DocumentChatMode,
@@ -52,6 +52,10 @@ const DocumentWorkspaceChat: React.FC<DocumentWorkspaceChatProps> = ({
 }) => {
   const docType = useMemo(() => getOoDocumentKind(filePath), [filePath]);
   const plugins = useMemo(() => getDocumentAgentPlugins(docType), [docType]);
+  const agentMention = useMemo(
+    () => formatAgentMentionForPlugin(plugins[0] || { action: 'sally', name: 'Sally' } as any),
+    [plugins],
+  );
 
   useEffect(() => {
     if (!resolvedMode) {
@@ -111,7 +115,7 @@ const DocumentWorkspaceChat: React.FC<DocumentWorkspaceChatProps> = ({
           className,
         )}
       >
-        当前为只读访问，无法使用文档讨论。获批编辑权限后可参与聊天与 @docagent。
+        当前为只读访问，无法使用文档讨论。获批编辑权限后可参与聊天与 {agentMention}。
       </div>
     );
   }
@@ -136,7 +140,7 @@ const DocumentWorkspaceChat: React.FC<DocumentWorkspaceChatProps> = ({
       )}
       {resolvedMode === 'room' && multiEditors && (
         <DocumentChatNoticeBar noticeId="doc-collab-strip" variant="amber">
-          协作沟通：聊天按规则同步；要让 AI 改文档请使用 @{DOCUMENT_AGENT_ACTION}。
+          协作沟通：聊天按规则同步；要让 AI 改文档请使用 {agentMention}。
         </DocumentChatNoticeBar>
       )}
       <ChatList className={cn('flex-1 min-h-0 h-full overflow-hidden', className)} />

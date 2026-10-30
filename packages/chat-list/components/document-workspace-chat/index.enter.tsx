@@ -4,16 +4,15 @@ import ChatList from 'chat-list/components/chat-list';
 import DocumentThreadSync from 'chat-list/components/document-thread-sync';
 import DocumentPermissionSseEnter from 'chat-list/components/document-permission-sse/index.enter';
 import DocumentChatModeGate from 'chat-list/components/document-chat-mode-gate';
-import { getDocumentAgentPlugins } from 'chat-list/plugins/document-agent';
 import { getOoDocumentKind } from 'chat-list/utils/oo-document-kind';
 import { setDocumentSession } from 'chat-list/utils/document-session';
-import { DOCUMENT_AGENT_ACTION } from 'chat-list/plugins/document-agent/constants';
 import DocumentChatNoticeBar from 'chat-list/components/document-chat-notice-bar';
 import {
   type DocumentChatMode,
   shouldSyncDocumentThread,
 } from 'chat-list/utils/document-collaboration';
 import { cn } from 'chat-list/lib/utils';
+import { useDocumentAgentPlugins } from 'chat-list/hook/useDocumentAgentPlugins.enter';
 
 export interface DocumentWorkspaceChatProps {
   projectId: number;
@@ -52,7 +51,7 @@ const DocumentWorkspaceChatEnter: React.FC<DocumentWorkspaceChatProps> = ({
   className,
 }) => {
   const docType = useMemo(() => getOoDocumentKind(filePath), [filePath]);
-  const plugins = useMemo(() => getDocumentAgentPlugins(docType), [docType]);
+  const { plugins, primaryAgent, agentMention, agentMentionHandle } = useDocumentAgentPlugins(docType);
 
   useLayoutEffect(() => {
     if (!resolvedMode) {
@@ -70,9 +69,26 @@ const DocumentWorkspaceChatEnter: React.FC<DocumentWorkspaceChatProps> = ({
       canChat,
       canAgent,
       canEdit,
+      agentAction: primaryAgent?.action,
+      agentDisplayName: primaryAgent?.name,
+      agentMentionHandle: agentMentionHandle || undefined,
     });
     return () => setDocumentSession(null);
-  }, [projectId, filePath, fileName, browserSessionId, onlineCount, resolvedMode, shareToken, canChat, canAgent, canEdit]);
+  }, [
+    projectId,
+    filePath,
+    fileName,
+    browserSessionId,
+    onlineCount,
+    resolvedMode,
+    shareToken,
+    canChat,
+    canAgent,
+    canEdit,
+    primaryAgent?.action,
+    primaryAgent?.name,
+    agentMentionHandle,
+  ]);
 
   if (waitingPresence) {
     return (
@@ -92,6 +108,7 @@ const DocumentWorkspaceChatEnter: React.FC<DocumentWorkspaceChatProps> = ({
         <DocumentChatModeGate
           onlineCount={onlineCount}
           onChoose={setChatMode}
+          agentMention={agentMention}
           className="flex-1 min-h-0"
         />
       </div>
@@ -110,7 +127,7 @@ const DocumentWorkspaceChatEnter: React.FC<DocumentWorkspaceChatProps> = ({
       <div className={cn('flex flex-col flex-1 min-h-0', className)}>
         <DocumentPermissionSseEnter projectId={projectId} filePath={filePath} />
         <div className="flex flex-1 min-h-0 items-center justify-center p-4 text-xs text-muted-foreground text-center">
-          当前为只读访问，无法使用文档讨论。获批编辑权限后可参与聊天与 @docagent。
+          当前为只读访问，无法使用文档讨论。获批编辑权限后可参与聊天与 {agentMention}。
         </div>
       </div>
     );
@@ -138,7 +155,7 @@ const DocumentWorkspaceChatEnter: React.FC<DocumentWorkspaceChatProps> = ({
         )}
         {resolvedMode === 'room' && multiEditors && (
           <DocumentChatNoticeBar noticeId="doc-collab-strip" variant="amber">
-            协作沟通：聊天按规则同步；要让 AI 改文档请使用 @{DOCUMENT_AGENT_ACTION}。
+            协作沟通：聊天按规则同步；要让 AI 改文档请使用 {agentMention}。
           </DocumentChatNoticeBar>
         )}
         <ChatList embedded className="flex-1 min-h-0 h-full overflow-hidden" />

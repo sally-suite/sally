@@ -11,7 +11,7 @@ import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import { IChatMessage } from 'chat-list/types/message';
 import { getDocumentSession, patchDocumentSession } from 'chat-list/utils/document-session';
 import { buildChatMessage } from 'chat-list/utils';
-import { DOCUMENT_AGENT_ACTION } from 'chat-list/plugins/document-agent/constants';
+import { documentAgentMentionLabel } from 'chat-list/utils/agent-mention';
 import {
   documentThreadMessageFingerprint,
   enumerateDocumentThreadShareTargets,
@@ -261,7 +261,7 @@ const DocumentThreadSync: React.FC<DocumentThreadSyncProps> = ({
           const who = data.executorEmail || 'Another user';
           appendMsg({
             ...buildChatMessage(
-              `${who} started @${DOCUMENT_AGENT_ACTION} on this document. Chat is shared; document edits sync via OnlyOffice.`,
+              `${who} started ${documentAgentMentionLabel()} on this document. Chat is shared; document edits sync via OnlyOffice.`,
               'text',
               'assistant',
             ),

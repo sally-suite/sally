@@ -34,7 +34,10 @@ export type MessageCallback = (message: MentionedMessage) => void;
 export type SubscribeOption = {
     // subscribe message by metions
     mentions: string[],
+    /** Stable agent id (action); used after mention resolution */
     sender: string,
+    /** @ tokens (display-name handles) that also route to this sender */
+    mentionAliases?: string[],
     // subscribe message by role
     role?: Role,
     // type: string[];
@@ -63,7 +66,22 @@ class MentionedMessageBus {
             this.subscriptions[topic] = [];
         }
         this.subscriptions[topic].push({ callback, option });
-        this.senders.set(option.sender, option);
+        const registerSenderKey = (key: string) => {
+            const k = (key || '').trim().toLowerCase();
+            if (k) this.senders.set(k, option);
+        };
+        registerSenderKey(option.sender);
+        for (const alias of option.mentionAliases || []) {
+            registerSenderKey(alias);
+        }
+    }
+    private resolveMentionTokens(raw: string[]): string[] {
+        return raw
+            .filter((x) => this.senders.has(x.toLowerCase()))
+            .map((x) => {
+                const entry = this.senders.get(x.toLowerCase()) as SubscribeOption | undefined;
+                return (entry?.sender || x).toLowerCase();
+            });
     }
     async publishMessage(topic: string, messageBody: IChatMessage): Promise<void> {
 
@@ -74,10 +92,10 @@ class MentionedMessageBus {
         let message: MentionedMessage = messageBody as MentionedMessage;
         let mentions: string[] = [];
         if (type === 'text') {
-            mentions = extractMentions(content).filter(x => this.senders.has(x)).map(x => x.toLowerCase());
+            mentions = this.resolveMentionTokens(extractMentions(content));
             message = new MentionedMessage(_id || uuid(), content, type, from, role, mentions, rest);
         } else if (type == 'parts') {
-            mentions = extractMentions(messageBody.text).filter(x => this.senders.has(x)).map(x => x.toLowerCase());
+            mentions = this.resolveMentionTokens(extractMentions(messageBody.text || ''));
             message = new MentionedMessage(_id || uuid(), content, type, from, role, mentions, rest);
         } else {
             message = new MentionedMessage(_id || uuid(), content, type, from, role, [], rest);
@@ -102,7 +120,7 @@ class MentionedMessageBus {
         let message: MentionedMessage;
         let mentions: string[] = [];
         if (type === 'text') {
-            mentions = extractMentions(content).filter(x => this.senders.has(x)).map(x => x.toLowerCase());
+            mentions = this.resolveMentionTokens(extractMentions(content));
             if (mentions.length > 1) {
                 // if mentions > 1, send to leader to make task plan
                 mentions = ['flow'];

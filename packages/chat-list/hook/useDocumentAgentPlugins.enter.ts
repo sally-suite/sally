@@ -1,0 +1,58 @@
+import { useEffect, useMemo, useState } from 'react';
+import api from 'chat-list/api';
+import { applyBuiltinOverrides } from 'chat-list/plugins/override';
+import { getDocumentAgentPlugins } from 'chat-list/plugins/document-agent';
+import type { IAgent } from 'chat-list/types/agent';
+import type { IChatPlugin } from 'chat-list/types/plugin';
+import type { OoDocumentKind } from 'chat-list/utils/oo-document-kind';
+import {
+  formatAgentMentionForPlugin,
+  getPluginMentionHandle,
+  getPrimaryAgentPlugin,
+} from 'chat-list/utils/agent-mention';
+
+/**
+ * Document chat column plugins + admin display-name overrides (enterprise).
+ */
+export function useDocumentAgentPlugins(docType: OoDocumentKind) {
+  const [plugins, setPlugins] = useState<IChatPlugin[]>(() => getDocumentAgentPlugins(docType));
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const base = getDocumentAgentPlugins(docType);
+    setPlugins(base);
+    setReady(false);
+
+    (async () => {
+      try {
+        const overrides = (await api.getBuiltinAgentConfigs({ type: docType })) as Partial<IAgent>[];
+        if (cancelled) return;
+        if (Array.isArray(overrides) && overrides.length > 0) {
+          setPlugins(applyBuiltinOverrides([...base], overrides));
+        }
+      } catch {
+        // non-enterprise / offline → built-in defaults
+      } finally {
+        if (!cancelled) setReady(true);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [docType]);
+
+  const primaryAgent = useMemo(() => getPrimaryAgentPlugin(plugins), [plugins]);
+  const agentMention = useMemo(
+    () => (primaryAgent ? formatAgentMentionForPlugin(primaryAgent) : '@'),
+    [primaryAgent],
+  );
+  const agentMentionHandle = useMemo(
+    () => (primaryAgent ? getPluginMentionHandle(primaryAgent) : ''),
+    [primaryAgent],
+  );
+  const agentDisplayName = primaryAgent?.name ?? '';
+
+  return { plugins, ready, primaryAgent, agentMention, agentMentionHandle, agentDisplayName };
+}

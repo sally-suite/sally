@@ -1,5 +1,5 @@
 import { Bot, User } from 'lucide-react';
-import { DOCUMENT_AGENT_DISPLAY_NAME } from 'chat-list/plugins/document-agent/constants';
+import { getDocumentSession } from 'chat-list/utils/document-session';
 import { IChatMessage, Sender } from 'chat-list/types/message';
 
 export type MessageSenderHeaderProps = {
@@ -27,7 +27,9 @@ export function senderFromAuthorEmail(email: string): Sender {
 }
 
 export function assistantDocumentSender(): Sender {
-  return { name: DOCUMENT_AGENT_DISPLAY_NAME };
+  const session = getDocumentSession();
+  const name = session?.agentDisplayName?.trim() || 'Assistant';
+  return { name };
 }
 
 /** Display label + optional full email for document workspace multi-user chat. */
@@ -37,7 +39,7 @@ export function getDocumentMessageAuthorDisplay(msg: IChatMessage): {
   isAssistant: boolean;
 } {
   if (msg.role === 'assistant' || msg.role === 'system') {
-    const name = msg.from?.name || DOCUMENT_AGENT_DISPLAY_NAME;
+    const name = msg.from?.name || getDocumentSession()?.agentDisplayName?.trim() || 'Assistant';
     return { label: name, isAssistant: true };
   }
   const email =

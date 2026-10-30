@@ -2,11 +2,14 @@ import React from 'react';
 import { Bot, Users } from 'lucide-react';
 import { Button } from 'chat-list/components/ui/button';
 import type { DocumentChatMode } from 'chat-list/utils/document-collaboration';
+import { formatAgentMentionForPlugin } from 'chat-list/utils/agent-mention';
 import { cn } from 'chat-list/lib/utils';
 
 export interface DocumentChatModeGateProps {
   onlineCount: number;
   onChoose: (mode: DocumentChatMode) => void;
+  /** Full @mention from current assistant plugin (admin display name is separate). */
+  agentMention?: string;
   className?: string;
 }
 
@@ -16,6 +19,7 @@ export interface DocumentChatModeGateProps {
 const DocumentChatModeGate: React.FC<DocumentChatModeGateProps> = ({
   onlineCount,
   onChoose,
+  agentMention = formatAgentMentionForPlugin({ action: 'sally', name: 'Sally' } as import('chat-list/types/plugin').IChatPlugin),
   className,
 }) => {
   return (
@@ -42,7 +46,7 @@ const DocumentChatModeGate: React.FC<DocumentChatModeGateProps> = ({
           <div>
             <div className="text-sm font-medium text-foreground">协作沟通</div>
             <div className="text-xs text-muted-foreground mt-1">
-              聊天与 AI 回复按规则同步给在线编辑者；改文档请 @docagent。
+              聊天与 AI 回复按规则同步给在线编辑者；改文档请 {agentMention}。
             </div>
           </div>
         </button>

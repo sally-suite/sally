@@ -11,6 +11,7 @@ import execute from './cli'
 import wiki from './wiki'
 import analyzeImage from './analyze-image'
 import pdfToImage from './pdf-to-image'
+import getDocumentDiscussion from './get-document-discussion'
 // import readFileContent from './read-file'
 // import createInfographic from './create-infographic'
 // import searchPaper from './search_papers';
@@ -30,6 +31,7 @@ export const tools: ITool[] = [
     wiki,
     analyzeImage,
     pdfToImage,
+    getDocumentDiscussion,
     // readFileContent
     // createInfographic
     // searchPaper,

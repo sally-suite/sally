@@ -4,7 +4,7 @@ import docAgent from './doc';
 import sheetAgent from './sheet';
 import slideAgent from './slide';
 
-export { DOCUMENT_AGENT_ACTION, DOCUMENT_AGENT_DISPLAY_NAME } from './constants';
+export { DOCUMENT_AGENT_ACTION } from './constants';
 
 const byKind: Record<OoDocumentKind, IChatPlugin> = {
   doc: docAgent,
