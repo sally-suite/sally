@@ -23,6 +23,7 @@ type ChatComposerExtProps = {
   canRecord: boolean;
   hideMute?: boolean;
   hideNewChat?: boolean;
+  suppressAgentMention?: boolean;
 };
 
 type IChatComposerProps = ComposerProps &
@@ -38,6 +39,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     canRecord,
     hideMute = false,
     hideNewChat = false,
+    suppressAgentMention = false,
     ...rest
   } = props;
   // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
@@ -194,6 +196,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
       <div ref={inputPanelRef} className='p-1 pt-0 relative dark:bg-black'>
         <Commands
           input={text}
+          suppressAgentMention={suppressAgentMention}
           className="absolute left-0 right-0"
           style={{
             bottom: '100%',

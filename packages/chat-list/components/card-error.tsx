@@ -8,8 +8,12 @@
 
 import React, { useContext } from 'react';
 import { ChatContext } from 'chat-list/store/chatContext';
+import { UserContext } from 'chat-list/store/userContext';
 import { buildChatMessage } from 'chat-list/utils/chat';
 import i18n from 'chat-list/locales/i18n';
+import { getDocumentSession } from 'chat-list/utils/document-session';
+import { enrichDocumentOutboundUserMessage } from 'chat-list/utils/document-outbound-message.enter';
+import { senderFromAuthorEmail } from 'chat-list/utils/document-message-author';
 
 export interface CardErrorProps {
   /** Error message interpolated into the {{message}} placeholder. */
@@ -27,6 +31,7 @@ export interface CardErrorProps {
 
 export const CardError = ({ message, i18nKey = 'agent_loop.error', fallback, retryText }: CardErrorProps) => {
   const { sendMsg } = useContext(ChatContext);
+  const { user } = useContext(UserContext);
   const msg = String(message ?? 'unknown');
   const text = i18n.t(`agent:${i18nKey}`, {
     message: msg,
@@ -35,7 +40,23 @@ export const CardError = ({ message, i18nKey = 'agent_loop.error', fallback, ret
 
   const retry = () => {
     if (!retryText || !sendMsg) return;
-    sendMsg(buildChatMessage(retryText, 'text', 'user'));
+    const session = getDocumentSession();
+    const base = buildChatMessage(retryText, 'text', 'user');
+    if (session) {
+      const from = user?.email ? senderFromAuthorEmail(user.email) : undefined;
+      sendMsg(
+        enrichDocumentOutboundUserMessage(
+          buildChatMessage(retryText, 'text', 'user', from),
+          {
+            userEmail: user?.email,
+            userName: user?.username,
+            implicitIntent: 'retry',
+          },
+        ),
+      );
+      return;
+    }
+    sendMsg(base);
   };
 
   return (

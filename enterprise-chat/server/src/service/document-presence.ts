@@ -83,16 +83,45 @@ export function releaseDocumentSession(
   return countEditors(doc);
 }
 
+export type DocumentPresenceEditor = {
+  email: string;
+};
+
+/** Unique editor emails currently in an editable session on this document. */
+export function listDocumentEditors(
+  projectId: number,
+  filePath: string,
+): DocumentPresenceEditor[] {
+  const key = docKey(projectId, filePath);
+  const doc = byDoc.get(key);
+  if (!doc) return [];
+  pruneStale(doc);
+  const emails = new Set<string>();
+  for (const entry of doc.sessions.values()) {
+    if (entry.countsAsEditor && entry.email) {
+      emails.add(entry.email);
+    }
+  }
+  return [...emails].sort().map((email) => ({ email }));
+}
+
 export function getDocumentPresence(projectId: number, filePath: string): {
   onlineCount: number;
   sessionCount: number;
   uniqueEditors: number;
   state: DocumentLifecycleState;
+  editors: DocumentPresenceEditor[];
 } {
   const key = docKey(projectId, filePath);
   const doc = byDoc.get(key);
   if (!doc) {
-    return { onlineCount: 0, sessionCount: 0, uniqueEditors: 0, state: 'IDLE' };
+    return {
+      onlineCount: 0,
+      sessionCount: 0,
+      uniqueEditors: 0,
+      state: 'IDLE',
+      editors: [],
+    };
   }
   pruneStale(doc);
   const { sessionCount, uniqueEditors } = countEditors(doc);
@@ -101,5 +130,6 @@ export function getDocumentPresence(projectId: number, filePath: string): {
     sessionCount,
     uniqueEditors,
     state: sessionCount > 0 ? 'ONLINE_EDITING' : 'IDLE',
+    editors: listDocumentEditors(projectId, filePath),
   };
 }

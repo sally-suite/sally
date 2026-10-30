@@ -10,6 +10,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "cross-env MOCK=false webpack serve --config webpack.dev.config.js --name sally-chat",
+    "dev:slide-api": "cross-env MOCK=false webpack serve --config webpack.dev.config.js --name slide-api-test",
+    "dev:slide-api:enter": "cross-env MOCK=false webpack serve --config webpack.enter.dev.config.js --name slide-api-test",
     "mock": "cross-env MOCK=true webpack serve --config webpack.dev.config.js --name sally-chat",
     "mock:desk": "cross-env MOCK=true webpack serve --config webpack.desk.dev.config.js --name sally-chat",
     "mock:enter": "cross-env MOCK=true webpack serve --config webpack.enter.dev.config.js --name sally-chat",

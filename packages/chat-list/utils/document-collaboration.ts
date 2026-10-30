@@ -1,6 +1,16 @@
 /** Document workspace: shared room chat vs private AI-only chat (OO co-edit unchanged). */
 export type DocumentChatMode = 'room' | 'solo';
 
+/** Room multi-user: mdflow / error-retry answers AI without typing @agent in composer. */
+export type DocumentAgentImplicitIntent = 'mdflow' | 'retry';
+
+export function hasDocumentAgentImplicitIntent(message: {
+  documentAgentImplicitIntent?: DocumentAgentImplicitIntent;
+}): boolean {
+  const v = message.documentAgentImplicitIntent;
+  return v === 'mdflow' || v === 'retry';
+}
+
 export function shouldSyncDocumentThread(mode: DocumentChatMode): boolean {
   return mode === 'room';
 }

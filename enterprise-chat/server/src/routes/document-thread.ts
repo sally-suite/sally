@@ -5,8 +5,10 @@ import {
   upsertDocumentThreadMessage,
   documentThreadKey,
   listDocumentThreadMessages,
+  listDocumentThreadMessagesBefore,
   publishDocumentAgentStart,
   subscribeDocumentThread,
+  DOCUMENT_THREAD_PAGE_LIMIT,
 } from '../service/document-thread-hub';
 
 async function assertDocumentThreadAccess(
@@ -26,11 +28,16 @@ export async function documentThreadRoutes(fastify: FastifyInstance) {
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
-    const { projectId: rawPid, filePath: rawPath, sinceSeq: rawSince, shareToken } = request.query as {
+    const { projectId: rawPid, filePath: rawPath, sinceSeq: rawSince, shareToken, tail: rawTail, beforeSeq: rawBefore, limit: rawLimit } = request.query as {
       projectId?: string;
       filePath?: string;
       sinceSeq?: string;
       shareToken?: string;
+      /** When set (without legacy full load), return the latest N messages. */
+      tail?: string;
+      /** Load messages with seq strictly less than this (older page). */
+      beforeSeq?: string;
+      limit?: string;
     };
     const projectId = rawPid !== undefined && rawPid !== '' ? Number(rawPid) : NaN;
     const filePath = (rawPath || '').trim();
@@ -44,11 +51,32 @@ export async function documentThreadRoutes(fastify: FastifyInstance) {
       return reply.code(403).send({ code: 403, data: null, message: 'Forbidden' });
     }
     const key = documentThreadKey(projectId, filePath);
+    const tail = rawTail !== undefined && rawTail !== '' ? Number(rawTail) : NaN;
+    const beforeSeq = rawBefore !== undefined && rawBefore !== '' ? Number(rawBefore) : NaN;
+    const pageLimit = rawLimit !== undefined && rawLimit !== '' ? Number(rawLimit) : DOCUMENT_THREAD_PAGE_LIMIT;
+
+    if (Number.isFinite(tail) && tail > 0) {
+      const { messages, hasMore } = await listDocumentThreadMessagesBefore(
+        key,
+        undefined,
+        Math.min(tail, 500),
+      );
+      return { code: 0, data: { messages, hasMore }, message: 'ok' };
+    }
+    if (Number.isFinite(beforeSeq) && beforeSeq > 0) {
+      const { messages, hasMore } = await listDocumentThreadMessagesBefore(
+        key,
+        beforeSeq,
+        Number.isFinite(pageLimit) ? pageLimit : DOCUMENT_THREAD_PAGE_LIMIT,
+      );
+      return { code: 0, data: { messages, hasMore }, message: 'ok' };
+    }
+
     const messages = await listDocumentThreadMessages(
       key,
       Number.isFinite(sinceSeq) ? sinceSeq : 0,
     );
-    return { code: 0, data: { messages }, message: 'ok' };
+    return { code: 0, data: { messages, hasMore: false }, message: 'ok' };
   });
 
   // POST /api/document/thread/message

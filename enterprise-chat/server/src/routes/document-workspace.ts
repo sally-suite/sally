@@ -6,6 +6,7 @@ import {
 } from '../service/document-share';
 import {
   getDocumentPresence,
+  listDocumentEditors,
   releaseDocumentSession,
   touchDocumentSession,
 } from '../service/document-presence';
@@ -180,6 +181,7 @@ export async function documentWorkspaceRoutes(fastify: FastifyInstance) {
       );
     }
     const state = counts.sessionCount > 0 ? 'ONLINE_EDITING' : 'IDLE';
+    const editors = listDocumentEditors(Number(projectId), filePath);
     return {
       code: 0,
       data: {
@@ -187,6 +189,7 @@ export async function documentWorkspaceRoutes(fastify: FastifyInstance) {
         sessionCount: counts.sessionCount,
         uniqueEditors: counts.uniqueEditors,
         state,
+        editors,
       },
       message: 'ok',
     };

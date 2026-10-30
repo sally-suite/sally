@@ -40,6 +40,9 @@ function sharedMeta(msg: IChatMessage): Partial<IChatMessage> {
     from,
     documentAuthorEmail: authorEmail || undefined,
     documentBrowserSessionId: msg.documentBrowserSessionId,
+    documentMentionEmails: msg.documentMentionEmails,
+    documentReplyToMessageId: msg.documentReplyToMessageId,
+    documentQuotePreview: msg.documentQuotePreview,
   };
 }
 

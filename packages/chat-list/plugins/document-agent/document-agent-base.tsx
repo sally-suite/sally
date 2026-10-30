@@ -28,6 +28,7 @@ import {
   shouldBroadcastDocumentAgentStart,
   shouldRequireDocAgentMention,
   shouldUseDocumentToolLeases,
+  hasDocumentAgentImplicitIntent,
 } from 'chat-list/utils/document-collaboration';
 import { waitForOnlyOfficeDocumentApi } from 'chat-list/utils/onlyoffice-enterprise-connector';
 
@@ -41,7 +42,7 @@ export abstract class DocumentAgentBase extends ChatPluginBase implements IChatP
   abstract tools: string[];
   abstract instruction: string;
 
-  name = 'Sally';
+  name = 'Assistant';
   icon = Bot;
   action = DOCUMENT_AGENT_ACTION;
   mode = 'chat' as const;
@@ -96,6 +97,7 @@ export abstract class DocumentAgentBase extends ChatPluginBase implements IChatP
     const editors = session.onlineCount ?? 1;
     const mode = session.chatMode ?? 'room';
     if (!shouldRequireDocAgentMention(mode, editors)) return true;
+    if (hasDocumentAgentImplicitIntent(message)) return true;
 
     return messageMentionsPlugin(message, this);
   }

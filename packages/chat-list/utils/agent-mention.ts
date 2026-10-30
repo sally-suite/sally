@@ -1,8 +1,10 @@
 import type { IChatPlugin } from 'chat-list/types/plugin';
 import { extractMentions } from 'chat-list/utils/common';
 import { getDocumentSession } from 'chat-list/utils/document-session';
-import { DOCUMENT_AGENT_ACTION } from 'chat-list/plugins/document-agent/constants';
 import type { IChatMessage } from 'chat-list/types/message';
+import { DOCUMENT_AGENT_ACTION } from 'chat-list/plugins/document-agent/constants';
+
+const GENERIC_DOCUMENT_AGENT_HANDLE = 'Assistant';
 
 /** Full @mention string for UI / composer (no leading context). */
 export function formatAgentMention(handle: string): string {
@@ -20,7 +22,24 @@ export function getPluginMentionHandle(plugin: IChatPlugin): string {
     const compact = name.replace(/\s+/g, '');
     if (compact.length > 0) return compact;
   }
-  return (plugin.action || '').trim();
+
+  const session = getDocumentSession();
+  if (session?.agentMentionHandle?.trim()) {
+    return session.agentMentionHandle.trim();
+  }
+  if (session?.agentDisplayName?.trim()) {
+    return session.agentDisplayName.replace(/\s+/g, '');
+  }
+
+  const action = (plugin.action || '').trim();
+  if (
+    action &&
+    normalizeMentionToken(action) !== normalizeMentionToken(DOCUMENT_AGENT_ACTION)
+  ) {
+    return action;
+  }
+
+  return GENERIC_DOCUMENT_AGENT_HANDLE;
 }
 
 export function formatAgentMentionForPlugin(plugin: IChatPlugin): string {
@@ -102,5 +121,23 @@ export function documentAgentMentionLabel(): string {
   if (session?.agentDisplayName?.trim()) {
     return formatAgentMention(session.agentDisplayName.replace(/\s+/g, ''));
   }
-  return formatAgentMention(DOCUMENT_AGENT_ACTION);
+  return formatAgentMention(GENERIC_DOCUMENT_AGENT_HANDLE);
+}
+
+/** Token after `@` for the configured document workspace agent (no `@`). */
+export function documentAgentMentionHandle(): string {
+  return documentAgentMentionLabel().replace(/^@/, '');
+}
+
+/** Rewrite legacy `@sally` in persisted copy to the current admin display handle. */
+export function normalizeLegacyDocumentAgentMentions(text: string): string {
+  if (!text || !getDocumentSession()) return text;
+  const handle = documentAgentMentionHandle();
+  if (!handle || normalizeMentionToken(handle) === normalizeMentionToken(DOCUMENT_AGENT_ACTION)) {
+    return text;
+  }
+  return text.replace(
+    new RegExp(`@${DOCUMENT_AGENT_ACTION}(?=\\s|$|[.,，。!?！？])`, 'gi'),
+    `@${handle}`,
+  );
 }

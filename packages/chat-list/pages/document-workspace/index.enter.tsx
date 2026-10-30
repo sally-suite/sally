@@ -1,14 +1,19 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Share2 } from 'lucide-react';
 import OnlyOfficeEditor from 'chat-list/components/onlyoffice-editor';
 import { isHtmlWorkspacePath } from 'chat-list/utils/onlyoffice-editable';
 import DocumentWorkspaceChat from 'chat-list/components/document-workspace-chat';
-import { DocumentChatModeSwitch } from 'chat-list/components/document-chat-mode-gate';
+import { DocumentWorkspaceGateHeader } from 'chat-list/components/document-workspace-chrome/gate-header';
+import { DocumentWorkspaceModeSwitch } from 'chat-list/components/document-workspace-chrome/mode-switch.enter';
+import { DocumentRoomCollabProvider } from 'chat-list/components/document-room-collab/context.enter';
+import type { DocumentPresenceEditor } from 'chat-list/utils/document-human-mention.enter';
+import { UserContext } from 'chat-list/store/userContext';
+import { DocumentWorkspaceShareButton } from 'chat-list/components/document-workspace-chrome/share-button';
 import { useDocumentChatMode } from 'chat-list/hook/useDocumentChatMode';
 import { decodeFileRef, getChatSpaBase } from 'chat-list/utils/document-url';
 import { chatHomePath } from 'chat-list/utils/chat-project-path.enter';
 import { leaveDocumentWorkspace } from 'chat-list/utils/document-workspace-exit.enter';
+import { logDocRoom } from 'chat-list/utils/document-room-debug';
 import {
   DOCUMENT_PERMISSION_CHANGE,
   type DocumentPermissionChangeDetail,
@@ -18,9 +23,7 @@ import { useNotificationInbox } from 'chat-list/hook/useNotificationInbox.enter'
 import userApi from '@api/user';
 import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index.enter';
 import DocumentWorkspaceSplitLayout from 'chat-list/components/document-workspace-split/index.enter';
-import { Button } from 'chat-list/components/ui/button';
 import { DocumentWorkspaceChromeProvider } from 'chat-list/components/document-workspace-chrome/context';
-import { DocumentWorkspaceGateHeader } from 'chat-list/components/document-workspace-chrome/gate-header';
 
 interface ResolveResult {
   projectId: number;
@@ -54,7 +57,10 @@ const DocumentWorkspacePageEnter: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [permissionNotice, setPermissionNotice] = useState<string | null>(null);
   const [onlineCount, setOnlineCount] = useState(0);
+  const [presenceSessionCount, setPresenceSessionCount] = useState(0);
+  const [presenceEditors, setPresenceEditors] = useState<DocumentPresenceEditor[]>([]);
   const [shareOpen, setShareOpen] = useState(false);
+  const { user } = useContext(UserContext);
   const { summary: notificationSummary } = useNotificationInbox({
     projectId: meta?.projectId ?? (Number.isFinite(projectId) ? projectId : undefined),
     type: 'document_share_request',
@@ -111,11 +117,23 @@ const DocumentWorkspacePageEnter: React.FC = () => {
           uniqueEditors?: number;
           sessionCount?: number;
           state?: 'IDLE' | 'ONLINE_EDITING';
+          editors?: DocumentPresenceEditor[];
         };
         const editors = data?.uniqueEditors ?? data?.onlineCount;
         if (typeof editors === 'number') {
           setOnlineCount(editors);
         }
+        if (typeof data?.sessionCount === 'number') {
+          setPresenceSessionCount(data.sessionCount);
+        }
+        if (Array.isArray(data?.editors)) {
+          setPresenceEditors(data.editors);
+        }
+        logDocRoom('presence', action, {
+          uniqueEditors: data?.uniqueEditors ?? data?.onlineCount,
+          sessionCount: data?.sessionCount,
+          editorEmails: data?.editors?.map((e) => e.email),
+        });
         return data;
       } catch {
         // non-fatal
@@ -300,48 +318,28 @@ const DocumentWorkspacePageEnter: React.FC = () => {
   const useIntegratedChatHeader =
     canChat && Boolean(resolvedMode) && !waitingPresence && !showGate;
 
-  const chromeTrailing = (
-    <div className="flex flex-row items-center gap-1.5 shrink-0">
-      {meta.canEdit && isOwner && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8 relative"
-          title={
-            sharePendingCount > 0
-              ? `文档分享（${sharePendingCount} 条待审批）`
-              : '文档分享'
-          }
-          onClick={() => setShareOpen(true)}
-        >
-          <Share2 className="h-4 w-4" />
-          {sharePendingCount > 0 && (
-            <span
-              className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-red-500 text-[9px] text-white flex items-center justify-center"
-              aria-hidden
-            >
-              {sharePendingCount > 9 ? '9+' : sharePendingCount}
-            </span>
-          )}
-        </Button>
-      )}
-      {resolvedMode && !showGate && meta.canEdit && canChat && (
-        <DocumentChatModeSwitch
-          mode={resolvedMode}
-          onChange={setChatMode}
-          onlineCount={meta.canEdit ? onlineCount : undefined}
-          className="scale-[0.92] origin-right"
-        />
-      )}
-    </div>
-  );
+  const shareControl =
+    meta.canEdit && isOwner ? (
+      <DocumentWorkspaceShareButton
+        pendingCount={sharePendingCount}
+        onClick={() => setShareOpen(true)}
+      />
+    ) : null;
+
+  const modeSwitchInner = resolvedMode && !showGate && canChat ? (
+    <DocumentWorkspaceModeSwitch
+      mode={resolvedMode}
+      onChange={setChatMode}
+      onlineCount={meta.canEdit ? onlineCount : undefined}
+    />
+  ) : null;
 
   const chromeValue = {
     onBack: () => {
       leaveDocumentWorkspace(meta.projectId, navigate);
     },
-    trailing: chromeTrailing,
+    modeSwitch: modeSwitchInner,
+    shareControl,
   };
 
   const workspaceChat = (
@@ -371,34 +369,46 @@ const DocumentWorkspacePageEnter: React.FC = () => {
   };
 
   return (
-    <DocumentWorkspaceChromeProvider value={chromeValue}>
-      <DocumentWorkspaceSplitLayout
-        permissionNotice={permissionNotice}
-        editor={
-          <OnlyOfficeEditor
-            className="h-full w-full"
-            projectId={meta.projectId}
-            filePath={meta.filePath}
-            mode={ooMode}
-            shareToken={editorShareToken}
-          />
-        }
-        renderSidebarHeader={renderSidebarHeader}
-        sidebar={workspaceChat}
-        footer={
-          isOwner ? (
-            <DocumentShareSettingsEnter
-              open={shareOpen}
-              onOpenChange={setShareOpen}
+    <DocumentRoomCollabProvider
+      projectId={meta.projectId}
+      filePath={meta.filePath}
+      browserSessionId={sessionIdRef.current}
+      userEmail={user?.email || ''}
+      onlineCount={onlineCount}
+      presenceSessionCount={presenceSessionCount}
+      chatMode={resolvedMode}
+      canChat={canChat}
+      presenceEditors={presenceEditors}
+    >
+      <DocumentWorkspaceChromeProvider value={chromeValue}>
+        <DocumentWorkspaceSplitLayout
+          permissionNotice={permissionNotice}
+          editor={
+            <OnlyOfficeEditor
+              className="h-full w-full"
               projectId={meta.projectId}
               filePath={meta.filePath}
-              fileName={meta.name}
-              isOwner={isOwner}
+              mode={ooMode}
+              shareToken={editorShareToken}
             />
-          ) : null
-        }
-      />
-    </DocumentWorkspaceChromeProvider>
+          }
+          renderSidebarHeader={renderSidebarHeader}
+          sidebar={workspaceChat}
+          footer={
+            isOwner ? (
+              <DocumentShareSettingsEnter
+                open={shareOpen}
+                onOpenChange={setShareOpen}
+                projectId={meta.projectId}
+                filePath={meta.filePath}
+                fileName={meta.name}
+                isOwner={isOwner}
+              />
+            ) : null
+          }
+        />
+      </DocumentWorkspaceChromeProvider>
+    </DocumentRoomCollabProvider>
   );
 };
 

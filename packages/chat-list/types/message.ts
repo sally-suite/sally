@@ -1,6 +1,7 @@
 import { GptModel, Role, ToolFunction } from "./chat";
 import { DataContextItem } from "./plugin";
 import type { ThinkingMessagePayload } from "./message-payloads";
+import type { DocumentAgentImplicitIntent } from "chat-list/utils/document-collaboration";
 
 export type Sender = {
   name: string;
@@ -99,6 +100,17 @@ export interface IChatMessage {
   documentBrowserSessionId?: string;
   /** Document thread: account that authored this message (user turns). */
   documentAuthorEmail?: string;
+  /** Enterprise document room: explicit @ targets by email (room human mentions). */
+  documentMentionEmails?: string[];
+  /** Enterprise document room: reply target message id. */
+  documentReplyToMessageId?: string;
+  /** Enterprise document room: quoted preview for reply UI. */
+  documentQuotePreview?: { authorLabel: string; text: string };
+  /**
+   * Document workspace: structured follow-up to AI (mdflow button, error retry).
+   * Triggers agent in Room multi-user without @mention; not required on thread API.
+   */
+  documentAgentImplicitIntent?: DocumentAgentImplicitIntent;
   contextItems?: DataContextItem[];
   tool?: ToolMessageMeta;
   /** Serializable thinking / reasoning UI (replaces React-in-card for sync). */

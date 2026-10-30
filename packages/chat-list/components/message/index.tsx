@@ -16,9 +16,11 @@ interface MessageProps {
     message: IChatMessage;
     timestamp: string;
     renderMessageContent?: (msg: IChatMessage) => React.ReactNode;
+    /** Document room: hide add-prompt / copy / edit row (actions live in renderMessageContent). */
+    hideUserQuickActions?: boolean;
 }
 
-const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessageContent }: MessageProps) => {
+const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessageContent, hideUserQuickActions = false }: MessageProps) => {
     const [isVisible, setIsVisible] = useState(false);
     const [isEdit, setIsEdit] = useState(false)
     const [content, setContent] = useState(message.content)
@@ -179,7 +181,7 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
                     }
 
                     {
-                        (message.type === 'text' && message.role === 'user' && !isEdit) && (
+                        (message.type === 'text' && message.role === 'user' && !isEdit && !hideUserQuickActions) && (
                             <div className='mt-1 flex flex-row items-center space-x-1 invisible group-hover:visible'>
                                 <IconButton
                                     title={t('common.add_prompt')}

@@ -53,7 +53,7 @@ const DocumentWorkspaceChat: React.FC<DocumentWorkspaceChatProps> = ({
   const docType = useMemo(() => getOoDocumentKind(filePath), [filePath]);
   const plugins = useMemo(() => getDocumentAgentPlugins(docType), [docType]);
   const agentMention = useMemo(
-    () => formatAgentMentionForPlugin(plugins[0] || { action: 'sally', name: 'Sally' } as any),
+    () => formatAgentMentionForPlugin(plugins[0] || { action: 'sally', name: 'Assistant' } as any),
     [plugins],
   );
 

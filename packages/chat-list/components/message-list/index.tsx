@@ -11,6 +11,17 @@ interface MessageListProps {
     className?: string;
     messages: IChatMessage[];
     renderMessageContent?: (content: IChatMessage) => React.ReactNode;
+    /** Default: user messages with position right force scroll (legacy). Override for document room. */
+    shouldForceScrollOnMessage?: (message: IChatMessage) => boolean;
+    /** Rendered at the top inside the scroll container (e.g. load older history). */
+    listPrefix?: React.ReactNode;
+    /** Fired when user scrolls near the top of the list (scrollTop below threshold). */
+    onScrollNearTop?: (nearTop: boolean) => void;
+    /**
+     * When `'restore'`, skip auto scroll-to-bottom on lastMessage updates while prepending history.
+     * Parent sets `'restore'` before prepend and clears after useLayoutEffect anchor fix.
+     */
+    historyScrollLockRef?: React.MutableRefObject<'idle' | 'restore'>;
 }
 
 function getToBottom(el: HTMLElement) {
@@ -30,7 +41,7 @@ function isDivNearBottom(targetDiv: HTMLElement) {
 }
 
 
-const MessageList = React.memo<MessageListProps>(({ className = '', messages = [], renderMessageContent = () => null }: MessageListProps) => {
+const MessageList = React.memo<MessageListProps>(({ className = '', messages = [], renderMessageContent = () => null, shouldForceScrollOnMessage, listPrefix, onScrollNearTop, historyScrollLockRef }: MessageListProps) => {
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const wrapper = useRef(null);
     const [showBackBottom, setShowBackBottom] = useState(false);
@@ -42,6 +53,9 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
     const programmaticScrollUntilRef = useRef(0);
 
     const lastMessage = messages[messages.length - 1];
+    const lastMessageScrollKey = lastMessage
+        ? `${lastMessage._id}|${lastMessage.role}|${String(lastMessage.content ?? lastMessage.text ?? '').length}`
+        : '';
     const clearBackBottom = () => {
         setNewCount(0);
         setShowBackBottom(false);
@@ -83,15 +97,17 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
         checkShowBottomRef.current(e.target);
 
         const el = e.target as HTMLElement;
+        onScrollNearTop?.(el.scrollTop < 72);
         const isProgrammatic = Date.now() < programmaticScrollUntilRef.current;
-        // 仅当用户真正贴底（且不是程序滚动）时才恢复跟随，
-        // 宽松阈值会在上滚初期反复恢复跟随，导致"划不动"
-        if (!isProgrammatic && el.scrollHeight - el.scrollTop - el.offsetHeight < 50) {
-            followBottomRef.current = true;
+        const distanceFromBottom = el.scrollHeight - el.scrollTop - el.offsetHeight;
+        if (!isProgrammatic) {
+            // 离底部较远时在任意滚动方式下都停止跟底（含拖动滚动条）
+            if (distanceFromBottom < 50) {
+                followBottomRef.current = true;
+            } else if (distanceFromBottom > 120) {
+                followBottomRef.current = false;
+            }
         }
-        // if (onScroll) {
-        //   onScroll(e);
-        // }
     };
 
     // 用户主动向上滚动（滚轮/触摸/键盘），立即脱离自动跟随
@@ -117,32 +133,33 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
     };
 
     useEffect(() => {
-        // if (!wrapper.current) {
-        //     return;
-        // }
-        if (!lastMessage) {
+        if (!lastMessage || !wrapper.current) {
             return;
         }
-        if (lastMessage.position === 'right') {
-            // console.log('right')
-            // 自己发的消息，强制跟随并滚动到底部
+        if (historyScrollLockRef?.current === 'restore') {
+            return;
+        }
+        const el = wrapper.current;
+        const distanceFromBottom = el.scrollHeight - el.scrollTop - el.offsetHeight;
+        const nearBottom = distanceFromBottom < 80;
+
+        const forceOwnScroll = shouldForceScrollOnMessage
+            ? shouldForceScrollOnMessage(lastMessage)
+            : lastMessage.position === 'right';
+        if (forceOwnScroll) {
             forceScrollToBottom();
             setShowBackBottom(false);
-        } else if (followBottomRef.current) {
-            // 用户想跟随底部时才自动滚动，流式输出期间向上滚动不会被拉回
-            scrollToBottom();
-            setShowBackBottom(false);
-        } else if (isNearBottom(wrapper.current, 1)) {
-            // 用户没主动脱离且恰好在底部附近（如惯性滚动结束），跟随
+        } else if (nearBottom && followBottomRef.current) {
             scrollToBottom();
             setShowBackBottom(false);
         } else {
+            if (!nearBottom) {
+                followBottomRef.current = false;
+            }
             setNewCount((c) => c + 1);
             setShowBackBottom(true);
         }
-        // console.log(lastMessage)
-        // scrollToBottom();
-    }, [lastMessage]);
+    }, [lastMessageScrollKey, shouldForceScrollOnMessage]);
 
     useEffect(() => {
         newCountRef.current = newCount;
@@ -176,9 +193,10 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
                 }
             }}
         >
+            {listPrefix}
             {messages.map((message, index) => (
                 <Message
-                    key={index}
+                    key={message._id || `msg-${index}`}
                     message={message}
                     timestamp={message.createdAt + ''}
                     renderMessageContent={renderMessageContent}

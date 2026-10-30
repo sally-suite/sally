@@ -1,17 +1,27 @@
-import React, { useLayoutEffect, useMemo } from 'react';
+import React, { useLayoutEffect, useMemo, useCallback, useState } from 'react';
 import { ChatProvider } from 'chat-list/store/chatContext';
 import ChatList from 'chat-list/components/chat-list';
 import DocumentThreadSync from 'chat-list/components/document-thread-sync';
+import {
+  DocumentThreadPagingProvider,
+  type DocumentThreadPagingValue,
+} from 'chat-list/components/document-thread-sync/paging.enter';
+import {
+  DOCUMENT_THREAD_INITIAL_TAIL,
+  DOCUMENT_THREAD_OLDER_PAGE,
+} from 'chat-list/config/document-thread-page.enter';
 import DocumentPermissionSseEnter from 'chat-list/components/document-permission-sse/index.enter';
 import DocumentChatModeGate from 'chat-list/components/document-chat-mode-gate';
 import { getOoDocumentKind } from 'chat-list/utils/oo-document-kind';
 import { setDocumentSession } from 'chat-list/utils/document-session';
 import DocumentChatNoticeBar from 'chat-list/components/document-chat-notice-bar';
+import DocumentRoomUnreadSync from 'chat-list/components/document-room-unread-sync/index.enter';
 import {
   type DocumentChatMode,
   shouldSyncDocumentThread,
 } from 'chat-list/utils/document-collaboration';
 import { cn } from 'chat-list/lib/utils';
+import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context.enter';
 import { useDocumentAgentPlugins } from 'chat-list/hook/useDocumentAgentPlugins.enter';
 
 export interface DocumentWorkspaceChatProps {
@@ -51,7 +61,16 @@ const DocumentWorkspaceChatEnter: React.FC<DocumentWorkspaceChatProps> = ({
   className,
 }) => {
   const docType = useMemo(() => getOoDocumentKind(filePath), [filePath]);
-  const { plugins, primaryAgent, agentMention, agentMentionHandle } = useDocumentAgentPlugins(docType);
+  const { plugins, primaryAgent, agentMention, agentMentionHandle, agentDisplayName } =
+    useDocumentAgentPlugins(docType);
+  const roomCollab = useDocumentRoomCollab();
+  const [threadPaging, setThreadPaging] = useState<DocumentThreadPagingValue | null>(null);
+  const onThreadHistoryReady = useCallback(
+    (baselineMessageIds: string[]) => {
+      roomCollab?.noteThreadHydrated(baselineMessageIds);
+    },
+    [roomCollab?.noteThreadHydrated],
+  );
 
   useLayoutEffect(() => {
     if (!resolvedMode) {
@@ -70,7 +89,7 @@ const DocumentWorkspaceChatEnter: React.FC<DocumentWorkspaceChatProps> = ({
       canAgent,
       canEdit,
       agentAction: primaryAgent?.action,
-      agentDisplayName: primaryAgent?.name,
+      agentDisplayName: primaryAgent?.name || agentDisplayName,
       agentMentionHandle: agentMentionHandle || undefined,
     });
     return () => setDocumentSession(null);
@@ -87,6 +106,7 @@ const DocumentWorkspaceChatEnter: React.FC<DocumentWorkspaceChatProps> = ({
     canEdit,
     primaryAgent?.action,
     primaryAgent?.name,
+    agentDisplayName,
     agentMentionHandle,
   ]);
 
@@ -139,27 +159,34 @@ const DocumentWorkspaceChatEnter: React.FC<DocumentWorkspaceChatProps> = ({
       docType={docType}
       plugins={plugins}
     >
-      <div className={cn('flex flex-col flex-1 min-h-0 h-full overflow-hidden', className)}>
-        <DocumentPermissionSseEnter projectId={projectId} filePath={filePath} />
-        {syncThread && (
-          <DocumentThreadSync
-            projectId={projectId}
-            filePath={filePath}
-            browserSessionId={browserSessionId}
-          />
-        )}
-        {resolvedMode === 'solo' && multiEditors && (
-          <DocumentChatNoticeBar noticeId="doc-collab-strip" variant="slate">
-            仅与 AI：对话不同步给他人；文档仍与他人实时协同，改稿时请注意段落冲突。
-          </DocumentChatNoticeBar>
-        )}
-        {resolvedMode === 'room' && multiEditors && (
-          <DocumentChatNoticeBar noticeId="doc-collab-strip" variant="amber">
-            协作沟通：聊天按规则同步；要让 AI 改文档请使用 {agentMention}。
-          </DocumentChatNoticeBar>
-        )}
-        <ChatList embedded className="flex-1 min-h-0 h-full overflow-hidden" />
-      </div>
+      <DocumentThreadPagingProvider value={threadPaging}>
+        <div className={cn('flex flex-col flex-1 min-h-0 h-full overflow-hidden', className)}>
+          <DocumentPermissionSseEnter projectId={projectId} filePath={filePath} />
+          {syncThread && (
+            <DocumentThreadSync
+              projectId={projectId}
+              filePath={filePath}
+              browserSessionId={browserSessionId}
+              onThreadHistoryReady={onThreadHistoryReady}
+              initialHistoryTail={DOCUMENT_THREAD_INITIAL_TAIL}
+              olderPageSize={DOCUMENT_THREAD_OLDER_PAGE}
+              onPagingChange={setThreadPaging}
+            />
+          )}
+          <DocumentRoomUnreadSync />
+          {resolvedMode === 'solo' && multiEditors && (
+            <DocumentChatNoticeBar noticeId="doc-collab-strip" variant="slate">
+              仅与 AI：对话不同步给他人；文档仍与他人实时协同，改稿时请注意段落冲突。
+            </DocumentChatNoticeBar>
+          )}
+          {resolvedMode === 'room' && multiEditors && (
+            <DocumentChatNoticeBar noticeId="doc-collab-strip" variant="amber">
+              协作沟通：@同事 讨论；要让 AI 改文档请使用 {agentMention}。
+            </DocumentChatNoticeBar>
+          )}
+          <ChatList embedded className="flex-1 min-h-0 h-full overflow-hidden" />
+        </div>
+      </DocumentThreadPagingProvider>
     </ChatProvider>
   );
 };

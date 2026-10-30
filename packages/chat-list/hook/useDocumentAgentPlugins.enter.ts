@@ -5,11 +5,11 @@ import { getDocumentAgentPlugins } from 'chat-list/plugins/document-agent';
 import type { IAgent } from 'chat-list/types/agent';
 import type { IChatPlugin } from 'chat-list/types/plugin';
 import type { OoDocumentKind } from 'chat-list/utils/oo-document-kind';
+import { getPrimaryAgentPlugin } from 'chat-list/utils/agent-mention';
 import {
-  formatAgentMentionForPlugin,
-  getPluginMentionHandle,
-  getPrimaryAgentPlugin,
-} from 'chat-list/utils/agent-mention';
+  documentWorkspaceAgentMentionHandle,
+  documentWorkspaceAgentMentionLabel,
+} from 'chat-list/utils/document-agent-display.enter';
 
 /**
  * Document chat column plugins + admin display-name overrides (enterprise).
@@ -45,11 +45,11 @@ export function useDocumentAgentPlugins(docType: OoDocumentKind) {
 
   const primaryAgent = useMemo(() => getPrimaryAgentPlugin(plugins), [plugins]);
   const agentMention = useMemo(
-    () => (primaryAgent ? formatAgentMentionForPlugin(primaryAgent) : '@'),
+    () => documentWorkspaceAgentMentionLabel(primaryAgent),
     [primaryAgent],
   );
   const agentMentionHandle = useMemo(
-    () => (primaryAgent ? getPluginMentionHandle(primaryAgent) : ''),
+    () => documentWorkspaceAgentMentionHandle(primaryAgent),
     [primaryAgent],
   );
   const agentDisplayName = primaryAgent?.name ?? '';

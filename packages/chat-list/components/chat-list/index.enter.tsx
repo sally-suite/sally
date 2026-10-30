@@ -15,6 +15,19 @@ import FilesCard from 'chat-list/components/card-files';
 import CardEmailPreview from 'chat-list/components/card-email-preview';
 import Header from 'chat-list/components/header';
 import MessageList from 'chat-list/components/message-list';
+import DocumentRoomUnreadSync, {
+  DocumentRoomCollabBar,
+} from 'chat-list/components/document-room-unread-sync/index.enter';
+import DocumentRoomMentionPicker from 'chat-list/components/document-room-mention-picker/index.enter';
+import {
+  DocumentRoomMessageActions,
+  DocumentRoomMessageMeta,
+  documentRoomMessageRowClass,
+  highlightDocumentMentionText,
+} from 'chat-list/components/document-room-message-meta/index.enter';
+import { DocumentRoomSystemMessageLine } from 'chat-list/components/document-room-system-message/index.enter';
+import { isDocumentRoomSystemMessage } from 'chat-list/utils/document-room-system-message.enter';
+import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context.enter';
 import ChatFooter from 'chat-list/components/chat-footer';
 import { cn } from 'chat-list/lib/utils';
 import TreeView from 'chat-list/components/tree-view';
@@ -31,6 +44,8 @@ import StructuredMessageRender, {
 import DocumentMessageAuthorLabel from 'chat-list/components/document-message-author-label';
 import { getDocumentSession } from 'chat-list/utils/document-session';
 import { senderFromAuthorEmail } from 'chat-list/utils/document-message-author';
+import { enrichDocumentOutboundUserMessage } from 'chat-list/utils/document-outbound-message.enter';
+import { documentWorkspaceAgentMentionLabel } from 'chat-list/utils/document-agent-display.enter';
 import ChatHeader from 'chat-list/components/chat-header';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -88,10 +103,19 @@ const App = (props: IChatListProps) => {
     currentProject,
     stopAgent,
   } = context;
+  const roomCollab = useDocumentRoomCollab();
 
   const renderMessageContent = useCallback(function (msg: IChatMessage) {
 
     const { type, content, card, files, text, role, } = msg;
+
+    if (isDocumentRoomSystemMessage(msg)) {
+      return (
+        <div className="w-full flex justify-center py-0.5">
+          <DocumentRoomSystemMessageLine message={msg} />
+        </div>
+      );
+    }
 
     let contentNode;
 
@@ -116,19 +140,41 @@ const App = (props: IChatListProps) => {
     }
 
     if (type === 'text') {
-      contentNode = (
-        <ReactMarkdown
-          docType={docType}
-          copyContentBtn={role === 'assistant'}
-          className="bubble text"
-          mathRender={'katex'}
-          onFlowAction={(action, data) => {
-            sendMsg?.(buildChatMessage(action, 'text', 'user'));
-          }}
-        >
-          {(content || text) + ''}
-        </ReactMarkdown>
-      )
+      const raw = String(content || text || '');
+      if (getDocumentSession() && roomCollab?.enabled && msg.role === 'user') {
+        contentNode = (
+          <div className="bubble text text-sm whitespace-pre-wrap break-keep [overflow-wrap:break-word] w-fit max-w-full px-3 py-2 rounded-lg bg-muted/30">
+            {highlightDocumentMentionText(raw)}
+          </div>
+        );
+      } else {
+        contentNode = (
+          <ReactMarkdown
+            docType={docType}
+            copyContentBtn={role === 'assistant'}
+            className="bubble text"
+            mathRender={'katex'}
+            onFlowAction={(action) => {
+              const from =
+                getDocumentSession() && user?.email
+                  ? senderFromAuthorEmail(user.email)
+                  : { name: user.username };
+              const outgoing = enrichDocumentOutboundUserMessage(
+                buildChatMessage(action, 'text', 'user', from),
+                {
+                  userEmail: user?.email,
+                  userName: user.username,
+                  roomCollab,
+                  implicitIntent: 'mdflow',
+                },
+              );
+              sendMsg?.(outgoing);
+            }}
+          >
+            {raw}
+          </ReactMarkdown>
+        );
+      }
     }
 
     if (type === 'file') {
@@ -181,29 +227,66 @@ const App = (props: IChatListProps) => {
         );
       }
     }
+    if (msg.documentQuotePreview?.text) {
+      const replyTargetId = msg.documentReplyToMessageId;
+      contentNode = (
+        <>
+          <button
+            type="button"
+            className="mb-1 max-w-full w-fit text-left rounded border border-border/80 bg-muted/40 px-2 py-1 text-[10px] text-muted-foreground hover:bg-muted/60 transition-colors"
+            onClick={() => {
+              if (replyTargetId) {
+                scrollToDocumentRoomMessage(replyTargetId);
+                roomCollab?.markMessageRead(msg._id);
+              }
+            }}
+          >
+            <span className="font-medium text-foreground">{msg.documentQuotePreview.authorLabel}</span>
+            <span className="mx-1">·</span>
+            {msg.documentQuotePreview.text}
+          </button>
+          {contentNode}
+        </>
+      );
+    }
+    const roomSide =
+      roomCollab?.enabled && (msg.position === 'left' || msg.position === 'right')
+        ? msg.position
+        : null;
+
     return (
-      <div className="w-full flex flex-col">
+      <div
+        className={cn(
+          'flex flex-col',
+          roomSide === 'right' && 'max-w-[85%] w-fit ml-auto items-end text-right',
+          roomSide === 'left' && 'max-w-[85%] w-fit mr-auto items-start text-left',
+          !roomSide && 'w-full',
+          documentRoomMessageRowClass(msg, roomCollab),
+        )}
+      >
         <DocumentMessageAuthorLabel message={msg} plugin={plugin} />
         {contentNode}
+        <DocumentRoomMessageMeta message={msg} />
+        <DocumentRoomMessageActions message={msg} />
       </div>
     );
-  }, [platform, docType, sendMsg, plugin]);
+  }, [platform, docType, sendMsg, plugin, roomCollab, user.email, user.username]);
 
   const onSendMsg = useCallback(async (type: ChatMessageType, content: string) => {
-    const session = getDocumentSession();
     const from =
-      session && user?.email
+      getDocumentSession() && user?.email
         ? senderFromAuthorEmail(user.email)
         : { name: user.username };
-    const outgoing = buildChatMessage(content, type as ChatMessageType, 'user', from);
-    if (session) {
-      outgoing.documentBrowserSessionId = session.browserSessionId;
-      if (user?.email) {
-        outgoing.documentAuthorEmail = user.email;
-      }
-    }
+    const outgoing = enrichDocumentOutboundUserMessage(
+      buildChatMessage(content, type as ChatMessageType, 'user', from),
+      {
+        userEmail: user?.email,
+        userName: user.username,
+        roomCollab,
+      },
+    );
     await sendMsg?.(outgoing);
-  }, [sendMsg, user.email, user.username]);
+  }, [sendMsg, user.email, user.username, roomCollab]);
 
   const renderIntroduction = () => {
     let content: string | React.ReactNode = "";
@@ -299,8 +382,33 @@ const App = (props: IChatListProps) => {
   }, [user.isAuthenticated]);
 
 
+  useEffect(() => {
+    if (!roomCollab?.pendingComposerInsert) return;
+    const snippet = roomCollab.consumeComposerInsert();
+    if (snippet) {
+      setText(text ? `${text.replace(/\s*$/, '')} ${snippet}` : snippet);
+    }
+  }, [roomCollab?.pendingComposerInsert, roomCollab, setText, text]);
+
+  useEffect(() => {
+    const reply = roomCollab?.pendingReply;
+    if (!reply || !roomCollab?.enabled) return;
+    const token = `@${reply.authorLabel} `;
+    setText((prev) => {
+      if (prev.includes(`@${reply.authorLabel}`)) return prev;
+      const trimmed = prev.trim();
+      return trimmed ? `${token}${trimmed} ` : token;
+    });
+  }, [roomCollab?.pendingReply?.messageId, roomCollab?.enabled, setText]);
+
   const documentSession = getDocumentSession();
   const embeddedInDocument = embedded || Boolean(documentSession);
+  const roomChatMode = embeddedInDocument && documentSession?.chatMode === 'room';
+  const showRoomCollabBar = roomChatMode && Boolean(roomCollab?.enabled);
+  const suppressComposerAgentMention = roomChatMode && Boolean(roomCollab?.trackUnread);
+  const composerPlaceholder = documentSession
+    ? `输入消息；改文档请 ${documentWorkspaceAgentMentionLabel(plugin)}`
+    : placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.';
 
   if (loading || !plugin) {
     return (
@@ -357,27 +465,49 @@ const App = (props: IChatListProps) => {
       {viewMode === 'tree' ? (
         <TreeView className="flex-1" direction="vertical" />
       ) : messages.length == 0 ? (
-        <div className='flex-1 flex flex-col overflow-auto'>
+        <div className='flex-1 flex flex-col overflow-auto min-h-0'>
+          {showRoomCollabBar ? <DocumentRoomCollabBar /> : null}
           <Message key={plugin.action} timestamp='' message={{ _id: "0", type: 'text', content: '' }} renderMessageContent={renderIntroduction} />
         </div>
       ) : (
-        <MessageList
-          className="flex-1 flex flex-col overflow-auto"
-          messages={messages}
-          renderMessageContent={renderMessageContent}
-        />
+        <>
+          {showRoomCollabBar ? <DocumentRoomCollabBar /> : null}
+          <MessageList
+            className="flex-1 flex flex-col overflow-auto"
+            messages={messages}
+            renderMessageContent={renderMessageContent}
+          />
+        </>
       )}
 
       <TaskProgressBar />
       <MessageOutboundQueue />
       <div>
+        {roomCollab?.pendingReply && (
+          <div className="mx-2 mt-1 flex items-start gap-2 rounded-md border border-border bg-muted/30 px-2 py-1 text-[11px]">
+            <div className="flex-1 min-w-0">
+              <span className="text-muted-foreground">回复 </span>
+              <span className="font-medium">{roomCollab.pendingReply.authorLabel}</span>
+              <div className="truncate text-muted-foreground">{roomCollab.pendingReply.text}</div>
+            </div>
+            <button
+              type="button"
+              className="shrink-0 text-muted-foreground hover:text-foreground"
+              onClick={() => roomCollab.clearReply()}
+            >
+              ×
+            </button>
+          </div>
+        )}
+        <DocumentRoomMentionPicker />
         <Composer
           context={<DocumentContext />}
           canRecord={false}
           text={text}
-          placeholder={placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.'}
+          placeholder={composerPlaceholder}
           onSend={onSendMsg}
           onChange={setText}
+          suppressAgentMention={suppressComposerAgentMention}
           inputOptions={{
             rows: 2,
             disabled: loading,

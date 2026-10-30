@@ -42,6 +42,8 @@ interface ThreadState {
 }
 
 const MAX_MESSAGES = 500;
+/** Default page size when client requests `tail` / `beforeSeq` pagination. */
+export const DOCUMENT_THREAD_PAGE_LIMIT = 80;
 const threads = new Map<string, ThreadState>();
 
 export function documentThreadKey(projectId: number, filePath: string): string {
@@ -118,6 +120,50 @@ export async function listDocumentThreadMessages(
     const msg = String(err?.parent?.message || err?.message || '');
     if (msg.includes('document_thread_messages')) {
       return [];
+    }
+    throw err;
+  }
+}
+
+/**
+ * Load a window of thread messages ending before `beforeSeq` (exclusive).
+ * Returns rows in ascending seq order. `hasMore` if older rows exist.
+ */
+export async function listDocumentThreadMessagesBefore(
+  key: string,
+  beforeSeq: number | undefined,
+  limit = DOCUMENT_THREAD_PAGE_LIMIT,
+): Promise<{ messages: DocumentThreadMessage[]; hasMore: boolean }> {
+  const { projectId, filePath } = parseKey(key);
+  const take = Math.min(Math.max(1, limit), MAX_MESSAGES);
+  try {
+    const where: Record<string, unknown> = { projectId, filePath };
+    if (beforeSeq != null && Number.isFinite(beforeSeq) && beforeSeq > 0) {
+      where.seq = { [Op.lt]: beforeSeq };
+    }
+    const rows = await DocumentThreadMessage.findAll({
+      where,
+      order: [['seq', 'DESC']],
+      limit: take + 1,
+    });
+    const hasMore = rows.length > take;
+    const slice = rows.slice(0, take).reverse();
+    return {
+      messages: slice.map((r) =>
+        rowToMessage({
+          seq: r.seq,
+          browserSessionId: r.browserSessionId,
+          authorEmail: r.authorEmail,
+          message: r.message as Record<string, unknown>,
+          createdAt: r.createdAt,
+        }),
+      ),
+      hasMore,
+    };
+  } catch (err: any) {
+    const msg = String(err?.parent?.message || err?.message || '');
+    if (msg.includes('document_thread_messages')) {
+      return { messages: [], hasMore: false };
     }
     throw err;
   }

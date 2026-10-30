@@ -1,7 +1,7 @@
 import React from 'react';
 import { PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
-import { Button } from 'chat-list/components/ui/button';
+import { documentWorkspaceHeaderIconButtonClass, documentWorkspaceHeaderIconClass } from 'chat-list/components/document-workspace-chrome/header-styles';
 import {
   DOCUMENT_WORKSPACE_SIDEBAR_RAIL_WIDTH,
   useDocumentWorkspaceSidebar,
@@ -30,16 +30,15 @@ export function DocumentWorkspaceSidebarToggle({
   const title = collapsed ? '展开聊天侧栏' : '收起聊天侧栏';
 
   return (
-    <Button
+    <button
       type="button"
-      variant="ghost"
-      size="icon"
-      className="h-8 w-8 shrink-0"
+      className={documentWorkspaceHeaderIconButtonClass}
       title={title}
+      aria-label={title}
       onClick={onToggle}
     >
-      <Icon className="h-4 w-4" />
-    </Button>
+      <Icon className={documentWorkspaceHeaderIconClass} />
+    </button>
   );
 }
 

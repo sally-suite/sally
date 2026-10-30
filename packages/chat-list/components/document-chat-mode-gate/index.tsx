@@ -1,8 +1,7 @@
 import React from 'react';
 import { Bot, Users } from 'lucide-react';
-import { Button } from 'chat-list/components/ui/button';
 import type { DocumentChatMode } from 'chat-list/utils/document-collaboration';
-import { formatAgentMentionForPlugin } from 'chat-list/utils/agent-mention';
+import { formatAgentMention } from 'chat-list/utils/agent-mention';
 import { cn } from 'chat-list/lib/utils';
 
 export interface DocumentChatModeGateProps {
@@ -19,7 +18,7 @@ export interface DocumentChatModeGateProps {
 const DocumentChatModeGate: React.FC<DocumentChatModeGateProps> = ({
   onlineCount,
   onChoose,
-  agentMention = formatAgentMentionForPlugin({ action: 'sally', name: 'Sally' } as import('chat-list/types/plugin').IChatPlugin),
+  agentMention = formatAgentMention('Assistant'),
   className,
 }) => {
   return (
@@ -46,7 +45,7 @@ const DocumentChatModeGate: React.FC<DocumentChatModeGateProps> = ({
           <div>
             <div className="text-sm font-medium text-foreground">协作沟通</div>
             <div className="text-xs text-muted-foreground mt-1">
-              聊天与 AI 回复按规则同步给在线编辑者；改文档请 {agentMention}。
+              @同事 讨论；{agentMention} 修改文档。聊天按规则同步给在线编辑者。
             </div>
           </div>
         </button>
@@ -91,65 +90,57 @@ export function DocumentChatModeSwitch({
   onlineCount?: number;
   className?: string;
 }) {
-  const showOnline = typeof onlineCount === 'number' && onlineCount >= 0;
+  const showOnline = typeof onlineCount === 'number' && onlineCount > 0;
   const onlineTitle = showOnline
     ? `当前在线编辑人数（按账号去重）：${onlineCount}`
     : undefined;
 
   const tabBase =
-    'h-7 px-2.5 rounded-sm font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-muted/70';
-  const tabSelected =
-    'bg-primary text-primary-foreground shadow-sm hover:bg-primary hover:text-primary-foreground';
+    'relative inline-flex h-7 items-center justify-center gap-1 rounded-full px-2.5 text-[11px] font-medium transition-all duration-150';
+  const tabSelected = 'bg-white text-primary shadow-sm dark:bg-slate-900 dark:text-primary';
+  const tabIdle =
+    'bg-transparent text-muted-foreground hover:text-foreground dark:hover:text-slate-200';
 
   return (
     <div
       className={cn(
-        'inline-flex rounded-md border border-border bg-muted/60 dark:bg-muted/40 p-0.5 text-[11px]',
+        'inline-flex shrink-0 items-center gap-0.5 rounded-full overflow-hidden bg-primary/10 dark:bg-primary/15 p-0.5',
         className,
       )}
-      role="tablist"
-      aria-label="Document chat mode"
+      role="group"
+      aria-label="选择工作模式"
     >
-      <Button
+      <button
         type="button"
-        variant="ghost"
-        size="sm"
-        role="tab"
-        aria-selected={mode === 'room'}
+        aria-pressed={mode === 'room'}
         title={onlineTitle}
-        className={cn(tabBase, mode === 'room' && tabSelected)}
+        className={cn(tabBase, mode === 'room' ? tabSelected : tabIdle)}
         onClick={() => onChange('room')}
       >
-        <span className="relative inline-flex items-center">
-          <Users className="h-3 w-3 mr-1 inline" />
-          协作
-          {showOnline && (
-            <span
-              className={cn(
-                'absolute -top-1.5 -right-2 min-w-[14px] h-[14px] px-0.5 rounded-full text-[9px] flex items-center justify-center font-semibold leading-none',
-                mode === 'room'
-                  ? 'bg-primary-foreground text-primary'
-                  : 'bg-muted-foreground/90 text-background',
-              )}
-              aria-hidden
-            >
-              {formatOnlineBadge(onlineCount!)}
-            </span>
-          )}
-        </span>
-      </Button>
-      <Button
+        <Users className="h-3 w-3 shrink-0" strokeWidth={2} />
+        <span>协作</span>
+        {showOnline && (
+          <span
+            className={cn(
+              'inline-flex min-w-[14px] h-[14px] items-center justify-center rounded-full px-0.5 text-[9px] font-semibold leading-none',
+              mode === 'room'
+                ? 'bg-primary/10 text-primary'
+                : 'bg-white/70 text-muted-foreground dark:bg-white/10',
+            )}
+          >
+            {formatOnlineBadge(onlineCount!)}
+          </span>
+        )}
+      </button>
+      <button
         type="button"
-        variant="ghost"
-        size="sm"
-        role="tab"
-        aria-selected={mode === 'solo'}
-        className={cn(tabBase, mode === 'solo' && tabSelected)}
+        aria-pressed={mode === 'solo'}
+        className={cn(tabBase, mode === 'solo' ? tabSelected : tabIdle)}
         onClick={() => onChange('solo')}
       >
-        <Bot className="h-3 w-3 mr-1 inline" />
-        仅 AI
-      </Button>
+        <Bot className="h-3 w-3 shrink-0" strokeWidth={2} />
+        <span>仅 AI</span>
+      </button>
     </div>
   );
 }

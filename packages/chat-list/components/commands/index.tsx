@@ -13,6 +13,8 @@ interface ICommandsProps {
   input: string;
   className: string;
   style?: React.CSSProperties;
+  /** Document room: unified @ picker handles agents + people. */
+  suppressAgentMention?: boolean;
 }
 
 interface IQuickPrompt {
@@ -29,7 +31,7 @@ interface IFlatItem {
 }
 
 export default React.memo(function Commands(props: ICommandsProps) {
-  const { input, className = "", style = {} } = props;
+  const { input, className = "", style = {}, suppressAgentMention = false } = props;
   const { t } = useTranslation(['base']);
   const [visible, setVisible] = useState(false);
   const [skills, setSkills] = useState<
@@ -280,7 +282,7 @@ export default React.memo(function Commands(props: ICommandsProps) {
   }
 
   if (isAgentMode) {
-    if (filteredAgents.length === 0) {
+    if (suppressAgentMention || filteredAgents.length === 0) {
       return null;
     }
 
