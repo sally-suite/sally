@@ -6,6 +6,7 @@ import { getDocumentSession } from 'chat-list/utils/document-session';
 import { UserContext } from 'chat-list/store/userContext';
 import { useDocumentThreadPaging } from 'chat-list/components/document-thread-sync/paging.enter';
 import { withDocumentRoomMessageLayout, isOwnDocumentRoomUserMessage } from 'chat-list/utils/document-room-message-layout.enter';
+import { useTranslation } from 'react-i18next';
 
 interface Props {
   className?: string;
@@ -38,6 +39,7 @@ function getScrollContainer(root: HTMLDivElement | null): HTMLElement | null {
 
 /** Enterprise document room: mark messages read when scrolled into view. */
 const MessageListEnter: React.FC<Props> = (props) => {
+  const { t } = useTranslation('base');
   const collab = useDocumentRoomCollab();
   const { user } = useContext(UserContext);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -118,7 +120,7 @@ const MessageListEnter: React.FC<Props> = (props) => {
     if (paging.loadingOlder) {
       return (
         <div className="flex justify-center py-3">
-          <span className="text-[11px] text-muted-foreground">加载更早的消息…</span>
+          <span className="text-[11px] text-muted-foreground">{t('enterprise.loading_older_loading')}</span>
         </div>
       );
     }
@@ -130,11 +132,11 @@ const MessageListEnter: React.FC<Props> = (props) => {
           className="rounded-full border border-border bg-background px-3 py-1 text-[11px] text-muted-foreground shadow-sm hover:text-foreground hover:bg-muted/40"
           onClick={handleLoadOlder}
         >
-          加载更早的消息
+          {t('enterprise.loading_older')}
         </button>
       </div>
     );
-  }, [paging?.hasMoreHistory, paging?.loadingOlder, showLoadOlder, handleLoadOlder]);
+  }, [paging?.hasMoreHistory, paging?.loadingOlder, showLoadOlder, handleLoadOlder, t]);
 
   useEffect(() => {
     if (!collab?.trackUnread || !rootRef.current) return;

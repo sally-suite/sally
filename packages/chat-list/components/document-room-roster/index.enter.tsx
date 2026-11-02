@@ -12,6 +12,7 @@ import {
   documentWorkspaceAgentMentionLabel,
 } from 'chat-list/utils/document-agent-display.enter';
 import { UserContext } from 'chat-list/store/userContext';
+import { useTranslation } from 'react-i18next';
 
 export default function DocumentRoomRoster({
   open,
@@ -21,6 +22,7 @@ export default function DocumentRoomRoster({
   onOpenChange: (open: boolean) => void;
 }) {
   const collab = useDocumentRoomCollab();
+  const { t } = useTranslation('base');
   const { user } = useContext(UserContext);
   // Current agent plugin from ChatContext — this is the admin-overridden
   // instance, same source the @ mention picker uses. Falls back to the
@@ -43,7 +45,7 @@ export default function DocumentRoomRoster({
       <button
         type="button"
         className="fixed inset-0 z-40 bg-black/20"
-        aria-label="关闭"
+        aria-label={t('enterprise.close')}
         onClick={() => onOpenChange(false)}
       />
       <div
@@ -52,12 +54,12 @@ export default function DocumentRoomRoster({
           'max-h-[min(360px,50vh)] overflow-auto p-3 text-left',
         )}
         role="dialog"
-        aria-label="Room 成员"
+        aria-label={t('enterprise.room_members')}
       >
-        <div className="text-xs font-semibold text-foreground mb-2">在线协作者</div>
+        <div className="text-xs font-semibold text-foreground mb-2">{t('enterprise.online_collaborators')}</div>
         {editors.length === 0 ? (
           <p className="text-[11px] text-muted-foreground mb-3">
-            当前仅你在此文档；协作者进入后会出现在此。
+            {t('enterprise.only_you_hint')}
           </p>
         ) : (
           <ul className="space-y-1 mb-3">
@@ -75,7 +77,7 @@ export default function DocumentRoomRoster({
                     <User className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                     <span className="truncate font-medium">
                       {handle}
-                      {isMe ? '（我）' : ''}
+                      {isMe ? t('enterprise.me') : ''}
                     </span>
                     <span className="ml-auto truncate text-[10px] text-muted-foreground max-w-[120px]">
                       {ed.email}
@@ -86,7 +88,7 @@ export default function DocumentRoomRoster({
             })}
           </ul>
         )}
-        <div className="text-xs font-semibold text-foreground mb-1">文档助手</div>
+        <div className="text-xs font-semibold text-foreground mb-1">{t('enterprise.document_assistant')}</div>
         <button
           type="button"
           className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11px] hover:bg-muted/80"
@@ -94,7 +96,7 @@ export default function DocumentRoomRoster({
         >
           <Bot className="h-3.5 w-3.5 shrink-0 text-primary" />
           <span>{agentLabel}</span>
-          <span className="text-[10px] text-muted-foreground ml-1">改文档请 @</span>
+          <span className="text-[10px] text-muted-foreground ml-1">{t('enterprise.doc_edit_mention_prefix')}</span>
         </button>
       </div>
     </>

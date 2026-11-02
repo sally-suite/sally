@@ -434,7 +434,7 @@ const App = (props: IChatListProps) => {
   const showRoomCollabBar = roomChatMode && Boolean(roomCollab?.enabled);
   const suppressComposerAgentMention = roomChatMode && Boolean(roomCollab?.trackUnread);
   const composerPlaceholder = documentSession
-    ? `输入消息；改文档请 ${documentWorkspaceAgentMentionLabel(plugin)}`
+    ? t('enterprise.input_placeholder', { agent: documentWorkspaceAgentMentionLabel(plugin) })
     : placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.';
 
   if (loading || !plugin) {
@@ -513,7 +513,7 @@ const App = (props: IChatListProps) => {
         {roomCollab?.pendingReply && (
           <div className="mx-2 mt-1 flex items-start gap-2 rounded-md border border-border bg-muted/30 px-2 py-1 text-[11px]">
             <div className="flex-1 min-w-0">
-              <span className="text-muted-foreground">回复 </span>
+              <span className="text-muted-foreground">{t('enterprise.reply')} </span>
               <span className="font-medium">{roomCollab.pendingReply.authorLabel}</span>
               <div className="truncate text-muted-foreground">{roomCollab.pendingReply.text}</div>
             </div>

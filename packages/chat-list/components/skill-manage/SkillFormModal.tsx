@@ -4,6 +4,7 @@ import { Textarea } from 'chat-list/components/ui/textarea';
 import Modal from 'chat-list/components/modal';
 import { useTranslation } from 'react-i18next';
 import { saveSkill, UserSkill } from 'chat-list/service/user-skill';
+import { notifySkillsChanged } from 'chat-list/store/sidebar-subpage';
 
 interface SkillFormModalProps {
     open: boolean;
@@ -43,6 +44,7 @@ const SkillFormModal: React.FC<SkillFormModalProps> = ({
             ...formData,
             createdAt: formData.createdAt || new Date().toISOString()
         });
+        notifySkillsChanged();
         onSuccess();
         onClose();
     };

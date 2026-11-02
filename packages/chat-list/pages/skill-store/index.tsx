@@ -8,6 +8,7 @@ import api from '@api/index';
 import PageHeader from 'chat-list/components/header';
 import { useNavigate } from 'react-router-dom';
 import useChatState from 'chat-list/hook/useChatState';
+import { notifySkillsChanged } from 'chat-list/store/sidebar-subpage';
 import { Badge } from 'chat-list/components/ui/badge';
 import { Card } from 'chat-list/components/ui/card';
 
@@ -66,6 +67,7 @@ const SkillStore = (props: { hideBack?: boolean; embedded?: boolean; onBack?: ()
             setSkills(skills.map((s) => (
                 s.id === skill.id ? { ...s, installedByMe: true } : s
             )));
+            notifySkillsChanged();
         } catch (e: any) {
             console.error(e);
         } finally {
@@ -81,6 +83,7 @@ const SkillStore = (props: { hideBack?: boolean; embedded?: boolean; onBack?: ()
             setSkills(skills.map((s) => (
                 s.id === skill.id ? { ...s, installedByMe: false } : s
             )));
+            notifySkillsChanged();
         } catch (e: any) {
             console.error(e);
         } finally {
@@ -102,56 +105,66 @@ const SkillStore = (props: { hideBack?: boolean; embedded?: boolean; onBack?: ()
     }, []);
 
     return (
-        <div className={`flex flex-col ${embedded ? 'h-full' : 'h-screen'} dark:bg-black `}>
+        <div className={`flex flex-col ${embedded ? 'h-full text-sm' : 'h-screen'} dark:bg-black bg-white`}>
             <PageHeader title="Skill Hub" onBack={hideBack ? undefined : onBack} />
-            <div className="p-2 flex flex-row items-center">
+            <div className="px-2 pt-1.5 pb-1 flex flex-row items-center">
                 <Input
-                    className="w-full"
+                    className="w-full h-8 text-sm"
                     value={keyword}
                     placeholder="Search skills..."
                     onChange={onKeywordChange}
                 />
             </div>
-            <div className="p-2 flex-1 overflow-auto">
+            <div className="px-2 pb-2 flex-1 overflow-auto">
                 {waiting && <Loading />}
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                <div className={cn('grid gap-2', embedded ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2')}>
                     {
                         skills.map((item) => {
                             return (
-                                <Card key={item.id} className="p-2">
-                                    <h2 className="text-base font-bold mb-2 flex items-center gap-2">
-                                        <span className="truncate">{item.displayName || item.name}</span>
-                                        {item.type && item.type !== 'general' && (
-                                            <Badge variant="secondary" className="shrink-0">{item.type}</Badge>
-                                        )}
+                                <Card key={item.id} className="p-2.5 flex flex-col gap-1.5 rounded-lg">
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                        <span className="text-sm font-semibold truncate dark:text-slate-100">
+                                            {item.displayName || item.name}
+                                        </span>
                                         {item.isOfficial && (
-                                            <span className="text-xs text-primary shrink-0">官方</span>
+                                            <span className="shrink-0 text-[10px] leading-4 px-1.5 rounded-full bg-primary/10 text-primary font-medium">
+                                                官方
+                                            </span>
                                         )}
-                                    </h2>
-                                    <p className={cn("text-gray-600 dark:text-gray-400 mb-2 text-ellipsis line-clamp-2 min-h-10")}>
+                                        {item.type && item.type !== 'general' && (
+                                            <Badge variant="secondary" className="shrink-0 text-[10px] px-1.5 py-0 h-4">
+                                                {item.type}
+                                            </Badge>
+                                        )}
+                                        <span className="ml-auto shrink-0 text-[11px] text-gray-400 dark:text-gray-500">
+                                            {item.installCount ?? 0} 安装
+                                        </span>
+                                    </div>
+                                    <p className={cn(
+                                        'text-xs text-gray-500 dark:text-gray-400 leading-relaxed',
+                                        'text-ellipsis line-clamp-2 min-h-[2rem]',
+                                    )}>
                                         {item.description || ' '}
                                     </p>
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-xs text-gray-400">
-                                            {item.installCount ?? 0} 人安装
-                                        </span>
+                                    <div className="flex items-center justify-end gap-1.5 mt-0.5">
                                         {
                                             item.isMine ? (
-                                                <span className="text-xs text-gray-400">我创建的</span>
+                                                <span className="text-[11px] text-gray-400">我创建的</span>
                                             ) : item.installedByMe ? (
                                                 <Button
-                                                    className="w-auto sm:w-auto px-2 py-1 rounded border"
+                                                    variant="outline"
+                                                    className="w-auto sm:w-auto h-6 px-2.5 text-xs rounded-md"
                                                     onClick={onUninstall.bind(null, item)}
                                                 >
                                                     卸载
                                                 </Button>
                                             ) : (
                                                 <Button
-                                                    className="w-auto sm:w-auto text-white px-2 py-1 rounded"
+                                                    className="w-auto sm:w-auto h-6 px-2.5 text-xs rounded-md"
                                                     disabled={busyId === item.id}
                                                     onClick={onInstall.bind(null, item)}
                                                 >
-                                                    安装
+                                                    {busyId === item.id ? '安装中...' : '安装'}
                                                 </Button>
                                             )
                                         }
@@ -162,7 +175,7 @@ const SkillStore = (props: { hideBack?: boolean; embedded?: boolean; onBack?: ()
                     }
                     {
                         !waiting && skills.length === 0 && (
-                            <div className="col-span-full text-center text-gray-400 py-10">
+                            <div className="col-span-full text-center text-gray-400 dark:text-gray-500 text-sm py-10">
                                 No skills found
                             </div>
                         )

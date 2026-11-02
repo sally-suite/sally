@@ -8,6 +8,7 @@ import {
   UnreadCountBadge,
 } from 'chat-list/components/document-room-unread/unread-badges.enter';
 import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context.enter';
+import { useTranslation } from 'react-i18next';
 
 /** Enterprise: room/solo switch; online roster on 协作 tab. Unread counts live on chat list bar only. */
 export function DocumentChatModeSwitch({
@@ -22,6 +23,7 @@ export function DocumentChatModeSwitch({
   className?: string;
 }) {
   const [rosterOpen, setRosterOpen] = useState(false);
+  const { t } = useTranslation('base');
   const collab = useDocumentRoomCollab();
   const showUnreadOnTab =
     mode === 'room' && collab?.enabled && collab.trackUnread;
@@ -30,12 +32,12 @@ export function DocumentChatModeSwitch({
   const unreadTooltip =
     roomUnread > 0 || mentionUnread > 0
       ? mentionUnread > 0
-        ? `${roomUnread} 条新讨论，其中 ${mentionUnread} 条 @你`
-        : `${roomUnread} 条新讨论`
+        ? t('enterprise.unread_room_tooltip_mentions', { room: roomUnread, mention: mentionUnread })
+        : t('enterprise.unread_room_tooltip', { room: roomUnread })
       : undefined;
   const showOnline = typeof onlineCount === 'number' && onlineCount > 0;
   const onlineTitle = showOnline
-    ? `当前在线编辑人数（按账号去重）：${onlineCount}`
+    ? t('enterprise.mode_online_title', { count: onlineCount })
     : undefined;
 
   const tabBase =
@@ -52,7 +54,7 @@ export function DocumentChatModeSwitch({
           'inline-flex shrink-0 items-center gap-0.5 rounded-full bg-primary/10 dark:bg-primary/15 p-0.5',
         )}
         role="group"
-        aria-label="选择工作模式"
+        aria-label={t('enterprise.mode_switch_group')}
       >
         <button
           type="button"
@@ -64,7 +66,7 @@ export function DocumentChatModeSwitch({
           onClick={() => onChange('room')}
         >
           <Users className="h-3 w-3 shrink-0" strokeWidth={2} />
-          <span>协作</span>
+          <span>{t('enterprise.mode_tab_room')}</span>
           {showUnreadOnTab && (roomUnread > 0 || mentionUnread > 0) && (
             <span className="inline-flex items-center gap-0.5">
               {roomUnread > 0 && (
@@ -90,7 +92,7 @@ export function DocumentChatModeSwitch({
                   ? 'bg-primary/10 text-primary hover:bg-primary/20'
                   : 'bg-white/70 text-muted-foreground dark:bg-white/10',
               )}
-              title="查看在线协作者"
+              title={t('enterprise.view_online_roster')}
               onClick={(e) => {
                 e.stopPropagation();
                 setRosterOpen(true);
@@ -114,7 +116,7 @@ export function DocumentChatModeSwitch({
           onClick={() => onChange('solo')}
         >
           <Bot className="h-3 w-3 shrink-0" strokeWidth={2} />
-          <span>仅 AI</span>
+          <span>{t('enterprise.mode_tab_solo')}</span>
         </button>
       </div>
     </div>

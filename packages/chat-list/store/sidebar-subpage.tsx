@@ -32,6 +32,22 @@ export function useSidebarSubpage(): SidebarSubpageValue | null {
     return useContext(SidebarSubpageContext);
 }
 
+/**
+ * Broadcast when the installed skill set changes (store install/uninstall,
+ * skill-manage add/delete/edit). Welcome-page cards listen for this and
+ * reload, which covers the in-sidebar overlay flow where the cards stay
+ * mounted while the management page is open on top of them.
+ */
+export const SKILLS_CHANGED_EVENT = 'sally:skills-changed';
+
+export function notifySkillsChanged(): void {
+    try {
+        window.dispatchEvent(new CustomEvent(SKILLS_CHANGED_EVENT));
+    } catch {
+        // non-browser env → ignore
+    }
+}
+
 export function SidebarSubpageProvider({ children }: { children: React.ReactNode }) {
     const [subpage, setSubpage] = useState<SidebarSubpage | null>(null);
     const value = useMemo<SidebarSubpageValue>(() => ({

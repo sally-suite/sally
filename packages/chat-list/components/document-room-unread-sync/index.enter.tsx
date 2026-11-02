@@ -3,6 +3,7 @@ import useChatState from 'chat-list/hook/useChatState';
 import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context.enter';
 import { cn } from 'chat-list/lib/utils';
 import { UnreadCountBadge } from 'chat-list/components/document-room-unread/unread-badges.enter';
+import { useTranslation } from 'react-i18next';
 
 /** Subscribes chat messages → collab unread store (mount inside ChatProvider). */
 const DocumentRoomUnreadSync: React.FC = () => {
@@ -26,6 +27,7 @@ const DocumentRoomUnreadSync: React.FC = () => {
 
 export function DocumentRoomCollabBar({ className }: { className?: string }) {
   const collab = useDocumentRoomCollab();
+  const { t } = useTranslation('base');
   if (!collab?.trackUnread || !collab.enabled) return null;
 
   const { messageFilter, setMessageFilter, roomUnread, mentionUnread, markAllRead } = collab;
@@ -33,7 +35,7 @@ export function DocumentRoomCollabBar({ className }: { className?: string }) {
   const onMarkAllRead = () => {
     if (roomUnread <= 0 && mentionUnread <= 0) return;
     const ok = window.confirm(
-      '将在此设备上标记所有协作为已读，其他设备不受影响。继续吗？',
+      t('enterprise.mark_read_confirm'),
     );
     if (ok) markAllRead();
   };
@@ -47,14 +49,14 @@ export function DocumentRoomCollabBar({ className }: { className?: string }) {
     >
       <FilterChip
         active={messageFilter === 'all'}
-        label="全部"
+        label={t('enterprise.filter_all')}
         count={roomUnread}
         variant="room"
         onClick={() => setMessageFilter('all')}
       />
       <FilterChip
         active={messageFilter === 'mentions'}
-        label="@我"
+        label={t('enterprise.filter_mention_me')}
         count={mentionUnread}
         variant="mention"
         onClick={() => setMessageFilter('mentions')}
@@ -65,7 +67,7 @@ export function DocumentRoomCollabBar({ className }: { className?: string }) {
           className="ml-auto text-[10px] text-muted-foreground hover:text-foreground underline-offset-2 hover:underline"
           onClick={onMarkAllRead}
         >
-          全部标为已读
+          {t('enterprise.mark_all_read')}
         </button>
       )}
     </div>

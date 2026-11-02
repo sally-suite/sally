@@ -80,7 +80,7 @@ export function DocumentRoomMessageActions({
   return (
     <div className="mt-1 flex flex-row items-center space-x-1 px-1 opacity-0 group-hover:opacity-100 transition-opacity">
       <IconButton
-        title="回复"
+        title={t('enterprise.reply')}
         onClick={() =>
           collab.startReply({
             messageId: message._id,

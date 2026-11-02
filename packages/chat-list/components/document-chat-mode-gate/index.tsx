@@ -3,6 +3,7 @@ import { Bot, Users } from 'lucide-react';
 import type { DocumentChatMode } from 'chat-list/utils/document-collaboration';
 import { documentAgentMentionLabel } from 'chat-list/utils/agent-mention';
 import { cn } from 'chat-list/lib/utils';
+import { useTranslation } from 'react-i18next';
 
 export interface DocumentChatModeGateProps {
   onlineCount: number;
@@ -23,6 +24,7 @@ const DocumentChatModeGate: React.FC<DocumentChatModeGateProps> = ({
   agentMention = documentAgentMentionLabel(),
   className,
 }) => {
+  const { t } = useTranslation('base');
   return (
     <div
       className={cn(
@@ -30,9 +32,9 @@ const DocumentChatModeGate: React.FC<DocumentChatModeGateProps> = ({
         className,
       )}
     >
-      <p className="text-sm font-medium text-foreground mb-1">当前有其他人在编辑此文档</p>
+      <p className="text-sm font-medium text-foreground mb-1">{t('enterprise.mode_gate_title')}</p>
       <p className="text-xs text-muted-foreground max-w-[280px] mb-6 leading-relaxed">
-        文档内容仍会实时协同（约 {onlineCount} 人在线）。请选择右侧聊天的方式：
+        {t('enterprise.mode_gate_subtitle', { count: onlineCount })}
       </p>
       <div className="flex flex-col gap-3 w-full max-w-[300px]">
         <button
@@ -45,9 +47,9 @@ const DocumentChatModeGate: React.FC<DocumentChatModeGateProps> = ({
         >
           <Users className="h-5 w-5 shrink-0 text-primary mt-0.5" />
           <div>
-            <div className="text-sm font-medium text-foreground">协作沟通</div>
+            <div className="text-sm font-medium text-foreground">{t('enterprise.mode_room_title')}</div>
             <div className="text-xs text-muted-foreground mt-1">
-              @同事 讨论；{agentMention} 修改文档。聊天按规则同步给在线编辑者。
+              {t('enterprise.mode_room_desc', { agent: agentMention })}
             </div>
           </div>
         </button>
@@ -61,9 +63,9 @@ const DocumentChatModeGate: React.FC<DocumentChatModeGateProps> = ({
         >
           <Bot className="h-5 w-5 shrink-0 text-primary mt-0.5" />
           <div>
-            <div className="text-sm font-medium text-foreground">仅与 AI 沟通</div>
+            <div className="text-sm font-medium text-foreground">{t('enterprise.mode_solo_title')}</div>
             <div className="text-xs text-muted-foreground mt-1">
-              对话仅在本页可见，不会出现在他人文档聊天中；可直接让 AI 改稿。
+              {t('enterprise.mode_solo_desc')}
             </div>
           </div>
         </button>
@@ -93,8 +95,9 @@ export function DocumentChatModeSwitch({
   className?: string;
 }) {
   const showOnline = typeof onlineCount === 'number' && onlineCount > 0;
+  const { t } = useTranslation('base');
   const onlineTitle = showOnline
-    ? `当前在线编辑人数（按账号去重）：${onlineCount}`
+    ? t('enterprise.mode_online_title', { count: onlineCount })
     : undefined;
 
   const tabBase =
@@ -110,7 +113,7 @@ export function DocumentChatModeSwitch({
         className,
       )}
       role="group"
-      aria-label="选择工作模式"
+      aria-label={t('enterprise.mode_switch_group')}
     >
       <button
         type="button"
@@ -120,7 +123,7 @@ export function DocumentChatModeSwitch({
         onClick={() => onChange('room')}
       >
         <Users className="h-3 w-3 shrink-0" strokeWidth={2} />
-        <span>协作</span>
+        <span>{t('enterprise.mode_tab_room')}</span>
         {showOnline && (
           <span
             className={cn(
@@ -141,7 +144,7 @@ export function DocumentChatModeSwitch({
         onClick={() => onChange('solo')}
       >
         <Bot className="h-3 w-3 shrink-0" strokeWidth={2} />
-        <span>仅 AI</span>
+        <span>{t('enterprise.mode_tab_solo')}</span>
       </button>
     </div>
   );

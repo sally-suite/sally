@@ -20,6 +20,7 @@ import { buildDocumentShareUrl } from 'chat-list/utils/document-share.enter';
 import { isHtmlWorkspacePath } from 'chat-list/utils/onlyoffice-editable';
 import { emitNotificationInboxChanged } from 'chat-list/utils/notification-inbox.enter';
 import { useAlert } from 'chat-list/components/ui/use-alert';
+import { useTranslation } from 'react-i18next';
 
 export interface DocumentShareSettingsProps {
   open: boolean;
@@ -39,6 +40,7 @@ const DocumentShareSettingsEnter: React.FC<DocumentShareSettingsProps> = ({
   isOwner,
 }) => {
   const { showAlert } = useAlert();
+  const { t } = useTranslation('base');
   const [linkMode, setLinkMode] = useState<'request_edit' | 'view_only'>('request_edit');
   const [activeToken, setActiveToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -102,9 +104,9 @@ const DocumentShareSettingsEnter: React.FC<DocumentShareSettingsProps> = ({
       await load();
     } catch (e: unknown) {
       showAlert({
-        title: '创建分享失败',
+        title: t('enterprise.share_create_failed'),
         description: e instanceof Error ? e.message : String(e),
-        confirmText: '知道了',
+        confirmText: t('enterprise.got_it'),
       });
     } finally {
       setLoading(false);
@@ -131,9 +133,9 @@ const DocumentShareSettingsEnter: React.FC<DocumentShareSettingsProps> = ({
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       showAlert({
-        title: '复制失败',
+        title: t('enterprise.copy_failed'),
         description: buildDocumentShareUrl(activeToken),
-        confirmText: '知道了',
+        confirmText: t('enterprise.got_it'),
       });
     }
   };
@@ -177,7 +179,7 @@ const DocumentShareSettingsEnter: React.FC<DocumentShareSettingsProps> = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{isHtmlShare ? 'HTML 页面分享' : '文档分享'}</DialogTitle>
+          <DialogTitle>{isHtmlShare ? t('enterprise.share_title_html') : t('enterprise.share_title')}</DialogTitle>
           <p className="text-xs text-muted-foreground truncate" title={fileName}>
             {fileName}
           </p>
@@ -186,18 +188,20 @@ const DocumentShareSettingsEnter: React.FC<DocumentShareSettingsProps> = ({
         <div className="space-y-3 text-sm">
           {isHtmlShare ? (
             <p className="text-xs text-muted-foreground rounded-md border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900/50 px-3 py-2">
-              仅支持<strong className="font-medium">只读</strong>外链：访客登录后可预览页面，不包含在线编辑或文档 AI 讨论。
+              {t('enterprise.share_readonly_prefix')}
+              <strong className="font-medium">{t('enterprise.readonly')}</strong>
+              {t('enterprise.share_readonly_suffix')}
             </p>
           ) : (
             <div className="space-y-1.5">
-              <Label>链接类型</Label>
+              <Label>{t('enterprise.link_type')}</Label>
               <Select value={linkMode} onValueChange={(v) => setLinkMode(v as typeof linkMode)}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="request_edit">可申请编辑 + 文档讨论</SelectItem>
-                  <SelectItem value="view_only">仅只读预览</SelectItem>
+                  <SelectItem value="request_edit">{t('enterprise.link_request_edit')}</SelectItem>
+                  <SelectItem value="view_only">{t('enterprise.link_view_only')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -206,16 +210,16 @@ const DocumentShareSettingsEnter: React.FC<DocumentShareSettingsProps> = ({
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" onClick={createOrRefreshLink} disabled={loading}>
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}
-              <span className="ml-1">{activeToken ? '更新链接' : '创建链接'}</span>
+              <span className="ml-1">{activeToken ? t('enterprise.update_link') : t('enterprise.create_link')}</span>
             </Button>
             {activeToken && (
               <>
                 <Button type="button" size="sm" variant="secondary" onClick={copyLink}>
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                  <span className="ml-1">复制</span>
+                  <span className="ml-1">{t('enterprise.copy')}</span>
                 </Button>
                 <Button type="button" size="sm" variant="outline" onClick={disableLink}>
-                  关闭链接
+                  {t('enterprise.close_link')}
                 </Button>
               </>
             )}
@@ -223,7 +227,7 @@ const DocumentShareSettingsEnter: React.FC<DocumentShareSettingsProps> = ({
 
           {!isHtmlShare && pending.length > 0 && (
             <div className="space-y-2 border-t pt-3">
-              <p className="font-medium text-xs">待审批</p>
+              <p className="font-medium text-xs">{t('enterprise.pending_approval')}</p>
               {pending.map((r) => (
                 <div
                   key={r.requesterEmail}
@@ -239,7 +243,7 @@ const DocumentShareSettingsEnter: React.FC<DocumentShareSettingsProps> = ({
                       onClick={() => onApprove(r.requesterEmail)}
                     >
                       <UserCheck className="h-3 w-3 mr-1" />
-                      同意
+                      {t('enterprise.approve')}
                     </Button>
                     <Button
                       size="sm"
@@ -248,7 +252,7 @@ const DocumentShareSettingsEnter: React.FC<DocumentShareSettingsProps> = ({
                       onClick={() => onReject(r.requesterEmail)}
                     >
                       <UserX className="h-3 w-3 mr-1" />
-                      拒绝
+                      {t('enterprise.reject')}
                     </Button>
                   </div>
                 </div>
@@ -258,7 +262,7 @@ const DocumentShareSettingsEnter: React.FC<DocumentShareSettingsProps> = ({
 
           {!isHtmlShare && guests.length > 0 && (
             <div className="space-y-2 border-t pt-3">
-              <p className="font-medium text-xs">已批准访客</p>
+              <p className="font-medium text-xs">{t('enterprise.approved_visitors')}</p>
               {guests.map((g) => (
                 <div key={g.guestEmail} className="flex items-center justify-between text-xs">
                   <span>{g.guestEmail}</span>
@@ -268,7 +272,7 @@ const DocumentShareSettingsEnter: React.FC<DocumentShareSettingsProps> = ({
                     disabled={acting === g.guestEmail}
                     onClick={() => onRevoke(g.guestEmail)}
                   >
-                    撤销
+                    {t('enterprise.revoke')}
                   </Button>
                 </div>
               ))}

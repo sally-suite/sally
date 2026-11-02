@@ -8,6 +8,7 @@ import { isHtmlWorkspacePath } from 'chat-list/utils/onlyoffice-editable';
 import { Button } from 'chat-list/components/ui/button';
 import { Textarea } from 'chat-list/components/ui/textarea';
 import { encodeFileRef } from 'chat-list/utils/document-url';
+import { useTranslation } from 'react-i18next';
 
 interface SharePreview {
   token: string;
@@ -58,10 +59,11 @@ const DocumentSharePageEnter: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const { t } = useTranslation('base');
 
   const load = useCallback(async () => {
     if (!token) {
-      setError('无效的分享链接');
+      setError(t('enterprise.invalid_share_link'));
       return;
     }
     setError(null);
@@ -84,9 +86,9 @@ const DocumentSharePageEnter: React.FC = () => {
         navigate(`/share/d/${encodeURIComponent(token)}/edit`, { replace: true });
       }
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : '链接无效或已关闭');
+      setError(e instanceof Error ? e.message : t('enterprise.link_invalid_or_closed'));
     }
-  }, [token, navigate]);
+  }, [token, navigate, t]);
 
   useEffect(() => {
     void load();
@@ -99,7 +101,7 @@ const DocumentSharePageEnter: React.FC = () => {
       await api.documentShareRequest({ token, message: message.trim() || undefined });
       await load();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : '提交失败');
+      setError(e instanceof Error ? e.message : t('enterprise.submit_failed'));
     } finally {
       setSubmitting(false);
     }
@@ -109,7 +111,7 @@ const DocumentSharePageEnter: React.FC = () => {
     return (
       <div className="h-screen flex flex-col items-center justify-center gap-3 p-6 text-center">
         <p className="text-red-500 text-sm">{error}</p>
-        <Link to="/" className="text-primary underline text-sm">返回首页</Link>
+        <Link to="/" className="text-primary underline text-sm">{t('enterprise.back_home')}</Link>
       </div>
     );
   }
@@ -118,7 +120,7 @@ const DocumentSharePageEnter: React.FC = () => {
     return (
       <div className="h-screen flex items-center justify-center text-muted-foreground text-sm">
         <Loader2 className="h-5 w-5 animate-spin mr-2" />
-        正在打开文档…
+        {t('enterprise.opening_document')}
       </div>
     );
   }
@@ -142,8 +144,8 @@ const DocumentSharePageEnter: React.FC = () => {
         <h1 className="text-sm font-medium truncate">{preview.fileName}</h1>
         <p className="text-xs text-muted-foreground">
           {preview.linkMode === 'view_only'
-            ? '只读分享：无法申请编辑或参与讨论'
-            : '只读预览。如需编辑文档、参与文档讨论，请向所有者申请。'}
+            ? t('enterprise.readonly_share_hint')
+            : t('enterprise.readonly_preview_hint')}
         </p>
       </header>
 
@@ -161,7 +163,7 @@ const DocumentSharePageEnter: React.FC = () => {
         <aside className="w-full lg:w-80 flex-shrink-0 p-4 space-y-3">
           {pending && (
             <p className="text-sm text-amber-700 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 rounded p-3">
-              已提交申请，等待所有者审批。
+              {t('enterprise.application_submitted')}
             </p>
           )}
           {preview.requestBlockedReason && !canRequest && !pending && (
@@ -171,16 +173,16 @@ const DocumentSharePageEnter: React.FC = () => {
           )}
           {canRequest && (
             <>
-              <p className="text-sm font-medium">申请编辑并加入文档讨论</p>
+              <p className="text-sm font-medium">{t('enterprise.request_edit_title')}</p>
               <Textarea
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder="申请理由（选填）"
+                placeholder={t('enterprise.request_reason_placeholder')}
                 rows={3}
                 className="text-sm"
               />
               <Button onClick={onRequest} disabled={submitting} className="w-full">
-                {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : '提交申请'}
+                {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : t('enterprise.submit_request')}
               </Button>
             </>
           )}
@@ -189,11 +191,11 @@ const DocumentSharePageEnter: React.FC = () => {
               className="w-full"
               onClick={() => navigate(`/share/d/${encodeURIComponent(token)}/edit`)}
             >
-              进入编辑
+              {t('enterprise.enter_edit')}
             </Button>
           )}
           <p className="text-[11px] text-muted-foreground">
-            此链接仅用于当前文档，不会加入项目群聊。
+            {t('enterprise.link_current_doc_note')}
           </p>
         </aside>
       </div>

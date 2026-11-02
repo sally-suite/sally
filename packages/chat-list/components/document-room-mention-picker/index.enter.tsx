@@ -7,6 +7,7 @@ import {
 } from 'chat-list/utils/document-human-mention.enter';
 import { filterAgentsByQuery, formatAgentMentionForPlugin } from 'chat-list/utils/agent-mention';
 import useChatState from 'chat-list/hook/useChatState';
+import { useTranslation } from 'react-i18next';
 import { Bot, User } from 'lucide-react';
 
 function mentionQueryFromText(text: string): string | null {
@@ -25,6 +26,7 @@ type MentionRow = {
 
 /** Room mode: single @ menu — online editors + document agents (replaces Composer Commands @ list). */
 export default function DocumentRoomMentionPicker() {
+  const { t } = useTranslation('base');
   const collab = useDocumentRoomCollab();
   const { text, setText, plugins } = useChatState();
   const [highlight, setHighlight] = useState(0);
@@ -121,7 +123,7 @@ export default function DocumentRoomMentionPicker() {
   if (items.length === 0) {
     return (
       <div className="mx-2 mb-1 rounded-md border border-border bg-popover px-2 py-2 text-[10px] text-muted-foreground shadow-sm">
-        无匹配的协作者或助手
+        {t('enterprise.no_matches')}
       </div>
     );
   }
@@ -129,7 +131,7 @@ export default function DocumentRoomMentionPicker() {
   return (
     <div className="mx-2 mb-1 max-h-44 overflow-auto rounded-md border border-border bg-popover shadow-sm text-left">
       <div className="px-2 py-1 text-[10px] font-semibold text-muted-foreground border-b border-border/60">
-        提及协作者或助手
+        {t('enterprise.mention_placeholder')}
       </div>
       {items.map((item, idx) => {
         const prev = items[idx - 1];
@@ -139,7 +141,7 @@ export default function DocumentRoomMentionPicker() {
             {showOfflineHeader && (
               <div className="px-2 pt-1.5 pb-0.5 text-[10px] text-muted-foreground/80 flex items-center gap-1">
                 <span className="inline-block h-1.5 w-1.5 rounded-full bg-muted-foreground/40" />
-                离线 · 提及后将邮件通知
+                {t('enterprise.offline_email_notice')}
               </div>
             )}
             <button

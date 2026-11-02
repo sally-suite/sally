@@ -7,6 +7,7 @@ import {
   useDocumentWorkspaceSidebar,
 } from 'chat-list/hook/useDocumentWorkspaceSidebar.enter';
 import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield/index.enter';
+import { useTranslation } from 'react-i18next';
 import { DocumentWorkspaceSidebarToggleProvider } from 'chat-list/components/document-workspace-chrome/context';
 
 interface DocumentWorkspaceSplitLayoutProps {
@@ -27,7 +28,8 @@ export function DocumentWorkspaceSidebarToggle({
   onToggle: () => void;
 }) {
   const Icon = collapsed ? PanelRightOpen : PanelRightClose;
-  const title = collapsed ? '展开聊天侧栏' : '收起聊天侧栏';
+  const { t } = useTranslation('base');
+  const title = collapsed ? t('enterprise.expand_chat') : t('enterprise.collapse_chat');
 
   return (
     <button

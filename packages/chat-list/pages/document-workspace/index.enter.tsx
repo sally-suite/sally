@@ -24,6 +24,7 @@ import userApi from '@api/user';
 import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index.enter';
 import DocumentWorkspaceSplitLayout from 'chat-list/components/document-workspace-split/index.enter';
 import { DocumentWorkspaceChromeProvider } from 'chat-list/components/document-workspace-chrome/context';
+import { useTranslation } from 'react-i18next';
 
 interface ResolveResult {
   projectId: number;
@@ -41,6 +42,7 @@ interface ResolveResult {
 
 const DocumentWorkspacePageEnter: React.FC = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation('base');
   const { projectId: projectIdParam, fileRef = '', token: shareTokenParam } = useParams<{
     projectId?: string;
     fileRef?: string;
@@ -92,10 +94,10 @@ const DocumentWorkspacePageEnter: React.FC = () => {
       return (await api.documentResolve({ shareToken })) as ResolveResult;
     }
     if (!Number.isFinite(projectId) || projectId < 0 || !filePath) {
-      throw new Error('无效的文档链接');
+      throw new Error(t('enterprise.invalid_document_link'));
     }
     return (await api.documentResolve({ projectId, filePath })) as ResolveResult;
-  }, [projectId, filePath, shareToken]);
+  }, [projectId, filePath, shareToken, t]);
 
   // Load the offline mention roster (project members + approved share guests).
   // Refreshed occasionally so newly invited members show up.
@@ -180,11 +182,11 @@ const DocumentWorkspacePageEnter: React.FC = () => {
 
   useEffect(() => {
     if (!shareToken && (!Number.isFinite(projectId) || projectId < 0 || !filePath)) {
-      setError('无效的文档链接');
+      setError(t('enterprise.invalid_document_link'));
       return;
     }
     if (shareToken && !shareToken.trim()) {
-      setError('无效的分享链接');
+      setError(t('enterprise.invalid_share_link'));
       return;
     }
 
@@ -195,7 +197,7 @@ const DocumentWorkspacePageEnter: React.FC = () => {
       try {
         const data = await loadResolve();
         if (!data?.filePath) {
-          throw new Error('无法解析文件');
+          throw new Error(t('enterprise.cannot_parse_file'));
         }
         if (cancelled) return;
         if (
@@ -211,7 +213,7 @@ const DocumentWorkspacePageEnter: React.FC = () => {
         }
       } catch (e: unknown) {
         if (!cancelled) {
-          setError(e instanceof Error ? e.message : '加载失败');
+          setError(e instanceof Error ? e.message : t('enterprise.load_failed'));
         }
       }
     })();
@@ -232,9 +234,9 @@ const DocumentWorkspacePageEnter: React.FC = () => {
         detail.filePath === current.filePath
       ) {
         if (detail.reason === 'guest_revoked') {
-          setPermissionNotice('编辑权限已被撤销，已切换为只读或关闭访问。');
+          setPermissionNotice(t('enterprise.edit_permission_revoked'));
         } else if (detail.reason === 'link_disabled') {
-          setPermissionNotice('分享链接已关闭。');
+          setPermissionNotice(t('enterprise.share_link_closed'));
         }
       }
       void (async () => {
@@ -242,7 +244,7 @@ const DocumentWorkspacePageEnter: React.FC = () => {
           const data = await loadResolve();
           if (data?.filePath) setMeta(data);
         } catch (e: unknown) {
-          setError(e instanceof Error ? e.message : '权限已变更，请刷新页面');
+          setError(e instanceof Error ? e.message : t('enterprise.permission_changed'));
         }
       })();
     };
@@ -324,7 +326,7 @@ const DocumentWorkspacePageEnter: React.FC = () => {
     return (
       <div className="h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
         <p className="text-red-500">{error}</p>
-        <Link to="/" className="text-primary underline text-sm">返回项目聊天</Link>
+        <Link to="/" className="text-primary underline text-sm">{t('enterprise.back_project_chat')}</Link>
       </div>
     );
   }
@@ -332,7 +334,7 @@ const DocumentWorkspacePageEnter: React.FC = () => {
   if (!meta) {
     return (
       <div className="h-screen flex items-center justify-center text-gray-500">
-        正在打开文档…
+        {t('enterprise.opening_document')}
       </div>
     );
   }
@@ -341,9 +343,9 @@ const DocumentWorkspacePageEnter: React.FC = () => {
     return (
       <div className="h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
         <p className="text-sm text-gray-700 dark:text-slate-200">
-          {permissionNotice || '链接已关闭或您无权查看此文档。'}
+          {permissionNotice || t('enterprise.link_closed_no_access')}
         </p>
-        <a href={backUrl} className="text-primary underline text-sm">返回</a>
+        <a href={backUrl} className="text-primary underline text-sm">{t('enterprise.back')}</a>
       </div>
     );
   }

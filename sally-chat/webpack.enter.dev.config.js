@@ -194,8 +194,6 @@ module.exports = {
       '.enter.ts',
       '.only.tsx',
       '.only.ts',
-      '.desk.tsx',
-      '.desk.ts',
       ...ExtArray,
       '.tsx',
       '.ts',

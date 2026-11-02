@@ -8,6 +8,7 @@ import SkillFormModal from './SkillFormModal';
 import { getSkills, removeSkill, UserSkill } from 'chat-list/service/user-skill';
 import api from '@api/index';
 import useChatState from 'chat-list/hook/useChatState';
+import { notifySkillsChanged } from 'chat-list/store/sidebar-subpage';
 
 const SkillManagement = () => {
     const [skills, setSkills] = useState<UserSkill[]>([]);
@@ -36,6 +37,7 @@ const SkillManagement = () => {
     const handleDelete = async (item: UserSkill) => {
         await removeSkill(item.name);
         await loadData();
+        notifySkillsChanged();
     };
 
     const handlePublish = async (item: UserSkill) => {

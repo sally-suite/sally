@@ -405,7 +405,7 @@ export function AttachmentPreview({
         if (error) {
             return (
                 <div className="flex items-center justify-center h-full text-sm text-red-400 px-4 text-center">
-                    文件预览失败：{error}
+                    {t('enterprise.preview_failed')}：{error}
                 </div>
             );
         }
@@ -413,7 +413,7 @@ export function AttachmentPreview({
         if (!normalizedFile) {
             return (
                 <div className="flex items-center justify-center h-full text-sm text-gray-400">
-                    加载中...
+                    {t('enterprise.loading')}
                 </div>
             );
         }

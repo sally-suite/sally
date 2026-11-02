@@ -2,6 +2,7 @@ import { getDocumentSession } from 'chat-list/utils/document-session';
 import { shortNameFromEmail } from 'chat-list/utils/document-message-author';
 import { documentAgentMentionLabel, normalizeLegacyDocumentAgentMentions } from 'chat-list/utils/agent-mention';
 import type { IChatMessage } from 'chat-list/types/message';
+import i18n from 'chat-list/locales/i18n';
 
 const AGENT_START_ID_PREFIX = 'doc-agent-start-';
 
@@ -24,12 +25,12 @@ export function documentRoomSystemMessageText(msg: IChatMessage): string {
       const who = legacy[1].includes('@')
         ? shortNameFromEmail(legacy[1]) || legacy[1]
         : legacy[1];
-      return `${who} 正在使用 ${agentLabel} 修改文档`;
+      return i18n.t('enterprise.agent_editing', { who, agent: agentLabel });
     }
     if (raw.includes('正在使用') || raw.includes('修改文档')) {
       return normalizeLegacyDocumentAgentMentions(raw);
     }
-    return `其他协作者 正在使用 ${agentLabel} 修改文档`;
+    return i18n.t('enterprise.agent_editing', { who: i18n.t('enterprise.other_collaborator'), agent: agentLabel });
   }
 
   return raw;
@@ -37,6 +38,6 @@ export function documentRoomSystemMessageText(msg: IChatMessage): string {
 
 export function buildDocumentAgentStartNoticeText(executorEmail: string): string {
   const trimmed = executorEmail.trim();
-  const who = trimmed ? shortNameFromEmail(trimmed) || trimmed : '其他协作者';
-  return `${who} 正在使用 ${documentAgentMentionLabel()} 修改文档`;
+  const who = trimmed ? shortNameFromEmail(trimmed) || trimmed : i18n.t('enterprise.other_collaborator');
+  return i18n.t('enterprise.agent_editing', { who, agent: documentAgentMentionLabel() });
 }
