@@ -31,6 +31,20 @@ export async function agentRoutes(fastify: FastifyInstance) {
       where: { isBuiltin: true, visibility: 'public', status: 'active', type },
       order: [['updatedAt', 'DESC']],
     });
+    // The endpoint is in the auth public whitelist so that document workspace
+    // guests (no JWT) still see the admin-overridden agent display name in the
+    // chat gate / roster. For anonymous callers only return presentation
+    // fields — prompts / instructions / tools stay behind authentication.
+    if (!request.userEmail) {
+      const SAFE_FIELDS = ['id', 'name', 'avatar', 'description', 'action', 'type'];
+      return {
+        code: 0,
+        data: list.map((a) => Object.fromEntries(
+          SAFE_FIELDS.map((f) => [f, (a as any).get ? (a as any).get(f) : (a as any)[f]]),
+        )),
+        message: '',
+      };
+    }
     return { code: 0, data: list, message: '' };
   });
   fastify.get('/builtin_configs', async () => ({ code: 0, data: [], message: '' }));

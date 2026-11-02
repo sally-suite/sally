@@ -1,7 +1,7 @@
 import React from 'react';
 import { Bot, Users } from 'lucide-react';
 import type { DocumentChatMode } from 'chat-list/utils/document-collaboration';
-import { formatAgentMention } from 'chat-list/utils/agent-mention';
+import { documentAgentMentionLabel } from 'chat-list/utils/agent-mention';
 import { cn } from 'chat-list/lib/utils';
 
 export interface DocumentChatModeGateProps {
@@ -18,7 +18,9 @@ export interface DocumentChatModeGateProps {
 const DocumentChatModeGate: React.FC<DocumentChatModeGateProps> = ({
   onlineCount,
   onChoose,
-  agentMention = formatAgentMention('Assistant'),
+  // Prefer the admin-overridden agent handle (session / plugin); the literal
+  // 'Assistant' is only the last-resort fallback inside documentAgentMentionLabel.
+  agentMention = documentAgentMentionLabel(),
   className,
 }) => {
   return (

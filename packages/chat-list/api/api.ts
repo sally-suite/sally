@@ -182,6 +182,7 @@ const api = {
 
   documentResolve: 'GET /document/resolve',
   documentStatus: 'GET /document/status',
+  documentMentionRoster: 'GET /document/mention-roster',
   documentPresence: 'POST /document/presence',
   documentThreadMessages: 'GET /document/thread/messages',
   documentThreadMessage: 'POST /document/thread/message',

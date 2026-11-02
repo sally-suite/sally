@@ -33,30 +33,40 @@ export default function DocumentRoomMentionPicker() {
   const open = collab?.trackUnread && query !== null;
 
   const editors = collab?.editors || [];
+  const offlineMembers = collab?.offlineMembers || [];
   const handlesByEmail = useMemo(
-    () => buildMentionHandlesForEditors(editors),
-    [editors],
+    () => buildMentionHandlesForEditors([...editors, ...offlineMembers]),
+    [editors, offlineMembers],
   );
 
   const items = useMemo(() => {
     const q = (query || '').toLowerCase();
-    const rows: MentionRow[] = [];
+    type Row = MentionRow & { online: boolean };
+    const rows: Row[] = [];
+    const seen = new Set<string>();
 
-    for (const ed of editors) {
-      const email = ed.email.trim();
+    const pushMember = (email: string, online: boolean) => {
+      const em = email.trim();
+      const key = em.toLowerCase();
+      if (!em || seen.has(key)) return;
       const handle =
-        handlesByEmail.get(email.toLowerCase()) || mentionHandleFromEmail(email);
-      if (q && !email.toLowerCase().includes(q) && !handle.toLowerCase().includes(q)) {
-        continue;
+        handlesByEmail.get(key) || mentionHandleFromEmail(em);
+      if (q && !key.includes(q) && !handle.toLowerCase().includes(q)) {
+        return;
       }
+      seen.add(key);
       rows.push({
-        key: `user:${email}`,
+        key: `user:${key}`,
         label: handle,
-        sub: email,
+        sub: em,
         icon: 'user',
         insert: `@${handle} `,
+        online,
       });
-    }
+    };
+
+    for (const ed of editors) pushMember(ed.email, true);
+    for (const om of offlineMembers) pushMember(om.email, false);
 
     for (const p of filterAgentsByQuery(plugins || [], query || '')) {
       const token = formatAgentMentionForPlugin(p).replace(/^@/, '');
@@ -66,11 +76,12 @@ export default function DocumentRoomMentionPicker() {
         sub: p.name?.trim() || undefined,
         icon: 'bot',
         insert: `@${token} `,
+        online: true,
       });
     }
 
     return rows;
-  }, [editors, handlesByEmail, plugins, query]);
+  }, [editors, offlineMembers, handlesByEmail, plugins, query]);
 
   const pick = useCallback(
     (insert: string | undefined) => {
@@ -120,33 +131,51 @@ export default function DocumentRoomMentionPicker() {
       <div className="px-2 py-1 text-[10px] font-semibold text-muted-foreground border-b border-border/60">
         提及协作者或助手
       </div>
-      {items.map((item, idx) => (
-        <button
-          key={item.key}
-          type="button"
-          className={cn(
-            'flex w-full items-center gap-2 px-2 py-1.5 text-[11px] hover:bg-muted/80',
-            idx === highlight && 'bg-muted/80',
-          )}
-          onMouseDown={(e) => {
-            e.preventDefault();
-            pick(item.insert);
-          }}
-          onMouseEnter={() => setHighlight(idx)}
-        >
-          {item.icon === 'bot' ? (
-            <Bot className="h-3.5 w-3.5 text-primary shrink-0" />
-          ) : (
-            <User className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-          )}
-          <span className="font-medium truncate">@{item.label}</span>
-          {item.sub && (
-            <span className="ml-auto truncate text-[10px] text-muted-foreground max-w-[160px]">
-              {item.sub}
-            </span>
-          )}
-        </button>
-      ))}
+      {items.map((item, idx) => {
+        const prev = items[idx - 1];
+        const showOfflineHeader = !item.online && (idx === 0 || prev.online);
+        return (
+          <React.Fragment key={item.key}>
+            {showOfflineHeader && (
+              <div className="px-2 pt-1.5 pb-0.5 text-[10px] text-muted-foreground/80 flex items-center gap-1">
+                <span className="inline-block h-1.5 w-1.5 rounded-full bg-muted-foreground/40" />
+                离线 · 提及后将邮件通知
+              </div>
+            )}
+            <button
+              type="button"
+              className={cn(
+                'flex w-full items-center gap-2 px-2 py-1.5 text-[11px] hover:bg-muted/80',
+                idx === highlight && 'bg-muted/80',
+              )}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                pick(item.insert);
+              }}
+              onMouseEnter={() => setHighlight(idx)}
+            >
+              {item.icon === 'bot' ? (
+                <Bot className="h-3.5 w-3.5 text-primary shrink-0" />
+              ) : (
+                <User
+                  className={cn(
+                    'h-3.5 w-3.5 shrink-0',
+                    item.online ? 'text-emerald-500' : 'text-muted-foreground/50',
+                  )}
+                />
+              )}
+              <span className={cn('font-medium truncate', !item.online && 'text-muted-foreground')}>
+                @{item.label}
+              </span>
+              {item.sub && (
+                <span className="ml-auto truncate text-[10px] text-muted-foreground max-w-[160px]">
+                  {item.sub}
+                </span>
+              )}
+            </button>
+          </React.Fragment>
+        );
+      })}
     </div>
   );
 }

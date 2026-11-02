@@ -9,6 +9,7 @@ import fs from 'fs';
 import { initDatabase } from './plugins/database';
 import authPlugin from './plugins/auth';
 import { registerRoutes } from './routes/index';
+import { startNotificationDispatcher } from './service/dispatcher-role';
 import { authRoutes } from './routes/auth';
 import { logoRoutes } from './routes/site';
 import { workspaceRoutes } from './routes/workspace';
@@ -250,6 +251,9 @@ async function buildApp() {
 
 async function start() {
   const app = await buildApp();
+
+  // Background scanner for delayed notification deliveries (email channel).
+  startNotificationDispatcher();
 
   try {
     await app.listen({ port: PORT, host: HOST });

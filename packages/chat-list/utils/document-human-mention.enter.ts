@@ -1,4 +1,6 @@
 import { extractMentions } from 'chat-list/utils/common';
+import { pluginMatchesMentionToken } from 'chat-list/utils/agent-mention';
+import type { IChatPlugin } from 'chat-list/types/plugin';
 import { shortNameFromEmail } from 'chat-list/utils/document-message-author';
 import { messageAuthorEmail } from 'chat-list/utils/document-room-message-layout.enter';
 import type { IChatMessage } from 'chat-list/types/message';
@@ -69,6 +71,33 @@ export function messageMentionsUserEmail(
   const text = String(msg.content || msg.text || '');
   const emails = parseHumanMentionEmailsFromText(text, editors);
   return emails.some((e) => e === me);
+}
+
+/**
+ * Classify @ mentions in an outbound room message:
+ * - agentMentioned: any token matches a chat agent plugin (@Analyst / @Sally / legacy @action)
+ * - humanEmails: tokens resolved to human collaborators via roster candidates
+ */
+export function classifyDocumentRoomMentions(
+  text: string,
+  options: {
+    plugins?: { action?: string; name?: string }[] | null;
+    editors?: DocumentPresenceEditor[] | null;
+    offlineMembers?: DocumentPresenceEditor[] | null;
+  },
+): { agentMentioned: boolean; humanEmails: string[] } {
+  const tokens = extractMentions(text);
+  const agentMentioned = tokens.some((tok) =>
+    (options.plugins || []).some((p) => pluginMatchesMentionToken(p as IChatPlugin, tok)),
+  );
+  const candidates = [
+    ...(options.editors || []),
+    ...(options.offlineMembers || []),
+  ];
+  return {
+    agentMentioned,
+    humanEmails: parseHumanMentionEmailsFromText(text, candidates),
+  };
 }
 
 export function isRemoteRoomUserMessage(

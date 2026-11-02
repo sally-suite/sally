@@ -3,7 +3,7 @@ import useChatState from 'chat-list/hook/useChatState';
 import { useTranslation } from 'react-i18next';
 import { snakeToWords } from 'chat-list/utils';
 import { HelpCircle, Store } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useSidebarNavigation } from 'chat-list/store/sidebar-subpage';
 import Tooltip from '../tooltip';
 import TipRow from '../tip-row';
 import { UserSkill } from 'chat-list/service/db';
@@ -11,7 +11,7 @@ import { skillList } from 'chat-list/skills'
 export default function CardSkills() {
     const { t } = useTranslation(['base', 'skill']);
     const { sendMsg, docType, setText } = useChatState();
-    const navigate = useNavigate();
+    const navigateSidebar = useSidebarNavigation();
 
     const [skills, setSkills] = useState<UserSkill[]>([]);
 
@@ -29,7 +29,7 @@ export default function CardSkills() {
     };
 
     const onAdd = async () => {
-        navigate('/skill-manage');
+        navigateSidebar('/skill-manage');
     };
 
     return (
@@ -44,7 +44,7 @@ export default function CardSkills() {
                         className='text-gray-500 dark:text-gray-400 ml-auto cursor-pointer hover:text-gray-700 dark:hover:text-gray-200'
                         height={16}
                         width={16}
-                        onClick={() => navigate('/skill-manage')}
+                        onClick={() => navigateSidebar('/skill-manage')}
                     />
                 </Tooltip>
             </h3>

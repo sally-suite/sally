@@ -45,6 +45,8 @@ import DocumentMessageAuthorLabel from 'chat-list/components/document-message-au
 import { getDocumentSession } from 'chat-list/utils/document-session';
 import { senderFromAuthorEmail } from 'chat-list/utils/document-message-author';
 import { enrichDocumentOutboundUserMessage } from 'chat-list/utils/document-outbound-message.enter';
+import { classifyDocumentRoomMentions } from 'chat-list/utils/document-human-mention.enter';
+import { logDocRoom } from 'chat-list/utils/document-room-debug';
 import { documentWorkspaceAgentMentionLabel } from 'chat-list/utils/document-agent-display.enter';
 import ChatHeader from 'chat-list/components/chat-header';
 import { useTranslation } from 'react-i18next';
@@ -80,6 +82,7 @@ const App = (props: IChatListProps) => {
     loading,
     typing,
     sendMsg,
+    appendMsg,
     text,
     setText,
     user,
@@ -285,8 +288,32 @@ const App = (props: IChatListProps) => {
         roomCollab,
       },
     );
+    // Document room: @ a human collaborator (without @-ing an agent) is a
+    // person-to-person note — commit it locally so document-thread-sync posts
+    // it to the shared thread (and offline mention notifications fire), but
+    // skip the agent dispatch entirely.
+    if (
+      getDocumentSession() &&
+      roomCollab?.trackUnread &&
+      type === 'text' &&
+      String(content || '').trim()
+    ) {
+      const { agentMentioned, humanEmails } = classifyDocumentRoomMentions(
+        String(content || ''),
+        {
+          plugins,
+          editors: roomCollab?.editors || [],
+          offlineMembers: roomCollab?.offlineMembers,
+        },
+      );
+      if (humanEmails.length > 0 && !agentMentioned) {
+        logDocRoom('room', 'human-only mention, skip agent dispatch', { humanEmails });
+        appendMsg?.(outgoing);
+        return;
+      }
+    }
     await sendMsg?.(outgoing);
-  }, [sendMsg, user.email, user.username, roomCollab]);
+  }, [sendMsg, appendMsg, plugins, user.email, user.username, roomCollab]);
 
   const renderIntroduction = () => {
     let content: string | React.ReactNode = "";

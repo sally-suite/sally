@@ -646,17 +646,6 @@ export default function FileTree(props: IFileTreeProps) {
         }
     }, [rootItems, sortOrder]);
 
-    const handleRefresh = useCallback(async () => {
-        // Refresh only the focused directory (or the whole tree when focus is root),
-        // keeping the expansion/collapse state of the rest of the tree.
-        const target = resolveTargetDir();
-        if (target === '/') {
-            await refreshAll();
-        } else {
-            await refreshNode(target);
-        }
-    }, [resolveTargetDir, refreshAll, refreshNode]);
-
     /**
      * Delete a folder (recursively) after user confirmation.
      * When the parent provides `onDeleteFolder` it is responsible for the
@@ -807,6 +796,19 @@ export default function FileTree(props: IFileTreeProps) {
         const parent = idx > 0 ? focusPath.slice(0, idx) : '/';
         return parent;
     }, [focusPath, findNode, rootItems]);
+
+    // Refresh only the focused directory (or the whole tree when focus is root),
+    // keeping the expansion/collapse state of the rest of the tree.
+    // 注意：handleRefresh 的依赖数组在 render 时求值，必须定义在 resolveTargetDir 之后
+    //（const 存在 TDZ，旧 babel targets 转译成 var 时不会暴露此问题）
+    const handleRefresh = useCallback(async () => {
+        const target = resolveTargetDir();
+        if (target === '/') {
+            await refreshAll();
+        } else {
+            await refreshNode(target);
+        }
+    }, [resolveTargetDir, refreshAll, refreshNode]);
 
     // Report the resolved focus directory to the parent (used as upload target)
     useEffect(() => {

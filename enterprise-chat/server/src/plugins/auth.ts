@@ -98,6 +98,12 @@ async function authPlugin(fastify: FastifyInstance) {
       }
     }
     if (!token) {
+      // Read-only agent display-name endpoint: anonymous callers (document
+      // workspace share guests) are allowed through; the route itself then
+      // returns only presentation fields (no prompts/instructions/tools).
+      if (url.startsWith('/api/agent/builtin_configs')) {
+        return;
+      }
       return reply.code(401).send({
         code: 401,
         message: 'Unauthorized. Please log in first.',
@@ -124,6 +130,12 @@ async function authPlugin(fastify: FastifyInstance) {
       request.userVersion = version;
       request.isAdmin = isAdmin;
     } catch (err) {
+      // Same anonymous fallback for this endpoint when the token is invalid
+      // or expired (e.g. stale guest session) — degrade to public fields
+      // instead of failing the whole document workspace UI.
+      if (url.startsWith('/api/agent/builtin_configs')) {
+        return;
+      }
       return reply.code(401).send({
         code: 401,
         message: 'Invalid or expired token.',

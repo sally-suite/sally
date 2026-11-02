@@ -1,8 +1,8 @@
 import React from 'react';
 import useChatState from 'chat-list/hook/useChatState';
+import { useSidebarNavigation } from 'chat-list/store/sidebar-subpage';
 import { useTranslation } from 'react-i18next';
 import { HelpCircle, Settings } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import Tooltip from '../tooltip';
 import TipRow from '../tip-row';
 
@@ -12,7 +12,7 @@ import TipRow from '../tip-row';
 export default function CardPrompts() {
     const { t } = useTranslation(['base']);
     const { sendMsg, prompts, setText } = useChatState();
-    const navigate = useNavigate();
+    const navigateSidebar = useSidebarNavigation();
     const onSelect = async (item: any) => {
         setText?.(item.prompt);
     }
@@ -28,7 +28,7 @@ export default function CardPrompts() {
                         className='text-gray-500 dark:text-gray-400 ml-auto cursor-pointer hover:text-gray-700 dark:hover:text-gray-200'
                         height={16}
                         width={16}
-                        onClick={() =>  navigate('/prompt-manage')}
+                        onClick={() =>  navigateSidebar('/prompt-manage')}
                     />
                 </Tooltip>
             </h3>

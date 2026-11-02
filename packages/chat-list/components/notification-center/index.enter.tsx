@@ -168,6 +168,16 @@ const NotificationCenterEnter: React.FC = () => {
       setProjectSettingsOpen(true);
       return;
     }
+    if (item.type === 'document_mention') {
+      const filePath = String(item.payload?.filePath || '');
+      const shareToken = item.payload?.shareToken as string | undefined;
+      if (shareToken) {
+        window.location.href = `${window.location.origin}/chat#/share/d/${encodeURIComponent(shareToken)}`;
+      } else if (filePath) {
+        window.location.href = buildDocumentEditUrl(item.projectId, filePath);
+      }
+      return;
+    }
     if (item.type === 'document_share_request' && isActionableOpen(item)) {
       const filePath = String(item.payload?.filePath || '');
       const fileName = String(item.payload?.fileName || filePath.split('/').pop() || filePath);

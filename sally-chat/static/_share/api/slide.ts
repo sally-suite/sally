@@ -32,11 +32,11 @@ class EnterpriseSlideService implements ISlideService {
   getSelectedText = getSelectedText;
   getDocumentContent = getDocumentContent;
   getSelectedImageInfo = getSelectedImageInfo;
-  generateSlide = generateSlide;
-  generatePresentation = generatePresentation;
-  createPage = createPage;
-  createCover = createCover;
-  createEnd = createEnd;
+  // generateSlide = generateSlide;
+  // generatePresentation = generatePresentation;
+  // createPage = createPage;
+  // createCover = createCover;
+  // createEnd = createEnd;
   deselect = deselect;
   getSlidesText = getSlidesText;
   getSlides = getSlides;
@@ -44,12 +44,12 @@ class EnterpriseSlideService implements ISlideService {
   getSelectedSlides = getSelectedSlides;
   insertSlidesFromBase64 = insertSlidesFromBase64;
   runScript = runScript;
-  showSidePanel = showSidePanel;
+  // showSidePanel = showSidePanel;
   registSelectEvent = registSelectEvent;
 
-  translateDocByGoogle = async (): Promise<string> => '';
-  translateDocByGpt = async (): Promise<string> => '';
-  chatWithPrompt = async (_messages: IMessageBody[], _options: IChatWithPromptOptions): Promise<string> => '';
+  // translateDocByGoogle = async (): Promise<string> => '';
+  // translateDocByGpt = async (): Promise<string> => '';
+  // chatWithPrompt = async (_messages: IMessageBody[], _options: IChatWithPromptOptions): Promise<string> => '';
 
   get_slides_overview = slideEdit.get_slides_overview;
   get_slide_detail = slideEdit.get_slide_detail;

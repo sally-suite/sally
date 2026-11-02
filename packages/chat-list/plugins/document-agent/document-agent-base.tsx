@@ -10,6 +10,8 @@ import {
 import { ToolFunctinCall } from 'chat-list/types/chat';
 import { IChatMessage } from 'chat-list/types/message';
 import ContextChat from 'chat-list/components/context-chat';
+import CardPrompts from 'chat-list/components/card-prompts';
+import CardSkills from 'chat-list/components/card-skills';
 import { getDocumentSession } from 'chat-list/utils/document-session';
 import { DOCUMENT_AGENT_ACTION } from './constants';
 import { formatAgentMentionForPlugin, messageMentionsPlugin } from 'chat-list/utils/agent-mention';
@@ -49,10 +51,29 @@ export abstract class DocumentAgentBase extends ChatPluginBase implements IChatP
   placeholder = '描述需要如何修改文档…';
   description = 'Document co-editing assistant';
 
+  /** Collaboration hint shown under the cards, per document type. */
+  protected getCollaborationHint(): string {
+    const mention = formatAgentMentionForPlugin(this);
+    switch (this.documentDocType) {
+      case 'doc':
+        return `可根据文档结构（锚点 § / 表格 T）修改当前文件。多人同时在线时请 ${mention} 并说明修改范围。`;
+      case 'sheet':
+        return `可根据表格结构（单元格区域）修改当前文件。多人同时在线时请 ${mention} 并说明修改范围。`;
+      case 'slide':
+        return `可根据幻灯片结构（页码）修改当前文件。多人同时在线时请 ${mention} 并说明修改范围。`;
+      default:
+        return `可根据文档结构修改当前文件。多人同时在线时请 ${mention} 并说明修改范围。`;
+    }
+  }
+
   introduce = () => (
-    <p className="text-sm text-gray-500 dark:text-slate-400 px-2">
-      {`可根据文档结构（锚点 § / 表格 T）修改当前文件。多人同时在线时请 ${formatAgentMentionForPlugin(this)} 并说明修改范围。`}
-    </p>
+    <>
+      <CardPrompts />
+      <CardSkills />
+      <p className="text-sm text-gray-500 dark:text-slate-400 px-2">
+        {this.getCollaborationHint()}
+      </p>
+    </>
   );
 
   renderMessageContext = (context: string, items?: DataContextItem[]) => (

@@ -11,6 +11,17 @@ import {
   touchDocumentSession,
 } from '../service/document-presence';
 import { releaseAllLeasesForSession } from '../service/document-lease';
+import ProjectMember from '../models/project_members';
+import DocumentShareGuest from '../models/document_share_guests';
+import DocumentShareLink from '../models/document_share_links';
+import User from '../models/users';
+
+type RosterMember = {
+  email: string;
+  name: string | null;
+  online: boolean;
+  source: 'presence' | 'project_member' | 'share_guest';
+};
 
 export async function documentWorkspaceRoutes(fastify: FastifyInstance) {
   // GET /api/document/resolve?projectId=&filePath=
@@ -193,5 +204,125 @@ export async function documentWorkspaceRoutes(fastify: FastifyInstance) {
       },
       message: 'ok',
     };
+  });
+
+  // GET /api/document/mention-roster?projectId=&filePath=&shareToken=
+  // Mention candidates = online editors ∪ project members ∪ approved share guests.
+  // `online` is best-effort (in-memory presence) and only affects UI grouping.
+  fastify.get('/mention-roster', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) {
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    }
+    const { projectId: rawPid, filePath: rawPath, shareToken: rawShare } = request.query as {
+      projectId?: string;
+      filePath?: string;
+      shareToken?: string;
+    };
+    const shareToken = (rawShare || '').trim();
+    let projectId = rawPid !== undefined && rawPid !== '' ? Number(rawPid) : NaN;
+    let filePath = (rawPath || '').trim();
+
+    if (shareToken && (!Number.isFinite(projectId) || !filePath)) {
+      const link = await getShareLinkByToken(shareToken);
+      if (!link) {
+        return reply.code(404).send({ code: 404, data: null, message: 'Share link not found' });
+      }
+      projectId = link.projectId;
+      filePath = link.filePath;
+    }
+    if (!Number.isFinite(projectId) || !filePath) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
+    }
+
+    try {
+      await assertDocumentFileCapabilities(
+        projectId,
+        filePath,
+        email,
+        'chat',
+        shareToken || undefined,
+      );
+    } catch (err: any) {
+      const code = err?.statusCode === 403 ? 403 : 404;
+      return reply.code(code).send({ code, data: null, message: err?.message || 'Forbidden' });
+    }
+
+    const onlineEmails = listDocumentEditors(projectId, filePath).map((e) => e.email);
+    const byEmail = new Map<string, RosterMember>();
+
+    for (const em of onlineEmails) {
+      byEmail.set(em, { email: em, name: null, online: true, source: 'presence' });
+    }
+
+    try {
+      const members = (await ProjectMember.findAll({
+        where: { projectId },
+      })) as any[];
+      for (const m of members) {
+        const em = String(m.memberEmail || '').trim().toLowerCase();
+        if (!em || byEmail.has(em)) continue;
+        byEmail.set(em, {
+          email: em,
+          name: null,
+          online: false,
+          source: 'project_member',
+        });
+      }
+    } catch {
+      // project_members missing → ignore, guests/online still listed
+    }
+
+    try {
+      const shares = (await DocumentShareLink.findAll({
+        where: { projectId, filePath },
+      })) as any[];
+      const shareIds = shares.map((s) => Number(s.id));
+      if (shareIds.length > 0) {
+        const guests = (await DocumentShareGuest.findAll({
+          where: { shareId: shareIds, status: 'approved' },
+        })) as any[];
+        for (const g of guests) {
+          const em = String(g.guestEmail || '').trim().toLowerCase();
+          if (!em || byEmail.has(em)) continue;
+          byEmail.set(em, {
+            email: em,
+            name: null,
+            online: false,
+            source: 'share_guest',
+          });
+        }
+      }
+    } catch {
+      // share tables missing → ignore
+    }
+
+    // Best-effort display names.
+    const emails = [...byEmail.keys()];
+    if (emails.length > 0) {
+      try {
+        const users = (await User.findAll({
+          where: { email: emails } as any,
+        })) as any[];
+        const nameByEmail = new Map<string, string>();
+        for (const u of users) {
+          const em = String(u.email || '').trim().toLowerCase();
+          const nm = String(u.name || '').trim();
+          if (em && nm) nameByEmail.set(em, nm);
+        }
+        for (const [em, member] of byEmail) {
+          member.name = nameByEmail.get(em) || null;
+        }
+      } catch {
+        // names optional
+      }
+    }
+
+    const members = [...byEmail.values()].sort((a, b) => {
+      if (a.online !== b.online) return a.online ? -1 : 1;
+      return a.email.localeCompare(b.email);
+    });
+
+    return { code: 0, data: { members }, message: 'ok' };
   });
 }

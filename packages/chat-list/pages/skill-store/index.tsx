@@ -23,7 +23,8 @@ type StoreSkill = {
     installCount: number;
 };
 
-const SkillStore = () => {
+const SkillStore = (props: { hideBack?: boolean; embedded?: boolean; onBack?: () => void }) => {
+    const { hideBack, embedded, onBack: customBack } = props;
     const [waiting, setWaiting] = useState(true);
     const [keyword, setKeyword] = useState('');
     const [skills, setSkills] = useState<StoreSkill[]>([]);
@@ -89,6 +90,10 @@ const SkillStore = () => {
 
     const onBack = async () => {
         await loadSkills();
+        if (customBack) {
+            customBack();
+            return;
+        }
         navigate(-1);
     };
 
@@ -97,8 +102,8 @@ const SkillStore = () => {
     }, []);
 
     return (
-        <div className="flex flex-col h-screen dark:bg-black ">
-            <PageHeader title="Skill Hub" onBack={onBack} />
+        <div className={`flex flex-col ${embedded ? 'h-full' : 'h-screen'} dark:bg-black `}>
+            <PageHeader title="Skill Hub" onBack={hideBack ? undefined : onBack} />
             <div className="p-2 flex flex-row items-center">
                 <Input
                     className="w-full"

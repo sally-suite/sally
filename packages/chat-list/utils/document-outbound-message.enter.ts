@@ -9,6 +9,8 @@ type RoomCollabSlice = {
   enabled?: boolean;
   trackUnread?: boolean;
   editors: DocumentPresenceEditor[];
+  /** Offline collaborators also resolvable for @ mention. */
+  offlineMembers?: DocumentPresenceEditor[] | null;
   pendingReply?: { messageId: string; authorLabel: string; text: string } | null;
   clearReply?: () => void;
 };
@@ -43,8 +45,11 @@ export function enrichDocumentOutboundUserMessage(
 
   const collab = options.roomCollab;
   const content = String(next.content || next.text || '');
-  if (collab?.trackUnread && collab.editors.length > 0) {
-    next.documentMentionEmails = parseHumanMentionEmailsFromText(content, collab.editors);
+  if (collab?.trackUnread) {
+    const candidates = [...(collab.editors || []), ...(collab.offlineMembers || [])];
+    if (candidates.length > 0) {
+      next.documentMentionEmails = parseHumanMentionEmailsFromText(content, candidates);
+    }
   }
 
   const reply = collab?.pendingReply;

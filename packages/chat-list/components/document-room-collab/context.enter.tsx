@@ -27,6 +27,8 @@ export type DocumentRoomCollabContextValue = {
   trackUnread: boolean;
   editors: DocumentPresenceEditor[];
   setEditors: (editors: DocumentPresenceEditor[]) => void;
+  /** Offline collaborators available for @ (project members / share guests). */
+  offlineMembers: DocumentPresenceEditor[];
   messageFilter: DocumentRoomMessageFilter;
   setMessageFilter: (f: DocumentRoomMessageFilter) => void;
   roomUnread: number;
@@ -59,6 +61,7 @@ export function DocumentRoomCollabProvider({
   chatMode,
   canChat,
   presenceEditors,
+  offlineMembers: offlineMembersProp,
   children,
 }: {
   projectId: number;
@@ -70,6 +73,7 @@ export function DocumentRoomCollabProvider({
   chatMode: 'room' | 'solo' | null;
   canChat: boolean;
   presenceEditors?: DocumentPresenceEditor[];
+  offlineMembers?: DocumentPresenceEditor[];
   children: React.ReactNode;
 }) {
   const trackUnread = canChat && chatMode === 'room' && !!userEmail.trim();
@@ -84,6 +88,8 @@ export function DocumentRoomCollabProvider({
   useEffect(() => {
     if (presenceEditors) setEditors(presenceEditors);
   }, [presenceEditors]);
+
+  const offlineMembers = useMemo(() => offlineMembersProp || [], [offlineMembersProp]);
 
   const [messageFilter, setMessageFilter] = useState<DocumentRoomMessageFilter>('all');
   const [readIds, setReadIds] = useState<Set<string>>(
@@ -221,6 +227,7 @@ export function DocumentRoomCollabProvider({
       trackUnread,
       editors,
       setEditors,
+      offlineMembers,
       messageFilter,
       setMessageFilter,
       roomUnread: unreadIds.size,
@@ -243,6 +250,7 @@ export function DocumentRoomCollabProvider({
       enabled,
       trackUnread,
       editors,
+      offlineMembers,
       messageFilter,
       unreadIds,
       mentionUnreadIds,

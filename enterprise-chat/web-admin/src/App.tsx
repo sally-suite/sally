@@ -11,6 +11,7 @@ const Users = lazy(() => import('./pages/Users'));
 const Models = lazy(() => import('./pages/Models'));
 const ModelConfig = lazy(() => import('./pages/ModelConfig'));
 const Config = lazy(() => import('./pages/Config'));
+const EmailConfig = lazy(() => import('./pages/EmailConfig'));
 const Skills = lazy(() => import('./pages/Skills'));
 const Agents = lazy(() => import('./pages/Agents'));
 const BuiltinAgents = lazy(() => import('./pages/BuiltinAgents'));
@@ -63,6 +64,7 @@ export default function App() {
         <Route path="/models" element={<Models />} />
         <Route path="/model-config" element={<ModelConfig />} />
         <Route path="/config" element={<Config />} />
+        <Route path="/email-config" element={<EmailConfig />} />
         <Route path="/skills" element={<Skills />} />
         <Route path="/format-presets" element={<FormatPresets />} />
         <Route path="/agents" element={<Agents />} />

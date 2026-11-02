@@ -29,7 +29,13 @@ export function useDocumentAgentPlugins(docType: OoDocumentKind) {
         const overrides = (await api.getBuiltinAgentConfigs({ type: docType })) as Partial<IAgent>[];
         if (cancelled) return;
         if (Array.isArray(overrides) && overrides.length > 0) {
-          setPlugins(applyBuiltinOverrides([...base], overrides));
+          const merged = applyBuiltinOverrides([...base], overrides);
+          setPlugins(merged);
+          // Cache the overridden @handle so the chat gate / roster show it on
+          // first paint (before any fetch resolves) even on later visits.
+          const primary = merged[0];
+          const handle = (primary?.name || '').trim().replace(/\s+/g, '');
+          if (handle) cacheAgentMentionLabel(`@${handle}`);
         }
       } catch {
         // non-enterprise / offline → built-in defaults

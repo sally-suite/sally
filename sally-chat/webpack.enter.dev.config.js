@@ -78,7 +78,7 @@ module.exports = {
         use: {
           loader: 'babel-loader',
           options: {
-            presets: ['@babel/preset-env', '@babel/preset-react'],
+            presets: [['@babel/preset-env', { targets: { chrome: '80' } }], '@babel/preset-react'],
             plugins: ['@babel/plugin-transform-runtime', 'styled-jsx/babel'],
           },
         },
@@ -90,7 +90,11 @@ module.exports = {
           loader: 'babel-loader',
           options: {
             presets: [
-              '@babel/preset-env',
+              // 目标为现代 Chromium（ONLYOFFICE 内嵌内核）：避免 preset-env 用默认的
+              // 老旧目标把 typeof 等语法转成 @babel/runtime helper 的跨模块 import，
+              // 这些 import 在 ONLYOFFICE 插件沙箱(VM)里不可达，会抛
+              // "_babel_runtime_helpers_*__WEBPACK_IMPORTED_MODULE_*__ is not defined"
+              ['@babel/preset-env', { targets: { chrome: '80' } }],
               '@babel/preset-typescript',
               '@babel/preset-react',
             ],

@@ -166,7 +166,7 @@ class SheetServiceMock implements ISheetService {
   };
   getRangeA1Notation = async () => {
     await this.sleep();
-    return "B6:E25";
+    return 'Sheet1!B6:E25';
   };
   insertText = async () => {
     await this.sleep();
@@ -258,6 +258,7 @@ class SheetServiceMock implements ISheetService {
   };
   getActiveRange = async () => {
     return Promise.resolve({
+      sheetName: 'Sheet1',
       address: 'A1:D12',
       col: 1,
       row: 1,
@@ -303,12 +304,49 @@ class SheetServiceMock implements ISheetService {
       ]
     });
   };
-  createPivotTable = async () => {
-    return;
+  createPivotTable = async (param: any = {}) => {
+    await this.sleep();
+    const src = String(param.source_range || 'A1:D10');
+    return {
+      pivotTableName: param.pivot_table_name || 'PivotTable1',
+      values: [
+        ['名称', '金额求和'],
+        ['苹果', 35],
+        ['香蕉', 40],
+      ],
+      address: param.target_address || 'A1',
+      source: src,
+    };
+  };
+  createPivotChart = async (param: any = {}) => {
+    await this.sleep();
+    return {
+      title: param.chart_name || '透视图表',
+      image: undefined,
+      dataRange: param.pivot_table_name ? `Sheet1!${param.pivot_table_name}` : 'Sheet1!A1:D10',
+    };
   };
   activeSheet = async (sheetName: string) => {
     return;
   };
+  getPivotTables = async (param: any = {}) => {
+    await this.sleep();
+    return [
+      {
+        pivotTableName: '数据透视表1',
+        values: [
+          ['名称', '金额求和'],
+          ['苹果', 35],
+          ['香蕉', 40],
+        ],
+        address: 'A1:B3',
+        sheetName: 'Sheet1',
+      },
+    ];
+  };
+  createSlicer = async (): Promise<{ slicerName: string; position?: { left: number; top: number } }> => ({
+    slicerName: 'Slicer1',
+  });
   copySheet = async (sheetName: string, name: string) => {
     return;
   };

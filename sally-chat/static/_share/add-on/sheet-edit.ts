@@ -13,7 +13,7 @@ import { runScript } from './doc-edit';
 import { showSidePanel } from './doc-edit';
 import { getActiveRange } from './sheet-read';
 
-async function runSheetWrite(action: string, extra: Record<string, unknown> = {}): Promise<void> {
+async function runSheetWrite(action: string, extra: Record<string, unknown> = {}): Promise<any> {
   setScope({ action, ...extra });
   const raw = await runCommand(function sheetWriteCommand() {
     const s = Asc.scope || {};
@@ -222,6 +222,333 @@ async function runSheetWrite(action: string, extra: Record<string, unknown> = {}
         return JSON.stringify({ ok: true });
       }
 
+      if (action === 'createPivotTable') {
+        const p = s.param || {};
+        const srcRef = String(p.source_range || '');
+        if (!srcRef) throw new Error('source_range is required');
+
+        // 解析 source_range："Sheet1!A1:D10" / "'My Sheet'!A1:D10" / "A1:D10"
+        let srcSheetName = '';
+        let srcAddr = srcRef;
+        const bang = srcRef.indexOf('!');
+        if (bang > -1) {
+          srcSheetName = srcRef.slice(0, bang).replace(/'/g, '');
+          srcAddr = srcRef.slice(bang + 1);
+        }
+        const srcWs = srcSheetName && Api.GetSheet(srcSheetName) ? Api.GetSheet(srcSheetName) : Api.GetActiveSheet();
+        const srcRange = srcWs.GetRange(srcAddr);
+        if (!srcRange) throw new Error('Invalid source_range: ' + srcRef);
+
+        // "A1:D10" -> "$A$1:$D$10"，配合带引号表名构造完整引用（InsertPivot 需要）
+        const absAddr = srcAddr.replace(/([A-Za-z]+)(\d+)/g, '$$$1$$$2');
+        const fullDataRef = "'" + srcWs.GetName() + "'!" + absAddr;
+
+        // 读源数据（含表头），用于字段名和静态回退计算
+        const rawSrc = srcRange.GetValue();
+        const srcValues = Array.isArray(rawSrc) && Array.isArray(rawSrc[0]) ? rawSrc : [[rawSrc]];
+        const headers = srcValues[0] || [];
+
+        const rowsIdx = p.rows || [];
+        const colsIdx = p.columns || [];
+        const valDefs = p.values || [];
+
+        function fieldValueTitle(v: any) {
+          return v && v.title ? String(v.title) : String(headers[v.column] || ('值' + (v.column + 1)));
+        }
+
+        function resolveTarget() {
+          if (p.target_sheet) {
+            let t = Api.GetSheet(p.target_sheet);
+            if (!t) t = Api.AddSheet(p.target_sheet);
+            return t;
+          }
+          return null;
+        }
+
+        function targetAddressFor(ws2: any) {
+          if (p.target_address) return String(p.target_address);
+          const used = ws2.GetUsedRange();
+          if (used && used.GetRow && used.GetRows) {
+            const next = used.GetRow() + used.GetRows().GetCount() + 1;
+            return 'A' + next;
+          }
+          return 'A1';
+        }
+
+        // 静态回退：旧版 OnlyOffice 无透视 API 时，计算聚合交叉表并直接写单元格
+        function staticPivot(values: any[], rIdx: number[], cIdx: number[], vDefs: any[]) {
+          function toNum(v: any) {
+            const n = parseFloat(v);
+            return isNaN(n) ? 0 : n;
+          }
+          const rowKeys: string[] = [];
+          const colKeys: string[] = [];
+          const buckets: any = {};
+          for (let r = 1; r < values.length; r++) {
+            const row = values[r] || [];
+            const rk = rIdx.map(function (i: number) { return String(row[i] == null ? '' : row[i]); }).join('\u0001');
+            const ck = cIdx.map(function (i: number) { return String(row[i] == null ? '' : row[i]); }).join('\u0001');
+            if (rowKeys.indexOf(rk) < 0) rowKeys.push(rk);
+            if (colKeys.indexOf(ck) < 0) colKeys.push(ck);
+            for (let vi = 0; vi < vDefs.length; vi++) {
+              const bkey = rk + '\u0002' + ck + '\u0002' + vi;
+              const v = toNum(row[vDefs[vi].column]);
+              const b = buckets[bkey] || (buckets[bkey] = { sum: 0, count: 0, min: null, max: null });
+              b.sum += v;
+              b.count++;
+              if (b.min === null || v < b.min) b.min = v;
+              if (b.max === null || v > b.max) b.max = v;
+            }
+          }
+          function aggVal(b: any, by: any) {
+            if (!b) return '';
+            const f = String(by || 'sum');
+            if (f === 'count') return b.count;
+            if (f === 'avg') return b.count ? Math.round((b.sum / b.count) * 100) / 100 : '';
+            if (f === 'max') return b.max;
+            if (f === 'min') return b.min;
+            return Math.round(b.sum * 100) / 100;
+          }
+          const header = rIdx.map(function (i: number) { return String(headers[i] == null ? '' : headers[i]); });
+          const result: any[] = [header];
+          if (!cIdx.length) {
+            for (let vi = 0; vi < vDefs.length; vi++) header.push(fieldValueTitle(vDefs[vi]));
+            for (let i = 0; i < rowKeys.length; i++) {
+              const rk = rowKeys[i];
+              const line: any[] = rk.split('\u0001');
+              for (let vi = 0; vi < vDefs.length; vi++) {
+                line.push(aggVal(buckets[rk + '\u0002\u0002' + vi], vDefs[vi].summarize_by));
+              }
+              result.push(line);
+            }
+          } else {
+            for (let ci = 0; ci < colKeys.length; ci++) {
+              for (let vi = 0; vi < vDefs.length; vi++) {
+                header.push(colKeys[ci].replace(/\u0001/g, '/') + ' ' + fieldValueTitle(vDefs[vi]));
+              }
+            }
+            for (let i = 0; i < rowKeys.length; i++) {
+              const rk = rowKeys[i];
+              const line: any[] = rk.split('\u0001');
+              for (let ci = 0; ci < colKeys.length; ci++) {
+                for (let vi = 0; vi < vDefs.length; vi++) {
+                  line.push(aggVal(buckets[rk + '\u0002' + colKeys[ci] + '\u0002' + vi], vDefs[vi].summarize_by));
+                }
+              }
+              result.push(line);
+            }
+          }
+          return result;
+        }
+
+        // 原生透视 API 路径（新版 OnlyOffice：InsertPivotNewWorksheet / InsertPivotExistingWorksheet）
+        try {
+          const hasPivotApi = Api.InsertPivotNewWorksheet || Api.InsertPivotExistingWorksheet;
+          if (hasPivotApi) {
+            const dataRef = Api.GetRange ? Api.GetRange(fullDataRef) : null;
+            if (!dataRef) throw new Error('Api.GetRange not available for ' + fullDataRef);
+            let pt: any = null;
+            let targetAddr = '';
+            if (p.target_sheet || p.target_address) {
+              const targetWs = resolveTarget() || Api.GetActiveSheet();
+              targetAddr = targetAddressFor(targetWs);
+              pt = Api.InsertPivotExistingWorksheet(dataRef, targetWs.GetRange(targetAddr), true);
+            } else {
+              pt = Api.InsertPivotNewWorksheet(dataRef);
+            }
+            if (pt) {
+              if (p.pivot_table_name && pt.SetName) pt.SetName(p.pivot_table_name);
+              for (let i = 0; i < rowsIdx.length; i++) {
+                const name = String(headers[rowsIdx[i]] || '');
+                if (name && pt.MoveField) pt.MoveField(name, 'Rows');
+              }
+              for (let i = 0; i < colsIdx.length; i++) {
+                const name = String(headers[colsIdx[i]] || '');
+                if (name && pt.MoveField) pt.MoveField(name, 'Columns');
+              }
+              for (let i = 0; i < valDefs.length; i++) {
+                const v = valDefs[i];
+                const fieldName = String(headers[v.column] || '');
+                if (!fieldName || !pt.AddDataField) continue;
+                const df = pt.AddDataField(fieldName);
+                if (df && df.SetName && v.title) df.SetName(v.title);
+              }
+              let outValues: any;
+              try {
+                const body = pt.GetDataBodyRange ? pt.GetDataBodyRange() : null;
+                if (body) {
+                  const v = body.GetValue();
+                  outValues = Array.isArray(v) && Array.isArray(v[0]) ? v : [[v]];
+                }
+              } catch (e2) {
+                outValues = undefined;
+              }
+              const name = pt.GetName ? pt.GetName() : (p.pivot_table_name || '');
+              return JSON.stringify({ pivotTableName: name, address: targetAddr, values: outValues });
+            }
+          }
+        } catch (e) {
+          // 原生路径失败（版本不支持/参数不被接受）时回退静态计算
+          console.log('native pivot api failed, fallback to static', e && e.message ? e.message : e);
+        }
+
+        const matrix = staticPivot(srcValues, rowsIdx, colsIdx, valDefs);
+        const ws2 = resolveTarget() || srcWs;
+        const addr = targetAddressFor(ws2);
+        writeMatrix(ws2.GetRange(addr), matrix);
+        return JSON.stringify({ pivotTableName: p.pivot_table_name || '', address: addr, values: matrix });
+      }
+
+      if (action === 'createPivotChart') {
+        const p = s.param || {};
+        const chartWs = p.target_sheet ? resolveWorksheet(p.target_sheet) : Api.GetActiveSheet();
+        const srcWsName = String(p.pivot_sheet_name || p.target_sheet || '');
+
+        // 图表数据源：优先取已命名透视表的范围，否则取指定表的已用区域
+        let dataRangeStr = '';
+        try {
+          if (p.pivot_table_name && Api.GetPivotByName) {
+            const pt = Api.GetPivotByName(p.pivot_table_name);
+            if (pt) {
+              const tr = pt.GetTableRange2 ? pt.GetTableRange2() : null;
+              if (tr && tr.GetAddress) {
+                const parent = pt.GetParent ? pt.GetParent() : chartWs;
+                const nm = parent && parent.GetName ? parent.GetName() : (srcWsName || Api.GetActiveSheet().GetName());
+                dataRangeStr = "'" + nm + "'!" + tr.GetAddress(true, true, 'xlA1', false);
+              }
+            }
+          }
+        } catch (e) {
+          dataRangeStr = '';
+        }
+        if (!dataRangeStr) {
+          const baseWs = srcWsName && Api.GetSheet(srcWsName) ? Api.GetSheet(srcWsName) : chartWs;
+          const used = baseWs.GetUsedRange();
+          const addr = used && used.GetAddress ? used.GetAddress(true, true, 'xlA1', false) : 'A1';
+          dataRangeStr = "'" + (baseWs.GetName() || 'Sheet1') + "'!" + addr;
+        }
+
+        // chart_type 别名映射到 OnlyOffice ChartType
+        const typeMap: any = {
+          column: 'bar',
+          columnclustered: 'bar',
+          barclustered: 'bar',
+          line: 'line',
+          bar: 'bar',
+          pie: 'pie',
+          area: 'area',
+          scatter: 'scatter',
+          doughnut: 'doughnut',
+        };
+        const t = String(p.chart_type || 'column').toLowerCase();
+        const chartType = typeMap[t] || String(p.chart_type || 'bar');
+
+        // 宽高单位为 px -> EMU（1px = 9525 EMU）
+        const widthEmu = Math.round((p.width || 480) * 9525);
+        const heightEmu = Math.round((p.height || 300) * 9525);
+
+        // 位置：target_address 左上角；未指定时放到已用区域下方
+        let fromCol = 0;
+        let fromRow = 0;
+        const m = /^(\$?)([A-Za-z]+)(\$?)(\d+)/.exec(String(p.target_address || ''));
+        if (m) {
+          const rc = a1ToRowCol(m[2] + m[4]);
+          if (rc) {
+            fromCol = rc.col;
+            fromRow = rc.row;
+          }
+        } else {
+          const used = chartWs.GetUsedRange();
+          if (used && used.GetRow && used.GetRows) {
+            fromRow = used.GetRow() + used.GetRows().GetCount() + 1;
+          }
+        }
+
+        const chart = chartWs.AddChart(dataRangeStr, false, chartType, 2, widthEmu, heightEmu, fromCol, 0, fromRow, 0);
+        if (p.chart_name && chart && chart.SetTitle) chart.SetTitle(p.chart_name, 20);
+        let title = p.chart_name || '';
+        if (!title && chart && chart.GetTitle) {
+          try { title = chart.GetTitle() || ''; } catch (e2) { title = ''; }
+        }
+        return JSON.stringify({ title: title, image: undefined });
+      }
+
+      if (action === 'getPivotTables') {
+        const p = s.param || {};
+        // 收集所有 sheet 的透视表：优先用 sheet 级 GetAllPivotTables，
+        // 回退到工作簿级 Api.GetAllPivotTables，按 parent sheet 归属。
+        const wantedSheet = String(p.sheetName || '');
+        const result: any[] = [];
+        const seen: any[] = [];
+        function pushPt(pt: any, fallbackWs: any) {
+          if (!pt) return;
+          // 注意：不能用对象做去重表键（会字符串化成 '[object Object]'，
+          // 导致第二个透视表被误判为重复），这里用数组 indexOf。
+          if (seen.indexOf(pt) >= 0) return;
+          seen.push(pt);
+          const name = pt.GetName ? pt.GetName() : '';
+          const parent = pt.GetParent ? pt.GetParent() : fallbackWs;
+          let address = '';
+          let values: any;
+          try {
+            const tr = pt.GetTableRange2 ? pt.GetTableRange2() : null;
+            if (tr && tr.GetAddress) {
+              address = tr.GetAddress(true, true, 'xlA1', false);
+              const v = tr.GetValue();
+              values = Array.isArray(v) && Array.isArray(v[0]) ? v : [[v]];
+            }
+          } catch (e) {
+            address = '';
+          }
+          result.push({
+            pivotTableName: name || '',
+            values: values,
+            address: address,
+            sheetName: parent && parent.GetName ? parent.GetName() : '',
+          });
+        }
+        try {
+          function sheetPivots(ws: any) {
+            // 优先方法 GetAllPivotTables，旧版回退到 PivotTables 属性数组
+            try {
+              if (ws.GetAllPivotTables) return ws.GetAllPivotTables() || [];
+            } catch (e) {
+              // 忽略单表错误，继续其他来源
+            }
+            try {
+              if (ws.PivotTables && ws.PivotTables.length) return ws.PivotTables;
+            } catch (e2) {
+              // ignore
+            }
+            return [];
+          }
+          if (wantedSheet) {
+            const ws = resolveWorksheet(wantedSheet);
+            const list = sheetPivots(ws);
+            for (let i = 0; i < list.length; i++) pushPt(list[i], ws);
+          } else {
+            const sheets = Api.GetSheets ? Api.GetSheets() : [];
+            if (!sheets.length && Api.GetAllPivotTables) {
+              const all = Api.GetAllPivotTables() || [];
+              for (let i = 0; i < all.length; i++) pushPt(all[i], null);
+            }
+            for (let i = 0; i < sheets.length; i++) {
+              const ws = sheets[i];
+              // 单个 sheet 的枚举失败不能中断整个扫描
+              try {
+                const list = sheetPivots(ws);
+                for (let j = 0; j < list.length; j++) pushPt(list[j], ws);
+              } catch (e3) {
+                // ignore
+              }
+            }
+          }
+        } catch (e) {
+          // 透视 API 不可用时返回已收集结果（可能为空）
+        }
+        return JSON.stringify(result);
+      }
+
       return JSON.stringify({ error: 'unknown sheet write action: ' + action });
     } catch (e: any) {
       return JSON.stringify({ error: e && e.message ? e.message : String(e) });
@@ -230,7 +557,9 @@ async function runSheetWrite(action: string, extra: Record<string, unknown> = {}
   if (typeof raw === 'string') {
     const parsed = JSON.parse(raw);
     if (parsed && parsed.error) throw new Error(parsed.error);
+    return parsed;
   }
+  return raw;
 }
 
 export const setValues = async (values: string[][], sheetName?: string, address?: string): Promise<void> => {
@@ -362,7 +691,7 @@ export const setDataValidationAfterRow = async (
 ): Promise<void> => { };
 
 export const createPivotTable = async (
-  _param: {
+  param: {
     pivot_table_name?: string;
     source_range: string;
     rows?: number[];
@@ -372,15 +701,32 @@ export const createPivotTable = async (
     target_sheet?: string;
     target_address?: string;
   },
-): Promise<{ pivotTableName: string; values?: string[][]; address?: string }> => ({
-  pivotTableName: '',
-});
+): Promise<{ pivotTableName: string; values?: string[][]; address?: string }> => {
+  return runSheetWrite('createPivotTable', { param });
+};
 
-export const createPivotChart = async (): Promise<{ title: string; image?: string }> => ({ title: '' });
+export const createPivotChart = async (
+  param: {
+    pivot_table_name?: string;
+    pivot_sheet_name?: string;
+    target_sheet?: string;
+    target_address?: string;
+    chart_name?: string;
+    chart_type?: string;
+    width?: number;
+    height?: number;
+  },
+): Promise<{ title: string; image?: string }> => {
+  return runSheetWrite('createPivotChart', { param });
+};
 
-export const getPivotTables = async (): Promise<
-  { pivotTableName: string; values?: string[][]; address?: string }[]
-> => [];
+export const getPivotTables = async (
+  param: {
+    sheetName?: string;
+  } = {},
+): Promise<{ pivotTableName: string; values?: string[][]; address?: string }[]> => {
+  return runSheetWrite('getPivotTables', { param });
+};
 
 export const createSlicer = async (): Promise<{ slicerName: string; position?: { left: number; top: number } }> => ({
   slicerName: '',

@@ -6,17 +6,21 @@ import SkillList from 'chat-list/components/skill-manage';
 /**
  * 技能管理页面（/skill-manage）
  */
-export default function SkillManage(props: { hideBack?: boolean }) {
-    const { hideBack } = props;
+export default function SkillManage(props: { hideBack?: boolean; embedded?: boolean; onBack?: () => void }) {
+    const { hideBack, embedded, onBack: customBack } = props;
     const [displayBack] = useState(!hideBack);
     const navigate = useNavigate();
 
     const onBack = () => {
+        if (customBack) {
+            customBack();
+            return;
+        }
         navigate(-1);
     };
 
     return (
-        <div className='flex flex-col w-full h-screen'>
+        <div className={`flex flex-col w-full ${embedded ? 'h-full' : 'h-screen'}`}>
             <Header title="Skill Management" onBack={displayBack ? onBack : null} />
             <SkillList />
         </div>

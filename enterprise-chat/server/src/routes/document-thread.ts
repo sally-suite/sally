@@ -10,6 +10,7 @@ import {
   subscribeDocumentThread,
   DOCUMENT_THREAD_PAGE_LIMIT,
 } from '../service/document-thread-hub';
+import { notifyDocumentMentionsAsync } from '../service/mention-notify';
 
 async function assertDocumentThreadAccess(
   projectId: number,
@@ -116,6 +117,28 @@ export async function documentThreadRoutes(fastify: FastifyInstance) {
       authorEmail: email,
       message,
     });
+    // @ mention notifications (fire-and-forget; never blocks the reply)
+    try {
+      const mentionEmails = Array.isArray((message as any)?.documentMentionEmails)
+        ? ((message as any).documentMentionEmails as unknown[]).filter(
+            (e): e is string => typeof e === 'string' && !!e.trim(),
+          )
+        : [];
+      if (mentionEmails.length > 0) {
+        const content = String((message as any)?.content || (message as any)?.text || '');
+        notifyDocumentMentionsAsync({
+          projectId,
+          filePath,
+          authorEmail: email,
+          messageSeq: row.seq,
+          mentionEmails,
+          excerpt: content.slice(0, 120),
+          shareToken: body.shareToken?.trim() || undefined,
+        });
+      }
+    } catch {
+      // ignore
+    }
     return { code: 0, data: row, message: 'ok' };
   });
 

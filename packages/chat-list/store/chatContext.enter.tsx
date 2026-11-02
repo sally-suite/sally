@@ -44,6 +44,7 @@ import userApi from '@api/user';
 import api from '@api/index';
 import CustomAgent from 'chat-list/plugins/custom';
 import { applyBuiltinOverrides } from 'chat-list/plugins/override';
+import { cacheAgentMentionLabel } from 'chat-list/utils/agent-mention';
 import { IAgent } from 'chat-list/types/agent';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
 import usePrompts from 'chat-list/hook/usePrompts';
@@ -548,7 +549,13 @@ const ChatProvider = ({
       if (!Array.isArray(overrides) || overrides.length === 0) {
         return [...insidePlugins];
       }
-      return applyBuiltinOverrides([...insidePlugins], overrides);
+      const merged = applyBuiltinOverrides([...insidePlugins], overrides);
+      // Persist the overridden @handle so the document workspace chat gate /
+      // roster can display it synchronously on first paint.
+      const primary = merged[0];
+      const handle = (primary?.name || '').trim().replace(/\s+/g, '');
+      if (handle) cacheAgentMentionLabel(`@${handle}`);
+      return merged;
     } catch (e) {
       console.log('[loadBuiltinOverrides]', e);
       return [...insidePlugins];

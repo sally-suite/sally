@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { Bot, User } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import {
@@ -6,11 +6,11 @@ import {
   type DocumentPresenceEditor,
 } from 'chat-list/utils/document-human-mention.enter';
 import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context.enter';
+import useChatState from 'chat-list/hook/useChatState';
 import {
   documentWorkspaceAgentMentionHandle,
   documentWorkspaceAgentMentionLabel,
 } from 'chat-list/utils/document-agent-display.enter';
-import { useContext } from 'react';
 import { UserContext } from 'chat-list/store/userContext';
 
 export default function DocumentRoomRoster({
@@ -22,10 +22,14 @@ export default function DocumentRoomRoster({
 }) {
   const collab = useDocumentRoomCollab();
   const { user } = useContext(UserContext);
+  // Current agent plugin from ChatContext — this is the admin-overridden
+  // instance, same source the @ mention picker uses. Falls back to the
+  // document session, then the generic default.
+  const { plugin } = useChatState();
+  const agentHandle = documentWorkspaceAgentMentionHandle(plugin || null);
+  const agentLabel = documentWorkspaceAgentMentionLabel(plugin || null);
   const me = user?.email?.trim().toLowerCase() || '';
   const editors = collab?.editors || [];
-  const agentHandle = documentWorkspaceAgentMentionHandle();
-  const agentLabel = documentWorkspaceAgentMentionLabel();
 
   const insertMention = (handle: string) => {
     collab?.queueComposerInsert(`@${handle} `);

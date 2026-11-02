@@ -112,6 +112,30 @@ export function messageMentionsPlugin(message: IChatMessage, plugin: IChatPlugin
   return fromBus.some((m) => pluginMatchesMentionToken(plugin, m));
 }
 
+/** localStorage key caching the last successfully resolved agent mention label. */
+const AGENT_MENTION_CACHE_KEY = 'sally_doc_agent_mention_label';
+
+/** Read the cached label (may be ''); used as a sync fallback before the
+ *  override request resolves or when it fails. */
+function getCachedAgentMentionLabel(): string {
+  try {
+    return (localStorage.getItem(AGENT_MENTION_CACHE_KEY) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+/** Persist the resolved label so first paints (chat gate / roster) can use it. */
+export function cacheAgentMentionLabel(label: string): void {
+  const value = (label || '').trim();
+  if (!value || value === '@') return;
+  try {
+    localStorage.setItem(AGENT_MENTION_CACHE_KEY, value);
+  } catch {
+    // storage unavailable → skip
+  }
+}
+
 /** @mention shown in document workspace static copy. */
 export function documentAgentMentionLabel(): string {
   const session = getDocumentSession();
@@ -121,6 +145,8 @@ export function documentAgentMentionLabel(): string {
   if (session?.agentDisplayName?.trim()) {
     return formatAgentMention(session.agentDisplayName.replace(/\s+/g, ''));
   }
+  const cached = getCachedAgentMentionLabel();
+  if (cached) return cached;
   return formatAgentMention(GENERIC_DOCUMENT_AGENT_HANDLE);
 }
 

@@ -30,9 +30,10 @@ import { Button } from 'chat-list/components/ui/button';
 import { DocumentWorkspaceChromeProvider } from 'chat-list/components/document-workspace-chrome/context';
 import { DocumentWorkspaceGateHeader } from 'chat-list/components/document-workspace-chrome/gate-header';
 import DocumentWorkspaceSlideApiTest from 'chat-list/components/document-workspace-slide-api-test/index.mock';
+import DocumentWorkspaceSheetApiTest from 'chat-list/components/document-workspace-sheet-api-test/index.mock';
 import { getOoDocumentKind } from 'chat-list/utils/oo-document-kind';
 
-export type DocumentWorkspaceSidebarPanel = 'chat' | 'slide-api';
+export type DocumentWorkspaceSidebarPanel = 'chat' | 'slide-api' | 'sheet-api';
 
 export interface DocumentWorkspacePageEnterProps {
   initialSidebarPanel?: DocumentWorkspaceSidebarPanel;
@@ -74,6 +75,7 @@ const DocumentWorkspacePageEnter: React.FC<DocumentWorkspacePageEnterProps> = ({
   const [onlineCount, setOnlineCount] = useState(0);
   const [presenceSessionCount, setPresenceSessionCount] = useState(0);
   const [presenceEditors, setPresenceEditors] = useState<DocumentPresenceEditor[]>([]);
+  const [offlineMembers, setOfflineMembers] = useState<DocumentPresenceEditor[]>([]);
   const [shareOpen, setShareOpen] = useState(false);
   const { user } = useContext(UserContext);
   const { summary: notificationSummary } = useNotificationInbox({
@@ -225,6 +227,40 @@ const DocumentWorkspacePageEnter: React.FC<DocumentWorkspacePageEnterProps> = ({
     return () => window.removeEventListener(DOCUMENT_PERMISSION_CHANGE, onPermission);
   }, [meta, loadResolve]);
 
+  // Load the offline mention roster (project members + approved share guests),
+  // same as index.enter.tsx. Refreshed occasionally so new members show up.
+  const rosterReady = Boolean(meta && meta.canChat !== false);
+  useEffect(() => {
+    if (!rosterReady) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const pid = meta?.projectId ?? projectId;
+        const fp = meta?.filePath ?? filePath;
+        const st = shareToken || meta?.shareToken;
+        if (!Number.isFinite(pid) || !fp) return;
+        const data = (await api.documentMentionRoster({
+          projectId: pid,
+          filePath: fp,
+          ...(st ? { shareToken: st } : {}),
+        })) as { members?: { email: string; online: boolean }[] };
+        if (cancelled) return;
+        const members = Array.isArray(data?.members) ? data.members : [];
+        setOfflineMembers(
+          members.filter((m) => !m.online && m.email).map((m) => ({ email: m.email })),
+        );
+      } catch {
+        // roster is best-effort; mention parsing falls back to online editors
+      }
+    };
+    void load();
+    const timer = window.setInterval(load, 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [meta, projectId, filePath, shareToken, rosterReady]);
+
   useEffect(() => {
     if (!meta?.canEdit) return;
     void postPresence('join', {
@@ -297,12 +333,16 @@ const DocumentWorkspacePageEnter: React.FC<DocumentWorkspacePageEnterProps> = ({
 
   const docKind = meta ? getOoDocumentKind(meta.filePath || meta.name) : null;
   const slideApiSidebarEnabled = docKind === 'slide';
+  const sheetApiSidebarEnabled = docKind === 'sheet';
 
   useEffect(() => {
     if (!slideApiSidebarEnabled && sidebarPanel === 'slide-api') {
       setSidebarPanel('chat');
     }
-  }, [slideApiSidebarEnabled, sidebarPanel]);
+    if (!sheetApiSidebarEnabled && sidebarPanel === 'sheet-api') {
+      setSidebarPanel('chat');
+    }
+  }, [slideApiSidebarEnabled, sheetApiSidebarEnabled, sidebarPanel]);
 
   if (error) {
     return (
@@ -355,17 +395,22 @@ const DocumentWorkspacePageEnter: React.FC<DocumentWorkspacePageEnterProps> = ({
       />
     ) : null;
 
-  const chromeTrailing = slideApiSidebarEnabled ? (
+  const apiTestPanel: 'slide-api' | 'sheet-api' | null = slideApiSidebarEnabled
+    ? 'slide-api'
+    : sheetApiSidebarEnabled
+      ? 'sheet-api'
+      : null;
+  const chromeTrailing = apiTestPanel ? (
     <Button
       type="button"
-      variant={sidebarPanel === 'slide-api' ? 'secondary' : 'ghost'}
+      variant={sidebarPanel === apiTestPanel ? 'secondary' : 'ghost'}
       size="sm"
       className="h-8 text-xs gap-1"
-      title={sidebarPanel === 'slide-api' ? '切回文档聊天侧栏' : 'Slide API 测试侧栏（mock）'}
-      onClick={() => setSidebarPanel((p) => (p === 'slide-api' ? 'chat' : 'slide-api'))}
+      title={sidebarPanel === apiTestPanel ? '切回文档聊天侧栏' : apiTestPanel === 'slide-api' ? 'Slide API 测试侧栏（mock）' : 'Sheet API 测试侧栏（mock）'}
+      onClick={() => setSidebarPanel((p) => (p === apiTestPanel ? 'chat' : apiTestPanel))}
     >
       <FlaskConical className="h-3.5 w-3.5" />
-      {sidebarPanel === 'slide-api' ? '聊天' : 'API 测试'}
+      {sidebarPanel === apiTestPanel ? '聊天' : 'API 测试'}
     </Button>
   ) : null;
 
@@ -416,6 +461,17 @@ const DocumentWorkspacePageEnter: React.FC<DocumentWorkspacePageEnterProps> = ({
         onBackToChat={() => setSidebarPanel('chat')}
         className="h-full"
       />
+    ) : sheetApiSidebarEnabled && sidebarPanel === 'sheet-api' ? (
+      <DocumentWorkspaceSheetApiTest
+        projectId={meta.projectId}
+        filePath={meta.filePath}
+        fileName={meta.name}
+        browserSessionId={sessionIdRef.current}
+        canEdit={meta.canEdit}
+        shareToken={editorShareToken}
+        onBackToChat={() => setSidebarPanel('chat')}
+        className="h-full"
+      />
     ) : (
       workspaceChat
     );
@@ -431,6 +487,7 @@ const DocumentWorkspacePageEnter: React.FC<DocumentWorkspacePageEnterProps> = ({
       chatMode={resolvedMode}
       canChat={canChat}
       presenceEditors={presenceEditors}
+      offlineMembers={offlineMembers}
     >
       <DocumentWorkspaceChromeProvider value={chromeValue}>
         <DocumentWorkspaceSplitLayout

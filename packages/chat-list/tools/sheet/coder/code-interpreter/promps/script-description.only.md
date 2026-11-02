@@ -146,6 +146,119 @@ function main() {
 }
 ```
 
+EXAMPLE — create a pivot table (and a chart from it):
+
+```javascript
+function main() {
+  try {
+    // Requires a newer OnlyOffice build with the pivot API (InsertPivot*).
+    if (!Api.InsertPivotNewWorksheet && !Api.InsertPivotExistingWorksheet) {
+      console.log('Pivot API not available in this OnlyOffice build.');
+      return { supported: false };
+    }
+    var srcWs = Api.GetActiveSheet();
+    // Data reference MUST be a full reference including the sheet name,
+    // absolute addresses work most reliably: 'Sheet1'!$A$1:$D$10
+    var used = srcWs.GetUsedRange();
+    var addr = used.GetAddress(true, true, 'xlA1', false); // e.g. A1:D10
+    var dataRef = Api.GetRange("'" + srcWs.GetName() + "'!" + addr);
+
+    // Option A: pivot table in a NEW worksheet
+    var pt = Api.InsertPivotNewWorksheet(dataRef);
+    // Option B: pivot table on an existing sheet at a specific cell
+    // var targetWs = Api.GetSheet('Report') || Api.AddSheet('Report');
+    // var pt = Api.InsertPivotExistingWorksheet(dataRef, targetWs.GetRange('A1'), true);
+
+    if (pt && pt.SetName) { pt.SetName('SalesPivot'); }
+    // Move fields by their HEADER TEXT (not index). 'Rows' | 'Columns' | 'Pages'
+    if (pt && pt.MoveField) {
+      pt.MoveField('Region', 'Rows');
+      pt.MoveField('Product', 'Columns');
+    }
+    // Add value (data) fields; the returned ApiPivotDataField can be renamed
+    if (pt && pt.AddDataField) {
+      var df = pt.AddDataField('Amount');
+      if (df && df.SetName) { df.SetName('Amount Sum'); }
+    }
+
+    // Read back the pivot body (plain data) for the return value
+    var body = null;
+    try {
+      var br = pt.GetDataBodyRange ? pt.GetDataBodyRange() : null;
+      if (br) { body = br.GetValue(); }
+    } catch (e) { body = null; }
+
+    // Optional: chart based on the pivot table range
+    var chartInfo = null;
+    try {
+      var pivotWs = pt.GetParent ? pt.GetParent() : srcWs;
+      var tr = pt.GetTableRange2 ? pt.GetTableRange2() : null;
+      if (tr && pivotWs.AddChart) {
+        var trAddr = tr.GetAddress(true, true, 'xlA1', false);
+        // AddChart(dataRef, bInRows, type, styleIndex, extX, extY, fromCol, colOffset, fromRow, rowOffset)
+        // sizes are EMUs (1px = 9525 EMU); fromCol/fromRow are 0-based
+        var chart = pivotWs.AddChart("'" + pivotWs.GetName() + "'!" + trAddr, false, 'bar', 2,
+          480 * 9525, 300 * 9525, 6, 0, 0, 0);
+        if (chart && chart.SetTitle) { chart.SetTitle('Pivot Chart', 20); }
+        chartInfo = 'created';
+      }
+    } catch (e2) {
+      chartInfo = 'chart failed: ' + (e2 && e2.message ? e2.message : e2);
+    }
+
+    return { pivotName: pt.GetName ? pt.GetName() : 'SalesPivot', body: body, chart: chartInfo };
+  } catch (error) {
+    console.log('Error: ' + (error && error.message ? error.message : error));
+    throw error;
+  }
+}
+```
+
+EXAMPLE — list all pivot tables in the workbook (plain data only):
+
+```javascript
+function main() {
+  try {
+    var out = [];
+    var sheets = Api.GetSheets ? Api.GetSheets() : [];
+    for (var i = 0; i < sheets.length; i++) {
+      var ws = sheets[i];
+      var list = [];
+      // Try the sheet-level method first, fall back to the PivotTables property
+      try {
+        if (ws.GetAllPivotTables) { list = ws.GetAllPivotTables() || []; }
+        else if (ws.PivotTables && ws.PivotTables.length) { list = ws.PivotTables; }
+      } catch (e) { list = []; }
+      for (var j = 0; j < list.length; j++) {
+        var pt = list[j];
+        var item = { sheetName: ws.GetName(), name: pt.GetName ? pt.GetName() : '', address: '' };
+        try {
+          var tr = pt.GetTableRange2 ? pt.GetTableRange2() : null;
+          if (tr && tr.GetAddress) {
+            item.address = tr.GetAddress(true, true, 'xlA1', false);
+            var v = tr.GetValue();
+            item.values = (typeof v !== 'undefined' && v !== null && v.length) ? v : null;
+          }
+        } catch (e2) { /* keep partial info */ }
+        out.push(item);
+      }
+    }
+    // A single pivot can also be found by name:
+    // var pt = Api.GetPivotByName ? Api.GetPivotByName('SalesPivot') : null;
+    console.log('Found ' + out.length + ' pivot table(s).');
+    return out;
+  } catch (error) {
+    console.log('Error: ' + (error && error.message ? error.message : error));
+    throw error;
+  }
+}
+```
+
+Notes for pivot scripts:
+- Pivot API availability varies by build: guard `Api.InsertPivotNewWorksheet` / `Api.InsertPivotExistingWorksheet` / `Api.GetPivotByName` before use (see first example).
+- Fields are addressed by header text in `MoveField`/`AddDataField`; data ranges must include the header row.
+- On old builds without the pivot API, compute aggregates in plain JS (loop + `GetValue()`) and write the result table with `SetValue()` instead — do not invent pivot methods.
+
 EXAMPLE — create a summary sheet and write aggregate results:
 
 ```javascript

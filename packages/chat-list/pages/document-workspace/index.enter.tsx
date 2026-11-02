@@ -59,6 +59,7 @@ const DocumentWorkspacePageEnter: React.FC = () => {
   const [onlineCount, setOnlineCount] = useState(0);
   const [presenceSessionCount, setPresenceSessionCount] = useState(0);
   const [presenceEditors, setPresenceEditors] = useState<DocumentPresenceEditor[]>([]);
+  const [offlineMembers, setOfflineMembers] = useState<DocumentPresenceEditor[]>([]);
   const [shareOpen, setShareOpen] = useState(false);
   const { user } = useContext(UserContext);
   const { summary: notificationSummary } = useNotificationInbox({
@@ -95,6 +96,41 @@ const DocumentWorkspacePageEnter: React.FC = () => {
     }
     return (await api.documentResolve({ projectId, filePath })) as ResolveResult;
   }, [projectId, filePath, shareToken]);
+
+  // Load the offline mention roster (project members + approved share guests).
+  // Refreshed occasionally so newly invited members show up.
+  const rosterReady = Boolean(meta && meta.canChat !== false);
+  useEffect(() => {
+    if (!rosterReady) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const pid = meta?.projectId ?? projectId;
+        const fp = meta?.filePath ?? filePath;
+        const st = shareToken || meta?.shareToken;
+        if (!Number.isFinite(pid) || !fp) return;
+        const data = (await api.documentMentionRoster({
+          projectId: pid,
+          filePath: fp,
+          ...(st ? { shareToken: st } : {}),
+        })) as { members?: { email: string; online: boolean }[] };
+        if (cancelled) return;
+        const members = Array.isArray(data?.members) ? data.members : [];
+        setOfflineMembers(
+          members.filter((m) => !m.online && m.email).map((m) => ({ email: m.email })),
+        );
+      } catch (e) {
+        // roster is best-effort; mention parsing falls back to online editors
+        console.error('[document-room] mention roster fetch failed', e);
+      }
+    };
+    void load();
+    const timer = window.setInterval(load, 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [meta, projectId, filePath, shareToken, rosterReady]);
 
   const postPresence = useCallback(
     async (
@@ -379,6 +415,7 @@ const DocumentWorkspacePageEnter: React.FC = () => {
       chatMode={resolvedMode}
       canChat={canChat}
       presenceEditors={presenceEditors}
+      offlineMembers={offlineMembers}
     >
       <DocumentWorkspaceChromeProvider value={chromeValue}>
         <DocumentWorkspaceSplitLayout

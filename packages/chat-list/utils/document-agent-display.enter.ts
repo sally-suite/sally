@@ -6,12 +6,21 @@ import {
 import { getDocumentSession } from 'chat-list/utils/document-session';
 import type { IChatPlugin } from 'chat-list/types/plugin';
 
-const GENERIC_ASSISTANT_HANDLE = 'Assistant';
-
-/** @handle token (no @) for the document workspace agent in UI. */
+/**
+ * @handle token (no @) for the document workspace agent in UI.
+ *
+ * Priority: the explicitly passed plugin (the current, admin-overridden
+ * instance) FIRST, then the document session, then the cached label, then the
+ * generic default. Session-before-plugin caused a self-feedback loop: the
+ * session was written on first render (before overrides loaded) with the
+ * built-in 'Assistant' handle, and every later read returned that stale value.
+ */
 export function documentWorkspaceAgentMentionHandle(
   primaryPlugin?: IChatPlugin | null,
 ): string {
+  if (primaryPlugin) {
+    return getPluginMentionHandle(primaryPlugin);
+  }
   const session = getDocumentSession();
   if (session?.agentMentionHandle?.trim()) {
     return session.agentMentionHandle.trim();
@@ -19,22 +28,19 @@ export function documentWorkspaceAgentMentionHandle(
   if (session?.agentDisplayName?.trim()) {
     return session.agentDisplayName.replace(/\s+/g, '');
   }
-  if (primaryPlugin) {
-    return getPluginMentionHandle(primaryPlugin);
-  }
-  return GENERIC_ASSISTANT_HANDLE;
+  return documentAgentMentionLabel().replace(/^@/, '');
 }
 
 /** Full @label for copy / notices / roster. */
 export function documentWorkspaceAgentMentionLabel(
   primaryPlugin?: IChatPlugin | null,
 ): string {
+  if (primaryPlugin) {
+    return formatAgentMention(getPluginMentionHandle(primaryPlugin));
+  }
   const session = getDocumentSession();
   if (session?.agentMentionHandle?.trim() || session?.agentDisplayName?.trim()) {
     return documentAgentMentionLabel();
   }
-  if (primaryPlugin) {
-    return formatAgentMention(getPluginMentionHandle(primaryPlugin));
-  }
-  return formatAgentMention(GENERIC_ASSISTANT_HANDLE);
+  return documentAgentMentionLabel();
 }

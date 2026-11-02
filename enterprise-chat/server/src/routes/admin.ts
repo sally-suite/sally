@@ -11,9 +11,27 @@ import { registerAdminFormatPresetRoutes } from './admin-format-presets';
 import { registerAdminToolRoutes } from './admin-tools';
 import { registerAdminUserPromptRoutes } from './admin-user-prompts';
 import { getUsageStats, getUsageLogs, getUsageUsers } from '../service/usage';
+import { escapeHtml } from '../service/notification-dispatcher';
 import { recordAudit } from '../service/audit-log';
 import { registerAdminAuditLogRoutes } from './admin-audit-logs';
 import { registerAdminErrorLogRoutes } from './admin-error-logs';
+import {
+  SMTP_CONFIG_NAME,
+  EMAIL_ENABLED_CONFIG_NAME,
+  ISmtpConfig,
+  getSmtpConfig,
+  saveSmtpConfig,
+  isEmailChannelEnabled,
+  sendEmail,
+} from '../service/email-sender';
+import { setConfig } from '../service/config';
+import {
+  getEmailSubjectPrefix,
+  saveEmailSubjectPrefix,
+} from '../service/email-sender';
+
+/** SMTP 密码在 API 响应/审计日志中的掩码 */
+const MASKED_PASSWORD = '******';
 
 export async function adminRoutes(fastify: FastifyInstance) {
   // All /api/admin/* routes require an admin (isAdmin) account.
@@ -153,4 +171,109 @@ export async function adminRoutes(fastify: FastifyInstance) {
   });
 
   fastify.get('/usage/logs', async () => ({ code: 0, data: null, message: '' }));
+
+  // ── Admin Email (SMTP) Config ─────────────────────────
+
+  // GET /api/admin/email-config — 读取邮件通知配置（密码脱敏）
+  fastify.get('/email-config', async () => {
+    try {
+      const [smtpRaw, enabled, subjectPrefix] = await Promise.all([
+        Config.findOne({ where: { name: SMTP_CONFIG_NAME } }),
+        isEmailChannelEnabled(),
+        getEmailSubjectPrefix(),
+      ]);
+      let smtp: any = null;
+      try {
+        smtp = smtpRaw ? JSON.parse(smtpRaw.value) : null;
+      } catch {
+        smtp = null;
+      }
+      return {
+        code: 0,
+        data: {
+          enabled,
+          subjectPrefix,
+          smtp: smtp
+            ? { ...smtp, pass: smtp.pass ? MASKED_PASSWORD : '' }
+            : { host: '', port: 25, secure: false, user: '', pass: '', from: '' },
+          hasPassword: Boolean(smtp?.pass),
+        },
+      };
+    } catch (error: any) {
+      return { code: 1, message: error?.message || 'Failed to load email config' };
+    }
+  });
+
+  // POST /api/admin/email-config — 保存邮件通知配置（pass 为掩码时保留原值）
+  fastify.post('/email-config', async (request) => {
+    try {
+      const body = (request.body || {}) as any;
+      const enabled = body.enabled !== false;
+      const smtpIn = body.smtp || {};
+
+      const host = String(smtpIn.host || '').trim();
+      const from = String(smtpIn.from || '').trim();
+      if (enabled && (!host || !from)) {
+        return { code: 1, message: 'SMTP host and from address are required' };
+      }
+
+      const port = Math.min(Math.max(1, Number(smtpIn.port) || 25), 65535);
+      const pass = smtpIn.pass && smtpIn.pass !== MASKED_PASSWORD ? String(smtpIn.pass) : undefined;
+
+      const existing = await (async () => {
+        try {
+          return await getSmtpConfig();
+        } catch {
+          return null;
+        }
+      })();
+
+      const smtp: ISmtpConfig = {
+        host,
+        port,
+        secure: Boolean(smtpIn.secure),
+        user: String(smtpIn.user || '').trim() || undefined,
+        // 前端未改密码时保留原值
+        pass: pass !== undefined ? pass : existing?.pass,
+        from,
+      };
+
+      // 关闭渠道也保留 SMTP 配置，方便下次开启；开关单独写
+      await saveSmtpConfig(smtp);
+      await setConfig(EMAIL_ENABLED_CONFIG_NAME, enabled ? 'true' : 'false');
+
+      // 主题前缀（可选）
+      const subjectPrefix = String(body.subjectPrefix || '').trim();
+      await saveEmailSubjectPrefix(subjectPrefix);
+
+      // 审计日志脱敏（onResponse hook 会记录 request.body）
+      const auditBody = (request.body || {}) as any;
+      if (auditBody.smtp) auditBody.smtp.pass = MASKED_PASSWORD;
+
+      return { code: 0, data: { ok: true } };
+    } catch (error: any) {
+      return { code: 1, message: error?.message || 'Failed to save email config' };
+    }
+  });
+
+  // POST /api/admin/email-config/test — 发送测试邮件
+  fastify.post('/email-config/test', async (request) => {
+    try {
+      const body = (request.body || {}) as any;
+      const to = String(body.to || '').trim();
+      if (!to) {
+        return { code: 1, message: 'Recipient email is required' };
+      }
+      const prefix = await getEmailSubjectPrefix();
+      const info = await sendEmail({
+        to,
+        subject: `【${prefix}】测试邮件`,
+        html: `<p>这是一封来自 ${escapeHtml(prefix)} 管理后台的测试邮件，收到即说明 SMTP 配置生效。</p>`,
+        text: `这是一封来自 ${prefix} 管理后台的测试邮件，收到即说明 SMTP 配置生效。`,
+      });
+      return { code: 0, data: { messageId: info.messageId } };
+    } catch (error: any) {
+      return { code: 1, message: error?.message || 'Failed to send test email' };
+    }
+  });
 }

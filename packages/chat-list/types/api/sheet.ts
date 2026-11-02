@@ -125,6 +125,8 @@ export interface ISheetInfo {
 }
 
 export interface IRangeValue {
+    /** 返回值所属的工作表名（当前活动表） */
+    sheetName?: string;
     address: string;
     row: number;
     col: number;

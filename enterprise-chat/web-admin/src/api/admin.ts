@@ -150,6 +150,41 @@ export function saveConfig(name: string, value: string) {
   return request<ConfigValue>('/api/admin/config', { method: 'POST', body: { name, value } });
 }
 
+// ── Email (SMTP) Config ───────────────────────────────
+export interface SmtpConfig {
+  host: string;
+  port: number;
+  secure: boolean;
+  user?: string;
+  pass?: string;
+  from: string;
+}
+
+export interface EmailConfig {
+  enabled: boolean;
+  subjectPrefix: string;
+  smtp: SmtpConfig;
+  hasPassword: boolean;
+}
+
+export function getEmailConfig() {
+  return request<EmailConfig>('/api/admin/email-config');
+}
+
+export function saveEmailConfig(enabled: boolean, smtp: SmtpConfig, subjectPrefix = '') {
+  return request<{ ok: boolean }>('/api/admin/email-config', {
+    method: 'POST',
+    body: { enabled, smtp, subjectPrefix },
+  });
+}
+
+export function testEmailConfig(to: string) {
+  return request<{ messageId: string }>('/api/admin/email-config/test', {
+    method: 'POST',
+    body: { to },
+  });
+}
+
 // ── Skills ────────────────────────────────────────────
 export function fetchSkills(keyword = '', offset = 0, limit = 100) {
   return request<SkillPage>('/api/admin/skills/get_skills', { method: 'POST', body: { keyword, offset, limit } });

@@ -5,7 +5,7 @@ export const TABLE_CASES = [
         name: "TC-A1: 最简表格",
         method: "add_table",
         args: {
-            slideId: "256#2893880482",
+            slideId: "10",
             params: {
                 cellStyle: {
                     valign: "bottom",
@@ -29,7 +29,7 @@ export const TABLE_CASES = [
         name: "TC-A2: 指定位置、尺寸、主题",
         method: "add_table",
         args: {
-            slideId: "256#2893880482",
+            slideId: "10",
             params: {
                 data: [
                     ["季度", "收入(万)", "增长率"],
@@ -46,7 +46,7 @@ export const TABLE_CASES = [
         name: "TC-A3: 自定义列宽与列对齐",
         method: "add_table",
         args: {
-            slideId: "256#2893880482",
+            slideId: "10",
             params: {
                 data: [
                     ["编号", "描述", "金额"],
@@ -67,7 +67,7 @@ export const TABLE_CASES = [
         name: "TC-A4: 合并单元格",
         method: "add_table",
         args: {
-            slideId: "256#2893880482",
+            slideId: "10",
             params: {
                 data: [
                     ["2024 年度项目汇总", "", ""],
@@ -95,7 +95,7 @@ export const TABLE_CASES = [
         name: "TC-A5: 全局 cellStyle + 局部覆盖",
         method: "add_table",
         args: {
-            slideId: "256#2893880482",
+            slideId: "10",
             params: {
                 data: [
                     ["指标", "目标值", "实际值", "达成率"],
@@ -115,7 +115,7 @@ export const TABLE_CASES = [
         name: "TC-A6: 无表头 + dark 主题",
         method: "add_table",
         args: {
-            slideId: "256#2893880482",
+            slideId: "10",
             params: {
                 data: [
                     ["北京", "上海", "广州"],
@@ -131,7 +131,7 @@ export const TABLE_CASES = [
         name: "TC-A7: 边框样式",
         method: "add_table",
         args: {
-            slideId: "256#2893880482",
+            slideId: "10",
             params: {
                 data: [
                     ["A", "B", "C"],
@@ -152,7 +152,7 @@ export const TABLE_CASES = [
         name: "TC-A8: 单行表格",
         method: "add_table",
         args: {
-            slideId: "256#2893880482",
+            slideId: "10",
             params: {
                 data: [["仅此一行"]],
             }
@@ -162,7 +162,7 @@ export const TABLE_CASES = [
         name: "TC-A9: 单列表格",
         method: "add_table",
         args: {
-            slideId: "256#2893880482",
+            slideId: "10",
             params: {
                 data: [["标题"], ["行1"], ["行2"], ["行3"]],
             }
@@ -172,7 +172,7 @@ export const TABLE_CASES = [
         name: "TC-A10: 含空单元格",
         method: "add_table",
         args: {
-            slideId: "256#2893880482",
+            slideId: "10",
             params: {
                 data: [
                     ["姓名", "手机", "邮箱"],
@@ -186,7 +186,7 @@ export const TABLE_CASES = [
         name: "TC-U1: 更新部分单元格文本",
         method: "update_table",
         args: {
-            slideId: "256#2893880482",
+            slideId: "10",
             shapeId: "216",
             options: {
                 cells: {
@@ -200,7 +200,7 @@ export const TABLE_CASES = [
         name: "TC-U2: 整体替换数据",
         method: "update_table",
         args: {
-            slideId: "256#2893880482",
+            slideId: "10",
             shapeId: "216",
             options: {
                 data: [
@@ -214,7 +214,7 @@ export const TABLE_CASES = [
         name: "TC-U3: 纯样式更新",
         method: "update_table",
         args: {
-            slideId: "256#2893880482",
+            slideId: "10",
             shapeId: "216",
             options: {
                 cells: {
@@ -227,7 +227,7 @@ export const TABLE_CASES = [
         name: "TC-U4: 全局样式刷新",
         method: "update_table",
         args: {
-            slideId: "256#2893880482",
+            slideId: "10",
             shapeId: "216",
             options: {
                 cellStyle: { fontSize: 16, align: "center", valign: "middle" },
@@ -238,7 +238,7 @@ export const TABLE_CASES = [
         name: "TC-U5: 文本+样式同时更新",
         method: "update_table",
         args: {
-            slideId: "256#2893880482",
+            slideId: "10",
             shapeId: "216",
             options: {
                 data: [
@@ -257,7 +257,7 @@ export const TABLE_CASES = [
         name: "TC-U6: 更新位置+尺寸",
         method: "update_table",
         args: {
-            slideId: "256#2893880482",
+            slideId: "10",
             shapeId: "216",
             options: {
                 layout: { left: 2, top: 3, width: 5, height: 2 },
@@ -268,7 +268,7 @@ export const TABLE_CASES = [
         name: "TC-U7: 只更新 top",
         method: "update_table",
         args: {
-            slideId: "256#2893880482",
+            slideId: "10",
             shapeId: "216",
             options: {
                 layout: { top: 4 },
@@ -279,7 +279,7 @@ export const TABLE_CASES = [
         name: "TC-U8: 含合并区域更新",
         method: "update_table",
         args: {
-            slideId: "256#2893880482",
+            slideId: "10",
             shapeId: "216",
             options: {
                 cells: {
@@ -294,7 +294,7 @@ export const TABLE_CASES = [
         name: "TC-U10: Data 超出范围",
         method: "update_table",
         args: {
-            slideId: "256#2893880482",
+            slideId: "10",
             shapeId: "216",
             options: {
                 data: [

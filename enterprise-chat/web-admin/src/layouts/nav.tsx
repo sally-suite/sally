@@ -44,6 +44,7 @@ export const navItems: NavEntry[] = [
   { id: 'audit-logs', labelKey: 'audit-logs', icon: <ScrollText className="h-4 w-4" />, path: '/audit-logs' },
   { id: 'error-logs', labelKey: 'error-logs', icon: <AlertTriangle className="h-4 w-4" />, path: '/error-logs' },
   { id: 'config', labelKey: 'config', icon: <Settings className="h-4 w-4" />, path: '/config' },
+  { id: 'email-config', labelKey: 'email-config', icon: <Mail className="h-4 w-4" />, path: '/email-config' },
   {
     id: 'plugins',
     labelKey: 'plugins',

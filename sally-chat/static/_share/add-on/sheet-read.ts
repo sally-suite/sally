@@ -129,6 +129,7 @@ async function runSheet<T>(action: string, extra: Record<string, unknown> = {}):
         const meta = rangeMeta(range);
         const values = readRangeValues(range, false);
         return JSON.stringify({
+          sheetName: ws.GetName(),
           address: meta.address,
           row: meta.row,
           col: meta.col,
@@ -143,19 +144,27 @@ async function runSheet<T>(action: string, extra: Record<string, unknown> = {}):
         // 语义与 Office.js 版（getSelectedRange）一致：返回当前选中区域的地址。
         // 选区为单格时回退到已用区域，保持"未框选数据时用整表范围"的旧行为
         //（与本文件 getRowColNum 的处理约定一致）。
+        // 返回 "Sheet1!A1:B2" 形式（sheet 前缀 + "!" 分隔），名称含空格等
+        // 特殊字符时按 Excel 惯例加单引号：'My Sheet'!A1:B2。
+        let addr = '';
         try {
           const sel = ws.GetSelection();
           const selAddr = sel ? sel.GetAddress(true, true, 'xlA1', false) : '';
           const selMeta = sel ? rangeMeta(sel) : null;
           if (selAddr && selMeta && (selMeta.rowNum > 1 || selMeta.colNum > 1)) {
-            return JSON.stringify(selAddr);
+            addr = selAddr;
           }
         } catch {
           // 取不到选区时走回退
         }
-        const used = ws.GetUsedRange();
-        const addr = used ? used.GetAddress(true, true, 'xlA1', false) : 'A1';
-        return JSON.stringify(addr || 'A1');
+        if (!addr) {
+          const used = ws.GetUsedRange();
+          addr = (used ? used.GetAddress(true, true, 'xlA1', false) : '') || 'A1';
+        }
+        const name = String(ws.GetName() || '');
+        const needsQuote = /[^A-Za-z0-9_\u4e00-\u9fa5]/.test(name);
+        const prefix = needsQuote ? "'" + name.replace(/'/g, "''") + "'!" : name + '!';
+        return JSON.stringify(prefix + addr);
       }
 
       if (action === 'getRowColNum') {

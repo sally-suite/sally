@@ -1,5 +1,24 @@
 /* eslint-disable no-undef */
 /* eslint-disable @typescript-eslint/no-var-requires */
+//
+// ⚠️ 沙箱代码零 import 约束（重要，改动 babel 配置前先读这里）：
+//
+// static/_share/add-on/*.ts 会被序列化成字符串，在 ONLYOFFICE / WPS 等编辑器的
+// 插件沙箱（VM/eval）里执行。沙箱解析不到 webpack 模块作用域的绑定，因此：
+//
+// 1. preset-env 不允许使用默认 targets（会按极老浏览器转译一切语法），
+//    必须显式指定现代 Chromium 目标（targets: { chrome: '80' }），
+//    否则 typeof / async-await 等语法会被转译成 @babel/runtime 的 helper，
+//    并经 @babel/plugin-transform-runtime 变成跨模块 import（形如
+//    _babel_runtime_helpers_typeof__WEBPACK_IMPORTED_MODULE_1__），
+//    在沙箱里抛 "xxx is not defined" 且常被 try/catch 静默吞掉，极难排查。
+//    真实案例：表格单元格边框/背景全部静默失效，历时多轮才定位到 _typeof helper。
+//
+// 2. add-on 代码里做 API 能力探测一律用真值判断（if (api.method)），
+//    不要写 typeof api.method === 'function'。
+//
+// 3. 修改构建配置后要完整重启 dev server，不要依赖 HMR 热更新验证。
+//
 const webpack = require('webpack');
 const path = require('path');
 const minimist = require('minimist');
@@ -104,7 +123,8 @@ module.exports = {
           loader: 'babel-loader',
           options: {
             presets: [
-              '@babel/preset-env',
+              // 显式现代 Chromium 目标，理由见文件头部「沙箱代码零 import 约束」
+              ['@babel/preset-env', { targets: { chrome: '80' } }],
               '@babel/preset-typescript',
               '@babel/preset-react',
             ],
@@ -119,7 +139,8 @@ module.exports = {
           loader: 'babel-loader',
           options: {
             presets: [
-              '@babel/preset-env',
+              // 显式现代 Chromium 目标，理由见文件头部「沙箱代码零 import 约束」
+              ['@babel/preset-env', { targets: { chrome: '80' } }],
               '@babel/preset-typescript',
               '@babel/preset-react',
             ],

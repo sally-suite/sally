@@ -23,6 +23,13 @@ import {
 import { cn } from 'chat-list/lib/utils';
 import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context.enter';
 import { useDocumentAgentPlugins } from 'chat-list/hook/useDocumentAgentPlugins.enter';
+import {
+  SidebarSubpageProvider,
+  useSidebarSubpage,
+} from 'chat-list/store/sidebar-subpage';
+import PromptManager from 'chat-list/pages/prompt-manage';
+import SkillManage from 'chat-list/pages/skill-manage';
+import SkillStorePage from 'chat-list/pages/skill-store';
 
 export interface DocumentWorkspaceChatProps {
   projectId: number;
@@ -159,8 +166,9 @@ const DocumentWorkspaceChatEnter: React.FC<DocumentWorkspaceChatProps> = ({
       docType={docType}
       plugins={plugins}
     >
+      <SidebarSubpageProvider>
       <DocumentThreadPagingProvider value={threadPaging}>
-        <div className={cn('flex flex-col flex-1 min-h-0 h-full overflow-hidden', className)}>
+        <div className={cn('relative flex flex-col flex-1 min-h-0 h-full overflow-hidden', className)}>
           <DocumentPermissionSseEnter projectId={projectId} filePath={filePath} />
           {syncThread && (
             <DocumentThreadSync
@@ -185,10 +193,36 @@ const DocumentWorkspaceChatEnter: React.FC<DocumentWorkspaceChatProps> = ({
             </DocumentChatNoticeBar>
           )}
           <ChatList embedded className="flex-1 min-h-0 h-full overflow-hidden" />
+          <SidebarSubpageOverlay />
         </div>
       </DocumentThreadPagingProvider>
+      </SidebarSubpageProvider>
     </ChatProvider>
   );
 };
+
+/**
+ * Management pages (prompt / skill) rendered inside the sidebar while a
+ * document workspace is open. Rendered inside ChatProvider so useChatState()
+ * docType is the real document kind (doc/sheet/slide), not 'chat'. The
+ * OnlyOffice editor stays mounted the whole time.
+ */
+function SidebarSubpageOverlay() {
+  const { subpage, closeSubpage } = useSidebarSubpage();
+  if (!subpage) return null;
+  return (
+    <div className="absolute inset-0 z-30 flex flex-col bg-white dark:bg-black overflow-hidden">
+      {subpage === 'prompt-manage' && (
+        <PromptManager embedded onBack={closeSubpage} />
+      )}
+      {subpage === 'skill-manage' && (
+        <SkillManage embedded onBack={closeSubpage} />
+      )}
+      {subpage === 'skill-store' && (
+        <SkillStorePage embedded onBack={closeSubpage} />
+      )}
+    </div>
+  );
+}
 
 export default DocumentWorkspaceChatEnter;

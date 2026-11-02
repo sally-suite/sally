@@ -7,19 +7,23 @@ import { useTranslation } from 'react-i18next';
 /**
  * 提示词管理页面（/prompt-manage）
  */
-export default function PromptManager(props: { hideBack?: boolean }) {
-    const { hideBack } = props;
+export default function PromptManager(props: { hideBack?: boolean; embedded?: boolean; onBack?: () => void }) {
+    const { hideBack, embedded, onBack: customBack } = props;
     const [displayBack, setDisplayBack] = useState(!hideBack);
     const { t } = useTranslation(['base']);
 
     const navigate = useNavigate();
 
     const onBack = () => {
+        if (customBack) {
+            customBack();
+            return;
+        }
         navigate(-1);
     };
 
     return (
-        <div className='flex flex-col w-full h-screen dark:bg-black'>
+        <div className={`flex flex-col w-full ${embedded ? 'h-full' : 'h-screen'} dark:bg-black`}>
             <Header title={t('common.prompt_manage')} onBack={displayBack ? onBack : null} />
             <PromptList />
         </div>
