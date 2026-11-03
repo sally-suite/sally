@@ -23,16 +23,34 @@ import { execSync } from 'child_process';
 import { join } from 'path';
 import * as iconv from 'iconv-lite';
 
+let cachedUnixShell: string | null = null;
+
 /**
  * Pick the login shell used to run subprocess commands on Unix hosts.
  * Prefers the user's SHELL env var; falls back per-platform because Linux
  * server deployments (Docker/systemd) usually have no SHELL set and no
  * zsh installed — /bin/zsh as a hardcoded fallback fails there with
  * spawn ENOENT ("no zsh"). zsh is only the right default on macOS.
+ *
+ * On Linux we probe for the first available shell instead of hardcoding
+ * /bin/bash: minimal images such as Alpine (busybox) ship only /bin/sh,
+ * and a missing binary surfaces to users as `spawn /bin/bash ENOENT`.
  */
 export function getDefaultShell(): string {
   if (process.env.SHELL) return process.env.SHELL;
-  return process.platform === 'darwin' ? '/bin/zsh' : '/bin/bash';
+  if (process.platform === 'darwin') return '/bin/zsh';
+  if (cachedUnixShell) return cachedUnixShell;
+  const candidates = ['/bin/bash', '/usr/bin/bash', '/bin/sh'];
+  for (const shell of candidates) {
+    try {
+      execSync(`[ -x ${shell} ]`, { stdio: 'ignore' });
+      cachedUnixShell = shell;
+      return shell;
+    } catch {
+      // Not present / not executable - try the next candidate.
+    }
+  }
+  return '/bin/sh';
 }
 
 /** Quote a string for cmd.exe / reg.exe command lines (Windows flavor). */

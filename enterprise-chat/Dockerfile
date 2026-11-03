@@ -46,8 +46,12 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
-# OfficeCLI (.NET): needs ICU on Alpine for globalization
-RUN apk add --no-cache curl icu-libs \
+# OfficeCLI (.NET): needs ICU on Alpine for globalization.
+# bash: the agent-loop shell tool spawns a Unix shell; Alpine's busybox /bin/sh
+# alone breaks bash-specific syntax (and older builds failed with spawn ENOENT).
+# python3 + pip: agent shell tooling may execute Python scripts; python exists
+# only in the builder stage otherwise (node-gyp) and never reaches the runner.
+RUN apk add --no-cache curl icu-libs bash python3 py3-pip \
     && ARCH="$(uname -m)" \
     && case "$ARCH" in \
          x86_64) OARCH=x64 ;; \
@@ -59,6 +63,24 @@ RUN apk add --no-cache curl icu-libs \
     && chmod 755 /usr/local/bin/officecli \
     && officecli --version \
     && apk del curl
+
+# Pre-install common Python libraries for agent shell tooling:
+# - Data analysis: numpy, matplotlib (installed via Alpine's precompiled
+#   py3-* packages: no cp314 musllinux wheels exist on PyPI yet, and a
+#   source build would need freetype/libpng/gcc), pandas via pip
+# - Office documents: python-docx (Word), openpyxl/XlsxWriter (Excel),
+#   python-pptx (PowerPoint)
+# - PDF: pypdf, pdfplumber
+# - Web/HTTP: requests, beautifulsoup4, lxml
+# --break-system-packages: Alpine's python is PEP 668 "externally managed",
+# so system-wide pip installs need this flag.
+RUN apk add --no-cache py3-numpy py3-matplotlib \
+    && pip install --no-cache-dir --break-system-packages \
+        pandas \
+        python-docx openpyxl XlsxWriter python-pptx \
+        pypdf pdfplumber \
+        requests beautifulsoup4 lxml \
+    && python3 -c "import numpy, pandas, matplotlib, docx, openpyxl, xlsxwriter, pptx, pypdf, pdfplumber, requests, bs4, lxml; print('python libs OK')"
 
 RUN addgroup --system --gid 1001 nodejs \
     && adduser --system --uid 1001 enterprise

@@ -70,9 +70,6 @@ export abstract class DocumentAgentBase extends ChatPluginBase implements IChatP
     <>
       <CardPrompts />
       <CardSkills />
-      <p className="text-sm text-gray-500 dark:text-slate-400 px-2">
-        {this.getCollaborationHint()}
-      </p>
     </>
   );
 

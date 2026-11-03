@@ -33,13 +33,13 @@ const DocumentMessageAuthorLabelEnter: React.FC<DocumentMessageAuthorLabelProps>
         align === 'right' ? 'self-end' : 'self-start',
       )}
     >
-      <div className="inline-flex max-w-full items-center gap-1 min-w-0 flex-row">
-        <Avatar icon={header.icon} name={header.name} size="compact" />
-        {header.email && (
+      <div className="inline-flex max-w-full items-center gap-1 min-w-0 flex-row" title={header.email || header.name}>
+        <Avatar icon={header.icon} name={header.name} size="compact" nameClassName="max-w-[240px]" />
+        {/* {header.email && (
           <span className="truncate max-w-[120px] opacity-70 text-[10px]" title={header.email}>
             {header.email}
           </span>
-        )}
+        )} */}
       </div>
     </div>
   );

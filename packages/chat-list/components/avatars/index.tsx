@@ -64,13 +64,13 @@ export default function Avatar(props: IAvatarProps) {
     return (
         <div
             className={cn(
-                'flex flex-row items-center gap-1',
+                'flex flex-row items-center gap-1 min-w-0',
                 compact ? 'text-[11px] leading-tight text-muted-foreground' : 'text-sm',
                 className,
             )}
         >
             {avatar}
-            <span className={cn(compact ? 'font-medium text-foreground/80' : undefined, nameClassName)}>
+            <span className={cn('truncate whitespace-nowrap', compact ? 'font-medium text-foreground/80' : undefined, nameClassName)}>
                 {name}
             </span>
         </div>
