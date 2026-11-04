@@ -31,6 +31,11 @@ COPY enterprise-chat/web-admin/ ./enterprise-chat/web-admin/
 
 RUN cd /app/mate-chat/enterprise-chat/web-admin && npm run build
 RUN cd /app/mate-chat/enterprise-chat/server && npm run build
+# Landlock exec helper (kernel-level FS confinement for the shell tool's
+# full-access preset): plain C, no kernel headers needed (syscall numbers +
+# structs are inlined). Emitted into dist/ so it ships with the runner stage.
+RUN cd /app/mate-chat/enterprise-chat/server \
+    && cc -O2 -Wall -o dist/landlock-exec landlock/landlock-exec.c
 RUN cd /app/mate-chat/enterprise-chat/server && npm run prune
 
 # ==============================
@@ -91,6 +96,10 @@ COPY --from=builder --chown=enterprise:nodejs /app/mate-chat/enterprise-chat/ser
 COPY --from=builder --chown=enterprise:nodejs /app/mate-chat/enterprise-chat/server/public ./server/public
 COPY --chown=enterprise:nodejs enterprise-chat/server/docker-entrypoint.sh ./server/docker-entrypoint.sh
 RUN chmod +x ./server/docker-entrypoint.sh
+
+# Pre-bundled seed templates (config / skills), copied into DATA_DIR by
+# docker-entrypoint.sh on first boot (existing files are never overwritten).
+COPY --from=builder --chown=enterprise:nodejs /app/mate-chat/enterprise-chat/server/seed ./server/seed
 
 RUN mkdir -p /app/server/data && chown -R enterprise:nodejs /app/server/data
 

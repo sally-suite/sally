@@ -81,6 +81,18 @@ npm run dev                  # tsx watch
 - `DATA_DIR`：上传 / 项目 / 技能 / MCP 配置的数据目录
 - 各家 LLM key（`OPENAI_*` / `DEEPSEEK_*` / `SILICONFLOW_*` …）：可选
 
+### 权限模式（Agent shell）
+
+- 权限下拉（read-only / workspace-write / full-access）默认全部可用；
+  `full-access` 仅在下列条件同时满足时真正放行，否则服务端自动降级为
+  `workspace-write`（逐命令审批，不影响使用）：
+  1. `SHELL_ALLOW_FULL_ACCESS=true`（管理员显式开启，默认关闭）；
+  2. Landlock 沙箱可用：Linux 宿主机内核 ≥ 5.13 且启用了 Landlock
+     （Ubuntu 22.04 / Debian 12 / RHEL 9 默认满足）。
+- 部署前可在容器内执行 `/app/server/dist/landlock-exec --probe` 预检：
+  exit 0 = Landlock 可用；exit 126 = 内核不支持（将走降级路径）。
+- `SHELL_LANDLOCK=off`：强制禁用沙箱（full-access 随之降级）。
+
 ## 与桌面端 / 线上版的差异
 
 | 项 | 桌面端 server | 线上版 web-chat | 本私有部署版 |

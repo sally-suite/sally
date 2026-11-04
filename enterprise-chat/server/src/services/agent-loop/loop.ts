@@ -22,6 +22,7 @@ import { createEnterprisePathSandbox, runInAgentContext } from 'agent-loop-sandb
 import { waitForFrontendResult, settleFrontendRequest } from './pending';
 import {
   isApprovalDisabled,
+  resolvePermissionMode,
   rememberAllowedCommand,
   commandPrefix,
   type ApprovalDecision,
@@ -176,7 +177,10 @@ export class AgentLoop {
       projectId: body.projectId,
       sessionId: this.sessionId,
       toolPool: body.tools,
-      permissionMode: body.permissionMode,
+      // Server-side governance switch: full-access downgrades to
+      // workspace-write unless SHELL_ALLOW_FULL_ACCESS=true AND the Landlock
+      // sandbox probes as available (real syscall probe, not version string).
+      permissionMode: await resolvePermissionMode(body.permissionMode),
     };
     this.toolPool = body.tools ?? [];
     this.userEmail = body.userEmail;
@@ -393,10 +397,22 @@ export class AgentLoop {
    */
   private buildSystemPrompt(body: AgentRunBody): string {
     let prompt = (body.instruction ?? '').split('{{SKILLS_DIR}}').join(SKILLS_DIR);
+    // Inject the real execution environment (server) OS. The client passes
+    // includeSystemInfo: false, so body.instruction carries no OS section.
+    prompt += `\n\n${this.buildSystemInfoSection()}`;
     const registrySection = this.buildRegistrySection();
     if (registrySection) prompt += `\n\n${registrySection}`;
     if (this.memorySummarySection) prompt += `\n\n${this.memorySummarySection}`;
     return prompt;
+  }
+
+  /** Server-side System Info section: all tools execute on this machine. */
+  private buildSystemInfoSection(): string {
+    const platformName =
+      process.platform === 'darwin' ? 'macOS' :
+      process.platform === 'win32' ? 'Windows' : 'Linux';
+    return `## System Info:
+Platform: ${platformName} (the server where all shell and file tools run)\n(When executing CLI commands, use OS-appropriate commands: e.g., 'open' on macOS, 'start' on Windows)`;
   }
 
   /** Registry-state section (installed/available tools + local skill catalog). */

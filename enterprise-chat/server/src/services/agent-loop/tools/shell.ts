@@ -16,6 +16,8 @@ import { registerTool } from '../registry';
 import { getShellCwd, validatePathSafe } from './fs';
 import { analyzeCommand, isCommandAllowed, commandPrefix } from '../permissions';
 import { decodeBufferOutput, getDefaultShell, getEncodingEnv, PWSH_UTF8_PRELUDE } from '../../../utils/shell-encoding';
+import { isLandlockAvailable, wrapCommandWithLandlock } from './landlock';
+import { getProjectRoot } from './fs';
 
 const execAsync = promisify(exec);
 
@@ -145,8 +147,17 @@ Use this for file system operations (create/modify/delete files and directories)
       : // Source rc files so freshly installed CLIs are on PATH, then exec.
       `${[...RC_SOURCES].filter(Boolean).map((f) => `[ -f ${f} ] && . ${f} 2>/dev/null;`).join(' ')} ${command}`;
 
+    // full-access (resolved by permissions.resolvePermissionMode, which only
+    // lets it through when the Landlock sandbox is available): kernel-confine
+    // the command to the project directory + workspace root so approval-free
+    // execution cannot reach other users' data or server secrets.
+    let execCommand = loginCommand;
+    if (!isWindows && ctx?.permissionMode === 'full-access' && isLandlockAvailable()) {
+      execCommand = wrapCommandWithLandlock(loginCommand, getProjectRoot());
+    }
+
     try {
-      const result = await execAsync(loginCommand, {
+      const result = await execAsync(execCommand, {
         cwd,
         timeout,
         maxBuffer: 10 * 1024 * 1024,

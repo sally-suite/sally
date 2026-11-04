@@ -41,6 +41,31 @@ export function isApprovalDisabled(): boolean {
   return process.env.SHELL_APPROVAL === 'off';
 }
 
+/** A permission preset as sent by the client with each run. */
+export type ClientPermissionMode = 'read-only' | 'workspace-write' | 'full-access';
+
+/**
+ * Resolve the effective permission preset for a run. In the multi-tenant
+ * enterprise deployment, 'full-access' runs shell commands server-side with
+ * no per-command approval — it is only allowed when ALL hold:
+ *   1. SHELL_ALLOW_FULL_ACCESS=true (admin opt-in), and
+ *   2. the Landlock sandbox probes as available (kernel-level FS confinement
+ *      to the project directory — see tools/landlock.ts and
+ *      enterprise-chat/docs/permission-mode-enterprise-design.md §3.2).
+ * Anything else (including a client trying to force it, or a kernel that
+ * merely *reports* >= 5.13 but lacks Landlock) downgrades to
+ * 'workspace-write', which keeps the interactive approval card.
+ */
+export async function resolvePermissionMode(mode?: ClientPermissionMode): Promise<ClientPermissionMode> {
+  if (mode === 'full-access') {
+    if (process.env.SHELL_ALLOW_FULL_ACCESS !== 'true') return 'workspace-write';
+    // Lazy import break: tools/landlock.ts has no dependency on permissions.ts.
+    const { probeLandlock } = require('./tools/landlock') as typeof import('./tools/landlock');
+    if (!(await probeLandlock())) return 'workspace-write';
+  }
+  return mode ?? 'workspace-write';
+}
+
 /**
  * Prefix rule remembered by "always allow" / reported in allow-run hints:
  * the first two significant tokens (basenames) of the first segment that

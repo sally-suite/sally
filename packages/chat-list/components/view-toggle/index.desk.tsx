@@ -10,7 +10,6 @@ export default function ViewToggle() {
 
   const handleNewSession = () => {
     newChat?.();
-    navigate('/');
   };
 
   const modes = [

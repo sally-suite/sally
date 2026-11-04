@@ -521,6 +521,11 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
         // to the user turn (below), not duplicated in the system prompt.
         instruction: await this.buildSystemInstruction({
           fileHint: this.getServerLoopFileHint(),
+          // The shell/file tools run on the SERVER, so the browser's OS is
+          // wrong here. Skip the client-side System Info section; the server
+          // (agent-loop/loop.ts buildSystemPrompt) injects its own section
+          // based on process.platform.
+          includeSystemInfo: false,
         }),
         messages: history,
         // Installable tool pool: the server always loads DEFAULT_TOOLS

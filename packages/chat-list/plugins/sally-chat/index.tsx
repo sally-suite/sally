@@ -462,6 +462,11 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         // memory profile/summary, guides. The per-message context is attached
         // to the user turn (below), not duplicated in the system prompt.
         instruction: await this.buildSystemInstruction({
+          // The shell/file tools run on the SERVER, so the browser's OS is
+          // wrong here. Skip the client-side System Info section; the server
+          // (agent-loop/loop.ts buildSystemPrompt) injects its own section
+          // based on process.platform.
+          includeSystemInfo: false,
           fileHint: 'Path semantics: relative paths (no leading "/") resolve against the project directory first and fall back to the workspace root (~/.Sally) when not found in the project; paths starting with "/" or a drive letter are real absolute filesystem paths, used as-is (expand "~" to the real home directory). To read or explore project files, use file_read / file_map — a bare file name or "." resolves to the project directory. To create or edit files, use the file_edit tool; the shell tool runs in the project directory by default — use it for searches (grep), appends, batch operations and CLI commands.',
         }),
         messages: history,

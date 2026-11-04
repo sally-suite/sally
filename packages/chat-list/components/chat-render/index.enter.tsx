@@ -34,6 +34,7 @@ import StructuredMessageRender, {
   thinkingPayloadFromMessage,
 } from 'chat-list/components/structured-message-render';
 import MCPManagerAction from 'chat-list/components/mcp-manager';
+import PermissionModeSelect from 'chat-list/components/permission-mode-select';
 import { isTextSelectionDocType } from 'chat-list/utils/oo-document-kind';
 import ModelSelect from 'chat-list/components/model-select/selector';
 import ModelConfig from 'chat-list/components/model-config';
@@ -321,6 +322,7 @@ const App = (props: IChatListProps) => {
       // { children: <EnalbeThinking /> },
     ],
     leftActions: [
+      { children: <PermissionModeSelect /> },
       // { children: <ProjectFilesPanel /> },
       // { children: <MCPManagerAction context={{ mcpRegistry, addUserMCPServer, removeUserMCPServer }} /> },
     ],

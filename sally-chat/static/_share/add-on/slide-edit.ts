@@ -1017,6 +1017,12 @@ async function runSlide<T>(action: string, extra: Record<string, unknown> = {}):
         const slide = getSlide(s.slideId);
         const p = s.params || {};
         const style = p.style || {};
+        // textbox 默认透明填充 + 无边框（叠加在其他 shape 上不应遮挡背景）；
+        // 用户显式传了 fillType/fillColor/border 样式时尊重用户设置
+        if (p.type === 'textbox') {
+          if (!style.fillType && !style.fillColor) style.fillType = 'none';
+          if (!style.borderStyle && !style.borderColor && style.borderWidth == null) style.borderStyle = 'none';
+        }
         const fill = buildShapeFill(style);
         const stroke = buildShapeStroke(style);
         const typeMap = {

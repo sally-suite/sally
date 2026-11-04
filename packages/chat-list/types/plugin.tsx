@@ -342,6 +342,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
         skillDescription?: string;
         /** Hint for how to read files; defaults to the siege file command. */
         fileHint?: string;
+        /**
+         * Whether to inject the System Info section (browser OS via getOS()).
+         * Default true (frontend-local loops only). The server agent loop must
+         * pass false: its shell/file tools execute on the server, and the
+         * server injects its own process.platform-based section instead.
+         */
+        includeSystemInfo?: boolean;
     } = {}): Promise<string> {
         const { currentProject } = this.context;
         const {
@@ -353,9 +360,14 @@ export abstract class ChatPluginBase implements IChatPlugin {
         } = args;
         let instruction = this.instruction;
 
-        // 注入当前操作系统信息
-        const osName = getOS();
-        instruction += `\n\n## System Info:\nPlatform: ${osName}\n(When executing CLI commands, use OS-appropriate commands: e.g., 'open' on macOS, 'start' on Windows)`;
+        // 注入操作系统信息。
+        // 默认取浏览器 OS（仅适用于前端本地执行的 agent 循环）；
+        // 服务端 agent 循环（sally-chat server loop）的 shell/file 工具在服务器上执行，
+        // 必须传 includeSystemInfo: false 跳过浏览器 OS，由服务端按 process.platform 注入真实 OS。
+        if (args.includeSystemInfo !== false) {
+            const osName = getOS();
+            instruction += `\n\n## System Info:\nPlatform: ${osName}\n(When executing CLI commands, use OS-appropriate commands: e.g., 'open' on macOS, 'start' on Windows)`;
+        }
 
         const fileHint = args.fileHint
             ?? `To read project document files, use the siege tool's file command: file <read|map|grep> "<path>" [--lines <N|S-E>] [--tail <N>]`;
