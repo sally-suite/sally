@@ -22,6 +22,7 @@ const api = {
   setUserProperty: 'POST /user/set_property',
   getUserProperty: 'POST /user/get_property',
   checkUser: 'POST /user/check_state',
+  userSearch: 'GET /user/search',
   getAgent: 'POST /agent/get_agent',
   getAgents: 'POST /agent/get_agents',
   removeAgent: 'POST /agent/remove_agent',
@@ -204,6 +205,7 @@ const api = {
   documentShareApprove: 'POST /document/share/approve',
   documentShareReject: 'POST /document/share/reject',
   documentShareRevoke: 'POST /document/share/revoke',
+  documentShareInvite: 'POST /document/share/invite',
 
   notificationInbox: 'GET /notifications/inbox',
   notificationPendingCount: 'GET /notifications/pending-count',

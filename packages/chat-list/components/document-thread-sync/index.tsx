@@ -197,7 +197,7 @@ const DocumentThreadSync: React.FC<DocumentThreadSyncProps> = ({
 
   // Load history once per document
   useEffect(() => {
-    if (!projectId || !filePath) return;
+    if (!Number.isFinite(projectId) || projectId < 0 || !filePath) return;
     let cancelled = false;
     oldestLoadedSeqRef.current = null;
     hasMoreHistoryRef.current = false;
@@ -289,7 +289,7 @@ const DocumentThreadSync: React.FC<DocumentThreadSyncProps> = ({
 
   // Push shareable messages only (user + final assistant per turn; no tools/thinking)
   useEffect(() => {
-    if (!projectId || !filePath) return;
+    if (!Number.isFinite(projectId) || projectId < 0 || !filePath) return;
     const targets = enumerateDocumentThreadShareTargets(messages, !!typing);
     for (const msg of targets) {
       if (!shouldSyncMessage(msg)) continue;
@@ -344,7 +344,7 @@ const DocumentThreadSync: React.FC<DocumentThreadSyncProps> = ({
 
   // SSE: inbound messages + agent.start
   useEffect(() => {
-    if (!projectId || !filePath) return;
+    if (!Number.isFinite(projectId) || projectId < 0 || !filePath) return;
     const ctx = { projectId, filePath, browserSessionId };
 
     let source: EventSource | null = null;

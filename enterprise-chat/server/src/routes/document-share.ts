@@ -6,6 +6,7 @@ import {
   getDocumentSharePreview,
   getDocumentShareResolve,
   countPendingDocumentShareRequestsForProject,
+  inviteDocumentShareGuest,
   listApprovedDocumentShareGuests,
   listDocumentShareLinks,
   listDocumentShareRequests,
@@ -16,6 +17,19 @@ import {
 import { assertShareRequestRateLimit } from '../service/document-share-rate';
 import { recordAudit } from '../service/audit-log';
 import type { DocumentShareLinkMode } from '../models/document_share_links';
+
+/** Default project uses id 0 — must not treat 0 as missing. */
+function parseShareProjectIdQuery(raw: string | number | undefined): number {
+  if (raw === undefined || raw === '') return NaN;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : NaN;
+}
+
+function parseShareProjectIdBody(raw: unknown): number {
+  if (raw === undefined || raw === null) return NaN;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : NaN;
+}
 
 function auditShare(
   request: { userEmail?: string; ip?: string; headers?: Record<string, unknown> },
@@ -60,8 +74,8 @@ export async function documentShareRoutes(fastify: FastifyInstance) {
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
-    const { projectId: raw } = request.query as { projectId?: string };
-    const projectId = raw ? Number(raw) : NaN;
+    const { projectId: raw } = request.query as { projectId?: string | number };
+    const projectId = parseShareProjectIdQuery(raw);
     if (!Number.isFinite(projectId)) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
     }
@@ -104,18 +118,19 @@ export async function documentShareRoutes(fastify: FastifyInstance) {
       filePath?: string;
       linkMode?: DocumentShareLinkMode;
     };
-    if (!projectId || !filePath?.trim()) {
+    const pid = parseShareProjectIdBody(projectId);
+    if (!Number.isFinite(pid) || !filePath?.trim()) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
     }
     try {
       const row = await createDocumentShareLink(
         email,
-        Number(projectId),
+        pid,
         filePath.trim(),
         linkMode === 'view_only' ? 'view_only' : 'request_edit',
       );
       auditShare(request, 'create', {
-        projectId: Number(projectId),
+        projectId: pid,
         filePath: filePath.trim(),
         linkMode: row.linkMode,
         token: row.token,
@@ -141,8 +156,11 @@ export async function documentShareRoutes(fastify: FastifyInstance) {
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
-    const { projectId: raw, filePath } = request.query as { projectId?: string; filePath?: string };
-    const projectId = raw ? Number(raw) : NaN;
+    const { projectId: raw, filePath } = request.query as {
+      projectId?: string | number;
+      filePath?: string;
+    };
+    const projectId = parseShareProjectIdQuery(raw);
     if (!Number.isFinite(projectId) || !filePath?.trim()) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
     }
@@ -221,8 +239,11 @@ export async function documentShareRoutes(fastify: FastifyInstance) {
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
-    const { projectId: raw, filePath } = request.query as { projectId?: string; filePath?: string };
-    const projectId = raw ? Number(raw) : NaN;
+    const { projectId: raw, filePath } = request.query as {
+      projectId?: string | number;
+      filePath?: string;
+    };
+    const projectId = parseShareProjectIdQuery(raw);
     if (!Number.isFinite(projectId) || !filePath?.trim()) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
     }
@@ -241,8 +262,11 @@ export async function documentShareRoutes(fastify: FastifyInstance) {
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
-    const { projectId: raw, filePath } = request.query as { projectId?: string; filePath?: string };
-    const projectId = raw ? Number(raw) : NaN;
+    const { projectId: raw, filePath } = request.query as {
+      projectId?: string | number;
+      filePath?: string;
+    };
+    const projectId = parseShareProjectIdQuery(raw);
     if (!Number.isFinite(projectId) || !filePath?.trim()) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
     }
@@ -266,13 +290,14 @@ export async function documentShareRoutes(fastify: FastifyInstance) {
       filePath?: string;
       requesterEmail?: string;
     };
-    if (!projectId || !filePath?.trim() || !requesterEmail?.trim()) {
+    const pid = parseShareProjectIdBody(projectId);
+    if (!Number.isFinite(pid) || !filePath?.trim() || !requesterEmail?.trim()) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing fields' });
     }
     try {
-      await approveDocumentShareGuest(email, Number(projectId), filePath.trim(), requesterEmail.trim());
+      await approveDocumentShareGuest(email, pid, filePath.trim(), requesterEmail.trim());
       auditShare(request, 'approve', {
-        projectId: Number(projectId),
+        projectId: pid,
         filePath: filePath.trim(),
         requesterEmail: requesterEmail.trim(),
       });
@@ -294,13 +319,14 @@ export async function documentShareRoutes(fastify: FastifyInstance) {
       filePath?: string;
       requesterEmail?: string;
     };
-    if (!projectId || !filePath?.trim() || !requesterEmail?.trim()) {
+    const pid = parseShareProjectIdBody(projectId);
+    if (!Number.isFinite(pid) || !filePath?.trim() || !requesterEmail?.trim()) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing fields' });
     }
     try {
-      await rejectDocumentShareGuest(email, Number(projectId), filePath.trim(), requesterEmail.trim());
+      await rejectDocumentShareGuest(email, pid, filePath.trim(), requesterEmail.trim());
       auditShare(request, 'reject', {
-        projectId: Number(projectId),
+        projectId: pid,
         filePath: filePath.trim(),
         requesterEmail: requesterEmail.trim(),
       });
@@ -322,17 +348,53 @@ export async function documentShareRoutes(fastify: FastifyInstance) {
       filePath?: string;
       guestEmail?: string;
     };
-    if (!projectId || !filePath?.trim() || !guestEmail?.trim()) {
+    const pid = parseShareProjectIdBody(projectId);
+    if (!Number.isFinite(pid) || !filePath?.trim() || !guestEmail?.trim()) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing fields' });
     }
     try {
-      await revokeDocumentShareGuest(email, Number(projectId), filePath.trim(), guestEmail.trim());
+      await revokeDocumentShareGuest(email, pid, filePath.trim(), guestEmail.trim());
       auditShare(request, 'revoke', {
-        projectId: Number(projectId),
+        projectId: pid,
         filePath: filePath.trim(),
         guestEmail: guestEmail.trim(),
       });
       return { code: 0, data: { ok: true }, message: 'ok' };
+    } catch (err: any) {
+      const code = err?.statusCode || 500;
+      return reply.code(code).send({ code, data: null, message: err?.message || 'Failed' });
+    }
+  });
+
+  // POST /api/document/share/invite
+  fastify.post('/share/invite', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) {
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    }
+    const { projectId, filePath, guestEmail } = request.body as {
+      projectId?: number;
+      filePath?: string;
+      guestEmail?: string;
+    };
+    const pid = parseShareProjectIdBody(projectId);
+    if (!Number.isFinite(pid) || !filePath?.trim() || !guestEmail?.trim()) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing fields' });
+    }
+    try {
+      const data = await inviteDocumentShareGuest(
+        email,
+        pid,
+        filePath.trim(),
+        guestEmail.trim(),
+      );
+      auditShare(request, 'invite', {
+        projectId: pid,
+        filePath: filePath.trim(),
+        guestEmail: guestEmail.trim(),
+        alreadyApproved: data.alreadyApproved,
+      });
+      return { code: 0, data, message: 'ok' };
     } catch (err: any) {
       const code = err?.statusCode || 500;
       return reply.code(code).send({ code, data: null, message: err?.message || 'Failed' });

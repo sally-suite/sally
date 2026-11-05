@@ -509,7 +509,13 @@ export default function FileListViewer(props: IFileListViewerProps) {
     const handleDocumentShare = useCallback(
         (path: string, fileName: string, e: React.MouseEvent) => {
             e.stopPropagation();
-            if (!isProjectOwner || !currentProject?.id) return;
+            if (
+                !isProjectOwner ||
+                currentProject == null ||
+                typeof currentProject.id !== 'number'
+            ) {
+                return;
+            }
             setShareTarget({ path, name: fileName });
             setShareDialogOpen(true);
         },

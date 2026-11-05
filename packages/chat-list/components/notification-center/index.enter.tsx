@@ -99,7 +99,9 @@ const NotificationCenterEnter: React.FC = () => {
   }, [fetchList, refreshSummary]);
 
   const handleApprove = async (item: NotificationInboxItem) => {
-    if (!isActionableOpen(item) || !item.projectId) return;
+    if (!isActionableOpen(item) || !Number.isFinite(item.projectId) || item.projectId < 0) {
+      return;
+    }
     setActingId(item.id);
     try {
       const payload = item.payload || {};
@@ -127,7 +129,9 @@ const NotificationCenterEnter: React.FC = () => {
   };
 
   const handleReject = async (item: NotificationInboxItem) => {
-    if (!isActionableOpen(item) || !item.projectId) return;
+    if (!isActionableOpen(item) || !Number.isFinite(item.projectId) || item.projectId < 0) {
+      return;
+    }
     setActingId(item.id);
     try {
       const payload = item.payload || {};
@@ -159,7 +163,7 @@ const NotificationCenterEnter: React.FC = () => {
         prev.map((row) => (row.id === item.id ? { ...row, read: true } : row)),
       );
     }
-    if (!item.projectId) return;
+    if (!Number.isFinite(item.projectId) || item.projectId < 0) return;
     const proj = await resolveProject(item.projectId);
     if (setCurrentProject) {
       setCurrentProject(proj);
@@ -190,12 +194,20 @@ const NotificationCenterEnter: React.FC = () => {
     if (
       item.type === 'document_share_approved' ||
       item.type === 'document_share_rejected' ||
-      item.type === 'document_share_revoked'
+      item.type === 'document_share_revoked' ||
+      item.type === 'document_share_invited'
     ) {
       const filePath = String(item.payload?.filePath || '');
       const shareToken = item.payload?.shareToken as string | undefined;
+      const invitedAs = item.payload?.invitedAs as string | undefined;
+      const linkMode = item.payload?.linkMode as string | undefined;
       if (shareToken) {
-        window.location.href = `${window.location.origin}/chat#/share/d/${encodeURIComponent(shareToken)}`;
+        const editSuffix =
+          (item.type === 'document_share_invited' && invitedAs === 'edit') ||
+          (item.type === 'document_share_approved' && linkMode === 'request_edit')
+            ? '/edit'
+            : '';
+        window.location.href = `${window.location.origin}/chat#/share/d/${encodeURIComponent(shareToken)}${editSuffix}`;
       } else if (filePath) {
         window.open(buildDocumentEditUrl(item.projectId, filePath), '_blank', 'noopener');
       }

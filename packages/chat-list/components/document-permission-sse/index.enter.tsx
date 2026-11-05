@@ -24,7 +24,7 @@ const DocumentPermissionSseEnter: React.FC<DocumentPermissionSseProps> = ({
   const userEmail = user?.email?.trim().toLowerCase() || '';
 
   useEffect(() => {
-    if (!projectId || !filePath) return;
+    if (!Number.isFinite(projectId) || projectId < 0 || !filePath) return;
 
     let source: EventSource | null = null;
     let disposed = false;

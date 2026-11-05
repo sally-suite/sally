@@ -17,6 +17,7 @@ import NotificationDelivery, {
   NotificationChannelName,
 } from '../models/notification_deliveries';
 import { isEmailChannelAvailable, sendEmail, getEmailBaseUrl, getEmailSubjectPrefix } from './email-sender';
+import { buildDocumentShareInviteEmailPath } from './document-share-invite-parse';
 import { listDocumentEditors } from './document-presence';
 
 const EMAIL_DELAY_MS = 45_000;
@@ -80,6 +81,46 @@ async function docUrl(detail: Record<string, unknown>): Promise<string | null> {
   const base = await getEmailBaseUrl();
   const ref = encodeURIComponent(filePath.replace(/^\/+/, ''));
   return `${base}/chat#/p/${projectId}/edit/${ref}`;
+}
+
+/** Share invite deep link (#/share/d/{token}) for email (exported for tests). */
+export async function buildDocumentShareInviteEmailUrl(
+  detail: Record<string, unknown>,
+): Promise<string | null> {
+  const token = typeof detail.shareToken === 'string' ? detail.shareToken.trim() : '';
+  if (!token) return null;
+  const base = await getEmailBaseUrl();
+  const linkMode =
+    detail.linkMode === 'view_only' ? 'view_only' : 'request_edit';
+  const invitedAs = detail.invitedAs === 'view' ? 'view' : 'edit';
+  const path = buildDocumentShareInviteEmailPath(token, linkMode, invitedAs);
+  return `${base}${path}`;
+}
+
+async function deliverShareInviteEmail(
+  recipient: string,
+  rows: EmailDeliveryRow[],
+): Promise<'sent' | 'skipped' | 'failed'> {
+  const first = rows[0]?.detail || {};
+  const fileName = String(first.fileName || first.filePath || '文档');
+  const owner = escapeHtml(String(first.ownerEmail || '有人'));
+  const invitedAs = first.invitedAs === 'view' ? '查看' : '编辑';
+  const url = await buildDocumentShareInviteEmailUrl(first);
+  const prefix = await getEmailSubjectPrefix();
+  const link = url
+    ? `<p><a href="${url}">打开文档</a></p>`
+    : `<p>请登录 ${escapeHtml(prefix)} 查看邀请。</p>`;
+  const subject = `【${prefix}】${owner} 邀请您${invitedAs}「${fileName}」`;
+  const html = `<div style="font-family:sans-serif;font-size:14px"><p>${owner} 邀请您${invitedAs}文档「${escapeHtml(
+    fileName,
+  )}」。</p>${link}</div>`;
+  try {
+    await sendEmail({ to: recipient, subject, html, text: subject });
+    return 'sent';
+  } catch (err: any) {
+    console.error('[notification-dispatcher] share invite email failed', recipient, err?.message);
+    return 'failed';
+  }
 }
 
 async function deliverEmailGroup(
@@ -218,33 +259,40 @@ async function processDueEmails(): Promise<void> {
   }
 
   // Aggregate by (recipient, document) within this batch.
-  const groups = new Map<string, EmailDeliveryRow[]>();
+  const mentionGroups = new Map<string, EmailDeliveryRow[]>();
+  const shareInviteRows: EmailDeliveryRow[] = [];
   const rowById = new Map<number, any>();
   for (const row of mine) {
     rowById.set(Number(row.id), row);
     const dv: any = row.dataValues || row;
     const detail = (dv.detail || {}) as Record<string, unknown>;
-    const docKey = `${detail.projectId}:${detail.filePath || ''}`;
-    const gk = `${dv.recipientEmail}::${docKey}`;
-    const list = groups.get(gk) || [];
-    list.push({
+    const deliveryRow: EmailDeliveryRow = {
       id: Number(row.id),
       recipientEmail: dv.recipientEmail,
       notificationId: dv.notificationId,
       detail,
-    });
-    groups.set(gk, list);
+    };
+    if (detail.kind === 'share_invite') {
+      shareInviteRows.push(deliveryRow);
+      continue;
+    }
+    const docKey = `${detail.projectId}:${detail.filePath || ''}`;
+    const gk = `${dv.recipientEmail}::${docKey}`;
+    const list = mentionGroups.get(gk) || [];
+    list.push(deliveryRow);
+    mentionGroups.set(gk, list);
   }
 
-  for (const [gk, rows] of groups) {
-    const recipient = gk.split('::')[0];
-    const result = await deliverEmailGroup(recipient, rows);
+  const finalizeRows = async (
+    rows: EmailDeliveryRow[],
+    result: 'sent' | 'skipped' | 'failed',
+  ) => {
     for (const r of rows) {
       const row = rowById.get(r.id);
       if (!row) continue;
       if (result === 'failed') {
         await row.update({
-          status: 'pending', // release the claim, back to the queue
+          status: 'pending',
           attempts: (row.dataValues?.attempts ?? 0) + 1,
           lastError: 'send failed',
           scheduledAt: new Date(Date.now() + RETRY_DELAY_MS),
@@ -253,6 +301,17 @@ async function processDueEmails(): Promise<void> {
         await row.update({ status: result, sentAt: result === 'sent' ? new Date() : null });
       }
     }
+  };
+
+  for (const row of shareInviteRows) {
+    const result = await deliverShareInviteEmail(row.recipientEmail, [row]);
+    await finalizeRows([row], result);
+  }
+
+  for (const [gk, rows] of mentionGroups) {
+    const recipient = gk.split('::')[0];
+    const result = await deliverEmailGroup(recipient, rows);
+    await finalizeRows(rows, result);
   }
 }
 

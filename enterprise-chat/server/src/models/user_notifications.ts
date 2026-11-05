@@ -9,6 +9,7 @@ export type UserNotificationType =
   | 'document_share_approved'
   | 'document_share_rejected'
   | 'document_share_revoked'
+  | 'document_share_invited'
   | 'document_mention';
 
 export type UserNotificationActionStatus = 'open' | 'resolved' | 'none';

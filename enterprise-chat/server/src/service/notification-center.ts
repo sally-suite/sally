@@ -9,6 +9,7 @@ import UserNotification, {
   UserNotificationType,
 } from '../models/user_notifications';
 import { listProjectsForUser } from './project-access';
+import { scheduleDelivery } from './notification-dispatcher';
 
 function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -485,5 +486,61 @@ export async function notifyDocumentShareRevoked(
     summary: `所有者已撤销您对「${fileName}」的编辑权限`,
     actorEmail: owner,
     payload: { projectId, filePath: filePath.trim(), fileName },
+  });
+}
+
+export async function notifyDocumentShareInvited(
+  ownerEmail: string,
+  projectId: number,
+  filePath: string,
+  guestEmail: string,
+  shareToken: string,
+  linkMode: 'view_only' | 'request_edit',
+  invitedAs: 'edit' | 'view',
+): Promise<void> {
+  const owner = normalizeEmail(ownerEmail);
+  const guest = normalizeEmail(guestEmail);
+  const projectName = await getProjectName(projectId);
+  const fileName = fileBaseName(filePath);
+  const fp = filePath.trim();
+  const permissionLabel = invitedAs === 'edit' ? '编辑' : '查看';
+
+  const row = await UserNotification.create({
+    recipientEmail: guest,
+    type: 'document_share_invited',
+    dedupeKey: null,
+    projectId,
+    projectName,
+    title: '文档协作邀请',
+    summary: `${owner} 邀请您${permissionLabel}「${fileName}」`,
+    actorEmail: owner,
+    payload: {
+      projectId,
+      filePath: fp,
+      fileName,
+      shareToken,
+      linkMode,
+      invitedAs,
+    },
+    actionRequired: false,
+    actionStatus: 'none',
+    readAt: null,
+  });
+
+  await scheduleDelivery({
+    channel: 'email',
+    recipientEmail: guest,
+    notificationId: row.id,
+    delayMs: 0,
+    detail: {
+      kind: 'share_invite',
+      projectId,
+      filePath: fp,
+      fileName,
+      shareToken,
+      linkMode,
+      invitedAs,
+      ownerEmail: owner,
+    },
   });
 }

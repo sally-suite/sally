@@ -379,4 +379,42 @@ export async function userRoutes(fastify: FastifyInstance) {
   });
 
   fastify.get('/remove_skill', async () => ({ code: 0, data: '', message: '' }));
+
+  // GET /api/user/search?q=&limit= — registered users for invite pickers (enterprise).
+  fastify.get('/search', async (request, reply) => {
+    const self = request.userEmail;
+    if (!self) {
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    }
+    const { q: rawQ, limit: rawLimit } = request.query as { q?: string; limit?: string };
+    const q = (rawQ || '').trim();
+    if (!q) {
+      return { code: 0, data: { users: [] }, message: 'ok' };
+    }
+    const limit = Math.min(20, Math.max(1, Number(rawLimit) || 10));
+    const selfNorm = self.trim().toLowerCase();
+    const escaped = q.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_');
+    const pattern = `%${escaped}%`;
+    const rows = await User.findAll({
+      where: {
+        enabled: true,
+        [Op.or]: [
+          { email: { [Op.iLike]: pattern } },
+          { name: { [Op.iLike]: pattern } },
+        ],
+      },
+      attributes: ['email', 'name'],
+      limit: limit + 1,
+      order: [['email', 'ASC']],
+    });
+    const users = rows
+      .map((u) => ({
+        email: String(u.email || '').trim().toLowerCase(),
+        name: String(u.name || '').trim() || null,
+      }))
+      .filter((u) => u.email && u.email !== selfNorm)
+      .slice(0, limit);
+    return { code: 0, data: { users }, message: 'ok' };
+  });
+  fastify.post('/search', async () => ({ code: 0, data: { users: [] }, message: 'ok' }));
 }

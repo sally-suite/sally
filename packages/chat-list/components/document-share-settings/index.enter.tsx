@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from 'chat-list/components/ui/dialog';
 import { buildDocumentShareUrl } from 'chat-list/utils/document-share.enter';
+import DocumentShareInvitePickerEnter from 'chat-list/components/document-share-invite-picker/index.enter';
 import { isHtmlWorkspacePath } from 'chat-list/utils/onlyoffice-editable';
 import { emitNotificationInboxChanged } from 'chat-list/utils/notification-inbox.enter';
 import { useAlert } from 'chat-list/components/ui/use-alert';
@@ -29,6 +30,19 @@ export interface DocumentShareSettingsProps {
   filePath: string;
   fileName: string;
   isOwner: boolean;
+}
+
+function dedupeByEmail<T extends string>(
+  items: T[],
+  key: (item: T) => string,
+): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const k = key(item).trim().toLowerCase();
+    if (!k || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
 }
 
 const DocumentShareSettingsEnter: React.FC<DocumentShareSettingsProps> = ({
@@ -50,6 +64,8 @@ const DocumentShareSettingsEnter: React.FC<DocumentShareSettingsProps> = ({
   >([]);
   const [guests, setGuests] = useState<{ guestEmail: string }[]>([]);
   const [acting, setActing] = useState<string | null>(null);
+  const [inviteNotice, setInviteNotice] = useState<string | null>(null);
+  const [inviting, setInviting] = useState(false);
   const isHtmlShare = isHtmlWorkspacePath(filePath || fileName);
 
   const load = useCallback(async () => {
@@ -70,11 +86,15 @@ const DocumentShareSettingsEnter: React.FC<DocumentShareSettingsProps> = ({
         requesterEmail: string;
         message: string | null;
       }[];
-      setPending(Array.isArray(reqs) ? reqs : []);
+      setPending(
+        dedupeByEmail(Array.isArray(reqs) ? reqs : [], (r) => r.requesterEmail),
+      );
       const approved = (await api.documentShareGuests({ projectId, filePath })) as {
         guestEmail: string;
       }[];
-      setGuests(Array.isArray(approved) ? approved : []);
+      setGuests(
+        dedupeByEmail(Array.isArray(approved) ? approved : [], (g) => g.guestEmail),
+      );
     } catch (e) {
       console.warn('[document-share] load failed', e);
     } finally {
@@ -162,6 +182,53 @@ const DocumentShareSettingsEnter: React.FC<DocumentShareSettingsProps> = ({
     }
   };
 
+  const mapInviteError = (e: unknown): string => {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (msg.includes('not registered')) return t('enterprise.invite_not_registered');
+    if (msg.includes('Cannot invite yourself')) return t('enterprise.invite_self');
+    if (msg.includes('already has project access')) return t('enterprise.invite_project_member');
+    if (msg.includes('Create a share link first')) return t('enterprise.invite_create_link_first');
+    return msg || t('enterprise.invite_failed');
+  };
+
+  const onInviteMany = async (emails: string[]) => {
+    const list = [...new Set(emails.map((e) => e.trim().toLowerCase()).filter(Boolean))];
+    if (!list.length || !activeToken) return;
+    setInviting(true);
+    setInviteNotice(null);
+    let ok = 0;
+    let fail = 0;
+    let lastError: unknown;
+    for (const guestEmail of list) {
+      try {
+        await api.documentShareInvite({ projectId, filePath, guestEmail });
+        ok += 1;
+      } catch (e) {
+        fail += 1;
+        lastError = e;
+      }
+    }
+    emitNotificationInboxChanged();
+    await load();
+    if (fail === 0) {
+      setInviteNotice(
+        ok === 1
+          ? t('enterprise.invite_success', { email: list[0] })
+          : t('enterprise.invite_success_multiple', { count: ok }),
+      );
+    } else if (ok === 0) {
+      showAlert({
+        title: t('enterprise.invite_failed'),
+        description: mapInviteError(lastError),
+        confirmText: t('enterprise.got_it'),
+      });
+    } else {
+      setInviteNotice(t('enterprise.invite_partial_failed', { ok, fail }));
+    }
+    window.setTimeout(() => setInviteNotice(null), 5000);
+    setInviting(false);
+  };
+
   const onRevoke = async (email: string) => {
     setActing(email);
     try {
@@ -224,6 +291,32 @@ const DocumentShareSettingsEnter: React.FC<DocumentShareSettingsProps> = ({
               </>
             )}
           </div>
+
+          {!isHtmlShare && (
+            <div className="space-y-2 border-t pt-3">
+              <p className="font-medium text-xs">{t('enterprise.invite_section_title')}</p>
+              <p className="text-[11px] text-muted-foreground leading-snug">
+                {t('enterprise.invite_section_hint')}
+              </p>
+              {!activeToken && (
+                <p className="text-[11px] text-amber-700 dark:text-amber-200">
+                  {t('enterprise.invite_create_link_first')}
+                </p>
+              )}
+              <DocumentShareInvitePickerEnter
+                disabled={!activeToken}
+                busy={inviting || loading}
+                excludeEmails={[
+                  ...guests.map((g) => g.guestEmail),
+                  ...pending.map((p) => p.requesterEmail),
+                ]}
+                onInvite={onInviteMany}
+              />
+              {inviteNotice && (
+                <p className="text-[11px] text-green-700 dark:text-green-400">{inviteNotice}</p>
+              )}
+            </div>
+          )}
 
           {!isHtmlShare && pending.length > 0 && (
             <div className="space-y-2 border-t pt-3">

@@ -29,10 +29,14 @@ import {
 import { publishDocumentPermissionChange } from './document-thread-hub';
 import { projectMemberOfficeCapabilities } from './document-share-member-caps';
 import {
+  notifyDocumentShareInvited,
   notifyDocumentShareRequested,
   notifyDocumentShareReviewed,
   notifyDocumentShareRevoked,
+  resolveActionableNotification,
 } from './notification-center';
+import User from '../models/users';
+import { parseDocumentShareInviteEmail } from './document-share-invite-parse';
 
 /** After rejection, guest must wait before re-applying. */
 export const DOCUMENT_SHARE_REJECT_COOLDOWN_MS = 24 * 60 * 60 * 1000;
@@ -40,6 +44,29 @@ export const DOCUMENT_SHARE_REJECT_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
+
+/** One row per guest email (multiple share links can each have a guest row). */
+function dedupeGuestEmails<T extends { guestEmail: string }>(rows: T[]): T[] {
+  const byEmail = new Map<string, T>();
+  for (const row of rows) {
+    const key = normalizeEmail(row.guestEmail);
+    if (!key || byEmail.has(key)) continue;
+    byEmail.set(key, row);
+  }
+  return [...byEmail.values()];
+}
+
+function dedupeRequesterEmails<T extends { requesterEmail: string }>(rows: T[]): T[] {
+  const byEmail = new Map<string, T>();
+  for (const row of rows) {
+    const key = normalizeEmail(row.requesterEmail);
+    if (!key || byEmail.has(key)) continue;
+    byEmail.set(key, row);
+  }
+  return [...byEmail.values()];
+}
+
+export { parseDocumentShareInviteEmail } from './document-share-invite-parse';
 
 export function newDocumentShareToken(): string {
   return crypto.randomBytes(24).toString('base64url');
@@ -509,14 +536,16 @@ export async function listDocumentShareRequests(
     order: [['createdAt', 'ASC']],
   });
   const linkById = new Map(links.map((l) => [l.id, l]));
-  return rows.map((r) => ({
-    id: r.id,
-    requesterEmail: r.guestEmail,
-    message: r.message,
-    shareToken: linkById.get(r.shareId)?.token,
-    linkMode: linkById.get(r.shareId)?.linkMode,
-    createdAt: r.createdAt,
-  }));
+  return dedupeRequesterEmails(
+    rows.map((r) => ({
+      id: r.id,
+      requesterEmail: r.guestEmail,
+      message: r.message,
+      shareToken: linkById.get(r.shareId)?.token,
+      linkMode: linkById.get(r.shareId)?.linkMode,
+      createdAt: r.createdAt,
+    })),
+  );
 }
 
 export async function approveDocumentShareGuest(
@@ -530,24 +559,27 @@ export async function approveDocumentShareGuest(
     where: { projectId, filePath: filePath.trim(), enabled: true },
   });
   const guestEmail = normalizeEmail(requesterEmail);
+  let shareToken: string | undefined;
   for (const link of links) {
     const row = await getGuestRow(link.id, guestEmail);
     if (row && row.status === 'pending') {
       row.status = 'approved';
       row.reviewedBy = normalizeEmail(ownerEmail);
       await row.save();
-      void notifyDocumentShareReviewed(
-        ownerEmail,
-        projectId,
-        filePath,
-        guestEmail,
-        true,
-        link.token,
-      );
-      return;
+      shareToken = shareToken || link.token;
     }
   }
-  throw httpError(404, 'Pending request not found');
+  if (!shareToken) {
+    throw httpError(404, 'Pending request not found');
+  }
+  void notifyDocumentShareReviewed(
+    ownerEmail,
+    projectId,
+    filePath,
+    guestEmail,
+    true,
+    shareToken,
+  );
 }
 
 export async function rejectDocumentShareGuest(
@@ -561,23 +593,120 @@ export async function rejectDocumentShareGuest(
     where: { projectId, filePath: filePath.trim() },
   });
   const guestEmail = normalizeEmail(requesterEmail);
+  let rejected = false;
   for (const link of links) {
     const row = await getGuestRow(link.id, guestEmail);
     if (row && row.status === 'pending') {
       row.status = 'rejected';
       row.reviewedBy = normalizeEmail(ownerEmail);
       await row.save();
-      void notifyDocumentShareReviewed(
-        ownerEmail,
-        projectId,
-        filePath,
-        guestEmail,
-        false,
-      );
-      return;
+      rejected = true;
     }
   }
-  throw httpError(404, 'Pending request not found');
+  if (!rejected) {
+    throw httpError(404, 'Pending request not found');
+  }
+  void notifyDocumentShareReviewed(
+    ownerEmail,
+    projectId,
+    filePath,
+    guestEmail,
+    false,
+  );
+}
+
+export async function inviteDocumentShareGuest(
+  ownerEmail: string,
+  projectId: number,
+  filePath: string,
+  guestEmailRaw: string,
+): Promise<{ guestEmail: string; alreadyApproved: boolean }> {
+  await assertShareLinkOwner(projectId, ownerEmail);
+  const normalizedPath = filePath.trim();
+  const owner = normalizeEmail(ownerEmail);
+  const guestEmail = parseDocumentShareInviteEmail(guestEmailRaw, ownerEmail);
+
+  const registered = await User.findOne({
+    where: { email: { [Op.iLike]: guestEmail } },
+    attributes: ['email'],
+  });
+  if (!registered) {
+    throw httpError(
+      404,
+      'This email is not registered. Ask an administrator to create an account before inviting.',
+    );
+  }
+
+  const projectAccess = await getProjectAccess(projectId, guestEmail);
+  if (projectAccess) {
+    throw httpError(400, 'User already has project access');
+  }
+
+  const links = await DocumentShareLink.findAll({
+    where: {
+      projectId,
+      filePath: normalizedPath,
+      ownerEmail: owner,
+      enabled: true,
+    },
+  });
+  if (!links.length) {
+    throw httpError(400, 'Create a share link first');
+  }
+
+  let alreadyApproved = true;
+  let changed = false;
+  for (const link of links) {
+    const row = await getGuestRow(link.id, guestEmail);
+    if (row?.status === 'approved') {
+      continue;
+    }
+    alreadyApproved = false;
+    changed = true;
+    if (row) {
+      row.status = 'approved';
+      row.reviewedBy = owner;
+      await row.save();
+    } else {
+      await DocumentShareGuest.create({
+        shareId: link.id,
+        guestEmail,
+        status: 'approved',
+        reviewedBy: owner,
+      });
+    }
+  }
+
+  if (!changed) {
+    return { guestEmail, alreadyApproved: true };
+  }
+
+  await resolveActionableNotification(
+    owner,
+    `document_share:${projectId}:${normalizedPath}:${guestEmail}`,
+  );
+
+  const epoch = bumpDocumentPermissionEpoch(projectId, normalizedPath);
+  publishDocumentPermissionChange(projectId, normalizedPath, {
+    permissionEpoch: epoch,
+    reason: 'guest_invited',
+    guestEmail,
+  });
+
+  const primaryLink =
+    links.find((l) => l.linkMode === 'request_edit') || links[0];
+  const invitedAs = primaryLink.linkMode === 'view_only' ? 'view' : 'edit';
+  void notifyDocumentShareInvited(
+    ownerEmail,
+    projectId,
+    normalizedPath,
+    guestEmail,
+    primaryLink.token,
+    primaryLink.linkMode,
+    invitedAs,
+  );
+
+  return { guestEmail, alreadyApproved: false };
 }
 
 export async function revokeDocumentShareGuest(
@@ -591,23 +720,26 @@ export async function revokeDocumentShareGuest(
     where: { projectId, filePath: filePath.trim() },
   });
   const email = normalizeEmail(guestEmail);
+  let revoked = false;
   for (const link of links) {
     const row = await getGuestRow(link.id, email);
     if (row && row.status === 'approved') {
       row.status = 'revoked';
       row.reviewedBy = normalizeEmail(ownerEmail);
       await row.save();
-      const epoch = bumpDocumentPermissionEpoch(projectId, filePath);
-      publishDocumentPermissionChange(projectId, filePath, {
-        permissionEpoch: epoch,
-        reason: 'guest_revoked',
-        guestEmail,
-      });
-      void notifyDocumentShareRevoked(ownerEmail, projectId, filePath, guestEmail);
-      return;
+      revoked = true;
     }
   }
-  throw httpError(404, 'Approved guest not found');
+  if (!revoked) {
+    throw httpError(404, 'Approved guest not found');
+  }
+  const epoch = bumpDocumentPermissionEpoch(projectId, filePath);
+  publishDocumentPermissionChange(projectId, filePath, {
+    permissionEpoch: epoch,
+    reason: 'guest_revoked',
+    guestEmail,
+  });
+  void notifyDocumentShareRevoked(ownerEmail, projectId, filePath, guestEmail);
 }
 
 /** Email whose sandbox stores the file bytes (project owner for shared projects). */
@@ -656,11 +788,13 @@ export async function listApprovedDocumentShareGuests(
     where: { shareId: { [Op.in]: ids }, status: 'approved' },
     order: [['updatedAt', 'DESC']],
   });
-  return rows.map((r) => ({
-    guestEmail: r.guestEmail,
-    reviewedBy: r.reviewedBy,
-    updatedAt: r.updatedAt,
-  }));
+  return dedupeGuestEmails(
+    rows.map((r) => ({
+      guestEmail: r.guestEmail,
+      reviewedBy: r.reviewedBy,
+      updatedAt: r.updatedAt,
+    })),
+  );
 }
 
 /** Disable all share links for a file path (delete / move). */

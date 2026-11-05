@@ -20,7 +20,8 @@
     "test:agent-loop:http": "tsx scripts/test-agent-loop-http.ts",
     "test:agent-loop-manager": "tsx src/services/agent-loop/manager.test.ts",
     "test:agent-loop": "npm run test:agent-loop-manager && npm run test:agent-loop:http",
-    "test:document-lease": "tsx src/service/document-lease.test.ts"
+    "test:document-lease": "tsx src/service/document-lease.test.ts",
+    "test:document-share-invite": "tsx src/service/document-share-invite.test.ts"
   },
   "dependencies": {
     "@fastify/compress": "^8.3.1",
