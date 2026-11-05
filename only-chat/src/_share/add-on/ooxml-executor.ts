@@ -13,7 +13,7 @@ import { IDocCommand, IDocCommandResult } from 'chat-list/types/api/doc';
 import { parseParagraphAnchor } from 'chat-list/utils/paragraph-anchor-id';
 import { setScope, getCurrentUserName } from './doc-utils';
 import { markToHtmlWithLatex } from 'chat-list/utils/mark';
-import { htmlToPlan } from './html-to-plan';
+import { htmlToPlan, cellHtmlToRuns } from './html-to-plan';
 
 
 /** 解析锚点：§N / @… / Tn / Tn-Rx / Tn-Rx-Cy / §0 / §c */
@@ -146,6 +146,16 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
           (cmd as any).htmlPlanError = '';
         } catch (e: any) {
           console.warn('[only-chat] 富文本转 plan 失败，退回纯文本:', e);
+          (cmd as any).htmlBlocks = [];
+          (cmd as any).htmlPlanError = (e && (e.message || String(e))) || 'html plan error';
+        }
+      } else if (cmd.action === 'replace_cell') {
+        try {
+          const runs = cellHtmlToRuns(cmd.new_text || '');
+          (cmd as any).htmlBlocks = [{ type: 'paragraph', runs }];
+          (cmd as any).htmlPlanError = '';
+        } catch (e: any) {
+          console.warn('[only-chat] replace_cell 富文本转 runs 失败，退回纯文本:', e);
           (cmd as any).htmlBlocks = [];
           (cmd as any).htmlPlanError = (e && (e.message || String(e))) || 'html plan error';
         }
@@ -487,32 +497,6 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                   return null;
                 }
               } catch (e: any) { console.warn('[applyRoleStyle] 应用样式异常:', (e && e.message) || String(e)); return null; }
-            };
-            const replaceCell = (t: any, row: number, col: number, text: string) => {
-              const cell = t.GetCell(row, col);
-              const content = cell.GetContent();
-              // 复用单元格第一个段落（而非 RemoveAllElements + Push）：RemoveAllElements 后
-              // 单元格仍会残留一个空段落，Push 又在其后追加新段，导致前面多出空段。
-              // 复用后清空文本、删除其余段落，只保留这一个段落写入目标文本。
-              let p: any = null;
-              try { p = content.GetElement(0); } catch (e) { p = null; }
-              if (p) {
-                p.RemoveAllElements();
-                // 从后往前删除第 1 个之后的段落，避免遗留多余空段
-                let cnt = 0;
-                try { cnt = content.GetElementsCount(); } catch (e) { cnt = 0; }
-                for (let k = cnt - 1; k >= 1; k--) {
-                  content.RemoveElement(k);
-                }
-              } else {
-                p = Api.CreateParagraph();
-                content.Push(p);
-              }
-              p.AddText(text || '');
-              // 显式重置段落格式：段前段后 0、单倍行距，避免继承/残留默认间距
-              p.SetSpacingBefore(0);
-              p.SetSpacingAfter(0);
-              p.SetSpacingLine(240, 'auto');
             };
             // 取单元格内全部段落（apply_style 需覆盖多段单元格）
             const getCellParagraphs = (t: any, row: number, col: number): any[] => {
@@ -889,6 +873,33 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                 addRuns(p, b.runs || []);
               }
             };
+            // replace_cell：复用首段写入单元格；有 htmlBlocks 时用 addRuns（含 del/ins → revQueue）
+            const replaceCell = (t: any, row: number, col: number, text: string, paraBlock?: any) => {
+              const cell = t.GetCell(row, col);
+              const content = cell.GetContent();
+              let p: any = null;
+              try { p = content.GetElement(0); } catch (e) { p = null; }
+              if (p) {
+                p.RemoveAllElements();
+                let cnt = 0;
+                try { cnt = content.GetElementsCount(); } catch (e) { cnt = 0; }
+                for (let k = cnt - 1; k >= 1; k--) {
+                  content.RemoveElement(k);
+                }
+              } else {
+                p = Api.CreateParagraph();
+                content.Push(p);
+              }
+              const useBlock = paraBlock && paraBlock.type === 'paragraph' && paraBlock.runs && paraBlock.runs.length >= 0;
+              if (useBlock) {
+                applyBlockToParagraph(p, paraBlock);
+              } else {
+                p.AddText(text || '');
+              }
+              p.SetSpacingBefore(0);
+              p.SetSpacingAfter(0);
+              p.SetSpacingLine(240, 'auto');
+            };
             // 把收集到的公式占位符替换为真公式（doc.AddMathEquation 在光标处插入）。
             // 必须在所有元素插入文档之后执行，占位符才能被 doc.Search 找到。
             const flushMath = () => {
@@ -1218,7 +1229,7 @@ export const executeCommands = async (commands: IDocCommand[]): Promise<IDocComm
                     row = rowMatch ? parseInt(rowMatch[1], 10) : 0;
                     col = cmd.col || 0;
                   }
-                  replaceCell(t, row, col, cmd.new_text);
+                  replaceCell(t, row, col, cmd.new_text, cmd.htmlBlocks && cmd.htmlBlocks[0]);
                   break;
                 }
                 case 'apply_style': {

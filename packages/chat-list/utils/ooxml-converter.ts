@@ -831,6 +831,30 @@ class OOXMLConverter {
             });
     }
 
+    /** w:ins / w:del 上的 author、date 转为 HTML 属性片段 */
+    revisionAttrs(revNode: Element): string {
+        const author = revNode.getAttribute('w:author') || '';
+        const date = revNode.getAttribute('w:date') || '';
+        let attrs = '';
+        if (author) attrs += ` author="${author.replace(/"/g, '&quot;')}"`;
+        if (date) attrs += ` date="${date.replace(/"/g, '&quot;')}"`;
+        return attrs;
+    }
+
+    /** 从 w:r 读取 w:t 与 w:delText（修订删除 run 使用 delText） */
+    runPlainText(run: Element): string {
+        let runText = '';
+        const textNodes = run.getElementsByTagName('w:t');
+        for (let j = 0; j < textNodes.length; j++) {
+            runText += textNodes[j].textContent ?? '';
+        }
+        const delTextNodes = run.getElementsByTagName('w:delText');
+        for (let j = 0; j < delTextNodes.length; j++) {
+            runText += delTextNodes[j].textContent ?? '';
+        }
+        return runText;
+    }
+
     // ─────────────────────────────────────────────────────────────
     // 段落文本提取（run 级别保留行内格式标记）
     // FIX: 不再在段落级别笼统标注 B/I/U，改为对每个 run 单独包裹标记
@@ -961,11 +985,7 @@ class OOXMLConverter {
                     }
                 }
 
-                const textNodes = child.getElementsByTagName('w:t');
-                let runText = '';
-                for (let j = 0; j < textNodes.length; j++) {
-                    runText += textNodes[j].textContent ?? '';
-                }
+                const runText = this.runPlainText(child);
 
                 if (runText.trim()) {
                     const rPr = child.getElementsByTagName('w:rPr')[0];
@@ -1011,9 +1031,15 @@ class OOXMLConverter {
                     text += this.processMath(mathNodes[j] as Element, 'block');
                 }
             } else if (nodeName === 'w:ins') {
-                text += this.extractParagraphText(child);
+                const inner = this.extractParagraphText(child, listItemNumber);
+                if (inner) {
+                    text += `<ins${this.revisionAttrs(child)}>${inner}</ins>`;
+                }
             } else if (nodeName === 'w:del') {
-                // 忽略删除内容
+                const inner = this.extractParagraphText(child, listItemNumber);
+                if (inner) {
+                    text += `<del${this.revisionAttrs(child)}>${inner}</del>`;
+                }
             }
 
             i++;

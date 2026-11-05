@@ -521,6 +521,21 @@ function defaultParser(): DOMParser {
   throw new Error('html-to-plan: DOMParser 不可用（请注入或使用 jsdom/linkedom）');
 }
 
+/**
+ * 将单元格 new_text（行内 HTML，含 ins/del 等）解析为 runs，不经过 remark。
+ * 用临时 <td> 包裹，复用 parseRuns。
+ */
+export function cellHtmlToRuns(html: string, parser?: DOMParser): RichRun[] {
+  const raw = html || '';
+  if (!raw.trim()) return [{ text: '' }];
+  const P = parser || defaultParser();
+  const doc = P.parseFromString('<table><tbody><tr><td></td></tr></tbody></table>', 'text/html');
+  const td = doc.querySelector('td');
+  if (!td) return [{ text: raw }];
+  td.innerHTML = raw;
+  return parseRuns(td);
+}
+
 export function htmlToPlan(html: string, parser?: DOMParser): HtmlPlan {
   const P = parser || defaultParser();
   const doc = P.parseFromString(html || '', 'text/html');

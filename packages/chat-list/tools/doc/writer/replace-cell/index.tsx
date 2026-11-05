@@ -45,7 +45,7 @@ export default {
                         },
                         new_text: {
                             type: 'string',
-                            description: 'The new text content for the cell. IMPORTANT: This MUST contain the FULL updated content of the target cell, including all unmodified parts, to prevent data loss. Do NOT include Markdown formatting symbols (##, *, numbered lists, etc.) as this content will be written back to Word document.'
+                            description: 'The new text content for the cell. IMPORTANT: This MUST contain the FULL updated content of the target cell, including all unmodified parts, to prevent data loss. For tracked changes use `<ins author="<current_user>">` and `<del author="<current_user>">` tags (same as replace_text). Do NOT include Markdown formatting symbols (##, *, numbered lists, etc.) as this content will be written back to Word document.'
                         }
                     },
                     required: ['anchor', 'col', 'new_text']

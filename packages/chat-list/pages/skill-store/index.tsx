@@ -11,6 +11,8 @@ import useChatState from 'chat-list/hook/useChatState';
 import { notifySkillsChanged } from 'chat-list/store/sidebar-subpage';
 import { Badge } from 'chat-list/components/ui/badge';
 import { Card } from 'chat-list/components/ui/card';
+import Modal from 'chat-list/components/modal';
+import Markdown from 'chat-list/components/markdown';
 
 type StoreSkill = {
     id: number;
@@ -18,6 +20,7 @@ type StoreSkill = {
     displayName?: string;
     type?: string;
     description?: string;
+    instruction?: string;
     isOfficial: boolean;
     installedByMe: boolean;
     isMine: boolean;
@@ -30,6 +33,7 @@ const SkillStore = (props: { hideBack?: boolean; embedded?: boolean; onBack?: ()
     const [keyword, setKeyword] = useState('');
     const [skills, setSkills] = useState<StoreSkill[]>([]);
     const [busyId, setBusyId] = useState<number | null>(null);
+    const [previewSkill, setPreviewSkill] = useState<StoreSkill | null>(null);
     const state = useChatState();
     const navigate = useNavigate();
 
@@ -147,6 +151,13 @@ const SkillStore = (props: { hideBack?: boolean; embedded?: boolean; onBack?: ()
                                         {item.description || ' '}
                                     </p>
                                     <div className="flex items-center justify-end gap-1.5 mt-0.5">
+                                        <Button
+                                            variant="secondary"
+                                            className="w-auto sm:w-auto h-6 px-2.5 text-xs rounded-md"
+                                            onClick={() => setPreviewSkill(item)}
+                                        >
+                                            预览
+                                        </Button>
                                         {
                                             item.isMine ? (
                                                 <span className="text-[11px] text-gray-400">我创建的</span>
@@ -182,6 +193,25 @@ const SkillStore = (props: { hideBack?: boolean; embedded?: boolean; onBack?: ()
                     }
                 </div>
             </div>
+            <Modal
+                open={!!previewSkill}
+                title={previewSkill?.displayName || previewSkill?.name || 'Skill'}
+                description={previewSkill?.description}
+                showConfirm={false}
+                showClose={false}
+                onClose={() => setPreviewSkill(null)}
+                className="md:w-2/3 max-h-[90vh] flex flex-col"
+            >
+                <div className="max-h-[min(60vh,520px)] overflow-auto rounded border border-gray-200 dark:border-gray-700 p-3 text-sm">
+                    {previewSkill?.instruction ? (
+                        <Markdown copyContentBtn={false} showTableMenu={false}>
+                            {previewSkill.instruction}
+                        </Markdown>
+                    ) : (
+                        <p className="text-gray-400">暂无技能内容</p>
+                    )}
+                </div>
+            </Modal>
         </div>
     );
 };
