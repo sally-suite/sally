@@ -3,12 +3,12 @@
 Source of truth for requirements:
 
 - Client sign-off: [All On Page Changes for Approval.md](./All%20On%20Page%20Changes%20for%20Approval.md)
-- **Developer backlog:** [FIX_PACK_ANALYSIS.md](./FIX_PACK_ANALYSIS.md) + `sally.bot-fix-pack-2026-10-29.xlsx`
+- **Developer backlog:** [FIX_PACK_ANALYSIS.md](./FIX_PACK_ANALYSIS.md) (2026-10-29) · [FIX_PACK_2026-10-30.md](./FIX_PACK_2026-10-30.md) · xlsx files in `docs/`
 Codebase: `web-chat/` (deploy via Vercel submodule).
 
 Legend: **Done** = implemented in repo · **Partial** = close but not byte-identical to doc · **N/A** = doc says no change · **Open** = not done
 
-Last updated: 2026-10-29 (Fix Pack batch: `web-chat` `40461ec9a` on `main`)
+Last updated: 2026-11-06 (Fix Pack 2026-10-30: apex→www 301, remove fake ratings, intro GitHub link)
 
 ---
 
