@@ -21,7 +21,8 @@
     "pretty": true,
     "typeRoots": ["node_modules/@types"],
     "paths": {
-      "@api/*": ["src/_share/api/*", "../packages/chat-list/api/*"]
+      "@api/*": ["src/_share/api/*", "../packages/chat-list/api/*"],
+      "onlyoffice-add-on/*": ["../packages/onlyoffice-add-on/*"]
     }
   },
   "exclude": ["node_modules"],

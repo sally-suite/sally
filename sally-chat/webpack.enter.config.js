@@ -28,6 +28,7 @@ const HtmlInlineScriptPlugin = require('html-inline-script-webpack-plugin');
 const BundleAnalyzerPlugin =
   require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
 const ReplaceInFileWebpackPlugin = require('replace-in-file-webpack-plugin');
+const { babelLoaderExclude } = require('../only-chat/script/babel-preset-modern');
 
 const package = require('./package.json');
 const isProd = process.env.NODE_ENV === 'production';
@@ -118,7 +119,7 @@ module.exports = {
       },
       {
         test: /\.m?js$/,
-        exclude: /(node_modules|bower_components)/,
+        exclude: babelLoaderExclude,
         use: {
           loader: 'babel-loader',
           options: {
@@ -134,7 +135,7 @@ module.exports = {
       },
       {
         test: /\.tsx?$/,
-        exclude: /(node_modules|bower_components)/,
+        exclude: babelLoaderExclude,
         use: {
           loader: 'babel-loader',
           options: {

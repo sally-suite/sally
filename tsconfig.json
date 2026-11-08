@@ -15,6 +15,7 @@
     "paths": {
       "@api/*": ["/packages/chat-list/api/*"],
       "chat-list/*": ["/packages/chat-list/*"],
+      "onlyoffice-add-on/*": ["packages/onlyoffice-add-on/*"],
       "mathml2omml": ["packages/mathml2omml"],
       "pptxgenjs": ["packages/pptxgenjs"]
     }

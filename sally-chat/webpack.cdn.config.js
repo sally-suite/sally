@@ -9,6 +9,7 @@ const HtmlInlineScriptPlugin = require('html-inline-script-webpack-plugin');
 const BundleAnalyzerPlugin =
   require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
 const package = require('./package.json');
+const { babelPresetsJs, babelPresetsTs, babelLoaderExclude } = require('../only-chat/script/babel-preset-modern');
 const isProd = process.env.NODE_ENV === 'production';
 const publicPath = isProd ? `https://www.sally.bot` : `http://localhost:3000`;
 const argv = minimist(process.argv.slice(2));
@@ -90,30 +91,22 @@ module.exports = {
     rules: [
       {
         test: /\.m?js$/,
-        exclude: /(node_modules|bower_components)/,
+        exclude: babelLoaderExclude,
         use: {
           loader: 'babel-loader',
           options: {
-            presets: [
-              '@babel/preset-env',
-              '@babel/preset-typescript',
-              '@babel/preset-react',
-            ],
+            presets: babelPresetsJs,
             plugins: ['@babel/plugin-transform-runtime'],
           },
         },
       },
       {
         test: /\.tsx?$/,
-        exclude: /(node_modules|bower_components)/,
+        exclude: babelLoaderExclude,
         use: {
           loader: 'babel-loader',
           options: {
-            presets: [
-              '@babel/preset-env',
-              '@babel/preset-typescript',
-              '@babel/preset-react',
-            ],
+            presets: babelPresetsTs,
             plugins: ['@babel/plugin-transform-runtime', 'styled-jsx/babel'],
           },
         },

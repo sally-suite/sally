@@ -4,7 +4,7 @@
         "zh": "Sally",
         "en": "Sally"
     },
-    "guid": "asc.{A556C127-FE25-41EB-AB19-5A265F34E7B2}",
+    "guid": "asc.{23bee51f-ab37-4455-9f2f-d2a518147c5c}",
     "baseUrl": "",
     "version": "1.0.1",
     "offered": "Sally AI",
@@ -77,7 +77,9 @@
             },
             "isViewer": true,
             "EditorsSupport": [
-                "word"
+                "word",
+                "cell",
+                "slide"
             ],
             "type": "system",
             "initDataType": "none",

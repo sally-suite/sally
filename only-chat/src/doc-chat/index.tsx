@@ -1,5 +1,5 @@
-import { render } from "chat-list/apps/doc";
 import { runCommand, resetExecutionState } from "./commands";
+import { getOnlyOfficeEditorType, isWordEditor, renderForCurrentEditor } from "../_share/plugin/editor-context";
 import i18n from "chat-list/locales/i18n";
 import { setLocalStore } from "chat-list/local/local";
 
@@ -123,22 +123,17 @@ function buildMenuItems() {
  * 构建主工具栏菜单结构（AddToolbarMenuItem 需要的格式）。
  */
 function buildToolbarMenu(): any {
-    const { sidebarItem, paperItems, toolItems, writingItems, reviewItems, transformItems } = buildMenuItems();
+    const { sidebarItem, writingItems, reviewItems, transformItems } = buildMenuItems();
+    const items = isWordEditor()
+        ? [sidebarItem, ...writingItems, ...reviewItems, ...transformItems]
+        : [sidebarItem];
     return {
         guid: (window as any).Asc.plugin.guid,
         tabs: [
             {
                 id: TAB_ID,
                 text: getPluginBrandName(),
-                items: [
-                    sidebarItem,
-                    // ...paperItems,
-                    // ...toolItems,
-                    ...writingItems,
-                    ...reviewItems,
-                    ...transformItems,
-                    // helpItem,
-                ],
+                items,
             },
         ],
     };
@@ -151,8 +146,15 @@ function buildToolbarMenu(): any {
  * 因此干脆不放图标。
  */
 function buildContextMenu(): any {
-    const { sidebarItem, paperItems, toolItems, writingItems, reviewItems, transformItems } = buildMenuItems();
-    const subItems = [...writingItems, ...reviewItems, ...transformItems].map(({ id, text, hint, separator }) => ({ id, text, hint, separator }));
+    const { sidebarItem, writingItems, reviewItems, transformItems } = buildMenuItems();
+    const subItems = isWordEditor()
+        ? [...writingItems, ...reviewItems, ...transformItems].map(({ id, text, hint, separator }) => ({
+              id,
+              text,
+              hint,
+              separator,
+          }))
+        : [];
     return {
         guid: (window as any).Asc.plugin.guid,
         items: [
@@ -177,6 +179,19 @@ function buildContextMenu(): any {
 const pluginWindows: { [key: string]: any } = {};
 
 let pluginUser: any = null;
+
+/** 将已打开的插件右侧面板重新置前（幻灯片选中文本框后会切到原生「文本设置」右侧栏）。 */
+function activatePluginPanel(frameId: string | undefined) {
+    if (!frameId) {
+        return;
+    }
+    try {
+        (window as any).Asc.plugin.executeMethod('ActivateWindow', [frameId]);
+    } catch (e) {
+        // eslint-disable-next-line no-console
+        console.error('[Sally] ActivateWindow failed:', e);
+    }
+}
 
 function openSidebar(url: string) {
     const Asc: any = (window as any).Asc;
@@ -214,7 +229,7 @@ function openSidebar(url: string) {
         description: getPluginBrandName(),
         type: "panelRight", // "window" | "panel" | "panelRight"
         isVisual: true,
-        isModal: true,
+        isModal: false, // panelRight 非模态；true 时与幻灯片原生右侧栏切换冲突
         isActivated: true, // 创建即展开
         EditorsSupport: ["word", "cell", "slide"],
     };
@@ -222,14 +237,36 @@ function openSidebar(url: string) {
     // 用 SDK 的 PluginWindow.show() 创建子窗口/面板：
     // 它会生成新的窗口 id、把窗口注册到 plugin._windows，
     // 并自动往 url 追加 ?windowID=<id>，子页面才能以插件窗口身份完成初始化。
-    // 不要再直接 executeMethod("ShowWindow", ["iframe_asc.{占位GUID}", ...])。
     try {
         let pluginWindow = pluginWindows[url];
         if (!pluginWindow) {
             pluginWindow = new Asc.PluginWindow();
             pluginWindows[url] = pluginWindow;
         }
+        // 首次必须用 PluginWindow.show()，否则 iframe 拿不到正确的 windowID / initialize，
+        // 面板会一直停在 index.html 的 Loading。
+        const plugin = (window as any).Asc?.plugin;
+        const hadOpenPanel = Boolean(pluginWindow.id);
         pluginWindow.show(variation);
+        activatePluginPanel(pluginWindow.id);
+        // 幻灯片：选中对象后原生右侧栏会顶掉插件面板，show() 可能无效；仅在已成功开过面板时用 ShowWindow 强刷。
+        if (
+            hadOpenPanel &&
+            getOnlyOfficeEditorType() === 'slide' &&
+            pluginWindow.id &&
+            plugin?.executeMethod
+        ) {
+            try {
+                plugin.executeMethod('ShowWindow', [pluginWindow.id, variation]);
+            } catch (e) {
+                // eslint-disable-next-line no-console
+                console.error('[Sally] ShowWindow (slide reopen) failed:', e);
+            }
+            activatePluginPanel(pluginWindow.id);
+        }
+        if (!pluginWindow.id) {
+            window.setTimeout(() => activatePluginPanel(pluginWindow.id), 50);
+        }
     } catch (e) {
         // eslint-disable-next-line no-console
         console.error("[Sally] ShowWindow failed:", e);
@@ -264,10 +301,14 @@ function handleMenuAction(id: string) {
             openSidebar('index.html');
             break;
         case "format.smart":
-            // 直接执行对应命令（智能排版）
-            openSidebar('ai-format.html')
+            if (isWordEditor()) {
+                openSidebar('ai-format.html');
+            }
             break;
         default:
+            if (!isWordEditor()) {
+                break;
+            }
             // 执行对应命令（写作/审阅/转换/引用/帮助等）
             void runCommand(id);
             // 同时保留事件转发，供面板应用监听（可选）
@@ -298,7 +339,7 @@ function handleMenuAction(id: string) {
             // 插件(重新)加载即视为无执行中任务，清掉可能因刷新/中断而残留的执行锁，
             // 否则后续菜单操作会被 debounce 误判为"正在执行"而全部拦截。
             resetExecutionState();
-            render();
+            renderForCurrentEditor();
 
             // 添加自定义工具栏菜单（单独一个 Sally 标签页）
             try {
@@ -313,30 +354,31 @@ function handleMenuAction(id: string) {
                 handleMenuAction(id);
             };
 
-            // 右键菜单：选中文本后右键时，向编辑器右键菜单注入写作/审阅/转换/帮助等操作
-            try {
-                (window as any).Asc.plugin.attachEditorEvent("onContextMenuShow", (options: any) => {
-                    (window as any).Asc.plugin.executeMethod("AddContextMenuItem", [buildContextMenu()]);
-                });
-            } catch (e) {
-                // eslint-disable-next-line no-console
-                console.error("[Sally] attachEditorEvent(onContextMenuShow) failed:", e);
-            }
-
-            const { sidebarItem, paperItems, toolItems, writingItems, reviewItems, transformItems } = buildMenuItems();
-            const contextMenuIds: string[] = [...writingItems, ...reviewItems, ...transformItems].map((i) => i.id);
-
-            // 右键菜单项点击：与工具栏共用同一批 id，直接复用 handleMenuAction 分发
-            contextMenuIds.forEach((id) => {
+            if (isWordEditor()) {
+                // 右键菜单：选中文本后右键时，向编辑器右键菜单注入写作/审阅/转换/帮助等操作
                 try {
-                    (window as any).Asc.plugin.attachContextMenuClickEvent(id, (data: any) => {
-                        handleMenuAction(id);
+                    (window as any).Asc.plugin.attachEditorEvent("onContextMenuShow", (options: any) => {
+                        (window as any).Asc.plugin.executeMethod("AddContextMenuItem", [buildContextMenu()]);
                     });
                 } catch (e) {
                     // eslint-disable-next-line no-console
-                    console.error(`[Sally] attachContextMenuClickEvent(${id}) failed:`, e);
+                    console.error("[Sally] attachEditorEvent(onContextMenuShow) failed:", e);
                 }
-            });
+
+                const { writingItems, reviewItems, transformItems } = buildMenuItems();
+                const contextMenuIds: string[] = [...writingItems, ...reviewItems, ...transformItems].map((i) => i.id);
+
+                contextMenuIds.forEach((id) => {
+                    try {
+                        (window as any).Asc.plugin.attachContextMenuClickEvent(id, (data: any) => {
+                            handleMenuAction(id);
+                        });
+                    } catch (e) {
+                        // eslint-disable-next-line no-console
+                        console.error(`[Sally] attachContextMenuClickEvent(${id}) failed:`, e);
+                    }
+                });
+            }
         };
         // 插件按钮点击处理
         window.Asc.plugin.button = (id, windowId) => {
@@ -352,6 +394,6 @@ function handleMenuAction(id: string) {
             }
         };
     } else {
-        render();
+        renderForCurrentEditor();
     }
 })(window, undefined);

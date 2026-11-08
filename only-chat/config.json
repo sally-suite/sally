@@ -77,7 +77,9 @@
             },
             "isViewer": true,
             "EditorsSupport": [
-                "word"
+                "word",
+                "cell",
+                "slide"
             ],
             "type": "system",
             "initDataType": "none",

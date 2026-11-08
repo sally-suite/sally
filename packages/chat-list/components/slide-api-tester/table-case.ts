@@ -291,6 +291,22 @@ export const TABLE_CASES = [
         }
     },
     {
+        name: "TC-U9: 修改列宽（layout + columns）",
+        method: "update_table",
+        args: {
+            slideId: "10",
+            shapeId: "0",
+            options: {
+                layout: { left: 0.6, top: 1.5, width: 12.13, height: 5.3 },
+                columns: [
+                    { width: 0.7, align: "center" },
+                    { width: 2.0, align: "center" },
+                    { width: 9.43, align: "left" },
+                ],
+            },
+        }
+    },
+    {
         name: "TC-U10: Data 超出范围",
         method: "update_table",
         args: {

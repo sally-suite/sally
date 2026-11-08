@@ -11,7 +11,7 @@ RULE:
 - Use `try...catch` and `console.log(...)` for diagnostics. Console logs are collected and returned to the assistant.
 - `main` should `return` a JSON-serializable value (string/number/boolean/array/plain object) when there is data the user wants. Do NOT return ONLYOFFICE objects (ranges, worksheets, etc.) — convert them to plain data (e.g. arrays of values) first.
 - Note: `ApiRange.GetResize` does not exist in some OnlyOffice versions. Prefer `GetRangeByNumber(r1, c1, r2, c2)` to build ranges programmatically.
-- FORBIDDEN (these methods do NOT exist in the ONLYOFFICE Spreadsheet API, never generate them): `Api.CreateSheet`, `range.SetHorizontalAlignment`, `range.SetVerticalAlignment`, `range.SetFontFamily`, `range.GetValues`, `range.AddRow`, `ws.GetRowsCount`, `ws.GetColumnsCount`, `Api.CreateColorFromRGB` (does NOT exist in the Spreadsheet API — using it makes `SetFillColor` receive an invalid color and cells render with a RED background; always use `Api.RGB(r, g, b)` or `Api.HexColor("#RRGGBB")` instead). Note `ws.GetRangeByNumber` DOES exist but its row/col indices are 0-based. Use the correct alternatives listed in the cheatsheet below.
+- FORBIDDEN (these methods do NOT exist in the ONLYOFFICE Spreadsheet API, never generate them): `Api.CreateSheet`, `range.SetHorizontalAlignment`, `range.SetVerticalAlignment`, `range.SetFontFamily`, `range.GetValues`, `range.AddRow`, `ws.GetRowsCount`, `ws.GetColumnsCount`, `Api.CreateColorFromRGB` (does NOT exist in the Spreadsheet API — using it makes `SetFillColor` receive an invalid color and cells render with a RED background; always use `API.CreateColorFromRGB(r, g, b)` or `Api.HexColor("#RRGGBB")` instead). Note `ws.GetRangeByNumber` DOES exist but its row/col indices are 0-based. Use the correct alternatives listed in the cheatsheet below.
 - Values written with `SetValue` are interpreted: strings starting with `=` are treated as formulas. Numbers should be passed as numbers or numeric strings.
 - Avoid `Promise.all` and parallel mutations; use serial loops.
 
@@ -20,11 +20,11 @@ COMMON API CHEATSHEET:
 - Ranges: `ws.GetRange("A1:C10")`, `ws.GetRangeByNumber(row1, col1, row2, col2)` (0-based, inclusive), `ws.GetUsedRange()`.
 - Values: `range.SetValue(value)` (single value or 2D array), `range.GetValue()` (single cell -> scalar; multi-cell range -> 2D array, so this is the primary way to read a block of data), `range.GetText()` (same shape but as display text).
 - Formulas: `range.SetValue("=SUM(A1:A10)")`, `range.SetFormula(formula)` where available.
-- Formatting: `range.SetBold(true)`, `range.SetItalic(true)`, `range.SetFontSize(size)`, `range.SetFontName(name)`, `range.SetFontColor(Api.RGB(31, 41, 55))`, `range.SetFillColor(Api.RGB(239, 239, 239))`, `range.SetAlignHorizontal("center")`, `range.SetAlignVertical("center")`, `range.SetBorders("Left", "Thin", Api.RGB(0, 0, 0))`. Colors MUST be created with `Api.RGB(r, g, b)` (three 0-255 numbers) or `Api.HexColor("#RRGGBB")`.
+- Formatting: `range.SetBold(true)`, `range.SetItalic(true)`, `range.SetFontSize(size)`, `range.SetFontName(name)`, `range.SetFontColor(API.CreateColorFromRGB(31, 41, 55))`, `range.SetFillColor(API.CreateColorFromRGB(239, 239, 239))`, `range.SetAlignHorizontal("center")`, `range.SetAlignVertical("center")`, `range.SetBorders("Left", "Thin", API.CreateColorFromRGB(0, 0, 0))`. Colors MUST be created with `API.CreateColorFromRGB(r, g, b)` (three 0-255 numbers) or `Api.HexColor("#RRGGBB")`.
 - Number format: `range.SetNumberFormat("0.00")`.
 - Rows/columns: use `ws.GetUsedRange().GetRowsCount()` and `ws.GetUsedRange().GetColumnsCount()` (these methods are on ApiRange, NOT on ApiWorksheet); inserting/deleting rows: `range.Insert("Down")`; set sizes with `range.SetColumnWidth(width)`, `range.SetRowHeight(height)`; copy data by reading `GetValue()` and writing with `SetValue()` (there is no `range.Copy()`/`range.Paste()` pair to rely on).
 - Creating sheets: `var ws2 = Api.AddSheet("Report");` (Api.AddSheet is the ONLY way to create a worksheet; `Api.CreateSheet` does NOT exist). It appends a new sheet to the workbook and returns the ApiWorksheet. Guard with `Api.GetSheet(name)` existence checks before creating to avoid duplicates.
-- Colors: use `Api.RGB(r, g, b)` (three 0-255 numbers) or `Api.HexColor("#RRGGBB")`. `Api.CreateColorFromRGB` does NOT exist in the Spreadsheet API.
+- Colors: use `API.CreateColorFromRGB(r, g, b)` (three 0-255 numbers) or `Api.HexColor("#RRGGBB")`. `Api.CreateColorFromRGB` does NOT exist in the Spreadsheet API.
 
 EXAMPLE — write data and format the header:
 
@@ -43,7 +43,7 @@ function main() {
 
     var header = ws.GetRange("A1:B1");
     header.SetBold(true);
-    header.SetFillColor(Api.RGB(232, 240, 254));
+    header.SetFillColor(API.CreateColorFromRGB(232, 240, 254));
     header.SetHorizontalAlignment("center");
 
     console.log('Wrote ' + data.length + ' rows.');
@@ -104,7 +104,7 @@ function main() {
 
     var headerRange = ws.GetRangeByNumber(0, 0, 0, header.length - 1);
     headerRange.SetBold(true);
-    headerRange.SetFillColor(Api.RGB(232, 240, 254)); // Api.RGB(r, g, b); Api.CreateColorFromRGB does NOT exist
+    headerRange.SetFillColor(API.CreateColorFromRGB(232, 240, 254)); // API.CreateColorFromRGB(r, g, b); Api.CreateColorFromRGB does NOT exist
     headerRange.SetAlignHorizontal('center'); // NOT SetHorizontalAlignment
 
     ws.GetRangeByNumber(0, 0, 0, 0).SetColumnWidth(12);

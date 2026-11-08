@@ -9,6 +9,7 @@ const BundleAnalyzerPlugin = require("webpack-bundle-analyzer").BundleAnalyzerPl
 
 const webpack = require("webpack");
 const path = require("path");
+const { babelPresetsJs, babelPresetsTs, babelLoaderExclude } = require("./script/babel-preset-modern");
 const fs = require("fs");
 
 const argv = minimist(process.argv.slice(2));
@@ -137,22 +138,22 @@ module.exports = async (env, options) => {
       rules: [
         {
           test: /\.m?js$/,
-          exclude: /(node_modules|bower_components)/,
+          exclude: babelLoaderExclude,
           use: {
             loader: "babel-loader",
             options: {
-              presets: ["@babel/preset-env", "@babel/preset-react"],
+              presets: babelPresetsJs,
               plugins: ["@babel/plugin-transform-runtime", "styled-jsx/babel"],
             },
           },
         },
         {
           test: /\.tsx?$/,
-          exclude: /(node_modules|bower_components)/,
+          exclude: babelLoaderExclude,
           use: {
             loader: "babel-loader",
             options: {
-              presets: ["@babel/preset-env", "@babel/preset-typescript", "@babel/preset-react"],
+              presets: babelPresetsTs,
               plugins: ["@babel/plugin-transform-runtime", "styled-jsx/babel"],
             },
           },

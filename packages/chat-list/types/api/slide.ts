@@ -430,6 +430,9 @@ export interface FriendlyTableUpdateOptions {
         height?: number
     }
 
+    /** 列配置：可修改列宽/对齐，长度可少于列数（不足的列不动），见 ColumnConfig */
+    columns?: ColumnConfig[]
+
     /** 替换全部数据（行列数必须与原表格一致） */
     data?: string[][]
 }

@@ -7,8 +7,8 @@
  */
 import docApi from '@api/doc';
 import api from '@api/index';
-import { callMethod, runCommand as runEditorCommand, setScope } from '../_share/add-on/doc-utils';
-import { insertMarkdownAfterCursor } from '../_share/add-on/plan-insert';
+import { callMethod, runCommand as runEditorCommand, setScope } from 'onlyoffice-add-on/doc-utils';
+import { insertMarkdownAfterCursor } from 'onlyoffice-add-on/plan-insert';
 import { PromptType, callPrompt } from 'chat-list/service/writing/util';
 import { StreamingMarkdownProcessor, extractJsonDataFromMd, sleep, uuid } from 'chat-list/utils';
 import { getCurrentModelConfig } from 'chat-list/local/local';
