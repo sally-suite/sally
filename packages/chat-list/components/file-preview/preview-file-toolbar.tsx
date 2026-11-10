@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pencil, Share2, X } from 'lucide-react';
+import { BarChart3, ExternalLink, Pencil, Share2, X } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 
 export interface PreviewFileToolbarProps {
@@ -10,6 +10,12 @@ export interface PreviewFileToolbarProps {
   showShare?: boolean;
   onOpenInEditor?: () => void;
   showEdit?: boolean;
+  /** 用本地默认应用打开（客户端 + 本地项目） */
+  onOpenWithApp?: () => void;
+  showOpenWithApp?: boolean;
+  /** 把表格加入聊天上下文供 AI 分析（云端项目） */
+  onAnalyze?: () => void;
+  showAnalyze?: boolean;
   className?: string;
 }
 
@@ -21,10 +27,14 @@ export default function PreviewFileToolbar({
   showShare,
   onOpenInEditor,
   showEdit,
+  onOpenWithApp,
+  showOpenWithApp,
+  onAnalyze,
+  showAnalyze,
   className,
 }: PreviewFileToolbarProps) {
   const { t } = useTranslation(['base']);
-  const visible = showShare || showEdit || onClose;
+  const visible = showShare || showEdit || showOpenWithApp || showAnalyze || onClose;
   if (!visible) return null;
 
   const iconBtn =
@@ -44,6 +54,26 @@ export default function PreviewFileToolbar({
         {fileLabel}
       </span>
       <div className="flex items-center gap-0.5 flex-shrink-0">
+        {showOpenWithApp && onOpenWithApp && (
+          <button
+            type="button"
+            onClick={() => void onOpenWithApp()}
+            className={iconBtn}
+            title={t('base:common.open_with_app', 'Open with local app')}
+          >
+            <ExternalLink className="h-4 w-4" />
+          </button>
+        )}
+        {showAnalyze && onAnalyze && (
+          <button
+            type="button"
+            onClick={onAnalyze}
+            className={iconBtn}
+            title={t('base:common.analyze_in_chat', 'Analyze in chat')}
+          >
+            <BarChart3 className="h-4 w-4" />
+          </button>
+        )}
         {showShare && onShare && (
           <button
             type="button"

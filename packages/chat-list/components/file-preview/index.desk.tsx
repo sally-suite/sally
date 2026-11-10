@@ -179,7 +179,7 @@ const blobToBase64 = async (blob: Blob): Promise<string> => {
 
 export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor }: { file: File | PreviewFile; onClose?: () => void; onPreviewFile?: (path: string) => void; onOpenInEditor?: (file: PreviewFile) => void }) {
     const { setTheme, theme } = useTheme()
-    const { currentProject } = useChatState() as any;
+    const { currentProject, mergeDataContextItems } = useChatState() as any;
     const [normalizedFile, setNormalizedFile] = useState<File | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [documentShareOpen, setDocumentShareOpen] = useState(false);
@@ -363,6 +363,28 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         }
     }, [currentProject?.id, hasPath, previewFilePath]);
 
+    // 「打开」：用系统默认本地应用打开（Excel 预览头部按钮，本地项目）
+    const handleOpenDefaultApp = useCallback(async () => {
+        if (!hasPath && !tempPathRef.current) {
+            // 无 path 的临时预览文件：先走一次应用列表接口获取 tempPath（与 open-with 菜单一致）
+            const { error } = await fetchOpenableApps();
+            if (error) return;
+        }
+        await handleOpenWith({ id: '' });
+    }, [fetchOpenableApps, handleOpenWith, hasPath]);
+
+    // 「分析」：把表格文件写入聊天上下文并关闭预览，让 AI 分析（云端项目）
+    const handleAnalyzeSheet = useCallback(() => {
+        const path = previewMeta?.path || '';
+        if (!path) return;
+        mergeDataContextItems([{
+            type: 'file',
+            data: { path, name: previewMeta?.name || path.split('/').pop() || path },
+            hint: `The following project spreadsheet is being referenced: ${path}. You can read it using file tools and analyze its data.`
+        }]);
+        onClose?.();
+    }, [previewMeta, mergeDataContextItems, onClose]);
+
     // 「用其他应用打开」浮层菜单：锚定在 ofv 工具栏下方右侧（替代旧的绝对定位按钮组）
     const showOpenWithMenu = useCallback(async () => {
         const { apps, error } = await fetchOpenableApps();
@@ -520,7 +542,26 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
 
         // Excel 类文件：React 组件渲染（可访问 ChatContext，选区写入聊天上下文）
         if (isExcelFile(file)) {
-            return <ExcelRenderer file={file as File} onClose={onClose} />;
+            return (
+                <ExcelRenderer
+                    file={file as File}
+                    onClose={onClose}
+                    // 本地项目：「打开」用系统默认本地应用
+                    showOpenWithApp={!isRemoteProject}
+                    onOpenWithApp={() => { void handleOpenDefaultApp(); }}
+                    // 云端项目：「分析」写入聊天上下文 + 「分享」+ 「编辑」OnlyOffice
+                    showAnalyze={isRemoteProject && Boolean(previewMeta?.path)}
+                    onAnalyze={handleAnalyzeSheet}
+                    showShare={isRemoteProject && Boolean(documentShareTarget) && isProjectOwner}
+                    onShare={handleDocumentShare}
+                    showEdit={showEditButton && isRemoteProject}
+                    onOpenInEditor={
+                        showEditButton && previewMeta && onOpenInEditor
+                            ? () => onOpenInEditor(previewMeta)
+                            : undefined
+                    }
+                />
+            );
         }
 
         if (error) {
@@ -551,7 +592,7 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
                 plugins={plugins}
             />
         );
-    }, [error, normalizedFile, theme, file, onPreviewFile, htmlWorkspacePath, fileViewerToolbar]);
+    }, [error, normalizedFile, theme, file, onPreviewFile, htmlWorkspacePath, fileViewerToolbar, isRemoteProject, previewMeta, showEditButton, onOpenInEditor, handleOpenDefaultApp, handleAnalyzeSheet, documentShareTarget, isProjectOwner, handleDocumentShare]);
 
     return (
         <div
