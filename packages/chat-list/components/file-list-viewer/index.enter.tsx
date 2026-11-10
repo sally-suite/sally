@@ -593,6 +593,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                             variant="ghost"
                             size="sm"
                             onClick={() => setActiveTab('files')}
+                            style={{ WebkitAppRegion: 'no-drag' as any }}
                             className={cn(
                                 'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
                                 activeTab === 'files'
@@ -607,6 +608,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                             variant="ghost"
                             size="sm"
                             onClick={() => setActiveTab('wiki')}
+                            style={{ WebkitAppRegion: 'no-drag' as any }}
                             className={cn(
                                 'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
                                 activeTab === 'wiki'
