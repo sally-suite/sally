@@ -5,6 +5,8 @@ import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { getProjectFileService, FileEntry } from 'chat-list/service/file';
 import { zoteroItem, zoteroDownload, ZoteroItem, ZoteroAttachment } from 'chat-list/service/zotero';
+// 云端项目运行时切换到企业版侧栏（双版本并存，此处必须显式指定后缀）
+import FileListViewerEnter from './index.enter';
 import useChatState from 'chat-list/hook/useChatState';
 import { DataContextItem } from 'chat-list/types/plugin';
 import { useAlert } from 'chat-list/components/ui/use-alert';
@@ -150,6 +152,9 @@ export default function FileListViewer(props: IFileListViewerProps) {
         return currentProject?.storage === 'local';
     }, [currentProject?.storage]);
 
+    // 云端项目：Zotero 依赖本地 Zotero 服务，隐藏页签
+    const isRemoteProject = currentProject?.backend === 'remote';
+
     const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setSearchQuery(e.target.value);
         if (e.target.value.trim()) {
@@ -194,6 +199,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
         setSelectedFiles(new Set());
         setSelectedWikiPages(new Set());
         setSelectedZoteroItems(new Map());
+        setActiveTab('files');
         setFileFilter('all');
         setSearchQuery('');
     }, [currentProject, loadProjectFiles]);
@@ -777,6 +783,22 @@ export default function FileListViewer(props: IFileListViewerProps) {
 
     const showUpload = !hideUpload;
 
+    // 云端项目：使用企业版侧栏（含项目设置/成员授权/文档分享，且自带 Wiki 页签）。
+    // Zotero 依赖本地 Zotero 服务，企业版侧栏本身不包含该页签。
+    if (isRemoteProject) {
+        return (
+            <FileListViewerEnter
+                className={className}
+                hideUpload={hideUpload}
+                hideHeader={hideHeader}
+                title={title}
+                onPreviewFile={onPreviewFile}
+                onClose={onClose}
+                previewLoadingPath={previewLoadingPath}
+            />
+        );
+    }
+
     return (
         <div className={cn("flex flex-col flex-1 overflow-auto dark:bg-black", className)}>
             {/* Header */}
@@ -830,21 +852,23 @@ export default function FileListViewer(props: IFileListViewerProps) {
                             <BookOpen className="h-3.5 w-3.5" />
                             {t('common.wiki', 'Wiki')}
                         </Button>
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setActiveTab('zotero')}
-                            style={{ WebkitAppRegion: 'no-drag' as any }}
-                            className={cn(
-                                'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
-                                activeTab === 'zotero'
-                                    ? 'border-primary text-primary'
-                                    : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300'
-                            )}
-                        >
-                            <Library className="h-3.5 w-3.5" />
-                            {t('common.zotero', 'Zotero')}
-                        </Button>
+                        {!isRemoteProject && (
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setActiveTab('zotero')}
+                                style={{ WebkitAppRegion: 'no-drag' as any }}
+                                className={cn(
+                                    'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
+                                    activeTab === 'zotero'
+                                        ? 'border-primary text-primary'
+                                        : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300'
+                                )}
+                            >
+                                <Library className="h-3.5 w-3.5" />
+                                {t('common.zotero', 'Zotero')}
+                            </Button>
+                        )}
                         <div className="ml-auto flex items-center gap-0.5 mr-2" style={{ WebkitAppRegion: 'no-drag' as any }}>
                             {currentProject?.path && (
                                 <button
@@ -936,13 +960,13 @@ export default function FileListViewer(props: IFileListViewerProps) {
                             selectedPages={selectedWikiPages}
                             onToggleSelectPage={toggleWikiPageSelection}
                         />
-                    ) : (
+                    ) : !isRemoteProject && activeTab === 'zotero' ? (
                         <ZoteroTab
                             onPreviewFile={onPreviewFile}
                             selectedItems={new Set(selectedZoteroItems.keys())}
                             onToggleSelectItem={toggleZoteroItemSelection}
                         />
-                    )}
+                    ) : null}
 
                     {/* Footer: Add to chat (files tab only) */}
                     {activeTab === 'files' && (selectedFiles.size > 0 || selectedFolderPaths.length > 0) && (

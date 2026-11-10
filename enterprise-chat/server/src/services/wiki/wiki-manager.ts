@@ -87,6 +87,23 @@ export interface RelatedPage {
     excerpt: string;
 }
 
+export interface WikiGraphNode {
+    path: string;
+    title: string;
+    type: 'entities' | 'concepts' | 'synthesis' | 'root';
+    degree: number;
+}
+
+export interface WikiGraphEdge {
+    source: string;
+    target: string;
+}
+
+export interface WikiGraphResult {
+    nodes: WikiGraphNode[];
+    edges: WikiGraphEdge[];
+}
+
 // ═══════════════════════════════════════════════════════════════
 //  WikiManager Class
 // ═══════════════════════════════════════════════════════════════
@@ -798,6 +815,56 @@ export class WikiManager {
 
         bfs(pagePath, 0);
         return { root: pagePath, depth, pages: result, total: result.length };
+    }
+
+    // ─── Get Graph (whole-wiki [[link]] graph) ─────────────────
+
+    /**
+     * Builds the full knowledge graph of the Wiki:
+     * nodes = pages, edges = [[page name]] links between pages.
+     */
+    getGraph(): WikiGraphResult {
+        const pages = this.readAllWikiPages();
+        const nodes: WikiGraphNode[] = [];
+        const degree = new Map<string, number>();
+        const edgeSet = new Set<string>();
+        const edges: WikiGraphEdge[] = [];
+
+        const typeOf = (p: string): WikiGraphNode['type'] => {
+            if (p.startsWith('entities/')) return 'entities';
+            if (p.startsWith('concepts/')) return 'concepts';
+            if (p.startsWith('synthesis/')) return 'synthesis';
+            return 'root';
+        };
+
+        for (const [p, content] of Object.entries(pages)) {
+            const titleM = content.match(/^#\s+(.+)/m);
+            nodes.push({
+                path: p,
+                title: titleM?.[1]?.trim() || p.replace(/\.md$/, '').split('/').pop() || p,
+                type: typeOf(p),
+                degree: 0,
+            });
+        }
+
+        for (const [p, content] of Object.entries(pages)) {
+            for (const linkName of extractWikiLinks(content)) {
+                const resolved = this.resolveWikiLink(linkName);
+                if (!resolved || resolved === p || !pages[resolved]) continue;
+                const key = `${p}->${resolved}`;
+                if (edgeSet.has(key)) continue;
+                edgeSet.add(key);
+                edges.push({ source: p, target: resolved });
+                degree.set(p, (degree.get(p) || 0) + 1);
+                degree.set(resolved, (degree.get(resolved) || 0) + 1);
+            }
+        }
+
+        for (const node of nodes) {
+            node.degree = degree.get(node.path) || 0;
+        }
+
+        return { nodes, edges };
     }
 
     // ─── Add Note (append research note) ──────────────────────

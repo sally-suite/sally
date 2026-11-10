@@ -2,6 +2,7 @@
  * Deep links for document edit workspace (hash router under /chat).
  * filePath is project-relative; may contain slashes — encoded as a single path segment.
  */
+import { getRemoteBaseUrl } from 'chat-list/local/remote';
 export function encodeFileRef(filePath: string): string {
   const normalized = filePath.replace(/^\/+/, '');
   return encodeURIComponent(normalized);
@@ -23,6 +24,18 @@ export function getChatSpaBase(): string {
     return `${origin}${pathname.slice(0, idx + '/chat'.length)}`;
   }
   return `${origin}/chat`;
+}
+
+/**
+ * Base for enterprise share links (document share / project join).
+ * In the desk client the page origin is the local app, so links must point
+ * at the logged-in enterprise server instead; the web build falls back to
+ * the current page origin.
+ */
+export function getShareSpaBase(): string {
+  const remote = (getRemoteBaseUrl() || '').trim().replace(/\/+$/, '');
+  if (remote) return `${remote}/chat`;
+  return getChatSpaBase();
 }
 
 export function buildDocumentEditUrl(projectId: number, filePath: string): string {

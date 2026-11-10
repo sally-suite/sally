@@ -524,4 +524,28 @@ export async function wikiRoutes(fastify: FastifyInstance) {
             });
         }
     });
+
+    // ─── POST /api/wiki/graph ───────────────────────────────────
+    fastify.post('/graph', async (request, reply) => {
+        const email = request.userEmail;
+        if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+
+        const { projectId } = request.body as any;
+        if (projectId === undefined || projectId === null || projectId === '') {
+            return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
+        }
+
+        try {
+            const root = await resolveProjectRoot(Number(projectId), email);
+            const manager = new WikiManager(root);
+            const result = manager.isInitialized() ? manager.getGraph() : { nodes: [], edges: [] };
+            return { code: 0, data: result, message: '' };
+        } catch (err: any) {
+            return reply.code(err.statusCode || 500).send({
+                code: err.statusCode || 500,
+                data: null,
+                message: err.message,
+            });
+        }
+    });
 }

@@ -23,6 +23,8 @@ import WikiGraphPreview from "./wiki-graph-preview";
 import HtmlWorkspacePreview from "./html-workspace-preview";
 import { setWorkspacePreviewContext } from "./preview-workspace-context";
 import { canAccessIframeDom } from "chat-list/utils/workspace-file-url";
+import { isDocumentShareablePath } from "chat-list/utils/onlyoffice-editable";
+import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index';
 import type { PreviewFile } from "./types";
 
 function isHtmlPath(path: string): boolean {
@@ -180,6 +182,7 @@ export function AttachmentPreview({ file, onClose, onPreviewFile }: { file: File
     const { currentProject } = useChatState() as any;
     const [normalizedFile, setNormalizedFile] = useState<File | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [documentShareOpen, setDocumentShareOpen] = useState(false);
 
     type OpenableApp = { id: string; name: string; path: string; isDefault?: boolean };
     const tempPathRef = React.useRef<string | null>(null);
@@ -216,6 +219,33 @@ export function AttachmentPreview({ file, onClose, onPreviewFile }: { file: File
         if (currentProject == null || typeof currentProject.id !== 'number') return null;
         return { projectId: currentProject.id, filePath: path };
     }, [previewMeta?.path, currentProject?.id]);
+
+    // ─── 云端项目（backend === 'remote'）预览工具栏 ─────────────
+    // 本机应用列表（fileApps/fileOpenWith）是本地 desk server 端点，
+    // 企业服务端没有对应实现，云端项目改用企业版分享工具栏。
+    const isRemoteProject = currentProject?.backend === 'remote';
+
+    const isProjectOwner = useMemo(() => {
+        const accessRole = currentProject?.accessRole as string | undefined;
+        const shared = currentProject?.shared as boolean | undefined;
+        return (
+            accessRole === 'owner' ||
+            (shared !== true && accessRole !== 'editor' && accessRole !== 'viewer')
+        );
+    }, [currentProject?.accessRole, currentProject?.shared]);
+
+    const documentShareTarget = useMemo(() => {
+        const path = previewMeta?.path?.split('?')[0] || '';
+        if (!isRemoteProject) return null;
+        if (!path || !isDocumentShareablePath(path)) return null;
+        if (currentProject == null || typeof currentProject.id !== 'number') return null;
+        return { projectId: currentProject.id, filePath: path };
+    }, [previewMeta?.path, currentProject?.id, isRemoteProject]);
+
+    const handleDocumentShare = useCallback(() => {
+        if (!documentShareTarget || !isProjectOwner) return;
+        setDocumentShareOpen(true);
+    }, [documentShareTarget, isProjectOwner]);
 
     const [panelWidth, setPanelWidth] = useState(() => {
         if (typeof window !== 'undefined') {
@@ -388,7 +418,20 @@ export function AttachmentPreview({ file, onClose, onPreviewFile }: { file: File
     const fileViewerToolbar = useMemo((): boolean | PreviewToolbarOptions => {
         const icons = getOfvLucideToolbarIcons();
         const actions: PreviewToolbarCustomAction[] = [];
-        if (onClose) {
+        // 云端项目：分享按钮（OnlyOffice 可编辑/HTML 文档）；本机应用打开不可用
+        if (isRemoteProject) {
+            if (documentShareTarget && isProjectOwner) {
+                actions.push({
+                    id: 'sally-share',
+                    label: 'Share',
+                    title: 'Share',
+                    icon: getOfvLucideActionIcon('share'),
+                    className: 'ofv-toolbar-icon-button',
+                    order: 8,
+                    onClick: () => handleDocumentShare(),
+                });
+            }
+        } else if (onClose) {
             actions.push({
                 id: 'sally-openwith',
                 label: 'Open with another app',
@@ -398,6 +441,8 @@ export function AttachmentPreview({ file, onClose, onPreviewFile }: { file: File
                 order: 8,
                 onClick: () => { void showOpenWithMenu(); },
             });
+        }
+        if (onClose) {
             actions.push({
                 id: 'sally-close',
                 label: 'Close',
@@ -408,6 +453,20 @@ export function AttachmentPreview({ file, onClose, onPreviewFile }: { file: File
                 onClick: () => onClose(),
             });
         }
+        const order: PreviewToolbarOptions['order'] = [
+            'zoom-out',
+            'zoom-in',
+            'zoom-reset',
+            'rotate-left',
+            'rotate-right',
+            'download',
+            'fullscreen',
+            'print',
+            'search',
+        ];
+        if (!isRemoteProject) order.push('sally-openwith');
+        if (isRemoteProject && documentShareTarget && isProjectOwner) order.push('sally-share');
+        order.push('sally-close');
         return {
             zoom: true,
             rotate: true,
@@ -416,22 +475,10 @@ export function AttachmentPreview({ file, onClose, onPreviewFile }: { file: File
             print: true,
             search: true,
             icons,
-            order: [
-                'zoom-out',
-                'zoom-in',
-                'zoom-reset',
-                'rotate-left',
-                'rotate-right',
-                'download',
-                'fullscreen',
-                'print',
-                'search',
-                'sally-openwith',
-                'sally-close',
-            ] as PreviewToolbarOptions['order'],
+            order,
             actions,
         };
-    }, [onClose, showOpenWithMenu]);
+    }, [onClose, showOpenWithMenu, isRemoteProject, documentShareTarget, isProjectOwner, handleDocumentShare]);
 
     const inner = useMemo(() => {
         // 项目内 HTML：静态站点式预览（workspace iframe，相对资源可加载）
@@ -514,6 +561,17 @@ export function AttachmentPreview({ file, onClose, onPreviewFile }: { file: File
             <div className="flex flex-col h-full overflow-hidden">
                 {inner}
             </div>
+
+            {isRemoteProject && documentShareTarget && previewMeta && isProjectOwner && (
+                <DocumentShareSettingsEnter
+                    open={documentShareOpen}
+                    onOpenChange={setDocumentShareOpen}
+                    projectId={documentShareTarget.projectId}
+                    filePath={documentShareTarget.filePath}
+                    fileName={previewMeta.name || previewMeta.path}
+                    isOwner={isProjectOwner}
+                />
+            )}
         </div>
     );
 }

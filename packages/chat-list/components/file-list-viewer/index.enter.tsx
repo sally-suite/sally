@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { FolderOpen, X, Trash2, Settings } from "lucide-react";
+import { FolderOpen, X, Trash2, Settings, BookOpen } from "lucide-react";
 import { Button } from 'chat-list/components/ui/button';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +12,7 @@ import { getToken } from 'chat-list/local/local';
 import api from '@api/index';
 import { FileListHeader } from './file-list';
 import FileTree from './file-tree';
+import WikiTab from './wiki-tab';
 import EnterpriseProjectSettingsDialog from 'chat-list/components/project-settings-dialog/index';
 import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index';
 
@@ -57,7 +58,10 @@ export default function FileListViewer(props: IFileListViewerProps) {
     const { t } = useTranslation(['base']);
     const { currentProject, mergeDataContextItems, removeDataContextItemByType, setProjects, setCurrentProject } = useChatState() as any;
     const { showAlert } = useAlert();
+    const [activeTab, setActiveTab] = useState<'files' | 'wiki'>('files');
     const [files, setFiles] = useState<FileEntry[]>([]);
+    // Selected wiki page paths (relative to wiki/) for "Add to chat"
+    const [selectedWikiPages, setSelectedWikiPages] = useState<Set<string>>(new Set());
     const [loading, setLoading] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
@@ -170,12 +174,16 @@ export default function FileListViewer(props: IFileListViewerProps) {
             setFiles([]);
         }
         setSelectedFiles(new Set());
+        setSelectedFolderPaths([]);
+        setSelectedWikiPages(new Set());
+        setActiveTab('files');
         setFileFilter('all');
         setSearchQuery('');
     }, [currentProject?.id, loadProjectFiles]);
 
     useEffect(() => {
-        if (typeof currentProject?.id == 'undefined' || !isLocalStorage) return;
+        // 云端项目（客户端双后端模式）不走本地 desk server 的文件监听
+        if (typeof currentProject?.id == 'undefined' || !isLocalStorage || currentProject?.backend === 'remote') return;
 
         let source: EventSource | null = null;
         let disposed = false;
@@ -458,6 +466,40 @@ export default function FileListViewer(props: IFileListViewerProps) {
     };
 
     // Add selected files and folders to chat context (explicit user action)
+    // ─── Wiki selection ───────────────────────────────────────
+    const toggleWikiPageSelection = (pagePath: string) => {
+        setSelectedWikiPages(prev => {
+            const updated = new Set(prev);
+            if (updated.has(pagePath)) {
+                updated.delete(pagePath);
+            } else {
+                updated.add(pagePath);
+            }
+            return updated;
+        });
+    };
+
+    // Wiki pages live in the project's wiki/ directory, so they can be read
+    // with the regular file tools.
+    const buildWikiContext = (pagePaths: string[]): DataContextItem[] => {
+        return pagePaths.map(pagePath => {
+            const fullPath = `wiki/${pagePath}`;
+            const name = pagePath.split('/').pop() || pagePath;
+            return {
+                type: 'wiki_page',
+                data: { path: fullPath, name },
+                hint: `The following project wiki page is being referenced: ${fullPath}. You can read it using file tools.`
+            };
+        });
+    };
+
+    const handleAddWikiToChat = () => {
+        if (selectedWikiPages.size === 0) return;
+        const items = buildWikiContext(Array.from(selectedWikiPages));
+        mergeDataContextItems?.(items);
+        setSelectedWikiPages(new Set());
+    };
+
     const handleAddToChat = () => {
         if (selectedFiles.size === 0 && selectedFolderPaths.length === 0) return;
         const items = [
@@ -550,21 +592,21 @@ export default function FileListViewer(props: IFileListViewerProps) {
                         <Button
                             variant="ghost"
                             size="sm"
+                            onClick={() => setActiveTab('files')}
                             className={cn(
                                 'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
-                                'border-primary text-primary'
+                                activeTab === 'files'
+                                    ? 'border-primary text-primary'
+                                    : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300'
                             )}
                         >
                             <FolderOpen className="h-3.5 w-3.5" />
                             {t('common.files', 'Files')}
                         </Button>
-                        {/* <Button
+                        <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => {
-                                setActiveTab('wiki');
-                            }}
-                            style={{ WebkitAppRegion: 'no-drag' as any }}
+                            onClick={() => setActiveTab('wiki')}
                             className={cn(
                                 'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
                                 activeTab === 'wiki'
@@ -573,11 +615,8 @@ export default function FileListViewer(props: IFileListViewerProps) {
                             )}
                         >
                             <BookOpen className="h-3.5 w-3.5" />
-                            Wiki
-                            {wikiEnabled && (
-                                <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-500 ml-0.5" />
-                            )}
-                        </Button> */}
+                            {t('common.wiki', 'Wiki')}
+                        </Button>
                         <div className="ml-auto flex items-center gap-0.5 mr-2" style={{ WebkitAppRegion: 'no-drag' as any }}>
                             {/* {currentProject?.path && (
                                 <button
@@ -616,26 +655,29 @@ export default function FileListViewer(props: IFileListViewerProps) {
                     </div>
 
                     <div className="flex flex-col flex-1 overflow-auto">
-                        {/* Shared: upload + search + filter */}
-                        <FileListHeader
-                            files={files}
-                            fileFilter={fileFilter}
-                            searchQuery={searchQuery}
-                            searchInputRef={searchInputRef}
-                            onSearchChange={handleSearchChange}
-                            onFilterClick={handleFilterClick}
-                            showUpload={showUpload}
-                            uploading={uploading}
-                            dragOver={dragOver}
-                            fileInputRef={fileInputRef}
-                            onFileUpload={handleFileUpload}
-                            onDragOver={handleDragOver}
-                            onDragLeave={handleDragLeave}
-                            onDrop={handleDrop}
-                        />
+                        {/* Shared: upload + search + filter (files tab only) */}
+                        {activeTab === 'files' && (
+                            <FileListHeader
+                                files={files}
+                                fileFilter={fileFilter}
+                                searchQuery={searchQuery}
+                                searchInputRef={searchInputRef}
+                                onSearchChange={handleSearchChange}
+                                onFilterClick={handleFilterClick}
+                                showUpload={showUpload}
+                                uploading={uploading}
+                                dragOver={dragOver}
+                                fileInputRef={fileInputRef}
+                                onFileUpload={handleFileUpload}
+                                onDragOver={handleDragOver}
+                                onDragLeave={handleDragLeave}
+                                onDrop={handleDrop}
+                            />
+                        )}
 
                         {/* Content: tree view (enterprise always uses tree) */}
-                        <div className="flex-1 min-h-0 dark:bg-black">
+                        {activeTab === 'files' ? (
+                            <div className="flex-1 min-h-0 dark:bg-black">
                             <FileTree
                                 isLocalStorage={isLocalStorage}
                                 selectedFiles={selectedFiles}
@@ -661,12 +703,19 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                 onDocumentShare={isProjectOwner ? handleDocumentShare : undefined}
                             />
                         </div>
+                        ) : (
+                            <WikiTab
+                                onPreviewFile={onPreviewFile}
+                                selectedPages={selectedWikiPages}
+                                onToggleSelectPage={toggleWikiPageSelection}
+                            />
+                        )}
 
 
                     </div>
 
                     {/* Footer: Add to chat */}
-                    {(selectedFiles.size > 0 || selectedFolderPaths.length > 0) && (
+                    {activeTab === 'files' && (selectedFiles.size > 0 || selectedFolderPaths.length > 0) && (
                         <div className="flex-shrink-0 py-2 px-3 border-t dark:border-slate-800 space-y-1.5 dark:bg-black">
                             <div className="text-xs text-gray-500 dark:text-slate-400 font-medium">
                                 {selectedFolderPaths.length > 0
@@ -698,6 +747,32 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                     title={t('common.delete_selected', 'Delete') + ` (${selectedFiles.size})`}
                                 >
                                     <Trash2 className="h-4 w-4" />
+                                </Button>
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === 'wiki' && selectedWikiPages.size > 0 && (
+                        <div className="flex-shrink-0 py-2 px-3 border-t dark:border-slate-800 space-y-1.5 dark:bg-black">
+                            <div className="text-xs text-gray-500 dark:text-slate-400 font-medium">
+                                {t('common.selected_count_pages', 'Selected {{count}} pages', { count: selectedWikiPages.size })}
+                            </div>
+                            <div className="flex gap-2">
+                                <Button
+                                    variant="default"
+                                    size="sm"
+                                    className="flex-1 h-8"
+                                    onClick={handleAddWikiToChat}
+                                >
+                                    {t('common.add_to_chat', 'Add to chat')}
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="flex-1 h-8"
+                                    onClick={() => setSelectedWikiPages(new Set())}
+                                >
+                                    {t('common.cancel', 'Cancel')}
                                 </Button>
                             </div>
                         </div>
