@@ -69,7 +69,9 @@ const App = ({ layoutMode = 'default', editorOpenMode = 'none' }: ChatPageProps)
     const effectiveLayoutMode =
         editorOpenMode === 'tabbed' ? 'tabbed' : layoutMode;
     const showExternalEditor = editorOpenMode === 'external';
-    const { mergeDataContextItems, removeDataContextItemByType } = useChatState();
+    const { mergeDataContextItems, removeDataContextItemByType, currentProject } = useChatState();
+    // 云端项目（客户端双后端模式）：编辑在系统浏览器中打开，不使用 editorTabs
+    const isRemoteProject = (currentProject as { backend?: string } | null | undefined)?.backend === 'remote';
      const { t } = useTranslation(['base']);
     const [open, setOpen] = useState(false);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
@@ -631,9 +633,17 @@ const App = ({ layoutMode = 'default', editorOpenMode = 'none' }: ChatPageProps)
         const projectId = getCurrentProjectId();
         if (!Number.isFinite(projectId)) return;
 
-        if (showExternalEditor) {
+        if (showExternalEditor || isRemoteProject) {
             const filePath = file.path || file.name;
             const url = buildDocumentEditUrl(projectId, filePath);
+            // 客户端（Electron）：通过 preload 通道在系统默认浏览器中打开，
+            // 避免 window.open 在 Electron 里弹出子窗口。
+            const electronApi = (window as unknown as { electronAPI?: { openExternal?: (url: string) => Promise<void> } }).electronAPI;
+            if (electronApi?.openExternal) {
+                void electronApi.openExternal(url);
+                markDocumentEditOpenedFromChat();
+                return;
+            }
             // Avoid `noopener`/`noreferrer` in windowFeatures — browsers return null from window.open
             // even when the tab opened; sever opener on the returned Window instead.
             const tab = window.open(url, '_blank');
@@ -653,7 +663,7 @@ const App = ({ layoutMode = 'default', editorOpenMode = 'none' }: ChatPageProps)
             return [...prev, { id: tabId, path: file.path, title: file.name }];
         });
         setActiveMainTabId(tabId);
-    }, [showExternalEditor]);
+    }, [showExternalEditor, isRemoteProject]);
 
     const handleCloseEditorTab = useCallback((tabId: string) => {
         setEditorTabs((prev) => prev.filter((t) => t.id !== tabId));
@@ -673,7 +683,7 @@ const App = ({ layoutMode = 'default', editorOpenMode = 'none' }: ChatPageProps)
                     onClose={handleClosePreview}
                     onPreviewFile={handlePreviewFile}
                     onOpenInEditor={
-                        effectiveLayoutMode === 'tabbed' || showExternalEditor
+                        effectiveLayoutMode === 'tabbed' || showExternalEditor || isRemoteProject
                             ? handleOpenInEditor
                             : undefined
                     }

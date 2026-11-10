@@ -23,7 +23,7 @@ import WikiGraphPreview from "./wiki-graph-preview";
 import HtmlWorkspacePreview from "./html-workspace-preview";
 import { setWorkspacePreviewContext } from "./preview-workspace-context";
 import { canAccessIframeDom } from "chat-list/utils/workspace-file-url";
-import { isDocumentShareablePath } from "chat-list/utils/onlyoffice-editable";
+import { isDocumentShareablePath, isOnlyOfficeEditablePath } from "chat-list/utils/onlyoffice-editable";
 import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index';
 import type { PreviewFile } from "./types";
 
@@ -177,7 +177,7 @@ const blobToBase64 = async (blob: Blob): Promise<string> => {
     return btoa(binary);
 };
 
-export function AttachmentPreview({ file, onClose, onPreviewFile }: { file: File | PreviewFile; onClose?: () => void; onPreviewFile?: (path: string) => void }) {
+export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor }: { file: File | PreviewFile; onClose?: () => void; onPreviewFile?: (path: string) => void; onOpenInEditor?: (file: PreviewFile) => void }) {
     const { setTheme, theme } = useTheme()
     const { currentProject } = useChatState() as any;
     const [normalizedFile, setNormalizedFile] = useState<File | null>(null);
@@ -241,6 +241,13 @@ export function AttachmentPreview({ file, onClose, onPreviewFile }: { file: File
         if (currentProject == null || typeof currentProject.id !== 'number') return null;
         return { projectId: currentProject.id, filePath: path };
     }, [previewMeta?.path, currentProject?.id, isRemoteProject]);
+
+    // OnlyOffice 可编辑文档：显示 Edit 按钮（云端项目在系统浏览器中打开编辑器）
+    const showEditButton = Boolean(
+        onOpenInEditor &&
+        previewMeta &&
+        isOnlyOfficeEditablePath(previewMeta.path || previewMeta.name)
+    );
 
     const handleDocumentShare = useCallback(() => {
         if (!documentShareTarget || !isProjectOwner) return;
@@ -418,6 +425,18 @@ export function AttachmentPreview({ file, onClose, onPreviewFile }: { file: File
     const fileViewerToolbar = useMemo((): boolean | PreviewToolbarOptions => {
         const icons = getOfvLucideToolbarIcons();
         const actions: PreviewToolbarCustomAction[] = [];
+        // OnlyOffice 可编辑文档：Edit 按钮（云端项目 → 系统浏览器编辑；本地项目 → 走 editorTabs）
+        if (showEditButton && previewMeta && onOpenInEditor) {
+            actions.push({
+                id: 'sally-edit',
+                label: 'Edit',
+                title: 'Edit in OnlyOffice',
+                icon: getOfvLucideActionIcon('edit'),
+                className: 'ofv-toolbar-icon-button',
+                order: 7,
+                onClick: () => onOpenInEditor(previewMeta),
+            });
+        }
         // 云端项目：分享按钮（OnlyOffice 可编辑/HTML 文档）；本机应用打开不可用
         if (isRemoteProject) {
             if (documentShareTarget && isProjectOwner) {
@@ -464,6 +483,7 @@ export function AttachmentPreview({ file, onClose, onPreviewFile }: { file: File
             'print',
             'search',
         ];
+        if (showEditButton) order.push('sally-edit');
         if (!isRemoteProject) order.push('sally-openwith');
         if (isRemoteProject && documentShareTarget && isProjectOwner) order.push('sally-share');
         order.push('sally-close');
@@ -478,7 +498,7 @@ export function AttachmentPreview({ file, onClose, onPreviewFile }: { file: File
             order,
             actions,
         };
-    }, [onClose, showOpenWithMenu, isRemoteProject, documentShareTarget, isProjectOwner, handleDocumentShare]);
+    }, [onClose, showOpenWithMenu, isRemoteProject, documentShareTarget, isProjectOwner, handleDocumentShare, showEditButton, previewMeta, onOpenInEditor]);
 
     const inner = useMemo(() => {
         // 项目内 HTML：静态站点式预览（workspace iframe，相对资源可加载）

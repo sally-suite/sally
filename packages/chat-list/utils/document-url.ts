@@ -40,7 +40,8 @@ export function getShareSpaBase(): string {
 
 export function buildDocumentEditUrl(projectId: number, filePath: string): string {
   const ref = encodeFileRef(filePath);
-  return `${getChatSpaBase()}#/p/${projectId}/edit/${ref}`;
+  // Desk 客户端（双后端模式）必须指向企业服务器；Web 版回退 window.location
+  return `${getShareSpaBase()}#/p/${projectId}/edit/${ref}`;
 }
 
 export function parseDocumentEditHash(hash: string): { projectId: number; filePath: string } | null {
