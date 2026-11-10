@@ -2206,6 +2206,7 @@ export type ChatState = {
     projects?: IProject[];
     setProjects?: (projects: IProject[]) => void;
     projectsLoading?: boolean;
+    loadProjects?: () => Promise<IProject | null>;
     enableThinking?: boolean;
     setEnableThinking?: (enable: boolean) => void;
     provider?: string,

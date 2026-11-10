@@ -28,6 +28,33 @@ export const SYSTEM_ACTIVATION_KEY = '__system_activation__';
 // Re-verify once per minute.
 let cachedUserData: { userData: UserInfo; expiresAt: number } | null = null;
 
+// Enterprise desktop mode: when no Sally license is present, fall back to the
+// server-side enterprise session (stored by POST /auth/enterprise/login). The
+// session is validated against the enterprise server before being trusted.
+let cachedEnterpriseAuth: { userData: UserInfo; expiresAt: number } | null = null;
+
+async function resolveUserFromEnterpriseSession(): Promise<UserInfo | null> {
+  const now = Date.now();
+  if (cachedEnterpriseAuth && now < cachedEnterpriseAuth.expiresAt) {
+    return cachedEnterpriseAuth.userData;
+  }
+  const { verifyEnterpriseSession } = await import('../service/enterprise-auth');
+  const verified = await verifyEnterpriseSession();
+  if (!verified) return null;
+  const userData: UserInfo = {
+    email: verified.email,
+    version: 'enterprise',
+    expiry: verified.expiry as string | undefined,
+    licensedTo: verified.email,
+  };
+  cachedEnterpriseAuth = { userData, expiresAt: now + 60_000 };
+  return userData;
+}
+
+export function invalidateEnterpriseAuthCache() {
+  cachedEnterpriseAuth = null;
+}
+
 async function resolveUserFromLicense(): Promise<UserInfo | null> {
   const now = Date.now();
   if (cachedUserData && now < cachedUserData.expiresAt) {
@@ -94,10 +121,18 @@ async function authPlugin(fastify: FastifyInstance) {
 
     const userData = await resolveUserFromLicense();
     if (!userData) {
-      return reply.code(401).send({
-        code: 401,
-        message: 'Software not activated. Call /auth/activate or /auth/login first.',
-      });
+      // Enterprise desktop mode: fall back to the server-side enterprise session.
+      const enterpriseUser = await resolveUserFromEnterpriseSession();
+      if (!enterpriseUser) {
+        return reply.code(401).send({
+          code: 401,
+          message: 'Software not activated. Call /auth/activate or /auth/login first.',
+        });
+      }
+      request.user = enterpriseUser;
+      request.userEmail = enterpriseUser.email;
+      request.userVersion = enterpriseUser.version;
+      return;
     }
 
     // Set both the new `request.user` and legacy `request.userEmail` / `request.userVersion`
@@ -105,6 +140,17 @@ async function authPlugin(fastify: FastifyInstance) {
     request.userEmail = userData.email;
     request.userVersion = userData.version;
   });
+}
+
+/**
+ * Resolve the current user for non-/api routes (e.g. /workspace static files).
+ * Same trust chain as the global auth hook: Sally license first, then the
+ * server-side enterprise session. Returns null when unauthenticated.
+ */
+export async function resolveRequestUser(): Promise<UserInfo | null> {
+  const licenseUser = await resolveUserFromLicense();
+  if (licenseUser) return licenseUser;
+  return await resolveUserFromEnterpriseSession();
 }
 
 /** Get user email from request */

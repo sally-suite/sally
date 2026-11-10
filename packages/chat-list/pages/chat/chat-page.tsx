@@ -19,7 +19,7 @@ import WorkbenchTabBar, { WorkbenchEditorTab } from 'chat-list/components/workbe
 import OnlyOfficeEditor from 'chat-list/components/onlyoffice-editor';
 import { getCurrentProjectId, isOnlyOfficeEditablePath } from 'chat-list/utils/onlyoffice-editable';
 import { buildDocumentEditUrl } from 'chat-list/utils/document-url';
-import { markDocumentEditOpenedFromChat } from 'chat-list/utils/document-workspace-exit.enter';
+import { markDocumentEditOpenedFromChat } from 'chat-list/utils/document-workspace-exit';
 
 /** Office 二进制格式 → MIME 类型（pptx/xlsx/doc 等不能按文本读取，必须 readBlob） */
 const OFFICE_MIME_MAP: Record<string, string> = {

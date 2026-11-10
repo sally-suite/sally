@@ -1,6 +1,6 @@
 import React from 'react';
 import { cn } from 'chat-list/lib/utils';
-import { documentRoomSystemMessageText } from 'chat-list/utils/document-room-system-message.enter';
+import { documentRoomSystemMessageText } from 'chat-list/utils/document-room-system-message';
 import type { IChatMessage } from 'chat-list/types/message';
 
 /** Centered weak system line (agent.start, etc.) — document Room only. */

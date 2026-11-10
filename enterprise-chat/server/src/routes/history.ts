@@ -117,6 +117,11 @@ async function buildSessionDetail(session: any): Promise<any> {
 }
 
 export async function historyRoutes(fastify: FastifyInstance) {
+  // GET /api/history/capabilities — feature probe for the session service
+  fastify.get('/capabilities', async (_request, _reply) => {
+    return { code: 0, data: { incremental: true, syncSession: true }, message: '' };
+  });
+
   // POST /api/history/save_session — Create or update a session
   fastify.post('/save_session', async (request, reply) => {
     const email = request.userEmail;
@@ -156,7 +161,43 @@ export async function historyRoutes(fastify: FastifyInstance) {
       record.createdAt = existing.getDataValue('createdAt');
     }
 
-    await Session.upsert(record);
+    // Split-table write: full-blob clients (legacy desk / old builds) save the
+    // whole session here. Write the heavy fields into the dedicated tables in
+    // ONE transaction so the read path (`buildSessionDetail`) sees consistent
+    // data and legacy JSON columns stop drifting from the split tables.
+    const incomingMessages = (sessionData.messages || []).filter((m: any) => m && m.type !== 'card');
+    const incomingMemory = sessionData.memory || [];
+    const hasHeavyPayload = incomingMessages.length > 0 || incomingMemory.length > 0 || sessionData.tree;
+
+    await sequelize.transaction(async (t) => {
+      await Session.upsert(record, { transaction: t });
+
+      if (hasHeavyPayload) {
+        await SessionMessage.destroy({ where: { sessionId: sessionData.id }, transaction: t });
+        if (incomingMessages.length) {
+          await upsertMessageRows(
+            sessionData.id,
+            incomingMessages.map((m: any, idx: number) => toMessageRow(sessionData.id, m, idx)),
+            t
+          );
+        }
+        await SessionMemory.destroy({ where: { sessionId: sessionData.id }, transaction: t });
+        if (incomingMemory.length) {
+          await SessionMemory.bulkCreate(
+            incomingMemory.map((m: any, idx: number) => ({
+              sessionId: sessionData.id,
+              memoryKey: m.key != null ? String(m.key) : `idx_${idx}`,
+              value: m,
+              seq: idx,
+            })),
+            { transaction: t }
+          );
+        }
+        if (sessionData.tree) {
+          await SessionTree.upsert({ sessionId: sessionData.id, tree: sessionData.tree }, { transaction: t });
+        }
+      }
+    });
 
     return { code: 0, data: record, message: existing ? 'Session updated' : 'Session created' };
   });

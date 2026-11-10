@@ -12,6 +12,11 @@ export interface IProject {
     path?: string;
     createdAt?: string;
     updatedAt?: string;
+    /** Desk hybrid: which API host owns this project (`local` = desk-chat, `remote` = enterprise). */
+    backend?: 'local' | 'remote';
+    shared?: boolean;
+    accessRole?: string;
+    ownerEmail?: string;
 }
 
 export interface IUserSkill {

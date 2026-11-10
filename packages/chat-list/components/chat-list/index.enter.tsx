@@ -17,17 +17,17 @@ import Header from 'chat-list/components/header';
 import MessageList from 'chat-list/components/message-list';
 import DocumentRoomUnreadSync, {
   DocumentRoomCollabBar,
-} from 'chat-list/components/document-room-unread-sync/index.enter';
-import DocumentRoomMentionPicker from 'chat-list/components/document-room-mention-picker/index.enter';
+} from 'chat-list/components/document-room-unread-sync/index';
+import DocumentRoomMentionPicker from 'chat-list/components/document-room-mention-picker/index';
 import {
   DocumentRoomMessageActions,
   DocumentRoomMessageMeta,
   documentRoomMessageRowClass,
   highlightDocumentMentionText,
-} from 'chat-list/components/document-room-message-meta/index.enter';
-import { DocumentRoomSystemMessageLine } from 'chat-list/components/document-room-system-message/index.enter';
-import { isDocumentRoomSystemMessage } from 'chat-list/utils/document-room-system-message.enter';
-import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context.enter';
+} from 'chat-list/components/document-room-message-meta/index';
+import { DocumentRoomSystemMessageLine } from 'chat-list/components/document-room-system-message/index';
+import { isDocumentRoomSystemMessage } from 'chat-list/utils/document-room-system-message';
+import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context';
 import ChatFooter from 'chat-list/components/chat-footer';
 import { cn } from 'chat-list/lib/utils';
 import TreeView from 'chat-list/components/tree-view';
@@ -44,14 +44,14 @@ import StructuredMessageRender, {
 import DocumentMessageAuthorLabel from 'chat-list/components/document-message-author-label';
 import { getDocumentSession } from 'chat-list/utils/document-session';
 import { senderFromAuthorEmail } from 'chat-list/utils/document-message-author';
-import { enrichDocumentOutboundUserMessage } from 'chat-list/utils/document-outbound-message.enter';
-import { classifyDocumentRoomMentions } from 'chat-list/utils/document-human-mention.enter';
+import { enrichDocumentOutboundUserMessage } from 'chat-list/utils/document-outbound-message';
+import { classifyDocumentRoomMentions } from 'chat-list/utils/document-human-mention';
 import { logDocRoom } from 'chat-list/utils/document-room-debug';
-import { documentWorkspaceAgentMentionLabel } from 'chat-list/utils/document-agent-display.enter';
+import { documentWorkspaceAgentMentionLabel } from 'chat-list/utils/document-agent-display';
 import ChatHeader from 'chat-list/components/chat-header';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { chatHomePath } from 'chat-list/utils/chat-project-path.enter';
+import { chatHomePath } from 'chat-list/utils/chat-project-path';
 import LanguageSelect from 'chat-list/components/language-select';
 import Message from '../message';
 import TextSelectionToolbar from 'chat-list/components/text-selection-toolbar';

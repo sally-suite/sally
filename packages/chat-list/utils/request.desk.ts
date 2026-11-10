@@ -1,0 +1,340 @@
+import { fail } from 'chat-list/components/ui/use-toast';
+import { getActiveBackendScope, getLlmApiScope, prepareAuthHeaders, type BackendScope } from 'chat-list/service/backend-scope';
+import { clearRemoteSession, isRemoteAuthenticated } from 'chat-list/local/remote';
+import { fetchRemoteSessionState } from 'chat-list/service/auth.remote';
+
+const LLM_SCOPE_PATHS = ['/api/chat_proxy', '/api/models/', '/api/gpt'];
+function pathUsesLlmScope(url: string): boolean {
+  if (!isRemoteAuthenticated()) return false;
+  return LLM_SCOPE_PATHS.some((p) => url.includes(p));
+}
+
+export type RetryConfig = {
+  retries?: number;
+  retryDelay?: number;
+  retryOn?: number[];
+};
+
+export type RequestConfig = RequestInit & {
+  params?: any;
+  data?: any;
+  hideErrorAlert?: boolean;
+  retry?: RetryConfig;
+  /** When true, use enterprise scope for this call (models / chat_proxy) even if project is local. */
+  useLlmScope?: boolean;
+};
+
+export type StreamRequestConfig = RequestInit & {
+  params?: any;
+  data?: any;
+  parseChunk?: (chunkValue: string) => string;
+  retry?: RetryConfig;
+  useLlmScope?: boolean;
+};
+
+export type StreamCallback = (done: boolean, text: string, abort: () => void) => void;
+
+export class ErrorWithCode extends Error {
+  code: number;
+  constructor(message: string, code: number) {
+    super(message);
+    this.code = code;
+  }
+}
+
+function parseJson(text: string) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+async function withRetry<T>(fn: () => Promise<T>, config: RetryConfig = {}): Promise<T> {
+  const { retries = 3, retryDelay = 500, retryOn = [500, 502, 503, 504] } = config;
+  let lastError: any;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error;
+      const shouldRetry =
+        attempt < retries &&
+        error instanceof ErrorWithCode &&
+        retryOn.includes(error.code);
+      if (!shouldRetry) break;
+      const delay = retryDelay * Math.pow(2, attempt);
+      await new Promise((res) => setTimeout(res, delay));
+    }
+  }
+  throw lastError;
+}
+
+async function* makeTextSteamLineIterator(reader: ReadableStreamDefaultReader) {
+  const utf8Decoder = new TextDecoder('utf-8');
+  let { value: chunk, done: readerDone } = await reader.read();
+  chunk = chunk ? utf8Decoder.decode(chunk, { stream: true }) : '';
+  const re = /\r\n|\n|\r/gm;
+  let startIndex = 0;
+  for (;;) {
+    const result = re.exec(chunk);
+    if (!result) {
+      if (readerDone) break;
+      const remainder = chunk.substr(startIndex);
+      ({ value: chunk, done: readerDone } = await reader.read());
+      chunk = remainder + (chunk ? utf8Decoder.decode(chunk, { stream: true }) : '');
+      startIndex = re.lastIndex = 0;
+      continue;
+    }
+    yield chunk.substring(startIndex, result.index);
+    startIndex = re.lastIndex;
+  }
+  if (startIndex < chunk.length) {
+    yield chunk.substr(startIndex);
+  }
+}
+
+function resolveScope(url: string, config?: { useLlmScope?: boolean }) {
+  if (config?.useLlmScope || pathUsesLlmScope(url)) {
+    return getLlmApiScope();
+  }
+  return getActiveBackendScope();
+}
+
+/**
+ * Remote 401: a remote-scope request can fail with 401 for reasons unrelated
+ * to the enterprise session (permissions, missing resource, a scope-routing
+ * race at startup). Never destroy the session or pop the dialog on the raw
+ * 401 alone — ask the local desk server (single source of truth, it
+ * re-validates the token against the enterprise server) whether the session
+ * is still valid. Only when the server reports no/invalid session do we clear
+ * the client cache and surface the enterprise login dialog.
+ */
+let remoteAuthVerify: Promise<void> | null = null;
+
+async function verifyRemoteSessionThenNotify(): Promise<void> {
+  // Debounce: several parallel remote 401s share one verification.
+  if (remoteAuthVerify) return remoteAuthVerify;
+  remoteAuthVerify = (async () => {
+    try {
+      const session = await fetchRemoteSessionState();
+      // undefined = local desk server unreachable / network error → do not
+      // log the user out because of a connectivity hiccup.
+      if (session === undefined) return;
+      if (session) {
+        // Server says the enterprise session is still valid → transient 401
+        // (permissions etc.). Keep everything as is.
+        return;
+      }
+      // Server confirms: no / expired enterprise session. Clear the client
+      // cache only — the dialog is NOT auto-opened here; userContext's
+      // checkUserState re-syncs the auth state and the normal gating decides
+      // whether the activation dialog is needed (same as before the
+      // enterprise mode existed).
+      clearRemoteSession();
+    } catch {
+      /* never break the caller because of the verification */
+    } finally {
+      remoteAuthVerify = null;
+    }
+  })();
+  return remoteAuthVerify;
+}
+
+function handleRemoteAuthError(url: string, code: number, scope?: BackendScope) {
+  if (code !== 401) return;
+  const usedScope = scope ?? resolveScope(url);
+  if (usedScope?.kind !== 'remote') return;
+  verifyRemoteSessionThenNotify();
+}
+
+export class Request {
+  defaultConfig: RequestInit = {};
+  baseUrl: string;
+  token: string;
+
+  constructor(defaultConfig = {}) {
+    this.defaultConfig = defaultConfig;
+  }
+
+  async prepareConfig(url: string, config: RequestInit & { useLlmScope?: boolean }) {
+    const scope = resolveScope(url, config);
+    const mergedConfig = {
+      ...this.defaultConfig,
+      ...config,
+      headers: {
+        ...this.defaultConfig.headers,
+        ...config.headers,
+      },
+    };
+    let fullUrl = url;
+    if (!url.startsWith('http')) {
+      fullUrl = scope.baseUrl ? scope.baseUrl + url : url;
+    }
+    const authHeaders = await prepareAuthHeaders(scope);
+    this.token = authHeaders.Authorization?.replace(/^Bearer\s+/i, '') || '';
+    mergedConfig.headers = {
+      ...mergedConfig.headers,
+      ...authHeaders,
+    };
+    return { url: fullUrl, config: mergedConfig };
+  }
+
+  async interceptFetch(url: string, config: RequestConfig) {
+    const { retry, useLlmScope, ...restConfig } = config;
+    return withRetry(async () => {
+      try {
+        const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, {
+          ...restConfig,
+          useLlmScope,
+        });
+        const response = await fetch(fullUrl, mergedConfig);
+        if (!response.ok) {
+          const text = await response.text();
+          throw new ErrorWithCode(text || `Request failed with status ${response.status}`, response.status);
+        }
+        const res = await response.json();
+        if (Object.prototype.hasOwnProperty.call(res, 'code')) {
+          if (res.code == 0) return res.data;
+          throw new ErrorWithCode(res.message, res.code);
+        }
+        return res;
+      } catch (error) {
+        console.error('Request failed:', error.message);
+        handleRemoteAuthError(url, error.code);
+        if (error.code == 403) fail(error.message);
+        throw error;
+      }
+    }, retry);
+  }
+
+  async interceptFetchByStreamLine(url: string, config: StreamRequestConfig, callback?: StreamCallback) {
+    const { retry, useLlmScope, ...restConfig } = config as any;
+    return withRetry(async () => {
+      const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, {
+        ...restConfig,
+        useLlmScope,
+      });
+      try {
+        const { parseChunk, ...rest } = mergedConfig as any;
+        const controller = new AbortController();
+        window.abort = () => controller.abort();
+        const response = await fetch(fullUrl, {
+          ...rest,
+          method: 'POST',
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          const text = await response.text();
+          throw new ErrorWithCode(text || `Request failed with status ${response.status}`, response.status);
+        }
+        const reader = response.body!.getReader();
+        let done = false;
+        const stop = () => {
+          done = true;
+          controller.abort();
+        };
+        const lines: string[] = [];
+        for await (const line of makeTextSteamLineIterator(reader)) {
+          lines.push(line);
+          if (callback) await callback(done, line, stop);
+        }
+        if (callback) await callback(true, '', stop);
+        return lines;
+      } catch (error) {
+        console.error('Request failed:', error);
+        handleRemoteAuthError(url, error.code);
+        if (error.code == 403) fail(error.message);
+        throw error;
+      }
+    }, retry);
+  }
+
+  async interceptFetchByStream(url: string, config: StreamRequestConfig, callback?: StreamCallback) {
+    const { retry, useLlmScope, ...restConfig } = config as any;
+    return withRetry(async () => {
+      const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, {
+        ...restConfig,
+        useLlmScope,
+      });
+      try {
+        const { parseChunk, ...rest } = mergedConfig as any;
+        const controller = new AbortController();
+        window.abort = () => controller.abort();
+        const response = await fetch(fullUrl, { ...rest, method: 'POST', signal: controller.signal });
+        if (!response.ok) {
+          const text = await response.text();
+          throw new ErrorWithCode(text || `Request failed with status ${response.status}`, response.status);
+        }
+        const reader = response.body!.getReader();
+        const decoder = new TextDecoder();
+        let done = false;
+        const stop = () => {
+          done = true;
+          controller.abort();
+        };
+        let text = '';
+        while (!done) {
+          const { value, done: doneReading } = await reader.read();
+          done = doneReading;
+          let chunkValue = decoder.decode(value);
+          if (parseChunk) chunkValue = parseChunk(chunkValue);
+          text += chunkValue;
+          if (callback) await callback(done, text, stop);
+        }
+        const result = parseJson(text);
+        if (typeof result === 'string') return result;
+        if (typeof result === 'object') {
+          if (result.code == 0) return result.data;
+          if (result.code == -1) throw new ErrorWithCode(result.message, result.code);
+          return result;
+        }
+      } catch (error) {
+        console.error('Request failed:', error);
+        handleRemoteAuthError(url, error.code);
+        if (error.code == 403) fail(error.message);
+        throw error;
+      }
+    }, retry);
+  }
+
+  get(url: string, config: RequestConfig = {}) {
+    return this.interceptFetch(url, { method: 'GET', ...config });
+  }
+
+  post(url: string, body = {}, config: RequestConfig = {}) {
+    return this.interceptFetch(url, { method: 'POST', body: JSON.stringify(body), ...config });
+  }
+
+  stream(url: string, body = {}, config: StreamRequestConfig = {}, callback?: StreamCallback) {
+    return this.interceptFetchByStream(url, { method: 'POST', body: JSON.stringify(body), ...config }, callback);
+  }
+
+  streamLine(url: string, body = {}, config: StreamRequestConfig = {}, callback?: StreamCallback) {
+    return this.interceptFetchByStreamLine(url, { method: 'POST', body: JSON.stringify(body), ...config }, callback);
+  }
+
+  async fetch(url: string, config: RequestConfig) {
+    try {
+      const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, config);
+      const response = await fetch(fullUrl, { ...mergedConfig, method: 'POST' });
+      if (!response.ok) {
+        const text = await response.text();
+        throw new ErrorWithCode(`Request failed with status ${response.status},${text}`, response.status);
+      }
+      return response;
+    } catch (error) {
+      console.error('Request failed:', error.message);
+      if (!config.hideErrorAlert) fail(error.message);
+      throw error;
+    }
+  }
+}
+
+const defaultConfig = {
+  headers: { 'Content-Type': 'application/json' },
+};
+
+const request = new Request(defaultConfig);
+request.baseUrl = '';
+export default request;

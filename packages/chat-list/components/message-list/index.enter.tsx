@@ -1,11 +1,11 @@
 import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import BaseMessageList from './index.tsx';
 import type { IChatMessage } from 'chat-list/types/message';
-import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context.enter';
+import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context';
 import { getDocumentSession } from 'chat-list/utils/document-session';
 import { UserContext } from 'chat-list/store/userContext';
-import { useDocumentThreadPaging } from 'chat-list/components/document-thread-sync/paging.enter';
-import { withDocumentRoomMessageLayout, isOwnDocumentRoomUserMessage } from 'chat-list/utils/document-room-message-layout.enter';
+import { useDocumentThreadPaging } from 'chat-list/components/document-thread-sync/paging';
+import { withDocumentRoomMessageLayout, isOwnDocumentRoomUserMessage } from 'chat-list/utils/document-room-message-layout';
 import { useTranslation } from 'react-i18next';
 
 interface Props {

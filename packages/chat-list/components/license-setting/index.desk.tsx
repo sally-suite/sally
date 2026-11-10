@@ -9,6 +9,8 @@ import { useTranslation } from 'react-i18next';
 import {Button} from 'chat-list/components/ui/button';
 import LanguageSwitch from '../language-switch';
 import VersionPopupCard from 'chat-list/components/version-card';
+import EnterpriseServerSettings from 'chat-list/components/enterprise-server-settings/index';
+import { isRemoteConfigured } from 'chat-list/local/remote';
 import {
     Dialog,
     DialogContent,
@@ -25,7 +27,7 @@ export default function LicenseSetting() {
     const [licenseKey, setLicenseKey] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
-    const [activationMode, setActivationMode] = useState<'auto' | 'offline'>('auto');
+    const [activationMode, setActivationMode] = useState<'auto' | 'offline' | 'enterprise'>('auto');
     const [showVersionCard, setShowVersionCard] = useState(false);
     const { t, i18n } = useTranslation('base');
 
@@ -94,6 +96,10 @@ export default function LicenseSetting() {
     };
 
     const checkKey = async () => {
+        if (isRemoteConfigured()) {
+            memStore.init = true;
+            return;
+        }
         const token = await getToken();
         if (!token) {
             setOpen(true);
@@ -126,8 +132,29 @@ export default function LicenseSetting() {
         };
         return versionMap[version.toLowerCase()] || version.toUpperCase();
     };
-    if (user?.isAuthenticated) {
+    // While the activation dialog is open we must keep rendering it, even if
+    // `user.isAuthenticated` is already true (e.g. enterprise session stored):
+    // the dialog is also used to manage the enterprise server connection.
+    if (user?.isAuthenticated && !open) {
         const isOnlineUser = user?.activationType === 'online';
+        // Enterprise session without a Sally license (hasSallyLicense === false)
+        // or empty version: show an explicit button so the dialog stays reachable
+        // (previously rendered an EMPTY badge with no text).
+        const showVersionBadge = Boolean(user?.version) && user?.hasSallyLicense !== false;
+        if (!showVersionBadge) {
+            return (
+                <Tooltip tip={t('common.setting', 'Settings')}>
+                    <div
+                        className='block text-xs mr-2 rounded-md border px-3 py-1 cursor-pointer whitespace-nowrap text-gray-500 hover:text-gray-900 hover:bg-gray-150 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 dark:border-slate-700 transition-colors'
+                        onClick={() => { setActivationMode('auto'); setOpen(true); }}
+                    >
+                        {user?.isRemoteAuthenticated
+                            ? (isZh ? '云端已连接' : 'Cloud Connected')
+                            : t('license.activate')}
+                    </div>
+                </Tooltip>
+            );
+        }
         return (
             <>
                 <div
@@ -176,16 +203,18 @@ export default function LicenseSetting() {
                         </div>
                         <div className="flex flex-col items-center gap-2">
                             <DialogTitle className="text-base font-semibold text-gray-900 dark:text-slate-100">
-                                {user?.expired
-                                    ? (isZh ? '您的许可已过期' : 'Your License Has Expired')
-                                    : activationMode === 'auto'
-                                        ? (isZh ? '激活 Sally AI 云端模型' : 'Activate Sally AI Cloud Models')
-                                        : (isZh ? '离线激活' : 'Offline Activation')}
+                                {activationMode === 'enterprise'
+                                    ? (isZh ? '企业服务器' : 'Enterprise Server')
+                                    : user?.expired
+                                        ? (isZh ? '您的许可已过期' : 'Your License Has Expired')
+                                        : activationMode === 'auto'
+                                            ? (isZh ? '激活 Sally AI 云端模型' : 'Activate Sally AI Cloud Models')
+                                            : (isZh ? '离线激活' : 'Offline Activation')}
                             </DialogTitle>
                         </div>
                     </div>
 
-                    {/* Activation mode toggle */}
+                    {/* Activation / settings mode toggle */}
                     <div className="flex items-center justify-center gap-2 px-6 pt-3">
                         <div className="flex items-center bg-gray-100 dark:bg-slate-800 rounded-lg p-0.5">
                             <button
@@ -208,18 +237,34 @@ export default function LicenseSetting() {
                             >
                                 {isZh ? '离线激活' : 'Offline'}
                             </button>
+                            <button
+                                className={`px-3 py-1 text-xs rounded-md transition-colors ${
+                                    activationMode === 'enterprise'
+                                        ? 'bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100 shadow-sm'
+                                        : 'text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200'
+                                }`}
+                                onClick={() => { setError(''); setActivationMode('enterprise'); }}
+                            >
+                                {isZh ? '企业服务器' : 'Enterprise Server'}
+                            </button>
                         </div>
                     </div>
 
                     {/* Body */}
                     <div className="px-6 py-4 space-y-3">
-                        {loading && (
+                        {activationMode === 'enterprise' && (
+                            <EnterpriseServerSettings
+                                className="rounded-lg border border-gray-100 dark:border-slate-800 px-4 py-3"
+                                onAuthChange={() => setOpen(false)}
+                            />
+                        )}
+                        {loading && activationMode !== 'enterprise' && (
                             <div className='flex flex-row justify-center py-8 dark:text-slate-300'>
                                 <Loader2 className="animate-spin" width={24} height={24} />
                             </div>
                         )}
 
-                        {!loading && (
+                        {!loading && activationMode !== 'enterprise' && (
                             <>
                                 <DialogDescription className="text-sm text-gray-500 dark:text-slate-400 text-center">
                                     {user?.expired
@@ -309,6 +354,7 @@ export default function LicenseSetting() {
                         )}
 
                         {/* Action buttons */}
+                        {activationMode !== 'enterprise' && (
                         <div className="flex flex-col sm:flex-row gap-2">
                             <Button
                                 variant="default"
@@ -329,8 +375,10 @@ export default function LicenseSetting() {
                                 {t('license.remindLater')}
                             </Button>
                         </div>
+                        )}
 
                         {/* Contact info (single compact line) */}
+                        {activationMode !== 'enterprise' && (
                         <div className="border-t border-gray-100 dark:border-slate-800 pt-2 mt-1 flex items-center justify-center gap-3 text-xs text-gray-400 dark:text-slate-500">
                             <button
                                 onClick={() => openUrl(isZh ? 'https://sallybot.cn' : 'https://www.sally.bot')}
@@ -351,6 +399,7 @@ export default function LicenseSetting() {
                                     </button>
                                 )}
                         </div>
+                        )}
                     </div>
                 </DialogContent>
             </Dialog>

@@ -2,9 +2,9 @@ import React, { useContext } from 'react';
 import BaseMessage from './index.tsx';
 import type { IChatMessage } from 'chat-list/types/message';
 import { getDocumentSession } from 'chat-list/utils/document-session';
-import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context.enter';
-import { isOwnDocumentRoomUserMessage } from 'chat-list/utils/document-room-message-layout.enter';
-import { isDocumentRoomSystemMessage } from 'chat-list/utils/document-room-system-message.enter';
+import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context';
+import { isOwnDocumentRoomUserMessage } from 'chat-list/utils/document-room-message-layout';
+import { isDocumentRoomSystemMessage } from 'chat-list/utils/document-room-system-message';
 import { UserContext } from 'chat-list/store/userContext';
 
 interface MessageProps {

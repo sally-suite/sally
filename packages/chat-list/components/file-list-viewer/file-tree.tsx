@@ -623,6 +623,36 @@ export default function FileTree(props: IFileTreeProps) {
         }
     }, [rootItems, sortOrder]);
 
+    /**
+     * Find a tree node by its entry path.
+     */
+    const findNode = useCallback((nodes: ITreeNode[], targetPath: string): ITreeNode | null => {
+        for (const node of nodes) {
+            if (node.entry.path === targetPath) return node;
+            if (node.children.length > 0) {
+                const found = findNode(node.children, targetPath);
+                if (found) return found;
+            }
+        }
+        return null;
+    }, []);
+
+    /**
+     * Resolve the directory that "new folder" should target:
+     * - root when nothing is focused;
+     * - the focused directory itself;
+     * - the parent directory of the focused file.
+     */
+    const resolveTargetDir = useCallback((): string => {
+        if (focusPath === '/') return '/';
+        const node = findNode(rootItems, focusPath);
+        if (node?.entry.isDirectory) return node.entry.path;
+        // Focused node is a file (or not found): fall back to its parent directory
+        const idx = focusPath.lastIndexOf('/');
+        const parent = idx > 0 ? focusPath.slice(0, idx) : '/';
+        return parent;
+    }, [focusPath, findNode, rootItems]);
+
     const handleRefresh = useCallback(async () => {
         // Refresh only the focused directory (or the whole tree when focus is root),
         // keeping the expansion/collapse state of the rest of the tree.
@@ -754,36 +784,6 @@ export default function FileTree(props: IFileTreeProps) {
     useEffect(() => {
         onFolderSelectionChange?.(Array.from(selectedFolders));
     }, [selectedFolders, onFolderSelectionChange]);
-
-    /**
-     * Find a tree node by its entry path.
-     */
-    const findNode = useCallback((nodes: ITreeNode[], targetPath: string): ITreeNode | null => {
-        for (const node of nodes) {
-            if (node.entry.path === targetPath) return node;
-            if (node.children.length > 0) {
-                const found = findNode(node.children, targetPath);
-                if (found) return found;
-            }
-        }
-        return null;
-    }, []);
-
-    /**
-     * Resolve the directory that "new folder" should target:
-     * - root when nothing is focused;
-     * - the focused directory itself;
-     * - the parent directory of the focused file.
-     */
-    const resolveTargetDir = useCallback((): string => {
-        if (focusPath === '/') return '/';
-        const node = findNode(rootItems, focusPath);
-        if (node?.entry.isDirectory) return node.entry.path;
-        // Focused node is a file (or not found): fall back to its parent directory
-        const idx = focusPath.lastIndexOf('/');
-        const parent = idx > 0 ? focusPath.slice(0, idx) : '/';
-        return parent;
-    }, [focusPath, findNode, rootItems]);
 
     // Report the resolved focus directory to the parent (used as upload target)
     useEffect(() => {

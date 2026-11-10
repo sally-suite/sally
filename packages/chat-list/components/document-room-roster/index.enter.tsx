@@ -4,13 +4,13 @@ import { cn } from 'chat-list/lib/utils';
 import {
   mentionHandleFromEmail,
   type DocumentPresenceEditor,
-} from 'chat-list/utils/document-human-mention.enter';
-import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context.enter';
+} from 'chat-list/utils/document-human-mention';
+import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context';
 import useChatState from 'chat-list/hook/useChatState';
 import {
   documentWorkspaceAgentMentionHandle,
   documentWorkspaceAgentMentionLabel,
-} from 'chat-list/utils/document-agent-display.enter';
+} from 'chat-list/utils/document-agent-display';
 import { UserContext } from 'chat-list/store/userContext';
 import { useTranslation } from 'react-i18next';
 

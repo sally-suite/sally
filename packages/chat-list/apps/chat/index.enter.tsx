@@ -30,7 +30,7 @@ import Licenses from 'chat-list/pages/licenses';
 import OfficeManifest from 'chat-list/pages/add-in-office';
 import WpsAddinPage from 'chat-list/pages/add-in-wps';
 import History from 'chat-list/pages/history';
-import ProjectJoinPage from 'chat-list/pages/project-join/index.enter';
+import ProjectJoinPage from 'chat-list/pages/project-join/index';
 import Main from 'chat-list/components/main';
 import AgentStore from 'chat-list/pages/agent-store';
 

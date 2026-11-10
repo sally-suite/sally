@@ -1,0 +1,118 @@
+/**
+ * Desk hybrid backend: route API calls to local desk-chat or remote enterprise
+ * based on the active project's `backend` field.
+ */
+import type { IProject } from 'chat-list/types/api/user';
+import { getLastAccount, getToken } from 'chat-list/local/local';
+import {
+  getRemoteBaseUrl,
+  getRemoteToken,
+  isRemoteAuthenticated,
+} from 'chat-list/local/remote';
+export type ProjectBackendKind = 'local' | 'remote';
+
+export interface BackendScope {
+  kind: ProjectBackendKind;
+  /** '' = same-origin (local desk server) */
+  baseUrl: string;
+  getToken: () => Promise<string | undefined>;
+}
+
+const LOCAL_SCOPE: BackendScope = {
+  kind: 'local',
+  baseUrl: '', // same-origin local desk server
+  getToken: getToken,
+};
+
+let activeScope: BackendScope = LOCAL_SCOPE;
+
+export function getActiveBackendScope(): BackendScope {
+  return activeScope;
+}
+
+export function setActiveBackendScope(scope: BackendScope): void {
+  activeScope = scope;
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('backend_scope_changed', { detail: scope }));
+  }
+}
+
+export function resolveScopeForProject(project: IProject | null | undefined): BackendScope {
+  if (project?.backend === 'remote' && getRemoteBaseUrl()) {
+    return {
+      kind: 'remote',
+      baseUrl: normalizeBaseUrl(getRemoteBaseUrl()),
+      getToken: getRemoteToken,
+    };
+  }
+  return LOCAL_SCOPE;
+}
+
+export function applyProjectBackendScope(project: IProject | null | undefined): void {
+  setActiveBackendScope(resolveScopeForProject(project));
+}
+
+export function normalizeBaseUrl(url: string): string {
+  const trimmed = (url || '').trim().replace(/\/+$/, '');
+  return trimmed;
+}
+
+/** Origin of the local desk server (Sally activation / enterprise session owner). */
+export function getLocalDeskOrigin(): string {
+  return LOCAL_SCOPE.baseUrl;
+}
+
+/**
+ * Run an async operation while the backend scope is FORCED to local.
+ * Use for every call that must hit the local desk server regardless of the
+ * active project (local project list/create/delete, etc.) — otherwise a
+ * remote active scope silently routes these calls to the enterprise server.
+ */
+export async function withLocalScope<T>(fn: () => Promise<T>): Promise<T> {
+  const prev = activeScope;
+  setActiveBackendScope(LOCAL_SCOPE);
+  try {
+    return await fn();
+  } finally {
+    setActiveBackendScope(prev);
+  }
+}
+
+/** API calls that should use enterprise backend when logged in (models/chat), regardless of project. */
+export function getLlmApiScope(): BackendScope {
+  if (isRemoteAuthenticated()) {
+    return {
+      kind: 'remote',
+      baseUrl: normalizeBaseUrl(getRemoteBaseUrl()),
+      getToken: getRemoteToken,
+    };
+  }
+  return LOCAL_SCOPE;
+}
+
+export function restoreBackendScopeFromStorage(): void {
+  try {
+    const raw = localStorage.getItem('current_project');
+    if (!raw) {
+      setActiveBackendScope(LOCAL_SCOPE);
+      return;
+    }
+    const project = JSON.parse(raw) as IProject;
+    applyProjectBackendScope(project);
+  } catch {
+    setActiveBackendScope(LOCAL_SCOPE);
+  }
+}
+
+export async function prepareAuthHeaders(scope: BackendScope): Promise<Record<string, string>> {
+  const headers: Record<string, string> = {};
+  const token = await scope.getToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+    const lastAccount = getLastAccount() || '';
+    if (lastAccount) {
+      headers['request-id'] = lastAccount;
+    }
+  }
+  return headers;
+}

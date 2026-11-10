@@ -3,13 +3,13 @@ import { cn } from 'chat-list/lib/utils';
 import {
   buildMentionHandlesForEditors,
   mentionHandleFromEmail,
-} from 'chat-list/utils/document-human-mention.enter';
-import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context.enter';
+} from 'chat-list/utils/document-human-mention';
+import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context';
 import type { IChatMessage } from 'chat-list/types/message';
 import { getDocumentMessageAuthorDisplay } from 'chat-list/utils/document-message-author';
 import { buildHtml, copyByClipboard, removeMentions } from 'chat-list/utils';
 import { getDocumentSession } from 'chat-list/utils/document-session';
-import { isOwnDocumentRoomUserMessage } from 'chat-list/utils/document-room-message-layout.enter';
+import { isOwnDocumentRoomUserMessage } from 'chat-list/utils/document-room-message-layout';
 import IconButton from 'chat-list/components/icon-button';
 import { Check, Copy, Reply } from 'lucide-react';
 import { useTranslation } from 'react-i18next';

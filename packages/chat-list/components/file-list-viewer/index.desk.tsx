@@ -8,8 +8,8 @@ import { zoteroItem, zoteroDownload, ZoteroItem, ZoteroAttachment } from 'chat-l
 import useChatState from 'chat-list/hook/useChatState';
 import { DataContextItem } from 'chat-list/types/plugin';
 import { useAlert } from 'chat-list/components/ui/use-alert';
-import { SHEET_CHAT_SITE } from 'chat-list/config/site';
-import { getToken } from 'chat-list/local/local';
+import { getScopedApiOrigin } from 'chat-list/config/site-scoped';
+import { getActiveBackendScope } from 'chat-list/service/backend-scope';
 import api from '@api/index';
 import userApi from '@api/user';
 import { FileListHeader } from './file-list';
@@ -207,9 +207,11 @@ export default function FileListViewer(props: IFileListViewerProps) {
         // EventSource cannot set the Authorization header, and the JWT lives in
         // localStorage (not cookies), so pass it as a query parameter instead.
         (async () => {
-            const token = await getToken();
+            const scope = getActiveBackendScope();
+            const token = await scope.getToken();
             if (disposed) return;
-            const watchUrl = `${SHEET_CHAT_SITE || ''}/api/file/watch?projectId=${encodeURIComponent(currentProject.id)}${token ? `&token=${encodeURIComponent(token)}` : ''}`;
+            const origin = getScopedApiOrigin();
+            const watchUrl = `${origin}/api/file/watch?projectId=${encodeURIComponent(currentProject.id)}${token ? `&token=${encodeURIComponent(token)}` : ''}`;
             source = new EventSource(watchUrl);
 
             source.addEventListener('change', handleChange);

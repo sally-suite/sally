@@ -11,7 +11,8 @@ import { Toaster } from "chat-list/components/ui/toaster";
 import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import { AlertProvider } from 'chat-list/components/ui/use-alert';
 import { useTranslation } from 'react-i18next';
-import { ThemeProvider } from "chat-list/components/theme-provider"
+import { ThemeProvider } from "chat-list/components/theme-provider";
+import DeskScopeBridge from 'chat-list/components/desk-scope-bridge/index';
 
 interface IMainProps {
     docType: DocType;
@@ -37,6 +38,7 @@ export default function Main({ router, docType, plugins }: IMainProps) {
                     <AlertProvider>
                         <UserProvider>
                             <ChatProvider key={i18n.resolvedLanguage} docType={docType} plugins={plugins}>
+                                <DeskScopeBridge />
                                 <RouterProvider router={router} />
                                 <Toaster />
                             </ChatProvider>

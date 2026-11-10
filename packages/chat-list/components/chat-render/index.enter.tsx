@@ -24,7 +24,7 @@ import { RenderContext } from 'chat-list/components/document-context';
 import Avatar from 'chat-list/components/avatars';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { chatHomePath } from 'chat-list/utils/chat-project-path.enter';
+import { chatHomePath } from 'chat-list/utils/chat-project-path';
 import LanguageSelect from 'chat-list/components/language-select';
 import Message from '../message';
 import TextSelectionToolbar from 'chat-list/components/text-selection-toolbar';

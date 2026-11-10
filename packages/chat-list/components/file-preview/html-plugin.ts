@@ -1,4 +1,6 @@
 import type { PreviewPlugin, PreviewSource } from "@open-file-viewer/core";
+import { buildWorkspaceFileUrl } from "chat-list/utils/workspace-file-url";
+import { getWorkspacePreviewContext } from "./preview-workspace-context";
 
 const HTML_EXTENSIONS = ['html', 'htm'];
 
@@ -23,13 +25,40 @@ async function readSourceText(source: PreviewSource): Promise<string> {
     return String(source);
 }
 
+/** srcdoc 兜底：单文件渲染，相对资源（css/js/img）无法解析。 */
+function renderHtmlSrcdoc(ctx: { viewport: HTMLElement }, html: string) {
+    const container = document.createElement("div");
+    container.style.height = "100%";
+    container.style.overflow = "hidden";
+
+    const iframe = document.createElement("iframe");
+    iframe.setAttribute("sandbox", "allow-scripts");
+    iframe.setAttribute("title", "HTML preview");
+    iframe.style.cssText = "border:0;width:100%;height:100%;background:#ffffff;display:block;";
+    // 兼容 srcdoc 不可用的旧内核：回退到 data URL
+    if ("srcdoc" in iframe) {
+        iframe.srcdoc = html;
+    } else {
+        iframe.src = "data:text/html;charset=utf-8," + encodeURIComponent(html);
+    }
+
+    container.append(iframe);
+    ctx.viewport.append(container);
+
+    return {
+        destroy() {
+            container.remove();
+        }
+    };
+}
+
 /**
- * 自定义 HTML 预览插件（注册在 textPlugin 之前，接管 .html/.htm）。
+ * HTML 预览插件（注册在 textPlugin 之前，接管 .html/.htm）。
  *
- * 使用 sandbox iframe 渲染完整 HTML 文档：
- * - <style>、内联 CSS、布局按浏览器原生方式还原，样式与外层页面完全隔离；
- * - sandbox="allow-scripts"（不带 allow-same-origin）：
- *   文档内的脚本可以执行，但无法访问外层页面的 DOM / Cookie / localStorage。
+ * 有 workspace 上下文时（项目内文件）：iframe.src 指向 /workspace/:projectId/...，
+ * 项目目录作为静态站点渲染——相对引用的 css/js/图片都能正确加载。
+ * URL 由 workspace-file-url 决定（desk：本地项目打 desk server、远程项目打企业服务器；
+ * 企业版 Web：同源）。无上下文时（聊天附件等）退回 srcdoc 单文件渲染。
  */
 export function htmlPlugin(): PreviewPlugin {
     return {
@@ -42,31 +71,34 @@ export function htmlPlugin(): PreviewPlugin {
             return file?.mimeType === "text/html";
         },
         async render(ctx) {
-            const html = await readSourceText(ctx.file.source);
+            const ws = getWorkspacePreviewContext();
 
-            const container = document.createElement("div");
-            container.style.height = "100%";
-            container.style.overflow = "hidden";
+            if (ws && Number.isFinite(ws.projectId) && ws.filePath) {
+                const container = document.createElement("div");
+                container.style.height = "100%";
+                container.style.overflow = "hidden";
 
-            const iframe = document.createElement("iframe");
-            iframe.setAttribute("sandbox", "allow-scripts");
-            iframe.setAttribute("title", "HTML 预览");
-            iframe.style.cssText = "border:0;width:100%;height:100%;background:#ffffff;display:block;";
-            // 兼容 srcdoc 不可用的旧内核：回退到 data URL
-            if ("srcdoc" in iframe) {
-                iframe.srcdoc = html;
-            } else {
-                iframe.src = "data:text/html;charset=utf-8," + encodeURIComponent(html);
+                const iframe = document.createElement("iframe");
+                iframe.setAttribute(
+                    "sandbox",
+                    "allow-scripts allow-same-origin allow-forms allow-popups",
+                );
+                iframe.setAttribute("title", "HTML preview");
+                iframe.style.cssText = "border:0;width:100%;height:100%;background:#ffffff;display:block;";
+                iframe.src = buildWorkspaceFileUrl(ws.projectId, ws.filePath);
+
+                container.append(iframe);
+                ctx.viewport.append(container);
+
+                return {
+                    destroy() {
+                        container.remove();
+                    }
+                };
             }
 
-            container.append(iframe);
-            ctx.viewport.append(container);
-
-            return {
-                destroy() {
-                    container.remove();
-                }
-            };
+            const html = await readSourceText(ctx.file.source);
+            return renderHtmlSrcdoc(ctx, html);
         }
     };
 }

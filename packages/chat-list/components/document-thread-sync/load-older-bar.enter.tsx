@@ -1,6 +1,6 @@
 import React from 'react';
 import { cn } from 'chat-list/lib/utils';
-import { useDocumentThreadPaging } from 'chat-list/components/document-thread-sync/paging.enter';
+import { useDocumentThreadPaging } from 'chat-list/components/document-thread-sync/paging';
 import { useTranslation } from 'react-i18next';
 
 export function DocumentThreadLoadOlderBar({ className }: { className?: string }) {

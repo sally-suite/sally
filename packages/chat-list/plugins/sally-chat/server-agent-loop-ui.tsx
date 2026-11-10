@@ -37,6 +37,11 @@ const useServerAgentLoop = () => true;
  */
 export abstract class SallyServerAgentLoop extends ChatPluginBase implements IChatPlugin {
   abstract getServerLoopFileHint(): string;
+
+  /** Desk hybrid: extra fields forwarded to POST /api/agent-loop/run (optional). */
+  getAgentLoopRunExtras(): Record<string, unknown> {
+    return {};
+  }
   name = 'Sally';
   icon = sallyPng;
   // model = null;
@@ -541,6 +546,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
         permissionMode: getPermissionMode(),
         ...(model ? { model } : {}),
         ...(provider ? { provider } : {}),
+        ...this.getAgentLoopRunExtras(),
       }, { onEvent });
     } catch (error: any) {
       // Stream died without a loop.done (network drop, HTTP error): settle

@@ -60,6 +60,11 @@ module.exports = {
     historyApiFallback: true,
     // compress: true,
     port: 9000,
+    proxy: [
+      { context: '/api', target: 'http://127.0.0.1:3002', changeOrigin: true },
+      { context: '/auth', target: 'http://127.0.0.1:3002', changeOrigin: true },
+      { context: '/workspace', target: 'http://127.0.0.1:3002', changeOrigin: true },
+    ],
     hot: true,
   },
   devtool: 'eval-source-map',
@@ -191,6 +196,11 @@ module.exports = {
       ...ExtArray,
       '.tsx',
       '.ts',
+      // .enter only as a fallback for modules that have NO desk/base variant;
+      // must stay below '.tsx'/'.ts' so desk builds don't pick enter variants
+      // of modules that have both (e.g. pages/chat, useProject).
+      '.enter.tsx',
+      '.enter.ts',
       '.js',
     ],
     fallback: {

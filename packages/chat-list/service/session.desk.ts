@@ -1,31 +1,29 @@
 import api from '@api/index';
-import { debounce } from 'chat-list/utils';
 import { Session } from './db';
+import { saveSession as coreSaveSession, setSyncDocType } from './session-sync-core';
 
 export type { Session };
+
+/**
+ * Desk session service — talks to the local desk-chat server OR the remote
+ * enterprise server, whichever the active project's BackendScope resolves to.
+ *
+ * Writes use the shared incremental protocol (session-sync-core): metadata
+ * save + per-message upserts + memory/tree hash-diffed saves, with automatic
+ * fallback to the legacy full-blob `save_session` when the server does not
+ * expose the granular routes. Public API is identical to the legacy version,
+ * so callers (chatContext, session-list, nav-left, tools) work unchanged.
+ */
 
 // ── Session CRUD ────────────────────────────────────────────────
 
 export const initDB = async (_docType: string): Promise<void> => {
-    // No-op: backed by server API
+    // No-op: backed by server API. docType is recorded for enterprise servers
+    // that partition sessions by document type.
+    setSyncDocType(_docType);
 };
 
-const saveSessionToDB = async (session: Session): Promise<void> => {
-    try {
-        await api.saveSession(session);
-        if (typeof window !== 'undefined') {
-            window.dispatchEvent(
-                new CustomEvent('chat_history_changed', {
-                    detail: { id: session.id, existing: true },
-                })
-            );
-        }
-    } catch (e) {
-        console.error('saveSession: failed', e);
-    }
-};
-
-export const saveSession = debounce(saveSessionToDB, 500);
+export const saveSession = coreSaveSession;
 
 export const getSession = async (id: string): Promise<Session | undefined> => {
     try {

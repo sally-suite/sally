@@ -11,7 +11,7 @@ import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import { IChatMessage } from 'chat-list/types/message';
 import { getDocumentSession, patchDocumentSession } from 'chat-list/utils/document-session';
 import { buildChatMessage } from 'chat-list/utils';
-import { buildDocumentAgentStartNoticeText } from 'chat-list/utils/document-room-system-message.enter';
+import { buildDocumentAgentStartNoticeText } from 'chat-list/utils/document-room-system-message';
 import { logDocRoom } from 'chat-list/utils/document-room-debug';
 import {
   documentThreadMessageFingerprint,

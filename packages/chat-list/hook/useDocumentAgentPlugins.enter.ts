@@ -9,7 +9,7 @@ import { getPrimaryAgentPlugin } from 'chat-list/utils/agent-mention';
 import {
   documentWorkspaceAgentMentionHandle,
   documentWorkspaceAgentMentionLabel,
-} from 'chat-list/utils/document-agent-display.enter';
+} from 'chat-list/utils/document-agent-display';
 
 /**
  * Document chat column plugins + admin display-name overrides (enterprise).

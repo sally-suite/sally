@@ -1,6 +1,6 @@
 import path from 'path';
 import { isSubPath, type RealpathSync } from './is-sub-path';
-import type { PathSandbox } from './types';
+import type { PathSandbox, ResolvePathOptions } from './types';
 
 export class SandboxPathError extends Error {
   readonly statusCode: number;
@@ -59,7 +59,9 @@ export function createEnterprisePathSandbox(projectRoot: string, options?: Stric
     workspaceRoot: root,
     getProjectRoot: () => root,
     getShellCwd: () => root,
-    resolvePath(requestPath: string): string {
+    resolvePath(requestPath: string, _options?: ResolvePathOptions): string {
+      // Enterprise semantics already confine ALL paths (read & write) to the
+      // project root — no workspace fallback, no existence gating.
       return resolveStrictProjectPath(root, requestPath, options);
     },
   };

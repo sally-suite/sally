@@ -4,7 +4,7 @@
  */
 import React, { useContext, useEffect, useState } from 'react';
 import { FlaskConical } from 'lucide-react';
-import EnterChat from './index.enter';
+import EnterChat from './index';
 import SlideApiTester from 'chat-list/components/slide-api-tester';
 import { attachSlideApiTestGlobals } from 'chat-list/components/slide-api-tester/slide-api-test-runner';
 import { Button } from 'chat-list/components/ui/button';

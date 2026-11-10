@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import api from '@api/index';
 import OnlyOfficeEditor from 'chat-list/components/onlyoffice-editor';
-import HtmlWorkspacePreview from 'chat-list/components/file-preview/html-workspace-preview.enter';
+import HtmlWorkspacePreview from 'chat-list/components/file-preview/html-workspace-preview';
 import { isHtmlWorkspacePath } from 'chat-list/utils/onlyoffice-editable';
 import { Button } from 'chat-list/components/ui/button';
 import { Textarea } from 'chat-list/components/ui/textarea';

@@ -11,9 +11,9 @@ import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import { getToken } from 'chat-list/local/local';
 import api from '@api/index';
 import { FileListHeader } from './file-list';
-import FileTree from './file-tree.enter';
-import EnterpriseProjectSettingsDialog from 'chat-list/components/project-settings-dialog/index.enter';
-import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index.enter';
+import FileTree from './file-tree';
+import EnterpriseProjectSettingsDialog from 'chat-list/components/project-settings-dialog/index';
+import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index';
 
 type FileCategory = 'all' | 'image' | 'code' | 'excel' | 'word' | 'slide' | 'pdf';
 

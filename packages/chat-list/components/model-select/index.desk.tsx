@@ -11,6 +11,7 @@ import { GptModel } from "chat-list/types/chat";
 import gptApi from '@api/gpt';
 import { cn } from "chat-list/lib/utils";
 import ModelSetting from 'chat-list/components/model-setting';
+import { isRemoteAuthenticated } from 'chat-list/local/remote';
 import { Plus, Settings } from "lucide-react";
 import { getApiConfig, getCurrentModelConfigId, getModelConfig, setCurrentModelConfigId, setProvider } from "chat-list/local/local";
 import Modal from "../modal";
@@ -341,7 +342,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
                 )
             }
             {
-                !custom && (
+                !custom && !isRemoteAuthenticated() && (
                     <Plus
                         height={18}
                         width={18}
@@ -353,6 +354,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
                     />
                 )
             }
+            {!isRemoteAuthenticated() && (
             <ModelSetting
                 value={currentConfigValue as any}
                 onOpen={onOpen}
@@ -363,6 +365,7 @@ export const ModelSelect = (props: IModelSelectProps) => {
                     setOpen(false);
                 }}
             />
+            )}
             {
                 user?.version && (
                     <Modal

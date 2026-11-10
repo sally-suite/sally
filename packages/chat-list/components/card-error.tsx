@@ -12,7 +12,7 @@ import { UserContext } from 'chat-list/store/userContext';
 import { buildChatMessage } from 'chat-list/utils/chat';
 import i18n from 'chat-list/locales/i18n';
 import { getDocumentSession } from 'chat-list/utils/document-session';
-import { enrichDocumentOutboundUserMessage } from 'chat-list/utils/document-outbound-message.enter';
+import { enrichDocumentOutboundUserMessage } from 'chat-list/utils/document-outbound-message';
 import { senderFromAuthorEmail } from 'chat-list/utils/document-message-author';
 
 export interface CardErrorProps {

@@ -53,6 +53,7 @@ import { getDocInfo } from 'chat-list/service/doc-info';
 import { createThinkingMessageHandle } from 'chat-list/utils/structured-message';
 import { MCPRegistry } from 'chat-list/mcp';
 import { SHOW_PRIVATE_STATE, SHEET_CHAT_SITE, MCP_GATEWAY_URL } from 'chat-list/config/site';
+import { getMcpProxyBaseUrl } from 'chat-list/utils/mcp-proxy-base';
 
 const memStore = {
   privateState: false
@@ -242,7 +243,7 @@ const ChatProvider = ({
     if (mcpRegistryRef.current) {
       mcpRegistryRef.current.disconnect();
     }
-    mcpRegistryRef.current = new MCPRegistry(mcpGatewayUrl, { proxyBaseUrl: SHEET_CHAT_SITE || undefined, requestTimeout: 300_000 });
+    mcpRegistryRef.current = new MCPRegistry(mcpGatewayUrl, { proxyBaseUrl: getMcpProxyBaseUrl(), requestTimeout: 300_000 });
     applyStoredMCPAuthHeaders(mcpRegistryRef.current);
   }
 
@@ -866,6 +867,7 @@ const ChatProvider = ({
     projects,
     setProjects,
     projectsLoading,
+    loadProjects,
 
     // ─── 树形视图 ───────────────────────────────
     chatTree: chatTree as IChatTree | null | undefined,

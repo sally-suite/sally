@@ -2,12 +2,12 @@ import React, { useState } from 'react';
 import { Bot, Users } from 'lucide-react';
 import type { DocumentChatMode } from 'chat-list/utils/document-collaboration';
 import { cn } from 'chat-list/lib/utils';
-import DocumentRoomRoster from 'chat-list/components/document-room-roster/index.enter';
+import DocumentRoomRoster from 'chat-list/components/document-room-roster/index';
 import {
   formatUnreadBadgeCount,
   UnreadCountBadge,
-} from 'chat-list/components/document-room-unread/unread-badges.enter';
-import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context.enter';
+} from 'chat-list/components/document-room-unread/unread-badges';
+import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context';
 import { useTranslation } from 'react-i18next';
 
 /** Enterprise: room/solo switch; online roster on 协作 tab. Unread counts live on chat list bar only. */

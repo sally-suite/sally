@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import OnlyOfficeEditorBase, { type OnlyOfficeEditorProps } from './index.tsx';
-import { DOCUMENT_PERMISSION_CHANGE } from 'chat-list/utils/document-permission-events.enter';
+import { DOCUMENT_PERMISSION_CHANGE } from 'chat-list/utils/document-permission-events';
 
 /**
  * Enterprise embed: remount OO when share permission is revoked or link disabled.

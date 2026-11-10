@@ -8,7 +8,7 @@ import { readSourceBytes, buildWorkbookData } from '../excel-plugin';
 import { applyCellStylesToWorkbook } from './excel-styles';
 import { parseExcelCharts, resolveSeriesRefs, type ChartInfo } from './excel-charts';
 import ExcelChartOverlay, { type PlacedChart } from './excel-chart-overlay';
-import PreviewFileToolbar from '../preview-file-toolbar.enter';
+import PreviewFileToolbar from '../preview-file-toolbar';
 
 /** Univer 默认行列表头尺寸（随缩放） */
 const ROW_HEADER_WIDTH = 46;

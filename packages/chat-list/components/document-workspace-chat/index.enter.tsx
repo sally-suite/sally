@@ -6,24 +6,24 @@ import DocumentThreadSync from 'chat-list/components/document-thread-sync';
 import {
   DocumentThreadPagingProvider,
   type DocumentThreadPagingValue,
-} from 'chat-list/components/document-thread-sync/paging.enter';
+} from 'chat-list/components/document-thread-sync/paging';
 import {
   DOCUMENT_THREAD_INITIAL_TAIL,
   DOCUMENT_THREAD_OLDER_PAGE,
-} from 'chat-list/config/document-thread-page.enter';
-import DocumentPermissionSseEnter from 'chat-list/components/document-permission-sse/index.enter';
+} from 'chat-list/config/document-thread-page';
+import DocumentPermissionSseEnter from 'chat-list/components/document-permission-sse/index';
 import DocumentChatModeGate from 'chat-list/components/document-chat-mode-gate';
 import { getOoDocumentKind } from 'chat-list/utils/oo-document-kind';
 import { setDocumentSession } from 'chat-list/utils/document-session';
 import DocumentChatNoticeBar from 'chat-list/components/document-chat-notice-bar';
-import DocumentRoomUnreadSync from 'chat-list/components/document-room-unread-sync/index.enter';
+import DocumentRoomUnreadSync from 'chat-list/components/document-room-unread-sync/index';
 import {
   type DocumentChatMode,
   shouldSyncDocumentThread,
 } from 'chat-list/utils/document-collaboration';
 import { cn } from 'chat-list/lib/utils';
-import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context.enter';
-import { useDocumentAgentPlugins } from 'chat-list/hook/useDocumentAgentPlugins.enter';
+import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context';
+import { useDocumentAgentPlugins } from 'chat-list/hook/useDocumentAgentPlugins';
 import {
   SidebarSubpageProvider,
   useSidebarSubpage,

@@ -7,17 +7,17 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import type { DocumentPresenceEditor } from 'chat-list/utils/document-human-mention.enter';
+import type { DocumentPresenceEditor } from 'chat-list/utils/document-human-mention';
 import {
   messageMentionsUserEmail,
   shouldCountRoomUnreadMessage,
-} from 'chat-list/utils/document-human-mention.enter';
+} from 'chat-list/utils/document-human-mention';
 import type { IChatMessage } from 'chat-list/types/message';
 import {
   documentRoomUnreadStorageKey,
   loadDocumentRoomReadIds,
   saveDocumentRoomReadIds,
-} from 'chat-list/utils/document-room-unread-storage.enter';
+} from 'chat-list/utils/document-room-unread-storage';
 import { logDocRoom } from 'chat-list/utils/document-room-debug';
 
 export type DocumentRoomMessageFilter = 'all' | 'mentions';

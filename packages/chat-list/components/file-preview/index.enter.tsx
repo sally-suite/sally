@@ -11,19 +11,19 @@ import "@open-file-viewer/core/style.css";
 // import pdfWorkerSrc from "pdfjs-dist/build/pdf.worker.mjs?url";
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index.enter';
+import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index';
 import { isDocumentShareablePath, isOnlyOfficeEditablePath } from 'chat-list/utils/onlyoffice-editable';
-import { getOfvLucideActionIcon, getOfvLucideToolbarIcons } from './lucide-to-ofv.enter';
+import { getOfvLucideActionIcon, getOfvLucideToolbarIcons } from './lucide-to-ofv';
 import { cn } from "chat-list/lib/utils";
-import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield/index.enter';
-import { useColResizeDrag } from 'chat-list/hook/useColResizeDrag.enter';
+import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield';
+import { useColResizeDrag } from 'chat-list/hook/useColResizeDrag';
 import { useTheme } from "../theme-provider";
 import { markdownPlugin } from "./markdown-plugin";
-import { htmlPluginEnter } from "./html-plugin.enter";
+import { htmlPlugin } from "./html-plugin";
 import useChatState from "chat-list/hook/useChatState";
-import { setWorkspacePreviewContext } from "./preview-workspace-context.enter";
+import { setWorkspacePreviewContext } from "./preview-workspace-context";
 import ExcelRenderer from "./renderers/excel-renderer";
-import HtmlWorkspacePreview from "./html-workspace-preview.enter";
+import HtmlWorkspacePreview from "./html-workspace-preview";
 import type { PreviewFile } from "./types";
 
 function isHtmlPath(path: string): boolean {
@@ -39,7 +39,7 @@ const plugins = [
     // 自定义 Markdown 插件必须放在 textPlugin 之前，接管 .md/.markdown 的预览
     markdownPlugin(),
     // 自定义 HTML 插件必须放在 textPlugin 之前，接管 .html/.htm 的预览（sandbox iframe 渲染）
-    htmlPluginEnter(),
+    htmlPlugin(),
     // Excel (.xlsx/.xls/.csv 等) 不走 ofv 插件，由 ExcelRenderer React 组件渲染，
     // 以便访问 ChatContext（选区写入聊天上下文）
     imagePlugin(),

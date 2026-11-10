@@ -104,6 +104,7 @@ export class AgentLoop {
   private toolPool: string[] = [];
   /** Per-run user email, used to attribute usage records. */
   private userEmail: string | undefined;
+  private runBody?: AgentRunBody;
 
   constructor(sessionId: string, subscriber: Subscriber, runId?: string) {
     this.sessionId = sessionId;
@@ -167,6 +168,7 @@ export class AgentLoop {
    * event carries the final outcome.
    */
   async run(body: AgentRunBody, signal: AbortSignal): Promise<void> {
+    this.runBody = body;
     const maxSteps = body.maxSteps ?? DEFAULT_MAX_STEPS;
     const model = body.model || DEFAULT_MODEL;
     // Per-run user context, handed to server tools (builtin MCP services use
@@ -443,6 +445,9 @@ export class AgentLoop {
       messages,
       tools,
       signal,
+      llmBackend: this.runBody?.llmBackend,
+      enterpriseBaseUrl: this.runBody?.enterpriseBaseUrl,
+      enterpriseToken: this.runBody?.enterpriseToken,
     });
 
     let content = '';

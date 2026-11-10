@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { useColResizeDrag } from 'chat-list/hook/useColResizeDrag.enter';
+import { useColResizeDrag } from 'chat-list/hook/useColResizeDrag';
 
 const STORAGE_WIDTH = 'sally-document-workspace-chat-width';
 const STORAGE_COLLAPSED = 'sally-document-workspace-chat-collapsed';

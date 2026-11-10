@@ -1,5 +1,5 @@
 import path from 'path';
-import type { PathSandbox } from './types';
+import type { PathSandbox, ResolvePathOptions } from './types';
 
 function isWithinRoot(resolved: string, root: string): boolean {
   return resolved === root || resolved.startsWith(root + path.sep);
@@ -25,12 +25,21 @@ export function createDeskPathSandbox(opts: DeskPathSandboxOptions): PathSandbox
     workspaceRoot,
     getProjectRoot: () => project,
     getShellCwd: () => project ?? workspaceRoot,
-    resolvePath(requestPath: string): string {
+    resolvePath(requestPath: string, options?: ResolvePathOptions): string {
       if (path.isAbsolute(requestPath)) {
         return path.resolve(requestPath);
       }
       const sanitized = String(requestPath || '');
       if (project) {
+        // Write semantics: always land in the project directory — the target
+        // often does not exist yet (create-new-file), so no existsSync gate.
+        if (options?.write) {
+          const projectPath = path.resolve(project, sanitized);
+          if (!isWithinRoot(projectPath, project)) {
+            throw new Error(`Path "${requestPath}" escapes the project directory`);
+          }
+          return projectPath;
+        }
         const projectPath = path.resolve(project, sanitized);
         if (isWithinRoot(projectPath, project) && existsSync(projectPath)) {
           return projectPath;

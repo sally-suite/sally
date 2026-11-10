@@ -3,7 +3,7 @@ import api from '@api/index';
 import {
   emitNotificationInboxChanged,
   NOTIFICATION_INBOX_CHANGED,
-} from 'chat-list/utils/notification-inbox.enter';
+} from 'chat-list/utils/notification-inbox';
 
 export type NotificationInboxItem = {
   id: number;

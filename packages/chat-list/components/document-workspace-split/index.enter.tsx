@@ -5,8 +5,8 @@ import { documentWorkspaceHeaderIconButtonClass, documentWorkspaceHeaderIconClas
 import {
   DOCUMENT_WORKSPACE_SIDEBAR_RAIL_WIDTH,
   useDocumentWorkspaceSidebar,
-} from 'chat-list/hook/useDocumentWorkspaceSidebar.enter';
-import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield/index.enter';
+} from 'chat-list/hook/useDocumentWorkspaceSidebar';
+import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield';
 import { useTranslation } from 'react-i18next';
 import { DocumentWorkspaceSidebarToggleProvider } from 'chat-list/components/document-workspace-chrome/context';
 

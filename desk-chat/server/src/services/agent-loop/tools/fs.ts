@@ -53,9 +53,15 @@ export function getShellCwd(): string {
 /**
  * Validate and resolve a request path (desk semantics via agent-loop-sandbox).
  * Must run inside AgentLoop.run's runInAgentContext for per-run isolation.
+ * Pass `{ write: true }` for tools that may CREATE files: relative paths then
+ * always resolve into the project directory (no exists-on-project gating that
+ * would silently push new files to the ~/.Sally workspace root).
  */
-export function validatePathSafe(requestPath: string): string {
-  return getAgentPathSandbox().resolvePath(requestPath);
+export function validatePathSafe(
+  requestPath: string,
+  options?: { write?: boolean }
+): string {
+  return getAgentPathSandbox().resolvePath(requestPath, options);
 }
 
 /**

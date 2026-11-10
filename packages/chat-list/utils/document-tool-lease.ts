@@ -1,4 +1,4 @@
-import type { DocumentLeaseScope } from 'chat-list/utils/document-lease.enter';
+import type { DocumentLeaseScope } from 'chat-list/utils/document-lease';
 import { buildSheetRangeLeaseKey, slideLeaseKey } from 'chat-list/utils/document-lease-range';
 import { paragraphAnchorLeaseKey } from 'chat-list/utils/paragraph-anchor-id';
 

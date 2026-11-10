@@ -66,8 +66,14 @@ export interface RunAgentLoopParams {
    */
   permissionMode?: 'read-only' | 'workspace-write' | 'full-access';
   model?: string;
+  provider?: string;
   temperature?: number;
   maxSteps?: number;
+  projectId?: number;
+  permissionMode?: 'read-only' | 'workspace-write' | 'full-access';
+  llmBackend?: 'local' | 'remote';
+  enterpriseBaseUrl?: string;
+  enterpriseToken?: string;
 }
 
 export interface AgentLoopHandlers {

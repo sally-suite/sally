@@ -202,9 +202,12 @@ export function useOutboundMessageQueue({
   const dispatch = useCallback(
     async (message: IChatMessage) => {
       enqueue(message);
-      if (!dispatchPausedRef.current) {
-        await drainNext();
-      }
+      // A manual user send always resumes the pipeline. stopAgent() pauses
+      // dispatch (project switch / stop button); without this, messages
+      // would be parked in the queue forever with no feedback.
+      dispatchPausedRef.current = false;
+      setOutboundDispatchPaused(false);
+      await drainNext();
     },
     [drainNext, enqueue]
   );

@@ -11,12 +11,13 @@ import { initDatabase } from './plugins/database';
 import authPlugin from './plugins/auth';
 import { registerRoutes } from './routes/index';
 import { authRoutes } from './routes/auth';
+import { workspaceRoutes } from './routes/workspace';
 import { recordErrorLog, cleanupOldErrors } from './service/error-log';
 
 // Load .env
 config();
 
-const PORT = parseInt(process.env.PORT || '3000', 10);
+const PORT = parseInt(process.env.PORT || '3002', 10);
 const HOST = process.env.HOST || '127.0.0.1';
 
 async function buildApp() {
@@ -41,6 +42,20 @@ async function buildApp() {
       error: (error as Error).message || 'Internal Server Error',
       requestId: request.id,
     });
+  });
+
+  // ── 临时诊断：/history 与 /message 请求逐条打日志 ──
+  app.addHook('onResponse', async (request, reply) => {
+    const u = request.url.split('?')[0];
+    if (!u.startsWith('/api/history') && !u.startsWith('/api/message')) return;
+    request.log.warn({
+      diag: 'session-save',
+      method: request.method,
+      url: u,
+      status: reply.statusCode,
+      email: (request as any).userEmail || '',
+      bodyKeys: request.body && typeof request.body === 'object' ? Object.keys(request.body as any) : [],
+    }, 'history-request');
   });
 
   // ── 全局异常日志 Hook：/api/* 的 5xx 请求写入 error_logs ──
@@ -113,29 +128,39 @@ async function buildApp() {
   // ── Auth routes (/auth/activate, /auth/status) ───────────
   app.register(authRoutes, { prefix: '/auth' });
 
+  // ── Workspace static routes (/workspace/:projectId/*) ────
+  // Outside /api so project HTML can be previewed as a static site
+  // (relative asset URLs resolve against /workspace/:projectId/...).
+  app.register(workspaceRoutes);
+
   // ── Routes ───────────────────────────────────────────
   app.register(registerRoutes, { prefix: '/api' });
 
   // ── Default route: serve sally-chat SPA as homepage ──
-  const indexHtml = fs.readFileSync(path.join(publicDir, 'sally-chat/sally-chat/index.html'), 'utf-8');
+  // NOTE: read index.html per request (NOT cached at boot) — otherwise a
+  // rebuild (which regenerates hashed bundle filenames) leaves the server
+  // serving a stale bundle reference until the server is restarted.
+  const readIndexHtml = () =>
+    fs.readFileSync(path.join(publicDir, 'sally-chat/sally-chat/index.html'), 'utf-8');
   app.get('/', async (request, reply) => {
-    reply.type('text/html').send(indexHtml);
+    reply.type('text/html').send(readIndexHtml());
   });
 
   // ── SPA fallback ─────────────────────────────────────
   // API routes that don't exist → 404
   // /admin/* → admin SPA
   // Everything else → sally-chat SPA (supports client-side routes like /chat)
-  const adminIndexHtml = fs.readFileSync(path.join(publicDir, 'admin/index.html'), 'utf-8');
+  const readAdminIndexHtml = () =>
+    fs.readFileSync(path.join(publicDir, 'admin/index.html'), 'utf-8');
   app.setNotFoundHandler(async (request, reply) => {
     const url = request.url;
     if (url.startsWith('/api/')) {
       return reply.code(404).send({ error: 'Not found' });
     }
     if (url.startsWith('/admin/')) {
-      return reply.type('text/html').send(adminIndexHtml);
+      return reply.type('text/html').send(readAdminIndexHtml());
     }
-    return reply.type('text/html').send(indexHtml);
+    return reply.type('text/html').send(readIndexHtml());
   });
 
   // ── Server config — exposes active ports to frontend ──

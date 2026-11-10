@@ -20,7 +20,7 @@ import {
   acquireDocumentLeaseScope,
   releaseDocumentLeaseScope,
   type DocumentLeaseScope,
-} from 'chat-list/utils/document-lease.enter';
+} from 'chat-list/utils/document-lease';
 import {
   inferDocumentToolLeaseScopes,
   isDocumentMutatingTool,

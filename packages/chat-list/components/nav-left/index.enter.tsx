@@ -8,8 +8,8 @@ import ProjectList from './project-list';
 import Tooltip from '../tooltip';
 
 import { cn } from 'chat-list/lib/utils';
-import { getSessionsPaginated, getSession, deleteSession, saveSession } from 'chat-list/service/session.enter';
-import { Session } from 'chat-list/service/session.enter';
+import { getSessionsPaginated, getSession, deleteSession, saveSession } from 'chat-list/service/session';
+import { Session } from 'chat-list/service/session';
 import imageStore from 'chat-list/utils/image';
 import { useTranslation } from 'react-i18next';
 import InviteEarn from '../invite-earn';
@@ -18,8 +18,8 @@ import LanguageSwitch from '../language-switch';
 import { ModeToggle } from '../mode-toggle';
 import UpdateNotification from '../update-notification';
 import logo from 'chat-list/assets/icon/logo.png';
-import { chatHomePath, chatPathWithAgent } from 'chat-list/utils/chat-project-path.enter';
-import NotificationCenterEnter from 'chat-list/components/notification-center/index.enter';
+import { chatHomePath, chatPathWithAgent } from 'chat-list/utils/chat-project-path';
+import NotificationCenterEnter from 'chat-list/components/notification-center/index';
 
 interface ILeftNavigationProps {
     onOpen: (open: boolean) => void;

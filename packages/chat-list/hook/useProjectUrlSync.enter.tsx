@@ -8,7 +8,7 @@ import {
     DEFAULT_CHAT_PROJECT_ID,
     isChatHomePath,
     resolveChatProjectIdFromLocation,
-} from 'chat-list/utils/chat-project-path.enter';
+} from 'chat-list/utils/chat-project-path';
 
 /**
  * Keeps chat home URLs in sync with currentProject (`/` or `/p/:id`).

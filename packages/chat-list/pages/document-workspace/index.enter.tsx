@@ -4,25 +4,25 @@ import OnlyOfficeEditor from 'chat-list/components/onlyoffice-editor';
 import { isHtmlWorkspacePath } from 'chat-list/utils/onlyoffice-editable';
 import DocumentWorkspaceChat from 'chat-list/components/document-workspace-chat';
 import { DocumentWorkspaceGateHeader } from 'chat-list/components/document-workspace-chrome/gate-header';
-import { DocumentWorkspaceModeSwitch } from 'chat-list/components/document-workspace-chrome/mode-switch.enter';
-import { DocumentRoomCollabProvider } from 'chat-list/components/document-room-collab/context.enter';
-import type { DocumentPresenceEditor } from 'chat-list/utils/document-human-mention.enter';
+import { DocumentWorkspaceModeSwitch } from 'chat-list/components/document-workspace-chrome/mode-switch';
+import { DocumentRoomCollabProvider } from 'chat-list/components/document-room-collab/context';
+import type { DocumentPresenceEditor } from 'chat-list/utils/document-human-mention';
 import { UserContext } from 'chat-list/store/userContext';
 import { DocumentWorkspaceShareButton } from 'chat-list/components/document-workspace-chrome/share-button';
 import { useDocumentChatMode } from 'chat-list/hook/useDocumentChatMode';
 import { decodeFileRef, getChatSpaBase } from 'chat-list/utils/document-url';
-import { chatHomePath } from 'chat-list/utils/chat-project-path.enter';
-import { leaveDocumentWorkspace } from 'chat-list/utils/document-workspace-exit.enter';
+import { chatHomePath } from 'chat-list/utils/chat-project-path';
+import { leaveDocumentWorkspace } from 'chat-list/utils/document-workspace-exit';
 import { logDocRoom } from 'chat-list/utils/document-room-debug';
 import {
   DOCUMENT_PERMISSION_CHANGE,
   type DocumentPermissionChangeDetail,
-} from 'chat-list/utils/document-permission-events.enter';
+} from 'chat-list/utils/document-permission-events';
 import api from '@api/index';
-import { useNotificationInbox } from 'chat-list/hook/useNotificationInbox.enter';
+import { useNotificationInbox } from 'chat-list/hook/useNotificationInbox';
 import userApi from '@api/user';
-import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index.enter';
-import DocumentWorkspaceSplitLayout from 'chat-list/components/document-workspace-split/index.enter';
+import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index';
+import DocumentWorkspaceSplitLayout from 'chat-list/components/document-workspace-split/index';
 import { DocumentWorkspaceChromeProvider } from 'chat-list/components/document-workspace-chrome/context';
 import { useTranslation } from 'react-i18next';
 

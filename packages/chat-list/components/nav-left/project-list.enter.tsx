@@ -18,7 +18,7 @@ import { Input } from 'chat-list/components/ui/input';
 import { Label } from 'chat-list/components/ui/label';
 import { Button } from 'chat-list/components/ui/button';
 import { useNavigate } from 'react-router-dom';
-import { chatHomePath } from 'chat-list/utils/chat-project-path.enter';
+import { chatHomePath } from 'chat-list/utils/chat-project-path';
 
 interface IProjectListProps {
     onOpen?: (open: boolean) => void;

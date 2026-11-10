@@ -23,6 +23,9 @@ export interface LlmStreamOptions {
   tools: unknown[];
   temperature?: number;
   signal: AbortSignal;
+  llmBackend?: 'local' | 'remote';
+  enterpriseBaseUrl?: string;
+  enterpriseToken?: string;
 }
 
 /** OpenAI function-calling tool shape (required by DeepSeek/OpenAI-compatible APIs). */
@@ -48,12 +51,89 @@ export async function* streamLlm(options: LlmStreamOptions): AsyncGenerator<LlmC
   const { provider, model, messages, tools, temperature, signal } = options;
   const wireTools = (tools ?? []).map(toOpenAiTool);
 
+  if (
+    options.llmBackend === 'remote' &&
+    options.enterpriseBaseUrl &&
+    options.enterpriseToken
+  ) {
+    yield* streamViaEnterpriseProxy({
+      baseUrl: options.enterpriseBaseUrl.replace(/\/+$/, ''),
+      token: options.enterpriseToken,
+      provider,
+      model,
+      messages,
+      tools: wireTools,
+      temperature,
+      signal,
+    });
+    return;
+  }
+
   if (provider === 'sally' || provider === 'online') {
     yield* streamViaSallyProxy({ messages, model, tools: wireTools, temperature, signal });
     return;
   }
 
   yield* streamViaLocalProvider({ provider: provider ?? '', model, messages, tools: wireTools, temperature, signal });
+}
+
+/** Stream via enterprise self-hosted chat_proxy (desk hybrid local tools + remote LLM). */
+async function* streamViaEnterpriseProxy(opts: {
+  baseUrl: string;
+  token: string;
+  provider?: string;
+  model: string;
+  messages: unknown[];
+  tools: unknown[];
+  temperature?: number;
+  signal: AbortSignal;
+}): AsyncGenerator<LlmChunk> {
+  const response = await fetch(`${opts.baseUrl}/api/chat_proxy`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${opts.token}`,
+    },
+    body: JSON.stringify({
+      messages: opts.messages,
+      model: opts.model,
+      provider: opts.provider,
+      stream: true,
+      stream_options: { include_usage: true },
+      ...(opts.tools.length > 0 ? { tools: opts.tools } : {}),
+      ...(opts.temperature !== undefined ? { temperature: opts.temperature } : {}),
+    }),
+    signal: opts.signal,
+  });
+
+  if (!response.ok || !response.body) {
+    const text = await response.text().catch(() => '');
+    throw new Error(`enterprise proxy error ${response.status}: ${text.slice(0, 500)}`);
+  }
+
+  let buffer = '';
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  while (true) {
+    if (opts.signal.aborted) throw new Error('AbortError');
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop() ?? '';
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed.startsWith('data:')) continue;
+      const raw = trimmed.slice(5).trim();
+      if (raw === '[DONE]') return;
+      try {
+        const chunk = JSON.parse(raw);
+        if (chunk?.choices?.length || chunk?.usage) yield chunk as LlmChunk;
+      } catch {
+        /* ignore */
+      }
+    }
+  }
 }
 
 /** Stream through the online sally.bot proxy (same path as /chat_proxy). */

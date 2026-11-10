@@ -4,6 +4,8 @@ import React, { createContext, useCallback, useLayoutEffect, useState } from 're
 import { IUserContextState, IUserMonthlyQuota, IUserState } from 'chat-list/types/user';
 import { setLicenseConfig, setToken } from 'chat-list/local/local';
 import { activate, login } from 'chat-list/service/auth';
+import { isRemoteAuthenticated, isRemoteConfigured, clearRemoteSession, setRemoteBaseUrl, setRemoteEmail, setRemoteToken } from 'chat-list/local/remote';
+import { fetchRemoteSessionState } from 'chat-list/service/auth.remote';
 
 const UserContext = createContext<IUserContextState>(null);
 const UserProvider = ({ children }: any) => {
@@ -14,6 +16,61 @@ const UserProvider = ({ children }: any) => {
   const [monthlyQuota, setMonthlyQuota] = useState<IUserMonthlyQuota | undefined>(undefined);
 
   const checkUserState = async () => {
+    // Sync the client-side enterprise session cache with the server-side
+    // session (single source of truth lives on the local desk server).
+    try {
+      const serverSession = await fetchRemoteSessionState();
+      if (serverSession) {
+        setRemoteBaseUrl(serverSession.url);
+        setRemoteToken(serverSession.token);
+        setRemoteEmail(serverSession.email);
+      } else if (serverSession === null) {
+        // Server explicitly reports no session (not a network failure).
+        clearRemoteSession();
+      }
+    } catch { /* ignore */ }
+
+    // Enterprise desk with a configured remote server: local desk features
+    // (local projects / local agent-loop) must not be blocked by the Sally
+    // license gate. License state is tracked separately in `hasSallyLicense`.
+    if (isRemoteConfigured()) {
+      let hasSallyLicense = false;
+      try {
+        const userState = await userApi.checkUser();
+        const { email, version, exp } = userState;
+        let expNumber = Number(exp);
+        if (expNumber && !isNaN(expNumber) && expNumber < 1e12) {
+          expNumber = expNumber * 1000;
+        }
+        hasSallyLicense = !!userState.key && (!expNumber || isNaN(expNumber) || Date.now() <= expNumber);
+        if (userState.key) {
+          setToken(userState.key);
+        }
+        setUser({
+          ...user,
+          email,
+          version,
+          username: (email || '').split('@')[0],
+          isAuthenticated: true,
+          expired: false,
+          hasSallyLicense,
+          isRemoteAuthenticated: isRemoteAuthenticated(),
+        });
+        if (typeof userState.points !== 'undefined') {
+          setPoints(userState.points);
+        }
+      } catch (e) {
+        setUser({
+          ...user,
+          isAuthenticated: isRemoteAuthenticated(),
+          hasSallyLicense: false,
+          isRemoteAuthenticated: isRemoteAuthenticated(),
+        });
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
     try {
       setLoading(true);
       const userState = await userApi.checkUser();

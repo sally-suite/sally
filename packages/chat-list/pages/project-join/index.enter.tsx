@@ -15,7 +15,7 @@ import {
 } from 'chat-list/components/ui/select';
 import { Textarea } from 'chat-list/components/ui/textarea';
 import { useAlert } from 'chat-list/components/ui/use-alert';
-import { chatHomePath } from 'chat-list/utils/chat-project-path.enter';
+import { chatHomePath } from 'chat-list/utils/chat-project-path';
 
 type SharePreview = {
   projectId: number;

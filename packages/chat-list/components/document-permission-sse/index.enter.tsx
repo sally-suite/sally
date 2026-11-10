@@ -6,7 +6,7 @@ import { UserContext } from 'chat-list/store/userContext';
 import {
   dispatchDocumentPermissionChange,
   type DocumentPermissionChangeDetail,
-} from 'chat-list/utils/document-permission-events.enter';
+} from 'chat-list/utils/document-permission-events';
 
 export interface DocumentPermissionSseProps {
   projectId: number;

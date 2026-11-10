@@ -1,14 +1,18 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
     Folder,
     FolderPlus,
+    PanelRightClose,
+    PanelRightOpen,
     ChevronUp,
     Trash2,
     Loader2,
     Check,
     FolderOpen,
-    FileText
+    FileText,
+    Cloud
 } from "lucide-react";
+import { Badge } from 'chat-list/components/ui/badge';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -32,6 +36,8 @@ import { Button } from "chat-list/components/ui/button";
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
+import { withLocalScope } from 'chat-list/service/backend-scope';
+import { postRemoteApi } from 'chat-list/utils/remote-fetch';
 import { IProject } from 'chat-list/types/api/user';
 import useChatState from 'chat-list/hook/useChatState';
 import { useAlert } from 'chat-list/components/ui/use-alert';
@@ -43,6 +49,22 @@ interface IProjectPanelProps {
 
 export default function ProjectPanel(props: IProjectPanelProps) {
     const { onProjectSelect, className } = props;
+    // 文件面板开合状态：与 chat-page 通过 localStorage + toggle_file_panel 事件同步
+    const [filePanelOpen, setFilePanelOpen] = useState(() => {
+        if (typeof window !== 'undefined') {
+            return localStorage.getItem('sally-file-panel-open') === 'true';
+        }
+        return true;
+    });
+    useEffect(() => {
+        const sync = () => setFilePanelOpen(localStorage.getItem('sally-file-panel-open') === 'true');
+        window.addEventListener('toggle_file_panel', sync);
+        window.addEventListener('project_changed', sync);
+        return () => {
+            window.removeEventListener('toggle_file_panel', sync);
+            window.removeEventListener('project_changed', sync);
+        };
+    }, []);
     const { t } = useTranslation(['base']);
 
     const { currentProject, setCurrentProject, projects, setProjects, projectsLoading, docType } = useChatState();
@@ -57,7 +79,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
     const [storage, setStorage] = useState('local');
     const [path, setPath] = useState('');
     const [creating, setCreating] = useState(false);
-    const [deletingId, setDeletingId] = useState<number | null>(null);
+    const [deletingKey, setDeletingKey] = useState<string | null>(null);
     const folderInputRef = useRef<HTMLInputElement>(null);
 
     // Handle native folder selection via Electron IPC
@@ -102,12 +124,49 @@ export default function ProjectPanel(props: IProjectPanelProps) {
             e.stopPropagation();
         }
         setCurrentProject(project);
-        if (onProjectSelect) {
-            onProjectSelect(project);
+        const sameProject =
+            currentProject &&
+            currentProject.id === project.id &&
+            (currentProject.backend || 'local') === (project.backend || 'local');
+        if (!sameProject) {
+            if (onProjectSelect) {
+                onProjectSelect(project);
+            }
+            // Custom window event to notify other modules.
+            // Same-project clicks no longer dispatch: file panel open/close is
+            // done explicitly via the hover icon (toggle_file_panel event).
+            window.dispatchEvent(new CustomEvent('project_changed', { detail: project }));
         }
-        // Custom window event to notify other modules
-        window.dispatchEvent(new CustomEvent('project_changed', { detail: project }));
         setOpen(false);
+    };
+
+    const projectKey = (proj: IProject) => `${proj.backend || 'local'}:${proj.id}`;
+    const isActiveProject = (proj: IProject) =>
+        !!currentProject &&
+        currentProject.id === proj.id &&
+        (currentProject.backend || 'local') === (proj.backend || 'local');
+
+    const onDeleteProject = async (proj: IProject) => {
+        const key = projectKey(proj);
+        setDeletingKey(key);
+        try {
+            // 按 backend 分路：本地只删 desk server，云端只删企业服务器，互不可达
+            if ((proj.backend || 'local') === 'remote') {
+                await postRemoteApi('/api/project/remove_project', { id: proj.id });
+            } else {
+                await withLocalScope(() => userApi.removeProject(proj.id));
+            }
+            const list = await withLocalScope(() => userApi.getProjects(null));
+            // 保留合并列表中的云端项目，仅替换本地部分
+            setProjects((prev) => [
+                ...(prev || []).filter((p) => p.backend === 'remote'),
+                ...((list || []) as IProject[]).map((p) => ({ ...p, backend: 'local' as const })),
+            ]);
+        } catch (error) {
+            console.error('Failed to delete project:', error);
+        } finally {
+            setDeletingKey(null);
+        }
     };
 
     const onCreateProject = async (e: React.FormEvent) => {
@@ -116,16 +175,19 @@ export default function ProjectPanel(props: IProjectPanelProps) {
 
         setCreating(true);
         try {
-            const newProject = await userApi.addProject({
+            const newProject = await withLocalScope(() => userApi.addProject({
                 name,
                 description,
                 storage,
                 path
-            });
+            }));
 
-            // Reload projects
-            const list = await userApi.getProjects(null);
-            setProjects(list || []);
+            // Reload local projects, keep remote entries in the merged list
+            const list = await withLocalScope(() => userApi.getProjects(null));
+            setProjects((prev) => [
+                ...(prev || []).filter((p) => p.backend === 'remote'),
+                ...((list || []) as IProject[]).map((p) => ({ ...p, backend: 'local' as const })),
+            ]);
 
             // Set active
             onSelectProject(newProject);
@@ -141,45 +203,6 @@ export default function ProjectPanel(props: IProjectPanelProps) {
         } finally {
             setCreating(false);
         }
-    };
-
-    const onDeleteProject = (id: number, e: React.MouseEvent) => {
-        e.stopPropagation(); // Avoid selecting the project when deleting
-        showAlert({
-            title: t('common.confirm_remove_project_title', 'Remove Project'),
-            description: t('common.confirm_remove_project', 'Are you sure you want to remove this project?'),
-            confirmText: t('common.remove', 'Remove'),
-            cancelText: t('common.cancel', 'Cancel'),
-            onConfirm: async () => {
-                setDeletingId(id);
-                try {
-                    await userApi.removeProject(id);
-                    const list = await userApi.getProjects(null);
-                    setProjects(list || []);
-
-                    // If active project was deleted, select another one
-                    if (currentProject && currentProject.id === id) {
-                        if (list && list.length > 0) {
-                            onSelectProject(list[0]);
-                        } else {
-                            const defaultProject = {
-                                id: 0,
-                                name: t('common.default_project', 'Default Project'),
-                                email: '',
-                                storage: 'indexeddb',
-                                path: '/'
-                            };
-                            setCurrentProject(defaultProject);
-                            window.dispatchEvent(new CustomEvent('project_changed', { detail: defaultProject }));
-                        }
-                    }
-                } catch (error) {
-                    console.error('Failed to delete project:', error);
-                } finally {
-                    setDeletingId(null);
-                }
-            }
-        });
     };
 
     const defaultProjectLabel = t('common.default_project', 'Default Project');
@@ -237,42 +260,91 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                     {t('common.no_projects', 'No projects found')}
                                 </div>
                             ) : (
-                                projects.map((item) => {
-                                    const isActive = currentProject && currentProject.id === item.id;
-                                    const isDeleting = deletingId === item.id;
-                                    const itemName = item.id === 0 ? defaultProjectLabel : item.name;
-                                    return (
-                                        <div
-                                            key={item.id}
-                                            onClick={(e) => onSelectProject(item, e)}
-                                            className={cn(
-                                                "flex flex-row items-center justify-between px-2 py-1.5 text-sm rounded-sm cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors",
-                                                isActive ? "bg-primary/5 text-primary font-medium" : "text-gray-700 dark:text-gray-300"
-                                            )}
-                                        >
-                                            <div className="flex flex-row items-center truncate mr-2">
-                                                <Folder className={cn("h-4 w-4 mr-2 flex-shrink-0", isActive ? "text-primary" : "text-gray-400 dark:text-gray-500")} />
-                                                <span className="truncate">{itemName}</span>
-                                            </div>
-                                            <div className="flex flex-row items-center gap-1">
-                                                {isActive && <Check className="h-4 w-4 text-primary" />}
-                                                {item.id !== 0 && (
-                                                    <button
-                                                        onClick={(e) => onDeleteProject(item.id, e)}
-                                                        className="p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded text-gray-400 dark:text-gray-500 hover:text-red-500 dark:hover:text-red-400 transition-colors"
-                                                        disabled={isDeleting}
-                                                    >
-                                                        {isDeleting ? (
-                                                            <Loader2 className="animate-spin h-3.5 w-3.5" />
-                                                        ) : (
-                                                            <Trash2 className="h-3.5 w-3.5" />
-                                                        )}
-                                                    </button>
+                                (() => {
+                                    const list = projects as IProject[];
+                                    const localProjects = list.filter((p) => (p.backend || 'local') === 'local');
+                                    const remoteProjects = list.filter((p) => p.backend === 'remote');
+                                    const renderRow = (item: IProject) => {
+                                        const key = `${item.backend || 'local'}:${item.id}`;
+                                        const active = isActiveProject(item);
+                                        const isDeleting = deletingKey === key;
+                                        const itemName = item.id === 0
+                                            ? ((item.backend === 'remote')
+                                                ? t('desk.project_default_remote', 'Default Project (Cloud)')
+                                                : defaultProjectLabel)
+                                            : item.name;
+                                        return (
+                                            <div
+                                                key={key}
+                                                onClick={(e) => onSelectProject(item, e)}
+                                                className={cn(
+                                                    "group flex flex-row items-center justify-between px-2 py-1.5 text-sm rounded-sm cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors",
+                                                    active ? "bg-primary/5 text-primary font-medium" : "text-gray-700 dark:text-gray-300"
                                                 )}
+                                            >
+                                                <div className="flex flex-row items-center truncate mr-2">
+                                                    {item.backend === 'remote'
+                                                        ? <Cloud className={cn("h-4 w-4 mr-2 flex-shrink-0", active ? "text-primary" : "text-gray-400 dark:text-gray-500")} />
+                                                        : <Folder className={cn("h-4 w-4 mr-2 flex-shrink-0", active ? "text-primary" : "text-gray-400 dark:text-gray-500")} />}
+                                                    <span className="truncate">{itemName}</span>
+                                                    {item.backend === 'remote' && item.shared && (
+                                                        <Badge variant="outline" className="ml-2 text-[9px] px-1 py-0 h-4">
+                                                            {t('desk.shared', 'Shared')}
+                                                        </Badge>
+                                                    )}
+                                                </div>
+                                                <div className="flex flex-row items-center gap-1">
+                                                    {active && (
+                                                        <>
+                                                            <Check className="h-4 w-4 text-primary group-hover:hidden" />
+                                                            <button
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    window.dispatchEvent(new CustomEvent('toggle_file_panel'));
+                                                                }}
+                                                                className="hidden group-hover:block p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded text-gray-400 hover:text-primary dark:hover:text-primary transition-colors"
+                                                                title={filePanelOpen
+                                                                    ? t('desk.collapse_files', 'Collapse files')
+                                                                    : t('desk.open_files', 'Open files')}
+                                                            >
+                                                                {filePanelOpen
+                                                                    ? <PanelRightClose className="h-4 w-4" />
+                                                                    : <PanelRightOpen className="h-4 w-4" />}
+                                                            </button>
+                                                        </>
+                                                    )}
+                                                    {item.id !== 0 && (
+                                                        <button
+                                                            onClick={(e) => { e.stopPropagation(); void onDeleteProject(item); }}
+                                                            className="p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded text-gray-400 dark:text-gray-500 hover:text-red-500 dark:hover:text-red-400 transition-colors"
+                                                            disabled={isDeleting}
+                                                        >
+                                                            {isDeleting ? (
+                                                                <Loader2 className="animate-spin h-3.5 w-3.5" />
+                                                            ) : (
+                                                                <Trash2 className="h-3.5 w-3.5" />
+                                                            )}
+                                                        </button>
+                                                    )}
+                                                </div>
                                             </div>
-                                        </div>
+                                        );
+                                    };
+                                    const section = (label: string, items: IProject[]) => (
+                                        items.length === 0 ? null : (
+                                            <div key={label}>
+                                                <div className="px-2 pt-1.5 pb-0.5 text-[10px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide">
+                                                    {label}
+                                                </div>
+                                                {items.map(renderRow)}
+                                            </div>
+                                        )
                                     );
-                                })
+                                    return [
+                                        section(t('desk.project_section_local', 'Local'), localProjects),
+                                        section(t('desk.project_section_cloud', 'Cloud'), remoteProjects),
+                                    ];
+                                })()
                             )}
                         </DropdownMenuGroup>
                     </div>

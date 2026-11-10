@@ -2,7 +2,7 @@ import React, { useCallback, useContext, useEffect, useState } from 'react';
 import { Check, Copy, Loader2, UserCheck, UserMinus, UserPlus, UserX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
-import { emitNotificationInboxChanged } from 'chat-list/utils/notification-inbox.enter';
+import { emitNotificationInboxChanged } from 'chat-list/utils/notification-inbox';
 import { Button } from 'chat-list/components/ui/button';
 import { Input } from 'chat-list/components/ui/input';
 import { Label } from 'chat-list/components/ui/label';
@@ -15,7 +15,7 @@ import {
 } from 'chat-list/components/ui/select';
 import { UserContext } from 'chat-list/store/userContext';
 import { useAlert } from 'chat-list/components/ui/use-alert';
-import { buildProjectShareUrl } from 'chat-list/utils/project-share.enter';
+import { buildProjectShareUrl } from 'chat-list/utils/project-share';
 
 export interface ProjectMemberRow {
   email: string;

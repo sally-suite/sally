@@ -9,8 +9,8 @@ import useChatState from 'chat-list/hook/useChatState';
 import {
   useNotificationInbox,
   type NotificationInboxItem,
-} from 'chat-list/hook/useNotificationInbox.enter';
-import { emitNotificationInboxChanged } from 'chat-list/utils/notification-inbox.enter';
+} from 'chat-list/hook/useNotificationInbox';
+import { emitNotificationInboxChanged } from 'chat-list/utils/notification-inbox';
 import { buildDocumentEditUrl } from 'chat-list/utils/document-url';
 import { cn } from 'chat-list/lib/utils';
 import { Button } from 'chat-list/components/ui/button';
@@ -20,8 +20,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from 'chat-list/components/ui/sheet';
-import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index.enter';
-import EnterpriseProjectSettingsDialog from 'chat-list/components/project-settings-dialog/index.enter';
+import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index';
+import EnterpriseProjectSettingsDialog from 'chat-list/components/project-settings-dialog/index';
 
 function formatRelativeTime(iso: string): string {
   const t = new Date(iso).getTime();

@@ -15,7 +15,7 @@ import {
 import { Input } from 'chat-list/components/ui/input';
 import { Label } from 'chat-list/components/ui/label';
 import { useAlert } from 'chat-list/components/ui/use-alert';
-import ProjectMembersSettingsEnter from 'chat-list/components/project-members-settings/index.enter';
+import ProjectMembersSettingsEnter from 'chat-list/components/project-members-settings/index';
 
 export interface EnterpriseProjectSettingsDialogProps {
   open: boolean;

@@ -1,8 +1,8 @@
 import React, { useEffect } from 'react';
 import useChatState from 'chat-list/hook/useChatState';
-import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context.enter';
+import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context';
 import { cn } from 'chat-list/lib/utils';
-import { UnreadCountBadge } from 'chat-list/components/document-room-unread/unread-badges.enter';
+import { UnreadCountBadge } from 'chat-list/components/document-room-unread/unread-badges';
 import { useTranslation } from 'react-i18next';
 
 /** Subscribes chat messages → collab unread store (mount inside ChatProvider). */

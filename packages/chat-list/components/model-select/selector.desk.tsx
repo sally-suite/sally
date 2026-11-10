@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from 'chat-list/components/ui/popover';
 import { Button } from 'chat-list/components/ui/button';
 import { ChevronDown, RefreshCw, Settings, X, Star } from 'lucide-react';
@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import Loading from '../loading';
 import Tooltip from '../tooltip';
 import { useNavigate } from 'react-router-dom';
+import { UserContext } from 'chat-list/store/userContext';
 interface Pricing {
     prompt: number;
     completion: number;
@@ -50,7 +51,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
 
     const getModelsByProvider = async () => {
         return await getCustomModels();
-    }
+    };
 
     const handleModelSelect = async (sel: any) => {
         setSelectedModel(sel.name);
@@ -152,7 +153,29 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
         const list = await getModelsByProvider();
         setModels(list);
         setLoading(false);
-    }
+    };
+
+    useEffect(() => {
+        const onRemoteAuth = () => {
+            void refresh();
+        };
+        window.addEventListener('backend_scope_changed', onRemoteAuth);
+        return () => {
+            window.removeEventListener('backend_scope_changed', onRemoteAuth);
+        };
+    }, []);
+
+    // Enterprise login / logout flips `user.isRemoteAuthenticated` in the
+    // UserContext — refresh the model list (no window events). Skip the first
+    // run: models are loaded by init() on mount.
+    const remoteAuthed = useContext(UserContext)?.user?.isRemoteAuthenticated;
+    const remoteAuthedRef = useRef(remoteAuthed);
+    useEffect(() => {
+        if (remoteAuthedRef.current === remoteAuthed) return;
+        remoteAuthedRef.current = remoteAuthed;
+        void refresh();
+    }, [remoteAuthed]);
+
     const init = async () => {
         const list = await getModelsByProvider();
         setModels(list);

@@ -24,6 +24,7 @@ export async function adminRoutes(fastify: FastifyInstance) {
   await registerAdminErrorLogRoutes(fastify);
 
   // POST /api/admin/check_state — 桌面版本地许可状态
+  // POST /api/admin/check_state — 桌面版本地许可状态
   fastify.post('/check_state', async () => {
     await iniDatabase();
     const token = await getAccessKey(SYSTEM_ACTIVATION_KEY);

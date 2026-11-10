@@ -232,6 +232,10 @@ export interface AgentRunBody {
    * services) so they can resolve per-user configuration.
    */
   userEmail?: string;
+  /** Desk hybrid: run LLM calls against enterprise chat_proxy while tools stay local. */
+  llmBackend?: 'local' | 'remote';
+  enterpriseBaseUrl?: string;
+  enterpriseToken?: string;
 }
 
 /** Body of POST /api/agent-loop/respond (answer to a frontend tool request). */

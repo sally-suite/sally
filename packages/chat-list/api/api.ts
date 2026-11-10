@@ -146,6 +146,7 @@ const api = {
   deleteMessage: 'POST /history/delete_message',
   upsertMemory: 'POST /history/upsert_memory',
   saveTree: 'POST /history/save_tree',
+  historyCapabilities: 'GET /history/capabilities',
 
   wikiInit: 'POST /wiki/init',
   wikiIngest: 'POST /wiki/ingest',

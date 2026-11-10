@@ -16,10 +16,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from 'chat-list/components/ui/dialog';
-import { buildDocumentShareUrl } from 'chat-list/utils/document-share.enter';
-import DocumentShareInvitePickerEnter from 'chat-list/components/document-share-invite-picker/index.enter';
+import { buildDocumentShareUrl } from 'chat-list/utils/document-share';
+import DocumentShareInvitePickerEnter from 'chat-list/components/document-share-invite-picker/index';
 import { isHtmlWorkspacePath } from 'chat-list/utils/onlyoffice-editable';
-import { emitNotificationInboxChanged } from 'chat-list/utils/notification-inbox.enter';
+import { emitNotificationInboxChanged } from 'chat-list/utils/notification-inbox';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import { useTranslation } from 'react-i18next';
 

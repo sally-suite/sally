@@ -1,5 +1,5 @@
 import ChatPage from './chat-page';
-import { ProjectUrlSync } from 'chat-list/hook/useProjectUrlSync.enter';
+import { ProjectUrlSync } from 'chat-list/hook/useProjectUrlSync';
 
 /** Enterprise (enter): home = chat + read-only preview; Office edit opens in a new browser tab. */
 export default function EnterpriseChatPage() {

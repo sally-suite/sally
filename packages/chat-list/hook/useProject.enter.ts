@@ -6,7 +6,7 @@ import { IProject } from 'chat-list/types/api/user';
 import {
     DEFAULT_CHAT_PROJECT_ID,
     resolveChatProjectIdFromLocation,
-} from 'chat-list/utils/chat-project-path.enter';
+} from 'chat-list/utils/chat-project-path';
 
 const DEFAULT_PROJECT_ID = DEFAULT_CHAT_PROJECT_ID;
 // Enterprise: the default project is stored on the server (per-user sandbox

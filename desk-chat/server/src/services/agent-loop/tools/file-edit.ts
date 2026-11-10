@@ -11,7 +11,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { registerTool } from '../registry';
-import { SALLY_ROOT, validatePathSafe } from './fs';
+import { SALLY_ROOT, validatePathSafe, getProjectRoot } from './fs';
 
 registerTool({
   definition: {
@@ -26,7 +26,7 @@ Workflow: file_read first to get the verbatim text, then edit. Prefer this over 
       properties: {
         path: {
           type: 'string',
-          description: 'File path. Relative without a leading "/" (e.g. "src/main.py"): resolved against the project directory first, then the workspace root (~/.Sally). A path starting with "/" is a real absolute filesystem path, used as-is.',
+          description: 'File path. Relative without a leading "/" (e.g. "src/main.py"): resolved against the project directory (created there if new). A path starting with "/" is a real absolute filesystem path, used as-is.',
         },
         old_text: {
           type: 'string',
@@ -55,10 +55,24 @@ Workflow: file_read first to get the verbatim text, then edit. Prefer this over 
 
     let absolutePath: string;
     try {
-      absolutePath = validatePathSafe(relPath);
-    } catch {
-      return `Error: invalid path "${relPath}"`;
+      // Write semantics: relative paths ALWAYS land in the project directory
+      // when one is set — new files must not leak into the ~/.Sally workspace.
+      absolutePath = validatePathSafe(relPath, { write: true });
+    } catch (e: any) {
+      return `Error: invalid path "${relPath}"${e?.message ? ` (${e.message})` : ''}`;
     }
+
+    /** Real on-disk location, project-relative when inside the project. */
+    const displayPath = (() => {
+      const projectRoot = getProjectRoot();
+      if (projectRoot) {
+        const rel = path.relative(projectRoot, absolutePath);
+        if (rel && !rel.startsWith('..') && !path.isAbsolute(rel)) {
+          return rel.split(path.sep).join('/');
+        }
+      }
+      return absolutePath;
+    })();
 
     // ── Create ────────────────────────────────────────────────────────────
     if (oldText === undefined && insertLine === undefined) {
@@ -70,7 +84,7 @@ Workflow: file_read first to get the verbatim text, then edit. Prefer this over 
         existed = true;
       } catch { /* not exists — fine */ }
       await fs.writeFile(absolutePath, newText.endsWith('\n') ? newText : newText + '\n', 'utf-8');
-      return existed ? `Overwrote ${relPath}` : `Created ${relPath}`;
+      return existed ? `Overwrote ${displayPath}` : `Created ${displayPath}`;
     }
 
     // ── Load existing file ────────────────────────────────────────────────
@@ -78,7 +92,7 @@ Workflow: file_read first to get the verbatim text, then edit. Prefer this over 
     try {
       content = await fs.readFile(absolutePath, 'utf-8');
     } catch {
-      return `Error: file not found: ${relPath}. Create it first (omit old_text to create).`;
+      return `Error: file not found: ${displayPath}. Create it first (omit old_text to create).`;
     }
 
     // ── Insert ────────────────────────────────────────────────────────────
@@ -100,7 +114,7 @@ Workflow: file_read first to get the verbatim text, then edit. Prefer this over 
       // Keep a single trailing newline for the common insert-at-EOF case.
       if (!out.endsWith('\n')) out += '\n';
       await fs.writeFile(absolutePath, out, 'utf-8');
-      return `Inserted ${insertedCount} line(s) before line ${insertLine} of ${relPath}`;
+      return `Inserted ${insertedCount} line(s) before line ${insertLine} of ${displayPath}`;
     }
 
     // ── Replace ───────────────────────────────────────────────────────────
@@ -113,6 +127,6 @@ Workflow: file_read first to get the verbatim text, then edit. Prefer this over 
       return `Error: old_text matches ${occurrences} places in ${relPath}. Include more surrounding lines to make it unique.`;
     }
     await fs.writeFile(absolutePath, content.replace(oldText, () => newText), 'utf-8');
-    return `Edited ${relPath}: replaced 1 occurrence.`;
+    return `Edited ${displayPath}: replaced 1 occurrence.`;
   },
 });

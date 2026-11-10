@@ -3,6 +3,13 @@ import { insertAccessKey } from '../service/access';
 import { iniDatabase } from '../service/database';
 import { verifyLicense, getLicenseVersion } from '../utils/license';
 import { saveToken, hasToken, proxyToSally, clearToken, isUserStateExpired } from '../service/online-auth';
+import {
+  clearEnterpriseSession,
+  getEnterpriseSession,
+  saveEnterpriseSession,
+  verifyEnterpriseSession,
+} from '../service/enterprise-auth';
+import { invalidateEnterpriseAuthCache } from '../plugins/auth';
 
 // System-wide activation — stored under a fixed key, not per-user
 const SYSTEM_ACTIVATION_KEY = '__system_activation__';
@@ -168,5 +175,105 @@ export async function authRoutes(fastify: FastifyInstance) {
       data: { activated: false },
       message: result.reason || 'License invalid or expired',
     });
+  });
+
+  // ---------------------------------------------------------------------
+  // Enterprise desktop mode: the local server owns the enterprise session,
+  // mirroring the Sally online-activation flow. Login proxies to the
+  // enterprise server, stores the session server-side and returns the JWT
+  // (the frontend only keeps it as a cache for direct remote-scope calls).
+  // ---------------------------------------------------------------------
+
+  // POST /auth/enterprise/login – { url, email, password }
+  fastify.post('/enterprise/login', async (request: FastifyRequest, reply) => {
+    const body = request.body as any;
+    const url = (body?.url || '').trim().replace(/\/+$/, '');
+    const email = (body?.email || '').toLowerCase().trim();
+    const password = body?.password;
+
+    if (!url || !/^https?:\/\//i.test(url) || !email || !password) {
+      return reply.code(400).send({
+        code: 400,
+        message: 'Missing or invalid url / email / password',
+      });
+    }
+
+    try {
+      const resp = await fetch(`${url}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+        signal: AbortSignal.timeout(20000),
+      });
+      const result: any = await resp.json().catch(() => null);
+      const token = result?.code === 0
+        ? (typeof result.data === 'string' ? result.data : result.data?.token)
+        : undefined;
+      if (!token) {
+        return reply.code(401).send({
+          code: 401,
+          message: result?.message || 'Enterprise login failed',
+        });
+      }
+
+      await saveEnterpriseSession({ url, token, email, savedAt: Date.now() });
+      invalidateEnterpriseAuthCache();
+      return {
+        code: 0,
+        data: { token, url, email },
+        message: 'Enterprise login successful',
+      };
+    } catch (e: any) {
+      return reply.code(502).send({
+        code: 502,
+        message: `Failed to connect to enterprise server: ${e.message}`,
+      });
+    }
+  });
+
+  fastify.get('/enterprise/login', async () => ({
+    code: 0,
+    data: { message: 'Enterprise login' },
+    message: '',
+  }));
+
+  // GET /auth/enterprise/state – current enterprise session (if any)
+  fastify.get('/enterprise/state', async (request, reply) => {
+    const session = await getEnterpriseSession();
+    if (!session) {
+      return reply.code(401).send({
+        code: 401,
+        data: { authenticated: false },
+        message: 'No enterprise session',
+      });
+    }
+    const verified = await verifyEnterpriseSession();
+    if (!verified) {
+      // Token rejected by the enterprise server → session is dead, clear it.
+      await clearEnterpriseSession();
+      return reply.code(401).send({
+        code: 401,
+        data: { authenticated: false },
+        message: 'Enterprise session expired',
+      });
+    }
+    return {
+      code: 0,
+      data: { authenticated: true, url: session.url, email: session.email, token: session.token },
+      message: '',
+    };
+  });
+
+  // POST /auth/enterprise/logout – drop the server-side enterprise session
+  fastify.post('/enterprise/logout', async () => {
+    await clearEnterpriseSession();
+    invalidateEnterpriseAuthCache();
+    return { code: 0, data: { loggedOut: true }, message: '' };
+  });
+
+  fastify.get('/enterprise/logout', async () => {
+    await clearEnterpriseSession();
+    invalidateEnterpriseAuthCache();
+    return { code: 0, data: { loggedOut: true }, message: '' };
   });
 }

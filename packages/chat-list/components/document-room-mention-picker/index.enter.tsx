@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { cn } from 'chat-list/lib/utils';
-import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context.enter';
+import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context';
 import {
   buildMentionHandlesForEditors,
   mentionHandleFromEmail,
-} from 'chat-list/utils/document-human-mention.enter';
+} from 'chat-list/utils/document-human-mention';
 import { filterAgentsByQuery, formatAgentMentionForPlugin } from 'chat-list/utils/agent-mention';
 import useChatState from 'chat-list/hook/useChatState';
 import { useTranslation } from 'react-i18next';

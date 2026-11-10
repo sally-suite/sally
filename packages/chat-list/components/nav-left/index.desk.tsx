@@ -8,8 +8,11 @@ import ProjectList from './project-list';
 import Tooltip from '../tooltip';
 
 import { cn } from 'chat-list/lib/utils';
-import { getSessionsPaginated, getSession, deleteSession, saveSession } from 'chat-list/service/session.enter';
-import { Session } from 'chat-list/service/session.enter';
+// NOTE: import the scoped variant resolver ('session' → session.desk.ts in the
+// desk build). Importing 'session.enter' here was a leftover from the
+// enterprise refactor and routed the nav-left history list to the WRONG
+// backend — get_sessions never hit the local desk server.
+import { getSessionsPaginated, getSession, deleteSession, saveSession, Session } from 'chat-list/service/session';
 import imageStore from 'chat-list/utils/image';
 import { useTranslation } from 'react-i18next';
 import useMacElectron from 'chat-list/hook/useMacElectron';
@@ -54,6 +57,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
 
     // ── Load Sessions ──────────────────────────────────────────────────
     const loadSessions = useCallback(async () => {
+        console.log(user);
         if (!user?.email) return;
         setLoadingSessions(true);
         try {
@@ -64,7 +68,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
         } finally {
             setLoadingSessions(false);
         }
-    }, [currentProject?.id, user?.email]);
+    }, [currentProject?.id, user]);
 
     useEffect(() => {
         loadSessions();

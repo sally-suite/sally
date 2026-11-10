@@ -94,7 +94,27 @@ export async function userRoutes(fastify: FastifyInstance) {
 
     await iniDatabase();
     const token = await getAccessKey(SYSTEM_ACTIVATION_KEY);
+    // Enterprise-session desktop: no stored Sally license key, but the global
+    // auth hook already authenticated the user (license or server-side
+    // enterprise session). Report that identity so the frontend user context
+    // has a real email for history scoping instead of hard-failing with 401.
+    const sessionEmail = (request as any).userEmail || '';
     if (!token) {
+      if (sessionEmail) {
+        return {
+          code: 0,
+          data: {
+            type: 1,
+            state: 'paid',
+            email: sessionEmail,
+            version: '',
+            interval: 'day',
+            points: 999999,
+            exp: Date.now() + 999999999,
+            activationType: 'session',
+          },
+        };
+      }
       return reply.code(401).send({ code: 401, data: '', message: 'access key error' });
     }
 
