@@ -531,6 +531,18 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
                     filePath={htmlWorkspacePath.filePath}
                     // 元素标注需要同源 iframe DOM 访问；远程项目跨源，禁用
                     enableAnnotate={canAccessIframeDom()}
+                    // 云端项目：分享 + OnlyOffice 编辑 + 关闭按钮。
+                    // 不传任何 action 时 HtmlWorkspacePreview 的 toolbarVisible 为 false，
+                    // remote 项目跨源 enableAnnotate=false，导致整个工具栏消失。
+                    showShare={isRemoteProject && Boolean(documentShareTarget) && isProjectOwner}
+                    onShare={handleDocumentShare}
+                    showEdit={showEditButton && isRemoteProject}
+                    onOpenInEditor={
+                        showEditButton && previewMeta && onOpenInEditor
+                            ? () => onOpenInEditor(previewMeta)
+                            : undefined
+                    }
+                    onClose={onClose}
                 />
             );
         }
