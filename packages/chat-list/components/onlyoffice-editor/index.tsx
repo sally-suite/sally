@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import api from '@api/index';
 import { cn } from 'chat-list/lib/utils';
 import {
@@ -115,8 +115,16 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
   enableConnector,
 }) => {
   const shouldEnableConnector = enableConnector ?? embed === 'workspace';
-  const containerId = useRef(`onlyoffice-editor-${Math.random().toString(36).slice(2)}`);
+  const loadGenerationRef = useRef(0);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const mountKey = useMemo(
+    () => `${projectId}::${filePath}::${embed}`,
+    [projectId, filePath, embed],
+  );
+  const containerId = useMemo(() => {
+    const slug = mountKey.replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 120);
+    return `onlyoffice-editor-${slug}`;
+  }, [mountKey]);
   const editorRef = useRef<{
     destroyEditor?: () => void;
     createConnector?: () => OnlyOfficeAutomationConnector;
@@ -132,7 +140,9 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
   }, []);
 
   useEffect(() => {
+    const loadId = ++loadGenerationRef.current;
     let cancelled = false;
+    const isStale = () => cancelled || loadId !== loadGenerationRef.current;
 
     const boot = async () => {
       setLoading(true);
@@ -140,6 +150,7 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
       try {
         const documentServerUrl = await resolveDocumentServerUrl();
         await loadOnlyOfficeApi(documentServerUrl);
+        if (isStale()) return;
         const sessionMode = embed === 'preview' ? 'view' : mode;
         const session = await api.onlyofficeSession({
           projectId,
@@ -148,7 +159,7 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
           embed,
           ...(shareToken ? { shareToken } : {}),
         });
-        if (cancelled) return;
+        if (isStale()) return;
 
         const config = session?.config;
         if (!config) {
@@ -162,10 +173,10 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
           height: session?.height ?? '100%',
           events: {
             onAppReady: () => {
-              if (!cancelled) setLoading(false);
+              if (!isStale()) setLoading(false);
             },
             onDocumentReady: () => {
-              if (cancelled) return;
+              if (isStale()) return;
               if (shouldEnableConnector) {
                 try {
                   safeDisconnectConnector(connectorRef.current);
@@ -182,10 +193,10 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
               } else {
                 setOnlyOfficeEnterpriseConnector(null);
               }
-              setLoading(false);
+              if (!isStale()) setLoading(false);
             },
             onError: (event: { data?: number | string }) => {
-              if (!cancelled) {
+              if (!isStale()) {
                 setError(formatOoError(event));
                 setLoading(false);
               }
@@ -193,22 +204,28 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
           },
         };
 
-        safeDestroyEditor(editorRef.current);
-        // Ensure layout has non-zero height before embedding (avoids blank iframe).
+        releaseOnlyOfficeEditor(connectorRef.current, editorRef.current);
+        connectorRef.current = null;
+        editorRef.current = null;
+
+        // Let React commit the keyed placeholder, then use a clean mount node.
         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-        if (cancelled) return;
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        if (isStale()) return;
 
         const el = containerRef.current;
-        if (el && el.offsetHeight < 80) {
+        if (!el) return;
+        if (el.offsetHeight < 80) {
           el.style.minHeight = '480px';
         }
+        el.innerHTML = '';
 
-        editorRef.current = window.DocsAPI?.DocEditor(containerId.current, editorInit) ?? null;
+        editorRef.current = window.DocsAPI?.DocEditor(containerId, editorInit) ?? null;
         if (!editorRef.current) {
           throw new Error('DocsAPI.DocEditor unavailable');
         }
       } catch (e: any) {
-        if (!cancelled) {
+        if (!isStale()) {
           setError(e?.message || String(e));
           setLoading(false);
         }
@@ -244,7 +261,7 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
       )}
       <div
         ref={containerRef}
-        id={containerId.current}
+        id={containerId}
         className="absolute inset-0 h-full w-full"
       />
     </div>

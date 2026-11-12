@@ -43,6 +43,7 @@ export default function OnlyOfficeWorkspacePreview({
       />
       <div className="flex-1 min-h-0 relative overflow-hidden">
         <OnlyOfficeEditor
+          key={`${projectId}:${filePath}`}
           projectId={projectId}
           filePath={filePath}
           mode="view"
