@@ -92,12 +92,17 @@ function loadOnlyOfficeApi(documentServerUrl: string): Promise<void> {
   });
 }
 
+export type OnlyOfficeEmbedProfile = 'workspace' | 'preview';
+
 export interface OnlyOfficeEditorProps {
   projectId: number;
   filePath: string;
   className?: string;
   mode?: 'edit' | 'view';
   shareToken?: string;
+  embed?: OnlyOfficeEmbedProfile;
+  /** When false, skips Automation connector (side-panel preview). */
+  enableConnector?: boolean;
 }
 
 const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
@@ -106,7 +111,10 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
   className,
   mode = 'edit',
   shareToken,
+  embed = 'workspace',
+  enableConnector,
 }) => {
+  const shouldEnableConnector = enableConnector ?? embed === 'workspace';
   const containerId = useRef(`onlyoffice-editor-${Math.random().toString(36).slice(2)}`);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const editorRef = useRef<{
@@ -132,10 +140,12 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
       try {
         const documentServerUrl = await resolveDocumentServerUrl();
         await loadOnlyOfficeApi(documentServerUrl);
+        const sessionMode = embed === 'preview' ? 'view' : mode;
         const session = await api.onlyofficeSession({
           projectId,
           filePath,
-          mode,
+          mode: sessionMode,
+          embed,
           ...(shareToken ? { shareToken } : {}),
         });
         if (cancelled) return;
@@ -156,16 +166,20 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
             },
             onDocumentReady: () => {
               if (cancelled) return;
-              try {
-                safeDisconnectConnector(connectorRef.current);
-                const connector = editorRef.current?.createConnector?.() ?? null;
-                connectorRef.current = connector;
-                setOnlyOfficeEnterpriseConnector(connector);
-                if (connector) {
-                  window.dispatchEvent(new CustomEvent('onlyoffice-connector-ready'));
+              if (shouldEnableConnector) {
+                try {
+                  safeDisconnectConnector(connectorRef.current);
+                  const connector = editorRef.current?.createConnector?.() ?? null;
+                  connectorRef.current = connector;
+                  setOnlyOfficeEnterpriseConnector(connector);
+                  if (connector) {
+                    window.dispatchEvent(new CustomEvent('onlyoffice-connector-ready'));
+                  }
+                } catch (e) {
+                  console.warn('[OnlyOffice] createConnector failed (Automation API may require Docs Developer):', e);
+                  setOnlyOfficeEnterpriseConnector(null);
                 }
-              } catch (e) {
-                console.warn('[OnlyOffice] createConnector failed (Automation API may require Docs Developer):', e);
+              } else {
                 setOnlyOfficeEnterpriseConnector(null);
               }
               setLoading(false);
@@ -211,7 +225,7 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
       editorRef.current = null;
       releaseOnlyOfficeEditor(connector, editor);
     };
-  }, [projectId, filePath, mode, shareToken, formatOoError]);
+  }, [projectId, filePath, mode, shareToken, embed, shouldEnableConnector, formatOoError]);
 
   if (error) {
     return (

@@ -23,8 +23,16 @@ import WikiGraphPreview from "./wiki-graph-preview";
 import HtmlWorkspacePreview from "./html-workspace-preview";
 import { setWorkspacePreviewContext } from "./preview-workspace-context";
 import { canAccessIframeDom } from "chat-list/utils/workspace-file-url";
-import { isDocumentShareablePath, isOnlyOfficeEditablePath } from "chat-list/utils/onlyoffice-editable";
+import {
+    canEmbedOnlyOfficePreview,
+    isDocumentShareablePath,
+    isOnlyOfficeEditablePath,
+    isOnlyOfficeSpreadsheetPath,
+} from "chat-list/utils/onlyoffice-editable";
+import OnlyOfficeWorkspacePreview from "./onlyoffice-workspace-preview";
 import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index';
+import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield';
+import { useColResizeDrag } from 'chat-list/hook/useColResizeDrag';
 import type { PreviewFile } from "./types";
 
 function isHtmlPath(path: string): boolean {
@@ -249,6 +257,19 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         isOnlyOfficeEditablePath(previewMeta.path || previewMeta.name)
     );
 
+    const previewPathClean = previewMeta?.path?.split('?')[0] || '';
+    const onlyOfficeEmbedPreview = canEmbedOnlyOfficePreview(
+        previewPathClean,
+        currentProject?.id,
+        isRemoteProject,
+    );
+
+    const ooWorkspacePreview = useMemo(() => {
+        if (!onlyOfficeEmbedPreview || !previewMeta || currentProject == null) return null;
+        if (typeof currentProject.id !== 'number') return null;
+        return { projectId: currentProject.id, filePath: previewPathClean };
+    }, [onlyOfficeEmbedPreview, previewMeta, currentProject, previewPathClean]);
+
     const handleDocumentShare = useCallback(() => {
         if (!documentShareTarget || !isProjectOwner) return;
         setDocumentShareOpen(true);
@@ -261,30 +282,18 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         }
         return 650;
     });
-    const [isDragging, setIsDragging] = useState(false);
-
-    const handleMouseDown = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
-        setIsDragging(true);
-        const startX = e.clientX;
-        const startWidth = panelWidth;
-
-        const handleMouseMove = (moveEvent: MouseEvent) => {
-            // Right-edge drag: moving right expands, moving left shrinks
-            const newWidth = Math.max(PANEL_MIN_WIDTH, Math.min(PANEL_MAX_WIDTH, startWidth + (moveEvent.clientX - startX)));
+    const { isDragging, handlePointerDown: handleResizePointerDown } = useColResizeDrag(
+        () => panelWidth,
+        (newWidth) => {
             setPanelWidth(newWidth);
             localStorage.setItem(STORAGE_KEY, String(newWidth));
-        };
-
-        const handleMouseUp = () => {
-            setIsDragging(false);
-            window.removeEventListener('mousemove', handleMouseMove);
-            window.removeEventListener('mouseup', handleMouseUp);
-        };
-
-        window.addEventListener('mousemove', handleMouseMove);
-        window.addEventListener('mouseup', handleMouseUp);
-    }, [panelWidth]);
+        },
+        {
+            min: PANEL_MIN_WIDTH,
+            max: PANEL_MAX_WIDTH,
+            resolveWidth: (startWidth, deltaX) => startWidth + deltaX,
+        },
+    );
 
     useEffect(() => {
         let cancelled = false;
@@ -292,6 +301,11 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         setError(null);
         // Wiki 知识图谱虚拟预览：不需要真实文件内容，跳过 normalize
         if ((file as PreviewFile)?.name?.endsWith('.wikigraph')) {
+            return;
+        }
+        if (onlyOfficeEmbedPreview) {
+            setNormalizedFile(null);
+            setError(null);
             return;
         }
         normalizeBinaryFile(file as File)
@@ -309,7 +323,7 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         return () => {
             cancelled = true;
         };
-    }, [file]);
+    }, [file, onlyOfficeEmbedPreview]);
 
     const isWikiGraph = (file as PreviewFile)?.name?.endsWith('.wikigraph');
 
@@ -547,13 +561,38 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
             );
         }
 
+        if (ooWorkspacePreview && previewMeta) {
+            return (
+                <OnlyOfficeWorkspacePreview
+                    projectId={ooWorkspacePreview.projectId}
+                    filePath={ooWorkspacePreview.filePath}
+                    fileLabel={previewMeta.name || previewMeta.path}
+                    showShare={isRemoteProject && Boolean(documentShareTarget) && isProjectOwner}
+                    onShare={handleDocumentShare}
+                    showEdit={showEditButton && isRemoteProject}
+                    onOpenInEditor={
+                        showEditButton && previewMeta && onOpenInEditor
+                            ? () => onOpenInEditor(previewMeta)
+                            : undefined
+                    }
+                    showAnalyze={
+                        isRemoteProject
+                        && Boolean(previewMeta?.path)
+                        && isOnlyOfficeSpreadsheetPath(previewMeta.path || previewMeta.name)
+                    }
+                    onAnalyze={handleAnalyzeSheet}
+                    onClose={onClose}
+                />
+            );
+        }
+
         // Wiki 知识图谱虚拟预览（.wikigraph）：不走文件管线，直接渲染图谱组件
         if (isWikiGraph) {
             return <WikiGraphPreview file={file as PreviewFile} onSelectPage={onPreviewFile} />;
         }
 
         // Excel 类文件：React 组件渲染（可访问 ChatContext，选区写入聊天上下文）
-        if (isExcelFile(file)) {
+        if (isExcelFile(file) && !onlyOfficeEmbedPreview) {
             return (
                 <ExcelRenderer
                     file={file as File}
@@ -604,7 +643,7 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
                 plugins={plugins}
             />
         );
-    }, [error, normalizedFile, theme, file, onPreviewFile, htmlWorkspacePath, fileViewerToolbar, isRemoteProject, previewMeta, showEditButton, onOpenInEditor, handleOpenDefaultApp, handleAnalyzeSheet, documentShareTarget, isProjectOwner, handleDocumentShare]);
+    }, [error, normalizedFile, theme, file, onPreviewFile, htmlWorkspacePath, ooWorkspacePreview, onlyOfficeEmbedPreview, fileViewerToolbar, isRemoteProject, previewMeta, showEditButton, onOpenInEditor, handleOpenDefaultApp, handleAnalyzeSheet, documentShareTarget, isProjectOwner, handleDocumentShare]);
 
     return (
         <div
@@ -614,10 +653,13 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
             )}
             style={{ width: `${panelWidth}px` }}
         >
+            <ColResizeDragShield active={isDragging} />
             {/* Right resize handle */}
             <div
-                onMouseDown={handleMouseDown}
-                className="absolute top-0 -right-[4px] w-1.5 h-full cursor-col-resize hover:bg-primary/40 active:bg-primary transition-colors z-30"
+                role="separator"
+                aria-orientation="vertical"
+                onPointerDown={handleResizePointerDown}
+                className="absolute top-0 -right-[4px] w-1.5 h-full cursor-col-resize hover:bg-primary/40 active:bg-primary transition-colors z-30 touch-none"
             />
 
             {/* .wikigraph 虚拟预览不走 FileViewer，保留一个关闭按钮 */}

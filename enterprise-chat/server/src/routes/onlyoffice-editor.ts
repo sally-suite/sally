@@ -151,11 +151,12 @@ export async function onlyofficeEditorRoutes(fastify: FastifyInstance) {
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
-    const { projectId, filePath, mode = 'edit', shareToken } = request.body as {
+    const { projectId, filePath, mode = 'edit', shareToken, embed = 'workspace' } = request.body as {
       projectId?: number;
       filePath?: string;
       mode?: 'edit' | 'view';
       shareToken?: string;
+      embed?: 'workspace' | 'preview';
     };
     if (projectId === undefined || projectId === null || !filePath) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
@@ -233,6 +234,29 @@ export async function onlyofficeEditorRoutes(fastify: FastifyInstance) {
       'session created — Document Server should GET documentUrl to fetch the file',
     );
 
+    const isPreviewEmbed = embed === 'preview';
+    if (isPreviewEmbed) {
+      effectiveMode = 'view';
+    }
+
+    const previewCustomization = {
+      compactHeader: true,
+      compactToolbar: true,
+      toolbar: false,
+      hideRightMenu: true,
+      hideRulers: true,
+      chat: false,
+      comments: false,
+      feedback: false,
+      help: false,
+      about: false,
+      plugins: false,
+    };
+
+    const workspaceCustomization = {
+      forcesave: true,
+    };
+
     // Core config is JWT-signed when Document Server has JWT enabled.
     // width/height stay outside the token (OnlyOffice embedding convention).
     const editorConfig: Record<string, unknown> = {
@@ -243,25 +267,23 @@ export async function onlyofficeEditorRoutes(fastify: FastifyInstance) {
         title: fileName,
         url: fileUrl,
         permissions: {
-          edit: effectiveMode === 'edit',
-          download: true,
-          print: true,
-          review: true,
+          edit: !isPreviewEmbed && effectiveMode === 'edit',
+          download: !isPreviewEmbed,
+          print: !isPreviewEmbed,
+          review: !isPreviewEmbed,
         },
       },
       editorConfig: {
         mode: effectiveMode,
-        callbackUrl,
+        ...(isPreviewEmbed ? {} : { callbackUrl }),
         lang: 'zh-CN',
         user: {
           id: email,
           name: email.split('@')[0] || email,
         },
-        customization: {
-          forcesave: true,
-        },
+        customization: isPreviewEmbed ? previewCustomization : workspaceCustomization,
       },
-      type: 'desktop',
+      type: isPreviewEmbed ? 'embedded' : 'desktop',
     };
 
     return {

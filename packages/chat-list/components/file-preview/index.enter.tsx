@@ -12,7 +12,12 @@ import "@open-file-viewer/core/style.css";
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index';
-import { isDocumentShareablePath, isOnlyOfficeEditablePath } from 'chat-list/utils/onlyoffice-editable';
+import {
+    canEmbedOnlyOfficePreview,
+    isDocumentShareablePath,
+    isOnlyOfficeEditablePath,
+} from 'chat-list/utils/onlyoffice-editable';
+import OnlyOfficeWorkspacePreview from './onlyoffice-workspace-preview';
 import { getOfvLucideActionIcon, getOfvLucideToolbarIcons } from './lucide-to-ofv';
 import { cn } from "chat-list/lib/utils";
 import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield';
@@ -22,7 +27,6 @@ import { markdownPlugin } from "./markdown-plugin";
 import { htmlPlugin } from "./html-plugin";
 import useChatState from "chat-list/hook/useChatState";
 import { setWorkspacePreviewContext } from "./preview-workspace-context";
-import ExcelRenderer from "./renderers/excel-renderer";
 import HtmlWorkspacePreview from "./html-workspace-preview";
 import type { PreviewFile } from "./types";
 
@@ -47,14 +51,6 @@ const plugins = [
       pdfPlugin({ workerSrc: '/lib/pdfjs/pdf.worker.mjs' }),
     officePlugin()
 ];
-
-/** Excel 类扩展名：由 ExcelRenderer（React 组件）接管，不走 ofv 插件管线 */
-const EXCEL_EXTENSIONS = ['.xlsx', '.xlsm', '.xlsb', '.xls', '.csv'];
-const isExcelFile = (f: File | null | undefined): boolean => {
-    const name = f?.name?.toLowerCase() || '';
-    return EXCEL_EXTENSIONS.some(ext => name.endsWith(ext));
-};
-
 
 /** ZIP (docx/xlsx/pptx) local file header: "PK\x03\x04" */
 const ZIP_SIGNATURE = [0x50, 0x4b, 0x03, 0x04];
@@ -203,7 +199,35 @@ export function AttachmentPreview({
         },
     );
 
+    const previewMeta = useMemo((): PreviewFile | null => {
+        if (!file || typeof file !== 'object') return null;
+        const candidate = file as PreviewFile;
+        if (typeof candidate.path === 'string' && typeof candidate.name === 'string') {
+            return candidate;
+        }
+        const name = (file as File).name || 'file';
+        return { name, path: name, content: '' };
+    }, [file]);
+
+    const previewPathClean = previewMeta?.path?.split('?')[0] || '';
+    const onlyOfficeEmbedPreview = canEmbedOnlyOfficePreview(
+        previewPathClean,
+        currentProject?.id,
+        true,
+    );
+
+    const ooWorkspacePreview = useMemo(() => {
+        if (!onlyOfficeEmbedPreview || !previewMeta || currentProject == null) return null;
+        if (typeof currentProject.id !== 'number') return null;
+        return { projectId: currentProject.id, filePath: previewPathClean };
+    }, [onlyOfficeEmbedPreview, previewMeta, currentProject, previewPathClean]);
+
     useEffect(() => {
+        if (onlyOfficeEmbedPreview) {
+            setNormalizedFile(null);
+            setError(null);
+            return;
+        }
         let cancelled = false;
         setNormalizedFile(null);
         setError(null);
@@ -222,17 +246,7 @@ export function AttachmentPreview({
         return () => {
             cancelled = true;
         };
-    }, [file]);
-
-    const previewMeta = useMemo((): PreviewFile | null => {
-        if (!file || typeof file !== 'object') return null;
-        const candidate = file as PreviewFile;
-        if (typeof candidate.path === 'string' && typeof candidate.name === 'string') {
-            return candidate;
-        }
-        const name = (file as File).name || 'file';
-        return { name, path: name, content: '' };
-    }, [file]);
+    }, [file, onlyOfficeEmbedPreview]);
 
     useEffect(() => {
         const path = previewMeta?.path?.split('?')[0] || '';
@@ -384,20 +398,21 @@ export function AttachmentPreview({
             );
         }
 
-        // Excel 类文件：React 组件渲染（可访问 ChatContext，选区写入聊天上下文）
-        if (isExcelFile(file)) {
+        if (ooWorkspacePreview && previewMeta) {
             return (
-                <ExcelRenderer
-                    file={file as File}
-                    onClose={onClose}
+                <OnlyOfficeWorkspacePreview
+                    projectId={ooWorkspacePreview.projectId}
+                    filePath={ooWorkspacePreview.filePath}
+                    fileLabel={previewMeta.name || previewMeta.path}
                     showShare={Boolean(isProjectOwner && documentShareTarget)}
                     onShare={handleDocumentShare}
                     showEdit={showEditButton}
                     onOpenInEditor={
-                        showEditButton && previewMeta && onOpenInEditor
+                        showEditButton && onOpenInEditor
                             ? () => onOpenInEditor(previewMeta)
                             : undefined
                     }
+                    onClose={onClose}
                 />
             );
         }
@@ -436,6 +451,7 @@ export function AttachmentPreview({
         theme,
         file,
         htmlWorkspacePath,
+        ooWorkspacePreview,
         fileViewerToolbar,
         handleDocumentShare,
         documentShareTarget,

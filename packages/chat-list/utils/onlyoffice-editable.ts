@@ -31,6 +31,26 @@ export function isDocumentShareablePath(filePathOrName: string): boolean {
   return isOnlyOfficeEditablePath(filePathOrName) || isHtmlWorkspacePath(filePathOrName);
 }
 
+export function isOnlyOfficeSpreadsheetPath(filePathOrName: string): boolean {
+  const clean = filePathOrName.split('?')[0];
+  const name = clean.split('/').pop() || clean;
+  const ext = getFileExtension(name);
+  return CELL_EXT.has(ext);
+}
+
+/** Side-panel read-only OnlyOffice embed (enterprise SPA or desk remote project). */
+export function canEmbedOnlyOfficePreview(
+  path: string | undefined,
+  projectId: number | undefined,
+  useOnlyOffice: boolean,
+): boolean {
+  if (!useOnlyOffice) return false;
+  const clean = path?.split('?')[0] || '';
+  if (!clean || clean.startsWith('blob:')) return false;
+  if (typeof projectId !== 'number' || !Number.isFinite(projectId)) return false;
+  return isOnlyOfficeEditablePath(clean);
+}
+
 /** Active project id; `0` is valid (enterprise default project). */
 export function getCurrentProjectId(): number {
   const saved = localStorage.getItem('current_project');
