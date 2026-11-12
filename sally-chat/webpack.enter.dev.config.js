@@ -66,13 +66,6 @@ module.exports = {
   module: {
     rules: [
       {
-        test: /\.js$/,
-        include: /node_modules[\\/]@open-file-viewer[\\/]/,
-        resolve: {
-          fullySpecified: false,
-        },
-      },
-      {
         test: /\.m?js$/,
         exclude: /(node_modules|bower_components)/,
         use: {

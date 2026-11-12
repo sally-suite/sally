@@ -1,30 +1,17 @@
-import { FileViewer } from "@open-file-viewer/react";
-import {
-    imagePlugin,
-    pdfPlugin,
-    officePlugin,
-    textPlugin,
-    type PreviewToolbarCustomAction,
-    type PreviewToolbarOptions,
-} from "@open-file-viewer/core";
-import "@open-file-viewer/core/style.css";
-// import pdfWorkerSrc from "pdfjs-dist/build/pdf.worker.mjs?url";
+import { DocumentViewer, type ToolbarAction, type ToolbarIcon } from "@filumo/react";
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index';
 import {
-    canEmbedOnlyOfficePreview,
     isDocumentShareablePath,
     isOnlyOfficeEditablePath,
 } from 'chat-list/utils/onlyoffice-editable';
-import OnlyOfficeWorkspacePreview from './onlyoffice-workspace-preview';
-import { getOfvLucideActionIcon, getOfvLucideToolbarIcons } from './lucide-to-ofv';
+import { getOfvLucideActionIcon } from './lucide-to-ofv';
 import { cn } from "chat-list/lib/utils";
 import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield';
 import { useColResizeDrag } from 'chat-list/hook/useColResizeDrag';
 import { useTheme } from "../theme-provider";
-import { markdownPlugin } from "./markdown-plugin";
-import { htmlPlugin } from "./html-plugin";
+import { filumoPreviewPlugins, setMarkdownPreviewPath } from "./filumo-markdown-plugin";
 import useChatState from "chat-list/hook/useChatState";
 import { setWorkspacePreviewContext } from "./preview-workspace-context";
 import HtmlWorkspacePreview from "./html-workspace-preview";
@@ -39,18 +26,15 @@ const PANEL_MIN_WIDTH = 350;
 const PANEL_MAX_WIDTH = 850;
 const STORAGE_KEY = 'sally-attachment-preview-width';
 
-const plugins = [
-    // 自定义 Markdown 插件必须放在 textPlugin 之前，接管 .md/.markdown 的预览
-    markdownPlugin(),
-    // 自定义 HTML 插件必须放在 textPlugin 之前，接管 .html/.htm 的预览（sandbox iframe 渲染）
-    htmlPlugin(),
-    // Excel (.xlsx/.xls/.csv 等) 不走 ofv 插件，由 ExcelRenderer React 组件渲染，
-    // 以便访问 ChatContext（选区写入聊天上下文）
-    imagePlugin(),
-    textPlugin(),
-      pdfPlugin({ workerSrc: '/lib/pdfjs/pdf.worker.mjs' }),
-    officePlugin()
-];
+function filumoToolbarIcon(id: 'share' | 'edit' | 'close' | 'analyze'): ToolbarIcon {
+    return {
+        mount(container) {
+            const node = getOfvLucideActionIcon(id);
+            container.append(node);
+            return { dispose() { node.remove(); } };
+        },
+    };
+}
 
 /** ZIP (docx/xlsx/pptx) local file header: "PK\x03\x04" */
 const ZIP_SIGNATURE = [0x50, 0x4b, 0x03, 0x04];
@@ -76,7 +60,7 @@ const base64ToBytes = (base64: string) => {
 };
 
 /**
- * open-file-viewer 直接读取 File 的二进制内容（arrayBuffer），
+ * 预览器直接读取 File 的二进制内容（arrayBuffer），
  * 如果上游用 base64 字符串/文本构造了 File（new File([base64String], name)），
  * 库读到的就是 base64 的 ASCII 文本而不是 docx 的 ZIP 二进制，
  * 会导致 docx-preview / Mammoth / JSZip 全部解析失败，
@@ -173,7 +157,7 @@ export function AttachmentPreview({
     onOpenInEditor?: (file: PreviewFile) => void;
 }) {
     const { setTheme, theme } = useTheme();
-    const { t } = useTranslation(['base']);
+    const { t, i18n } = useTranslation(['base']);
     const { currentProject } = useChatState();
     const [normalizedFile, setNormalizedFile] = useState<File | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -209,25 +193,12 @@ export function AttachmentPreview({
         return { name, path: name, content: '' };
     }, [file]);
 
-    const previewPathClean = previewMeta?.path?.split('?')[0] || '';
-    const onlyOfficeEmbedPreview = canEmbedOnlyOfficePreview(
-        previewPathClean,
-        currentProject?.id,
-        true,
-    );
-
-    const ooWorkspacePreview = useMemo(() => {
-        if (!onlyOfficeEmbedPreview || !previewMeta || currentProject == null) return null;
-        if (typeof currentProject.id !== 'number') return null;
-        return { projectId: currentProject.id, filePath: previewPathClean };
-    }, [onlyOfficeEmbedPreview, previewMeta, currentProject, previewPathClean]);
+    useEffect(() => {
+        setMarkdownPreviewPath(previewMeta?.path);
+        return () => setMarkdownPreviewPath(undefined);
+    }, [previewMeta?.path]);
 
     useEffect(() => {
-        if (onlyOfficeEmbedPreview) {
-            setNormalizedFile(null);
-            setError(null);
-            return;
-        }
         let cancelled = false;
         setNormalizedFile(null);
         setError(null);
@@ -246,7 +217,7 @@ export function AttachmentPreview({
         return () => {
             cancelled = true;
         };
-    }, [file, onlyOfficeEmbedPreview]);
+    }, [file]);
 
     useEffect(() => {
         const path = previewMeta?.path?.split('?')[0] || '';
@@ -294,89 +265,48 @@ export function AttachmentPreview({
         setDocumentShareOpen(true);
     }, [documentShareTarget, isProjectOwner]);
 
-    const fileViewerToolbar = useMemo((): boolean | PreviewToolbarOptions => {
-        const actions: PreviewToolbarCustomAction[] = [];
-        if (isProjectOwner && documentShareTarget) {
+    const filumoLocale = i18n.language?.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en-US';
+    const filumoOptions = useMemo(() => {
+        const actions: ToolbarAction[] = [];
+        const push = (
+            id: 'sally-edit' | 'sally-share' | 'sally-close',
+            label: string,
+            icon: 'edit' | 'share' | 'close',
+            order: number,
+            run: () => void,
+        ) => {
             actions.push({
-                id: 'sally-share',
-                label: t('base:common.share', 'Share'),
-                title: t('base:common.share', 'Share'),
-                icon: getOfvLucideActionIcon('share'),
-                className: 'ofv-toolbar-icon-button',
-                order: 8,
-                onClick: () => handleDocumentShare(),
+                id,
+                label,
+                kind: 'action',
+                icon: filumoToolbarIcon(icon),
+                toolbar: {
+                    placement: 'main',
+                    order,
+                    showLabel: false,
+                    priority: id === 'sally-close' ? Number.POSITIVE_INFINITY : 80,
+                },
+                run,
             });
-        }
+        };
         if (showEditButton && previewMeta && onOpenInEditor) {
-            actions.push({
-                id: 'sally-edit',
-                label: t('base:common.edit', 'Edit'),
-                title: t('base:common.open_in_onlyoffice', 'Edit in OnlyOffice'),
-                icon: getOfvLucideActionIcon('edit'),
-                className: 'ofv-toolbar-icon-button',
-                order: 10,
-                onClick: () => onOpenInEditor(previewMeta),
-            });
+            push('sally-edit', t('base:common.edit', 'Edit'), 'edit', 70, () => onOpenInEditor(previewMeta));
+        }
+        if (isProjectOwner && documentShareTarget) {
+            push('sally-share', t('base:common.share', 'Share'), 'share', 80, () => handleDocumentShare());
         }
         if (onClose) {
-            actions.push({
-                id: 'sally-close',
-                label: t('base:common.close', 'Close'),
-                title: t('base:common.close_preview', 'Close preview'),
-                icon: getOfvLucideActionIcon('close'),
-                className: 'ofv-toolbar-icon-button',
-                order: 20,
-                onClick: () => onClose(),
-            });
-        }
-        const baseOrder: PreviewToolbarOptions['order'] = [
-            'zoom-out',
-            'zoom-in',
-            'zoom-reset',
-            'rotate-left',
-            'rotate-right',
-            'download',
-            'fullscreen',
-            'print',
-            'search',
-            'sally-share',
-            'sally-edit',
-            'sally-close',
-        ] as PreviewToolbarOptions['order'];
-
-        const icons = getOfvLucideToolbarIcons();
-        if (actions.length === 0) {
-            return {
-                zoom: true,
-                rotate: true,
-                download: true,
-                fullscreen: true,
-                print: true,
-                search: true,
-                icons,
-            };
+            push('sally-close', t('base:common.close', 'Close'), 'close', 200, () => onClose());
         }
         return {
-            zoom: true,
-            rotate: true,
-            download: true,
-            fullscreen: true,
-            print: true,
-            search: true,
-            icons,
-            order: baseOrder,
-            actions,
+            height: '100%',
+            theme: theme === 'dark' ? 'dark' as const : 'light' as const,
+            locale: filumoLocale as 'zh-CN' | 'en-US',
+            toolbar: true,
+            toolbarVisibility: { open: false },
+            toolbarActions: actions,
         };
-    }, [
-        showEditButton,
-        previewMeta,
-        onOpenInEditor,
-        onClose,
-        t,
-        isProjectOwner,
-        documentShareTarget,
-        handleDocumentShare,
-    ]);
+    }, [onClose, documentShareTarget, isProjectOwner, handleDocumentShare, showEditButton, previewMeta, onOpenInEditor, theme, filumoLocale, t]);
 
     const inner = useMemo(() => {
         if (htmlWorkspacePath) {
@@ -390,25 +320,6 @@ export function AttachmentPreview({
                     showEdit={showEditButton}
                     onOpenInEditor={
                         showEditButton && previewMeta && onOpenInEditor
-                            ? () => onOpenInEditor(previewMeta)
-                            : undefined
-                    }
-                    onClose={onClose}
-                />
-            );
-        }
-
-        if (ooWorkspacePreview && previewMeta) {
-            return (
-                <OnlyOfficeWorkspacePreview
-                    projectId={ooWorkspacePreview.projectId}
-                    filePath={ooWorkspacePreview.filePath}
-                    fileLabel={previewMeta.name || previewMeta.path}
-                    showShare={Boolean(isProjectOwner && documentShareTarget)}
-                    onShare={handleDocumentShare}
-                    showEdit={showEditButton}
-                    onOpenInEditor={
-                        showEditButton && onOpenInEditor
                             ? () => onOpenInEditor(previewMeta)
                             : undefined
                     }
@@ -434,15 +345,11 @@ export function AttachmentPreview({
         }
 
         return (
-            <FileViewer
-                file={normalizedFile}
-                fileName={normalizedFile.name}
-                // width="100%"
-                height="100%"
-                fit="contain"
-                toolbar={fileViewerToolbar}
-                theme={theme==='dark'?'dark':'light'}
-                plugins={plugins}
+            <DocumentViewer
+                className="filumo-preview-host h-full"
+                source={normalizedFile}
+                plugins={filumoPreviewPlugins}
+                options={filumoOptions}
             />
         );
     }, [
@@ -451,8 +358,7 @@ export function AttachmentPreview({
         theme,
         file,
         htmlWorkspacePath,
-        ooWorkspacePreview,
-        fileViewerToolbar,
+        filumoOptions,
         handleDocumentShare,
         documentShareTarget,
         isProjectOwner,
@@ -460,6 +366,7 @@ export function AttachmentPreview({
         previewMeta,
         onOpenInEditor,
         onClose,
+        t,
     ]);
 
     return (
@@ -480,6 +387,83 @@ export function AttachmentPreview({
             />
 
             <div className="flex flex-col h-full overflow-hidden">
+                <style jsx>{`
+                    :global(.filumo-preview-host) {
+                        height: 100%;
+                    }
+                    :global(.filumo-preview-host) :global(.filumo-viewer) {
+                        height: 100%;
+                        border: 0;
+                        border-radius: 0;
+                    }
+                    :global(.filumo-preview-host) :global(.filumo-toolbar) {
+                        height: 32px;
+                        min-height: 32px;
+                        max-height: 32px;
+                        padding: 0 8px;
+                        gap: 4px;
+                        font-size: 12px;
+                        line-height: 1.2;
+                    }
+                    :global(.filumo-preview-host) :global(.filumo-toolbar) :global(button),
+                    :global(.filumo-preview-host) :global(.filumo-toolbar) :global(select),
+                    :global(.filumo-preview-host) :global(.filumo-toolbar) :global(.filumo-page-input),
+                    :global(.filumo-preview-host) :global(.filumo-toolbar) :global(.filumo-zoom-field) {
+                        height: 24px;
+                        min-height: 24px;
+                    }
+                    :global(.filumo-preview-host) :global(.filumo-toolbar) :global(.filumo-icon-button),
+                    :global(.filumo-preview-host) :global(.filumo-toolbar) :global(.filumo-toolbar-more-trigger) {
+                        width: 24px;
+                        min-width: 24px;
+                        padding: 4px;
+                    }
+                    :global(.filumo-preview-host) :global(.filumo-toolbar) :global(button) :global(svg),
+                    :global(.filumo-preview-host) :global(.filumo-toolbar) :global(.filumo-custom-icon),
+                    :global(.filumo-preview-host) :global(.filumo-toolbar) :global(.filumo-icon) {
+                        width: 14px;
+                        height: 14px;
+                    }
+                    :global(.filumo-preview-host) :global(.filumo-file-title) {
+                        gap: 6px;
+                    }
+                    :global(.filumo-preview-host) :global(.filumo-title) {
+                        font-size: 12px;
+                    }
+                    :global(.filumo-preview-host) :global(.filumo-file-icon) {
+                        flex-basis: 16px;
+                        width: 16px;
+                        height: 18px;
+                    }
+                    :global(.filumo-preview-host) :global(.filumo-file-icon) > :global(svg) {
+                        width: 16px;
+                        height: 18px;
+                    }
+                    :global(.filumo-preview-host) :global(.filumo-file-icon) > :global(span) {
+                        top: 5px;
+                        font-size: 6px;
+                        line-height: 9px;
+                    }
+                    :global(.filumo-preview-host) :global(.filumo-controls:not([hidden])),
+                    :global(.filumo-preview-host) :global(.filumo-controls-main) {
+                        display: contents;
+                    }
+                    :global(.filumo-preview-host) :global(.filumo-file-title) {
+                        order: 0;
+                    }
+                    :global(.filumo-preview-host) :global(.filumo-capability-group:not([data-filumo-action^='sally-'])) {
+                        order: 1;
+                    }
+                    :global(.filumo-preview-host) :global(.filumo-toolbar) > :global(button) {
+                        order: 2;
+                    }
+                    :global(.filumo-preview-host) :global(.filumo-toolbar-more) {
+                        order: 3;
+                    }
+                    :global(.filumo-preview-host) :global([data-filumo-action^='sally-']) {
+                        order: 4;
+                    }
+                `}</style>
                 {inner}
             </div>
 
