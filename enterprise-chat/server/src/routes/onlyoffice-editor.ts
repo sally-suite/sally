@@ -239,18 +239,40 @@ export async function onlyofficeEditorRoutes(fastify: FastifyInstance) {
       effectiveMode = 'view';
     }
 
-    const previewCustomization = {
+    // Minimal chrome for side-panel preview (Sally toolbar owns share/edit/close).
+    // Standard branding: leftMenu/toolbar/statusBar booleans; white-label also reads layout.*.
+    const previewCustomization: Record<string, unknown> = {
+      integrationMode: 'embed',
       compactHeader: true,
       compactToolbar: true,
       toolbar: false,
+      toolbarNoTabs: true,
+      toolbarHideFileName: true,
+      leftMenu: false,
+      rightMenu: false,
+      statusBar: false,
       hideRightMenu: true,
       hideRulers: true,
+      hideNotes: true,
       chat: false,
       comments: false,
       feedback: false,
       help: false,
       about: false,
       plugins: false,
+      close: { visible: false },
+      layout: {
+        header: {
+          editMode: false,
+          save: false,
+          user: false,
+          users: false,
+        },
+        leftMenu: false,
+        rightMenu: false,
+        statusBar: false,
+        toolbar: false,
+      },
     };
 
     const workspaceCustomization = {
