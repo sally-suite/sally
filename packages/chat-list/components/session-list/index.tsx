@@ -203,18 +203,15 @@ export default function SessionList({ trigger }: ISessionListProps) {
             setMode?.(plg.action, 'chat');
         }
 
-        // The list may be lightweight (enterprise split-table build) and only
-        // carry a preview. When the entry lacks its full payload (no memory /
-        // tree), fetch the complete session first. Falls back to the entry on
-        // any backend.
+        // Always fetch the full session detail before restoring — the list row
+        // can be a stale snapshot taken while a background agent run was still
+        // streaming (in-flight tool cards, truncated replies).
         let full = session;
-        if (!session.tree && !session.memory) {
-            try {
-                const detail = await getSession(session.id);
-                if (detail) full = detail;
-            } catch (e) {
-                console.error('session-list: failed to load session detail', e);
-            }
+        try {
+            const detail = await getSession(session.id);
+            if (detail) full = detail;
+        } catch (e) {
+            console.error('session-list: failed to load session detail', e);
         }
 
         imageStore.load(full.images || {});

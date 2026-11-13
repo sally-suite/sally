@@ -108,16 +108,16 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
             setMode?.(plg.action, 'chat');
         }
 
-        // Enterprise list entries are lightweight (preview only). Fetch the full
-        // session detail so restore has messages/memory/tree/images.
+        // Always fetch the full session detail before restoring. The list row
+        // may carry a stale payload snapshot (taken while a background agent
+        // run was still streaming), which would restore in-flight tool cards
+        // and truncated replies.
         let full = session;
-        if (!session.tree && !session.memory) {
-            try {
-                const detail = await getSession(session.id);
-                if (detail) full = detail;
-            } catch (e) {
-                console.error('nav-left: failed to load session detail', e);
-            }
+        try {
+            const detail = await getSession(session.id);
+            if (detail) full = detail;
+        } catch (e) {
+            console.error('nav-left: failed to load session detail', e);
         }
 
         imageStore.load(full.images || {});
