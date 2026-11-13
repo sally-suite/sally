@@ -47,11 +47,17 @@ services:
       DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-}
       SILICONFLOW_API_KEY: ${SILICONFLOW_API_KEY:-}
       SILICONFLOW_BASE_URL: ${SILICONFLOW_BASE_URL:-}
+      # Multi-instance agent-loop run bus (docs/agent-loop-multi-instance.md).
+      # All app replicas must share the same Redis so /status, /events,
+      # /cancel and /respond can route to the instance that owns the run.
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
     volumes:
       - app-data:/app/server/data
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_started
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
       interval: 15s
@@ -75,6 +81,22 @@ services:
     depends_on:
       app:
         condition: service_healthy
+  redis:
+    # Multi-instance agent-loop run bus (docs/agent-loop-multi-instance.md):
+    # run registry, event replay buffers and cancel/respond routing.
+    # Internal to the compose network; never exposed to the host.
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  db:
 
   db:
     image: postgres:16-alpine
@@ -100,3 +122,4 @@ services:
 volumes:
   app-data:
   pg-data:
+  redis-data:

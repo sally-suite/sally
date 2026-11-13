@@ -7,6 +7,8 @@
 import { randomUUID } from 'node:crypto';
 import { AgentLoop, type LoopHandle } from './loop';
 import { SessionPersister } from './session-persist';
+import { settleFrontendRequest } from './pending';
+import * as runBus from './run-bus';
 import type { AgentEvent, AgentRunBody } from './types';
 
 interface RunEntry {
@@ -23,6 +25,9 @@ interface RunEntry {
 const runs = new Map<string, RunEntry>();
 /** Last authenticated owner per sessionId (for cancel/trace when no live run). */
 const sessionOwners = new Map<string, string>();
+/** Cross-instance channel unsubscribes per owned session (run-bus). */
+const busCancelUnsubs = new Map<string, () => void>();
+const busRespondUnsubs = new Map<string, () => void>();
 
 function normalizeEmail(email?: string): string | undefined {
   const v = email?.trim();
@@ -73,6 +78,9 @@ export function startRun(body: AgentRunBody): LoopHandle {
       // persistence must never break the loop or the stream
       console.warn('[agent-loop] persister consume failed:', err?.message ?? err);
     }
+    // Multi-instance: mirror the event to Redis so other instances can replay
+    // and subscribe (no-op when REDIS_URL is unset). Must never break the loop.
+    void runBus.publishEvent(sessionId, event).catch(() => {});
     for (const subscriber of subscribers) {
       try {
         subscriber(event);
@@ -102,11 +110,31 @@ export function startRun(body: AgentRunBody): LoopHandle {
     entry.settled = true;
     // Terminal persist pass in case the run ended without loop.done.
     void persister.finalize();
+    // Multi-instance: deregister the run; the Redis event buffer stays for
+    // late re-attach replays.
+    void runBus.settleRun(sessionId, runId).catch(() => {});
+    busCancelUnsubs.get(sessionId)?.();
+    busCancelUnsubs.delete(sessionId);
+    busRespondUnsubs.get(sessionId)?.();
+    busRespondUnsubs.delete(sessionId);
   });
   if (userEmail) {
     sessionOwners.set(sessionId, userEmail);
   }
   runs.set(sessionId, entry);
+  // Multi-instance: publish the run registry entry and listen for cross-instance
+  // cancel / frontend-tool answers routed to this owner instance.
+  void runBus.registerRun(sessionId, runId, userEmail).catch(() => {});
+  busCancelUnsubs.set(sessionId, runBus.onCancel(sessionId, () => {
+    try {
+      entry.handle.abort.abort(new Error('cancelled by user (via run bus)'));
+    } catch { /* already settled */ }
+  }));
+  busRespondUnsubs.set(sessionId, runBus.onRespond(sessionId, (msg) => {
+    try {
+      settleFrontendRequest(sessionId, msg.runId, msg.callId, msg.content ?? '', msg.isError === true);
+    } catch { /* ignore */ }
+  }));
   return entry.handle;
 }
 
@@ -139,4 +167,28 @@ export function isRunning(sessionId: string, userEmail?: string): { running: boo
     return { running: false };
   }
   return { running: true, runId: entry.handle.runId };
+}
+
+/** Like {@link isRunning}, but also consults the run bus (multi-instance). */
+export async function isRunningAnywhere(sessionId: string, userEmail?: string): Promise<{ running: boolean; runId?: string }> {
+  const local = isRunning(sessionId, userEmail);
+  if (local.running) return local;
+  if (!runBus.busEnabled()) return local;
+  const remote = await runBus.lookupRun(sessionId, userEmail);
+  return remote ? { running: true, runId: remote.runId } : { running: false };
+}
+
+/**
+ * Cancel locally when possible; otherwise ask the owner instance (via run bus)
+ * to cancel. Returns true when the cancel was accepted or delegated.
+ */
+export async function cancelRunAnywhere(sessionId: string, userEmail?: string): Promise<boolean> {
+  if (!verifySessionAccess(sessionId, userEmail)) return false;
+  const local = cancelRun(sessionId, userEmail);
+  if (local) return true;
+  if (!runBus.busEnabled()) return false;
+  const remote = await runBus.lookupRun(sessionId, userEmail);
+  if (!remote) return false;
+  await runBus.requestCancel(sessionId);
+  return true;
 }

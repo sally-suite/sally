@@ -9,9 +9,10 @@
  */
 
 import { FastifyInstance } from 'fastify';
-import { cancelRun, isRunning, startRun, subscribe, verifyRunAccess, verifySessionAccess } from '../services/agent-loop/manager';
+import { cancelRunAnywhere, isRunning, isRunningAnywhere, startRun, subscribe, verifyRunAccess, verifySessionAccess } from '../services/agent-loop/manager';
 import { assertAgentLoopSessionAccess } from '../services/agent-loop/session-access';
 import { settleFrontendRequest } from '../services/agent-loop/pending';
+import * as runBus from '../services/agent-loop/run-bus';
 import { listRuns, readTrace } from '../services/agent-loop/trace';
 import { DEFAULT_MAX_STEPS } from '../services/agent-loop/types';
 import type { AgentEvent, AgentRespondBody, AgentRunBody } from '../services/agent-loop/types';
@@ -100,7 +101,7 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
     if (!verifySessionAccess(sessionId, email)) {
       return reply.code(403).send({ code: 403, data: false, message: 'forbidden' });
     }
-    const ok = cancelRun(sessionId, email);
+    const ok = await cancelRunAnywhere(sessionId, email);
     return { code: ok ? 0 : 1, data: ok, message: ok ? 'cancelled' : 'no live run' };
   });
 
@@ -126,7 +127,7 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
     if (!verifySessionAccess(sessionId, email)) {
       return reply.code(403).send({ code: 403, data: null, message: 'forbidden' });
     }
-    return { code: 0, data: isRunning(sessionId, email), message: '' };
+    return { code: 0, data: await isRunningAnywhere(sessionId, email), message: '' };
   });
 
   // GET /api/agent-loop/events?sessionId=... — SSE subscribe to a live run.
@@ -162,11 +163,35 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
     });
     reply.raw.write(`event: open\ndata: ${JSON.stringify({ sessionId })}\n\n`);
 
-    const unsubscribe = subscribe(sessionId, (event: AgentEvent) => {
+    const writeEvent = (event: AgentEvent) => {
       reply.raw.write(`event: agent_event\ndata: ${JSON.stringify(event)}\n\n`);
+    };
+    const isTerminal = (event: AgentEvent) =>
+      event.type === 'loop.done' || event.type === 'error';
+
+    if (isRunning(sessionId, email).running) {
+      const unsubscribe = subscribe(sessionId, writeEvent);
+      request.raw.on('close', unsubscribe);
+      // Keep-alive until the client disconnects; the run may outlive the request.
+      return;
+    }
+
+    // Multi-instance: the run lives on another instance — replay its Redis
+    // buffer, then subscribe to the event channel until a terminal event.
+    if (!runBus.busEnabled()) return;
+    const remote = await runBus.lookupRun(sessionId, email);
+    if (!remote) return; // no live run anywhere; open-only stream (client falls back to restore)
+    const buffered = await runBus.readBuffer(sessionId);
+    for (const event of buffered) writeEvent(event);
+    if (buffered.some(isTerminal)) return;
+    const unsubscribeBus = runBus.onEvent(sessionId, (event: AgentEvent) => {
+      writeEvent(event);
+      if (isTerminal(event)) {
+        unsubscribeBus();
+        reply.raw.end();
+      }
     });
-    request.raw.on('close', unsubscribe);
-    // Keep-alive until the client disconnects; the run may outlive the request.
+    request.raw.on('close', unsubscribeBus);
   });
 
   // POST /api/agent-loop/respond — frontend tool result
@@ -191,7 +216,25 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
       return reply.code(403).send({ code: 403, data: null, message: 'forbidden' });
     }
     const settled = settleFrontendRequest(body.sessionId, body.runId, body.callId, body.content ?? '', body.isError === true);
-    return { code: settled ? 0 : 1, data: settled, message: settled ? '' : 'no pending request for this callId' };
+    if (settled) {
+      return { code: 0, data: true, message: '' };
+    }
+    // Multi-instance: the pending request lives on the owner instance —
+    // delegate via the run bus.
+    if (runBus.busEnabled()) {
+      const remote = await runBus.lookupRun(body.sessionId, email);
+      if (remote && remote.runId === body.runId) {
+        await runBus.requestRespond({
+          sessionId: body.sessionId,
+          runId: body.runId,
+          callId: body.callId,
+          content: body.content ?? '',
+          isError: body.isError === true,
+        });
+        return { code: 0, data: true, message: 'delegated to owner instance' };
+      }
+    }
+    return { code: 1, data: false, message: 'no pending request for this callId' };
   });
 
   // GET /api/agent-loop/trace?sessionId=...[&runId=...]
