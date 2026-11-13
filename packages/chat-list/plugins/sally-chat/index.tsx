@@ -493,6 +493,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       if (attaching) {
         // Re-attach: the server replays every buffered event of the live run,
         // so the same onEvent handler rebuilds the bubbles with the same ids.
+        // Mark the session even though we didn't start the run: after a page
+        // reload the in-memory guard set is empty, and the server is still the
+        // single writer for this conversation — the client must not full-sync.
+        this.context.markServerAgentRun?.(this.getServerSessionId());
         await attachAgentLoop(this.getServerSessionId(), { onEvent });
       } else {
         // From this point the server is the single writer of this
