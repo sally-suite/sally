@@ -200,6 +200,8 @@ export class SessionPersister {
     if (!this.email || !this.dirty) return;
     this.dirty = false;
     try {
+      // TODO(temp-diag): remove once shell tool status persistence is confirmed.
+      console.warn('[persist:diag] flush', this.messages.map((m) => `${(m.tool ? m.tool.name : m.type)}=${m.tool?.status ?? '-'}`).join(' '));
       await upsertSessionMessages(this.email, this.sessionId, this.messages as any[]);
     } catch (err: any) {
       this.dirty = true; // retry on the next flush
@@ -254,6 +256,8 @@ export class SessionPersister {
       }
       case 'tool.call': {
         const p: any = event.payload ?? {};
+        // TODO(temp-diag): remove once shell tool status persistence is confirmed.
+        console.warn('[persist:diag] tool.call', p.callId?.slice(-16), p.msgId, p.name);
         // Close the pre-tool text bubble (mirrors the plugin's textId reset).
         this.textId = null;
         this.textBuffer = '';
@@ -282,6 +286,8 @@ export class SessionPersister {
       case 'tool.result': {
         const p: any = event.payload ?? {};
         const msgId = this.toolCards.get(p.callId);
+        // TODO(temp-diag): remove once shell tool status persistence is confirmed.
+        console.warn('[persist:diag] tool.result', p.callId?.slice(-16), 'cardFound=', !!msgId, 'isError=', p.isError);
         if (msgId) {
           const msg = this.byId.get(msgId);
           if (msg?.tool) {
