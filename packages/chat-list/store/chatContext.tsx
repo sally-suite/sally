@@ -49,6 +49,7 @@ import { DEFAULT_MODEL } from 'chat-list/config/llm';
 import usePrompts from 'chat-list/hook/usePrompts';
 import imageStore from 'chat-list/utils/image';
 import { initDB, saveSession } from 'chat-list/service/session';
+import NewChatConfirm from 'chat-list/components/new-chat-confirm';
 import { cancelAgentLoopRun, getAgentLoopStatus } from 'chat-list/service/agent-loop';
 import { getDocInfo } from 'chat-list/service/doc-info';
 import { createThinkingMessageHandle } from 'chat-list/utils/structured-message';
@@ -357,32 +358,40 @@ const ChatProvider = ({
     if (sessionId) serverRunSessionsRef.current.add(sessionId);
   }, []);
 
-  const newChat = () => {
-    // 0. Stop the server-side run of the conversation being left. A live run
-    //    outlives the SSE connection (the server persists it independently), so
-    //    leaving the chat must cancel it explicitly — otherwise it keeps
-    //    consuming tokens and writing to the old session in the background.
+  const [newChatPromptOpen, setNewChatPromptOpen] = useState(false);
+
+  const doNewChat = (mode: 'terminate' | 'background') => {
+    // 'terminate': stop the server-side run of the conversation being left —
+    // everything produced up to the cancel point is already persisted
+    // incrementally. 'background': leave the run alive; the server keeps
+    // executing and persisting, and the client re-attaches (/status + /events)
+    // when the user returns to the conversation.
     const prevSessionId = pluginRef.current?.conversationId;
-    if (prevSessionId) {
+    if (mode === 'terminate' && prevSessionId) {
       cancelAgentLoopRun(prevSessionId).catch(() => {});
     }
     // 1. 先终止所有运行（必须在改 conversationId 之前，
     //    否则 sally-chat 的 cancelServerAgentLoop 会拿到新的 session id，取消不到旧 run）
-    stopChat();
+    if (mode === 'terminate') {
+      stopChat();
+    }
     // 2. 清空并开启新会话
     resetList([]);
     imageStore.clear();
     const newId = uuid();
     clearTree(newId);
     try {
+      const keepServerRun = mode === 'background';
       plugins.forEach((plg) => {
         plg.memory = [];
         plg.conversationId = newId;
         // 重置停止标志，新会话可正常运行
         (plg as any).stopped = false;
         // sally-chat 特有：防止 cancel 悬挂时新会话收到 "still running" 死锁
-        (plg as any).serverRunInFlight = false;
-        (plg as any).serverRunCancelled = false;
+        if (!keepServerRun) {
+          (plg as any).serverRunInFlight = false;
+          (plg as any).serverRunCancelled = false;
+        }
       });
       plugin.memory = [];
       plugin.conversationId = newId;
@@ -395,6 +404,23 @@ const ChatProvider = ({
     } catch (e) {
       console.log(e);
     }
+  };
+
+  const newChat = () => {
+    // Three-way confirm (design doc §5.2) only when something is actually
+    // running; an idle conversation can switch unconditionally.
+    const running = status !== 'done' || Boolean((plugin as any)?.serverRunInFlight);
+    if (running) {
+      setNewChatPromptOpen(true);
+      return;
+    }
+    doNewChat('terminate');
+  };
+
+  const decideNewChat = (mode: 'terminate' | 'background' | 'cancel') => {
+    setNewChatPromptOpen(false);
+    if (mode === 'cancel') return;
+    doNewChat(mode);
   };
   const quickReply = useCallback((item: any) => {
     if (item.action === 'abort') {
@@ -1051,6 +1077,7 @@ const ChatProvider = ({
   return (
     <ChatContext.Provider value={context.current}>
       {children}
+      <NewChatConfirm open={newChatPromptOpen} onDecide={decideNewChat} />
     </ChatContext.Provider>
   );
 };

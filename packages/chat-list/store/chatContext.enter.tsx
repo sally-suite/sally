@@ -50,6 +50,7 @@ import { DEFAULT_MODEL } from 'chat-list/config/llm';
 import usePrompts from 'chat-list/hook/usePrompts';
 import imageStore from 'chat-list/utils/image';
 import { initDB, saveSession } from 'chat-list/service/session';
+import NewChatConfirm from 'chat-list/components/new-chat-confirm';
 import { cancelAgentLoopRun, getAgentLoopStatus } from 'chat-list/service/agent-loop';
 import { getDocInfo } from 'chat-list/service/doc-info';
 import { createThinkingMessageHandle } from 'chat-list/utils/structured-message';
@@ -308,12 +309,16 @@ const ChatProvider = ({
     if (sessionId) serverRunSessionsRef.current.add(sessionId);
   }, []);
 
-  const newChat = () => {
-    // Stop the server-side run of the conversation being left. The run outlives
-    // the SSE connection (the server persists it independently), so switching
-    // chats must cancel it explicitly — the id below is about to change.
+  const [newChatPromptOpen, setNewChatPromptOpen] = useState(false);
+
+  const doNewChat = (mode: 'terminate' | 'background') => {
+    // 'terminate': cancel the server-side run of the conversation being left —
+    // everything produced up to the cancel point is persisted incrementally.
+    // 'background': leave the run alive; the server keeps executing and
+    // persisting, and the client re-attaches (/status + /events) when the user
+    // returns to the conversation.
     const prevSessionId = plugin?.conversationId;
-    if (prevSessionId) {
+    if (mode === 'terminate' && prevSessionId) {
       cancelAgentLoopRun(prevSessionId).catch(() => {});
     }
     resetList([]);
@@ -321,12 +326,24 @@ const ChatProvider = ({
     const newId = uuid();
     clearTree(newId);
     try {
+      const keepServerRun = mode === 'background';
       plugins.forEach((plg) => {
         plg.memory = [];
         plg.conversationId = newId;
-        plg.stop();
+        if (keepServerRun) {
+          // Background: the abandoned SSE subscription keeps receiving events
+          // for the old conversation; its isStaleRun guard drops them while
+          // the user is away, and re-renders them when the user returns.
+          (plg as any).stopped = false;
+        } else {
+          plg.stop();
+        }
       });
-      plugin.stop();
+      if (keepServerRun) {
+        (plugin as any).stopped = false;
+      } else {
+        plugin.stop();
+      }
       setTasks([]);
       setLocalStore('siege-tasks', null);
       setViewMode('linear');
@@ -336,6 +353,23 @@ const ChatProvider = ({
     } catch (e) {
       console.log(e);
     }
+  };
+
+  const newChat = () => {
+    // Three-way confirm (design doc §5.2) only when something is actually
+    // running; an idle conversation can switch unconditionally.
+    const running = status !== 'done' || Boolean((plugin as any)?.serverRunInFlight);
+    if (running) {
+      setNewChatPromptOpen(true);
+      return;
+    }
+    doNewChat('terminate');
+  };
+
+  const decideNewChat = (mode: 'terminate' | 'background' | 'cancel') => {
+    setNewChatPromptOpen(false);
+    if (mode === 'cancel') return;
+    doNewChat(mode);
   };
   const quickReply = useCallback((item: any) => {
     if (item.action === 'abort') {
@@ -1023,6 +1057,7 @@ const ChatProvider = ({
   return (
     <ChatContext.Provider value={context.current}>
       {children}
+      <NewChatConfirm open={newChatPromptOpen} onDecide={decideNewChat} />
     </ChatContext.Provider>
   );
 };
