@@ -4,9 +4,15 @@
  * @module services/agent-loop/pending
  */
 
+/** A frontend tool request left unanswered for this long settles with an
+ * "user is away" error so a backgrounded run cannot hang forever (design
+ * doc §5.4 / P6: the loop receives a failed tool result and may finish). */
+export const FRONTEND_TOOL_TIMEOUT_MS = 60_000;
+
 interface PendingEntry {
   resolve: (content: string) => void;
   reject: (error: Error) => void;
+  timer?: NodeJS.Timeout;
 }
 
 const pending = new Map<string, PendingEntry>();
@@ -23,13 +29,20 @@ export function waitForFrontendResult(
   signal: AbortSignal,
 ): Promise<string> {
   return new Promise<string>((resolve, reject) => {
+    const k = key(sessionId, runId, callId);
     const entry: PendingEntry = { resolve, reject };
-    pending.set(key(sessionId, runId, callId), entry);
+    pending.set(k, entry);
     const onAbort = () => {
-      pending.delete(key(sessionId, runId, callId));
+      if (entry.timer) clearTimeout(entry.timer);
+      pending.delete(k);
       reject(new Error('frontend tool request aborted'));
     };
     if (signal.aborted) return onAbort();
+    entry.timer = setTimeout(() => {
+      pending.delete(k);
+      reject(new Error('frontend tool request timed out (user is away); continue without it or finish up'));
+    }, FRONTEND_TOOL_TIMEOUT_MS);
+    entry.timer.unref?.();
     signal.addEventListener('abort', onAbort, { once: true });
   });
 }
@@ -45,6 +58,7 @@ export function settleFrontendRequest(
   const k = key(sessionId, runId, callId);
   const entry = pending.get(k);
   if (!entry) return false;
+  if (entry.timer) clearTimeout(entry.timer);
   pending.delete(k);
   if (isError) {
     entry.reject(new Error(content));

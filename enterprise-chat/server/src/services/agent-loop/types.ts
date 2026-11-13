@@ -165,6 +165,11 @@ export interface LoopDonePayload {
   content: string;
   /** Id of the final assistant bubble, when one is open (persisted). */
   msgId?: string;
+  /**
+   * Stable id for the stop/max-steps notice bubble the client renders (and
+   * the background persister stores) so both sides converge on one row.
+   */
+  noticeMsgId?: string;
 }
 
 export interface ErrorPayload {
@@ -250,6 +255,15 @@ export interface AgentRunBody {
    * clients that only stream.
    */
   userMessage?: any;
+  /**
+   * Serialized chat-tree snapshot (frontend `serializeTree` output) taken at
+   * run start, plus the turn node id (== the user message `_id`) this run
+   * belongs to. The background persister appends the run's produced message
+   * ids to that turn and saves the tree, so fork branches survive a run whose
+   * client detached. Optional: absent → the server never touches the tree.
+   */
+  treeSnapshot?: any;
+  treeTurnId?: string | null;
 }
 
 /** Body of POST /api/agent-loop/respond (answer to a frontend tool request). */

@@ -15,11 +15,13 @@
  * @module services/agent-loop/session-persist
  */
 
+import { randomUUID } from 'crypto';
 import type { AgentEvent, AgentRunBody } from './types';
 import {
   saveSessionRecord,
   upsertSessionMessages,
   appendSessionMemoryTurns,
+  saveSessionTree,
 } from '../history/persist';
 
 const FLUSH_DEBOUNCE_MS = 400;
@@ -367,7 +369,7 @@ export class SessionPersister {
           }
           if (p.reason === 'max-steps') {
             this.makeMessage({
-              _id: `notice-${this.runId.slice(0, 8)}-steps-${++SessionPersister.noticeSeq}`,
+              _id: String(p.noticeMsgId || `notice-${this.runId.slice(0, 8)}-steps-${++SessionPersister.noticeSeq}`),
               type: 'text',
               content: 'Reached the per-task step limit; above is a summary of the progress so far.\n<mdflow>?[▶ Continue this task//continue]',
               text: '',
@@ -378,7 +380,7 @@ export class SessionPersister {
           }
         } else if (p.reason !== 'completed') {
           this.makeMessage({
-            _id: `notice-${this.runId.slice(0, 8)}-stop-${++SessionPersister.noticeSeq}`,
+            _id: String(p.noticeMsgId || `notice-${this.runId.slice(0, 8)}-stop-${++SessionPersister.noticeSeq}`),
             type: 'text',
             content: `Agent stopped: ${String(p.reason)}`,
             text: '',
@@ -402,12 +404,92 @@ export class SessionPersister {
 
   private static noticeSeq = 0;
 
+  /**
+   * Append this run's produced messages to the client-provided tree snapshot
+   * (turn node = treeTurnId) and save the tree, mirroring what the client's
+   * appendToCurrentTurn + finishTurn would have done. This is what keeps fork
+   * branches and server-written rows visible after restoreTree() when the run
+   * finished with no client attached (design doc §4.2 树快照).
+   */
+  private async persistTree(): Promise<void> {
+    const snapRaw = this.body.treeSnapshot;
+    const turnId = this.body.treeTurnId;
+    if (!snapRaw || !turnId) return;
+    try {
+      const snap = JSON.parse(JSON.stringify(snapRaw));
+      const nodes: Record<string, any> = snap.nodes ?? {};
+      let turn = nodes[String(turnId)];
+      if (!turn || turn.kind !== 'turn') {
+        // Client state lagged (the user turn was appended right before the run
+        // started, so the snapshot may not contain it yet): rebuild the turn
+        // node the client's startTurn would have created, consuming the
+        // placeholder child of the active node.
+        const active = snap.activeNodeId ? nodes[snap.activeNodeId] : null;
+        if (!active) return;
+        turn = {
+          id: String(turnId),
+          kind: 'turn',
+          parentId: active.id,
+          children: [],
+          msgIds: [],
+          memoryKeys: [],
+          summary: '',
+          createdAt: Date.now(),
+        };
+        const phIdx = (active.children ?? []).findIndex((cid: string) => nodes[cid]?.kind === 'placeholder');
+        if (phIdx >= 0) active.children[phIdx] = turn.id;
+        else active.children.push(turn.id);
+        nodes[turn.id] = turn;
+        snap.activeNodeId = turn.id;
+        snap.currentTurnId = null;
+      }
+      // The user turn message is referenced first.
+      const userId = this.userMessage?._id != null ? String(this.userMessage._id) : null;
+      if (userId && !turn.msgIds.includes(userId)) turn.msgIds.unshift(userId);
+      // Append this run's produced messages (everything but the user turn).
+      for (const m of this.messages) {
+        const id = String(m._id);
+        if (id !== userId && !turn.msgIds.includes(id)) turn.msgIds.push(id);
+      }
+      // Summary mirrors appendToCurrentTurn: user head → latest reply head.
+      const userSum = String(this.userMessage?.content ?? '').substring(0, 30);
+      const reply = this.textBuffer.trim() && this.textBuffer.trim() !== '(tool-only turn)'
+        ? this.textBuffer
+        : '';
+      if (reply) {
+        const replySum = reply.substring(0, 80);
+        turn.summary = userSum
+          ? `${userSum} → ${replySum}${reply.length > 80 ? '…' : ''}`
+          : replySum;
+      }
+      // Mirror finishTurn: a fresh placeholder under the turn, now active.
+      const phId = randomUUID();
+      nodes[phId] = {
+        id: phId,
+        kind: 'placeholder',
+        parentId: turn.id,
+        children: [],
+        msgIds: [],
+        memoryKeys: [],
+        summary: '',
+        createdAt: Date.now(),
+      };
+      turn.children.push(phId);
+      snap.activeNodeId = phId;
+      snap.currentTurnId = null;
+      await saveSessionTree(this.email!, this.sessionId, snap);
+    } catch (err: any) {
+      this.log('tree save failed:', err?.message ?? err);
+    }
+  }
+
   /** Terminal write: final flush + memory turn append. Never throws. */
   async finalize(): Promise<void> {
     if (this.finalized) return;
     this.finalized = true;
     await this.flush();
     if (!this.email) return;
+    await this.persistTree();
     try {
       const userContent = String(this.userMessage?.content ?? '');
       const turns: any[] = [{ role: 'user', content: userContent }];

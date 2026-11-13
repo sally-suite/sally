@@ -271,7 +271,7 @@ export class AgentLoop {
         provider: body.provider,
         tools: [...this.toolPool],
       });
-      this.emit('loop.done', { reason: 'aborted', steps: 0, content: '', msgId: undefined });
+      this.emit('loop.done', { reason: 'aborted', steps: 0, content: '', msgId: undefined, noticeMsgId: this.nextUiCardId() });
       startupFailed = true;
       return { definitions: [] };
     });
@@ -298,7 +298,7 @@ export class AgentLoop {
         fatal: true,
         phase: 'startup',
       });
-      this.emit('loop.done', { reason: 'aborted', steps: 0, content: '', msgId: this.currentBubbleId ?? undefined }, turn);
+      this.emit('loop.done', { reason: 'aborted', steps: 0, content: '', msgId: this.currentBubbleId ?? undefined, noticeMsgId: this.nextUiCardId() }, turn);
       return;
     }
     const agentStore = {
@@ -414,7 +414,15 @@ export class AgentLoop {
       }
     }
 
-    this.emit('loop.done', { reason: doneReason, steps: step, content: lastContent, msgId: this.currentBubbleId ?? undefined }, turn, step);
+    this.emit('loop.done', {
+      reason: doneReason,
+      steps: step,
+      content: lastContent,
+      msgId: this.currentBubbleId ?? undefined,
+      // The stop/max-steps notice the client will render gets its id here so
+      // the persisted row and the client bubble converge on one _id.
+      noticeMsgId: doneReason === 'completed' ? undefined : this.nextUiCardId(),
+    }, turn, step);
     });
   }
 
