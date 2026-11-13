@@ -157,6 +157,7 @@ const App = (props: IChatListProps) => {
             copyContentBtn={role === 'assistant'}
             className="bubble text"
             mathRender={'katex'}
+            msgId={msg._id}
             onFlowAction={(action) => {
               const from =
                 getDocumentSession() && user?.email
