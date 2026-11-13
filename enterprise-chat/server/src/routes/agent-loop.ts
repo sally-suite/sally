@@ -31,7 +31,6 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
     const body = request.body as AgentRunBody;
     if (!body?.sessionId || !Array.isArray(body.messages)) {
       console.warn('[run:diag] /run REJECT: missing sessionId/messages');
-    if (!body?.sessionId || !Array.isArray(body.messages)) {
       return reply.code(400).send({ error: 'sessionId and messages are required' });
     }
 
@@ -99,7 +98,6 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
   fastify.post('/cancel', async (request, reply) => {
     const { sessionId } = request.body as any;
     const email = (request as any).userEmail as string | undefined;
-    console.warn('[run:diag] /run email=', email ?? '(none)');
     if (!email) {
       return reply.code(401).send({ code: 401, data: false, message: 'Unauthorized' });
     }
