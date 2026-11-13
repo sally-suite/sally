@@ -44,6 +44,9 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
       Connection: 'keep-alive',
+      // Tell reverse proxies (nginx etc.) not to buffer this stream, or the
+      // browser receives every event in one burst when the run finishes.
+      'X-Accel-Buffering': 'no',
       'Access-Control-Allow-Origin': '*',
     });
 
@@ -118,6 +121,7 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
       Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
       'Access-Control-Allow-Origin': '*',
     });
     reply.raw.write(`event: open\ndata: ${JSON.stringify({ sessionId })}\n\n`);

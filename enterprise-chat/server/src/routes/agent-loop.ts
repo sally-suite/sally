@@ -61,6 +61,7 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
       Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
       ...buildCorsHeaders(request),
     });
 
@@ -156,6 +157,7 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
       Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
       ...buildCorsHeaders(request),
     });
     reply.raw.write(`event: open\ndata: ${JSON.stringify({ sessionId })}\n\n`);

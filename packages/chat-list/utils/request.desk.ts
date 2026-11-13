@@ -234,6 +234,8 @@ export class Request {
           done = true;
           controller.abort();
         };
+        // TODO(temp-diag): remove once streaming transport is confirmed.
+        if (url.includes('agent-loop/run')) console.warn('[agent-loop:diag] run url', fullUrl);
         const lines: string[] = [];
         for await (const line of makeTextSteamLineIterator(reader)) {
           lines.push(line);
