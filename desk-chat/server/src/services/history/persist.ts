@@ -43,6 +43,15 @@ export class PersistError extends Error {
  * is metadata-only (empty messages/memory, no tree) the existing blob columns
  * are preserved so incremental metadata saves never wipe content.
  */
+/**
+ * TODO(temp-diag): trace stale client writes over server-persisted rows.
+ */
+function diagSave(source: string, sessionId: string, messages: any[]): void {
+  const msgs = messages || [];
+  const running = msgs.filter((m: any) => m?.type === 'tool' && m?.tool?.status === 'running');
+  console.warn(`[persist:diag] ${source} session=${sessionId} msgs=${msgs.length} running=${running.length}${running.length ? ' ids=' + running.map((m: any) => m._id).join(',') : ''}`);
+}
+
 export async function saveSessionRecord(email: string, sessionData: any): Promise<PersistResult> {
   const existing = await Session.findByPk(sessionData.id);
 
@@ -76,7 +85,8 @@ export async function saveSessionRecord(email: string, sessionData: any): Promis
     record.createdAt = existing.getDataValue('createdAt');
   }
 
-    await Session.upsert(record);
+    diagSave('save_session', record.id, record.messages);
+  await Session.upsert(record);
 
   return { code: 0, data: record, message: existing ? 'Session updated' : 'Session created' };
 }
@@ -101,6 +111,7 @@ export async function syncSessionRecord(email: string, sessionData: any): Promis
   if (existing) {
     record.createdAt = existing.getDataValue('createdAt');
   }
+  diagSave('save_session', record.id, record.messages);
   await Session.upsert(record);
   return { code: 0, data: { id: sessionData.id }, message: existing ? 'Session updated' : 'Session created' };
 }

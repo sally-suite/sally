@@ -733,6 +733,10 @@ const ChatProvider = ({
       // Single-writer guard: authenticated server agent-loop builds persist
       // chat history server-side (SessionPersister); the client must not also
       // save, or its full sync could delete rows written while detached.
+      // TODO(temp-diag): remove once stale client writes are traced.
+      console.warn('[save:diag] saveChatHistory conv=', plugin?.conversationId,
+        'marked=', plugin ? serverRunSessionsRef.current.has(plugin.conversationId) : 'n/a',
+        'auth=', user.isAuthenticated, 'msgs=', messages.length);
       if (user.isAuthenticated && plugin && serverRunSessionsRef.current.has(plugin.conversationId)) {
         // The server wrote this session; still notify the session list/nav so
         // the new conversation shows up as soon as the turn completes.
