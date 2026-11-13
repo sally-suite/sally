@@ -355,7 +355,18 @@ const ChatProvider = ({
   // the server wrote while no client was attached.
   const serverRunSessionsRef = useRef<Set<string>>(new Set());
   const markServerAgentRun = useCallback((sessionId: string) => {
-    if (sessionId) serverRunSessionsRef.current.add(sessionId);
+    if (!sessionId) return;
+    serverRunSessionsRef.current.add(sessionId);
+    // The server's run.start bootstrap creates/updates the session row; nudge
+    // the session list once the row is likely there so a brand-new
+    // conversation appears in the sidebar while the run is still executing.
+    if (typeof window !== 'undefined') {
+      window.setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('chat_history_changed', {
+          detail: { id: sessionId, existing: true },
+        }));
+      }, 1500);
+    }
   }, []);
 
   const [newChatPromptOpen, setNewChatPromptOpen] = useState(false);
@@ -731,6 +742,13 @@ const ChatProvider = ({
       // save, or its full sync could delete rows written while detached.
       // Legacy local builds (no auth) keep the client-side IndexedDB path.
       if (user.isAuthenticated && plugin && serverRunSessionsRef.current.has(plugin.conversationId)) {
+        // The server wrote this session; still notify the session list/nav so
+        // the new conversation shows up as soon as the turn completes.
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('chat_history_changed', {
+            detail: { id: plugin.conversationId, existing: true },
+          }));
+        }
         return;
       }
       await initDB(docType)
