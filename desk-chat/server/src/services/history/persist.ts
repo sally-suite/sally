@@ -43,15 +43,6 @@ export class PersistError extends Error {
  * is metadata-only (empty messages/memory, no tree) the existing blob columns
  * are preserved so incremental metadata saves never wipe content.
  */
-/**
- * TODO(temp-diag): trace stale client writes over server-persisted rows.
- */
-function diagSave(source: string, sessionId: string, messages: any[]): void {
-  const msgs = messages || [];
-  const running = msgs.filter((m: any) => m?.type === 'tool' && m?.tool?.status === 'running');
-  console.warn(`[persist:diag] ${source} session=${sessionId} msgs=${msgs.length} running=${running.length}${running.length ? ' ids=' + running.map((m: any) => m._id).join(',') : ''}`);
-}
-
 export async function saveSessionRecord(email: string, sessionData: any): Promise<PersistResult> {
   const existing = await Session.findByPk(sessionData.id);
 
@@ -84,8 +75,6 @@ export async function saveSessionRecord(email: string, sessionData: any): Promis
   if (existing) {
     record.createdAt = existing.getDataValue('createdAt');
   }
-
-    diagSave('save_session', record.id, record.messages);
   await Session.upsert(record);
 
   return { code: 0, data: record, message: existing ? 'Session updated' : 'Session created' };
@@ -111,7 +100,6 @@ export async function syncSessionRecord(email: string, sessionData: any): Promis
   if (existing) {
     record.createdAt = existing.getDataValue('createdAt');
   }
-  diagSave('save_session', record.id, record.messages);
   await Session.upsert(record);
   return { code: 0, data: { id: sessionData.id }, message: existing ? 'Session updated' : 'Session created' };
 }
@@ -128,23 +116,28 @@ export async function upsertSessionMessages(email: string, sessionId: string, in
 
   const current: any[] = parseBlob(session.getDataValue('messages')) || [];
   const byId = new Map<string, any>();
+  const indexOfId = (arr: any[], id: string) =>
+    arr.findIndex((m) => m && m._id != null && String(m._id) === id);
   for (const m of current) {
     if (m && m._id != null) byId.set(String(m._id), m);
   }
   for (const m of list) {
     // Upsert semantics: existing _id refreshes content, new _id appends.
+    // NOTE: the merged object must REPLACE the element in `current` — putting
+    // it only in the byId map leaves the array holding the stale row, and the
+    // array is what gets written back (that was the "shell stuck in running"
+    // bug: flush sent success, the DB kept the running snapshot).
     if (m._id != null && byId.has(String(m._id))) {
-      byId.set(String(m._id), { ...byId.get(String(m._id)), ...m });
+      const merged = { ...byId.get(String(m._id)), ...m };
+      byId.set(String(m._id), merged);
+      const idx = indexOfId(current, String(m._id));
+      if (idx >= 0) current[idx] = merged;
     } else {
       current.push(m);
       if (m._id != null) byId.set(String(m._id), m);
     }
   }
   await session.update({ messages: current });
-  // TODO(temp-diag): remove once the stale-messages-overwrite is traced.
-  console.warn('[persist:diag] upsert_messages WROTE', new Date().toISOString(),
-    'session=' + sessionId, 'total=' + current.length,
-    current.map((m: any) => `${m.tool ? m.tool.name : m.type}:${m.tool ? m.tool.status : String(m.content ?? '').length}`).join(' '));
   return { code: 0, data: { sessionId }, message: 'Messages upserted' };
 }
 
