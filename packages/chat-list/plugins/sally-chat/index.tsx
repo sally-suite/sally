@@ -224,8 +224,6 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     };
     const guardedShowMessage = (...args: Parameters<typeof showMessage>) => {
       if (isStaleRun()) {
-        // TODO(temp-diag): symptom debugging — remove once tool-card display is confirmed.
-        console.warn('[sally-chat:diag] showMessage dropped by isStaleRun', { name: args[3]?.name, msgId: args[4], serverRunCancelled: this.serverRunCancelled, conversationId: this.conversationId, convIdAtStart });
         return null;
       }
       return showMessage?.(...args);
@@ -356,8 +354,6 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           break;
         case 'tool.call': {
           const { callId, name, arguments: args, msgId } = event.payload;
-          // TODO(temp-diag): symptom debugging — remove once tool-card display is confirmed.
-          console.warn('[sally-chat:diag] SSE tool.call', { callId, name, msgId, stale: isStaleRun() });
           // Close the pre-tool text bubble; the next text delta (usually the
           // final answer) appends a fresh bubble below the tool cards.
           textId = '';

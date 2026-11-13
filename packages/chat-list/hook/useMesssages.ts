@@ -53,8 +53,6 @@ export default function useMessages(initialState: ChatMessageWithoutId[] = []) {
         const id = String(newMsg._id ?? '');
         const dedupable = id !== '' && !id.startsWith('_');
         if (dedupable && liveIdsRef.current.has(id)) {
-            // TODO(temp-diag): symptom debugging — remove once tool-card display is confirmed.
-            console.warn('[chat:diag] appendMsg dedupe hit (update in place)', id, newMsg.type);
             isTypingRef.current = false;
             setMessages((prev) => prev.map((t) => (t._id === id ? newMsg : t)));
             return;
