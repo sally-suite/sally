@@ -509,6 +509,8 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
           break;
         }
         case 'loop.done': {
+          // TODO(temp-diag): remove once streaming display is confirmed.
+          console.warn('[sally-chat:diag] loop.done', Date.now(), event.payload?.reason);
           const { reason, content, msgId, noticeMsgId } = event.payload ?? {};
           if ((reason === 'completed' || reason === 'max-steps') && content) {
             // The final bubble's server id: adopt it, and open a NEW bubble
