@@ -55,6 +55,8 @@ interface IMarkdownProps {
   flowDisabled?: boolean;
   /** 本条消息所属 agent-loop 轮次的 token 统计，透传给 BubbleMenu 展示 */
   usage?: import('chat-list/types/message').TokenUsage;
+  /** 消息 ID，透传给 BubbleMenu 用于分叉定位 */
+  msgId?: string;
 }
 
 
@@ -133,6 +135,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
     onFlowAction,
     flowDisabled,
     usage,
+    msgId,
   } = props;
   const [root, setRoot] = useState(null);
   const container = useRef();
@@ -254,6 +257,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
             showBookmark={showBookmark}
             showDownload={showDownload}
             usage={usage}
+            msgId={msgId}
           />
         )}
       </div>

@@ -6,7 +6,7 @@ import api from '@api/index';
 
 import { buildHtml, copyByClipboard, removeMentions } from 'chat-list/utils';
 import useChatState from 'chat-list/hook/useChatState';
-import { Check, Code, Copy, FileOutput, Bookmark, BookmarkCheck, Download } from 'lucide-react';
+import { Check, Code, Copy, FileOutput, Bookmark, BookmarkCheck, Download, GitFork } from 'lucide-react';
 import IconButton from '../icon-button';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
@@ -29,12 +29,14 @@ interface IBubbleMenuProps {
   showDownload?: boolean;
   /** Token usage of the agent-loop turn that produced this message. */
   usage?: TokenUsage;
+  /** 消息 ID，用于在消息卡片下方提供“从此处分叉”按钮 */
+  msgId?: string;
 }
 
 export default React.memo(function index(props: IBubbleMenuProps) {
-  const { element, content, showCopy = true, showCopyMark = true, showBookmark = true, showInsert = true, showDownload = false, usage, className } = props;
+  const { element, content, showCopy = true, showCopyMark = true, showBookmark = true, showInsert = true, showDownload = false, usage, msgId, className } = props;
   const [waiting, setWaiting] = useState(false);
-  const { docType, platform, plugin } = useChatState();
+  const { docType, platform, chatTree, forkBranch, getNodeIdByMsgId, status } = useChatState();
   const [copyOk, setCopyOk] = React.useState(false);
   const [copyMarkOk, setCopyMarkOk] = React.useState(false);
   const [isMarked, setIsMarked] = useState(false);
@@ -169,6 +171,16 @@ export default React.memo(function index(props: IBubbleMenuProps) {
     return t('common.copy');
   }, []);
 
+  // 从该消息处分叉：仅在树模式可用（chatTree 存在）且会话空闲时展示
+  const canFork = !!msgId && !!chatTree && !!forkBranch && status === 'done';
+  const onForkBranch = () => {
+    if (!canFork) return;
+    const nodeId = getNodeIdByMsgId?.(msgId);
+    if (nodeId) {
+      forkBranch(nodeId);
+    }
+  };
+
   return (
     <div
       className={cn(` flex flex-row `, className)}
@@ -265,6 +277,18 @@ export default React.memo(function index(props: IBubbleMenuProps) {
               </div>
             </DropdownMenuContent>
           </DropdownMenu>
+        )
+      }
+
+      {
+        canFork && (
+          <IconButton
+            title={t('common.fork_branch', '从此处分叉新对话')}
+            onClick={onForkBranch}
+            className='ml-1 w-auto sm:w-auto px-1 h-6'
+            icon={GitFork}
+          >
+          </IconButton>
         )
       }
 

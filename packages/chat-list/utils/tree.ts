@@ -123,6 +123,21 @@ export function appendPlaceholder(tree: IChatTree, parentId: string): string {
   return id;
 }
 
+/** 在指定节点处分叉：返回可作为新分支起点的 placeholder 节点 id */
+export function forkAtTurn(tree: IChatTree, nodeId: string): string {
+  const node = tree.nodes[nodeId];
+  if (!node) return '';
+
+  // placeholder 本身就是可输入的分支点，直接复用
+  if (node.kind === 'placeholder') return node.id;
+
+  // turn 节点：若已有 placeholder 子节点则复用，否则追加一个
+  const existingPlaceholder = node.children.find(cid => tree.nodes[cid]?.kind === 'placeholder');
+  if (existingPlaceholder) return existingPlaceholder;
+
+  return appendPlaceholder(tree, node.id);
+}
+
 /** 更新已有节点的 msgRefs（流式更新用） */
 export function updateTurnMsgRef(
   tree: IChatTree,

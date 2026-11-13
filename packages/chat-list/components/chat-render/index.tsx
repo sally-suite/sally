@@ -122,6 +122,7 @@ const App = (props: IChatListProps) => {
           className="bubble text"
           mathRender={(platform == 'google' || docType == 'slide') ? 'mathjax' : 'katex'}
           usage={msg.usage}
+          msgId={msg._id}
           onFlowAction={(action, data) => {
             sendMsg?.(buildChatMessage(action, 'text', 'user'));
           }}

@@ -2277,6 +2277,8 @@ export type ChatState = {
     setViewMode?: (mode: 'linear' | 'tree') => void;
     /** 点击树节点，切换到该分支 */
     switchBranch?: (nodeId: string) => void;
+    /** 在指定消息/节点处分叉出新分支（光标切到新分支，等待用户输入） */
+    forkBranch?: (nodeId: string) => void;
     /** 初始化树 */
     initTree?: (conversationId: string) => void;
     /** 从线性消息构建初始树（线性→树形切换时用） */

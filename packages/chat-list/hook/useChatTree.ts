@@ -6,6 +6,7 @@ import {
   appendToCurrentTurn,
   finishTurn,
   appendPlaceholder,
+  forkAtTurn,
   updateTurnMsgRef,
   getPathToRoot,
   rebuildMemoryFromPath,
@@ -152,6 +153,30 @@ export function useChatTree(options: UseChatTreeOptions) {
     setChatTree({ ...tree });
   }, [resetList, getPlugin]);
 
+  /** 在指定消息/节点处分叉出一个新分支 */
+  const forkBranch = useCallback((nodeId: string) => {
+    const tree = treeRef.current;
+    const plugin = getPlugin();
+    if (!tree || !plugin || !nodeId) return;
+    try {
+      plugin.stop();
+    } catch (e) {
+      console.log(e);
+    }
+    const placeholderId = forkAtTurn(tree, nodeId);
+    if (!placeholderId) return;
+
+    const path = getPathToRoot(tree, placeholderId);
+    plugin.setMemory(rebuildMemoryFromPath(path));
+    const msgs = rebuildMessagesFromPath(path);
+    resetList(msgs);
+
+    tree.activeNodeId = placeholderId;
+    tree.currentTurnId = null;
+    treeRef.current = { ...tree };
+    setChatTree({ ...tree });
+  }, [resetList, getPlugin]);
+
   const clearTree = useCallback((conversationId: string) => {
     return initTree(conversationId);
   }, [initTree]);
@@ -197,6 +222,7 @@ export function useChatTree(options: UseChatTreeOptions) {
     onToolResult,
     onTurnComplete,
     switchBranch,
+    forkBranch,
     clearTree,
     restoreTree,
     activePathIds,
