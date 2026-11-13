@@ -21,16 +21,8 @@ import { buildCorsHeaders } from '../utils/cors';
 export async function agentLoopRoutes(fastify: FastifyInstance) {
   // POST /api/agent-loop/run — SSE stream of the run's events
   fastify.post('/run', async (request, reply) => {
-    // TODO(temp-diag): remove once enterprise run entry is confirmed.
-    console.warn('[run:diag] /run ENTER', JSON.stringify({
-      sessionId: (request.body as any)?.sessionId,
-      projectId: (request.body as any)?.projectId,
-      hasAuthHeader: Boolean((request.headers as any)?.authorization),
-      requestIdHeader: (request.headers as any)?.['request-id'],
-    }));
     const body = request.body as AgentRunBody;
     if (!body?.sessionId || !Array.isArray(body.messages)) {
-      console.warn('[run:diag] /run REJECT: missing sessionId/messages');
       return reply.code(400).send({ error: 'sessionId and messages are required' });
     }
 
@@ -39,13 +31,11 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
     // client never supplies paths. Best-effort: a failure just means the
     // run is limited to the ~/.Sally workspace root.
     const email = (request as any).userEmail as string | undefined;
-    console.warn('[run:diag] /run email=', email ?? '(none)');
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
     body.userEmail = email;
     const sessionGate = await assertAgentLoopSessionAccess(body.sessionId, email);
-    console.warn('[run:diag] /run sessionGate=', JSON.stringify(sessionGate));
     if (!sessionGate.ok) {
       return reply.code(sessionGate.statusCode).send({
         code: sessionGate.statusCode,
@@ -58,9 +48,7 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
       : 0;
     try {
       body.projectRoot = await resolveProjectRootForUser(projectId, email);
-      console.warn('[run:diag] /run projectRoot=', body.projectRoot);
     } catch (err: any) {
-      console.warn('[run:diag] /run projectRoot FAILED:', err?.message);
       const status = err?.statusCode ?? 400;
       return reply.code(status).send({
         code: status,
@@ -124,7 +112,6 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
       return reply.code(400).send({ code: 400, data: null, message: 'sessionId is required' });
     }
     const email = (request as any).userEmail as string | undefined;
-    console.warn('[run:diag] /run email=', email ?? '(none)');
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
@@ -151,7 +138,6 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
       return reply.code(400).send({ error: 'sessionId is required' });
     }
     const email = (request as any).userEmail as string | undefined;
-    console.warn('[run:diag] /run email=', email ?? '(none)');
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
@@ -190,12 +176,10 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
       return { code: 1, data: null, message: 'sessionId, runId and callId are required' };
     }
     const email = (request as any).userEmail as string | undefined;
-    console.warn('[run:diag] /run email=', email ?? '(none)');
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
     const sessionGate = await assertAgentLoopSessionAccess(body.sessionId, email);
-    console.warn('[run:diag] /run sessionGate=', JSON.stringify(sessionGate));
     if (!sessionGate.ok) {
       return reply.code(sessionGate.statusCode).send({
         code: sessionGate.statusCode,
@@ -216,7 +200,6 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
     const { sessionId, runId } = request.query as any;
     if (!sessionId) return { code: 1, data: null, message: 'sessionId is required' };
     const email = (request as any).userEmail as string | undefined;
-    console.warn('[run:diag] /run email=', email ?? '(none)');
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }

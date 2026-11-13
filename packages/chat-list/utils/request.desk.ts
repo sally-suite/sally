@@ -159,10 +159,6 @@ export class Request {
 
   async prepareConfig(url: string, config: RequestInit & { useLlmScope?: boolean }) {
     const scope = resolveScope(url, config);
-    // TODO(temp-diag): remove once hybrid-backend routing is confirmed.
-    if (url.includes('/agent-loop') || url.includes('/history')) {
-      console.warn(`[scope:diag] ${url} → scope=${scope.kind} base='${scope.baseUrl}'`);
-    }
     const mergedConfig = {
       ...this.defaultConfig,
       ...config,

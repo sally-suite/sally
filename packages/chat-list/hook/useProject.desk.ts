@@ -150,9 +150,6 @@ export default function useProject() {
   };
 
   const setCurrentProject = useCallback((project: IProject | null) => {
-    // TEMP DIAGNOSTIC: trace every active-project change (id + caller stack)
-    console.log('[useProject] setCurrentProject', project ? `${project.backend || 'local'}:${project.id}` : 'null',
-      new Error('stack').stack?.split('\n').slice(2, 5).join(' | '));
     setCurrentProjectState(project);
     if (project) {
       const withBackend = { ...project, backend: project.backend || 'local' };
