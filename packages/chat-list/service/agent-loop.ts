@@ -79,6 +79,10 @@ export interface RunAgentLoopParams {
    * client's later incremental sync dedupes against the same row.
    */
   userMessage?: any;
+  /** Serialized tree snapshot at run start (frontend serializeTree output). */
+  treeSnapshot?: any;
+  /** Turn node id (== the user message `_id`) this run's messages attach to. */
+  treeTurnId?: string | null;
   llmBackend?: 'local' | 'remote';
   enterpriseBaseUrl?: string;
   enterpriseToken?: string;

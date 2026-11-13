@@ -299,6 +299,15 @@ const ChatProvider = ({
 
   }, [user?.isAuthenticated]);
 
+  // Conversations whose chat history is (or was) written by the server-side
+  // agent loop: the server is the single writer for these (design doc §5.1),
+  // so saveChatHistory must skip them — a client full sync would replace rows
+  // the server wrote while no client was attached.
+  const serverRunSessionsRef = useRef<Set<string>>(new Set());
+  const markServerAgentRun = useCallback((sessionId: string) => {
+    if (sessionId) serverRunSessionsRef.current.add(sessionId);
+  }, []);
+
   const newChat = () => {
     // Stop the server-side run of the conversation being left. The run outlives
     // the SSE connection (the server persists it independently), so switching
@@ -676,6 +685,12 @@ const ChatProvider = ({
 
   const saveChatHistory = async () => {
     try {
+      // Single-writer guard: authenticated server agent-loop builds persist
+      // chat history server-side (SessionPersister); the client must not also
+      // save, or its full sync could delete rows written while detached.
+      if (user.isAuthenticated && plugin && serverRunSessionsRef.current.has(plugin.conversationId)) {
+        return;
+      }
       await initDB(docType)
       if (messages.length > 0) {
         // 当树存在时，从树的所有节点（包括所有 fork 分支）收集完整的消息和记忆，
@@ -853,6 +868,7 @@ const ChatProvider = ({
     setColAgent,
     setColAgents,
     newChat,
+    markServerAgentRun,
     status,
     setStatus,
     showMessage,

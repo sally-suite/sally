@@ -348,6 +348,15 @@ const ChatProvider = ({
     setPlugin(plg);
   }, [stopChat, resetList, clearTree]);
 
+  // Conversations whose chat history is (or was) written by the server-side
+  // agent loop: the server is the single writer for these (design doc §5.1),
+  // so saveChatHistory must skip them — a client full sync would replace rows
+  // the server wrote while no client was attached.
+  const serverRunSessionsRef = useRef<Set<string>>(new Set());
+  const markServerAgentRun = useCallback((sessionId: string) => {
+    if (sessionId) serverRunSessionsRef.current.add(sessionId);
+  }, []);
+
   const newChat = () => {
     // 0. Stop the server-side run of the conversation being left. A live run
     //    outlives the SSE connection (the server persists it independently), so
@@ -691,6 +700,13 @@ const ChatProvider = ({
 
   const saveChatHistory = async () => {
     try {
+      // Single-writer guard: authenticated server agent-loop builds persist
+      // chat history server-side (SessionPersister); the client must not also
+      // save, or its full sync could delete rows written while detached.
+      // Legacy local builds (no auth) keep the client-side IndexedDB path.
+      if (user.isAuthenticated && plugin && serverRunSessionsRef.current.has(plugin.conversationId)) {
+        return;
+      }
       await initDB(docType)
       console.log('saveChatHistory',messages);
       
@@ -900,6 +916,8 @@ const ChatProvider = ({
     setProjects,
     projectsLoading,
     loadProjects,
+
+    markServerAgentRun,
 
     // ─── 树形视图 ───────────────────────────────
     chatTree: chatTree as IChatTree | null | undefined,

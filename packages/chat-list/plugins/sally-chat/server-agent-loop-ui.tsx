@@ -5,6 +5,7 @@ import sallyPng from 'chat-list/assets/img/sally.png';
 import React from 'react';
 import ContextChat from 'chat-list/components/context-chat';
 import { runAgentLoop, cancelAgentLoopRun, attachAgentLoop, getAgentLoopStatus, type AgentEvent } from 'chat-list/service/agent-loop';
+import { serializeTree } from 'chat-list/utils/tree';
 import { getModel, getProvider } from 'chat-list/local/local';
 import type { TokenUsage } from 'chat-list/types/message';
 import CardMarkdownToWord from 'chat-list/components/card-markdown-to-word';
@@ -344,16 +345,21 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
      * defaults to a tool card stuck in 'running' status forever — notices
      * must not use it.
      */
-    const notice = (text: string) => {
-      guardedAppend(this.buildChatMessage(text, 'text'));
+    const notice = (text: string, msgId?: string) => {
+      // msgId: the server-allocated id of this notice (loop.done payload) so
+      // the client bubble and the persisted row converge on one _id.
+      guardedAppend({
+        ...this.buildChatMessage(text, 'text'),
+        ...(msgId ? { _id: msgId } : {}),
+      } as any);
     };
 
     // mdflow button: chat-render wires onFlowAction to send the submitted
     // value as a user message, which starts a follow-up run. The label//id
     // form submits the stable id regardless of the UI language.
-    const continueButton = () => {
+    const continueButton = (msgId?: string) => {
       const label = i18n.t('agent:agent_loop.continue_label', '▶ Continue this task');
-      notice(i18n.t('agent:agent_loop.max_steps_notice', 'Reached the per-task step limit; above is a summary of the progress so far.') + `\n<mdflow>?[${label}//continue]`);
+      notice(i18n.t('agent:agent_loop.max_steps_notice', 'Reached the per-task step limit; above is a summary of the progress so far.') + `\n<mdflow>?[${label}//continue]`, msgId);
     };
 
     const onEvent = (event: AgentEvent) => {
@@ -493,7 +499,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
           break;
         }
         case 'loop.done': {
-          const { reason, content, msgId } = event.payload ?? {};
+          const { reason, content, msgId, noticeMsgId } = event.payload ?? {};
           if ((reason === 'completed' || reason === 'max-steps') && content) {
             // The final bubble's server id: adopt it, and open a NEW bubble
             // when the currently tracked one belongs to an earlier segment
@@ -505,10 +511,10 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
             textBuffer = content;
             flushText();
             if (reason === 'max-steps') {
-              continueButton();
+              continueButton(noticeMsgId);
             }
           } else if (reason !== 'completed') {
-            notice(i18n.t('agent:agent_loop.stopped', { reason: String(reason), defaultValue: `Agent stopped: ${reason}` }));
+            notice(i18n.t('agent:agent_loop.stopped', { reason: String(reason), defaultValue: `Agent stopped: ${reason}` }), noticeMsgId);
           }
           finalizeToolCards(reason === 'completed' ? '' : `Agent stopped: ${reason}`);
           // Attach the turn's token usage to the final assistant bubble so it
@@ -549,6 +555,10 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
         // so the same onEvent handler rebuilds the bubbles with the same ids.
         await attachAgentLoop(this.getServerSessionId(), { onEvent });
       } else {
+        // From this point the server is the single writer of this
+        // conversation's history: the store's saveChatHistory skips sessions
+        // marked here so its full sync cannot clobber background-written rows.
+        this.context.markServerAgentRun?.(this.getServerSessionId());
         await runAgentLoop({
           sessionId: this.getServerSessionId(),
           // Same prompt assembly as the frontend loop: OS, project, wiki,
@@ -593,6 +603,13 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
           ...(model ? { model } : {}),
           ...(provider ? { provider } : {}),
           ...this.getAgentLoopRunExtras(),
+          // Tree snapshot so the SERVER can append this run's messages to the
+          // conversation tree — fork branches survive a run whose client
+          // detached (design doc §4.2 树快照).
+          ...(this.context.chatTree ? {
+            treeSnapshot: serializeTree(this.context.chatTree),
+            treeTurnId: this.context.chatTree.currentTurnId ?? null,
+          } : {}),
         }, { onEvent });
         }
     } catch (error: any) {

@@ -2290,6 +2290,13 @@ export type ChatState = {
     switchBranch?: (nodeId: string) => void;
     /** 在指定消息/节点处分叉出新分支（光标切到新分支，等待用户输入） */
     forkBranch?: (nodeId: string) => void;
+    /**
+     * Record that a conversation's history is now written by the server-side
+     * agent loop (single-writer model): the store's saveChatHistory skips
+     * conversations marked here so a client full-sync cannot replace rows the
+     * server wrote while no client was attached.
+     */
+    markServerAgentRun?: (sessionId: string) => void;
     /** 初始化树 */
     initTree?: (conversationId: string) => void;
     /** 从线性消息构建初始树（线性→树形切换时用） */
