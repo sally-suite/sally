@@ -99,6 +99,8 @@ export interface RunStartPayload {
 
 export interface MessageDeltaPayload {
   delta: string;
+  /** Stable chat-message id of the bubble this delta belongs to (persisted). */
+  msgId?: string;
 }
 
 export interface ReasoningDeltaPayload {
@@ -108,6 +110,8 @@ export interface ReasoningDeltaPayload {
 export interface MessageCompletePayload {
   content: string;
   reasoningContent?: string;
+  /** Stable chat-message id of this assistant bubble (persisted). */
+  msgId?: string;
 }
 
 export interface ToolCallPayload {
@@ -115,6 +119,8 @@ export interface ToolCallPayload {
   name: string;
   arguments: string;
   mode: ToolExecutionMode;
+  /** Stable chat-message id of the tool card (persisted). */
+  msgId?: string;
 }
 
 export interface ToolResultPayload {
@@ -123,6 +129,8 @@ export interface ToolResultPayload {
   content: string;
   isError: boolean;
   durationMs: number;
+  /** Stable chat-message id of the tool card (persisted). */
+  msgId?: string;
 }
 
 export interface FrontendToolRequestPayload {
@@ -155,6 +163,8 @@ export interface LoopDonePayload {
   reason: 'completed' | 'max-steps' | 'aborted';
   steps: number;
   content: string;
+  /** Id of the final assistant bubble, when one is open (persisted). */
+  msgId?: string;
 }
 
 export interface ErrorPayload {
@@ -177,6 +187,8 @@ export interface UICardPayload {
   card: string;
   title?: string;
   data: unknown;
+  /** Stable chat-message id of the card notice (persisted). */
+  msgId?: string;
 }
 
 /** A server-side tool implementation. */
@@ -236,6 +248,13 @@ export interface AgentRunBody {
   llmBackend?: 'local' | 'remote';
   enterpriseBaseUrl?: string;
   enterpriseToken?: string;
+  /**
+   * The exact IChatMessage the client appended for this turn's user input
+   * (with its `_id`, context, mentions, contextItems). Persisted verbatim by
+   * the background session persister so the DB matches what the client shows.
+   * Optional for backward compatibility with older clients.
+   */
+  userMessage?: any;
 }
 
 /** Body of POST /api/agent-loop/respond (answer to a frontend tool request). */

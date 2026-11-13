@@ -1,6 +1,24 @@
 import { FastifyInstance } from 'fastify';
 import { Op } from 'sequelize';
 import Session from '../models/sessions';
+import {
+  saveSessionRecord,
+  syncSessionRecord,
+  upsertSessionMessages,
+  deleteSessionMessage,
+  upsertSessionMemory,
+  saveSessionTree,
+  PersistError,
+} from '../services/history/persist';
+
+/** Convert a PersistError into the route's {code,data,message} shape. */
+const persistFailure = (err: unknown) => {
+  if (err instanceof PersistError) {
+    return { code: err.statusCode, data: null, message: err.message };
+  }
+  throw err;
+};
+
 
 export async function historyRoutes(fastify: FastifyInstance) {
   // POST /api/history/save_session — Create or update a session
@@ -15,46 +33,11 @@ export async function historyRoutes(fastify: FastifyInstance) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing session id' });
     }
 
-    // Get existing session to preserve pinned if present
-    const existing = await Session.findByPk(sessionData.id);
-
-    // Preserve existing heavy fields when the client sends a metadata-only
-    // update (incremental sync sends messages: [] / memory: [] / tree: null).
-    // Without this the blob columns would be wiped on every metadata save.
-    const metadataOnly =
-      (!sessionData.messages || sessionData.messages.length === 0) &&
-      (!sessionData.memory || sessionData.memory.length === 0) &&
-      !sessionData.tree;
-
-    const existingData: any = existing ? (existing.toJSON ? existing.toJSON() : existing) : null;
-
-    const record: any = {
-      id: sessionData.id,
-      email,
-      agent: sessionData.agent || '',
-      model: sessionData.model || '',
-      input: sessionData.input || '',
-      messages: metadataOnly && existingData
-        ? existingData.messages
-        : (sessionData.messages || []),
-      memory: metadataOnly && existingData
-        ? existingData.memory
-        : (sessionData.memory || []),
-      images: sessionData.images || null,
-      tasks: sessionData.tasks || [],
-      projectId: sessionData.projectId !== undefined && sessionData.projectId !== null ? sessionData.projectId : null,
-      pinned: sessionData.pinned !== undefined ? sessionData.pinned : (existing?.getDataValue('pinned') || false),
-      tree: metadataOnly && existingData ? existingData.tree : (sessionData.tree || null),
-    };
-
-    // Preserve original createdAt if session already exists
-    if (existing) {
-      record.createdAt = existing.getDataValue('createdAt');
+    try {
+      return await saveSessionRecord(email, sessionData);
+    } catch (err) {
+      return persistFailure(err);
     }
-
-    await Session.upsert(record);
-
-    return { code: 0, data: record, message: existing ? 'Session updated' : 'Session created' };
   });
 
   // GET /api/history/get_session/:id
@@ -210,17 +193,6 @@ export async function historyRoutes(fastify: FastifyInstance) {
     return { code: 0, data: { incremental: true, syncSession: true }, message: '' };
   });
 
-  /** Parse the raw JSON blob columns of a session row. */
-  const parseBlob = (raw: unknown): any => {
-    if (!raw) return null;
-    if (typeof raw !== 'string') return raw;
-    try {
-      return JSON.parse(raw);
-    } catch {
-      return null;
-    }
-  };
-
   // POST /api/history/sync_session — full split sync (same shape as save_session
   // with full messages/memory/tree; rebuilds the blob columns).
   fastify.post('/sync_session', async (request, reply) => {
@@ -233,26 +205,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing session id' });
     }
 
-    const existing = await Session.findByPk(sessionData.id);
-    const record: any = {
-      id: sessionData.id,
-      email,
-      agent: sessionData.agent || '',
-      model: sessionData.model || '',
-      input: sessionData.input || '',
-      messages: (sessionData.messages || []).filter((m: any) => m && m.type !== 'card'),
-      memory: sessionData.memory || [],
-      images: null,
-      tasks: sessionData.tasks || [],
-      projectId: sessionData.projectId !== undefined && sessionData.projectId !== null ? sessionData.projectId : null,
-      pinned: sessionData.pinned !== undefined ? sessionData.pinned : (existing?.getDataValue('pinned') || false),
-      tree: sessionData.tree || null,
-    };
-    if (existing) {
-      record.createdAt = existing.getDataValue('createdAt');
-    }
-    await Session.upsert(record);
-    return { code: 0, data: { id: sessionData.id }, message: existing ? 'Session updated' : 'Session created' };
+    return await syncSessionRecord(email, sessionData);
   });
 
   // POST /api/history/upsert_messages — append/upsert messages, merge by `_id`
@@ -263,30 +216,11 @@ export async function historyRoutes(fastify: FastifyInstance) {
     const { sessionId, messages: incoming } = request.body as any;
     if (!sessionId) return reply.code(400).send({ code: 400, data: null, message: 'Missing sessionId' });
 
-    const list = (incoming || []).filter((m: any) => m && m.type !== 'card');
-    if (!list.length) {
-      return { code: 0, data: { sessionId }, message: 'Messages upserted' };
+    try {
+      return await upsertSessionMessages(email, sessionId, incoming);
+    } catch (err) {
+      return persistFailure(err);
     }
-
-    const session = await Session.findOne({ where: { id: sessionId, email } });
-    if (!session) return reply.code(404).send({ code: 404, data: null, message: 'Session not found' });
-
-    const current: any[] = parseBlob(session.getDataValue('messages')) || [];
-    const byId = new Map<string, any>();
-    for (const m of current) {
-      if (m && m._id != null) byId.set(String(m._id), m);
-    }
-    for (const m of list) {
-      // Upsert semantics: existing _id refreshes content, new _id appends.
-      if (m._id != null && byId.has(String(m._id))) {
-        byId.set(String(m._id), { ...byId.get(String(m._id)), ...m });
-      } else {
-        current.push(m);
-        if (m._id != null) byId.set(String(m._id), m);
-      }
-    }
-    await session.update({ messages: current });
-    return { code: 0, data: { sessionId }, message: 'Messages upserted' };
   });
 
   // POST /api/history/delete_message — remove one message by its `_id`
@@ -299,15 +233,11 @@ export async function historyRoutes(fastify: FastifyInstance) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing sessionId or id' });
     }
 
-    const session = await Session.findOne({ where: { id: sessionId, email } });
-    if (!session) return reply.code(404).send({ code: 404, data: null, message: 'Session not found' });
-
-    const current: any[] = parseBlob(session.getDataValue('messages')) || [];
-    const next = current.filter((m) => !(m && String(m._id) === String(id)));
-    if (next.length !== current.length) {
-      await session.update({ messages: next });
+    try {
+      return await deleteSessionMessage(email, sessionId, id);
+    } catch (err) {
+      return persistFailure(err);
     }
-    return { code: 0, data: null, message: 'Message deleted' };
   });
 
   // POST /api/history/upsert_memory — replace memory for a session
@@ -318,11 +248,11 @@ export async function historyRoutes(fastify: FastifyInstance) {
     const { sessionId, memory } = request.body as any;
     if (!sessionId) return reply.code(400).send({ code: 400, data: null, message: 'Missing sessionId' });
 
-    const session = await Session.findOne({ where: { id: sessionId, email } });
-    if (!session) return reply.code(404).send({ code: 404, data: null, message: 'Session not found' });
-
-    await session.update({ memory: memory || [] });
-    return { code: 0, data: null, message: 'Memory upserted' };
+    try {
+      return await upsertSessionMemory(email, sessionId, memory);
+    } catch (err) {
+      return persistFailure(err);
+    }
   });
 
   // POST /api/history/save_tree — upsert the conversation tree
@@ -333,10 +263,10 @@ export async function historyRoutes(fastify: FastifyInstance) {
     const { sessionId, tree } = request.body as any;
     if (!sessionId) return reply.code(400).send({ code: 400, data: null, message: 'Missing sessionId' });
 
-    const session = await Session.findOne({ where: { id: sessionId, email } });
-    if (!session) return reply.code(404).send({ code: 404, data: null, message: 'Session not found' });
-
-    await session.update({ tree: tree || null });
-    return { code: 0, data: null, message: 'Tree saved' };
+    try {
+      return await saveSessionTree(email, sessionId, tree);
+    } catch (err) {
+      return persistFailure(err);
+    }
   });
 }

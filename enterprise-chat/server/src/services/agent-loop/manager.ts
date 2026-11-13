@@ -6,12 +6,15 @@
 
 import { randomUUID } from 'node:crypto';
 import { AgentLoop, type LoopHandle } from './loop';
+import { SessionPersister } from './session-persist';
 import type { AgentEvent, AgentRunBody } from './types';
 
 interface RunEntry {
   handle: LoopHandle;
   settled: boolean;
   userEmail?: string;
+  /** Background DB persister consuming the same event stream. */
+  persister: SessionPersister;
   /** Events already emitted, so a reconnecting SSE subscriber can catch up. */
   buffer: AgentEvent[];
   subscribers: Set<(event: AgentEvent) => void>;
@@ -64,6 +67,12 @@ export function startRun(body: AgentRunBody): LoopHandle {
 
   const emit = (event: AgentEvent) => {
     buffer.push(event);
+    try {
+      persister.consume(event);
+    } catch (err: any) {
+      // persistence must never break the loop or the stream
+      console.warn('[agent-loop] persister consume failed:', err?.message ?? err);
+    }
     for (const subscriber of subscribers) {
       try {
         subscriber(event);
@@ -75,16 +84,25 @@ export function startRun(body: AgentRunBody): LoopHandle {
 
   const abort = new AbortController();
   const loop = new AgentLoop(sessionId, emit, runId);
+  // The background persister sees the same event stream as the SSE clients:
+  // it maps events onto chat messages and persists them while the run lives,
+  // independent of whether any frontend is attached.
+  const persister = new SessionPersister({ sessionId, runId, email: userEmail, body });
   const promise = loop.run(body, abort.signal);
 
   const entry: RunEntry = {
     handle: { runId, promise, abort },
     settled: false,
     userEmail,
+    persister,
     buffer,
     subscribers,
   };
-  promise.catch(() => {}).finally(() => { entry.settled = true; });
+  promise.catch(() => {}).finally(() => {
+    entry.settled = true;
+    // Terminal persist pass in case the run ended without loop.done.
+    void persister.finalize();
+  });
   if (userEmail) {
     sessionOwners.set(sessionId, userEmail);
   }
@@ -110,4 +128,15 @@ export function cancelRun(sessionId: string, userEmail?: string): boolean {
   }
   entry.handle.abort.abort(new Error('cancelled by user'));
   return true;
+}
+
+/** Whether a live (unsettled) run exists for the session, plus its run id. */
+export function isRunning(sessionId: string, userEmail?: string): { running: boolean; runId?: string } {
+  if (!verifySessionAccess(sessionId, userEmail)) return { running: false };
+  const entry = runs.get(sessionId);
+  if (!entry || entry.settled) return { running: false };
+  if (entry.userEmail && normalizeEmail(userEmail) && entry.userEmail !== normalizeEmail(userEmail)) {
+    return { running: false };
+  }
+  return { running: true, runId: entry.handle.runId };
 }

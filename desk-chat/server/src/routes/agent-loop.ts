@@ -9,7 +9,7 @@
  */
 
 import { FastifyInstance } from 'fastify';
-import { cancelRun, startRun, subscribe, verifyRunAccess, verifySessionAccess } from '../services/agent-loop/manager';
+import { cancelRun, isRunning, startRun, subscribe, verifyRunAccess, verifySessionAccess } from '../services/agent-loop/manager';
 import { settleFrontendRequest } from '../services/agent-loop/pending';
 import { listRuns, readTrace } from '../services/agent-loop/trace';
 import { DEFAULT_MAX_STEPS } from '../services/agent-loop/types';
@@ -87,6 +87,47 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
     }
     const settled = settleFrontendRequest(body.sessionId, body.runId, body.callId, body.content ?? '', body.isError === true);
     return { code: settled ? 0 : 1, data: settled, message: settled ? '' : 'no pending request for this callId' };
+  });
+
+  // GET /api/agent-loop/status?sessionId=... — probe for a live run
+  // (re-attach decision, conversation list badges).
+  fastify.get('/status', async (request) => {
+    const { sessionId } = request.query as any;
+    if (!sessionId) return { code: 1, data: null, message: 'sessionId is required' };
+    const email = (request as any).userEmail as string | undefined;
+    if (!verifySessionAccess(sessionId, email)) {
+      return { code: 403, data: null, message: 'forbidden' };
+    }
+    return { code: 0, data: isRunning(sessionId, email), message: '' };
+  });
+
+  // GET /api/agent-loop/events?sessionId=... — SSE subscribe to a live run.
+  // Replays the buffered events first, then streams live ones, so a client
+  // returning to a conversation resumes the run mid-flight.
+  fastify.get('/events', async (request, reply) => {
+    const { sessionId } = request.query as any;
+    if (!sessionId) {
+      return reply.code(400).send({ error: 'sessionId is required' });
+    }
+    const email = (request as any).userEmail as string | undefined;
+    if (!verifySessionAccess(sessionId, email)) {
+      return reply.code(403).send({ error: 'forbidden' });
+    }
+
+    reply.raw.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      Connection: 'keep-alive',
+      'Access-Control-Allow-Origin': '*',
+    });
+    reply.raw.write(`event: open\ndata: ${JSON.stringify({ sessionId })}\n\n`);
+
+    const unsubscribe = subscribe(sessionId, (event: AgentEvent) => {
+      reply.raw.write(`event: agent_event\ndata: ${JSON.stringify(event)}\n\n`);
+    });
+    request.raw.on('close', unsubscribe);
+    // The stream ends when the run settles; nothing further to end here —
+    // keep-alive until the client disconnects.
   });
 
   // GET /api/agent-loop/trace?sessionId=...[&runId=...]

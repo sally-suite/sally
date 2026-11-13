@@ -105,11 +105,47 @@ export class AgentLoop {
   /** Per-run user email, used to attribute usage records. */
   private userEmail: string | undefined;
   private runBody?: AgentRunBody;
+  /**
+   * Persisted-message id allocation. The loop is the single source of truth
+   * for chat message ids so the server-side background persister, the live
+   * SSE client, and a re-attaching client all derive the SAME ids from the
+   * same event stream — that is what makes re-attach merge dedupable.
+   */
+  private bubbleSeq = 0;
+  private uiCardSeq = 0;
+  private currentBubbleId: string | null = null;
 
   constructor(sessionId: string, subscriber: Subscriber, runId?: string) {
     this.sessionId = sessionId;
     this.runId = runId || randomUUID();
     this.subscriber = subscriber;
+  }
+
+  private get idPrefix(): string {
+    return this.runId.slice(0, 8);
+  }
+
+  /** Stable id of the currently open assistant text bubble; lazily allocated. */
+  private ensureBubbleId(turn?: number): string {
+    if (!this.currentBubbleId) {
+      this.currentBubbleId = `msg-${this.idPrefix}-${turn ?? 0}-${++this.bubbleSeq}`;
+    }
+    return this.currentBubbleId;
+  }
+
+  /** Close the open text bubble: a tool call splits the assistant output. */
+  private closeBubble(): void {
+    this.currentBubbleId = null;
+  }
+
+  /** Stable chat-message id for a tool-call card (derived from the call id). */
+  private toolMsgId(callId: string): string {
+    return `tool-${this.idPrefix}-${callId}`;
+  }
+
+  /** Stable chat-message id for a ui.card render. */
+  private nextUiCardId(): string {
+    return `ui-${this.idPrefix}-${++this.uiCardSeq}`;
   }
 
   get id(): string {
@@ -234,7 +270,7 @@ export class AgentLoop {
         provider: body.provider,
         tools: [...this.toolPool],
       });
-      this.emit('loop.done', { reason: 'aborted', steps: 0, content: '' });
+      this.emit('loop.done', { reason: 'aborted', steps: 0, content: '', msgId: undefined });
       startupFailed = true;
       return { definitions: [] };
     });
@@ -372,7 +408,7 @@ export class AgentLoop {
       }
     }
 
-    this.emit('loop.done', { reason: doneReason, steps: step, content: lastContent }, turn, step);
+    this.emit('loop.done', { reason: doneReason, steps: step, content: lastContent, msgId: this.currentBubbleId ?? undefined }, turn, step);
     });
   }
 
@@ -468,7 +504,7 @@ export class AgentLoop {
         }
         if (delta.content) {
           content += delta.content;
-          this.emit('message.delta', { delta: delta.content }, turn, step);
+          this.emit('message.delta', { delta: delta.content, msgId: this.ensureBubbleId(turn) }, turn, step);
         }
         if (delta.tool_calls) {
           mergeToolCalls(toolCalls, delta.tool_calls);
@@ -529,6 +565,7 @@ export class AgentLoop {
 
     this.emit('message.complete', {
       content,
+      msgId: this.ensureBubbleId(turn),
       ...(reasoningContent ? { reasoningContent } : {}),
     }, turn, step);
 
@@ -607,11 +644,15 @@ export class AgentLoop {
     const startedAt = Date.now();
     const isFrontend = frontendByName.has(name);
 
+    // A tool call splits the assistant output: the pre-tool text bubble is
+    // closed, the next text delta allocates a fresh bubble below the cards.
+    this.closeBubble();
     this.emit('tool.call', {
       callId: call.id,
       name,
       arguments: argsRaw,
       mode: isFrontend ? 'frontend' : 'server',
+      msgId: this.toolMsgId(call.id),
     }, turn, step);
 
     let result: { content: string; isError: boolean };
@@ -626,7 +667,7 @@ export class AgentLoop {
           const args = JSON.parse(argsRaw || '{}');
           const ui: ToolUi = {
             showCard: (card, data, title) => {
-              this.emit('ui.card', { card, title, data }, turn, step);
+              this.emit('ui.card', { card, title, data, msgId: this.nextUiCardId() }, turn, step);
             },
           };
           // Per-call context: the approval gate is bound to this call's id so
@@ -667,6 +708,7 @@ export class AgentLoop {
       content: result.content.slice(0, 8000),
       isError: result.isError,
       durationMs: Date.now() - startedAt,
+      msgId: this.toolMsgId(call.id),
     }, turn, step);
     return result;
   }

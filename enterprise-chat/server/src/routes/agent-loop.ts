@@ -9,7 +9,7 @@
  */
 
 import { FastifyInstance } from 'fastify';
-import { cancelRun, startRun, subscribe, verifyRunAccess, verifySessionAccess } from '../services/agent-loop/manager';
+import { cancelRun, isRunning, startRun, subscribe, verifyRunAccess, verifySessionAccess } from '../services/agent-loop/manager';
 import { assertAgentLoopSessionAccess } from '../services/agent-loop/session-access';
 import { settleFrontendRequest } from '../services/agent-loop/pending';
 import { listRuns, readTrace } from '../services/agent-loop/trace';
@@ -101,6 +101,70 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
     }
     const ok = cancelRun(sessionId, email);
     return { code: ok ? 0 : 1, data: ok, message: ok ? 'cancelled' : 'no live run' };
+  });
+
+  // GET /api/agent-loop/status?sessionId=... — probe for a live run
+  // (re-attach decision, conversation list badges).
+  fastify.get('/status', async (request, reply) => {
+    const { sessionId } = request.query as any;
+    if (!sessionId) {
+      return reply.code(400).send({ code: 400, data: null, message: 'sessionId is required' });
+    }
+    const email = (request as any).userEmail as string | undefined;
+    if (!email) {
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    }
+    const sessionGate = await assertAgentLoopSessionAccess(sessionId, email);
+    if (!sessionGate.ok) {
+      return reply.code(sessionGate.statusCode).send({
+        code: sessionGate.statusCode,
+        data: null,
+        message: sessionGate.message,
+      });
+    }
+    if (!verifySessionAccess(sessionId, email)) {
+      return reply.code(403).send({ code: 403, data: null, message: 'forbidden' });
+    }
+    return { code: 0, data: isRunning(sessionId, email), message: '' };
+  });
+
+  // GET /api/agent-loop/events?sessionId=... — SSE subscribe to a live run.
+  // Replays the buffered events first, then streams live ones, so a client
+  // returning to a conversation resumes the run mid-flight.
+  fastify.get('/events', async (request, reply) => {
+    const { sessionId } = request.query as any;
+    if (!sessionId) {
+      return reply.code(400).send({ error: 'sessionId is required' });
+    }
+    const email = (request as any).userEmail as string | undefined;
+    if (!email) {
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    }
+    const sessionGate = await assertAgentLoopSessionAccess(sessionId, email);
+    if (!sessionGate.ok) {
+      return reply.code(sessionGate.statusCode).send({
+        code: sessionGate.statusCode,
+        data: null,
+        message: sessionGate.message,
+      });
+    }
+    if (!verifySessionAccess(sessionId, email)) {
+      return reply.code(403).send({ error: 'forbidden' });
+    }
+
+    reply.raw.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      Connection: 'keep-alive',
+      ...buildCorsHeaders(request),
+    });
+    reply.raw.write(`event: open\ndata: ${JSON.stringify({ sessionId })}\n\n`);
+
+    const unsubscribe = subscribe(sessionId, (event: AgentEvent) => {
+      reply.raw.write(`event: agent_event\ndata: ${JSON.stringify(event)}\n\n`);
+    });
+    request.raw.on('close', unsubscribe);
+    // Keep-alive until the client disconnects; the run may outlive the request.
   });
 
   // POST /api/agent-loop/respond — frontend tool result
