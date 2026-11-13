@@ -186,6 +186,50 @@ export class Request {
     }, retry);
   }
 
+  /**
+   * Open a GET SSE stream (re-attach to a live server run) and feed every raw
+   * line to `onLine` until the server closes it or the caller aborts.
+   *
+   * Distinct from `interceptFetchByStreamLine`: that one POSTs a body and is
+   * the run-start path; this one is an idempotent subscription
+   * (`GET /agent-loop/events`), so it must not retry the request body.
+   */
+  async interceptSseGet(
+    url: string,
+    config: RequestConfig & { params?: Record<string, any> },
+    onLine: (line: string) => void | Promise<void>
+  ): Promise<void> {
+    const { params, retry: _retry, ...restConfig } = config as any;
+    const query = params
+      ? Object.entries(params)
+        .filter(([, v]) => v !== undefined && v !== null)
+        .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
+        .join('&')
+      : '';
+    const target = query ? `${url}${url.includes('?') ? '&' : '?'}${query}` : url;
+    const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(target, restConfig);
+    const response = await fetch(fullUrl, { ...mergedConfig, method: 'GET' });
+    if (!response.ok) {
+      const text = await response.text();
+      throw new ErrorWithCode(
+        text || `Request failed with status ${response.status}`,
+        response.status
+      );
+    }
+    const reader = response.body.getReader();
+    try {
+      for await (const line of makeTextSteamLineIterator(reader)) {
+        await onLine(line);
+      }
+    } finally {
+      try {
+        reader.cancel();
+      } catch {
+        // already released
+      }
+    }
+  }
+
   async interceptFetchByStreamLine(url: string, config: StreamRequestConfig, callback?: StreamCallback) {
     const { retry, ...restConfig } = config as any;
 

@@ -198,6 +198,12 @@ export interface IChatPlugin {
      */
     onReceive?: (message: IChatMessage, options?: IChatOptions) => Promise<any>;
     /**
+     * Re-attach to a run that is still alive on the server (page reload /
+     * returning to a conversation). Resolves true when a live run was found.
+     * Only plugins backed by the server agent loop implement this.
+     */
+    resumeServerRun?: () => Promise<boolean>;
+    /**
      * Excute on Plugin is loaded first
      * @returns 
      */
@@ -2243,7 +2249,12 @@ export type ChatState = {
     stopChat?: () => void;
     status?: IChatStatus;
     setStatus?: (status: IChatStatus) => void;
-    showMessage?: (message: string | React.ReactNode, role?: 'tool' | 'assistant' | 'thinking', type?: ChatMessageType, toolMeta?: ToolMessageMeta) => ({
+    /**
+     * Append a tool / assistant bubble. `msgId` (5th arg) is the server-assigned
+     * chat-message id from the agent-loop event stream: adopting it makes the
+     * client and the server persist the SAME row (idempotent upsert).
+     */
+    showMessage?: (message: string | React.ReactNode, role?: 'tool' | 'assistant' | 'thinking', type?: ChatMessageType, toolMeta?: ToolMessageMeta, msgId?: string) => ({
         delete?: () => void,
         update?: (message: string | React.ReactNode) => void,
         setMeta?: (partial: Partial<ToolMessageMeta>) => void,

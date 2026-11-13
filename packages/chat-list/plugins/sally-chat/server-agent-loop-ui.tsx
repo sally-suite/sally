@@ -4,7 +4,7 @@ import sallyPng from 'chat-list/assets/img/sally.png';
 // import CardTools from 'chat-list/components/card-tools';
 import React from 'react';
 import ContextChat from 'chat-list/components/context-chat';
-import { runAgentLoop, cancelAgentLoopRun, type AgentEvent } from 'chat-list/service/agent-loop';
+import { runAgentLoop, cancelAgentLoopRun, attachAgentLoop, getAgentLoopStatus, type AgentEvent } from 'chat-list/service/agent-loop';
 import { getModel, getProvider } from 'chat-list/local/local';
 import type { TokenUsage } from 'chat-list/types/message';
 import CardMarkdownToWord from 'chat-list/components/card-markdown-to-word';
@@ -235,8 +235,9 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
    * chat UI — text deltas stream into one assistant bubble, tool calls render
    * as 'tool' cards that update in place when the result arrives.
    */
-  runServerAgentLoop = async (message: IChatMessage) => {
+  runServerAgentLoop = async (message: IChatMessage, opts: { attach?: boolean } = {}) => {
     const { setTyping, setStatus, appendMsg, updateMsg, chat, showMessage, model: ctxModel, provider: ctxProvider } = this.context;
+    const attaching = opts.attach === true;
     setTyping(true);
     setStatus('typing');
 
@@ -279,10 +280,14 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
       .map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content as string }));
     // Attach per-message context (dataContextItems, set by the store on send)
     // to the user turn so it is visible in the trace and to the model.
-    const userContent = message.context
-      ? `${String(message.content)}\n\n(For reference:\n<context>\n${message.context}\n</context>)`
-      : String(message.content);
-    history.push({ role: 'user', content: userContent });
+    const userContent = attaching
+      ? ''
+      : (message.context
+        ? `${String(message.content)}\n\n(For reference:\n<context>\n${message.context}\n</context>)`
+        : String(message.content));
+    if (!attaching) {
+      history.push({ role: 'user', content: userContent });
+    }
 
     // Streaming assistant bubble: append once, then update in place.
     // A tool call "closes" the current bubble (textId reset) so the final
@@ -291,6 +296,10 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
     // inserting the final answer above the tool messages.
     let textId: string | undefined = '';
     let textBuffer = '';
+    // Server-assigned id of the bubble being streamed. The loop is the single
+    // source of truth for message ids, so the local bubble adopts it: the
+    // client's incremental sync then upserts the SAME row the server wrote.
+    let textMsgId: string | undefined;
     // Token usage of the current turn, accumulated from the run's `usage`
     // events (one per model call) and attached to the final assistant bubble
     // at loop.done — same per-turn bucketing as DeepSeek Harness token-meter.
@@ -304,6 +313,8 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
       const content = textBuffer;
       if (!textId) {
         const msg = this.buildChatMessage(content, 'text');
+        // Adopt the server's message id so both writers target one row.
+        if (textMsgId) msg._id = textMsgId;
         guardedAppend(msg);
         textId = msg._id;
       } else {
@@ -355,24 +366,27 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
           // v1: reasoning stays in the trace; surfaced later in a thinking card.
           break;
         case 'message.delta':
+          if (event.payload?.msgId) textMsgId = event.payload.msgId;
           textBuffer += event.payload?.delta ?? '';
           flushText();
           break;
         case 'message.complete':
+          if (event.payload?.msgId) textMsgId = event.payload.msgId;
           textBuffer = event.payload?.content ?? textBuffer;
           flushText();
           break;
         case 'tool.call': {
-          const { callId, name, arguments: args } = event.payload;
+          const { callId, name, arguments: args, msgId } = event.payload;
           // Close the pre-tool text bubble; the next text delta (usually the
           // final answer) appends a fresh bubble below the tool cards.
           textId = '';
           textBuffer = '';
+          textMsgId = undefined;
           const handle = guardedShowMessage(name, 'tool', undefined, {
             name,
             args,
             summary: summarizeToolArgs(name, args),
-          });
+          }, msgId);
           if (handle) {
             toolCards.set(callId, handle as any);
           }
@@ -381,25 +395,29 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
           break;
         }
         case 'ui.card': {
-          const { card, title, data } = event.payload ?? {};
+          const { card, title, data, msgId } = event.payload ?? {};
           const Comp = getServerCard(String(card));
           if (Comp) {
-            guardedAppend(this.buildChatMessage(
+            const msg = this.buildChatMessage(
               <Comp data={data} title={title} />,
               'card',
               'assistant',
               undefined,
               [],
               title || `Card "${card}" was shown.`
-            ));
+            );
+            if (msgId) msg._id = msgId;
+            guardedAppend(msg);
           } else {
             // Unregistered card: degrade to a plain message so the user still
             // sees something and the model's tool result stays consistent.
-            guardedAppend(this.buildChatMessage(
+            const msg = this.buildChatMessage(
               `*[card: ${card}]* ${title || ''}\n\`\`\`json\n${JSON.stringify(data, null, 2).slice(0, 1000)}\n\`\`\``,
               'text',
               'assistant'
-            ));
+            );
+            if (msgId) msg._id = msgId;
+            guardedAppend(msg);
           }
           break;
         }
@@ -475,8 +493,15 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
           break;
         }
         case 'loop.done': {
-          const { reason, content } = event.payload ?? {};
+          const { reason, content, msgId } = event.payload ?? {};
           if ((reason === 'completed' || reason === 'max-steps') && content) {
+            // The final bubble's server id: adopt it, and open a NEW bubble
+            // when the currently tracked one belongs to an earlier segment
+            // (a tool call closed it) — otherwise the id and the row diverge.
+            if (msgId) {
+              textMsgId = msgId;
+              if (textId && textId !== msgId) textId = '';
+            }
             textBuffer = content;
             flushText();
             if (reason === 'max-steps') {
@@ -500,7 +525,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
           // so record that verbatim — not history[length-2], which is a stale
           // prior record and corrupted the memory across turns.
           // 防串会话：newChat 后旧 run 的 loop.done 不得写入新会话的 memory。
-          if (!isStaleRun()) {
+          if (!isStaleRun() && !attaching) {
             this.push({ role: 'user', content: userContent });
             if (textBuffer.trim() && textBuffer.trim() !== '(tool-only turn)') {
               // Attach this turn's tool log so the model sees what tools did
@@ -519,35 +544,57 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
     };
 
     try {
-      await runAgentLoop({
-        sessionId: this.getServerSessionId(),
-        // Same prompt assembly as the frontend loop: OS, project, wiki,
-        // memory profile/summary, guides. The per-message context is attached
-        // to the user turn (below), not duplicated in the system prompt.
-        instruction: await this.buildSystemInstruction({
-          fileHint: this.getServerLoopFileHint(),
-          // The shell/file tools run on the SERVER, so the browser's OS is
-          // wrong here. Skip the client-side System Info section; the server
-          // (agent-loop/loop.ts buildSystemPrompt) injects its own section
-          // based on process.platform.
-          includeSystemInfo: false,
-        }),
-        messages: history,
-        // Installable tool pool: the server always loads DEFAULT_TOOLS
-        // (file_read / file_edit / shell), always exposes 'siege', and loads
-        // the rest on demand via `siege "tool install <name>"` (per-session
-        // LRU-capped state). Pool order is irrelevant.
-        tools: ['file_read', 'file_map', 'file_edit', 'shell', 'markdown_to_word', 'pdf_to_image', 'analyze_image', 'mcp:*'],
-        // Always send a project id: 0 = default project, whose root the
-        // server resolves from ~/.Sally/config/default-project.json.
-        projectId: this.context.currentProject?.id ?? 0,
-        // Permission preset chosen in the composer dropdown; read at run
-        // start so a mid-run switch does not affect the running loop.
-        permissionMode: getPermissionMode(),
-        ...(model ? { model } : {}),
-        ...(provider ? { provider } : {}),
-        ...this.getAgentLoopRunExtras(),
-      }, { onEvent });
+      if (attaching) {
+        // Re-attach: the server replays every buffered event of the live run,
+        // so the same onEvent handler rebuilds the bubbles with the same ids.
+        await attachAgentLoop(this.getServerSessionId(), { onEvent });
+      } else {
+        await runAgentLoop({
+          sessionId: this.getServerSessionId(),
+          // Same prompt assembly as the frontend loop: OS, project, wiki,
+          // memory profile/summary, guides. The per-message context is attached
+          // to the user turn (below), not duplicated in the system prompt.
+          instruction: await this.buildSystemInstruction({
+            fileHint: this.getServerLoopFileHint(),
+            // The shell/file tools run on the SERVER, so the browser's OS is
+            // wrong here. Skip the client-side System Info section; the server
+            // (agent-loop/loop.ts buildSystemPrompt) injects its own section
+            // based on process.platform.
+            includeSystemInfo: false,
+          }),
+          messages: history,
+          // The user turn travels with the run so the SERVER persists it even
+          // when this client detaches mid-run. Text-only: card messages carry
+          // React nodes that cannot cross the wire.
+          ...(message.type === 'text' ? {
+            userMessage: {
+              _id: message._id,
+              type: message.type,
+              content: message.content,
+              text: message.text,
+              role: 'user',
+              position: 'right',
+              from: message.from,
+              mentions: message.mentions,
+              createdAt: (message as any).createdAt,
+            },
+          } : {}),
+          // Installable tool pool: the server always loads DEFAULT_TOOLS
+          // (file_read / file_edit / shell), always exposes 'siege', and loads
+          // the rest on demand via `siege "tool install <name>"` (per-session
+          // LRU-capped state). Pool order is irrelevant.
+          tools: ['file_read', 'file_map', 'file_edit', 'shell', 'markdown_to_word', 'pdf_to_image', 'analyze_image', 'mcp:*'],
+          // Always send a project id: 0 = default project, whose root the
+          // server resolves from ~/.Sally/config/default-project.json.
+          projectId: this.context.currentProject?.id ?? 0,
+          // Permission preset chosen in the composer dropdown; read at run
+          // start so a mid-run switch does not affect the running loop.
+          permissionMode: getPermissionMode(),
+          ...(model ? { model } : {}),
+          ...(provider ? { provider } : {}),
+          ...this.getAgentLoopRunExtras(),
+        }, { onEvent });
+        }
     } catch (error: any) {
       // Stream died without a loop.done (network drop, HTTP error): settle
       // the UI anyway so no tool card keeps spinning after the run is gone.
@@ -571,6 +618,35 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
   /** Cancel the server-side run for the current chat session. */
   cancelServerAgentLoop = async () => {
     await cancelAgentLoopRun(this.getServerSessionId());
+  };
+
+  /**
+   * Re-attach to a run that is still alive on the server (page reload, coming
+   * back to a conversation, another tab). The server is the single writer, so
+   * the client only needs to rebuild its view from the replayed event stream.
+   *
+   * Returns true when a live run was found (and the caller should treat the
+   * conversation as running); false when there is nothing to resume.
+   */
+  resumeServerRun = async (): Promise<boolean> => {
+    const { setTyping, setStatus } = this.context;
+    if (this.serverRunInFlight) return false;
+    const status = await getAgentLoopStatus(this.getServerSessionId());
+    if (!status.running) return false;
+    this.serverRunInFlight = true;
+    this.serverRunCancelled = false;
+    this.stopped = false;
+    try {
+      await this.runServerAgentLoop(null as any, { attach: true });
+      return true;
+    } catch (error) {
+      console.warn('[sally-chat] re-attach failed', error);
+      return false;
+    } finally {
+      this.serverRunInFlight = false;
+      setTyping(false);
+      setStatus?.('done');
+    }
   };
 }
 

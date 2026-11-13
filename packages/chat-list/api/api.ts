@@ -30,6 +30,8 @@ const api = {
   cancelAgentLoop: 'POST /agent-loop/cancel',
   respondAgentLoop: 'POST /agent-loop/respond',
   getAgentLoopTraces: 'GET /agent-loop/trace',
+  agentLoopStatus: 'GET /agent-loop/status',
+  agentLoopEvents: 'GET /agent-loop/events',
   addAgent: 'POST /agent/add_agent',
   updateAgent: 'POST /agent/update_agent',
   getBuiltinAgentConfigs: 'POST /agent/builtin_configs',

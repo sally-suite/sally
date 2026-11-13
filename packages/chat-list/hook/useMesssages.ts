@@ -29,8 +29,11 @@ export default function useMessages(initialState: ChatMessageWithoutId[] = []) {
     const initialMsgs: IChatMessages = useMemo(() => initialState.map((t) => makeMsg(t)), [initialState]);
     const [messages, setMessages] = useState(initialMsgs);
     const isTypingRef = useRef(false);
+    /** Ids currently in the list — synchronous dedupe guard for appendMsg. */
+    const liveIdsRef = useRef<Set<string>>(new Set(initialMsgs.map((m) => String(m._id))));
 
     const prependMsgs = useCallback((msgs: IChatMessages) => {
+        for (const m of msgs) liveIdsRef.current.add(String(m._id));
         setMessages((prev: IChatMessages) => [...msgs, ...prev]);
     }, []);
 
@@ -40,6 +43,21 @@ export default function useMessages(initialState: ChatMessageWithoutId[] = []) {
 
     const appendMsg = useCallback((msg: ChatMessageWithoutId) => {
         const newMsg = makeMsg(msg);
+        // Idempotent by `_id`: replaying a live agent-loop stream (re-attach)
+        // re-emits bubbles the client already rendered — update in place rather
+        // than duplicating them. Server-assigned ids (`msg-*`, `tool-*`, `ui-*`)
+        // are stable, so this is safe for every event type.
+        //
+        // The Set is mutated synchronously so a burst of events handled in one
+        // tick cannot append the same id twice before a render commits.
+        const id = String(newMsg._id ?? '');
+        const dedupable = id !== '' && !id.startsWith('_');
+        if (dedupable && liveIdsRef.current.has(id)) {
+            isTypingRef.current = false;
+            setMessages((prev) => prev.map((t) => (t._id === id ? newMsg : t)));
+            return;
+        }
+        if (dedupable) liveIdsRef.current.add(id);
         if (isTypingRef.current) {
             isTypingRef.current = false;
             updateMsg(TYPING_ID, newMsg);
@@ -49,10 +67,12 @@ export default function useMessages(initialState: ChatMessageWithoutId[] = []) {
     }, []);
 
     const deleteMsg = useCallback((id: string) => {
+        liveIdsRef.current.delete(String(id));
         setMessages((prev) => prev.filter((t) => t._id !== id));
     }, []);
 
     const resetList = useCallback((list: IChatMessages = []) => {
+        liveIdsRef.current = new Set(list.map((m) => String(m._id)));
         setMessages(list);
     }, []);
     const setTyping = useCallback(function (typing: boolean) {

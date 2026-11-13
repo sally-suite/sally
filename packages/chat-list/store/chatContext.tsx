@@ -49,6 +49,7 @@ import { DEFAULT_MODEL } from 'chat-list/config/llm';
 import usePrompts from 'chat-list/hook/usePrompts';
 import imageStore from 'chat-list/utils/image';
 import { initDB, saveSession } from 'chat-list/service/session';
+import { cancelAgentLoopRun, getAgentLoopStatus } from 'chat-list/service/agent-loop';
 import { getDocInfo } from 'chat-list/service/doc-info';
 import { createThinkingMessageHandle } from 'chat-list/utils/structured-message';
 import { MCPRegistry } from 'chat-list/mcp';
@@ -348,6 +349,14 @@ const ChatProvider = ({
   }, [stopChat, resetList, clearTree]);
 
   const newChat = () => {
+    // 0. Stop the server-side run of the conversation being left. A live run
+    //    outlives the SSE connection (the server persists it independently), so
+    //    leaving the chat must cancel it explicitly — otherwise it keeps
+    //    consuming tokens and writing to the old session in the background.
+    const prevSessionId = pluginRef.current?.conversationId;
+    if (prevSessionId) {
+      cancelAgentLoopRun(prevSessionId).catch(() => {});
+    }
     // 1. 先终止所有运行（必须在改 conversationId 之前，
     //    否则 sally-chat 的 cancelServerAgentLoop 会拿到新的 session id，取消不到旧 run）
     stopChat();
@@ -604,7 +613,7 @@ const ChatProvider = ({
     }
   };
 
-  const showMessage = (message: string | React.ReactNode, role: 'tool' | 'assistant' | 'thinking' = 'tool', type: ChatMessageType = 'text', toolMeta?: ToolMessageMeta) => {
+  const showMessage = (message: string | React.ReactNode, role: 'tool' | 'assistant' | 'thinking' = 'tool', type: ChatMessageType = 'text', toolMeta?: ToolMessageMeta, msgId?: string) => {
     const doAppend = (m: IChatMessage) => appendMsgRef.current(m);
     const doUpdate = (id: string, m: ChatMessageWithoutId) => updateMsgRef.current(id, m);
     if (role === 'thinking') {
@@ -618,6 +627,8 @@ const ChatProvider = ({
       };
       const build = () => buildChatMessage('', 'tool', 'assistant', undefined, undefined, undefined, { ...meta });
       const msg = build();
+      // Adopt the server's id when the bubble comes from the agent-loop stream.
+      if (msgId) msg._id = msgId;
       doAppend(msg);
       const apply = (partial: Partial<ToolMessageMeta>) => {
         meta = { ...meta, ...partial };
@@ -740,6 +751,26 @@ const ChatProvider = ({
   useEffect(() => {
     treeRef.current = chatTree as IChatTree | null;
   }, [chatTree]);
+
+  // ─── Re-attach to a live server run ──────────────────────────────────
+  // Runs survive a client detach: the server keeps writing to the DB whether
+  // or not a browser is attached. Opening a conversation whose run is still
+  // alive must therefore resubscribe (GET /agent-loop/events) instead of
+  // rendering a dead chat. newChat cancels first, so a run the user just left
+  // is never resurrected here.
+  useEffect(() => {
+    const sessionId = plugin?.conversationId;
+    if (!sessionId || !plugin?.resumeServerRun) return;
+    let cancelled = false;
+    (async () => {
+      const status = await getAgentLoopStatus(sessionId);
+      if (cancelled || !status.running) return;
+      await plugin.resumeServerRun?.();
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [plugin?.conversationId, plugin?.action]);
 
   // ─── 树：包装 appendMsg ───────────────────────────────
   const appendMsgWithTree = useCallback((msg: IChatMessage) => {

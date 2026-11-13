@@ -14,6 +14,7 @@ import api from 'chat-list/api/api';
 const cancelAgentLoop = gen(api.cancelAgentLoop);
 export const respondAgentLoop = gen(api.respondAgentLoop);
 const getAgentLoopTraces = gen(api.getAgentLoopTraces);
+const getAgentLoopStatusApi = gen(api.agentLoopStatus);
 
 export type AgentEventType =
   | 'run'
@@ -71,6 +72,13 @@ export interface RunAgentLoopParams {
   maxSteps?: number;
   projectId?: number;
   permissionMode?: 'read-only' | 'workspace-write' | 'full-access';
+  /**
+   * The user turn, sent so the SERVER persists it (the run outlives the
+   * client: a detached browser must not be the only writer of chat history).
+   * `_id` is the client message id; the server stores it verbatim so the
+   * client's later incremental sync dedupes against the same row.
+   */
+  userMessage?: any;
   llmBackend?: 'local' | 'remote';
   enterpriseBaseUrl?: string;
   enterpriseToken?: string;
@@ -104,22 +112,16 @@ function parseSseLine(line: string): { event?: string; data?: any } {
 }
 
 /**
- * Run one agent-loop turn on the server and stream its events. Resolves when
- * the run ends (loop.done / error / connection closed).
+ * Build a stateful SSE line handler shared by the run-start stream and the
+ * re-attach stream: both carry the SAME event envelopes, so mapping must be
+ * identical (message ids, frontend-tool round-trips, run announcements).
  */
-export async function runAgentLoop(params: RunAgentLoopParams, handlers: AgentLoopHandlers = {}): Promise<void> {
-  const { onEvent, onFrontendTool, signal } = handlers;
-
+function makeSseLineHandler(sessionId: string, handlers: AgentLoopHandlers) {
+  const { onEvent, onFrontendTool } = handlers;
   const seenRunIds = new Set<string>();
   let currentEventName = '';
 
-  await http.interceptFetchByStreamLine('/api/agent-loop/run', {
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(params),
-    method: 'POST',
-    signal,
-  }, async (done, line) => {
-    if (done) return;
+  return async (line: string): Promise<void> => {
     const parsed = parseSseLine(line);
     if (parsed.event) {
       currentEventName = parsed.event;
@@ -127,11 +129,13 @@ export async function runAgentLoop(params: RunAgentLoopParams, handlers: AgentLo
     }
     if (parsed.data === undefined) return;
 
+    if (currentEventName === 'open') return;
+
     if (currentEventName === 'run') {
       // run announcement: { runId } — remember it for /respond correlation.
       seenRunIds.add(parsed.data.runId);
       onEvent?.({
-        seq: 0, sessionId: params.sessionId, runId: parsed.data.runId,
+        seq: 0, sessionId, runId: parsed.data.runId,
         ts: new Date().toISOString(), type: 'run', payload: parsed.data,
       });
       return;
@@ -162,7 +166,62 @@ export async function runAgentLoop(params: RunAgentLoopParams, handlers: AgentLo
     }
 
     onEvent?.(event);
+  };
+}
+
+/**
+ * Run one agent-loop turn on the server and stream its events. Resolves when
+ * the run ends (loop.done / error / connection closed).
+ */
+export async function runAgentLoop(params: RunAgentLoopParams, handlers: AgentLoopHandlers = {}): Promise<void> {
+  const { signal } = handlers;
+  const handleLine = makeSseLineHandler(params.sessionId, handlers);
+
+  await http.interceptFetchByStreamLine('/api/agent-loop/run', {
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+    method: 'POST',
+    signal,
+  }, async (done, line) => {
+    if (done) return;
+    await handleLine(line);
   });
+}
+
+/**
+ * Probe whether the session has a live (unsettled) server run. Used when a
+ * conversation is opened / the page regains focus: the run survives a client
+ * detach, so the UI must re-attach instead of showing a dead conversation.
+ */
+export async function getAgentLoopStatus(
+  sessionId: string
+): Promise<{ running: boolean; runId?: string }> {
+  try {
+    const result: any = await getAgentLoopStatusApi({ sessionId });
+    return { running: result?.running === true, runId: result?.runId };
+  } catch (error) {
+    console.warn('[agent-loop] status probe failed', error);
+    return { running: false };
+  }
+}
+
+/**
+ * Re-attach to the session's live run: subscribes to GET /agent-loop/events,
+ * which replays every buffered event first and then streams live ones. The
+ * server persists the same messages in the background, so re-attaching only
+ * needs to rebuild the UI from the identical event stream (same msgIds →
+ * dedupable merge with whatever the client already rendered).
+ */
+export async function attachAgentLoop(
+  sessionId: string,
+  handlers: AgentLoopHandlers = {}
+): Promise<void> {
+  const { signal } = handlers;
+  const handleLine = makeSseLineHandler(sessionId, handlers);
+  await http.interceptSseGet('/api/agent-loop/events', {
+    params: { sessionId },
+    signal,
+  }, (line) => handleLine(line));
 }
 
 /** Abort the session's live server-side run. */
