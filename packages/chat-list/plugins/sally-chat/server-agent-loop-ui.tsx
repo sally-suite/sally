@@ -255,7 +255,11 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
       updateMsg(id, msg);
     };
     const guardedShowMessage = (...args: Parameters<typeof showMessage>) => {
-      if (isStaleRun()) return null;
+      if (isStaleRun()) {
+        // TODO(temp-diag): remove once tool-card display is confirmed.
+        console.warn('[sally-chat:diag] showMessage dropped by isStaleRun', { name: args[3]?.name, msgId: args[4], serverRunCancelled: this.serverRunCancelled, conversationId: this.conversationId, convIdAtStart });
+        return null;
+      }
       return showMessage?.(...args);
     };
     // Re-arm the typing indicator between agent steps. The typing bubble is a
@@ -316,9 +320,13 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
         const msg = this.buildChatMessage(content, 'text');
         // Adopt the server's message id so both writers target one row.
         if (textMsgId) msg._id = textMsgId;
+        // TODO(temp-diag): remove once streaming display is confirmed.
+        console.warn('[sally-chat:diag] flushText APPEND', { id: msg._id, len: content.length, now: Date.now() });
         guardedAppend(msg);
         textId = msg._id;
       } else {
+        // TODO(temp-diag): remove once streaming display is confirmed.
+        console.warn('[sally-chat:diag] flushText UPDATE', { id: textId, len: content.length, now: Date.now() });
         guardedUpdate(textId, { ...this.buildChatMessage(content, 'text'), _id: textId } as any);
       }
     };
@@ -383,6 +391,8 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
           break;
         case 'tool.call': {
           const { callId, name, arguments: args, msgId } = event.payload;
+          // TODO(temp-diag): remove once tool-card display is confirmed.
+          console.warn('[sally-chat:diag] SSE tool.call', { callId, name, msgId, stale: isStaleRun(), now: Date.now() });
           // Close the pre-tool text bubble; the next text delta (usually the
           // final answer) appends a fresh bubble below the tool cards.
           textId = '';

@@ -190,10 +190,9 @@ export async function runAgentLoop(params: RunAgentLoopParams, handlers: AgentLo
     if (done) return;
     // TODO(temp-diag): streaming symptom debugging — remove once confirmed.
     if (line.startsWith('data:')) {
-      const t = Date.now() % 100000;
       try {
         const d = JSON.parse(line.slice(5).trim());
-        console.warn(`[agent-loop:diag] line @${t}`, d.type, d.payload?.msgId ?? '');
+        console.warn('[agent-loop:diag] line', Date.now(), d.type, d.payload?.msgId ?? '');
       } catch { /* ignore */ }
     }
     await handleLine(line);
@@ -236,10 +235,9 @@ export async function attachAgentLoop(
   }, (line) => {
     // TODO(temp-diag): streaming symptom debugging — remove once confirmed.
     if (line.startsWith('data:')) {
-      const t = Date.now() % 100000;
       try {
         const d = JSON.parse(line.slice(5).trim());
-        console.warn(`[agent-loop:diag] attach line @${t}`, d.type, d.payload?.msgId ?? '');
+        console.warn('[agent-loop:diag] attach line', Date.now(), d.type, d.payload?.msgId ?? '');
       } catch { /* ignore */ }
     }
     handleLine(line);
