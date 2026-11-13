@@ -8,9 +8,9 @@ import {
   applyProjectBackendScope,
   restoreBackendScopeFromStorage,
   withLocalScope,
+  withRemoteScope,
 } from 'chat-list/service/backend-scope';
 import { isRemoteConfigured, isRemoteAuthenticated } from 'chat-list/local/remote';
-import { postRemoteApi } from 'chat-list/utils/remote-fetch';
 
 const DEFAULT_PROJECT_ID = 0;
 
@@ -84,7 +84,9 @@ export default function useProject() {
   // events; the UserContext user state is the single source of truth).
   const userCtx = useContext(UserContext);
   const remoteAuthed = userCtx?.user?.isRemoteAuthenticated;
+  const userLoading = userCtx?.loading;
   const remoteAuthedRef = useRef(remoteAuthed);
+  const userWasLoadingRef = useRef(true);
   const [currentProject, setCurrentProjectState] = useState<IProject | null>(null);
   const [projects, setProjects] = useState<IProject[]>([]);
   const [loading, setLoading] = useState(false);
@@ -99,9 +101,9 @@ export default function useProject() {
       let remoteList: IProject[] = [];
       if (isRemoteAuthenticated()) {
         try {
-          remoteList = tagRemoteProjects(
-            (await postRemoteApi<IProject[]>('/api/project/get_projects', { limit: 9999, offset: 0 })) || [],
-          );
+          // 走统一的 @api 配置（request.desk.ts 会按 scope 路由），强制远端作用域
+          const rows = (await withRemoteScope(() => userApi.getProjects())) || [];
+          remoteList = tagRemoteProjects(rows);
         } catch (e) {
           console.warn('Failed to load remote projects', e);
         }
@@ -164,10 +166,21 @@ export default function useProject() {
 
   useEffect(() => {
     restoreBackendScopeFromStorage();
-    loadProjects();
+    void loadProjects();
   }, []);
 
-  // Reload when enterprise auth state flips (login / logout / token expiry).
+  // After enterprise session sync (mock:desk still proxies /auth to desk server).
+  useEffect(() => {
+    if (userLoading) {
+      userWasLoadingRef.current = true;
+      return;
+    }
+    if (userWasLoadingRef.current) {
+      userWasLoadingRef.current = false;
+      void loadProjects();
+    }
+  }, [userLoading]);
+
   useEffect(() => {
     if (remoteAuthedRef.current === remoteAuthed) return;
     remoteAuthedRef.current = remoteAuthed;

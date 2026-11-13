@@ -37,7 +37,7 @@ import MCPManagerAction from 'chat-list/components/mcp-manager';
 import PermissionModeSelect from 'chat-list/components/permission-mode-select';
 import { isTextSelectionDocType } from 'chat-list/utils/oo-document-kind';
 import ModelSelect from 'chat-list/components/model-select/selector';
-import ModelConfig from 'chat-list/components/model-config';
+import ComposerContextBar from 'chat-list/components/chat-render/composer-context-bar';
 
 interface IChatListProps {
   className?: string;
@@ -308,21 +308,10 @@ const App = (props: IChatListProps) => {
 
   const composerActions = {
     rightActions: [
-      // { children: <ViewToggle /> },
-      // { children: <ModelSelect /> },
-      {
-        children: (
-          <div className='flex flex-row items-center'>
-            <ModelSelect />
-            <ModelConfig />
-          </div>
-        )
-      },
-      // { children: <EnalbeThinking /> },
+      { children: <ModelSelect /> },
     ],
     leftActions: [
-      // { children: <ProjectFilesPanel /> },
-      { children: <MCPManagerAction context={{ mcpRegistry, addUserMCPServer, removeUserMCPServer }} /> },
+      { children: <MCPManagerAction showLabel context={{ mcpRegistry, addUserMCPServer, removeUserMCPServer }} /> },
       { children: <PermissionModeSelect /> },
     ],
   };
@@ -378,9 +367,11 @@ const App = (props: IChatListProps) => {
             )}
             <TaskProgressBar />
             <div>
+              {docType === 'chat' && <ComposerContextBar />}
               <Composer
                 context={<RenderContext />}
                 canRecord={false}
+                collapseLeadingActions={1}
                 text={text}
                 placeholder={placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.'}
                 onSend={onSendMsg}
@@ -418,9 +409,11 @@ const App = (props: IChatListProps) => {
                 </div>
                 <div className='w-full'>
                   <TaskProgressBar />
+                  {docType === 'chat' && <ComposerContextBar />}
                   <Composer
                     context={<RenderContext />}
                     canRecord={false}
+                    collapseLeadingActions={1}
                     text={text}
                     placeholder={placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.'}
                     onSend={onSendMsg}
@@ -450,9 +443,11 @@ const App = (props: IChatListProps) => {
             <div className='w-full max-w-[700px] mx-auto shrink-0'>
               <TaskProgressBar />
               <div>
+                {docType === 'chat' && <ComposerContextBar />}
                 <Composer
                   context={<RenderContext />}
                   canRecord={false}
+                  collapseLeadingActions={1}
                   text={text}
                   placeholder={placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.'}
                   onSend={onSendMsg}

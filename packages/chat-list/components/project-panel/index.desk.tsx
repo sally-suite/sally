@@ -36,8 +36,7 @@ import { Button } from "chat-list/components/ui/button";
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
-import { withLocalScope } from 'chat-list/service/backend-scope';
-import { postRemoteApi } from 'chat-list/utils/remote-fetch';
+import { withLocalScope, withRemoteScope } from 'chat-list/service/backend-scope';
 import { IProject } from 'chat-list/types/api/user';
 import useChatState from 'chat-list/hook/useChatState';
 import { useAlert } from 'chat-list/components/ui/use-alert';
@@ -152,7 +151,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
         try {
             // 按 backend 分路：本地只删 desk server，云端只删企业服务器，互不可达
             if ((proj.backend || 'local') === 'remote') {
-                await postRemoteApi('/api/project/remove_project', { id: proj.id });
+                await withRemoteScope(() => userApi.removeProject(proj.id));
             } else {
                 await withLocalScope(() => userApi.removeProject(proj.id));
             }

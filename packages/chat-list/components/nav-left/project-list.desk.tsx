@@ -1,10 +1,9 @@
 import React, { useState, useRef, useCallback } from 'react';
 import useChatState from 'chat-list/hook/useChatState';
-import { Folder, Plus, Loader2, Check, Trash2, FolderOpen, FileText, Cloud, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Folder, Plus, Loader2, Check, Trash2, FolderOpen, FileText, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
-import { withLocalScope } from 'chat-list/service/backend-scope';
 import api from '@api/index';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import {
@@ -18,9 +17,8 @@ import {
 import { Input } from "chat-list/components/ui/input";
 import { Label } from "chat-list/components/ui/label";
 import { Button } from "chat-list/components/ui/button";
-import { applyProjectBackendScope } from 'chat-list/service/backend-scope';
+import { applyProjectBackendScope, withLocalScope, withRemoteScope } from 'chat-list/service/backend-scope';
 import { isRemoteAuthenticated, isRemoteConfigured } from 'chat-list/local/remote';
-import { postRemoteApi } from 'chat-list/utils/remote-fetch';
 import { IProject } from 'chat-list/types/api/user';
 import { Badge } from 'chat-list/components/ui/badge';
 
@@ -104,11 +102,7 @@ export default function ProjectList(props: IProjectListProps) {
         }
         if (!isSameProject) {
             window.dispatchEvent(new CustomEvent('project_changed', { detail: resolved }));
-            // Switching projects opens the new project's file category panel
-            // (same-project clicks toggle it via the toggle_file_panel event).
-            if (!filePanelOpen) {
-                window.dispatchEvent(new CustomEvent('toggle_file_panel'));
-            }
+            // File panel open/closed state is preserved (chat-page listens to project_changed).
         } else {
             // Clicking the already-active project toggles its file panel.
             window.dispatchEvent(new CustomEvent('toggle_file_panel'));
@@ -155,7 +149,8 @@ export default function ProjectList(props: IProjectListProps) {
                 setDeletingKey(key);
                 try {
                     if (proj.backend === 'remote') {
-                        await postRemoteApi('/api/project/remove_project', { id: proj.id });
+                        // 云端删除走统一 @api 配置，强制远端作用域，防止误删本地同 id 项目
+                        await withRemoteScope(() => userApi.removeProject(proj.id));
                     } else {
                         // 本地删除强制本地作用域，防止误删云端同 id 项目
                         await withLocalScope(() => userApi.removeProject(proj.id));
@@ -187,10 +182,10 @@ export default function ProjectList(props: IProjectListProps) {
                 if (!isRemoteAuthenticated()) {
                     throw new Error(t('desk.cloud_login_required', 'Sign in to the enterprise server first'));
                 }
-                const newProject = await postRemoteApi<IProject>('/api/project/add_project', {
+                const newProject = await withRemoteScope(() => userApi.addProject({
                     name: projectName.trim(),
                     description: '',
-                });
+                }));
                 const tagged: IProject = { ...newProject, backend: 'remote', storage: 'local' };
                 await loadProjects?.();
                 if (setCurrentProject) {
@@ -302,13 +297,34 @@ export default function ProjectList(props: IProjectListProps) {
         );
     };
 
-    const renderSection = (title: string, list: IProject[]) => {
+    const renderSection = (
+        title: string,
+        list: IProject[],
+        options?: { createTarget?: 'local' | 'remote'; showCreate?: boolean },
+    ) => {
         if (!list.length) return null;
+        const showCreate = options?.showCreate && options?.createTarget;
         return (
             <div className="flex flex-col gap-0.5">
-                <span className="px-2 pt-1 text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
-                    {title}
-                </span>
+                <div className="flex flex-row items-center justify-between gap-1 px-2 pt-1">
+                    <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
+                        {title}
+                    </span>
+                    {showCreate && (
+                        <button
+                            type="button"
+                            onClick={() => openCreateDialog(options!.createTarget!)}
+                            className="p-0.5 rounded hover:bg-gray-200 text-gray-400 hover:text-gray-600 transition-colors dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-300"
+                            title={
+                                options!.createTarget === 'remote'
+                                    ? t('desk.create_cloud_project', 'Create cloud project')
+                                    : t('desk.create_local_project', 'Create local project')
+                            }
+                        >
+                            <Plus size={12} />
+                        </button>
+                    )}
+                </div>
                 {list.map(renderProjectRow)}
             </div>
         );
@@ -317,30 +333,10 @@ export default function ProjectList(props: IProjectListProps) {
     return (
         <>
             <div className="flex flex-col gap-1">
-                <div className="flex flex-row justify-between items-center px-2">
-                    <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider dark:text-slate-500">
-                        {t('common.projects', 'Projects')}
-                    </span>
-                    <div className="flex items-center gap-0.5">
-                        <button
-                            onClick={() => openCreateDialog('local')}
-                            className="p-0.5 rounded hover:bg-gray-200 text-gray-400 hover:text-gray-600 transition-colors dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-300"
-                            title={t('desk.create_local_project', 'Create local project')}
-                        >
-                            <Plus size={13} />
-                        </button>
-                        {isRemoteAuthenticated() && (
-                            <button
-                                onClick={() => openCreateDialog('remote')}
-                                className="p-0.5 rounded hover:bg-gray-200 text-gray-400 hover:text-gray-600 transition-colors dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-300"
-                                title={t('desk.create_cloud_project', 'Create cloud project')}
-                            >
-                                <Cloud size={13} />
-                            </button>
-                        )}
-                    </div>
-                </div>
-                <div className="flex flex-col gap-0.5 mt-1 max-h-48 overflow-y-auto">
+                <span className="px-2 text-[11px] font-semibold text-gray-400 uppercase tracking-wider dark:text-slate-500">
+                    {t('common.projects', 'Projects')}
+                </span>
+                <div className="flex flex-col gap-0.5 mt-1">
                     {projectsLoading ? (
                         <div className="flex items-center justify-center py-4">
                             <Loader2 className="animate-spin h-4 w-4 text-gray-400 dark:text-slate-500" />
@@ -351,13 +347,20 @@ export default function ProjectList(props: IProjectListProps) {
                         </span>
                     ) : (
                         <>
-                            {renderSection(t('desk.project_section_local', 'Local'), localProjects)}
+                            {renderSection(t('desk.project_section_local', 'Local'), localProjects, {
+                                createTarget: 'local',
+                                showCreate: true,
+                            })}
                             {isRemoteConfigured() &&
                                 renderSection(
                                     isRemoteAuthenticated()
                                         ? t('desk.project_section_cloud', 'Cloud')
                                         : t('desk.project_section_cloud_login', 'Cloud (sign in)'),
                                     remoteProjects,
+                                    {
+                                        createTarget: 'remote',
+                                        showCreate: isRemoteAuthenticated(),
+                                    },
                                 )}
                         </>
                     )}

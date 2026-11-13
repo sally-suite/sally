@@ -24,6 +24,8 @@ interface IFileListViewerProps {
     onClose?: () => void;
     /** Path of the file currently being loaded for preview (shows a spinner on the tree node) */
     previewLoadingPath?: string | null;
+    /** Close the host after files are added. The base viewer already closes via onClose. */
+    closeOnAdd?: boolean;
 }
 
 // ─── helper functions ────────────────────────────────────

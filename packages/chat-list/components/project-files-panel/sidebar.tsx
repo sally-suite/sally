@@ -1,6 +1,8 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import { cn } from 'chat-list/lib/utils';
 import FileListViewer from 'chat-list/components/file-list-viewer';
+import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield';
+import { useColResizeDrag } from 'chat-list/hook/useColResizeDrag';
 
 interface IProjectFilesSidebarProps {
     open: boolean;
@@ -23,29 +25,18 @@ export default function ProjectFilesSidebar(props: IProjectFilesSidebarProps) {
         }
         return 280;
     });
-    const [isDragging, setIsDragging] = useState(false);
-
-    const handleMouseDown = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
-        setIsDragging(true);
-        const startX = e.clientX;
-        const startWidth = panelWidth;
-
-        const handleMouseMove = (moveEvent: MouseEvent) => {
-            const newWidth = Math.max(SIDEBAR_MIN_WIDTH, Math.min(SIDEBAR_MAX_WIDTH, startWidth + (moveEvent.clientX - startX)));
+    const { isDragging, handlePointerDown: handleResizePointerDown } = useColResizeDrag(
+        () => panelWidth,
+        (newWidth) => {
             setPanelWidth(newWidth);
             localStorage.setItem(STORAGE_KEY, String(newWidth));
-        };
-
-        const handleMouseUp = () => {
-            setIsDragging(false);
-            window.removeEventListener('mousemove', handleMouseMove);
-            window.removeEventListener('mouseup', handleMouseUp);
-        };
-
-        window.addEventListener('mousemove', handleMouseMove);
-        window.addEventListener('mouseup', handleMouseUp);
-    }, [panelWidth]);
+        },
+        {
+            min: SIDEBAR_MIN_WIDTH,
+            max: SIDEBAR_MAX_WIDTH,
+            resolveWidth: (startWidth, deltaX) => startWidth + deltaX,
+        },
+    );
 
 
     return (
@@ -86,11 +77,14 @@ export default function ProjectFilesSidebar(props: IProjectFilesSidebarProps) {
                 />
             </div>
 
+            <ColResizeDragShield active={isDragging} />
             {/* Right resize handle */}
             <div
-                onMouseDown={handleMouseDown}
+                role="separator"
+                aria-orientation="vertical"
+                onPointerDown={handleResizePointerDown}
                 className={cn(
-                    'absolute top-0 -right-[5px] w-1.5 h-full cursor-col-resize hover:bg-primary/40 active:bg-primary transition-colors z-30',
+                    'absolute top-0 -right-[5px] w-1.5 h-full cursor-col-resize hover:bg-primary/40 active:bg-primary transition-colors z-30 touch-none',
                     open ? '' : 'hidden'
                 )}
             />

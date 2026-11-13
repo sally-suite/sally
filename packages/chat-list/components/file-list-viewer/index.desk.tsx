@@ -40,6 +40,8 @@ interface IFileListViewerProps {
     onClose?: () => void;
     /** Path of the file currently being loaded for preview (shows a spinner on the tree node) */
     previewLoadingPath?: string | null;
+    /** Close the host (dialog) after files are added to chat. Sidebar leaves this off. */
+    closeOnAdd?: boolean;
 }
 
 // ─── helper functions ────────────────────────────────────
@@ -65,7 +67,7 @@ function getFileCategory(filename: string): FileCategory {
 const POLL_INTERVAL = 500;
 
 export default function FileListViewer(props: IFileListViewerProps) {
-    const { className, hideUpload, hideHeader, title, onPreviewFile, onClose, previewLoadingPath } = props;
+    const { className, hideUpload, hideHeader, title, onPreviewFile, onClose, previewLoadingPath, closeOnAdd } = props;
     const { t } = useTranslation(['base', 'wiki']);
     const { currentProject, mergeDataContextItems, removeDataContextItemByType, setProjects, setCurrentProject } = useChatState() as any;
     const { showAlert } = useAlert();
@@ -587,6 +589,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
         const items = buildWikiContext(Array.from(selectedWikiPages));
         mergeDataContextItems?.(items);
         setSelectedWikiPages(new Set());
+        if (closeOnAdd) onClose?.();
     };
 
     const handleAddZoteroToChat = async () => {
@@ -598,6 +601,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                 mergeDataContextItems?.(items);
             }
             setSelectedZoteroItems(new Map());
+            if (closeOnAdd && items.length > 0) onClose?.();
 
             // Tell the user when some references could not be added as local
             // files (download failed or no attachment): they were still added
@@ -662,6 +666,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
         }
         setSelectedFiles(new Set());
         setSelectedFolderPaths([]);
+        if (closeOnAdd) onClose?.();
     };
 
     const handleBatchDelete = () => {
@@ -795,6 +800,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                 onPreviewFile={onPreviewFile}
                 onClose={onClose}
                 previewLoadingPath={previewLoadingPath}
+                closeOnAdd={closeOnAdd}
             />
         );
     }
@@ -993,15 +999,17 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                 >
                                     {t('common.cancel', 'Cancel')}
                                 </Button>
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="shrink-0 h-8 w-8 p-0 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
-                                    onClick={() => handleBatchDelete()}
-                                    title={t('common.delete_selected', 'Delete') + ` (${selectedFiles.size})`}
-                                >
-                                    <Trash2 className="h-4 w-4" />
-                                </Button>
+                                {!closeOnAdd && (
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="shrink-0 h-8 w-8 p-0 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
+                                        onClick={() => handleBatchDelete()}
+                                        title={t('common.delete_selected', 'Delete') + ` (${selectedFiles.size})`}
+                                    >
+                                        <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                )}
                             </div>
                         </div>
                     )}

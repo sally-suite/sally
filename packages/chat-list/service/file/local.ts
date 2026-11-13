@@ -2,9 +2,12 @@ import { IFileService, FileMetadata, FileEntry, ReadOptions, WriteOptions, ListO
 import api from '@api/index';
 
 /**
- * A LocalFileService that communicates with the desk-chat backend via HTTP APIs.
- * The backend uses Node.js fs module to operate on the local filesystem.
- * This is the desktop version's file service for projects with storage type 'local'.
+ * HTTP file service that talks to the project's owning server via the
+ * `/file/*` API contract (desk-chat server for local projects, enterprise
+ * server for cloud projects — the active backend scope decides the base URL;
+ * on enterprise web it is the same-origin server).
+ * Both servers resolve paths server-side from projectId (per-user sandbox on
+ * enterprise), so no client-side path scoping is needed.
  */
 export class LocalFileService implements IFileService {
     private projectId: number;

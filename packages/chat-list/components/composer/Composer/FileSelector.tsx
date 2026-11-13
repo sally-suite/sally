@@ -1,9 +1,12 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { FileRejection, useDropzone } from 'react-dropzone';
 import { LucideIcon, Paperclip } from 'lucide-react';
 import Modal from 'chat-list/components/modal';
+import { cn } from 'chat-list/lib/utils';
 interface IFileSelectorProps {
     icon?: LucideIcon;
+    label?: string;
+    className?: string;
     config?: {
         maxSize?: number;
         maxFiles?: number;
@@ -48,7 +51,7 @@ function bytesToMegabytes(bytes: number) {
 }
 
 const FileSelector = (props: IFileSelectorProps) => {
-    const { config, icon = Paperclip, onSelect } = props;
+    const { config, icon = Paperclip, onSelect, label, className } = props;
     const [open, setOpen] = useState(false);
     const [rejectedFiles, setRejectedFiles] = useState([] as FileRejection[]);
     // const onDrop = (acceptedFiles: File[]) => {
@@ -87,9 +90,10 @@ const FileSelector = (props: IFileSelectorProps) => {
     return (
         <>
 
-            <div className='flex justify-center items-center cursor-pointer' {...getRootProps()} >
+            <div className={cn('flex justify-center items-center gap-2 cursor-pointer', className)} {...getRootProps()} >
                 <input {...getInputProps()} />
-                <Icon height={18} width={18} />
+                <Icon height={18} width={18} className="shrink-0" />
+                {label ? <span className="text-sm">{label}</span> : null}
             </div>
             <Modal
                 open={open}

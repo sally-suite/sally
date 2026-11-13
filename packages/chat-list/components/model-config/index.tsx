@@ -16,12 +16,23 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "c
 import useChatState from "chat-list/hook/useChatState";
 import { Switch } from "chat-list/components/ui/switch";
 
-export function LLMConfigModal() {
+export function LLMConfigModal(props: {
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    hideTrigger?: boolean;
+} = {}) {
     const [temperature, setTemperature] = useState(TEMPERATURE);
     const [maxTokens, setMaxTokens] = useState(MAX_TOKENS);
     const [reasoningEffort, setReasoningEffort] = useState<ReasoningEffort>('medium');
     const [currentModel, setCurrentModel] = useState('');
-    const [open, setOpen] = useState(false)
+    const [innerOpen, setInnerOpen] = useState(false)
+    const open = props.open ?? innerOpen;
+    const setOpen = (next: boolean) => {
+        props.onOpenChange?.(next);
+        if (props.open === undefined) {
+            setInnerOpen(next);
+        }
+    };
     const { t } = useTranslation(['base']);
     const { enableThinking, setEnableThinking } = useChatState();
 
@@ -62,7 +73,7 @@ export function LLMConfigModal() {
     return (
         <Modal
             title={t('common.model_configuration')}
-            trigger={<SlidersHorizontal className="h-4 w-4" />}
+            trigger={props.hideTrigger ? undefined : <SlidersHorizontal className="h-4 w-4" />}
             open={open}
             onClose={() => setOpen(false)}
             onOpen={() => setOpen(true)}

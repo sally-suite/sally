@@ -3,12 +3,13 @@ import { Popover, PopoverContent, PopoverTrigger } from 'chat-list/components/ui
 import { Input } from 'chat-list/components/ui/input';
 import { Button } from 'chat-list/components/ui/button';
 
-import { ChevronDown, Edit3, Search, Settings, Star, Trash2, X, XCircle } from 'lucide-react';
+import { ChevronDown, Edit3, Search, Settings, SlidersHorizontal, Star, Trash2, X, XCircle } from 'lucide-react';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from 'chat-list/components/ui/select';
 import { DEFAULT_MODEL } from 'chat-list/config/llm';
 import { IProvider, ModelIcon, ModelTip, Providers, getModelIcon } from 'chat-list/config/model';
 import { Badge } from '../ui/badge';
 import { cn } from 'chat-list/lib/utils';
+import ModelConfig from 'chat-list/components/model-config';
 import useChatState from 'chat-list/hook/useChatState';
 import useUserState from 'chat-list/hook/useUserState';
 import { models as getModels } from 'chat-list/service/open-ai';
@@ -79,6 +80,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
     const { t } = useTranslation('base');
 
     const [open, setOpen] = useState(false);
+    const [configOpen, setConfigOpen] = useState(false);
     const [selectedProvider, setSelectedProvider] = useState('sally');
     const [selectedModel, setSelectedModel] = useState(null);
     const [apiKey, setApiKey] = useState('');
@@ -710,6 +712,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
 
     return (
         <div className="w-full max-w-md">
+            <ModelConfig hideTrigger open={configOpen} onOpenChange={setConfigOpen} />
             <Popover open={open} onOpenChange={onOpenChange}>
                 <PopoverTrigger asChild >
                     <Button variant="outline" className={cn(
@@ -747,8 +750,20 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                 </PopoverTrigger>
                 <PopoverContent className="w-full p-2 relative shadow-xl dark:shadow-2xl dark:shadow-black/50 dark:bg-gray-900 dark:border-gray-700" align="start">
                     <div className="flex flex-col space-y-2 min-h-[500px] max-h-[500px] w-[280px] dark:text-gray-100">
-                        <h3 className='relative px-0 font-semibold text-lg dark:text-gray-100'>
-                            Model
+                        <h3 className='relative flex items-center gap-1 px-0 font-semibold text-lg dark:text-gray-100'>
+                            <span>Model</span>
+                            <button
+                                type="button"
+                                title={t('common.model_configuration', 'Model configuration')}
+                                aria-label={t('common.model_configuration', 'Model configuration')}
+                                className="inline-flex h-6 w-6 items-center justify-center rounded-full font-normal text-gray-500 hover:bg-accent"
+                                onClick={() => {
+                                    setOpen(false);
+                                    setConfigOpen(true);
+                                }}
+                            >
+                                <SlidersHorizontal className="h-3.5 w-3.5" />
+                            </button>
                             <X className='absolute w-4 h-4 text-gray-500 dark:text-gray-400 right-1 top-2 transform -translate-y-1/2 cursor-pointer' onClick={onClose}></X>
                         </h3>
                         <div className=" flex flex-row items-center space-x-1">

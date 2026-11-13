@@ -116,7 +116,12 @@ const App = ({ layoutMode = 'default', editorOpenMode = 'none' }: ChatPageProps)
 
     const skillFileService = useMemo(() => new SallyFileService('skills'), []);
 
-    const prevProjectIdRef = useRef<number | null>(null);
+    const projectScopeKey = (proj: { id?: number; backend?: string } | null | undefined) =>
+        proj == null || typeof proj.id === 'undefined'
+            ? null
+            : `${proj.backend || 'local'}:${proj.id}`;
+
+    const prevProjectKeyRef = useRef<string | null>(null);
 
     useEffect(() => {
         const checkDesktop = () => {
@@ -147,26 +152,32 @@ const App = ({ layoutMode = 'default', editorOpenMode = 'none' }: ChatPageProps)
         window.addEventListener('mouseup', handleMouseUp);
     };
 
-    // Track current project id for saving file panel state
     const currentProjectIdRef = useRef<number | null>(null);
 
-    // Listen to project_changed event to toggle file panel
-    const handleProjectChanged = useCallback((e: Event) => {
-        const detail = (e as CustomEvent).detail;
-        const newId = detail?.id;
+    useEffect(() => {
+        prevProjectKeyRef.current = projectScopeKey(currentProject);
+        if (currentProject != null && typeof currentProject.id === 'number') {
+            currentProjectIdRef.current = currentProject.id;
+        }
+    }, [currentProject?.id, (currentProject as { backend?: string } | null)?.backend]);
 
-        if (prevProjectIdRef.current === newId) {
-            // Same project clicked → toggle
-            setFilePanelOpen(prev => {
+    // project_changed: same project (local vs cloud aware) → toggle panel; switch project → keep open/closed
+    const handleProjectChanged = useCallback((e: Event) => {
+        const detail = (e as CustomEvent).detail as { id?: number; backend?: string } | undefined;
+        const newKey = projectScopeKey(detail);
+
+        if (newKey != null && prevProjectKeyRef.current === newKey) {
+            setFilePanelOpen((prev) => {
                 const next = !prev;
                 saveFilePanelState(next);
                 return next;
             });
         }
-        // Different project → keep current state, no change
 
-        prevProjectIdRef.current = newId;
-        currentProjectIdRef.current = newId;
+        prevProjectKeyRef.current = newKey;
+        if (detail != null && typeof detail.id === 'number') {
+            currentProjectIdRef.current = detail.id;
+        }
     }, [saveFilePanelState]);
 
     useEffect(() => {

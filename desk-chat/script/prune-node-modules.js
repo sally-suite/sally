@@ -128,7 +128,20 @@ function pruneNodeModules(dir, keepSet) {
     if (item === '.package-lock.json' || item === '.cache' || item === '.package-lock') continue;
 
     try {
-      if (!fs.statSync(itemPath).isDirectory()) continue;
+      const itemLstat = fs.lstatSync(itemPath);
+      // Broken file: deps leave dead symlinks; statSync fails and we used to skip them,
+      // which breaks electron-builder universal merge (ENOENT on extraResources).
+      if (itemLstat.isSymbolicLink()) {
+        if (keepSet.has(item)) {
+          stats.kept++;
+        } else {
+          fs.rmSync(itemPath, { force: true });
+          stats.deleted++;
+          console.log(`  🗑️ Removed symlink: ${item}`);
+        }
+        continue;
+      }
+      if (!itemLstat.isDirectory()) continue;
 
       // Handle scoped packages (@scope)
       if (item.startsWith('@')) {
@@ -137,7 +150,20 @@ function pruneNodeModules(dir, keepSet) {
         let keptCount = 0;
         for (const sub of subItems) {
           const subPath = path.join(itemPath, sub);
-          if (!fs.statSync(subPath).isDirectory()) {
+          const subLstat = fs.lstatSync(subPath);
+          if (subLstat.isSymbolicLink()) {
+            const scopedName = `${item}/${sub}`;
+            if (keepSet.has(scopedName) || keepSet.has(item)) {
+              stats.kept++;
+              keptCount++;
+            } else {
+              fs.rmSync(subPath, { force: true });
+              stats.deleted++;
+              console.log(`  🗑️ Removed symlink: ${scopedName}`);
+            }
+            continue;
+          }
+          if (!subLstat.isDirectory()) {
             // Keep non-directory files (like .DS_Store is harmless, but remove it)
             if (sub !== '.DS_Store') keptCount++;
             continue;
@@ -206,6 +232,35 @@ console.log(`\n🔢 Packages to keep (including transitive deps): ${keepSet.size
 
 console.log('\n🔍 Pruning node_modules...\n');
 pruneNodeModules(nodeModulesDir, keepSet);
+
+// Dead symlinks anywhere under node_modules (e.g. nested .bin) break universal mac builds.
+let deadSymlinks = 0;
+function removeDeadSymlinks(dir) {
+  if (!fs.existsSync(dir)) return;
+  for (const name of fs.readdirSync(dir)) {
+    const full = path.join(dir, name);
+    let lstat;
+    try {
+      lstat = fs.lstatSync(full);
+    } catch {
+      continue;
+    }
+    if (lstat.isSymbolicLink()) {
+      if (!fs.existsSync(full)) {
+        fs.rmSync(full, { force: true });
+        deadSymlinks++;
+        console.log(`  🗑️ Removed dead symlink: ${path.relative(nodeModulesDir, full)}`);
+      }
+      continue;
+    }
+    if (lstat.isDirectory()) removeDeadSymlinks(full);
+  }
+}
+console.log('\n🧹 Scanning for dead symlinks...');
+removeDeadSymlinks(nodeModulesDir);
+if (deadSymlinks > 0) {
+  console.log(`   Removed ${deadSymlinks} dead symlink(s).`);
+}
 
 console.log(`\n✅ Pruning complete!`);
 console.log(`   Kept: ${stats.kept} packages`);

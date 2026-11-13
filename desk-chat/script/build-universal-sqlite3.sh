@@ -148,18 +148,17 @@ lipo -info "$ARM64_NODE"
 # electron-builder 在构建 universal 包时会 stat 这些文件，
 # 死链接会导致 ENOENT 错误
 echo ""
-echo "🧹 Cleaning up dead symlinks in sqlite3's .bin..."
-SQLITE3_BIN_DIR="$SERVER_DIR/node_modules/sqlite3/node_modules/.bin"
-if [ -d "$SQLITE3_BIN_DIR" ]; then
-  for link in "$SQLITE3_BIN_DIR"/*; do
-    if [ -L "$link" ] && [ ! -e "$link" ]; then
-      echo "   Removing dead symlink: $link"
-      rm -f "$link"
-    fi
-  done
-  echo "✅ Dead symlinks cleaned."
+echo "🧹 Cleaning up dead symlinks under server/node_modules..."
+dead_count=0
+while IFS= read -r -d '' link; do
+  echo "   Removing dead symlink: $link"
+  rm -f "$link"
+  dead_count=$((dead_count + 1))
+done < <(find "$SERVER_DIR/node_modules" -type l ! -exec test -e {} \; -print0 2>/dev/null || true)
+if [ "$dead_count" -gt 0 ]; then
+  echo "✅ Removed $dead_count dead symlink(s)."
 else
-  echo "   No .bin directory found, skipping."
+  echo "   No dead symlinks found."
 fi
 
 # 清理备份文件

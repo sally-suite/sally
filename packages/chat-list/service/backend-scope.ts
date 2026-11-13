@@ -78,6 +78,21 @@ export async function withLocalScope<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+/** Run an async operation while the backend scope is FORCED to remote. */
+export async function withRemoteScope<T>(fn: () => Promise<T>): Promise<T> {
+  const prev = activeScope;
+  setActiveBackendScope({
+    kind: 'remote',
+    baseUrl: normalizeBaseUrl(getRemoteBaseUrl()),
+    getToken: getRemoteToken,
+  });
+  try {
+    return await fn();
+  } finally {
+    setActiveBackendScope(prev);
+  }
+}
+
 /** API calls that should use enterprise backend when logged in (models/chat), regardless of project. */
 export function getLlmApiScope(): BackendScope {
   if (isRemoteAuthenticated()) {

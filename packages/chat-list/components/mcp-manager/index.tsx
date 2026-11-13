@@ -18,7 +18,7 @@ interface MCPServerStatus {
 
 const MCP_SERVER_CONFIG_KEY = 'mcp-server-config';
 
-function MCPManagerAction({ context }: { context: Partial<any> }) {
+function MCPManagerAction({ context, showLabel = false }: { context: Partial<any>; showLabel?: boolean }) {
   const [open, setOpen] = useState(false);
   const [loadingServers, setLoadingServers] = useState(false);
   const [loadingTools, setLoadingTools] = useState(false);
@@ -468,12 +468,17 @@ function MCPManagerAction({ context }: { context: Partial<any> }) {
   return (
     <>
       <div
-        className='flex flex-row items-center rounded-full bg-white dark:bg-black gap-1 shadow-sm py-1 cursor-pointer'
+        className={showLabel
+          ? 'flex w-full flex-row items-center gap-2 cursor-pointer px-2 py-1.5 text-sm text-gray-600 dark:text-slate-300'
+          : 'flex flex-row items-center rounded-full bg-white dark:bg-black gap-1 shadow-sm py-1 cursor-pointer'}
         onClick={() => setOpen(true)}
         title={t('mcp.title', 'MCP Tools')}
       >
-        <Cable className='h-4 w-4 text-gray-600 dark:text-slate-400' />
-        <span className='text-xs text-gray-500 dark:text-slate-400 font-medium'>{t('mcp.label', 'MCP')}</span>
+        <Cable className='h-4 w-4 shrink-0 text-gray-600 dark:text-slate-400' />
+        <span className={showLabel
+          ? 'text-sm text-gray-600 dark:text-slate-300'
+          : 'text-xs text-gray-500 dark:text-slate-400 font-medium'}
+        >{t('mcp.label', 'MCP')}</span>
       </div>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className='max-w-5xl w-[96vw] max-h-[88vh] overflow-hidden p-4 dark:bg-black dark:border-slate-800'>

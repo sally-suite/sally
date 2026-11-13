@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from 'chat-list/components/ui/popover';
 import { Button } from 'chat-list/components/ui/button';
-import { ChevronDown, RefreshCw, Settings, X, Star } from 'lucide-react';
+import { ChevronDown, RefreshCw, SlidersHorizontal, X, Star } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { cn } from 'chat-list/lib/utils';
 import useChatState from 'chat-list/hook/useChatState';
@@ -15,7 +15,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import Loading from '../loading';
 import Tooltip from '../tooltip';
-import { useNavigate } from 'react-router-dom';
+import ModelConfig from 'chat-list/components/model-config';
 import { UserContext } from 'chat-list/store/userContext';
 interface Pricing {
     prompt: number;
@@ -40,9 +40,9 @@ interface Model {
 
 const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className?: string }) => {
     const { t } = useTranslation('base');
-    const navigate = useNavigate();
 
     const [open, setOpen] = useState(false);
+    const [configOpen, setConfigOpen] = useState(false);
     const [selectedModel, setSelectedModel] = useState(null);
     const [loading, setLoading] = useState(false);
     const [models, setModels] = useState<Model[]>([]);
@@ -216,6 +216,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
 
     return (
         <div className="w-full max-w-md">
+            <ModelConfig hideTrigger open={configOpen} onOpenChange={setConfigOpen} />
             <Popover open={open} onOpenChange={setOpen}>
                 <PopoverTrigger asChild >
                     <Button variant="ghost" className={cn("flex items-center justify-start h-6 px-2 min-w-[90px] max-w-[150px] rounded-full", className)}>
@@ -248,13 +249,14 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                                     variant="ghost"
                                     size="icon"
                                     className="h-6 w-6 rounded-full"
+                                    title={t('common.model_configuration', 'Model configuration')}
+                                    aria-label={t('common.model_configuration', 'Model configuration')}
                                     onClick={() => {
-                                        // window.location.href = "/admin/models";
-                                        // onClose();
-                                        navigate('/admin/models');
+                                        setOpen(false);
+                                        setConfigOpen(true);
                                     }}
                                 >
-                                    <Settings className="h-3.5 w-3.5" />
+                                    <SlidersHorizontal className="h-3.5 w-3.5" />
                                 </Button>
                                 <Button
                                     variant="ghost"

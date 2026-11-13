@@ -15,7 +15,7 @@ import { ComposerInput } from "./ComposerInput";
 import { SendButton } from "./SendButton";
 import { Action } from "./Action";
 export const CLASS_NAME_FOCUSING = "S--focusing";
-import { XCircle, File, Image, Bot, Wand2, Paperclip } from "lucide-react";
+import { XCircle, File, Image, Bot, Wand2, Paperclip, Plus } from "lucide-react";
 import FileSelector from './FileSelector';
 import ActionSheet from 'chat-list/components/action-sheet';
 import { toggleClass } from "chat-list/utils";
@@ -43,6 +43,8 @@ export type ComposerProps = {
   onAccessoryToggle?: (isAccessoryOpen: boolean) => void;
   leftActions?: IconButtonProps[];
   rightActions?: IconButtonProps[];
+  /** Fold the slash action, file attach, and this many leading left actions into a plus menu. */
+  collapseLeadingActions?: number;
   fileConfig?: any;
   files?: File[];
   onFilesChange?: (files: File[]) => void;
@@ -76,6 +78,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       onToolbarClick,
       rightActions,
       leftActions,
+      collapseLeadingActions = 0,
       inputOptions,
       fileConfig,
       files = [],
@@ -98,6 +101,10 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     const isMountRef = useRef(false);
     const [isWide, setWide] = useState(false);
     const [fileList, setFileList] = useState<File[]>(files);
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [menuSide, setMenuSide] = useState<'top' | 'bottom'>('top');
+    const menuRef = useRef<HTMLDivElement>(null);
+    const plusRef = useRef<HTMLButtonElement>(null);
 
     const handleInputFocus = useCallback(
       (e: React.FocusEvent<HTMLTextAreaElement>) => {
@@ -293,6 +300,27 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       setFileList(files);
     }, [files]);
 
+    useEffect(() => {
+      const menu = menuRef.current;
+      if (!menu) return;
+      if (menuOpen) {
+        menu.removeAttribute('inert');
+      } else {
+        menu.setAttribute('inert', '');
+      }
+    }, [menuOpen]);
+
+    useEffect(() => {
+      if (!menuOpen) return;
+      const onPointerDown = (event: MouseEvent) => {
+        const target = event.target as Node;
+        if (menuRef.current?.contains(target) || plusRef.current?.contains(target)) return;
+        setMenuOpen(false);
+      };
+      document.addEventListener('mousedown', onPointerDown);
+      return () => document.removeEventListener('mousedown', onPointerDown);
+    }, [menuOpen]);
+
     useImperativeHandle(ref, () => ({
       setPlaceholder,
       // setText,
@@ -327,7 +355,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       }
       return null;
     };
-    const renderFileSelector = (fileConfig: any) => {
+    const renderFileSelector = (fileConfig: any, menu = false) => {
       if (!fileConfig) {
         return null;
       }
@@ -377,6 +405,21 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
         },
         ...rest
       };
+      const menuItemClass = "flex w-full items-center justify-start gap-2 rounded-md px-2 py-1.5 text-sm text-popover-foreground hover:bg-accent";
+      if (menu) {
+        return (
+          <FileSelector
+            icon={Paperclip}
+            config={config}
+            label={t('base:common.upload_file_tip')}
+            className={menuItemClass}
+            onSelect={(files) => {
+              onFileSelect(files);
+              setMenuOpen(false);
+            }}
+          />
+        );
+      }
       actions.push(
         <Action
           className="sm:h-9 sm:px-1"
@@ -395,6 +438,11 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     };
 
     const hasToolbar = toolbar.length > 0;
+    const shouldFoldLeading = collapseLeadingActions > 0;
+    const actionList = leftActions || [];
+    const foldedActions = shouldFoldLeading ? actionList.slice(0, collapseLeadingActions) : [];
+    const inlineActions = shouldFoldLeading ? actionList.slice(collapseLeadingActions) : actionList;
+    const menuItemClass = "flex w-full items-center justify-start gap-2 rounded-md px-2 py-1.5 text-left text-sm text-popover-foreground hover:bg-accent";
 
     const inputProps = {
       ...inputOptions,
@@ -410,7 +458,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
 
     return (
       <>
-        <div id="message-input" className={cn("p-0 pb-0 flex flex-col bg-white dark:bg-black border border-primary dark:border-slate-700 rounded-md", className)}>
+        <div id="message-input" className={cn("relative p-0 pb-0 flex flex-col bg-white dark:bg-black border border-primary dark:border-slate-700 rounded-md", className)}>
           {
             !!context && (
               <div className="text-sm p-0">
@@ -430,14 +478,72 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
             onFileRemove={onFileRemove}
           />
 
-          <div className="flex flex-row w-full h-7 sm:h-9 justify-between bg-white dark:bg-black rounded-md overflow-hidden">
-            <div className="flex flex-row">
+          <div className="flex flex-row w-full h-7 sm:h-9 justify-between bg-white dark:bg-black rounded-md">
+            <div className="flex flex-row items-center">
               {recorder.canRecord && <Recorder {...recorder} />}
-              <Action
-                className="sm:h-9 sm:px-1 sm:ml-1"
-                icon={Wand2}
-                onClick={inputSlash}
-              />
+              {shouldFoldLeading ? (
+                <div className="relative">
+                  <div
+                      ref={menuRef}
+                      aria-hidden={!menuOpen}
+                      className={cn(
+                        "absolute left-0 z-30 w-44 rounded-md border bg-popover p-1 text-popover-foreground shadow-xl transition-all duration-200 ease-out",
+                        menuSide === 'top' ? "bottom-full mb-1 origin-bottom" : "top-full mt-1 origin-top",
+                        menuOpen
+                          ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
+                          : "pointer-events-none scale-95 opacity-0",
+                        !menuOpen && (menuSide === 'top' ? "translate-y-1" : "-translate-y-1")
+                      )}
+                    >
+                      <button
+                        type="button"
+                        className={menuItemClass}
+                        onClick={() => {
+                          inputSlash();
+                          setMenuOpen(false);
+                        }}
+                      >
+                        <Wand2 className="h-4 w-4 shrink-0" />
+                        <span>{t('base:common.skill', 'Skills')}</span>
+                      </button>
+                      {renderFileSelector(fileConfig, true)}
+                      {foldedActions.map((action, index) => (
+                        <div
+                          key={index}
+                          className="rounded-md hover:bg-accent"
+                          onClick={() => setMenuOpen(false)}
+                        >
+                          {action.children}
+                        </div>
+                      ))}
+                  </div>
+                  <button
+                    ref={plusRef}
+                    type="button"
+                    title={t('base:common.more', 'More')}
+                    aria-label={t('base:common.more', 'More')}
+                    aria-expanded={menuOpen}
+                    className="flex items-center justify-center h-7 sm:h-9 px-1 sm:ml-1 text-gray-500 dark:text-slate-400"
+                    onClick={() => {
+                      if (!menuOpen && plusRef.current) {
+                        const rect = plusRef.current.getBoundingClientRect();
+                        const spaceAbove = rect.top;
+                        const spaceBelow = window.innerHeight - rect.bottom;
+                        setMenuSide(spaceBelow > spaceAbove ? 'bottom' : 'top');
+                      }
+                      setMenuOpen((open) => !open);
+                    }}
+                  >
+                    <Plus className={cn("h-[18px] w-[18px] transition-transform duration-200 ease-out", menuOpen && "rotate-45")} />
+                  </button>
+                </div>
+              ) : (
+                <Action
+                  className="sm:h-9 sm:px-1 sm:ml-1"
+                  icon={Wand2}
+                  onClick={inputSlash}
+                />
+              )}
               {hasToolbar && (
                 <Action
                   className="sm:h-9 sm:px-1"
@@ -452,10 +558,8 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
               {/* {
                 renderImageSelector(fileConfig)
               } */}
-              {
-                renderFileSelector(fileConfig)
-              }
-              {leftActions.map((action, index: number) => (
+              {!shouldFoldLeading && renderFileSelector(fileConfig)}
+              {inlineActions.map((action, index: number) => (
                 <Action key={index} className="sm:h-9 sm:px-1" {...action} />
               ))}
             </div>
