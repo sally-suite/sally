@@ -493,6 +493,10 @@ export class SessionPersister {
   async finalize(): Promise<void> {
     if (this.finalized) return;
     this.finalized = true;
+    // TODO(temp-diag): remove once the stale-messages-overwrite is traced.
+    console.warn('[persist:diag] finalize ENTER', new Date().toISOString(), 'run=' + this.runId.slice(0, 8),
+      'msgs=' + this.messages.map((m) => `${m.tool ? m.tool.name : m.type}:${m.tool ? m.tool.status : String(m.content ?? '').length}`).join(' '),
+      'dirty=' + this.dirty);
     // Settle tools that were still executing when the run ended (abort,
     // cancellation, fatal error): without this their rows stay in 'running'
     // forever and the restored conversation shows perpetual spinners.

@@ -141,6 +141,10 @@ export async function upsertSessionMessages(email: string, sessionId: string, in
     }
   }
   await session.update({ messages: current });
+  // TODO(temp-diag): remove once the stale-messages-overwrite is traced.
+  console.warn('[persist:diag] upsert_messages WROTE', new Date().toISOString(),
+    'session=' + sessionId, 'total=' + current.length,
+    current.map((m: any) => `${m.tool ? m.tool.name : m.type}:${m.tool ? m.tool.status : String(m.content ?? '').length}`).join(' '));
   return { code: 0, data: { sessionId }, message: 'Messages upserted' };
 }
 
