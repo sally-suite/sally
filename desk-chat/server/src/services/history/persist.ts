@@ -43,17 +43,6 @@ export class PersistError extends Error {
  * is metadata-only (empty messages/memory, no tree) the existing blob columns
  * are preserved so incremental metadata saves never wipe content.
  */
-/**
- * TODO(temp-diag): trace who writes running tool rows over successful ones.
- * Logs any incoming payload that contains tool messages stuck in running.
- */
-function diagRunningTools(source: string, sessionId: string, messages: any[]): void {
-  const running = (messages || []).filter((m: any) => m?.type === 'tool' && m?.tool?.status === 'running');
-  if (running.length) {
-    console.warn(`[persist:diag] ${source} wrote ${running.length} RUNNING tool rows for session ${sessionId}:`, running.map((m: any) => m._id));
-  }
-}
-
 export async function saveSessionRecord(email: string, sessionData: any): Promise<PersistResult> {
   const existing = await Session.findByPk(sessionData.id);
 
@@ -87,8 +76,7 @@ export async function saveSessionRecord(email: string, sessionData: any): Promis
     record.createdAt = existing.getDataValue('createdAt');
   }
 
-  diagRunningTools('save_session', sessionData.id, record.messages);
-  await Session.upsert(record);
+    await Session.upsert(record);
 
   return { code: 0, data: record, message: existing ? 'Session updated' : 'Session created' };
 }
@@ -119,7 +107,6 @@ export async function syncSessionRecord(email: string, sessionData: any): Promis
 
 /** Append/upsert messages, merge by `_id`. Throws PersistError(404) if the session does not exist. */
 export async function upsertSessionMessages(email: string, sessionId: string, incoming: any[]): Promise<PersistResult> {
-  diagRunningTools('upsert_messages', sessionId, incoming);
   const list = (incoming || []).filter((m: any) => m && m.type !== 'card');
   if (!list.length) {
     return { code: 0, data: { sessionId }, message: 'Messages upserted' };

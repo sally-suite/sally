@@ -489,10 +489,20 @@ export class SessionPersister {
     }
   }
 
-  /** Terminal write: final flush + memory turn append. Never throws. */
+  /** Terminal write: settle in-flight tools, final flush + memory turn append. Never throws. */
   async finalize(): Promise<void> {
     if (this.finalized) return;
     this.finalized = true;
+    // Settle tools that were still executing when the run ended (abort,
+    // cancellation, fatal error): without this their rows stay in 'running'
+    // forever and the restored conversation shows perpetual spinners.
+    for (const m of this.messages) {
+      if (m.tool?.status === 'running') {
+        m.tool.status = 'failed';
+        m.tool.result = 'Agent stopped before this tool finished.';
+        this.dirty = true;
+      }
+    }
     await this.flush();
     if (!this.email) return;
     await this.persistTree();
