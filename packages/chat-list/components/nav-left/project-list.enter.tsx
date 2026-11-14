@@ -5,18 +5,9 @@ import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
 import api from '@api/index';
+import { IProject } from 'chat-list/types/api/user';
 import { useAlert } from 'chat-list/components/ui/use-alert';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from 'chat-list/components/ui/dialog';
-import { Input } from 'chat-list/components/ui/input';
-import { Label } from 'chat-list/components/ui/label';
-import { Button } from 'chat-list/components/ui/button';
+import CreateProjectDialog from 'chat-list/components/project/create-project-dialog';
 import { useNavigate } from 'react-router-dom';
 import { chatHomePath } from 'chat-list/utils/chat-project-path';
 
@@ -41,8 +32,30 @@ export default function ProjectList(props: IProjectListProps) {
     const [deletingId, setDeletingId] = useState<number | null>(null);
 
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
-    const [projectName, setProjectName] = useState('');
-    const [creatingProject, setCreatingProject] = useState(false);
+
+    const handleCreateProject = async ({ name }: { name: string }) => {
+        // Enterprise: storage path is decided by the server sandbox,
+        // no path is sent from the client.
+        return userApi.addProject({
+            name,
+            description: '',
+            storage: 'local',
+        });
+    };
+
+    const handleProjectCreated = async (newProject: IProject) => {
+        const list = await userApi.getProjects();
+        const normalizedList = normalizeProjectList(list);
+        if (setProjects) {
+            setProjects(normalizedList);
+        }
+
+        if (setCurrentProject) {
+            setCurrentProject(newProject);
+        }
+        window.dispatchEvent(new CustomEvent('project_changed', { detail: newProject }));
+        navigate(chatHomePath(newProject.id), { replace: true });
+    };
 
     const selectProject = async (proj: any) => {
         let resolved = proj;
@@ -116,39 +129,6 @@ export default function ProjectList(props: IProjectListProps) {
                 }
             },
         });
-    };
-
-    const onCreateProject = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!projectName.trim()) return;
-
-        setCreatingProject(true);
-        try {
-            const newProject = await userApi.addProject({
-                name: projectName.trim(),
-                description: '',
-                storage: 'local',
-            });
-
-            const list = await userApi.getProjects();
-            const normalizedList = normalizeProjectList(list);
-            if (setProjects) {
-                setProjects(normalizedList);
-            }
-
-            if (setCurrentProject) {
-                setCurrentProject(newProject);
-            }
-            window.dispatchEvent(new CustomEvent('project_changed', { detail: newProject }));
-            navigate(chatHomePath(newProject.id), { replace: true });
-
-            setProjectName('');
-            setCreateDialogOpen(false);
-        } catch (error) {
-            console.error('Failed to create project:', error);
-        } finally {
-            setCreatingProject(false);
-        }
     };
 
     const projList = projects || [];
@@ -227,42 +207,13 @@ export default function ProjectList(props: IProjectListProps) {
                 </div>
             </div>
 
-            <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-                <DialogContent className="sm:max-w-[425px]">
-                    <DialogHeader>
-                        <DialogTitle>{t('common.create_project', 'Create Project')}</DialogTitle>
-                        <DialogDescription>
-                            {t(
-                                'common.create_project_desc_enterprise',
-                                'Create a project on the server. Files live in your workspace sandbox — no folder on your computer.',
-                            )}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <form onSubmit={onCreateProject} className="space-y-4 py-2">
-                        <div className="space-y-1">
-                            <Label htmlFor="enterprise-project-name" className="text-sm font-medium">
-                                {t('common.project_name', 'Project Name')} <span className="text-red-500">*</span>
-                            </Label>
-                            <Input
-                                id="enterprise-project-name"
-                                value={projectName}
-                                onChange={(e) => setProjectName(e.target.value)}
-                                placeholder={t('common.project_name_placeholder', 'My Great Project')}
-                                required
-                            />
-                        </div>
-                        <DialogFooter className="pt-2">
-                            <Button type="button" variant="outline" onClick={() => setCreateDialogOpen(false)}>
-                                {t('common.cancel', 'Cancel')}
-                            </Button>
-                            <Button type="submit" disabled={creatingProject}>
-                                {creatingProject && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                {t('common.create', 'Create')}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
+            <CreateProjectDialog
+                open={createDialogOpen}
+                onOpenChange={setCreateDialogOpen}
+                variant="sandbox"
+                createProject={handleCreateProject}
+                onCreated={handleProjectCreated}
+            />
         </>
     );
 }

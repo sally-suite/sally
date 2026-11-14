@@ -16,23 +16,13 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "chat-list/components/ui/dropdown-menu";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "chat-list/components/ui/dialog";
-import { Input } from "chat-list/components/ui/input";
-import { Label } from "chat-list/components/ui/label";
-import { Button } from "chat-list/components/ui/button";
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
 import { IProject } from 'chat-list/types/api/user';
 import useChatState from 'chat-list/hook/useChatState';
 import { useAlert } from 'chat-list/components/ui/use-alert';
+import CreateProjectDialog from 'chat-list/components/project/create-project-dialog';
 
 interface IProjectPanelProps {
     className?: string;
@@ -47,12 +37,6 @@ export default function ProjectPanel(props: IProjectPanelProps) {
     const { showAlert } = useAlert();
     const [open, setOpen] = useState(false);
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
-
-    // Form states
-    const [name, setName] = useState('');
-    const [description, setDescription] = useState('');
-    const [storage, setStorage] = useState('local');
-    const [creating, setCreating] = useState(false);
     const [deletingId, setDeletingId] = useState<number | null>(null);
 
     const onToggle = () => {
@@ -73,37 +57,23 @@ export default function ProjectPanel(props: IProjectPanelProps) {
         setOpen(false);
     };
 
-    const onCreateProject = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!name.trim()) return;
+    const handleCreateProject = async ({ name }: { name: string }) => {
+        // Enterprise: storage path is decided by the server sandbox,
+        // no path is sent from the client.
+        return userApi.addProject({
+            name,
+            description: '',
+            storage: 'local',
+        });
+    };
 
-        setCreating(true);
-        try {
-            // Enterprise: storage path is decided by the server sandbox,
-            // no path is sent from the client.
-            const newProject = await userApi.addProject({
-                name,
-                description,
-                storage
-            });
+    const handleProjectCreated = async (newProject: IProject) => {
+        // Reload projects
+        const list = await userApi.getProjects(null);
+        setProjects(list || []);
 
-            // Reload projects
-            const list = await userApi.getProjects(null);
-            setProjects(list || []);
-
-            // Set active
-            onSelectProject(newProject);
-
-            // Reset form
-            setName('');
-            setDescription('');
-            setStorage('local');
-            setCreateDialogOpen(false);
-        } catch (error) {
-            console.error('Failed to create project:', error);
-        } finally {
-            setCreating(false);
-        }
+        // Set active
+        onSelectProject(newProject);
     };
 
     const onDeleteProject = (id: number, e: React.MouseEvent) => {
@@ -254,73 +224,13 @@ export default function ProjectPanel(props: IProjectPanelProps) {
             </DropdownMenu>
 
             {/* Create Project Dialog */}
-            <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-                <DialogContent className="sm:max-w-[425px]">
-                    <DialogHeader>
-                        <DialogTitle>{t('common.create_project', 'Create Project')}</DialogTitle>
-                        <DialogDescription>
-                            {t(
-                                'common.create_project_desc_enterprise',
-                                'Create a project on the server. Files are stored in your workspace sandbox — you do not pick a folder path on your computer.',
-                            )}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <form onSubmit={onCreateProject} className="space-y-4 py-2">
-                        <div className="space-y-1">
-                            <Label htmlFor="name" className="text-right">
-                                {t('common.project_name', 'Project Name')} <span className="text-red-500">*</span>
-                            </Label>
-                            <Input
-                                id="name"
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                placeholder={t('common.project_name_placeholder', "My Great Project")}
-                                required
-                            />
-                        </div>
-                        {/* <div className="space-y-1">
-                            <Label htmlFor="description" className="text-right">
-                                {t('common.project_description', 'Description')}
-                            </Label>
-                            <Input
-                                id="description"
-                                value={description}
-                                onChange={(e) => setDescription(e.target.value)}
-                                placeholder={t('common.project_description_placeholder', "Describe the purpose of this project...")}
-                            />
-                        </div> */}
-                        {/* <div className="space-y-1">
-                            <Label htmlFor="storage" className="text-right">
-                                {t('common.storage_type', 'Storage Type')}
-                            </Label>
-                            <select
-                                id="storage"
-                                value={storage}
-                                onChange={(e) => setStorage(e.target.value)}
-                                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                                <option value="local">{t('common.storage_local', 'Local Filesystem')}</option>
-                                <option value="onedrive">{t('common.storage_onedrive', 'OneDrive')}</option>
-                                <option value="google">{t('common.storage_google', 'Google Drive')}</option>
-                                <option value="indexeddb">{t('common.storage_indexeddb', 'IndexedDB (Browser)')}</option>
-                            </select>
-                        </div> */}
-                        <DialogFooter className="pt-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setCreateDialogOpen(false)}
-                            >
-                                {t('common.cancel', 'Cancel')}
-                            </Button>
-                            <Button type="submit" disabled={creating}>
-                                {creating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                {t('common.create', 'Create')}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
+            <CreateProjectDialog
+                open={createDialogOpen}
+                onOpenChange={setCreateDialogOpen}
+                variant="sandbox"
+                createProject={handleCreateProject}
+                onCreated={handleProjectCreated}
+            />
         </>
     );
 }

@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Cloud, Folder, HardDrive, Loader2, File, FolderOpen, FileText, Plus } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Check, ChevronDown, Cloud, Folder, HardDrive, Loader2, File, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import useChatState from 'chat-list/hook/useChatState';
 import { IProject } from 'chat-list/types/api/user';
@@ -8,6 +8,7 @@ import { isRemoteAuthenticated, isRemoteConfigured } from 'chat-list/local/remot
 import api from '@api/index';
 import userApi from '@api/user';
 import FileListViewer from 'chat-list/components/file-list-viewer';
+import CreateProjectDialog from 'chat-list/components/project/create-project-dialog';
 import { cn } from 'chat-list/lib/utils';
 import {
     DropdownMenu,
@@ -19,22 +20,20 @@ import {
 import {
     Dialog,
     DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
 } from 'chat-list/components/ui/dialog';
-import { Input } from 'chat-list/components/ui/input';
-import { Label } from 'chat-list/components/ui/label';
-import { Button } from 'chat-list/components/ui/button';
 
 type BackendKind = 'local' | 'remote';
+
+interface ComposerContextBarProps {
+    /** Whether to show the Local/Cloud switch. Only true on desk builds with a connected cloud session. */
+    showBackendToggle?: boolean;
+}
 
 /**
  * Codex-style row above the composer: local/cloud scope, project list,
  * and a dialog that reuses the project file list to attach files to chat.
  */
-export default function ComposerContextBar() {
+export default function ComposerContextBar({ showBackendToggle = false }: ComposerContextBarProps) {
     const { t } = useTranslation(['base']);
     const {
         currentProject,
@@ -46,86 +45,39 @@ export default function ComposerContextBar() {
     const [viewKind, setViewKind] = useState<BackendKind>(
         (currentProject?.backend || 'local') as BackendKind
     );
+
+    // When the Local/Cloud switch is hidden (desktop without a cloud session,
+    // or the enterprise build), the bar always operates in local scope.
+    const activeKind: BackendKind = showBackendToggle ? viewKind : 'local';
     const [fileOpen, setFileOpen] = useState(false);
     const lastByKind = useRef<Partial<Record<BackendKind, IProject>>>({});
 
-    // Create project states (mirrors the nav-left project list dialog)
+    // Create project dialog
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
-    const [projectName, setProjectName] = useState('');
-    const [projectPath, setProjectPath] = useState('');
-    const [creatingProject, setCreatingProject] = useState(false);
-    const folderInputRef = useRef<HTMLInputElement>(null);
 
-    const openCreateDialog = () => {
-        setProjectName('');
-        setProjectPath('');
-        setCreateDialogOpen(true);
-    };
+    const canCreateProject = activeKind === 'local' || isRemoteAuthenticated();
 
-    const handleFolderSelect = async () => {
-        const electronAPI = (window as any).electronAPI;
-        if (electronAPI?.selectFolder) {
-            const folderPath = await electronAPI.selectFolder();
-            if (folderPath) {
-                setProjectPath(folderPath);
-            }
-        } else {
-            folderInputRef.current?.click();
+    const handleCreateProject = async ({ name, path }: { name: string; path?: string }) => {
+        if (activeKind === 'remote') {
+            const newProject = await withRemoteScope(() => userApi.addProject({
+                name,
+                description: '',
+            }));
+            return { ...newProject, backend: 'remote' as const, storage: 'local' as const };
         }
+        const newProject = await withLocalScope(() => userApi.addProject({
+            name,
+            description: '',
+            storage: 'local',
+            path: path || `/${name.replace(/\s+/g, '-').toLowerCase()}`,
+        }));
+        return { ...newProject, backend: 'local' as const };
     };
 
-    const handleWebkitFolderSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = e.target.files;
-        if (files && files.length > 0) {
-            const firstFile = files[0] as File & { webkitRelativePath?: string };
-            if (firstFile.webkitRelativePath) {
-                const folderName = firstFile.webkitRelativePath.split('/')[0];
-                setProjectPath(folderName);
-            }
-            if (folderInputRef.current) {
-                folderInputRef.current.value = '';
-            }
-        }
+    const handleProjectCreated = async (tagged: IProject) => {
+        await loadProjects?.();
+        await selectProject(tagged);
     };
-
-    const onCreateProject = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!projectName.trim()) return;
-
-        setCreatingProject(true);
-        try {
-            let tagged: IProject;
-            if (viewKind === 'remote') {
-                if (!isRemoteAuthenticated()) {
-                    throw new Error(t('desk.cloud_login_required', 'Sign in to the enterprise server first'));
-                }
-                const newProject = await withRemoteScope(() => userApi.addProject({
-                    name: projectName.trim(),
-                    description: '',
-                }));
-                tagged = { ...newProject, backend: 'remote', storage: 'local' };
-            } else {
-                const newProject = await withLocalScope(() => userApi.addProject({
-                    name: projectName,
-                    description: '',
-                    storage: 'local',
-                    path: projectPath || `/${projectName.replace(/\s+/g, '-').toLowerCase()}`
-                }));
-                tagged = { ...newProject, backend: 'local' };
-            }
-            await loadProjects?.();
-            setCreateDialogOpen(false);
-            setProjectName('');
-            setProjectPath('');
-            await selectProject(tagged);
-        } catch (error) {
-            console.error('Failed to create project:', error);
-        } finally {
-            setCreatingProject(false);
-        }
-    };
-
-    const canCreateProject = viewKind === 'local' || isRemoteAuthenticated();
 
     useEffect(() => {
         if (!currentProject) return;
@@ -180,7 +132,7 @@ export default function ComposerContextBar() {
         ? currentProject.name
         : t('common.select_project', 'Select project');
 
-    const emptyHint = viewKind === 'remote'
+    const emptyHint = activeKind === 'remote'
         ? (isRemoteAuthenticated()
             ? t('common.no_projects', 'No projects')
             : t('desk.cloud_login_required', 'Sign in to the enterprise server first'))
@@ -189,13 +141,14 @@ export default function ComposerContextBar() {
     return (
         <>
             <div className="flex items-center gap-1.5 px-1 pb-1 pt-1">
+                {showBackendToggle && (
                 <div className="flex items-center rounded-md bg-gray-100 p-0.5 dark:bg-slate-900">
                     <button
                         type="button"
                         onClick={() => switchKind('local')}
                         className={cn(
                             'flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors',
-                            viewKind === 'local'
+                            activeKind === 'local'
                                 ? 'bg-white text-gray-900 shadow-sm dark:bg-slate-800 dark:text-slate-100'
                                 : 'text-gray-500 hover:text-gray-800 dark:text-slate-400 dark:hover:text-slate-200'
                         )}
@@ -209,7 +162,7 @@ export default function ComposerContextBar() {
                         title={isRemoteConfigured() ? undefined : t('desk.cloud_login_required', 'Sign in to the enterprise server first')}
                         className={cn(
                             'flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors',
-                            viewKind === 'remote'
+                            activeKind === 'remote'
                                 ? 'bg-white text-gray-900 shadow-sm dark:bg-slate-800 dark:text-slate-100'
                                 : 'text-gray-500 hover:text-gray-800 dark:text-slate-400 dark:hover:text-slate-200'
                         )}
@@ -218,6 +171,7 @@ export default function ComposerContextBar() {
                         {t('desk.project_section_cloud', 'Cloud')}
                     </button>
                 </div>
+                )}
 
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -257,13 +211,13 @@ export default function ComposerContextBar() {
                         )}
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
-                            onSelect={() => { openCreateDialog(); }}
+                            onSelect={() => { setCreateDialogOpen(true); }}
                             disabled={!canCreateProject}
                             className="gap-2 text-xs"
                         >
                             <Plus className="h-3.5 w-3.5 shrink-0 text-gray-400" />
                             <span className="min-w-0 flex-1 truncate">
-                                {viewKind === 'remote'
+                                {activeKind === 'remote'
                                     ? t('desk.create_cloud_project', 'Create cloud project')
                                     : t('desk.create_local_project', 'Create local project')}
                             </span>
@@ -313,107 +267,19 @@ export default function ComposerContextBar() {
             </Dialog>
 
             {/* Create Project Dialog */}
-            <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-                <DialogContent className="sm:max-w-[425px]">
-                    <DialogHeader>
-                        <DialogTitle>
-                            {viewKind === 'remote'
-                                ? t('desk.create_cloud_project', 'Create cloud project')
-                                : t('common.create_project', 'Create Project')}
-                        </DialogTitle>
-                        <DialogDescription>
-                            {viewKind === 'remote'
-                                ? t('desk.create_cloud_project_desc', 'The project sandbox is created on the enterprise server.')
-                                : t('common.create_project_desc', 'Add a new project to organize your conversations and file workspace.')}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <form onSubmit={onCreateProject} className="space-y-4 py-2">
-                        <div className="space-y-1">
-                            <Label htmlFor="composerProjectName" className="text-left block text-sm font-medium text-gray-700">
-                                {t('common.project_name', 'Project Name')} <span className="text-red-500">*</span>
-                            </Label>
-                            <Input
-                                id="composerProjectName"
-                                value={projectName}
-                                onChange={(e) => setProjectName(e.target.value)}
-                                placeholder={t('common.project_name_placeholder', "My Great Project")}
-                                required
-                                className="w-full mt-1"
-                            />
-                        </div>
-
-                        {viewKind === 'local' && (
-                            <>
-                                <div className="space-y-1">
-                                    <Label className="text-left block text-sm font-medium text-gray-700">
-                                        {t('common.storage_type', 'Storage Type')}
-                                    </Label>
-                                    <div className="flex items-center gap-2 p-2.5 rounded-md border bg-gray-50/50 mt-1">
-                                        <FolderOpen className="h-4 w-4 text-primary" />
-                                        <span className="text-sm font-medium text-gray-700">
-                                            {t('common.storage_local', 'Local Folder')}
-                                        </span>
-                                        <span className="text-[10px] text-gray-400 dark:text-gray-500 ml-auto">Desktop</span>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-1">
-                                    <Label htmlFor="composerProjectPath" className="text-left block text-sm font-medium text-gray-700">
-                                        {t('common.storage_path', 'Folder Path')}
-                                    </Label>
-                                    <div className="flex gap-2 mt-1">
-                                        <Input
-                                            id="composerProjectPath"
-                                            value={projectPath}
-                                            onChange={(e) => setProjectPath(e.target.value)}
-                                            placeholder={t('common.storage_path_placeholder', 'Select or type folder path...')}
-                                            className="flex-1"
-                                        />
-                                        <input
-                                            ref={folderInputRef}
-                                            type="file"
-                                            {...({ webkitdirectory: '', directory: '' } as any)}
-                                            className="hidden"
-                                            onChange={handleWebkitFolderSelected}
-                                        />
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={handleFolderSelect}
-                                            className="flex-shrink-0"
-                                            title={t('common.browse_folder', 'Browse Folder')}
-                                        >
-                                            <FolderOpen className="h-4 w-4 mr-1" />
-                                            {t('common.browse', 'Browse')}
-                                        </Button>
-                                    </div>
-                                    {projectPath && (
-                                        <p className="text-[11px] text-gray-400 dark:text-gray-500 flex items-center gap-1 mt-1">
-                                            <FileText className="h-3 w-3" />
-                                            {t('common.folder_selected_hint', 'Files in this folder will be accessible as project files.')}
-                                        </p>
-                                    )}
-                                </div>
-                            </>
-                        )}
-
-                        <DialogFooter className="pt-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setCreateDialogOpen(false)}
-                            >
-                                {t('common.cancel', 'Cancel')}
-                            </Button>
-                            <Button type="submit" disabled={creatingProject}>
-                                {creatingProject && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                {t('common.create', 'Create')}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
+            <CreateProjectDialog
+                open={createDialogOpen}
+                onOpenChange={setCreateDialogOpen}
+                variant={activeKind === 'remote' ? 'sandbox' : 'folder'}
+                createProject={handleCreateProject}
+                onCreated={handleProjectCreated}
+                createDisabled={!canCreateProject}
+                disabledHint={
+                    activeKind === 'remote' && !isRemoteAuthenticated()
+                        ? t('desk.cloud_login_required', 'Sign in to the enterprise server first')
+                        : undefined
+                }
+            />
         </>
     );
 }

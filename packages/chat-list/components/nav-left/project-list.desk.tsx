@@ -1,22 +1,12 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import useChatState from 'chat-list/hook/useChatState';
-import { Folder, Plus, Loader2, Check, Trash2, FolderOpen, FileText, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Folder, Plus, Loader2, Check, Trash2, FolderOpen, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
 import api from '@api/index';
 import { useAlert } from 'chat-list/components/ui/use-alert';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "chat-list/components/ui/dialog";
-import { Input } from "chat-list/components/ui/input";
-import { Label } from "chat-list/components/ui/label";
-import { Button } from "chat-list/components/ui/button";
+import CreateProjectDialog from 'chat-list/components/project/create-project-dialog';
 import { applyProjectBackendScope, withLocalScope, withRemoteScope } from 'chat-list/service/backend-scope';
 import { isRemoteAuthenticated, isRemoteConfigured } from 'chat-list/local/remote';
 import { IProject } from 'chat-list/types/api/user';
@@ -44,40 +34,35 @@ export default function ProjectList(props: IProjectListProps) {
     // Create Project States
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
     const [createTarget, setCreateTarget] = useState<'local' | 'remote'>('local');
-    const [projectName, setProjectName] = useState('');
-    const [projectStorage, setProjectStorage] = useState('local');
-    const [projectPath, setProjectPath] = useState('');
-    const [creatingProject, setCreatingProject] = useState(false);
-    const folderInputRef = useRef<HTMLInputElement>(null);
 
-    // Handle native folder selection via Electron IPC
-    const handleFolderSelect = async () => {
-        const electronAPI = (window as any).electronAPI;
-        if (electronAPI?.selectFolder) {
-            const folderPath = await electronAPI.selectFolder();
-            if (folderPath) {
-                setProjectPath(folderPath);
-            }
-        } else {
-            if (folderInputRef.current) {
-                folderInputRef.current.click();
-            }
-        }
+    const openCreateDialog = (target: 'local' | 'remote') => {
+        setCreateTarget(target);
+        setCreateDialogOpen(true);
     };
 
-    // Fallback handler for webkitdirectory input
-    const handleWebkitFolderSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = e.target.files;
-        if (files && files.length > 0) {
-            const firstFile = files[0] as File & { webkitRelativePath?: string };
-            if (firstFile.webkitRelativePath) {
-                const folderName = firstFile.webkitRelativePath.split('/')[0];
-                setProjectPath(folderName);
-            }
-            if (folderInputRef.current) {
-                folderInputRef.current.value = '';
-            }
+    const handleCreateProject = async ({ name, path }: { name: string; path?: string }) => {
+        if (createTarget === 'remote') {
+            const newProject = await withRemoteScope(() => userApi.addProject({
+                name,
+                description: '',
+            }));
+            return { ...newProject, backend: 'remote' as const, storage: 'local' as const };
         }
+        const newProject = await withLocalScope(() => userApi.addProject({
+            name,
+            description: '',
+            storage: 'local',
+            path: path || `/${name.replace(/\s+/g, '-').toLowerCase()}`,
+        }));
+        return { ...newProject, backend: 'local' as const };
+    };
+
+    const handleProjectCreated = async (tagged: IProject) => {
+        await loadProjects?.();
+        if (setCurrentProject) {
+            setCurrentProject(tagged);
+        }
+        window.dispatchEvent(new CustomEvent('project_changed', { detail: tagged }));
     };
 
     const projectKey = (proj: IProject) => `${proj.backend || 'local'}:${proj.id}`;
@@ -163,58 +148,6 @@ export default function ProjectList(props: IProjectListProps) {
                 }
             }
         });
-    };
-
-    const openCreateDialog = (target: 'local' | 'remote') => {
-        setCreateTarget(target);
-        setProjectName('');
-        setProjectPath('');
-        setCreateDialogOpen(true);
-    };
-
-    const onCreateProject = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!projectName.trim()) return;
-
-        setCreatingProject(true);
-        try {
-            if (createTarget === 'remote') {
-                if (!isRemoteAuthenticated()) {
-                    throw new Error(t('desk.cloud_login_required', 'Sign in to the enterprise server first'));
-                }
-                const newProject = await withRemoteScope(() => userApi.addProject({
-                    name: projectName.trim(),
-                    description: '',
-                }));
-                const tagged: IProject = { ...newProject, backend: 'remote', storage: 'local' };
-                await loadProjects?.();
-                if (setCurrentProject) {
-                    setCurrentProject(tagged);
-                }
-                window.dispatchEvent(new CustomEvent('project_changed', { detail: tagged }));
-            } else {
-                const newProject = await withLocalScope(() => userApi.addProject({
-                    name: projectName,
-                    description: '',
-                    storage: projectStorage,
-                    path: projectPath || `/${projectName.replace(/\s+/g, '-').toLowerCase()}`
-                }));
-                const tagged: IProject = { ...newProject, backend: 'local' };
-                await loadProjects?.();
-                if (setCurrentProject) {
-                    setCurrentProject(tagged);
-                }
-                window.dispatchEvent(new CustomEvent('project_changed', { detail: tagged }));
-            }
-
-            setProjectName('');
-            setProjectPath('');
-            setCreateDialogOpen(false);
-        } catch (error) {
-            console.error('Failed to create project:', error);
-        } finally {
-            setCreatingProject(false);
-        }
     };
 
     const projList = (projects || []) as IProject[];
@@ -368,107 +301,17 @@ export default function ProjectList(props: IProjectListProps) {
             </div>
 
             {/* Create Project Dialog */}
-            <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-                <DialogContent className="sm:max-w-[425px]">
-                    <DialogHeader>
-                        <DialogTitle>
-                            {createTarget === 'remote'
-                                ? t('desk.create_cloud_project', 'Create cloud project')
-                                : t('common.create_project', 'Create Project')}
-                        </DialogTitle>
-                        <DialogDescription>
-                            {createTarget === 'remote'
-                                ? t('desk.create_cloud_project_desc', 'The project sandbox is created on the enterprise server.')
-                                : t('common.create_project_desc', 'Add a new project to organize your conversations and file workspace.')}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <form onSubmit={onCreateProject} className="space-y-4 py-2">
-                        <div className="space-y-1">
-                            <Label htmlFor="name" className="text-left block text-sm font-medium text-gray-700">
-                                {t('common.project_name', 'Project Name')} <span className="text-red-500">*</span>
-                            </Label>
-                            <Input
-                                id="name"
-                                value={projectName}
-                                onChange={(e) => setProjectName(e.target.value)}
-                                placeholder={t('common.project_name_placeholder', "My Great Project")}
-                                required
-                                className="w-full mt-1"
-                            />
-                        </div>
-
-                        {createTarget === 'local' && (
-                            <>
-                                <div className="space-y-1">
-                                    <Label className="text-left block text-sm font-medium text-gray-700">
-                                        {t('common.storage_type', 'Storage Type')}
-                                    </Label>
-                                    <div className="flex items-center gap-2 p-2.5 rounded-md border bg-gray-50/50 mt-1">
-                                        <FolderOpen className="h-4 w-4 text-primary" />
-                                        <span className="text-sm font-medium text-gray-700">
-                                            {t('common.storage_local', 'Local Folder')}
-                                        </span>
-                                        <span className="text-[10px] text-gray-400 ml-auto">Desktop</span>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-1">
-                                    <Label htmlFor="localPath" className="text-left block text-sm font-medium text-gray-700">
-                                        {t('common.storage_path', 'Folder Path')}
-                                    </Label>
-                                    <div className="flex gap-2 mt-1">
-                                        <Input
-                                            id="localPath"
-                                            value={projectPath}
-                                            onChange={(e) => setProjectPath(e.target.value)}
-                                            placeholder={t('common.storage_path_placeholder', 'Select or type folder path...')}
-                                            className="flex-1"
-                                        />
-                                        <input
-                                            ref={folderInputRef}
-                                            type="file"
-                                            {...({ webkitdirectory: '', directory: '' } as any)}
-                                            className="hidden"
-                                            onChange={handleWebkitFolderSelected}
-                                        />
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={handleFolderSelect}
-                                            className="flex-shrink-0"
-                                            title={t('common.browse_folder', 'Browse Folder')}
-                                        >
-                                            <FolderOpen className="h-4 w-4 mr-1" />
-                                            {t('common.browse', 'Browse')}
-                                        </Button>
-                                    </div>
-                                    {projectPath && (
-                                        <p className="text-[11px] text-gray-400 flex items-center gap-1 mt-1">
-                                            <FileText className="h-3 w-3" />
-                                            {t('common.folder_selected_hint', 'Files in this folder will be accessible as project files.')}
-                                        </p>
-                                    )}
-                                </div>
-                            </>
-                        )}
-
-                        <DialogFooter className="pt-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setCreateDialogOpen(false)}
-                            >
-                                {t('common.cancel', 'Cancel')}
-                            </Button>
-                            <Button type="submit" disabled={creatingProject}>
-                                {creatingProject && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                {t('common.create', 'Create')}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
+            <CreateProjectDialog
+                open={createDialogOpen}
+                onOpenChange={setCreateDialogOpen}
+                variant={createTarget === 'remote' ? 'sandbox' : 'folder'}
+                createProject={handleCreateProject}
+                onCreated={handleProjectCreated}
+                createDisabled={createTarget === 'remote' && !isRemoteAuthenticated()}
+                disabledHint={createTarget === 'remote' && !isRemoteAuthenticated()
+                    ? t('desk.cloud_login_required', 'Sign in to the enterprise server first')
+                    : undefined}
+            />
         </>
     );
 }

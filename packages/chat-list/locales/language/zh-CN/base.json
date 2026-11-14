@@ -76,6 +76,8 @@
   "common.create_agent": "创建智能体",
   "common.create_project": "创建项目",
   "common.create_project_desc": "添加新项目以整理您的对话和文件工作区。",
+  "common.create_project_server": "创建服务器项目",
+  "common.create_project_desc_server": "项目沙箱将在服务器上创建。",
   "common.crop": "裁剪图片",
   "common.days": "天",
   "common.delete": "删除",

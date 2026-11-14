@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
     Folder,
     FolderPlus,
@@ -8,8 +8,6 @@ import {
     Trash2,
     Loader2,
     Check,
-    FolderOpen,
-    FileText,
     Cloud
 } from "lucide-react";
 import { Badge } from 'chat-list/components/ui/badge';
@@ -22,21 +20,11 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "chat-list/components/ui/dropdown-menu";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "chat-list/components/ui/dialog";
-import { Input } from "chat-list/components/ui/input";
-import { Label } from "chat-list/components/ui/label";
-import { Button } from "chat-list/components/ui/button";
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
 import { withLocalScope, withRemoteScope } from 'chat-list/service/backend-scope';
+import CreateProjectDialog from 'chat-list/components/project/create-project-dialog';
 import { IProject } from 'chat-list/types/api/user';
 import useChatState from 'chat-list/hook/useChatState';
 import { useAlert } from 'chat-list/components/ui/use-alert';
@@ -70,47 +58,27 @@ export default function ProjectPanel(props: IProjectPanelProps) {
     const { showAlert } = useAlert();
     const [open, setOpen] = useState(false);
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
-
-    // Form states
-    const [name, setName] = useState('');
-    const [description, setDescription] = useState('');
-    // Default storage is 'local' for desktop version
-    const [storage, setStorage] = useState('local');
-    const [path, setPath] = useState('');
-    const [creating, setCreating] = useState(false);
     const [deletingKey, setDeletingKey] = useState<string | null>(null);
-    const folderInputRef = useRef<HTMLInputElement>(null);
 
-    // Handle native folder selection via Electron IPC
-    const handleFolderSelected = async () => {
-        // Use Electron's native dialog via preload script if available
-        const electronAPI = (window as any).electronAPI;
-        if (electronAPI?.selectFolder) {
-            const folderPath = await electronAPI.selectFolder();
-            if (folderPath) {
-                setPath(folderPath);
-            }
-        } else {
-            // Fallback: try webkitdirectory (limited - only gets folder name)
-            if (folderInputRef.current) {
-                folderInputRef.current.click();
-            }
-        }
+    const handleCreateProject = async ({ name, path }: { name: string; path?: string }) => {
+        return withLocalScope(() => userApi.addProject({
+            name,
+            description: '',
+            storage: 'local',
+            path: path || '',
+        }));
     };
 
-    // Fallback handler for webkitdirectory input
-    const handleWebkitFolderSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = e.target.files;
-        if (files && files.length > 0) {
-            const firstFile = files[0] as File & { webkitRelativePath?: string };
-            if (firstFile.webkitRelativePath) {
-                const folderName = firstFile.webkitRelativePath.split('/')[0];
-                setPath(folderName);
-            }
-            if (folderInputRef.current) {
-                folderInputRef.current.value = '';
-            }
-        }
+    const handleProjectCreated = async (newProject: IProject) => {
+        // Reload local projects, keep remote entries in the merged list
+        const list = await withLocalScope(() => userApi.getProjects(null));
+        setProjects((prev) => [
+            ...(prev || []).filter((p) => p.backend === 'remote'),
+            ...((list || []) as IProject[]).map((p) => ({ ...p, backend: 'local' as const })),
+        ]);
+
+        // Set active
+        onSelectProject(newProject);
     };
 
     const onToggle = () => {
@@ -165,42 +133,6 @@ export default function ProjectPanel(props: IProjectPanelProps) {
             console.error('Failed to delete project:', error);
         } finally {
             setDeletingKey(null);
-        }
-    };
-
-    const onCreateProject = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!name.trim()) return;
-
-        setCreating(true);
-        try {
-            const newProject = await withLocalScope(() => userApi.addProject({
-                name,
-                description,
-                storage,
-                path
-            }));
-
-            // Reload local projects, keep remote entries in the merged list
-            const list = await withLocalScope(() => userApi.getProjects(null));
-            setProjects((prev) => [
-                ...(prev || []).filter((p) => p.backend === 'remote'),
-                ...((list || []) as IProject[]).map((p) => ({ ...p, backend: 'local' as const })),
-            ]);
-
-            // Set active
-            onSelectProject(newProject);
-
-            // Reset form
-            setName('');
-            setDescription('');
-            setStorage('local');
-            setPath('');
-            setCreateDialogOpen(false);
-        } catch (error) {
-            console.error('Failed to create project:', error);
-        } finally {
-            setCreating(false);
         }
     };
 
@@ -362,99 +294,14 @@ export default function ProjectPanel(props: IProjectPanelProps) {
             </DropdownMenu>
 
             {/* Create Project Dialog */}
-            <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-                <DialogContent className="sm:max-w-[425px]">
-                    <DialogHeader>
-                        <DialogTitle>{t('common.create_project', 'Create Project')}</DialogTitle>
-                        <DialogDescription>
-                            {t('common.create_project_desc', 'Add a new project to organize your conversations and file workspace.')}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <form onSubmit={onCreateProject} className="space-y-4 py-2">
-                        <div className="space-y-1">
-                            <Label htmlFor="name" className="text-right">
-                                {t('common.project_name', 'Project Name')} <span className="text-red-500">*</span>
-                            </Label>
-                            <Input
-                                id="name"
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                placeholder={t('common.project_name_placeholder', "My Great Project")}
-                                required
-                            />
-                        </div>
-                        {/* Local Storage Configuration */}
-                        <div className="space-y-1">
-                            <Label className="text-right">
-                                {t('common.storage_type', 'Storage Type')}
-                            </Label>
-                            <div className="flex items-center gap-2 p-2.5 rounded-md border dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50">
-                                <FolderOpen className="h-4 w-4 text-primary" />
-                                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                                    {t('common.storage_local', 'Local Folder')}
-                                </span>
-                                <span className="text-[10px] text-gray-400 dark:text-gray-500 ml-auto">Desktop</span>
-                            </div>
-                        </div>
-
-                        <div className="space-y-1">
-                            <Label htmlFor="localPath" className="text-right">
-                                {t('common.storage_path', 'Folder Path')}
-                            </Label>
-                            <div className="flex gap-2">
-                                <Input
-                                    id="localPath"
-                                    value={path}
-                                    onChange={(e) => setPath(e.target.value)}
-                                    placeholder={t('common.storage_path_placeholder', 'Select or type folder path...')}
-                                    className="flex-1"
-                                />
-                                <input
-                                    ref={folderInputRef}
-                                    type="file"
-                                    {...({ webkitdirectory: '', directory: '' } as any)}
-                                    className="hidden"
-                                    onChange={handleWebkitFolderSelected}
-                                />
-                                {
-                                    docType == 'chat' && (
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={handleFolderSelected}
-                                            className="flex-shrink-0"
-                                            title={t('common.browse_folder', 'Browse Folder')}
-                                        >
-                                            <FolderOpen className="h-4 w-4 mr-1" />
-                                            {t('common.browse', 'Browse')}
-                                        </Button>
-                                    )
-                                }
-                            </div>
-                            {path && (
-                                <p className="text-[11px] text-gray-400 dark:text-gray-500 flex items-center gap-1 mt-1">
-                                    <FileText className="h-3 w-3" />
-                                    {t('common.folder_selected_hint', 'Files in this folder will be accessible as project files.')}
-                                </p>
-                            )}
-                        </div>
-                        <DialogFooter className="pt-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setCreateDialogOpen(false)}
-                            >
-                                {t('common.cancel', 'Cancel')}
-                            </Button>
-                            <Button type="submit" disabled={creating}>
-                                {creating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                {t('common.create', 'Create')}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
+            <CreateProjectDialog
+                open={createDialogOpen}
+                onOpenChange={setCreateDialogOpen}
+                variant="folder"
+                createProject={handleCreateProject}
+                onCreated={handleProjectCreated}
+                showBrowse={docType === 'chat'}
+            />
         </>
     );
 }

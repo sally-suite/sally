@@ -49,6 +49,8 @@
   "common.create": "Create",
   "common.create_project": "Create Project",
   "common.create_project_desc": "Add a new project to organize your conversations and file workspace.",
+  "common.create_project_server": "Create Server Project",
+  "common.create_project_desc_server": "The project sandbox will be created on the server.",
   "common.delete": "Delete",
   "common.delete_file": "Delete File",
   "common.drop_files_here": "Drop files here",
