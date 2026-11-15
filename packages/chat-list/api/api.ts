@@ -120,6 +120,10 @@ const api = {
   fileApps: 'POST /file/apps',
   fileOpenWith: 'POST /file/open-with',
   fileProjectPath: 'POST /file/project-path',
+  fileManifest: 'POST /file/manifest',
+  fileSyncPlan: 'POST /file/sync-plan',
+  fileSync: 'POST /file/sync',
+  fileSyncPush: 'POST /file/sync-push',
   execute: 'POST /cli/execute',
   executeStream: 'STREAM /cli/stream',
 

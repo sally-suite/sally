@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { FolderOpen, BookOpen, X, Loader2, Trash2, FileText, Settings, ExternalLink, Library } from "lucide-react";
+import { FolderOpen, BookOpen, X, Loader2, Trash2, FileText, Settings, ExternalLink, Library, Upload } from "lucide-react";
 import { Button } from 'chat-list/components/ui/button';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
@@ -28,6 +28,8 @@ import {
 } from "chat-list/components/ui/dialog";
 import { Input } from "chat-list/components/ui/input";
 import { Label } from "chat-list/components/ui/label";
+import SyncToCloudDialog from './sync-to-cloud-dialog.desk';
+import { isRemoteAuthenticated } from 'chat-list/local/remote';
 
 type FileCategory = 'all' | 'image' | 'code' | 'excel' | 'word' | 'pdf';
 
@@ -702,6 +704,9 @@ export default function FileListViewer(props: IFileListViewerProps) {
     const [editingProject, setEditingProject] = useState(false);
     const editFolderInputRef = useRef<HTMLInputElement>(null);
 
+    // ─── Sync to Cloud ──────────────────────────────────────────
+    const [syncDialogOpen, setSyncDialogOpen] = useState(false);
+
     const openEditDialog = useCallback(() => {
         if (!currentProject) return;
         setEditProjectName(currentProject.name || '');
@@ -999,6 +1004,21 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                 >
                                     {t('common.cancel', 'Cancel')}
                                 </Button>
+                                {/* Sync to Cloud button — only for local projects */}
+                                {currentProject?.backend !== 'remote' && (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="shrink-0 h-8 w-8 p-0"
+                                        onClick={() => setSyncDialogOpen(true)}
+                                        disabled={!isRemoteAuthenticated()}
+                                        title={isRemoteAuthenticated()
+                                            ? t('desk.sync_to_cloud', 'Sync to Cloud')
+                                            : t('desk.sync_login_required', 'Please login to enterprise server first.')}
+                                    >
+                                        <Upload className="h-4 w-4" />
+                                    </Button>
+                                )}
                                 {!closeOnAdd && (
                                     <Button
                                         variant="ghost"
@@ -1160,6 +1180,14 @@ export default function FileListViewer(props: IFileListViewerProps) {
                     </form>
                 </DialogContent>
             </Dialog>
+
+            {/* Sync to Cloud Dialog */}
+            <SyncToCloudDialog
+                open={syncDialogOpen}
+                onOpenChange={setSyncDialogOpen}
+                selectedFiles={Array.from(selectedFiles)}
+                selectedFolders={selectedFolderPaths}
+            />
         </div>
     );
 }

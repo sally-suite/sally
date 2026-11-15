@@ -448,6 +448,52 @@ export default function FileTree(props: IFileTreeProps) {
         return filterNodes(rootItems);
     }, [rootItems, filterNodes, searchTree]);
 
+    // File paths currently rendered in the tree, used by the header "select all"
+    // checkbox so it toggles exactly what the user sees (root-level files plus
+    // files inside expanded directories, honouring the active filter/search).
+    // NOTE: ITreeNode wraps its data in `entry` — `node.path` does not exist.
+    const visibleFilePaths = useMemo(() => {
+        const paths: string[] = [];
+        const collect = (nodes: ITreeNode[]) => {
+            for (const node of nodes) {
+                if (node.entry.isDirectory) {
+                    collect(node.children);
+                } else {
+                    paths.push(node.entry.path);
+                }
+            }
+        };
+        collect(filteredRootItems);
+        return paths;
+    }, [filteredRootItems]);
+
+    const allFilesSelected = useMemo(() => {
+        if (visibleFilePaths.length === 0) return false;
+        return visibleFilePaths.every(path => selectedFiles.has(path));
+    }, [visibleFilePaths, selectedFiles]);
+
+    const handleToggleSelectAll = useCallback(() => {
+        if (visibleFilePaths.length === 0) return;
+        const next = !allFilesSelected;
+        onToggleSelectPaths?.(visibleFilePaths, next);
+        // Keep folder checkboxes in sync: with no filter/search active, selecting
+        // every visible file means every loaded folder is fully selected too.
+        const isFiltering = fileFilter !== 'all' || searchQuery.trim().length > 0;
+        setSelectedFolders(prev => {
+            if (!next || isFiltering) return new Set<string>();
+            const nextFolders = new Set(prev);
+            const markLoaded = (nodes: ITreeNode[]) => {
+                for (const node of nodes) {
+                    if (!node.entry.isDirectory) continue;
+                    if (node.loaded) nextFolders.add(node.entry.path);
+                    markLoaded(node.children);
+                }
+            };
+            markLoaded(filteredRootItems);
+            return nextFolders;
+        });
+    }, [visibleFilePaths, allFilesSelected, onToggleSelectPaths, fileFilter, searchQuery, filteredRootItems]);
+
     const loadRoot = useCallback(async () => {
         const service = serviceRef.current;
         if (!service) return;
@@ -954,8 +1000,25 @@ export default function FileTree(props: IFileTreeProps) {
         <div className="flex-1 overflow-y-auto min-h-0 dark:bg-black flex flex-col">
             {/* Header toolbar: always visible so folders can be created even when empty */}
             <div className="flex items-center justify-between mb-1.5 px-2 flex-shrink-0">
-                <div className="text-[10px] font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider">
-                    {t('common.files', 'Files')}
+                <div className="flex items-center gap-1.5">
+                    <div className="text-[10px] font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider">
+                        {t('common.files', 'Files')}
+                    </div>
+                    {visibleFilePaths.length > 0 && (
+                        <button
+                            type="button"
+                            onClick={handleToggleSelectAll}
+                            className={cn(
+                                "h-3 w-3 rounded border flex items-center justify-center flex-shrink-0 transition-colors cursor-pointer",
+                                allFilesSelected
+                                    ? "bg-primary border-primary"
+                                    : "border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900"
+                            )}
+                            title={t('common.select_all', 'Select All')}
+                        >
+                            {allFilesSelected && <Check className="h-2 w-2 text-white stroke-[3]" />}
+                        </button>
+                    )}
                 </div>
                 <div className="flex items-center gap-0.5">
 

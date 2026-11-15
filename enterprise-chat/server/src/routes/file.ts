@@ -14,6 +14,19 @@ import {
   resolveProjectRootForUser,
   resolveSandboxPath
 } from '../utils/sandbox';
+import {
+  buildSyncPlan,
+  writeSyncedFile,
+  normalizeRelPath,
+  isSubPathOf,
+  relativePathIsHiddenOrReserved,
+  safeBase64Decode,
+  MAX_MANIFEST_ITEMS,
+  MAX_SYNC_FILE_BYTES,
+  type SyncConflictPolicy,
+  type SyncBackupMode,
+} from '../service/file-sync';
+import { assertProjectAccess } from '../service/project-access';
 
 interface FileEntry {
   name: string;
@@ -36,6 +49,25 @@ interface FileEntry {
  */
 async function resolveProjectRoot(projectId: number, email: string): Promise<string> {
   return await resolveProjectRootForUser(projectId, email);
+}
+
+const DEFAULT_PROJECT_ID = 0;
+
+/**
+ * Assert the caller may write files into a project through the sync endpoints.
+ *
+ * The default project (id === 0) has no database row: it is a per-user private
+ * workspace that `resolveProjectRootForUser` maps to `{sandbox}/default`, so the
+ * requester is its owner by definition and there is no membership to assert.
+ * Calling `assertProjectAccess(0, ...)` would 404 with "Project not found"
+ * because `getProjectAccess` rejects ids <= 0.
+ *
+ * Mirrors `assertShareLinkOwner` in service/document-share.ts.
+ */
+async function assertSyncAccess(projectId: number, email: string): Promise<void> {
+  const id = Number(projectId);
+  if (id === DEFAULT_PROJECT_ID) return;
+  await assertProjectAccess(id, email, 'editor');
 }
 
 function sendSse(raw: any, type: string, data: any) {
@@ -524,5 +556,120 @@ export async function fileRoutes(fastify: FastifyInstance) {
       await fs.writeFile(resolvedPath, content, 'utf-8');
     }
     return { code: 0, data: null, message: 'File written successfully' };
+  });
+
+  // ── sync: sync-plan / sync ─────────────────────────────────────────────
+
+  // POST /api/file/sync-plan — compare hashes, return diff plan (no bytes transferred)
+  fastify.post('/sync-plan', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    const { projectId, targetDir = '', items = [] } = request.body as any;
+    if (projectId === undefined || projectId === null || projectId === '') {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
+    }
+    if (!Array.isArray(items)) {
+      return reply.code(400).send({ code: 400, data: null, message: 'items must be an array' });
+    }
+    if (items.length > MAX_MANIFEST_ITEMS) {
+      return reply.code(400).send({ code: 400, data: null, message: `Too many items (max ${MAX_MANIFEST_ITEMS})` });
+    }
+    if (targetDir !== '' && (typeof targetDir !== 'string' || targetDir.length > 4096)) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Invalid targetDir' });
+    }
+
+    // Require editor permission for sync (write operation). Skipped for the
+    // default project (id 0), which is the caller's own sandbox.
+    try {
+      await assertSyncAccess(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 403).send({ code: err.statusCode || 403, data: null, message: err.message });
+    }
+
+    let root: string;
+    try {
+      root = await resolveProjectRootForUser(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+
+    const entries = await buildSyncPlan({
+      root,
+      targetDir,
+      items,
+      resolve: (relPath) => resolveSandboxPath(root, relPath),
+    });
+
+    const summary = { create: 0, identical: 0, conflict: 0, invalid: 0 };
+    for (const e of entries) {
+      summary[e.action]++;
+    }
+    return { code: 0, data: { entries, summary }, message: '' };
+  });
+
+  // POST /api/file/sync — receive a synced file
+  fastify.post('/sync', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    const {
+      projectId, filePath, targetDir = '', content, sha256, size, mtime,
+      conflictPolicy = 'backup', backupMode = 'dir', runId, expectedSha256,
+    } = request.body as any;
+    if (projectId === undefined || projectId === null || projectId === '') {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
+    }
+    if (!filePath || typeof filePath !== 'string') {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing filePath' });
+    }
+    if (!content || typeof content !== 'string') {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing content' });
+    }
+    if (!['overwrite', 'backup', 'skip'].includes(conflictPolicy)) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Invalid conflictPolicy' });
+    }
+    if (!['suffix', 'dir'].includes(backupMode)) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Invalid backupMode' });
+    }
+    if (targetDir !== '' && (typeof targetDir !== 'string' || targetDir.length > 4096)) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Invalid targetDir' });
+    }
+
+    // Require editor permission for sync (write operation). Skipped for the
+    // default project (id 0), which is the caller's own sandbox.
+    try {
+      await assertSyncAccess(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 403).send({ code: err.statusCode || 403, data: null, message: err.message });
+    }
+
+    let root: string;
+    try {
+      root = await resolveProjectRootForUser(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+
+    // Size-checked BEFORE allocation to avoid an OOM DoS from a huge base64 body.
+    const buf = safeBase64Decode(content, MAX_SYNC_FILE_BYTES);
+    if (!buf) {
+      return reply.code(413).send({ code: 413, data: null, message: 'File too large (max 32MB)' });
+    }
+
+    const relPath = normalizeRelPath(path.join(targetDir, filePath));
+    if (relativePathIsHiddenOrReserved(relPath)) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Reserved path' });
+    }
+    const dest = resolveSandboxPath(root, relPath);
+    if (!isSubPathOf(root, dest)) {
+      return reply.code(403).send({ code: 403, data: null, message: 'Path traversal' });
+    }
+
+    const result = await writeSyncedFile({
+      dest, root, relPath, buf, sha256, mtime,
+      conflictPolicy: conflictPolicy as SyncConflictPolicy,
+      backupMode: backupMode as SyncBackupMode,
+      runId, expectedSha256,
+    });
+    return { code: 0, data: result, message: '' };
   });
 }

@@ -12,6 +12,22 @@ import {
   assertNotProjectRoot
 } from '../utils/file-utils';
 import { resolveProjectRoot, DEFAULT_PROJECT_ID } from '../utils/project-root';
+import {
+  collectManifest,
+  buildSyncPlan,
+  writeSyncedFile,
+  hashBuffer,
+  hashFile,
+  fileExists,
+  normalizeRelPath,
+  isSubPathOf,
+  relativePathIsHiddenOrReserved,
+  safeBase64Decode,
+  MAX_MANIFEST_ITEMS,
+  MAX_SYNC_FILE_BYTES,
+  type SyncConflictPolicy,
+  type SyncBackupMode,
+} from '../service/file-sync';
 
 const DEFAULT_PROJECT_ROOT = path.join(os.homedir(), '.Sally', 'data');
 
@@ -833,5 +849,211 @@ export async function fileRoutes(fastify: FastifyInstance) {
       await fs.writeFile(resolvedPath, content, 'utf-8');
     }
     return { code: 0, data: null, message: 'File written successfully' };
+  });
+
+  // ── sync: manifest / sync / sync-push ──────────────────────────────────
+
+  // POST /api/file/manifest — collect sha256 manifest for local files/dirs
+  fastify.post('/manifest', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    const { projectId, paths = [], dirPaths = [] } = request.body as any;
+    if (projectId === undefined || projectId === null || projectId === '') {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
+    }
+    if (!Array.isArray(paths) || !Array.isArray(dirPaths)) {
+      return reply.code(400).send({ code: 400, data: null, message: 'paths and dirPaths must be arrays' });
+    }
+    if (paths.length + dirPaths.length > MAX_MANIFEST_ITEMS) {
+      return reply.code(400).send({ code: 400, data: null, message: `Too many paths (max ${MAX_MANIFEST_ITEMS})` });
+    }
+    if (![...paths, ...dirPaths].every((p) => typeof p === 'string' && p.length > 0 && p.length < 4096)) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Invalid path entry' });
+    }
+
+    let root: string;
+    try {
+      root = await resolveProjectRoot(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+
+    const { items, skipped, errors } = await collectManifest(root, paths, dirPaths);
+    return { code: 0, data: { root, items, skipped, errors }, message: '' };
+  });
+
+  // POST /api/file/sync — receive a synced file (same contract as enterprise)
+  fastify.post('/sync', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    const {
+      projectId, filePath, targetDir = '', content, sha256, size, mtime,
+      conflictPolicy = 'backup', backupMode = 'dir', runId, expectedSha256,
+    } = request.body as any;
+    if (projectId === undefined || projectId === null || projectId === '') {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
+    }
+    if (!filePath || typeof filePath !== 'string') {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing filePath' });
+    }
+    if (!content || typeof content !== 'string') {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing content' });
+    }
+    if (!['overwrite', 'backup', 'skip'].includes(conflictPolicy)) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Invalid conflictPolicy' });
+    }
+    if (!['suffix', 'dir'].includes(backupMode)) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Invalid backupMode' });
+    }
+
+    let root: string;
+    try {
+      root = await resolveProjectRoot(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+
+    // Size-checked BEFORE allocation to avoid an OOM DoS from a huge base64 body.
+    const buf = safeBase64Decode(content, MAX_SYNC_FILE_BYTES);
+    if (!buf) {
+      return reply.code(413).send({ code: 413, data: null, message: 'File too large (max 32MB)' });
+    }
+
+    const relPath = normalizeRelPath(path.join(targetDir, filePath));
+    if (relativePathIsHiddenOrReserved(relPath)) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Reserved path' });
+    }
+    const dest = resolveProjectPath(root, relPath);
+    if (!isSubPathOf(root, dest)) {
+      return reply.code(403).send({ code: 403, data: null, message: 'Path traversal' });
+    }
+
+    const result = await writeSyncedFile({
+      dest, root, relPath, buf, sha256, mtime,
+      conflictPolicy: conflictPolicy as SyncConflictPolicy,
+      backupMode: backupMode as SyncBackupMode,
+      runId, expectedSha256,
+    });
+    return { code: 0, data: result, message: '' };
+  });
+
+  // POST /api/file/sync-push — forward a local file to the enterprise server
+  fastify.post('/sync-push', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    const {
+      projectId, path: filePath, remoteProjectId, targetDir = '',
+      conflictPolicy = 'backup', backupMode = 'dir', runId, expectedSha256,
+    } = request.body as any;
+    if (projectId === undefined || projectId === null || projectId === '') {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
+    }
+    if (!filePath) return reply.code(400).send({ code: 400, data: null, message: 'Missing path' });
+    if (remoteProjectId === undefined || remoteProjectId === null || remoteProjectId === '') {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing remoteProjectId' });
+    }
+
+    // Load enterprise session (stored by POST /auth/enterprise/login)
+    const { getEnterpriseSession } = await import('../service/enterprise-auth');
+    const session = await getEnterpriseSession();
+    if (!session || !session.token || !session.url) {
+      return reply.code(401).send({ code: 401, data: null, message: 'NO_ENTERPRISE_SESSION' });
+    }
+
+    // Resolve local file
+    let root: string;
+    try {
+      root = await resolveProjectRoot(Number(projectId), email);
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+
+    const relPath = normalizeRelPath(filePath);
+    if (relativePathIsHiddenOrReserved(relPath)) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Reserved path' });
+    }
+    const absPath = resolveProjectPath(root, relPath);
+    if (!isSubPathOf(root, absPath)) {
+      return reply.code(403).send({ code: 403, data: null, message: 'Path traversal' });
+    }
+
+    // SECURITY: Check file size BEFORE reading to prevent OOM on large files
+    let stat: fsSync.Stats;
+    try {
+      stat = await fs.stat(absPath);
+    } catch (err: any) {
+      return reply.code(404).send({ code: 404, data: null, message: 'File not found' });
+    }
+    if (!stat.isFile()) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Not a file' });
+    }
+    if (stat.size > MAX_SYNC_FILE_BYTES) {
+      return reply.code(413).send({ code: 413, data: null, message: 'File too large (max 32MB)' });
+    }
+
+    let buf: Buffer;
+    try {
+      buf = await fs.readFile(absPath);
+    } catch (err: any) {
+      return reply.code(404).send({ code: 404, data: null, message: 'File not found' });
+    }
+
+    const sha256 = hashBuffer(buf);
+
+    // Forward to enterprise /api/file/sync
+    const enterpriseUrl = session.url.replace(/\/+$/, '');
+    const payload = {
+      projectId: remoteProjectId,
+      filePath: relPath,
+      targetDir,
+      content: buf.toString('base64'),
+      sha256,
+      size: buf.length,
+      mtime: stat.mtimeMs,
+      conflictPolicy,
+      backupMode,
+      runId,
+      expectedSha256,
+    };
+
+    // Abort the forwarded request when the desktop client disconnects/cancels,
+    // combined with a hard 30s timeout so a hung enterprise server can't pin
+    // this request forever.
+    const fwd = new AbortController();
+    const timeout = setTimeout(() => fwd.abort(new Error('timeout')), 30000);
+    const onClientGone = () => fwd.abort(new Error('client-aborted'));
+    request.raw.once('aborted', onClientGone);
+    request.raw.once('close', onClientGone);
+
+    try {
+      const resp = await fetch(`${enterpriseUrl}/api/file/sync`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.token}`,
+        },
+        body: JSON.stringify(payload),
+        signal: fwd.signal,
+      });
+      if (!resp.ok) {
+        const text = await resp.text();
+        if (resp.status === 401) {
+          return reply.code(401).send({ code: 401, data: null, message: 'REMOTE_UNAUTHORIZED' });
+        }
+        return reply.code(resp.status).send({ code: resp.status, data: null, message: text || 'Enterprise sync failed' });
+      }
+      const result = await resp.json();
+      return result;
+    } catch (err: any) {
+      if (fwd.signal.aborted && request.raw.destroyed) {
+        // Client went away — nothing to reply to; don't log as a server fault.
+        return reply.code(499).send({ code: 499, data: null, message: 'Client closed request' });
+      }
+      return reply.code(502).send({ code: 502, data: null, message: `Enterprise unreachable: ${err.message}` });
+    } finally {
+      clearTimeout(timeout);
+      request.raw.off('aborted', onClientGone);
+      request.raw.off('close', onClientGone);
+    }
   });
 }
