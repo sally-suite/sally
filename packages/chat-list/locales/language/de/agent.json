@@ -55,5 +55,10 @@
   "permission_mode.full_access_confirm_title": "Vollzugriff aktivieren?",
   "permission_mode.full_access_confirm_desc": "In diesem Modus führt der Agent beliebige Shell-Befehle aus und bearbeitet beliebige Dateien ohne Nachfrage. Kritische Befehle (sudo, rm -rf / usw.) bleiben blockiert. Nur für vertrauenswürdige Aufgaben aktivieren.",
   "permission_mode.cancel": "Abbrechen",
-  "permission_mode.full_access_confirm_ok": "Ich habe verstanden, aktivieren"
+  "permission_mode.full_access_confirm_ok": "Ich habe verstanden, aktivieren",
+  "agent_loop.new_chat_title": "Aufgabe läuft noch",
+  "agent_loop.new_chat_desc": "Der Agent wird in dieser Unterhaltung noch ausgeführt. Du kannst ihn stoppen (alles bisher Erstellte bleibt erhalten), ihn im Hintergrund weiterlaufen lassen oder hier bleiben.",
+  "agent_loop.new_chat_background": "Im Hintergrund ausführen",
+  "agent_loop.new_chat_terminate": "Stoppen & neuer Chat",
+  "agent_loop.new_chat_cancel": "Abbrechen"
 }

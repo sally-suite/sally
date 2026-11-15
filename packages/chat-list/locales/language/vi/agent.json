@@ -55,5 +55,10 @@
   "permission_mode.full_access_confirm_title": "Bật toàn quyền?",
   "permission_mode.full_access_confirm_desc": "Ở chế độ này, agent có thể chạy mọi lệnh shell và sửa mọi tệp mà không cần hỏi. Các lệnh nguy hiểm (sudo, rm -rf /, v.v.) vẫn bị chặn. Chỉ bật cho các tác vụ đáng tin cậy.",
   "permission_mode.cancel": "Hủy",
-  "permission_mode.full_access_confirm_ok": "Tôi hiểu, bật"
+  "permission_mode.full_access_confirm_ok": "Tôi hiểu, bật",
+  "agent_loop.new_chat_title": "Tác vụ vẫn đang chạy",
+  "agent_loop.new_chat_desc": "Agent vẫn đang thực thi trong cuộc trò chuyện này. Bạn có thể dừng lại (toàn bộ nội dung đã tạo sẽ được giữ), để nó tiếp tục chạy nền, hoặc ở lại đây.",
+  "agent_loop.new_chat_background": "Chạy nền",
+  "agent_loop.new_chat_terminate": "Dừng & tạo cuộc trò chuyện mới",
+  "agent_loop.new_chat_cancel": "Hủy"
 }

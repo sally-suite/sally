@@ -55,5 +55,10 @@
   "permission_mode.full_access_confirm_title": "Включить полный доступ?",
   "permission_mode.full_access_confirm_desc": "В этом режиме агент выполняет любые команды оболочки и изменяет любые файлы без запроса. Критические команды (sudo, rm -rf / и т.п.) по-прежнему блокируются. Включайте только для доверенных задач.",
   "permission_mode.cancel": "Отмена",
-  "permission_mode.full_access_confirm_ok": "Понимаю, включить"
+  "permission_mode.full_access_confirm_ok": "Понимаю, включить",
+  "agent_loop.new_chat_title": "Задача всё ещё выполняется",
+  "agent_loop.new_chat_desc": "Агент продолжает работу в этом диалоге. Вы можете остановить его (всё созданное до этого момента сохранится), оставить работать в фоновом режиме или остаться здесь.",
+  "agent_loop.new_chat_background": "Выполнять в фоне",
+  "agent_loop.new_chat_terminate": "Остановить и новый чат",
+  "agent_loop.new_chat_cancel": "Отмена"
 }

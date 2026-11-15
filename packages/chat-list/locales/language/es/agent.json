@@ -55,5 +55,10 @@
   "permission_mode.full_access_confirm_title": "¿Activar el acceso total?",
   "permission_mode.full_access_confirm_desc": "En este modo el agente ejecuta cualquier comando de shell y edita cualquier archivo sin preguntar. Los comandos críticos (sudo, rm -rf /, etc.) siguen bloqueados. Actívalo solo para tareas de confianza.",
   "permission_mode.cancel": "Cancelar",
-  "permission_mode.full_access_confirm_ok": "Entiendo, activar"
+  "permission_mode.full_access_confirm_ok": "Entiendo, activar",
+  "agent_loop.new_chat_title": "La tarea sigue en ejecución",
+  "agent_loop.new_chat_desc": "El agente todavía se está ejecutando en esta conversación. Puedes detenerlo (se conserva todo lo generado hasta ahora), dejar que siga en segundo plano o permanecer aquí.",
+  "agent_loop.new_chat_background": "Ejecutar en segundo plano",
+  "agent_loop.new_chat_terminate": "Detener y nuevo chat",
+  "agent_loop.new_chat_cancel": "Cancelar"
 }

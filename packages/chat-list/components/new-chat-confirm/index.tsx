@@ -8,7 +8,7 @@ import {
     DialogTitle,
 } from 'chat-list/components/ui/dialog';
 import Button from 'chat-list/components/button';
-import i18n from 'chat-list/locales/i18n';
+import { useTranslation } from 'react-i18next';
 
 export type NewChatMode = 'terminate' | 'background' | 'cancel';
 
@@ -26,28 +26,35 @@ interface INewChatConfirmProps {
  *   server-side, and the client re-attaches (/status + /events) when the user
  *   returns to the conversation;
  * - cancel: stay in the current conversation.
+ *
+ * Texts live in the `agent` namespace (`agent_loop.new_chat_*`, see the
+ * `agent.json` files under locales/language/); `useTranslation` keeps the
+ * dialog in sync when the language is switched at runtime.
+ * @module components/new-chat-confirm
  */
 export default function NewChatConfirm({ open, onDecide }: INewChatConfirmProps) {
+    const { t } = useTranslation('agent');
+
     return (
         <Dialog open={open} onOpenChange={(o) => { if (!o) onDecide('cancel'); }}>
             <DialogContent className="max-w-md">
                 <DialogHeader>
                     <DialogTitle>
-                        {i18n.t('agent:agent_loop.new_chat_title', 'Task is still running')}
+                        {t('agent_loop.new_chat_title', 'Task is still running')}
                     </DialogTitle>
                     <DialogDescription>
-                        {i18n.t('agent:agent_loop.new_chat_desc', 'The agent is still executing in this conversation. You can stop it (everything produced so far is kept), let it keep running in the background, or stay here.')}
+                        {t('agent_loop.new_chat_desc', 'The agent is still executing in this conversation. You can stop it (everything produced so far is kept), let it keep running in the background, or stay here.')}
                     </DialogDescription>
                 </DialogHeader>
                 <DialogFooter className="flex flex-row gap-2 justify-end">
-                    <Button variant="secondary" onClick={() => onDecide('background')}>
-                        {i18n.t('agent:agent_loop.new_chat_background', 'Run in background')}
+                    <Button variant="secondary" className="w-full sm:w-auto px-3" onClick={() => onDecide('background')}>
+                        {t('agent_loop.new_chat_background', 'Run in background')}
                     </Button>
-                    <Button variant="destructive" onClick={() => onDecide('terminate')}>
-                        {i18n.t('agent:agent_loop.new_chat_terminate', 'Stop & new chat')}
+                    <Button variant="destructive" className="w-full sm:w-auto px-3" onClick={() => onDecide('terminate')}>
+                        {t('agent_loop.new_chat_terminate', 'Stop & new chat')}
                     </Button>
-                    <Button variant="ghost" onClick={() => onDecide('cancel')}>
-                        {i18n.t('agent:agent_loop.new_chat_cancel', 'Cancel')}
+                    <Button variant="ghost" className="w-full sm:w-auto px-3" onClick={() => onDecide('cancel')}>
+                        {t('agent_loop.new_chat_cancel', 'Cancel')}
                     </Button>
                 </DialogFooter>
             </DialogContent>

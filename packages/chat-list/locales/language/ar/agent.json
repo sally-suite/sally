@@ -57,5 +57,10 @@
   "permission_mode.full_access_confirm_title": "تفعيل الصلاحية الكاملة؟",
   "permission_mode.full_access_confirm_desc": "في هذا الوضع ينفذ الوكيل أي أمر صدفة ويعدّل أي ملف دون سؤال. تبقى الأوامر الحرجة (sudo، rm -rf / وغيرها) محظورة. فعّله فقط للمهام الموثوقة.",
   "permission_mode.cancel": "إلغاء",
-  "permission_mode.full_access_confirm_ok": "فهمت، تفعيل"
+  "permission_mode.full_access_confirm_ok": "فهمت، تفعيل",
+  "agent_loop.new_chat_title": "المهمة لا تزال قيد التشغيل",
+  "agent_loop.new_chat_desc": "لا يزال الوكيل يعمل في هذه المحادثة. يمكنك إيقافه (سيتم الاحتفاظ بكل ما تم إنشاؤه حتى الآن)، أو تركه يعمل في الخلفية، أو البقاء هنا.",
+  "agent_loop.new_chat_background": "التشغيل في الخلفية",
+  "agent_loop.new_chat_terminate": "إيقاف وبدء محادثة جديدة",
+  "agent_loop.new_chat_cancel": "إلغاء"
 }

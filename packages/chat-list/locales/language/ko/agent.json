@@ -55,5 +55,10 @@
   "permission_mode.full_access_confirm_title": "전체 권한을 사용하시겠습니까?",
   "permission_mode.full_access_confirm_desc": "이 모드에서는 에이전트가 승인 없이 모든 셸 명령을 실행하고 파일을 수정할 수 있습니다. sudo, rm -rf / 등의 위험 명령은 여전히 차단됩니다. 신뢰할 수 있는 작업에만 사용하세요.",
   "permission_mode.cancel": "취소",
-  "permission_mode.full_access_confirm_ok": "이해했습니다, 사용합니다"
+  "permission_mode.full_access_confirm_ok": "이해했습니다, 사용합니다",
+  "agent_loop.new_chat_title": "작업이 아직 실행 중입니다",
+  "agent_loop.new_chat_desc": "이 대화에서 에이전트가 계속 실행 중입니다. 중지하거나(지금까지 생성된 내용은 모두 유지됩니다), 백그라운드에서 계속 실행하거나, 여기에 머물 수 있습니다.",
+  "agent_loop.new_chat_background": "백그라운드에서 실행",
+  "agent_loop.new_chat_terminate": "중지 후 새 채팅",
+  "agent_loop.new_chat_cancel": "취소"
 }

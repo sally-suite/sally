@@ -64,5 +64,10 @@
   "permission_mode.full_access_confirm_title": "Enable full access?",
   "permission_mode.full_access_confirm_desc": "In this mode the agent runs any shell command and edits any file without asking for approval. Safety-critical commands (sudo, rm -rf /, etc.) are still blocked. Only enable it for tasks you trust.",
   "permission_mode.cancel": "Cancel",
-  "permission_mode.full_access_confirm_ok": "I understand, enable"
+  "permission_mode.full_access_confirm_ok": "I understand, enable",
+  "agent_loop.new_chat_title": "Task is still running",
+  "agent_loop.new_chat_desc": "The agent is still executing in this conversation. You can stop it (everything produced so far is kept), let it keep running in the background, or stay here.",
+  "agent_loop.new_chat_background": "Run in background",
+  "agent_loop.new_chat_terminate": "Stop & new chat",
+  "agent_loop.new_chat_cancel": "Cancel"
 }

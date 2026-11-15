@@ -64,5 +64,10 @@
   "permission_mode.full_access_confirm_title": "启用完全权限？",
   "permission_mode.full_access_confirm_desc": "此模式下 Agent 可以不经审批执行任意 Shell 命令、修改任意文件。sudo、rm -rf / 等高危命令仍会被拦截。请仅对可信任务启用。",
   "permission_mode.cancel": "取消",
-  "permission_mode.full_access_confirm_ok": "我已知晓，启用"
+  "permission_mode.full_access_confirm_ok": "我已知晓，启用",
+  "agent_loop.new_chat_title": "任务仍在运行",
+  "agent_loop.new_chat_desc": "当前会话中的 Agent 仍在执行。你可以停止它（已生成的内容会全部保留）、让它在后台继续运行，或留在当前会话。",
+  "agent_loop.new_chat_background": "后台运行",
+  "agent_loop.new_chat_terminate": "停止并新建会话",
+  "agent_loop.new_chat_cancel": "取消"
 }
