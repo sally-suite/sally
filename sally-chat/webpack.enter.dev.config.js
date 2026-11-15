@@ -60,6 +60,15 @@ module.exports = {
     historyApiFallback: true,
     // compress: true,
     port: 3001,
+    proxy: [
+      { context: '/api', target: 'http://127.0.0.1:3000', changeOrigin: true },
+      { context: '/auth', target: 'http://127.0.0.1:3000', changeOrigin: true },
+      {
+        context: '/workspace',
+        target: 'http://127.0.0.1:3000',
+        changeOrigin: true,
+      },
+    ],
     hot: true,
   },
   devtool: 'eval-source-map',
@@ -71,7 +80,10 @@ module.exports = {
         use: {
           loader: 'babel-loader',
           options: {
-            presets: [['@babel/preset-env', { targets: { chrome: '80' } }], '@babel/preset-react'],
+            presets: [
+              ['@babel/preset-env', { targets: { chrome: '80' } }],
+              '@babel/preset-react',
+            ],
             plugins: ['@babel/plugin-transform-runtime', 'styled-jsx/babel'],
           },
         },
@@ -218,7 +230,10 @@ module.exports = {
       cluster: false,
     },
     alias: {
-      '@api': [path.resolve(__dirname, 'static/_share/api'), path.resolve(__dirname, '../packages/chat-list/api')],
+      '@api': [
+        path.resolve(__dirname, 'static/_share/api'),
+        path.resolve(__dirname, '../packages/chat-list/api'),
+      ],
       '@codemirror/state': 'chat-list/node_modules/@codemirror/state',
       // react-dom is externalized to the UMD production build on window (React 18.2.0),
       // but the exact-match external does NOT cover 'react-dom/server'.
@@ -233,7 +248,7 @@ module.exports = {
       // React version, and the prod build has no ReactDebugCurrentFrame dependency).
       'react-dom/server': path.resolve(
         __dirname,
-        'node_modules/react-dom/cjs/react-dom-server-legacy.browser.production.min.js',
+        'node_modules/react-dom/cjs/react-dom-server-legacy.browser.production.min.js'
       ),
     },
   },
