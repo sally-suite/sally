@@ -5,6 +5,10 @@ import {
   setOnlyOfficeEnterpriseConnector,
   type OnlyOfficeAutomationConnector,
 } from 'chat-list/utils/onlyoffice-enterprise-connector';
+import {
+  createPluginBridgeConnector,
+  waitForOnlyOfficePluginBridge,
+} from 'chat-list/utils/onlyoffice-plugin-bridge';
 
 declare global {
   interface Window {
@@ -178,17 +182,34 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
             onDocumentReady: () => {
               if (isStale()) return;
               if (shouldEnableConnector) {
-                try {
-                  safeDisconnectConnector(connectorRef.current);
-                  const connector = editorRef.current?.createConnector?.() ?? null;
-                  connectorRef.current = connector;
-                  setOnlyOfficeEnterpriseConnector(connector);
-                  if (connector) {
+                if (session?.edition === 'enterprise') {
+                  // Enterprise DS has no Automation API: the autostart plugin
+                  // bridge relays callCommand/executeMethod via postMessage.
+                  waitForOnlyOfficePluginBridge().then((ok) => {
+                    if (isStale()) return;
+                    if (ok) {
+                      setOnlyOfficeEnterpriseConnector(createPluginBridgeConnector());
+                    } else {
+                      console.warn(
+                        '[OnlyOffice] plugin bridge not ready (enterprise edition, autostart plugin missing?)'
+                      );
+                      setOnlyOfficeEnterpriseConnector(null);
+                    }
                     window.dispatchEvent(new CustomEvent('onlyoffice-connector-ready'));
+                  });
+                } else {
+                  try {
+                    safeDisconnectConnector(connectorRef.current);
+                    const connector = editorRef.current?.createConnector?.() ?? null;
+                    connectorRef.current = connector;
+                    setOnlyOfficeEnterpriseConnector(connector);
+                    if (connector) {
+                      window.dispatchEvent(new CustomEvent('onlyoffice-connector-ready'));
+                    }
+                  } catch (e) {
+                    console.warn('[OnlyOffice] createConnector failed (Automation API may require Docs Developer):', e);
+                    setOnlyOfficeEnterpriseConnector(null);
                   }
-                } catch (e) {
-                  console.warn('[OnlyOffice] createConnector failed (Automation API may require Docs Developer):', e);
-                  setOnlyOfficeEnterpriseConnector(null);
                 }
               } else {
                 setOnlyOfficeEnterpriseConnector(null);

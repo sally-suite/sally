@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, Users, Cpu, Settings, FileSpreadsheet, FileText, FileCode, Mail, Wand2, BarChart3, SlidersHorizontal, History, Bot, BotMessageSquare, Plug, Sparkles, Wrench, Puzzle, ScrollText, AlertTriangle } from 'lucide-react';
+import { LayoutDashboard, Users, Cpu, Settings, FileSpreadsheet, FileText, FileCode, Mail, Wand2, BarChart3, SlidersHorizontal, History, Bot, BotMessageSquare, Plug, PlugZap, Sparkles, Wrench, Puzzle, ScrollText, AlertTriangle } from 'lucide-react';
 
 
 export interface NavItem {
@@ -45,6 +45,7 @@ export const navItems: NavEntry[] = [
   { id: 'error-logs', labelKey: 'error-logs', icon: <AlertTriangle className="h-4 w-4" />, path: '/error-logs' },
   { id: 'config', labelKey: 'config', icon: <Settings className="h-4 w-4" />, path: '/config' },
   { id: 'email-config', labelKey: 'email-config', icon: <Mail className="h-4 w-4" />, path: '/email-config' },
+  { id: 'onlyoffice-config', labelKey: 'onlyoffice-config', icon: <PlugZap className="h-4 w-4" />, path: '/onlyoffice-config' },
   {
     id: 'plugins',
     labelKey: 'plugins',

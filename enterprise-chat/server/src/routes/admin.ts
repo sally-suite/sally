@@ -1,4 +1,5 @@
 import { FastifyInstance } from 'fastify';
+import axios from 'axios';
 import { isAdminUser } from '../plugins/auth';
 import Config from '../models/config';
 import { registerAdminUserRoutes } from './admin-users';
@@ -13,6 +14,13 @@ import { registerAdminUserPromptRoutes } from './admin-user-prompts';
 import { getUsageStats, getUsageLogs, getUsageUsers } from '../service/usage';
 import { escapeHtml } from '../service/notification-dispatcher';
 import { recordAudit } from '../service/audit-log';
+import {
+  getOnlyOfficeConfig,
+  getOnlyOfficeStoredConfig,
+  saveOnlyOfficeStoredConfig,
+  type OnlyOfficeEdition,
+  type OnlyOfficeStoredConfig,
+} from '../utils/onlyoffice-config';
 import { registerAdminAuditLogRoutes } from './admin-audit-logs';
 import { registerAdminErrorLogRoutes } from './admin-error-logs';
 import {
@@ -74,6 +82,92 @@ export async function adminRoutes(fastify: FastifyInstance) {
   await registerAdminToolRoutes(fastify);
   await registerAdminAuditLogRoutes(fastify);
   await registerAdminErrorLogRoutes(fastify);
+
+  // ── OnlyOffice 集成配置 ─────────────────────────────────────
+  // GET /api/admin/onlyoffice/config — raw stored values ('' = env in effect)
+  fastify.get('/onlyoffice/config', async () => {
+    const stored = await getOnlyOfficeStoredConfig();
+    const effective = await getOnlyOfficeConfig();
+    return {
+      code: 0,
+      data: {
+        stored,
+        effective: {
+          edition: effective.edition as OnlyOfficeEdition,
+          publicUrl: effective.publicUrl,
+          internalUrl: effective.internalUrl,
+          dsInternalUrl: effective.dsInternalUrl,
+          jwtEnabled: effective.jwtEnabled,
+          // Never echo the secret back to the client; expose whether it exists.
+          jwtSecretSet: Boolean(effective.jwtSecret),
+        },
+      },
+      message: '',
+    };
+  });
+
+  // PUT /api/admin/onlyoffice/config — save admin-configured values
+  fastify.put('/onlyoffice/config', async (request, reply) => {
+    const body = (request.body || {}) as Partial<OnlyOfficeStoredConfig> & {
+      clearJwtSecret?: boolean;
+    };
+    const edition = (body.edition || '').trim().toLowerCase();
+    if (edition && edition !== 'developer' && edition !== 'enterprise' && edition !== 'community') {
+      return reply.code(400).send({ code: 400, message: 'edition must be developer or enterprise' });
+    }
+    const patch: Partial<OnlyOfficeStoredConfig> & { clearJwtSecret?: boolean } = {};
+    if (edition) patch.edition = edition;
+    if (typeof body.publicUrl === 'string') patch.publicUrl = body.publicUrl;
+    if (typeof body.internalUrl === 'string') patch.internalUrl = body.internalUrl;
+    if (typeof body.dsInternalUrl === 'string') patch.dsInternalUrl = body.dsInternalUrl;
+    if (typeof body.jwtEnabled === 'string') patch.jwtEnabled = body.jwtEnabled;
+    if (typeof body.jwtSecret === 'string' && body.jwtSecret.trim() && body.jwtSecret !== MASKED_PASSWORD) {
+      patch.jwtSecret = body.jwtSecret;
+    }
+    if (body.clearJwtSecret === true) patch.jwtSecret = '';
+    await saveOnlyOfficeStoredConfig(patch);
+    const effective = await getOnlyOfficeConfig();
+    return {
+      code: 0,
+      data: {
+        edition: effective.edition as OnlyOfficeEdition,
+        jwtSecretSet: Boolean(effective.jwtSecret),
+      },
+      message: 'saved',
+    };
+  });
+
+  // POST /api/admin/onlyoffice/test — probe DS healthcheck + app→DS reachability
+  fastify.post('/onlyoffice/test', async (request) => {
+    const { target } = (request.body || {}) as { target?: string };
+    const cfg = await getOnlyOfficeConfig();
+    const results: {
+      publicUrl: { ok: boolean; detail: string };
+      dsInternalUrl?: { ok: boolean; detail: string };
+    } = {
+      publicUrl: { ok: false, detail: '' },
+    };
+    const probe = async (base: string) => {
+      try {
+        const res = await axios.get(`${base.replace(/\/+$/, '')}/healthcheck`, { timeout: 8000 });
+        return { ok: res.status === 200 && String(res.data).trim() === 'true', detail: `HTTP ${res.status}` };
+      } catch (e: any) {
+        return { ok: false, detail: e?.message || String(e) };
+      }
+    };
+    results.publicUrl = await probe(target?.trim() || cfg.publicUrl);
+    if (!target?.trim() || target.trim().replace(/\/+$/, '') !== cfg.publicUrl) {
+      results.dsInternalUrl = await probe(cfg.dsInternalUrl || cfg.publicUrl);
+    }
+    const ok = results.publicUrl.ok && (results.dsInternalUrl ? results.dsInternalUrl.ok : true);
+    // Always code:0 — callers inspect data.ok so test failures still show details
+    // (request() throws on non-zero codes and would drop the result payload).
+    return {
+      code: 0,
+      data: { ok, ...results },
+      message: ok ? 'connected' : 'connection failed',
+    };
+  });
 
   // POST /api/admin/check_state
   fastify.post('/check_state', async (request) => {

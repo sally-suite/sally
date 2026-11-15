@@ -7,6 +7,9 @@
 # OnlyOffice: http://localhost:8000
 #
 # Document Server fetches files via http://app:3000/api/onlyoffice/file/... (same compose network).
+#
+# 企业版（客户已有 Document Server）部署：不要叠加本 overlay（不启动内置 onlyoffice
+# 容器），在管理后台「OnlyOffice 集成」页把版本切为 enterprise 并填入客户 DS 地址即可。
 
 services:
   app:

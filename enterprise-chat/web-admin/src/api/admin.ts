@@ -150,6 +150,53 @@ export function saveConfig(name: string, value: string) {
   return request<ConfigValue>('/api/admin/config', { method: 'POST', body: { name, value } });
 }
 
+// ── OnlyOffice 集成配置 ───────────────────────────────
+export interface OnlyOfficeStoredConfig {
+  edition: string;
+  publicUrl: string;
+  internalUrl: string;
+  dsInternalUrl: string;
+  jwtEnabled: string;
+  jwtSecret: string;
+}
+
+export interface OnlyOfficeEffectiveConfig {
+  edition: 'developer' | 'enterprise';
+  publicUrl: string;
+  internalUrl: string;
+  dsInternalUrl: string;
+  jwtEnabled: boolean;
+  jwtSecretSet: boolean;
+}
+
+export interface OnlyOfficeTestResult {
+  publicUrl: { ok: boolean; detail: string };
+  dsInternalUrl?: { ok: boolean; detail: string };
+}
+
+// request() unwraps the { code, data, message } envelope, so these return the
+// `data` payload directly.
+export function getOnlyOfficeConfig() {
+  return request<{
+    stored: OnlyOfficeStoredConfig;
+    effective: OnlyOfficeEffectiveConfig;
+  }>('/api/admin/onlyoffice/config');
+}
+
+export function saveOnlyOfficeConfig(patch: Partial<OnlyOfficeStoredConfig> & { clearJwtSecret?: boolean }) {
+  return request<{ edition: string; jwtSecretSet: boolean }>(
+    '/api/admin/onlyoffice/config',
+    { method: 'PUT', body: patch }
+  );
+}
+
+export function testOnlyOfficeConnection(target?: string) {
+  return request<OnlyOfficeTestResult & { ok: boolean }>(
+    '/api/admin/onlyoffice/test',
+    { method: 'POST', body: { target: target || '' } }
+  );
+}
+
 // ── Email (SMTP) Config ───────────────────────────────
 export interface SmtpConfig {
   host: string;

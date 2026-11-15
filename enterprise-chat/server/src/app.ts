@@ -14,6 +14,7 @@ import { authRoutes } from './routes/auth';
 import { logoRoutes } from './routes/site';
 import { workspaceRoutes } from './routes/workspace';
 import { SKILLS_DIR } from './constants/paths';
+import { getOnlyOfficeConfig } from './utils/onlyoffice-config';
 import { recordErrorLog, cleanupOldErrors } from './service/error-log';
 import { randomUUID } from 'crypto';
 
@@ -217,6 +218,7 @@ async function buildApp() {
     const httpsBase = domainName.toLowerCase().startsWith('https://')
       ? domainName.replace(/\/+$/, '')
       : null;
+    const ooCfg = await getOnlyOfficeConfig();
     return {
       httpPort,
       serverUrl: domainName,
@@ -232,12 +234,10 @@ async function buildApp() {
       // absolute path so the client can inject it into the agent system prompt
       // ({{SKILLS_DIR}} placeholder) — the desktop app keeps ~/.Sally/skills.
       skillsPath: SKILLS_DIR,
-      onlyOfficeUrl: (process.env.ONLYOFFICE_URL || 'http://localhost:8000').replace(/\/+$/, ''),
-      // Developer image (documentserver-de); Automation APIs wired in a later phase.
-      onlyOfficeEdition:
-        (process.env.ONLYOFFICE_EDITION || 'developer').toLowerCase() === 'community'
-          ? 'community'
-          : 'developer',
+      onlyOfficeUrl: ooCfg.publicUrl,
+      // Edition drives the AI side-panel channel: developer → Automation API
+      // connector; enterprise → plugin bridge (no createConnector on DS side).
+      onlyOfficeEdition: ooCfg.edition,
     };
   });
 

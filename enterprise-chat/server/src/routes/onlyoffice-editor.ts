@@ -23,29 +23,22 @@ import {
   peekOnlyOfficeFileToken,
 } from '../service/onlyoffice-tokens';
 import { signOnlyOfficePayload, verifyOnlyOfficeToken } from '../utils/onlyoffice-jwt';
-
-function onlyOfficePublicUrl(): string {
-  return (process.env.ONLYOFFICE_URL || 'http://localhost:8000').replace(/\/+$/, '');
-}
+import {
+  getOnlyOfficeConfig,
+  type OnlyOfficeRuntimeConfig,
+} from '../utils/onlyoffice-config';
 
 /**
  * Base URL for Sally app → Document Server (callback save download).
  * DS returns cache URLs on its public host (e.g. localhost:8000); inside the app container
  * that must be the compose service (http://onlyoffice), not localhost.
  */
-function onlyOfficeDocumentServerFetchBase(): string {
-  const explicit = (process.env.ONLYOFFICE_DS_INTERNAL_URL || '').trim();
-  if (explicit) return explicit.replace(/\/+$/, '');
-  const internalApi = (process.env.ONLYOFFICE_INTERNAL_URL || '').trim();
-  if (/^https?:\/\/app(?::|\/|$)/i.test(internalApi)) {
-    return 'http://onlyoffice';
-  }
-  return onlyOfficePublicUrl();
-}
-
-function rewriteOnlyOfficeDownloadUrl(downloadUrl: string): string {
-  const internalBase = onlyOfficeDocumentServerFetchBase();
-  const publicBase = onlyOfficePublicUrl();
+function rewriteOnlyOfficeDownloadUrl(
+  downloadUrl: string,
+  cfg: OnlyOfficeRuntimeConfig
+): string {
+  const internalBase = cfg.dsInternalUrl;
+  const publicBase = cfg.publicUrl;
   if (internalBase === publicBase) return downloadUrl;
   try {
     const target = new URL(downloadUrl);
@@ -68,47 +61,28 @@ function rewriteOnlyOfficeDownloadUrl(downloadUrl: string): string {
   }
 }
 
-/**
- * Base URL for document.url / callbackUrl as seen from the Document Server process.
- * Do NOT use localhost/127.0.0.1 when DS runs in Docker — that points at the container itself.
- */
-function onlyOfficeInternalApiBase(): string {
-  const explicit = (process.env.ONLYOFFICE_INTERNAL_URL || '').trim();
-  if (explicit) return explicit.replace(/\/+$/, '');
-
-  const port = process.env.PORT || '3000';
-  const domain = (process.env.DOMAIN_NAME || '').replace(/\/+$/, '');
-
-  // Production: public DOMAIN_NAME (https://sally.company.com) is usually reachable from DS.
-  if (domain && !/localhost|127\.0\.0\.1/i.test(domain)) {
-    return domain;
-  }
-
-  // Local dev: enterprise on host, OnlyOffice in Docker (Docker Desktop Mac/Win).
-  return `http://host.docker.internal:${port}`;
+/** Same-origin public base of this app as seen by the browser (for plugin autostart URLs). */
+function requestPublicBase(request: FastifyRequest): string {
+  const proto =
+    (request.headers['x-forwarded-proto'] as string | undefined)?.split(',')[0]?.trim() ||
+    request.protocol;
+  const host =
+    (request.headers['x-forwarded-host'] as string | undefined)?.split(',')[0]?.trim() ||
+    (request.headers.host as string | undefined) ||
+    '';
+  return `${proto}://${host}`;
 }
 
 /**
  * Secret shared with OnlyOffice Document Server (JWT_SECRET in documentserver container).
- * Default matches only-chat/onlyoffice/docker-compose.yml for local dev.
+ * Resolved via the admin-config layer (DB → env fallback).
  */
-function effectiveOnlyOfficeJwtSecret(): string {
-  const explicit = (process.env.ONLYOFFICE_JWT_SECRET || '').trim();
-  if (explicit) return explicit;
-  if (process.env.ONLYOFFICE_JWT_ENABLED === 'false') return '';
-  // Stock only-chat/onlyoffice/docker-compose.yml default when JWT_SECRET is unset.
-  return 'my-super-secret-jwt-key-change-me';
-}
-
-function shouldSignOnlyOfficeConfig(): boolean {
-  if (process.env.ONLYOFFICE_JWT_ENABLED === 'false') return false;
-  return Boolean(effectiveOnlyOfficeJwtSecret());
-}
-
-function wrapConfigIfNeeded(config: Record<string, unknown>): Record<string, unknown> {
-  const secret = effectiveOnlyOfficeJwtSecret();
-  if (!shouldSignOnlyOfficeConfig() || !secret) return config;
-  return { token: signOnlyOfficePayload(config, secret) };
+function wrapConfigIfNeeded(
+  config: Record<string, unknown>,
+  cfg: OnlyOfficeRuntimeConfig
+): Record<string, unknown> {
+  if (!cfg.jwtEnabled || !cfg.jwtSecret) return config;
+  return { token: signOnlyOfficePayload(config, cfg.jwtSecret) };
 }
 
 function onlyOfficeDebugEnabled(): boolean {
@@ -212,7 +186,8 @@ export async function onlyofficeEditorRoutes(fastify: FastifyInstance) {
       documentKey,
     });
 
-    const apiBase = onlyOfficeInternalApiBase();
+    const oo = await getOnlyOfficeConfig();
+    const apiBase = oo.internalUrl;
     const fileUrl = `${apiBase}/api/onlyoffice/file/${downloadToken}`;
     const callbackUrl = `${apiBase}/api/onlyoffice/callback?token=${downloadToken}`;
     const fileName = path.basename(filePath);
@@ -229,7 +204,7 @@ export async function onlyofficeEditorRoutes(fastify: FastifyInstance) {
         documentUrl: fileUrl,
         callbackUrl,
         internalApiBase: apiBase,
-        jwtSigned: shouldSignOnlyOfficeConfig(),
+        jwtSigned: oo.jwtEnabled && Boolean(oo.jwtSecret),
       },
       'session created — Document Server should GET documentUrl to fetch the file',
     );
@@ -279,6 +254,19 @@ export async function onlyofficeEditorRoutes(fastify: FastifyInstance) {
       forcesave: true,
     };
 
+    // Enterprise DS does not license the Automation API, so the AI side-panel
+    // talks to the editor through an autostart plugin (hosted by this app,
+    // same-origin with the parent page). The plugin relays callCommand /
+    // executeMethod to the parent page over postMessage (plugin bridge).
+    const enterprisePlugins =
+      oo.edition === 'enterprise' && !isPreviewEmbed
+        ? {
+            plugins: {
+              autostart: [`${requestPublicBase(request)}/only-chat/doc-chat/config.json`],
+            },
+          }
+        : {};
+
     // Core config is JWT-signed when Document Server has JWT enabled.
     // width/height stay outside the token (OnlyOffice embedding convention).
     const editorConfig: Record<string, unknown> = {
@@ -304,6 +292,7 @@ export async function onlyofficeEditorRoutes(fastify: FastifyInstance) {
           name: email.split('@')[0] || email,
         },
         customization: isPreviewEmbed ? previewCustomization : workspaceCustomization,
+        ...enterprisePlugins,
       },
       type: isPreviewEmbed ? 'embedded' : 'desktop',
     };
@@ -311,8 +300,9 @@ export async function onlyofficeEditorRoutes(fastify: FastifyInstance) {
     return {
       code: 0,
       data: {
-        documentServerUrl: onlyOfficePublicUrl(),
-        config: wrapConfigIfNeeded(editorConfig),
+        documentServerUrl: oo.publicUrl,
+        edition: oo.edition,
+        config: wrapConfigIfNeeded(editorConfig, oo),
         width: '100%',
         height: '100%',
       },
@@ -399,7 +389,8 @@ export async function onlyofficeEditorRoutes(fastify: FastifyInstance) {
 
   // POST /api/onlyoffice/callback — save from Document Server
   fastify.post('/callback', async (request, reply) => {
-    const secret = effectiveOnlyOfficeJwtSecret();
+    const oo = await getOnlyOfficeConfig();
+    const secret = oo.jwtSecret;
     const query = request.query as { token?: string };
     const saveToken = query.token;
     const clientIp =
@@ -447,7 +438,7 @@ export async function onlyofficeEditorRoutes(fastify: FastifyInstance) {
         return reply.send({ error: 1 });
       }
       try {
-        const fetchUrl = rewriteOnlyOfficeDownloadUrl(downloadUrl);
+        const fetchUrl = rewriteOnlyOfficeDownloadUrl(downloadUrl, oo);
         if (fetchUrl !== downloadUrl && onlyOfficeDebugEnabled()) {
           ooLog(
             request,

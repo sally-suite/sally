@@ -4,6 +4,27 @@
 
 与社区版相比，开发者版在有效许可下支持 **Automation API**（Command Service、DocBuilder、自定义插件等）。当前 Sally 集成仍走 **session + callback** 编辑链路；Automation 接入见 `docs/ai-office-tech-design.md` Phase 3。
 
+## 版本选择与企业版接入（管理后台）
+
+在 web-admin **「OnlyOffice 集成」** 页（`/onlyoffice-config`）可配置（存 DB，优先于 env，保存即时生效）：
+
+- **版本**（`developer` | `enterprise`）
+- **DS 外部地址**（浏览器加载 api.js / iframe）
+- **DS → 应用地址**（document.url / callbackUrl 基址）
+- **应用 → DS 地址**（保存回调下载基址）
+- **JWT 开关与密钥**；提供「测试连接」（DS `/healthcheck` + 应用→DS 互通）
+
+`enterprise` 模式行为：
+
+1. 不调用 `createConnector`（Automation API 不可用）。
+2. `/api/onlyoffice/session` 在 `editorConfig.plugins.autostart` 注入由本服务托管
+   的 doc-chat 插件（`/only-chat/doc-chat/config.json`）。
+3. AI 侧边栏与编辑器之间通过**插件桥**通信：父页面 postMessage → 插件
+   （`scripts/plugin-bridge.js`）→ `Asc.plugin.callCommand` / `executeMethod`，
+   对上层 `@api/doc|sheet|slide` 工具链透明（见 `docs/onlyoffice-enterprise-integration.md`）。
+4. 若客户 DS 版本不支持 `plugins.autostart`，可从「OnlyOffice 插件」页下载 zip 手动安装。
+
+
 宿主机 `npm run dev` + 独立 OnlyOffice 容器时，`document.url` 需要 `host.docker.internal`，且 OnlyOffice 默认会拦截私有 IP 下载。
 
 **推荐联调方式**：企业端与 OnlyOffice 在同一 `docker compose` 网络内，由 Document Server 访问 `http://app:3000/api/onlyoffice/file/...`。

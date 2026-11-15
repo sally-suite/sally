@@ -22,6 +22,7 @@ const AddInOffice = lazy(() => import('./pages/AddInOffice'));
 const AddInOutlook = lazy(() => import('./pages/AddInOutlook'));
 const AddInWps = lazy(() => import('./pages/AddInWps'));
 const AddInOnlyOffice = lazy(() => import('./pages/AddInOnlyOffice'));
+const OnlyOfficeConfig = lazy(() => import('./pages/OnlyOfficeConfig'));
 const FormatPresets = lazy(() => import('./pages/FormatPresets'));
 const UserPrompts = lazy(() => import('./pages/UserPrompts'));
 const Tools = lazy(() => import('./pages/Tools'));
@@ -65,6 +66,7 @@ export default function App() {
         <Route path="/model-config" element={<ModelConfig />} />
         <Route path="/config" element={<Config />} />
         <Route path="/email-config" element={<EmailConfig />} />
+        <Route path="/onlyoffice-config" element={<OnlyOfficeConfig />} />
         <Route path="/skills" element={<Skills />} />
         <Route path="/format-presets" element={<FormatPresets />} />
         <Route path="/agents" element={<Agents />} />
