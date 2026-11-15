@@ -171,9 +171,13 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
         if (!e.shiftKey && e.key == "Tab") {
           e.preventDefault();
         }
-        if (!e.shiftKey && e.key === "Enter") {
-          send();
-          e.preventDefault();
+        if (e.key === "Enter") {
+          if (e.metaKey || e.ctrlKey) {
+            // Cmd+Enter (Mac) / Ctrl+Enter (Windows) 发送
+            e.preventDefault();
+            send();
+          }
+          // 普通 Enter：不拦截，textarea 自然换行
         }
       },
       [send]
