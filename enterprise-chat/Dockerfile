@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # Pin Node.js for security patches; override via: docker compose build --build-arg NODE_VERSION=...
 ARG NODE_VERSION=26.12.1
 # OfficeCLI (docx/xlsx/pptx CLI for agents): https://github.com/iOfficeAI/OfficeCLI
@@ -10,7 +11,9 @@ ARG OFFICECLI_VERSION=v1.0.158
 # ==============================
 FROM node:${NODE_VERSION}-alpine AS builder
 
-RUN apk add --no-cache python3 py3-pip py3-setuptools make g++
+# Cache-mount apk so repeated builds skip re-downloading build tools.
+RUN --mount=type=cache,target=/var/cache/apk,sharing=locked \
+    apk add --no-cache python3 py3-pip py3-setuptools make g++
 
 WORKDIR /app/mate-chat
 
@@ -18,12 +21,16 @@ COPY packages/agent-loop-sandbox ./packages/agent-loop-sandbox
 
 COPY enterprise-chat/server/package*.json ./enterprise-chat/server/
 WORKDIR /app/mate-chat/enterprise-chat/server
-RUN npm install --legacy-peer-deps
+# npm ci (lockfile-based, reproducible) + cache mount: dependencies are only
+# re-downloaded when package-lock.json changes, not on every source edit.
+RUN --mount=type=cache,target=/root/.npm,sharing=locked \
+    npm ci --legacy-peer-deps
 
 WORKDIR /app/mate-chat
 COPY enterprise-chat/web-admin/package*.json ./enterprise-chat/web-admin/
 WORKDIR /app/mate-chat/enterprise-chat/web-admin
-RUN npm install
+RUN --mount=type=cache,target=/root/.npm,sharing=locked \
+    npm ci
 
 WORKDIR /app/mate-chat
 COPY enterprise-chat/server/ ./enterprise-chat/server/
@@ -56,7 +63,8 @@ ENV NODE_ENV=production
 # alone breaks bash-specific syntax (and older builds failed with spawn ENOENT).
 # python3 + pip: agent shell tooling may execute Python scripts; python exists
 # only in the builder stage otherwise (node-gyp) and never reaches the runner.
-RUN apk add --no-cache curl icu-libs bash python3 py3-pip \
+RUN --mount=type=cache,target=/var/cache/apk,sharing=locked \
+    apk add --no-cache curl icu-libs bash python3 py3-pip \
     && ARCH="$(uname -m)" \
     && case "$ARCH" in \
          x86_64) OARCH=x64 ;; \
@@ -79,8 +87,10 @@ RUN apk add --no-cache curl icu-libs bash python3 py3-pip \
 # - Web/HTTP: requests, beautifulsoup4, lxml
 # --break-system-packages: Alpine's python is PEP 668 "externally managed",
 # so system-wide pip installs need this flag.
-RUN apk add --no-cache py3-numpy py3-matplotlib \
-    && pip install --no-cache-dir --break-system-packages \
+RUN --mount=type=cache,target=/var/cache/apk,sharing=locked \
+    --mount=type=cache,target=/root/.cache/pip,sharing=locked \
+    apk add --no-cache py3-numpy py3-matplotlib \
+    && pip install --break-system-packages \
         pandas \
         python-docx openpyxl XlsxWriter python-pptx \
         pypdf pdfplumber \

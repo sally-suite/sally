@@ -43,6 +43,7 @@ load_images() {
   for tarball in \
     "$IMAGES_DIR"/sally-enterprise-*.tar \
     "$IMAGES_DIR"/postgres-*.tar \
+    "$IMAGES_DIR"/redis-*.tar \
     "$IMAGES_DIR"/onlyoffice-*.tar; do
     [ -f "$tarball" ] || continue
     info "加载镜像: $(basename "$tarball")"
@@ -51,7 +52,7 @@ load_images() {
   done
   if [ "$count" -eq 0 ]; then
     err "images/ 目录下未找到镜像 tar 包。"
-    err "请先把 app、postgres、onlyoffice 镜像 tar 放到: $IMAGES_DIR"
+    err "请先把 app、postgres、redis、onlyoffice 镜像 tar 放到: $IMAGES_DIR"
     exit 1
   fi
 }

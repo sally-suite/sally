@@ -67,22 +67,48 @@ info "导出 app 镜像 -> $APP_TAR ..."
 docker save -o "$APP_TAR" sally-enterprise:latest
 
 # ---- 3. 导出 postgres 镜像 tar ----
+# 本地已有对应平台镜像则直接用缓存，跳过拉取（每次构建省去数百 MB 下载）。
+# 强制重新拉取: FORCE_PULL=1 ./build.sh <版本>
+PG_IMAGE="${POSTGRES_IMAGE:-postgres:16-alpine}"
 PG_TAR="$IMAGES_DIR/postgres-16-alpine.tar"
-info "拉取并导出 postgres:16-alpine (${PLATFORM}) -> $PG_TAR ..."
-docker pull --platform="$PLATFORM" postgres:16-alpine
-docker save -o "$PG_TAR" postgres:16-alpine
+if [ "${FORCE_PULL:-0}" = "1" ] || ! docker image inspect --format='ok' "$PG_IMAGE" >/dev/null 2>&1; then
+  info "拉取 $PG_IMAGE (${PLATFORM}) -> $PG_TAR ..."
+  docker pull --platform="$PLATFORM" "$PG_IMAGE"
+else
+  info "本地已存在 $PG_IMAGE，跳过拉取（强制重拉请设 FORCE_PULL=1）"
+fi
+info "导出 $PG_IMAGE -> $PG_TAR ..."
+docker save -o "$PG_TAR" "$PG_IMAGE"
 
 # ---- 4. 导出 OnlyOffice Document Server 镜像 tar ----
 OO_TAR="$IMAGES_DIR/${ONLYOFFICE_TAR_BASENAME}.tar"
-info "拉取并导出 ${ONLYOFFICE_IMAGE} (${PLATFORM}) -> $OO_TAR ..."
-docker pull --platform="$PLATFORM" "$ONLYOFFICE_IMAGE"
+if [ "${FORCE_PULL:-0}" = "1" ] || ! docker image inspect --format='ok' "$ONLYOFFICE_IMAGE" >/dev/null 2>&1; then
+  info "拉取 ${ONLYOFFICE_IMAGE} (${PLATFORM}) -> $OO_TAR ..."
+  docker pull --platform="$PLATFORM" "$ONLYOFFICE_IMAGE"
+else
+  info "本地已存在 ${ONLYOFFICE_IMAGE}，跳过拉取（强制重拉请设 FORCE_PULL=1）"
+fi
+info "导出 ${ONLYOFFICE_IMAGE} -> $OO_TAR ..."
 docker save -o "$OO_TAR" "$ONLYOFFICE_IMAGE"
+
+# ---- 5. 导出 redis 镜像 tar（多副本 / agent-loop run bus 用）----
+REDIS_IMAGE="${REDIS_IMAGE:-redis:7-alpine}"
+REDIS_TAR="$IMAGES_DIR/redis-7-alpine.tar"
+if [ "${FORCE_PULL:-0}" = "1" ] || ! docker image inspect --format='ok' "$REDIS_IMAGE" >/dev/null 2>&1; then
+  info "拉取 $REDIS_IMAGE (${PLATFORM}) -> $REDIS_TAR ..."
+  docker pull --platform="$PLATFORM" "$REDIS_IMAGE"
+else
+  info "本地已存在 $REDIS_IMAGE，跳过拉取（强制重拉请设 FORCE_PULL=1）"
+fi
+info "导出 $REDIS_IMAGE -> $REDIS_TAR ..."
+docker save -o "$REDIS_TAR" "$REDIS_IMAGE"
 
 echo
 info "✅ 打包完成！产物位于:"
 echo "   $APP_TAR"
 echo "   $PG_TAR"
 echo "   $OO_TAR"
+echo "   $REDIS_TAR"
 echo
 info "请确认客户服务器架构后，将整个 release/ 目录拷给客户，执行 ./install.sh。"
 warn "若客户是 Apple Silicon / arm64 服务器，请用 PLATFORM=linux/arm64 ./build.sh ${VERSION} 重新打包。"

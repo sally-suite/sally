@@ -16,6 +16,7 @@
 #     release/images/sally-enterprise-v<版本>.tar
 #     release/images/postgres-16-alpine.tar
 #     release/images/onlyoffice-documentserver-de.tar
+#     release/images/redis-7-alpine.tar
 #
 #  说明: 实际构建复用 release/build.sh（该脚本负责 docker build 镜像 +
 #        导出 app/postgres/onlyoffice 镜像 tar），本脚本在完成后把整个 release/

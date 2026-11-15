@@ -38,10 +38,14 @@ services:
       DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-}
       SILICONFLOW_API_KEY: ${SILICONFLOW_API_KEY:-}
       SILICONFLOW_BASE_URL: ${SILICONFLOW_BASE_URL:-}
+      # Redis run bus（多副本共享 agent-loop 状态；单副本下由 app 自动降级为 no-op）
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
     volumes:
       - app-data:/app/server/data
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
       onlyoffice:
         condition: service_started
@@ -77,6 +81,19 @@ services:
       retries: 5
       start_period: 90s
 
+  redis:
+    image: redis:7-alpine
+    container_name: sally-enterprise-redis
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   db:
     image: postgres:16-alpine
     container_name: sally-enterprise-db
@@ -96,5 +113,6 @@ services:
 volumes:
   app-data:
   pg-data:
+  redis-data:
   onlyoffice-data:
   onlyoffice-logs:

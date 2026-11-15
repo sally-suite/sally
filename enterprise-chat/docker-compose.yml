@@ -95,9 +95,6 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
-
-  db:
-
   db:
     image: postgres:16-alpine
     container_name: sally-enterprise-db
