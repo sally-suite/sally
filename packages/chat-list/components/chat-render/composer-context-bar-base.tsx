@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { Check, ChevronDown, Cloud, Folder, HardDrive, Loader2, File, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import useChatState from 'chat-list/hook/useChatState';
