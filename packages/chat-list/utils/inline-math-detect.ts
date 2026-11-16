@@ -64,14 +64,12 @@ function escapeDollarsInSegment(segment: string): string {
 }
 
 /**
- * Markdown 预处理：把"不像公式"的成对 "$...$" 转义为 "\$...\$"，
- * 防止 remark-math 在 markdown -> html 阶段把它们误解析为公式。
+ * 围栏代码块感知的逐行改写器：跳过 ``` / ~~~ 围栏内的所有行，
+ * 其余行交给 fn 处理（fn 可返回含换行的多行内容）。
  *
- * 会跳过：围栏代码块（``` / ~~~）和行内代码（`...`）。
+ * escapeNonMathDollars / normalizeMathDelimiters 共用，避免重复实现 fence 扫描。
  */
-export function escapeNonMathDollars(markdown: string): string {
-    if (!markdown || !markdown.includes('$')) return markdown;
-
+function mapMathAwareLines(markdown: string, fn: (line: string) => string): string {
     const lines = markdown.split('\n');
     let inFence = false;
     let fenceMarker = '';
@@ -96,12 +94,70 @@ export function escapeNonMathDollars(markdown: string): string {
 
         if (inFence) return line;
 
-        // 按行内代码分段，只处理代码片段之外的部分
-        const parts = line.split(/(`[^`]*`)/);
-        return parts
-            .map((part) => (part.length > 1 && part.startsWith('`') && part.endsWith('`') ? part : escapeDollarsInSegment(part)))
-            .join('');
+        return fn(line);
     });
 
     return result.join('\n');
+}
+
+/** 按行内代码（`...`）切段，只对代码片段之外的部分应用 fn */
+function mapNonCodeSegments(line: string, fn: (segment: string) => string): string {
+    const parts = line.split(/(`[^`]*`)/);
+    return parts
+        .map((part) => (part.length > 1 && part.startsWith('`') && part.endsWith('`') ? part : fn(part)))
+        .join('');
+}
+
+/** 缩进 >= 4 空格或含 tab 时该行是缩进代码块，不能当公式改写 */
+function isIndentedCode(indent: string): boolean {
+    return indent.includes('\t') || indent.length >= 4;
+}
+
+/**
+ * Markdown 预处理：把"不像公式"的成对 "$...$" 转义为 "\$...\$"，
+ * 防止 remark-math 在 markdown -> html 阶段把它们误解析为公式。
+ *
+ * 会跳过：围栏代码块（``` / ~~~）和行内代码（`...`）。
+ */
+export function escapeNonMathDollars(markdown: string): string {
+    if (!markdown || !markdown.includes('$')) return markdown;
+
+    return mapMathAwareLines(markdown, (line) => mapNonCodeSegments(line, escapeDollarsInSegment));
+}
+
+/**
+ * Markdown 预处理：规范化块级公式定界符。
+ *
+ * micromark-extension-math-slash 会把单行 `\[E=mc^2\]` 中 `\[` 之后的同行内容
+ * 当成 fence meta 吃掉，导致公式内容为空；这里统一改写成多行 fence 形式绕过。
+ * 同时把独占一行的 `$$...$$` 拆成三行，保住"块级公式"语义（否则会被解析为行内）。
+ *
+ * 规则（均跳过围栏代码块；行中改写额外跳过行内代码）：
+ * ① 整行 `\[...\]`   => `\[\n...\n\]`
+ * ② 整行 `$$...$$`   => `$$\n...\n$$`
+ * ③ 行中 `\[...\]`   => `\(...\)`（行内公式，避免退化成字面 "[...]"）
+ */
+export function normalizeMathDelimiters(markdown: string): string {
+    if (!markdown || (!markdown.includes('$$') && !markdown.includes('\\['))) return markdown;
+
+    return mapMathAwareLines(markdown, (line) => {
+        // 缩进代码块（>= 4 空格 / tab）整行跳过，避免改写代码内容
+        const indent = line.match(/^[ \t]*/)?.[0] || '';
+        if (isIndentedCode(indent)) return line;
+
+        // ① 单行块级公式 \[...\]
+        const bracket = line.match(/^(\s*)\\\[(.+?)\\\]\s*$/);
+        if (bracket) {
+            return `${bracket[1]}\\[\n${bracket[2]}\n${bracket[1]}\\]`;
+        }
+
+        // ② 独占一行的 $$...$$
+        const dollar = line.match(/^(\s*)\$\$(.+?)\$\$\s*$/);
+        if (dollar) {
+            return `${dollar[1]}$$\n${dollar[2]}\n${dollar[1]}$$`;
+        }
+
+        // ③ 行中 \[...\] 降级为行内 \(...\)
+        return mapNonCodeSegments(line, (segment) => segment.replace(/\\\[(.+?)\\\]/g, '\\($1\\)'));
+    });
 }

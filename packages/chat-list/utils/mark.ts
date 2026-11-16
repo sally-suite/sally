@@ -26,7 +26,7 @@ import rehypeLatexToMathml from './rehype-latex-to-mathml';
 import rehypeLatexPreserve from './rehype-latex-preserve';
 import { TABLE_PRESETS } from 'chat-list/types/table-styles';
 import { WORD_STYLE_CONFIG_KEY } from 'chat-list/config/word-style';
-import { escapeNonMathDollars } from './inline-math-detect';
+import { escapeNonMathDollars, normalizeMathDelimiters } from './inline-math-detect';
 
 mermaid.initialize({
     theme: 'neutral',
@@ -677,6 +677,55 @@ const buildHtmlWithKatex = async (text: string): Promise<string> => {
             allowDangerousCharacters: true
         } as any)
         .use(rehypeKatex)
+        .use(svgToImagePlugin)
+        .use(rehypeStringify, {
+            allowDangerousHtml: true,
+            allowDangerousCharacters: true
+        })
+        .process(text);
+
+    return String(file);
+};
+
+/**
+ * Word/OOXML 导出专用：Markdown → HTML。
+ *
+ * 公式以 <math-inline|math-display data-latex data-mathml> 自定义元素承载
+ * （与 ONLYOFFICE 侧 markToHtmlWithLatex 同一套节点词汇，额外携带 MathML），
+ * MathML → OMML 的 XSLT 转换留给 mark-to-ooxml，本模块不引入 OOXML 依赖。
+ *
+ * 与 buildHtmlWithKatex 的差异仅两处：
+ * - 前置 normalizeMathDelimiters（修单行 \[…\] 内容丢失、独占行 $$…$$ 的块级语义）
+ * - rehypeKatex → rehypeLatexToMathml({ carrier: 'attribute' })
+ * 不含 tableStylePlugin / wrapCodeBlockInTable，避免与 OOXML 侧的表格/代码块处理重复。
+ */
+export const buildHtmlWithMathml = async (text: string): Promise<string> => {
+    // 预处理：规范化块级公式定界符 + 转义非公式的成对 "$...$"
+    text = normalizeMathDelimiters(text);
+    text = escapeNonMathDollars(text);
+
+    const file = await unified()
+        .use(remarkParse)
+        .use(remarkGfm)
+        .use(remarkMath)
+        .use(remarkMathSlash)
+        .use(remarkMermaidPlugin as any)
+        .use(remarkDrawioPlugin as any)
+        .use(remarkEchart, {
+            renderEchart: renderEChart,
+            inlineImages: true,
+            theme: window.echartTheme
+        } as any)
+        .use(remarkSvgInline, {
+            language: 'svg',
+        } as any)
+        .use(remarkInfographic as any)
+        .use(preserveHtmlPlugin)
+        .use(remarkRehype, {
+            allowDangerousHtml: true,
+            allowDangerousCharacters: true
+        } as any)
+        .use(rehypeLatexToMathml, { carrier: 'attribute' })
         .use(svgToImagePlugin)
         .use(rehypeStringify, {
             allowDangerousHtml: true,
