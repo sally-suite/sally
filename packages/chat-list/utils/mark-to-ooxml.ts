@@ -1,4 +1,4 @@
-import { buildHtml } from './mark';
+import { buildHtmlWithMathml } from './mark';
 // import { JSDOM } from "jsdom";
 import { imageSize } from "image-size";
 import { ConversionContext } from './conversion-context';
@@ -8,8 +8,7 @@ import { proxyImage } from './img';
 import { base64ToBuffer } from './common';
 import { defaultConfig, getStyleConfig } from 'chat-list/config/word-style';
 import i18n from 'chat-list/locales/i18n';
-import { latexToOoxml } from './latex-to-ooxml';
-import { INLINE_DOLLAR_RE, looksLikeInlineMath } from './inline-math-detect';
+import { mml2omml } from './mathml2omml';
 
 export type MathDisplayMode = "inline" | "display";
 
@@ -70,92 +69,37 @@ export function normalizeOmmlRoot(
 }
 
 /**
- * 处理文本中的数学公式，同时正确处理货币符号
- * @param {string} text Markdown文本
- * @returns {string} 处理后的文本
+ * MathML → OMML 结果缓存：同一公式重复出现 / 多次导出时只做一次 XSLT 转换。
+ * key = temml 产出的 MathML 字符串，value = 转换中的 Promise。
+ * 缓存 Promise 而非字符串：节点是并发处理的（mapJoinAsync -> Promise.all），
+ * 缓存字符串会被并发击穿，导致同一公式重复转换。
  */
-/**
- * Process LaTeX equations in text, replacing them with placeholder markers.
- * Each equation is converted to OOXML asynchronously via latexToOoxml.
- */
-async function processEquations(text: string): Promise<{ text: string; equations: any[] }> {
-    const equations: any[] = [];
+const ommlCache = new Map<string, Promise<string>>();
+const OMML_CACHE_LIMIT = 500;
 
-    /**
-     * Replace all occurrences of `regex` in `input` using an async replacer.
-     */
-    async function replaceAsync(
-        input: string,
-        regex: RegExp,
-        replacer: (match: string, ...args: string[]) => Promise<string>,
-    ): Promise<string> {
-        const matches: Array<{ index: number; match: string; args: string[] }> = [];
-        let m: RegExpExecArray | null;
-        while ((m = regex.exec(input)) !== null) {
-            matches.push({ index: m.index, match: m[0], args: Array.from(m).slice(1) });
-        }
-        let result = '';
-        let lastIndex = 0;
-        for (const { index, match, args } of matches) {
-            result += input.slice(lastIndex, index);
-            result += await replacer(match, ...args);
-            lastIndex = index + match.length;
-        }
-        result += input.slice(lastIndex);
-        return result;
+/** MathML → OMML（带并发去重 + 产物校验，失败不留缓存） */
+function convertMathmlToOmml(mathml: string): Promise<string> {
+    const cached = ommlCache.get(mathml);
+    if (cached) {
+        return cached;
     }
 
-    // 处理块级公式 (\[...\])
-    text = await replaceAsync(text, /\\\[([\s\S]*?)\\\]/g, async (_match: string, latex: string) => {
-        const ooxml = await latexToOoxml(latex.trim(), true);
-        equations.push({
-            type: 'block',
-            ooxml,
-            placeholder: `<p math="true">EQUATION_${equations.length}</p>`,
-        });
-        return `<p math="true">EQUATION_${equations.length - 1}</p>`;
-    });
-
-    // 处理行内公式 (\(...\))
-    text = await replaceAsync(text, /\\\(([\s\S]*?)\\\)/g, async (_match: string, content: string) => {
-        const ooxml = await latexToOoxml(content.trim(), false);
-        equations.push({
-            type: 'inline',
-            ooxml,
-            placeholder: `<span math="true">EQUATION_${equations.length}</span>`,
-        });
-        return `<span math="true">EQUATION_${equations.length - 1}</span>`;
-    });
-
-    // 处理块级公式 ($$...$$)
-    text = await replaceAsync(text, /\$\$([\s\S]*?)\$\$/g, async (_match: string, latex: string) => {
-        const ooxml = await latexToOoxml(latex.trim(), true);
-        equations.push({
-            type: 'block',
-            ooxml,
-            placeholder: `<p math="true">EQUATION_${equations.length}</p>`,
-        });
-        return `<p math="true">EQUATION_${equations.length - 1}</p>`;
-    });
-
-    // 处理行内公式 ($...$)，使用 pandoc 边界规则 + 启发式判定，
-    // 排除货币/普通文本（如 "$1.5,$1.5"、"$5 apples and $3"、"价格$100和$200"）
-    text = await replaceAsync(text, INLINE_DOLLAR_RE, async (_match: string, content: string) => {
-        // 内容不像 LaTeX 公式（含自然语言、纯数字货币等）时保持原样
-        if (!looksLikeInlineMath(content)) {
-            return _match;
+    const task = mml2omml(mathml).then((omml) => {
+        // XSLT 失败时可能返回 parsererror 文档，绝不能把它当 OMML 写进 XML
+        if (!omml || !omml.includes('<m:oMath')) {
+            throw new Error('mml2omml produced no <m:oMath>');
         }
-
-        const ooxml = await latexToOoxml(content.trim(), false);
-        equations.push({
-            type: 'inline',
-            ooxml,
-            placeholder: `<span math="true">EQUATION_${equations.length}</span>`,
-        });
-        return `<span math="true">EQUATION_${equations.length - 1}</span>`;
+        return omml;
+    }).catch((error) => {
+        ommlCache.delete(mathml);
+        throw error;
     });
 
-    return { text, equations };
+    if (ommlCache.size >= OMML_CACHE_LIMIT) {
+        ommlCache.clear();
+    }
+    ommlCache.set(mathml, task);
+    return task;
 }
 
 
@@ -202,7 +146,7 @@ function ensureListNotLastTopLevelElement(container: HTMLElement) {
  * @param {string} html HTML字符串
  * @returns {string} OOXML字符串
  */
-async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext): Promise<{ html: string, ooxml: string }[]> {
+async function htmlToOOXML(html = '', ctx: ConversionContext): Promise<{ html: string, ooxml: string }[]> {
 
     // 创建临时DOM元素来解析HTML
     const div = document.createElement('div');
@@ -434,14 +378,8 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                 return text.trim() ? `<w:r>${rPr}<w:t>${escapeXmlSpecialChars(text)}</w:t></w:r>` : '';
             } else if (node.nodeType === Node.ELEMENT_NODE) {
                 const element = node as HTMLElement;
-                if (element.tagName.toLowerCase() === 'span' && element.getAttribute('math')) {
-                    const index = parseInt(element.textContent?.replace('EQUATION_', '') || '0');
-                    if (equations[index]) {
-                        const ooxml = normalizeOmmlRoot(equations[index].ooxml, 'inline');
-                        return `<w:r>${rPr}${ooxml}</w:r>`;
-                    }
-                }
-                return processNode(element as HTMLElement, true);
+                // 公式（math-inline / math-display）与其他元素一样交由 processNode 统一处理
+                return processNode(element, true);
             }
             return Promise.resolve('');
         });
@@ -878,32 +816,46 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
         return `<w:rPr>${props.join('')}</w:rPr>`;
     }
 
-    async function processParagraph(node: HTMLElement, equations: any[], inline: boolean, level: number, style: WordStyleConfig): Promise<string> {
+    /**
+     * 把 <math-inline|math-display data-latex data-mathml> 节点转成 OOXML 公式片段。
+     *
+     * - 行内 => <w:r><m:oMath/></w:r>
+     * - 块级 => <m:oMathPara><m:oMath/></m:oMathPara>；处于顶层（inline=false）时额外补 <w:p>
+     * - MathML 缺失 / XSLT 失败 / 产物非法 => 降级为 LaTeX 文本 run，绝不把错误串写进 XML
+     */
+    async function buildMathOoxml(node: HTMLElement, inline: boolean): Promise<string> {
+        const mathml = node.getAttribute('data-mathml');
+        const latex = node.getAttribute('data-latex') || node.textContent || '';
+        const isDisplay = node.tagName.toLowerCase() === 'math-display';
+
+        // 回退用的 html 不需要 MathML 字符串，避免 outerHTML 体积膨胀
+        node.removeAttribute('data-mathml');
+
+        const fallback = `<w:r><w:t xml:space="preserve">${escapeXmlSpecialChars(latex)}</w:t></w:r>`;
+        if (!mathml) {
+            return fallback;
+        }
+
+        try {
+            const omml = await convertMathmlToOmml(mathml);
+
+            if (isDisplay) {
+                const displayOoxml = normalizeOmmlRoot(omml, 'display');
+                const paragraphProps = buildParagraphProperties(ctx.getStyle().paragraph);
+                return inline ? displayOoxml : `<w:p>${paragraphProps}${displayOoxml}</w:p>`;
+            }
+
+            return `<w:r>${normalizeOmmlRoot(omml, 'inline')}</w:r>`;
+        } catch (error) {
+            console.error('[mark-to-ooxml] mml2omml error:', error);
+            return fallback;
+        }
+    }
+
+    async function processParagraph(node: HTMLElement, inline: boolean, level: number, style: WordStyleConfig): Promise<string> {
 
         // 构建段落属性
         const paragraphProps = buildParagraphProperties(style.paragraph);
-        // 获取属性
-        const isMath = node.getAttribute('math');
-        if (isMath) {
-            const index = parseInt((node.textContent || '').replace('EQUATION_', ''));
-            if (equations[index]) {
-                if (inline) {
-                    const ooxml = normalizeOmmlRoot(equations[index].ooxml, 'inline');
-                    return `<w:br/><w:r>${ooxml}</w:r><w:br/>`;
-                }
-                // return `<w:p>
-                //            <w:pPr>
-                //             <w:pStyle w:val="Normal"/>
-                //            </w:pPr>
-                //           <w:r>${equations[index].ooxml}</w:r>
-                //       </w:p>`;
-                const ooxml = normalizeOmmlRoot(equations[index].ooxml, 'display');
-                return `<w:p>
-                           ${paragraphProps}
-                          ${ooxml}
-                      </w:p>`;
-            }
-        }
 
         const content = await mapJoinAsync<ChildNode>(Array.from(node.childNodes), ((child: ChildNode) => processNode(child as any, true, level + 1)));
 
@@ -1069,7 +1021,6 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
      */
     async function processHeading(
         node: HTMLElement,
-        equations: any[],
         styleConfig: WordStyleConfig
     ) {
         const level = parseInt(node.tagName[1]) as 1 | 2 | 3 | 4 | 5 | 6;
@@ -1157,14 +1108,14 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                         if (isOnlyImg) {
                             return await processImage(node.childNodes[0] as HTMLImageElement, false);
                         }
-                        return processParagraph(node, equations, inline, level, ctx.getStyle());
+                        return processParagraph(node, inline, level, ctx.getStyle());
                     case 'h1':
                     case 'h2':
                     case 'h3':
                     case 'h4':
                     case 'h5':
                     case 'h6':
-                        return await processHeading(node, equations, ctx.getStyle());
+                        return await processHeading(node, ctx.getStyle());
                     // console.log(node.tagName)
                     // const level = node.tagName[1];
                     // return `<w:p><w:pPr><w:pStyle w:val="Heading${level}"/></w:pPr><w:r><w:t>${node.textContent}</w:t></w:r></w:p>`;
@@ -1290,18 +1241,12 @@ async function htmlToOOXML(html = '', equations: any[], ctx: ConversionContext):
                     //     .map(li => processListItem(li as HTMLElement, isOrdered, level, startValue))
                     //     .join('') //+ " <w:p> </w:p>";
 
+                    // 公式节点：由 buildHtmlWithMathml + rehype-latex-to-mathml(carrier:'attribute') 产出，
+                    // 段落 / 标题 / 列表 / 表格单元格 / 引用等所有上下文都汇聚到这里
+                    case 'math-inline':
+                    case 'math-display':
+                        return await buildMathOoxml(node, inline);
                     case 'span':
-                        const isInlineMath = node.getAttribute('math');
-                        if (isInlineMath) {
-                            const index = parseInt(node.textContent.replace('EQUATION_', ''));
-                            // if (equations[index]) {
-                            //     return `<w:r><w:t xml:space="preserve"> </w:t></w:r><w:r>${equations[index].ooxml}</w:r><w:r><w:t xml:space="preserve"> </w:t></w:r>`;
-                            // }
-                            if (equations[index]) {
-                                const ooxml = normalizeOmmlRoot(equations[index].ooxml, 'inline');
-                                return `<w:r>${ooxml}</w:r>`;
-                            }
-                        }
                         const escapedSpanText = escapeXmlSpecialChars(node.textContent);
                         return `<w:r><w:t>${escapedSpanText}</w:t></w:r>`;
                     case 'br':
@@ -2420,17 +2365,12 @@ export async function markdownToWordOOXML(markdown: string, style: WordStyleConf
         ...(style || {}),
     });
 
-    // 首先转义特殊字符
-    // const escapedMarkdown = escapeXmlSpecialChars(markdown);
-    // 处理数学公式
+    // 转换 Markdown 为 HTML：公式以 <math-inline|math-display data-latex data-mathml> 节点承载，
+    // 不再用正则提取 + EQUATION_n 占位符反查
+    const html = await buildHtmlWithMathml(markdown) as string;
 
-    const { text, equations } = await processEquations(markdown);
-    // console.log('text', text)
-    // 转换Markdown为HTML
-    const html = await buildHtml(text) as string;
-
-    // 转换HTML为OOXML
-    const ooxmls = await htmlToOOXML(html, equations, ctx)
+    // 转换HTML为OOXML（公式节点在此阶段做 MathML → OMML 转换）
+    const ooxmls = await htmlToOOXML(html, ctx)
     console.log('ooxmls', ooxmls[0].ooxml)
     return ooxmls;
 }

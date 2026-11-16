@@ -5,6 +5,12 @@ import temml from 'temml';
 
 /**
  * 将LaTeX公式转换为Word OOXML公式（LaTeX → MathML → OOXML）
+ *
+ * 注：Word 导出链路（mark-to-ooxml.ts）已改为「MathML 节点」方案——
+ * 公式在 markdown → html 阶段由 rehype-latex-to-mathml(carrier:'attribute') 转成
+ * <math-inline|math-display data-latex data-mathml>，再由 mark-to-ooxml 做 MathML → OMML。
+ * 本函数仅供需要「单点 LaTeX → OMML」的场景使用。
+ *
  * @param {string} latex LaTeX公式
  * @param {boolean} isDisplayMode 是否为块级公式
  * @returns {string} Word OOXML字符串
