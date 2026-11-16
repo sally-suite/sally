@@ -1,17 +1,9 @@
 {
-  "name": "mate-chat",
+  "name": "sally",
   "version": "1.0.0",
   "main": "index.js",
   "private": true,
   "scripts": {
-    "sub:pull": "bash scripts/sync-submodules.sh pull",
-    "sub:push": "bash scripts/sync-submodules.sh push",
-    "sub:status": "bash scripts/sync-submodules.sh status",
-    "sub:update": "bash scripts/sync-submodules.sh update",
-    "sub:sync": "bash scripts/sync-submodules.sh sync",
-    "sub:init": "bash scripts/sync-submodules.sh init",
-    "sub:foreach": "bash scripts/sync-submodules.sh foreach",
-    "sub:help": "bash scripts/sync-submodules.sh help",
     "build:office": "cd office-chat && npm run build",
     "build:office-zh": "cd office-chat && npm run build:zh",
     "build:office-desk": "cd office-chat && npm run build:desk",
@@ -49,7 +41,7 @@
       "**"
     ]
   },
-  "repository": "git@github.com:hongyin163/mate-chat.git",
+  "repository": "git@github.com:sally-suite/sally.git",
   "author": "hongyin163 <hongyin163@163.com>",
   "license": "MIT",
   "dependencies": {

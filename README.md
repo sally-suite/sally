@@ -191,12 +191,11 @@ cd sally-enterprise-release
 
 ### 开发者：本地运行
 
-环境要求：**Node.js（LTS）+ npm**。本仓库是 **monorepo**（npm workspaces `packages/*`）+ **git submodule**（后端 / 部署仓库）。
+环境要求：**Node.js（LTS）+ npm**。本仓库是 **monorepo**（npm workspaces `packages/*`）。
 
 ```bash
-git clone <repo-url> && cd mate-chat
+git clone https://github.com/sally-suite/sally.git && cd sally
 npm install
-npm run sub:init          # 初始化 mcp-server 等辅助服务 submodule
 
 # 开发某个平台（以 office-chat 为例）
 cd office-chat
@@ -258,7 +257,7 @@ flowchart TB
 ## 📁 仓库结构
 
 ```
-mate-chat/
+sally/
 ├── packages/                  # npm workspaces 核心包
 │   ├── chat-list/             # ⭐ 平台无关内核：apps / pages / components / plugins(Agent)
 │   │                          #    store / service / tools / types/api(接口契约) / locales
@@ -270,13 +269,10 @@ mate-chat/
 ├── sally-chat                 # Web 工作台
 ├── desk-chat                  # Electron 桌面客户端（内置 Fastify 本地服务）
 ├── (legacy) side-chat         # 历史项目，不再主要维护
-├── enterprise-chat            # ⭐ 企业私有部署（Fastify + PostgreSQL + web-admin + Docker）
-└── (submodules) mcp-server
+└── enterprise-chat            # ⭐ 企业私有部署（Fastify + PostgreSQL + web-admin + Docker）
 ```
 
 > 📦 **开源范围**：多端前端 + `enterprise-chat`（企业服务端）+ `desk-chat`（桌面客户端及本地服务端）。线上 C 端版的后端为官方托管服务，**不包含在本仓库中**。
->
-> `mcp-server` 等辅助服务是独立 git 仓库（submodule），用 `npm run sub:pull | sub:push | sub:status | sub:init` 统一管理。
 
 ## 📦 构建与发布
 
@@ -314,7 +310,6 @@ npm run deploy:enterprise-docker                 # Docker 热更新部署
 - **管理后台**：Vite + React 18 + Tailwind + shadcn/ui + Recharts
 - **协同**：OnlyOffice Document Server（开发者版 Automation API / 企业版插件桥）
 - **桌面端**：Electron + 内置 Fastify 服务（SQLite，可切 PostgreSQL）
-- **辅助服务**：MCP servers
 
 ## 📚 文档索引
 

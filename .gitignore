@@ -170,3 +170,6 @@ CLAUDE.md
 
 # Open-source branch: local backups of internal docs (not published)
 /backups
+
+# Open-source branch: local-only mcp-server (untracked)
+/mcp-server
