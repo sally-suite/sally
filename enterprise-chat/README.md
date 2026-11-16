@@ -26,7 +26,7 @@ enterprise-chat/
 └── README.md
 ```
 
-> 相比线上版 `web-chat`：**移除了**积分 / 订阅 / 订单 / 购买等 SaaS 模块。
+> 相比线上版：**移除了**积分 / 订阅 / 订单 / 购买等 SaaS 模块。
 
 ## 快速开始（Docker）
 
@@ -95,7 +95,7 @@ npm run dev                  # tsx watch
 
 ## 与桌面端 / 线上版的差异
 
-| 项 | 桌面端 server | 线上版 web-chat | 本私有部署版 |
+| 项 | 桌面端 server | 线上版（官方托管） | 本私有部署版 |
 |---|---|---|---|
 | Web 框架 | Fastify | Next.js | **Fastify** |
 | 数据库 | SQLite（可切 PG） | Postgres | **Postgres** |

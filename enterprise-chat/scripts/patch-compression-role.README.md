@@ -47,11 +47,11 @@ docker cp patch-compression-role.js <容器名>:/tmp/
 docker exec <容器名> node /tmp/patch-compression-role.js
 ```
 
-默认 patch 6 个目录（doc-chat / sheet-chat / slide-chat / email-chat-v2 /
-email-read-v2 / sally-chat）。成功输出：
+默认 patch 6 个 bundle（office-chat 的 Word / Excel / PPT 文档 agent、
+outlook-chat 的 email-chat-v2 / email-read-v2、sally-chat）。成功输出：
 
 ```
-[patched] server/public/office-chat/doc-chat/doc-chat.52d53978f274f9eb05d5.js
+[patched] server/public/office-chat/<word-bundle>/<word-bundle>.52d53978f274f9eb05d5.js
     1 x role:"assistant" -> role:"user" (compression summary)
 Done. 6 file(s) patched, 6 occurrence(s): summary role assistant -> user.
 ```
@@ -68,7 +68,7 @@ docker exec -e PATCH_DIRS=/app/server/public/office-chat/ai-format:/app/server/p
 
 ```bash
 docker exec <容器名> sh -c \
-  "grep -roh '\[{role:\"assistant\",content:[A-Za-z_$]*}\].concat' /app/server/public/office-chat/doc-chat /app/server/public/sally-chat | wc -l"   # 输出 0 即成功
+  "grep -roh '\[{role:\"assistant\",content:[A-Za-z_$]*}\].concat' /app/server/public/office-chat /app/server/public/sally-chat | wc -l"   # 输出 0 即成功
 ```
 
 浏览器**强制刷新**（Ctrl/Cmd+Shift+R）后生效，无需重启容器。

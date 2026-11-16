@@ -56,7 +56,7 @@ SALLY 提供两种使用形态，**本仓库开源的是私有部署版**：
 | 后端 | — | `enterprise-chat` + `desk-chat`（**开源**） |
 | 数据存储 | 官方云端 | 企业自有 PostgreSQL / 数据卷，**数据不出域** |
 
-> 📦 **开源范围**：多端前端（Office / WPS / OnlyOffice 插件、Web 工作台等）+ `enterprise-chat`（企业服务端 + 管理后台）+ `desk-chat`（桌面客户端及其本地服务端）。线上 C 端版的后端 `web-chat` / `web-chat-zh` 为官方托管服务，不在开源范围内。
+> 📦 **开源范围**：多端前端（Office / WPS / OnlyOffice 插件、Web 工作台等）+ `enterprise-chat`（企业服务端 + 管理后台）+ `desk-chat`（桌面客户端及其本地服务端）。线上 C 端版的后端为官方托管服务，不在开源范围内。
 
 ## 🎯 为什么企业需要它
 
@@ -196,7 +196,7 @@ cd sally-enterprise-release
 ```bash
 git clone <repo-url> && cd mate-chat
 npm install
-npm run sub:init          # 初始化 pandoc-server / mcp-server 等辅助服务 submodule
+npm run sub:init          # 初始化 mcp-server 等辅助服务 submodule
 
 # 开发某个平台（以 office-chat 为例）
 cd office-chat
@@ -247,7 +247,7 @@ flowchart TB
     P3 <--> DS
 ```
 
-> 线上 C 端版（[www.sally.bot](https://www.sally.bot) / [sallybot.cn](https://sallybot.cn)）使用官方托管的后端服务（`web-chat` / `web-chat-zh`，不开源），前端 Agent 内核与本仓库同源。
+> 线上 C 端版（[www.sally.bot](https://www.sally.bot) / [sallybot.cn](https://sallybot.cn)）使用官方托管的后端服务（不开源），前端 Agent 内核与本仓库同源。
 
 关键设计：
 
@@ -269,17 +269,17 @@ mate-chat/
 ├── office-chat / outlook-chat # Microsoft Office / Outlook 加载项
 ├── wps-doc / wps-sheet / wps-slide                    # WPS 三件套加载项
 ├── only-chat                  # OnlyOffice 插件
-├── sally-chat / note-chat / excel-formula             # Web 工作台 / 笔记 / 公式
+├── sally-chat                 # Web 工作台
 ├── desk-chat                  # Electron 桌面客户端（内置 Fastify 本地服务）
-├── (legacy) doc-chat / sheet-chat / slide-chat / side-chat   # 历史项目，不再主要维护
+├── (legacy) side-chat         # 历史项目，不再主要维护
 ├── enterprise-chat            # ⭐ 企业私有部署（Fastify + PostgreSQL + web-admin + Docker）
 ├── docs/                      # 产品 PRD / 架构 / 部署 / 操作说明书 / 宣传材料
-└── (submodules) sally-cdn / pandoc-server / mcp-server / paper-search-mcp
+└── (submodules) mcp-server
 ```
 
-> 📦 **开源范围**：多端前端 + `enterprise-chat`（企业服务端）+ `desk-chat`（桌面客户端及本地服务端）。线上 C 端版的后端 `web-chat` / `web-chat-zh` 为官方托管服务，**不包含在本仓库中**。
+> 📦 **开源范围**：多端前端 + `enterprise-chat`（企业服务端）+ `desk-chat`（桌面客户端及本地服务端）。线上 C 端版的后端为官方托管服务，**不包含在本仓库中**。
 >
-> `sally-cdn`、`pandoc-server` 等辅助服务是独立 git 仓库（submodule），用 `npm run sub:pull | sub:push | sub:status | sub:init` 统一管理。
+> `mcp-server` 等辅助服务是独立 git 仓库（submodule），用 `npm run sub:pull | sub:push | sub:status | sub:init` 统一管理。
 
 ## 📦 构建与发布
 
@@ -291,7 +291,6 @@ npm run build:outlook     # Outlook
 npm run build:wps         # WPS 文字 + 表格 + 演示
 npm run build:only        # OnlyOffice
 npm run build:chat        # sally-chat（Web 工作台）
-npm run build:all         # 多平台批量构建
 
 npm run build:enter       # 企业版全套前端（only / outlook / office / wps 三件套）
 npm run build:desk        # 桌面端全套前端
@@ -314,11 +313,11 @@ npm run deploy:enterprise-docker                 # Docker 热更新部署
 
 - **前端**：TypeScript + React 18 + Webpack 5（各平台独立工程）；Tailwind CSS + Less；`react-router-dom` v6 内存路由（适配 iframe 插件场景）；React Context 状态 + `localforage`（IndexedDB）会话持久化；i18next 多语言
 - **企业后端**（开源）：Fastify 5 + Sequelize 6 + PostgreSQL 16 + JWT；esbuild 打包；Docker / PM2 部署
-- **线上 C 端后端**：Next.js 官方托管服务（`web-chat` / `web-chat-zh`，不开源）
+- **线上 C 端后端**：Next.js 官方托管服务（不开源）
 - **管理后台**：Vite + React 18 + Tailwind + shadcn/ui + Recharts
 - **协同**：OnlyOffice Document Server（开发者版 Automation API / 企业版插件桥）
 - **桌面端**：Electron + 内置 Fastify 服务（SQLite，可切 PostgreSQL）
-- **辅助服务**：MCP servers、pandoc-server、paper-search-mcp
+- **辅助服务**：MCP servers
 
 ## 📚 文档索引
 

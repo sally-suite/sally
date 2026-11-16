@@ -13,7 +13,7 @@
 
 ## 覆盖范围（默认 5 个目录）
 
-doc-chat / sheet-chat / slide-chat / email-chat-v2 / email-read-v2
+office-chat 的 Word / Excel / PPT 文档 bundle + outlook-chat 的 email-chat-v2 / email-read-v2
 
 ## 使用流程
 
@@ -33,7 +33,7 @@ docker exec <容器名> node /tmp/patch-hotfix.js
 成功输出（每文件两行 = 两个修复都命中；已打过的修复显示 0 属正常，脚本幂等）：
 
 ```
-[patched] server/public/office-chat/doc-chat/doc-chat.52d53978f274f9eb05d5.js
+[patched] server/public/office-chat/<word-bundle>/<word-bundle>.52d53978f274f9eb05d5.js
     6 x maxMemoryLength||30 -> 60
     2 x maxMemoryLength:30} -> 60}
     1 x role:"assistant" -> role:"user" (compression summary)
@@ -62,7 +62,7 @@ docker exec -e PATCH_DIRS=/app/server/public/office-chat/ai-format:/app/server/p
 docker exec <容器名> sh -c \
   "grep -roh 'maxMemoryLength||30' /app/server/public | wc -l"      # 输出 0 即 Fix 1 成功
 docker exec <容器名> sh -c \
-  "grep -roh '\[{role:\"assistant\",content:[A-Za-z_$]*}\].concat' /app/server/public/office-chat/doc-chat | wc -l"   # 输出 0 即 Fix 2 成功
+  "grep -roh '\[{role:\"assistant\",content:[A-Za-z_$]*}\].concat' /app/server/public/office-chat | wc -l"   # 输出 0 即 Fix 2 成功
 ```
 
 浏览器**强制刷新**（Ctrl/Cmd+Shift+R）后生效，无需重启容器。

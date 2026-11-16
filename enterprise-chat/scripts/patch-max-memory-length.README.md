@@ -18,11 +18,11 @@ docker cp patch-max-memory-length.js <容器名>:/tmp/
 docker exec <容器名> node /tmp/patch-max-memory-length.js
 ```
 
-默认把阈值从 30 调到 60，patch 全部 5 个 agent（doc-chat / sheet-chat /
-slide-chat / email-read-v2 / email-chat-v2）。成功输出：
+默认把阈值从 30 调到 60，patch 全部 5 个 agent bundle（office-chat 的 Word / Excel / PPT
+文档 agent + outlook-chat 的 email-read-v2 / email-chat-v2）。成功输出：
 
 ```
-[patched] server/public/office-chat/doc-chat/doc-chat.167293eec404208c762d.js
+[patched] server/public/office-chat/<word-bundle>/<word-bundle>.167293eec404208c762d.js
     6 x maxMemoryLength||30 -> maxMemoryLength||60
 Done. 5 file(s) patched, maxMemoryLength 30 -> 60.
 ```

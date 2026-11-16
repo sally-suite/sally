@@ -10,10 +10,7 @@ The `sync-submodules.sh` script provides convenient commands for managing git su
 
 The project currently includes the following submodules:
 
-1. **web-chat** - git@github.com:hongyin163/sheet-chat-server.git
-2. **web-chat-zh** - git@github.com:hongyin163/sally-web-cn.git
-3. **pandoc-server** - git@github.com:hongyin163/pandoc-server.git
-4. **sally-cdn** - git@github.com:hongyin163/sally-cdn.git
+1. **mcp-server** - git@github.com:hongyin163/mcp-server.git
 
 ### Usage
 
