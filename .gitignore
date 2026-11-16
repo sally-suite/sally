@@ -156,3 +156,9 @@ enterprise-chat/server/public/admin/*
 
 .github/
 .vscode/
+# Open-source branch: local-only submodules (untracked, excluded from push)
+/web-chat
+/web-chat-zh
+/sally-cdn
+/pandoc-server
+/paper-search-mcp
