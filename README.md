@@ -16,8 +16,6 @@
 
 *English README coming soon.*
 
-![SALLY](docs/images/sally-suite-promo-visual-reference.png)
-
 ### 🚀 获取 SALLY（C 端线上版 · Office / WPS / OnlyOffice 插件）
 
 **[🌐 国际版 www.sally.bot](https://www.sally.bot)** ｜ **[🌏 中国版 sallybot.cn](https://sallybot.cn)**
@@ -98,12 +96,6 @@ SALLY 提供两种使用形态，**本仓库开源的是私有部署版**：
 | **幻灯片助手**（PowerPoint / WPS 演示） | 参考文档一键生成 PPT 大纲 → 逐页生成含配图的整页幻灯片，支持选中页修改与整体美化排版 |
 | **邮件助手**（Outlook） | 撰写 / 回复 / 摘要邮件、语义搜索、提取待办写入 Microsoft To Do、生成日程更新日历、邮件自动分类、附件（Word / PDF）阅读总结 |
 
-| Word | Excel |
-| :---: | :---: |
-| ![Word](docs/images/word.png) | ![Excel](docs/images/excel.png) |
-| **PowerPoint** | **Outlook** |
-| ![PowerPoint](docs/images/powerpoint.png) | ![Outlook](docs/images/outlook.png) |
-
 > 💡 **想试试效果？** 到 [www.sally.bot](https://www.sally.bot)（国际）或 [sallybot.cn](https://sallybot.cn)（中国）注册账号，安装 Office / WPS / OnlyOffice 插件，即可在侧边栏让 Agent 帮您改稿。
 
 ### 👥 多人协同 + 人机双写（私有部署版 · 浏览器协同编辑页）
@@ -152,7 +144,7 @@ SALLY 提供两种使用形态，**本仓库开源的是私有部署版**：
 | WPS Office | 打开 [WPS 插件安装页](https://sallybot.cn/install/wps)，选择对应组件一键安装 |
 | OnlyOffice | 打开 [OnlyOffice 插件安装页](https://sallybot.cn/install/onlyoffice) |
 
-安装后点击功能区的【Sally】菜单打开侧边栏，登录并选择模型即可开始对话。详细图文操作见[《操作说明书》](docs/操作说明书.md)。
+安装后点击功能区的【Sally】菜单打开侧边栏，登录并选择模型即可开始对话。
 
 > 企业工作台、OfficeCLI 批量处理、管理后台、多人协同等完整能力由**私有部署版**提供，见下文。
 
@@ -255,8 +247,6 @@ flowchart TB
 - **接口契约驱动**：核心包只依赖 `types/api/*` 接口，各平台通过 Webpack alias 注入自己的实现，核心代码零平台分支；
 - **协同服务端仲裁**：presence 状态机、范围锁、文档会话广播都在企业服务端，客户端只上报与消费。
 
-更多架构图与调用链路见 [docs/architecture.md](docs/architecture.md)、[docs/architecture-tech.md](docs/architecture-tech.md)、[客户版架构概览](docs/architecture-customer.md)。
-
 ## 📁 仓库结构
 
 ```
@@ -273,7 +263,6 @@ mate-chat/
 ├── desk-chat                  # Electron 桌面客户端（内置 Fastify 本地服务）
 ├── (legacy) side-chat         # 历史项目，不再主要维护
 ├── enterprise-chat            # ⭐ 企业私有部署（Fastify + PostgreSQL + web-admin + Docker）
-├── docs/                      # 产品 PRD / 架构 / 部署 / 操作说明书 / 宣传材料
 └── (submodules) mcp-server
 ```
 
@@ -323,13 +312,7 @@ npm run deploy:enterprise-docker                 # Docker 热更新部署
 
 | 文档 | 内容 |
 | --- | --- |
-| [操作说明书](docs/操作说明书.md) | 四大助手图文操作指南（安装 / 登录 / 模型配置 / 全功能演示） |
-| [系统架构图](docs/architecture.md) · [技术架构](docs/architecture-tech.md) · [客户版架构](docs/architecture-customer.md) | 分层架构、调用链路、面向客户的价值架构 |
-| [AI Office PRD](docs/AI-Office-PRD.md) | 聊天优先的多人协同产品设计（双写通道 / 权限 / 分享审批） |
-| [技术方案](docs/ai-office-tech-design.md) · [文档协作 Agent](docs/ai-office-document-agent.md) | 协同编辑页、presence / lease / 文档会话的实现设计 |
-| [OnlyOffice 企业集成](docs/onlyoffice-enterprise-integration.md) | 对接客户已有 OnlyOffice 企业版（插件桥）方案 |
 | [企业版 README](enterprise-chat/README.md) · [离线部署手册](enterprise-chat/release/README.md) | 私有部署、环境变量、权限模式、反代建议 |
-| [宣传材料（中文 8 页）](docs/promo-ppt-zh-8pages.md) · [英文 10 页](docs/promo-ppt-en-10pages.md) | 面向企业客户的价值主张与演示 brief |
 
 ## 🗺️ 路线图
 

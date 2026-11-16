@@ -1,8 +1,0 @@
-Google Webmaster Code- 
-
-Installing Instuction- Copy the meta tag below, and paste it into your site's home page. It should go in the <head> section, before the first <body> section.
-
-
------------------------------------------------------------------------------------------------
-<meta name="google-site-verification" content="wqeAEGe-oKA-TlEySbt-ol8oFdsHDCFf2zyh5lFaeAY" />
------------------------------------------------------------------------------------------------

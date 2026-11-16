@@ -1,6 +1,6 @@
 # Word native chart (OOXML) utilities
 
-Insert **editable** Word charts via Flat OPC packages (`Range.insertOoxml`), using templates extracted from `docs/ChartSample.docx`.
+Insert **editable** Word charts via Flat OPC packages (`Range.insertOoxml`), using the pre-extracted template payloads committed in `generated/bundles.ts`.
 
 ## Layout
 
@@ -11,19 +11,17 @@ Insert **editable** Word charts via Flat OPC packages (`Range.insertOoxml`), usi
 | `kinds/` | Per–chart-type validation + `patchChartXml` |
 | `patch-xml.ts` | Shared DrawingML cache patching (`ensureChartSeriesCount` clones `c:ser` beyond template) |
 | `build-flat-opc.ts` | Assemble `pkg:package` for Office.js |
-| `generated/bundles.ts` | **Generated** template payloads (run extract script) |
-| `data/word-chart-templates/` | Human-readable template parts (source of truth on disk) |
+| `generated/bundles.ts` | **Generated** template payloads (committed; ready to use) |
+| `data/word-chart-templates/` | Human-readable template parts (local copy, not committed) |
 
 ## Regenerate templates
 
-```bash
-node docs/scripts/extract-word-chart-templates.mjs
-```
+The extraction script and the sample document (`ChartSample.docx`) are internal assets and are **not included** in this repository. The committed `generated/bundles.ts` is ready to use; regeneration requires the internal extraction script.
 
 ## Add a new chart kind (extension)
 
-1. Create a chart in Word, save as `.docx`, or add a new chart to `ChartSample.docx`.
-2. Extend `CHART_MAP` in `docs/scripts/extract-word-chart-templates.mjs` and re-run the script.
+1. Create a chart in Word and save it as a `.docx` sample.
+2. Extract its chart parts and rebuild `generated/bundles.ts` (requires the internal extraction script, not shipped here).
 3. Add `kinds/your-kind.ts`:
    - `validate(data)` — business rules
    - `patchChartXml(template, data)` — usually compose helpers from `patch-xml.ts`
