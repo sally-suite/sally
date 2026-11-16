@@ -168,5 +168,5 @@ enterprise-chat/server/public/admin/*
 # Open-source branch: AI assistant context files (local-only)
 CLAUDE.md
 
-# Open-source branch: internal docs (local-only, not published for now)
-/docs
+# Open-source branch: local backups of internal docs (not published)
+/backups

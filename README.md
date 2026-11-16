@@ -16,6 +16,8 @@
 
 *English README coming soon.*
 
+![SALLY](docs/images/sally-suite-promo-visual-reference.png)
+
 ### 🚀 获取 SALLY（C 端线上版 · Office / WPS / OnlyOffice 插件）
 
 **[🌐 国际版 www.sally.bot](https://www.sally.bot)** ｜ **[🌏 中国版 sallybot.cn](https://sallybot.cn)**
@@ -95,6 +97,12 @@ SALLY 提供两种使用形态，**本仓库开源的是私有部署版**：
 | **表格助手**（Excel / WPS 表格） | 数据分析与洞察、公式生成与解释、自动插入图表、排序去重、汇总报表 |
 | **幻灯片助手**（PowerPoint / WPS 演示） | 参考文档一键生成 PPT 大纲 → 逐页生成含配图的整页幻灯片，支持选中页修改与整体美化排版 |
 | **邮件助手**（Outlook） | 撰写 / 回复 / 摘要邮件、语义搜索、提取待办写入 Microsoft To Do、生成日程更新日历、邮件自动分类、附件（Word / PDF）阅读总结 |
+
+| Word | Excel |
+| :---: | :---: |
+| ![Word](docs/images/word.png) | ![Excel](docs/images/excel.png) |
+| **PowerPoint** | **Outlook** |
+| ![PowerPoint](docs/images/powerpoint.png) | ![Outlook](docs/images/outlook.png) |
 
 > 💡 **想试试效果？** 到 [www.sally.bot](https://www.sally.bot)（国际）或 [sallybot.cn](https://sallybot.cn)（中国）注册账号，安装 Office / WPS / OnlyOffice 插件，即可在侧边栏让 Agent 帮您改稿。
 
