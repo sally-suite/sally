@@ -329,7 +329,6 @@ npm run deploy:enterprise-docker                 # Docker 热更新部署
 | [技术方案](docs/ai-office-tech-design.md) · [文档协作 Agent](docs/ai-office-document-agent.md) | 协同编辑页、presence / lease / 文档会话的实现设计 |
 | [OnlyOffice 企业集成](docs/onlyoffice-enterprise-integration.md) | 对接客户已有 OnlyOffice 企业版（插件桥）方案 |
 | [企业版 README](enterprise-chat/README.md) · [离线部署手册](enterprise-chat/release/README.md) | 私有部署、环境变量、权限模式、反代建议 |
-| [CLAUDE.md](CLAUDE.md) | 面向开发者 / LLM 的全局架构与约定速查 |
 | [宣传材料（中文 8 页）](docs/promo-ppt-zh-8pages.md) · [英文 10 页](docs/promo-ppt-en-10pages.md) | 面向企业客户的价值主张与演示 brief |
 
 ## 🗺️ 路线图
