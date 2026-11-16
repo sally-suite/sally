@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunksally_chat=self.webpackChunksally_chat||[]).push([[293],{293(e,t,a){var s=a(8597);a.d(t,["default",0,async()=>a.e(92).then(()=>a(83092)).then(e=>Object.keys(e.default).map(t=>{const{name:a,description:n}=(0,s.sJ)(e.default[t]);return{name:a,description:n,instruction:(0,s.ts)(e.default[t])}}))])}}]);
