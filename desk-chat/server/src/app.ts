@@ -12,6 +12,7 @@ import authPlugin from './plugins/auth';
 import { registerRoutes } from './routes/index';
 import { authRoutes } from './routes/auth';
 import { workspaceRoutes } from './routes/workspace';
+import { workspaceRemoteRoutes } from './routes/workspace-remote';
 import { recordErrorLog, cleanupOldErrors } from './service/error-log';
 
 // Load .env
@@ -132,6 +133,7 @@ async function buildApp() {
   // Outside /api so project HTML can be previewed as a static site
   // (relative asset URLs resolve against /workspace/:projectId/...).
   app.register(workspaceRoutes);
+  app.register(workspaceRemoteRoutes);
 
   // ── Routes ───────────────────────────────────────────
   app.register(registerRoutes, { prefix: '/api' });

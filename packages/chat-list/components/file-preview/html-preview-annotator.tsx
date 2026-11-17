@@ -13,6 +13,12 @@ import {
   type ViewportRect,
 } from 'chat-list/utils/html-element-selector';
 import { buildWorkspaceFileUrl } from 'chat-list/utils/workspace-file-url';
+import {
+  postMessageToWorkspaceIframe,
+  parentPointToIframeLocal,
+  iframeLocalRectToParent,
+  type HtmlWorkspaceElementPayload,
+} from 'chat-list/utils/html-workspace-bridge';
 
 export type HighlightRect = ViewportRect;
 
@@ -32,6 +38,10 @@ export interface HtmlPreviewAnnotatorProps {
   filePath: string;
   /** Default on — user can toggle off in parent toolbar. */
   enabled: boolean;
+  /** Desk hybrid: enterprise workspace iframe is cross-origin → postMessage bridge. */
+  crossOrigin?: boolean;
+  iframeOrigin?: string;
+  zoomPercent?: number;
 }
 
 export default function HtmlPreviewAnnotator({
@@ -39,6 +49,9 @@ export default function HtmlPreviewAnnotator({
   projectId,
   filePath,
   enabled,
+  crossOrigin = false,
+  iframeOrigin = '',
+  zoomPercent = 100,
 }: HtmlPreviewAnnotatorProps) {
   const { t } = useTranslation(['base']);
   const { mergeDataContextItems } = useChatState();
@@ -90,6 +103,36 @@ export default function HtmlPreviewAnnotator({
     [iframeRef],
   );
 
+  const queryElementAt = useCallback(
+    async (clientX: number, clientY: number): Promise<{
+      payload: HtmlWorkspaceElementPayload | null;
+      parentX: number;
+      parentY: number;
+    } | null> => {
+      const iframe = iframeRef.current;
+      if (!iframe || !iframeOrigin) return null;
+      const local = parentPointToIframeLocal(iframe, clientX, clientY, zoomPercent);
+      try {
+        const payload = await postMessageToWorkspaceIframe<HtmlWorkspaceElementPayload | null>(
+          iframe,
+          iframeOrigin,
+          'elementAt',
+          { x: local.x, y: local.y },
+        );
+        if (!payload) return { payload: null, parentX: clientX, parentY: clientY };
+        const mapped = iframeLocalRectToParent(iframe, payload.rect, zoomPercent);
+        return {
+          payload,
+          parentX: mapped.left + mapped.width / 2,
+          parentY: mapped.top + mapped.height / 2,
+        };
+      } catch {
+        return null;
+      }
+    },
+    [iframeRef, iframeOrigin, zoomPercent],
+  );
+
   useEffect(() => {
     if (!enabled) {
       lastIframePointRef.current = null;
@@ -99,6 +142,59 @@ export default function HtmlPreviewAnnotator({
 
     const iframe = iframeRef.current;
     if (!iframe) return;
+
+    if (crossOrigin) {
+      const host = iframe.parentElement;
+      if (!host) return;
+      const overlay = document.createElement('div');
+      overlay.setAttribute('data-sally-html-bridge-overlay', '1');
+      overlay.style.cssText = 'position:absolute;inset:0;z-index:2;cursor:crosshair;background:transparent;';
+
+      const onMove = (e: MouseEvent) => {
+        if (pendingRef.current) return;
+        if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
+        lastIframePointRef.current = { x: e.clientX, y: e.clientY };
+        rafRef.current = requestAnimationFrame(async () => {
+          rafRef.current = null;
+          const hit = await queryElementAt(e.clientX, e.clientY);
+          if (!hit?.payload) {
+            setHoverRect(null);
+            return;
+          }
+          const mapped = iframeLocalRectToParent(iframe, hit.payload.rect, zoomPercent);
+          setHoverRect(mapped);
+        });
+      };
+
+      const onClick = async (e: MouseEvent) => {
+        if (pendingRef.current) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const hit = await queryElementAt(e.clientX, e.clientY);
+        if (!hit?.payload) return;
+        const p = hit.payload;
+        setPending({
+          element: document.body,
+          selector: p.selector,
+          tagName: p.tagName,
+          textPreview: p.textPreview,
+          outerHtmlSnippet: p.outerHtmlSnippet,
+          clientX: hit.parentX,
+          clientY: hit.parentY,
+        });
+        setHoverRect(iframeLocalRectToParent(iframe, p.rect, zoomPercent));
+      };
+
+      overlay.addEventListener('mousemove', onMove);
+      overlay.addEventListener('click', onClick);
+      host.appendChild(overlay);
+
+      return () => {
+        overlay.removeEventListener('mousemove', onMove);
+        overlay.removeEventListener('click', onClick);
+        overlay.remove();
+      };
+    }
 
     let detachDoc: (() => void) | undefined;
 
@@ -151,9 +247,19 @@ export default function HtmlPreviewAnnotator({
       iframe.removeEventListener('load', onLoad);
       detachDoc?.();
     };
-  }, [enabled, filePath, iframeRef, updateHoverInIframe, openAnnotationInIframe]);
+  }, [
+    enabled,
+    filePath,
+    iframeRef,
+    updateHoverInIframe,
+    openAnnotationInIframe,
+    crossOrigin,
+    queryElementAt,
+    zoomPercent,
+  ]);
 
   useEffect(() => {
+    if (crossOrigin) return;
     const iframe = iframeRef.current;
     if (!iframe || !enabled) return;
     const win = iframe.contentWindow;
@@ -190,7 +296,7 @@ export default function HtmlPreviewAnnotator({
       window.visualViewport?.removeEventListener('scroll', onViewportChange);
       ro?.disconnect();
     };
-  }, [enabled, iframeRef, pending, updateHoverInIframe]);
+  }, [enabled, iframeRef, pending, updateHoverInIframe, crossOrigin]);
 
   useEffect(() => {
     if (!enabled) {

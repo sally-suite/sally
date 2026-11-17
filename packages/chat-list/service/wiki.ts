@@ -5,7 +5,7 @@
  */
 
 import api from '@api/index';
-import { SHEET_CHAT_SITE } from 'chat-list/config/site';
+import http from 'chat-list/utils/request';
 
 // ─── 类型定义 ────────────────────────────────────────────────
 
@@ -165,18 +165,9 @@ export async function wikiIngest(
     provider?: string,
     model?: string,
 ): Promise<string> {
-    const baseUrl = SHEET_CHAT_SITE || '';
-    const res = await fetch(`${baseUrl}/api/wiki/ingest`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ projectId, filePaths, provider, model }),
-    });
-    if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Ingest failed');
-    }
-    const data = await res.json();
-    return data.data.jobId;
+    const data = await api.wikiIngest({ projectId, filePaths, provider, model });
+    if (!data?.jobId) throw new Error('Ingest failed');
+    return data.jobId;
 }
 
 /**
@@ -188,18 +179,9 @@ export async function wikiIngestAll(
     provider?: string,
     model?: string,
 ): Promise<string> {
-    const baseUrl = SHEET_CHAT_SITE || '';
-    const res = await fetch(`${baseUrl}/api/wiki/ingest-all`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ projectId, provider, model }),
-    });
-    if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Ingest-all failed');
-    }
-    const data = await res.json();
-    return data.data.jobId;
+    const data = await api.wikiIngestAll({ projectId, provider, model });
+    if (!data?.jobId) throw new Error('Ingest-all failed');
+    return data.jobId;
 }
 
 /**
@@ -207,22 +189,20 @@ export async function wikiIngestAll(
  * 返回 null 表示 job 已被清理（如已被 remove）。
  */
 export async function wikiJobStatus(jobId: string): Promise<JobState | null> {
-    const baseUrl = SHEET_CHAT_SITE || '';
-    const res = await fetch(`${baseUrl}/api/wiki/job/${encodeURIComponent(jobId)}`);
-    if (res.status === 404) return null;
-    if (!res.ok) return null;
-    const json = await res.json();
-    return json.data || null;
+    try {
+        const data = await http.get(
+            `/api/wiki/job/${encodeURIComponent(jobId)}`,
+            { hideErrorAlert: true },
+        );
+        return data || null;
+    } catch {
+        return null;
+    }
 }
 
 /**
  * 取消正在运行的 ingest job
  */
 export async function wikiCancel(jobId: string): Promise<void> {
-    const baseUrl = SHEET_CHAT_SITE || '';
-    await fetch(`${baseUrl}/api/wiki/cancel`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ jobId }),
-    });
+    await api.wikiCancel({ jobId }, { hideErrorAlert: true });
 }

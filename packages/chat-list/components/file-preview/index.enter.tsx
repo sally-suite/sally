@@ -14,7 +14,8 @@ import { useTheme } from "../theme-provider";
 import { filumoPreviewPlugins, setMarkdownPreviewPath } from "./filumo-markdown-plugin";
 import useChatState from "chat-list/hook/useChatState";
 import { setWorkspacePreviewContext } from "./preview-workspace-context";
-import HtmlWorkspacePreview from "./html-workspace-preview";
+import HtmlWorkspacePreviewPanel from "./html-workspace-preview-panel";
+import WikiGraphPreview from "./wiki-graph-preview";
 import type { PreviewFile } from "./types";
 
 function isHtmlPath(path: string): boolean {
@@ -147,13 +148,21 @@ const bytesToUtf8 = (bytes: Uint8Array) => {
     return new TextDecoder().decode(bytes);
 };
 
+function isWikiGraphPreviewFile(file: File | PreviewFile): boolean {
+    const path = (file as PreviewFile)?.path?.split('?')[0] || '';
+    const name = (file as PreviewFile)?.name || (file as File)?.name || '';
+    return name.endsWith('.wikigraph') || path.endsWith('.wikigraph');
+}
+
 export function AttachmentPreview({
     file,
     onClose,
+    onPreviewFile,
     onOpenInEditor,
 }: {
     file: File | PreviewFile;
     onClose?: () => void;
+    onPreviewFile?: (path: string) => void;
     onOpenInEditor?: (file: PreviewFile) => void;
 }) {
     const { setTheme, theme } = useTheme();
@@ -162,7 +171,6 @@ export function AttachmentPreview({
     const [normalizedFile, setNormalizedFile] = useState<File | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [documentShareOpen, setDocumentShareOpen] = useState(false);
-
     const [panelWidth, setPanelWidth] = useState(() => {
         if (typeof window !== 'undefined') {
             const saved = localStorage.getItem(STORAGE_KEY);
@@ -198,10 +206,16 @@ export function AttachmentPreview({
         return () => setMarkdownPreviewPath(undefined);
     }, [previewMeta?.path]);
 
+    const isWikiGraph = isWikiGraphPreviewFile(file);
+
     useEffect(() => {
         let cancelled = false;
         setNormalizedFile(null);
         setError(null);
+        // Wiki 知识图谱虚拟预览：不需要真实文件内容，跳过 normalize
+        if (isWikiGraph) {
+            return;
+        }
         normalizeBinaryFile(file as File)
             .then((result) => {
                 if (!cancelled) {
@@ -217,7 +231,7 @@ export function AttachmentPreview({
         return () => {
             cancelled = true;
         };
-    }, [file]);
+    }, [file, isWikiGraph]);
 
     useEffect(() => {
         const path = previewMeta?.path?.split('?')[0] || '';
@@ -311,18 +325,22 @@ export function AttachmentPreview({
     const inner = useMemo(() => {
         if (htmlWorkspacePath) {
             return (
-                <HtmlWorkspacePreview
+                <HtmlWorkspacePreviewPanel
                     projectId={htmlWorkspacePath.projectId}
                     filePath={htmlWorkspacePath.filePath}
+                    fileName={previewMeta?.name}
+                    toolbarActions={filumoOptions.toolbarActions}
+                    theme={theme === 'dark' ? 'dark' : 'light'}
                     enableAnnotate={isProjectOwner}
-                    showShare={isProjectOwner}
-                    onShare={handleDocumentShare}
-                    showEdit={showEditButton}
-                    onOpenInEditor={
-                        showEditButton && previewMeta && onOpenInEditor
-                            ? () => onOpenInEditor(previewMeta)
-                            : undefined
-                    }
+                />
+            );
+        }
+
+        if (isWikiGraph) {
+            return (
+                <WikiGraphPreview
+                    file={file as PreviewFile}
+                    onSelectPage={onPreviewFile}
                     onClose={onClose}
                 />
             );
@@ -359,13 +377,10 @@ export function AttachmentPreview({
         file,
         htmlWorkspacePath,
         filumoOptions,
-        handleDocumentShare,
-        documentShareTarget,
-        isProjectOwner,
-        showEditButton,
         previewMeta,
-        onOpenInEditor,
-        onClose,
+        isProjectOwner,
+        isWikiGraph,
+        theme,
         t,
     ]);
 
@@ -445,7 +460,7 @@ export function AttachmentPreview({
                         line-height: 9px;
                     }
                     :global(.filumo-preview-host) :global(.filumo-controls:not([hidden])),
-                    :global(.filumo-preview-host) :global(.filumo-controls-main) {
+                    :global(.filumo-preview-host) :global(.filumo-controls-main:not(.sally-html-zoom-group)) {
                         display: contents;
                     }
                     :global(.filumo-preview-host) :global(.filumo-file-title) {

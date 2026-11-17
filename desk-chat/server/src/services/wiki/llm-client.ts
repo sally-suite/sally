@@ -10,6 +10,7 @@ import { getModelConfig } from '../../service/model';
 import { getOpenaiInstance } from '../../service/openai';
 import { buildModelOptions } from '../../llm/model-config';
 import { proxyToSally, getCachedUserState } from '../../service/online-auth';
+import { getEnterpriseSession } from '../../service/enterprise-auth';
 import { WIKI_SYSTEM_PROMPT } from './wiki-schema';
 
 // ─── Configuration ──────────────────────────────────────────────
@@ -92,6 +93,64 @@ async function callSallyLLM(
 }
 
 /**
+ * Non-streaming chat via the stored enterprise session (desk hybrid: chat UI
+ * uses enterprise chat_proxy while wiki jobs run on the local desk server).
+ */
+async function callEnterpriseChatProxy(
+    provider: string,
+    model: string,
+    systemPrompt: string,
+    userPrompt: string,
+    label: string,
+): Promise<string> {
+    const session = await getEnterpriseSession();
+    if (!session?.url || !session?.token) {
+        throw new Error('No enterprise session — sign in under Settings → Remote server');
+    }
+
+    const baseUrl = session.url.replace(/\/+$/, '');
+    if (label) {
+        console.log(`[wiki] Calling enterprise chat_proxy (${label}) at ${baseUrl}...`);
+    }
+
+    const response = await fetch(`${baseUrl}/api/chat_proxy`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.token}`,
+        },
+        body: JSON.stringify({
+            messages: [
+                { role: 'system', content: systemPrompt },
+                { role: 'user', content: userPrompt },
+            ],
+            model,
+            provider,
+            stream: false,
+            temperature: 0.3,
+            max_tokens: MAX_TOKENS,
+        }),
+        signal: AbortSignal.timeout(120_000),
+    });
+
+    if (!response.ok) {
+        const text = await response.text().catch(() => '');
+        throw new Error(`Enterprise chat_proxy ${response.status}: ${text.slice(0, 500)}`);
+    }
+
+    const result = await response.json();
+    // Enterprise returns OpenAI completion JSON; desk local returns the same for non-sally.
+    const content = result?.choices?.[0]?.message?.content || '';
+    if (!content && result?.error?.message) {
+        throw new Error(result.error.message);
+    }
+    if (!content) {
+        throw new Error('Enterprise chat_proxy returned empty content');
+    }
+    return content;
+}
+
+/**
  * Calls the LLM and returns the raw text response.
  * Supports sally provider by proxying to the online Sally.bot service.
  * Otherwise reuses the project's existing model configuration and OpenAI instance.
@@ -144,9 +203,41 @@ export async function callLLM(
         throw new Error(`Sally LLM call failed (retried ${MAX_RETRIES} times): ${lastError?.message}`);
     }
 
-    // Get model configuration
+    // Get model configuration (may be absent when the UI uses enterprise LLM scope)
     const config = await getModelConfig(effectiveProvider, effectiveModel);
     console.log(`[wiki] Using provider/model: ${effectiveProvider}/${effectiveModel} (passed: ${provider}/${model})`);
+
+    if (!config?.apiKey) {
+        const session = await getEnterpriseSession();
+        if (session?.url && session?.token) {
+            console.log('[wiki] No local model config — forwarding to enterprise chat_proxy');
+            let lastError: Error | null = null;
+            for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+                try {
+                    return await callEnterpriseChatProxy(
+                        effectiveProvider,
+                        effectiveModel,
+                        systemPrompt,
+                        userPrompt,
+                        label,
+                    );
+                } catch (error: any) {
+                    lastError = error;
+                    if (attempt < MAX_RETRIES) {
+                        const waitMs = Math.pow(2, attempt) * 1000;
+                        console.warn(`[wiki] Enterprise LLM failed (attempt ${attempt}), retrying in ${waitMs}ms: ${error.message}`);
+                        await sleep(waitMs);
+                    }
+                }
+            }
+            throw new Error(`Enterprise LLM call failed (retried ${MAX_RETRIES} times): ${lastError?.message}`);
+        }
+        throw new Error(
+            `No local model configuration for ${effectiveProvider}/${effectiveModel}. `
+            + 'Add the model in local settings or sign in to the remote enterprise server.',
+        );
+    }
+
     const openai = await getOpenaiInstance(config.apiKey, config.baseUrl);
 
     const modelOptions = buildModelOptions(effectiveProvider, effectiveModel, {

@@ -169,6 +169,7 @@ const api = {
   wikiAddNote: 'POST /wiki/add-note',
   wikiProcessedFiles: 'POST /wiki/processed-files',
   wikiResolveLink: 'POST /wiki/resolve-link',
+  wikiCancel: 'POST /wiki/cancel',
 
   zoteroGetConfig: 'GET /zotero/config',
   zoteroSaveConfig: 'POST /zotero/config',

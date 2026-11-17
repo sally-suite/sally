@@ -8,6 +8,7 @@ import { SallyFileService } from 'chat-list/service/file/sally-file';
 import { useTranslation } from 'react-i18next';
 import APIFunction from '@api/index';
 import SkillHub from './skillhub';
+import useChatState from 'chat-list/hook/useChatState';
 
 interface ISkillsPanelSidebarProps {
     open: boolean;
@@ -25,6 +26,7 @@ type TabKey = 'skills' | 'skillhub';
 export default function SkillsPanelSidebar(props: ISkillsPanelSidebarProps) {
     const { open, onClose, onPreviewFile } = props;
     const { t } = useTranslation(['base','skill']);
+    const { currentProject } = useChatState();
 
     const [activeTab, setActiveTab] = useState<TabKey>('skills');
     const [panelWidth, setPanelWidth] = useState(() => {
@@ -41,6 +43,9 @@ export default function SkillsPanelSidebar(props: ISkillsPanelSidebarProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const skillService = useMemo(() => new SallyFileService('skills'), []);
+
+    // Desk: sally-file/list follows BackendScope (tied to currentProject). Remount tree when project/backend changes.
+    const skillsTreeKey = `${currentProject?.backend ?? 'local'}:${currentProject?.id ?? 0}`;
 
     // 上传压缩包：选择 .zip 文件 → base64 → /sally-file/upload（服务端解压到 ~/.Sally/skills/<名称>/）
     const handleUploadFile = useCallback(async (file: File | undefined) => {
@@ -218,6 +223,7 @@ export default function SkillsPanelSidebar(props: ISkillsPanelSidebarProps) {
                     {activeTab === 'skills' ? (
                         <div className="h-full overflow-y-auto">
                             <FileTreeView
+                                key={skillsTreeKey}
                                 rootPath=""
                                 fileService={skillService}
                                 onFileClick={handleSkillFileClick}

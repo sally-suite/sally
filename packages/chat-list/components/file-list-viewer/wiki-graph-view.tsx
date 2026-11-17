@@ -9,12 +9,12 @@
  * - 双击：onSelectPage 打开对应 Wiki 页面
  *
  * 数据获取由外层负责（file-preview/wiki-graph-preview.tsx），
- * 面板外壳（宽度拖拽 / 关闭按钮）由预览面板负责。
+ * 面板宽度拖拽由预览面板负责；关闭按钮在 header 内（onClose）。
  */
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Box, Lightbulb, Layers } from 'lucide-react';
+import { Loader2, Box, Lightbulb, Layers, X } from 'lucide-react';
 import cytoscape, { Core, ElementDefinition } from 'cytoscape';
 import { WikiGraphData, WikiGraphNode } from 'chat-list/service/wiki';
 
@@ -23,6 +23,7 @@ interface IWikiGraphViewProps {
     loading: boolean;
     error: string;
     onSelectPage: (pagePath: string) => void;
+    onClose?: () => void;
 }
 
 const TYPE_COLORS: Record<WikiGraphNode['type'], string> = {
@@ -33,8 +34,8 @@ const TYPE_COLORS: Record<WikiGraphNode['type'], string> = {
 };
 
 export default function WikiGraphView(props: IWikiGraphViewProps) {
-    const { data, loading, error, onSelectPage } = props;
-    const { t } = useTranslation('wiki');
+    const { data, loading, error, onSelectPage, onClose } = props;
+    const { t } = useTranslation(['wiki', 'base']);
     const containerRef = useRef<HTMLDivElement>(null);
     const cyRef = useRef<Core | null>(null);
     const [hoverInfo, setHoverInfo] = useState<{ title: string; type: string; degree: number } | null>(null);
@@ -70,11 +71,21 @@ export default function WikiGraphView(props: IWikiGraphViewProps) {
 
     return (
         <div className="flex flex-col h-full w-full bg-white dark:bg-slate-950">
-            {/* Header — 47px 含 1px 底边框，与 FileViewer 工具栏高度对齐 */}
-            <div className="flex items-center gap-2 px-3 h-[46px] border-b dark:border-slate-800 shrink-0">
-                <span className="text-xs font-semibold text-gray-600 dark:text-slate-400 flex-1">
-                    {t('graph_title', 'Knowledge Graph')}
+            {/* Header — h-8 (32px)，与附件预览 filumo 工具栏高度对齐 */}
+            <div className="flex items-center justify-between h-8 px-3 border-b border-gray-200 dark:border-slate-800 shrink-0">
+                <span className="text-xs font-semibold text-gray-600 dark:text-slate-400 truncate min-w-0 flex-1">
+                    {t('wiki:graph_title', 'Knowledge Graph')}
                 </span>
+                {onClose && (
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 shrink-0"
+                        title={t('base:common.close_preview', 'Close preview')}
+                    >
+                        <X className="h-4 w-4" />
+                    </button>
+                )}
             </div>
 
             {/* Graph body */}

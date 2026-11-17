@@ -1,9 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Maximize2,
   MessageSquarePlus,
-  Minimize2,
   MousePointer2,
   Pencil,
   Share2,
@@ -18,10 +16,12 @@ import {
   buildWorkspaceShareFileUrl,
   canAccessIframeDom,
 } from 'chat-list/utils/workspace-file-url';
+import { parseWorkspaceIframeOrigin } from 'chat-list/utils/html-workspace-bridge';
+import { FilumoShellIcon } from './filumo-shell-icon';
 
-const HTML_PREVIEW_ZOOM_MIN = 50;
-const HTML_PREVIEW_ZOOM_MAX = 200;
-const HTML_PREVIEW_ZOOM_STEP = 10;
+export const HTML_PREVIEW_ZOOM_MIN = 50;
+export const HTML_PREVIEW_ZOOM_MAX = 200;
+export const HTML_PREVIEW_ZOOM_STEP = 10;
 
 export interface HtmlWorkspacePreviewProps {
   projectId: number;
@@ -35,11 +35,24 @@ export interface HtmlWorkspacePreviewProps {
   showEdit?: boolean;
   /** Minimal toolbar (fullscreen, share, close). Off for public share landing. */
   showToolbar?: boolean;
+  /** When false, share / edit / close / fullscreen live in an outer Filumo toolbar (desk / enter). */
+  showActionButtons?: boolean;
   /** Element annotate mode (project author). Off for document-share guests. */
   enableAnnotate?: boolean;
+  onFullscreenChange?: (active: boolean) => void;
+  /** Controlled zoom (used when toolbar is on the outer Filumo header). */
+  zoomPercent?: number;
+  onZoomPercentChange?: (value: number) => void;
+  /** Controlled annotate mode (outer header). */
+  annotateEnabled?: boolean;
+  onAnnotateEnabledChange?: (value: boolean) => void;
 }
 
-export default function HtmlWorkspacePreview({
+export type HtmlWorkspacePreviewHandle = {
+  toggleFullscreen: () => Promise<void>;
+};
+
+const HtmlWorkspacePreview = forwardRef<HtmlWorkspacePreviewHandle, HtmlWorkspacePreviewProps>(function HtmlWorkspacePreview({
   projectId,
   filePath,
   shareToken,
@@ -49,26 +62,49 @@ export default function HtmlWorkspacePreview({
   showShare,
   showEdit,
   showToolbar = true,
+  showActionButtons = true,
   enableAnnotate: enableAnnotateProp,
-}: HtmlWorkspacePreviewProps) {
+  onFullscreenChange,
+  zoomPercent: zoomPercentProp,
+  onZoomPercentChange,
+  annotateEnabled: annotateEnabledProp,
+  onAnnotateEnabledChange,
+}, ref) {
   const { t } = useTranslation(['base']);
   const rootRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [zoomPercent, setZoomPercent] = useState(100);
-  // Element annotation needs same-origin iframe DOM access; remote
-  // (cross-origin) workspace iframes can't be inspected from the window.
-  const annotateSupported = canAccessIframeDom();
-  const enableAnnotate = (enableAnnotateProp ?? !shareToken) && annotateSupported;
-  const [annotateEnabled, setAnnotateEnabled] = useState(false);
+  const [zoomPercentInternal, setZoomPercentInternal] = useState(100);
+  const [annotateInternal, setAnnotateInternal] = useState(false);
+  const zoomPercent = zoomPercentProp ?? zoomPercentInternal;
+  const setZoomPercent = useCallback(
+    (value: number | ((prev: number) => number)) => {
+      const next = typeof value === 'function' ? value(zoomPercent) : value;
+      if (onZoomPercentChange) onZoomPercentChange(next);
+      else setZoomPercentInternal(next);
+    },
+    [onZoomPercentChange, zoomPercent],
+  );
+  const sameOriginDom = canAccessIframeDom();
+  const usePostMessageBridge = !sameOriginDom;
+  const enableAnnotate = (enableAnnotateProp ?? !shareToken) && (sameOriginDom || usePostMessageBridge);
+  const annotateEnabled = annotateEnabledProp ?? annotateInternal;
+  const setAnnotateEnabled = useCallback(
+    (value: boolean | ((prev: boolean) => boolean)) => {
+      const next = typeof value === 'function' ? value(annotateEnabled) : value;
+      if (onAnnotateEnabledChange) onAnnotateEnabledChange(next);
+      else setAnnotateInternal(next);
+    },
+    [annotateEnabled, onAnnotateEnabledChange],
+  );
 
   const src = shareToken
     ? buildWorkspaceShareFileUrl(shareToken, filePath)
     : buildWorkspaceFileUrl(projectId, filePath);
+  const iframeOrigin = parseWorkspaceIframeOrigin(src);
 
-  const toolbarVisible =
-    showToolbar && (enableAnnotate || showShare || showEdit || onClose);
+  const toolbarVisible = showToolbar;
 
   const iconBtn =
     'p-1 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-primary dark:hover:text-primary disabled:opacity-30 disabled:cursor-not-allowed';
@@ -81,6 +117,10 @@ export default function HtmlWorkspacePreview({
     document.addEventListener('fullscreenchange', onFullscreenChange);
     return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
   }, []);
+
+  useEffect(() => {
+    onFullscreenChange?.(isFullscreen);
+  }, [isFullscreen, onFullscreenChange]);
 
   const clampZoom = useCallback(
     (value: number) =>
@@ -128,6 +168,8 @@ export default function HtmlWorkspacePreview({
       // User gesture denied or unsupported — ignore
     }
   }, []);
+
+  useImperativeHandle(ref, () => ({ toggleFullscreen }), [toggleFullscreen]);
 
   return (
     <div
@@ -198,22 +240,24 @@ export default function HtmlWorkspacePreview({
                 : t('base:common.html_annotate_off_hint', 'Page interaction enabled')
               : filePath.split('/').pop() || filePath}
           </span>
+          {showActionButtons && (
           <div className="flex items-center gap-0.5 flex-shrink-0">
             <button
               type="button"
               onClick={() => void toggleFullscreen()}
-              className="p-1 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-primary dark:hover:text-primary"
+              className="filumo-icon-button"
               title={
                 isFullscreen
                   ? t('base:common.exit_fullscreen', 'Exit fullscreen')
                   : t('base:common.fullscreen', 'Fullscreen')
               }
+              aria-label={
+                isFullscreen
+                  ? t('base:common.exit_fullscreen', 'Exit fullscreen')
+                  : t('base:common.fullscreen', 'Fullscreen')
+              }
             >
-              {isFullscreen ? (
-                <Minimize2 className="h-4 w-4" />
-              ) : (
-                <Maximize2 className="h-4 w-4" />
-              )}
+              <FilumoShellIcon name={isFullscreen ? 'exitFullscreen' : 'fullscreen'} />
             </button>
             {showShare && onShare && (
               <button
@@ -246,6 +290,7 @@ export default function HtmlWorkspacePreview({
               </button>
             )}
           </div>
+          )}
         </div>
       )}
 
@@ -271,10 +316,15 @@ export default function HtmlWorkspacePreview({
               projectId={projectId}
               filePath={filePath}
               enabled={annotateEnabled}
+              crossOrigin={usePostMessageBridge}
+              iframeOrigin={iframeOrigin}
+              zoomPercent={zoomPercent}
             />
           )}
         </div>
       </div>
     </div>
   );
-}
+});
+
+export default HtmlWorkspacePreview;

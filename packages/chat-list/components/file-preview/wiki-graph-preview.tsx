@@ -2,7 +2,7 @@
  * wiki-graph-preview.tsx — Wiki 知识图谱预览（file-preview 虚拟预览类型）
  *
  * 通过 onPreviewFile('__graph__/knowledge-graph.wikigraph') 触发，
- * 由预览面板（index.desk.tsx / index.tsx）特判后渲染本组件，
+ * 由预览面板（index.desk.tsx / index.enter.tsx / index.tsx）特判后渲染本组件，
  * 不经过 open-file-viewer 的文件渲染管线。
  *
  * 职责：从 useChatState 读取 projectId，调用 wikiGraph 接口拉取
@@ -19,10 +19,12 @@ interface IWikiGraphPreviewProps {
     file: { name?: string; path?: string } | null;
     /** 双击节点时打开对应 Wiki 页面（走 onPreviewFile 链路） */
     onSelectPage?: (pagePath: string) => void;
+    /** 关闭预览（desk 侧栏等在组件内 header 展示关闭按钮） */
+    onClose?: () => void;
 }
 
 export default function WikiGraphPreview(props: IWikiGraphPreviewProps) {
-    const { onSelectPage } = props;
+    const { onSelectPage, onClose } = props;
     const { currentProject } = useChatState();
     const projectId = currentProject?.id ?? 0;
 
@@ -56,6 +58,7 @@ export default function WikiGraphPreview(props: IWikiGraphPreviewProps) {
             loading={loading}
             error={error}
             onSelectPage={onSelectPage || (() => { })}
+            onClose={onClose}
         />
     );
 }

@@ -11,6 +11,10 @@ import {
   getShareLinkByToken,
   resolveDocumentSandboxRoot,
 } from '../service/document-share';
+import {
+  injectHtmlWorkspaceBridge,
+  persistWorkspaceAuthCookie,
+} from '../utils/workspace-html-bridge';
 
 function decodeWorkspaceFilePath(raw: string): string {
   const segments = raw.split('/').filter((s) => s.length > 0);
@@ -24,6 +28,7 @@ function decodeWorkspaceFilePath(raw: string): string {
 }
 
 async function sendWorkspaceFile(
+  request: FastifyRequest,
   reply: FastifyReply,
   root: string,
   filePath: string,
@@ -48,13 +53,19 @@ async function sendWorkspaceFile(
     : `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`;
 
   const buffer = await fs.readFile(safePath);
+  let body: Buffer | string = buffer;
+  if (isWorkspaceInlineHtml(mime)) {
+    const parentOrigin = (request.query as { parentOrigin?: string } | undefined)?.parentOrigin;
+    body = injectHtmlWorkspaceBridge(buffer.toString('utf-8'), parentOrigin);
+  }
+  const bytes = typeof body === 'string' ? Buffer.byteLength(body, 'utf-8') : body.length;
   return reply
     .header('Content-Type', mime)
-    .header('Content-Length', buffer.length)
+    .header('Content-Length', bytes)
     .header('Content-Disposition', disposition)
     .header('X-Content-Type-Options', 'nosniff')
     .header('Cache-Control', 'private, max-age=0, must-revalidate')
-    .send(buffer);
+    .send(body);
 }
 
 export async function workspaceRoutes(fastify: FastifyInstance) {
@@ -62,6 +73,7 @@ export async function workspaceRoutes(fastify: FastifyInstance) {
   fastify.get('/workspace/s/:shareToken/*', async (request: FastifyRequest, reply: FastifyReply) => {
     const ok = await authenticateRequest(request, reply, fastify);
     if (!ok) return;
+    persistWorkspaceAuthCookie(request, reply);
 
     const email = request.userEmail;
     if (!email) {
@@ -105,12 +117,13 @@ export async function workspaceRoutes(fastify: FastifyInstance) {
       return reply.code(err?.statusCode || 500).send({ error: err?.message || 'Failed to resolve project' });
     }
 
-    return sendWorkspaceFile(reply, root, requestedPath);
+    return sendWorkspaceFile(request, reply, root, requestedPath);
   });
 
   fastify.get('/workspace/:projectId/*', async (request: FastifyRequest, reply: FastifyReply) => {
     const ok = await authenticateRequest(request, reply, fastify);
     if (!ok) return;
+    persistWorkspaceAuthCookie(request, reply);
 
     const email = request.userEmail;
     if (!email) {
@@ -135,6 +148,6 @@ export async function workspaceRoutes(fastify: FastifyInstance) {
       return reply.code(err.statusCode || 500).send({ error: err.message || 'Failed to resolve project' });
     }
 
-    return sendWorkspaceFile(reply, root, filePath);
+    return sendWorkspaceFile(request, reply, root, filePath);
   });
 }

@@ -2,10 +2,17 @@
  * Desk: scope-aware workspace file URL builder.
  * - 本地项目 → desk server origin（`/workspace/:projectId/...`，鉴权为服务端
  *   许可/企业会话，无需携带 token）。
- * - 远程项目 → 企业服务器 baseUrl（企业 `/workspace` 路由要求 `?token=JWT`）。
+ * - 远程项目 → 同源 `/workspace-remote/:projectId/...`（desk 服务端用企业会话代转发）。
  */
 import { getActiveBackendScope, getLocalDeskOrigin } from 'chat-list/service/backend-scope';
 import { getRemoteTokenSync } from 'chat-list/local/remote';
+
+function deskOrigin(): string {
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return window.location.origin;
+  }
+  return getLocalDeskOrigin();
+}
 
 /** Encode a project-relative path for `/workspace/:projectId/...` URLs. */
 export function encodeWorkspaceFilePath(filePath: string): string {
@@ -41,25 +48,19 @@ export function buildWorkspaceFileUrl(
 ): string {
   const scope = getActiveBackendScope();
   const encoded = encodeWorkspaceFilePath(filePath);
-  const origin = scope.kind === 'remote' ? scope.baseUrl : getLocalDeskOrigin();
-  let url = `${origin}/workspace/${projectId}/${encoded}`;
-  // Local desk server authenticates via server-side license/enterprise
-  // session — no per-request token needed. Remote enterprise workspace
-  // requires the enterprise JWT as a query token (iframe can't set headers).
-  const attachToken = options?.includeToken !== false;
-  const token = attachToken && scope.kind === 'remote' ? getRemoteTokenSync() : '';
-  if (token) {
+  const origin = deskOrigin();
+  const prefix = scope.kind === 'remote' ? 'workspace-remote' : 'workspace';
+  let url = `${origin}/${prefix}/${projectId}/${encoded}`;
+  if (scope.kind === 'remote' && typeof window !== 'undefined') {
     const sep = url.includes('?') ? '&' : '?';
-    url += `${sep}token=${encodeURIComponent(token)}`;
+    url += `${sep}parentOrigin=${encodeURIComponent(window.location.origin)}`;
   }
   return url;
 }
 
 /**
- * Whether the preview iframe is same-origin with the app window, so the
- * annotator can reach iframe.contentDocument. Remote enterprise workspace
- * is cross-origin from the desk window → element annotation unavailable.
+ * Desk loads remote project HTML via same-origin `/workspace-remote` proxy.
  */
 export function canAccessIframeDom(): boolean {
-  return getActiveBackendScope().kind === 'local';
+  return true;
 }

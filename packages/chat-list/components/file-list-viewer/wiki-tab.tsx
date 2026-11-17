@@ -34,6 +34,9 @@ import WikiFilePicker from './wiki-file-picker';
 
 type ViewState = 'loading' | 'guide' | 'index' | 'page' | 'lint';
 
+/** Wiki ingest is LLM-heavy; modest polling avoids hammering GET /wiki/job/:id. */
+const WIKI_JOB_POLL_MS = 2000;
+
 interface IWikiTabProps {
     onPreviewFile?: (path: string) => void;
     onWikiFilesChanged?: () => void;
@@ -98,6 +101,7 @@ export default function WikiTab(props: IWikiTabProps) {
 
     const wikiJobIdRef = useRef<string | null>(null);
     const wikiPollTimerRef = useRef<number | null>(null);
+    const wikiPollInFlightRef = useRef(false);
 
     // 加载 Wiki 列表
     const loadWikiList = useCallback(async () => {
@@ -143,7 +147,14 @@ export default function WikiTab(props: IWikiTabProps) {
         wikiJobIdRef.current = jobId;
 
         wikiPollTimerRef.current = window.setInterval(async () => {
-            const state = await wikiJobStatus(jobId);
+            if (wikiPollInFlightRef.current) return;
+            wikiPollInFlightRef.current = true;
+            let state: Awaited<ReturnType<typeof wikiJobStatus>>;
+            try {
+                state = await wikiJobStatus(jobId);
+            } finally {
+                wikiPollInFlightRef.current = false;
+            }
             if (!state) {
                 stopPolling();
                 setBuilding(false);
@@ -177,7 +188,7 @@ export default function WikiTab(props: IWikiTabProps) {
                     setProgressMessage('');
                     break;
             }
-        }, 500);
+        }, WIKI_JOB_POLL_MS);
     }, [stopPolling, loadWikiList, onWikiFilesChanged]);
 
     // 取消当前构建

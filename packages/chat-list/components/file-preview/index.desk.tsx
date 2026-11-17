@@ -1,7 +1,6 @@
 import { DocumentViewer, type ToolbarAction, type ToolbarIcon } from "@filumo/react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { X } from 'lucide-react';
 import { cn } from "chat-list/lib/utils";
 import { useTheme } from "../theme-provider";
 import useChatState from 'chat-list/hook/useChatState';
@@ -9,9 +8,8 @@ import api from '@api/index';
 import { getOfvLucideActionIcon } from './lucide-to-ofv';
 import { filumoPreviewPlugins, setMarkdownPreviewPath } from "./filumo-markdown-plugin";
 import WikiGraphPreview from "./wiki-graph-preview";
-import HtmlWorkspacePreview from "./html-workspace-preview";
+import HtmlWorkspacePreviewPanel from "./html-workspace-preview-panel";
 import { setWorkspacePreviewContext } from "./preview-workspace-context";
-import { canAccessIframeDom } from "chat-list/utils/workspace-file-url";
 import {
     isDocumentShareablePath,
     isOnlyOfficeEditablePath,
@@ -470,30 +468,26 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         // 项目内 HTML：静态站点式预览（workspace iframe，相对资源可加载）
         if (htmlWorkspacePath) {
             return (
-                <HtmlWorkspacePreview
+                <HtmlWorkspacePreviewPanel
                     projectId={htmlWorkspacePath.projectId}
                     filePath={htmlWorkspacePath.filePath}
-                    // 元素标注需要同源 iframe DOM 访问；远程项目跨源，禁用
-                    enableAnnotate={canAccessIframeDom()}
-                    // 云端项目：分享 + OnlyOffice 编辑 + 关闭按钮。
-                    // 不传任何 action 时 HtmlWorkspacePreview 的 toolbarVisible 为 false，
-                    // remote 项目跨源 enableAnnotate=false，导致整个工具栏消失。
-                    showShare={isRemoteProject && Boolean(documentShareTarget) && isProjectOwner}
-                    onShare={handleDocumentShare}
-                    showEdit={showEditButton && isRemoteProject}
-                    onOpenInEditor={
-                        showEditButton && previewMeta && onOpenInEditor
-                            ? () => onOpenInEditor(previewMeta)
-                            : undefined
-                    }
-                    onClose={onClose}
+                    fileName={previewMeta?.name}
+                    toolbarActions={filumoOptions.toolbarActions}
+                    theme={theme === 'dark' ? 'dark' : 'light'}
+                    enableAnnotate
                 />
             );
         }
 
         // Wiki 知识图谱虚拟预览（.wikigraph）：不走文件管线，直接渲染图谱组件
         if (isWikiGraph) {
-            return <WikiGraphPreview file={file as PreviewFile} onSelectPage={onPreviewFile} />;
+            return (
+                <WikiGraphPreview
+                    file={file as PreviewFile}
+                    onSelectPage={onPreviewFile}
+                    onClose={onClose}
+                />
+            );
         }
 
         if (error) {
@@ -520,7 +514,7 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
                 options={filumoOptions}
             />
         );
-    }, [error, normalizedFile, theme, file, onPreviewFile, htmlWorkspacePath, filumoOptions, isRemoteProject, previewMeta, showEditButton, onOpenInEditor, handleAnalyzeSheet, documentShareTarget, isProjectOwner, handleDocumentShare]);
+    }, [error, normalizedFile, theme, file, onPreviewFile, onClose, htmlWorkspacePath, filumoOptions, previewMeta, isWikiGraph]);
 
     return (
         <div
@@ -538,17 +532,6 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
                 onPointerDown={handleResizePointerDown}
                 className="absolute top-0 -right-[4px] w-1.5 h-full cursor-col-resize hover:bg-primary/40 active:bg-primary transition-colors z-30 touch-none"
             />
-
-            {/* .wikigraph 虚拟预览不走 FileViewer，保留一个关闭按钮 */}
-            {onClose && isWikiGraph && (
-                <button
-                    onClick={onClose}
-                    className="absolute top-2 right-2 z-40 p-1 rounded bg-white/80 dark:bg-slate-900/80 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300"
-                    title="Close Preview"
-                >
-                    <X className="h-4 w-4" />
-                </button>
-            )}
 
             <div className="flex flex-col h-full overflow-hidden">
                 <style jsx>{`
@@ -609,7 +592,7 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
                         line-height: 9px;
                     }
                     :global(.filumo-preview-host) :global(.filumo-controls:not([hidden])),
-                    :global(.filumo-preview-host) :global(.filumo-controls-main) {
+                    :global(.filumo-preview-host) :global(.filumo-controls-main:not(.sally-html-zoom-group)) {
                         display: contents;
                     }
                     :global(.filumo-preview-host) :global(.filumo-file-title) {
