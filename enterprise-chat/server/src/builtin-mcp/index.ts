@@ -4,9 +4,6 @@
  */
 
 import type { BuiltinMCPService } from './types';
-import { createPaperSearchService } from './paper-search/index';
-import { createZoteroService } from './zotero/index';
-
 /**
  * Map of service ID -> service instance.
  * Populated at startup.
@@ -18,10 +15,7 @@ const builtinServices = new Map<string, BuiltinMCPService>();
  * Called once on server startup.
  */
 export function initBuiltinServices(): void {
-  const services: BuiltinMCPService[] = [
-    createPaperSearchService(),
-    createZoteroService(),
-  ];
+  const services: BuiltinMCPService[] = [];
 
   for (const service of services) {
     builtinServices.set(service.id, service);
