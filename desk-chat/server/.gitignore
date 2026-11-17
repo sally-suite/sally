@@ -37,6 +37,3 @@ next-env.d.ts
 database.sqlite
 public/lib/pyodide
 data/*
-!data/connectors-marketplace/
-!data/connectors-marketplace/README.md
-!data/connectors-marketplace/.gitkeep

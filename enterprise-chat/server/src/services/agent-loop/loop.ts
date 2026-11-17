@@ -239,7 +239,7 @@ export class AgentLoop {
       // Non-fatal: MCP bridge refresh may be slow (lazy server start) or fail
       // entirely; builtin tools must keep working when the gateway is down.
       try {
-        await refreshMcpTools(true, this.userEmail);
+        await refreshMcpTools();
       } catch (err: any) {
         console.warn('[agent-loop] MCP tool refresh failed:', err?.message ?? err);
       }

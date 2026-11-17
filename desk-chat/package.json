@@ -27,7 +27,6 @@
     "dist:win": "del /s /q dist && npm run install:server && npm run bundle && npm run prune && electron-builder --win",
     "dist:mac": "rm -rf ./dist && npm run install:server && npm run bundle && npm run prune && bash script/build-universal-sqlite3.sh && electron-builder --mac",
     "dist:linux": "npm run install:server && npm run bundle && npm run prune && electron-builder --linux",
-    "sync:connectors-marketplace": "node script/sync-connectors-marketplace.mjs",
     "pack:mac": "npm run dist:mac && node script/pack.js mac",
     "pack:win": "npm run dist:win && node script/pack.js windows",
     "analyze:modules": "cd server && npx du -sh node_modules/*/ | sort -rh | head -30",
@@ -102,13 +101,6 @@
       {
         "from": "seed",
         "to": "seed",
-        "filter": [
-          "**/*"
-        ]
-      },
-      {
-        "from": "server/data/connectors-marketplace",
-        "to": "server/data/connectors-marketplace",
         "filter": [
           "**/*"
         ]

@@ -118,10 +118,6 @@ async function authPlugin(fastify: FastifyInstance) {
     if (!url.startsWith('/api/') || url.startsWith('/api/auth/')) {
       return;
     }
-    // Marketplace connector icons are public catalog assets (no secrets).
-    if (/\/api\/mcp-marketplace\/connectors\/[^/?]+\/icon(?:\?|$)/.test(url.split('?')[0])) {
-      return;
-    }
 
     const userData = await resolveUserFromLicense();
     if (!userData) {

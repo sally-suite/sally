@@ -15,8 +15,3 @@ export const MCP_CONFIG_DIR = path.join(DATA_DIR, 'config');
 export const MCP_CONFIG_PATH = path.join(MCP_CONFIG_DIR, 'mcp.json');
 export const MCP_USER_SERVERS_PATH = path.join(DATA_DIR, 'mcp-user-servers.json');
 export const MCP_AUTH_HEADERS_PATH = path.join(DATA_DIR, 'mcp-auth-headers.json');
-
-/** Read-only Workbuddy-style MCP connector catalog (icons + mcp.json). */
-export const CONNECTORS_MARKETPLACE_DIR = path.join(DATA_DIR, 'connectors-marketplace');
-/** Per-user marketplace enable/credentials under `users/<base64url(email)>/`. */
-export const MARKETPLACE_STATE_DIR = path.join(DATA_DIR, 'mcp-marketplace-state');

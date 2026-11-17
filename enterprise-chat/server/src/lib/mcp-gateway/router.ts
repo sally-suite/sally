@@ -1,10 +1,5 @@
 import { getManager } from './manager';
 import { loadUserServers } from './user-store';
-import {
-  listMarketplaceServersForUser,
-  parseConnectorServerId,
-  sendMarketplaceConnectorRequest,
-} from '../../service/mcp-connectors/connector-proxy';
 
 /**
  * MessageRouter
@@ -23,10 +18,7 @@ class MessageRouter {
 
     // Special: list all available servers (builtin + user-added)
     if (method === 'gateway/list_servers') {
-      const builtinServers = this.manager.listServers().filter((s: any) => !String(s.id).startsWith('connector:'));
-      const catalogServers = context.userEmail
-        ? await listMarketplaceServersForUser(String(context.userEmail))
-        : [];
+      const builtinServers = this.manager.listServers();
       const userServers = await loadUserServers();
       const userServerInfos = userServers.map((us) => ({
         id: us.id,
@@ -42,15 +34,12 @@ class MessageRouter {
         authWebsite: us.authWebsite,
       }));
       // Deduplicate: user servers may already be registered in manager via syncUserServersToManager
-      const managerIds = new Set([
-        ...builtinServers.map((s: any) => s.id),
-        ...catalogServers.map((s: any) => s.id),
-      ]);
+      const managerIds = new Set(builtinServers.map((s: any) => s.id));
       const uniqueUserServers = userServerInfos.filter((us) => !managerIds.has(us.id));
       return {
         jsonrpc: '2.0',
         id,
-        result: { servers: [...builtinServers, ...catalogServers, ...uniqueUserServers] },
+        result: { servers: [...builtinServers, ...uniqueUserServers] },
       };
     }
 
@@ -71,22 +60,12 @@ class MessageRouter {
       if (!targetId) return this._error(id, -32602, 'Missing "params.serverId"');
 
       try {
-        if (parseConnectorServerId(targetId) && context.userEmail) {
-          const result = await sendMarketplaceConnectorRequest(
-            String(context.userEmail),
-            targetId,
-            'tools/list',
-            {},
-            { passthroughAuthHeaders: context.passthroughAuthHeaders }
-          );
-          return { jsonrpc: '2.0', id, result };
-        }
         const result = await this.manager.sendRequest(
           targetId,
           'tools/list',
           {},
           undefined,
-          { passthroughAuthHeaders: context.passthroughAuthHeaders, userEmail: context.userEmail }
+          { passthroughAuthHeaders: context.passthroughAuthHeaders }
         );
         return { jsonrpc: '2.0', id, result };
       } catch (err: any) {
@@ -100,16 +79,6 @@ class MessageRouter {
     }
 
     try {
-      if (parseConnectorServerId(serverId) && context.userEmail) {
-        const result = await sendMarketplaceConnectorRequest(
-          String(context.userEmail),
-          serverId,
-          method,
-          params,
-          { passthroughAuthHeaders: context.passthroughAuthHeaders }
-        );
-        return { jsonrpc: '2.0', id, result };
-      }
       const result = await this.manager.sendRequest(
         serverId,
         method,

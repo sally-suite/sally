@@ -76,9 +76,6 @@ async function authPlugin(fastify: FastifyInstance) {
     if (PUBLIC_API_PREFIXES.some((p) => url.startsWith(p))) {
       return;
     }
-    if (/\/api\/mcp-marketplace\/connectors\/[^/?]+\/icon(?:\?|$)/.test(url.split('?')[0])) {
-      return;
-    }
 
     let token = '';
     const authorization = request.headers.authorization;

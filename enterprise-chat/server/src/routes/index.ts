@@ -25,7 +25,6 @@ import { mcpGatewayRoutes } from './mcp-gateway';
 import { historyRoutes } from './history';
 import { wikiRoutes } from './wiki';
 import { skillhubRoutes } from './skillhub';
-import { mcpMarketplaceRoutes } from './mcp-marketplace';
 import { skillRoutes } from './skill';
 import { versionRoutes } from './version';
 import { formatPresetRoutes } from './format-presets';
@@ -67,7 +66,6 @@ export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(accessKeyRoutes, { prefix: '/access-key' });
   await fastify.register(chatProxyRoutes, { prefix: '/' });
   await fastify.register(mcpGatewayRoutes, { prefix: '/mcp-gateway' });
-  await fastify.register(mcpMarketplaceRoutes, { prefix: '/mcp-marketplace' });
   await fastify.register(sallyFileRoutes, { prefix: '/sally-file' });
   await fastify.register(historyRoutes, { prefix: '/history' });
   await fastify.register(wikiRoutes, { prefix: '/wiki' });

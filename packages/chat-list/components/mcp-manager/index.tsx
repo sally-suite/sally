@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { Input } from "../ui/input";
 import { Button as UIButton } from 'chat-list/components/ui/button';
 import { openUrl } from 'chat-list/utils';
-import { McpMarketplaceTab } from './marketplace-tab.desk';
 
 interface MCPServerConfig {
   headerName: string;
@@ -33,7 +32,6 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
   const [expandedSettings, setExpandedSettings] = useState<Set<string>>(new Set());
   const [explicitSettings, setExplicitSettings] = useState<Set<string>>(new Set());
   const [isNarrowScreen, setIsNarrowScreen] = useState(false);
-  const [managerPanel, setManagerPanel] = useState<'servers' | 'marketplace'>('servers');
   const [configs, setConfigs] = useState<Record<string, MCPServerConfig>>(() => {
     try {
       const raw = JSON.parse(localStorage.getItem(MCP_SERVER_CONFIG_KEY) || '{}');
@@ -489,29 +487,8 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
               <Wrench className='h-4 w-4' />
               {t('mcp.manager_title', 'MCP Server Manager')}
             </DialogTitle>
-            <div className='flex gap-2 pt-1'>
-              <button
-                type='button'
-                className={`px-3 py-1 rounded text-xs border ${managerPanel === 'servers' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-700'}`}
-                onClick={() => setManagerPanel('servers')}
-              >
-                {t('mcp.tab_servers', 'Servers')}
-              </button>
-              <button
-                type='button'
-                className={`px-3 py-1 rounded text-xs border ${managerPanel === 'marketplace' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-700'}`}
-                onClick={() => setManagerPanel('marketplace')}
-              >
-                {t('mcp.tab_marketplace', 'Marketplace')}
-              </button>
-            </div>
           </DialogHeader>
 
-          {managerPanel === 'marketplace' ? (
-            <div className='h-[72vh] min-h-0'>
-              <McpMarketplaceTab onChanged={() => loadServers()} />
-            </div>
-          ) : (
           <div className='flex flex-col sm:flex-row gap-3 h-[72vh] min-h-0'>
             <div className='w-full sm:w-[32%] rounded-md overflow-hidden flex flex-col min-h-[220px] sm:min-h-0'>
               <div className='flex-1 overflow-auto p-1'>
@@ -734,7 +711,6 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
               </div>
             )}
           </div>
-          )}
         </DialogContent>
       </Dialog>
     </>

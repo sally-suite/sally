@@ -90,21 +90,6 @@ npm run dist:linux
 | `server/certificates/` | SSL 证书 |
 | `server/database.sqlite` | SQLite 数据库文件（如存在） |
 | `assets/` | 应用图标等资源 |
-| `server/data/connectors-marketplace/` | MCP 连接器市场（构建前用 `npm run sync:connectors-marketplace` 填入，默认不进 git） |
-
-### MCP 连接器市场（可选打进安装包）
-
-目录约定：`desk-chat/server/data/connectors-marketplace/`（与运行时 `cwd/data/connectors-marketplace` 一致）。
-
-发布前同步（默认从 `~/.workbuddy/connectors-marketplace` 拷贝）：
-
-```bash
-cd desk-chat
-npm run sync:connectors-marketplace
-npm run dist:mac   # 或其它 dist 目标
-```
-
-也可用 `CONNECTORS_MARKETPLACE_SOURCE=/path/to/marketplace` 指定来源。未同步时桌面端仍回退到本机 Workbuddy 目录。
 
 ## 高级配置
 

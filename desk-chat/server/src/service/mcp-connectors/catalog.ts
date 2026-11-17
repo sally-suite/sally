@@ -83,7 +83,6 @@ export async function listConnectors(options: ListConnectorsOptions = {}) {
     description: pickDescription(c, locale).slice(0, 280),
     auth_mode: c.auth_mode,
     enabled: isConnectorEnabled(c.source),
-    iconUrl: `/api/mcp-marketplace/connectors/${encodeURIComponent(c.source)}/icon`,
   }));
   return {
     total: filtered.length,
@@ -135,7 +134,6 @@ export async function getConnectorDetail(connectorId: string, locale?: string): 
     serverId: connectorServerId(connectorId),
     enabled: isConnectorEnabled(connectorId),
     authStatus: getConnectorAuthStatus(connectorId),
-    serverEnableAllowed: true,
     name: pickDisplayName(baseMeta, locale),
     description: pickDescription(baseMeta, locale),
   };

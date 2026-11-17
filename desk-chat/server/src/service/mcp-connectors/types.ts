@@ -54,7 +54,6 @@ export interface ConnectorDetail extends CatalogConnectorMeta {
   serverId: string;
   enabled: boolean;
   authStatus: ConnectorAuthStatus;
-  serverEnableAllowed?: boolean;
 }
 
 export type ConnectorAuthStatus = 'disconnected' | 'pending' | 'connected' | 'expired';
