@@ -179,6 +179,7 @@
   "common.select_project_first_desc": "請先從專案選擇器中選擇或建立一個專案。",
   "common.selected_count": "已選擇 {{count}} 個檔案",
   "common.send": "送出",
+  "common.send_hint": "Enter 換行 · {{shortcut}} + Enter 送出",
   "common.set_gemini_key": "設置 Gemini 金鑰",
   "common.set_openai_key": "設置 OpenAI 金鑰",
   "common.setting": "設置",

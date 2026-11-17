@@ -8,9 +8,10 @@ interface SendButtonProps {
   isStopping?: boolean;
   onClick: (e: React.MouseEvent) => void;
   className?: string;
+  title?: string;
 }
 
-export const SendButton = ({ disabled, isStopping, onClick, className }: SendButtonProps) => {
+export const SendButton = ({ disabled, isStopping, onClick, className, title }: SendButtonProps) => {
   const handleClick = (e: React.MouseEvent) => {
     if (isStopping || !disabled) {
       onClick(e);
@@ -18,6 +19,7 @@ export const SendButton = ({ disabled, isStopping, onClick, className }: SendBut
   };
   return (
     <div
+      title={title}
       className={cn([
         "h-7 w-7 flex flex-col justify-center items-center",
         (disabled && !isStopping) ? 'cursor-not-allowed' : 'cursor-pointer',

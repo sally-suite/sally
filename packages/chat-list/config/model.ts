@@ -6,6 +6,7 @@ import geminiLogo from 'chat-list/assets/img/gemini.png';
 import minimaxLogo from 'chat-list/assets/img/minimax.png';
 import zhipuLogo from 'chat-list/assets/img/zhipu.png';
 import qwenLogo from 'chat-list/assets/img/qwen.png';
+import sallyLogo from 'chat-list/assets/img/sally.png';
 
 export const ModelTip: any = {
     'gpt-4o-mini': ['TRIAL'],
@@ -53,6 +54,31 @@ export const getModelIcon = (modelId: string): string | undefined => {
     if (!modelId) return undefined;
     const id = modelId.toLowerCase();
     return ModelIconRules.find(({ keyword }) => id.includes(keyword))?.logo;
+};
+
+const ProviderIconMap: Record<string, string> = {
+    sally: sallyLogo,
+    openai: openaiLogo,
+    deepseek: deepseekLogo,
+    moonshot: moonshotLogo,
+    aliyun: qwenLogo,
+    anthropic: claudeLogo,
+    google: geminiLogo,
+    gemini: geminiLogo,
+    zhipu: zhipuLogo,
+    minimax: minimaxLogo,
+};
+
+export const getProviderIcon = (providerId?: string): string | undefined => {
+    if (!providerId) return undefined;
+    const id = providerId.toLowerCase();
+    if (ProviderIconMap[id]) return ProviderIconMap[id];
+    return ProvidersMap[id]?.logo;
+};
+
+/** Model list icon: prefer vendor logo from model id, else provider logo. */
+export const getModelListIcon = (modelId: string, provider?: string): string | undefined => {
+    return getModelIcon(modelId) || getProviderIcon(provider);
 };
 
 // 保留 ModelIcon 兼容旧代码（通过 Proxy 或函数方式）

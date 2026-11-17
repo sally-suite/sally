@@ -17,6 +17,7 @@ import Loading from '../loading';
 import Tooltip from '../tooltip';
 import ModelConfig from 'chat-list/components/model-config';
 import { UserContext } from 'chat-list/store/userContext';
+import { getModelListIcon } from 'chat-list/config/model';
 interface Pricing {
     prompt: number;
     completion: number;
@@ -75,6 +76,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
         const currentVersion = user?.version || '';
         const needCredits = item.needCredits?.includes(currentVersion);
         const isSallyProvider = item.provider === 'sally';
+        const listIcon = getModelListIcon(item.id, item.provider);
 
         return (
             <div key={item.id}
@@ -88,6 +90,15 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
             >
                 <div className="flex flex-row items-center font-bold text-sm select-none justify-between">
                     <span className='flex-1 flex flex-row items-center overflow-hidden'>
+                        {
+                            listIcon && (
+                                <img
+                                    src={listIcon}
+                                    alt=""
+                                    className="h-4 w-4 mr-1.5 shrink-0"
+                                />
+                            )
+                        }
                         <span className="truncate" title={item.name || item.model}>
                             {item.name || item.model}
                         </span>

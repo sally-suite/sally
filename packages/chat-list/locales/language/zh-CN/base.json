@@ -200,6 +200,7 @@
   "common.select_project_first_desc": "请先在项目选择器中创建或选择一个项目。",
   "common.selected_count": "已选择 {{count}} 个文件",
   "common.send": "发送",
+  "common.send_hint": "Enter 换行 · {{shortcut}} + Enter 发送",
   "common.set_gemini_key": "设置 Gemini Key",
   "common.set_openai_key": "设置 OpenAI Key",
   "common.setting": "设置",

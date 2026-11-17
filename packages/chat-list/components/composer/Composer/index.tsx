@@ -45,6 +45,8 @@ export type ComposerProps = {
   rightActions?: IconButtonProps[];
   /** Fold the slash action, file attach, and this many leading left actions into a plus menu. */
   collapseLeadingActions?: number;
+  /** Show a subtle hint about the keyboard shortcut (Enter wraps, Ctrl/Cmd + Enter sends). */
+  showSendHint?: boolean;
   fileConfig?: any;
   files?: File[];
   onFilesChange?: (files: File[]) => void;
@@ -79,6 +81,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       rightActions,
       leftActions,
       collapseLeadingActions = 0,
+      showSendHint = false,
       inputOptions,
       fileConfig,
       files = [],
@@ -448,6 +451,12 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     const inlineActions = shouldFoldLeading ? actionList.slice(collapseLeadingActions) : actionList;
     const menuItemClass = "flex w-full items-center justify-start gap-2 rounded-md px-2 py-1.5 text-left text-sm text-popover-foreground hover:bg-accent";
 
+    // 发送快捷键：macOS 为 ⌘ + Enter，Windows/Linux 为 Ctrl + Enter
+    const isMacPlatform = typeof navigator !== 'undefined' &&
+      /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
+    const sendShortcutKey = isMacPlatform ? '⌘' : 'Ctrl';
+    const sendHintText = t('base:common.send_hint', 'Enter for a new line · {{shortcut}} + Enter to send', { shortcut: sendShortcutKey });
+
     const inputProps = {
       ...inputOptions,
       value: text,
@@ -481,6 +490,14 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
             fileList={fileList}
             onFileRemove={onFileRemove}
           />
+
+          {showSendHint && (
+            <div className="flex justify-end px-2 pt-0.5">
+              <span className="truncate select-none text-[11px] leading-none text-gray-400 dark:text-slate-500">
+                {sendHintText}
+              </span>
+            </div>
+          )}
 
           <div className="flex flex-row w-full h-7 sm:h-9 justify-between bg-white dark:bg-black rounded-md">
             <div className="flex flex-row items-center">
@@ -576,6 +593,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
                 disabled={!(text || textOnce)}
                 isStopping={isStopping}
                 className="sm:h-9 sm:w-9"
+                title={showSendHint ? sendHintText : undefined}
               />
             </div>
           </div>

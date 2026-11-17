@@ -194,6 +194,7 @@
   "common.not_set_api_key": "No API key has been set for the current model. Please verify and set it up.",
   "common.cancel": "Cancel",
   "common.send": "Send",
+  "common.send_hint": "Enter for a new line · {{shortcut}} + Enter to send",
   "common.chat_history": "Chat History",
   "common.clear_history": "Clear history",
   "common.clear_history_tip": "Are you sure you want to clear the chat history? This action cannot be undone.",

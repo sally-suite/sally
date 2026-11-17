@@ -373,6 +373,7 @@ const App = (props: IChatListProps) => {
                 context={<RenderContext />}
                 canRecord={false}
                 collapseLeadingActions={1}
+                showSendHint
                 text={text}
                 placeholder={placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.'}
                 onSend={onSendMsg}
@@ -415,6 +416,7 @@ const App = (props: IChatListProps) => {
                     context={<RenderContext />}
                     canRecord={false}
                     collapseLeadingActions={1}
+                    showSendHint
                     text={text}
                     placeholder={placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.'}
                     onSend={onSendMsg}
@@ -449,6 +451,7 @@ const App = (props: IChatListProps) => {
                   context={<RenderContext />}
                   canRecord={false}
                   collapseLeadingActions={1}
+                  showSendHint
                   text={text}
                   placeholder={placeholder || t('agent.sally.placeholder') || 'Chat with me Or type @ to let agent help you.'}
                   onSend={onSendMsg}
