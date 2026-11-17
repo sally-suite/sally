@@ -25,6 +25,7 @@ import { mcpGatewayRoutes } from './mcp-gateway';
 import { historyRoutes } from './history';
 import { wikiRoutes } from './wiki';
 import { skillhubRoutes } from './skillhub';
+import { mcpMarketplaceRoutes } from './mcp-marketplace';
 import { versionRoutes } from './version';
 import { zoteroRoutes } from './zotero';
 import { agentLoopRoutes } from './agent-loop';
@@ -57,6 +58,7 @@ export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(historyRoutes, { prefix: '/history' });
   await fastify.register(wikiRoutes, { prefix: '/wiki' });
   await fastify.register(skillhubRoutes, { prefix: '/skillhub' });
+  await fastify.register(mcpMarketplaceRoutes, { prefix: '/mcp-marketplace' });
   await fastify.register(zoteroRoutes, { prefix: '/zotero' });
   await fastify.register(versionRoutes);
 }

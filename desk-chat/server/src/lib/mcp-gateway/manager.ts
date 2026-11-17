@@ -603,6 +603,11 @@ function getManager(): MCPServerManager {
     syncUserServersToManager().catch((err) => {
       console.error('[manager] Failed to sync user servers:', err);
     });
+    import('../../service/mcp-connectors/runtime')
+      .then(({ syncAllEnabledConnectors }) => syncAllEnabledConnectors())
+      .catch((err) => {
+        console.error('[manager] Failed to sync marketplace connectors:', err);
+      });
   }
   return global.__mcpManager;
 }

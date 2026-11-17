@@ -184,6 +184,13 @@ const api = {
   skillhubSearch: 'POST /skillhub/search',
   skillhubInstall: 'STREAMLINE /skillhub/install',
 
+  mcpMarketplaceStatus: 'GET /mcp-marketplace/status',
+  mcpMarketplaceConnectors: 'GET /mcp-marketplace/connectors',
+  mcpMarketplaceConnectorDetail: 'GET /mcp-marketplace/connectors/:id',
+  mcpMarketplaceEnable: 'POST /mcp-marketplace/connectors/:id/enable',
+  mcpMarketplaceDisable: 'POST /mcp-marketplace/connectors/:id/disable',
+  mcpMarketplaceCredentials: 'PUT /mcp-marketplace/connectors/:id/credentials',
+
   // Server runtime config (enterprise): exposes skillsPath for prompt injection
   getServerConfig: 'GET /server-config',
 
