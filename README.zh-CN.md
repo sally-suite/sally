@@ -4,7 +4,7 @@
 
 **Agent 驱动的企业级 AI Office 解决方案 —— 聊天 · 协同 · 插件 · 私有化**
 
-让 AI 走进「真文档」，而不是停在对话框里。
+企业自己的 AI 同事 —— 开源，跑在自家服务器上，零席位费。
 
 [![国际版](https://img.shields.io/badge/国际版-www.sally.bot-10B981)](https://www.sally.bot)
 [![中国版](https://img.shields.io/badge/中国版-sallybot.cn-059669)](https://sallybot.cn)
@@ -22,7 +22,7 @@
 
 **[📦 快速开始 · 私有部署](#企业用户私有部署本仓库开源内容)** ｜ **[📖 离线部署手册](enterprise-chat/release/README.md)** ｜ **[🧭 版本说明](#-线上版与开源私有部署版)**
 
-*一台内网服务器 + 一条 Docker 命令，获得企业工作台、多人协同 + 人机双写、`/admin` 管理后台——数据不出域。*
+*一台内网服务器 + 一条 Docker 命令，获得企业工作台、多人协同 + 人机双写、管理后台——数据不出域。*
 
 *个人用户免部署 👉 C 端线上版 **[www.sally.bot](https://www.sally.bot)**（国际）/ **[sallybot.cn](https://sallybot.cn)**（中国），注册安装 Office / WPS / OnlyOffice 插件即用，详见[快速开始 · 个人用户](#个人用户c-端线上版)。*
 
@@ -34,7 +34,7 @@
 
 **SALLY** 是一套 **Agent 驱动的全栈 AI Office 解决方案**。Agent 不只是在聊天框里给建议——它**自主规划任务、调用工具、直接读写文档**，把活真正干完。同一个 Agent 内核，接入企业办公的每一个入口——
 
-- 🌐 **浏览器（私有部署版）**：企业工作台（项目工作区 + Agent 会话），用 **OfficeCLI** 在服务器上创建、编辑、**批量处理** docx / xlsx / pptx；
+- 🌐 **浏览器（私有部署版）**：企业工作台（项目工作区 + Agent 会话），用 **OfficeCLI**/**Python** 在服务器上创建、编辑、**批量处理** docx / xlsx / pptx；
 - 👥 **协同编辑页（私有部署版）**：基于 **OnlyOffice**，多人同屏编辑**同一份**文档，Agent 作为虚拟协作者加入，**人机双写、互不冲突**；
 - 🖥️ **桌面 Office / WPS / OnlyOffice**：AI 插件嵌入 Word、Excel、PowerPoint、Outlook、WPS 三件套与 OnlyOffice 侧边栏，自然语言直接改当前文档；
 - 🏢 **企业内网**：Docker **一键私有部署**，数据不出域，模型可对接内网大模型，管理后台统一管控。

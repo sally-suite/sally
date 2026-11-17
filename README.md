@@ -4,7 +4,7 @@
 
 **The agent-powered AI Office suite — chat · co-editing · add-ins · self-hosted**
 
-AI that works on your real documents — not just in a chat box.
+Your company's own AI coworker — open source, runs on your servers, no per-seat fees.
 
 [![Hosted](https://img.shields.io/badge/Hosted-www.sally.bot-10B981)](https://www.sally.bot)
 [![Hosted China](https://img.shields.io/badge/Hosted%20China-sallybot.cn-059669)](https://sallybot.cn)
