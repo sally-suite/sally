@@ -313,9 +313,11 @@ npm run deploy:enterprise-docker                 # Docker 热更新部署
 
 ## 📚 文档索引
 
-| 文档 | 内容 |
-| --- | --- |
-| [企业版 README](enterprise-chat/README.md) · [离线部署手册](enterprise-chat/release/README.md) | 私有部署、环境变量、权限模式、反代建议 |
+| 文档 | English | 内容 |
+| --- | --- | --- |
+| [企业版 README](enterprise-chat/README.md) | [Enterprise README](enterprise-chat/README.en.md) | 私有部署、环境变量、权限模式、管理后台、反代建议 |
+| [离线部署手册](enterprise-chat/release/README.md) | [Offline Deployment Guide](enterprise-chat/release/README.en.md) | 离线安装、镜像导出、升级 / 备份 / 卸载、常见问题 |
+| [OnlyOffice Docker 说明](enterprise-chat/docs/ONLYOFFICE-DOCKER.md) | [OnlyOffice Docker Guide](enterprise-chat/docs/ONLYOFFICE-DOCKER.en.md) | 开发者版镜像、许可、JWT、插件桥、连通性排查 |
 
 ## 🗺️ 路线图
 

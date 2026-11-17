@@ -1,5 +1,7 @@
 # Sally Enterprise (私有部署版)
 
+[English](README.en.md) | **简体中文**
+
 Sally 企业内网私有部署版 Web Server。基于 `desk-chat/server`（桌面端 Fastify Server）改造，
 采用 **Fastify + PostgreSQL + JWT**，供企业内部网部署使用。
 
@@ -102,7 +104,7 @@ npm run dev                  # tsx watch
 | 认证 | RSA license / 在线激活 | NextAuth(JWT) | **JWT（本地）** |
 | 积分/订阅/购买 | 无 | 有 | **无** |
 | 聊天/模型/Agent/知识库 | 有 | 有 | **有** |
-| 管理后台 | 桌面端 admin | 完整 SaaS 后台 | **待构建** |
+| 管理后台 | 桌面端 admin | 完整 SaaS 后台 | **有（`/admin`）** |
 
 ## 管理后台
 

@@ -1,5 +1,7 @@
 # OnlyOffice + Sally Enterprise（全 Docker 联调）
 
+[English](ONLYOFFICE-DOCKER.en.md) | **简体中文**
+
 使用 **OnlyOffice Document Server Developer Edition** 镜像：`onlyoffice/documentserver-de`。
 
 与社区版相比，开发者版在有效许可下支持 **Automation API**（Command Service、DocBuilder、自定义插件等）。当前 Sally 集成仍走 **session + callback** 编辑链路；Automation 接入见 `docs/ai-office-tech-design.md` Phase 3。

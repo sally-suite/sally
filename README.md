@@ -20,7 +20,7 @@ Your company's own AI coworker — open source, runs on your servers, no per-sea
 
 ### 🏢 Self-Hosted for Enterprise (open source · one Docker command)
 
-**[📦 Quick Start · Self-Hosting](#enterprise-self-hosting-this-repo)** ｜ **[📖 Offline Deployment Guide](enterprise-chat/release/README.md)** ｜ **[🧭 Editions](#-hosted-vs-self-hosted)**
+**[📦 Quick Start · Self-Hosting](#enterprise-self-hosting-this-repo)** ｜ **[📖 Offline Deployment Guide](enterprise-chat/release/README.en.md)** ｜ **[🧭 Editions](#-hosted-vs-self-hosted)**
 
 *One server on your network + one Docker command = an AI workspace, live co-editing with AI as a teammate, and an `/admin` console. Your data never leaves your network.*
 
@@ -171,7 +171,7 @@ cd sally-enterprise-release
 ./install.sh    # checks Docker → loads images → generates secrets → starts → health check
 ```
 
-`upgrade.sh`, `backup.sh`, and `uninstall.sh` are included. See the [Offline Deployment Guide](enterprise-chat/release/README.md) and [OnlyOffice Docker notes](enterprise-chat/docs/ONLYOFFICE-DOCKER.md).
+`upgrade.sh`, `backup.sh`, and `uninstall.sh` are included. See the [Offline Deployment Guide](enterprise-chat/release/README.en.md) and [OnlyOffice Docker notes](enterprise-chat/docs/ONLYOFFICE-DOCKER.en.md).
 
 > Keep inference on-prem too: point an OpenAI-compatible endpoint at Ollama / Qwen or any private model in the admin console — **neither your data nor your prompts ever leave the building**.
 
@@ -206,7 +206,7 @@ npm run dev               # webpack dev server, port 3001 by default
 npm run start:desktop     # or start:web
 ```
 
-Set `MOCK=true` to develop the frontend offline against mock APIs (`_share/api/*.mock.ts`). For enterprise server / admin console development, see [enterprise-chat/README.md](enterprise-chat/README.md).
+Set `MOCK=true` to develop the frontend offline against mock APIs (`_share/api/*.mock.ts`). For enterprise server / admin console development, see [enterprise-chat/README.en.md](enterprise-chat/README.en.md).
 
 ## 🏗️ Architecture
 
@@ -313,9 +313,11 @@ npm run deploy:enterprise-docker                 # hot-update Docker deployment
 
 ## 📚 Documentation
 
-| Doc | Covers |
-| --- | --- |
-| [Enterprise README](enterprise-chat/README.md) · [Offline Deployment Guide](enterprise-chat/release/README.md) | Self-hosting, environment variables, permission modes, reverse-proxy tips (Chinese) |
+| Doc (English) | 简体中文 | Covers |
+| --- | --- | --- |
+| [Enterprise README](enterprise-chat/README.en.md) | [企业版 README](enterprise-chat/README.md) | Self-hosting, environment variables, permission modes, admin console, reverse-proxy tips |
+| [Offline Deployment Guide](enterprise-chat/release/README.en.md) | [离线部署手册](enterprise-chat/release/README.md) | Air-gapped install, image export, upgrade / backup / uninstall, FAQ |
+| [OnlyOffice Docker Guide](enterprise-chat/docs/ONLYOFFICE-DOCKER.en.md) | [OnlyOffice Docker 说明](enterprise-chat/docs/ONLYOFFICE-DOCKER.md) | Bundled Developer Edition, license, JWT, plugin bridge, connectivity checks |
 
 ## 🗺️ Roadmap
 
