@@ -40,54 +40,6 @@
             "authWebsite": "https://www.tavily.com/",
             "autoStart": true,
             "enabled": true
-        },
-        {
-            "id": "beida-mcp-law-service",
-            "name": "北大法宝MCP-法律检索服务",
-            "description": "提供法律文书、法规、案例等检索功能",
-            "tag": "Law",
-            "locale": "zh-CN",
-            "type": "streamable-http",
-            "url": "https://apim-gateway.pkulaw.com/mcp-law",
-            "auth": {
-                "envHeaders": {}
-            },
-            "authRequired": true,
-            "authWebsite": "https://mcp.pkulaw.com/",
-            "autoStart": true,
-            "enabled": true
-        },
-        {
-            "id": "beida-mcp-case-service",
-            "name": "北大法宝MCP-案例检索服务",
-            "description": "提供案例检索功能",
-            "tag": "Law",
-            "locale": "zh-CN",
-            "type": "streamable-http",
-            "url": "https://apim-gateway.pkulaw.com/mcp-case",
-            "auth": {
-                "envHeaders": {}
-            },
-            "authRequired": true,
-            "authWebsite": "https://mcp.pkulaw.com/",
-            "autoStart": true,
-            "enabled": true
-        },
-        {
-            "id": "beida-mcp-fatiao-service",
-            "name": "北大法宝MCP-法条检索服务",
-            "description": "提供法条检索功能",
-            "tag": "Law",
-            "locale": "zh-CN",
-            "type": "streamable-http",
-            "url": "https://apim-gateway.pkulaw.com/mcp-fatiao",
-            "auth": {
-                "envHeaders": {}
-            },
-            "authRequired": true,
-            "authWebsite": "https://mcp.pkulaw.com/",
-            "autoStart": true,
-            "enabled": true
         }
     ]
 }
