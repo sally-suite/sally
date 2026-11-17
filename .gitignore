@@ -145,6 +145,7 @@ desk-chat/pack/**/*.dmg
 desk-chat/pack/**/*.iso
 desk-chat/pack/**/*.zip
 
+# 构建产物：前端打包输出到 server/public/，不入库（由 npm run build:desk / build:enter 生成）
 enterprise-chat/server/public/only-chat/*
 enterprise-chat/server/public/doc-chat/*
 enterprise-chat/server/public/office-chat/*
@@ -152,7 +153,16 @@ enterprise-chat/server/public/outlook-chat/*
 enterprise-chat/server/public/wps-doc/*
 enterprise-chat/server/public/wps-sheet/*
 enterprise-chat/server/public/wps-slide/*
+enterprise-chat/server/public/sally-chat/*
 enterprise-chat/server/public/admin/*
+
+desk-chat/server/public/only-chat/*
+desk-chat/server/public/office-chat/*
+desk-chat/server/public/outlook-chat/*
+desk-chat/server/public/wps-doc/*
+desk-chat/server/public/wps-sheet/*
+desk-chat/server/public/wps-slide/*
+desk-chat/server/public/sally-chat/*
 
 .github/
 .vscode/
