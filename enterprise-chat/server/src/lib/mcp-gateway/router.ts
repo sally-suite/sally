@@ -1,5 +1,6 @@
 import { getManager } from './manager';
 import { loadUserServers } from './user-store';
+import * as mcpStore from '../../service/mcp-store';
 
 /**
  * MessageRouter
@@ -19,7 +20,10 @@ class MessageRouter {
     // Special: list all available servers (builtin + user-added)
     if (method === 'gateway/list_servers') {
       const builtinServers = this.manager.listServers();
-      const userServers = await loadUserServers();
+      const userEmail = context.userEmail as string | undefined;
+      const userServers = userEmail
+        ? await mcpStore.listServersVisibleToUser(userEmail)
+        : await loadUserServers();
       const userServerInfos = userServers.map((us) => ({
         id: us.id,
         name: us.name,

@@ -1,5 +1,7 @@
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from 'chat-list/components/ui/dialog';
-import { Cable, Wrench, Loader2, Settings2, Plus, Trash2, Globe, AlertTriangle } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from 'chat-list/components/ui/dialog';
+import { Textarea } from 'chat-list/components/ui/textarea';
+import { authHeadersFromDeskForm, parseMcpImportText, type McpImportItem } from './mcp-config-import';
+import { Cable, Wrench, Loader2, Settings2, Plus, Trash2, Globe, AlertTriangle, FileJson } from "lucide-react";
 import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from 'react-i18next';
 import { Input } from "../ui/input";
@@ -44,13 +46,24 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
     return () => mql.removeEventListener?.('change', update);
   }, []);
 
-  // Add-server form state
-  const [showAddForm, setShowAddForm] = useState(false);
+  // Add-server dialog
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [newServerName, setNewServerName] = useState('');
   const [newServerUrl, setNewServerUrl] = useState('');
   const [newServerDesc, setNewServerDesc] = useState('');
   const [newServerTag, setNewServerTag] = useState('');
+  const [newAuthHeaderName, setNewAuthHeaderName] = useState('authorization');
+  const [newAuthSecret, setNewAuthSecret] = useState('');
   const [addingServer, setAddingServer] = useState(false);
+
+  // Import config dialog
+  const [importOpen, setImportOpen] = useState(false);
+  const [importText, setImportText] = useState('');
+  const [importError, setImportError] = useState('');
+  const [importItems, setImportItems] = useState<McpImportItem[] | null>(null);
+  const [importSkippedStdio, setImportSkippedStdio] = useState<string[]>([]);
+  const [importChecked, setImportChecked] = useState<Record<string, boolean>>({});
+  const [importing, setImporting] = useState(false);
 
   const { t, i18n } = useTranslation('base');
 
@@ -303,30 +316,163 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
     }
   }, [mcpRegistry, activeServerId, applyServerAuth]);
 
+  const resetAddForm = useCallback(() => {
+    setNewServerName('');
+    setNewServerUrl('');
+    setNewServerDesc('');
+    setNewServerTag('');
+    setNewAuthHeaderName('authorization');
+    setNewAuthSecret('');
+  }, []);
+
+  const openAddDialog = useCallback(() => {
+    resetAddForm();
+    setAddDialogOpen(true);
+  }, [resetAddForm]);
+
+  const openImportDialog = useCallback(() => {
+    setImportText('');
+    setImportError('');
+    setImportItems(null);
+    setImportSkippedStdio([]);
+    setImportChecked({});
+    setImportOpen(true);
+  }, []);
+
+  const importErrorMessage = useCallback((code: string) => {
+    const map: Record<string, string> = {
+      parse_failed: t('mcp.import_parse_failed', 'Invalid JSON'),
+      no_mcp_servers: t('mcp.import_no_servers', 'No mcpServers object found'),
+      no_import_items: t('mcp.import_no_items', 'No URL-based servers to import'),
+    };
+    return map[code] || code;
+  }, [t]);
+
+  const onImportParse = useCallback(() => {
+    setImportError('');
+    setImportItems(null);
+    setImportSkippedStdio([]);
+    setImportChecked({});
+    try {
+      const { items, skippedStdio } = parseMcpImportText(importText);
+      const userByName = new Map(
+        servers.filter((s) => s.source === 'user').map((s) => [s.name, s.id])
+      );
+      const prepared = items.map((item) => {
+        const existingUserServerId = userByName.get(item.name);
+        return existingUserServerId ? { ...item, existingUserServerId } : item;
+      });
+      const checked: Record<string, boolean> = {};
+      for (const item of prepared) {
+        checked[item.name] = true;
+      }
+      setImportChecked(checked);
+      setImportItems(prepared);
+      setImportSkippedStdio(skippedStdio);
+    } catch (e: any) {
+      const msg = typeof e?.message === 'string' ? importErrorMessage(e.message) : String(e?.message || e);
+      setImportError(msg);
+    }
+  }, [importText, servers, importErrorMessage]);
+
+  const onImportSubmit = useCallback(async () => {
+    if (!importItems || !addUserMCPServer) return;
+    const selected = importItems.filter((it) => importChecked[it.name]);
+    if (selected.length === 0) {
+      setImportError(t('mcp.import_select_one', 'Select at least one server'));
+      return;
+    }
+    setImporting(true);
+    setImportError('');
+    try {
+      let lastId = '';
+      for (const item of selected) {
+        if (item.existingUserServerId && removeUserMCPServer) {
+          await removeUserMCPServer(item.existingUserServerId);
+        }
+        const authHeaders = item.authHeaders;
+        const server = await addUserMCPServer({
+          name: item.name,
+          url: item.url,
+          authHeaders,
+          authRequired: !!authHeaders && Object.keys(authHeaders).length > 0,
+        });
+        if (authHeaders && server?.id && mcpRegistry) {
+          const headerName = Object.keys(authHeaders)[0];
+          const raw = authHeaders[headerName];
+          setAuthForms((prev) => ({
+            ...prev,
+            [server.id]: { headerName, secret: raw.replace(/^Bearer\s+/i, '') },
+          }));
+          await mcpRegistry.setServerAuthHeaders?.(server.id, authHeaders);
+        }
+        lastId = server?.id || lastId;
+      }
+      setImportOpen(false);
+      await loadServers();
+      if (lastId) {
+        setActiveServerId(lastId);
+        await loadToolsByServer(lastId);
+      }
+    } catch (e: any) {
+      setImportError(e?.message || 'Import failed');
+    } finally {
+      setImporting(false);
+    }
+  }, [importItems, importChecked, addUserMCPServer, removeUserMCPServer, mcpRegistry, loadServers, loadToolsByServer, t]);
+
   const handleAddServer = useCallback(async () => {
     if (!newServerName.trim() || !newServerUrl.trim()) return;
     if (!addUserMCPServer) return;
     setAddingServer(true);
     try {
+      const authHeaders = authHeadersFromDeskForm(newAuthHeaderName, newAuthSecret);
       const server = await addUserMCPServer({
         name: newServerName.trim(),
         url: newServerUrl.trim(),
         description: newServerDesc.trim() || undefined,
         tag: newServerTag.trim() || undefined,
+        authHeaders,
+        authRequired: !!authHeaders,
       });
-      setNewServerName('');
-      setNewServerUrl('');
-      setNewServerDesc('');
-      setNewServerTag('');
-      setShowAddForm(false);
+      if (server?.id && authHeaders) {
+        setAuthForms((prev) => ({
+          ...prev,
+          [server.id]: {
+            headerName: newAuthHeaderName,
+            secret: newAuthSecret.trim(),
+          },
+        }));
+        await mcpRegistry?.setServerAuthHeaders?.(server.id, authHeaders);
+      }
+      resetAddForm();
+      setAddDialogOpen(false);
       await loadServers();
+      if (!server?.id) return;
       setActiveServerId(server.id);
+      if (authHeaders) {
+        await loadToolsByServer(server.id);
+      } else {
+        setExpandedSettings(new Set([server.id]));
+      }
     } catch (e: any) {
       setError(e?.message || 'Failed to add server');
     } finally {
       setAddingServer(false);
     }
-  }, [newServerName, newServerUrl, newServerDesc, newServerTag, addUserMCPServer, loadServers]);
+  }, [
+    newServerName,
+    newServerUrl,
+    newServerDesc,
+    newServerTag,
+    newAuthHeaderName,
+    newAuthSecret,
+    addUserMCPServer,
+    mcpRegistry,
+    loadServers,
+    loadToolsByServer,
+    resetAddForm,
+  ]);
 
   const handleRemoveServer = useCallback(async (serverId: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -532,70 +678,27 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
                   </div>
                 )}
 
-                {/* Add server button */}
-                <div className='py-2'>
-                  {!showAddForm ? (
-                    <UIButton
-                      variant='outline'
-                      size='sm'
-                      className='w-full flex items-center justify-center gap-1.5 rounded text-xs border-dashed border-gray-300 dark:border-slate-700 text-gray-500 dark:text-slate-400 hover:border-gray-400 hover:text-gray-700 dark:hover:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors'
-                      onClick={() => setShowAddForm(true)}
-                      autoFocus={false}
-                    >
-                      <Plus className='h-3.5 w-3.5' />
-                      {t('mcp.add_server', 'Add Server')}
-                    </UIButton>
-                  ) : (
-                    <div className='space-y-2' onClick={(e) => e.stopPropagation()}>
-                      <div className='text-xs font-medium text-gray-700 dark:text-slate-300'>{t('mcp.add_mcp_server', 'Add MCP Server')}</div>
-                      <Input
-                        className='h-8 text-xs'
-                        placeholder={t('mcp.server_name', 'Server name *')}
-                        value={newServerName}
-                        onChange={(e) => setNewServerName(e.target.value)}
-                      />
-                      <Input
-                        className='h-8 text-xs'
-                        placeholder={t('mcp.server_url', 'Server URL * (e.g. https://example.com/mcp)')}
-                        value={newServerUrl}
-                        onChange={(e) => setNewServerUrl(e.target.value)}
-                      />
-                      <Input
-                        className='h-8 text-xs'
-                        placeholder={t('mcp.server_description_optional', 'Description (optional)')}
-                        value={newServerDesc}
-                        onChange={(e) => setNewServerDesc(e.target.value)}
-                      />
-                      <Input
-                        className='h-8 text-xs'
-                        placeholder={t('mcp.server_tag_optional', 'Tag (optional)')}
-                        value={newServerTag}
-                        onChange={(e) => setNewServerTag(e.target.value)}
-                      />
-                      <div className='flex gap-1.5'>
-                        <UIButton
-                          className='h-7 text-xs flex-1'
-                          onClick={handleAddServer}
-                          disabled={addingServer || !newServerName.trim() || !newServerUrl.trim()}
-                        >
-                          {addingServer ? t('mcp.adding', 'Adding...') : t('common.confirm', 'Confirm')}
-                        </UIButton>
-                        <UIButton
-                          className='h-7 text-xs flex-1'
-                          variant='outline'
-                          onClick={() => {
-                            setShowAddForm(false);
-                            setNewServerName('');
-                            setNewServerUrl('');
-                            setNewServerDesc('');
-                            setNewServerTag('');
-                          }}
-                        >
-                          {t('common.cancel', 'Cancel')}
-                        </UIButton>
-                      </div>
-                    </div>
-                  )}
+                <div className='py-2 flex gap-1.5'>
+                  <UIButton
+                    variant='outline'
+                    size='sm'
+                    className='flex-1 flex items-center justify-center gap-1.5 rounded text-xs border-dashed'
+                    onClick={openImportDialog}
+                    autoFocus={false}
+                  >
+                    <FileJson className='h-3.5 w-3.5' />
+                    {t('mcp.import_config', 'Import config')}
+                  </UIButton>
+                  <UIButton
+                    variant='outline'
+                    size='sm'
+                    className='flex-1 flex items-center justify-center gap-1.5 rounded text-xs border-dashed'
+                    onClick={openAddDialog}
+                    autoFocus={false}
+                  >
+                    <Plus className='h-3.5 w-3.5' />
+                    {t('mcp.add_server', 'Add Server')}
+                  </UIButton>
                 </div>
 
                 {loadingServers && (
@@ -738,6 +841,162 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
               </div>
             )}
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
+        <DialogContent className='max-w-md dark:bg-black dark:border-slate-800' onClick={(e) => e.stopPropagation()}>
+          <DialogHeader>
+            <DialogTitle>{t('mcp.add_mcp_server', 'Add MCP Server')}</DialogTitle>
+            <DialogDescription>{t('mcp.add_dialog_desc', 'Configure connection and optional API key in one step.')}</DialogDescription>
+          </DialogHeader>
+          <div className='space-y-3'>
+            <Input
+              className='h-9 text-sm'
+              placeholder={t('mcp.server_name', 'Server name *')}
+              value={newServerName}
+              onChange={(e) => setNewServerName(e.target.value)}
+            />
+            <Input
+              className='h-9 text-sm'
+              placeholder={t('mcp.server_url', 'Server URL * (e.g. https://example.com/mcp)')}
+              value={newServerUrl}
+              onChange={(e) => setNewServerUrl(e.target.value)}
+            />
+            <Input
+              className='h-9 text-sm'
+              placeholder={t('mcp.server_description_optional', 'Description (optional)')}
+              value={newServerDesc}
+              onChange={(e) => setNewServerDesc(e.target.value)}
+            />
+            <Input
+              className='h-9 text-sm'
+              placeholder={t('mcp.server_tag_optional', 'Tag (optional)')}
+              value={newServerTag}
+              onChange={(e) => setNewServerTag(e.target.value)}
+            />
+            <div className='rounded-md border dark:border-slate-700 p-3 space-y-2'>
+              <div className='text-xs font-medium text-gray-700 dark:text-slate-300'>
+                {t('mcp.auth_optional_section', 'Authentication (optional)')}
+              </div>
+              <select
+                className='w-full h-8 px-2 rounded-md border border-input dark:border-slate-700 bg-background dark:bg-slate-900 text-xs'
+                value={
+                  (() => {
+                    const n = newAuthHeaderName.toLowerCase();
+                    if (n === 'authorization') return 'authorization';
+                    if (n === 'x-api-key' || n === 'apikey' || n === 'x-apikey') return 'x-api-key';
+                    return 'custom';
+                  })()
+                }
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (value === 'authorization') setNewAuthHeaderName('authorization');
+                  else if (value === 'x-api-key') setNewAuthHeaderName('x-api-key');
+                  else setNewAuthHeaderName('x-custom-auth');
+                }}
+              >
+                <option value='authorization'>Authorization (Bearer)</option>
+                <option value='x-api-key'>x-api-key</option>
+                <option value='custom'>Custom Header</option>
+              </select>
+              {(() => {
+                const n = newAuthHeaderName.toLowerCase();
+                const isCustom = n !== 'authorization' && n !== 'x-api-key' && n !== 'apikey' && n !== 'x-apikey';
+                if (!isCustom) return null;
+                return (
+                  <Input
+                    className='h-8 text-xs'
+                    value={newAuthHeaderName}
+                    onChange={(e) => setNewAuthHeaderName(e.target.value)}
+                    placeholder={t('mcp.auth_placeholder', 'authorization / x-api-key / apikey')}
+                  />
+                );
+              })()}
+              <Input
+                className='h-8 text-xs'
+                type='password'
+                value={newAuthSecret}
+                onChange={(e) => setNewAuthSecret(e.target.value)}
+                placeholder={t('mcp.enter_key', 'Enter key')}
+              />
+            </div>
+          </div>
+          <DialogFooter className='gap-2 sm:gap-0'>
+            <UIButton variant='outline' onClick={() => setAddDialogOpen(false)}>
+              {t('common.cancel', 'Cancel')}
+            </UIButton>
+            <UIButton
+              onClick={handleAddServer}
+              disabled={addingServer || !newServerName.trim() || !newServerUrl.trim()}
+            >
+              {addingServer ? t('mcp.adding', 'Adding...') : t('common.confirm', 'Confirm')}
+            </UIButton>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={importOpen} onOpenChange={setImportOpen}>
+        <DialogContent className='max-w-lg max-h-[85vh] overflow-y-auto dark:bg-black dark:border-slate-800' onClick={(e) => e.stopPropagation()}>
+          <DialogHeader>
+            <DialogTitle>{t('mcp.import_title', 'Import MCP config')}</DialogTitle>
+            <DialogDescription>{t('mcp.import_desc', 'Paste JSON from Cursor or Claude Desktop (mcpServers).')}</DialogDescription>
+          </DialogHeader>
+          <Textarea
+            className='min-h-[140px] font-mono text-xs'
+            placeholder={t('mcp.import_placeholder', '{\n  "mcpServers": { ... }\n}')}
+            value={importText}
+            onChange={(e) => setImportText(e.target.value)}
+          />
+          {importSkippedStdio.length > 0 && (
+            <p className='text-xs text-amber-700 dark:text-amber-400'>
+              {t('mcp.import_stdio_skipped', 'stdio servers are not supported on desktop and were skipped: {{names}}', {
+                names: importSkippedStdio.join(', '),
+              })}
+            </p>
+          )}
+          {importError && <p className='text-sm text-red-500'>{importError}</p>}
+          {importItems && importItems.length > 0 && (
+            <div className='rounded-md border dark:border-slate-700 divide-y dark:divide-slate-700 max-h-[200px] overflow-y-auto'>
+              {importItems.map((item) => (
+                <label key={item.name} className='flex items-start gap-2 p-2 text-xs cursor-pointer hover:bg-gray-50 dark:hover:bg-slate-900'>
+                  <input
+                    type='checkbox'
+                    className='mt-0.5'
+                    checked={importChecked[item.name] ?? false}
+                    onChange={(e) => setImportChecked((prev) => ({ ...prev, [item.name]: e.target.checked }))}
+                  />
+                  <div className='flex-1 min-w-0'>
+                    <div className='font-medium dark:text-slate-100'>{item.name}</div>
+                    <div className='truncate text-gray-500 dark:text-slate-400'>{item.url}</div>
+                    <div className='flex gap-2 mt-1 flex-wrap'>
+                      {item.authHeaders && Object.keys(item.authHeaders).length > 0 && (
+                        <span className='text-green-700 dark:text-green-400'>{t('mcp.import_has_auth', 'Auth')}</span>
+                      )}
+                      {item.existingUserServerId && (
+                        <span className='text-amber-600 dark:text-amber-400'>{t('mcp.import_exists', 'Will replace existing')}</span>
+                      )}
+                    </div>
+                  </div>
+                </label>
+              ))}
+            </div>
+          )}
+          <DialogFooter className='gap-2 sm:gap-0 flex-wrap'>
+            <UIButton variant='outline' onClick={() => setImportOpen(false)}>
+              {t('common.cancel', 'Cancel')}
+            </UIButton>
+            <UIButton type='button' variant='secondary' onClick={onImportParse} disabled={!importText.trim()}>
+              {t('mcp.import_parse', 'Parse')}
+            </UIButton>
+            <UIButton
+              type='button'
+              onClick={onImportSubmit}
+              disabled={importing || !importItems || importItems.length === 0}
+            >
+              {importing ? t('mcp.importing', 'Importing...') : t('mcp.import_submit', 'Import selected')}
+            </UIButton>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </>

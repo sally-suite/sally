@@ -2273,7 +2273,16 @@ export type ChatState = {
     /** Update the MCP Gateway URL and reconnect */
     setMCPGatewayUrl?: (url: string) => void;
     /** Add a user-specified MCP server (direct connection, persisted to localStorage) */
-    addUserMCPServer?: (config: { name: string; description?: string; tag?: string; locale?: string | null; url: string }) => any;
+    addUserMCPServer?: (config: {
+      name: string;
+      description?: string;
+      tag?: string;
+      locale?: string | null;
+      url: string;
+      authRequired?: boolean;
+      authWebsite?: string;
+      authHeaders?: Record<string, string>;
+    }) => any;
     /** Remove a user-added MCP server */
     removeUserMCPServer?: (serverId: string) => void;
     tasks?: SiegeTask[];

@@ -58,6 +58,7 @@ import TextSelectionToolbar from 'chat-list/components/text-selection-toolbar';
 import EnalbeThinking from '../enable-thinking';
 import ToolMessage from 'chat-list/components/tool-message';
 import ProjectFilesPanel from '../project-files-panel';
+import MCPManagerAction from 'chat-list/components/mcp-manager';
 
 
 interface IChatListProps {
@@ -554,7 +555,15 @@ const App = (props: IChatListProps) => {
           leftActions={[
             {
               children: <ProjectFilesPanel />
-            }
+            },
+            {
+              children: (
+                <MCPManagerAction
+                  showLabel
+                  context={{ mcpRegistry, addUserMCPServer, removeUserMCPServer }}
+                />
+              ),
+            },
           ]}
         />
       </div>

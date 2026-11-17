@@ -252,7 +252,16 @@ const ChatProvider = ({
     applyStoredMCPAuthHeaders(mcpRegistryRef.current);
   }
 
-  const addUserMCPServer = useCallback(async (config: { name: string; description?: string; tag?: string; locale?: string | null; url: string }) => {
+  const addUserMCPServer = useCallback(async (config: {
+    name: string;
+    description?: string;
+    tag?: string;
+    locale?: string | null;
+    url: string;
+    authRequired?: boolean;
+    authWebsite?: string;
+    authHeaders?: Record<string, string>;
+  }) => {
     if (!mcpRegistryRef.current) return null;
     const server = await mcpRegistryRef.current.addUserServer(config);
     // Apply any stored auth for this server ID

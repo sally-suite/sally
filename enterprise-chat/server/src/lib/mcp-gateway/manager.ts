@@ -3,6 +3,7 @@ import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import config from './config';
 import * as mcpStore from '../../service/mcp-store';
+import { resolveAuthMode } from './auth-mode';
 import { initBuiltinServices, getBuiltinService, isBuiltinService, listBuiltinServices } from '../../builtin-mcp/index';
 
 const DEFAULT_TIMEOUT = 30000;
@@ -25,6 +26,8 @@ export interface ServerConfig {
   };
   authRequired?: boolean;
   authWebsite?: string;
+  /** none | org (shared secret in config/env) | user (per-user credentials table) */
+  authMode?: 'none' | 'org' | 'user';
   autoStart?: boolean;
   enabled?: boolean;
   initializeTimeout?: number;
@@ -339,6 +342,11 @@ class MCPServerManager {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeout);
     const passthrough = this._sanitizePassthroughHeaders(options.passthroughAuthHeaders);
+    const userEmail = options.userEmail as string | undefined;
+    const userHeaders =
+      userEmail && resolveAuthMode(entry.config) === 'user'
+        ? await mcpStore.getUserAuthHeaders(userEmail, serverId)
+        : {};
 
     try {
       const response = await fetch(entry.config.url!, {
@@ -346,7 +354,8 @@ class MCPServerManager {
         headers: {
           'content-type': 'application/json',
           accept: 'application/json, text/event-stream',
-          ...this._buildAuthHeaders(entry.config),
+          ...this._buildOrgAuthHeaders(entry.config),
+          ...userHeaders,
           ...passthrough,
         },
         body: JSON.stringify(body),
@@ -417,6 +426,11 @@ class MCPServerManager {
     }
 
     throw new Error(`Unsupported method "${method}" for builtin server "${serverId}"`);
+  }
+
+  private _buildOrgAuthHeaders(config: ServerConfig): Record<string, string> {
+    if (resolveAuthMode(config) !== 'org') return {};
+    return this._buildAuthHeaders(config);
   }
 
   private _buildAuthHeaders(config: ServerConfig): Record<string, string> {

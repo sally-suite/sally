@@ -3,13 +3,14 @@ import { getManager } from '../lib/mcp-gateway/manager';
 import MessageRouter from '../lib/mcp-gateway/router';
 import config from '../lib/mcp-gateway/config';
 import {
-  loadUserServers,
-  addUserServer,
+  listServersForUser,
+  addPersonalServer,
   updateUserServer,
   removeUserServer,
   setServerAuthHeaders,
   getServerAuthHeaders,
 } from '../lib/mcp-gateway/user-store';
+import * as mcpStore from '../service/mcp-store';
 
 const router = new MessageRouter();
 
@@ -267,19 +268,13 @@ export async function mcpGatewayRoutes(fastify: FastifyInstance) {
   });
 
   // ── GET /api/mcp-gateway/user/servers ─────────────────────
+  // Org catalog + personal servers; never returns shared or per-user secrets.
   fastify.get('/user/servers', async (request, reply) => {
     try {
-      const servers = await loadUserServers();
-      const serversWithAuth = await Promise.all(
-        servers.map(async (s) => {
-          const authHeaders = await getServerAuthHeaders(s.id);
-          return {
-            ...s,
-            authHeaders: authHeaders || s.authHeaders,
-          };
-        })
-      );
-      return { servers: serversWithAuth };
+      const email = request.userEmail;
+      if (!email) return reply.code(401).send({ error: 'Unauthorized' });
+      const servers = await listServersForUser(email);
+      return { servers };
     } catch (err: any) {
       return reply.code(500).send({ error: `Failed to load user servers: ${err.message}` });
     }
@@ -288,53 +283,97 @@ export async function mcpGatewayRoutes(fastify: FastifyInstance) {
   // ── POST /api/mcp-gateway/user/servers ────────────────────
   fastify.post('/user/servers', async (request, reply) => {
     try {
+      const email = request.userEmail;
+      if (!email) return reply.code(401).send({ error: 'Unauthorized' });
       const body = request.body as any;
       const { name, description, tag, url, authRequired, authWebsite, authHeaders } = body;
       if (!name || !url) {
         return reply.code(400).send({ error: 'Missing required fields: name, url' });
       }
-      const server = await addUserServer({ name, description, tag, url, authRequired, authWebsite, authHeaders });
-      return reply.code(201).send({ server });
+      const server = await addPersonalServer(email, {
+        name,
+        description,
+        tag,
+        url,
+        authRequired,
+        authWebsite,
+      });
+      if (authHeaders && Object.keys(authHeaders).length > 0) {
+        await setServerAuthHeaders(email, server.id, authHeaders);
+      }
+      return reply.code(201).send({ server: { ...server, authConfigured: !!authHeaders && Object.keys(authHeaders).length > 0 } });
     } catch (err: any) {
       return reply.code(500).send({ error: `Failed to add user server: ${err.message}` });
     }
   });
 
-  // ── GET /api/mcp-gateway/user/servers/:serverId ───────────
-  fastify.get('/user/servers/:serverId', async (request, reply) => {
+  // ── GET /api/mcp-gateway/user/servers/:serverId/credentials
+  fastify.get('/user/servers/:serverId/credentials', async (request, reply) => {
     try {
+      const email = request.userEmail;
+      if (!email) return reply.code(401).send({ error: 'Unauthorized' });
       const { serverId } = request.params as { serverId: string };
-      const authHeaders = await getServerAuthHeaders(serverId);
+      if (!(await mcpStore.userCanAccessServer(email, serverId))) {
+        return reply.code(404).send({ error: 'Server not found' });
+      }
+      const authHeaders = await getServerAuthHeaders(serverId, email);
       return { serverId, authHeaders };
     } catch (err: any) {
-      return reply.code(500).send({ error: `Failed to get server auth headers: ${err.message}` });
+      return reply.code(500).send({ error: `Failed to get credentials: ${err.message}` });
     }
   });
 
+  // ── PUT /api/mcp-gateway/user/servers/:serverId/credentials
+  fastify.put('/user/servers/:serverId/credentials', async (request, reply) => {
+    try {
+      const email = request.userEmail;
+      if (!email) return reply.code(401).send({ error: 'Unauthorized' });
+      const { serverId } = request.params as { serverId: string };
+      if (!(await mcpStore.userCanAccessServer(email, serverId))) {
+        return reply.code(404).send({ error: 'Server not found' });
+      }
+      const body = request.body as any;
+      const authHeaders = (body?.authHeaders || {}) as Record<string, string>;
+      await setServerAuthHeaders(email, serverId, authHeaders);
+      return { serverId, authHeaders: await getServerAuthHeaders(serverId, email) };
+    } catch (err: any) {
+      return reply.code(500).send({ error: `Failed to save credentials: ${err.message}` });
+    }
+  });
+
+  // Back-compat: legacy path maps to credentials (authenticated user only).
+  fastify.get('/user/servers/:serverId', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) return reply.code(401).send({ error: 'Unauthorized' });
+    const { serverId } = request.params as { serverId: string };
+    if (!(await mcpStore.userCanAccessServer(email, serverId))) {
+      return reply.code(404).send({ error: 'Server not found' });
+    }
+    const authHeaders = await getServerAuthHeaders(serverId, email);
+    return { serverId, authHeaders };
+  });
+
   // ── PUT /api/mcp-gateway/user/servers/:serverId ───────────
+  // Metadata updates for personal servers; credentials → /credentials.
   fastify.put('/user/servers/:serverId', async (request, reply) => {
     try {
+      const email = request.userEmail;
+      if (!email) return reply.code(401).send({ error: 'Unauthorized' });
       const { serverId } = request.params as { serverId: string };
       const body = request.body as any;
       const { name, description, tag, url, authRequired, authWebsite, authHeaders } = body;
 
       if (authHeaders !== undefined) {
-        await setServerAuthHeaders(serverId, authHeaders);
-        const manager = getManager();
-        const existingConfig = manager.getServerConfig(serverId);
-        if (existingConfig) {
-          const updatedConfig = {
-            ...existingConfig,
-            auth: {
-              ...(existingConfig.auth || {}),
-              headers: {
-                ...(existingConfig.auth?.headers || {}),
-                ...authHeaders,
-              },
-            },
-          };
-          await manager.registerOrUpdate(updatedConfig);
+        if (!(await mcpStore.userCanAccessServer(email, serverId))) {
+          return reply.code(404).send({ error: 'Server not found' });
         }
+        await setServerAuthHeaders(email, serverId, authHeaders);
+      }
+
+      const row = await mcpStore.getServerRow(serverId);
+      const owner = (row as any)?.ownerEmail;
+      if (owner && owner !== email) {
+        return reply.code(403).send({ error: 'Forbidden' });
       }
 
       const updates: Record<string, any> = {};
@@ -344,16 +383,18 @@ export async function mcpGatewayRoutes(fastify: FastifyInstance) {
       if (url !== undefined) updates.url = url;
       if (authRequired !== undefined) updates.authRequired = authRequired;
       if (authWebsite !== undefined) updates.authWebsite = authWebsite;
-      if (authHeaders !== undefined) updates.authHeaders = authHeaders;
 
       let server = null;
       if (Object.keys(updates).length > 0) {
+        if (!owner) {
+          return reply.code(403).send({ error: 'Org catalog servers cannot be edited here' });
+        }
         server = await updateUserServer(serverId, updates);
       }
 
-      const persistedHeaders = await getServerAuthHeaders(serverId);
+      const persistedHeaders = await getServerAuthHeaders(serverId, email);
       return {
-        server: server || { id: serverId, authHeaders: persistedHeaders },
+        server: server || { id: serverId, authConfigured: Object.keys(persistedHeaders).length > 0 },
         authHeaders: persistedHeaders,
       };
     } catch (err: any) {
@@ -364,11 +405,17 @@ export async function mcpGatewayRoutes(fastify: FastifyInstance) {
   // ── DELETE /api/mcp-gateway/user/servers/:serverId ────────
   fastify.delete('/user/servers/:serverId', async (request, reply) => {
     try {
+      const email = request.userEmail;
+      if (!email) return reply.code(401).send({ error: 'Unauthorized' });
       const { serverId } = request.params as { serverId: string };
-      const removed = await removeUserServer(serverId);
-      if (!removed) {
-        return reply.code(404).send({ error: 'Server not found' });
+      const row = await mcpStore.getServerRow(serverId);
+      if (!row) return reply.code(404).send({ error: 'Server not found' });
+      const owner = (row as any).ownerEmail;
+      if (owner !== email) {
+        return reply.code(403).send({ error: 'Only personal servers can be removed' });
       }
+      const removed = await removeUserServer(serverId);
+      if (!removed) return reply.code(404).send({ error: 'Server not found' });
       return { success: true };
     } catch (err: any) {
       return reply.code(500).send({ error: `Failed to remove user server: ${err.message}` });

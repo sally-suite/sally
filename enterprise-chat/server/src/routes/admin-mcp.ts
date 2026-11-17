@@ -4,11 +4,11 @@ import { getManager } from '../lib/mcp-gateway/manager';
 import type { ServerConfig } from '../lib/mcp-gateway/manager';
 import {
   loadUserServers,
-  addUserServer,
   updateUserServer,
   removeUserServer,
 } from '../lib/mcp-gateway/user-store';
 import * as mcpStore from '../service/mcp-store';
+import { defaultAuthModeForNewServer, sanitizeCatalogConfig } from '../lib/mcp-gateway/auth-mode';
 
 /**
  * Admin MCP-management routes. Registered inside the admin plugin so they
@@ -104,16 +104,32 @@ export async function registerAdminMCPRoutes(fastify: FastifyInstance) {
       if (!url || typeof url !== 'string' || !url.trim()) {
         return { code: 1, message: 'streamable-http requires url' };
       }
-      const server = await addUserServer({
+      const authMode = defaultAuthModeForNewServer(!!authRequired, authHeaders);
+      if (authMode === 'user' && authHeaders && Object.keys(authHeaders).length > 0) {
+        return {
+          code: 1,
+          message: 'Per-user API keys cannot be set in admin. Use authRequired + authWebsite; users configure keys in the client.',
+        };
+      }
+      const id = `http-${uuidv4()}`;
+      const serverConfig: ServerConfig = sanitizeCatalogConfig({
+        id,
         name: name.trim(),
         description,
-        tag,
+        tag: tag || 'default',
+        type: 'streamable-http',
         url: url.trim(),
-        authRequired,
+        authRequired: !!authRequired,
         authWebsite,
-        authHeaders,
+        authMode,
+        auth: authMode === 'org' && authHeaders ? { headers: { ...authHeaders } } : undefined,
+        autoStart: true,
+        enabled: true,
       });
-      return { code: 0, data: server };
+      const manager = getManager();
+      await mcpStore.upsertServer(serverConfig, 'config', null);
+      await manager.registerOrUpdate(serverConfig);
+      return { code: 0, data: serverConfig };
     }
 
     if (serverType === 'stdio') {
@@ -134,7 +150,7 @@ export async function registerAdminMCPRoutes(fastify: FastifyInstance) {
       };
       const manager = getManager();
       await manager.registerOrUpdate(serverConfig);
-      await mcpStore.upsertServer(serverConfig, 'config');
+      await mcpStore.upsertServer(serverConfig, 'config', null);
       return { code: 0, data: serverConfig };
     }
 
@@ -150,7 +166,7 @@ export async function registerAdminMCPRoutes(fastify: FastifyInstance) {
     }
 
     const updates = pickDefined(body, [
-      'name', 'description', 'tag', 'url', 'authRequired', 'authWebsite', 'authHeaders',
+      'name', 'description', 'tag', 'url', 'authRequired', 'authWebsite',
     ]);
 
     const updatedUser = await updateUserServer(id, updates);
@@ -172,12 +188,18 @@ export async function registerAdminMCPRoutes(fastify: FastifyInstance) {
       ]),
     };
     if (body.authHeaders !== undefined) {
-      merged.auth = { ...(merged.auth || {}), headers: { ...body.authHeaders } };
+      const mode = defaultAuthModeForNewServer(merged.authRequired, body.authHeaders);
+      if (mode === 'user' && Object.keys(body.authHeaders || {}).length > 0) {
+        return { code: 1, message: 'Use per-user credentials in the client, not admin authHeaders.' };
+      }
+      await mcpStore.setOrgAuthHeaders(id, body.authHeaders);
+      merged.authMode = 'org';
     }
     const manager = getManager();
-    await mcpStore.upsertServer(merged, existing.type === 'builtin' ? 'builtin' : 'config');
-    await manager.registerOrUpdate(merged);
-    return { code: 0, data: merged };
+    const stored = sanitizeCatalogConfig(merged);
+    await mcpStore.upsertServer(stored, existing.type === 'builtin' ? 'builtin' : 'config', null);
+    await manager.registerOrUpdate(stored);
+    return { code: 0, data: stored };
   });
 
   // ── POST /api/admin/mcp/servers/start ──────────────────────

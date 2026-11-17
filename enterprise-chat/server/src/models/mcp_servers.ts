@@ -7,6 +7,8 @@ export interface MCPServerModel extends Model {
     source: string;
     name: string;
     enabled: boolean;
+    /** null = org-wide catalog; set = personal server owned by this user */
+    ownerEmail: string | null;
     config: Record<string, any>;
     createdAt?: Date;
     updatedAt?: Date;
@@ -35,6 +37,11 @@ const MCPServers = sequelize.define<MCPServerModel>('MCPServers', {
         type: DataTypes.BOOLEAN,
         allowNull: false,
         defaultValue: true,
+    },
+    ownerEmail: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        defaultValue: null,
     },
     config: {
         type: DataTypes.JSONB,

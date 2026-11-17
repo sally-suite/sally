@@ -45,6 +45,11 @@ export interface UserMCPServerConfig {
     authWebsite?: string;
     /** Auth headers (e.g. API key) stored as key-value pairs */
     authHeaders?: Record<string, string>;
+    /** Enterprise enter: user has saved credentials server-side */
+    authConfigured?: boolean;
+    /** Enterprise enter: null = org catalog; set = personal server */
+    ownerEmail?: string | null;
+    source?: string;
 }
 
 export interface MCPTool {

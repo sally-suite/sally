@@ -10,11 +10,14 @@
  */
 
 import { getManager } from '../../../lib/mcp-gateway/manager';
+import * as mcpStore from '../../../service/mcp-store';
 import { registerTool, unregisterTool } from '../registry';
 import type { ToolDefinition, RunToolContext } from '../types';
 
 /** How often tool listings are re-fetched from the gateway. */
 const REFRESH_TTL_MS = 5 * 60 * 1000;
+/** Cap parallel tools/list calls per refresh (avoids stampeding remote MCPs). */
+const DISCOVER_CONCURRENCY = 6;
 /** Per-call timeout, aligned with the frontend MCPRegistry requestTimeout (300s). */
 const CALL_TIMEOUT_MS = 180_000;
 
@@ -29,7 +32,8 @@ interface DiscoveredTool {
   serverId: string;
 }
 
-let lastRefresh = 0;
+/** Per-user refresh timestamps so one user's TTL does not block another's credentials. */
+const lastRefreshByUser = new Map<string, number>();
 const registeredNames = new Set<string>();
 
 /**
@@ -59,29 +63,41 @@ function extractText(result: any): string {
   return text || JSON.stringify(result);
 }
 
-async function discoverTools(): Promise<DiscoveredTool[]> {
+async function listToolsForServer(
+  serverId: string,
+  requestOpts: Record<string, unknown>
+): Promise<DiscoveredTool[]> {
+  const manager = getManager();
+  try {
+    const result = await manager.sendRequest(serverId, 'tools/list', {}, 60_000, requestOpts);
+    const tools: Array<{ name: string; description?: string; inputSchema?: any }> = result?.tools ?? [];
+    return tools.map((t) => ({
+      name: t.name,
+      description: t.description ?? '',
+      inputSchema: t.inputSchema ?? { type: 'object', properties: {} },
+      serverId,
+    }));
+  } catch (err: any) {
+    console.warn(`[agent-loop/mcp] list tools for "${serverId}" failed:`, err?.message ?? err);
+    return [];
+  }
+}
+
+async function discoverTools(userEmail?: string): Promise<DiscoveredTool[]> {
   const manager = getManager();
   await ensureManagerReady(manager);
-  const servers = manager.listServers().filter((s) => s.enabled !== false);
+  let servers = manager.listServers().filter((s) => s.enabled !== false);
+  if (userEmail) {
+    const allowed = await mcpStore.getAccessibleServerIds(userEmail);
+    servers = servers.filter((s) => allowed.has(s.id));
+  }
+  const requestOpts = userEmail ? { userEmail } : {};
   const all: DiscoveredTool[] = [];
-  await Promise.allSettled(
-    servers.map(async (server) => {
-      try {
-        const result = await manager.sendRequest(server.id, 'tools/list', {}, 60_000);
-        const tools: Array<{ name: string; description?: string; inputSchema?: any }> = result?.tools ?? [];
-        for (const t of tools) {
-          all.push({
-            name: t.name,
-            description: t.description ?? '',
-            inputSchema: t.inputSchema ?? { type: 'object', properties: {} },
-            serverId: server.id,
-          });
-        }
-      } catch (err: any) {
-        console.warn(`[agent-loop/mcp] list tools for "${server.id}" failed:`, err?.message ?? err);
-      }
-    })
-  );
+  for (let i = 0; i < servers.length; i += DISCOVER_CONCURRENCY) {
+    const chunk = servers.slice(i, i + DISCOVER_CONCURRENCY);
+    const batches = await Promise.all(chunk.map((s) => listToolsForServer(s.id, requestOpts)));
+    for (const tools of batches) all.push(...tools);
+  }
   return all;
 }
 
@@ -89,9 +105,11 @@ async function discoverTools(): Promise<DiscoveredTool[]> {
  * Refresh the set of registered MCP tools. Cheap when within TTL.
  * Safe to call on every run; failures leave previously registered tools intact.
  */
-export async function refreshMcpTools(force = false): Promise<void> {
+export async function refreshMcpTools(force = false, userEmail?: string): Promise<void> {
+  const cacheKey = userEmail || '__global__';
+  const lastRefresh = lastRefreshByUser.get(cacheKey) ?? 0;
   if (!force && Date.now() - lastRefresh < REFRESH_TTL_MS) return;
-  const tools = await discoverTools();
+  const tools = await discoverTools(userEmail);
   const fresh = new Set<string>();
   for (const tool of tools) {
     const name = toolLocalName(tool.serverId, tool.name);
@@ -108,7 +126,7 @@ export async function refreshMcpTools(force = false): Promise<void> {
       registeredNames.delete(name);
     }
   }
-  lastRefresh = Date.now();
+  lastRefreshByUser.set(cacheKey, Date.now());
 }
 
 function registerMcpBridgeTool(tool: DiscoveredTool): void {
