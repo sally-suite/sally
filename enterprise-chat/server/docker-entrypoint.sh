@@ -42,5 +42,15 @@ if [ -d "$SEED_DIR" ] && [ "$(ls -A "$SEED_DIR")" ]; then
   echo "── Seeded $SEED_DEST from $SEED_DIR ──"
 fi
 
+# MCP connector marketplace (large tree): copy once if catalog index is absent.
+MARKETPLACE_SEED="$SEED_DIR/connectors-marketplace"
+MARKETPLACE_DEST="$SEED_DEST/connectors-marketplace"
+MARKETPLACE_INDEX="$MARKETPLACE_DEST/.codebuddy-connector/connectors.json"
+if [ -d "$MARKETPLACE_SEED" ] && [ ! -f "$MARKETPLACE_INDEX" ]; then
+  mkdir -p "$MARKETPLACE_DEST"
+  echo "── Seeding connector marketplace into $MARKETPLACE_DEST ──"
+  cp -R "$MARKETPLACE_SEED/." "$MARKETPLACE_DEST/"
+fi
+
 echo "── Starting server ──"
 exec "$@"

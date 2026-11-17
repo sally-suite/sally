@@ -11,6 +11,7 @@ interface MarketplaceItem {
   name: string;
   description?: string;
   enabled?: boolean;
+  iconUrl?: string;
 }
 
 interface TokenField {
@@ -31,6 +32,7 @@ interface MarketplaceDetail {
   authWebsite?: string;
   runtime: string;
   authStatus: string;
+  serverEnableAllowed?: boolean;
   tokenSchema?: { fields?: TokenField[]; docUrl?: string; docLabel?: string };
 }
 
@@ -174,6 +176,18 @@ export function McpMarketplaceTab({
               }`}
               onClick={() => setSelectedId(item.id)}
             >
+              <div className="flex items-start gap-2">
+                {item.iconUrl ? (
+                  <img
+                    src={item.iconUrl}
+                    alt=""
+                    className="h-8 w-8 rounded shrink-0 object-contain bg-white dark:bg-slate-950"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).style.display = 'none';
+                    }}
+                  />
+                ) : null}
+                <div className="min-w-0 flex-1">
               <div className="font-medium dark:text-slate-100">{item.name}</div>
               <div className="text-gray-500 dark:text-slate-400 line-clamp-2 mt-0.5">{item.description}</div>
               {item.enabled && (
@@ -181,6 +195,8 @@ export function McpMarketplaceTab({
                   {t('mcp.marketplace.enabled', 'Enabled')}
                 </span>
               )}
+                </div>
+              </div>
             </button>
           ))}
           {!loading && items.length === 0 && (
@@ -192,17 +208,40 @@ export function McpMarketplaceTab({
             <div className="text-gray-500">{t('mcp.marketplace.select', 'Select a connector to configure.')}</div>
           ) : (
             <>
-              <div className="text-sm font-medium dark:text-slate-100">{detail.name}</div>
+              <div className="flex items-center gap-2">
+                <img
+                  src={`/api/mcp-marketplace/connectors/${encodeURIComponent(detail.id)}/icon`}
+                  alt=""
+                  className="h-10 w-10 rounded object-contain bg-white dark:bg-slate-950"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).style.display = 'none';
+                  }}
+                />
+                <div className="text-sm font-medium dark:text-slate-100">{detail.name}</div>
+              </div>
               <p className="text-gray-600 dark:text-slate-400">{detail.description}</p>
               <div className="text-gray-500">
                 {t('mcp.marketplace.auth', 'Auth')}: {detail.authKind} · {detail.authStatus}
               </div>
-              {detail.authKind === 'cli_delegate' && (
+              {detail.serverEnableAllowed === false && (
+                <p className="text-amber-700 dark:text-amber-300">
+                  {t(
+                    'mcp.marketplace.desk_only',
+                    'This connector requires the Sally desktop client (CLI/local MCP is not available on the server).'
+                  )}
+                </p>
+              )}
+              {detail.authKind === 'cli_delegate' && detail.serverEnableAllowed !== false && (
                 <p className="text-amber-700 dark:text-amber-300">
                   {t('mcp.marketplace.cli_only', 'CLI login is desktop-only (not implemented in this build yet).')}
                 </p>
               )}
-              <Button size="sm" className="h-8 gap-1" disabled={busy} onClick={toggleEnable}>
+              <Button
+                size="sm"
+                className="h-8 gap-1"
+                disabled={busy || detail.serverEnableAllowed === false}
+                onClick={toggleEnable}
+              >
                 {detail.enabled ? <PowerOff className="h-3.5 w-3.5" /> : <Power className="h-3.5 w-3.5" />}
                 {detail.enabled
                   ? t('mcp.marketplace.disable', 'Disable')

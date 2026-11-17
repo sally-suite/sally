@@ -49,6 +49,7 @@ function startFastifyServer(serverDir, port, httpsPort) {
       cwd: serverDir,
       env: {
         ...process.env,
+        SALLY_SERVER_DIR: serverDir,
         // When runner is process.execPath (the Electron binary), this flag makes
         // it behave as plain Node.js instead of launching a new Electron window.
         // Without this, each spawn would create a new Electron instance → infinite loop.

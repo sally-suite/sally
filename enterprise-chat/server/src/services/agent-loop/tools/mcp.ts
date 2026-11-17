@@ -10,6 +10,11 @@
  */
 
 import { getManager } from '../../../lib/mcp-gateway/manager';
+import {
+  listMarketplaceServersForUser,
+  parseConnectorServerId,
+  sendMarketplaceConnectorRequest,
+} from '../../../service/mcp-connectors/connector-proxy';
 import { registerTool, unregisterTool } from '../registry';
 import type { ToolDefinition, RunToolContext } from '../types';
 
@@ -59,15 +64,36 @@ function extractText(result: any): string {
   return text || JSON.stringify(result);
 }
 
-async function discoverTools(): Promise<DiscoveredTool[]> {
+async function mcpJsonRequest(
+  serverId: string,
+  method: string,
+  params: Record<string, unknown>,
+  userEmail?: string,
+  projectId?: string,
+  timeoutMs = 60_000
+): Promise<any> {
+  const manager = getManager();
+  if (parseConnectorServerId(serverId) && userEmail) {
+    return sendMarketplaceConnectorRequest(userEmail, serverId, method, params, {
+      timeout: timeoutMs,
+    });
+  }
+  return manager.sendRequest(serverId, method, params, timeoutMs, { userEmail, projectId });
+}
+
+async function discoverTools(userEmail?: string): Promise<DiscoveredTool[]> {
   const manager = getManager();
   await ensureManagerReady(manager);
-  const servers = manager.listServers().filter((s) => s.enabled !== false);
+  const builtin = manager
+    .listServers()
+    .filter((s) => s.enabled !== false && !String(s.id).startsWith('connector:'));
+  const catalog = userEmail ? await listMarketplaceServersForUser(userEmail) : [];
+  const servers = [...builtin, ...catalog];
   const all: DiscoveredTool[] = [];
   await Promise.allSettled(
     servers.map(async (server) => {
       try {
-        const result = await manager.sendRequest(server.id, 'tools/list', {}, 60_000);
+        const result = await mcpJsonRequest(server.id, 'tools/list', {}, userEmail);
         const tools: Array<{ name: string; description?: string; inputSchema?: any }> = result?.tools ?? [];
         for (const t of tools) {
           all.push({
@@ -89,9 +115,9 @@ async function discoverTools(): Promise<DiscoveredTool[]> {
  * Refresh the set of registered MCP tools. Cheap when within TTL.
  * Safe to call on every run; failures leave previously registered tools intact.
  */
-export async function refreshMcpTools(force = false): Promise<void> {
+export async function refreshMcpTools(force = false, userEmail?: string): Promise<void> {
   if (!force && Date.now() - lastRefresh < REFRESH_TTL_MS) return;
-  const tools = await discoverTools();
+  const tools = await discoverTools(userEmail);
   const fresh = new Set<string>();
   for (const tool of tools) {
     const name = toolLocalName(tool.serverId, tool.name);
@@ -122,15 +148,13 @@ function registerMcpBridgeTool(tool: DiscoveredTool): void {
     definition,
     mode: 'server',
     execute: async (args, _signal, _ui, ctx) => {
-      const manager = getManager();
-      const result = await manager.sendRequest(
+      const result = await mcpJsonRequest(
         tool.serverId,
         'tools/call',
         { name: tool.name, arguments: args },
-        CALL_TIMEOUT_MS,
-        // Pass the run's user context so builtin services (e.g. Zotero MCP)
-        // can resolve per-user configuration from the DB.
-        { userEmail: ctx?.userEmail, projectId: ctx?.projectId }
+        ctx?.userEmail,
+        ctx?.projectId,
+        CALL_TIMEOUT_MS
       );
       return extractText(result);
     },
