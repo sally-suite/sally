@@ -131,3 +131,27 @@ export async function prepareAuthHeaders(scope: BackendScope): Promise<Record<st
   }
   return headers;
 }
+
+/** Pick auth scope for MCP gateway (absolute enterprise URL vs same-origin desk). */
+export function resolveScopeForGatewayUrl(gatewayUrl: string): BackendScope {
+  const trimmed = (gatewayUrl || '').trim().replace(/\/+$/, '');
+  if (/^https?:\/\//i.test(trimmed)) {
+    const remoteBase = normalizeBaseUrl(getRemoteBaseUrl());
+    if (remoteBase) {
+      const base = remoteBase.toLowerCase();
+      const url = trimmed.toLowerCase();
+      if (url === base || url.startsWith(`${base}/`)) {
+        return {
+          kind: 'remote',
+          baseUrl: remoteBase,
+          getToken: getRemoteToken,
+        };
+      }
+    }
+  }
+  return getActiveBackendScope();
+}
+
+export async function authHeadersForGatewayUrl(gatewayUrl: string): Promise<Record<string, string>> {
+  return prepareAuthHeaders(resolveScopeForGatewayUrl(gatewayUrl));
+}

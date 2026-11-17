@@ -1,4 +1,4 @@
-import { getToken } from 'chat-list/local/local';
+import { authHeadersForGatewayUrl } from 'chat-list/service/backend-scope';
 import { MCPClient, MCPServerInfo, MCPTool, UserMCPServerConfig } from './client';
 
 /**
@@ -15,6 +15,7 @@ export class MCPRegistry {
     private cacheExpiry = new Map<string, number>();  // serverId → timestamp
     private serverAuthHeaders = new Map<string, Record<string, string>>(); // serverId -> auth headers
     private readonly cacheTTL: number;
+    private readonly gatewayUrl: string;
     private readonly userServersApi: string;
 
     // User-added servers (local mirror of backend state)
@@ -30,8 +31,8 @@ export class MCPRegistry {
             requestTimeout: options.requestTimeout,
             reconnectInterval: options.reconnectInterval,
         });
-        const base = gatewayUrl.replace(/\/+$/, '');
-        this.userServersApi = `${base}/user/servers`;
+        this.gatewayUrl = gatewayUrl.replace(/\/+$/, '');
+        this.userServersApi = `${this.gatewayUrl}/user/servers`;
 
         // Keep compatibility with callback updates.
         this.client.onServerList((servers) => {
@@ -88,13 +89,15 @@ export class MCPRegistry {
     // ─── User server management ──────────────────────────────────────────────────
 
     /** Load user servers from backend API. */
+    private async _gatewayAuthHeaders(): Promise<Record<string, string>> {
+        return authHeadersForGatewayUrl(this.gatewayUrl);
+    }
+
     private async _loadUserServers(): Promise<void> {
         try {
-            const token = await getToken();
-            const res = await fetch(this.userServersApi,{
-                "headers":{
-                    'authorization': token ? `Bearer ${token}` : '',
-                }
+            const authHeaders = await this._gatewayAuthHeaders();
+            const res = await fetch(this.userServersApi, {
+                headers: authHeaders,
             });
             if (!res.ok) {
                 console.warn(`[MCPRegistry] Failed to load user servers: HTTP ${res.status}`);
@@ -110,9 +113,10 @@ export class MCPRegistry {
 
     /** Add a user-specified MCP server (persisted to backend via API). */
     async addUserServer(config: Omit<UserMCPServerConfig, 'id' | 'createdAt'>): Promise<UserMCPServerConfig> {
+        const authHeaders = await this._gatewayAuthHeaders();
         const res = await fetch(this.userServersApi, {
             method: 'POST',
-            headers: { 'content-type': 'application/json' },
+            headers: { 'content-type': 'application/json', ...authHeaders },
             body: JSON.stringify(config),
         });
         if (!res.ok) {
@@ -136,8 +140,10 @@ export class MCPRegistry {
 
     /** Remove a user-added MCP server. */
     async removeUserServer(serverId: string) {
+        const authHeaders = await this._gatewayAuthHeaders();
         const res = await fetch(`${this.userServersApi}/${encodeURIComponent(serverId)}`, {
             method: 'DELETE',
+            headers: authHeaders,
         });
         if (!res.ok) {
             const text = await res.text();
@@ -179,9 +185,10 @@ export class MCPRegistry {
         // Persist auth headers to backend for ALL servers (builtin + user)
         // via mcp-auth-headers.json
         try {
+            const gatewayAuth = await this._gatewayAuthHeaders();
             await fetch(`${this.userServersApi}/${encodeURIComponent(serverId)}`, {
                 method: 'PUT',
-                headers: { 'content-type': 'application/json' },
+                headers: { 'content-type': 'application/json', ...gatewayAuth },
                 body: JSON.stringify({ authHeaders: headers }),
             });
         } catch (err) {
@@ -206,7 +213,10 @@ export class MCPRegistry {
      */
     async fetchServerAuthHeaders(serverId: string): Promise<Record<string, string>> {
         try {
-            const res = await fetch(`${this.userServersApi}/${encodeURIComponent(serverId)}`);
+            const authHeaders = await this._gatewayAuthHeaders();
+            const res = await fetch(`${this.userServersApi}/${encodeURIComponent(serverId)}`, {
+                headers: authHeaders,
+            });
             if (!res.ok) return {};
             const data = await res.json();
             return data.authHeaders || {};

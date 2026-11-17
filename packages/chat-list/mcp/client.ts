@@ -1,4 +1,5 @@
 import { getToken } from 'chat-list/local/local';
+import { authHeadersForGatewayUrl } from 'chat-list/service/backend-scope';
 import { uuid } from 'chat-list/utils';
 
 export interface MCPServerConfig {
@@ -165,13 +166,13 @@ export class MCPClient {
             ...this.passthroughAuthHeaders,
             ...(passthroughAuthHeaders || {}),
         });
-        const token = await getToken();
+        const authHeaders = await authHeadersForGatewayUrl(this.url);
         const response = await this._fetchWithTimeout(this.mcpEndpoint, {
             method: 'POST',
             headers: {
                 'content-type': 'application/json',
                 accept: 'application/json',
-                 Authorization: `Bearer ${token}`,
+                ...authHeaders,
                 ...passthroughHeaders,
             },
             body: JSON.stringify(message),
