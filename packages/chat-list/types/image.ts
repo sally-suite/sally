@@ -8,12 +8,18 @@
 //     quality?: ImageGenerationQuality;
 // }
 
+export declare interface ImageInputRef {
+    path?: string;
+    b64_json?: string;
+    mime?: string;
+}
+
 /** Represents the request data used to generate images. */
 export declare interface IGetImagesOptions {
     /**
      * The model to use for image generation.
      */
-    model: string;
+    model?: string;
     /**
      * The prompt to guide the image generation.
      */
@@ -40,6 +46,10 @@ export declare interface IGetImagesOptions {
     style?: ImageGenerationStyle;
     /** A unique identifier representing your end-user, which can help to monitor and detect abuse. */
     user?: string;
+    /** Reference images; when non-empty the request is treated as image edit. */
+    images?: ImageInputRef[];
+    mask?: ImageInputRef;
+    provider?: string;
 }
 
 /**

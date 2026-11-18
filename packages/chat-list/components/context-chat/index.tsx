@@ -23,6 +23,8 @@ const ContextIcon = ({ type }: { type: string }) => {
         case 'zotero_item':
             return <Library height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
         case 'html_annotation':
+        case 'image_annotation':
+        case 'image_reference':
             return <MessageSquarePlus height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
         default:
             return <Folder height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
@@ -55,6 +57,14 @@ const getItemLabel = (item: DataContextItem): string => {
                 const short = c.length > 28 ? `${c.slice(0, 28)}…` : c;
                 return `${tag} ${short}`.trim() || item.data.selector || item.data.filePath || '';
             }
+            case 'image_annotation': {
+                const path = item.data.filePath || '';
+                const n = item.data.marks?.length ?? 0;
+                const name = path.split('/').pop() || path;
+                return n ? `${name} (${n})` : name;
+            }
+            case 'image_reference':
+                return item.data.filePath?.split('/').pop() || item.data.filePath || 'Image';
             default:
                 return JSON.stringify(item.data);
         }

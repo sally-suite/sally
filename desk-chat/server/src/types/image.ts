@@ -18,12 +18,18 @@
 //     quality?: ImageGenerationQuality;
 // }
 
+export declare interface ImageInputRef {
+    path?: string;
+    b64_json?: string;
+    mime?: string;
+}
+
 /** Represents the request data used to generate images. */
 export declare interface IGetImagesOptions {
     /**
      * The model to use for image generation.
      */
-    model: 'dall-e-3';
+    model?: string;
     /**
      * The prompt to guide the image generation.
      */
@@ -50,6 +56,9 @@ export declare interface IGetImagesOptions {
     style?: ImageGenerationStyle;
     /** A unique identifier representing your end-user, which can help to monitor and detect abuse. */
     user?: string;
+    images?: ImageInputRef[];
+    mask?: ImageInputRef;
+    provider?: string;
 }
 
 /**

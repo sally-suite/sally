@@ -4,6 +4,7 @@ import { getAccessKey } from '../service/access';
 import { verifyLicense, getLicenseVersion } from '../utils/license';
 import { SYSTEM_ACTIVATION_KEY } from '../plugins/auth';
 import { registerAdminModelRoutes } from './admin-models';
+import { registerAdminImageModelRoutes } from './admin-image-models';
 import { registerAdminUserPromptRoutes } from './admin-user-prompts';
 import { registerAdminMCPRoutes } from './admin-mcp';
 import { registerAdminToolRoutes } from './admin-tools';
@@ -18,6 +19,7 @@ import { getUsageStats, getUsageLogs } from '../service/usage';
  */
 export async function adminRoutes(fastify: FastifyInstance) {
   await registerAdminModelRoutes(fastify);
+  await registerAdminImageModelRoutes(fastify);
   await registerAdminUserPromptRoutes(fastify);
   await registerAdminMCPRoutes(fastify);
   await registerAdminToolRoutes(fastify);

@@ -1,33 +1,58 @@
 import { FastifyInstance } from 'fastify';
 import { ErrorInfo } from '../constants/error';
-import { generateImage } from '../llm/image_deepbricks';
+import {
+    ImageModelCapabilityError,
+    resolveImageModel,
+} from '../service/image-model';
+import { dispatchImageGeneration } from '../llm/image/dispatch';
 
 export async function imagesRoutes(fastify: FastifyInstance) {
-  // POST /api/images/generations
   fastify.post('/generations', async (request) => {
-    const email = request.userEmail;
     const version = request.userVersion;
     const body = request.body as any;
-    const { model = 'dall-e-3', prompt = '', n = 1, size = '1024x1024', quality = 'standard', response_format = 'b64_json', style = 'vivid' } = body;
+    const {
+        model: requestedModel,
+        prompt = '',
+        n = 1,
+        size = '1024x1024',
+        quality = 'standard',
+        response_format = 'b64_json',
+        style = 'vivid',
+        images,
+    } = body;
 
     if (version !== 'pro') {
       return { code: -1, data: '', message: ErrorInfo.VersionNotSupport };
     }
 
+    const isEdit = Array.isArray(images) && images.length > 0;
+
     try {
-      let result: any = {};
-      if (!model || model === 'dall-e-3') {
-        result = await generateImage({ model, prompt, n, size, quality, style, response_format });
-      }
+      const cfg = await resolveImageModel(requestedModel, isEdit);
+      const mergedBody = {
+        ...body,
+        model: cfg.model,
+        prompt,
+        n,
+        size,
+        quality,
+        style,
+        response_format,
+        images,
+      };
+      const result = await dispatchImageGeneration(cfg, mergedBody, isEdit ? 'edit' : 'generate');
       return { code: 0, data: result, message: '' };
     } catch (err: any) {
-      return { code: -1, data: {}, message: err.message };
+      const payload: any = { code: -1, data: {}, message: err.message };
+      if (err instanceof ImageModelCapabilityError && err.suggestedModel) {
+        payload.suggestedModel = err.suggestedModel;
+      }
+      return payload;
     }
   });
 
   fastify.get('/generations', async () => ({ code: 0, data: '', message: '' }));
 
-  // POST /api/images/proxy
   fastify.post('/proxy', async (request) => {
     const { url } = request.body as any;
     const response = await fetch(url);

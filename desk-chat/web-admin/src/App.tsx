@@ -7,6 +7,7 @@ import AdminLayout from './layouts/AdminLayout';
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Usage = lazy(() => import('./pages/Usage'));
 const Models = lazy(() => import('./pages/Models'));
+const ImageModels = lazy(() => import('./pages/ImageModels'));
 const UserPrompts = lazy(() => import('./pages/UserPrompts'));
 const MCPManagement = lazy(() => import('./pages/MCPManagement'));
 const ErrorLogs = lazy(() => import('./pages/ErrorLogs'));
@@ -34,6 +35,7 @@ export default function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/usage" element={<Usage />} />
           <Route path="/models" element={<Models />} />
+          <Route path="/image-models" element={<ImageModels />} />
           <Route path="/user-prompts" element={<UserPrompts />} />
           <Route path="/mcp" element={<MCPManagement />} />
           <Route path="/error-logs" element={<ErrorLogs />} />

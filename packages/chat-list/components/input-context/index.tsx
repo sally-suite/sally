@@ -3,6 +3,7 @@ import useChatState from 'chat-list/hook/useChatState';
 import { DataContextItem } from 'chat-list/types/plugin';
 import TextContextChip from './text-context-chip';
 import ImageContextChip from './image-context-chip';
+import ImageAnnotationChip from './image-annotation-chip';
 import SheetRangeChip from './sheet-range-chip';
 import PendingImageChip from './pending-image-chip';
 
@@ -22,6 +23,10 @@ interface IInputContextProps {
 // 图片类上下文：独立的 selected_image 类型（已提取的路径版）
 const isImageItem = (item: DataContextItem): boolean => {
     return item.type === 'selected_image';
+};
+
+const isImageAnnotationItem = (item: DataContextItem): boolean => {
+    return item.type === 'image_annotation' || item.type === 'image_reference';
 };
 
 /** 上下文里是否已有相同内容的选中文本项（避免重复选同一段文字时多建 chip） */
@@ -50,6 +55,8 @@ export default function InputContext({
         removeDataContextItemByType?.('sheet_range');
         removeDataContextItemByType?.('selected_text');
         removeDataContextItemByType?.('selected_image');
+        removeDataContextItemByType?.('image_annotation');
+        removeDataContextItemByType?.('image_reference');
         removeDataContextItemByType?.('file');
     };
 
@@ -74,6 +81,14 @@ export default function InputContext({
                             onRemove={() => onDeselectItem(index)}
                         />
                     )
+                    : isImageAnnotationItem(item)
+                        ? (
+                            <ImageAnnotationChip
+                                key={`${item.type}-${index}`}
+                                item={item}
+                                onRemove={() => onDeselectItem(index)}
+                            />
+                        )
                     : item.type === 'sheet_range'
                         ? (
                             <SheetRangeChip

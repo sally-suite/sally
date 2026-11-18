@@ -39,6 +39,33 @@ export function removeModel(data: { provider: string; model: string }) {
   return request<number>('/api/admin/models/remove_model', { method: 'POST', body: data });
 }
 
+// ── Image models ────────────────────────────────────────
+export interface ImageModelsCatalog {
+  list: Record<string, unknown>[];
+  defaultGenerate?: Record<string, unknown> | null;
+  defaultEdit?: Record<string, unknown> | null;
+}
+
+export function fetchImageModels() {
+  return request<ImageModelsCatalog>('/api/admin/image_models/get_models', { method: 'POST', body: {} });
+}
+
+export function addImageModel(data: Record<string, unknown>) {
+  return request<Record<string, unknown>>('/api/admin/image_models/add_model', { method: 'POST', body: data });
+}
+
+export function removeImageModel(data: { id?: number; provider?: string; model: string }) {
+  return request<number>('/api/admin/image_models/remove_model', { method: 'POST', body: data });
+}
+
+export function setDefaultImageGenerate(id: number) {
+  return request<unknown>('/api/admin/image_models/set_default_generate', { method: 'POST', body: { id } });
+}
+
+export function setDefaultImageEdit(id: number) {
+  return request<unknown>('/api/admin/image_models/set_default_edit', { method: 'POST', body: { id } });
+}
+
 // Providers — 桌面版由 /api/models/* 提供
 export function fetchProviders() {
   return request<ProviderRow[]>('/api/models/get_providers', { method: 'POST', body: {} });

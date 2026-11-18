@@ -19,6 +19,10 @@ import DocumentShareSettingsEnter from 'chat-list/components/document-share-sett
 import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield';
 import { useColResizeDrag } from 'chat-list/hook/useColResizeDrag';
 import type { PreviewFile } from "./types";
+import { isImageFile } from 'chat-list/components/file-list-viewer/image-preview';
+import ImagePreviewActionBar, { type ImageAnnotateTool } from './image-preview-action-bar';
+import ImagePreviewAnnotator from './image-preview-annotator';
+import { imageReferenceContextItem } from 'chat-list/utils/image-context';
 
 function isHtmlPath(path: string): boolean {
     const ext = path.split('?')[0].split('.').pop()?.toLowerCase() || '';
@@ -167,6 +171,9 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
     const [normalizedFile, setNormalizedFile] = useState<File | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [documentShareOpen, setDocumentShareOpen] = useState(false);
+    const [imageAnnotateEnabled, setImageAnnotateEnabled] = useState(false);
+    const [imageAnnotateTool, setImageAnnotateTool] = useState<ImageAnnotateTool>('point');
+    const [imagePresetSubmit, setImagePresetSubmit] = useState<{ presetKey: string; promptHint: string } | null>(null);
 
     type OpenableApp = { id: string; name: string; path: string; isDefault?: boolean };
     const tempPathRef = React.useRef<string | null>(null);
@@ -240,6 +247,17 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
 
     const previewPathClean = previewMeta?.path?.split('?')[0] || '';
     const isSpreadsheet = isOnlyOfficeSpreadsheetPath(previewPathClean || previewMeta?.name || '');
+    const isImagePreview = Boolean(previewPathClean && isImageFile(previewPathClean));
+
+    const handleAddImageReference = useCallback(() => {
+        const path = previewMeta?.path?.split('?')[0] || '';
+        if (!path) return;
+        mergeDataContextItems?.([imageReferenceContextItem(path, currentProject?.id)]);
+    }, [previewMeta?.path, currentProject?.id, mergeDataContextItems]);
+
+    const handleImagePreset = useCallback((presetKey: string, promptHint: string) => {
+        setImagePresetSubmit({ presetKey, promptHint });
+    }, []);
 
     const handleDocumentShare = useCallback(() => {
         if (!documentShareTarget || !isProjectOwner) return;
@@ -506,15 +524,61 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
             );
         }
 
-        return (
+        const viewer = (
             <DocumentViewer
-                className="filumo-preview-host h-full"
+                className="filumo-preview-host h-full min-h-0 flex-1"
                 source={normalizedFile}
                 plugins={filumoPreviewPlugins}
                 options={filumoOptions}
             />
         );
-    }, [error, normalizedFile, theme, file, onPreviewFile, onClose, htmlWorkspacePath, filumoOptions, previewMeta, isWikiGraph]);
+
+        if (!isImagePreview || !previewMeta?.path) {
+            return viewer;
+        }
+
+        const imagePath = previewMeta.path.split('?')[0];
+
+        return (
+            <div className="flex flex-col h-full min-h-0 relative">
+                {viewer}
+                <ImagePreviewAnnotator
+                    enabled={imageAnnotateEnabled}
+                    tool={imageAnnotateTool}
+                    filePath={imagePath}
+                    projectId={currentProject?.id}
+                    presetSubmit={imagePresetSubmit}
+                    onPresetConsumed={() => setImagePresetSubmit(null)}
+                />
+                <ImagePreviewActionBar
+                    annotateEnabled={imageAnnotateEnabled}
+                    annotateTool={imageAnnotateTool}
+                    onToggleAnnotate={() => setImageAnnotateEnabled((v) => !v)}
+                    onToolChange={setImageAnnotateTool}
+                    onAddReference={handleAddImageReference}
+                    onPreset={handleImagePreset}
+                />
+            </div>
+        );
+    }, [
+        error,
+        normalizedFile,
+        theme,
+        file,
+        onPreviewFile,
+        onClose,
+        htmlWorkspacePath,
+        filumoOptions,
+        previewMeta,
+        isWikiGraph,
+        isImagePreview,
+        imageAnnotateEnabled,
+        imageAnnotateTool,
+        imagePresetSubmit,
+        currentProject?.id,
+        handleAddImageReference,
+        handleImagePreset,
+    ]);
 
     return (
         <div
