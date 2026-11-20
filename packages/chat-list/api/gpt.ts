@@ -272,10 +272,9 @@ class GptServiceMock implements IGptService {
         if (!apiKey) {
             // Forward the selected model's source so the desk server's
             // enterprise image fallback targets the RIGHT enterprise server
-            // (ignored by other builds / when the local desk server has its
-            // own image model).
+            // ("local" means: stay local — never borrow another server's models).
             const sourceId = (config as any)?.sourceId;
-            return api.generateImages(sourceId && sourceId !== 'local' ? { ...body, sourceId } : body);
+            return api.generateImages(sourceId ? { ...body, sourceId } : body);
         }
         return openai.generateImages(body);
     };

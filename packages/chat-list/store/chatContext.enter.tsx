@@ -949,6 +949,7 @@ const ChatProvider = ({
     projects,
     setProjects,
     projectsLoading,
+    loadProjects,
 
     // ─── 树形视图 ───────────────────────────────
     chatTree: chatTree as IChatTree | null | undefined,

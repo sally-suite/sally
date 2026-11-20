@@ -42,10 +42,11 @@ function isActionableOpen(item: NotificationInboxItem): boolean {
 
 const NotificationCenterEnter: React.FC = () => {
   const { t } = useTranslation(['base']);
-  const { setCurrentProject, projects, setProjects } = useChatState() as {
+  const { setCurrentProject, projects, setProjects, loadProjects } = useChatState() as {
     setCurrentProject?: (p: unknown) => void;
     projects?: unknown[];
     setProjects?: (p: unknown[]) => void;
+    loadProjects?: () => Promise<unknown>;
   };
   const { summary, loadInbox, markRead, markAllRead, refreshSummary } = useNotificationInbox();
   const [open, setOpen] = useState(false);
@@ -408,6 +409,7 @@ const NotificationCenterEnter: React.FC = () => {
           project={settingsProject}
           setCurrentProject={setCurrentProject}
           setProjects={setProjects}
+          reloadProjects={loadProjects}
         />
       )}
     </>

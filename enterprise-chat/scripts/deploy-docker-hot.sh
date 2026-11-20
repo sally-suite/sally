@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hot-deploy enterprise enter UI + server bundle into a running app container (no image rebuild).
+# Hot-deploy enterprise enter UI + admin UI + server bundle into a running app container (no image rebuild).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -26,6 +26,13 @@ else
   echo "==> skip enter build (SKIP_ENTER_BUILD=1)"
 fi
 
+if [[ "${SKIP_ADMIN_BUILD:-}" != "1" ]]; then
+  echo "==> build:admin (web-admin → enterprise-chat/server/public/admin)"
+  (cd "${ENTERPRISE_DIR}/web-admin" && npm run build)
+else
+  echo "==> skip admin build (SKIP_ADMIN_BUILD=1)"
+fi
+
 if [[ "${SKIP_SERVER_BUILD:-}" != "1" ]]; then
   echo "==> enterprise server bundle"
   (cd "${ENTERPRISE_DIR}/server" && npm run build)
@@ -34,11 +41,16 @@ else
 fi
 
 PUBLIC_SRC="${ENTERPRISE_DIR}/server/public/sally-chat"
+ADMIN_SRC="${ENTERPRISE_DIR}/server/public/admin"
 BUNDLE_SRC="${ENTERPRISE_DIR}/server/dist/bundle.js"
 MIGRATE_BUNDLE_SRC="${ENTERPRISE_DIR}/server/dist/migrate-bundle.js"
 
 if [[ ! -d "${PUBLIC_SRC}" ]]; then
   echo "error: missing ${PUBLIC_SRC}" >&2
+  exit 1
+fi
+if [[ ! -d "${ADMIN_SRC}" ]]; then
+  echo "error: missing ${ADMIN_SRC}" >&2
   exit 1
 fi
 if [[ ! -f "${BUNDLE_SRC}" ]]; then
@@ -54,6 +66,10 @@ echo "==> docker cp → /app/server/public/sally-chat"
 docker exec "${CONTAINER}" rm -rf /app/server/public/sally-chat
 docker cp "${PUBLIC_SRC}" "${CONTAINER}:/app/server/public/"
 
+echo "==> docker cp → /app/server/public/admin"
+docker exec "${CONTAINER}" rm -rf /app/server/public/admin
+docker cp "${ADMIN_SRC}" "${CONTAINER}:/app/server/public/"
+
 echo "==> docker cp → /app/server/dist/bundle.js"
 docker cp "${BUNDLE_SRC}" "${CONTAINER}:/app/server/dist/bundle.js"
 
@@ -62,6 +78,7 @@ docker cp "${MIGRATE_BUNDLE_SRC}" "${CONTAINER}:/app/server/dist/migrate-bundle.
 
 docker exec -u root "${CONTAINER}" chown -R enterprise:nodejs \
   /app/server/public/sally-chat \
+  /app/server/public/admin \
   /app/server/dist/bundle.js \
   /app/server/dist/migrate-bundle.js
 

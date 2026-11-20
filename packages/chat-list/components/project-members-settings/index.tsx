@@ -63,6 +63,19 @@ const ProjectMembersSettingsEnter: React.FC<ProjectMembersSettingsProps> = ({
       !!ownerEmail &&
       user.email.toLowerCase() === ownerEmail.toLowerCase());
 
+  const roleLabel = (role: string) => {
+    switch (role) {
+      case 'owner':
+        return t('common.role_owner', 'Owner');
+      case 'editor':
+        return t('common.role_editor', 'Editor');
+      case 'viewer':
+        return t('common.role_viewer', 'Viewer');
+      default:
+        return role;
+    }
+  };
+
   const loadMembers = useCallback(async () => {
     if (!projectId || projectId <= 0) return;
     setLoading(true);
@@ -247,7 +260,7 @@ const ProjectMembersSettingsEnter: React.FC<ProjectMembersSettingsProps> = ({
                 <li key={req.requesterEmail} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-medium">{req.requesterEmail}</div>
-                    <div className="text-[10px] text-muted-foreground uppercase">{req.requestedRole}</div>
+                    <div className="text-[10px] text-muted-foreground uppercase">{roleLabel(req.requestedRole)}</div>
                     {req.message && (
                       <div className="text-[10px] text-muted-foreground truncate">{req.message}</div>
                     )}
@@ -306,7 +319,7 @@ const ProjectMembersSettingsEnter: React.FC<ProjectMembersSettingsProps> = ({
               >
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{m.email}</div>
-                  <div className="text-[10px] text-muted-foreground uppercase">{m.role}</div>
+                  <div className="text-[10px] text-muted-foreground uppercase">{roleLabel(m.role)}</div>
                 </div>
                 {isOwner && m.role !== 'owner' && (
                   <Button

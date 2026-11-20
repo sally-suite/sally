@@ -127,6 +127,11 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
         const disabled = isModelDisabled(item, projectSourceId);
         const listIcon = getModelListIcon(item.id, item.provider);
         const isSelected = !!selectedModel && modelRefKey(selectedModel) === modelRefKey(item);
+        // Local models come from the desk server with a hard-coded Chinese
+        // sourceLabel; translate the local source instead of rendering it raw.
+        const sourceBadge = (item.sourceId === 'local' || !item.sourceId)
+            ? t('desk.project_section_local', 'Local')
+            : (item.sourceLabel || item.provider);
 
         return (
             <div key={modelRefKey(item)}
@@ -168,7 +173,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                         }
                     </span>
                     <Badge variant="outline" className={cn("ml-2 dark:border-gray-600 dark:text-gray-300", disabled && 'opacity-60')}>
-                        {item.sourceLabel || item.provider}
+                        {sourceBadge}
                     </Badge>
                 </div>
             </div>

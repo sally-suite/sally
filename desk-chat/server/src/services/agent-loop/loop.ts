@@ -210,13 +210,18 @@ export class AgentLoop {
     // Per-run user context, handed to server tools (builtin MCP services use
     // it to resolve per-user configuration). userEmail is injected by the route.
     // sessionId/toolPool let the siege tool mutate per-session lazy-tool state.
+    // 本轮循环实际使用的模型来源：显式下发优先；否则按 streamLlm 的同款规则推断
+    // （sally/online → sally，其余 → local），保证工具侧总能判断来源而不必靠 undefined 猜。
+    const resolvedSourceId =
+      body.modelSourceId ??
+      (body.provider === 'sally' || body.provider === 'online' ? 'sally' : 'local');
     const toolCtx: RunToolContext = {
       userEmail: body.userEmail,
       projectId: body.projectId,
       sessionId: this.sessionId,
       toolPool: body.tools,
       permissionMode: body.permissionMode,
-      modelSourceId: body.modelSourceId,
+      modelSourceId: resolvedSourceId,
     };
     this.toolPool = body.tools ?? [];
     this.userEmail = body.userEmail;

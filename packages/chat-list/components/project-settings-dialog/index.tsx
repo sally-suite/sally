@@ -23,6 +23,9 @@ export interface EnterpriseProjectSettingsDialogProps {
   project: IProject | null;
   setCurrentProject?: (p: IProject) => void;
   setProjects?: (list: IProject[]) => void;
+  // Full project-list reload (merges local + enterprise sources in the desk
+  // client). Prefer this over replacing state with a single source's list.
+  reloadProjects?: () => Promise<unknown>;
 }
 
 /**
@@ -34,6 +37,7 @@ const EnterpriseProjectSettingsDialog: React.FC<EnterpriseProjectSettingsDialogP
   project,
   setCurrentProject,
   setProjects,
+  reloadProjects,
 }) => {
   const { t } = useTranslation(['base']);
   const { showAlert } = useAlert();
@@ -95,14 +99,24 @@ const EnterpriseProjectSettingsDialog: React.FC<EnterpriseProjectSettingsDialogP
           id: project.id,
           name: name.trim(),
         });
-        try {
-          const list = await userApi.getProjects();
-          if (setProjects) setProjects(list || []);
-          const match = (list || []).find((p) => p.id === project.id);
-          if (setCurrentProject) setCurrentProject(match || updated || { ...project, name: name.trim() });
-        } catch {
-          if (setCurrentProject) {
-            setCurrentProject(updated || { ...project, name: name.trim() });
+        const renamed: IProject = {
+          ...project,
+          ...(updated || {}),
+          name: name.trim(),
+        };
+        if (reloadProjects) {
+          // Reload the merged list; replacing it with getProjects() would drop
+          // every source except whichever one the active scope points at.
+          await reloadProjects();
+          if (setCurrentProject) setCurrentProject(renamed);
+        } else {
+          try {
+            const list = await userApi.getProjects();
+            if (setProjects) setProjects(list || []);
+            const match = (list || []).find((p) => p.id === project.id);
+            if (setCurrentProject) setCurrentProject(match || renamed);
+          } catch {
+            if (setCurrentProject) setCurrentProject(renamed);
           }
         }
         onOpenChange(false);
@@ -117,7 +131,7 @@ const EnterpriseProjectSettingsDialog: React.FC<EnterpriseProjectSettingsDialogP
         setSaving(false);
       }
     },
-    [project, name, setCurrentProject, setProjects, onOpenChange, showAlert, t],
+    [project, name, setCurrentProject, setProjects, reloadProjects, onOpenChange, showAlert, t],
   );
 
   if (!project) return null;

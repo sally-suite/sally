@@ -66,7 +66,7 @@ const POLL_INTERVAL = 500;
 export default function FileListViewer(props: IFileListViewerProps) {
     const { className, hideUpload, hideHeader, title, onPreviewFile, onClose, previewLoadingPath, closeOnAdd, onPickFiles, imageOnly, confirmLabel } = props;
     const { t } = useTranslation(['base']);
-    const { currentProject, mergeDataContextItems, removeDataContextItemByType, setProjects, setCurrentProject } = useChatState() as any;
+    const { currentProject, mergeDataContextItems, removeDataContextItemByType, setProjects, setCurrentProject, loadProjects } = useChatState() as any;
     const { showAlert } = useAlert();
     const [activeTab, setActiveTab] = useState<'files' | 'wiki'>('files');
     const [files, setFiles] = useState<FileEntry[]>([]);
@@ -844,6 +844,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                 project={currentProject}
                 setCurrentProject={setCurrentProject}
                 setProjects={setProjects}
+                reloadProjects={loadProjects}
             />
             {shareTarget && currentProject?.id && (
                 <DocumentShareSettingsEnter

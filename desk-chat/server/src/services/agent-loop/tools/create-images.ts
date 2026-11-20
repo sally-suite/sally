@@ -12,6 +12,10 @@ import { resolveImageModel, ImageModelCapabilityError } from '../../../service/i
 import { isImageFile, resolveAgentImagePath, validatePathSafe } from './fs';
 import { logImageGen } from '../../../llm/image/debug-log';
 import { buildImageEditPromptForApi } from '../../../llm/image/edit-prompt';
+import {
+    generateImagesViaEnterprise,
+    resolveEnterpriseImageTarget,
+} from '../../../service/image-generation-proxy';
 
 const MIME_BY_EXT: Record<string, string> = {
     jpg: 'image/jpeg',
@@ -77,7 +81,7 @@ registerTool({
         },
     },
     mode: 'server',
-    execute: async (args, signal) => {
+    execute: async (args, signal, _ui, ctx) => {
         let prompt = String(args.prompt ?? '').trim();
         if (!prompt) return 'Error: prompt is required';
 
@@ -115,6 +119,48 @@ registerTool({
             }
         }
 
+        const kind = isEdit ? 'edit' : 'generation';
+
+        const persistResult = async (first: any): Promise<string> => {
+            let buffer: Buffer | null = null;
+            if (first?.b64_json) {
+                buffer = Buffer.from(String(first.b64_json), 'base64');
+            } else if (first?.url) {
+                try {
+                    const res = await fetch(String(first.url), { signal });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    buffer = Buffer.from(await res.arrayBuffer());
+                } catch (e: any) {
+                    return `Failed to download generated image: ${e?.message || e}`;
+                }
+            }
+
+            if (!buffer?.length) return 'Failed to generate image: empty model response';
+
+            const baseName = `generated-${Date.now()}.png`;
+            let outRel = baseName;
+            if (paths[0]) {
+                const posix = paths[0].replace(/\\/g, '/');
+                const dir = posix.includes('/') ? posix.split('/').slice(0, -1).join('/') : '';
+                outRel = dir ? `${dir}/${baseName}` : baseName;
+            }
+
+            try {
+                const abs = validatePathSafe(outRel, { write: true });
+                await fs.mkdir(path.dirname(abs), { recursive: true });
+                await fs.writeFile(abs, buffer);
+            } catch (e: any) {
+                return `Image generated but save failed: ${e?.message || e}`;
+            }
+
+            const revised = first?.revised_prompt ? `\nRevised prompt: ${first.revised_prompt}` : '';
+            return (
+                `Image saved to "${outRel}". ` +
+                `Tell the user they can open it in the file preview; embed with ![image](${outRel}).` +
+                revised
+            );
+        };
+
         let cfg;
         try {
             cfg = await resolveImageModel(model, isEdit);
@@ -136,11 +182,43 @@ registerTool({
                 })),
             });
         } catch (e: any) {
-            if (e instanceof ImageModelCapabilityError) {
+            if (!(e instanceof ImageModelCapabilityError)) {
+                return `Error: ${e?.message || e}`;
+            }
+            // 本地没有满足能力要求的生图模型：若本轮 LLM 走的是企业服务器，
+            // 回退到该服务器的统一生图接口（模型与密钥都留在服务端）。
+            const target = await resolveEnterpriseImageTarget(ctx?.modelSourceId);
+            if (!target) {
                 const hint = e.suggestedModel ? ` Try model "${e.suggestedModel}".` : '';
                 return `Error: ${e.message}.${hint}`;
             }
-            return `Error: ${e?.message || e}`;
+            logImageGen('create_images.enterpriseFallback', {
+                sourceId: ctx?.modelSourceId,
+                requestedModel: model,
+                isEdit,
+                reason: e.message,
+            });
+            let remote: any;
+            try {
+                remote = await generateImagesViaEnterprise({
+                    model,
+                    prompt,
+                    n: 1,
+                    size,
+                    quality: 'standard',
+                    style: 'vivid',
+                    response_format: 'b64_json',
+                    // 只传图片数据，避免把本地绝对路径发到服务器
+                    images: images?.map((img) => ({ b64_json: img.b64_json, mime: img.mime })),
+                    sourceId: ctx?.modelSourceId,
+                });
+            } catch (err: any) {
+                return `Image ${kind} failed: ${err?.message || err}`;
+            }
+            if (!remote || remote.code !== 0) {
+                return `Image ${kind} failed: ${remote?.message || 'enterprise image generation failed'}`;
+            }
+            return persistResult(remote?.data?.data?.[0]);
         }
 
         let result: any;
@@ -160,7 +238,6 @@ registerTool({
                 isEdit ? 'edit' : 'generate',
             );
         } catch (e: any) {
-            const kind = isEdit ? 'edit' : 'generation';
             const extra =
                 isEdit && (!images || images.length === 0)
                     ? ' (no reference image was loaded — check image_paths and project file location)'
@@ -168,43 +245,6 @@ registerTool({
             return `Image ${kind} failed: ${e?.message || e}${extra}`;
         }
 
-        const first = result?.data?.[0];
-        let buffer: Buffer | null = null;
-        if (first?.b64_json) {
-            buffer = Buffer.from(String(first.b64_json), 'base64');
-        } else if (first?.url) {
-            try {
-                const res = await fetch(String(first.url), { signal });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                buffer = Buffer.from(await res.arrayBuffer());
-            } catch (e: any) {
-                return `Failed to download generated image: ${e?.message || e}`;
-            }
-        }
-
-        if (!buffer?.length) return 'Failed to generate image: empty model response';
-
-        const baseName = `generated-${Date.now()}.png`;
-        let outRel = baseName;
-        if (paths[0]) {
-            const posix = paths[0].replace(/\\/g, '/');
-            const dir = posix.includes('/') ? posix.split('/').slice(0, -1).join('/') : '';
-            outRel = dir ? `${dir}/${baseName}` : baseName;
-        }
-
-        try {
-            const abs = validatePathSafe(outRel, { write: true });
-            await fs.mkdir(path.dirname(abs), { recursive: true });
-            await fs.writeFile(abs, buffer);
-        } catch (e: any) {
-            return `Image generated but save failed: ${e?.message || e}`;
-        }
-
-        const revised = first?.revised_prompt ? `\nRevised prompt: ${first.revised_prompt}` : '';
-        return (
-            `Image saved to "${outRel}". ` +
-            `Tell the user they can open it in the file preview; embed with ![image](${outRel}).` +
-            revised
-        );
+        return persistResult(result?.data?.[0]);
     },
 });
