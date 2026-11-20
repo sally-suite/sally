@@ -20,9 +20,12 @@ import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield
 import { useColResizeDrag } from 'chat-list/hook/useColResizeDrag';
 import type { PreviewFile } from "./types";
 import { isImageFile } from 'chat-list/components/file-list-viewer/image-preview';
-import ImagePreviewActionBar, { type ImageAnnotateTool } from './image-preview-action-bar';
+import ImagePreviewActionBar from './image-preview-action-bar';
 import ImagePreviewAnnotator from './image-preview-annotator';
-import { imageReferenceContextItem } from 'chat-list/utils/image-context';
+import { IMAGE_ASPECT_RATIO_DEFAULT_ID } from 'chat-list/config/image-aspect-ratios';
+import { replaceImageAspectRatioItems } from 'chat-list/utils/image-context';
+import type { ImageAnnotationData, ImageAspectRatioData } from 'chat-list/types/context-image';
+import { v4 as uuidv4 } from 'uuid';
 
 function isHtmlPath(path: string): boolean {
     const ext = path.split('?')[0].split('.').pop()?.toLowerCase() || '';
@@ -166,14 +169,20 @@ const blobToBase64 = async (blob: Blob): Promise<string> => {
 
 export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor }: { file: File | PreviewFile; onClose?: () => void; onPreviewFile?: (path: string) => void; onOpenInEditor?: (file: PreviewFile) => void }) {
     const { setTheme, theme } = useTheme()
-    const { i18n } = useTranslation();
-    const { currentProject, mergeDataContextItems } = useChatState() as any;
+    const { i18n, t } = useTranslation(['base']);
+    const {
+        currentProject,
+        mergeDataContextItems,
+        dataContextItems,
+        setDataContextItems,
+        sendMsg,
+    } = useChatState() as any;
     const [normalizedFile, setNormalizedFile] = useState<File | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [documentShareOpen, setDocumentShareOpen] = useState(false);
     const [imageAnnotateEnabled, setImageAnnotateEnabled] = useState(false);
-    const [imageAnnotateTool, setImageAnnotateTool] = useState<ImageAnnotateTool>('point');
     const [imagePresetSubmit, setImagePresetSubmit] = useState<{ presetKey: string; promptHint: string } | null>(null);
+    const [imageAspectRatio, setImageAspectRatio] = useState(IMAGE_ASPECT_RATIO_DEFAULT_ID);
 
     type OpenableApp = { id: string; name: string; path: string; isDefault?: boolean };
     const tempPathRef = React.useRef<string | null>(null);
@@ -249,15 +258,71 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
     const isSpreadsheet = isOnlyOfficeSpreadsheetPath(previewPathClean || previewMeta?.name || '');
     const isImagePreview = Boolean(previewPathClean && isImageFile(previewPathClean));
 
-    const handleAddImageReference = useCallback(() => {
-        const path = previewMeta?.path?.split('?')[0] || '';
-        if (!path) return;
-        mergeDataContextItems?.([imageReferenceContextItem(path, currentProject?.id)]);
-    }, [previewMeta?.path, currentProject?.id, mergeDataContextItems]);
-
     const handleImagePreset = useCallback((presetKey: string, promptHint: string) => {
         setImagePresetSubmit({ presetKey, promptHint });
     }, []);
+
+    useEffect(() => {
+        if (!isImagePreview || !previewPathClean) return;
+        const item = dataContextItems?.find(
+            (it: { type: string; data: ImageAspectRatioData }) =>
+                it.type === 'image_aspect_ratio' && it.data?.filePath === previewPathClean,
+        );
+        const ratio = (item?.data as ImageAspectRatioData | undefined)?.aspectRatio;
+        setImageAspectRatio(ratio || IMAGE_ASPECT_RATIO_DEFAULT_ID);
+    }, [previewPathClean, isImagePreview, dataContextItems]);
+
+    const handleImageAspectRatioChange = useCallback(
+        (ratioId: string) => {
+            const path = previewPathClean;
+            if (!path) return;
+            setImageAspectRatio(ratioId);
+            const next = replaceImageAspectRatioItems(
+                dataContextItems,
+                path,
+                ratioId,
+                currentProject?.id,
+            );
+            setDataContextItems?.(next);
+        },
+        [previewPathClean, dataContextItems, currentProject?.id, setDataContextItems],
+    );
+
+    const imageSendReady = useMemo(() => {
+        const path = previewPathClean;
+        if (!path || !isImagePreview) return false;
+        return (dataContextItems || []).some((it: { type: string; data?: { filePath?: string } }) => {
+            if (!['image_annotation', 'image_aspect_ratio', 'image_reference'].includes(it.type)) return false;
+            const fp = it.data?.filePath?.split('?')[0];
+            if (fp !== path) return false;
+            if (it.type === 'image_annotation') {
+                const marks = (it.data as ImageAnnotationData)?.marks?.length ?? 0;
+                return marks > 0;
+            }
+            if (it.type === 'image_aspect_ratio') {
+                return (it.data as ImageAspectRatioData)?.aspectRatio !== IMAGE_ASPECT_RATIO_DEFAULT_ID;
+            }
+            return true;
+        });
+    }, [previewPathClean, isImagePreview, dataContextItems]);
+
+    const handleImageSend = useCallback(async () => {
+        if (!imageSendReady || !sendMsg) return;
+        const prompt = t(
+            'base:common.image_annot_send_prompt',
+            '请根据预览里的标注说明编辑这张图。生图时用自然语言描述要改什么，不要把坐标、方框或百分比写进提示词。',
+        );
+        await sendMsg({
+            _id: uuidv4(),
+            type: 'text',
+            content: prompt,
+            position: 'right',
+            role: 'user',
+        });
+        setImageAnnotateEnabled(false);
+        setImagePresetSubmit(null);
+        setImageAspectRatio(IMAGE_ASPECT_RATIO_DEFAULT_ID);
+    }, [imageSendReady, sendMsg, t]);
 
     const handleDocumentShare = useCallback(() => {
         if (!documentShareTarget || !isProjectOwner) return;
@@ -526,7 +591,10 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
 
         const viewer = (
             <DocumentViewer
-                className="filumo-preview-host h-full min-h-0 flex-1"
+                className={cn(
+                    'filumo-preview-host h-full min-h-0 flex-1',
+                    isImagePreview && 'sally-image-preview-host',
+                )}
                 source={normalizedFile}
                 plugins={filumoPreviewPlugins}
                 options={filumoOptions}
@@ -540,23 +608,25 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         const imagePath = previewMeta.path.split('?')[0];
 
         return (
-            <div className="flex flex-col h-full min-h-0 relative">
+            <div className="relative flex flex-col h-full min-h-0">
                 {viewer}
                 <ImagePreviewAnnotator
                     enabled={imageAnnotateEnabled}
-                    tool={imageAnnotateTool}
                     filePath={imagePath}
                     projectId={currentProject?.id}
                     presetSubmit={imagePresetSubmit}
                     onPresetConsumed={() => setImagePresetSubmit(null)}
+                    aspectRatioId={imageAspectRatio}
+                    onClearAspectRatio={() => handleImageAspectRatioChange(IMAGE_ASPECT_RATIO_DEFAULT_ID)}
                 />
                 <ImagePreviewActionBar
                     annotateEnabled={imageAnnotateEnabled}
-                    annotateTool={imageAnnotateTool}
                     onToggleAnnotate={() => setImageAnnotateEnabled((v) => !v)}
-                    onToolChange={setImageAnnotateTool}
-                    onAddReference={handleAddImageReference}
                     onPreset={handleImagePreset}
+                    aspectRatioValue={imageAspectRatio}
+                    onAspectRatioChange={handleImageAspectRatioChange}
+                    onSend={handleImageSend}
+                    sendDisabled={!imageSendReady}
                 />
             </div>
         );
@@ -573,11 +643,14 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         isWikiGraph,
         isImagePreview,
         imageAnnotateEnabled,
-        imageAnnotateTool,
         imagePresetSubmit,
+        imageAspectRatio,
         currentProject?.id,
-        handleAddImageReference,
+        dataContextItems,
         handleImagePreset,
+        handleImageAspectRatioChange,
+        handleImageSend,
+        imageSendReady,
     ]);
 
     return (
@@ -601,6 +674,10 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
                 <style jsx>{`
                     :global(.filumo-preview-host) {
                         height: 100%;
+                    }
+                    :global(.sally-image-preview-host) :global(.filumo-toolbar) {
+                        position: relative;
+                        z-index: 80;
                     }
                     :global(.filumo-preview-host) :global(.filumo-viewer) {
                         height: 100%;

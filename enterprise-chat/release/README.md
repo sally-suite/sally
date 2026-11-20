@@ -4,15 +4,19 @@
 
 面向**内网 / 离线**服务器的部署说明。客户服务器只需安装 Docker，全程无需联网，不接触源码。
 
+> 在线 Docker（能拉镜像、有源码或 `SALLY_IMAGE`）请参阅上级目录 **[../README.md](../README.md)** 中的「部署指南」；本文档专注**纯离线 tar 包**安装。
+
 ## 一、交付物清单
 
 ```
 sally-enterprise-release/
-├── images/                    # ← 需要发布方按“第二部分”放入镜像 tar
+├── images/                    # ← 需要发布方按“第二部分”放入镜像 tar（共 4 个）
 │   ├── sally-enterprise-vX.X.X.tar        # app 镜像（docker save）
 │   ├── postgres-16-alpine.tar             # db 镜像（docker save）
+│   ├── redis-7-alpine.tar                 # Redis（agent-loop / 多副本状态）
 │   └── onlyoffice-documentserver-de.tar   # OnlyOffice Document Server（DE）
-├── docker-compose.yml         # 编排文件（app + postgres + onlyoffice + 数据卷）
+├── docker-compose.yml         # 编排（app + postgres + redis + onlyoffice；pull_policy: never）
+├── lib-offline.sh               # 离线镜像校验（install / build 共用）
 ├── .env.example               # 配置模板（首次安装自动生成 .env）
 ├── install.sh                 # 一键安装
 ├── upgrade.sh                 # 版本升级
@@ -42,11 +46,11 @@ cd enterprise-chat/release
 PLATFORM=linux/arm64 ./build.sh 1.0.0
 ```
 
-在 monorepo 根目录也可执行：`cd enterprise-chat && npm run build:amd64`（会先构建 app 镜像，再导出 app + postgres + OnlyOffice 三个 tar 到 `release/images/`）。
+在 monorepo 根目录也可执行：`cd enterprise-chat && npm run build:amd64`（构建 app 并导出 **4 个** 镜像 tar 到 `release/images/`，再打成 `sally-enterprise-release-v*.tar.gz`）。
 
 发布前请确保已将 **sally-chat 等企业前端** 构建产物放入 `enterprise-chat/server/public/`（再执行打包，app 镜像会 COPY 该目录）。
 
-脚本会自动完成：构建 app 镜像（打 `sally-enterprise:latest` tag）→ 导出 app + postgres + OnlyOffice 三个 tar 到 `release/images/`。
+脚本会自动完成：构建 app 镜像（打 `sally-enterprise:latest` tag）→ 导出 app + postgres + redis + OnlyOffice **四个** tar 到 `release/images/`（缺一会打包失败）。
 
 ### 方式二：手动执行
 
@@ -63,13 +67,17 @@ docker build --platform=linux/arm64 -f enterprise-chat/Dockerfile -t sally-enter
 # 2) 可选：额外保留一个带版本的参考 tag（不影响 compose）
 docker tag sally-enterprise:latest sally-enterprise:v1.0.0
 
-# 3) 导出 app + postgres + OnlyOffice 镜像（app 导出 latest 即可，文件名里体现版本）：
+# 3) 导出四个镜像（app 导出 latest 即可，文件名里体现版本）：
 docker save -o release/images/sally-enterprise-v1.0.0.tar sally-enterprise:latest
 docker pull --platform=linux/amd64 postgres:16-alpine
 docker save -o release/images/postgres-16-alpine.tar postgres:16-alpine
+docker pull --platform=linux/amd64 redis:7-alpine
+docker save -o release/images/redis-7-alpine.tar redis:7-alpine
 docker pull --platform=linux/amd64 onlyoffice/documentserver-de:latest
 docker save -o release/images/onlyoffice-documentserver-de.tar onlyoffice/documentserver-de:latest
 ```
+
+> **纯内网客户**：交付前确认 `images/` 下四个 tar 齐全；`./install.sh` 会校验并在 `docker compose up` 时使用 `--pull never`，compose 内各服务也设置了 `pull_policy: never`，避免尝试访问 Registry。无需把 Nginx 打进包（单实例直连端口；HTTPS 用客户自备反代即可）。
 
 > ⚠️ **架构务必一致**：客户服务器是 x86_64（最常见）就用 `--platform=linux/amd64`。
 > 若你在 Apple Silicon 上构建，默认产物是 arm64，直接拷给 x86 服务器会无法运行。
@@ -92,7 +100,7 @@ chmod +x *.sh
 ./install.sh
 ```
 
-脚本会自动完成：检测 Docker → 加载镜像 → 生成 `.env`（自动填充随机密钥）→ `docker compose up -d` → 健康检查。
+脚本会自动完成：检测 Docker → 校验四个镜像 tar → `docker load` → 校验本地镜像 tag → 生成 `.env`（自动填充随机密钥）→ `docker compose up -d --pull never` → 健康检查。
 
 完成后访问：
 - 聊天应用：`http://<服务器内网IP>:3000`
@@ -168,10 +176,11 @@ docker compose exec -T db psql -U sally sallysuite < backups/<时间戳>/db.sql
 ## 七、常见问题
 
 1. **提示找不到 `docker compose`**：客户机 Docker 版本较旧，未装 compose 插件。请安装 Docker Compose v2 插件（离线可下载对应架构二进制放到 `/usr/local/lib/docker/cli-plugins/docker-compose` 并加执行权限）。
-2. **提示 `required variable ... is missing`**：`release/.env` 不存在或不完整，请重跑 `./install.sh`（会自动生成）或确认 `.env` 中 `POSTGRES_PASSWORD` / `JWT_SECRET` / `ADMIN_PASSWORD` 均有值。
-3. **端口 3000 被占用**：改 `.env` 的 `PORT`（如 `PORT=8080`）后 `docker compose up -d`。
-4. **容器一直重启 / 健康检查失败**：`docker compose logs app` / `docker compose logs db` 查看日志。
-5. **聊天流式输出卡住（如需通过 Nginx 反代并开启 HTTPS）**：必须保留 `Upgrade`/`Connection` 头并关闭缓冲，参考：
+2. **提示缺少 redis / onlyoffice 镜像 tar**：交付包应是 **4 个** tar。请用最新 `npm run build` 重打离线包，或向发布方索取完整 `images/`。
+3. **提示 `required variable ... is missing`**：`release/.env` 不存在或不完整，请重跑 `./install.sh`（会自动生成）或确认 `.env` 中 `POSTGRES_PASSWORD` / `JWT_SECRET` / `ADMIN_PASSWORD` 均有值。
+4. **端口 3000 被占用**：改 `.env` 的 `PORT`（如 `PORT=8080`）后 `docker compose up -d`。
+5. **容器一直重启 / 健康检查失败**：`docker compose logs app` / `docker compose logs db` 查看日志。
+6. **聊天流式输出卡住（如需通过 Nginx 反代并开启 HTTPS）**：必须保留 `Upgrade`/`Connection` 头并关闭缓冲，参考：
    ```nginx
    location / {
        proxy_pass http://127.0.0.1:3000;

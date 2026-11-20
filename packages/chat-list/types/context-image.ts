@@ -1,4 +1,4 @@
-export type ImageAnnotationKind = 'point' | 'rect';
+export type ImageAnnotationKind = 'point' | 'rect' | 'preset';
 
 export interface ImageAnnotationMark {
     id: string;
@@ -12,6 +12,8 @@ export interface ImageAnnotationMark {
     y2?: number;
     comment?: string;
     presetKey?: string;
+    /** Project-relative reference image paths the user attached to this mark */
+    referencePaths?: string[];
 }
 
 export interface ImageAnnotationData {
@@ -23,4 +25,13 @@ export interface ImageAnnotationData {
 export interface ImageReferenceData {
     filePath: string;
     projectId?: number;
+}
+
+export interface ImageAspectRatioData {
+    filePath: string;
+    projectId?: number;
+    /** 'default' or ratio id such as 16:9 */
+    aspectRatio: string;
+    /** Optional API size hint */
+    size?: string;
 }

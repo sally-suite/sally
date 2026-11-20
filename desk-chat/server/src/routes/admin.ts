@@ -14,8 +14,9 @@ import { getUsageStats, getUsageLogs } from '../service/usage';
 /**
  * 桌面版管理后台路由（/api/admin/*）。
  *
- * 桌面版为单用户本机场景：服务只监听本机回环地址，不做 admin 登录鉴权，
- * 依赖全局 auth 插件的系统激活校验（见 plugins/auth.ts）。
+ * 桌面版为单用户本机场景：服务只监听本机回环地址，不做 admin 登录鉴权。
+ * 非 production 下 web-admin 相关 API（含 /api/models/*）可跳过系统激活（见 plugins/auth.ts）；
+ * production 仍依赖 license / 企业会话。本地也可设 SKIP_API_AUTH=true 强制跳过。
  */
 export async function adminRoutes(fastify: FastifyInstance) {
   await registerAdminModelRoutes(fastify);

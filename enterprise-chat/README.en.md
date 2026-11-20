@@ -10,7 +10,136 @@ so the whole company can run it on its own network.
 - Database: PostgreSQL 16 (bundled in Docker)
 - Auth: JWT (admin + user sign-up) — replaces the desktop edition's license / online activation
 - Frontend: reuses the `server/public/sally-chat` SPA (chat UI); the admin console lives in `web-admin/`
-- Deployment: Docker Compose (app + postgres + volume)
+- Deployment: Docker Compose (app + postgres + redis; optional OnlyOffice / nginx load balancing)
+
+---
+
+## Deployment guide (read this to run on Docker locally or on a server)
+
+### Requirements
+
+| Item | Notes |
+|---|---|
+| Docker | **Docker Engine** + **Compose v2** (`docker compose version` must work) |
+| Hardware | 4 CPU cores / 8 GB RAM / 40 GB disk recommended (with OnlyOffice) |
+| Ports | **3000** (SALLY) and **8000** (OnlyOffice, when online editing is enabled) by default |
+| Network | **Online**: reach Docker Hub for `postgres` / `redis` / `nginx` / `onlyoffice`. **Offline**: no internet — see [Mode 3](#mode-3-air-gapped-offline-bundle) |
+
+### Which path should I use?
+
+| Scenario | Mode | What you need |
+|---|---|---|
+| Machine has internet + **source code** | [Mode 1](#mode-1-online-docker-build-from-source) | `enterprise-chat/` + `docker compose --build` |
+| Same + **OnlyOffice co-editing** | [Mode 2](#mode-2-online-docker--onlyoffice-production) | Two compose files + `.env` |
+| Internet + **pre-built app image only** | [Mode 2 add-on](#using-a-published-app-image-optional) | `SALLY_IMAGE` in `.env` + `pull` |
+| **Intranet / cannot pull images** | [Mode 3](#mode-3-air-gapped-offline-bundle) | `sally-enterprise-release-*.tar.gz` + `install.sh` |
+
+All paths need a **`.env`** (database + JWT secrets, admin account). Online: copy [`.env.example`](.env.example) in this directory. Offline: `install.sh` generates `.env` from `release/.env.example` on first run.
+
+---
+
+### Mode 1: Online Docker (build from source)
+
+For a cloned monorepo — build the SALLY image on the machine.
+
+```bash
+cd enterprise-chat
+cp .env.example .env
+```
+
+Edit `.env` at minimum: `POSTGRES_PASSWORD`, `JWT_SECRET`, `ADMIN_PASSWORD`, `ADMIN_EMAILS`. For OnlyOffice later, also set `ONLYOFFICE_JWT_SECRET`.
+
+**SALLY only (chat + admin, no OnlyOffice):**
+
+```bash
+docker compose up -d --build
+```
+
+- App: `http://<host or localhost>:3000`
+- Admin: `http://<host>:3000/admin` (credentials from `.env`)
+
+[`docker-compose.yml`](docker-compose.yml) exposes **`PORT`** through **nginx** (default 3000) so you can scale with `docker compose up -d --scale app=N` later.
+
+```bash
+docker compose down
+docker compose logs -f app
+```
+
+---
+
+### Mode 2: Online Docker + OnlyOffice (production)
+
+Layer [`docker-compose.onlyoffice.yml`](docker-compose.onlyoffice.yml) on top of Mode 1.
+
+```bash
+cd enterprise-chat
+cp .env.example .env
+# secrets, ADMIN_*, ONLYOFFICE_JWT_SECRET
+docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --build
+```
+
+| URL | Purpose |
+|---|---|
+| `http://<host>:3000` | SALLY workspace + `/admin` |
+| `http://<host>:8000/welcome/` | OnlyOffice Document Server |
+
+On a real server, set **`ONLYOFFICE_URL`** in `.env` to an address the user's browser can reach (e.g. `http://<intranet-IP>:8000`, no trailing slash). Set **`DOMAIN_NAME`** to the SALLY site URL.
+
+Developer Edition licensing: [OnlyOffice Docker notes](docs/ONLYOFFICE-DOCKER.en.md). If the customer already runs Document Server elsewhere, skip the overlay and configure integration in the admin console.
+
+#### Using a published app image (optional)
+
+```bash
+# .env
+SALLY_IMAGE=yourorg/sally-enterprise:1.1.10
+```
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml pull app
+docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --no-build
+```
+
+Dependency images (`postgres`, `redis`, `nginx`, `onlyoffice`) are still pulled from a registry. Only **`sally-enterprise`** is yours to build and push.
+
+---
+
+### Mode 3: Air-gapped offline bundle
+
+No Docker Hub — only Docker on the server.
+
+1. Obtain `sally-enterprise-release-vX.Y.Z.tar.gz` (**four** image tars: app, postgres, redis, onlyoffice).
+2. On the server:
+
+```bash
+tar xzf sally-enterprise-release-v1.1.10.tar.gz
+cd release
+chmod +x *.sh
+./install.sh
+```
+
+Full vendor/customer docs: **[release/README.en.md](release/README.en.md)** ([Chinese](release/README.md)).
+
+Vendor build (networked build machine):
+
+```bash
+cd enterprise-chat
+npm run build:amd64 -- 1.1.10
+```
+
+Offline stack uses [`release/docker-compose.yml`](release/docker-compose.yml): **no nginx**, app on port 3000, `pull_policy: never`.
+
+---
+
+### After startup
+
+```bash
+curl -fsS http://127.0.0.1:3000/health
+docker compose ps
+```
+
+Migrations run on first start; manual run: `docker compose exec app node server/dist/migrate.js`.
+
+---
 
 ## Directory layout
 
@@ -26,37 +155,14 @@ enterprise-chat/
 ├── web-admin/       # Admin console frontend (Vite + React, builds into server/public/admin)
 ├── Dockerfile
 ├── docker-compose.yml
-└── README.md        # Chinese version (English version: README.en.md)
+├── docker-compose.onlyoffice.yml
+├── release/                    # offline bundle (compose / install.sh / image tars)
+└── README.md / README.en.md
 ```
 
-> Compared with the hosted edition, SaaS modules such as credits / subscriptions / orders / purchases have been **removed**.
+> Compared with the hosted edition, SaaS modules such as credits / subscriptions / orders / purchases have been **removed**. Deployment: see **[Deployment guide](#deployment-guide-read-this-to-run-on-docker-locally-or-on-a-server)** above.
 
-## Quick start (Docker)
-
-```bash
-cp .env.example .env
-# edit .env: POSTGRES_PASSWORD / JWT_SECRET / ADMIN_EMAILS / ADMIN_PASSWORD
-
-docker compose up -d --build
-# open http://localhost:3000
-```
-
-On first start (and on every version upgrade) the container entrypoint runs database migrations before starting the
-service:
-
-1. Connect to PostgreSQL and sync the schema (`sequelize.sync`), holding a PostgreSQL advisory lock for the whole
-   run, so multi-instance / rolling deploys / concurrent `--scale` startups never collide.
-2. Create the initial admin account from `ADMIN_EMAILS` / `ADMIN_PASSWORD`
-   (existing accounts are left untouched and passwords are never reset; to force a reset, set
-   `FORCE_RESET_ADMIN_PASSWORD=true` and re-run the migration).
-
-You can also run the migration on its own: `docker compose exec app node server/dist/migrate.js`
-
-> The same applies to multi-instance deployments (PM2 cluster / multiple containers): application startup only
-> checks database connectivity, while migrations and seed data are run centrally by `npm run migrate`
-> (or the container entrypoint).
-
-## Local development
+## Local development (without Docker)
 
 ```bash
 cd server
@@ -73,7 +179,9 @@ npm run dev                  # tsx watch
 | `cd server && npm run build` | Compile TS into `server/dist/` |
 | `cd server && npm start` | Run the compiled output |
 | `cd server && npm run build:docker` | Build the Docker image |
-| `docker compose up -d --build` | One-command deployment (from the project root) |
+| `docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --build` | Full online stack with OnlyOffice |
+| `cd release && ./install.sh` | Air-gapped one-command install |
+| `npm run build:amd64 -- <version>` | Vendor: build offline delivery bundle |
 
 ## Environment variables
 

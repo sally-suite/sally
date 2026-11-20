@@ -59,8 +59,12 @@ interface ImageAnnotationData {
 
 ## 相关源码
 
-- 预览：`packages/chat-list/components/file-preview/image-preview-*.tsx`
+- 预览：`packages/chat-list/components/file-preview/image-preview-*.tsx`（编辑工具栏贴在图片底边**下方**留白处，随图片平移/缩放水平对齐，不压住图画；标注层仍对齐图片）
 - 类型：`packages/chat-list/types/context-image.ts`
 - 工具：`packages/chat-list/tools/common/create-image/`
 - 服务端：`desk-chat/server/src/routes/images.ts`、`service/image-model.ts`、`llm/image/`
-- 管理：`desk-chat/web-admin/src/pages/ImageModels.tsx`
+- 管理：`desk-chat/web-admin/src/pages/ImageModels.tsx`、`constants/image-model-presets.ts`
+
+## Web-admin 生图模型配置
+
+与文本模型页布局一致：**左侧供应商列表**，右侧按供应商展示内置模型卡片，填写 **API Key** 后用开关启用/停用；「全部」汇总已配置模型（默认生图/编辑、编辑、删除）。适配器与 Base URL 随预设自动填写，铅笔图标打开高级选项。自定义模型走左侧「自定义」。

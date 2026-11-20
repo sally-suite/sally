@@ -7,6 +7,7 @@
 #  产物：
 #     release/images/sally-enterprise-v<版本>.tar
 #     release/images/postgres-16-alpine.tar
+#     release/images/redis-7-alpine.tar
 #     release/images/onlyoffice-documentserver-de.tar
 #  说明：app 镜像统一打为 sally-enterprise:latest（与 docker-compose.yml
 #        的 image 一致），版本号仅体现在 tar 文件名与参考 tag 上。
@@ -38,6 +39,21 @@ C_GREEN='\033[0;32m'; C_YELLOW='\033[1;33m'; C_RED='\033[0;31m'; C_NC='\033[0m'
 info(){ echo -e "${C_GREEN}[INFO]${C_NC} $*"; }
 warn(){ echo -e "${C_YELLOW}[WARN]${C_NC} $*"; }
 err(){  echo -e "${C_RED}[ERROR]${C_NC} $*" >&2; }
+
+# 本地镜像架构须与 PLATFORM 一致（否则 Apple Silicon 上会误用 arm64 缓存发给 amd64 客户）
+should_pull_image() {
+  local img="$1"
+  if [ "${FORCE_PULL:-0}" = "1" ]; then
+    return 0
+  fi
+  if ! docker image inspect --format='ok' "$img" >/dev/null 2>&1; then
+    return 0
+  fi
+  local want="${PLATFORM#linux/}"
+  local got
+  got="$(docker image inspect --format '{{.Architecture}}' "$img")"
+  [ "$got" != "$want" ]
+}
 
 # 提示确认目标架构（防止发错）
 HOST_ARCH="$(uname -m)"
@@ -71,22 +87,28 @@ docker save -o "$APP_TAR" sally-enterprise:latest
 # 强制重新拉取: FORCE_PULL=1 ./build.sh <版本>
 PG_IMAGE="${POSTGRES_IMAGE:-postgres:16-alpine}"
 PG_TAR="$IMAGES_DIR/postgres-16-alpine.tar"
-if [ "${FORCE_PULL:-0}" = "1" ] || ! docker image inspect --format='ok' "$PG_IMAGE" >/dev/null 2>&1; then
+if should_pull_image "$PG_IMAGE"; then
+  if docker image inspect --format='ok' "$PG_IMAGE" >/dev/null 2>&1; then
+    warn "本地 ${PG_IMAGE} 架构与 ${PLATFORM} 不一致，重新拉取。"
+  fi
   info "拉取 $PG_IMAGE (${PLATFORM}) -> $PG_TAR ..."
   docker pull --platform="$PLATFORM" "$PG_IMAGE"
 else
-  info "本地已存在 $PG_IMAGE，跳过拉取（强制重拉请设 FORCE_PULL=1）"
+  info "本地已存在 ${PG_IMAGE}（${PLATFORM}），跳过拉取（强制重拉请设 FORCE_PULL=1）"
 fi
 info "导出 $PG_IMAGE -> $PG_TAR ..."
 docker save -o "$PG_TAR" "$PG_IMAGE"
 
 # ---- 4. 导出 OnlyOffice Document Server 镜像 tar ----
 OO_TAR="$IMAGES_DIR/${ONLYOFFICE_TAR_BASENAME}.tar"
-if [ "${FORCE_PULL:-0}" = "1" ] || ! docker image inspect --format='ok' "$ONLYOFFICE_IMAGE" >/dev/null 2>&1; then
+if should_pull_image "$ONLYOFFICE_IMAGE"; then
+  if docker image inspect --format='ok' "$ONLYOFFICE_IMAGE" >/dev/null 2>&1; then
+    warn "本地 ${ONLYOFFICE_IMAGE} 架构与 ${PLATFORM} 不一致，重新拉取。"
+  fi
   info "拉取 ${ONLYOFFICE_IMAGE} (${PLATFORM}) -> $OO_TAR ..."
   docker pull --platform="$PLATFORM" "$ONLYOFFICE_IMAGE"
 else
-  info "本地已存在 ${ONLYOFFICE_IMAGE}，跳过拉取（强制重拉请设 FORCE_PULL=1）"
+  info "本地已存在 ${ONLYOFFICE_IMAGE}（${PLATFORM}），跳过拉取（强制重拉请设 FORCE_PULL=1）"
 fi
 info "导出 ${ONLYOFFICE_IMAGE} -> $OO_TAR ..."
 docker save -o "$OO_TAR" "$ONLYOFFICE_IMAGE"
@@ -94,14 +116,24 @@ docker save -o "$OO_TAR" "$ONLYOFFICE_IMAGE"
 # ---- 5. 导出 redis 镜像 tar（多副本 / agent-loop run bus 用）----
 REDIS_IMAGE="${REDIS_IMAGE:-redis:7-alpine}"
 REDIS_TAR="$IMAGES_DIR/redis-7-alpine.tar"
-if [ "${FORCE_PULL:-0}" = "1" ] || ! docker image inspect --format='ok' "$REDIS_IMAGE" >/dev/null 2>&1; then
+if should_pull_image "$REDIS_IMAGE"; then
+  if docker image inspect --format='ok' "$REDIS_IMAGE" >/dev/null 2>&1; then
+    warn "本地 ${REDIS_IMAGE} 架构与 ${PLATFORM} 不一致，重新拉取。"
+  fi
   info "拉取 $REDIS_IMAGE (${PLATFORM}) -> $REDIS_TAR ..."
   docker pull --platform="$PLATFORM" "$REDIS_IMAGE"
 else
-  info "本地已存在 $REDIS_IMAGE，跳过拉取（强制重拉请设 FORCE_PULL=1）"
+  info "本地已存在 ${REDIS_IMAGE}（${PLATFORM}），跳过拉取（强制重拉请设 FORCE_PULL=1）"
 fi
 info "导出 $REDIS_IMAGE -> $REDIS_TAR ..."
 docker save -o "$REDIS_TAR" "$REDIS_IMAGE"
+
+# shellcheck disable=SC1091
+source "$RELEASE_DIR/lib-offline.sh"
+if ! offline_check_image_tars "$IMAGES_DIR"; then
+  err "打包结果不完整，缺少上述镜像 tar。"
+  exit 1
+fi
 
 echo
 info "✅ 打包完成！产物位于:"

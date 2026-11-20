@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
 import { DataContextItem } from 'chat-list/types/plugin';
-import type { ImageAnnotationData, ImageReferenceData } from 'chat-list/types/context-image';
+import type { ImageAnnotationData, ImageAspectRatioData, ImageReferenceData } from 'chat-list/types/context-image';
 import React from 'react';
 
 interface Props {
@@ -17,6 +17,10 @@ export default function ImageAnnotationChip({ item, onRemove }: Props) {
     } else if (item.type === 'image_reference' && item.data && typeof item.data === 'object') {
         const d = item.data as ImageReferenceData;
         label = d.filePath.split('/').pop() || d.filePath;
+    } else if (item.type === 'image_aspect_ratio' && item.data && typeof item.data === 'object') {
+        const d = item.data as ImageAspectRatioData;
+        const name = d.filePath.split('/').pop() || d.filePath;
+        label = `${name} ${d.aspectRatio}`;
     }
 
     return (

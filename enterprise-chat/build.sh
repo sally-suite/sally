@@ -18,11 +18,10 @@
 #     release/images/onlyoffice-documentserver-de.tar
 #     release/images/redis-7-alpine.tar
 #
-#  说明: 实际构建复用 release/build.sh（该脚本负责 docker build 镜像 +
-#        导出 app/postgres/onlyoffice 镜像 tar），本脚本在完成后把整个 release/
-#        目录重新压缩成离线交付包。若 release/build.sh 因网络问题拉取
-#        postgres 失败，但本地已有 postgres:16-alpine 缓存，则自动降级
-#        用缓存导出。
+#  说明: 实际构建复用 release/build.sh（docker build + 导出 4 个镜像 tar），
+#        本脚本校验 images/ 齐全后再把 release/ 打成离线交付包。若
+#        release/build.sh 因网络失败但本地已有 postgres/redis/onlyoffice
+#        缓存，则自动降级用缓存导出。
 # ============================================================
 set -euo pipefail
 
@@ -74,6 +73,8 @@ ONLYOFFICE_IMAGE="${ONLYOFFICE_IMAGE:-onlyoffice/documentserver-de:latest}"
 ONLYOFFICE_TAR_BASENAME="${ONLYOFFICE_TAR_BASENAME:-onlyoffice-documentserver-de}"
 
 PLATFORM="$PLATFORM" \
+  POSTGRES_IMAGE="${POSTGRES_IMAGE:-postgres:16-alpine}" \
+  REDIS_IMAGE="${REDIS_IMAGE:-redis:7-alpine}" \
   ONLYOFFICE_IMAGE="$ONLYOFFICE_IMAGE" \
   ONLYOFFICE_TAR_BASENAME="$ONLYOFFICE_TAR_BASENAME" \
   "$RELEASE_DIR/build.sh" "$VERSION"
@@ -84,9 +85,16 @@ if [ "$RC" -ne 0 ]; then
   warn "release/build.sh 退出码 ${RC}，尝试降级处理……"
   APP_TAR="$IMAGES_DIR/sally-enterprise-v${VERSION}.tar"
   OO_TAR="$IMAGES_DIR/${ONLYOFFICE_TAR_BASENAME}.tar"
+  REDIS_IMAGE="${REDIS_IMAGE:-redis:7-alpine}"
   if [ -f "$APP_TAR" ] && docker image inspect postgres:16-alpine >/dev/null 2>&1; then
-    warn "app 镜像 tar 已生成；postgres / onlyoffice 改用本地缓存导出（不重新拉取）。"
+    warn "app 镜像 tar 已生成；postgres / redis / onlyoffice 改用本地缓存导出（不重新拉取）。"
     docker save -o "$IMAGES_DIR/postgres-16-alpine.tar" postgres:16-alpine
+    if docker image inspect "$REDIS_IMAGE" >/dev/null 2>&1; then
+      docker save -o "$IMAGES_DIR/redis-7-alpine.tar" "$REDIS_IMAGE"
+    else
+      err "本地无 ${REDIS_IMAGE} 镜像，无法导出 Redis tar（内网交付必需）。"
+      exit "$RC"
+    fi
     if docker image inspect "$ONLYOFFICE_IMAGE" >/dev/null 2>&1; then
       docker save -o "$OO_TAR" "$ONLYOFFICE_IMAGE"
     else
@@ -100,6 +108,13 @@ if [ "$RC" -ne 0 ]; then
   fi
 fi
 
+# shellcheck disable=SC1091
+source "$RELEASE_DIR/lib-offline.sh"
+if ! offline_check_image_tars "$IMAGES_DIR"; then
+  err "images/ 不完整，不会生成交付包。请重跑 npm run build 或 release/build.sh。"
+  exit 1
+fi
+
 # ---- 2. 重新打整个 release 目录为离线交付包 ----
 cd "$DIR"
 OUT="sally-enterprise-release-v${VERSION}.tar.gz"
@@ -108,4 +123,4 @@ rm -f "$OUT"
 tar czf "$OUT" release/
 
 info "✅ 打包完成: $DIR/$OUT"
-info "请将 $OUT 交付给客户（内含 release/images/ 下的 app、postgres、onlyoffice 镜像 tar）。"
+info "请将 $OUT 交付给客户（内含 release/images/ 下 4 个镜像 tar：app、postgres、redis、onlyoffice）。"

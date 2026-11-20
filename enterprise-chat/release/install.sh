@@ -3,12 +3,15 @@
 #  Sally Enterprise — 离线一键安装脚本
 #  适用：客户服务器已安装 Docker，内网/离线环境
 #  用法：./install.sh
-#  前置：images/ 目录下需放置 app 与 postgres 镜像 tar 包
+#  前置：images/ 下 4 个镜像 tar（app / postgres / redis / onlyoffice）
 # ============================================================
 set -euo pipefail
 
 RELEASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$RELEASE_DIR"
+
+# shellcheck disable=SC1091
+source "$RELEASE_DIR/lib-offline.sh"
 
 # 固定 compose 项目名，保证卷/网络/容器名稳定
 export COMPOSE_PROJECT_NAME=sally-enterprise
@@ -38,6 +41,11 @@ info "使用 Docker Compose: ${COMPOSE}"
 
 # ---- 1. 加载镜像 ----
 IMAGES_DIR="$RELEASE_DIR/images"
+offline_assert_images_dir_complete "$IMAGES_DIR" || {
+  err "详见 release/README.md「交付物清单」。"
+  exit 1
+}
+
 load_images() {
   local count=0 tarball
   for tarball in \
@@ -50,13 +58,18 @@ load_images() {
     docker load -i "$tarball" >/dev/null || { err "加载 $(basename "$tarball") 失败"; exit 1; }
     count=$((count+1))
   done
-  if [ "$count" -eq 0 ]; then
-    err "images/ 目录下未找到镜像 tar 包。"
-    err "请先把 app、postgres、redis、onlyoffice 镜像 tar 放到: $IMAGES_DIR"
+  if [ "$count" -lt 4 ]; then
+    err "应加载 4 个镜像 tar，实际加载 ${count} 个。请检查 images/ 目录。"
     exit 1
   fi
 }
 load_images
+
+if ! offline_verify_docker_images; then
+  err "镜像加载后 tag 校验失败（见上方列表）。"
+  exit 1
+fi
+info "离线镜像齐全（app / postgres / redis / onlyoffice）。"
 
 # ---- 2. 生成 .env（仅首次） ----
 if [ ! -f .env ]; then
@@ -93,8 +106,8 @@ else
 fi
 
 # ---- 3. 启动 ----
-info "启动服务..."
-$COMPOSE up -d
+info "启动服务（内网模式，不拉取远程镜像）..."
+$COMPOSE up -d --pull never
 
 # ---- 4. 健康检查 ----
 PORT_VAL="$(grep -E '^PORT=' .env 2>/dev/null | head -1 | cut -d= -f2)"

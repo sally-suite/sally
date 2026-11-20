@@ -174,7 +174,6 @@ export default function LicenseSetting() {
             </>
         );
     }
-
     return (
         <>
             <Tooltip tip={t('common.login')}>

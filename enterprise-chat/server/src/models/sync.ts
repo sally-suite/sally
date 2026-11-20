@@ -25,6 +25,7 @@ import './user_memories'
 import './skill_stores'
 import './skill_installs'
 import './model_configs'
+import './image_model_configs'
 import './sessions'
 import './session_messages'
 import './session_memory'
@@ -74,6 +75,8 @@ export const sync = async (force: boolean = false) => {
         // 异常日志：按用户、时间范围检索（管理后台错误日志页）
         `CREATE INDEX IF NOT EXISTS error_logs_email_created ON error_logs (email, created_at)`,
         `CREATE INDEX IF NOT EXISTS error_logs_created_at ON error_logs (created_at)`,
+        // 生图模型配置：同一 provider+model 只允许一条（admin-image-models findOrCreate 去重键）
+        `CREATE UNIQUE INDEX IF NOT EXISTS image_model_configs_provider_model ON image_model_configs (provider, model)`,
     ];
     for (const sql of ensureIndexes) {
         try {

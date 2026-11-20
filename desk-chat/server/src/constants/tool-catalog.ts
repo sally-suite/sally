@@ -8,7 +8,7 @@
  */
 export const DOC_TOOLS = [
 
-  'get_document_map', 'read_document', 'insert_element', 'get_page_content', 'append_text_chunk', 'commit_text_insert', 'get_comments', 'reply_to_comments', 'delete_comments', 'code_interpreter', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'add_comment', 'replace_text', 'ensure_bookmark', 'add_cross_ref', 'insert_page_break', 'set_page_layout', 'create_slide', 'insert_toc', 'python_interpreter', 'analyze_image', 'run_cli', 'pdf_to_image'
+  'get_document_map', 'read_document', 'insert_element', 'get_page_content', 'append_text_chunk', 'commit_text_insert', 'get_comments', 'reply_to_comments', 'delete_comments', 'code_interpreter', 'delete_element', 'replace_cell', 'apply_style', 'get_style', 'add_comment', 'replace_text', 'ensure_bookmark', 'add_cross_ref', 'insert_page_break', 'set_page_layout', 'create_slide', 'insert_toc', 'python_interpreter', 'analyze_image', 'create_images', 'run_cli', 'pdf_to_image'
 ];
 
 export const SHEET_TOOLS = ['get_values_by_range', 'set_values_by_range', 'code_interpreter', 'create_pivot_table', 'create_pivot_chart', 'get_pivot_tables', 'create_slicer', 'get_page_content', 'create_slide', 'run_cli', 'analyze_image', 'pdf_to_image']

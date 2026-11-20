@@ -5,15 +5,20 @@
 Deployment instructions for servers on an **intranet / air-gapped** network. The customer's server only needs Docker
 installed; no internet access is required and the source code is never exposed.
 
+> For **online** Docker (registry pull, source build, or `SALLY_IMAGE`), see **[../README.en.md](../README.en.md)** —
+> **Deployment guide**. This file is only for the **offline tar bundle**.
+
 ## 1. Deliverables
 
 ```
 sally-enterprise-release/
-├── images/                    # ← the vendor drops the image tars here (see section 2)
+├── images/                    # ← the vendor drops the image tars here (see section 2; all 4 required)
 │   ├── sally-enterprise-vX.X.X.tar        # app image (docker save)
 │   ├── postgres-16-alpine.tar             # db image (docker save)
+│   ├── redis-7-alpine.tar                 # Redis (agent-loop / multi-replica state)
 │   └── onlyoffice-documentserver-de.tar   # OnlyOffice Document Server (DE)
-├── docker-compose.yml         # orchestration (app + postgres + onlyoffice + data volumes)
+├── docker-compose.yml         # app + postgres + redis + onlyoffice; pull_policy: never
+├── lib-offline.sh               # offline image checks (install / build)
 ├── .env.example               # config template (.env is generated on first install)
 ├── install.sh                 # one-command install
 ├── upgrade.sh                 # version upgrade
@@ -44,14 +49,14 @@ cd enterprise-chat/release
 PLATFORM=linux/arm64 ./build.sh 1.0.0
 ```
 
-You can also run it from the monorepo root: `cd enterprise-chat && npm run build:amd64` (it builds the app image
-first, then exports the app + postgres + OnlyOffice tars into `release/images/`).
+You can also run it from the monorepo root: `cd enterprise-chat && npm run build:amd64` (builds the app image,
+exports **four** image tars into `release/images/`, then creates `sally-enterprise-release-v*.tar.gz`).
 
 Before packaging, make sure the **enterprise frontends** (sally-chat and friends) have already been built into
 `enterprise-chat/server/public/` — the app image COPYs that directory.
 
-The script does the following automatically: build the app image (tagged `sally-enterprise:latest`) → export the app +
-postgres + OnlyOffice tars into `release/images/`.
+The script does the following automatically: build the app image (tagged `sally-enterprise:latest`) → export the app,
+postgres, redis, and OnlyOffice tars into `release/images/` (packaging fails if any is missing).
 
 ### Option 2: manual steps
 
@@ -69,14 +74,19 @@ docker build --platform=linux/arm64 -f enterprise-chat/Dockerfile -t sally-enter
 # 2) Optional: keep an extra versioned reference tag (does not affect compose)
 docker tag sally-enterprise:latest sally-enterprise:v1.0.0
 
-# 3) Export the app + postgres + OnlyOffice images
-#    (the app is exported from `latest`; the version only shows up in the file name):
+# 3) Export all four images (app from `latest`; version only in the file name):
 docker save -o release/images/sally-enterprise-v1.0.0.tar sally-enterprise:latest
 docker pull --platform=linux/amd64 postgres:16-alpine
 docker save -o release/images/postgres-16-alpine.tar postgres:16-alpine
+docker pull --platform=linux/amd64 redis:7-alpine
+docker save -o release/images/redis-7-alpine.tar redis:7-alpine
 docker pull --platform=linux/amd64 onlyoffice/documentserver-de:latest
 docker save -o release/images/onlyoffice-documentserver-de.tar onlyoffice/documentserver-de:latest
 ```
+
+> **Air-gapped customers**: verify all four tars are present before handoff. `./install.sh` checks them and runs
+> `docker compose up -d --pull never`; each service also sets `pull_policy: never`. Nginx is not bundled (single
+> instance exposes the app port directly; use the customer's reverse proxy for HTTPS if needed).
 
 > ⚠️ **The architecture must match**: if the customer's server is x86_64 (the most common case), use
 > `--platform=linux/amd64`. If you build on Apple Silicon the default output is arm64, which will not run when copied
@@ -99,8 +109,9 @@ chmod +x *.sh
 ./install.sh
 ```
 
-The script automatically: checks Docker → loads images → generates `.env` (with random secrets) →
-runs `docker compose up -d` → performs a health check.
+The script automatically: checks Docker → verifies four image tars → `docker load` → verifies local image tags →
+generates `.env` (with random secrets) →
+runs `docker compose up -d --pull never` → performs a health check.
 
 Once it finishes, open:
 

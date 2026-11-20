@@ -1,41 +1,25 @@
-// export interface ImageCreateRequest {
-//     agent?: string;
-//     model: 'dall-e-3';
-//     prompt: string;
-//     n?: number;
-//     size?: "1024x1024" | "1792x1024" | "1024x1792";
-//     style?: 'vivid' | 'natural';
-//     quality?: 'standard' | 'hd';
-// }
-
-// export interface ImageCreateRequest {
-//     agent?: string;
-//     model: 'dall-e-3';
-//     prompt: string;
-//     n?: number;
-//     size?: ImageSize;
-//     style?: 'vivid' | 'natural';
-//     quality?: ImageGenerationQuality;
-// }
+export declare interface ImageInputRef {
+    path?: string;
+    b64_json?: string;
+    mime?: string;
+}
 
 /** Represents the request data used to generate images. */
 export declare interface IGetImagesOptions {
     /**
      * The model to use for image generation.
      */
-    model: 'dall-e-3';
+    model?: string;
     /**
      * The prompt to guide the image generation.
      */
     prompt: string;
     /**
      * The number of images to generate.
-     * Dall-e-3 models only support a value of 1.
      */
     n?: number;
     /**
      * The desired dimensions for generated images.
-     * Dall-e-3 models support 1024x1024, 1792x1024, or 1024x1792.
      */
     size?: ImageSize;
     /** The format in which image generation response items should be presented. */
@@ -50,6 +34,12 @@ export declare interface IGetImagesOptions {
     style?: ImageGenerationStyle;
     /** A unique identifier representing your end-user, which can help to monitor and detect abuse. */
     user?: string;
+    images?: ImageInputRef[];
+    mask?: ImageInputRef;
+    provider?: string;
+    /** Resolved from Admin → Image models (not sent to upstream). */
+    apiKey?: string;
+    baseUrl?: string;
 }
 
 /**
@@ -63,14 +53,13 @@ export declare interface ImageGenerationData {
     b64_json?: string;
     /**
      * The final prompt used by the model to generate the image.
-     * Only provided with dall-3-models and only when revisions were made to the prompt.
+     * Only provided when revisions were made to the prompt.
      */
     revised_prompt?: string;
 }
 
 /**
  * An image generation configuration that specifies how the model should prioritize quality, cost, and speed.
- * Only configurable with dall-e-3 models.
  */
 /** "standard", "hd" */
 export declare type ImageGenerationQuality = "standard" | "hd";
@@ -92,11 +81,9 @@ export declare interface ImageGenerations {
 
 /**
  * An image generation configuration that specifies how the model should incorporate realism and other visual characteristics.
- * Only configurable with dall-e-3 models.
  */
 /** "natural", "vivid" */
 export declare type ImageGenerationStyle = "natural" | "vivid";
 
 /** The desired size of generated images. */
-/** "1024x1024", "1792x1024", "1024x1792" */
-export declare type ImageSize = "1024x1024" | "1792x1024" | "1024x1792";
+export declare type ImageSize = string;

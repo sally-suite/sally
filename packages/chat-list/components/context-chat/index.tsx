@@ -25,6 +25,7 @@ const ContextIcon = ({ type }: { type: string }) => {
         case 'html_annotation':
         case 'image_annotation':
         case 'image_reference':
+        case 'image_aspect_ratio':
             return <MessageSquarePlus height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
         default:
             return <Folder height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
@@ -59,12 +60,23 @@ const getItemLabel = (item: DataContextItem): string => {
             }
             case 'image_annotation': {
                 const path = item.data.filePath || '';
-                const n = item.data.marks?.length ?? 0;
+                const marks = item.data.marks || [];
                 const name = path.split('/').pop() || path;
-                return n ? `${name} (${n})` : name;
+                if (!marks.length) return name;
+                const preview = marks
+                    .slice(0, 2)
+                    .map((m: { comment?: string }, i: number) => m.comment?.trim() || `#${i + 1}`)
+                    .join(' · ');
+                const extra = marks.length > 2 ? ` +${marks.length - 2}` : '';
+                return `${name}: ${preview}${extra}`;
             }
             case 'image_reference':
                 return item.data.filePath?.split('/').pop() || item.data.filePath || 'Image';
+            case 'image_aspect_ratio': {
+                const path = item.data.filePath || '';
+                const name = path.split('/').pop() || path;
+                return `${name} ${item.data.aspectRatio || ''}`.trim();
+            }
             default:
                 return JSON.stringify(item.data);
         }

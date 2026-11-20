@@ -43,6 +43,11 @@ async function readMemoryFromDir(memoryFilePath: string): Promise<MemoryInfo | n
 
 let licenseCache: { data: any; expiresAt: number } | null = null;
 
+/** Drop the cached offline-license state (call when the license is cleared). */
+export function invalidateUserLicenseCache() {
+  licenseCache = null;
+}
+
 export async function userRoutes(fastify: FastifyInstance) {
   // POST /api/user/check_state
   fastify.post('/check_state', async (request, reply) => {

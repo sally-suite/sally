@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import Tooltip from 'chat-list/components/tooltip';
 import FileIcon from 'chat-list/components/file-list-viewer/file-icon';
+import ImageHoverCard, { type IHoverPreviewState } from 'chat-list/components/file-list-viewer/image-hover-card';
+import { isImageFile } from 'chat-list/components/file-list-viewer/image-preview';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { getProjectFileService, FileEntry } from 'chat-list/service/file';
@@ -209,6 +211,10 @@ interface TreeNodeRowProps {
     isLoading?: boolean;
     /** True while this file is being downloaded */
     isDownloading?: boolean;
+    /** Hover image preview: enter a row (image rows only report to the parent) */
+    onImageRowHoverEnter?: (e: React.MouseEvent, item: ITreeNode) => void;
+    /** Hover image preview: leave a row */
+    onImageRowHoverLeave?: () => void;
 }
 
 const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
@@ -228,6 +234,8 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
     onToggleSelectFolder,
     isLoading,
     isDownloading,
+    onImageRowHoverEnter,
+    onImageRowHoverLeave,
 }) => {
     const { t } = useTranslation(['base']);
     const { entry, depth, expanded } = item;
@@ -249,6 +257,21 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
         }
     };
 
+    // Image rows rely on the hover preview card instead of the name tooltip
+    const showNameTooltip = entry.isDirectory || !isImageFile(entry.name);
+    const nameNode = (
+        <span
+            className={cn(
+                "text-xs truncate flex-1 min-w-0",
+                entry.isDirectory
+                    ? "font-medium text-gray-700 dark:text-slate-300"
+                    : "text-gray-600 dark:text-slate-400"
+            )}
+        >
+            {entry.name}
+        </span>
+    );
+
     return (
         <div
             className={cn(
@@ -262,6 +285,8 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
             )}
             style={{ paddingLeft }}
             onClick={handleClick}
+            onMouseEnter={(e) => onImageRowHoverEnter?.(e, item)}
+            onMouseLeave={() => onImageRowHoverLeave?.()}
         >
             {/* expand/collapse arrow */}
             <span className="flex-shrink-0 w-4 flex items-center justify-center">
@@ -324,19 +349,8 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                 </button>
             )}
 
-            {/* name */}
-            <Tooltip tip={entry.name}>
-                <span
-                    className={cn(
-                        "text-xs truncate flex-1 min-w-0",
-                        entry.isDirectory
-                            ? "font-medium text-gray-700 dark:text-slate-300"
-                            : "text-gray-600 dark:text-slate-400"
-                    )}
-                >
-                    {entry.name}
-                </span>
-            </Tooltip>
+            {/* name (image rows skip the tooltip: the hover preview card shows instead) */}
+            {showNameTooltip ? <Tooltip tip={entry.name}>{nameNode}</Tooltip> : nameNode}
 
             {/* file size */}
             {!entry.isDirectory && (
@@ -407,11 +421,41 @@ export default function FileTree(props: IFileTreeProps) {
     // Deep search result tree (non-null while a search query is active):
     // built by recursively listing ALL files (including unloaded subdirectories).
     const [searchTree, setSearchTree] = useState<ITreeNode[] | null>(null);
+    // Hover image preview: one card for the whole tree (same pattern as FileList)
+    const [hoverPreview, setHoverPreview] = useState<IHoverPreviewState | null>(null);
+    const hoverTimerRef = useRef<number | null>(null);
     const { currentProject } = useChatState();
     const serviceRef = useRef<ReturnType<typeof getProjectFileService> | null>(null);
 
     // Keep serviceRef in sync with currentProject
     serviceRef.current = getProjectFileService();
+
+    const clearHoverPreview = useCallback(() => {
+        if (hoverTimerRef.current) {
+            window.clearTimeout(hoverTimerRef.current);
+            hoverTimerRef.current = null;
+        }
+        setHoverPreview(null);
+    }, []);
+
+    const handleImageRowHoverEnter = useCallback((e: React.MouseEvent, item: ITreeNode) => {
+        if (item.entry.isDirectory || !isImageFile(item.entry.name)) return;
+        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        if (hoverTimerRef.current) {
+            window.clearTimeout(hoverTimerRef.current);
+        }
+        hoverTimerRef.current = window.setTimeout(() => {
+            setHoverPreview({ path: item.entry.path, name: item.entry.name, rect });
+            hoverTimerRef.current = null;
+        }, 300);
+    }, []);
+
+    // Clear the pending timer on unmount
+    useEffect(() => () => {
+        if (hoverTimerRef.current) {
+            window.clearTimeout(hoverTimerRef.current);
+        }
+    }, []);
 
     const selectedFiles = props.selectedFiles || new Set<string>();
 
@@ -976,6 +1020,8 @@ export default function FileTree(props: IFileTreeProps) {
                     onPreviewFile={onPreviewFile}
                     isLoading={item.entry.path === previewLoadingPath}
                     isDownloading={item.entry.path === downloadingPath}
+                    onImageRowHoverEnter={handleImageRowHoverEnter}
+                    onImageRowHoverLeave={clearHoverPreview}
                 />
                 {item.expanded && creatingIn === item.entry.path && renderNewFolderInput(item.depth + 1)}
                 {item.expanded && item.children.length > 0 && (
@@ -983,7 +1029,7 @@ export default function FileTree(props: IFileTreeProps) {
                 )}
             </div>
         ));
-    }, [handleToggle, handleFocus, focusPath, creatingIn, renderNewFolderInput, handleFileToggleSelect, handleToggleSelectFolder, selectedFolders, selectedFiles, isLocalStorage, onDeleteFile, handleDeleteFolder, onOpenFile, onDownloadFile, previewLoadingPath, downloadingPath, sortKey]);
+    }, [handleToggle, handleFocus, focusPath, creatingIn, renderNewFolderInput, handleFileToggleSelect, handleToggleSelectFolder, selectedFolders, selectedFiles, isLocalStorage, onDeleteFile, handleDeleteFolder, onOpenFile, onDownloadFile, previewLoadingPath, downloadingPath, sortKey, handleImageRowHoverEnter, clearHoverPreview]);
 
     if (!currentProject) {
         return (
@@ -1103,6 +1149,7 @@ export default function FileTree(props: IFileTreeProps) {
                     {renderTree(filteredRootItems)}
                 </div>
             )}
+            <ImageHoverCard preview={hoverPreview} />
         </div>
     );
 }

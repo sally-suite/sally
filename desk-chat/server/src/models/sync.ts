@@ -9,7 +9,7 @@ import './config'
 import './user_agents'
 import './users'
 import './user_models'
-import './user_image_models'
+import './image_model_configs'
 import './user_providers'
 // import './user_plans'
 import './user_prompts'
@@ -52,4 +52,20 @@ export const sync = async (force: boolean = false) => {
         }
     }
     await sequelize.sync({ alter: true, force }) // 使用 `alter: true` 来修改表结构而不是重新创建
+
+    // user_image_models → image_model_configs 表名统一：老表数据一次性搬迁（新表已有数据则跳过）
+    const tables = (await sequelize.getQueryInterface().showAllTables()) as string[];
+    if (tables.includes('image_model_configs') && tables.includes('user_image_models')) {
+        const [rows] = await sequelize.query('SELECT COUNT(*) AS n FROM image_model_configs');
+        const count = Number((rows[0] as any)?.n ?? 0);
+        if (count === 0) {
+            await sequelize.query(
+                'INSERT INTO image_model_configs ' +
+                '(provider, model, adapter, capabilities, base_url, api_key, is_default_generate, is_default_edit, created_at, updated_at) ' +
+                'SELECT provider, model, adapter, capabilities, base_url, api_key, is_default_generate, is_default_edit, created_at, updated_at ' +
+                'FROM user_image_models'
+            );
+            console.log('📦 Migrated image model configs: user_image_models → image_model_configs');
+        }
+    }
 }

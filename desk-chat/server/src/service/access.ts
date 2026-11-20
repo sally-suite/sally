@@ -35,3 +35,11 @@ export const getAccessKey = async (email: string) => {
     })
     return result?.key;
 }
+
+export const deleteAccessKey = async (email: string) => {
+    await AccessKey.destroy({
+        where: {
+            email: email
+        }
+    })
+}

@@ -1,9 +1,7 @@
-
-
-
 import { ChatState, ITool } from 'chat-list/types/plugin';
 import { buildChatMessage, blobToBase64Image } from 'chat-list/utils';
 import gpt from '@api/gpt';
+import api from 'chat-list/api/index';
 import { ImageGenerations, ImageInputRef } from 'chat-list/types/image';
 import { getProjectFileService } from 'chat-list/service/file';
 import { loadImageModelCatalog, resolveClientImageModel } from 'chat-list/service/image-models';
@@ -33,6 +31,43 @@ async function pathsToImageRefs(paths: string[]): Promise<ImageInputRef[]> {
     return refs;
 }
 
+function base64ToUint8(b64: string): Uint8Array {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+        bytes[i] = bin.charCodeAt(i);
+    }
+    return bytes;
+}
+
+/** 与 server 端 create-images 一致：输出为项目相对路径，编辑时跟随第一张参考图目录。 */
+function outputRelPath(paths: string[]): string {
+    const name = `generated-${Date.now()}.png`;
+    const first = (paths[0] || '').replace(/\\/g, '/');
+    const dir = first.includes('/') ? first.split('/').slice(0, -1).join('/') : '';
+    return dir ? `${dir}/${name}` : name;
+}
+
+async function firstToBytes(first: { b64_json?: string; url?: string }): Promise<Uint8Array> {
+    if (first.b64_json) {
+        return base64ToUint8(first.b64_json);
+    }
+    if (first.url) {
+        try {
+            const res = await fetch(first.url);
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status}`);
+            }
+            return new Uint8Array(await res.arrayBuffer());
+        } catch {
+            // 直连可能被 CORS 拦截，走后端 /images/proxy 兜底（与 image preview 同规则）
+            const blob = await api.imageProxy(first.url);
+            return new Uint8Array(await blob.arrayBuffer());
+        }
+    }
+    throw new Error('empty model response');
+}
+
 export const func: ITool['func'] = async ({
     prompt,
     style,
@@ -55,7 +90,7 @@ export const func: ITool['func'] = async ({
     const catalog = await loadImageModelCatalog();
     const resolvedModel =
         resolveClientImageModel(catalog, isEdit, model) ||
-        model ||
+        (catalog.list.length > 0 ? undefined : model) ||
         'dall-e-3';
 
     let images: ImageInputRef[] | undefined;
@@ -63,37 +98,48 @@ export const func: ITool['func'] = async ({
         try {
             images = await pathsToImageRefs(paths);
         } catch (e: any) {
-            appendMsg(buildChatMessage(e?.message || 'Failed to read reference images', 'text', 'assistant'));
-            return 'Task failed';
+            const msg = `Task failed: ${e?.message || 'Failed to read reference images'}`;
+            appendMsg(buildChatMessage(msg, 'text', 'assistant'));
+            return msg;
         }
     }
 
-    const result: ImageGenerations = await gpt.generateImages({
-        prompt,
-        n: 1,
-        style: (style as any) || 'vivid',
-        model: resolvedModel,
-        size: (size as any) || '1024x1024',
-        response_format: 'url',
-        images,
-    });
-    if (result?.data?.[0].b64_json) {
-        const content = `![image](data:image/png;base64,${result.data[0].b64_json})`;
-        appendMsg(buildChatMessage(content, 'text', 'assistant'));
-        return 'Task completed';
-    } if (result?.data?.[0].url) {
-        const content = `![image](${result.data[0].url})`;
-        appendMsg(buildChatMessage(content, 'text', 'assistant'));
-        return `Task completed,image link is "${result.data[0].url}", Tell user the image link is valid for one hour.`;
-    } else {
-        appendMsg(buildChatMessage('Failed to generate image', 'text', 'assistant'));
-        return 'Task failed';
+    try {
+        const result: ImageGenerations = await gpt.generateImages({
+            prompt,
+            n: 1,
+            style: (style as any) || 'vivid',
+            model: resolvedModel,
+            size: (size as any) || '1024x1024',
+            response_format: 'b64_json',
+            images,
+        });
+
+        const first = result?.data?.[0];
+        if (!first) {
+            throw new Error('empty model response');
+        }
+
+        const bytes = await firstToBytes(first);
+        const outRel = outputRelPath(paths);
+        await getProjectFileService().writeBinary(outRel, bytes, { mkdir: true, overwrite: true });
+
+        const revised = first.revised_prompt ? `\nRevised prompt: ${first.revised_prompt}` : '';
+        return (
+            `Image saved to "${outRel}". ` +
+            `Tell the user they can open it in the file preview; embed with ![image](${outRel}).` +
+            revised
+        );
+    } catch (e: any) {
+        const msg = `Task failed: ${e?.message || 'Failed to generate image'}`;
+        appendMsg(buildChatMessage(msg, 'text', 'assistant'));
+        return msg;
     }
 };
 
 export default {
     "name": "create_images",
-    "description": "Generate or edit images. Without image_paths: text-to-image. With image_paths (project-relative): image edit using reference file(s).",
+    "description": "Generate or edit images. Without image_paths: text-to-image. With image_paths: image edit. Output is saved as a PNG in the project; the result message includes the path for markdown preview (![alt](path)). Edit prompts must be natural language only — never include annotation coordinates, rects, or percentages.",
     "parameters": {
         "type": "object",
         "properties": {
@@ -108,7 +154,7 @@ export default {
             },
             "model": {
                 "type": "string",
-                "description": "Optional image model override (must support generate or edit as needed)"
+                "description": "Optional override: exact Admin image model id; omit for Admin default (do not guess dall-e-2/dall-e-3)."
             },
             "size": {
                 "type": "string",

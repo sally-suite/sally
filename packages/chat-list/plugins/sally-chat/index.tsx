@@ -533,7 +533,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
               createdAt: (message as any).createdAt,
             },
           } : {}),
-          tools: ['file_read', 'file_map', 'file_edit', 'shell', 'markdown_to_word', 'pdf_to_image', 'analyze_image', 'mcp:*'],
+          tools: ['file_read', 'file_map', 'file_edit', 'shell', 'markdown_to_word', 'pdf_to_image', 'analyze_image', 'create_images', 'mcp:*'],
           // Always send a project id: 0 = default project, whose root the
           // server resolves from ~/.Sally/config/default-project.json.
           projectId: this.context.currentProject?.id ?? 0,

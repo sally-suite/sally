@@ -41,9 +41,47 @@ export function removeModel(data: { provider: string; model: string }) {
 
 // ── Image models ────────────────────────────────────────
 export interface ImageModelsCatalog {
-  list: Record<string, unknown>[];
+  /** Rows are DB records; ImageModels.tsx owns the concrete field shape. */
+  list: any[];
   defaultGenerate?: Record<string, unknown> | null;
   defaultEdit?: Record<string, unknown> | null;
+}
+
+export interface ImageProviderCatalogEntry {
+  id: string;
+  name: string;
+  defaultBaseUrl: string;
+  siteUrl?: string;
+  requiresWorkspaceBaseUrl?: boolean;
+}
+
+export interface ImageModelCatalogPreset {
+  id: string;
+  providerId: string;
+  model: string;
+  label: string;
+  description?: string;
+  adapter: 'openai-generations' | 'openai-edits' | 'openai-unified';
+  capabilities: ('generate' | 'edit')[];
+  baseUrl?: string;
+  popular?: boolean;
+}
+
+export interface ImageUrlRules {
+  cloudQwenHosts: string[];
+  legacyCompatFragments: string[];
+  placeholderPattern: string;
+}
+
+export interface ImageProviderCatalog {
+  providers: ImageProviderCatalogEntry[];
+  presets: ImageModelCatalogPreset[];
+  urlRules: ImageUrlRules;
+}
+
+/** Built-in provider/preset/url-rule catalog, single source of truth on the server. */
+export function fetchImageProviderCatalog() {
+  return request<ImageProviderCatalog>('/api/admin/image_models/provider_catalog', { method: 'POST', body: {} });
 }
 
 export function fetchImageModels() {

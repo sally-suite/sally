@@ -59,6 +59,9 @@ export declare interface IGetImagesOptions {
     images?: ImageInputRef[];
     mask?: ImageInputRef;
     provider?: string;
+    /** Resolved from Admin → Image models (not sent to upstream). */
+    apiKey?: string;
+    baseUrl?: string;
 }
 
 /**

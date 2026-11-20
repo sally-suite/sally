@@ -90,6 +90,8 @@ export interface IFileListHeaderProps {
     onDragOver: (e: React.DragEvent) => void;
     onDragLeave: (e: React.DragEvent) => void;
     onDrop: (e: React.DragEvent) => void;
+    /** Hide the category filter chips (pick mode uses a locked filter) */
+    showCategories?: boolean;
 }
 
 const CATEGORIES: { key: FileCategory; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -118,6 +120,7 @@ export function FileListHeader(props: IFileListHeaderProps) {
         onDragOver,
         onDragLeave,
         onDrop,
+        showCategories = true,
     } = props;
 
     return (
@@ -180,31 +183,33 @@ export function FileListHeader(props: IFileListHeaderProps) {
                 </div>
 
                 {/* Category Filter Labels */}
-                <div className="flex items-center gap-1 flex-wrap px-2">
-                    {CATEGORIES.map((cat) => {
-                        const count = cat.key === 'all'
-                            ? files.length
-                            : files.filter(f => getFileCategory(f.name) === cat.key).length;
-                        const Icon = cat.icon;
-                        return (
-                            <Button
-                                key={cat.key}
-                                variant="ghost"
-                                onClick={() => onFilterClick(cat.key)}
-                                className={cn(
-                                    "flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium h-8",
-                                    fileFilter === cat.key && !searchQuery.trim()
-                                        ? "bg-primary/10 text-primary"
-                                        : "text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-                                )}
-                            >
-                                <Icon className="h-3.5 w-3.5" />
-                                <span>{cat.label}</span>
-                                <span className="text-[10px] opacity-60">({count})</span>
-                            </Button>
-                        );
-                    })}
-                </div>
+                {showCategories && (
+                    <div className="flex items-center gap-1 flex-wrap px-2">
+                        {CATEGORIES.map((cat) => {
+                            const count = cat.key === 'all'
+                                ? files.length
+                                : files.filter(f => getFileCategory(f.name) === cat.key).length;
+                            const Icon = cat.icon;
+                            return (
+                                <Button
+                                    key={cat.key}
+                                    variant="ghost"
+                                    onClick={() => onFilterClick(cat.key)}
+                                    className={cn(
+                                        "flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium h-8",
+                                        fileFilter === cat.key && !searchQuery.trim()
+                                            ? "bg-primary/10 text-primary"
+                                            : "text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                                    )}
+                                >
+                                    <Icon className="h-3.5 w-3.5" />
+                                    <span>{cat.label}</span>
+                                    <span className="text-[10px] opacity-60">({count})</span>
+                                </Button>
+                            );
+                        })}
+                    </div>
+                )}
             </div>
         </>
     );

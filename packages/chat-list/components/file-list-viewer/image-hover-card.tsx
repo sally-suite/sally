@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import { Loader2, ImageOff } from "lucide-react";
 import { getImagePreviewUrl } from './image-preview';
 
@@ -20,6 +22,7 @@ const VIEWPORT_MARGIN = 8;
  * scrollable file list container.
  */
 export default function ImageHoverCard({ preview }: { preview: IHoverPreviewState | null }) {
+    const { t } = useTranslation(['base']);
     const [url, setUrl] = useState<string | null>(null);
     const [status, setStatus] = useState<'loading' | 'ok' | 'error'>('loading');
 
@@ -59,9 +62,11 @@ export default function ImageHoverCard({ preview }: { preview: IHoverPreviewStat
     let left = preview.rect.right - CARD_WIDTH;
     left = Math.min(Math.max(left, VIEWPORT_MARGIN), window.innerWidth - CARD_WIDTH - VIEWPORT_MARGIN);
 
-    return (
+    // Portal to body: dialogs use transform (centering translate) + overflow-hidden,
+    // which would both re-anchor and clip a `position: fixed` descendant.
+    return createPortal(
         <div
-            className="fixed z-50 pointer-events-none rounded-lg overflow-hidden border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg"
+            className="fixed z-[100200] pointer-events-none rounded-lg overflow-hidden border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg"
             style={{ left, top, width: CARD_WIDTH, height: CARD_HEIGHT }}
         >
             <div className="flex items-center justify-center w-full h-full">
@@ -69,7 +74,7 @@ export default function ImageHoverCard({ preview }: { preview: IHoverPreviewStat
                 {status === 'error' && (
                     <div className="flex flex-col items-center gap-1 text-gray-400 dark:text-slate-500">
                         <ImageOff className="h-5 w-5" />
-                        <span className="text-[10px]">No preview</span>
+                        <span className="text-[10px]">{t('base:common.image_no_preview', 'No preview')}</span>
                     </div>
                 )}
                 {status === 'ok' && url && (
@@ -84,6 +89,7 @@ export default function ImageHoverCard({ preview }: { preview: IHoverPreviewStat
             <div className="absolute bottom-0 left-0 right-0 px-1.5 py-0.5 bg-black/60 text-white text-[10px] truncate">
                 {preview.name}
             </div>
-        </div>
+        </div>,
+        document.body
     );
 }

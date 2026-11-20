@@ -1,5 +1,5 @@
 import { FastifyInstance, FastifyRequest } from 'fastify';
-import { insertAccessKey } from '../service/access';
+import { insertAccessKey, deleteAccessKey } from '../service/access';
 import { iniDatabase } from '../service/database';
 import { verifyLicense, getLicenseVersion } from '../utils/license';
 import { saveToken, hasToken, proxyToSally, clearToken, isUserStateExpired } from '../service/online-auth';
@@ -9,10 +9,25 @@ import {
   saveEnterpriseSession,
   verifyEnterpriseSession,
 } from '../service/enterprise-auth';
-import { invalidateEnterpriseAuthCache } from '../plugins/auth';
+import { invalidateEnterpriseAuthCache, invalidateActivationCache } from '../plugins/auth';
+import { invalidateUserLicenseCache } from './user';
 
 // System-wide activation — stored under a fixed key, not per-user
 const SYSTEM_ACTIVATION_KEY = '__system_activation__';
+
+// Sally activation (online token / offline license) and the enterprise
+// session are mutually exclusive: while an enterprise session is active,
+// any Sally activation is dropped so identity resolution falls back to
+// the enterprise session.
+async function clearSallyActivation() {
+  const online = await hasToken();
+  if (online) {
+    await clearToken();
+  }
+  await deleteAccessKey(SYSTEM_ACTIVATION_KEY);
+  invalidateActivationCache();
+  invalidateUserLicenseCache();
+}
 
 export async function authRoutes(fastify: FastifyInstance) {
   // POST /auth/activate – offline activation with RSA license key (one-time)
@@ -26,7 +41,6 @@ export async function authRoutes(fastify: FastifyInstance) {
         message: 'Missing or invalid licenseKey in request body',
       });
     }
-
     const result = await verifyLicense(licenseKey);
     if (result.valid) {
       // Clear any previous online activation data
@@ -217,6 +231,7 @@ export async function authRoutes(fastify: FastifyInstance) {
       }
 
       await saveEnterpriseSession({ url, token, email, savedAt: Date.now() });
+      await clearSallyActivation();
       invalidateEnterpriseAuthCache();
       return {
         code: 0,
@@ -257,6 +272,9 @@ export async function authRoutes(fastify: FastifyInstance) {
         message: 'Enterprise session expired',
       });
     }
+    // Self-heal: drop Sally credentials that predate the mutual-exclusion
+    // rule (e.g. activated Sally before connecting to the enterprise server).
+    await clearSallyActivation();
     return {
       code: 0,
       data: { authenticated: true, url: session.url, email: session.email, token: session.token },

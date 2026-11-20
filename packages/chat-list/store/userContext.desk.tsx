@@ -8,6 +8,17 @@ import { isRemoteAuthenticated, isRemoteConfigured, clearRemoteSession, setRemot
 import { fetchRemoteSessionState } from 'chat-list/service/auth.remote';
 
 const UserContext = createContext<IUserContextState>(null);
+
+// License-validity rule shared by checkUserState and the activation flows:
+// a state counts as licensed only with a key present and not past its expiry.
+const hasValidLicense = (userState: { key?: string; exp?: number | string }): boolean => {
+  let expNumber = Number(userState?.exp);
+  if (expNumber && !isNaN(expNumber) && expNumber < 1e12) {
+    expNumber = expNumber * 1000;
+  }
+  return !!userState?.key && (!expNumber || isNaN(expNumber) || Date.now() <= expNumber);
+};
+
 const UserProvider = ({ children }: any) => {
   const [user, setUser] = useState<IUserState>({});
   const [points, setPoints] = useState(0);
@@ -24,6 +35,10 @@ const UserProvider = ({ children }: any) => {
         setRemoteBaseUrl(serverSession.url);
         setRemoteToken(serverSession.token);
         setRemoteEmail(serverSession.email);
+        // Sally activation and the enterprise session are mutually exclusive.
+        // The desk server drops its own copies (see /auth/enterprise/state);
+        // here we clear the client-side license cache.
+        await setToken('');
       } else if (serverSession === null) {
         // Server explicitly reports no session (not a network failure).
         clearRemoteSession();
@@ -37,12 +52,8 @@ const UserProvider = ({ children }: any) => {
       let hasSallyLicense = false;
       try {
         const userState = await userApi.checkUser();
-        const { email, version, exp } = userState;
-        let expNumber = Number(exp);
-        if (expNumber && !isNaN(expNumber) && expNumber < 1e12) {
-          expNumber = expNumber * 1000;
-        }
-        hasSallyLicense = !!userState.key && (!expNumber || isNaN(expNumber) || Date.now() <= expNumber);
+        const { email, version } = userState;
+        hasSallyLicense = hasValidLicense(userState);
         if (userState.key) {
           setToken(userState.key);
         }
@@ -167,8 +178,12 @@ const UserProvider = ({ children }: any) => {
         interval,
         username: email.split('@')[0],
         isAuthenticated: true,
-        expired: false
+        expired: false,
+        hasSallyLicense: hasValidLicense(userState)
       });
+      if (userState.key) {
+        setToken(userState.key);
+      }
       setPoints(points);
     } catch (e) {
       console.log(e.message);
@@ -200,8 +215,12 @@ const UserProvider = ({ children }: any) => {
         username: email.split('@')[0],
         isAuthenticated: true,
         expired: false,
-        activationType
+        activationType,
+        hasSallyLicense: hasValidLicense(userState)
       });
+      if (userState.key) {
+        setToken(userState.key);
+      }
       setPoints(points);
     } catch (e) {
       console.log(e.message);

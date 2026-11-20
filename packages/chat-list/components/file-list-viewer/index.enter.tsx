@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { FolderOpen, X, Trash2, Settings, BookOpen } from "lucide-react";
+import { FolderOpen, X, Trash2, Settings, BookOpen, Loader2 } from "lucide-react";
 import { Button } from 'chat-list/components/ui/button';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +12,8 @@ import { getToken } from 'chat-list/local/local';
 import api from '@api/index';
 import { FileListHeader } from './file-list';
 import FileTree from './file-tree';
+import ImageGrid from './image-grid';
+import { isImageFile } from './image-preview';
 import WikiTab from './wiki-tab';
 import EnterpriseProjectSettingsDialog from 'chat-list/components/project-settings-dialog/index';
 import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index';
@@ -29,6 +31,12 @@ interface IFileListViewerProps {
     previewLoadingPath?: string | null;
     /** Close the host (dialog) after files are added to chat. Sidebar leaves this off. */
     closeOnAdd?: boolean;
+    /** Pick mode: report selected file paths to the caller instead of adding them to chat context */
+    onPickFiles?: (paths: string[]) => void;
+    /** Pick mode only: restrict the list to image files */
+    imageOnly?: boolean;
+    /** Pick mode only: confirm button label */
+    confirmLabel?: string;
 }
 
 // ─── helper functions ────────────────────────────────────
@@ -56,7 +64,7 @@ function getFileCategory(filename: string): FileCategory {
 const POLL_INTERVAL = 500;
 
 export default function FileListViewer(props: IFileListViewerProps) {
-    const { className, hideUpload, hideHeader, title, onPreviewFile, onClose, previewLoadingPath, closeOnAdd } = props;
+    const { className, hideUpload, hideHeader, title, onPreviewFile, onClose, previewLoadingPath, closeOnAdd, onPickFiles, imageOnly, confirmLabel } = props;
     const { t } = useTranslation(['base']);
     const { currentProject, mergeDataContextItems, removeDataContextItemByType, setProjects, setCurrentProject } = useChatState() as any;
     const { showAlert } = useAlert();
@@ -519,6 +527,15 @@ export default function FileListViewer(props: IFileListViewerProps) {
         if (closeOnAdd) onClose?.();
     };
 
+    // Pick mode: report selected file paths to the caller (folders are dropped)
+    const handlePickFiles = () => {
+        if (!onPickFiles || selectedFiles.size === 0) return;
+        onPickFiles(Array.from(selectedFiles));
+        setSelectedFiles(new Set());
+        setSelectedFolderPaths([]);
+        if (closeOnAdd) onClose?.();
+    };
+
     const handleBatchDelete = () => {
         const service = getProjectFileService();
         if (!service || selectedFiles.size === 0) return;
@@ -569,6 +586,8 @@ export default function FileListViewer(props: IFileListViewerProps) {
     );
 
     const showUpload = !hideUpload;
+    const pickMode = Boolean(onPickFiles);
+    const effectiveFilter: FileCategory = pickMode && imageOnly ? 'image' : fileFilter;
 
     return (
         <div className={cn("flex flex-col flex-1 overflow-auto dark:bg-black", className)}>
@@ -608,21 +627,23 @@ export default function FileListViewer(props: IFileListViewerProps) {
                             <FolderOpen className="h-3.5 w-3.5" />
                             {t('common.files', 'Files')}
                         </Button>
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setActiveTab('wiki')}
-                            style={{ WebkitAppRegion: 'no-drag' as any }}
-                            className={cn(
-                                'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
-                                activeTab === 'wiki'
-                                    ? 'border-primary text-primary'
-                                    : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300'
-                            )}
-                        >
-                            <BookOpen className="h-3.5 w-3.5" />
-                            {t('common.wiki', 'Wiki')}
-                        </Button>
+                        {!pickMode && (
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setActiveTab('wiki')}
+                                style={{ WebkitAppRegion: 'no-drag' as any }}
+                                className={cn(
+                                    'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
+                                    activeTab === 'wiki'
+                                        ? 'border-primary text-primary'
+                                        : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300'
+                                )}
+                            >
+                                <BookOpen className="h-3.5 w-3.5" />
+                                {t('common.wiki', 'Wiki')}
+                            </Button>
+                        )}
                         <div className="ml-auto flex items-center gap-0.5 mr-2" style={{ WebkitAppRegion: 'no-drag' as any }}>
                             {/* {currentProject?.path && (
                                 <button
@@ -641,13 +662,15 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                     <ExternalLink className="h-4 w-4" />
                                 </button>
                             )}*/}
-                            <button
-                                onClick={openEditDialog}
-                                className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 shrink-0"
-                                title={t('common.project_settings', 'Project Settings')}
-                            >
-                                <Settings className="h-4 w-4" />
-                            </button>
+                            {!pickMode && (
+                                <button
+                                    onClick={openEditDialog}
+                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 shrink-0"
+                                    title={t('common.project_settings', 'Project Settings')}
+                                >
+                                    <Settings className="h-4 w-4" />
+                                </button>
+                            )}
                             {onClose && (
                                 <button
                                     onClick={onClose}
@@ -665,7 +688,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                         {activeTab === 'files' && (
                             <FileListHeader
                                 files={files}
-                                fileFilter={fileFilter}
+                                fileFilter={effectiveFilter}
                                 searchQuery={searchQuery}
                                 searchInputRef={searchInputRef}
                                 onSearchChange={handleSearchChange}
@@ -678,16 +701,32 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                 onDragOver={handleDragOver}
                                 onDragLeave={handleDragLeave}
                                 onDrop={handleDrop}
+                                showCategories={!pickMode || !imageOnly}
                             />
                         )}
 
-                        {/* Content: tree view (enterprise always uses tree) */}
-                        {activeTab === 'files' ? (
+                        {/* Content: image wall in image-only pick mode, tree view otherwise */}
+                        {pickMode && imageOnly ? (
+                            <div className="flex-1 min-h-0 overflow-y-auto dark:bg-black">
+                                {loading ? (
+                                    <div className="flex justify-center items-center py-12">
+                                        <Loader2 className="animate-spin h-6 w-6 text-primary" />
+                                    </div>
+                                ) : (
+                                    <ImageGrid
+                                        items={files.filter((f) => isImageFile(f.name)
+                                            && (!searchQuery.trim() || f.name.toLowerCase().includes(searchQuery.trim().toLowerCase())))}
+                                        selectedFiles={selectedFiles}
+                                        onToggle={toggleFileSelection}
+                                    />
+                                )}
+                            </div>
+                        ) : activeTab === 'files' ? (
                             <div className="flex-1 min-h-0 dark:bg-black">
                             <FileTree
                                 isLocalStorage={isLocalStorage}
                                 selectedFiles={selectedFiles}
-                                fileFilter={fileFilter}
+                                fileFilter={effectiveFilter}
                                 searchQuery={searchQuery}
                                 onToggleSelect={toggleFileSelection}
                                 onToggleSelectPaths={toggleSelectPaths}
@@ -733,9 +772,12 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                     variant="default"
                                     size="sm"
                                     className="flex-1 h-8"
-                                    onClick={handleAddToChat}
+                                    onClick={pickMode ? handlePickFiles : handleAddToChat}
+                                    disabled={pickMode && selectedFiles.size === 0}
                                 >
-                                    {t('common.add_to_chat', 'Add to chat')}
+                                    {pickMode
+                                        ? (confirmLabel || t('common.add_to_chat', 'Add to chat'))
+                                        : t('common.add_to_chat', 'Add to chat')}
                                 </Button>
                                 <Button
                                     variant="outline"
@@ -745,7 +787,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                 >
                                     {t('common.cancel', 'Cancel')}
                                 </Button>
-                                {!closeOnAdd && (
+                                {!closeOnAdd && !pickMode && (
                                     <Button
                                         variant="ghost"
                                         size="sm"

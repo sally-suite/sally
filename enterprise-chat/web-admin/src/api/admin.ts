@@ -109,6 +109,71 @@ export function removeModel(data: { provider: string; model: string }) {
   return request<number>('/api/admin/models/remove_model', { method: 'POST', body: data });
 }
 
+// ── Image models ────────────────────────────────────────
+export interface ImageModelsCatalog {
+  /** Rows are DB records; ImageModels.tsx owns the concrete field shape. */
+  list: any[];
+  defaultGenerate?: Record<string, unknown> | null;
+  defaultEdit?: Record<string, unknown> | null;
+}
+
+export interface ImageProviderCatalogEntry {
+  id: string;
+  name: string;
+  defaultBaseUrl: string;
+  siteUrl?: string;
+  requiresWorkspaceBaseUrl?: boolean;
+}
+
+export interface ImageModelCatalogPreset {
+  id: string;
+  providerId: string;
+  model: string;
+  label: string;
+  description?: string;
+  adapter: 'openai-generations' | 'openai-edits' | 'openai-unified';
+  capabilities: ('generate' | 'edit')[];
+  baseUrl?: string;
+  popular?: boolean;
+}
+
+export interface ImageUrlRules {
+  cloudQwenHosts: string[];
+  legacyCompatFragments: string[];
+  placeholderPattern: string;
+}
+
+export interface ImageProviderCatalog {
+  providers: ImageProviderCatalogEntry[];
+  presets: ImageModelCatalogPreset[];
+  urlRules: ImageUrlRules;
+}
+
+/** Built-in provider/preset/url-rule catalog, single source of truth on the server. */
+export function fetchImageProviderCatalog() {
+  return request<ImageProviderCatalog>('/api/admin/image_models/provider_catalog', { method: 'POST', body: {} });
+}
+
+export function fetchImageModels() {
+  return request<ImageModelsCatalog>('/api/admin/image_models/get_models', { method: 'POST', body: {} });
+}
+
+export function addImageModel(data: Record<string, unknown>) {
+  return request<Record<string, unknown>>('/api/admin/image_models/add_model', { method: 'POST', body: data });
+}
+
+export function removeImageModel(data: { id?: number; provider?: string; model: string }) {
+  return request<number>('/api/admin/image_models/remove_model', { method: 'POST', body: data });
+}
+
+export function setDefaultImageGenerate(id: number) {
+  return request<unknown>('/api/admin/image_models/set_default_generate', { method: 'POST', body: { id } });
+}
+
+export function setDefaultImageEdit(id: number) {
+  return request<unknown>('/api/admin/image_models/set_default_edit', { method: 'POST', body: { id } });
+}
+
 // ── Model Configs (global defaults) ─────────────────────
 export function fetchModelConfigs() {
   return request<ModelConfigRow[]>('/api/admin/models/configs/get_configs', { method: 'POST', body: {} });

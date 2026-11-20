@@ -13,6 +13,7 @@ import './shell';
 import './mark-to-word';
 import './pdf-to-image';
 import './analyze-image';
+import './create-images';
 import './siege';
 
 /** Tool names exposed to the model by default. */

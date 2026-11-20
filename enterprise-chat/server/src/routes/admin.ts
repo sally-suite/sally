@@ -5,6 +5,7 @@ import Config from '../models/config';
 import { registerAdminUserRoutes } from './admin-users';
 import { registerAdminSkillRoutes } from './admin-skills';
 import { registerAdminModelRoutes } from './admin-models';
+import { registerAdminImageModelRoutes } from './admin-image-models';
 import { registerAdminSessionRoutes } from './admin-sessions';
 import { registerAdminAgentRoutes } from './admin-agents';
 import { registerAdminMCPRoutes } from './admin-mcp';
@@ -74,6 +75,7 @@ export async function adminRoutes(fastify: FastifyInstance) {
   await registerAdminUserRoutes(fastify);
   await registerAdminSkillRoutes(fastify);
   await registerAdminModelRoutes(fastify);
+  await registerAdminImageModelRoutes(fastify);
   await registerAdminSessionRoutes(fastify);
   await registerAdminAgentRoutes(fastify);
   await registerAdminMCPRoutes(fastify);

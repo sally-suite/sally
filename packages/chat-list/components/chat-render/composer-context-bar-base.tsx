@@ -7,7 +7,7 @@ import { applyProjectBackendScope, withLocalScope, withRemoteScope } from 'chat-
 import { isRemoteAuthenticated, isRemoteConfigured } from 'chat-list/local/remote';
 import api from '@api/index';
 import userApi from '@api/user';
-import FileListViewer from 'chat-list/components/file-list-viewer';
+import ProjectFilePickerDialog from 'chat-list/components/file-list-viewer/project-file-picker-dialog';
 import CreateProjectDialog from 'chat-list/components/project/create-project-dialog';
 import { cn } from 'chat-list/lib/utils';
 import {
@@ -17,10 +17,6 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from 'chat-list/components/ui/dropdown-menu';
-import {
-    Dialog,
-    DialogContent,
-} from 'chat-list/components/ui/dialog';
 
 type BackendKind = 'local' | 'remote';
 
@@ -242,29 +238,7 @@ export default function ComposerContextBar({ showBackendToggle = false }: Compos
                 </button>
             </div>
 
-            <Dialog open={fileOpen} onOpenChange={setFileOpen}>
-                <DialogContent hideHeaderClose={true} className="flex h-[min(72vh,640px)] w-[min(92vw,42rem)] max-w-none flex-col gap-0 overflow-hidden p-0">
-                    {/* <DialogHeader className="shrink-0 space-y-1 border-b px-4 py-3 pr-10 text-left">
-                        <DialogTitle className="text-sm">
-                            {t('common.select_files', 'Select files')}
-                        </DialogTitle>
-                        <DialogDescription className="text-xs">
-                            {currentProject?.name || t('common.no_active_project', 'No Active Project')}
-                        </DialogDescription>
-                    </DialogHeader> */}
-                    <div className="flex min-h-0 flex-1 flex-col">
-                        {fileOpen && (
-                            <FileListViewer
-                                hideHeader
-                                hideUpload
-                                closeOnAdd
-                                className="min-h-0 flex-1"
-                                onClose={() => setFileOpen(false)}
-                            />
-                        )}
-                    </div>
-                </DialogContent>
-            </Dialog>
+            <ProjectFilePickerDialog open={fileOpen} onOpenChange={setFileOpen} />
 
             {/* Create Project Dialog */}
             <CreateProjectDialog

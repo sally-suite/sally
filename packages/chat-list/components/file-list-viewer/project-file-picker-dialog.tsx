@@ -1,0 +1,51 @@
+import React from 'react';
+import { Dialog, DialogContent } from 'chat-list/components/ui/dialog';
+import FileListViewer from 'chat-list/components/file-list-viewer';
+
+interface ProjectFilePickerDialogProps {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    /** Pick mode: report selected paths instead of adding files to chat context */
+    onPick?: (paths: string[]) => void;
+    /** Pick mode only: restrict the list to image files */
+    imageOnly?: boolean;
+    /** Pick mode only: confirm button label */
+    confirmLabel?: string;
+}
+
+/**
+ * Dialog shell around FileListViewer (same shell the composer uses).
+ * Default (no onPick): selecting files adds them to chat context.
+ * With onPick: pick mode — selection is reported back instead.
+ */
+export default function ProjectFilePickerDialog({
+    open,
+    onOpenChange,
+    onPick,
+    imageOnly,
+    confirmLabel,
+}: ProjectFilePickerDialogProps) {
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent
+                hideHeaderClose={true}
+                className={'flex h-[min(72vh,640px)] w-[min(92vw,42rem)] max-w-none flex-col gap-0 overflow-hidden p-0'}
+            >
+                <div className="flex min-h-0 flex-1 flex-col">
+                    {open && (
+                        <FileListViewer
+                            hideHeader
+                            hideUpload
+                            closeOnAdd
+                            className="min-h-0 flex-1"
+                            onClose={() => onOpenChange(false)}
+                            onPickFiles={onPick}
+                            imageOnly={imageOnly}
+                            confirmLabel={confirmLabel}
+                        />
+                    )}
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}

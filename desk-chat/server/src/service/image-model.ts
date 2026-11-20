@@ -1,4 +1,4 @@
-import UserImageModels, { ImageCapability, UserImageModelsModel } from '../models/user_image_models';
+import ImageModelConfigs, { ImageCapability, ImageModelConfigsModel } from '../models/image_model_configs';
 
 export interface ResolvedImageModel {
     model: string;
@@ -9,10 +9,10 @@ export interface ResolvedImageModel {
     apiKey?: string;
 }
 
-const cache = new Map<string, { data: UserImageModelsModel[]; expiresAt: number }>();
+const cache = new Map<string, { data: ImageModelConfigsModel[]; expiresAt: number }>();
 const CACHE_TTL = 5 * 60 * 1000;
 
-function rowToResolved(row: UserImageModelsModel): ResolvedImageModel {
+function rowToResolved(row: ImageModelConfigsModel): ResolvedImageModel {
     const plain = row.get({ plain: true }) as any;
     return {
         model: plain.model,
@@ -24,10 +24,10 @@ function rowToResolved(row: UserImageModelsModel): ResolvedImageModel {
     };
 }
 
-export async function listImageModels(): Promise<UserImageModelsModel[]> {
+export async function listImageModels(): Promise<ImageModelConfigsModel[]> {
     const cached = cache.get('all');
     if (cached && Date.now() < cached.expiresAt) return cached.data;
-    const list = await UserImageModels.findAll();
+    const list = await ImageModelConfigs.findAll();
     cache.set('all', { data: list, expiresAt: Date.now() + CACHE_TTL });
     return list;
 }
@@ -36,7 +36,7 @@ export function resetImageModelCache() {
     cache.clear();
 }
 
-export function buildImageModelCatalog(list: UserImageModelsModel[]) {
+export function buildImageModelCatalog(list: ImageModelConfigsModel[]) {
     const rows = list.map((r) => r.get({ plain: true }));
     const defaultGenerate = rows.find((r: any) => r.isDefaultGenerate) || null;
     const defaultEdit = rows.find((r: any) => r.isDefaultEdit) || null;
@@ -57,28 +57,29 @@ export async function resolveImageModel(
 ): Promise<ResolvedImageModel> {
     const need: ImageCapability = isEdit ? 'edit' : 'generate';
     const list = await listImageModels();
-    const supports = (r: UserImageModelsModel) => (r.capabilities || ['generate']).includes(need);
+    const supports = (r: ImageModelConfigsModel) => (r.capabilities || ['generate']).includes(need);
 
     if (list.length === 0) {
-        return {
-            model: requestedModel || 'dall-e-3',
-            adapter: 'openai-generations',
-            capabilities: ['generate'],
-        };
+        throw new ImageModelCapabilityError(
+            `No image model configured with capability "${need}". Configure one in Admin → Image models.`,
+        );
     }
 
     if (requestedModel) {
         const row = list.find((m) => m.model === requestedModel);
-        if (!row) throw new ImageModelCapabilityError(`Image model not found: ${requestedModel}`);
-        if (!supports(row)) {
-            const suggested = list.find((m) => supports(m) && m.isDefaultEdit)?.model
-                || list.find(supports)?.model;
-            throw new ImageModelCapabilityError(
-                `Model "${requestedModel}" does not support ${need}`,
-                suggested,
-            );
+        if (row) {
+            if (!supports(row)) {
+                const suggested = list.find((m) => supports(m) && m.isDefaultEdit)?.model
+                    || list.find(supports)?.model;
+                throw new ImageModelCapabilityError(
+                    `Model "${requestedModel}" does not support ${need}`,
+                    suggested,
+                );
+            }
+            return rowToResolved(row);
         }
-        return rowToResolved(row);
+        // LLM often passes legacy ids (dall-e-2, dall-e-3) — ignore when Admin has models.
+        requestedModel = undefined;
     }
 
     const def = list.find((m) => (isEdit ? m.isDefaultEdit : m.isDefaultGenerate) && supports(m));

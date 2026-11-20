@@ -13,6 +13,7 @@ import { ChatMessageType, ChatMessageWithoutId, IChatMessage, ToolMessageMeta } 
 import { useChatTree } from 'chat-list/hook/useChatTree';
 import { IChatTree, IChatTreeSnapshot } from 'chat-list/types/tree';
 import { serializeTree } from 'chat-list/utils/tree';
+import { dataContextItemMergeKey } from 'chat-list/utils/data-context-merge';
 import React, {
   createContext,
   useCallback,
@@ -120,18 +121,14 @@ const ChatProvider = ({
   const { value: dataAsContext, setValue: setDataAsContext } = useLocalStore<boolean>('sheet-chat-data-context', true);
   const [dataContextItems, setDataContextItems] = useState<DataContextItem[]>([]);
 
-  // 按 type+data 组合键去重合并：同 (type, data) 替换，不同键追加保留。
-  // 去重键 = type + JSON.stringify(data)
   const mergeDataContextItems = useCallback((newItems: DataContextItem[]) => {
     setDataContextItems(prev => {
       const keyMap = new Map<string, DataContextItem>();
       for (const item of prev) {
-        const key = item.type + '::' + JSON.stringify(item.data);
-        keyMap.set(key, item);
+        keyMap.set(dataContextItemMergeKey(item), item);
       }
       for (const item of newItems) {
-        const key = item.type + '::' + JSON.stringify(item.data);
-        keyMap.set(key, item);
+        keyMap.set(dataContextItemMergeKey(item), item);
       }
       return Array.from(keyMap.values());
     });

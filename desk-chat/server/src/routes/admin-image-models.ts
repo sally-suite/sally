@@ -1,6 +1,7 @@
 import { FastifyInstance } from 'fastify';
-import UserImageModels, { ImageCapability } from '../models/user_image_models';
+import ImageModelConfigs, { ImageCapability } from '../models/image_model_configs';
 import { buildImageModelCatalog, resetImageModelCache } from '../service/image-model';
+import { buildImageProviderCatalog } from '../llm/image/provider-catalog';
 
 function normalizeCaps(body: any): ImageCapability[] {
     if (Array.isArray(body.capabilities) && body.capabilities.length > 0) {
@@ -13,8 +14,15 @@ function normalizeCaps(body: any): ImageCapability[] {
 }
 
 export async function registerAdminImageModelRoutes(fastify: FastifyInstance) {
+  // Built-in provider + model catalog for the admin setup UI.
+  fastify.post('/image_models/provider_catalog', async () => {
+    return { code: 0, data: buildImageProviderCatalog(), message: '' };
+  });
+
+  fastify.get('/image_models/provider_catalog', async () => ({ code: 0, data: '', message: '' }));
+
   fastify.post('/image_models/get_models', async () => {
-    const list = await UserImageModels.findAll();
+    const list = await ImageModelConfigs.findAll();
     return { code: 0, data: buildImageModelCatalog(list), message: '' };
   });
 
@@ -32,7 +40,6 @@ export async function registerAdminImageModelRoutes(fastify: FastifyInstance) {
       return { code: 1, data: null, message: 'at least one capability (generate or edit) is required' };
     }
 
-    const email = request.userEmail || '';
     let result = null;
     const fields = {
       model,
@@ -41,15 +48,14 @@ export async function registerAdminImageModelRoutes(fastify: FastifyInstance) {
       apiKey,
       adapter: adapter || 'openai-generations',
       capabilities,
-      email,
     };
 
     if (id && typeof id === 'number') {
-      await UserImageModels.update(fields, { where: { id } });
-      result = await UserImageModels.findByPk(id);
+      await ImageModelConfigs.update(fields, { where: { id } });
+      result = await ImageModelConfigs.findByPk(id);
     } else {
-      [result] = await UserImageModels.findOrCreate({
-        where: { provider, email, model },
+      [result] = await ImageModelConfigs.findOrCreate({
+        where: { provider, model },
         defaults: fields,
       });
       if (result && result.model !== model) {
@@ -67,8 +73,8 @@ export async function registerAdminImageModelRoutes(fastify: FastifyInstance) {
     const body = request.body as any;
     const { id, model, provider } = body;
     const deletedRows = id
-      ? await UserImageModels.destroy({ where: { id } })
-      : await UserImageModels.destroy({ where: { provider, model } });
+      ? await ImageModelConfigs.destroy({ where: { id } })
+      : await ImageModelConfigs.destroy({ where: { provider, model } });
     resetImageModelCache();
     return { code: 0, data: deletedRows, message: 'delete success' };
   });
@@ -78,12 +84,12 @@ export async function registerAdminImageModelRoutes(fastify: FastifyInstance) {
   fastify.post('/image_models/set_default_generate', async (request) => {
     const { id } = request.body as any;
     if (!id) return { code: 1, data: null, message: 'id required' };
-    const row = await UserImageModels.findByPk(id);
+    const row = await ImageModelConfigs.findByPk(id);
     if (!row) return { code: 1, data: null, message: 'model not found' };
     if (!(row.capabilities || []).includes('generate')) {
       return { code: 1, data: null, message: 'model does not support generate' };
     }
-    await UserImageModels.update({ isDefaultGenerate: false }, { where: {} });
+    await ImageModelConfigs.update({ isDefaultGenerate: false }, { where: {} });
     await row.update({ isDefaultGenerate: true });
     resetImageModelCache();
     return { code: 0, data: row, message: '' };
@@ -94,12 +100,12 @@ export async function registerAdminImageModelRoutes(fastify: FastifyInstance) {
   fastify.post('/image_models/set_default_edit', async (request) => {
     const { id } = request.body as any;
     if (!id) return { code: 1, data: null, message: 'id required' };
-    const row = await UserImageModels.findByPk(id);
+    const row = await ImageModelConfigs.findByPk(id);
     if (!row) return { code: 1, data: null, message: 'model not found' };
     if (!(row.capabilities || []).includes('edit')) {
       return { code: 1, data: null, message: 'model does not support edit' };
     }
-    await UserImageModels.update({ isDefaultEdit: false }, { where: {} });
+    await ImageModelConfigs.update({ isDefaultEdit: false }, { where: {} });
     await row.update({ isDefaultEdit: true });
     resetImageModelCache();
     return { code: 0, data: row, message: '' };

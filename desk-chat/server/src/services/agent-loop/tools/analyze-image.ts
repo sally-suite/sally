@@ -2,7 +2,10 @@
  * analyze_image: server-side port of the frontend analyze-image tool.
  * Reads an image file from the workspace/project directory, builds an OpenAI
  * vision message (image_url + text), and streams the analysis through the same
- * LLM transport as the agent loop (streamLlm — sally proxy or local provider).
+ * LLM transport as the agent loop (streamLlm — enterprise proxy, sally proxy,
+ * or local provider). The run's LLM routing comes from RunToolContext, so a
+ * desk hybrid run (local tools + remote/cloud model) reaches the cloud backend
+ * just like the main loop instead of requiring a local provider config.
  * Ported from packages/chat-list/tools/common/analyze-image.
  * @module services/agent-loop/tools/analyze-image
  */
@@ -48,7 +51,7 @@ registerTool({
     },
   },
   mode: 'server',
-  execute: async (args, signal) => {
+  execute: async (args, signal, _ui, ctx) => {
     const relPath = String(args.path ?? '');
     if (!relPath.trim()) return 'Error: path is required';
 
@@ -105,6 +108,9 @@ registerTool({
         messages,
         tools: [],
         signal: signal as AbortSignal,
+        llmBackend: ctx?.llmBackend,
+        enterpriseBaseUrl: ctx?.enterpriseBaseUrl,
+        enterpriseToken: ctx?.enterpriseToken,
       })) {
         const delta = chunk?.choices?.[0]?.delta;
         if (typeof delta?.content === 'string') resultContent += delta.content;

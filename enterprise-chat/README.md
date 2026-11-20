@@ -9,7 +9,170 @@ Sally 企业内网私有部署版 Web Server。基于 `desk-chat/server`（桌�
 - 数据库：PostgreSQL 16（Docker 内置）
 - 认证：JWT（管理员 + 用户注册），替代桌面端的 license / 在线激活
 - 前端：复用 `server/public/sally-chat` SPA（聊天界面），管理后台位于 `web-admin/`
-- 部署：Docker Compose（app + postgres + volume）
+- 部署：Docker Compose（app + postgres + redis；可选 OnlyOffice / nginx 负载均衡）
+
+---
+
+## 部署指南
+
+### 环境要求
+
+| 项 | 说明 |
+|---|---|
+| Docker | 已安装 **Docker Engine** + **Compose v2**（`docker compose version` 可用） |
+| 硬件 | 建议 4 核 / 8 GB 内存 / 40 GB 磁盘（含 OnlyOffice 时） |
+| 端口 | 默认 **3000**（Sally）、**8000**（OnlyOffice，启用在线编辑时） |
+| 网络 | **在线部署**：能访问 Docker Hub（拉 `postgres` / `redis` / `nginx` / `onlyoffice` 等）。**离线部署**：不需要外网，见下文「方式三」 |
+
+### 选哪种方式？
+
+| 场景 | 方式 | 你需要 |
+|---|---|---|
+| 开发机 / 服务器有网，手上有**源码** | [方式一](#方式一在线-docker源码构建) | `enterprise-chat/` + `docker compose --build` |
+| 同上，且要 **OnlyOffice 在线编辑** | [方式二](#方式二在线-docker--onlyoffice推荐生产) | 两个 compose 文件 + `.env` |
+| 有网，只用**别人 push 好的 app 镜像** | [方式二附](#使用已发布的-app-镜像可选) | `.env` 里 `SALLY_IMAGE` + `pull` |
+| **内网 / 不能拉镜像** | [方式三](#方式三纯离线交付包) | `sally-enterprise-release-*.tar.gz` + `install.sh` |
+
+共性：无论哪种方式，都要准备 **`.env`**（数据库与 JWT 密钥、管理员账号）。在线方式用仓库根目录的 [`.env.example`](.env.example)；离线包首次运行 `install.sh` 会自动从 `release/.env.example` 生成。
+
+---
+
+### 方式一：在线 Docker（源码构建）
+
+适合：克隆了 monorepo，在本机或服务器上**现场构建** Sally 镜像。
+
+```bash
+cd enterprise-chat
+cp .env.example .env
+```
+
+编辑 `.env`，至少修改：
+
+- `POSTGRES_PASSWORD`、`JWT_SECRET`、`ADMIN_PASSWORD`（生产勿用默认值）
+- `ADMIN_EMAILS`（管理员邮箱）
+- 若需 OnlyOffice，同步改 `ONLYOFFICE_JWT_SECRET`（与方式二一致）
+
+**仅 Sally（聊天 + 管理后台，不含 OnlyOffice）：**
+
+```bash
+docker compose up -d --build
+```
+
+- 浏览器访问：`http://<主机 IP 或 localhost>:3000`
+- 管理后台：`http://<主机>:3000/admin`（账号见 `.env`）
+
+> 当前 [`docker-compose.yml`](docker-compose.yml) 通过 **nginx** 对外暴露 `PORT`（默认 3000），app 不直接映射宿主机端口，便于日后 `docker compose up -d --scale app=N` 扩容。
+
+**停止 / 日志：**
+
+```bash
+docker compose down          # 停止（保留数据卷）
+docker compose logs -f app   # 查看应用日志
+```
+
+---
+
+### 方式二：在线 Docker + OnlyOffice（推荐生产）
+
+适合：需要 **Word/Excel/PPT 在线协同编辑**。在方式一基础上叠加 [`docker-compose.onlyoffice.yml`](docker-compose.onlyoffice.yml)。
+
+```bash
+cd enterprise-chat
+cp .env.example .env
+# 编辑 .env：密钥 + ADMIN_* +（建议）ONLYOFFICE_JWT_SECRET
+```
+
+一键启动（与 [`scripts/up-onlyoffice-stack.sh`](scripts/up-onlyoffice-stack.sh) 等价）：
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --build
+```
+
+| 地址 | 说明 |
+|---|---|
+| `http://<主机>:3000` | Sally 工作台 + `/admin` |
+| `http://<主机>:8000/welcome/` | OnlyOffice Document Server |
+
+部署到服务器后，把 `.env` 里的 **`ONLYOFFICE_URL`** 改成用户浏览器能访问的 Document Server 地址（例如 `http://<内网 IP>:8000`，**不要**尾斜杠）。`DOMAIN_NAME` 填 Sally 站点地址。
+
+- Developer Edition 需向 OnlyOffice 获取 **license.lic** 并挂载，见 [OnlyOffice Docker 说明](docs/ONLYOFFICE-DOCKER.md)。
+- 客户**已有**独立 Document Server 时，不要叠加 `docker-compose.onlyoffice.yml`，在管理后台 **OnlyOffice 集成** 里配置企业版地址即可。
+
+#### 使用已发布的 app 镜像（可选）
+
+若发布方已将 Sally 推到 Docker Hub / 私有仓库，可在 `.env` 设置：
+
+```bash
+SALLY_IMAGE=yourorg/sally-enterprise:1.1.10
+```
+
+然后（**不要** `--build`，避免本地编译）：
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml pull app
+docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --no-build
+```
+
+`postgres`、`redis`、`nginx`、`onlyoffice` 仍从 Registry 拉取（需能访问对应仓库）。**只有 `sally-enterprise` 镜像需要你们自己 build/push**。
+
+发布方推送示例：
+
+```bash
+docker tag sally-enterprise:latest yourorg/sally-enterprise:1.1.10
+docker push yourorg/sally-enterprise:1.1.10
+```
+
+---
+
+### 方式三：纯离线交付包
+
+适合：**不能访问 Docker Hub** 的内网服务器，只有 Docker 环境。
+
+1. 从发布方获取 `sally-enterprise-release-vX.Y.Z.tar.gz`（内含 **4 个镜像 tar**：app、postgres、redis、onlyoffice）。
+2. 拷到服务器并解压：
+
+```bash
+tar xzf sally-enterprise-release-v1.1.10.tar.gz
+cd release
+chmod +x *.sh
+./install.sh
+```
+
+脚本会：校验 4 个 tar → `docker load` → 生成 `.env` 随机密钥 → `docker compose up -d --pull never` → 健康检查。
+
+详细说明（升级 / 备份 / FAQ）：**[release/README.md](release/README.md)**（英文：[release/README.en.md](release/README.en.md)）。
+
+发布方在本机构建离线包（需有网）：
+
+```bash
+cd enterprise-chat
+npm run build:amd64 -- 1.1.10    # x86_64 服务器
+# 或 PROFILE=arm64 npm run build -- 1.1.10
+```
+
+产物：`sally-enterprise-release-v1.1.10.tar.gz` 与 `release/images/*.tar`。
+
+> 离线包使用 [`release/docker-compose.yml`](release/docker-compose.yml)：**无 nginx**，app 直接映射 `3000`；`pull_policy: never`，不会尝试拉远程镜像。
+
+---
+
+### 启动后检查
+
+```bash
+curl -fsS http://127.0.0.1:3000/health   # 应返回成功
+docker compose ps                         # 或离线目录下同样命令
+```
+
+| 问题 | 处理 |
+|---|---|
+| 端口被占用 | 改 `.env` 的 `PORT`（在线 compose 为 nginx 入口；离线 compose 为 app 端口） |
+| 流式聊天卡住（前面还有一层 Nginx/HTTPS） | 保留 `Upgrade` / `Connection`，关闭 `proxy_buffering`（见下文 [反向代理建议](#反向代理建议)） |
+| OnlyOffice 编辑器空白 | 检查 `ONLYOFFICE_URL` 是否浏览器可达；JWT 是否与 DS 一致 |
+| 离线安装报缺 redis tar | 重新向发布方索取含 **4 个** 镜像的完整包 |
+
+首次启动会跑数据库迁移并创建 `ADMIN_EMAILS` / `ADMIN_PASSWORD` 管理员；已存在用户不会被重置密码（除非设置 `FORCE_RESET_ADMIN_PASSWORD=true`）。单独执行迁移：`docker compose exec app node server/dist/migrate.js`。
+
+---
 
 ## 目录结构
 
@@ -24,35 +187,15 @@ enterprise-chat/
 │   └── tsconfig.json / build-bundle.mjs / ecosystem.config.js / .env(.example)
 ├── web-admin/       # 管理后台前端（Vite + React，构建到 server/public/admin）
 ├── Dockerfile
-├── docker-compose.yml
+├── docker-compose.yml          # 在线：app + postgres + redis + nginx
+├── docker-compose.onlyoffice.yml
+├── release/                    # 离线交付（compose / install.sh / 镜像 tar）
 └── README.md
 ```
 
-> 相比线上版：**移除了**积分 / 订阅 / 订单 / 购买等 SaaS 模块。
+> 相比线上版：**移除了**积分 / 订阅 / 订单 / 购买等 SaaS 模块。部署步骤见上文 **[部署指南](#部署指南)**。
 
-## 快速开始（Docker）
-
-```bash
-cp .env.example .env
-# 编辑 .env，设置 POSTGRES_PASSWORD / JWT_SECRET / ADMIN_EMAILS / ADMIN_PASSWORD
-
-docker compose up -d --build
-# 访问 http://localhost:3000
-```
-
-首次启动（以及每次版本更新）时，容器入口脚本会先运行数据库迁移再启动服务：
-1. 连接 PostgreSQL 并同步表结构（`sequelize.sync`），全程持有 PostgreSQL advisory lock，
-   多实例 / 滚动发布 / `--scale` 并发启动都不会互相冲突
-2. 用 `ADMIN_EMAILS` / `ADMIN_PASSWORD` 创建初始管理员账号
-   （已存在的账号不会被改动，密码不会被重置；如需强制重置，设置
-   `FORCE_RESET_ADMIN_PASSWORD=true` 后重新执行迁移）
-
-也可以单独执行迁移：`docker compose exec app node server/dist/migrate.js`
-
-> 多实例部署（PM2 cluster / 多容器）同样适用：应用启动只做数据库连通性检查，
-> 迁移和种子数据统一由 `npm run migrate`（或容器 entrypoint）执行。
-
-## 本地开发
+## 本地开发（不用 Docker）
 
 ```bash
 cd server
@@ -69,7 +212,9 @@ npm run dev                  # tsx watch
 | `cd server && npm run build` | 编译 TS 到 `server/dist/` |
 | `cd server && npm start` | 运行编译产物 |
 | `cd server && npm run build:docker` | 构建 Docker 镜像 |
-| `docker compose up -d --build` | 一键部署（在项目根目录） |
+| `docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --build` | 在线完整栈（含 OnlyOffice） |
+| `cd release && ./install.sh` | 离线内网一键安装 |
+| `npm run build:amd64 -- <版本>` | 发布方打离线交付包 |
 
 ## 环境变量
 

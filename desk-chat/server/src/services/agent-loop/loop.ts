@@ -216,6 +216,9 @@ export class AgentLoop {
       sessionId: this.sessionId,
       toolPool: body.tools,
       permissionMode: body.permissionMode,
+      llmBackend: body.llmBackend,
+      enterpriseBaseUrl: body.enterpriseBaseUrl,
+      enterpriseToken: body.enterpriseToken,
     };
     this.toolPool = body.tools ?? [];
     this.userEmail = body.userEmail;

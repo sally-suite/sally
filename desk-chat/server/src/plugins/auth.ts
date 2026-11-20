@@ -24,6 +24,41 @@ declare module 'fastify' {
 // Key used to store the system-wide activation in the access_key table
 export const SYSTEM_ACTIVATION_KEY = '__system_activation__';
 
+/** Dev-only mock user when web-admin–related APIs skip activation. */
+const DEV_ADMIN_USER: UserInfo = {
+  email: 'anonym@desk.chat',
+  version: 'dev',
+};
+
+/** Paths used by desk web-admin (see web-admin/src/api and add-in pages). */
+const LOCAL_WEB_ADMIN_API_PREFIXES = [
+  '/api/admin',
+  '/api/models',
+  '/api/server-config',
+  '/api/site',
+  '/api/office-addin',
+  '/api/wps-addin',
+  '/api/onlyoffice-addin',
+] as const;
+
+function isLocalWebAdminApiPath(url: string): boolean {
+  const path = url.split('?')[0];
+  return LOCAL_WEB_ADMIN_API_PREFIXES.some(
+    (prefix) => path === prefix || path.startsWith(`${prefix}/`),
+  );
+}
+
+/**
+ * Local web-admin (Vite → proxy → desk server) does not implement separate admin login;
+ * in non-production, allow the APIs above without Sally license / enterprise session.
+ * Set SKIP_API_AUTH=true to force the same bypass in production (local debugging only).
+ */
+function shouldSkipActivationForLocalWebAdmin(): boolean {
+  const flag = process.env.SKIP_API_AUTH;
+  if (flag === 'true' || flag === '1') return true;
+  return process.env.NODE_ENV !== 'production';
+}
+
 // Cache the license verification to avoid RSA crypto on every request.
 // Re-verify once per minute.
 let cachedUserData: { userData: UserInfo; expiresAt: number } | null = null;
@@ -116,6 +151,13 @@ async function authPlugin(fastify: FastifyInstance) {
     // Only check activation for API routes (/api/*)
     // Skip auth routes, static assets, health check, and the SPA homepage
     if (!url.startsWith('/api/') || url.startsWith('/api/auth/')) {
+      return;
+    }
+
+    if (isLocalWebAdminApiPath(url) && shouldSkipActivationForLocalWebAdmin()) {
+      request.user = DEV_ADMIN_USER;
+      request.userEmail = DEV_ADMIN_USER.email;
+      request.userVersion = DEV_ADMIN_USER.version;
       return;
     }
 

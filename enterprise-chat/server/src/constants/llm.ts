@@ -38,9 +38,6 @@ export const QIANFAN_SECRET_KEY = process.env.QIANFAN_SECRET_KEY || "";
 export const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || "";
 export const DEEPSEEK_BASE_URL = process.env.DEEPSEEK_BASE_URL || "";
 
-export const DEEPBRICKS_API_KEY = process.env.DEEPBRICKS_API_KEY || "";
-export const DEEPBRICKS_BASE_URL = process.env.DEEPBRICKS_BASE_URL || "";
-
 export const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || "";
 export const OPENROUTER_BASE_URL = process.env.OPENROUTER_BASE_URL || "";
 

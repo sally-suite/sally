@@ -1,6 +1,7 @@
 services:
   app:
     image: sally-enterprise:latest
+    pull_policy: never
     container_name: sally-enterprise
     restart: unless-stopped
     ports:
@@ -58,6 +59,7 @@ services:
 
   onlyoffice:
     image: onlyoffice/documentserver-de:latest
+    pull_policy: never
     container_name: sally-enterprise-onlyoffice
     restart: unless-stopped
     ports:
@@ -83,6 +85,7 @@ services:
 
   redis:
     image: redis:7-alpine
+    pull_policy: never
     container_name: sally-enterprise-redis
     restart: unless-stopped
     command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
@@ -96,6 +99,7 @@ services:
 
   db:
     image: postgres:16-alpine
+    pull_policy: never
     container_name: sally-enterprise-db
     restart: unless-stopped
     environment:

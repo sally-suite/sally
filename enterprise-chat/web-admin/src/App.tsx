@@ -10,6 +10,7 @@ const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Users = lazy(() => import('./pages/Users'));
 const Models = lazy(() => import('./pages/Models'));
 const ModelConfig = lazy(() => import('./pages/ModelConfig'));
+const ImageModels = lazy(() => import('./pages/ImageModels'));
 const Config = lazy(() => import('./pages/Config'));
 const EmailConfig = lazy(() => import('./pages/EmailConfig'));
 const Skills = lazy(() => import('./pages/Skills'));
@@ -64,6 +65,7 @@ export default function App() {
         <Route path="/usage" element={<Usage />} />
         <Route path="/models" element={<Models />} />
         <Route path="/model-config" element={<ModelConfig />} />
+        <Route path="/image-models" element={<ImageModels />} />
         <Route path="/config" element={<Config />} />
         <Route path="/email-config" element={<EmailConfig />} />
         <Route path="/onlyoffice-config" element={<OnlyOfficeConfig />} />

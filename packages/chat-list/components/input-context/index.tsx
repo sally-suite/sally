@@ -26,7 +26,7 @@ const isImageItem = (item: DataContextItem): boolean => {
 };
 
 const isImageAnnotationItem = (item: DataContextItem): boolean => {
-    return item.type === 'image_annotation' || item.type === 'image_reference';
+    return item.type === 'image_annotation' || item.type === 'image_reference' || item.type === 'image_aspect_ratio';
 };
 
 /** 上下文里是否已有相同内容的选中文本项（避免重复选同一段文字时多建 chip） */
@@ -57,6 +57,7 @@ export default function InputContext({
         removeDataContextItemByType?.('selected_image');
         removeDataContextItemByType?.('image_annotation');
         removeDataContextItemByType?.('image_reference');
+        removeDataContextItemByType?.('image_aspect_ratio');
         removeDataContextItemByType?.('file');
     };
 

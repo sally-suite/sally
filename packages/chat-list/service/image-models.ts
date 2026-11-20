@@ -57,7 +57,8 @@ export function resolveClientImageModel(
     if (requestedModel) {
         const row = catalog.list.find((m) => m.model === requestedModel);
         if (row && supports(row)) return row.model;
-        return requestedModel;
+        if (catalog.list.length > 0) requestedModel = undefined;
+        else return requestedModel;
     }
     const def = isEdit ? catalog.defaultEdit : catalog.defaultGenerate;
     if (def && supports(def)) return def.model;

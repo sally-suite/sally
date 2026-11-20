@@ -10,6 +10,7 @@ import { promptsRoutes } from './prompts';
 import { userRoutes } from './user';
 import { siteRoutes } from './site';
 import { imagesRoutes } from './images';
+import { imageModelsRoutes } from './image-models';
 import { fileRoutes } from './file';
 import { sallyFileRoutes } from './sally-file';
 import { adminRoutes } from './admin';
@@ -49,6 +50,7 @@ export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(userRoutes, { prefix: '/user' });
   await fastify.register(siteRoutes, { prefix: '/site' });
   await fastify.register(imagesRoutes, { prefix: '/images' });
+  await fastify.register(imageModelsRoutes, { prefix: '/image_models' });
   await fastify.register(fileRoutes, { prefix: '/file' });
   await fastify.register(onlyofficeEditorRoutes, { prefix: '/onlyoffice' });
   await fastify.register(documentWorkspaceRoutes, { prefix: '/document' });

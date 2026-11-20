@@ -48,7 +48,7 @@ else
   fi
 fi
 
-info "重建容器（数据卷保留，不丢失数据）..."
-$COMPOSE up -d
+info "重建容器（数据卷保留，不丢失数据；内网不拉取远程镜像）..."
+$COMPOSE up -d --pull never
 
 info "✅ 升级完成。可通过 ${COMPOSE} ps 或访问 /health 确认服务状态。"

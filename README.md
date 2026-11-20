@@ -146,32 +146,19 @@ This is what sets SALLY apart from a typical AI add-in — **people and agents a
 
 You get the full stack: enterprise workspace + `/admin` console, OnlyOffice co-editing with AI, Office / WPS / OnlyOffice add-ins, and a desktop app that switches between local and cloud projects.
 
-All you need is one server on your network with Docker installed (4 cores / 8 GB RAM / 40 GB disk recommended):
+**Start here — one doc covers online Docker and offline bundles:**
 
-```bash
-cd enterprise-chat
-cp .env.example .env
-# Edit .env: POSTGRES_PASSWORD / JWT_SECRET / ADMIN_EMAILS / ADMIN_PASSWORD
+📖 **[enterprise-chat/README.md](enterprise-chat/README.md)**（中文）· **[README.en.md](enterprise-chat/README.en.md)**（English）
 
-docker compose up -d --build
-# Workspace:     http://<your-server>:3000
-# Admin console: http://<your-server>:3000/admin
-```
+| Your environment | What to run |
+| --- | --- |
+| **Online** (Docker Hub reachable), build from source | `cd enterprise-chat` → `cp .env.example .env` → `docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --build` |
+| **Online**, use a published `sally-enterprise` image | Set `SALLY_IMAGE` in `.env`, then `docker compose … pull app` and `up -d --no-build` (see enterprise README) |
+| **Air-gapped** (no registry) | Unpack `sally-enterprise-release-v*.tar.gz` → `cd release` → `./install.sh` (four image tars, no pull) |
 
-For live co-editing with OnlyOffice, layer on the extra compose file:
+Workspace: `http://<server>:3000` · Admin: `http://<server>:3000/admin` · OnlyOffice: port `8000` when the overlay is enabled.
 
-```bash
-docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d
-```
-
-**Fully air-gapped environment?** Use the offline bundle (image tars + scripts) — no internet, no source code:
-
-```bash
-cd sally-enterprise-release
-./install.sh    # checks Docker → loads images → generates secrets → starts → health check
-```
-
-`upgrade.sh`, `backup.sh`, and `uninstall.sh` are included. See the [Offline Deployment Guide](enterprise-chat/release/README.en.md) and [OnlyOffice Docker notes](enterprise-chat/docs/ONLYOFFICE-DOCKER.en.md).
+Deeper detail: [Offline Deployment Guide](enterprise-chat/release/README.en.md) · [OnlyOffice Docker](enterprise-chat/docs/ONLYOFFICE-DOCKER.en.md).
 
 > Keep inference on-prem too: point an OpenAI-compatible endpoint at Ollama / Qwen or any private model in the admin console — **neither your data nor your prompts ever leave the building**.
 
@@ -298,7 +285,7 @@ Enterprise / desktop builds output straight into each server's static directory 
 Cutting an enterprise release:
 
 ```bash
-cd enterprise-chat/release && ./build.sh 1.0.0   # build images and export offline tars (PLATFORM=linux/arm64 supported)
+cd enterprise-chat && npm run build:amd64 -- 1.0.0   # four offline image tars + release tar.gz (arm64: PROFILE=arm64)
 npm run deploy:enterprise-docker                 # hot-update Docker deployment
 ```
 

@@ -55,8 +55,79 @@ export function getShellCwd(): string {
  * Validate and resolve a request path (desk semantics via agent-loop-sandbox).
  * Must run inside AgentLoop.run's runInAgentContext for per-run isolation.
  */
-export function validatePathSafe(requestPath: string): string {
-  return getAgentPathSandbox().resolvePath(requestPath);
+export function validatePathSafe(
+  requestPath: string,
+  options?: { write?: boolean }
+): string {
+  return getAgentPathSandbox().resolvePath(requestPath, options);
+}
+
+const IMAGE_SEARCH_MAX_DEPTH = 12;
+
+/** Depth-first search for an exact basename under a directory (project file discovery). */
+async function findFileByBasename(
+  dir: string,
+  basename: string,
+  depth = 0,
+): Promise<string | null> {
+  if (depth > IMAGE_SEARCH_MAX_DEPTH) return null;
+  let entries: import('fs').Dirent[];
+  try {
+    entries = await fs.readdir(dir, { withFileTypes: true });
+  } catch {
+    return null;
+  }
+  for (const entry of entries) {
+    if (entry.name === basename) {
+      const hit = path.join(dir, entry.name);
+      if (!entry.isDirectory()) return hit;
+    }
+  }
+  for (const entry of entries) {
+    if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
+    const nested = await findFileByBasename(path.join(dir, entry.name), basename, depth + 1);
+    if (nested) return nested;
+  }
+  return null;
+}
+
+/**
+ * Resolve an image path for agent tools: same rules as file_read, then search the
+ * current project tree (and the workspace root) by filename when the direct path
+ * is missing (e.g. model passes only `photo.jpeg` while the file lives in a
+ * subdirectory).
+ */
+export async function resolveAgentImagePath(requestPath: string): Promise<string> {
+  const normalized = String(requestPath || '').replace(/\\/g, '/').trim();
+  if (!normalized) throw new Error('path is required');
+
+  let absolutePath = '';
+  try {
+    absolutePath = validatePathSafe(normalized);
+    await fs.access(absolutePath);
+    const st = await fs.stat(absolutePath);
+    if (!st.isFile()) throw new Error(`"${normalized}" is not a file`);
+    return absolutePath;
+  } catch {
+    /* fall through to project search */
+  }
+
+  const basename = path.basename(normalized);
+  const projectRoot = getProjectRoot();
+  const roots = new Set<string>();
+  if (projectRoot) roots.add(projectRoot);
+  roots.add(SALLY_ROOT);
+
+  for (const root of roots) {
+    const hit = await findFileByBasename(root, basename);
+    if (hit && isWithinRoot(hit, root)) return hit;
+  }
+
+  const probe = absolutePath || path.join(projectRoot || SALLY_ROOT, basename);
+  const suggestions = await findSimilarFiles(probe);
+  throw new Error(
+    `File not found: ${normalized}` + (suggestions ? `. Closest: ${suggestions}` : ''),
+  );
 }
 
 /**

@@ -71,6 +71,15 @@ export interface RunToolContext {
     request: import('./permissions').ApprovalToolRequest,
     signal: AbortSignal
   ) => Promise<import('./permissions').ApprovalDecision>;
+  /**
+   * Desk hybrid LLM routing for tools that make their own model calls
+   * (e.g. analyze_image). Mirrors AgentRunBody so a tool's streamLlm call
+   * takes the same transport path as the main loop; without it a remote-only
+   * provider/model falls back to the local provider store and fails.
+   */
+  llmBackend?: 'local' | 'remote';
+  enterpriseBaseUrl?: string;
+  enterpriseToken?: string;
 }
 
 /** How a tool is executed. `server` runs in-process; `frontend` round-trips to the browser. */

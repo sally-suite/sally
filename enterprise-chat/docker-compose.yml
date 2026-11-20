@@ -6,7 +6,7 @@ services:
       args:
         NODE_VERSION: ${NODE_VERSION:-26.12.1}
         OFFICECLI_VERSION: ${OFFICECLI_VERSION:-v1.0.158}
-    image: sally-enterprise:latest
+    image: ${SALLY_IMAGE:-sally-enterprise:latest}
     # 不固定 container_name，支持 `docker compose up -d --scale app=N` 横向扩容；
     # 多副本时数据库迁移由 entrypoint 中的 PostgreSQL advisory lock 保证只执行一次。
     # 端口不再直接映射宿主机：所有副本由 nginx 负载均衡（见 nginx 服务），

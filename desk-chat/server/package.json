@@ -12,7 +12,8 @@
     "build:docker": "docker build -t sally-server:latest .",
     "build:docker-for-amd64": "DOCKER_DEFAULT_PLATFORM=linux/amd64 docker build --platform=linux/amd64 -t sally-server:latest .",
     "test:agent-loop-concurrency": "tsx ../../packages/agent-loop-sandbox/scripts/smoke-concurrency.ts",
-    "test:agent-loop": "npm run test:agent-loop-concurrency && tsx src/services/agent-loop/manager.test.ts"
+    "test:agent-loop": "npm run test:agent-loop-concurrency && tsx src/services/agent-loop/manager.test.ts",
+    "test:image-providers": "tsx src/llm/image/providers.test.ts"
   },
   "dependencies": {
     "@fastify/cors": "^11.0.1",

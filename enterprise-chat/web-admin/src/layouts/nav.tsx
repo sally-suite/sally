@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, Users, Cpu, Settings, FileSpreadsheet, FileText, FileCode, Mail, Wand2, BarChart3, SlidersHorizontal, History, Bot, BotMessageSquare, Plug, PlugZap, Sparkles, Wrench, Puzzle, ScrollText, AlertTriangle } from 'lucide-react';
+import { LayoutDashboard, Users, Cpu, Settings, FileSpreadsheet, FileText, FileCode, Mail, Wand2, BarChart3, SlidersHorizontal, History, Bot, BotMessageSquare, Plug, PlugZap, Sparkles, Wrench, Puzzle, ScrollText, AlertTriangle, Image as ImageIcon } from 'lucide-react';
 
 
 export interface NavItem {
@@ -33,6 +33,7 @@ export const navItems: NavEntry[] = [
   { id: 'users', labelKey: 'users', icon: <Users className="h-4 w-4" />, path: '/users' },
   { id: 'models', labelKey: 'models', icon: <Cpu className="h-4 w-4" />, path: '/models' },
   { id: 'model-config', labelKey: 'model-config', icon: <SlidersHorizontal className="h-4 w-4" />, path: '/model-config' },
+  { id: 'image-models', labelKey: 'image-models', icon: <ImageIcon className="h-4 w-4" />, path: '/image-models' },
   { id: 'skills', labelKey: 'skills', icon: <Wand2 className="h-4 w-4" />, path: '/skills' },
   { id: 'format-presets', labelKey: 'format-presets', icon: <FileText className="h-4 w-4" />, path: '/format-presets' },
   { id: 'agents', labelKey: 'agents', icon: <Bot className="h-4 w-4" />, path: '/agents' },
