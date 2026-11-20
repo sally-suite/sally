@@ -7,6 +7,7 @@ import { getLastAccount, getToken } from 'chat-list/local/local';
 import {
   getRemoteBaseUrl,
   getRemoteToken,
+  getRemoteSources,
   isRemoteAuthenticated,
 } from 'chat-list/local/remote';
 export type ProjectBackendKind = 'local' | 'remote';
@@ -39,6 +40,8 @@ export function setActiveBackendScope(scope: BackendScope): void {
 
 export function resolveScopeForProject(project: IProject | null | undefined): BackendScope {
   if (project?.backend === 'remote' && getRemoteBaseUrl()) {
+    const sourceScope = project.sourceId ? getScopeForSource(project.sourceId) : null;
+    if (sourceScope) return sourceScope;
     return {
       kind: 'remote',
       baseUrl: normalizeBaseUrl(getRemoteBaseUrl()),
@@ -60,6 +63,11 @@ export function normalizeBaseUrl(url: string): string {
 /** Origin of the local desk server (Sally activation / enterprise session owner). */
 export function getLocalDeskOrigin(): string {
   return LOCAL_SCOPE.baseUrl;
+}
+
+/** The local desk server scope, regardless of the active project. */
+export function getLocalDeskScope(): BackendScope {
+  return LOCAL_SCOPE;
 }
 
 /**
@@ -86,6 +94,75 @@ export async function withRemoteScope<T>(fn: () => Promise<T>): Promise<T> {
     baseUrl: normalizeBaseUrl(getRemoteBaseUrl()),
     getToken: getRemoteToken,
   });
+  try {
+    return await fn();
+  } finally {
+    setActiveBackendScope(prev);
+  }
+}
+
+/**
+ * Per-source credentials live in the desk server's sources table; the
+ * frontend fetches one on demand (GET /sources/:id/token) and keeps it in
+ * memory only — never persisted, single-flight per source.
+ */
+const sourceTokenCache = new Map<string, string>();
+const sourceTokenFetching = new Map<string, Promise<string>>();
+
+async function fetchSourceToken(sourceId: string): Promise<string> {
+  const cached = sourceTokenCache.get(sourceId);
+  if (cached) return cached;
+  if (!sourceTokenFetching.has(sourceId)) {
+    sourceTokenFetching.set(sourceId, (async () => {
+      try {
+        const resp = await fetch(`${getLocalDeskOrigin()}/sources/${encodeURIComponent(sourceId)}/token`);
+        const json: any = await resp.json().catch(() => null);
+        const token = json?.code === 0 ? (json?.data?.token || '') : '';
+        if (token) {
+          sourceTokenCache.set(sourceId, token);
+        }
+        return token;
+      } catch {
+        return '';
+      } finally {
+        sourceTokenFetching.delete(sourceId);
+      }
+    })());
+  }
+  return sourceTokenFetching.get(sourceId)!;
+}
+
+export function clearSourceToken(sourceId: string): void {
+  sourceTokenCache.delete(sourceId);
+}
+
+export function clearAllSourceTokens(): void {
+  sourceTokenCache.clear();
+}
+
+/** Backend scope for one enterprise source, or null when it is not connected. */
+export function getScopeForSource(sourceId: string): BackendScope | null {
+  const source = getRemoteSources().find((s) => s.id === sourceId);
+  if (!source || !source.baseUrl) return null;
+  return {
+    kind: 'remote',
+    baseUrl: normalizeBaseUrl(source.baseUrl),
+    getToken: () => fetchSourceToken(sourceId),
+  };
+}
+
+/**
+ * Run an async operation against one enterprise source (project CRUD, etc.).
+ * Throws when the source is not connected — never silently route to another
+ * server (delete/create must not land on the wrong host).
+ */
+export async function withSourceScope<T>(sourceId: string, fn: () => Promise<T>): Promise<T> {
+  const scope = getScopeForSource(sourceId);
+  if (!scope) {
+    throw new Error(`Source ${sourceId} is not connected`);
+  }
+  const prev = activeScope;
+  setActiveBackendScope(scope);
   try {
     return await fn();
   } finally {
@@ -136,10 +213,16 @@ export async function prepareAuthHeaders(scope: BackendScope): Promise<Record<st
 export function resolveScopeForGatewayUrl(gatewayUrl: string): BackendScope {
   const trimmed = (gatewayUrl || '').trim().replace(/\/+$/, '');
   if (/^https?:\/\//i.test(trimmed)) {
+    const url = trimmed.toLowerCase();
+    for (const source of getRemoteSources()) {
+      const base = normalizeBaseUrl(source.baseUrl).toLowerCase();
+      if (base && (url === base || url.startsWith(`${base}/`))) {
+        return getScopeForSource(source.id) || LOCAL_SCOPE;
+      }
+    }
     const remoteBase = normalizeBaseUrl(getRemoteBaseUrl());
     if (remoteBase) {
       const base = remoteBase.toLowerCase();
-      const url = trimmed.toLowerCase();
       if (url === base || url.startsWith(`${base}/`)) {
         return {
           kind: 'remote',

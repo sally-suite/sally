@@ -3,7 +3,17 @@ import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 export const REMOTE_BASE_URL_KEY = 'desk-remote-base-url';
 export const REMOTE_TOKEN_KEY = 'desk-remote-enterprise-token';
 export const REMOTE_EMAIL_KEY = 'desk-remote-enterprise-email';
-export const ALLOW_LOCAL_MODELS_KEY = 'desk-allow-local-models-when-remote';
+export const REMOTE_SOURCES_KEY = 'desk-remote-sources';
+
+/** One entry of the sources list cached from GET /sources (no credentials). */
+export interface RemoteSourceInfo {
+  id: string;
+  kind: 'local' | 'sally' | 'enterprise';
+  label: string;
+  baseUrl: string;
+  email: string;
+  status: string;
+}
 
 export function getRemoteBaseUrl(): string {
   return (getLocalStore(REMOTE_BASE_URL_KEY) as string) || '';
@@ -47,10 +57,25 @@ export function isRemoteAuthenticated(): boolean {
   return isRemoteConfigured() && !!getLocalStore(REMOTE_TOKEN_KEY);
 }
 
-export function getAllowLocalModelsWhenRemote(): boolean {
-  return getLocalStore(ALLOW_LOCAL_MODELS_KEY) === '1';
+/** Full source list cached from the local desk server (default source kept in the single-value keys above). */
+export function getRemoteSources(): RemoteSourceInfo[] {
+  try {
+    const raw = getLocalStore(REMOTE_SOURCES_KEY) as string;
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
 }
 
-export function setAllowLocalModelsWhenRemote(allow: boolean): void {
-  setLocalStore(ALLOW_LOCAL_MODELS_KEY, allow ? '1' : '0');
+export function setRemoteSources(sources: RemoteSourceInfo[]): void {
+  setLocalStore(REMOTE_SOURCES_KEY, JSON.stringify(sources || []));
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('remote_sources_changed'));
+  }
+}
+
+/** Compact server address for group sub-lines (scheme + trailing slash removed). */
+export function formatSourceUrl(baseUrl: string): string {
+  return (baseUrl || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
 }

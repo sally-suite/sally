@@ -36,6 +36,8 @@ export interface HtmlPreviewAnnotatorProps {
   iframeRef: React.RefObject<HTMLIFrameElement | null>;
   projectId: number;
   filePath: string;
+  /** Desk build only: enterprise source owning the project (URL building). */
+  sourceId?: string;
   /** Default on — user can toggle off in parent toolbar. */
   enabled: boolean;
   /** Desk hybrid: enterprise workspace iframe is cross-origin → postMessage bridge. */
@@ -48,6 +50,7 @@ export default function HtmlPreviewAnnotator({
   iframeRef,
   projectId,
   filePath,
+  sourceId,
   enabled,
   crossOrigin = false,
   iframeOrigin = '',
@@ -316,7 +319,7 @@ export default function HtmlPreviewAnnotator({
     const text = comment.trim();
     if (!text || !pending) return;
 
-    const workspaceUrl = buildWorkspaceFileUrl(projectId, filePath, { includeToken: false });
+    const workspaceUrl = buildWorkspaceFileUrl(projectId, filePath, { includeToken: false, sourceId });
     mergeDataContextItems?.([
       {
         type: 'html_annotation',
@@ -339,7 +342,7 @@ export default function HtmlPreviewAnnotator({
       },
     ]);
     closePending();
-  }, [comment, pending, projectId, filePath, mergeDataContextItems, closePending]);
+  }, [comment, pending, projectId, filePath, sourceId, mergeDataContextItems, closePending]);
 
   const popoverStyle = pending
     ? {

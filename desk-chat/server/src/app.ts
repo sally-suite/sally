@@ -11,6 +11,7 @@ import { initDatabase } from './plugins/database';
 import authPlugin from './plugins/auth';
 import { registerRoutes } from './routes/index';
 import { authRoutes } from './routes/auth';
+import { sourcesRoutes } from './routes/sources';
 import { workspaceRoutes } from './routes/workspace';
 import { workspaceRemoteRoutes } from './routes/workspace-remote';
 import { recordErrorLog, cleanupOldErrors } from './service/error-log';
@@ -128,6 +129,12 @@ async function buildApp() {
 
   // ── Auth routes (/auth/activate, /auth/status) ───────────
   app.register(authRoutes, { prefix: '/auth' });
+
+  // ── Source management (/sources) ─────────────────────────
+  // Top-level registration keeps source login reachable before activation
+  // (the auth hook only guards /api/* paths); /api/sources is also
+  // registered via routes/index.ts.
+  app.register(sourcesRoutes, { prefix: '/sources' });
 
   // ── Workspace static routes (/workspace/:projectId/*) ────
   // Outside /api so project HTML can be previewed as a static site

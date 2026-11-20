@@ -10,5 +10,5 @@ import React from 'react';
 export default function ComposerContextBarDesk() {
     const { user } = useChatState();
     const connectedToCloud = !!user?.isRemoteAuthenticated;
-    return <ComposerContextBar showBackendToggle={connectedToCloud} />;
+    return <ComposerContextBar showBackendToggle={connectedToCloud} groupRemoteBySource={connectedToCloud} />;
 }

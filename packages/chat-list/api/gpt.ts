@@ -6,6 +6,7 @@ import { getCurrentModelConfig, getToken } from 'chat-list/local/local';
 import * as openai from 'chat-list/service/open-ai'
 import { IGetImagesOptions } from 'chat-list/types/image';
 import { fail } from 'chat-list/components/ui/use-toast';
+import type { RequestConfig, StreamRequestConfig } from 'chat-list/utils/request';
 
 class GptServiceMock implements IGptService {
     embeddings = async (body: IEmbeddingsBody) => {
@@ -115,7 +116,14 @@ class GptServiceMock implements IGptService {
     };
 
     doChat = async (chatBody: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => {
-        const { apiKey } = await getCurrentModelConfig();
+        const config = await getCurrentModelConfig();
+        const { apiKey } = config;
+        // A selected model source pins frontend-loop calls to the desk
+        // chat_proxy: 'local'/'sally' resolve there; 'ent:<id>' is forwarded
+        // to that source (the desk server resolves credentials server-side).
+        const sourceId = (config as any)?.sourceId;
+        const proxyConfig = (sourceId ? { useLocalScope: true } : {}) as RequestConfig & StreamRequestConfig;
+        const sourceBody = sourceId && sourceId !== 'local' ? { sourceId } : {};
 
         if (!apiKey) {
             const { messages = [], temperature = 0, stream, ...rest } = chatBody;
@@ -123,8 +131,9 @@ class GptServiceMock implements IGptService {
                 const res = await api.chat({
                     messages,
                     temperature,
+                    ...sourceBody,
                     ...rest
-                });
+                }, proxyConfig);
                 let result;
                 if (res.choices.length > 0) {
                     result = { ...res.choices[0].message, finish_reason: res.choices[0].finish_reason };
@@ -144,8 +153,9 @@ class GptServiceMock implements IGptService {
                     messages,
                     temperature,
                     stream,
+                    ...sourceBody,
                     ...rest
-                }, {}, async (done, line, abort) => {
+                }, proxyConfig, async (done, line, abort) => {
                     if (done) {
                         // 流结束后若仍有未拼装成功的残留行，说明最后一段数据
                         // （通常携带 finish_reason 和 tool_calls 收尾）被静默丢弃了
@@ -256,21 +266,27 @@ class GptServiceMock implements IGptService {
         }
     };
     generateImages = async (body: IGetImagesOptions) => {
-        const { apiKey } = await getCurrentModelConfig();
+        const config = await getCurrentModelConfig();
+        const { apiKey } = config;
 
         if (!apiKey) {
-            return api.generateImages(body);
+            // Forward the selected model's source so the desk server's
+            // enterprise image fallback targets the RIGHT enterprise server
+            // (ignored by other builds / when the local desk server has its
+            // own image model).
+            const sourceId = (config as any)?.sourceId;
+            return api.generateImages(sourceId && sourceId !== 'local' ? { ...body, sourceId } : body);
         }
         return openai.generateImages(body);
     };
-    addModel = (value: { id?: string, model: string, provider?: string, baseUrl?: string }) => {
-        return api.addModel(value);
+    addModel = (value: { id?: string, model: string, provider?: string, baseUrl?: string }, config?: { useLocalScope?: boolean }) => {
+        return api.addModel(value, config);
     };
-    getModels: () => Promise<{ id: string, model: string, provider?: string, baseUrl: string }[]> = () => {
-        return api.getModels({});
+    getModels = (config?: { useLocalScope?: boolean }) => {
+        return api.getModels({}, config);
     };
-    removeModel = (id: string) => {
-        return api.removeModel({ id });
+    removeModel = (id: string, config?: { useLocalScope?: boolean }) => {
+        return api.removeModel({ id }, config);
     };
 }
 

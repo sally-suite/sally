@@ -1,19 +1,20 @@
-import fs from 'fs/promises';
-import path from 'path';
-import os from 'os';
+import {
+    upsertEnterpriseSource,
+    getDefaultEnterpriseSource,
+    clearDefaultEnterpriseSource,
+    setSourceStatus,
+    listActiveEnterpriseSources,
+} from './sources';
 
 /**
- * Enterprise desktop mode: the local desk server owns the enterprise session
- * (mirroring how the Sally online-activation token is owned server-side).
- * The session is a `{ url, token, email }` triple persisted under ~/.Sally.
+ * Enterprise desktop mode: the local desk server owns the enterprise
+ * sessions (mirroring how the Sally online-activation token is owned
+ * server-side). Since the source registry (model_sources table) landed,
+ * each connected enterprise server is one source row; the functions below
+ * keep the pre-registry names and act on the "default" source (most
+ * recently connected) so existing call sites keep working.
+ * @module service/enterprise-auth
  */
-
-const SESSION_FILE = path.join(os.homedir(), '.Sally', 'enterprise-session.json');
-
-// In-memory caches to avoid frequent file I/O / network verification
-let sessionCache: { data: EnterpriseSession | null; expiresAt: number } | null = null;
-let verificationCache: { email: string | null; token: string; expiresAt: number } | null = null;
-const CACHE_TTL = 60 * 1000; // 1 minute
 
 export interface EnterpriseSession {
     url: string;
@@ -22,73 +23,104 @@ export interface EnterpriseSession {
     savedAt: number;
 }
 
+export interface VerifiedEnterpriseIdentity {
+    email: string;
+    version: string;
+    expiry?: unknown;
+    sourceId?: string;
+}
+
+// Cache verification results to avoid a network round-trip per request
+let verificationCache: { email: string | null; token: string; expiresAt: number } | null = null;
+const CACHE_TTL = 60 * 1000; // 1 minute
+
 export async function saveEnterpriseSession(session: EnterpriseSession): Promise<void> {
-    await fs.mkdir(path.dirname(SESSION_FILE), { recursive: true });
-    await fs.writeFile(SESSION_FILE, JSON.stringify(session), 'utf-8');
-    sessionCache = { data: session, expiresAt: Date.now() + CACHE_TTL };
-    verificationCache = null;
+    await upsertEnterpriseSource({ url: session.url, email: session.email, token: session.token });
 }
 
 export async function getEnterpriseSession(): Promise<EnterpriseSession | null> {
-    if (sessionCache && Date.now() < sessionCache.expiresAt) {
-        return sessionCache.data;
-    }
-    try {
-        const raw = await fs.readFile(SESSION_FILE, 'utf-8');
-        const data = JSON.parse(raw) as EnterpriseSession;
-        sessionCache = { data, expiresAt: Date.now() + CACHE_TTL };
-        return data;
-    } catch {
-        sessionCache = { data: null, expiresAt: Date.now() + CACHE_TTL };
-        return null;
-    }
+    const src = await getDefaultEnterpriseSource();
+    if (!src) return null;
+    return { url: src.baseUrl, token: src.credential, email: src.email, savedAt: src.savedAt ?? 0 };
 }
 
 export async function clearEnterpriseSession(): Promise<void> {
-    sessionCache = { data: null, expiresAt: Date.now() + CACHE_TTL };
+    await clearDefaultEnterpriseSource();
     verificationCache = null;
-    try {
-        await fs.unlink(SESSION_FILE);
-    } catch { /* ignore */ }
 }
 
-/**
- * Validate the stored enterprise session against the enterprise server
- * (POST /api/user/check_state with the stored JWT). Returns the verified
- * user identity, or null when the session is missing/invalid/expired.
- */
-export async function verifyEnterpriseSession(): Promise<{ email: string; version: string; expiry?: unknown } | null> {
-    const session = await getEnterpriseSession();
-    if (!session || !session.token || !session.url) return null;
+async function verifyEnterpriseSource(src: {
+    id: string;
+    baseUrl: string;
+    credential: string;
+}): Promise<VerifiedEnterpriseIdentity | null> {
+    if (!src.credential || !src.baseUrl) return null;
 
     const now = Date.now();
-    if (verificationCache && verificationCache.token === session.token && now < verificationCache.expiresAt) {
+    if (verificationCache && verificationCache.token === src.credential && now < verificationCache.expiresAt) {
         return verificationCache.email
-            ? { email: verificationCache.email, version: 'enterprise' }
+            ? { email: verificationCache.email, version: 'enterprise', sourceId: src.id }
             : null;
     }
 
     try {
-        const resp = await fetch(`${session.url.replace(/\/+$/, '')}/api/user/check_state`, {
+        const resp = await fetch(`${src.baseUrl.replace(/\/+$/, '')}/api/user/check_state`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.token}` },
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${src.credential}` },
             body: JSON.stringify({}),
             signal: AbortSignal.timeout(8000),
         });
         if (!resp.ok) {
-            verificationCache = { email: null, token: session.token, expiresAt: now + CACHE_TTL };
+            verificationCache = { email: null, token: src.credential, expiresAt: now + CACHE_TTL };
+            setSourceStatus(src.id, 'error');
             return null;
         }
         const json: any = await resp.json();
         const email = json?.data?.email || '';
         if (json?.code !== 0 || !email) {
-            verificationCache = { email: null, token: session.token, expiresAt: now + CACHE_TTL };
+            verificationCache = { email: null, token: src.credential, expiresAt: now + CACHE_TTL };
+            setSourceStatus(src.id, 'error');
             return null;
         }
-        verificationCache = { email, token: session.token, expiresAt: now + CACHE_TTL };
-        return { email, version: 'enterprise', expiry: json.data.exp };
+        verificationCache = { email, token: src.credential, expiresAt: now + CACHE_TTL };
+        return { email, version: 'enterprise', expiry: json.data.exp, sourceId: src.id };
     } catch {
         // Network errors: don't poison the cache with a negative result for long
         return null;
     }
+}
+
+/**
+ * Validate the default enterprise source against its server
+ * (POST /api/user/check_state with the stored JWT). Returns the verified
+ * user identity, or null when the source is missing/invalid/expired.
+ */
+export async function verifyEnterpriseSession(): Promise<VerifiedEnterpriseIdentity | null> {
+    const src = await getDefaultEnterpriseSource();
+    if (!src) return null;
+    return verifyEnterpriseSource(src);
+}
+
+/**
+ * Validate one enterprise source by id (used by the sources management API).
+ */
+export async function verifySourceById(id: string): Promise<VerifiedEnterpriseIdentity | null> {
+    const sources = await listActiveEnterpriseSources();
+    const src = sources.find((s) => s.id === id);
+    if (!src) return null;
+    return verifyEnterpriseSource(src);
+}
+
+/**
+ * Validate every active enterprise source and return the first verified
+ * identity. Used by the auth plugin so a request is accepted when any
+ * connected enterprise source is valid.
+ */
+export async function verifyAnyEnterpriseSource(): Promise<VerifiedEnterpriseIdentity | null> {
+    const sources = await listActiveEnterpriseSources();
+    for (const src of sources) {
+        const verified = await verifyEnterpriseSource(src);
+        if (verified) return verified;
+    }
+    return null;
 }

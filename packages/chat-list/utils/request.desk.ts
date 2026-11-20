@@ -1,9 +1,9 @@
 import { fail } from 'chat-list/components/ui/use-toast';
-import { getActiveBackendScope, getLlmApiScope, prepareAuthHeaders, type BackendScope } from 'chat-list/service/backend-scope';
+import { getActiveBackendScope, getLlmApiScope, getLocalDeskScope, prepareAuthHeaders, clearAllSourceTokens, type BackendScope } from 'chat-list/service/backend-scope';
 import { clearRemoteSession, isRemoteAuthenticated } from 'chat-list/local/remote';
 import { fetchRemoteSessionState } from 'chat-list/service/auth.remote';
 
-const LLM_SCOPE_PATHS = ['/api/chat_proxy', '/api/models/', '/api/gpt'];
+const LLM_SCOPE_PATHS = ['/api/chat_proxy', '/api/gpt'];
 function pathUsesLlmScope(url: string): boolean {
   if (!isRemoteAuthenticated()) return false;
   return LLM_SCOPE_PATHS.some((p) => url.includes(p));
@@ -22,6 +22,8 @@ export type RequestConfig = RequestInit & {
   retry?: RetryConfig;
   /** When true, use enterprise scope for this call (models / chat_proxy) even if project is local. */
   useLlmScope?: boolean;
+  /** When true, force the LOCAL desk server scope for this call (source list / local model management). */
+  useLocalScope?: boolean;
 };
 
 export type StreamRequestConfig = RequestInit & {
@@ -30,6 +32,7 @@ export type StreamRequestConfig = RequestInit & {
   parseChunk?: (chunkValue: string) => string;
   retry?: RetryConfig;
   useLlmScope?: boolean;
+  useLocalScope?: boolean;
 };
 
 export type StreamCallback = (done: boolean, text: string, abort: () => void) => void;
@@ -94,7 +97,10 @@ async function* makeTextSteamLineIterator(reader: ReadableStreamDefaultReader) {
   }
 }
 
-function resolveScope(url: string, config?: { useLlmScope?: boolean }) {
+function resolveScope(url: string, config?: { useLocalScope?: boolean; useLlmScope?: boolean }) {
+  if (config?.useLocalScope) {
+    return getLocalDeskScope();
+  }
   if (config?.useLlmScope || pathUsesLlmScope(url)) {
     return getLlmApiScope();
   }
@@ -132,6 +138,7 @@ async function verifyRemoteSessionThenNotify(): Promise<void> {
       // whether the activation dialog is needed (same as before the
       // enterprise mode existed).
       clearRemoteSession();
+      clearAllSourceTokens();
     } catch {
       /* never break the caller because of the verification */
     } finally {
@@ -157,7 +164,7 @@ export class Request {
     this.defaultConfig = defaultConfig;
   }
 
-  async prepareConfig(url: string, config: RequestInit & { useLlmScope?: boolean }) {
+  async prepareConfig(url: string, config: RequestInit & { useLlmScope?: boolean; useLocalScope?: boolean }) {
     const scope = resolveScope(url, config);
     const mergedConfig = {
       ...this.defaultConfig,
@@ -181,12 +188,13 @@ export class Request {
   }
 
   async interceptFetch(url: string, config: RequestConfig) {
-    const { retry, useLlmScope, ...restConfig } = config;
+    const { retry, useLlmScope, useLocalScope, ...restConfig } = config;
     return withRetry(async () => {
       try {
         const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, {
           ...restConfig,
           useLlmScope,
+          useLocalScope,
         });
         const response = await fetch(fullUrl, mergedConfig);
         if (!response.ok) {
@@ -209,11 +217,12 @@ export class Request {
   }
 
   async interceptFetchByStreamLine(url: string, config: StreamRequestConfig, callback?: StreamCallback) {
-    const { retry, useLlmScope, ...restConfig } = config as any;
+    const { retry, useLlmScope, useLocalScope, ...restConfig } = config as any;
     return withRetry(async () => {
       const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, {
         ...restConfig,
         useLlmScope,
+        useLocalScope,
       });
       try {
         const { parseChunk, ...rest } = mergedConfig as any;
@@ -251,11 +260,12 @@ export class Request {
   }
 
   async interceptFetchByStream(url: string, config: StreamRequestConfig, callback?: StreamCallback) {
-    const { retry, useLlmScope, ...restConfig } = config as any;
+    const { retry, useLlmScope, useLocalScope, ...restConfig } = config as any;
     return withRetry(async () => {
       const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, {
         ...restConfig,
         useLlmScope,
+        useLocalScope,
       });
       try {
         const { parseChunk, ...rest } = mergedConfig as any;

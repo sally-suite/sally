@@ -14,6 +14,10 @@ export interface IProject {
     updatedAt?: string;
     /** Desk hybrid: which API host owns this project (`local` = desk-chat, `remote` = enterprise). */
     backend?: 'local' | 'remote';
+    /** Desk build only: model source owning this project (`ent:<id>` for enterprise servers). */
+    sourceId?: string;
+    /** Desk build only: display label of the owning source. */
+    sourceLabel?: string;
     shared?: boolean;
     accessRole?: string;
     ownerEmail?: string;

@@ -7,7 +7,7 @@ export interface IGptService {
     completions?: (body: ICompletionsBody) => Promise<string>;
     embeddings: (body: IEmbeddingsBody) => Promise<number[]>;
     generateImages?: (body: IGetImagesOptions) => Promise<ImageGenerations>;
-    addModel?: (value: { id?: string, model: string, provider?: string, baseUrl?: string }) => Promise<void>;
-    getModels?: () => Promise<{ model: string, baseUrl: string }[]>;
-    removeModel?: (id: string) => Promise<void>;
+    addModel?: (value: { id?: string, model: string, provider?: string, baseUrl?: string }, config?: { useLocalScope?: boolean }) => Promise<void>;
+    getModels?: (config?: { useLocalScope?: boolean }) => Promise<{ model: string, baseUrl: string }[]>;
+    removeModel?: (id: string, config?: { useLocalScope?: boolean }) => Promise<void>;
 }

@@ -79,7 +79,7 @@ const POLL_INTERVAL = 500;
 export default function FileListViewer(props: IFileListViewerProps) {
     const { className, hideUpload, hideHeader, title, onPreviewFile, onClose, previewLoadingPath, closeOnAdd, onPickFiles, imageOnly, confirmLabel } = props;
     const { t } = useTranslation(['base', 'wiki']);
-    const { currentProject, mergeDataContextItems, removeDataContextItemByType, setProjects, setCurrentProject } = useChatState() as any;
+    const { currentProject, mergeDataContextItems, removeDataContextItemByType, setCurrentProject, loadProjects } = useChatState() as any;
     const { showAlert } = useAlert();
     const [activeTab, setActiveTab] = useState<'files' | 'wiki' | 'zotero'>('files');
     const [files, setFiles] = useState<FileEntry[]>([]);
@@ -773,20 +773,11 @@ export default function FileListViewer(props: IFileListViewerProps) {
                 path: editProjectPath || currentProject.path || '',
             });
 
-            // Reload projects list and update current project
+            // Reload the full merged project list (local + per-source enterprise
+            // sections). Do NOT rebuild it by hand here: a manual normalize would
+            // drop the remote source groups from the cached list.
             try {
-                const list = await userApi.getProjects();
-                // Normalize like project-list does: filter id===0, prepend default
-                const filtered = (list || []).filter((p: any) => p.id !== 0);
-                const defaultProj = {
-                    id: 0,
-                    name: editProjectName.trim(),
-                    email: '',
-                    storage: 'local',
-                    path: editProjectPath || currentProject.path || ''
-                };
-                const normalizedList = [defaultProj, ...filtered];
-                if (setProjects) setProjects(normalizedList);
+                await loadProjects?.();
             } catch {
                 // ignore reload failure
             }

@@ -216,9 +216,7 @@ export class AgentLoop {
       sessionId: this.sessionId,
       toolPool: body.tools,
       permissionMode: body.permissionMode,
-      llmBackend: body.llmBackend,
-      enterpriseBaseUrl: body.enterpriseBaseUrl,
-      enterpriseToken: body.enterpriseToken,
+      modelSourceId: body.modelSourceId,
     };
     this.toolPool = body.tools ?? [];
     this.userEmail = body.userEmail;
@@ -492,9 +490,7 @@ export class AgentLoop {
       messages,
       tools,
       signal,
-      llmBackend: this.runBody?.llmBackend,
-      enterpriseBaseUrl: this.runBody?.enterpriseBaseUrl,
-      enterpriseToken: this.runBody?.enterpriseToken,
+      sourceId: this.runBody?.modelSourceId,
     });
 
     let content = '';

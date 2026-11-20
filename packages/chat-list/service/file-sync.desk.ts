@@ -10,7 +10,7 @@
  *       fetchPlan uses REMOTE scope (enterprise server) via withRemoteScope.
  */
 import api from '@api/index';
-import { withRemoteScope } from 'chat-list/service/backend-scope';
+import { withRemoteScope, withSourceScope } from 'chat-list/service/backend-scope';
 import type {
   SyncManifestItem,
   SyncPlanEntry,
@@ -23,6 +23,8 @@ import type {
 export interface SyncOptions {
   localProjectId: number;
   remoteProjectId: number;
+  /** Enterprise source owning the target project (multi-enterprise desk). */
+  remoteSourceId?: string;
   targetDir?: string;
   conflictPolicy: SyncConflictPolicy;
   backupMode: SyncBackupMode;
@@ -76,11 +78,15 @@ export async function fetchPlan(
   remoteProjectId: number,
   items: SyncManifestItem[],
   targetDir?: string,
+  remoteSourceId?: string,
 ): Promise<SyncPlanResponse> {
-  return withRemoteScope(async () => {
+  const run = async () => {
     const res = await api.fileSyncPlan({ projectId: remoteProjectId, targetDir, items });
     return res as SyncPlanResponse;
-  });
+  };
+  // Per-source scope for multi-enterprise targets; legacy default-source
+  // cache otherwise.
+  return remoteSourceId ? withSourceScope(remoteSourceId, run) : withRemoteScope(run);
 }
 
 /**
@@ -91,7 +97,7 @@ export async function runSync(
   plan: SyncPlanEntry[],
   options: SyncOptions,
 ): Promise<SyncSummary> {
-  const { localProjectId, remoteProjectId, targetDir, conflictPolicy, backupMode, onProgress, signal } = options;
+  const { localProjectId, remoteProjectId, remoteSourceId, targetDir, conflictPolicy, backupMode, onProgress, signal } = options;
   const runId = generateRunId();
 
   const summary: SyncSummary = {
@@ -130,6 +136,7 @@ export async function runSync(
           projectId: localProjectId,
           path: entry.path,
           remoteProjectId,
+          sourceId: remoteSourceId,
           targetDir,
           conflictPolicy,
           backupMode,

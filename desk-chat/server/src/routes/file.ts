@@ -943,7 +943,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
     if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     const {
       projectId, path: filePath, remoteProjectId, targetDir = '',
-      conflictPolicy = 'backup', backupMode = 'dir', runId, expectedSha256,
+      conflictPolicy = 'backup', backupMode = 'dir', runId, expectedSha256, sourceId,
     } = request.body as any;
     if (projectId === undefined || projectId === null || projectId === '') {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
@@ -953,11 +953,27 @@ export async function fileRoutes(fastify: FastifyInstance) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing remoteProjectId' });
     }
 
-    // Load enterprise session (stored by POST /auth/enterprise/login)
-    const { getEnterpriseSession } = await import('../service/enterprise-auth');
-    const session = await getEnterpriseSession();
-    if (!session || !session.token || !session.url) {
-      return reply.code(401).send({ code: 401, data: null, message: 'NO_ENTERPRISE_SESSION' });
+    // Resolve the target enterprise credentials: an explicit per-source id
+    // (multi-enterprise) or the legacy default session.
+    let enterpriseUrl: string;
+    let enterpriseToken: string;
+    if (sourceId) {
+      const { resolveSource } = await import('../service/sources');
+      const source = await resolveSource(sourceId);
+      if (!source || source.kind !== 'enterprise' || !source.credential || !source.baseUrl) {
+        return reply.code(401).send({ code: 401, data: null, message: 'NO_ENTERPRISE_SESSION' });
+      }
+      enterpriseUrl = source.baseUrl.replace(/\/+$/, '');
+      enterpriseToken = source.credential;
+    } else {
+      // Legacy: load enterprise session (stored by POST /auth/enterprise/login)
+      const { getEnterpriseSession } = await import('../service/enterprise-auth');
+      const session = await getEnterpriseSession();
+      if (!session || !session.token || !session.url) {
+        return reply.code(401).send({ code: 401, data: null, message: 'NO_ENTERPRISE_SESSION' });
+      }
+      enterpriseUrl = session.url.replace(/\/+$/, '');
+      enterpriseToken = session.token;
     }
 
     // Resolve local file
@@ -1001,7 +1017,6 @@ export async function fileRoutes(fastify: FastifyInstance) {
     const sha256 = hashBuffer(buf);
 
     // Forward to enterprise /api/file/sync
-    const enterpriseUrl = session.url.replace(/\/+$/, '');
     const payload = {
       projectId: remoteProjectId,
       filePath: relPath,
@@ -1030,7 +1045,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.token}`,
+          'Authorization': `Bearer ${enterpriseToken}`,
         },
         body: JSON.stringify(payload),
         signal: fwd.signal,

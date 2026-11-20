@@ -63,7 +63,16 @@ module.exports = {
     proxy: [
       { context: '/api', target: 'http://127.0.0.1:3002', changeOrigin: true },
       { context: '/auth', target: 'http://127.0.0.1:3002', changeOrigin: true },
-      { context: '/workspace', target: 'http://127.0.0.1:3002', changeOrigin: true },
+      {
+        context: '/workspace',
+        target: 'http://127.0.0.1:3002',
+        changeOrigin: true,
+      },
+      {
+        context: '/sources',
+        target: 'http://127.0.0.1:3002',
+        changeOrigin: true,
+      },
     ],
     hot: true,
   },
@@ -220,7 +229,10 @@ module.exports = {
       cluster: false,
     },
     alias: {
-      '@api': [path.resolve(__dirname, 'static/_share/api'), path.resolve(__dirname, '../packages/chat-list/api')],
+      '@api': [
+        path.resolve(__dirname, 'static/_share/api'),
+        path.resolve(__dirname, '../packages/chat-list/api'),
+      ],
       '@codemirror/state': 'chat-list/node_modules/@codemirror/state',
     },
   },

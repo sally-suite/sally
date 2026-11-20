@@ -1,14 +1,17 @@
 /**
- * LLM transport for the agent loop. Reuses the same model-configuration chain
- * as /chat_proxy: provider "sally"/"online" streams through the sally.bot
- * proxy; any other provider resolves its stored apiKey/baseUrl via
- * getModelConfig + getOpenaiInstance. The loop never builds its own client.
+ * LLM transport for the agent loop — the source Router. Every model call is
+ * attributed to a model source ('local' | 'sally' | 'ent:<id>'); the router
+ * resolves the id against the source registry (service/sources) and picks the
+ * transport. When no sourceId is given, falls back to the legacy provider
+ * heuristic (provider "sally"/"online" → sally.bot proxy, otherwise the
+ * locally stored provider config). The loop never builds its own client.
  * @module services/agent-loop/llm
  */
 
 import { getOpenaiInstance } from '../../service/openai';
 import { getModelConfig } from '../../service/model';
 import { proxyToSallyStream, getCachedUserState } from '../../service/online-auth';
+import { resolveSource } from '../../service/sources';
 
 /** One normalized streaming delta, in OpenAI chunk format. */
 export interface LlmChunk {
@@ -23,9 +26,8 @@ export interface LlmStreamOptions {
   tools: unknown[];
   temperature?: number;
   signal: AbortSignal;
-  llmBackend?: 'local' | 'remote';
-  enterpriseBaseUrl?: string;
-  enterpriseToken?: string;
+  /** Model source to execute against; omitted → legacy provider heuristic. */
+  sourceId?: string;
 }
 
 /** OpenAI function-calling tool shape (required by DeepSeek/OpenAI-compatible APIs). */
@@ -48,17 +50,25 @@ function toOpenAiTool(tool: unknown): unknown {
  * so the loop can emit an `error` event instead of hanging silently.
  */
 export async function* streamLlm(options: LlmStreamOptions): AsyncGenerator<LlmChunk> {
-  const { provider, model, messages, tools, temperature, signal } = options;
+  const { provider, model, messages, tools, temperature, signal, sourceId } = options;
   const wireTools = (tools ?? []).map(toOpenAiTool);
 
-  if (
-    options.llmBackend === 'remote' &&
-    options.enterpriseBaseUrl &&
-    options.enterpriseToken
-  ) {
+  if (sourceId) {
+    const source = await resolveSource(sourceId);
+    if (!source) {
+      throw new Error(`unknown model source "${sourceId}": it may have been logged out — reconnect it in settings`);
+    }
+    if (source.kind === 'local') {
+      yield* streamViaLocalProvider({ provider: provider ?? '', model, messages, tools: wireTools, temperature, signal });
+      return;
+    }
+    if (source.kind === 'sally') {
+      yield* streamViaSallyProxy({ messages, model, tools: wireTools, temperature, signal });
+      return;
+    }
     yield* streamViaEnterpriseProxy({
-      baseUrl: options.enterpriseBaseUrl.replace(/\/+$/, ''),
-      token: options.enterpriseToken,
+      baseUrl: source.baseUrl.replace(/\/+$/, ''),
+      token: source.credential,
       provider,
       model,
       messages,

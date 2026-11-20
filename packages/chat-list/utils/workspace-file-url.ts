@@ -40,7 +40,12 @@ export function buildWorkspaceShareFileUrl(
 export function buildWorkspaceFileUrl(
   projectId: number,
   filePath: string,
-  options?: { includeToken?: boolean },
+  options?: {
+    includeToken?: boolean;
+    /** Desk build only: enterprise source owning the project — ignored here
+     * (this variant always reads the same origin, i.e. the enterprise server). */
+    sourceId?: string;
+  },
 ): string {
   const encoded = encodeWorkspaceFilePath(filePath);
   const { origin } = window.location;

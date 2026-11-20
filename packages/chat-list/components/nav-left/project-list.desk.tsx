@@ -7,8 +7,8 @@ import userApi from '@api/user';
 import api from '@api/index';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import CreateProjectDialog from 'chat-list/components/project/create-project-dialog';
-import { applyProjectBackendScope, withLocalScope, withRemoteScope } from 'chat-list/service/backend-scope';
-import { isRemoteAuthenticated, isRemoteConfigured } from 'chat-list/local/remote';
+import { applyProjectBackendScope, withLocalScope, withRemoteScope, withSourceScope } from 'chat-list/service/backend-scope';
+import { isRemoteAuthenticated, getRemoteSources, formatSourceUrl } from 'chat-list/local/remote';
 import { IProject } from 'chat-list/types/api/user';
 import { Badge } from 'chat-list/components/ui/badge';
 
@@ -16,6 +16,12 @@ interface IProjectListProps {
     onOpen?: (open: boolean) => void;
     filePanelOpen?: boolean;
 }
+
+/** Where a new project is created: the desk server, or one enterprise source
+ * (sourceId '' = the legacy default-source cache path). */
+type CreateTarget =
+    | { scope: 'local' }
+    | { scope: 'remote'; sourceId?: string; sourceLabel?: string };
 
 export default function ProjectList(props: IProjectListProps) {
     const { onOpen, filePanelOpen } = props;
@@ -33,20 +39,29 @@ export default function ProjectList(props: IProjectListProps) {
 
     // Create Project States
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
-    const [createTarget, setCreateTarget] = useState<'local' | 'remote'>('local');
+    const [createTarget, setCreateTarget] = useState<CreateTarget>({ scope: 'local' });
+    // Only the legacy default-source target depends on the single-value cache.
+    const needsDefaultRemoteAuth =
+        createTarget.scope === 'remote' && !createTarget.sourceId && !isRemoteAuthenticated();
 
-    const openCreateDialog = (target: 'local' | 'remote') => {
+    const openCreateDialog = (target: CreateTarget) => {
         setCreateTarget(target);
         setCreateDialogOpen(true);
     };
 
     const handleCreateProject = async ({ name, path }: { name: string; path?: string }) => {
-        if (createTarget === 'remote') {
-            const newProject = await withRemoteScope(() => userApi.addProject({
-                name,
-                description: '',
-            }));
-            return { ...newProject, backend: 'remote' as const, storage: 'local' as const };
+        if (createTarget.scope === 'remote') {
+            const create = () => userApi.addProject({ name, description: '' });
+            const newProject = createTarget.sourceId
+                ? await withSourceScope(createTarget.sourceId, create)
+                : await withRemoteScope(create);
+            return {
+                ...newProject,
+                backend: 'remote' as const,
+                storage: 'local' as const,
+                sourceId: createTarget.sourceId,
+                sourceLabel: createTarget.sourceLabel,
+            };
         }
         const newProject = await withLocalScope(() => userApi.addProject({
             name,
@@ -65,13 +80,17 @@ export default function ProjectList(props: IProjectListProps) {
         window.dispatchEvent(new CustomEvent('project_changed', { detail: tagged }));
     };
 
-    const projectKey = (proj: IProject) => `${proj.backend || 'local'}:${proj.id}`;
+    const projectKey = (proj: IProject) => `${proj.backend || 'local'}:${proj.sourceId || ''}:${proj.id}`;
+
+    const sameProject = (a: IProject | null | undefined, b: IProject | null | undefined) =>
+        !!a && !!b
+        && a.id === b.id
+        && (a.backend || 'local') === (b.backend || 'local')
+        && (a.sourceId || '') === (b.sourceId || '');
 
     const selectProject = async (proj: IProject) => {
         // 已是当前项目时，单击不再切换文件面板（面板开合由行内 hover 按钮控制）
-        const isSameProject =
-            currentProject?.id === proj.id &&
-            (currentProject?.backend || 'local') === (proj.backend || 'local');
+        const isSameProject = sameProject(currentProject, proj);
         let resolved = proj;
         applyProjectBackendScope(proj);
         if (proj.id === 0 && !proj.path) {
@@ -134,8 +153,13 @@ export default function ProjectList(props: IProjectListProps) {
                 setDeletingKey(key);
                 try {
                     if (proj.backend === 'remote') {
-                        // 云端删除走统一 @api 配置，强制远端作用域，防止误删本地同 id 项目
-                        await withRemoteScope(() => userApi.removeProject(proj.id));
+                        // 云端删除强制项目所属源的作用域，防止误删其他服务器同 id 项目
+                        const remove = () => userApi.removeProject(proj.id);
+                        if (proj.sourceId) {
+                            await withSourceScope(proj.sourceId, remove);
+                        } else {
+                            await withRemoteScope(remove);
+                        }
                     } else {
                         // 本地删除强制本地作用域，防止误删云端同 id 项目
                         await withLocalScope(() => userApi.removeProject(proj.id));
@@ -152,12 +176,33 @@ export default function ProjectList(props: IProjectListProps) {
 
     const projList = (projects || []) as IProject[];
     const localProjects = projList.filter((p) => (p.backend || 'local') === 'local');
-    const remoteProjects = projList.filter((p) => p.backend === 'remote');
+    const remoteRows = projList.filter((p) => p.backend === 'remote');
+
+    // Section per enterprise source, in merged order (useProject pushes
+    // sources in connection order). '' = legacy default-source group.
+    const sourceUrlById = new Map(getRemoteSources().map((s) => [s.id, s.baseUrl]));
+    const remoteGroups: { sourceId: string; sourceLabel: string; sourceUrl: string; rows: IProject[] }[] = [];
+    for (const p of remoteRows) {
+        const key = p.sourceId || '';
+        let group = remoteGroups.find((g) => g.sourceId === key);
+        if (!group) {
+            group = { sourceId: key, sourceLabel: p.sourceLabel || '', sourceUrl: sourceUrlById.get(key) || '', rows: [] };
+            remoteGroups.push(group);
+        }
+        group.rows.push(p);
+    }
+
+    const groupTitle = (group: { sourceId: string; sourceLabel: string }) => {
+        if (!group.sourceId) {
+            return isRemoteAuthenticated()
+                ? t('desk.project_section_cloud', 'Cloud')
+                : t('desk.project_section_cloud_login', 'Cloud (sign in)');
+        }
+        return group.sourceLabel || group.sourceId;
+    };
 
     const renderProjectRow = (proj: IProject) => {
-        const isActive =
-            currentProject?.id === proj.id &&
-            (currentProject?.backend || 'local') === (proj.backend || 'local');
+        const isActive = sameProject(currentProject, proj);
         const isDeleting = deletingKey === projectKey(proj);
         const itemName = proj.name;
         return (
@@ -233,23 +278,33 @@ export default function ProjectList(props: IProjectListProps) {
     const renderSection = (
         title: string,
         list: IProject[],
-        options?: { createTarget?: 'local' | 'remote'; showCreate?: boolean },
+        options?: { createTarget?: CreateTarget; showCreate?: boolean; subtitle?: string },
     ) => {
         if (!list.length) return null;
         const showCreate = options?.showCreate && options?.createTarget;
         return (
             <div className="flex flex-col gap-0.5">
                 <div className="flex flex-row items-center justify-between gap-1 px-2 pt-1">
-                    <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
-                        {title}
-                    </span>
+                    <div className="flex min-w-0 flex-col">
+                        <span className="truncate text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                            {title}
+                        </span>
+                        {options?.subtitle && (
+                            <span
+                                className="truncate text-[9px] leading-tight text-gray-400 dark:text-slate-500"
+                                title={options.subtitle}
+                            >
+                                {options.subtitle}
+                            </span>
+                        )}
+                    </div>
                     {showCreate && (
                         <button
                             type="button"
                             onClick={() => openCreateDialog(options!.createTarget!)}
                             className="p-0.5 rounded hover:bg-gray-200 text-gray-400 hover:text-gray-600 transition-colors dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-300"
                             title={
-                                options!.createTarget === 'remote'
+                                options!.createTarget!.scope === 'remote'
                                     ? t('desk.create_cloud_project', 'Create cloud project')
                                     : t('desk.create_local_project', 'Create local project')
                             }
@@ -281,20 +336,26 @@ export default function ProjectList(props: IProjectListProps) {
                     ) : (
                         <>
                             {renderSection(t('desk.project_section_local', 'Local'), localProjects, {
-                                createTarget: 'local',
+                                createTarget: { scope: 'local' },
                                 showCreate: true,
                             })}
-                            {isRemoteConfigured() &&
+                            {remoteGroups.map((group) =>
                                 renderSection(
-                                    isRemoteAuthenticated()
-                                        ? t('desk.project_section_cloud', 'Cloud')
-                                        : t('desk.project_section_cloud_login', 'Cloud (sign in)'),
-                                    remoteProjects,
+                                    groupTitle(group),
+                                    group.rows,
                                     {
-                                        createTarget: 'remote',
-                                        showCreate: isRemoteAuthenticated(),
+                                        createTarget: {
+                                            scope: 'remote',
+                                            sourceId: group.sourceId || undefined,
+                                            sourceLabel: group.sourceLabel || undefined,
+                                        },
+                                        showCreate: group.sourceId
+                                            ? true
+                                            : isRemoteAuthenticated(),
+                                        subtitle: group.sourceUrl ? formatSourceUrl(group.sourceUrl) : undefined,
                                     },
-                                )}
+                                ),
+                            )}
                         </>
                     )}
                 </div>
@@ -304,11 +365,11 @@ export default function ProjectList(props: IProjectListProps) {
             <CreateProjectDialog
                 open={createDialogOpen}
                 onOpenChange={setCreateDialogOpen}
-                variant={createTarget === 'remote' ? 'sandbox' : 'folder'}
+                variant={createTarget.scope === 'remote' ? 'sandbox' : 'folder'}
                 createProject={handleCreateProject}
                 onCreated={handleProjectCreated}
-                createDisabled={createTarget === 'remote' && !isRemoteAuthenticated()}
-                disabledHint={createTarget === 'remote' && !isRemoteAuthenticated()
+                createDisabled={needsDefaultRemoteAuth}
+                disabledHint={needsDefaultRemoteAuth
                     ? t('desk.cloud_login_required', 'Sign in to the enterprise server first')
                     : undefined}
             />

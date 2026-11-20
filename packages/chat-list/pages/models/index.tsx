@@ -73,7 +73,7 @@ export default function ModelsPage(props: { hideBack?: boolean }) {
     const loadProviders = async () => {
         try {
             setIsLoading(true)
-            const data = await api.getProviders({})
+            const data = await api.getProviders({}, { useLocalScope: true });
             // Providers中排除已经设置apikey的
             const unSetProvider = Providers.filter((item: any) => !data.some((p: any) => p.id === item.id))
             const list = [{
@@ -109,7 +109,7 @@ export default function ModelsPage(props: { hideBack?: boolean }) {
                 provider: newProvider.provider,
                 baseUrl: newProvider.baseUrl,
                 apiKey: newProvider.apiKey,
-            })
+            }, { useLocalScope: true })
 
             setProviders([...providers, addedProvider])
             setNewProvider({ provider: "", baseUrl: "", apiKey: "" })
@@ -131,7 +131,7 @@ export default function ModelsPage(props: { hideBack?: boolean }) {
     const handleDeleteProvider = async (providerId: string) => {
         try {
             setDeletingId(providerId)
-            await api.removeProvider({ id: providerId })
+            await api.removeProvider({ id: providerId }, { useLocalScope: true })
 
             setProviders(providers.filter((p) => p.id !== providerId))
             setModels(models.filter((m) => m.providerId !== providerId))
@@ -157,7 +157,7 @@ export default function ModelsPage(props: { hideBack?: boolean }) {
             await api.removeAdminModel({
                 provider: selectedProvider.id,
                 model: model.id,
-            })
+            }, { useLocalScope: true })
         } else {
             setSelectedModels([...selectedModels, {
                 id: model.id,
@@ -172,7 +172,7 @@ export default function ModelsPage(props: { hideBack?: boolean }) {
                 provider: selectedProvider.id,
                 baseUrl: selectedProvider.baseUrl,
                 apiKey,
-            })
+            }, { useLocalScope: true })
         }
     }
 
@@ -187,7 +187,7 @@ export default function ModelsPage(props: { hideBack?: boolean }) {
         await api.removeAdminModel({
             provider: model.providerId,
             model: model.id,
-        })
+        }, { useLocalScope: true })
 
     }
 
@@ -213,7 +213,7 @@ export default function ModelsPage(props: { hideBack?: boolean }) {
                 model: newModel.name.trim(),
                 provider: 'custom',
                 email: 'empty',
-            });
+            }, { useLocalScope: true });
 
             setNewModel({ name: "", baseUrl: "", apiKey: "" })
             setIsAddModelDialogOpen(false)
@@ -240,7 +240,7 @@ export default function ModelsPage(props: { hideBack?: boolean }) {
             name: selectedProvider.name,
             baseUrl: selectedProvider.baseUrl,
             apiKey: e.target.value,
-        })
+        }, { useLocalScope: true })
         selectedProvider.apiKey = e.target.value;
         loadModels();
     }
@@ -282,7 +282,7 @@ export default function ModelsPage(props: { hideBack?: boolean }) {
             setIsLoadingModels(true)
             setModels([])
             setModelList([])
-            const models = await api.getProviderModels({ providerId: selectedProviderId, apiKey: apiKey });
+            const models = await api.getProviderModels({ providerId: selectedProviderId, apiKey: apiKey }, { useLocalScope: true });
             setModels(models)
             setModelList(models)
         } catch (error) {
@@ -293,7 +293,7 @@ export default function ModelsPage(props: { hideBack?: boolean }) {
     }
 
     const loadSelectedModels = async () => {
-        const models = await api.getAdminModels({});
+        const models = await api.getAdminModels({}, { useLocalScope: true });
         console.log(models)
         const list = models.map((model) => {
             return {

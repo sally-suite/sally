@@ -89,7 +89,7 @@ export default function Setting(props: ISettingProps) {
             model: setting.model,
             baseUrl: setting.baseUrl,
             provider: setting.provider
-        })
+        }, { useLocalScope: true })
         setModel(setting.model);
         setProvider(setting.provider);
         setCurrentModelConfigId(result.id);

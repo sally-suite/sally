@@ -73,8 +73,8 @@ async function resolveUserFromEnterpriseSession(): Promise<UserInfo | null> {
   if (cachedEnterpriseAuth && now < cachedEnterpriseAuth.expiresAt) {
     return cachedEnterpriseAuth.userData;
   }
-  const { verifyEnterpriseSession } = await import('../service/enterprise-auth');
-  const verified = await verifyEnterpriseSession();
+  const { verifyAnyEnterpriseSource } = await import('../service/enterprise-auth');
+  const verified = await verifyAnyEnterpriseSource();
   if (!verified) return null;
   const userData: UserInfo = {
     email: verified.email,

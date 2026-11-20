@@ -1,33 +1,20 @@
 import { FastifyInstance, FastifyRequest } from 'fastify';
-import { insertAccessKey, deleteAccessKey } from '../service/access';
+import { insertAccessKey } from '../service/access';
 import { iniDatabase } from '../service/database';
 import { verifyLicense, getLicenseVersion } from '../utils/license';
 import { saveToken, hasToken, proxyToSally, clearToken, isUserStateExpired } from '../service/online-auth';
 import {
   clearEnterpriseSession,
   getEnterpriseSession,
-  saveEnterpriseSession,
   verifyEnterpriseSession,
 } from '../service/enterprise-auth';
-import { invalidateEnterpriseAuthCache, invalidateActivationCache } from '../plugins/auth';
-import { invalidateUserLicenseCache } from './user';
-
-// System-wide activation — stored under a fixed key, not per-user
-const SYSTEM_ACTIVATION_KEY = '__system_activation__';
-
-// Sally activation (online token / offline license) and the enterprise
-// session are mutually exclusive: while an enterprise session is active,
-// any Sally activation is dropped so identity resolution falls back to
-// the enterprise session.
-async function clearSallyActivation() {
-  const online = await hasToken();
-  if (online) {
-    await clearToken();
-  }
-  await deleteAccessKey(SYSTEM_ACTIVATION_KEY);
-  invalidateActivationCache();
-  invalidateUserLicenseCache();
-}
+import {
+  connectEnterpriseSource,
+  listSources,
+  removeSource,
+  clearSallyActivation,
+} from '../service/sources';
+import { invalidateEnterpriseAuthCache, SYSTEM_ACTIVATION_KEY } from '../plugins/auth';
 
 export async function authRoutes(fastify: FastifyInstance) {
   // POST /auth/activate – offline activation with RSA license key (one-time)
@@ -198,52 +185,30 @@ export async function authRoutes(fastify: FastifyInstance) {
   // (the frontend only keeps it as a cache for direct remote-scope calls).
   // ---------------------------------------------------------------------
 
-  // POST /auth/enterprise/login – { url, email, password }
+  // POST /auth/enterprise/login – { url, email, password } → upsert one source
   fastify.post('/enterprise/login', async (request: FastifyRequest, reply) => {
     const body = request.body as any;
-    const url = (body?.url || '').trim().replace(/\/+$/, '');
-    const email = (body?.email || '').toLowerCase().trim();
-    const password = body?.password;
-
-    if (!url || !/^https?:\/\//i.test(url) || !email || !password) {
-      return reply.code(400).send({
-        code: 400,
-        message: 'Missing or invalid url / email / password',
-      });
+    const result = await connectEnterpriseSource({
+      url: body?.url,
+      email: body?.email,
+      password: body?.password,
+      label: body?.label,
+    });
+    if (!result.ok) {
+      return reply.code(result.code).send({ code: result.code, message: result.message });
     }
-
-    try {
-      const resp = await fetch(`${url}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-        signal: AbortSignal.timeout(20000),
-      });
-      const result: any = await resp.json().catch(() => null);
-      const token = result?.code === 0
-        ? (typeof result.data === 'string' ? result.data : result.data?.token)
-        : undefined;
-      if (!token) {
-        return reply.code(401).send({
-          code: 401,
-          message: result?.message || 'Enterprise login failed',
-        });
-      }
-
-      await saveEnterpriseSession({ url, token, email, savedAt: Date.now() });
-      await clearSallyActivation();
-      invalidateEnterpriseAuthCache();
-      return {
-        code: 0,
-        data: { token, url, email },
-        message: 'Enterprise login successful',
-      };
-    } catch (e: any) {
-      return reply.code(502).send({
-        code: 502,
-        message: `Failed to connect to enterprise server: ${e.message}`,
-      });
-    }
+    const { source, token } = result;
+    return {
+      code: 0,
+      data: {
+        token,
+        url: source.baseUrl,
+        email: source.email,
+        sourceId: source.id,
+        sourceLabel: source.label,
+      },
+      message: 'Enterprise login successful',
+    };
   });
 
   fastify.get('/enterprise/login', async () => ({
@@ -252,7 +217,7 @@ export async function authRoutes(fastify: FastifyInstance) {
     message: '',
   }));
 
-  // GET /auth/enterprise/state – current enterprise session (if any)
+  // GET /auth/enterprise/state – current default enterprise session + all sources
   fastify.get('/enterprise/state', async (request, reply) => {
     const session = await getEnterpriseSession();
     if (!session) {
@@ -264,7 +229,7 @@ export async function authRoutes(fastify: FastifyInstance) {
     }
     const verified = await verifyEnterpriseSession();
     if (!verified) {
-      // Token rejected by the enterprise server → session is dead, clear it.
+      // Token rejected by the enterprise server → default source is dead, drop it.
       await clearEnterpriseSession();
       return reply.code(401).send({
         code: 401,
@@ -275,16 +240,28 @@ export async function authRoutes(fastify: FastifyInstance) {
     // Self-heal: drop Sally credentials that predate the mutual-exclusion
     // rule (e.g. activated Sally before connecting to the enterprise server).
     await clearSallyActivation();
+    const sources = await listSources();
     return {
       code: 0,
-      data: { authenticated: true, url: session.url, email: session.email, token: session.token },
+      data: {
+        authenticated: true,
+        url: session.url,
+        email: session.email,
+        token: session.token,
+        sources,
+      },
       message: '',
     };
   });
 
-  // POST /auth/enterprise/logout – drop the server-side enterprise session
-  fastify.post('/enterprise/logout', async () => {
-    await clearEnterpriseSession();
+  // POST /auth/enterprise/logout – drop the default source (or the given one)
+  fastify.post('/enterprise/logout', async (request: FastifyRequest, reply) => {
+    const id = (request.body as any)?.id;
+    if (id) {
+      await removeSource(id);
+    } else {
+      await clearEnterpriseSession();
+    }
     invalidateEnterpriseAuthCache();
     return { code: 0, data: { loggedOut: true }, message: '' };
   });

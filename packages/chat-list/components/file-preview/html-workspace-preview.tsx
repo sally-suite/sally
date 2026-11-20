@@ -26,6 +26,9 @@ export const HTML_PREVIEW_ZOOM_STEP = 10;
 export interface HtmlWorkspacePreviewProps {
   projectId: number;
   filePath: string;
+  /** Desk build only: enterprise source owning the project (routes the same-origin
+   * remote preview proxy to the right server). Ignored in other builds. */
+  sourceId?: string;
   /** When set, iframe loads via `/workspace/s/:token/...` (document share guest). */
   shareToken?: string;
   onShare?: () => void;
@@ -55,6 +58,7 @@ export type HtmlWorkspacePreviewHandle = {
 const HtmlWorkspacePreview = forwardRef<HtmlWorkspacePreviewHandle, HtmlWorkspacePreviewProps>(function HtmlWorkspacePreview({
   projectId,
   filePath,
+  sourceId,
   shareToken,
   onShare,
   onClose,
@@ -101,7 +105,7 @@ const HtmlWorkspacePreview = forwardRef<HtmlWorkspacePreviewHandle, HtmlWorkspac
 
   const src = shareToken
     ? buildWorkspaceShareFileUrl(shareToken, filePath)
-    : buildWorkspaceFileUrl(projectId, filePath);
+    : buildWorkspaceFileUrl(projectId, filePath, { sourceId });
   const iframeOrigin = parseWorkspaceIframeOrigin(src);
 
   const toolbarVisible = showToolbar;
@@ -315,6 +319,7 @@ const HtmlWorkspacePreview = forwardRef<HtmlWorkspacePreviewHandle, HtmlWorkspac
               iframeRef={iframeRef}
               projectId={projectId}
               filePath={filePath}
+              sourceId={sourceId}
               enabled={annotateEnabled}
               crossOrigin={usePostMessageBridge}
               iframeOrigin={iframeOrigin}

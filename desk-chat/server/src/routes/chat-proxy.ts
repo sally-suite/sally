@@ -8,6 +8,7 @@ import { getOpenaiInstance } from '../service/openai';
 import { buildModelOptions } from '../llm/model-config';
 import { buildPassthroughHeaders } from '../llm/passthrough-headers';
 import { hasToken, proxyToSally, proxyToSallyStream, getCachedUserState } from '../service/online-auth';
+import { resolveSource } from '../service/sources';
 import { buildCorsHeaders } from '../utils/cors';
 
 /**
@@ -93,6 +94,35 @@ async function proxyToSallyChat(body: any) {
   return result;
 }
 
+/**
+ * Proxy chat request to a connected enterprise source's /api/chat_proxy.
+ * Mirror of proxyToSallyChat with per-source baseUrl + Bearer credential.
+ */
+async function proxyToEnterpriseChat(source: { baseUrl: string; credential: string }, body: any) {
+  const { messages, model, stream, tools, temperature, max_tokens, response_format, enable_thinking, reasoning_effort, provider } = body;
+  const requestBody = {
+    messages,
+    model,
+    provider,
+    stream,
+    stream_options: stream ? { include_usage: true } : undefined,
+    tools: (tools && tools.length > 0) ? tools : undefined,
+    temperature,
+    max_tokens,
+    response_format,
+    enable_thinking,
+    reasoning_effort,
+  };
+  return fetch(`${source.baseUrl.replace(/\/+$/, '')}/api/chat_proxy`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${source.credential}`,
+    },
+    body: JSON.stringify(requestBody),
+  });
+}
+
 export async function chatProxyRoutes(fastify: FastifyInstance) {
   // POST /api/chat_proxy
   fastify.post('/chat_proxy', async (request, reply) => {
@@ -100,6 +130,30 @@ export async function chatProxyRoutes(fastify: FastifyInstance) {
     const {
       agent, messages, model, provider, tools, temperature, max_tokens, stream, response_format, enable_thinking, reasoning_effort,sessionId, source, ...rest
     } = body as IChatRequest;
+
+    // Enterprise source routing (must precede the provider check — an
+    // enterprise model may itself carry provider 'sally' on the far side).
+    const sourceId = (body as any)?.sourceId;
+    if (sourceId && sourceId !== 'local' && sourceId !== 'sally') {
+      const resolved = await resolveSource(sourceId);
+      if (!resolved || resolved.kind !== 'enterprise') {
+        return reply.code(400).send({ code: 400, message: `unknown model source "${sourceId}"` });
+      }
+      if (stream) {
+        const entResp = await proxyToEnterpriseChat(resolved, body);
+        if (!entResp.ok || !entResp.body) {
+          const text = await entResp.text().catch(() => '');
+          return reply.code(502).send({ code: 502, message: `enterprise proxy error ${entResp.status}: ${text.slice(0, 500)}` });
+        }
+        return forwardStream(entResp as unknown as Response, reply, request);
+      }
+      const entResp = await proxyToEnterpriseChat(resolved, body);
+      if (!entResp.ok) {
+        const text = await entResp.text().catch(() => '');
+        return reply.code(502).send({ code: 502, message: `enterprise proxy error ${entResp.status}: ${text.slice(0, 500)}` });
+      }
+      return await entResp.json();
+    }
 
     // If provider is 'sally', proxy to the online sally.bot service
     if (provider === 'sally' || provider === 'online') {

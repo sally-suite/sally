@@ -39,8 +39,8 @@ const useServerAgentLoop = () => true;
 export abstract class SallyServerAgentLoop extends ChatPluginBase implements IChatPlugin {
   abstract getServerLoopFileHint(): string;
 
-  /** Desk hybrid: extra fields forwarded to POST /api/agent-loop/run (optional). */
-  getAgentLoopRunExtras(): Record<string, unknown> {
+  /** Extra fields forwarded to POST /api/agent-loop/run (e.g. modelSourceId; resolved server-side). */
+  async getAgentLoopRunExtras(): Promise<Record<string, unknown>> {
     return {};
   }
   name = 'Sally';
@@ -608,7 +608,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
           permissionMode: getPermissionMode(),
           ...(model ? { model } : {}),
           ...(provider ? { provider } : {}),
-          ...this.getAgentLoopRunExtras(),
+          ...(await this.getAgentLoopRunExtras()),
           // Tree snapshot so the SERVER can append this run's messages to the
           // conversation tree — fork branches survive a run whose client
           // detached (design doc §4.2 树快照).

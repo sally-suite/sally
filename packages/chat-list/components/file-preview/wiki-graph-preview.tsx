@@ -27,6 +27,9 @@ export default function WikiGraphPreview(props: IWikiGraphPreviewProps) {
     const { onSelectPage, onClose } = props;
     const { currentProject } = useChatState();
     const projectId = currentProject?.id ?? 0;
+    // Same project id can exist on different enterprise sources — refetch the
+    // graph when the owning source changes, not only the id.
+    const projectSourceId = currentProject?.sourceId;
 
     const [data, setData] = useState<WikiGraphData | null>(null);
     const [loading, setLoading] = useState(false);
@@ -50,7 +53,7 @@ export default function WikiGraphPreview(props: IWikiGraphPreviewProps) {
         return () => {
             cancelled = true;
         };
-    }, [projectId]);
+    }, [projectId, projectSourceId]);
 
     return (
         <WikiGraphView

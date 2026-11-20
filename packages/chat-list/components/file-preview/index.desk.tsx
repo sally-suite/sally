@@ -222,8 +222,8 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         const path = previewMeta?.path?.split('?')[0] || '';
         if (!path || !isHtmlPath(path)) return null;
         if (currentProject == null || typeof currentProject.id !== 'number') return null;
-        return { projectId: currentProject.id, filePath: path };
-    }, [previewMeta?.path, currentProject?.id]);
+        return { projectId: currentProject.id, filePath: path, sourceId: currentProject.sourceId };
+    }, [previewMeta?.path, currentProject?.id, currentProject?.sourceId]);
 
     // ─── 云端项目（backend === 'remote'）预览工具栏 ─────────────
     // 本机应用列表（fileApps/fileOpenWith）是本地 desk server 端点，
@@ -554,6 +554,7 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
                 <HtmlWorkspacePreviewPanel
                     projectId={htmlWorkspacePath.projectId}
                     filePath={htmlWorkspacePath.filePath}
+                    sourceId={htmlWorkspacePath.sourceId}
                     fileName={previewMeta?.name}
                     toolbarActions={filumoOptions.toolbarActions}
                     theme={theme === 'dark' ? 'dark' : 'light'}

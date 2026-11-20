@@ -426,10 +426,10 @@ export const setModelParams = async (params: IModelParams) => {
   return setChromeStore(USER_SET_MODEL_PARAMS, params);
 }
 
-export const setProjectWikiEnable = (projectId: number, enable: boolean) => {
+export const setProjectWikiEnable = (projectId: number | string, enable: boolean) => {
   setLocalStore(`${WIKI_ENABLED_KEY}_${projectId}`, enable)
 }
 
-export const getProjectWikiEnable = (projectId: number) => {
+export const getProjectWikiEnable = (projectId: number | string) => {
   return getLocalStore(`${WIKI_ENABLED_KEY}_${projectId}`);
 }

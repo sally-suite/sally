@@ -6,27 +6,51 @@ import {
 import { dispatchImageGeneration } from '../llm/image/dispatch';
 import { buildImageEditPromptForApi } from '../llm/image/edit-prompt';
 import { getEnterpriseSession } from '../service/enterprise-auth';
+import { resolveSource } from '../service/sources';
 
 const ENTERPRISE_IMAGE_TIMEOUT_MS = 120_000;
 
+interface EnterpriseImageTarget {
+    baseUrl: string;
+    token: string;
+}
+
 /**
- * 本地无可用生图模型时回退到已连接 enterprise 服务器的生图接口
+ * Where the enterprise image fallback goes: the explicitly requested model
+ * source (multi-enterprise: the source the selected LLM model belongs to),
+ * otherwise the legacy default enterprise session.
+ */
+async function resolveEnterpriseImageTarget(sourceId?: string): Promise<EnterpriseImageTarget | null> {
+    if (sourceId && sourceId !== 'local' && sourceId !== 'sally') {
+        const source = await resolveSource(sourceId);
+        if (!source || source.kind !== 'enterprise' || !source.credential || !source.baseUrl) {
+            return null;
+        }
+        return { baseUrl: source.baseUrl.replace(/\/+$/, ''), token: source.credential };
+    }
+    const session = await getEnterpriseSession();
+    if (!session?.url || !session?.token) return null;
+    return { baseUrl: session.url.replace(/\/+$/, ''), token: session.token };
+}
+
+/**
+ * 本地无可用生图模型时回退到 enterprise 服务器的生图接口
  * （鉴权与模型解析都在服务端完成，模式同 wiki 的 callEnterpriseChatProxy）。
  * 返回 enterprise 的 { code, data, message } 信封，客户端按信封解包。
  */
 async function generateImagesViaEnterprise(body: any): Promise<any> {
-    const session = await getEnterpriseSession();
-    if (!session?.url || !session?.token) {
+    const target = await resolveEnterpriseImageTarget(body?.sourceId);
+    if (!target) {
         throw new Error('No enterprise session — sign in under Settings → Remote server');
     }
-    const baseUrl = session.url.replace(/\/+$/, '');
-    const response = await fetch(`${baseUrl}/api/images/generations`, {
+    const { sourceId: _sourceId, ...payload } = body;
+    const response = await fetch(`${target.baseUrl}/api/images/generations`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${session.token}`,
+            Authorization: `Bearer ${target.token}`,
         },
-        body: JSON.stringify(body),
+        body: JSON.stringify(payload),
         signal: AbortSignal.timeout(ENTERPRISE_IMAGE_TIMEOUT_MS),
     });
     if (!response.ok) {
@@ -62,10 +86,11 @@ export async function imagesRoutes(fastify: FastifyInstance) {
     try {
       cfg = await resolveImageModel(requestedModel, isEdit);
     } catch (err: any) {
-      // 本地没有满足能力的生图模型：已连接 enterprise 服务器的用户路由到服务端生图
+      // 本地没有满足能力的生图模型：路由到所选模型源（多企业）或已连接
+      // enterprise 服务器（legacy 默认源）的生图接口
       if (err instanceof ImageModelCapabilityError) {
-        const session = await getEnterpriseSession();
-        if (session?.url && session?.token) {
+        const target = await resolveEnterpriseImageTarget(body?.sourceId);
+        if (target) {
           try {
             return await generateImagesViaEnterprise({
               model: requestedModel,
@@ -76,6 +101,7 @@ export async function imagesRoutes(fastify: FastifyInstance) {
               style,
               response_format,
               images,
+              sourceId: body?.sourceId,
             });
           } catch (e: any) {
             return { code: -1, data: {}, message: e?.message || 'Enterprise image generation failed' };

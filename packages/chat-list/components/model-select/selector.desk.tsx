@@ -8,6 +8,8 @@ import useChatState from 'chat-list/hook/useChatState';
 import gptApi from '@api/gpt';
 
 import {
+    getCurrentModelConfigId,
+    getModelConfig,
     setCurrentModelConfigId,
     setModelConfig,
 
@@ -18,6 +20,8 @@ import Tooltip from '../tooltip';
 import ModelConfig from 'chat-list/components/model-config';
 import { UserContext } from 'chat-list/store/userContext';
 import { getModelListIcon } from 'chat-list/config/model';
+import { getActiveBackendScope } from 'chat-list/service/backend-scope';
+import { getRemoteSources, getRemoteBaseUrl } from 'chat-list/local/remote';
 interface Pricing {
     prompt: number;
     completion: number;
@@ -35,7 +39,42 @@ interface Model {
     version?: string;
     provider?: string;
     baseUrl?: string;
+    sourceId?: string;
+    sourceLabel?: string;
 }
+
+/**
+ * Full model identity `source_provider_model`. Names and ids repeat across
+ * sources (e.g. the same model served by two enterprise servers) — selection
+ * highlight and restore must compare the whole ref, not just name/id.
+ */
+function modelRefKey(m: { sourceId?: string; provider?: string; id: string }): string {
+    return `${m.sourceId || 'local'}_${m.provider || ''}_${m.id}`;
+}
+
+
+/** Id of the enterprise source the remote data-plane is currently pointed at. */
+const getDefaultRemoteSourceId = (): string => {
+    const base = getRemoteBaseUrl();
+    if (!base) return '';
+    const match = getRemoteSources().find((s) => s.kind === 'enterprise' && s.baseUrl === base);
+    return match?.id || '';
+};
+
+/**
+ * Grey-out rule: while a REMOTE project is active, only models of that
+ * project's OWN source are usable — the run request (and the tool execution
+ * inside it) lands on the project's server, which cannot serve local or
+ * other-enterprise models. Local projects can use every source.
+ *
+ * `activeSourceId` = the active project's sourceId; '' (unknown) degrades to
+ * the legacy default-source rule, and a missing source disables nothing.
+ */
+const isModelDisabled = (item: Model, activeSourceId: string): boolean => {
+    if (getActiveBackendScope().kind !== 'remote') return false;
+    if (!activeSourceId) return false;
+    return (item.sourceId || 'local') !== activeSourceId;
+};
 
 
 
@@ -44,21 +83,29 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
 
     const [open, setOpen] = useState(false);
     const [configOpen, setConfigOpen] = useState(false);
-    const [selectedModel, setSelectedModel] = useState(null);
+    const [selectedModel, setSelectedModel] = useState<Model | null>(null);
     const [loading, setLoading] = useState(false);
     const [models, setModels] = useState<Model[]>([]);
 
-    const { model, provider, setModel, setProvider, user } = useChatState();
+    const { model, provider, setModel, setProvider, user, currentProject } = useChatState();
+
+    // The active project's own source drives the grey-out; a legacy remote
+    // project without sourceId falls back to the default-source cache.
+    const projectSourceId =
+        currentProject?.backend === 'remote'
+            ? (currentProject.sourceId || getDefaultRemoteSourceId())
+            : '';
 
     const getModelsByProvider = async () => {
         return await getCustomModels();
     };
 
     const handleModelSelect = async (sel: any) => {
-        setSelectedModel(sel.name);
+        if (isModelDisabled(sel, projectSourceId)) return;
+        setSelectedModel(sel);
         setModel(sel.id);
         setProvider(sel.provider);
-        const id = `${sel.provider}_${sel.id}`;
+        const id = modelRefKey(sel);
         await setCurrentModelConfigId(id);
 
         await setModelConfig(id, {
@@ -66,7 +113,8 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
             model: sel.id,
             apiKey: '',
             baseUrl: sel.baseUrl || '',
-            custom: true
+            custom: true,
+            sourceId: sel.sourceId || 'local',
         });
 
         setOpen(false);
@@ -75,16 +123,18 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
     const renderModelList = (item: any) => {
         const currentVersion = user?.version || '';
         const needCredits = item.needCredits?.includes(currentVersion);
-        const isSallyProvider = item.provider === 'sally';
+        const isSallyProvider = item.provider === 'sally' && item.sourceId === 'sally';
+        const disabled = isModelDisabled(item, projectSourceId);
         const listIcon = getModelListIcon(item.id, item.provider);
+        const isSelected = !!selectedModel && modelRefKey(selectedModel) === modelRefKey(item);
 
         return (
-            <div key={item.id}
+            <div key={modelRefKey(item)}
                 className={cn("cursor-pointer transition-all duration-200 hover:bg-primary/10 px-3 py-2 border-b border-slate-100 dark:border-slate-700 last:border-b-0",
-                    selectedModel === item.name
+                    isSelected
                         ? 'bg-primary/10 dark:bg-primary/15'
                         : 'bg-white dark:bg-gray-800',
-                    item.disabled && 'opacity-50 cursor-not-allowed'
+                    disabled && 'opacity-50 cursor-not-allowed hover:bg-transparent'
                 )}
                 onClick={() => handleModelSelect(item)}
             >
@@ -117,8 +167,8 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                             )
                         }
                     </span>
-                    <Badge variant="outline" className="ml-2 dark:border-gray-600 dark:text-gray-300">
-                        {item.provider}
+                    <Badge variant="outline" className={cn("ml-2 dark:border-gray-600 dark:text-gray-300", disabled && 'opacity-60')}>
+                        {item.sourceLabel || item.provider}
                     </Badge>
                 </div>
             </div>
@@ -127,7 +177,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
     };
 
     const getUserModels = async () => {
-        const list = await gptApi.getModels();
+        const list = await gptApi.getModels({ useLocalScope: true });
         return list;
     };
 
@@ -145,6 +195,8 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                     needCredits: item.needCredits || [],
                     credits: item.credits || 0,
                     version: item.version || '',
+                    sourceId: item.sourceId || 'local',
+                    sourceLabel: item.sourceLabel || '',
                 });
             }
             return mods;
@@ -192,20 +244,37 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
         setModels(list);
         // setModelList(list);
         if (list.length > 0) {
+            // Prefer models enabled for the active project's source; remote
+            // projects grey out models of other sources.
+            const pool = list.filter((m) => !isModelDisabled(m, projectSourceId));
+            const candidates = pool.length > 0 ? pool : list;
             let mod;
-            if (model) {
-                mod = list.find(m => m.id === model) || list.find(m => m.name === model);
-                if (!mod) {
-                    mod = list[0];
-                }
-            } else {
-                mod = list[0];
+            // Restore by full ref from the persisted model config — ids repeat
+            // across sources and matching on id alone would silently switch
+            // the selection to another source's model. getModelConfig (not
+            // getCurrentModelConfig) — the latter throws for desk models that
+            // legitimately have no api key.
+            const currentId = await getCurrentModelConfigId();
+            const currentConfig = currentId ? await getModelConfig(currentId) : null;
+            if (currentConfig?.model) {
+                const wanted = modelRefKey({
+                    sourceId: currentConfig.sourceId,
+                    provider: currentConfig.provider,
+                    id: currentConfig.model,
+                });
+                mod = candidates.find((m) => modelRefKey(m) === wanted);
+            }
+            if (!mod && model) {
+                mod = candidates.find(m => m.id === model) || candidates.find(m => m.name === model);
+            }
+            if (!mod) {
+                mod = candidates[0];
             }
             setModel(mod.id);
-            setSelectedModel(mod.name);
+            setSelectedModel(mod);
             setProvider(mod.provider);
 
-            const id = `${mod.provider}_${mod.id}`;
+            const id = modelRefKey(mod);
             await setCurrentModelConfigId(id);
 
             await setModelConfig(id, {
@@ -213,7 +282,8 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                 model: mod.id,
                 apiKey: '',
                 baseUrl: mod.baseUrl || '',
-                custom: true
+                custom: true,
+                sourceId: mod.sourceId || 'local',
             });
         }
     }
@@ -233,7 +303,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                     <Button variant="ghost" className={cn("flex items-center justify-start h-6 px-2 min-w-[90px] max-w-[150px] rounded-full", className)}>
                         <Tooltip tip={model} className='flex-1'>
                             <span className="truncate text-left">
-                                {selectedModel ? `${selectedModel}` : "Select a model"}
+                                {selectedModel ? selectedModel.name : "Select a model"}
                             </span>
                         </Tooltip>
                         <ChevronDown

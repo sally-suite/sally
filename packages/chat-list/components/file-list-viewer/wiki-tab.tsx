@@ -64,24 +64,29 @@ export default function WikiTab(props: IWikiTabProps) {
     const [wikiCancelling, setWikiCancelling] = useState(false);
 
     const projectId = currentProject?.id ?? 0;
+    // Multi-source: project ids repeat across enterprise sources — same-id
+    // switches between sources must refetch wiki data / re-key local prefs.
+    const projectKey: number | string = currentProject?.sourceId
+        ? `${currentProject.sourceId}:${projectId}`
+        : projectId;
 
     // ─── Wiki 开关（自治，存 localStorage）──────────────────────
     const [wikiEnabled, setWikiEnabled] = useState(false);
 
     useEffect(() => {
         if (projectId != null) {
-            setWikiEnabled(getProjectWikiEnable(projectId) === true);
+            setWikiEnabled(getProjectWikiEnable(projectKey) === true);
         } else {
             setWikiEnabled(false);
         }
-    }, [projectId]);
+    }, [projectId, projectKey]);
 
     const handleToggleWiki = useCallback((enabled: boolean) => {
         setWikiEnabled(enabled);
         if (projectId != null) {
-            setProjectWikiEnable(projectId, enabled);
+            setProjectWikiEnable(projectKey, enabled);
         }
-    }, [projectId]);
+    }, [projectId, projectKey]);
 
     // ─── 文件选择弹窗（添加文件到 Wiki）────────────────────────
     const [pickerOpen, setPickerOpen] = useState(false);
@@ -117,7 +122,7 @@ export default function WikiTab(props: IWikiTabProps) {
         } catch {
             setViewState('guide');
         }
-    }, [projectId]);
+    }, [projectId, projectKey]);
 
     useEffect(() => {
         loadWikiList();

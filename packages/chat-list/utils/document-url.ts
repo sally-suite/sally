@@ -3,6 +3,7 @@
  * filePath is project-relative; may contain slashes — encoded as a single path segment.
  */
 import { getRemoteBaseUrl } from 'chat-list/local/remote';
+import { getActiveBackendScope } from 'chat-list/service/backend-scope';
 export function encodeFileRef(filePath: string): string {
   const normalized = filePath.replace(/^\/+/, '');
   return encodeURIComponent(normalized);
@@ -29,10 +30,16 @@ export function getChatSpaBase(): string {
 /**
  * Base for enterprise share links (document share / project join).
  * In the desk client the page origin is the local app, so links must point
- * at the logged-in enterprise server instead; the web build falls back to
- * the current page origin.
+ * at the logged-in enterprise server instead. Multi-enterprise: prefer the
+ * ACTIVE per-source scope (the project's own server), then the legacy
+ * default-source cache; the web/enterprise build keeps the page origin
+ * (active scope is always local there).
  */
 export function getShareSpaBase(): string {
+  const scope = getActiveBackendScope();
+  if (scope.kind === 'remote' && scope.baseUrl) {
+    return `${(scope.baseUrl || '').trim().replace(/\/+$/, '')}/chat`;
+  }
   const remote = (getRemoteBaseUrl() || '').trim().replace(/\/+$/, '');
   if (remote) return `${remote}/chat`;
   return getChatSpaBase();

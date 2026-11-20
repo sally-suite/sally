@@ -20,13 +20,15 @@ import { RadioGroup, RadioGroupItem } from 'chat-list/components/ui/radio-group'
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from 'chat-list/components/ui/select';
 import { ScrollArea } from 'chat-list/components/ui/scroll-area';
 import useChatState from 'chat-list/hook/useChatState';
-import { isRemoteAuthenticated } from 'chat-list/local/remote';
+import { isRemoteAuthenticated, getRemoteSources, formatSourceUrl } from 'chat-list/local/remote';
 import type { IProject } from 'chat-list/types/api/user';
 import type {
   SyncConflictPolicy,
@@ -62,14 +64,39 @@ export default function SyncToCloudDialog({
   const { t } = useTranslation(['base']);
   const { currentProject, projects } = useChatState();
 
-  // Remote projects available as sync targets
+  // Remote projects available as sync targets, grouped per enterprise source
+  // (project ids may repeat across sources — the select value is a composite key).
   const remoteProjects = useMemo(
     () => (projects || []).filter((p: IProject) => p.backend === 'remote') as IProject[],
     [projects],
   );
+  const projectKey = (p: IProject) => `${p.sourceId || ''}:${p.id}`;
+  const remoteGroups = useMemo(() => {
+    const urlById = new Map(getRemoteSources().map((s) => [s.id, s.baseUrl]));
+    const groups: { sourceId: string; sourceLabel: string; sourceUrl: string; projects: IProject[] }[] = [];
+    for (const p of remoteProjects) {
+      const key = p.sourceId || '';
+      let group = groups.find((g) => g.sourceId === key);
+      if (!group) {
+        group = {
+          sourceId: key,
+          sourceLabel: p.sourceLabel || '',
+          sourceUrl: urlById.get(key) || '',
+          projects: [],
+        };
+        groups.push(group);
+      }
+      group.projects.push(p);
+    }
+    return groups;
+  }, [remoteProjects]);
 
   // Form state
-  const [targetProjectId, setTargetProjectId] = useState<number | ''>('');
+  const [targetKey, setTargetKey] = useState('');
+  const targetProject = useMemo(
+    () => remoteProjects.find((p) => projectKey(p) === targetKey) || null,
+    [remoteProjects, targetKey],
+  );
   const [targetDir, setTargetDir] = useState('');
   const [conflictPolicy, setConflictPolicy] = useState<SyncConflictPolicy>('backup');
   const [backupMode, setBackupMode] = useState<SyncBackupMode>('dir');
@@ -97,18 +124,18 @@ export default function SyncToCloudDialog({
       setProgress({ completed: 0, total: 0, current: '' });
       setResults([]);
       setError(null);
-      setTargetProjectId('');
+      setTargetKey('');
       setTargetDir('');
       setConflictPolicy('backup');
       setBackupMode('dir');
     }
   }, [open]);
 
-  const canSync = isRemoteAuthenticated() && remoteProjects.length > 0 && targetProjectId !== '';
+  const canSync = remoteProjects.length > 0 && !!targetProject;
 
   /** Unified sync flow: build manifest → fetch plan → execute sync. */
   const handleStartSync = async () => {
-    if (!currentProject || targetProjectId === '') return;
+    if (!currentProject || !targetProject) return;
     setError(null);
     setStep('syncing');
     abortRef.current = new AbortController();
@@ -127,7 +154,12 @@ export default function SyncToCloudDialog({
 
       // Step 2: Fetch plan from enterprise
       setProgress({ completed: 0, total: 0, current: 'Checking differences...' });
-      const planRes = await fetchPlan(targetProjectId as number, manifest.items, targetDir || undefined);
+      const planRes = await fetchPlan(
+        targetProject.id,
+        manifest.items,
+        targetDir || undefined,
+        targetProject.sourceId,
+      );
       const planEntries = planRes.entries;
       setPlan(planEntries);
 
@@ -135,7 +167,8 @@ export default function SyncToCloudDialog({
       const failedResults: Array<SyncResult & { path: string }> = [];
       const sum = await runSync(planEntries, {
         localProjectId: currentProject.id,
-        remoteProjectId: targetProjectId as number,
+        remoteProjectId: targetProject.id,
+        remoteSourceId: targetProject.sourceId,
         targetDir: targetDir || undefined,
         conflictPolicy,
         backupMode,
@@ -197,24 +230,40 @@ export default function SyncToCloudDialog({
             <div className="space-y-2">
               <Label>{t('desk.sync_target_project', 'Target Cloud Project')}</Label>
               <Select
-                value={targetProjectId === '' ? '' : String(targetProjectId)}
-                onValueChange={(v) => setTargetProjectId(v === '' ? '' : Number(v))}
-                disabled={!isRemoteAuthenticated() || remoteProjects.length === 0}
+                value={targetKey}
+                onValueChange={(v) => setTargetKey(v)}
+                disabled={remoteProjects.length === 0}
               >
                 <SelectTrigger>
                   <SelectValue placeholder={t('desk.sync_select_project', 'Select a cloud project...')} />
                 </SelectTrigger>
                 <SelectContent>
-                  {remoteProjects.map((p) => (
-                    <SelectItem key={`${p.backend}:${p.id}`} value={String(p.id)}>
-                      {p.name} {p.id === 0 ? `(${t('desk.project_default_remote', 'Cloud')})` : ''}
-                    </SelectItem>
+                  {remoteGroups.map((group) => (
+                    <SelectGroup key={group.sourceId || 'default'}>
+                      <SelectLabel className="flex flex-col py-1">
+                        <span className="truncate text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                          {group.sourceLabel || group.sourceId || t('desk.project_section_cloud', 'Cloud')}
+                        </span>
+                        {group.sourceUrl && (
+                          <span className="truncate text-[9px] font-normal normal-case tracking-normal text-gray-400">
+                            {formatSourceUrl(group.sourceUrl)}
+                          </span>
+                        )}
+                      </SelectLabel>
+                      {group.projects.map((p) => (
+                        <SelectItem key={projectKey(p)} value={projectKey(p)}>
+                          {p.name} {p.id === 0 ? `(${t('desk.project_default_remote', 'Cloud')})` : ''}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
                   ))}
                 </SelectContent>
               </Select>
-              {!isRemoteAuthenticated() && (
+              {remoteProjects.length === 0 && (
                 <p className="text-xs text-muted-foreground">
-                  {t('desk.sync_login_required', 'Please login to enterprise server first.')}
+                  {isRemoteAuthenticated()
+                    ? t('common.no_projects', 'No projects')
+                    : t('desk.sync_login_required', 'Please login to enterprise server first.')}
                 </p>
               )}
             </div>

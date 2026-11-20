@@ -92,6 +92,8 @@ export interface IApiSeting {
   apiKey?: string;
   baseUrl?: string;
   custom?: boolean;
+  /** Model source the model belongs to ('local' | 'sally' | 'ent:<id>'; desk build only). */
+  sourceId?: string;
 
 }
 

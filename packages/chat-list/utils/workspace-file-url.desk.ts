@@ -2,7 +2,9 @@
  * Desk: scope-aware workspace file URL builder.
  * - 本地项目 → desk server origin（`/workspace/:projectId/...`，鉴权为服务端
  *   许可/企业会话，无需携带 token）。
- * - 远程项目 → 同源 `/workspace-remote/:projectId/...`（desk 服务端用企业会话代转发）。
+ * - 远程项目 → 同源 `/workspace-remote/:sourceId/:projectId/...`（desk 服务端
+ *   按源查表转发；sourceId 进路径段，iframe 内相对子资源自动继承）。旧项目
+ *   无 sourceId 时回退 `/workspace-remote/:projectId/...`（默认会话）。
  */
 import { getActiveBackendScope, getLocalDeskOrigin } from 'chat-list/service/backend-scope';
 import { getRemoteTokenSync } from 'chat-list/local/remote';
@@ -44,18 +46,24 @@ export function buildWorkspaceShareFileUrl(
 export function buildWorkspaceFileUrl(
   projectId: number,
   filePath: string,
-  options?: { includeToken?: boolean },
+  options?: { includeToken?: boolean; sourceId?: string },
 ): string {
   const scope = getActiveBackendScope();
   const encoded = encodeWorkspaceFilePath(filePath);
   const origin = deskOrigin();
-  const prefix = scope.kind === 'remote' ? 'workspace-remote' : 'workspace';
-  let url = `${origin}/${prefix}/${projectId}/${encoded}`;
-  if (scope.kind === 'remote' && typeof window !== 'undefined') {
-    const sep = url.includes('?') ? '&' : '?';
-    url += `${sep}parentOrigin=${encodeURIComponent(window.location.origin)}`;
+  if (scope.kind === 'remote') {
+    const sourceId = options?.sourceId;
+    const prefix = sourceId
+      ? `workspace-remote/${encodeURIComponent(sourceId)}`
+      : 'workspace-remote';
+    let url = `${origin}/${prefix}/${projectId}/${encoded}`;
+    if (typeof window !== 'undefined') {
+      const sep = url.includes('?') ? '&' : '?';
+      url += `${sep}parentOrigin=${encodeURIComponent(window.location.origin)}`;
+    }
+    return url;
   }
-  return url;
+  return `${origin}/workspace/${projectId}/${encoded}`;
 }
 
 /**

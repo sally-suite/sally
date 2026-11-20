@@ -88,7 +88,7 @@ export default function ModelSetting(props: IModelSettingProps) {
             provider: setting.provider,
             baseUrl: setting.baseUrl,
             model: m
-        });
+        }, { useLocalScope: true });
 
         await setModelConfig(result.id, setting);
 
@@ -101,7 +101,7 @@ export default function ModelSetting(props: IModelSettingProps) {
         if (inside) {
             return;
         }
-        await gptApi.removeModel(setting.id);
+        await gptApi.removeModel(setting.id, { useLocalScope: true });
         if (onRemove) {
             await onRemove(setting.id);
         }

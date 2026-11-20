@@ -77,9 +77,7 @@ export interface RunToolContext {
    * takes the same transport path as the main loop; without it a remote-only
    * provider/model falls back to the local provider store and fails.
    */
-  llmBackend?: 'local' | 'remote';
-  enterpriseBaseUrl?: string;
-  enterpriseToken?: string;
+  modelSourceId?: string;
 }
 
 /** How a tool is executed. `server` runs in-process; `frontend` round-trips to the browser. */
@@ -258,10 +256,8 @@ export interface AgentRunBody {
    * services) so they can resolve per-user configuration.
    */
   userEmail?: string;
-  /** Desk hybrid: run LLM calls against enterprise chat_proxy while tools stay local. */
-  llmBackend?: 'local' | 'remote';
-  enterpriseBaseUrl?: string;
-  enterpriseToken?: string;
+  /** Model source the LLM calls go to ('local' | 'sally' | 'ent:<id>'; resolved server-side). */
+  modelSourceId?: string;
   /**
    * The exact IChatMessage the client appended for this turn's user input
    * (with its `_id`, context, mentions, contextItems). Persisted verbatim by

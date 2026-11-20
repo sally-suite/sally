@@ -108,9 +108,7 @@ registerTool({
         messages,
         tools: [],
         signal: signal as AbortSignal,
-        llmBackend: ctx?.llmBackend,
-        enterpriseBaseUrl: ctx?.enterpriseBaseUrl,
-        enterpriseToken: ctx?.enterpriseToken,
+        sourceId: ctx?.modelSourceId,
       })) {
         const delta = chunk?.choices?.[0]?.delta;
         if (typeof delta?.content === 'string') resultContent += delta.content;

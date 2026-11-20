@@ -3,8 +3,8 @@ import { Check, ChevronDown, Cloud, Folder, HardDrive, Loader2, File, Plus } fro
 import { useTranslation } from 'react-i18next';
 import useChatState from 'chat-list/hook/useChatState';
 import { IProject } from 'chat-list/types/api/user';
-import { applyProjectBackendScope, withLocalScope, withRemoteScope } from 'chat-list/service/backend-scope';
-import { isRemoteAuthenticated, isRemoteConfigured } from 'chat-list/local/remote';
+import { applyProjectBackendScope, withLocalScope, withRemoteScope, withSourceScope } from 'chat-list/service/backend-scope';
+import { isRemoteAuthenticated, isRemoteConfigured, getRemoteSources, formatSourceUrl } from 'chat-list/local/remote';
 import api from '@api/index';
 import userApi from '@api/user';
 import ProjectFilePickerDialog from 'chat-list/components/file-list-viewer/project-file-picker-dialog';
@@ -23,13 +23,33 @@ type BackendKind = 'local' | 'remote';
 interface ComposerContextBarProps {
     /** Whether to show the Local/Cloud switch. Only true on desk builds with a connected cloud session. */
     showBackendToggle?: boolean;
+    /** Desk only: split the Cloud view into one group per enterprise source (like the left sidebar). */
+    groupRemoteBySource?: boolean;
+}
+
+type CreateTarget =
+    | { scope: 'local' }
+    | { scope: 'remote'; sourceId?: string; sourceLabel?: string };
+
+interface RemoteGroup {
+    sourceId: string;
+    sourceLabel: string;
+    sourceUrl: string;
+    projects: IProject[];
+}
+
+function sameProject(a: IProject | null | undefined, b: IProject | null | undefined): boolean {
+    return !!a && !!b
+        && a.id === b.id
+        && (a.backend || 'local') === (b.backend || 'local')
+        && (a.sourceId || '') === (b.sourceId || '');
 }
 
 /**
  * Codex-style row above the composer: local/cloud scope, project list,
  * and a dialog that reuses the project file list to attach files to chat.
  */
-export default function ComposerContextBar({ showBackendToggle = false }: ComposerContextBarProps) {
+export default function ComposerContextBar({ showBackendToggle = false, groupRemoteBySource = false }: ComposerContextBarProps) {
     const { t } = useTranslation(['base']);
     const {
         currentProject,
@@ -50,16 +70,36 @@ export default function ComposerContextBar({ showBackendToggle = false }: Compos
 
     // Create project dialog
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
+    const [createTarget, setCreateTarget] = useState<CreateTarget>({ scope: 'local' });
+    const [menuOpen, setMenuOpen] = useState(false);
 
-    const canCreateProject = activeKind === 'local' || isRemoteAuthenticated();
+    // Only the legacy default-source target depends on the single-value cache;
+    // a group header always belongs to a connected source.
+    const canCreateForTarget =
+        createTarget.scope === 'local' || !!createTarget.sourceId || isRemoteAuthenticated();
+
+    const openCreateDialog = (target: CreateTarget) => {
+        setCreateTarget(target);
+        setMenuOpen(false);
+        setCreateDialogOpen(true);
+    };
 
     const handleCreateProject = async ({ name, path }: { name: string; path?: string }) => {
-        if (activeKind === 'remote') {
-            const newProject = await withRemoteScope(() => userApi.addProject({
+        if (createTarget.scope === 'remote') {
+            const create = () => userApi.addProject({
                 name,
                 description: '',
-            }));
-            return { ...newProject, backend: 'remote' as const, storage: 'local' as const };
+            });
+            const newProject = createTarget.sourceId
+                ? await withSourceScope(createTarget.sourceId, create)
+                : await withRemoteScope(create);
+            return {
+                ...newProject,
+                backend: 'remote' as const,
+                storage: 'local' as const,
+                sourceId: createTarget.sourceId,
+                sourceLabel: createTarget.sourceLabel,
+            };
         }
         const newProject = await withLocalScope(() => userApi.addProject({
             name,
@@ -87,6 +127,31 @@ export default function ComposerContextBar({ showBackendToggle = false }: Compos
         () => projectList.filter((p) => (p.backend || 'local') === viewKind),
         [projectList, viewKind]
     );
+
+    // Desk only: one group per enterprise source in the Cloud view (same
+    // section order as the left sidebar — source connection order).
+    const groupedRemote = groupRemoteBySource && viewKind === 'remote';
+    const remoteGroups = useMemo(() => {
+        if (!groupedRemote) return [] as RemoteGroup[];
+        const urlById = new Map(getRemoteSources().map((s) => [s.id, s.baseUrl]));
+        const groups: RemoteGroup[] = [];
+        for (const p of projectList) {
+            if ((p.backend || 'local') !== 'remote') continue;
+            const key = p.sourceId || '';
+            let group = groups.find((g) => g.sourceId === key);
+            if (!group) {
+                group = {
+                    sourceId: key,
+                    sourceLabel: p.sourceLabel || '',
+                    sourceUrl: urlById.get(key) || '',
+                    projects: [],
+                };
+                groups.push(group);
+            }
+            group.projects.push(p);
+        }
+        return groups;
+    }, [projectList, groupedRemote]);
 
     const kindMatches = !!currentProject && (currentProject.backend || 'local') === viewKind;
     const canPickFiles = kindMatches && currentProject != null;
@@ -120,7 +185,7 @@ export default function ComposerContextBar({ showBackendToggle = false }: Compos
         if ((currentProject?.backend || 'local') === kind) return;
         const list = projectList.filter((p) => (p.backend || 'local') === kind);
         const remembered = lastByKind.current[kind];
-        const next = (remembered && list.find((p) => p.id === remembered.id)) || list[0];
+        const next = (remembered && list.find((p) => sameProject(p, remembered))) || list[0];
         if (next) void selectProject(next);
     };
 
@@ -133,6 +198,21 @@ export default function ComposerContextBar({ showBackendToggle = false }: Compos
             ? t('common.no_projects', 'No projects')
             : t('desk.cloud_login_required', 'Sign in to the enterprise server first'))
         : t('common.no_projects', 'No projects');
+
+    const renderProjectItem = (proj: IProject) => {
+        const active = kindMatches && sameProject(currentProject, proj);
+        return (
+            <DropdownMenuItem
+                key={`${proj.backend || 'local'}:${proj.sourceId || ''}:${proj.id}`}
+                onSelect={() => { void selectProject(proj); }}
+                className="gap-2 text-xs"
+            >
+                <Folder className="h-3.5 w-3.5 shrink-0 text-gray-400" />
+                <span className="min-w-0 flex-1 truncate">{proj.name}</span>
+                {active && <Check className="h-3.5 w-3.5 shrink-0 text-primary" />}
+            </DropdownMenuItem>
+        );
+    };
 
     return (
         <>
@@ -169,7 +249,7 @@ export default function ComposerContextBar({ showBackendToggle = false }: Compos
                 </div>
                 )}
 
-                <DropdownMenu>
+                <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
                     <DropdownMenuTrigger asChild>
                         <button
                             type="button"
@@ -185,39 +265,68 @@ export default function ComposerContextBar({ showBackendToggle = false }: Compos
                         </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent side="top" align="start" className="max-h-64 w-56 overflow-y-auto">
-                        {visibleProjects.length === 0 ? (
-                            <div className="px-2 py-2 text-xs text-muted-foreground">{emptyHint}</div>
+                        {groupedRemote ? (
+                            remoteGroups.length === 0 ? (
+                                <div className="px-2 py-2 text-xs text-muted-foreground">{emptyHint}</div>
+                            ) : (
+                                remoteGroups.map((group, index) => (
+                                    <React.Fragment key={`group-${group.sourceId || index}`}>
+                                        {index > 0 && <DropdownMenuSeparator />}
+                                        <div className="flex items-center justify-between gap-1 px-2 pb-0.5 pt-1.5">
+                                            <div className="flex min-w-0 flex-col">
+                                                <span className="truncate text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                                                    {group.sourceLabel || group.sourceId || t('desk.project_section_cloud', 'Cloud')}
+                                                </span>
+                                                {group.sourceUrl && (
+                                                    <span
+                                                        className="truncate text-[9px] leading-tight text-gray-400 dark:text-slate-500"
+                                                        title={formatSourceUrl(group.sourceUrl)}
+                                                    >
+                                                        {formatSourceUrl(group.sourceUrl)}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => openCreateDialog({
+                                                    scope: 'remote',
+                                                    sourceId: group.sourceId || undefined,
+                                                    sourceLabel: group.sourceLabel || undefined,
+                                                })}
+                                                className="rounded p-0.5 text-gray-400 hover:bg-gray-200 hover:text-gray-600 dark:hover:bg-slate-800 dark:hover:text-slate-300"
+                                                title={t('desk.create_cloud_project', 'Create cloud project')}
+                                            >
+                                                <Plus className="h-3 w-3" />
+                                            </button>
+                                        </div>
+                                        {group.projects.map((proj) => renderProjectItem(proj))}
+                                    </React.Fragment>
+                                ))
+                            )
                         ) : (
-                            visibleProjects.map((proj) => {
-                                const active = kindMatches
-                                    && currentProject?.id === proj.id
-                                    && (currentProject?.backend || 'local') === (proj.backend || 'local');
-                                return (
-                                    <DropdownMenuItem
-                                        key={`${proj.backend || 'local'}:${proj.id}`}
-                                        onSelect={() => { void selectProject(proj); }}
-                                        className="gap-2 text-xs"
-                                    >
-                                        <Folder className="h-3.5 w-3.5 shrink-0 text-gray-400" />
-                                        <span className="min-w-0 flex-1 truncate">{proj.name}</span>
-                                        {active && <Check className="h-3.5 w-3.5 shrink-0 text-primary" />}
-                                    </DropdownMenuItem>
-                                );
-                            })
+                            <>
+                                {visibleProjects.length === 0 ? (
+                                    <div className="px-2 py-2 text-xs text-muted-foreground">{emptyHint}</div>
+                                ) : (
+                                    visibleProjects.map((proj) => renderProjectItem(proj))
+                                )}
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                    onSelect={() => {
+                                        openCreateDialog(activeKind === 'remote' ? { scope: 'remote' } : { scope: 'local' });
+                                    }}
+                                    disabled={activeKind === 'remote' && !isRemoteAuthenticated()}
+                                    className="gap-2 text-xs"
+                                >
+                                    <Plus className="h-3.5 w-3.5 shrink-0 text-gray-400" />
+                                    <span className="min-w-0 flex-1 truncate">
+                                        {activeKind === 'remote'
+                                            ? t('desk.create_cloud_project', 'Create cloud project')
+                                            : t('desk.create_local_project', 'Create local project')}
+                                    </span>
+                                </DropdownMenuItem>
+                            </>
                         )}
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                            onSelect={() => { setCreateDialogOpen(true); }}
-                            disabled={!canCreateProject}
-                            className="gap-2 text-xs"
-                        >
-                            <Plus className="h-3.5 w-3.5 shrink-0 text-gray-400" />
-                            <span className="min-w-0 flex-1 truncate">
-                                {activeKind === 'remote'
-                                    ? t('desk.create_cloud_project', 'Create cloud project')
-                                    : t('desk.create_local_project', 'Create local project')}
-                            </span>
-                        </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
 
@@ -244,12 +353,12 @@ export default function ComposerContextBar({ showBackendToggle = false }: Compos
             <CreateProjectDialog
                 open={createDialogOpen}
                 onOpenChange={setCreateDialogOpen}
-                variant={activeKind === 'remote' ? 'sandbox' : 'folder'}
+                variant={createTarget.scope === 'remote' ? 'sandbox' : 'folder'}
                 createProject={handleCreateProject}
                 onCreated={handleProjectCreated}
-                createDisabled={!canCreateProject}
+                createDisabled={!canCreateForTarget}
                 disabledHint={
-                    activeKind === 'remote' && !isRemoteAuthenticated()
+                    createTarget.scope === 'remote' && !createTarget.sourceId && !isRemoteAuthenticated()
                         ? t('desk.cloud_login_required', 'Sign in to the enterprise server first')
                         : undefined
                 }

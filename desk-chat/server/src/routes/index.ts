@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { authRoutes } from './auth';
+import { sourcesRoutes } from './sources';
 import { registRoutes } from './regist';
 import { messageRoutes } from './message';
 import { modelsRoutes } from './models';
@@ -32,6 +33,7 @@ import { agentLoopRoutes } from './agent-loop';
 
 export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(authRoutes, { prefix: '/auth' });
+  await fastify.register(sourcesRoutes, { prefix: '/sources' });
   await fastify.register(registRoutes, { prefix: '/regist' });
   await fastify.register(messageRoutes, { prefix: '/message' });
   await fastify.register(modelsRoutes, { prefix: '/models' });

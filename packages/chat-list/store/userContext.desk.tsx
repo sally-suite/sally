@@ -4,7 +4,7 @@ import React, { createContext, useCallback, useLayoutEffect, useState } from 're
 import { IUserContextState, IUserMonthlyQuota, IUserState } from 'chat-list/types/user';
 import { setLicenseConfig, setToken } from 'chat-list/local/local';
 import { activate, login } from 'chat-list/service/auth';
-import { isRemoteAuthenticated, isRemoteConfigured, clearRemoteSession, setRemoteBaseUrl, setRemoteEmail, setRemoteToken } from 'chat-list/local/remote';
+import { isRemoteAuthenticated, isRemoteConfigured, clearRemoteSession, setRemoteBaseUrl, setRemoteEmail, setRemoteToken, setRemoteSources } from 'chat-list/local/remote';
 import { fetchRemoteSessionState } from 'chat-list/service/auth.remote';
 
 const UserContext = createContext<IUserContextState>(null);
@@ -35,6 +35,11 @@ const UserProvider = ({ children }: any) => {
         setRemoteBaseUrl(serverSession.url);
         setRemoteToken(serverSession.token);
         setRemoteEmail(serverSession.email);
+        // Keep the full source list in sync (the single-value keys above stay
+        // the DEFAULT source cache for the remote data plane).
+        if (serverSession.sources) {
+          setRemoteSources(serverSession.sources);
+        }
         // Sally activation and the enterprise session are mutually exclusive.
         // The desk server drops its own copies (see /auth/enterprise/state);
         // here we clear the client-side license cache.
@@ -42,6 +47,7 @@ const UserProvider = ({ children }: any) => {
       } else if (serverSession === null) {
         // Server explicitly reports no session (not a network failure).
         clearRemoteSession();
+        setRemoteSources([]);
       }
     } catch { /* ignore */ }
 

@@ -15,6 +15,8 @@ import { canAccessIframeDom } from 'chat-list/utils/workspace-file-url';
 export interface HtmlWorkspacePreviewPanelProps {
   projectId: number;
   filePath: string;
+  /** Desk build only: enterprise source owning the project. Ignored elsewhere. */
+  sourceId?: string;
   fileName?: string;
   toolbarActions?: ToolbarAction[];
   theme?: 'light' | 'dark';
@@ -25,6 +27,7 @@ export interface HtmlWorkspacePreviewPanelProps {
 export default function HtmlWorkspacePreviewPanel({
   projectId,
   filePath,
+  sourceId,
   fileName,
   toolbarActions = [],
   theme = 'light',
@@ -119,6 +122,7 @@ export default function HtmlWorkspacePreviewPanel({
           <HtmlWorkspacePreview
             projectId={projectId}
             filePath={filePath}
+            sourceId={sourceId}
             enableAnnotate={enableAnnotateProp}
             showToolbar={false}
             showActionButtons={false}

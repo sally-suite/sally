@@ -14,6 +14,8 @@ export type RequestConfig = RequestInit & {
   data?: any;
   hideErrorAlert?: boolean;
   retry?: RetryConfig;
+  /** Desk build only: force the LOCAL desk server scope for this call. Other builds ignore it. */
+  useLocalScope?: boolean;
 };
 
 export type StreamRequestConfig = RequestInit & {
@@ -21,6 +23,8 @@ export type StreamRequestConfig = RequestInit & {
   data?: any;
   parseChunk?: (chunkValue: string) => string;
   retry?: RetryConfig;
+  /** Desk build only: force the LOCAL desk server scope for this call. Other builds ignore it. */
+  useLocalScope?: boolean;
 };
 
 export type StreamCallback = (done: boolean, text: string, abort: () => void) => void;

@@ -4,6 +4,89 @@ import Providers from '../models/user_providers';
 import { resetModelCache } from '../service/model';
 import OpenAI from 'openai';
 import { hasToken, proxyToSally, getCachedUserState } from '../service/online-auth';
+import { listActiveEnterpriseSources, EnterpriseSource } from '../service/sources';
+
+/** Per-source timeout for enterprise catalog fetches so one dead server can't stall the whole catalog. */
+const ENTERPRISE_FETCH_TIMEOUT_MS = 10_000;
+
+function formatLocalModels(list: any[]) {
+  return list.map((item: any) => ({
+    id: item.model,
+    model: item.model,
+    name: item.name || item.model,
+    provider: item.provider || '',
+    sourceId: 'local',
+    sourceLabel: '本地',
+    needCredits: [],
+    credits: 0,
+    version: '',
+  }));
+}
+
+async function fetchSallyModels(version: string): Promise<any[]> {
+  const online = await hasToken();
+  if (!online) return [];
+  try {
+    const result = await proxyToSally('/api/models/get_provider_models', {
+      body: { provider: 'sally' },
+      version,
+    });
+    if (result.code === 0 && result.data) {
+      const rawList = Array.isArray(result.data)
+        ? result.data
+        : (result.data.data || []);
+      return rawList.map((item: any) => ({
+        id: item.model || item.id,
+        model: item.model || item.id,
+        name: item.name,
+        provider: 'sally',
+        baseUrl: '',
+        apiKey: '',
+        sourceId: 'sally',
+        sourceLabel: 'Sally',
+        needCredits: item.needCredits || [],
+        credits: item.credits || 0,
+        version: item.version || '',
+      }));
+    }
+  } catch {
+    // Ignore remote error, still return other sources
+  }
+  return [];
+}
+
+/** Fetch one enterprise source's catalog; failures degrade to an empty group. */
+async function fetchEnterpriseSourceModels(source: EnterpriseSource): Promise<any[]> {
+  try {
+    const resp = await fetch(`${source.baseUrl.replace(/\/+$/, '')}/api/models/get_models`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${source.credential}`,
+      },
+      body: JSON.stringify({}),
+      signal: AbortSignal.timeout(ENTERPRISE_FETCH_TIMEOUT_MS),
+    });
+    if (!resp.ok) return [];
+    const json: any = await resp.json();
+    const rawList = Array.isArray(json?.data) ? json.data : (json?.data?.data || []);
+    return rawList.map((item: any) => ({
+      id: item.model || item.id,
+      model: item.model || item.id,
+      name: item.name,
+      provider: item.provider || '',
+      baseUrl: item.baseUrl || '',
+      apiKey: '',
+      sourceId: source.id,
+      sourceLabel: source.label,
+      needCredits: item.needCredits || [],
+      credits: item.credits || 0,
+      version: item.version || '',
+    }));
+  } catch {
+    return [];
+  }
+}
 
 export async function modelsRoutes(fastify: FastifyInstance) {
   // POST /api/models/add_model
@@ -28,92 +111,31 @@ export async function modelsRoutes(fastify: FastifyInstance) {
 
   fastify.get('/add_model', async () => ({ code: 0, data: '', message: '' }));
 
-  // POST /api/models/get_models
+  // POST /api/models/get_models — aggregated catalog across all sources:
+  // local (desk server DB) → sally (if activated) → every connected
+  // enterprise source (parallel fetch, failures degrade silently). Each item
+  // carries sourceId/sourceLabel so the frontend can group and route.
   fastify.post('/get_models', async (request) => {
-    // If online token exists, proxy to sally.bot to get available models
-    const online = await hasToken();
-    if (online) {
-      const body = request.body as any;
-      const userState = await getCachedUserState();
-      const version = userState?.version || body?.version || '';
+    const body = request.body as any;
+    const userState = await getCachedUserState();
+    const version = userState?.version || body?.version || '';
 
-      // Flex version should only use locally configured models
-      if (version.toLowerCase() === 'flex') {
-        const localList = await Models.findAll();
-        const formatted = localList.map((item: any) => ({
-          id: item.model,
-          model: item.model,
-          name: item.name || item.model,
-          provider: item.provider || '',
-          // baseUrl: item.baseUrl || '',
-          // apiKey: item.apiKey || '',
-          needCredits: [],
-          credits: 0,
-          version: '',
-        }));
-        return { code: 0, data: formatted, message: '' };
-      }
+    const localList = formatLocalModels(await Models.findAll());
 
-      let modelList: any[] = [];
-      try {
-        const result = await proxyToSally('/api/models/get_provider_models', {
-          body: { provider: 'sally' },
-          version,
-        });
-        if (result.code === 0 && result.data) {
-          // Convert to the format expected by the frontend,
-          // preserving needCredits, credits, version, and name for credit/Unlimited display
-          const rawList = Array.isArray(result.data)
-            ? result.data
-            : (result.data.data || []);
-          modelList = rawList.map((item: any) => ({
-            id: item.model || item.id,
-            model: item.model || item.id,
-            name: item.name,
-            provider: 'sally',
-            baseUrl: '',
-            apiKey: '',
-            needCredits: item.needCredits || [],
-            credits: item.credits || 0,
-            version: item.version || '',
-          }));
-        }
-      } catch {
-        // Ignore remote error, still return local models
-      }
-
-      // Also fetch locally configured models and merge them (local first)
-      const localList = await Models.findAll();
-      const formattedLocal = localList.map((item: any) => ({
-        id: item.model,
-        model: item.model,
-        name: item.name || item.model,
-        provider: item.provider || '',
-        // baseUrl: item.baseUrl || '',
-        // apiKey: item.apiKey || '',
-        needCredits: [],
-        credits: 0,
-        version: '',
-      }));
-      modelList.unshift(...formattedLocal);
-
-      return { code: 0, data: modelList, message: '' };
+    // Flex version should only use locally configured models
+    if (version.toLowerCase() === 'flex') {
+      return { code: 0, data: localList, message: '' };
     }
 
-    // Fallback: return local models, reformat to match online model shape
-    const list = await Models.findAll();
-    const formatted = list.map((item: any) => ({
-      id: item.model,
-      model: item.model,
-      name: item.name || item.model,
-      provider: item.provider || '',
-      // baseUrl: item.baseUrl || '',
-      // apiKey: item.apiKey || '',
-      needCredits: [],
-      credits: 0,
-      version: '',
-    }));
-    return { code: 0, data: formatted, message: '' };
+    const [sallyList, enterpriseLists] = await Promise.all([
+      fetchSallyModels(version),
+      listActiveEnterpriseSources().then((sources) =>
+        Promise.all(sources.map((source) => fetchEnterpriseSourceModels(source))),
+      ),
+    ]);
+
+    const modelList = [...localList, ...sallyList, ...enterpriseLists.flat()];
+    return { code: 0, data: modelList, message: '' };
   });
 
   fastify.get('/get_models', async () => ({ code: 0, data: '', message: '' }));
