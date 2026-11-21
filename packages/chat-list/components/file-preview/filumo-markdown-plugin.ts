@@ -27,6 +27,14 @@ function joinProjectPath(dir: string, relative: string): string {
 }
 
 /**
+ * 供 Markdown 编辑器的「预览模式」复用：与 sallyMarkdownPlugin 相同的渲染管线
+ * （KaTeX、Mermaid、项目相对路径图片改写）。
+ */
+export async function buildMarkdownPreviewHtml(markdown: string, filePath: string): Promise<string> {
+    return buildHtmlForPreview(rewriteFileRelativeImages(markdown, filePath));
+}
+
+/**
  * 只改写相对当前文件的图片地址（./、../）。
  * 已经是项目根路径或 http(s) 的地址保持原样，继续走 buildHtmlForPreview 里的 imageStore。
  */

@@ -10,14 +10,15 @@ import { filumoPreviewPlugins, setMarkdownPreviewPath } from "./filumo-markdown-
 import WikiGraphPreview from "./wiki-graph-preview";
 import HtmlWorkspacePreviewPanel from "./html-workspace-preview-panel";
 import { setWorkspacePreviewContext } from "./preview-workspace-context";
+import MarkdownEditor from './markdown-editor';
+import TextEditor from './text-editor';
+import { isMarkdownFilePath, isPlainTextFilePath } from './project-file-save';
 import {
     isDocumentShareablePath,
     isOnlyOfficeEditablePath,
     isOnlyOfficeSpreadsheetPath,
 } from "chat-list/utils/onlyoffice-editable";
 import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index';
-import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield';
-import { useColResizeDrag } from 'chat-list/hook/useColResizeDrag';
 import type { PreviewFile } from "./types";
 import { isImageFile } from 'chat-list/components/file-list-viewer/image-preview';
 import ImagePreviewActionBar from './image-preview-action-bar';
@@ -31,10 +32,6 @@ function isHtmlPath(path: string): boolean {
     const ext = path.split('?')[0].split('.').pop()?.toLowerCase() || '';
     return ext === 'html' || ext === 'htm';
 }
-
-const PANEL_MIN_WIDTH = 350;
-const PANEL_MAX_WIDTH = 850;
-const STORAGE_KEY = 'sally-attachment-preview-width';
 
 function filumoToolbarIcon(id: 'share' | 'edit' | 'close' | 'openwith' | 'analyze'): ToolbarIcon {
     return {
@@ -329,26 +326,6 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         setDocumentShareOpen(true);
     }, [documentShareTarget, isProjectOwner]);
 
-    const [panelWidth, setPanelWidth] = useState(() => {
-        if (typeof window !== 'undefined') {
-            const saved = localStorage.getItem(STORAGE_KEY);
-            return saved ? parseInt(saved, 10) : 650;
-        }
-        return 650;
-    });
-    const { isDragging, handlePointerDown: handleResizePointerDown } = useColResizeDrag(
-        () => panelWidth,
-        (newWidth) => {
-            setPanelWidth(newWidth);
-            localStorage.setItem(STORAGE_KEY, String(newWidth));
-        },
-        {
-            min: PANEL_MIN_WIDTH,
-            max: PANEL_MAX_WIDTH,
-            resolveWidth: (startWidth, deltaX) => startWidth + deltaX,
-        },
-    );
-
     useEffect(() => {
         let cancelled = false;
         setNormalizedFile(null);
@@ -590,6 +567,31 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
             );
         }
 
+        // Markdown 文件：TipTap 所见即所得编辑器（工具栏在顶部）
+        const editablePath = previewPathClean || previewMeta?.name || '';
+        const editorProjectId = typeof currentProject?.id === 'number' ? currentProject.id : undefined;
+        if (isMarkdownFilePath(editablePath)) {
+            return (
+                <MarkdownEditor
+                    file={normalizedFile}
+                    filePath={previewPathClean || undefined}
+                    projectId={editorProjectId}
+                    onClose={onClose}
+                />
+            );
+        }
+        // 纯文本文件：CodeMirror 编辑器
+        if (isPlainTextFilePath(editablePath)) {
+            return (
+                <TextEditor
+                    file={normalizedFile}
+                    filePath={previewPathClean || undefined}
+                    projectId={editorProjectId}
+                    onClose={onClose}
+                />
+            );
+        }
+
         const viewer = (
             <DocumentViewer
                 className={cn(
@@ -641,6 +643,7 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         htmlWorkspacePath,
         filumoOptions,
         previewMeta,
+        previewPathClean,
         isWikiGraph,
         isImagePreview,
         imageAnnotateEnabled,
@@ -655,22 +658,7 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
     ]);
 
     return (
-        <div
-            className={cn(
-                'h-full flex-shrink-0 relative border-r border-gray-200 dark:border-slate-800',
-                !isDragging && 'transition-[width] duration-200'
-            )}
-            style={{ width: `${panelWidth}px` }}
-        >
-            <ColResizeDragShield active={isDragging} />
-            {/* Right resize handle */}
-            <div
-                role="separator"
-                aria-orientation="vertical"
-                onPointerDown={handleResizePointerDown}
-                className="absolute top-0 -right-[4px] w-1.5 h-full cursor-col-resize hover:bg-primary/40 active:bg-primary transition-colors z-30 touch-none"
-            />
-
+        <div className="h-full w-full relative border-r border-gray-200 dark:border-slate-800">
             <div className="flex flex-col h-full overflow-hidden">
                 <style jsx>{`
                     :global(.filumo-preview-host) {

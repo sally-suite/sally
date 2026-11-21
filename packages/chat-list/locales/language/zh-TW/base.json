@@ -180,6 +180,8 @@
   "common.selected_count": "已選擇 {{count}} 個檔案",
   "common.send": "送出",
   "common.send_hint": "Enter 換行 · {{shortcut}} + Enter 送出",
+  "common.send_hint_send_on_enter": "Enter 送出 · Shift + Enter 換行",
+  "common.send_mode_toggle": "點擊切換送出快捷鍵",
   "common.set_gemini_key": "設置 Gemini 金鑰",
   "common.set_openai_key": "設置 OpenAI 金鑰",
   "common.setting": "設置",

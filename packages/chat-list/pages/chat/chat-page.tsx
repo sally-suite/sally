@@ -2,8 +2,9 @@ import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react'
 import LeftNavigation from 'chat-list/components/nav-left';
 import ChatRender from 'chat-list/components/chat-render';
 import { cn } from 'chat-list/lib/utils';
-import { Menu, PanelLeftOpen } from 'lucide-react';
-import PreviewRender from 'chat-list/components/render-preview';
+import { Menu, PanelLeftOpen, PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { Panel, PanelGroup, PanelResizeHandle, ImperativePanelHandle } from 'react-resizable-panels';
+import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield';
 import ProjectFilesSidebar from 'chat-list/components/project-files-panel/sidebar';
 import SkillsPanelSidebar from 'chat-list/components/skills-panel/sidebar';
 import FilePreview from 'chat-list/components/file-preview';
@@ -11,9 +12,6 @@ import type { PreviewFile } from 'chat-list/components/file-preview/types';
 import { getProjectFileService } from 'chat-list/service/file';
 import { SallyFileService } from 'chat-list/service/file/sally-file';
 import useChatState from 'chat-list/hook/useChatState';
-import Tooltip from 'chat-list/components/tooltip';
-import { ModeToggle } from 'chat-list/components/mode-toggle';
-import LanguageSwitch from 'chat-list/components/language-switch';
 import { useTranslation } from 'react-i18next';
 import WorkbenchTabBar, { WorkbenchEditorTab } from 'chat-list/components/workbench/tab-bar';
 import OnlyOfficeEditor from 'chat-list/components/onlyoffice-editor';
@@ -72,7 +70,7 @@ const App = ({ layoutMode = 'default', editorOpenMode = 'none' }: ChatPageProps)
     const { mergeDataContextItems, removeDataContextItemByType, currentProject } = useChatState();
     // 云端项目（客户端双后端模式）：编辑在系统浏览器中打开，不使用 editorTabs
     const isRemoteProject = (currentProject as { backend?: string } | null | undefined)?.backend === 'remote';
-     const { t } = useTranslation(['base']);
+    const { t } = useTranslation(['base']);
     const [open, setOpen] = useState(false);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
         if (typeof window !== 'undefined') {
@@ -81,14 +79,20 @@ const App = ({ layoutMode = 'default', editorOpenMode = 'none' }: ChatPageProps)
         }
         return false;
     });
-    const [sidebarWidth, setSidebarWidth] = useState(() => {
-        if (typeof window !== 'undefined') {
-            const saved = localStorage.getItem('sally-sidebar-width');
-            return saved ? parseInt(saved, 10) : 260;
-        }
-        return 260;
-    });
     const [isDesktop, setIsDesktop] = useState(false);
+    const navPanelRef = useRef<ImperativePanelHandle>(null);
+    const sidebarPanelRef = useRef<ImperativePanelHandle>(null);
+    const filePreviewPanelRef = useRef<ImperativePanelHandle>(null);
+    const chatPanelRef = useRef<ImperativePanelHandle>(null);
+    const restoredLayoutRef = useRef(false);
+    const [isResizing, setIsResizing] = useState(false);
+    // 聊天主面板（ChatRender）折叠状态：由页面右上角按钮 toggle
+    const [chatCollapsed, setChatCollapsed] = useState(() => {
+        if (typeof window !== 'undefined') {
+            return localStorage.getItem('sally-chat-collapsed') === 'true';
+        }
+        return false;
+    });
     const [filePanelOpen, setFilePanelOpen] = useState(() => {
         if (typeof window !== 'undefined') {
             const saved = localStorage.getItem('sally-file-panel-open');
@@ -131,26 +135,6 @@ const App = ({ layoutMode = 'default', editorOpenMode = 'none' }: ChatPageProps)
         window.addEventListener('resize', checkDesktop);
         return () => window.removeEventListener('resize', checkDesktop);
     }, []);
-
-    const handleMouseDown = (e: React.MouseEvent) => {
-        e.preventDefault();
-        const startX = e.clientX;
-        const startWidth = sidebarWidth;
-
-        const handleMouseMove = (moveEvent: MouseEvent) => {
-            const newWidth = Math.max(200, Math.min(450, startWidth + (moveEvent.clientX - startX)));
-            setSidebarWidth(newWidth);
-            localStorage.setItem('sally-sidebar-width', String(newWidth));
-        };
-
-        const handleMouseUp = () => {
-            window.removeEventListener('mousemove', handleMouseMove);
-            window.removeEventListener('mouseup', handleMouseUp);
-        };
-
-        window.addEventListener('mousemove', handleMouseMove);
-        window.addEventListener('mouseup', handleMouseUp);
-    };
 
     const currentProjectIdRef = useRef<number | null>(null);
 
@@ -220,18 +204,72 @@ const App = ({ layoutMode = 'default', editorOpenMode = 'none' }: ChatPageProps)
     }, []);
 
     const handleToggleCollapse = useCallback(() => {
-        setSidebarCollapsed(prev => {
-            const next = !prev;
-            localStorage.setItem('sally-sidebar-collapsed', String(next));
-            return next;
-        });
+        const panel = navPanelRef.current;
+        if (!panel) return;
+        if (panel.isCollapsed()) panel.expand();
+        else panel.collapse();
     }, []);
+
+    const handleNavCollapse = useCallback(() => {
+        setSidebarCollapsed(true);
+        localStorage.setItem('sally-sidebar-collapsed', 'true');
+    }, []);
+
+    const handleNavExpand = useCallback(() => {
+        setSidebarCollapsed(false);
+        localStorage.setItem('sally-sidebar-collapsed', 'false');
+    }, []);
+
+    const handleToggleChatPanel = useCallback(() => {
+        const panel = chatPanelRef.current;
+        if (!panel) return;
+        if (panel.isCollapsed()) panel.expand();
+        else panel.collapse();
+    }, []);
+
+    const handleChatCollapse = useCallback(() => {
+        setChatCollapsed(true);
+        localStorage.setItem('sally-chat-collapsed', 'true');
+    }, []);
+
+    const handleChatExpand = useCallback(() => {
+        setChatCollapsed(false);
+        localStorage.setItem('sally-chat-collapsed', 'false');
+    }, []);
+
+    // 恢复上次的面板折叠状态（布局尺寸由 PanelGroup 的 autoSaveId 负责）
+    useEffect(() => {
+        if (!isDesktop || restoredLayoutRef.current) return;
+        restoredLayoutRef.current = true;
+        if (sidebarCollapsed) navPanelRef.current?.collapse();
+        if (chatCollapsed) chatPanelRef.current?.collapse();
+    }, [isDesktop, sidebarCollapsed, chatCollapsed]);
 
     // File preview state
     const [previewFile, setPreviewFile] = useState<PreviewFile | null>(null);
     // The path of the file currently being loaded for preview (drives the
     // loading spinner on the file tree node)
     const [previewLoadingPath, setPreviewLoadingPath] = useState<string | null>(null);
+
+    // 文件预览 / 侧栏面板的展开收起由内容是否存在决定
+    useEffect(() => {
+        if (!isDesktop) return;
+        const panel = filePreviewPanelRef.current;
+        if (panel) {
+            if (previewFile) panel.expand();
+            else panel.collapse();
+        }
+    }, [isDesktop, previewFile]);
+
+    // 侧栏（项目文件 / 技能）没有内容时不挂载 Panel：否则导航收起腾出的空间
+    // 会被这个空面板吸收，导致 workspace 无法向右撑满。
+    const sidebarVisible = skillPanelOpen || filePanelOpen;
+
+    // 侧栏重新挂载时可能从持久化布局里恢复成 0 宽，这里强制展开一次。
+    useEffect(() => {
+        if (!isDesktop || !sidebarVisible) return;
+        sidebarPanelRef.current?.expand();
+    }, [isDesktop, sidebarVisible]);
     const previewBlobUrlRef = useRef<string | null>(null);
 
     const revokePreviewBlobUrl = useCallback(() => {
@@ -461,6 +499,9 @@ const App = ({ layoutMode = 'default', editorOpenMode = 'none' }: ChatPageProps)
     const handleClosePreview = useCallback(() => {
         revokePreviewBlobUrl();
         setPreviewFile(null);
+        // 聊天已收起时关闭预览会两个面板都没内容，这里顺带展开聊天
+        const panel = chatPanelRef.current;
+        if (panel?.isCollapsed()) panel.expand();
     }, [revokePreviewBlobUrl]);
 
     // Cleanup blob URL on unmount
@@ -686,130 +727,222 @@ const App = ({ layoutMode = 'default', editorOpenMode = 'none' }: ChatPageProps)
         ? Number(activeEditorTab.id.split(':')[1] || getCurrentProjectId())
         : getCurrentProjectId();
 
-    const workspaceMain = (
-        <>
-            {isDesktop && previewFile && (
-                <FilePreview
-                    file={previewFile}
-                    onClose={handleClosePreview}
-                    onPreviewFile={handlePreviewFile}
-                    onOpenInEditor={
-                        effectiveLayoutMode === 'tabbed' || showExternalEditor || isRemoteProject
-                            ? handleOpenInEditor
-                            : undefined
-                    }
-                />
-            )}
-            <div className="flex-1 flex h-full flex-row justify-center overflow-auto relative dark:bg-black min-w-80">
-                <div
-                    className="absolute top-0 left-0 right-0 z-50 pointer-events-none"
-                    style={{ height: '32px', WebkitAppRegion: 'drag' } as React.CSSProperties}
-                />
-                {isDesktop && sidebarCollapsed && (
-                    <div className="fixed left-0 top-10 z-[60]">
-                        <button
-                            onClick={handleToggleCollapse}
-                            className="p-1.5 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-r-md shadow-sm hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-500 dark:text-slate-400 hover:text-primary transition-colors"
-                            style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-                            title="Expand sidebar"
-                        >
-                            <PanelLeftOpen size={16} />
-                        </button>
-                    </div>
-                )}
-                <div className='w-full fixed left-0 top-0 right-0 sm:hidden bg-white dark:bg-black border-b dark:border-slate-800 p-3 z-10 flex items-center gap-2'>
-                    <Menu onClick={() => setOpen(!open)} className="cursor-pointer text-gray-600 dark:text-slate-400" />
-                    <span className="font-semibold text-sm dark:text-slate-100">Sally</span>
-                </div>
-                <ChatRender className={cn('h-full flex-1 pt-8 overflow-hidden')} />
-                <PreviewRender />
-            </div>
-        </>
+    const chatPanelContent = (
+        <div className="h-full w-full relative overflow-hidden">
+            <div
+                className="absolute top-0 left-0 right-0 z-50 pointer-events-none"
+                style={{ height: '32px', WebkitAppRegion: 'drag' } as React.CSSProperties}
+            />
+            <ChatRender className={cn('h-full w-full pt-8 overflow-hidden')} />
+        </div>
     );
 
-    return (
-        <div className="flex flex-row h-screen w-full pl-0 transition-[padding] duration-150" style={{ paddingLeft: isDesktop && !sidebarCollapsed ? `${sidebarWidth}px` : '0px' }}>
-            <div className={cn(
-                'fixed top-0 left-0 right-0 bottom-0 z-10 bg-gray-600 dark:bg-slate-900/80 transition-all ',
-                open ? ' opacity-50' : 'opacity-0',
-                open ? '' : ' pointer-events-none'
-            )}
-                onClick={() => setOpen(false)}></div>
-
-            <div className={cn(
-                'fixed top-0 bottom-0 left-0 z-20 transition-all duration-300 sm:transition-none sm:translate-x-0',
-                'flex-shrink-0 overflow-x-hidden bg-white dark:bg-black border-r border-gray-200 dark:border-slate-800',
-                open ? 'translate-x-0' : '-translate-x-full',
-                isDesktop && sidebarCollapsed ? 'sm:-translate-x-full' : ''
-            )}
-                style={{ width: isDesktop ? `${sidebarWidth}px` : '260px', }}
+    const workspaceMain = (
+        <PanelGroup direction="horizontal" autoSaveId="sally-workspace-layout" className="h-full w-full min-w-0">
+            <Panel
+                ref={filePreviewPanelRef}
+                id="file-preview"
+                order={1}
+                defaultSize={45}
+                minSize={30}
+                collapsible
+                collapsedSize={0}
+                className="min-w-0"
             >
-                <LeftNavigation onOpen={(open) => setOpen(open)} onToggleCollapse={handleToggleCollapse} filePanelOpen={filePanelOpen} skillPanelOpen={skillPanelOpen} />
-                {isDesktop && (
-                    <div
-                        onMouseDown={handleMouseDown}
-                        className="absolute top-0 right-0 w-1.5 h-full cursor-col-resize hover:bg-primary/40 active:bg-primary transition-colors z-30"
+                {isDesktop && previewFile && (
+                    <FilePreview
+                        file={previewFile}
+                        onClose={handleClosePreview}
+                        onPreviewFile={handlePreviewFile}
+                        onOpenInEditor={
+                            effectiveLayoutMode === 'tabbed' || showExternalEditor || isRemoteProject
+                                ? handleOpenInEditor
+                                : undefined
+                        }
                     />
                 )}
-            </div>
+            </Panel>
+            {/* 始终保留 handle（库要求相邻面板之间有 handle），无预览时收成零宽 */}
+            <PanelResizeHandle
+                className={cn(
+                    'bg-transparent transition-colors',
+                    previewFile ? 'w-1.5 hover:bg-primary/40 active:bg-primary' : 'w-0'
+                )}
+                onDragging={setIsResizing}
+            />
+            <Panel
+                ref={chatPanelRef}
+                id="chat"
+                order={2}
+                defaultSize={55}
+                minSize={25}
+                collapsible
+                collapsedSize={0}
+                onCollapse={handleChatCollapse}
+                onExpand={handleChatExpand}
+                className="min-w-0"
+            >
+                {chatPanelContent}
+            </Panel>
+        </PanelGroup>
+    );
 
-            {/* Project Files Sidebar - between left nav and chat */}
-            {isDesktop && (
-                <ProjectFilesSidebar
-                    open={filePanelOpen && !skillPanelOpen}
-                    onClose={handleCloseFilePanel}
-                    onPreviewFile={handlePreviewFile}
-                    previewLoadingPath={previewLoadingPath}
+    const sidebarContent = skillPanelOpen ? (
+        <SkillsPanelSidebar
+            onClose={handleCloseSkillPanel}
+            onPreviewFile={handleSkillPreviewFile}
+        />
+    ) : filePanelOpen ? (
+        <ProjectFilesSidebar
+            onClose={handleCloseFilePanel}
+            onPreviewFile={handlePreviewFile}
+            previewLoadingPath={previewLoadingPath}
+        />
+    ) : null;
+
+    const workspaceContent = effectiveLayoutMode === 'tabbed' ? (
+        <div className="flex-1 flex flex-col h-full min-h-0 min-w-0 overflow-hidden">
+            <WorkbenchTabBar
+                workspaceLabel={t('chat.workspace_tab', '工作区')}
+                activeTabId={activeMainTabId}
+                editorTabs={editorTabs}
+                onSelectWorkspace={() => setActiveMainTabId(WORKSPACE_TAB_ID)}
+                onSelectEditor={setActiveMainTabId}
+                onCloseEditor={handleCloseEditorTab}
+            />
+            {activeMainTabId !== WORKSPACE_TAB_ID && activeEditorTab ? (
+                <OnlyOfficeEditor
+                    className="flex-1 min-h-0"
+                    projectId={activeEditorProjectId}
+                    filePath={activeEditorTab.path}
                 />
-            )}
-
-            {/* Skills Panel Sidebar - between left nav and chat */}
-            {isDesktop && (
-                <SkillsPanelSidebar
-                    open={skillPanelOpen}
-                    onClose={handleCloseSkillPanel}
-                    onPreviewFile={handleSkillPreviewFile}
-                />
-            )}
-
-            {effectiveLayoutMode === 'tabbed' ? (
-                <div className="flex-1 flex flex-col h-full min-h-0 min-w-0 overflow-hidden">
-                    <WorkbenchTabBar
-                        workspaceLabel={t('chat.workspace_tab', '工作区')}
-                        activeTabId={activeMainTabId}
-                        editorTabs={editorTabs}
-                        onSelectWorkspace={() => setActiveMainTabId(WORKSPACE_TAB_ID)}
-                        onSelectEditor={setActiveMainTabId}
-                        onCloseEditor={handleCloseEditorTab}
-                    />
-                    {activeMainTabId !== WORKSPACE_TAB_ID && activeEditorTab ? (
-                        <OnlyOfficeEditor
-                            className="flex-1 min-h-0"
-                            projectId={activeEditorProjectId}
-                            filePath={activeEditorTab.path}
-                        />
-                    ) : (
-                        <div className="flex-1 flex flex-row min-h-0 overflow-hidden">
-                            {workspaceMain}
-                        </div>
-                    )}
-                </div>
             ) : (
-                workspaceMain
-            )}
-
-            <div className=" fixed top-0 right-0 hidden sm:flex items-center gap-1 px-4">
-                <div style={{ WebkitAppRegion: 'no-drag' as any }}>
-                    <Tooltip tip={t('common.theme', 'Theme')}>
-                        <ModeToggle />
-                    </Tooltip>
+                <div className="flex-1 flex flex-row min-h-0 overflow-hidden">
+                    {isDesktop ? workspaceMain : <div className="flex-1 min-w-0">{chatPanelContent}</div>}
                 </div>
-                <div style={{ WebkitAppRegion: 'no-drag' as any }}>
-                    <Tooltip tip={t('common.change_language', 'Change Language')}>
-                        <LanguageSwitch className='mx-0 hover:scale-110 hover:rotate-90 transition-all text-gray-800 dark:text-slate-400' />
-                    </Tooltip>
+            )}
+        </div>
+    ) : (
+        isDesktop ? workspaceMain : <div className="flex-1 min-w-0 h-full overflow-hidden">{chatPanelContent}</div>
+    );
+
+    const navContent = (
+        <LeftNavigation
+            onOpen={setOpen}
+            onToggleCollapse={handleToggleCollapse}
+            filePanelOpen={filePanelOpen}
+            skillPanelOpen={skillPanelOpen}
+        />
+    );
+
+    const mobileHeader = (
+        <div className='w-full fixed left-0 top-0 right-0 sm:hidden bg-white dark:bg-black border-b dark:border-slate-800 p-3 z-10 flex items-center gap-2'>
+            <Menu onClick={() => setOpen(!open)} className="cursor-pointer text-gray-600 dark:text-slate-400" />
+            <span className="font-semibold text-sm dark:text-slate-100">Sally</span>
+        </div>
+    );
+
+    if (!isDesktop) {
+        return (
+            <div className="flex flex-row h-screen w-full">
+                <div
+                    className={cn(
+                        'fixed top-0 left-0 right-0 bottom-0 z-10 bg-gray-600 dark:bg-slate-900/80 transition-all',
+                        open ? 'opacity-50' : 'opacity-0 pointer-events-none'
+                    )}
+                    onClick={() => setOpen(false)}
+                />
+                <div className={cn(
+                    'fixed top-0 bottom-0 left-0 z-20 w-[260px] flex-shrink-0 overflow-x-hidden bg-white dark:bg-black border-r border-gray-200 dark:border-slate-800 transition-transform duration-300',
+                    open ? 'translate-x-0' : '-translate-x-full'
+                )}>
+                    {navContent}
+                    {mobileHeader}
+                </div>
+                <div className="flex-1 flex flex-row min-h-0 min-w-0 overflow-hidden">
+                    {workspaceContent}
                 </div>
             </div>
+        );
+    }
+
+    return (
+        <div className="h-screen w-full">
+            <PanelGroup direction="horizontal" autoSaveId="sally-main-layout" className="h-full w-full">
+                <Panel
+                    ref={navPanelRef}
+                    id="nav"
+                    order={1}
+                    defaultSize={18}
+                    minSize={12}
+                    maxSize={30}
+                    collapsible
+                    collapsedSize={0}
+                    onCollapse={handleNavCollapse}
+                    onExpand={handleNavExpand}
+                    className="min-w-0"
+                >
+                    {navContent}
+                </Panel>
+                <PanelResizeHandle
+                    className="w-1.5 bg-transparent hover:bg-primary/40 active:bg-primary transition-colors"
+                    onDragging={setIsResizing}
+                />
+                {sidebarVisible && (
+                    <>
+                        <Panel
+                            ref={sidebarPanelRef}
+                            id="sidebar"
+                            order={2}
+                            defaultSize={18}
+                            minSize={12}
+                            maxSize={32}
+                            collapsible
+                            collapsedSize={0}
+                            className="min-w-0"
+                        >
+                            {sidebarContent}
+                        </Panel>
+                        <PanelResizeHandle
+                            className="w-1.5 bg-transparent hover:bg-primary/40 active:bg-primary transition-colors"
+                            onDragging={setIsResizing}
+                        />
+                    </>
+                )}
+                <Panel id="workspace" order={3} minSize={30} className="min-w-0">
+                    {workspaceContent}
+                </Panel>
+            </PanelGroup>
+
+            {sidebarCollapsed && (
+                <div className="fixed left-0 top-10 z-[60]">
+                    <button
+                        onClick={handleToggleCollapse}
+                        className="p-1.5 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-r-md shadow-sm hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-500 dark:text-slate-400 hover:text-primary transition-colors"
+                        style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+                        title="Expand sidebar"
+                    >
+                        <PanelLeftOpen size={16} />
+                    </button>
+                </div>
+            )}
+
+            {/* 聊天主面板展开/收起；收起后预览区占满，按钮下移避开预览顶部工具栏 */}
+            <div className={cn(
+                'fixed right-0 z-[60] flex items-center px-4 pt-2',
+                chatCollapsed ? 'top-8' : 'top-0'
+            )}>
+                <button
+                    onClick={handleToggleChatPanel}
+                    style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+                    className="p-1.5 rounded-md text-gray-500 hover:text-primary hover:bg-gray-100 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 transition-colors"
+                    title={chatCollapsed ? 'Expand chat' : 'Collapse chat'}
+                >
+                    {chatCollapsed ? <PanelRightOpen size={16} /> : <PanelRightClose size={16} />}
+                </button>
+            </div>
+
+            <ColResizeDragShield active={isResizing} />
         </div>
     );
 };

@@ -11,32 +11,20 @@ import SkillHub from './skillhub';
 import useChatState from 'chat-list/hook/useChatState';
 
 interface ISkillsPanelSidebarProps {
-    open: boolean;
     onClose: () => void;
     onPreviewFile?: (path: string) => void;
 }
 
-const SIDEBAR_MIN_WIDTH = 200;
-const SIDEBAR_MAX_WIDTH = 500;
-const STORAGE_KEY = 'sally-skills-panel-width';
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 type TabKey = 'skills' | 'skillhub';
 
 export default function SkillsPanelSidebar(props: ISkillsPanelSidebarProps) {
-    const { open, onClose, onPreviewFile } = props;
+    const { onClose, onPreviewFile } = props;
     const { t } = useTranslation(['base','skill']);
     const { currentProject } = useChatState();
 
     const [activeTab, setActiveTab] = useState<TabKey>('skills');
-    const [panelWidth, setPanelWidth] = useState(() => {
-        if (typeof window !== 'undefined') {
-            const saved = localStorage.getItem(STORAGE_KEY);
-            return saved ? parseInt(saved, 10) : 280;
-        }
-        return 280;
-    });
-    const [isDragging, setIsDragging] = useState(false);
     const [refreshKey, setRefreshKey] = useState(0);
     const [isUploading, setIsUploading] = useState(false);
     const [uploadMessage, setUploadMessage] = useState('');
@@ -99,46 +87,14 @@ export default function SkillsPanelSidebar(props: ISkillsPanelSidebarProps) {
         fileInputRef.current?.click();
     }, []);
 
-    const handleMouseDown = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
-        setIsDragging(true);
-        const startX = e.clientX;
-        const startWidth = panelWidth;
-
-        const handleMouseMove = (moveEvent: MouseEvent) => {
-            const newWidth = Math.max(SIDEBAR_MIN_WIDTH, Math.min(SIDEBAR_MAX_WIDTH, startWidth + (moveEvent.clientX - startX)));
-            setPanelWidth(newWidth);
-            localStorage.setItem(STORAGE_KEY, String(newWidth));
-        };
-
-        const handleMouseUp = () => {
-            setIsDragging(false);
-            window.removeEventListener('mousemove', handleMouseMove);
-            window.removeEventListener('mouseup', handleMouseUp);
-        };
-
-        window.addEventListener('mousemove', handleMouseMove);
-        window.addEventListener('mouseup', handleMouseUp);
-    }, [panelWidth]);
-
     const handleSkillFileClick = useCallback((entry: FileEntry) => {
         if (entry.isDirectory) return;
         onPreviewFile?.(entry.path);
     }, [onPreviewFile]);
 
     return (
-        <div
-            className={cn(
-                'h-full border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-black overflow-visible flex-shrink-0 relative',
-                open ? '' : 'w-0',
-                !isDragging && 'transition-[width] duration-200'
-            )}
-            style={{ width: open ? `${panelWidth}px` : '0px' }}
-        >
-            <div className={cn(
-                'h-full flex flex-col overflow-hidden',
-                open ? 'opacity-100' : 'opacity-0 pointer-events-none'
-            )}>
+        <div className="h-full w-full border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-black overflow-hidden">
+            <div className="h-full flex flex-col overflow-hidden">
                 {/* Tab bar — matches file-list-viewer/index.desk.tsx pattern */}
                 <div className="flex items-center border-b dark:border-slate-800 shrink-0 h-8">
                     <Button
@@ -235,15 +191,6 @@ export default function SkillsPanelSidebar(props: ISkillsPanelSidebarProps) {
                     )}
                 </div>
             </div>
-
-            {/* Right resize handle */}
-            <div
-                onMouseDown={handleMouseDown}
-                className={cn(
-                    'absolute top-0 -right-[5px] w-1.5 h-full cursor-col-resize hover:bg-primary/40 active:bg-primary transition-colors z-30',
-                    open ? '' : 'hidden'
-                )}
-            />
         </div>
     );
 }

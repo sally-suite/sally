@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import useUserState from 'chat-list/hook/useUserState';
-import { Settings, X, Plus, MessageSquare, Trash2, Check, Loader2, Pin, PanelLeftClose, Wand2 } from 'lucide-react';
+import { Settings, X, Plus, MessageSquare, Trash2, Check, Loader2, Pin, PanelLeftClose, Wand2, Sun, Moon, Monitor, Globe2 } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
 import { IChatPlugin } from 'chat-list/types/plugin';
 import { useNavigate } from 'react-router-dom';
@@ -18,9 +18,21 @@ import { useTranslation } from 'react-i18next';
 import useMacElectron from 'chat-list/hook/useMacElectron';
 import InviteEarn from '../invite-earn';
 import LicenseSetting from '../license-setting';
-import LanguageSwitch from '../language-switch';
-import { ModeToggle } from '../mode-toggle';
 import UpdateNotification from '../update-notification';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuSub,
+    DropdownMenuSubContent,
+    DropdownMenuSubTrigger,
+    DropdownMenuTrigger,
+} from '../ui/dropdown-menu';
+import { useTheme } from '../theme-provider';
+import { useSiteConfig } from 'chat-list/store/siteConfig';
+import { languages } from 'chat-list/locales/i18n';
 import logo from 'chat-list/assets/icon/logo.png';
 
 interface ILeftNavigationProps {
@@ -33,7 +45,9 @@ interface ILeftNavigationProps {
 const LeftNavigation = (props: ILeftNavigationProps) => {
     const { onOpen, onToggleCollapse, filePanelOpen, skillPanelOpen } = props;
     const { user } = useUserState();
-    const { t } = useTranslation(['base']);
+    const { t, i18n } = useTranslation(['base']);
+    const { theme, setTheme } = useTheme();
+    const { siteConfig } = useSiteConfig();
     const {
         plugin,
         setPlugin,
@@ -54,6 +68,16 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     const navigate = useNavigate();
     const [sessions, setSessions] = useState<Session[]>([]);
     const [loadingSessions, setLoadingSessions] = useState(false);
+
+    const supportedLanguages = siteConfig.supportedLanguages ?? [];
+    const availableLanguages = supportedLanguages.length > 0
+        ? Object.keys(languages).filter((key) => supportedLanguages.includes(key))
+        : Object.keys(languages);
+
+    const changeLanguage = async (lng: string) => {
+        await i18n.changeLanguage(lng);
+        window.location.reload();
+    };
 
     // ── Load Sessions ──────────────────────────────────────────────────
     const loadSessions = useCallback(async () => {
@@ -337,20 +361,89 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
             {/* Update Notification */}
             <UpdateNotification />
 
-            {/* Bottom Settings Link */}
+            {/* Bottom Settings Menu */}
             <div className="flex flex-row items-center p-2 border-t border-gray-200 flex-shrink-0 dark:border-slate-800">
-                <button
-                    onClick={setting}
-                    className="flex flex-row items-center gap-3 w-full px-2.5 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-150 hover:text-gray-900 text-left transition-all duration-150 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-                >
-                    <Settings size={18} className="text-gray-500 dark:text-slate-400" />
-                    <span>{t('common.setting', 'Settings')}</span>
-                </button>
-                <InviteEarn />
-                <LicenseSetting />
-                {/* <Tooltip tip={t('common.change_language', 'Change Language')}>
-                    <LanguageSwitch />
-                </Tooltip> */}
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <button
+                            aria-label={t('common.setting', 'Settings')}
+                            title={t('common.setting', 'Settings')}
+                            className="group flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-150 hover:text-gray-900 data-[state=open]:bg-gray-200/70 data-[state=open]:text-primary dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 dark:data-[state=open]:bg-slate-800 dark:data-[state=open]:text-cyan-400"
+                        >
+                            {/* Hamburger → X：上下两条横线移到中间交叉，中间线淡出 */}
+                            <span className="relative block h-[10px] w-[14px]">
+                                <span className="absolute left-0 top-0 h-[1.5px] w-full rounded-full bg-current transition-all duration-200 ease-out group-data-[state=open]:top-1/2 group-data-[state=open]:-translate-y-1/2 group-data-[state=open]:rotate-45" />
+                                <span className="absolute left-0 top-1/2 h-[1.5px] w-full -translate-y-1/2 rounded-full bg-current transition-all duration-200 ease-out group-data-[state=open]:scale-x-0 group-data-[state=open]:opacity-0" />
+                                <span className="absolute bottom-0 left-0 h-[1.5px] w-full rounded-full bg-current transition-all duration-200 ease-out group-data-[state=open]:bottom-1/2 group-data-[state=open]:translate-y-1/2 group-data-[state=open]:-rotate-45" />
+                            </span>
+                        </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent side="top" align="start" className="w-56 mb-1">
+                        {siteConfig.enableDark && (
+                            <DropdownMenuSub>
+                                <DropdownMenuSubTrigger className="gap-2 [&>svg:last-child]:ml-2">
+                                    {theme === 'dark' ? (
+                                        <Moon size={16} className="text-gray-500 dark:text-slate-400" />
+                                    ) : theme === 'light' ? (
+                                        <Sun size={16} className="text-yellow-500" />
+                                    ) : (
+                                        <Monitor size={16} className="text-gray-500 dark:text-slate-400" />
+                                    )}
+                                    <span>{t('common.theme', 'Theme')}</span>
+                                    <span className="ml-auto text-xs text-muted-foreground">
+                                        {theme === 'dark'
+                                            ? t('common.theme_dark', 'Dark')
+                                            : theme === 'light'
+                                                ? t('common.theme_light', 'Light')
+                                                : t('common.theme_system', 'System')}
+                                    </span>
+                                </DropdownMenuSubTrigger>
+                                <DropdownMenuSubContent className="min-w-[8rem]">
+                                    <DropdownMenuRadioGroup
+                                        value={theme}
+                                        onValueChange={(value) => setTheme(value as 'light' | 'dark' | 'system')}
+                                    >
+                                        <DropdownMenuRadioItem value="light">
+                                            {t('common.theme_light', 'Light')}
+                                        </DropdownMenuRadioItem>
+                                        <DropdownMenuRadioItem value="dark">
+                                            {t('common.theme_dark', 'Dark')}
+                                        </DropdownMenuRadioItem>
+                                        <DropdownMenuRadioItem value="system">
+                                            {t('common.theme_system', 'System')}
+                                        </DropdownMenuRadioItem>
+                                    </DropdownMenuRadioGroup>
+                                </DropdownMenuSubContent>
+                            </DropdownMenuSub>
+                        )}
+                        <DropdownMenuSub>
+                            <DropdownMenuSubTrigger className="gap-2">
+                                <Globe2 size={16} className="text-gray-500 dark:text-slate-400" />
+                                <span>{t('common.change_language', 'Change Language')}</span>
+                            </DropdownMenuSubTrigger>
+                            <DropdownMenuSubContent className="max-h-72 overflow-y-auto">
+                                <DropdownMenuRadioGroup
+                                    value={i18n.resolvedLanguage}
+                                    onValueChange={changeLanguage}
+                                >
+                                    {availableLanguages.map((key) => (
+                                        <DropdownMenuRadioItem key={key} value={key}>
+                                            {(languages as any)[key]?.base?.name || key}
+                                        </DropdownMenuRadioItem>
+                                    ))}
+                                </DropdownMenuRadioGroup>
+                            </DropdownMenuSubContent>
+                        </DropdownMenuSub>
+                        <DropdownMenuItem onSelect={setting} className="gap-2">
+                            <Settings size={16} className="text-gray-500 dark:text-slate-400" />
+                            <span>{t('common.setting', 'Settings')}</span>
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+                <div className="ml-auto flex flex-row items-center">
+                    <InviteEarn />
+                    <LicenseSetting />
+                </div>
             </div>
 
         </div>

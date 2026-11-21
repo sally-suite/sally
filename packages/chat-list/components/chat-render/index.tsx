@@ -395,7 +395,7 @@ const App = (props: IChatListProps) => {
         <>
           {!hasMessages ? (
             <div className='flex-1 flex flex-col items-center justify-center px-4'>
-              <div className='w-full max-w-[700px] flex flex-col items-center gap-6'>
+              <div className='w-full max-w-[700px] min-w-[330px] flex flex-col items-center gap-6'>
                 <div className='text-center'>
                   <h1 className='text-2xl font-semibold text-gray-800 dark:text-slate-100 tracking-tight'>
                     Hi, I'm Sally, Welcome. 👋
@@ -434,7 +434,7 @@ const App = (props: IChatListProps) => {
               </div>
             </div>
           ) : (
-            <div className='w-full max-w-[700px] mx-auto flex-1 flex flex-col overflow-hidden'>
+            <div className='w-full max-w-[700px] min-w-[330px] mx-auto flex-1 flex flex-col overflow-hidden'>
               <MessageList
                 className='flex-1 flex flex-col overflow-auto'
                 messages={messages}

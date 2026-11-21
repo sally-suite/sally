@@ -22,7 +22,10 @@ import { toggleClass } from "chat-list/utils";
 import { useTranslation } from "react-i18next";
 import { FileList } from './FileList'; // Add this import
 import { cn } from "chat-list/lib/utils";
+import { getLocalStore, setLocalStore } from "chat-list/local/local";
 export type InputType = "voice" | "text";
+
+const SEND_ON_ENTER_KEY = "composer-send-on-enter";
 
 export type ComposerProps = {
   wideBreakpoint?: string;
@@ -106,6 +109,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     const [fileList, setFileList] = useState<File[]>(files);
     const [menuOpen, setMenuOpen] = useState(false);
     const [menuSide, setMenuSide] = useState<'top' | 'bottom'>('top');
+    const [sendOnEnter, setSendOnEnter] = useState<boolean>(() => getLocalStore(SEND_ON_ENTER_KEY) === true);
     const menuRef = useRef<HTMLDivElement>(null);
     const plusRef = useRef<HTMLButtonElement>(null);
 
@@ -175,15 +179,25 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
           e.preventDefault();
         }
         if (e.key === "Enter") {
-          if (e.metaKey || e.ctrlKey) {
-            // Cmd+Enter (Mac) / Ctrl+Enter (Windows) 发送
+          if (sendOnEnter) {
+            // 模式 B：Enter 发送，Shift+Enter 换行
+            if (e.shiftKey) {
+              // 不拦截，textarea 自然换行
+              return;
+            }
             e.preventDefault();
             send();
+          } else {
+            // 模式 A：Enter 换行，Cmd/Ctrl+Enter 发送
+            if (e.metaKey || e.ctrlKey) {
+              e.preventDefault();
+              send();
+            }
+            // 普通 Enter：不拦截，textarea 自然换行
           }
-          // 普通 Enter：不拦截，textarea 自然换行
         }
       },
-      [send]
+      [send, sendOnEnter]
     );
 
     const handleTextChange = useCallback(
@@ -455,7 +469,17 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     const isMacPlatform = typeof navigator !== 'undefined' &&
       /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
     const sendShortcutKey = isMacPlatform ? '⌘' : 'Ctrl';
-    const sendHintText = t('base:common.send_hint', 'Enter for a new line · {{shortcut}} + Enter to send', { shortcut: sendShortcutKey });
+    const sendHintText = sendOnEnter
+      ? t('base:common.send_hint_send_on_enter', 'Enter to send · Shift + Enter for a new line')
+      : t('base:common.send_hint', 'Enter for a new line · {{shortcut}} + Enter to send', { shortcut: sendShortcutKey });
+
+    const toggleSendMode = useCallback(() => {
+      setSendOnEnter((prev) => {
+        const next = !prev;
+        setLocalStore(SEND_ON_ENTER_KEY, next);
+        return next;
+      });
+    }, []);
 
     const inputProps = {
       ...inputOptions,
@@ -493,9 +517,15 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
 
           {showSendHint && (
             <div className="flex justify-end px-2 pt-0.5">
-              <span className="truncate select-none text-[11px] leading-none text-gray-400 dark:text-slate-500">
+              <button
+                type="button"
+                onClick={toggleSendMode}
+                title={t('base:common.send_mode_toggle', 'Click to switch send shortcut')}
+                aria-label={t('base:common.send_mode_toggle', 'Click to switch send shortcut')}
+                className="truncate select-none text-[11px] leading-none text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300 hover:underline cursor-pointer transition-colors"
+              >
                 {sendHintText}
-              </span>
+              </button>
             </div>
           )}
 
