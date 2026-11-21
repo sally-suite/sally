@@ -24,6 +24,8 @@ export type RequestConfig = RequestInit & {
   useLlmScope?: boolean;
   /** When true, force the LOCAL desk server scope for this call (source list / local model management). */
   useLocalScope?: boolean;
+  /** Per-request scope override — routes this call WITHOUT touching the global active scope (no backend_scope_changed events, no races). */
+  useScope?: BackendScope;
 };
 
 export type StreamRequestConfig = RequestInit & {
@@ -33,6 +35,7 @@ export type StreamRequestConfig = RequestInit & {
   retry?: RetryConfig;
   useLlmScope?: boolean;
   useLocalScope?: boolean;
+  useScope?: BackendScope;
 };
 
 export type StreamCallback = (done: boolean, text: string, abort: () => void) => void;
@@ -97,7 +100,10 @@ async function* makeTextSteamLineIterator(reader: ReadableStreamDefaultReader) {
   }
 }
 
-function resolveScope(url: string, config?: { useLocalScope?: boolean; useLlmScope?: boolean }) {
+function resolveScope(url: string, config?: { useLocalScope?: boolean; useLlmScope?: boolean; useScope?: BackendScope }) {
+  if (config?.useScope) {
+    return config.useScope;
+  }
   if (config?.useLocalScope) {
     return getLocalDeskScope();
   }
@@ -164,7 +170,7 @@ export class Request {
     this.defaultConfig = defaultConfig;
   }
 
-  async prepareConfig(url: string, config: RequestInit & { useLlmScope?: boolean; useLocalScope?: boolean }) {
+  async prepareConfig(url: string, config: RequestInit & { useLlmScope?: boolean; useLocalScope?: boolean; useScope?: BackendScope }) {
     const scope = resolveScope(url, config);
     const mergedConfig = {
       ...this.defaultConfig,
@@ -188,13 +194,14 @@ export class Request {
   }
 
   async interceptFetch(url: string, config: RequestConfig) {
-    const { retry, useLlmScope, useLocalScope, ...restConfig } = config;
+    const { retry, useLlmScope, useLocalScope, useScope, ...restConfig } = config;
     return withRetry(async () => {
       try {
         const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, {
           ...restConfig,
           useLlmScope,
           useLocalScope,
+          useScope,
         });
         const response = await fetch(fullUrl, mergedConfig);
         if (!response.ok) {
@@ -217,12 +224,13 @@ export class Request {
   }
 
   async interceptFetchByStreamLine(url: string, config: StreamRequestConfig, callback?: StreamCallback) {
-    const { retry, useLlmScope, useLocalScope, ...restConfig } = config as any;
+    const { retry, useLlmScope, useLocalScope, useScope, ...restConfig } = config as any;
     return withRetry(async () => {
       const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, {
         ...restConfig,
         useLlmScope,
         useLocalScope,
+        useScope,
       });
       try {
         const { parseChunk, ...rest } = mergedConfig as any;
@@ -260,12 +268,13 @@ export class Request {
   }
 
   async interceptFetchByStream(url: string, config: StreamRequestConfig, callback?: StreamCallback) {
-    const { retry, useLlmScope, useLocalScope, ...restConfig } = config as any;
+    const { retry, useLlmScope, useLocalScope, useScope, ...restConfig } = config as any;
     return withRetry(async () => {
       const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, {
         ...restConfig,
         useLlmScope,
         useLocalScope,
+        useScope,
       });
       try {
         const { parseChunk, ...rest } = mergedConfig as any;

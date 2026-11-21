@@ -86,6 +86,57 @@ export async function withLocalScope<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+/**
+ * Explicit "project identity" descriptor that can be embedded in request
+ * bodies so async lifecycles (wiki jobs) can route/validate by source
+ * instead of the mutable global active scope.
+ */
+export interface ProjectSourceRef {
+    projectId: number;
+    backend?: 'local' | 'remote';
+    /** Enterprise source id; empty/undefined for local projects. */
+    sourceId?: string;
+}
+
+/** Build a ProjectSourceRef from the current project (undefined for plain enterprise/local builds). */
+export function buildProjectSourceRef(project: IProject | null | undefined): ProjectSourceRef | undefined {
+    if (!project || typeof project.id === 'undefined' || project.id === null) return undefined;
+    return {
+        projectId: project.id,
+        backend: project.backend,
+        sourceId: project.sourceId,
+    };
+}
+
+/**
+ * Resolve the concrete BackendScope for a project source ref WITHOUT
+ * touching the global active scope — no side effects, no
+ * backend_scope_changed events (those would make scope listeners like the
+ * model selector refetch on every job poll).
+ * Throws when a sourceId is specified but not connected — callers must not
+ * silently fall back to the local server (poll/cancel would hit 404 / the
+ * wrong project anyway).
+ */
+export function resolveScopeForSourceRef(
+    ref: Pick<ProjectSourceRef, 'backend' | 'sourceId'> | null | undefined,
+): BackendScope {
+    if (ref?.sourceId) {
+        const scope = getScopeForSource(ref.sourceId);
+        if (!scope) {
+            throw new Error(`Source ${ref.sourceId} is not connected`);
+        }
+        return scope;
+    }
+    if (ref?.backend === 'remote' && getRemoteBaseUrl()) {
+        return {
+            kind: 'remote',
+            baseUrl: normalizeBaseUrl(getRemoteBaseUrl()),
+            getToken: getRemoteToken,
+        };
+    }
+    return LOCAL_SCOPE;
+}
+
 /** Run an async operation while the backend scope is FORCED to remote. */
 export async function withRemoteScope<T>(fn: () => Promise<T>): Promise<T> {
   const prev = activeScope;

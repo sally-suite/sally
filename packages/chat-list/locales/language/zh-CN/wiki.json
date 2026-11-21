@@ -31,6 +31,7 @@
   "tab_deleting": "删除中...",
   "tab_add_files": "添加文件",
   "tab_preparing": "准备中...",
+  "tab_resuming": "恢复后台构建...",
   "tab_build_failed": "构建失败: {{message}}",
   "tab_delete_title": "删除 Wiki",
   "tab_delete_confirm": "确定要删除整个 Wiki 吗？此操作不可恢复。",

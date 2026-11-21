@@ -1,6 +1,7 @@
 import { SHEET_CHAT_API_KEY, SHEET_CHAT_SITE } from "chat-list/config/site";
 import { fail } from 'chat-list/components/ui/use-toast';
 import { getLastAccount, getToken } from "chat-list/local/local";
+import type { BackendScope } from 'chat-list/service/backend-scope';
 
 
 export type RetryConfig = {
@@ -16,6 +17,8 @@ export type RequestConfig = RequestInit & {
   retry?: RetryConfig;
   /** Desk build only: force the LOCAL desk server scope for this call. Other builds ignore it. */
   useLocalScope?: boolean;
+  /** Desk build only: per-request scope override (ignored by other builds). */
+  useScope?: BackendScope;
 };
 
 export type StreamRequestConfig = RequestInit & {
@@ -25,6 +28,8 @@ export type StreamRequestConfig = RequestInit & {
   retry?: RetryConfig;
   /** Desk build only: force the LOCAL desk server scope for this call. Other builds ignore it. */
   useLocalScope?: boolean;
+  /** Desk build only: per-request scope override (ignored by other builds). */
+  useScope?: BackendScope;
 };
 
 export type StreamCallback = (done: boolean, text: string, abort: () => void) => void;

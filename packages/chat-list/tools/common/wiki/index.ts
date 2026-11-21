@@ -17,7 +17,8 @@ import { ChatState, ITool } from 'chat-list/types/plugin';
 import { snakeToWords, buildChatMessage } from 'chat-list/utils';
 import api from '@api/index';
 import { getProjectFileService } from 'chat-list/service/file';
-import { wikiIngest } from 'chat-list/service/wiki';
+import { wikiIngestWithProgress, JobState } from 'chat-list/service/wiki';
+import { buildProjectSourceRef } from 'chat-list/service/backend-scope';
 import { parseWikiCommand, WikiAction } from './parser';
 import { getProjectWikiEnable } from 'chat-list/local/local';
 
@@ -80,64 +81,83 @@ async function handleIngest(args: string[], context: ChatState): Promise<string>
         return 'No files found in the specified paths.';
     }
 
-    // 流式显示进度用的消息（采用追加累加方式）
+    // 流式显示进度用的消息（轮询 job 状态，逐次覆盖更新）
     let msg: any = null;
 
-    // 构建单行进度文本
-    function buildProgressLine(event: any): string {
+    // 由 JobState 构建单行进度文本
+    function buildProgressLine(state: JobState): string {
         const emoji: Record<string, string> = {
-            parsing: '📄',
-            llm: '🧠',
-            writing: '✏️',
-            complete: '✅',
-            error: '❌',
+            pending: '⏳',
+            running: '🧠',
+            completed: '✅',
+            failed: '❌',
+            cancelled: '🛑',
         };
-        const phaseEmoji = emoji[event.phase] || '•';
-        let line = `${phaseEmoji} `;
-        let fileName = '';
-
-        if (event.file) {
-            fileName = event.file.split('/').pop() || event.file;
-            line += `[${event.progress || '?'}] ${fileName}`;
+        const statusEmoji = emoji[state.status] || '•';
+        let line = `${statusEmoji} `;
+        if (state.progressNum) {
+            line += `[${state.progressNum}] `;
         }
+        line += state.progress || '';
 
-        if (event.message) {
-            line += fileName ? ` — ${event.message}` : event.message;
-        }
-
-        // complete 事件附加新建/更新信息
-        if (event.phase === 'complete' && (event.newPages?.length || event.updatedPages?.length)) {
+        // 完成时附加新建/更新信息
+        if (state.status === 'completed' && (state.newPages?.length || state.updatedPages?.length)) {
             const parts: string[] = [];
-            if (event.newPages?.length) parts.push(`Created: ${event.newPages.join(', ')}`);
-            if (event.updatedPages?.length) parts.push(`Updated: ${event.updatedPages.join(', ')}`);
+            if (state.newPages?.length) parts.push(`Created: ${state.newPages.join(', ')}`);
+            if (state.updatedPages?.length) parts.push(`Updated: ${state.updatedPages.join(', ')}`);
             line += ` (${parts.join('; ')})`;
+        }
+
+        if (state.status === 'failed' && state.error) {
+            line += ` — ${state.error}`;
         }
 
         return line;
     }
 
-    const progressLines: string[] = [];
+    let lastProgressLine = '';
+
+    function renderProgress(line: string) {
+        const text = '📥 Wiki Ingest Progress\n\n' + line;
+        if (!msg) {
+            msg = buildChatMessage('```\n' + text + '\n```', 'text');
+            appendMsg(msg);
+        } else {
+            msg.content = '```\n' + text + '\n```';
+            updateMsg((msg as any)._id, msg);
+        }
+    }
 
     try {
-        await wikiIngest(
+        const finalState = await wikiIngestWithProgress(
             projectId,
             allFiles,
-            (event) => {
-                const line = buildProgressLine(event);
-                progressLines.push(line);
-
-                const text = '📥 Wiki Ingest Progress\n\n' + progressLines.join('\n');
-                if (!msg) {
-                    msg = buildChatMessage('```\n' + text + '\n```', 'text');
-                    appendMsg(msg);
-                } else {
-                    msg.content = '```\n' + text + '\n```';
-                    updateMsg((msg as any)._id, msg);
-                }
+            (state) => {
+                // 轮询覆盖式进度：始终展示最新一行
+                lastProgressLine = buildProgressLine(state);
+                renderProgress(lastProgressLine);
             },
             provider,
-            model
+            model,
+            buildProjectSourceRef(context.currentProject),
         );
+
+        if (finalState.status === 'cancelled') {
+            return 'Ingest cancelled.';
+        }
+        if (finalState.status === 'failed') {
+            const errorText = `📥 Wiki Ingest Failed\n\nError: ${finalState.error || 'unknown'}`;
+            if (msg) {
+                msg.content = '```\n' + errorText + '\n```';
+                updateMsg((msg as any)._id, msg);
+            }
+            return `Ingest failed: ${finalState.error || 'unknown'}`;
+        }
+
+        return `Ingest completed. Processed ${allFiles.length} file(s).` +
+            (finalState.newPages?.length || finalState.updatedPages?.length
+                ? `\nCreated: ${finalState.newPages?.length || 0}, Updated: ${finalState.updatedPages?.length || 0}`
+                : '');
     } catch (err: any) {
         const errorText = `📥 Wiki Ingest Failed\n\nError: ${err.message}`;
         if (msg) {
@@ -146,12 +166,6 @@ async function handleIngest(args: string[], context: ChatState): Promise<string>
         }
         return `Ingest failed: ${err.message}`;
     }
-
-    if (progressLines.length === 0) {
-        return `Ingest completed. Processed ${allFiles.length} file(s).`;
-    }
-
-    return `Ingest completed:\n${progressLines.join('\n')}`;
 }
 
 // ── search (服务端 BM25) ────────────────────────────────────────────────────

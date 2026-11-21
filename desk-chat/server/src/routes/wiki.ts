@@ -13,6 +13,8 @@ import { WikiManager, IngestProgressEvent } from '../services/wiki/wiki-manager'
 import { resolveProjectPath } from '../utils/file-utils';
 import { resolveDefaultProjectRoot } from '../utils/default-project-config';
 import { wikiJobQueue } from '../services/wiki/job-queue';
+import { getModelConfig } from '../service/model';
+import { getEnterpriseSession } from '../service/enterprise-auth';
 import path from 'path';
 import os from 'os';
 import fs from 'fs/promises';
@@ -60,6 +62,60 @@ function normalizeFilePaths(filePaths: string[], root: string): string[] {
         }
         return fp;
     });
+}
+
+/**
+ * 来源校验：本机只执行本地项目。客户端显式标记 remote/sourceId 的请求
+ * 必须打到对应企业服务器执行，绝不落到本机同 id 项目（多 source 下
+ * projectId 会重复）。
+ */
+async function assertLocalProjectRequest(request: any, reply: any): Promise<void> {
+    const body: any = request.body || {};
+    if (body.sourceId || body.backend === 'remote') {
+        await reply.code(400).send({
+            code: 400,
+            data: null,
+            message: 'Remote project must be requested on its own server',
+        });
+    }
+}
+
+/**
+ * 模型校验：在创建 job / 执行同步 LLM 调用前确认 provider/model 在本机
+ * 可执行。本机未配置时，若已登录企业服务器则允许（llm-client 会转发到
+ * 企业 chat_proxy）并返回 warning；否则快速失败，避免 job 跑到一半失败。
+ */
+async function validateModelForExecution(
+    provider?: string,
+    model?: string,
+): Promise<{ ok: boolean; message?: string; warning?: string }> {
+    if (!provider || !model) return { ok: true };
+    if (provider === 'sally') return { ok: true }; // 走在线代理，无需本地配置
+
+    try {
+        const config = await getModelConfig(provider, model);
+        if (config?.apiKey) return { ok: true };
+    } catch (err: any) {
+        console.warn(`[wiki:route] getModelConfig failed for ${provider}/${model}: ${err?.message}`);
+    }
+
+    try {
+        const session = await getEnterpriseSession();
+        if (session?.url && session?.token) {
+            return {
+                ok: true,
+                warning: `Model ${provider}/${model} is not configured locally — it will run on the enterprise server`,
+            };
+        }
+    } catch (err: any) {
+        console.warn(`[wiki:route] getEnterpriseSession failed: ${err?.message}`);
+    }
+
+    return {
+        ok: false,
+        message: `No local model configuration for ${provider}/${model}. `
+            + 'Add the model in local settings or sign in to the remote enterprise server.',
+    };
 }
 
 /**
@@ -132,6 +188,12 @@ async function runIngestInBackground(
 }
 
 export async function wikiRoutes(fastify: FastifyInstance) {
+    // 来源校验：所有 wiki 路由拒绝显式标记为 remote / 带来源 sourceId 的
+    // 请求（这些请求应由对应企业服务器执行）。
+    fastify.addHook('preHandler', async (request, reply) => {
+        await assertLocalProjectRequest(request, reply);
+    });
+
     // ─── POST /api/wiki/init ────────────────────────────────────
     fastify.post('/init', async (request, reply) => {
         const email = request.userEmail;
@@ -179,8 +241,14 @@ export async function wikiRoutes(fastify: FastifyInstance) {
             });
         }
 
+        // 模型校验：创建 job 前快速失败，避免半成品
+        const modelCheck = await validateModelForExecution(provider, model);
+        if (!modelCheck.ok) {
+            return reply.code(400).send({ code: 400, data: null, message: modelCheck.message });
+        }
+
         const jobId = crypto.randomUUID();
-        wikiJobQueue.create(jobId);
+        wikiJobQueue.create(jobId, email);
 
         console.log(`[wiki:route] POST /ingest → jobId=${jobId} fileCount=${filePaths?.length || 0}`);
 
@@ -193,7 +261,7 @@ export async function wikiRoutes(fastify: FastifyInstance) {
         });
 
         // Return immediately with jobId
-        return { code: 0, data: { jobId }, message: 'Ingest started' };
+        return { code: 0, data: { jobId, warning: modelCheck.warning }, message: 'Ingest started' };
     });
 
     // ─── POST /api/wiki/ingest-all ───────────────────────────────
@@ -217,8 +285,14 @@ export async function wikiRoutes(fastify: FastifyInstance) {
             });
         }
 
+        // 模型校验：创建 job 前快速失败，避免半成品
+        const modelCheck = await validateModelForExecution(provider, model);
+        if (!modelCheck.ok) {
+            return reply.code(400).send({ code: 400, data: null, message: modelCheck.message });
+        }
+
         const jobId = crypto.randomUUID();
-        wikiJobQueue.create(jobId);
+        wikiJobQueue.create(jobId, email);
 
         console.log(`[wiki:route] POST /ingest-all → jobId=${jobId}`);
 
@@ -228,19 +302,23 @@ export async function wikiRoutes(fastify: FastifyInstance) {
             runIngestInBackground(jobId, root, [], provider, model, true);
         });
 
-        return { code: 0, data: { jobId }, message: 'Ingest-all started' };
+        return { code: 0, data: { jobId, warning: modelCheck.warning }, message: 'Ingest-all started' };
     });
 
     // ─── GET /api/wiki/job/:jobId ─────────────────────────────────
     fastify.get('/job/:jobId', async (request, reply) => {
+        const email = request.userEmail;
+        if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+
         const { jobId } = request.params as any;
         if (!jobId) {
             return reply.code(400).send({ code: 400, data: null, message: 'Missing jobId' });
         }
 
         console.log(`[wiki:route] GET /job/${jobId} (poll)`);
-        const status = wikiJobQueue.getStatus(jobId);
+        const status = wikiJobQueue.getStatus(jobId, email);
         if (!status) {
+            // 不区分「不存在」与「无权访问」，避免泄露任务存在性
             console.log(`[wiki:route] GET /job/${jobId} → 404 not found`);
             return reply.code(404).send({ code: 404, data: null, message: 'Job not found' });
         }
@@ -250,13 +328,17 @@ export async function wikiRoutes(fastify: FastifyInstance) {
 
     // ─── POST /api/wiki/cancel ───────────────────────────────────
     fastify.post('/cancel', async (request, reply) => {
+        const email = request.userEmail;
+        if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+
         const { jobId } = request.body as any;
         if (!jobId) {
             return reply.code(400).send({ code: 400, data: null, message: 'Missing jobId' });
         }
 
         console.log(`[wiki:route] POST /cancel → jobId=${jobId}`);
-        wikiJobQueue.cancel(jobId);
+        wikiJobQueue.cancel(jobId, email);
+        // 无论 job 是否存在/归属，都返回相同结果，避免泄露任务存在性
         return { code: 0, data: { cancelled: true }, message: 'Job cancelled' };
     });
 
@@ -360,11 +442,17 @@ export async function wikiRoutes(fastify: FastifyInstance) {
             return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
         }
 
+        // 模型校验：同步接口提前快速失败
+        const modelCheck = await validateModelForExecution(provider, model);
+        if (!modelCheck.ok) {
+            return reply.code(400).send({ code: 400, data: null, message: modelCheck.message });
+        }
+
         try {
             const root = await resolveProjectRoot(Number(projectId), email);
             const manager = new WikiManager(root);
             const report = await manager.lint(provider, model);
-            return { code: 0, data: report, message: '' };
+            return { code: 0, data: report, message: modelCheck.warning || '' };
         } catch (err: any) {
             return reply.code(err.statusCode || 500).send({
                 code: err.statusCode || 500,
@@ -384,11 +472,17 @@ export async function wikiRoutes(fastify: FastifyInstance) {
             return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or topic' });
         }
 
+        // 模型校验：同步接口提前快速失败
+        const modelCheck = await validateModelForExecution(provider, model);
+        if (!modelCheck.ok) {
+            return reply.code(400).send({ code: 400, data: null, message: modelCheck.message });
+        }
+
         try {
             const root = await resolveProjectRoot(Number(projectId), email);
             const manager = new WikiManager(root);
             const result = await manager.synthesis(topic, provider, model);
-            return { code: 0, data: result, message: 'Synthesis completed' };
+            return { code: 0, data: result, message: modelCheck.warning || 'Synthesis completed' };
         } catch (err: any) {
             return reply.code(err.statusCode || 500).send({
                 code: err.statusCode || 500,

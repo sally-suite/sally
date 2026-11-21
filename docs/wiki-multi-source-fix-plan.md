@@ -1,6 +1,6 @@
 # Wiki 多 Source 路由问题修复方案
 
-> 日期：2026-11-20　状态：待实施
+> 日期：2026-11-20　状态：已实施（2026-11-21，见 §8 实施记录）
 > 范围：`packages/chat-list`（desk / enterprise 共用客户端）、`desk-chat/server`、`enterprise-chat/server`
 > 背景：desk 客户端支持本地项目 + 多个企业 source 项目（`project.backend` + `project.sourceId`），项目 id 在不同服务器之间会重复；Wiki 相关接口目前只依赖「当前 active scope」路由，部分链路没有绑定来源。
 
@@ -216,3 +216,18 @@ export async function wikiIngestWithProgress(
 - **模型回退**：静默回退可能让用户误以为使用了所选模型；必须在 UI 提示实际使用的模型。
 - **企业来源标识**：enterprise 服务器当前没有稳定的「自身 source id」概念。P1 先做 desk 侧强校验与 job 鉴权；enterprise 侧来源标识可作为后续配置项补充。
 - **日志**：`[wiki:route]` / `[wiki:job]` 现有日志保留，新增 `scope` 字段便于排查多 source 问题。
+
+## 8. 实施记录（2026-11-21）
+
+P0-a / P0-b / P0-c / P1-a 已全部落地，P2 未动。与原方案的差异：
+
+1. **生命周期策略变更（超出原计划）**：切换项目不再取消 job，改为「暂停轮询 + 后台继续执行 + 切回恢复」（§3.3 的备选方案提前实现）。句柄按项目记忆并持久化到 localStorage（`wiki_job_handles`），页面刷新后切回项目仍可恢复状态查看；组件卸载不再取消。代价：切走后任务继续消耗模型额度，只能通过 UI 取消按钮停止。
+2. **轮询 null 语义修正**：单次查询失败不再当作构建完成；连续 5 次失败才判定 job 消失（TTL / 服务重启 / source 断连），此时清理句柄并刷新列表，不触发 `onWikiFilesChanged`。
+3. **模型校验按两端分叉**（§3.4 第 2 条的修订）：desk 端条件为「本地 `getModelConfig` 有 apiKey **或** 存在企业会话」（后者返回 `warning` 并随响应带回，前端 toast 提示）；enterprise 端自身就是执行方，要求本地注册表中存在该模型，否则 400。`provider === 'sally'` 两端均跳过校验。
+4. **desk 来源校验提前实施**：原属 P1 的「remote 标记请求拒绝」以 `preHandler` 钩子应用于全部 wiki 路由；enterprise 端因无自身 source 标识暂不加来源校验（仅 job 鉴权）。
+5. **Agent 工具修复发现签名错位更严重**：原调用把 onProgress 传进 `provider` 形参、provider 传进 `model` 形参，provider 被序列化丢弃。已改用 `wikiIngestWithProgress` 并传入来源 ref。
+6. **未实施**：读接口（search/read/related/add-note）不带来源字段（单次请求依赖基础库路由即可）；多实例 Redis 队列（P2）。
+
+7. **per-request scope（后续补充，2026-11-21）**：实测发现 job 轮询经 `withProjectScope` 全局切换 scope 时，每次轮询触发两次 `backend_scope_changed` 事件，导致模型选择器等监听方反复请求 `get_models`。已改为：`backend-scope.ts` 提供 `resolveScopeForSourceRef(ref)`（纯解析、抛错不回退），`request.desk.ts` 支持 `useScope` 请求级覆盖；`wikiJobStatus` / `wikiCancel` 随请求携带 scope，完全不读不改全局 active scope，事件风暴与并发竞态一并消除。`withProjectScope` 已移除。
+
+验证：desk / enterprise 服务端 `tsc --noEmit` 通过（enterprise 存量错误与本次无关）；chat-list 项目 `tsc --noEmit` 通过。基础路径（创建 / 查询）手工回归正常；多 source 矩阵（同 id 冲突、A 构建切走再切回、Agent 工具）建议按 §6 继续覆盖。

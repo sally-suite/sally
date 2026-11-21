@@ -14,6 +14,7 @@ import { Loader2, AlertTriangle, Wrench, Trash2, ChevronDown, ChevronRight, Book
 import { Button } from 'chat-list/components/ui/button';
 import useChatState from 'chat-list/hook/useChatState';
 import { useAlert } from 'chat-list/components/ui/use-alert';
+import { show } from 'chat-list/components/ui/use-toast';
 import {
     wikiList,
     wikiIngest,
@@ -23,9 +24,13 @@ import {
     wikiCancel,
     wikiJobStatus,
     wikiProcessedFiles,
+    WikiJobHandle,
     WikiListData,
     LintReportData,
+    WIKI_JOB_POLL_MS,
+    WIKI_JOB_MAX_POLL_FAILURES,
 } from 'chat-list/service/wiki';
+import { buildProjectSourceRef } from 'chat-list/service/backend-scope';
 import { getProjectFileService } from 'chat-list/service/file';
 import { getProjectWikiEnable, setProjectWikiEnable } from 'chat-list/local/local';
 import WikiGuide from './wiki-guide';
@@ -34,8 +39,25 @@ import WikiFilePicker from './wiki-file-picker';
 
 type ViewState = 'loading' | 'guide' | 'index' | 'page' | 'lint';
 
-/** Wiki ingest is LLM-heavy; modest polling avoids hammering GET /wiki/job/:id. */
-const WIKI_JOB_POLL_MS = 2000;
+/** localStorage key: background job handles keyed by handle.projectKey. */
+const WIKI_JOB_STORE_KEY = 'wiki_job_handles';
+
+function loadStoredJobs(): Record<string, WikiJobHandle> {
+    try {
+        const raw = localStorage.getItem(WIKI_JOB_STORE_KEY);
+        return raw ? (JSON.parse(raw) as Record<string, WikiJobHandle>) : {};
+    } catch {
+        return {};
+    }
+}
+
+function persistStoredJobs(map: Map<string, WikiJobHandle>): void {
+    try {
+        localStorage.setItem(WIKI_JOB_STORE_KEY, JSON.stringify(Object.fromEntries(map)));
+    } catch {
+        // 存储不可用不阻断主流程，仅失去跨刷新恢复能力
+    }
+}
 
 interface IWikiTabProps {
     onPreviewFile?: (path: string) => void;
@@ -104,9 +126,49 @@ export default function WikiTab(props: IWikiTabProps) {
         setPickerOpen(true);
     }, [projectId]);
 
-    const wikiJobIdRef = useRef<string | null>(null);
+    const wikiJobRef = useRef<WikiJobHandle | null>(null);
     const wikiPollTimerRef = useRef<number | null>(null);
     const wikiPollInFlightRef = useRef(false);
+
+    // ─── 后台 job 句柄（按 handle.projectKey 记忆）────────────────
+    // 切走项目时暂停轮询但不取消，任务在服务端继续执行；切回项目时
+    // 恢复轮询查看状态。持久化到 localStorage，页面刷新后也能恢复
+    // （服务端 job 仍在内存时）。
+    const backgroundJobsRef = useRef<Map<string, WikiJobHandle> | null>(null);
+
+    /** 惰性初始化的后台 job 存储访问器（集中 null 处理，避免散落的非空断言）。 */
+    function jobStore(): Map<string, WikiJobHandle> {
+        if (!backgroundJobsRef.current) {
+            backgroundJobsRef.current = new Map(Object.entries(loadStoredJobs()));
+        }
+        return backgroundJobsRef.current;
+    }
+
+    const registerBackgroundJob = useCallback((job: WikiJobHandle) => {
+        const map = jobStore();
+        map.set(job.projectKey, job);
+        persistStoredJobs(map);
+    }, []);
+
+    const removeBackgroundJob = useCallback((job: WikiJobHandle) => {
+        const map = jobStore();
+        const stored = map.get(job.projectKey);
+        // 仅当存储的仍是这个句柄时移除，避免误删同项目的新任务
+        if (stored?.jobId === job.jobId) {
+            map.delete(job.projectKey);
+            persistStoredJobs(map);
+        }
+    }, []);
+
+    // 找到当前项目的后台任务（按 projectId + sourceId 匹配，避免键格式漂移）
+    const findBackgroundJob = useCallback((): WikiJobHandle | null => {
+        for (const job of jobStore().values()) {
+            if (job.projectId === projectId && (job.sourceId ?? '') === (currentProject?.sourceId ?? '')) {
+                return job;
+            }
+        }
+        return null;
+    }, [projectId, currentProject]);
 
     // 加载 Wiki 列表
     const loadWikiList = useCallback(async () => {
@@ -147,35 +209,48 @@ export default function WikiTab(props: IWikiTabProps) {
         }
     }, []);
 
-    const startPolling = useCallback((jobId: string) => {
+    const startPolling = useCallback((job: WikiJobHandle) => {
         stopPolling();
-        wikiJobIdRef.current = jobId;
+        wikiJobRef.current = job;
+
+        // 连续查询失败（job 消失 / source 断连 / 网络抖动）计数——
+        // 单次 null 不能当作构建完成处理，避免假完成刷新。
+        let pollFailures = 0;
 
         wikiPollTimerRef.current = window.setInterval(async () => {
             if (wikiPollInFlightRef.current) return;
             wikiPollInFlightRef.current = true;
             let state: Awaited<ReturnType<typeof wikiJobStatus>>;
             try {
-                state = await wikiJobStatus(jobId);
+                state = await wikiJobStatus(job);
             } finally {
                 wikiPollInFlightRef.current = false;
             }
             if (!state) {
+                pollFailures++;
+                if (pollFailures < WIKI_JOB_MAX_POLL_FAILURES) {
+                    // 瞬时失败：继续轮询
+                    return;
+                }
+                console.warn(`[wiki] Job ${job.jobId} unavailable after ${pollFailures} polls — stop polling (job may be cleaned up or source offline)`);
                 stopPolling();
                 setBuilding(false);
                 setWikiCancelling(false);
-                wikiJobIdRef.current = null;
+                wikiJobRef.current = null;
+                removeBackgroundJob(job);
+                // job 已无法查询：刷新列表看实际数据，但不触发 onWikiFilesChanged
                 loadWikiList();
-                onWikiFilesChanged?.();
                 return;
             }
+            pollFailures = 0;
             setProgressMessage(state.progress);
             switch (state.status) {
                 case 'completed':
                     stopPolling();
                     setBuilding(false);
                     setWikiCancelling(false);
-                    wikiJobIdRef.current = null;
+                    wikiJobRef.current = null;
+                    removeBackgroundJob(job);
                     loadWikiList();
                     onWikiFilesChanged?.();
                     break;
@@ -183,43 +258,68 @@ export default function WikiTab(props: IWikiTabProps) {
                     stopPolling();
                     setBuilding(false);
                     setWikiCancelling(false);
-                    wikiJobIdRef.current = null;
+                    wikiJobRef.current = null;
+                    removeBackgroundJob(job);
                     break;
                 case 'cancelled':
                     stopPolling();
                     setBuilding(false);
                     setWikiCancelling(false);
-                    wikiJobIdRef.current = null;
+                    wikiJobRef.current = null;
+                    removeBackgroundJob(job);
                     setProgressMessage('');
                     break;
             }
         }, WIKI_JOB_POLL_MS);
-    }, [stopPolling, loadWikiList, onWikiFilesChanged]);
+    }, [stopPolling, loadWikiList, onWikiFilesChanged, removeBackgroundJob]);
 
     // 取消当前构建
     const handleCancelBuild = useCallback(async () => {
-        const jobId = wikiJobIdRef.current;
-        if (jobId) {
+        const job = wikiJobRef.current;
+        if (job) {
             setWikiCancelling(true);
             try {
-                await wikiCancel(jobId);
+                await wikiCancel(job);
             } catch {
                 // ignore
             }
         }
     }, []);
 
-    // Cleanup on unmount
+    // Cleanup on unmount：仅停止轮询，不取消任务。
+    // 任务在服务端继续执行，句柄已持久化（backgroundJobsRef /
+    // localStorage），重新进入面板或刷新页面后可恢复状态查看。
     useEffect(() => {
         return () => {
             stopPolling();
-            const jobId = wikiJobIdRef.current;
-            if (jobId) {
-                wikiJobIdRef.current = null;
-                wikiCancel(jobId).catch(() => { /* ignore */ });
-            }
+            wikiJobRef.current = null;
         };
     }, [stopPolling]);
+
+    // ─── 项目切换 / 首次进入：暂停无关轮询，恢复当前项目的后台任务 ──
+    // 切走的项目不取消（任务继续执行、继续消耗模型额度），切回时恢复。
+    const prevProjectKeyRef = useRef<number | string | null>(null);
+    useEffect(() => {
+        const firstRun = prevProjectKeyRef.current === null;
+        if (!firstRun && prevProjectKeyRef.current === projectKey) return;
+        prevProjectKeyRef.current = projectKey;
+
+        // 暂停任何正在进行的轮询（句柄已在 backgroundJobsRef 中，可恢复）
+        stopPolling();
+        wikiJobRef.current = null;
+        setWikiCancelling(false);
+
+        // 恢复当前项目的后台任务（含首次进入 / 页面刷新后的恢复）
+        const resumed = findBackgroundJob();
+        if (resumed) {
+            setBuilding(true);
+            setProgressMessage(t('tab_resuming', 'Resuming background build...'));
+            startPolling(resumed);
+        } else if (!firstRun) {
+            setBuilding(false);
+            setProgressMessage('');
+        }
+    }, [projectKey, stopPolling, startPolling, findBackgroundJob, t]);
 
     // ─── 将弹窗中选中的文件加入 Wiki ────────────────────────────
     const handleIngest = useCallback(async (paths: string[]) => {
@@ -228,8 +328,10 @@ export default function WikiTab(props: IWikiTabProps) {
         // 使用 wiki 即视为开启
         handleToggleWiki(true);
 
+        const sourceRef = buildProjectSourceRef(currentProject);
+
         try {
-            await wikiInit(projectId);
+            await wikiInit(projectId, sourceRef);
         } catch {
             // 可能已初始化
         }
@@ -240,20 +342,27 @@ export default function WikiTab(props: IWikiTabProps) {
         setProgressMessage(t('tab_preparing'));
 
         try {
-            const jobId = await wikiIngest(projectId, paths, provider, model);
-            startPolling(jobId);
+            const job = await wikiIngest(projectId, paths, provider, model, sourceRef);
+            registerBackgroundJob(job);
+            startPolling(job);
+            // 服务端模型校验提示：模型不在本地配置、将转发企业服务器执行等
+            if (job.warning) {
+                show(job.warning);
+            }
         } catch (error: any) {
             setBuilding(false);
             setProgressMessage(t('tab_build_failed', { message: error.message }));
         } finally {
             setIngesting(false);
         }
-    }, [projectId, provider, model, startPolling, t, handleToggleWiki]);
+    }, [projectId, currentProject, provider, model, startPolling, registerBackgroundJob, t, handleToggleWiki]);
 
     // 一键构建全部文件
     const handleStartBuildAll = useCallback(async () => {
+        const sourceRef = buildProjectSourceRef(currentProject);
+
         try {
-            await wikiInit(projectId);
+            await wikiInit(projectId, sourceRef);
         } catch {
             // 可能已初始化
         }
@@ -263,20 +372,24 @@ export default function WikiTab(props: IWikiTabProps) {
         setProgressMessage(t('tab_build_all'));
 
         try {
-            const jobId = await wikiIngestAll(projectId, provider, model);
-            startPolling(jobId);
+            const job = await wikiIngestAll(projectId, provider, model, sourceRef);
+            registerBackgroundJob(job);
+            startPolling(job);
+            if (job.warning) {
+                show(job.warning);
+            }
         } catch (error: any) {
             setBuilding(false);
             setProgressMessage(t('tab_build_failed', { message: error.message }));
         }
-    }, [projectId, provider, model, startPolling, t]);
+    }, [projectId, currentProject, provider, model, startPolling, registerBackgroundJob, t]);
 
     // Lint 检查
     const handleRunLint = useCallback(async () => {
         setLinting(true);
         setLintError('');
         try {
-            const report = await wikiLint(projectId, provider, model);
+            const report = await wikiLint(projectId, provider, model, buildProjectSourceRef(currentProject));
             setLintReport(report);
             setViewState('lint');
         } catch (error: any) {
@@ -284,7 +397,7 @@ export default function WikiTab(props: IWikiTabProps) {
         } finally {
             setLinting(false);
         }
-    }, [projectId, provider, model, t]);
+    }, [projectId, currentProject, provider, model, t]);
 
     // 删除整个 Wiki 目录
     const handleDeleteWiki = useCallback(() => {

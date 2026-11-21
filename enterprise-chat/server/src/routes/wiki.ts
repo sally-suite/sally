@@ -12,6 +12,7 @@ import { WikiManager, IngestProgressEvent } from '../services/wiki/wiki-manager'
 import { resolveProjectPath } from '../utils/file-utils';
 import { resolveProjectRootForUser } from '../utils/sandbox';
 import { wikiJobQueue } from '../services/wiki/job-queue';
+import { getModelConfig } from '../service/model';
 import path from 'path';
 import fs from 'fs/promises';
 import crypto from 'crypto';
@@ -25,6 +26,31 @@ const DEFAULT_PROJECT_ROOT = PROJECTS_DIR;
  */
 async function resolveProjectRoot(projectId: number, email: string): Promise<string> {
     return resolveProjectRootForUser(projectId, email);
+}
+
+/**
+ * 模型校验：企业服务器自身就是模型执行方，创建 job / 执行同步 LLM 调用前
+ * 确认 provider/model 在本服务器已配置（user_models 含 apiKey），避免
+ * job 跑到一半失败。
+ */
+async function validateModelForExecution(
+    provider?: string,
+    model?: string,
+): Promise<{ ok: boolean; message?: string }> {
+    if (!provider || !model) return { ok: true };
+    if (provider === 'sally') return { ok: true }; // 走在线代理，无需本机配置
+
+    try {
+        const config = await getModelConfig(provider, model);
+        if (config?.apiKey) return { ok: true };
+    } catch (err: any) {
+        console.warn(`[wiki:route] getModelConfig failed for ${provider}/${model}: ${err?.message}`);
+    }
+
+    return {
+        ok: false,
+        message: `Model ${provider}/${model} is not configured on this server. Select a model available on the server and retry.`,
+    };
 }
 
 /**
@@ -162,8 +188,14 @@ export async function wikiRoutes(fastify: FastifyInstance) {
             });
         }
 
+        // 模型校验：创建 job 前快速失败，避免半成品
+        const modelCheck = await validateModelForExecution(provider, model);
+        if (!modelCheck.ok) {
+            return reply.code(400).send({ code: 400, data: null, message: modelCheck.message });
+        }
+
         const jobId = crypto.randomUUID();
-        wikiJobQueue.create(jobId);
+        wikiJobQueue.create(jobId, email);
 
         console.log(`[wiki:route] POST /ingest → jobId=${jobId} fileCount=${filePaths?.length || 0}`);
 
@@ -200,8 +232,14 @@ export async function wikiRoutes(fastify: FastifyInstance) {
             });
         }
 
+        // 模型校验：创建 job 前快速失败，避免半成品
+        const modelCheck = await validateModelForExecution(provider, model);
+        if (!modelCheck.ok) {
+            return reply.code(400).send({ code: 400, data: null, message: modelCheck.message });
+        }
+
         const jobId = crypto.randomUUID();
-        wikiJobQueue.create(jobId);
+        wikiJobQueue.create(jobId, email);
 
         console.log(`[wiki:route] POST /ingest-all → jobId=${jobId}`);
 
@@ -216,14 +254,18 @@ export async function wikiRoutes(fastify: FastifyInstance) {
 
     // ─── GET /api/wiki/job/:jobId ─────────────────────────────────
     fastify.get('/job/:jobId', async (request, reply) => {
+        const email = request.userEmail;
+        if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+
         const { jobId } = request.params as any;
         if (!jobId) {
             return reply.code(400).send({ code: 400, data: null, message: 'Missing jobId' });
         }
 
         console.log(`[wiki:route] GET /job/${jobId} (poll)`);
-        const status = wikiJobQueue.getStatus(jobId);
+        const status = wikiJobQueue.getStatus(jobId, email);
         if (!status) {
+            // 不区分「不存在」与「无权访问」，避免泄露任务存在性
             console.log(`[wiki:route] GET /job/${jobId} → 404 not found`);
             return reply.code(404).send({ code: 404, data: null, message: 'Job not found' });
         }
@@ -233,13 +275,17 @@ export async function wikiRoutes(fastify: FastifyInstance) {
 
     // ─── POST /api/wiki/cancel ───────────────────────────────────
     fastify.post('/cancel', async (request, reply) => {
+        const email = request.userEmail;
+        if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+
         const { jobId } = request.body as any;
         if (!jobId) {
             return reply.code(400).send({ code: 400, data: null, message: 'Missing jobId' });
         }
 
         console.log(`[wiki:route] POST /cancel → jobId=${jobId}`);
-        wikiJobQueue.cancel(jobId);
+        wikiJobQueue.cancel(jobId, email);
+        // 无论 job 是否存在/归属，都返回相同结果，避免泄露任务存在性
         return { code: 0, data: { cancelled: true }, message: 'Job cancelled' };
     });
 
@@ -343,6 +389,12 @@ export async function wikiRoutes(fastify: FastifyInstance) {
             return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
         }
 
+        // 模型校验：同步接口提前快速失败
+        const modelCheck = await validateModelForExecution(provider, model);
+        if (!modelCheck.ok) {
+            return reply.code(400).send({ code: 400, data: null, message: modelCheck.message });
+        }
+
         try {
             const root = await resolveProjectRoot(Number(projectId), email);
             const manager = new WikiManager(root);
@@ -365,6 +417,12 @@ export async function wikiRoutes(fastify: FastifyInstance) {
         const { projectId, topic, provider, model } = request.body as any;
         if ((projectId === undefined || projectId === null || projectId === '') || !topic) {
             return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or topic' });
+        }
+
+        // 模型校验：同步接口提前快速失败
+        const modelCheck = await validateModelForExecution(provider, model);
+        if (!modelCheck.ok) {
+            return reply.code(400).send({ code: 400, data: null, message: modelCheck.message });
         }
 
         try {

@@ -31,6 +31,7 @@
   "tab_deleting": "Deleting...",
   "tab_add_files": "Add Files",
   "tab_preparing": "Preparing...",
+  "tab_resuming": "Resuming background build...",
   "tab_build_failed": "Build failed: {{message}}",
   "tab_delete_title": "Delete Wiki",
   "tab_delete_confirm": "Are you sure you want to delete the entire Wiki? This action cannot be undone.",
