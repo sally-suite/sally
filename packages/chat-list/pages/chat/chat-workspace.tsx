@@ -23,6 +23,9 @@ export type EditorOpenMode = 'none' | 'external' | 'tabbed';
 export interface ChatWorkspaceProps {
     layoutMode?: ChatPageLayoutMode;
     editorOpenMode?: EditorOpenMode;
+    /** Override the file service used to resolve preview files (e.g. the
+     * skills file service on the skills page). */
+    previewResolveService?: () => SallyFileService;
 }
 
 const WORKSPACE_TAB_ID = 'workspace';
@@ -33,7 +36,7 @@ const WORKSPACE_TAB_ID = 'workspace';
  * Owns the file-preview + chat split (and the optional OnlyOffice editor tabs)
  * but does NOT own the left navigation — that lives in ChatLayout.
  */
-export default function ChatWorkspace({ layoutMode = 'default', editorOpenMode = 'none' }: ChatWorkspaceProps) {
+export default function ChatWorkspace({ layoutMode = 'default', editorOpenMode = 'none', previewResolveService }: ChatWorkspaceProps) {
     const effectiveLayoutMode = editorOpenMode === 'tabbed' ? 'tabbed' : layoutMode;
     const showExternalEditor = editorOpenMode === 'external';
     const { mergeDataContextItems, removeDataContextItemByType, currentProject } = useChatState();
@@ -58,13 +61,14 @@ export default function ChatWorkspace({ layoutMode = 'default', editorOpenMode =
     }, []);
 
     const resolveProjectService = useCallback(() => getProjectFileService(), []);
+    const resolvePreviewService = previewResolveService ?? resolveProjectService;
     const handleFileSelected = useCallback((path: string) => {
         removeDataContextItemByType?.('file');
         mergeDataContextItems?.([{ type: 'file', data: { path } }]);
     }, [removeDataContextItemByType, mergeDataContextItems]);
 
     const { previewFile, previewLoadingPath, openPreview, closePreview, savePreviewFile } = useFilePreview({
-        resolveService: resolveProjectService,
+        resolveService: resolvePreviewService,
         onFileSelected: handleFileSelected,
     });
 
