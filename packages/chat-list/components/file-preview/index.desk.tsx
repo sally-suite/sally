@@ -12,7 +12,7 @@ import HtmlWorkspacePreviewPanel from "./html-workspace-preview-panel";
 import { setWorkspacePreviewContext } from "./preview-workspace-context";
 import MarkdownEditor from './markdown-editor';
 import TextEditor from './text-editor';
-import { isMarkdownFilePath, isPlainTextFilePath } from './project-file-save';
+import { isMarkdownFilePath, isPlainTextFilePath } from './file-kind';
 import {
     isDocumentShareablePath,
     isOnlyOfficeEditablePath,
@@ -164,7 +164,14 @@ const blobToBase64 = async (blob: Blob): Promise<string> => {
     return btoa(binary);
 };
 
-export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor }: { file: File | PreviewFile; onClose?: () => void; onPreviewFile?: (path: string) => void; onOpenInEditor?: (file: PreviewFile) => void }) {
+export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor, onSaveFile }: {
+    file: File | PreviewFile;
+    onClose?: () => void;
+    onPreviewFile?: (path: string) => void;
+    onOpenInEditor?: (file: PreviewFile) => void;
+    /** 保存实现由调用方注入（决定写到哪个存储）；不传则文件不可保存 */
+    onSaveFile?: (payload: { path: string; content: string }) => Promise<void>;
+}) {
     const { setTheme, theme } = useTheme()
     const { i18n, t } = useTranslation(['base']);
     const {
@@ -254,6 +261,12 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
     const previewPathClean = previewMeta?.path?.split('?')[0] || '';
     const isSpreadsheet = isOnlyOfficeSpreadsheetPath(previewPathClean || previewMeta?.name || '');
     const isImagePreview = Boolean(previewPathClean && isImageFile(previewPathClean));
+
+    // 只有调用方提供了保存实现、且文件带真实路径（聊天附件没有）时才允许保存
+    const editorOnSave = useMemo(() => {
+        if (!onSaveFile || !hasPath || !previewPathClean) return undefined;
+        return (content: string) => onSaveFile({ path: previewPathClean, content });
+    }, [onSaveFile, hasPath, previewPathClean]);
 
     const handleImagePreset = useCallback((presetKey: string, promptHint: string) => {
         setImagePresetSubmit({ presetKey, promptHint });
@@ -569,13 +582,12 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
 
         // Markdown 文件：TipTap 所见即所得编辑器（工具栏在顶部）
         const editablePath = previewPathClean || previewMeta?.name || '';
-        const editorProjectId = typeof currentProject?.id === 'number' ? currentProject.id : undefined;
         if (isMarkdownFilePath(editablePath)) {
             return (
                 <MarkdownEditor
                     file={normalizedFile}
                     filePath={previewPathClean || undefined}
-                    projectId={editorProjectId}
+                    onSave={editorOnSave}
                     onClose={onClose}
                 />
             );
@@ -585,8 +597,7 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
             return (
                 <TextEditor
                     file={normalizedFile}
-                    filePath={previewPathClean || undefined}
-                    projectId={editorProjectId}
+                    onSave={editorOnSave}
                     onClose={onClose}
                 />
             );

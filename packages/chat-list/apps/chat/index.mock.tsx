@@ -15,9 +15,13 @@ import 'chat-list/assets/css/editor.less';
 import 'chat-list/assets/css/markdown.less';
 
 import CreateAgent from 'chat-list/pages/create-agent';
-import Chat from 'chat-list/pages/chat';
+import ChatLayout from 'chat-list/pages/chat/layout';
+import ChatWorkspace from 'chat-list/pages/chat/chat-workspace';
+import SkillsWorkspace from 'chat-list/pages/chat/skills-workspace';
+import ProjectFilesWorkspace from 'chat-list/pages/chat/project-files-workspace';
 import DocumentWorkspacePage from 'chat-list/pages/document-workspace';
 import DocumentSharePage from 'chat-list/pages/document-share';
+import { ProjectUrlSync } from 'chat-list/hook/useProjectUrlSync';
 
 import 'chat-list/locales/i18n';
 import PythonEditor from 'chat-list/pages/python-editor';
@@ -37,18 +41,58 @@ import ProjectJoinPage from 'chat-list/pages/project-join/index';
 import Main from 'chat-list/components/main';
 import AgentStore from 'chat-list/pages/agent-store';
 
+/** Enterprise chat shell: project-URL sync + persistent left nav.
+ *  When used as a route layout it renders <Outlet />; when used standalone
+ *  it renders the provided children. */
+const EnterpriseChatLayout = ({ children }: { children?: React.ReactNode }) => (
+    <>
+        <ProjectUrlSync />
+        <ChatLayout>{children}</ChatLayout>
+    </>
+);
+
 const router = createHashRouter(
     [
         {
             path: '/',
-            element: <Chat />,
+            element: <EnterpriseChatLayout />,
+            children: [
+                { index: true, element: <ChatWorkspace editorOpenMode="external" /> },
+                { path: 'skills', element: <SkillsWorkspace /> },
+                { path: 'files', element: <ProjectFilesWorkspace /> },
+                { path: ':agent/*', element: <ChatWorkspace editorOpenMode="external" /> },
+            ],
         },
+        // Project-scoped routes: `/p/{backend}:{sourceId}:{id}` (legacy numeric
+        // `/p/:id` still decodes as remote for enterprise doc links). Must
+        // mirror the desk route shape — otherwise `/p/{ref}/skills|files`
+        // falls through to the `/` catch-all `:agent/*` and bounces home.
         {
-            path: '/p/:projectId',
+            path: '/p/:projectRef',
             children: [
                 {
                     index: true,
-                    element: <Chat />,
+                    element: (
+                        <EnterpriseChatLayout>
+                            <ChatWorkspace editorOpenMode="external" />
+                        </EnterpriseChatLayout>
+                    ),
+                },
+                {
+                    path: 'skills',
+                    element: (
+                        <EnterpriseChatLayout>
+                            <SkillsWorkspace />
+                        </EnterpriseChatLayout>
+                    ),
+                },
+                {
+                    path: 'files',
+                    element: (
+                        <EnterpriseChatLayout>
+                            <ProjectFilesWorkspace />
+                        </EnterpriseChatLayout>
+                    ),
                 },
                 {
                     path: 'edit/:fileRef',
@@ -149,10 +193,6 @@ const router = createHashRouter(
                     element: <Licenses />,
                 },
             ],
-        },
-        {
-            path: '/:agent/*',
-            element: <Chat />,
         },
     ],
     {

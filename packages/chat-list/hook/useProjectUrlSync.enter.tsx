@@ -1,106 +1,39 @@
-import { useEffect, useRef } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import useChatState from 'chat-list/hook/useChatState';
-import api from '@api/index';
-import {
-    chatHomePath,
-    DEFAULT_CHAT_AGENT,
-    DEFAULT_CHAT_PROJECT_ID,
-    isChatHomePath,
-    resolveChatProjectIdFromLocation,
-} from 'chat-list/utils/chat-project-path';
+import { parseProjectIdFromLocation } from 'chat-list/utils/chat-project-path';
+import type { IProject } from 'chat-list/types/api/user';
 
 /**
- * Keeps chat home URLs in sync with currentProject (`/` or `/p/:id`).
- * Mount only under chat routes (inside RouterProvider).
+ * Enterprise URL→project sync. The enterprise build has no local/remote
+ * project distinction, so URLs stay the legacy numeric form `/p/:id`
+ * (docs links, shared deep links) — never the desk-scoped
+ * `{backend}:{sourceId}:{id}` format.
+ *
+ * Deliberately gentler than the desk variant: when the id is not in the
+ * loaded list yet, we silently wait instead of navigating away, so deep
+ * links survive slow enterprise list loads.
  */
 export default function useProjectUrlSync() {
-    const { projectId: projectIdParam } = useParams<{ projectId?: string }>();
     const location = useLocation();
-    const navigate = useNavigate();
-    const { currentProject, projects, projectsLoading, setCurrentProject } = useChatState();
-    const applyingUrl = useRef(false);
+    const { projects, currentProject, setCurrentProject } = useChatState();
 
-    // On chat home routes, project id comes from `/p/:id` or default 0 for `/`.
-    const urlProjectId = isChatHomePath(location.pathname)
-        ? resolveChatProjectIdFromLocation()
-        : projectIdParam !== undefined && projectIdParam !== ''
-            ? Number(projectIdParam)
-            : DEFAULT_CHAT_PROJECT_ID;
-
-    // Hide default agent in URL: `/sally` → `/` or `/p/:id`
     useEffect(() => {
-        const path = location.pathname.replace(/\/+$/, '') || '/';
-        if (path !== `/${DEFAULT_CHAT_AGENT}`) return;
-        const home = chatHomePath(currentProject?.id ?? DEFAULT_CHAT_PROJECT_ID);
-        navigate(home, { replace: true });
-    }, [location.pathname, currentProject?.id, navigate]);
+        if (projects.length === 0) return;
+        const id = parseProjectIdFromLocation();
+        if (id === null) return; // `/` and root-level routes: nothing to sync
 
-    // URL → state (back/forward, external link)
-    useEffect(() => {
-        if (!isChatHomePath(location.pathname)) return;
-        if (projectsLoading || !projects?.length || !setCurrentProject) return;
-        if (!Number.isFinite(urlProjectId) || urlProjectId < 0) return;
+        const target = projects.find((p) => p.id === id);
+        // List not ready or project gone — keep the current state, keep the URL.
+        if (!target) return;
 
-        const match = projects.find((p) => p.id === urlProjectId);
-        if (!match) {
-            navigate(chatHomePath(DEFAULT_CHAT_PROJECT_ID), { replace: true });
-            return;
+        if (!currentProject || (currentProject as IProject).id !== id) {
+            setCurrentProject(target);
         }
-        if (currentProject?.id === match.id) {
-            applyingUrl.current = false;
-            return;
-        }
-
-        applyingUrl.current = true;
-        void (async () => {
-            let resolved = match;
-            if (match.id === DEFAULT_CHAT_PROJECT_ID && !match.path) {
-                try {
-                    const res = await api.fileProjectPath({ projectId: 0 });
-                    resolved = { ...match, path: res?.path ?? '' };
-                } catch {
-                    resolved = match;
-                }
-            }
-            setCurrentProject(resolved);
-            window.dispatchEvent(new CustomEvent('project_changed', { detail: resolved }));
-        })();
-    }, [
-        urlProjectId,
-        location.pathname,
-        projects,
-        projectsLoading,
-        setCurrentProject,
-        currentProject?.id,
-        navigate,
-    ]);
-
-    // Release URL→state guard once React state matches the hash URL.
-    useEffect(() => {
-        if (!isChatHomePath(location.pathname)) {
-            applyingUrl.current = false;
-            return;
-        }
-        if (currentProject?.id === urlProjectId) {
-            applyingUrl.current = false;
-        }
-    }, [currentProject?.id, urlProjectId, location.pathname]);
-
-    // state → URL when user picks a project in the sidebar (URL is source of truth on load)
-    useEffect(() => {
-        if (applyingUrl.current) return;
-        if (!isChatHomePath(location.pathname)) return;
-        if (currentProject == null) return;
-        if (projectsLoading) return;
-
-        const target = chatHomePath(currentProject.id);
-        const path = location.pathname.replace(/\/+$/, '') || '/';
-        if (path === target) return;
-        navigate(target, { replace: true });
-    }, [currentProject?.id, location.pathname, navigate, projectsLoading]);
+    }, [location.pathname, projects, currentProject, setCurrentProject]);
 }
 
+/** Renderless component that runs the URL→project sync. */
 export function ProjectUrlSync() {
     useProjectUrlSync();
     return null;

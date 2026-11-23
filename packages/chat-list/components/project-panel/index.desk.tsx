@@ -28,6 +28,9 @@ import CreateProjectDialog from 'chat-list/components/project/create-project-dia
 import { IProject } from 'chat-list/types/api/user';
 import useChatState from 'chat-list/hook/useChatState';
 import { useAlert } from 'chat-list/components/ui/use-alert';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { chatHomePathForProject, joinProjectHomePath } from 'chat-list/utils/chat-project-path';
+import { applyProjectBackendScope } from 'chat-list/service/backend-scope';
 
 interface IProjectPanelProps {
     className?: string;
@@ -36,25 +39,13 @@ interface IProjectPanelProps {
 
 export default function ProjectPanel(props: IProjectPanelProps) {
     const { onProjectSelect, className } = props;
-    // 文件面板开合状态：与 chat-page 通过 localStorage + toggle_file_panel 事件同步
-    const [filePanelOpen, setFilePanelOpen] = useState(() => {
-        if (typeof window !== 'undefined') {
-            return localStorage.getItem('sally-file-panel-open') === 'true';
-        }
-        return true;
-    });
-    useEffect(() => {
-        const sync = () => setFilePanelOpen(localStorage.getItem('sally-file-panel-open') === 'true');
-        window.addEventListener('toggle_file_panel', sync);
-        window.addEventListener('project_changed', sync);
-        return () => {
-            window.removeEventListener('toggle_file_panel', sync);
-            window.removeEventListener('project_changed', sync);
-        };
-    }, []);
+    const navigate = useNavigate();
+    const location = useLocation();
+    const filesActive = location.pathname.endsWith('/files') || location.pathname === '/files';
     const { t } = useTranslation(['base']);
 
-    const { currentProject, setCurrentProject, projects, setProjects, projectsLoading, docType } = useChatState();
+    const { currentProject, projects, setProjects, projectsLoading, docType } = useChatState();
+    const projectHome = chatHomePathForProject(currentProject || { id: 0, backend: 'local' });
     const { showAlert } = useAlert();
     const [open, setOpen] = useState(false);
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -90,18 +81,17 @@ export default function ProjectPanel(props: IProjectPanelProps) {
         if (e) {
             e.stopPropagation();
         }
-        setCurrentProject(project);
         const sameProject =
             currentProject &&
             currentProject.id === project.id &&
             (currentProject.backend || 'local') === (project.backend || 'local');
+        // URL is the source of truth: navigate to the project's home route.
+        applyProjectBackendScope(project);
+        navigate(chatHomePathForProject(project));
         if (!sameProject) {
             if (onProjectSelect) {
                 onProjectSelect(project);
             }
-            // Custom window event to notify other modules.
-            // Same-project clicks no longer dispatch: file panel open/close is
-            // done explicitly via the hover icon (toggle_file_panel event).
             window.dispatchEvent(new CustomEvent('project_changed', { detail: project }));
         }
         setOpen(false);
@@ -231,14 +221,14 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                                             <button
                                                                 onClick={(e) => {
                                                                     e.stopPropagation();
-                                                                    window.dispatchEvent(new CustomEvent('toggle_file_panel'));
+                                                                    navigate(filesActive ? projectHome : joinProjectHomePath(projectHome, 'files'));
                                                                 }}
                                                                 className="hidden group-hover:block p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded text-gray-400 hover:text-primary dark:hover:text-primary transition-colors"
-                                                                title={filePanelOpen
+                                                                title={filesActive
                                                                     ? t('desk.collapse_files', 'Collapse files')
                                                                     : t('desk.open_files', 'Open files')}
                                                             >
-                                                                {filePanelOpen
+                                                                {filesActive
                                                                     ? <PanelRightClose className="h-4 w-4" />
                                                                     : <PanelRightOpen className="h-4 w-4" />}
                                                             </button>

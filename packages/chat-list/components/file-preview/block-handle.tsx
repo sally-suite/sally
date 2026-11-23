@@ -231,6 +231,8 @@ export function BlockHandle({ editor, children, onInsertImage, onInsertLink }: B
                                 onClick={() => {
                                     if (!block) return;
                                     editor.chain().deleteRange({ from: block.from, to: block.to }).run();
+                                    // 删除会卸载菜单，不会再触发 onOpenChange(false)，需手动恢复 hover 定位
+                                    openRef.current = false;
                                     setBlock(null);
                                 }}
                             >

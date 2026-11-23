@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import useUserState from 'chat-list/hook/useUserState';
-import { Settings, X, Folder, FolderOpen, Plus, MessageSquare, Trash2, Check, Loader2, Pin, PanelRightOpen, PanelLeftClose } from 'lucide-react';
+import { Settings, X, Folder, FolderOpen, Plus, MessageSquare, Trash2, Check, Loader2, Pin, PanelLeftClose, PanelRightOpen } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
 import { IChatPlugin } from 'chat-list/types/plugin';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Tooltip from '../tooltip';
 import Avatar from '../avatars';
 import { cn } from 'chat-list/lib/utils';
@@ -27,12 +27,13 @@ import { Button } from "chat-list/components/ui/button";
 interface ILeftNavigationProps {
     onOpen: (open: boolean) => void;
     onToggleCollapse?: () => void;
-    filePanelOpen?: boolean;
-    skillPanelOpen?: boolean;
 }
 
 const LeftNavigation = (props: ILeftNavigationProps) => {
-    const { onOpen, onToggleCollapse, filePanelOpen, skillPanelOpen } = props;
+    const { onOpen, onToggleCollapse } = props;
+    const navigate = useNavigate();
+    const location = useLocation();
+    const filesActive = location.pathname === '/files';
     const { user } = useUserState();
     const { t } = useTranslation(['base']);
     const {
@@ -53,7 +54,6 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
         setViewMode,
     } = useChatState();
     
-    const navigate = useNavigate();
     const [sessions, setSessions] = useState<Session[]>([]);
     const [loadingSessions, setLoadingSessions] = useState(false);
 
@@ -184,7 +184,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     };
 
     const toggleFilePanel = () => {
-        window.dispatchEvent(new CustomEvent('toggle_file_panel'));
+        navigate('/files');
     };
 
     const gotoSetting = () => {
@@ -294,7 +294,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                                             isActive ? "bg-gray-200/70 text-gray-900 font-medium" : "text-gray-600 hover:bg-gray-150 hover:text-gray-900"
                                         )}
                                     >
-                                        {isActive && filePanelOpen ? (
+                                        {isActive && filesActive ? (
                                             <FolderOpen size={14} className="text-primary" />
                                         ) : (
                                             <Folder size={14} className={cn(isActive ? "text-primary" : "text-gray-400")} />

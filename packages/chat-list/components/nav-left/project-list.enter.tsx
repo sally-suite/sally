@@ -8,17 +8,18 @@ import api from '@api/index';
 import { IProject } from 'chat-list/types/api/user';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import CreateProjectDialog from 'chat-list/components/project/create-project-dialog';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { chatHomePath } from 'chat-list/utils/chat-project-path';
 
 interface IProjectListProps {
     onOpen?: (open: boolean) => void;
-    filePanelOpen?: boolean;
 }
 
 /** Enterprise sidebar project list — create project on server sandbox only (no client folder). */
 export default function ProjectList(props: IProjectListProps) {
-    const { onOpen, filePanelOpen } = props;
+    const { onOpen } = props;
+    const location = useLocation();
+    const filesActive = location.pathname === '/files';
     const { t } = useTranslation(['base']);
     const {
         currentProject,
@@ -174,7 +175,7 @@ export default function ProjectList(props: IProjectListProps) {
                                             : 'text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100',
                                     )}
                                 >
-                                    {isActive && filePanelOpen ? (
+                                    {isActive && filesActive ? (
                                         <FolderOpen size={14} className="text-primary" />
                                     ) : (
                                         <Folder

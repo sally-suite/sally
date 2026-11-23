@@ -113,8 +113,14 @@ export default function useProject() {
   const [currentProject, setCurrentProjectState] = useState<IProject | null>(null);
   const [projects, setProjects] = useState<IProject[]>([]);
   const [loading, setLoading] = useState(false);
+  // Monotonic request id: discard results from stale (overlapping) loadProjects
+  // calls so a slow earlier fetch can't overwrite a newer one or the user's
+  // explicit project selection.
+  const reqIdRef = useRef(0);
+  const isLatestReq = (reqId: number) => reqId === reqIdRef.current;
 
   const loadProjects = async () => {
+    const reqId = ++reqIdRef.current;
     setLoading(true);
     try {
       // 强制本地作用域：active scope 是 remote 时 userApi 会打到企业服务器，
@@ -150,57 +156,44 @@ export default function useProject() {
       }
 
       const merged = await buildMergedList(localList, groups, t);
+      // A newer loadProjects (or an explicit setCurrentProject) has superseded
+      // this call — drop the stale result to avoid reverting the active project.
+      if (!isLatestReq(reqId)) return;
       setProjects(merged);
 
-      const savedRaw = localStorage.getItem('current_project');
-      let selected: IProject = merged[0] || makeDefaultLocal();
-      if (savedRaw) {
-        try {
-          const saved = JSON.parse(savedRaw) as IProject;
-          const match = merged.find(
-            (p) =>
-              p.id === saved.id
-              && (p.backend || 'local') === (saved.backend || 'local')
-              && (p.sourceId || '') === (saved.sourceId || ''),
-          );
-          if (match) {
-            // sourceId/sourceLabel come from the merged row: a pre-source
-            // saved project must not keep routing to a stale server.
-            selected = { ...match, ...saved, backend: match.backend, sourceId: match.sourceId, sourceLabel: match.sourceLabel };
-          } else {
-            // TEMP DIAGNOSTIC: who reverts the active project to default?
-            console.warn('[useProject] saved project not found in merged list, reverting to default',
-              { saved, mergedIds: merged.map((p) => `${p.backend || 'local'}:${p.sourceId || ''}:${p.id}`) });
-          }
-        } catch {
-          /* ignore */
-        }
-      }
-
-      if (selected.id === DEFAULT_PROJECT_ID && selected.backend === 'local' && !selected.path) {
-        const path = await withLocalScope(() => fetchProjectPathFor(selected));
-        selected = { ...selected, path };
-      }
-
-      setCurrentProjectState(selected);
-      localStorage.setItem('current_project', JSON.stringify(selected));
-      applyProjectBackendScope(selected);
-      return selected;
+      // NOTE: loadProjects only fetches the list. The active project is driven
+      // by the URL (useProjectUrlSync) and applied via setCurrentProject, so
+      // there is no race between list loading and the user's project choice.
+      return merged[0] || null;
     } catch (error) {
       console.error('Failed to load projects:', error);
       return null;
     } finally {
-      setLoading(false);
+      // Only clear loading if we're still the active request.
+      if (isLatestReq(reqId)) setLoading(false);
     }
   };
 
-  const setCurrentProject = useCallback((project: IProject | null) => {
-    setCurrentProjectState(project);
+  const setCurrentProject = useCallback(async (project: IProject | null) => {
+    // Invalidate any in-flight loadProjects so it can't overwrite this choice.
+    reqIdRef.current++;
     if (project) {
-      const withBackend = { ...project, backend: project.backend || 'local' };
+      let resolved = project;
+      // The default local project's folder path is resolved lazily.
+      if (resolved.id === DEFAULT_PROJECT_ID && (resolved.backend || 'local') === 'local' && !resolved.path) {
+        try {
+          const path = await withLocalScope(() => fetchProjectPathFor(resolved));
+          resolved = { ...resolved, path };
+        } catch (e) {
+          console.warn('Failed to fetch default local project path', e);
+        }
+      }
+      const withBackend = { ...resolved, backend: resolved.backend || 'local' };
+      setCurrentProjectState(withBackend);
       localStorage.setItem('current_project', JSON.stringify(withBackend));
       applyProjectBackendScope(withBackend);
     } else {
+      setCurrentProjectState(null);
       localStorage.removeItem('current_project');
       applyProjectBackendScope(makeDefaultLocal());
     }

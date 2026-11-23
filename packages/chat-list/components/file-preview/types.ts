@@ -45,4 +45,6 @@ export interface FilePreviewPanelProps {
     onClose: () => void;
     /** 在 OnlyOffice 新页签中打开（企业版） */
     onOpenInEditor?: (file: PreviewFile) => void;
+    /** 保存实现由调用方注入（决定写到哪个存储）；不传则文件不可保存 */
+    onSaveFile?: (payload: { path: string; content: string }) => Promise<void>;
 }

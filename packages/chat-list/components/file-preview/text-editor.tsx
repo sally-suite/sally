@@ -2,7 +2,6 @@ import CodeMirror, { EditorView, type ReactCodeMirrorRef } from '@uiw/react-code
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, Loader2, Redo2, Save, Undo2, X } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
-import { saveTextFileToProject } from './project-file-save';
 import { runCodeMirrorHistory } from './codemirror-history';
 
 interface TextEditorProps {
@@ -14,9 +13,8 @@ interface TextEditorProps {
     onChange?: (value: string) => void;
     /** 隐藏顶部工具栏（由外层组件统一提供保存等操作时使用） */
     hideToolbar?: boolean;
-    /** 项目内路径（用于保存），聊天附件时为空 */
-    filePath?: string;
-    projectId?: number;
+    /** 保存回调：由调用方决定写到哪个存储；不传则不可保存 */
+    onSave?: (content: string) => Promise<void> | void;
     /** 关闭编辑器（工具栏最右侧的 X 按钮） */
     onClose?: () => void;
     /** CodeMirror view 创建回调（受控模式下外层可借此实现撤销/重做等操作） */
@@ -29,7 +27,7 @@ interface TextEditorProps {
  * - 非受控：传 file，自带顶部保存工具栏；
  * - 受控：传 value + onChange（hideToolbar 可隐藏工具栏），保存逻辑交给外层。
  */
-export function TextEditor({ file, value, onChange, hideToolbar, filePath, projectId, onClose, onCreateEditor }: TextEditorProps) {
+export function TextEditor({ file, value, onChange, hideToolbar, onSave, onClose, onCreateEditor }: TextEditorProps) {
     const controlled = value !== undefined;
     const [internalContent, setInternalContent] = useState<string | null>(null);
     const [dirty, setDirty] = useState(false);
@@ -39,7 +37,7 @@ export function TextEditor({ file, value, onChange, hideToolbar, filePath, proje
     const [dark, setDark] = useState(false);
 
     const content = controlled ? (value ?? '') : internalContent;
-    const canSave = typeof projectId === 'number' && Boolean(filePath);
+    const canSave = Boolean(onSave);
     // CodeMirror 实例引用，用于撤销/重做
     const editorRef = React.useRef<ReactCodeMirrorRef>(null);
     // extensions / basicSetup 必须保持引用稳定：
@@ -100,7 +98,7 @@ export function TextEditor({ file, value, onChange, hideToolbar, filePath, proje
         setSaving(true);
         setSaveError(null);
         try {
-            await saveTextFileToProject({ projectId, filePath, content });
+            await onSave?.(content);
             setDirty(false);
             setSaved(true);
             window.setTimeout(() => setSaved(false), 2000);
@@ -110,7 +108,7 @@ export function TextEditor({ file, value, onChange, hideToolbar, filePath, proje
         } finally {
             setSaving(false);
         }
-    }, [content, dirty, saving, canSave, projectId, filePath]);
+    }, [content, dirty, saving, canSave, onSave]);
 
     // Cmd/Ctrl + S 保存
     useEffect(() => {
@@ -140,7 +138,7 @@ export function TextEditor({ file, value, onChange, hideToolbar, filePath, proje
                 {/* 保存（最左侧，仅图标）：黄点表示有未保存修改，与 Markdown 编辑器一致 */}
                 <button
                     type="button"
-                    title={canSave ? (dirty ? 'Save (⌘S)' : 'Saved (⌘S)') : 'Not a project file'}
+                    title={canSave ? (dirty ? 'Save (⌘S)' : 'Saved (⌘S)') : 'Read-only preview'}
                     aria-label="Save"
                     disabled={!dirty || saving || !canSave}
                     onClick={() => void handleSave()}

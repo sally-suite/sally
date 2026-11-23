@@ -17,14 +17,16 @@ import {
 import { Input } from "chat-list/components/ui/input";
 import { Label } from "chat-list/components/ui/label";
 import { Button } from "chat-list/components/ui/button";
+import { useLocation } from 'react-router-dom';
 
 interface IProjectListProps {
     onOpen?: (open: boolean) => void;
-    filePanelOpen?: boolean;
 }
 
 export default function ProjectList(props: IProjectListProps) {
-    const { onOpen, filePanelOpen } = props;
+    const { onOpen } = props;
+    const location = useLocation();
+    const filesActive = location.pathname === '/files';
     const { t } = useTranslation(['base']);
     const {
         currentProject,
@@ -236,7 +238,7 @@ export default function ProjectList(props: IProjectListProps) {
                                             : "text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                                     )}
                                 >
-                                    {isActive && filePanelOpen ? (
+                                    {isActive && filesActive ? (
                                         <FolderOpen
                                             size={14}
                                             className="text-primary"

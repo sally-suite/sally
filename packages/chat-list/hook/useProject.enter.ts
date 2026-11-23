@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
 import api from '@api/index';
@@ -32,13 +32,17 @@ export default function useProject() {
     const [currentProject, setCurrentProjectState] = useState<IProject | null>(null);
     const [projects, setProjects] = useState<IProject[]>([]);
     const [loading, setLoading] = useState(false);
+    const reqIdRef = useRef(0);
+    const isLatestReq = (reqId: number) => reqId === reqIdRef.current;
 
     const loadProjects = async () => {
+        const reqId = ++reqIdRef.current;
         setLoading(true);
         try {
             const list = await userApi.getProjects(null);
             const verifiedList = list || [];
             const normalizedList = normalizeProjectList(verifiedList);
+            if (!isLatestReq(reqId)) return;
             setProjects(normalizedList);
 
             const defaultProject: IProject = {
@@ -80,6 +84,7 @@ export default function useProject() {
                 }
             }
 
+            if (!isLatestReq(reqId)) return;
             setCurrentProjectState(selected);
             localStorage.setItem('current_project', JSON.stringify(selected));
             return selected;
@@ -87,11 +92,12 @@ export default function useProject() {
             console.error('Failed to load projects:', error);
             return null;
         } finally {
-            setLoading(false);
+            if (isLatestReq(reqId)) setLoading(false);
         }
     };
 
     const setCurrentProject = useCallback((project: IProject | null) => {
+        reqIdRef.current++;
         setCurrentProjectState(project);
         if (project) {
             localStorage.setItem('current_project', JSON.stringify(project));

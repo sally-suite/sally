@@ -11,10 +11,11 @@ import { applyProjectBackendScope, withLocalScope, withRemoteScope, withSourceSc
 import { isRemoteAuthenticated, getRemoteSources, formatSourceUrl } from 'chat-list/local/remote';
 import { IProject } from 'chat-list/types/api/user';
 import { Badge } from 'chat-list/components/ui/badge';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { chatHomePathForProject, joinProjectHomePath } from 'chat-list/utils/chat-project-path';
 
 interface IProjectListProps {
     onOpen?: (open: boolean) => void;
-    filePanelOpen?: boolean;
 }
 
 /** Where a new project is created: the desk server, or one enterprise source
@@ -24,11 +25,13 @@ type CreateTarget =
     | { scope: 'remote'; sourceId?: string; sourceLabel?: string };
 
 export default function ProjectList(props: IProjectListProps) {
-    const { onOpen, filePanelOpen } = props;
+    const { onOpen } = props;
+    const navigate = useNavigate();
+    const location = useLocation();
+    const filesActive = location.pathname.endsWith('/files') || location.pathname === '/files';
     const { t } = useTranslation(['base']);
     const {
         currentProject,
-        setCurrentProject,
         projects,
         setProjects,
         projectsLoading,
@@ -74,9 +77,8 @@ export default function ProjectList(props: IProjectListProps) {
 
     const handleProjectCreated = async (tagged: IProject) => {
         await loadProjects?.();
-        if (setCurrentProject) {
-            setCurrentProject(tagged);
-        }
+        // URL is the source of truth: jump to the new project's home route.
+        navigate(chatHomePathForProject(tagged));
         window.dispatchEvent(new CustomEvent('project_changed', { detail: tagged }));
     };
 
@@ -88,28 +90,17 @@ export default function ProjectList(props: IProjectListProps) {
         && (a.backend || 'local') === (b.backend || 'local')
         && (a.sourceId || '') === (b.sourceId || '');
 
-    const selectProject = async (proj: IProject) => {
-        // 已是当前项目时，单击不再切换文件面板（面板开合由行内 hover 按钮控制）
+    const selectProject = (proj: IProject) => {
         const isSameProject = sameProject(currentProject, proj);
-        let resolved = proj;
+        const home = chatHomePathForProject(proj);
+        // Clicking the already-active project toggles between chat and files.
+        const target = isSameProject && filesActive ? home : isSameProject ? `${home}/files` : home;
+        // Switch backend scope immediately so in-flight API calls hit the right
+        // server; useProjectUrlSync then applies the full project (incl. path).
         applyProjectBackendScope(proj);
-        if (proj.id === 0 && !proj.path) {
-            try {
-                const res = await withLocalScope(() => api.fileProjectPath({ projectId: 0 }));
-                resolved = { ...proj, path: res?.path ?? '' };
-            } catch {
-                /* ignore */
-            }
-        }
-        if (setCurrentProject) {
-            setCurrentProject(resolved);
-        }
+        navigate(target);
         if (!isSameProject) {
-            window.dispatchEvent(new CustomEvent('project_changed', { detail: resolved }));
-            // File panel open/closed state is preserved (chat-page listens to project_changed).
-        } else {
-            // Clicking the already-active project toggles its file panel.
-            window.dispatchEvent(new CustomEvent('toggle_file_panel'));
+            window.dispatchEvent(new CustomEvent('project_changed', { detail: proj }));
         }
         if (onOpen) {
             onOpen(false);
@@ -216,7 +207,7 @@ export default function ProjectList(props: IProjectListProps) {
                                             : "text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                                     )}
                                 >
-                                    {isActive && filePanelOpen ? (
+                                    {isActive && filesActive ? (
                                         <FolderOpen
                                             size={14}
                                             className="text-primary"
@@ -243,14 +234,15 @@ export default function ProjectList(props: IProjectListProps) {
                                                 <button
                                                     onClick={(e) => {
                                                         e.stopPropagation();
-                                                        window.dispatchEvent(new CustomEvent('toggle_file_panel'));
+                                                        const home = chatHomePathForProject(proj);
+                                                        navigate(filesActive ? home : joinProjectHomePath(home, 'files'));
                                                     }}
                                                     className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-primary dark:hover:text-primary transition-all"
-                                                    title={filePanelOpen
+                                                    title={filesActive
                                                         ? t('desk.collapse_files', 'Collapse files')
                                                         : t('desk.open_files', 'Open files')}
                                                 >
-                                                    {filePanelOpen
+                                                    {filesActive
                                                         ? <ChevronLeft size={12} />
                                                         : <ChevronRight size={12} />}
                                                 </button>

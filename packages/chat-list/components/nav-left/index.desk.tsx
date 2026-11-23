@@ -3,7 +3,8 @@ import useUserState from 'chat-list/hook/useUserState';
 import { Settings, X, Plus, MessageSquare, Trash2, Check, Loader2, Pin, PanelLeftClose, Wand2, Sun, Moon, Monitor, Globe2 } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
 import { IChatPlugin } from 'chat-list/types/plugin';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { chatHomePathForProject, joinProjectHomePath } from 'chat-list/utils/chat-project-path';
 import ProjectList from './project-list';
 import Tooltip from '../tooltip';
 
@@ -38,12 +39,13 @@ import logo from 'chat-list/assets/icon/logo.png';
 interface ILeftNavigationProps {
     onOpen: (open: boolean) => void;
     onToggleCollapse?: () => void;
-    filePanelOpen?: boolean;
-    skillPanelOpen?: boolean;
 }
 
 const LeftNavigation = (props: ILeftNavigationProps) => {
-    const { onOpen, onToggleCollapse, filePanelOpen, skillPanelOpen } = props;
+    const { onOpen, onToggleCollapse } = props;
+    const navigate = useNavigate();
+    const location = useLocation();
+    const skillsActive = location.pathname.endsWith('/skills') || location.pathname === '/skills';
     const { user } = useUserState();
     const { t, i18n } = useTranslation(['base']);
     const { theme, setTheme } = useTheme();
@@ -62,10 +64,12 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
         setViewMode,
     } = useChatState();
 
+    // Home path for the active project (used to keep Skills/Files scoped to it).
+    const projectHome = chatHomePathForProject(currentProject || { id: 0, backend: 'local' });
+
     const platform = (window as any).electronAPI?.platform;
     // macOS Electron 下红绿灯悬浮在左上角，需要为其留出空间
     const isMacElectron = useMacElectron();
-    const navigate = useNavigate();
     const [sessions, setSessions] = useState<Session[]>([]);
     const [loadingSessions, setLoadingSessions] = useState(false);
 
@@ -110,7 +114,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
 
     const handleNewSession = () => {
         newChat?.();
-        navigate('/');
+        navigate(projectHome);
         onOpen?.(false);
     };
 
@@ -125,7 +129,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
             resetList([]);
         }
         setMode(plg.action, 'chat');
-        navigate(`/${plg.action}`);
+        navigate(joinProjectHomePath(projectHome, plg.action));
         onOpen?.(false);
     };
 
@@ -270,27 +274,27 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
 
                     <button
                         onClick={() => {
-                            window.dispatchEvent(new CustomEvent('skill_panel_toggle'));
+                            navigate(joinProjectHomePath(projectHome, 'skills'));
                             onOpen?.(false);
                         }}
                         className={cn(
                             "flex flex-row items-center gap-3 w-full px-2.5 py-2 rounded-lg text-sm text-left transition-all duration-150 group",
-                            skillPanelOpen
+                            skillsActive
                                 ? "bg-gray-200/70 text-gray-900 font-medium dark:bg-slate-950 dark:text-slate-100"
                                 : "text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                         )}
                     >
                         <Wand2 size={16} className={cn(
                             "transition-transform group-hover:scale-105",
-                            skillPanelOpen ? "text-primary dark:text-cyan-400" : "text-gray-400 dark:text-slate-500"
+                            skillsActive ? "text-primary dark:text-cyan-400" : "text-gray-400 dark:text-slate-500"
                         )} />
                         <span className="truncate flex-1">{t('base:common.skill', 'Skills')}</span>
-                        {skillPanelOpen && <Check size={14} className="text-primary flex-shrink-0 dark:text-cyan-400" />}
+                        {skillsActive && <Check size={14} className="text-primary flex-shrink-0 dark:text-cyan-400" />}
                     </button>
                 </div>
 
                 {/* Project List */}
-                <ProjectList onOpen={onOpen} filePanelOpen={filePanelOpen} />
+                <ProjectList onOpen={onOpen} />
 
                 {/* Session List */}
                 <div className="flex flex-col gap-1">

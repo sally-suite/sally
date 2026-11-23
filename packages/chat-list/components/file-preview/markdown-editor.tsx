@@ -51,7 +51,6 @@ import {
 import { Dialog, DialogContent, DialogFooter, DialogTitle } from '../ui/dialog';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
-import { saveTextFileToProject } from './project-file-save';
 import { BlockHandle } from './block-handle';
 import { TableToolbarFloating } from './table-toolbar';
 import { TableHandles } from './table-handles';
@@ -63,9 +62,10 @@ import { MathInline, MathDisplay, encodeMathToPlaceholders } from './math-extens
 interface MarkdownEditorProps {
     /** 已经 normalize 过的文件（含文本内容） */
     file: File;
-    /** 项目内路径（用于保存），聊天附件时为空 */
+    /** 文件路径（用于相对图片解析），聊天附件时为空 */
     filePath?: string;
-    projectId?: number;
+    /** 保存回调：由调用方决定写到哪个存储；不传则不可保存 */
+    onSave?: (content: string) => Promise<void> | void;
     /** 关闭编辑器（工具栏最右侧的 X 按钮） */
     onClose?: () => void;
 }
@@ -136,7 +136,7 @@ const ToolbarMenuButton = React.forwardRef<HTMLButtonElement, React.ComponentPro
 
 const dropdownItemClass = 'text-[13px] gap-2 py-1';
 
-export function MarkdownEditor({ file, filePath, projectId, onClose }: MarkdownEditorProps) {
+export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEditorProps) {
     const [initialContent, setInitialContent] = useState<string | null>(null);
     const [dirty, setDirty] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -153,7 +153,7 @@ export function MarkdownEditor({ file, filePath, projectId, onClose }: MarkdownE
         runCodeMirrorHistory(codeViewRef.current, side);
     }, []);
 
-    const canSave = typeof projectId === 'number' && Boolean(filePath);
+    const canSave = Boolean(onSave);
     // display src（base64）→ 文件内原始相对路径 的映射，保存/预览前还原
     const urlMapRef = React.useRef<Map<string, string>>(new Map());
     // 最近一次加载/写入的原始文本：保存后 file watcher 会回推同内容的新 File 对象，
@@ -265,7 +265,7 @@ export function MarkdownEditor({ file, filePath, projectId, onClose }: MarkdownE
         setSaving(true);
         setSaveError(null);
         try {
-            await saveTextFileToProject({ projectId, filePath, content: markdown });
+            await onSave?.(markdown);
             // 记录写入内容与时间：file watcher 的回推在时间窗内一律跳过重置
             lastLoadedTextRef.current = markdown;
             lastSavedAtRef.current = Date.now();
@@ -278,7 +278,7 @@ export function MarkdownEditor({ file, filePath, projectId, onClose }: MarkdownE
         } finally {
             setSaving(false);
         }
-    }, [editor, dirty, saving, canSave, projectId, filePath, mode, codeText]);
+    }, [editor, dirty, saving, canSave, onSave, mode, codeText]);
     handleSaveRef.current = handleSave;
 
     // 卸载时清理自动保存定时器
@@ -630,7 +630,7 @@ export function MarkdownEditor({ file, filePath, projectId, onClose }: MarkdownE
                 {/* 保存（最左侧，仅图标）：黄点表示有未保存修改，停止输入 3 秒后自动保存 */}
                 <button
                     type="button"
-                    title={canSave ? (dirty ? 'Save (⌘S) · auto-save in 3s' : 'Saved (⌘S)') : 'Not a project file'}
+                    title={canSave ? (dirty ? 'Save (⌘S) · auto-save in 3s' : 'Saved (⌘S)') : 'Read-only preview'}
                     aria-label="Save"
                     disabled={!dirty || saving || !canSave}
                     onMouseDown={(e) => e.preventDefault()}
