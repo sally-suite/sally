@@ -9,7 +9,7 @@ import { IProject } from 'chat-list/types/api/user';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import CreateProjectDialog from 'chat-list/components/project/create-project-dialog';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { chatHomePath } from 'chat-list/utils/chat-project-path';
+import { chatHomePath, joinProjectHomePath } from 'chat-list/utils/chat-project-path';
 
 interface IProjectListProps {
     onOpen?: (open: boolean) => void;
@@ -19,7 +19,7 @@ interface IProjectListProps {
 export default function ProjectList(props: IProjectListProps) {
     const { onOpen } = props;
     const location = useLocation();
-    const filesActive = location.pathname === '/files';
+    const filesActive = location.pathname.endsWith('/files');
     const { t } = useTranslation(['base']);
     const {
         currentProject,
@@ -59,16 +59,24 @@ export default function ProjectList(props: IProjectListProps) {
     };
 
     const selectProject = async (proj: any) => {
+        const isSameProject = currentProject?.id === proj.id;
         let resolved = proj;
         if (proj.id === 0 && !proj.path) {
             const realPath = await fetchDefaultProjectPath();
             resolved = { ...proj, path: realPath };
         }
+        const home = chatHomePath(resolved.id);
+        // Clicking the already-active project toggles between chat and files.
+        const target = isSameProject && filesActive
+            ? home
+            : isSameProject
+                ? joinProjectHomePath(home, 'files')
+                : home;
         if (setCurrentProject) {
             setCurrentProject(resolved);
         }
         window.dispatchEvent(new CustomEvent('project_changed', { detail: resolved }));
-        navigate(chatHomePath(resolved.id), { replace: true });
+        navigate(target);
         onOpen?.(false);
     };
 

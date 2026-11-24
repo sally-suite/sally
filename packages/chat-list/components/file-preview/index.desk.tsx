@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { cn } from "chat-list/lib/utils";
 import { useTheme } from "../theme-provider";
 import useChatState from 'chat-list/hook/useChatState';
-import api from '@api/index';
 import { getOfvLucideActionIcon } from './lucide-to-ofv';
 import { filumoPreviewPlugins, setMarkdownPreviewPath } from "./filumo-markdown-plugin";
 import WikiGraphPreview from "./wiki-graph-preview";
@@ -27,6 +26,7 @@ import { IMAGE_ASPECT_RATIO_DEFAULT_ID } from 'chat-list/config/image-aspect-rat
 import { replaceImageAspectRatioItems } from 'chat-list/utils/image-context';
 import type { ImageAnnotationData, ImageAspectRatioData } from 'chat-list/types/context-image';
 import { v4 as uuidv4 } from 'uuid';
+import { useOpenWithApps } from './use-open-with';
 
 function isHtmlPath(path: string): boolean {
     const ext = path.split('?')[0].split('.').pop()?.toLowerCase() || '';
@@ -154,16 +154,6 @@ const bytesToUtf8 = (bytes: Uint8Array) => {
     return new TextDecoder().decode(bytes);
 };
 
-const blobToBase64 = async (blob: Blob): Promise<string> => {
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    let binary = '';
-    const chunkSize = 0x8000;
-    for (let i = 0; i < bytes.length; i += chunkSize) {
-        binary += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + chunkSize)) as unknown as number[]);
-    }
-    return btoa(binary);
-};
-
 export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor, onSaveFile }: {
     file: File | PreviewFile;
     onClose?: () => void;
@@ -187,9 +177,6 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
     const [imageAnnotateEnabled, setImageAnnotateEnabled] = useState(false);
     const [imagePresetSubmit, setImagePresetSubmit] = useState<{ presetKey: string; promptHint: string } | null>(null);
     const [imageAspectRatio, setImageAspectRatio] = useState(IMAGE_ASPECT_RATIO_DEFAULT_ID);
-
-    type OpenableApp = { id: string; name: string; path: string; isDefault?: boolean };
-    const tempPathRef = React.useRef<string | null>(null);
 
     const previewFilePath = (file as PreviewFile)?.path || '';
     const hasPath = previewFilePath.length > 0;
@@ -366,56 +353,6 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
 
     const isWikiGraph = (file as PreviewFile)?.name?.endsWith('.wikigraph');
 
-    const fetchOpenableApps = useCallback(async (): Promise<{ apps: OpenableApp[]; error: string | null }> => {
-        const projectId = currentProject?.id;
-        if (projectId === undefined || projectId === null) {
-            return { apps: [], error: '当前项目不可用，无法获取应用列表' };
-        }
-        try {
-            let res: any;
-            if (hasPath) {
-                res = await api.fileApps({ projectId, filePath: previewFilePath });
-            } else {
-                const source = (normalizedFile || (file as File)) as File;
-                if (!source || typeof source.arrayBuffer !== 'function') return;
-                const contentBase64 = await blobToBase64(source);
-                res = await api.fileApps({ projectId, fileName: source.name, contentBase64 });
-                if (res?.tempPath) tempPathRef.current = res.tempPath;
-            }
-            // interceptFetch 在 code==0 时直接返回 data 字段，这里 res 即 { apps, tempPath }
-            if (res && Array.isArray(res.apps)) {
-                // 按名称去重（系统可能同时返回 bundle id 与路径重复项）
-                const seen = new Set<string>();
-                const apps: OpenableApp[] = res.apps.filter((app: any) => {
-                    const key = String(app?.name || '').toLowerCase();
-                    if (!key || seen.has(key)) return false;
-                    seen.add(key);
-                    return true;
-                });
-                return { apps, error: null };
-            }
-            return { apps: [], error: null };
-        } catch (err) {
-            console.error('[AttachmentPreview] failed to list openable apps:', err);
-            return { apps: [], error: String(err?.message || err || '获取应用列表失败') };
-        }
-    }, [currentProject?.id, hasPath, previewFilePath, normalizedFile, file]);
-
-    const handleOpenWith = useCallback(async (app: { id: string }) => {
-        const projectId = currentProject?.id;
-        if (projectId === undefined || projectId === null) return;
-        try {
-            await api.fileOpenWith({
-                projectId,
-                filePath: hasPath ? previewFilePath : undefined,
-                tempPath: hasPath ? undefined : (tempPathRef.current || undefined),
-                appId: app.id || undefined,
-            });
-        } catch (err) {
-            console.error('[AttachmentPreview] failed to open file with app:', err);
-        }
-    }, [currentProject?.id, hasPath, previewFilePath]);
-
     // 「分析」：把表格文件写入聊天上下文并关闭预览，让 AI 分析（云端项目）
     const handleAnalyzeSheet = useCallback(() => {
         const path = previewMeta?.path || '';
@@ -428,72 +365,25 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         onClose?.();
     }, [previewMeta, mergeDataContextItems, onClose]);
 
-    // 「用其他应用打开」浮层菜单：锚定在 ofv 工具栏下方右侧（替代旧的绝对定位按钮组）
-    const showOpenWithMenu = useCallback(async () => {
-        const { apps, error } = await fetchOpenableApps();
-        document.querySelectorAll('.sally-openwith-menu').forEach((el) => el.remove());
-
-        const menu = document.createElement('div');
-        menu.className = 'sally-openwith-menu';
-        const dark = theme === 'dark';
-        menu.style.cssText =
-            'position:fixed;z-index:100000;min-width:180px;max-height:280px;overflow-y:auto;' +
-            `background:${dark ? '#1e293b' : '#ffffff'};` +
-            `border:1px solid ${dark ? '#334155' : '#e5e7eb'};border-radius:8px;` +
-            'box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px 0;' +
-            `color:${dark ? '#cbd5e1' : '#374151'};font-size:13px;`;
-
-        const closeMenu = () => {
-            menu.remove();
-            document.removeEventListener('mousedown', onOutside, true);
-        };
-        const onOutside = (e: MouseEvent) => {
-            if (!menu.contains(e.target as Node)) closeMenu();
-        };
-
-        const addItem = (label: string, onClick?: () => void, isError = false) => {
-            const item = document.createElement('div');
-            item.textContent = label;
-            item.style.cssText =
-                'padding:6px 12px;cursor:' + (onClick ? 'pointer' : 'default') +
-                ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px;' +
-                (isError ? 'color:#f87171;' : '');
-            if (onClick) {
-                item.addEventListener('mouseenter', () => { item.style.background = dark ? '#334155' : '#f3f4f6'; });
-                item.addEventListener('mouseleave', () => { item.style.background = 'transparent'; });
-                item.addEventListener('click', () => { closeMenu(); onClick(); });
-            }
-            menu.append(item);
-        };
-
-        if (error) {
-            addItem(error, undefined, true);
-        } else if (apps.length === 0) {
-            addItem('No other apps available to open this file.');
-        } else {
-            apps.forEach((app) => addItem(app.name, () => { void handleOpenWith(app); }));
-        }
-
-        document.body.append(menu);
-        const toolbar = document.querySelector('.filumo-toolbar') as HTMLElement | null;
-        if (toolbar) {
-            const rect = toolbar.getBoundingClientRect();
-            menu.style.top = `${rect.bottom + 4}px`;
-            menu.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`;
-        } else {
-            menu.style.top = '48px';
-            menu.style.right = '8px';
-        }
-        document.addEventListener('mousedown', onOutside, true);
-    }, [fetchOpenableApps, handleOpenWith, theme]);
-
     const filumoLocale = i18n.language?.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en-US';
+
+    // 「用本地应用打开」：单按钮，左侧默认应用图标 + 右侧下拉箭头
+    const { openWithIcon, handleOpenDefault, showOpenWithMenu } = useOpenWithApps({
+        projectId: currentProject?.id,
+        isRemoteProject,
+        hasPath,
+        previewFilePath,
+        file,
+        normalizedFile,
+        theme: theme === 'dark' ? 'dark' : 'light',
+    });
+
     const filumoOptions = useMemo(() => {
         const actions: ToolbarAction[] = [];
         const push = (
             id: 'sally-edit' | 'sally-share' | 'sally-openwith' | 'sally-analyze' | 'sally-close',
             label: string,
-            icon: 'edit' | 'share' | 'openwith' | 'analyze' | 'close',
+            icon: ToolbarIcon,
             order: number,
             run: () => void,
         ) => {
@@ -501,7 +391,7 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
                 id,
                 label,
                 kind: 'action',
-                icon: filumoToolbarIcon(icon),
+                icon,
                 toolbar: {
                     placement: 'main',
                     order,
@@ -512,20 +402,22 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
             });
         };
         if (showEditButton && previewMeta && onOpenInEditor) {
-            push('sally-edit', 'Edit', 'edit', 70, () => onOpenInEditor(previewMeta));
+            push('sally-edit', 'Edit', filumoToolbarIcon('edit'), 70, () => onOpenInEditor(previewMeta));
         }
         if (isRemoteProject && isSpreadsheet && previewMeta?.path) {
-            push('sally-analyze', 'Analyze', 'analyze', 60, () => handleAnalyzeSheet());
+            push('sally-analyze', 'Analyze', filumoToolbarIcon('analyze'), 60, () => handleAnalyzeSheet());
         }
         if (isRemoteProject) {
             if (documentShareTarget && isProjectOwner) {
-                push('sally-share', 'Share', 'share', 80, () => handleDocumentShare());
+                push('sally-share', 'Share', filumoToolbarIcon('share'), 80, () => handleDocumentShare());
             }
         } else if (onClose) {
-            push('sally-openwith', 'Open with another app', 'openwith', 80, () => { void showOpenWithMenu(); });
+            // 单按钮：左侧图标区点击用默认应用打开，右侧箭头区弹出其他应用菜单
+            // run 作为兜底（图标分区已拦截点击事件）
+            push('sally-openwith', 'Open with app', openWithIcon, 80, () => { void handleOpenDefault(); });
         }
         if (onClose) {
-            push('sally-close', 'Close', 'close', 200, () => onClose());
+            push('sally-close', 'Close', filumoToolbarIcon('close'), 200, () => onClose());
         }
         return {
             height: '100%',
@@ -535,7 +427,7 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
             toolbarVisibility: { open: false },
             toolbarActions: actions,
         };
-    }, [onClose, showOpenWithMenu, isRemoteProject, isSpreadsheet, documentShareTarget, isProjectOwner, handleDocumentShare, handleAnalyzeSheet, showEditButton, previewMeta, onOpenInEditor, theme, filumoLocale]);
+    }, [onClose, openWithIcon, handleOpenDefault, showOpenWithMenu, isRemoteProject, isSpreadsheet, documentShareTarget, isProjectOwner, handleDocumentShare, handleAnalyzeSheet, showEditButton, previewMeta, onOpenInEditor, theme, filumoLocale]);
 
     const inner = useMemo(() => {
         // 项目内 HTML：静态站点式预览（workspace iframe，相对资源可加载）
@@ -705,6 +597,12 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
                         width: 24px;
                         min-width: 24px;
                         padding: 4px;
+                    }
+                    /* 打开方式按钮：左侧应用图标 + 右侧下拉箭头，随内容变宽（非正方形） */
+                    :global(.filumo-preview-host) :global(.filumo-toolbar) :global([data-filumo-action='sally-openwith']) {
+                        width: auto;
+                        min-width: 0;
+                        padding: 4px 5px;
                     }
                     :global(.filumo-preview-host) :global(.filumo-toolbar) :global(button) :global(svg),
                     :global(.filumo-preview-host) :global(.filumo-toolbar) :global(.filumo-custom-icon),

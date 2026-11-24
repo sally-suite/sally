@@ -175,8 +175,10 @@ export default function useProject() {
   };
 
   const setCurrentProject = useCallback(async (project: IProject | null) => {
-    // Invalidate any in-flight loadProjects so it can't overwrite this choice.
-    reqIdRef.current++;
+    // No reqId bump here: loadProjects only fills the list (it never sets the
+    // active project), so an in-flight load cannot overwrite this choice.
+    // Bumping would make the in-flight request "stale"; it would then skip its
+    // own setLoading(false) in `finally` and the list would stay loading forever.
     if (project) {
       let resolved = project;
       // The default local project's folder path is resolved lazily.

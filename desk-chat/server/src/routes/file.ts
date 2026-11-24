@@ -60,6 +60,8 @@ export interface OpenableApp {
     path: string;
     /** 是否系统默认处理程序 */
     isDefault?: boolean;
+    /** 应用图标 PNG data URL（仅 macOS 提供） */
+    icon?: string;
 }
 
 /** 无磁盘路径的内存文件写到这里，再交给系统应用打开 */
@@ -105,32 +107,82 @@ function spawnDetached(command: string, args: string[]): Promise<void> {
   });
 }
 
-/** macOS：通过 NSWorkspace 枚举能打开该文件的所有应用 */
-async function listOpenableAppsMac(absPath: string): Promise<OpenableApp[]> {
+/** 提取应用图标的边长（以像素为单位，前端 16px 显示，取 2x 保证 retina 清晰度） */
+const APP_ICON_PIXELS = 64;
+
+/**
+ * macOS：通过 NSWorkspace 枚举能打开该文件的所有应用，
+ * 同时解析出系统默认处理应用，并为每个应用提取图标（缩放到小尺寸 PNG base64）。
+ */
+async function listOpenableAppsMac(absPath: string): Promise<{ defaultApp: OpenableApp | null; apps: OpenableApp[] }> {
   const script = `
     ObjC.import('AppKit');
     ObjC.import('Foundation');
-    const url = $.NSURL.fileURLWithPath(${JSON.stringify(absPath)});
-    const urls = $.NSWorkspace.sharedWorkspace.URLsForApplicationsToOpenURL(url);
+    const ws = $.NSWorkspace.sharedWorkspace;
+    const fileURL = $.NSURL.fileURLWithPath(${JSON.stringify(absPath)});
+    const appName = (p) => {
+      let n = String(p).split('/').pop() || String(p);
+      if (n.endsWith('.app')) n = n.slice(0, -4);
+      return n;
+    };
+    const iconB64 = (p) => {
+      try {
+        const img = ws.iconForFile(p);
+        img.setSize($.NSMakeSize(${APP_ICON_PIXELS}, ${APP_ICON_PIXELS}));
+        const rep = $.NSBitmapImageRep.alloc
+          .initWithBitmapDataPlanesPixelsWidePixelsHighBitsPerSampleSamplesPerPixelHasAlphaIsPlanarColorSpaceNameBytesPerRowBitsPerPixel(
+            null, ${APP_ICON_PIXELS}, ${APP_ICON_PIXELS}, 8, 4, true, false, $.NSCalibratedRGBColorSpace,
+            ${APP_ICON_PIXELS} * 4, 32);
+        const ctx = $.NSGraphicsContext.graphicsContextWithBitmapImageRep(rep);
+        $.NSGraphicsContext.saveGraphicsState;
+        $.NSGraphicsContext.setCurrentContext(ctx);
+        img.drawInRectFromRectOperationFraction(
+          $.NSMakeRect(0, 0, ${APP_ICON_PIXELS}, ${APP_ICON_PIXELS}), $.NSZeroRect,
+          $.NSCompositingOperationCopy, 1.0);
+        ctx.flushGraphics;
+        $.NSGraphicsContext.restoreGraphicsState;
+        const png = rep.representationUsingTypeProperties($.NSBitmapImageFileTypePNG, $.NSDictionary.dictionary);
+        return String(ObjC.unwrap(png.base64EncodedStringWithOptions(0)) || '');
+      } catch (e) { return ''; }
+    };
+    let def = null;
+    try {
+      const defURL = ws.URLForApplicationToOpenURL(fileURL);
+      if (defURL && !defURL.isNil()) {
+        const p = ObjC.unwrap(defURL.path);
+        if (p) def = { id: String(p), name: appName(p), path: String(p), icon: iconB64(p) };
+      }
+    } catch (e) {}
+    const urls = ws.URLsForApplicationsToOpenURL(fileURL);
     const out = [];
     const count = urls ? urls.count : 0;
     for (let i = 0; i < count; i++) {
-      const p = String(urls.objectAtIndex(i).path.js);
-      let name = p.split('/').pop() || p;
-      if (name.endsWith('.app')) name = name.slice(0, -4);
-      out.push({ id: p, name: name, path: p });
+      const p = ObjC.unwrap(urls.objectAtIndex(i).path);
+      if (!p) continue;
+      out.push({ id: String(p), name: appName(p), path: String(p), icon: iconB64(p) });
     }
-    JSON.stringify(out);
+    JSON.stringify({ def: def, apps: out });
   `;
-  const { stdout } = await execFileAsync('osascript', ['-l', 'JavaScript', '-e', script], { timeout: 10000 });
+  const { stdout } = await execFileAsync('osascript', ['-l', 'JavaScript', '-e', script], { timeout: 20000 });
   const parsed = JSON.parse(stdout.trim());
-  return parsed.map((app: any) => ({ id: String(app.id), name: String(app.name), path: String(app.path) }));
+  const toDataUrl = (icon?: string) => (icon ? `data:image/png;base64,${icon}` : undefined);
+  const mapApp = (app: any): OpenableApp => ({
+    id: String(app.id),
+    name: String(app.name),
+    path: String(app.path),
+    icon: toDataUrl(app.icon),
+  });
+  return {
+    defaultApp: parsed.def ? { ...mapApp(parsed.def), isDefault: true } : null,
+    apps: (parsed.apps || []).map(mapApp),
+  };
 }
 
-/** Windows：查注册表 OpenWithProgids / OpenWithList，解析 ProgID 的友好名称和 exe 路径 */
-export async function listOpenableAppsWindows(absPath: string): Promise<OpenableApp[]> {
+/** Windows：查注册表 OpenWithProgids / OpenWithList，解析 ProgID 的友好名称和 exe 路径，
+ *  同时解析系统默认处理应用并提取各应用图标。 */
+export async function listOpenableAppsWindows(absPath: string): Promise<{ defaultApp: OpenableApp | null; apps: OpenableApp[] }> {
   const ext = path.extname(absPath);
-  if (!ext) return [];
+  if (!ext) return { defaultApp: null, apps: [] };
   const apps: OpenableApp[] = [];
   const seen = new Set<string>();
 
@@ -197,6 +249,47 @@ export async function listOpenableAppsWindows(absPath: string): Promise<Openable
       .catch(() => resolve(''));
   });
 
+  /** 取文件扩展名的系统默认 ProgId：优先 UserChoice，其次 HKCR\<ext> 默认值 */
+  const getDefaultProgId = async (e: string): Promise<string> => {
+    const userChoice = await queryValue(
+      `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\${e}\\UserChoice`, 'ProgId',
+    );
+    if (userChoice) return userChoice;
+    return queryValue(`HKCR\\${e}`);
+  };
+
+  /** 批量提取一组 exe 的主图标，返回 path -> data URL（PNG base64） */
+  const extractIcons = async (exePaths: string[]): Promise<Map<string, string>> => {
+    if (exePaths.length === 0) return new Map();
+    const psList = exePaths.map(p => JSON.stringify(p)).join(',');
+    const ps = `
+      Add-Type -AssemblyName System.Drawing;
+      $paths = @(${psList});
+      $result = @{};
+      foreach ($p in $paths) {
+        try {
+          $icon = [System.Drawing.Icon]::ExtractAssociatedIcon($p);
+          $ms = New-Object System.IO.MemoryStream;
+          $icon.ToBitmap().Save($ms, [System.Drawing.Imaging.ImageFormat]::Png);
+          $result[$p] = [Convert]::ToBase64String($ms.ToArray());
+        } catch { $result[$p] = '' }
+      }
+      $result | ConvertTo-Json -Compress;
+    `;
+    try {
+      const { stdout } = await execFileAsync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { timeout: 30000 });
+      const parsed = JSON.parse(stdout.trim());
+      const map = new Map<string, string>();
+      for (const p of exePaths) {
+        const b64 = parsed?.[p];
+        if (b64) map.set(p, `data:image/png;base64,${b64}`);
+      }
+      return map;
+    } catch {
+      return new Map();
+    }
+  };
+
   const progIdLines = await query(`HKCR\\${ext}\\OpenWithProgids`);
   const progIds = parseLines(progIdLines).filter(l => l && !l.startsWith('HKEY_') && l !== ext);
   // OpenWithList: HKCR\<ext>\OpenWithList\<letter> 的 REG_SZ 值是 exe 文件名
@@ -211,13 +304,14 @@ export async function listOpenableAppsWindows(absPath: string): Promise<Openable
     } catch { /* ignore */ }
   }
 
-  const resolveProgId = async (progId: string) => {
-    if (seen.has(progId)) return;
+  /** 解析 ProgID -> { exe, name }；已存在则返回该 app，否则新建并加入 apps */
+  const resolveProgId = async (progId: string): Promise<OpenableApp | null> => {
+    if (seen.has(progId)) return null;
     seen.add(progId);
     try {
       const { stdout } = await execFileAsync('reg', ['query', `HKCR\\${progId}\\shell\\open\\command`, '/ve'], { timeout: 10000 });
       const m = stdout.match(/REG_SZ\s+(.+)/);
-      if (!m) return;
+      if (!m) return null;
       const cmdLine = m[1].trim();
       let exePath = '';
       if (cmdLine.startsWith('"')) {
@@ -226,31 +320,53 @@ export async function listOpenableAppsWindows(absPath: string): Promise<Openable
       } else {
         exePath = cmdLine.split(/\s+/)[0];
       }
-      if (!exePath || !/\.exe$/i.test(exePath)) return;
+      if (!exePath || !/\.exe$/i.test(exePath)) return null;
       // 按优先级解析展示名：
       // 1) FriendlyTypeName 值（@file,-id 间接字符串，解析出实际资源名）
       // 2) exe 的版本信息 FileDescription（如 "Visual Studio Code"、"Notepad"）
       // 3) exe 文件名去扩展名
-      // 避免拿到 ProgID 默认值里的无意义描述（如 VS Code 写入的 "Text 源文件"）或 "(value not set)"
       let name = '';
       const friendlyTypeName = await queryValue(`HKCR\\${progId}`, 'FriendlyTypeName');
       if (friendlyTypeName) name = await loadIndirectString(friendlyTypeName);
       if (!name) name = await getFileDescription(exePath);
-      // 有些 exe（如 MSIX 版 Notepad.exe）的 FileDescription 就是自身文件名，去掉扩展名
       if (/\.exe$/i.test(name) && name.toLowerCase() === path.basename(exePath).toLowerCase()) {
         name = name.replace(/\.exe$/i, '');
       }
       if (!name) name = path.basename(exePath).replace(/\.exe$/i, '');
-      if (!seen.has(exePath)) {
-        seen.add(exePath);
-        apps.push({ id: exePath, name, path: exePath });
+      const lower = exePath.toLowerCase();
+      let app = apps.find((a) => a.path.toLowerCase() === lower);
+      if (!app) {
+        app = { id: exePath, name, path: exePath };
+        apps.push(app);
       }
-    } catch { /* ignore */ }
+      return app;
+    } catch {
+      return null;
+    }
   };
+
+  // 先解析默认应用
+  let defaultApp: OpenableApp | null = null;
+  const defaultProgId = await getDefaultProgId(ext);
+  if (defaultProgId) {
+    const resolved = await resolveProgId(defaultProgId);
+    if (resolved) defaultApp = { ...resolved, isDefault: true };
+  }
 
   for (const progId of progIds) await resolveProgId(progId);
   for (const exeName of owlExeNames) await resolveProgId(exeName);
-  return apps;
+
+  // 批量提取所有应用图标（含默认应用）
+  const exePaths = Array.from(new Set(
+    [...apps.map((a) => a.path), ...(defaultApp ? [defaultApp.path] : [])].filter(Boolean),
+  ));
+  const icons = await extractIcons(exePaths);
+  for (const app of apps) {
+    app.icon = icons.get(app.path);
+  }
+  if (defaultApp) defaultApp.icon = icons.get(defaultApp.path);
+
+  return { defaultApp, apps };
 }
 
 /** Linux：解析 .desktop 文件 MimeType 关联 */
@@ -298,16 +414,29 @@ async function listOpenableAppsLinux(absPath: string): Promise<OpenableApp[]> {
   return apps;
 }
 
-/** 枚举系统中能打开指定文件的应用列表（首项为系统默认） */
+/** /apps 结果缓存：避免每次都跑 osascript + 图标提取 */
+const openableAppsCache = new Map<string, { cacheKey: string; apps: OpenableApp[] }>();
+
+/** 枚举系统中能打开指定文件的应用列表（首项为系统默认应用；macOS 会附带真实图标） */
 async function listOpenableApps(absPath: string): Promise<OpenableApp[]> {
   const stat = await fs.stat(absPath);
   if (!stat.isFile()) throw new Error('Path is not a file');
+
+  const cacheKey = `${stat.mtimeMs}:${stat.size}`;
+  const cached = openableAppsCache.get(absPath);
+  if (cached && cached.cacheKey === cacheKey) return cached.apps;
+
   let apps: OpenableApp[] = [];
+  let defaultApp: OpenableApp | null = null;
   try {
     if (process.platform === 'darwin') {
-      apps = await listOpenableAppsMac(absPath);
+      const result = await listOpenableAppsMac(absPath);
+      apps = result.apps;
+      defaultApp = result.defaultApp;
     } else if (process.platform === 'win32') {
-      apps = await listOpenableAppsWindows(absPath);
+      const result = await listOpenableAppsWindows(absPath);
+      apps = result.apps;
+      defaultApp = result.defaultApp;
     } else {
       apps = await listOpenableAppsLinux(absPath);
     }
@@ -315,8 +444,13 @@ async function listOpenableApps(absPath: string): Promise<OpenableApp[]> {
     console.warn('[file] failed to list openable apps:', err);
     apps = [];
   }
-  const defaults: OpenableApp[] = [{ id: '', name: '系统默认应用', path: '', isDefault: true }];
-  return [...defaults, ...apps];
+  if (!defaultApp) {
+    defaultApp = { id: '', name: '系统默认应用', path: '', isDefault: true };
+  }
+  const result = [defaultApp, ...apps];
+  if (openableAppsCache.size > 32) openableAppsCache.clear();
+  openableAppsCache.set(absPath, { cacheKey, apps: result });
+  return result;
 }
 
 /** 用指定应用打开文件；appId 为空则走系统默认 */

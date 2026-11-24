@@ -38,42 +38,35 @@ import ProjectJoinPage from 'chat-list/pages/project-join/index';
 import Main from 'chat-list/components/main';
 import AgentStore from 'chat-list/pages/agent-store';
 
-/** Enterprise chat shell: project-URL sync + persistent left nav.
- *  When used as a route layout it renders <Outlet />; when used standalone
- *  it renders the provided children. ProjectUrlSync is mounted inside
- *  ChatLayout itself. */
-const EnterpriseChatLayout = ({ children }: { children?: React.ReactNode }) => (
-    <ChatLayout>{children}</ChatLayout>
-);
-
 const router = createHashRouter(
     [
+        // One nav shell shared by `/` and `/p/{id}` routes. Because this is a
+        // pathless layout route the parent stays mounted while the project
+        // changes, so the sidebar and the resizable panel layout are not torn
+        // down and restored on every project switch (which caused a visible
+        // "sidebar closes then reopens" flicker).
         {
-            path: '/',
-            element: <EnterpriseChatLayout />,
+            element: <ChatLayout />,
             children: [
                 { index: true, element: <ChatWorkspace editorOpenMode="external" /> },
                 { path: 'skills', element: <SkillsWorkspace /> },
                 { path: 'files', element: <ProjectFilesWorkspace /> },
+                {
+                    path: 'p/:projectId',
+                    children: [
+                        { index: true, element: <ChatWorkspace editorOpenMode="external" /> },
+                        // Project-scoped files (sidebar project click toggles
+                        // chat ↔ files, mirroring the desk build).
+                        { path: 'files', element: <ProjectFilesWorkspace /> },
+                    ],
+                },
                 { path: ':agent/*', element: <ChatWorkspace editorOpenMode="external" /> },
             ],
         },
+        // Editor routes render full-page, without the nav shell.
         {
-            path: '/p/:projectId',
-            children: [
-                {
-                    index: true,
-                    element: (
-                        <EnterpriseChatLayout>
-                            <ChatWorkspace editorOpenMode="external" />
-                        </EnterpriseChatLayout>
-                    ),
-                },
-                {
-                    path: 'edit/:fileRef',
-                    element: <DocumentWorkspacePage />,
-                },
-            ],
+            path: '/p/:projectId/edit/:fileRef',
+            element: <DocumentWorkspacePage />,
         },
         {
             path: '/share/d/:token',

@@ -97,7 +97,10 @@ export default function useProject() {
     };
 
     const setCurrentProject = useCallback((project: IProject | null) => {
-        reqIdRef.current++;
+        // No reqId bump here: an in-flight loadProjects would become "stale"
+        // and skip its own setLoading(false) in `finally`, leaving the project
+        // list stuck on Loading (e.g. when deep-linking to /#/p/:id and the
+        // URL sync picks the project before the list request finishes).
         setCurrentProjectState(project);
         if (project) {
             localStorage.setItem('current_project', JSON.stringify(project));

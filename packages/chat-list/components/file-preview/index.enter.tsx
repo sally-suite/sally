@@ -1,17 +1,25 @@
 import { DocumentViewer, type ToolbarAction, type ToolbarIcon } from "@filumo/react";
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { cn } from 'chat-list/lib/utils';
+import { v4 as uuidv4 } from 'uuid';
 import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index';
+import { isImageFile } from 'chat-list/components/file-list-viewer/image-preview';
+import ImagePreviewActionBar from './image-preview-action-bar';
+import ImagePreviewAnnotator from './image-preview-annotator';
+import { IMAGE_ASPECT_RATIO_DEFAULT_ID } from 'chat-list/config/image-aspect-ratios';
+import { replaceImageAspectRatioItems } from 'chat-list/utils/image-context';
+import type { ImageAnnotationData, ImageAspectRatioData } from 'chat-list/types/context-image';
 import {
     isDocumentShareablePath,
     isOnlyOfficeEditablePath,
 } from 'chat-list/utils/onlyoffice-editable';
 import { getOfvLucideActionIcon } from './lucide-to-ofv';
-import { cn } from "chat-list/lib/utils";
-import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield';
-import { useColResizeDrag } from 'chat-list/hook/useColResizeDrag';
 import { useTheme } from "../theme-provider";
 import { filumoPreviewPlugins, setMarkdownPreviewPath } from "./filumo-markdown-plugin";
+import MarkdownEditor from './markdown-editor';
+import TextEditor from './text-editor';
+import { isMarkdownFilePath, isPlainTextFilePath } from './file-kind';
 import useChatState from "chat-list/hook/useChatState";
 import { setWorkspacePreviewContext } from "./preview-workspace-context";
 import HtmlWorkspacePreviewPanel from "./html-workspace-preview-panel";
@@ -22,10 +30,6 @@ function isHtmlPath(path: string): boolean {
     const ext = path.split('?')[0].split('.').pop()?.toLowerCase() || '';
     return ext === 'html' || ext === 'htm';
 }
-
-const PANEL_MIN_WIDTH = 350;
-const PANEL_MAX_WIDTH = 850;
-const STORAGE_KEY = 'sally-attachment-preview-width';
 
 function filumoToolbarIcon(id: 'share' | 'edit' | 'close' | 'analyze'): ToolbarIcon {
     return {
@@ -159,37 +163,27 @@ export function AttachmentPreview({
     onClose,
     onPreviewFile,
     onOpenInEditor,
+    onSaveFile,
 }: {
     file: File | PreviewFile;
     onClose?: () => void;
     onPreviewFile?: (path: string) => void;
     onOpenInEditor?: (file: PreviewFile) => void;
+    /** 保存实现由调用方注入（决定写到哪个存储）；不传则文件不可保存 */
+    onSaveFile?: (payload: { path: string; content: string }) => Promise<void>;
 }) {
     const { setTheme, theme } = useTheme();
     const { t, i18n } = useTranslation(['base']);
-    const { currentProject } = useChatState();
+    const { currentProject, dataContextItems, setDataContextItems, sendMsg } = useChatState() as any;
     const [normalizedFile, setNormalizedFile] = useState<File | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [documentShareOpen, setDocumentShareOpen] = useState(false);
-    const [panelWidth, setPanelWidth] = useState(() => {
-        if (typeof window !== 'undefined') {
-            const saved = localStorage.getItem(STORAGE_KEY);
-            return saved ? parseInt(saved, 10) : 650;
-        }
-        return 650;
-    });
-    const { isDragging, handlePointerDown: handleResizePointerDown } = useColResizeDrag(
-        () => panelWidth,
-        (newWidth) => {
-            setPanelWidth(newWidth);
-            localStorage.setItem(STORAGE_KEY, String(newWidth));
-        },
-        {
-            min: PANEL_MIN_WIDTH,
-            max: PANEL_MAX_WIDTH,
-            resolveWidth: (startWidth, deltaX) => startWidth + deltaX,
-        },
-    );
+    const [imageAnnotateEnabled, setImageAnnotateEnabled] = useState(false);
+    const [imagePresetSubmit, setImagePresetSubmit] = useState<{ presetKey: string; promptHint: string } | null>(null);
+    const [imageAspectRatio, setImageAspectRatio] = useState(IMAGE_ASPECT_RATIO_DEFAULT_ID);
+
+    const previewFilePath = (file as PreviewFile)?.path || '';
+    const hasPath = previewFilePath.length > 0;
 
     const previewMeta = useMemo((): PreviewFile | null => {
         if (!file || typeof file !== 'object') return null;
@@ -251,6 +245,17 @@ export function AttachmentPreview({
         isOnlyOfficeEditablePath(previewMeta.path || previewMeta.name)
     );
 
+    // 企业端：Markdown / 纯文本直接用内置编辑器（与 Office 预览无关）
+    const editablePath = previewMeta?.path?.split('?')[0] || '';
+    const canEditText = Boolean(onSaveFile && hasPath);
+    const isMarkdownFile = Boolean(editablePath && isMarkdownFilePath(editablePath));
+    const isPlainTextFile = Boolean(editablePath && isPlainTextFilePath(editablePath));
+    const editorOnSave = canEditText
+        ? async (content: string) => {
+            await onSaveFile?.({ path: editablePath, content });
+        }
+        : undefined;
+
     const htmlWorkspacePath = useMemo(() => {
         const path = previewMeta?.path?.split('?')[0] || '';
         if (!path || !isHtmlPath(path)) return null;
@@ -278,6 +283,75 @@ export function AttachmentPreview({
         if (!documentShareTarget || !isProjectOwner) return;
         setDocumentShareOpen(true);
     }, [documentShareTarget, isProjectOwner]);
+
+    const previewPathClean = previewMeta?.path?.split('?')[0] || '';
+    const isImagePreview = Boolean(previewPathClean && isImageFile(previewPathClean));
+
+    const handleImagePreset = useCallback((presetKey: string, promptHint: string) => {
+        setImagePresetSubmit({ presetKey, promptHint });
+    }, []);
+
+    useEffect(() => {
+        if (!isImagePreview || !previewPathClean) return;
+        const item = dataContextItems?.find(
+            (it: { type: string; data: ImageAspectRatioData }) =>
+                it.type === 'image_aspect_ratio' && it.data?.filePath === previewPathClean,
+        );
+        const ratio = (item?.data as ImageAspectRatioData | undefined)?.aspectRatio;
+        setImageAspectRatio(ratio || IMAGE_ASPECT_RATIO_DEFAULT_ID);
+    }, [previewPathClean, isImagePreview, dataContextItems]);
+
+    const handleImageAspectRatioChange = useCallback(
+        (ratioId: string) => {
+            const path = previewPathClean;
+            if (!path) return;
+            setImageAspectRatio(ratioId);
+            const next = replaceImageAspectRatioItems(
+                dataContextItems,
+                path,
+                ratioId,
+                currentProject?.id,
+            );
+            setDataContextItems?.(next);
+        },
+        [previewPathClean, dataContextItems, currentProject?.id, setDataContextItems],
+    );
+
+    const imageSendReady = useMemo(() => {
+        const path = previewPathClean;
+        if (!path || !isImagePreview) return false;
+        return (dataContextItems || []).some((it: { type: string; data?: { filePath?: string } }) => {
+            if (!['image_annotation', 'image_aspect_ratio', 'image_reference'].includes(it.type)) return false;
+            const fp = it.data?.filePath?.split('?')[0];
+            if (fp !== path) return false;
+            if (it.type === 'image_annotation') {
+                const marks = (it.data as ImageAnnotationData)?.marks?.length ?? 0;
+                return marks > 0;
+            }
+            if (it.type === 'image_aspect_ratio') {
+                return (it.data as ImageAspectRatioData)?.aspectRatio !== IMAGE_ASPECT_RATIO_DEFAULT_ID;
+            }
+            return true;
+        });
+    }, [previewPathClean, isImagePreview, dataContextItems]);
+
+    const handleImageSend = useCallback(async () => {
+        if (!imageSendReady || !sendMsg) return;
+        const prompt = t(
+            'base:common.image_annot_send_prompt',
+            '请根据预览里的标注说明编辑这张图。生图时用自然语言描述要改什么，不要把坐标、方框或百分比写进提示词。',
+        );
+        await sendMsg({
+            _id: uuidv4(),
+            type: 'text',
+            content: prompt,
+            position: 'right',
+            role: 'user',
+        });
+        setImageAnnotateEnabled(false);
+        setImagePresetSubmit(null);
+        setImageAspectRatio(IMAGE_ASPECT_RATIO_DEFAULT_ID);
+    }, [imageSendReady, sendMsg, t]);
 
     const filumoLocale = i18n.language?.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en-US';
     const filumoOptions = useMemo(() => {
@@ -362,13 +436,68 @@ export function AttachmentPreview({
             );
         }
 
-        return (
+        // Markdown 文件：内置所见即所得编辑器（工具栏在顶部）
+        if (isMarkdownFile) {
+            return (
+                <MarkdownEditor
+                    file={normalizedFile}
+                    filePath={editablePath || undefined}
+                    onSave={editorOnSave}
+                    onClose={onClose}
+                />
+            );
+        }
+        // 纯文本文件：内置文本编辑器
+        if (isPlainTextFile) {
+            return (
+                <TextEditor
+                    file={normalizedFile}
+                    onSave={editorOnSave}
+                    onClose={onClose}
+                />
+            );
+        }
+
+        const viewer = (
             <DocumentViewer
-                className="filumo-preview-host h-full"
+                className={cn(
+                    'filumo-preview-host h-full',
+                    isImagePreview && 'sally-image-preview-host',
+                )}
                 source={normalizedFile}
                 plugins={filumoPreviewPlugins}
                 options={filumoOptions}
             />
+        );
+
+        if (!isImagePreview || !previewMeta?.path) {
+            return viewer;
+        }
+
+        const imagePath = previewMeta.path.split('?')[0];
+
+        return (
+            <div className="relative flex flex-col h-full min-h-0">
+                {viewer}
+                <ImagePreviewAnnotator
+                    enabled={imageAnnotateEnabled}
+                    filePath={imagePath}
+                    projectId={currentProject?.id}
+                    presetSubmit={imagePresetSubmit}
+                    onPresetConsumed={() => setImagePresetSubmit(null)}
+                    aspectRatioId={imageAspectRatio}
+                    onClearAspectRatio={() => handleImageAspectRatioChange(IMAGE_ASPECT_RATIO_DEFAULT_ID)}
+                />
+                <ImagePreviewActionBar
+                    annotateEnabled={imageAnnotateEnabled}
+                    onToggleAnnotate={() => setImageAnnotateEnabled((v) => !v)}
+                    onPreset={handleImagePreset}
+                    aspectRatioValue={imageAspectRatio}
+                    onAspectRatioChange={handleImageAspectRatioChange}
+                    onSend={handleImageSend}
+                    sendDisabled={!imageSendReady}
+                />
+            </div>
         );
     }, [
         error,
@@ -382,29 +511,33 @@ export function AttachmentPreview({
         isWikiGraph,
         theme,
         t,
+        isMarkdownFile,
+        isPlainTextFile,
+        editablePath,
+        editorOnSave,
+        onClose,
+        previewPathClean,
+        isImagePreview,
+        imageAnnotateEnabled,
+        imagePresetSubmit,
+        imageAspectRatio,
+        currentProject?.id,
+        handleImagePreset,
+        handleImageAspectRatioChange,
+        handleImageSend,
+        imageSendReady,
     ]);
 
     return (
-        <div
-            className={cn(
-                'h-full flex-shrink-0 relative border-r border-gray-200 dark:border-slate-800',
-                !isDragging && 'transition-[width] duration-200'
-            )}
-            style={{ width: `${panelWidth}px` }}
-        >
-            <ColResizeDragShield active={isDragging} />
-            {/* Right resize handle */}
-            <div
-                role="separator"
-                aria-orientation="vertical"
-                onPointerDown={handleResizePointerDown}
-                className="absolute top-0 -right-[4px] w-1.5 h-full cursor-col-resize hover:bg-primary/40 active:bg-primary transition-colors z-30 touch-none"
-            />
-
+        <div className="h-full w-full min-w-0 relative">
             <div className="flex flex-col h-full overflow-hidden">
                 <style jsx>{`
                     :global(.filumo-preview-host) {
                         height: 100%;
+                    }
+                    :global(.sally-image-preview-host) :global(.filumo-toolbar) {
+                        position: relative;
+                        z-index: 80;
                     }
                     :global(.filumo-preview-host) :global(.filumo-viewer) {
                         height: 100%;

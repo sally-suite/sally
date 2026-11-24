@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react';
 import { IChatMessage } from 'chat-list/types/message';
 import { IChatPlugin } from 'chat-list/types/plugin';
+import { IUserState } from 'chat-list/types/user';
 import {
   dispatchUserMessage,
   RunPublishIntent,
@@ -14,7 +15,7 @@ export type DispatchUserTurnDeps = {
   setTyping: (typing: boolean) => void;
   appendMsg: (message: IChatMessage) => void;
   sendMsg: (message: IChatMessage) => void | Promise<void>;
-  setUserState: (state: { isAuthenticated: boolean }) => void;
+  setUserState: (state: Partial<IUserState>) => void;
 };
 
 export function useDispatchUserTurn(deps: DispatchUserTurnDeps) {

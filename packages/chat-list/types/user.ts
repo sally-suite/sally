@@ -49,7 +49,7 @@ export interface IUserState {
   /** License / subscription expired — show renewal prompt */
   expired?: boolean;
   key?: string;
-  activationType?: 'online' | 'offline';
+  activationType?: 'online' | 'offline' | 'session' | 'local';
 }
 
 export interface IApiLimit {

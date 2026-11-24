@@ -130,19 +130,23 @@ const UserProvider = ({ children }: any) => {
         username: email.split('@')[0],
         isAuthenticated: true,
         expired: false,
-        activationType
+        activationType,
+        hasSallyLicense: hasValidLicense(userState)
       });
       if (userState.key) {
         setToken(userState.key);
       }
-      setPoints(points);
+      if (typeof points !== 'undefined') {
+        setPoints(points);
+      }
 
     } catch (e) {
-      // checkUser failed (e.g. 401 not activated / license expired).
-      // Do not stay silently authenticated — force the activation dialog.
+      // checkUser failed (e.g. license expired server-side). Local free-use
+      // mode stays authenticated — only the Sally license is degraded.
       setUser({
         ...user,
-        isAuthenticated: false
+        isAuthenticated: true,
+        hasSallyLicense: false
       });
     } finally {
       setLoading(false);

@@ -30,6 +30,15 @@ const DEV_ADMIN_USER: UserInfo = {
   version: 'dev',
 };
 
+/**
+ * Stable local identity for the free-use (non-activated) desk mode. Used for
+ * history / usage scoping — must never change once shipped.
+ */
+export const LOCAL_USER: UserInfo = {
+  email: 'local@desk.chat',
+  version: 'local',
+};
+
 /** Paths used by desk web-admin (see web-admin/src/api and add-in pages). */
 const LOCAL_WEB_ADMIN_API_PREFIXES = [
   '/api/admin',
@@ -166,10 +175,13 @@ async function authPlugin(fastify: FastifyInstance) {
       // Enterprise desktop mode: fall back to the server-side enterprise session.
       const enterpriseUser = await resolveUserFromEnterpriseSession();
       if (!enterpriseUser) {
-        return reply.code(401).send({
-          code: 401,
-          message: 'Software not activated. Call /auth/activate or /auth/login first.',
-        });
+        // Free-use local mode: no Sally license and no enterprise session —
+        // serve the stable local identity instead of rejecting the request.
+        // Sally-only routes must enforce their own credentials internally.
+        request.user = LOCAL_USER;
+        request.userEmail = LOCAL_USER.email;
+        request.userVersion = LOCAL_USER.version;
+        return;
       }
       request.user = enterpriseUser;
       request.userEmail = enterpriseUser.email;
@@ -192,7 +204,9 @@ async function authPlugin(fastify: FastifyInstance) {
 export async function resolveRequestUser(): Promise<UserInfo | null> {
   const licenseUser = await resolveUserFromLicense();
   if (licenseUser) return licenseUser;
-  return await resolveUserFromEnterpriseSession();
+  const enterpriseUser = await resolveUserFromEnterpriseSession();
+  if (enterpriseUser) return enterpriseUser;
+  return LOCAL_USER;
 }
 
 /** Get user email from request */

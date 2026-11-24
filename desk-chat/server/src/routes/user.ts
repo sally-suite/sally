@@ -106,6 +106,26 @@ export async function userRoutes(fastify: FastifyInstance) {
     const sessionEmail = (request as any).userEmail || '';
     if (!token) {
       if (sessionEmail) {
+        // Local free-use mode (no Sally license, no enterprise session): serve a
+        // minimal default state so the frontend unlocks. No key, no valid exp
+        // and no points — otherwise the client's hasValidLicense / quota UI
+        // would treat it as an activated Sally license.
+        if ((request as any).userVersion === 'local') {
+          return {
+            code: 0,
+            data: {
+              type: 1,
+              state: 'paid',
+              email: sessionEmail,
+              version: '',
+              interval: 'day',
+              activationType: 'local',
+            },
+          };
+        }
+        // Enterprise-session desktop: no stored Sally license key, but the
+        // global auth hook already authenticated the user via the server-side
+        // enterprise session.
         return {
           code: 0,
           data: {

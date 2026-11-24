@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronDown, Cloud, Folder, HardDrive, Loader2, File, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import useChatState from 'chat-list/hook/useChatState';
@@ -9,6 +9,7 @@ import api from '@api/index';
 import userApi from '@api/user';
 import ProjectFilePickerDialog from 'chat-list/components/file-list-viewer/project-file-picker-dialog';
 import CreateProjectDialog from 'chat-list/components/project/create-project-dialog';
+import { DEFAULT_CHAT_PROJECT_ID } from 'chat-list/utils/chat-project-path';
 import { cn } from 'chat-list/lib/utils';
 import {
     DropdownMenu,
@@ -25,6 +26,13 @@ interface ComposerContextBarProps {
     showBackendToggle?: boolean;
     /** Desk only: split the Cloud view into one group per enterprise source (like the left sidebar). */
     groupRemoteBySource?: boolean;
+    /**
+     * Desk only: drives project switching through the URL. When provided the
+     * bar never writes the project store directly — it applies the backend
+     * scope, then navigates; useProjectUrlSync applies the full project. This
+     * keeps the URL the single source of truth (deep links, back/forward).
+     */
+    navigateToProject?: (project: IProject) => void;
 }
 
 type CreateTarget =
@@ -49,7 +57,7 @@ function sameProject(a: IProject | null | undefined, b: IProject | null | undefi
  * Codex-style row above the composer: local/cloud scope, project list,
  * and a dialog that reuses the project file list to attach files to chat.
  */
-export default function ComposerContextBar({ showBackendToggle = false, groupRemoteBySource = false }: ComposerContextBarProps) {
+export default function ComposerContextBar({ showBackendToggle = false, groupRemoteBySource = false, navigateToProject }: ComposerContextBarProps) {
     const { t } = useTranslation(['base']);
     const {
         currentProject,
@@ -66,7 +74,6 @@ export default function ComposerContextBar({ showBackendToggle = false, groupRem
     // or the enterprise build), the bar always operates in local scope.
     const activeKind: BackendKind = showBackendToggle ? viewKind : 'local';
     const [fileOpen, setFileOpen] = useState(false);
-    const lastByKind = useRef<Partial<Record<BackendKind, IProject>>>({});
 
     // Create project dialog
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -117,9 +124,9 @@ export default function ComposerContextBar({ showBackendToggle = false, groupRem
 
     useEffect(() => {
         if (!currentProject) return;
-        const kind = (currentProject.backend || 'local') as BackendKind;
-        lastByKind.current[kind] = currentProject;
-        setViewKind(kind);
+        // Keep the toggle in sync with the active project (the URL drives it
+        // on desk via useProjectUrlSync, so this also covers deep links).
+        setViewKind((currentProject.backend || 'local') as BackendKind);
     }, [currentProject?.id, currentProject?.backend]);
 
     const projectList = (projects || []) as IProject[];
@@ -157,6 +164,19 @@ export default function ComposerContextBar({ showBackendToggle = false, groupRem
     const canPickFiles = kindMatches && currentProject != null;
 
     const selectProject = async (proj: IProject) => {
+        // URL-driven mode (desk): the router owns the project context. Apply
+        // the backend scope immediately so in-flight API calls hit the right
+        // server, then navigate — useProjectUrlSync applies the full project
+        // (including its lazily resolved folder path).
+        if (navigateToProject) {
+            const changed = !sameProject(currentProject, proj);
+            applyProjectBackendScope(proj);
+            navigateToProject(proj);
+            if (changed) {
+                window.dispatchEvent(new CustomEvent('project_changed', { detail: proj }));
+            }
+            return;
+        }
         let resolved = proj;
         if (proj.id === 0 && !proj.path) {
             try {
@@ -183,9 +203,10 @@ export default function ComposerContextBar({ showBackendToggle = false, groupRem
             void loadProjects?.();
         }
         if ((currentProject?.backend || 'local') === kind) return;
+        // Switching scope always lands on that scope's default project
+        // (id 0), falling back to the first one when it is not in the list.
         const list = projectList.filter((p) => (p.backend || 'local') === kind);
-        const remembered = lastByKind.current[kind];
-        const next = (remembered && list.find((p) => sameProject(p, remembered))) || list[0];
+        const next = list.find((p) => p.id === DEFAULT_CHAT_PROJECT_ID) ?? list[0];
         if (next) void selectProject(next);
     };
 

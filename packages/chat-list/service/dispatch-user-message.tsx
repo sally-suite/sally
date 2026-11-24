@@ -1,6 +1,7 @@
 import React from 'react';
 import { IChatMessage } from 'chat-list/types/message';
 import { IChatPlugin } from 'chat-list/types/plugin';
+import { IUserState } from 'chat-list/types/user';
 import { buildChatMessage } from 'chat-list/utils/chat';
 import { logEvent } from 'chat-list/service/log';
 import CardMute from 'chat-list/components/card-mute';
@@ -19,7 +20,7 @@ export type DispatchUserMessageParams = {
   setTyping: (typing: boolean) => void;
   appendMsg: (message: IChatMessage) => void;
   sendMsg: (message: IChatMessage) => void | Promise<void>;
-  setUserState: (state: { isAuthenticated: boolean }) => void;
+  setUserState: (state: Partial<IUserState>) => void;
 };
 
 export async function dispatchUserMessage(
@@ -83,7 +84,18 @@ export async function dispatchUserMessage(
       message: err?.message,
     });
     if (err?.code === 401) {
-      setUserState({ isAuthenticated: false });
+      // 401 branching: a Sally-cloud request fails with 401 when there is no
+      // online activation token (desk server chat_proxy). Degrade only the
+      // Sally license — local mode stays authenticated. Other 401s (e.g. a
+      // misconfigured local model key) just surface the error message.
+      if (typeof err?.message === 'string' && /activation token|activate online/i.test(err.message)) {
+        setUserState({ hasSallyLicense: false });
+        appendMsg(buildChatMessage(`${err.message}`, 'text'));
+      } else if (err?.message) {
+        appendMsg(buildChatMessage(`${err.message}`, 'text'));
+      } else {
+        setUserState({ isAuthenticated: false });
+      }
     } else if (err?.message) {
       appendMsg(buildChatMessage(`${err.message}`, 'text'));
     }

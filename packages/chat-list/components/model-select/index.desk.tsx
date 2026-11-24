@@ -32,10 +32,8 @@ interface IModelSelectProps {
 }
 
 export const getModelList = memoize((version: 'free' | 'pro' | 'basic' | 'standard' | string) => {
-    if (!version) {
-        return MODEL_LIST.filter(item => item.value == DEFAULT_MODEL);
-    }
-
+    // Local free-use mode (empty version) must see the full list so users can
+    // pick and configure their own models — no version filtering.
     return MODEL_LIST;
 });
 

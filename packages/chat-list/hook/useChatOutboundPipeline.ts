@@ -1,6 +1,7 @@
 import { useCallback, useRef, type MutableRefObject } from 'react';
 import { IChatMessage } from 'chat-list/types/message';
 import { IChatPlugin, IChatStatus } from 'chat-list/types/plugin';
+import { IUserState } from 'chat-list/types/user';
 import { useDispatchUserTurn } from 'chat-list/hook/useDispatchUserTurn';
 import { useOutboundMessageQueue } from 'chat-list/hook/useOutboundMessageQueue';
 
@@ -12,7 +13,7 @@ export type UseChatOutboundPipelineOptions = {
   setTyping: (typing: boolean) => void;
   setStatus: (status: IChatStatus) => void;
   appendMsg: (message: IChatMessage) => void;
-  setUserState: (state: { isAuthenticated: boolean }) => void;
+  setUserState: (state: Partial<IUserState>) => void;
   getPlugin: () => IChatPlugin | null | undefined;
   getPlugins: () => IChatPlugin[];
   commitUserMessageRef: MutableRefObject<

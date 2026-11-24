@@ -1,3 +1,6 @@
+/**
+ * MOCK 专用 enterprise 路由（含 slide-api-test 路径）。MOCK=true 时替代 index.enter.tsx。
+ */
 import React from 'react';
 
 import { createRoot } from 'react-dom/client';
@@ -16,6 +19,8 @@ import ChatLayout from 'chat-list/pages/chat/layout';
 import ChatWorkspace from 'chat-list/pages/chat/chat-workspace';
 import SkillsWorkspace from 'chat-list/pages/chat/skills-workspace';
 import ProjectFilesWorkspace from 'chat-list/pages/chat/project-files-workspace';
+import DocumentWorkspacePage from 'chat-list/pages/document-workspace';
+import DocumentSharePage from 'chat-list/pages/document-share';
 
 import 'chat-list/locales/i18n';
 import PythonEditor from 'chat-list/pages/python-editor';
@@ -30,33 +35,53 @@ import Config from 'chat-list/pages/config';
 import Licenses from 'chat-list/pages/licenses';
 import OfficeManifest from 'chat-list/pages/add-in-office';
 import WpsAddinPage from 'chat-list/pages/add-in-wps';
-// import PPTRender from 'chat-list/pages/ppt-render';
 import History from 'chat-list/pages/history';
+import ProjectJoinPage from 'chat-list/pages/project-join/index.enter';
 import Main from 'chat-list/components/main';
 import AgentStore from 'chat-list/pages/agent-store';
 
-const chatChildren = [
-    { index: true, element: <ChatWorkspace /> },
-    { path: 'skills', element: <SkillsWorkspace /> },
-    { path: 'files', element: <ProjectFilesWorkspace /> },
-    { path: ':agent/*', element: <ChatWorkspace /> },
-];
-
 const router = createHashRouter(
     [
+        // One nav shell shared by `/` and `/p/{ref}` routes. Because this is a
+        // pathless layout route the parent stays mounted while the project
+        // changes, so the sidebar and the resizable panel layout are not torn
+        // down and restored on every project switch (which caused a visible
+        // "sidebar closes then reopens" flicker).
         {
-            path: '/',
             element: <ChatLayout />,
-            children: chatChildren,
+            children: [
+                { index: true, element: <ChatWorkspace editorOpenMode="external" /> },
+                { path: 'skills', element: <SkillsWorkspace /> },
+                { path: 'files', element: <ProjectFilesWorkspace /> },
+                // Project-scoped routes: `/p/{backend}:{sourceId}:{id}` (legacy
+                // numeric `/p/:id` still decodes as remote for doc links).
+                {
+                    path: 'p/:projectRef',
+                    children: [
+                        { index: true, element: <ChatWorkspace editorOpenMode="external" /> },
+                        { path: 'skills', element: <SkillsWorkspace /> },
+                        { path: 'files', element: <ProjectFilesWorkspace /> },
+                    ],
+                },
+                { path: ':agent/*', element: <ChatWorkspace editorOpenMode="external" /> },
+            ],
         },
-        // Project-scoped chat: `/p/{backend}:{sourceId}:{id}` (and its
-        // skills/files/agent sub-routes). The URL is the single source of
-        // truth for the active project; ChatLayout mounts ProjectUrlSync to
-        // keep the store in sync. `/` is an alias for the default local project.
+        // Editor routes render full-page, without the nav shell.
         {
-            path: '/p/:projectRef',
-            element: <ChatLayout />,
-            children: chatChildren,
+            path: '/p/:projectId/edit/:fileRef',
+            element: <DocumentWorkspacePage />,
+        },
+        {
+            path: '/share/d/:token',
+            element: <DocumentSharePage />,
+        },
+        {
+            path: '/share/d/:token/edit',
+            element: <DocumentWorkspacePage />,
+        },
+        {
+            path: '/project/join/:projectId',
+            element: <ProjectJoinPage />,
         },
         {
             path: '/create-agent',
@@ -76,31 +101,27 @@ const router = createHashRouter(
         },
         {
             path: '/history/:agent',
-            element: <History />
+            element: <History />,
         },
-        // {
-        //     path: '/ppt-editor',
-        //     element: <PPTRender />,
-        // },
         {
-          path: '/agent-store',
-          element: <AgentStore />,
+            path: '/agent-store',
+            element: <AgentStore />,
         },
         {
             path: '/prompt-manage',
-            element: <PromptManage />
+            element: <PromptManage />,
         },
         {
             path: '/skill-manage',
-            element: <SkillManage />
+            element: <SkillManage />,
         },
         {
             path: '/skill-store',
-            element: <SkillStorePage />
+            element: <SkillStorePage />,
         },
         {
             path: '/models',
-            element: <Models />
+            element: <Models />,
         },
         {
             path: '/admin',
@@ -112,44 +133,39 @@ const router = createHashRouter(
                 },
                 {
                     path: 'models',
-                    element: <Models />
+                    element: <Models />,
                 },
                 {
                     path: 'add-in-office',
-                    element: <OfficeManifest />
+                    element: <OfficeManifest />,
                 },
                 {
                     path: 'add-in-wps',
-                    element: <WpsAddinPage />
+                    element: <WpsAddinPage />,
                 },
-                // {
-                //     path: 'skills',
-                //     element: <Skills />
-                // },
                 {
                     path: 'memories',
-                    element: <Memories />
+                    element: <Memories />,
                 },
                 {
                     path: 'config',
-                    element: <Config />
+                    element: <Config />,
                 },
                 {
                     path: 'licenses',
-                    element: <Licenses />
+                    element: <Licenses />,
                 },
-            ]
+            ],
         },
     ],
     {
         basename: '/',
-    }
+    },
 );
-
 
 export const render = () => {
     init();
     const container: any = document.getElementById('root');
-    const root = createRoot(container); // createRoot(container!) if you use TypeScript
+    const root = createRoot(container);
     root.render(<Main router={router} docType="chat" plugins={plugins} />);
 };

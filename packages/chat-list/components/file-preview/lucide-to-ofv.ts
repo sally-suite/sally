@@ -37,6 +37,9 @@ const ICON_NODES: Record<string, IconNode> = {
     ['path', { d: 'M13 17V5' }],
     ['path', { d: 'M8 17v-3' }],
   ],
+  ChevronDown: [
+    ['path', { d: 'm6 9 6 6 6-6' }],
+  ],
 };
 
 const escapeAttr = (value: string | number): string =>
@@ -73,10 +76,10 @@ function cloneIcon(icon: SVGSVGElement): SVGSVGElement {
   return icon.cloneNode(true) as SVGSVGElement;
 }
 
-let actionCache: { share: SVGSVGElement; edit: SVGSVGElement; close: SVGSVGElement; openwith: SVGSVGElement; analyze: SVGSVGElement } | undefined;
+let actionCache: { share: SVGSVGElement; edit: SVGSVGElement; close: SVGSVGElement; openwith: SVGSVGElement; 'openwith-arrow': SVGSVGElement; analyze: SVGSVGElement } | undefined;
 
 export function getOfvLucideActionIcon(
-  id: 'share' | 'edit' | 'close' | 'openwith' | 'analyze',
+  id: 'share' | 'edit' | 'close' | 'openwith' | 'openwith-arrow' | 'analyze',
 ): SVGSVGElement {
   if (typeof document === 'undefined') {
     throw new Error('getOfvLucideActionIcon requires document');
@@ -87,6 +90,7 @@ export function getOfvLucideActionIcon(
       edit: lucideToOfvIcon('Pencil'),
       close: lucideToOfvIcon('X'),
       openwith: lucideToOfvIcon('ExternalLink'),
+      'openwith-arrow': lucideToOfvIcon('ChevronDown'),
       analyze: lucideToOfvIcon('BarChart3'),
     };
   }
