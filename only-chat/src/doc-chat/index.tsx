@@ -360,6 +360,7 @@ function handleMenuAction(id: string) {
                     filePath: ctx.filePath,
                     lang: i18n.language || 'zh-CN',
                     ...(ctx.shareToken ? { shareToken: ctx.shareToken } : {}),
+                    ...(ctx.token ? { token: ctx.token } : {}),
                 });
                 openSidebar(`collab.html?${qs.toString()}`);
             } else {

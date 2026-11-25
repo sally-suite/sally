@@ -73,6 +73,7 @@ function handleSetDocContext(payload: any): void {
         projectId: Number(ctx.projectId),
         filePath: String(ctx.filePath || ''),
         shareToken: ctx.shareToken ? String(ctx.shareToken) : undefined,
+        token: ctx.token ? String(ctx.token) : undefined,
     };
     window.dispatchEvent(new CustomEvent('sally-doc-context'));
 }

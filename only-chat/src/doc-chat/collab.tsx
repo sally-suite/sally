@@ -33,6 +33,8 @@ const params = new URLSearchParams(window.location.search);
 const PROJECT_ID = Number(params.get('projectId') || NaN);
 const FILE_PATH = (params.get('filePath') || '').replace(/^\//, '');
 const SHARE_TOKEN = (params.get('shareToken') || '').trim();
+/** 父页面经 docContext 透传的登录 token（URL query）——跨域部署时 localStorage 不可读。 */
+const QUERY_TOKEN = (params.get('token') || '').trim();
 const LANG = (params.get('lang') || 'zh-CN').toLowerCase();
 
 const IS_ZH = LANG.startsWith('zh');
@@ -53,10 +55,23 @@ const STR = {
 // API helpers
 // ---------------------------------------------------------------------------
 
-/** Bearer token：插件面板与应用同源，localStorage 直接可读（chat-list 存 'user-token'）。 */
+/**
+ * Bearer token，取值优先级：
+ * 1. URL query（父页面 docContext 透传，跨域部署也能用）
+ * 2. 同源 localStorage 的 'user-token'（chat-list 的 getLocalStore 会 JSON.parse，
+ *    所以存的是 JSON 字符串——带引号，必须 parse 还原，否则 Bearer 头非法导致 401）
+ */
 function getAccessToken(): string {
+    if (QUERY_TOKEN) return QUERY_TOKEN;
     try {
-        return window.localStorage.getItem('user-token') || '';
+        const raw = window.localStorage.getItem('user-token') || '';
+        if (!raw) return '';
+        try {
+            const parsed = JSON.parse(raw);
+            return typeof parsed === 'string' ? parsed : String(parsed ?? '');
+        } catch (e) {
+            return raw; // 非 JSON（旧版本直接存的明文）则原样使用
+        }
     } catch (e) {
         return '';
     }

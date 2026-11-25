@@ -202,6 +202,8 @@ export interface OnlyOfficePluginDocContext {
   projectId: number;
   filePath: string;
   shareToken?: string;
+  /** Bearer token passed through for the plugin panel (same-origin fallback reads localStorage). */
+  token?: string;
 }
 
 /**

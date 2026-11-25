@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import api from '@api/index';
 import { cn } from 'chat-list/lib/utils';
+import { getToken } from 'chat-list/local/local';
 import {
   setOnlyOfficeEnterpriseConnector,
   type OnlyOfficeAutomationConnector,
@@ -203,10 +204,16 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
                       setOnlyOfficeEnterpriseConnector(createPluginBridgeConnector());
                       // Push the document context so the plugin's collaboration
                       // panel knows which room (projectId/filePath) to join.
-                      sendOnlyOfficePluginDocContext({
-                        projectId,
-                        filePath,
-                        ...(shareToken ? { shareToken } : {}),
+                      // Token is passed through: the panel iframe may not share
+                      // localStorage with the app in cross-origin deployments.
+                      void getToken().then((token) => {
+                        if (isStale()) return;
+                        sendOnlyOfficePluginDocContext({
+                          projectId,
+                          filePath,
+                          ...(shareToken ? { shareToken } : {}),
+                          ...(token ? { token } : {}),
+                        });
                       });
                     } else {
                       console.warn(
