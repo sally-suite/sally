@@ -22,7 +22,12 @@ import React, {
     useRef,
     useState,
 } from 'react';
-import { createRoot } from 'react-dom/client';
+
+// React / ReactDOM 由 webpack externals 映射到 window.React / window.ReactDOM
+// （见 webpack.enter.config.js 的 externals），因此这里不能 import 'react-dom/client'，
+// 直接用 UMD 全局对象上的 createRoot（React 18 UMD 已提供）。
+const ReactDOM = (window as any).ReactDOM;
+const createRoot = ReactDOM.createRoot.bind(ReactDOM);
 
 const params = new URLSearchParams(window.location.search);
 const PROJECT_ID = Number(params.get('projectId') || NaN);
@@ -480,6 +485,14 @@ const CollabPanel: React.FC = () => {
         </div>
     );
 };
+
+// DS 面板窗口（PluginWindow type=panelRight）加载完会被 DS 当作插件窗口握手，
+// 并调用 Asc.plugin.init()；未定义时会报 "plugin.init is not a function"。
+// 面板本身不需要响应初始化事件，留空实现即可（alert.tsx 同样定义了 init）。
+const Asc = (window as any).Asc;
+if (Asc?.plugin) {
+    Asc.plugin.init = function () { /* 面板无需初始化逻辑 */ };
+}
 
 // 挂载（模板 collab.html 由插件框架加载，重复执行前先清掉 loading 占位与旧节点是幂等的）
 const rootEl = document.getElementById('root');
