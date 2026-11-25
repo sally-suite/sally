@@ -1,4 +1,6 @@
-# syntax=docker/dockerfile:1
+# NOTE: the `# syntax=docker/dockerfile:1` directive is removed because
+# docker.io is unreachable in some networks — the built-in BuildKit frontend
+# also supports RUN --mount=type=cache below.
 # Pin Node.js for security patches; override via: docker compose build --build-arg NODE_VERSION=...
 ARG NODE_VERSION=26.12.1
 # OfficeCLI (docx/xlsx/pptx CLI for agents): https://github.com/iOfficeAI/OfficeCLI

@@ -57,6 +57,31 @@ function pluginApi(): any {
     return (window as any).Asc?.plugin;
 }
 
+/**
+ * Document context pushed by the parent page (no requestId, fire-and-forget).
+ * Stored globally; the collaboration menu item forwards it to the collab.html
+ * panel as URL query params when the user opens the panel.
+ */
+function handleSetDocContext(payload: any): void {
+    const ctx = payload || {};
+    if (ctx.projectId === undefined || ctx.projectId === null || !ctx.filePath) {
+        // eslint-disable-next-line no-console
+        console.warn('[onlyoffice-bridge] setDocContext missing projectId/filePath:', ctx);
+        return;
+    }
+    (window as any).__sallyDocContext = {
+        projectId: Number(ctx.projectId),
+        filePath: String(ctx.filePath || ''),
+        shareToken: ctx.shareToken ? String(ctx.shareToken) : undefined,
+    };
+    window.dispatchEvent(new CustomEvent('sally-doc-context'));
+}
+
+export function getDocContext(): { projectId: number; filePath: string; shareToken?: string } | null {
+    const ctx = (window as any).__sallyDocContext;
+    return ctx && Number.isFinite(ctx.projectId) && ctx.filePath ? ctx : null;
+}
+
 function handleCallCommand(requestId: string, payload: any): void {
     const plugin = pluginApi();
     if (!plugin || typeof plugin.callCommand !== 'function') {
@@ -107,7 +132,13 @@ window.addEventListener('message', (event: MessageEvent) => {
     try {
         parentOrigin = event.origin || parentOrigin;
     } catch (e) { /* keep previous */ }
-    if (!data.requestId) return;
+    if (!data.requestId) {
+        // One-way pushes (no requestId) — currently only setDocContext.
+        if (data.action === 'setDocContext') {
+            handleSetDocContext(data.payload);
+        }
+        return;
+    }
     if (data.action === 'callCommand') {
         handleCallCommand(data.requestId, data.payload || {});
     } else if (data.action === 'executeMethod') {

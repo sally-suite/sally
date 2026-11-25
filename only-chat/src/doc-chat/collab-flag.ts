@@ -22,7 +22,7 @@ export async function fetchCollaborationFlag(timeoutMs = 2000): Promise<boolean>
     try {
         const controller = new AbortController();
         const timer = window.setTimeout(() => controller.abort(), timeoutMs);
-        const res = await fetch("/api/site/config", { signal: controller.signal });
+        const res = await fetch("/api/server-config", { signal: controller.signal });
         window.clearTimeout(timer);
         if (res.ok) {
             const body = await res.json();

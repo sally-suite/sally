@@ -44,7 +44,7 @@ const ExtArray = ExtConfig[name] || [];
 
 const SubPages = {
   "sheet-chat": [],
-  "doc-chat": ["alert"],
+  "doc-chat": ["alert", "collab"],
   "slide-chat": [],
 };
 

@@ -5,8 +5,11 @@ import { setLocalStore } from "chat-list/local/local";
 // 企业版插件桥：父页面（Sally 前端）经 postMessage 中继 callCommand/executeMethod
 // 到本隐藏插件上下文执行（企业版 DS 无 Automation API，见 plugin-bridge.ts）。
 import "./plugin-bridge";
-// 协作模式能力开关（后台 onlyoffice_collaboration，见 collab.ts）。
-import { fetchCollaborationFlag, isCollaborationEnabled } from "./collab";
+// 协作模式能力开关（后台 onlyoffice_collaboration，见 collab-flag.ts；
+// 注意不能叫 collab.ts —— 会被 webpack 解析到 collab.tsx 面板）。
+import { fetchCollaborationFlag, isCollaborationEnabled } from "./collab-flag";
+// 文档上下文（父页面经 plugin-bridge 推送，协作面板打开时需要）。
+import { getDocContext } from "./plugin-bridge";
 
 /* ============================================================
  * ONLYOFFICE 插件（主变体 type: "system"，index.html 为隐藏的系统上下文）
@@ -210,17 +213,17 @@ function activatePluginPanel(frameId: string | undefined) {
 }
 
 /**
- * 协作模式占位提示：多人房间聊天面板本体待实现，先用居中模态弹窗告知
- * （复用 alert.html 子页面，模式同 commands.ts 的 showSelectTextAlert）。
+ * 居中模态提示弹窗（复用 alert.html 子页面，模式同 commands.ts 的 showSelectTextAlert）。
  */
-function showCollabPlaceholder() {
+function showCollabPlaceholder(message?: string) {
+    const text = message || t("collaboration_coming_soon");
     const Asc: any = (window as any).Asc;
     try {
         if (!Asc || typeof Asc.PluginWindow !== "function") {
             throw new Error("[Sally] window.Asc.PluginWindow 不可用");
         }
         new Asc.PluginWindow().show({
-            url: `${getFullUrl("alert.html")}&sallyAlert=${encodeURIComponent(t("collaboration_coming_soon"))}`,
+            url: `${getFullUrl("alert.html")}&sallyAlert=${encodeURIComponent(text)}`,
             description: t("notice"),
             type: "window",
             size: [343, 122],
@@ -348,10 +351,25 @@ function handleMenuAction(id: string) {
                 openSidebar('ai-format.html');
             }
             break;
-        case "sally.collab":
-            // 协作模式：多人房间聊天面板（本体待实现，当前占位提示）。
-            showCollabPlaceholder();
+        case "sally.collab": {
+            // 协作模式：打开多人房间聊天面板（collab.html，独立子页面入口）。
+            const ctx = getDocContext();
+            if (ctx) {
+                const qs = new URLSearchParams({
+                    projectId: String(ctx.projectId),
+                    filePath: ctx.filePath,
+                    lang: i18n.language || 'zh-CN',
+                    ...(ctx.shareToken ? { shareToken: ctx.shareToken } : {}),
+                });
+                openSidebar(`collab.html?${qs.toString()}`);
+            } else {
+                // 父页面尚未推送文档上下文（编辑器刚打开就点了协作模式）。
+                showCollabPlaceholder(
+                    "文档上下文未就绪，请稍候重试\nDocument context is not ready yet, please retry later."
+                );
+            }
             break;
+        }
         default:
             if (!isWordEditor()) {
                 break;

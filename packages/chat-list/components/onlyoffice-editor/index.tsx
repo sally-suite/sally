@@ -8,6 +8,7 @@ import {
 import {
   createPluginBridgeConnector,
   waitForOnlyOfficePluginBridge,
+  sendOnlyOfficePluginDocContext,
 } from 'chat-list/utils/onlyoffice-plugin-bridge';
 
 declare global {
@@ -200,6 +201,13 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
                     if (isStale()) return;
                     if (ok) {
                       setOnlyOfficeEnterpriseConnector(createPluginBridgeConnector());
+                      // Push the document context so the plugin's collaboration
+                      // panel knows which room (projectId/filePath) to join.
+                      sendOnlyOfficePluginDocContext({
+                        projectId,
+                        filePath,
+                        ...(shareToken ? { shareToken } : {}),
+                      });
                     } else {
                       console.warn(
                         '[OnlyOffice] plugin bridge not ready (enterprise edition, autostart plugin missing?)'

@@ -196,3 +196,26 @@ export function createPluginBridgeConnector(): OnlyOfficeAutomationConnector {
 export function isOnlyOfficePluginBridgeReady(): boolean {
   return pluginSource != null;
 }
+
+/** Document context pushed to the plugin (used by the in-plugin collaboration panel). */
+export interface OnlyOfficePluginDocContext {
+  projectId: number;
+  filePath: string;
+  shareToken?: string;
+}
+
+/**
+ * Fire-and-forget push of the current document context to the plugin iframe.
+ * The plugin stores it and passes it to the collaboration panel (collab.html)
+ * as URL query params. If the bridge is not ready yet, the send is deferred
+ * until the plugin announces 'ready'.
+ */
+export function sendOnlyOfficePluginDocContext(doc: OnlyOfficePluginDocContext): void {
+  ensureListener();
+  const send = () => postToPlugin('setDocContext', { ...doc });
+  if (pluginSource) {
+    send();
+    return;
+  }
+  window.addEventListener('onlyoffice-bridge-ready', () => send(), { once: true });
+}
