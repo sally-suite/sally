@@ -26,6 +26,9 @@
     "please_select_text": "Please select the text you want to process in the document first.",
     "collaboration_mode": "Collaboration",
     "collaboration_coming_soon": "Multi-user collaboration mode is coming soon.",
+    "collab_context_missing": "Document context is missing. Please reopen collaboration mode from the editor toolbar.",
+    "collab_not_authenticated": "Session expired. Please refresh the page, sign in again and reopen collaboration mode.",
+    "collab_presence_error": "Presence sync failed",
     "ok": "OK",
     "operation_in_progress": "The previous operation is still running, please wait",
     "notice": "Notice"

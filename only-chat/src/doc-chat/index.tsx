@@ -143,9 +143,11 @@ function buildMenuItems() {
  */
 function buildToolbarMenu(): any {
     const { sidebarItem, collabItem, writingItems, reviewItems, transformItems } = buildMenuItems();
+    // 协作菜单对 word/sheet/slide 均可用（面板内部按文档类型适配）；
+    // writing/review/transform 等 AI 工具仅 word 显示。
     const items = isWordEditor()
         ? [sidebarItem, ...writingItems, ...reviewItems, ...(isCollaborationEnabled() ? [collabItem] : []), ...transformItems]
-        : [sidebarItem];
+        : [sidebarItem, ...(isCollaborationEnabled() ? [collabItem] : [])];
     return {
         guid: (window as any).Asc.plugin.guid,
         tabs: [

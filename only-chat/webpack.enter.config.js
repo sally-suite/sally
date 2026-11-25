@@ -172,6 +172,11 @@ module.exports = async (env, options) => {
       },
       alias: {
         "@api": [path.resolve(__dirname, "src/_share/api"), path.resolve(__dirname, "../packages/chat-list/api")],
+        // react-router-dom 在 only-chat 与 chat-list 各有一份物理副本（6.16.0 / 6.22.3）。
+        // collab.tsx 直接 import 时与 chat-list 组件链内部 import 解析到不同副本，
+        // Router Context 不互通导致 UNSAFE_invariant 崩溃。统一指向 chat-list 的一份。
+        "react-router-dom": path.resolve(__dirname, "../packages/chat-list/node_modules/react-router-dom"),
+        "react-router": path.resolve(__dirname, "../packages/chat-list/node_modules/react-router"),
         // '@share': path.resolve(__dirname, 'static/_share'),
         // 'chat-list': path.resolve(__dirname, '../packages/chat-list'),
         "@codemirror/state": "chat-list/node_modules/@codemirror/state",

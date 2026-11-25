@@ -26,6 +26,9 @@
     "please_select_text": "Vui lòng chọn trước văn bản cần xử lý trong tài liệu.",
     "collaboration_mode": "Cộng tác",
     "collaboration_coming_soon": "Chế độ cộng tác nhiều người sẽ sớm ra mắt.",
+    "collab_context_missing": "Thiếu ngữ cảnh tài liệu. Vui lòng mở lại chế độ cộng tác từ thanh công cụ trình soạn thảo.",
+    "collab_not_authenticated": "Phiên đăng nhập hết hạn. Vui lòng làm mới trang, đăng nhập lại và mở lại chế độ cộng tác.",
+    "collab_presence_error": "Đồng bộ hiện diện thất bại",
     "ok": "OK",
     "operation_in_progress": "Thao tác trước vẫn đang chạy, vui lòng đợi",
     "notice": "Thông báo"

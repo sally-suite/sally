@@ -26,6 +26,9 @@
     "please_select_text": "処理したいテキストを先にドキュメント内で選択してください。",
     "collaboration_mode": "コラボレーション",
     "collaboration_coming_soon": "複数人コラボレーションモードは近日公開予定です。",
+    "collab_context_missing": "ドキュメントコンテキストが見つかりません。エディターのツールバーから協作モードを開き直してください。",
+    "collab_not_authenticated": "ログイン状態が失効しました。ページを更新して再度ログインし、協作モードを開き直してください。",
+    "collab_presence_error": "オンライン状態の同期に失敗しました",
     "ok": "OK",
     "operation_in_progress": "前の操作を実行中です。しばらくお待ちください",
     "notice": "お知らせ"

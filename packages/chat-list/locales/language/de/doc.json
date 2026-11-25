@@ -26,6 +26,9 @@
     "please_select_text": "Bitte markieren Sie zuerst den Text im Dokument, den Sie verarbeiten möchten.",
     "collaboration_mode": "Zusammenarbeit",
     "collaboration_coming_soon": "Der Multi-User-Kollaborationsmodus kommt bald.",
+    "collab_context_missing": "Dokumentkontext fehlt. Bitte öffnen Sie den Kollaborationsmodus über die Editor-Symbolleiste erneut.",
+    "collab_not_authenticated": "Sitzung abgelaufen. Bitte Seite aktualisieren, neu anmelden und den Kollaborationsmodus erneut öffnen.",
+    "collab_presence_error": "Präsenz-Synchronisierung fehlgeschlagen",
     "ok": "OK",
     "operation_in_progress": "Der vorherige Vorgang wird noch ausgeführt, bitte warten",
     "notice": "Hinweis"

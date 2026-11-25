@@ -26,6 +26,9 @@
     "please_select_text": "请先在文档中选中要处理的文字",
     "collaboration_mode": "协作模式",
     "collaboration_coming_soon": "多人协作模式即将上线，敬请期待。",
+    "collab_context_missing": "缺少文档上下文，请从编辑器工具栏重新打开协作模式。",
+    "collab_not_authenticated": "登录状态已失效，请刷新页面重新登录后再打开协作模式。",
+    "collab_presence_error": "在线状态同步失败",
     "ok": "知道了",
     "operation_in_progress": "上一步操作正在执行，请稍候",
     "notice": "提示"
