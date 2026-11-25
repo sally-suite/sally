@@ -24,6 +24,8 @@
     "to_formula": "Convertir en formule",
     "help": "Aide",
     "please_select_text": "Veuillez d'abord sélectionner dans le document le texte à traiter.",
+    "collaboration_mode": "Collaboration",
+    "collaboration_coming_soon": "Le mode de collaboration multi-utilisateurs arrive bientôt.",
     "ok": "OK",
     "operation_in_progress": "L'opération précédente est en cours, veuillez patienter",
     "notice": "Avis"

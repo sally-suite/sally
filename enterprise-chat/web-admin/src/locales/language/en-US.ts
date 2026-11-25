@@ -607,6 +607,8 @@ export default {
     dsInternalUrlHint: 'Used by the app to download files from Document Server on save callback; leave empty to auto-detect.',
     jwtEnabled: 'Enable JWT Signing',
     jwtEnabledHint: 'Must match JWT_ENABLED / JWT_SECRET on the Document Server.',
+    collaborationLabel: 'Enable Multi-user Collaboration',
+    collaborationHint: 'When on, editors offer both collaboration (room chat) and AI modes; when off, AI mode only.',
     jwtSecret: 'JWT Secret',
     jwtSecretSetHint: 'Secret is set. Enter a new value to override; leave empty to keep it.',
     jwtSecretHint: 'No secret set yet; deployment env var is in effect.',

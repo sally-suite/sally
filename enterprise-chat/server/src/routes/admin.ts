@@ -100,6 +100,7 @@ export async function adminRoutes(fastify: FastifyInstance) {
           internalUrl: effective.internalUrl,
           dsInternalUrl: effective.dsInternalUrl,
           jwtEnabled: effective.jwtEnabled,
+          collaboration: effective.collaboration,
           // Never echo the secret back to the client; expose whether it exists.
           jwtSecretSet: Boolean(effective.jwtSecret),
         },
@@ -123,6 +124,7 @@ export async function adminRoutes(fastify: FastifyInstance) {
     if (typeof body.internalUrl === 'string') patch.internalUrl = body.internalUrl;
     if (typeof body.dsInternalUrl === 'string') patch.dsInternalUrl = body.dsInternalUrl;
     if (typeof body.jwtEnabled === 'string') patch.jwtEnabled = body.jwtEnabled;
+    if (typeof body.collaboration === 'string') patch.collaboration = body.collaboration;
     if (typeof body.jwtSecret === 'string' && body.jwtSecret.trim() && body.jwtSecret !== MASKED_PASSWORD) {
       patch.jwtSecret = body.jwtSecret;
     }

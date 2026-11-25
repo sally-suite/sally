@@ -11,6 +11,9 @@
 # 企业版（客户已有 Document Server）部署：不要叠加本 overlay（不启动内置 onlyoffice
 # 容器），在管理后台「OnlyOffice 集成」页把版本切为 enterprise 并填入客户 DS 地址即可。
 
+# OnlyOffice Document Server 镜像可用 ONLYOFFICE_IMAGE 切换（见 docs/ONLYOFFICE-DOCKER.md）：
+#   开发者版（默认，需 license.lic）：onlyoffice/documentserver-de:latest
+#   社区版（免费开源，无需 license）：onlyoffice/documentserver:latest
 services:
   app:
     environment:
@@ -29,8 +32,10 @@ services:
         condition: service_started
 
   onlyoffice:
-    # Developer Edition — Command API, DocBuilder, custom plugins (requires valid license.lic).
-    image: onlyoffice/documentserver-de:latest
+    # 默认 Developer Edition（Command API / DocBuilder，需 license.lic）；
+    # 开源社区版：.env 设 ONLYOFFICE_IMAGE=onlyoffice/documentserver:latest
+    # 并把 ONLYOFFICE_EDITION 设为 community（应用侧等同 enterprise 插件模式）。
+    image: ${ONLYOFFICE_IMAGE:-onlyoffice/documentserver-de:latest}
     container_name: sally-enterprise-onlyoffice
     restart: unless-stopped
     ports:

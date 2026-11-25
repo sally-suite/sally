@@ -146,23 +146,27 @@ SALLY 提供两种使用形态，**本仓库开源的是私有部署版**：
 
 部署后获得完整能力：企业工作台 + `/admin` 管理后台、OnlyOffice 多人协同 + 人机双写、Office / WPS / OnlyOffice 插件、桌面客户端本地 / 云端切换。
 
-只需一台安装了 Docker 的内网服务器（建议 4 核 / 8GB / 40GB 起）：
+只需一台安装了 Docker、能访问 Docker Hub 的服务器（建议 4 核 / 8GB / 40GB 起），镜像已发布在 [sallysuite/sally-enterprise](https://hub.docker.com/r/sallysuite/sally-enterprise)：
 
 ```bash
 cd enterprise-chat
 cp .env.example .env
 # 编辑 .env：POSTGRES_PASSWORD / JWT_SECRET / ADMIN_EMAILS / ADMIN_PASSWORD
 
-docker compose up -d --build
+docker compose pull app
+docker compose up -d --no-build
 # 聊天工作台 http://<内网IP>:3000
 # 管理后台   http://<内网IP>:3000/admin
 ```
 
-需要 OnlyOffice 在线协同编辑时，叠加编排文件：
+`--no-build` 不能省：compose 文件里带有 `build:` 段，省略后会改为源码本地构建。需要 OnlyOffice 在线协同编辑时，叠加编排文件：
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d
+docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml pull app
+docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --no-build
 ```
+
+修改了源码、需要自己构建镜像时，改用 `docker compose up -d --build`（详见 [企业版 README](enterprise-chat/README.md)）。
 
 **完全离线的内网环境**：使用离线交付包（镜像 tar + 脚本），全程不联网、不接触源码：
 

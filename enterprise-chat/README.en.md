@@ -11,6 +11,7 @@ so the whole company can run it on its own network.
 - Auth: JWT (admin + user sign-up) — replaces the desktop edition's license / online activation
 - Frontend: reuses the `server/public/sally-chat` SPA (chat UI); the admin console lives in `web-admin/`
 - Deployment: Docker Compose (app + postgres + redis; optional OnlyOffice / nginx load balancing)
+- Published image: [sallysuite/sally-enterprise](https://hub.docker.com/r/sallysuite/sally-enterprise) (`linux/amd64`)
 
 ---
 
@@ -23,59 +24,80 @@ so the whole company can run it on its own network.
 | Docker | **Docker Engine** + **Compose v2** (`docker compose version` must work) |
 | Hardware | 4 CPU cores / 8 GB RAM / 40 GB disk recommended (with OnlyOffice) |
 | Ports | **3000** (SALLY) and **8000** (OnlyOffice, when online editing is enabled) by default |
-| Network | **Online**: reach Docker Hub for `postgres` / `redis` / `nginx` / `onlyoffice`. **Offline**: no internet — see [Mode 3](#mode-3-air-gapped-offline-bundle) |
+| Network | **Online**: reach Docker Hub for `sallysuite/sally-enterprise` plus `postgres` / `redis` / `nginx` / `onlyoffice`. **Offline**: no internet — see [Mode 4](#mode-4-air-gapped-offline-bundle) |
 
 ### Which path should I use?
 
 | Scenario | Mode | What you need |
 |---|---|---|
-| Machine has internet + **source code** | [Mode 1](#mode-1-online-docker-build-from-source) | `enterprise-chat/` + `docker compose --build` |
-| Same + **OnlyOffice co-editing** | [Mode 2](#mode-2-online-docker--onlyoffice-production) | Two compose files + `.env` |
-| Internet + **pre-built app image only** | [Mode 2 add-on](#using-a-published-app-image-optional) | `SALLY_IMAGE` in `.env` + `pull` |
-| **Intranet / cannot pull images** | [Mode 3](#mode-3-air-gapped-offline-bundle) | `sally-enterprise-release-*.tar.gz` + `install.sh` |
+| Internet, want to **run right after cloning** (recommended) | [Mode 1](#mode-1-published-image-recommended) | `sallysuite/sally-enterprise` from Docker Hub |
+| Internet + **OnlyOffice co-editing** | [Mode 2](#mode-2-online-docker--onlyoffice-production) | Two compose files + `.env` |
+| Internet + **modified source / local build** | [Mode 3](#mode-3-build-from-source-developers) | `docker compose up -d --build` |
+| **Intranet / cannot pull images** | [Mode 4](#mode-4-air-gapped-offline-bundle) | `sally-enterprise-release-*.tar.gz` + `install.sh` |
 
 All paths need a **`.env`** (database + JWT secrets, admin account). Online: copy [`.env.example`](.env.example) in this directory. Offline: `install.sh` generates `.env` from `release/.env.example` on first run.
 
 ---
 
-### Mode 1: Online Docker (build from source)
+### Mode 1: Published image (recommended)
 
-For a cloned monorepo — build the SALLY image on the machine.
+For cloning the repo and **running immediately** — no local build. The app image is published at
+[sallysuite/sally-enterprise](https://hub.docker.com/r/sallysuite/sally-enterprise).
 
 ```bash
 cd enterprise-chat
 cp .env.example .env
 ```
 
-Edit `.env` at minimum: `POSTGRES_PASSWORD`, `JWT_SECRET`, `ADMIN_PASSWORD`, `ADMIN_EMAILS`. For OnlyOffice later, also set `ONLYOFFICE_JWT_SECRET`.
+Edit `.env` at minimum:
 
-**SALLY only (chat + admin, no OnlyOffice):**
+- `POSTGRES_PASSWORD`, `JWT_SECRET`, `ADMIN_PASSWORD` (never keep defaults in production)
+- `ADMIN_EMAILS` (administrator emails)
+- For OnlyOffice, also set `ONLYOFFICE_JWT_SECRET` (same as Mode 2)
+
+`.env.example` already sets `SALLY_IMAGE=sallysuite/sally-enterprise:latest`; pin a version by changing it to `sallysuite/sally-enterprise:v1.1.12`.
+
+**Pull and start:**
 
 ```bash
-docker compose up -d --build
+docker compose pull app
+docker compose up -d --no-build
 ```
 
 - App: `http://<host or localhost>:3000`
 - Admin: `http://<host>:3000/admin` (credentials from `.env`)
 
-[`docker-compose.yml`](docker-compose.yml) exposes **`PORT`** through **nginx** (default 3000) so you can scale with `docker compose up -d --scale app=N` later.
+> **Always pass `--no-build`**, and never run `docker compose up -d --build` here. [`docker-compose.yml`](docker-compose.yml) also contains a `build:` section, so without `--no-build` Compose **falls back to building from source** when the image is missing locally (or the pull fails) instead of using the published image.
+
+**Upgrade / restart:**
 
 ```bash
-docker compose down
+docker compose pull app
+docker compose up -d --no-build
+```
+
+Data lives in the `app-data` / `pg-data` / `redis-data` volumes, so re-pulling images keeps your data.
+
+```bash
+docker compose down          # stop (volumes are kept)
 docker compose logs -f app
 ```
+
+> [`docker-compose.yml`](docker-compose.yml) exposes **`PORT`** through **nginx** (default 3000) so you can scale with `docker compose up -d --scale app=N` later.
+> The published image is `linux/amd64` only; on ARM servers use Mode 3 to build locally, or ask for an arm64 offline bundle.
 
 ---
 
 ### Mode 2: Online Docker + OnlyOffice (production)
 
-Layer [`docker-compose.onlyoffice.yml`](docker-compose.onlyoffice.yml) on top of Mode 1.
+For **Word/Excel/PPT online co-editing**. Layer [`docker-compose.onlyoffice.yml`](docker-compose.onlyoffice.yml) on top of Mode 1.
 
 ```bash
 cd enterprise-chat
 cp .env.example .env
 # secrets, ADMIN_*, ONLYOFFICE_JWT_SECRET
-docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml pull app
+docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --no-build
 ```
 
 | URL | Purpose |
@@ -87,23 +109,34 @@ On a real server, set **`ONLYOFFICE_URL`** in `.env` to an address the user's br
 
 Developer Edition licensing: [OnlyOffice Docker notes](docs/ONLYOFFICE-DOCKER.en.md). If the customer already runs Document Server elsewhere, skip the overlay and configure integration in the admin console.
 
-#### Using a published app image (optional)
-
-```bash
-# .env
-SALLY_IMAGE=yourorg/sally-enterprise:1.1.10
-```
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml pull app
-docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --no-build
-```
-
-Dependency images (`postgres`, `redis`, `nginx`, `onlyoffice`) are still pulled from a registry. Only **`sally-enterprise`** is yours to build and push.
+Dependency images (`postgres`, `redis`, `nginx`, `onlyoffice`) are still pulled from a registry; only **`sally-enterprise`** is the published application image.
 
 ---
 
-### Mode 3: Air-gapped offline bundle
+### Mode 3: Build from source (developers)
+
+For a cloned monorepo where you **changed the code** and need your own image.
+
+```bash
+cd enterprise-chat
+cp .env.example .env    # secrets and admin account, as above
+docker compose up -d --build
+```
+
+`--build` rebuilds from source and tags the result as the local `sallysuite/sally-enterprise:latest`, replacing the pulled image of the same name. The one-shot OnlyOffice script [`scripts/up-onlyoffice-stack.sh`](scripts/up-onlyoffice-stack.sh) also runs `up -d --build` and is therefore for source builds only.
+
+Maintainers publishing a new release:
+
+```bash
+docker tag sally-enterprise:v1.1.12 sallysuite/sally-enterprise:v1.1.12
+docker tag sally-enterprise:v1.1.12 sallysuite/sally-enterprise:latest
+docker push sallysuite/sally-enterprise:v1.1.12
+docker push sallysuite/sally-enterprise:latest
+```
+
+---
+
+### Mode 4: Air-gapped offline bundle
 
 No Docker Hub — only Docker on the server.
 
@@ -179,7 +212,9 @@ npm run dev                  # tsx watch
 | `cd server && npm run build` | Compile TS into `server/dist/` |
 | `cd server && npm start` | Run the compiled output |
 | `cd server && npm run build:docker` | Build the Docker image |
-| `docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --build` | Full online stack with OnlyOffice |
+| `docker compose pull app && docker compose up -d --no-build` | Start / upgrade from the published image |
+| `docker compose up -d --build` | Build from source and start |
+| `docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --build` | Full stack from source (with OnlyOffice) |
 | `cd release && ./install.sh` | Air-gapped one-command install |
 | `npm run build:amd64 -- <version>` | Vendor: build offline delivery bundle |
 

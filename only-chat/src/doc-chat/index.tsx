@@ -2,6 +2,11 @@ import { runCommand, resetExecutionState } from "./commands";
 import { getOnlyOfficeEditorType, isWordEditor, renderForCurrentEditor } from "../_share/plugin/editor-context";
 import i18n from "chat-list/locales/i18n";
 import { setLocalStore } from "chat-list/local/local";
+// 企业版插件桥：父页面（Sally 前端）经 postMessage 中继 callCommand/executeMethod
+// 到本隐藏插件上下文执行（企业版 DS 无 Automation API，见 plugin-bridge.ts）。
+import "./plugin-bridge";
+// 协作模式能力开关（后台 onlyoffice_collaboration，见 collab.ts）。
+import { fetchCollaborationFlag, isCollaborationEnabled } from "./collab";
 
 /* ============================================================
  * ONLYOFFICE 插件（主变体 type: "system"，index.html 为隐藏的系统上下文）
@@ -59,6 +64,16 @@ function buildMenuItems() {
         lockInViewMode: false,
     };
 
+    /* ---- 协作模式（后台开关 onlyoffice_collaboration 控制，见 collab.ts）---- */
+    const collabItem: any = {
+        id: "sally.collab",
+        type: "button",
+        text: t("collaboration_mode"),
+        hint: t("collaboration_mode"),
+        icons: icon("connect"),
+        separator: true,
+    };
+
     /* ---- 论文 / 学术写作 ---- */
     const paperItems: any[] = [
         { id: "paper.equationNumbering", type: "button", text: t("equation_numbering"), hint: t("equation_numbering"), icons: icon("equation-numbering") },
@@ -109,6 +124,7 @@ function buildMenuItems() {
 
     itemChache = {
         sidebarItem,
+        collabItem,
         paperItems,
         toolItems,
         writingItems,
@@ -123,9 +139,9 @@ function buildMenuItems() {
  * 构建主工具栏菜单结构（AddToolbarMenuItem 需要的格式）。
  */
 function buildToolbarMenu(): any {
-    const { sidebarItem, writingItems, reviewItems, transformItems } = buildMenuItems();
+    const { sidebarItem, collabItem, writingItems, reviewItems, transformItems } = buildMenuItems();
     const items = isWordEditor()
-        ? [sidebarItem, ...writingItems, ...reviewItems, ...transformItems]
+        ? [sidebarItem, ...writingItems, ...reviewItems, ...(isCollaborationEnabled() ? [collabItem] : []), ...transformItems]
         : [sidebarItem];
     return {
         guid: (window as any).Asc.plugin.guid,
@@ -190,6 +206,33 @@ function activatePluginPanel(frameId: string | undefined) {
     } catch (e) {
         // eslint-disable-next-line no-console
         console.error('[Sally] ActivateWindow failed:', e);
+    }
+}
+
+/**
+ * 协作模式占位提示：多人房间聊天面板本体待实现，先用居中模态弹窗告知
+ * （复用 alert.html 子页面，模式同 commands.ts 的 showSelectTextAlert）。
+ */
+function showCollabPlaceholder() {
+    const Asc: any = (window as any).Asc;
+    try {
+        if (!Asc || typeof Asc.PluginWindow !== "function") {
+            throw new Error("[Sally] window.Asc.PluginWindow 不可用");
+        }
+        new Asc.PluginWindow().show({
+            url: `${getFullUrl("alert.html")}&sallyAlert=${encodeURIComponent(t("collaboration_coming_soon"))}`,
+            description: t("notice"),
+            type: "window",
+            size: [343, 122],
+            buttons: [{ text: t("ok"), primary: true }],
+            isVisual: true,
+            isModal: true,
+            isActivated: true,
+            EditorsSupport: ["word", "cell", "slide"],
+        });
+    } catch (e) {
+        // eslint-disable-next-line no-console
+        console.error("[Sally] show collab placeholder failed:", e);
     }
 }
 
@@ -305,6 +348,10 @@ function handleMenuAction(id: string) {
                 openSidebar('ai-format.html');
             }
             break;
+        case "sally.collab":
+            // 协作模式：多人房间聊天面板（本体待实现，当前占位提示）。
+            showCollabPlaceholder();
+            break;
         default:
             if (!isWordEditor()) {
                 break;
@@ -340,6 +387,14 @@ function handleMenuAction(id: string) {
             // 否则后续菜单操作会被 debounce 误判为"正在执行"而全部拦截。
             resetExecutionState();
             renderForCurrentEditor();
+
+            // 先拉取协作开关（后台可关闭协作模式；失败默认开启），再注册菜单
+            try {
+                await fetchCollaborationFlag();
+            } catch (e) {
+                // eslint-disable-next-line no-console
+                console.warn("[Sally] fetchCollaborationFlag failed:", e);
+            }
 
             // 添加自定义工具栏菜单（单独一个 Sally 标签页）
             try {

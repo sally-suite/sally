@@ -152,9 +152,11 @@ You get the full stack: enterprise workspace + `/admin` console, OnlyOffice co-e
 
 | Your environment | What to run |
 | --- | --- |
-| **Online** (Docker Hub reachable), build from source | `cd enterprise-chat` → `cp .env.example .env` → `docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --build` |
-| **Online**, use a published `sally-enterprise` image | Set `SALLY_IMAGE` in `.env`, then `docker compose … pull app` and `up -d --no-build` (see enterprise README) |
+| **Online** (Docker Hub reachable), run the published image (recommended) | `cd enterprise-chat` → `cp .env.example .env` → `docker compose pull app` → `docker compose up -d --no-build` |
+| **Online**, build from source | `cd enterprise-chat` → `cp .env.example .env` → `docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --build` |
 | **Air-gapped** (no registry) | Unpack `sally-enterprise-release-v*.tar.gz` → `cd release` → `./install.sh` (four image tars, no pull) |
+
+The published image is [sallysuite/sally-enterprise](https://hub.docker.com/r/sallysuite/sally-enterprise) (`linux/amd64`). Always keep `--no-build`: the compose file also has a `build:` section, so without it Compose falls back to a source build.
 
 Workspace: `http://<server>:3000` · Admin: `http://<server>:3000/admin` · OnlyOffice: port `8000` when the overlay is enabled.
 

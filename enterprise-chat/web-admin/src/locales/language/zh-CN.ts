@@ -609,6 +609,8 @@ export default {
     dsInternalUrlHint: '保存回调时应用从 Document Server 下载文件使用；留空则自动推断。',
     jwtEnabled: '启用 JWT 签名',
     jwtEnabledHint: '需与 Document Server 的 JWT_ENABLED / JWT_SECRET 一致。',
+    collaborationLabel: '启用多人协作模式',
+    collaborationHint: '开启后文档编辑提供协作（房间聊天）与 AI 两种模式；关闭仅保留 AI 模式。',
     jwtSecret: 'JWT 密钥',
     jwtSecretSetHint: '已设置密钥；输入新值可覆盖，留空保持不变。',
     jwtSecretHint: '尚未设置密钥，将回退到部署环境变量。',

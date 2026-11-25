@@ -94,7 +94,9 @@ export default function ProjectList(props: IProjectListProps) {
         const isSameProject = sameProject(currentProject, proj);
         const home = chatHomePathForProject(proj);
         // Clicking the already-active project toggles between chat and files.
-        const target = isSameProject && filesActive ? home : isSameProject ? `${home}/files` : home;
+        // Use joinProjectHomePath: for the default local project home is '/',
+        // so a naive `${home}/files` yields '//files', which matches no route.
+        const target = isSameProject && filesActive ? home : isSameProject ? joinProjectHomePath(home, 'files') : home;
         // Switch backend scope immediately so in-flight API calls hit the right
         // server; useProjectUrlSync then applies the full project (incl. path).
         applyProjectBackendScope(proj);

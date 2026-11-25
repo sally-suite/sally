@@ -27,6 +27,7 @@ import {
   getOnlyOfficeConfig,
   type OnlyOfficeRuntimeConfig,
 } from '../utils/onlyoffice-config';
+import { getDocChatPluginGuid } from './onlyoffice-addin';
 
 /**
  * Base URL for Sally app → Document Server (callback save download).
@@ -82,7 +83,11 @@ function wrapConfigIfNeeded(
   cfg: OnlyOfficeRuntimeConfig
 ): Record<string, unknown> {
   if (!cfg.jwtEnabled || !cfg.jwtSecret) return config;
-  return { token: signOnlyOfficePayload(config, cfg.jwtSecret) };
+  // OnlyOffice convention: sign the entire editor config and attach it as
+  // `token` on the SAME object. The browser still needs the plain config
+  // (document / editorConfig) to render the editor — returning only the
+  // token yields an empty editor that hangs on the skeleton loader.
+  return { ...config, token: signOnlyOfficePayload(config, cfg.jwtSecret) };
 }
 
 function onlyOfficeDebugEnabled(): boolean {
@@ -258,11 +263,17 @@ export async function onlyofficeEditorRoutes(fastify: FastifyInstance) {
     // talks to the editor through an autostart plugin (hosted by this app,
     // same-origin with the parent page). The plugin relays callCommand /
     // executeMethod to the parent page over postMessage (plugin bridge).
+    // OnlyOffice protocol: `autostart` references the plugin by guid while
+    // `pluginsData` carries the config.json URL the editor fetches it from.
+    const docChatPluginGuid = oo.edition === 'enterprise' ? getDocChatPluginGuid() : null;
     const enterprisePlugins =
-      oo.edition === 'enterprise' && !isPreviewEmbed
+      docChatPluginGuid && !isPreviewEmbed
         ? {
             plugins: {
-              autostart: [`${requestPublicBase(request)}/only-chat/doc-chat/config.json`],
+              autostart: [docChatPluginGuid],
+              pluginsData: [
+                `${requestPublicBase(request)}/only-chat/doc-chat/config.json`,
+              ],
             },
           }
         : {};
@@ -302,6 +313,7 @@ export async function onlyofficeEditorRoutes(fastify: FastifyInstance) {
       data: {
         documentServerUrl: oo.publicUrl,
         edition: oo.edition,
+        collaboration: oo.collaboration,
         config: wrapConfigIfNeeded(editorConfig, oo),
         width: '100%',
         height: '100%',

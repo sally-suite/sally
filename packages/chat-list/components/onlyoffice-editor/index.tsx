@@ -98,6 +98,8 @@ function loadOnlyOfficeApi(documentServerUrl: string): Promise<void> {
 
 export type OnlyOfficeEmbedProfile = 'workspace' | 'preview';
 
+export type OnlyOfficeEdition = 'developer' | 'enterprise';
+
 export interface OnlyOfficeEditorProps {
   projectId: number;
   filePath: string;
@@ -107,6 +109,8 @@ export interface OnlyOfficeEditorProps {
   embed?: OnlyOfficeEmbedProfile;
   /** When false, skips Automation connector (side-panel preview). */
   enableConnector?: boolean;
+  /** Reports the Document Server edition resolved from the session (developer | enterprise). */
+  onEditionChange?: (edition: OnlyOfficeEdition) => void;
 }
 
 const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
@@ -117,8 +121,11 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
   shareToken,
   embed = 'workspace',
   enableConnector,
+  onEditionChange,
 }) => {
   const shouldEnableConnector = enableConnector ?? embed === 'workspace';
+  const onEditionChangeRef = useRef(onEditionChange);
+  onEditionChangeRef.current = onEditionChange;
   const loadGenerationRef = useRef(0);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mountKey = useMemo(
@@ -169,6 +176,10 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
         if (!config) {
           throw new Error('Empty OnlyOffice session config');
         }
+
+        // Report the DS edition so hosts can adapt UI (e.g. hide the external
+        // AI sidebar for enterprise DS, which only supports the internal plugin).
+        onEditionChangeRef.current?.(session?.edition === 'enterprise' ? 'enterprise' : 'developer');
 
         // Events must be set in the browser (cannot live inside server-signed JWT).
         const editorInit: Record<string, unknown> = {

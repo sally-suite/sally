@@ -37,7 +37,9 @@ export default function ProjectFilesWorkspace() {
                 />
             </div>
             <div className="flex-1 min-w-0 h-full">
-                <ChatWorkspace />
+                {/* editorOpenMode="external"：与聊天主页一致，OnlyOffice 可编辑文档
+                    的预览工具栏显示编辑按钮，浏览器中新页签打开编辑工作台 */}
+                <ChatWorkspace editorOpenMode="external" />
             </div>
         </div>
     );

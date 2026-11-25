@@ -2,9 +2,33 @@
 
 [English](ONLYOFFICE-DOCKER.en.md) | **简体中文**
 
-使用 **OnlyOffice Document Server Developer Edition** 镜像：`onlyoffice/documentserver-de`。
+使用 **OnlyOffice Document Server** 镜像，通过 `.env` 里的 `ONLYOFFICE_IMAGE` 选择版本：
+
+| 版本 | 镜像 | 费用 | 能力 |
+|------|------|------|------|
+| 开发者版（默认） | `onlyoffice/documentserver-de:latest` | 需 license.lic | Automation API（Command Service、DocBuilder、编辑器外连接器） |
+| **社区版（开源免费）** | `onlyoffice/documentserver:latest` | 免费，无需 license | 在线编辑 + callback 保存 + 插件；无 Automation API，20 并发连接限制 |
 
 与社区版相比，开发者版在有效许可下支持 **Automation API**（Command Service、DocBuilder、自定义插件等）。当前 Sally 集成仍走 **session + callback** 编辑链路；Automation 接入见 `docs/ai-office-tech-design.md` Phase 3。
+
+## 切换到开源社区版（免 license）
+
+1. 在 `enterprise-chat/.env` 中设置：
+
+   ```env
+   ONLYOFFICE_IMAGE=onlyoffice/documentserver:latest
+   ONLYOFFICE_EDITION=community
+   ```
+
+2. 重建容器（镜像变了需要重建而非重启）：
+
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --force-recreate onlyoffice app
+   ```
+
+3. 若之前在管理后台保存过 OnlyOffice 配置（DB 优先于 env），到 **「OnlyOffice 集成」** 页把版本切为 **「企业版」**——社区版没有 Automation API，应用侧行为与「企业版」一致：AI 侧边栏自动走插件桥（autostart plugin）模式，插件在社区版上可用。
+
+社区版限制：最多 **20 个并发编辑连接**、编辑器内有开源版横幅、不支持 `createConnector`/DocBuilder。对纯在线编辑 + AI 插件侧边栏的场景足够。
 
 ## 版本选择与企业版接入（管理后台）
 
@@ -56,6 +80,8 @@ chmod +x scripts/up-onlyoffice-stack.sh
 
 ## 开发者版许可
 
+> 开源社区版（`ONLYOFFICE_IMAGE=onlyoffice/documentserver:latest`）**不需要**本节的 license.lic。
+
 1. 从 OnlyOffice 获取 **license.lic**（试用或正式）。
 2. 任选一种方式：
    - **挂载文件**（推荐）：在 `.env` 设置 `ONLYOFFICE_LICENSE_FILE=/绝对路径/license.lic`，并在 `docker-compose.onlyoffice.yml` 中取消注释 license 卷映射后 `docker compose up -d`。
@@ -67,6 +93,8 @@ chmod +x scripts/up-onlyoffice-stack.sh
 
 ```env
 ONLYOFFICE_URL=http://localhost:8000
+ONLYOFFICE_IMAGE=onlyoffice/documentserver-de:latest
+ONLYOFFICE_EDITION=developer
 ONLYOFFICE_INTERNAL_URL=http://app:3000
 ONLYOFFICE_DS_INTERNAL_URL=http://onlyoffice
 ONLYOFFICE_JWT_SECRET=my-super-secret-jwt-key-change-me

@@ -22,6 +22,8 @@ export interface OnlyOfficeRuntimeConfig {
   dsInternalUrl: string;
   jwtEnabled: boolean;
   jwtSecret: string;
+  /** Whether the multi-user document collaboration (room chat) mode is offered. */
+  collaboration: boolean;
 }
 
 export interface OnlyOfficeStoredConfig {
@@ -31,6 +33,7 @@ export interface OnlyOfficeStoredConfig {
   dsInternalUrl: string;
   jwtEnabled: string;
   jwtSecret: string;
+  collaboration: string;
 }
 
 const CONFIG_KEYS = {
@@ -40,6 +43,7 @@ const CONFIG_KEYS = {
   dsInternalUrl: 'onlyoffice_ds_internal_url',
   jwtEnabled: 'onlyoffice_jwt_enabled',
   jwtSecret: 'onlyoffice_jwt_secret',
+  collaboration: 'onlyoffice_collaboration',
 } as const;
 
 const CACHE_TTL_MS = 10_000;
@@ -65,6 +69,10 @@ function envJwtSecret(): string {
   if (!envJwtEnabled()) return '';
   // Stock only-chat/onlyoffice/docker-compose.yml default when JWT_SECRET is unset.
   return 'my-super-secret-jwt-key-change-me';
+}
+
+function envCollaboration(): boolean {
+  return process.env.ONLYOFFICE_COLLABORATION !== 'false';
 }
 
 function normalizeUrl(value: string): string {
@@ -95,7 +103,7 @@ async function readConfigRow(name: string): Promise<string | null> {
 }
 
 async function readStoredConfig(): Promise<OnlyOfficeStoredConfig> {
-  const [edition, publicUrl, internalUrl, dsInternalUrl, jwtEnabled, jwtSecret] =
+  const [edition, publicUrl, internalUrl, dsInternalUrl, jwtEnabled, jwtSecret, collaboration] =
     await Promise.all([
       readConfigRow(CONFIG_KEYS.edition),
       readConfigRow(CONFIG_KEYS.publicUrl),
@@ -103,6 +111,7 @@ async function readStoredConfig(): Promise<OnlyOfficeStoredConfig> {
       readConfigRow(CONFIG_KEYS.dsInternalUrl),
       readConfigRow(CONFIG_KEYS.jwtEnabled),
       readConfigRow(CONFIG_KEYS.jwtSecret),
+      readConfigRow(CONFIG_KEYS.collaboration),
     ]);
   return {
     edition: edition ?? '',
@@ -111,6 +120,7 @@ async function readStoredConfig(): Promise<OnlyOfficeStoredConfig> {
     dsInternalUrl: dsInternalUrl ?? '',
     jwtEnabled: jwtEnabled ?? '',
     jwtSecret: jwtSecret ?? '',
+    collaboration: collaboration ?? '',
   };
 }
 
@@ -137,6 +147,7 @@ export async function getOnlyOfficeConfig(): Promise<OnlyOfficeRuntimeConfig> {
       dsInternalUrl: '',
       jwtEnabled: '',
       jwtSecret: '',
+      collaboration: '',
     };
   }
   const jwtEnabled = stored.jwtEnabled.trim()
@@ -150,6 +161,9 @@ export async function getOnlyOfficeConfig(): Promise<OnlyOfficeRuntimeConfig> {
     dsInternalUrl: normalizeUrl(stored.dsInternalUrl) || envDsInternalUrl(),
     jwtEnabled,
     jwtSecret,
+    collaboration: stored.collaboration.trim()
+      ? stored.collaboration.trim() !== 'false'
+      : envCollaboration(),
   };
   cache = { value, at: Date.now() };
   return value;
@@ -165,6 +179,7 @@ export async function saveOnlyOfficeStoredConfig(
   if (patch.dsInternalUrl !== undefined) entries.push([CONFIG_KEYS.dsInternalUrl, patch.dsInternalUrl.trim()]);
   if (patch.jwtEnabled !== undefined) entries.push([CONFIG_KEYS.jwtEnabled, patch.jwtEnabled.trim()]);
   if (patch.jwtSecret !== undefined) entries.push([CONFIG_KEYS.jwtSecret, patch.jwtSecret.trim()]);
+  if (patch.collaboration !== undefined) entries.push([CONFIG_KEYS.collaboration, patch.collaboration.trim()]);
   for (const [name, value] of entries) {
     await Config.upsert({ name, value });
   }

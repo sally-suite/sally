@@ -24,6 +24,8 @@
     "to_formula": "转成公式",
     "help": "帮助",
     "please_select_text": "请先在文档中选中要处理的文字",
+    "collaboration_mode": "协作模式",
+    "collaboration_coming_soon": "多人协作模式即将上线，敬请期待。",
     "ok": "知道了",
     "operation_in_progress": "上一步操作正在执行，请稍候",
     "notice": "提示"

@@ -24,6 +24,8 @@
     "to_formula": "To Formula",
     "help": "Help",
     "please_select_text": "Please select the text you want to process in the document first.",
+    "collaboration_mode": "Collaboration",
+    "collaboration_coming_soon": "Multi-user collaboration mode is coming soon.",
     "ok": "OK",
     "operation_in_progress": "The previous operation is still running, please wait",
     "notice": "Notice"

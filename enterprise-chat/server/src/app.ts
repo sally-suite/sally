@@ -238,6 +238,9 @@ async function buildApp() {
       // Edition drives the AI side-panel channel: developer → Automation API
       // connector; enterprise → plugin bridge (no createConnector on DS side).
       onlyOfficeEdition: ooCfg.edition,
+      // Capability flag: whether editors offer the collaboration (room chat)
+      // mode in addition to AI mode. Admin-managed, cached ~10s.
+      onlyOfficeCollaboration: ooCfg.collaboration,
     };
   });
 

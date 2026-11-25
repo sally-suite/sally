@@ -24,6 +24,8 @@
     "to_formula": "수식으로 변환",
     "help": "도움말",
     "please_select_text": "처리할 텍스트를 문서에서 먼저 선택해 주세요.",
+    "collaboration_mode": "협업 모드",
+    "collaboration_coming_soon": "다중 사용자 협업 모드가 곧 제공될 예정입니다.",
     "ok": "확인",
     "operation_in_progress": "이전 작업이 실행 중입니다. 잠시만 기다려 주세요",
     "notice": "알림"

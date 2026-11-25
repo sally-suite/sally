@@ -18,6 +18,8 @@ interface DocumentWorkspaceSplitLayoutProps {
   /** 折叠为窄条时，在展开按钮下方渲染的扩展区（如图标入口） */
   renderCollapsedRail?: () => React.ReactNode;
   footer?: React.ReactNode;
+  /** 为 true 时完全不渲染右侧侧边栏（编辑器撑满，如企业版 DS 仅用内部插件） */
+  hideSidebar?: boolean;
 }
 
 export function DocumentWorkspaceSidebarToggle({
@@ -51,6 +53,7 @@ const DocumentWorkspaceSplitLayout: React.FC<DocumentWorkspaceSplitLayoutProps> 
   sidebar,
   renderCollapsedRail,
   footer,
+  hideSidebar = false,
 }) => {
   const {
     sidebarWidth,
@@ -67,6 +70,21 @@ const DocumentWorkspaceSplitLayout: React.FC<DocumentWorkspaceSplitLayoutProps> 
   const panelWidth = sidebarCollapsed
     ? DOCUMENT_WORKSPACE_SIDEBAR_RAIL_WIDTH
     : sidebarWidth;
+
+  if (hideSidebar) {
+    return (
+      <div className="h-screen w-screen flex flex-col bg-white dark:bg-black overflow-hidden">
+        <ColResizeDragShield active={false} />
+        {permissionNotice && (
+          <p className="text-xs text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/50 px-4 py-2 border-b border-amber-200/60 dark:border-amber-900 shrink-0">
+            {permissionNotice}
+          </p>
+        )}
+        <div className="flex-1 min-h-0">{editor}</div>
+        {footer}
+      </div>
+    );
+  }
 
   return (
     <div className="h-screen w-screen flex flex-col bg-white dark:bg-black overflow-hidden">

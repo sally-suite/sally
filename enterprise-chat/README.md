@@ -10,6 +10,7 @@ Sally 企业内网私有部署版 Web Server。基于 `desk-chat/server`（桌�
 - 认证：JWT（管理员 + 用户注册），替代桌面端的 license / 在线激活
 - 前端：复用 `server/public/sally-chat` SPA（聊天界面），管理后台位于 `web-admin/`
 - 部署：Docker Compose（app + postgres + redis；可选 OnlyOffice / nginx 负载均衡）
+- 已发布镜像：[sallysuite/sally-enterprise](https://hub.docker.com/r/sallysuite/sally-enterprise)（`linux/amd64`）
 
 ---
 
@@ -22,24 +23,25 @@ Sally 企业内网私有部署版 Web Server。基于 `desk-chat/server`（桌�
 | Docker | 已安装 **Docker Engine** + **Compose v2**（`docker compose version` 可用） |
 | 硬件 | 建议 4 核 / 8 GB 内存 / 40 GB 磁盘（含 OnlyOffice 时） |
 | 端口 | 默认 **3000**（Sally）、**8000**（OnlyOffice，启用在线编辑时） |
-| 网络 | **在线部署**：能访问 Docker Hub（拉 `postgres` / `redis` / `nginx` / `onlyoffice` 等）。**离线部署**：不需要外网，见下文「方式三」 |
+| 网络 | **在线部署**：能访问 Docker Hub（拉 `sallysuite/sally-enterprise` 及 `postgres` / `redis` / `nginx` / `onlyoffice` 等）。**离线部署**：不需要外网，见下文「方式四」 |
 
 ### 选哪种方式？
 
 | 场景 | 方式 | 你需要 |
 |---|---|---|
-| 开发机 / 服务器有网，手上有**源码** | [方式一](#方式一在线-docker源码构建) | `enterprise-chat/` + `docker compose --build` |
-| 同上，且要 **OnlyOffice 在线编辑** | [方式二](#方式二在线-docker--onlyoffice推荐生产) | 两个 compose 文件 + `.env` |
-| 有网，只用**别人 push 好的 app 镜像** | [方式二附](#使用已发布的-app-镜像可选) | `.env` 里 `SALLY_IMAGE` + `pull` |
-| **内网 / 不能拉镜像** | [方式三](#方式三纯离线交付包) | `sally-enterprise-release-*.tar.gz` + `install.sh` |
+| 有网，拉代码后想**直接跑起来**（推荐） | [方式一](#方式一使用已发布镜像推荐) | Docker Hub 上的 `sallysuite/sally-enterprise` |
+| 有网，并需要 **OnlyOffice 在线编辑** | [方式二](#方式二在线-docker--onlyoffice推荐生产) | 两个 compose 文件 + `.env` |
+| 有网，要**改源码 / 本地构建**镜像 | [方式三](#方式三源码构建开发者) | `docker compose up -d --build` |
+| **内网 / 不能拉镜像** | [方式四](#方式四纯离线交付包) | `sally-enterprise-release-*.tar.gz` + `install.sh` |
 
-共性：无论哪种方式，都要准备 **`.env`**（数据库与 JWT 密钥、管理员账号）。在线方式用仓库根目录的 [`.env.example`](.env.example)；离线包首次运行 `install.sh` 会自动从 `release/.env.example` 生成。
+共性：无论哪种方式，都要准备 **`.env`**（数据库与 JWT 密钥、管理员账号）。在线方式用本目录的 [`.env.example`](.env.example)；离线包首次运行 `install.sh` 会自动从 `release/.env.example` 生成。
 
 ---
 
-### 方式一：在线 Docker（源码构建）
+### 方式一：使用已发布镜像（推荐）
 
-适合：克隆了 monorepo，在本机或服务器上**现场构建** Sally 镜像。
+适合：拉取代码后**直接运行**，不需要本地构建。app 镜像已发布到
+[sallysuite/sally-enterprise](https://hub.docker.com/r/sallysuite/sally-enterprise)。
 
 ```bash
 cd enterprise-chat
@@ -52,23 +54,36 @@ cp .env.example .env
 - `ADMIN_EMAILS`（管理员邮箱）
 - 若需 OnlyOffice，同步改 `ONLYOFFICE_JWT_SECRET`（与方式二一致）
 
-**仅 Sally（聊天 + 管理后台，不含 OnlyOffice）：**
+`.env.example` 默认已指定 `SALLY_IMAGE=sallysuite/sally-enterprise:latest`；如需固定版本，改成 `sallysuite/sally-enterprise:v1.1.12`。
+
+**拉镜像并启动：**
 
 ```bash
-docker compose up -d --build
+docker compose pull app
+docker compose up -d --no-build
 ```
 
 - 浏览器访问：`http://<主机 IP 或 localhost>:3000`
 - 管理后台：`http://<主机>:3000/admin`（账号见 `.env`）
 
-> 当前 [`docker-compose.yml`](docker-compose.yml) 通过 **nginx** 对外暴露 `PORT`（默认 3000），app 不直接映射宿主机端口，便于日后 `docker compose up -d --scale app=N` 扩容。
+> **必须带 `--no-build`**，也不要使用 `docker compose up -d --build`。[`docker-compose.yml`](docker-compose.yml) 同时带有 `build:` 段，省略 `--no-build` 时 Compose 在本地无镜像（或拉取失败）后会**回退到源码构建**，而不是使用已发布镜像。
 
-**停止 / 日志：**
+**升级 / 重启：**
+
+```bash
+docker compose pull app
+docker compose up -d --no-build
+```
+
+数据保存在 `app-data` / `pg-data` / `redis-data` 卷中，重新拉镜像不会丢数据。
 
 ```bash
 docker compose down          # 停止（保留数据卷）
 docker compose logs -f app   # 查看应用日志
 ```
+
+> 当前 [`docker-compose.yml`](docker-compose.yml) 通过 **nginx** 对外暴露 `PORT`（默认 3000），app 不直接映射宿主机端口，便于日后 `docker compose up -d --scale app=N` 扩容。
+> 已发布镜像只提供 `linux/amd64`；ARM 服务器请用方式三本地构建，或索取 arm64 离线包。
 
 ---
 
@@ -80,12 +95,8 @@ docker compose logs -f app   # 查看应用日志
 cd enterprise-chat
 cp .env.example .env
 # 编辑 .env：密钥 + ADMIN_* +（建议）ONLYOFFICE_JWT_SECRET
-```
-
-一键启动（与 [`scripts/up-onlyoffice-stack.sh`](scripts/up-onlyoffice-stack.sh) 等价）：
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml pull app
+docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --no-build
 ```
 
 | 地址 | 说明 |
@@ -95,36 +106,36 @@ docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --bu
 
 部署到服务器后，把 `.env` 里的 **`ONLYOFFICE_URL`** 改成用户浏览器能访问的 Document Server 地址（例如 `http://<内网 IP>:8000`，**不要**尾斜杠）。`DOMAIN_NAME` 填 Sally 站点地址。
 
-- Developer Edition 需向 OnlyOffice 获取 **license.lic** 并挂载，见 [OnlyOffice Docker 说明](docs/ONLYOFFICE-DOCKER.md)。
+- OnlyOffice Document Server 镜像可通过 `.env` 里的 **`ONLYOFFICE_IMAGE`** 切换：默认 `onlyoffice/documentserver-de:latest`（开发者版，需向 OnlyOffice 获取 **license.lic** 并挂载）；设为 `onlyoffice/documentserver:latest` 并把 `ONLYOFFICE_EDITION=community` 即可改用**免费开源社区版**（无需 license，AI 侧边栏走插件模式），详见 [OnlyOffice Docker 说明](docs/ONLYOFFICE-DOCKER.md)。
 - 客户**已有**独立 Document Server 时，不要叠加 `docker-compose.onlyoffice.yml`，在管理后台 **OnlyOffice 集成** 里配置企业版地址即可。
+- `postgres`、`redis`、`nginx`、`onlyoffice` 仍从 Registry 拉取（需能访问对应仓库）；**只有 `sally-enterprise` 是已发布的应用镜像**。
 
-#### 使用已发布的 app 镜像（可选）
+---
 
-若发布方已将 Sally 推到 Docker Hub / 私有仓库，可在 `.env` 设置：
+### 方式三：源码构建（开发者）
+
+适合：克隆了 monorepo 且**修改了代码**，需要自己构建镜像。
 
 ```bash
-SALLY_IMAGE=yourorg/sally-enterprise:1.1.10
+cd enterprise-chat
+cp .env.example .env    # 同上，修改密钥与管理员账号
+docker compose up -d --build
 ```
 
-然后（**不要** `--build`，避免本地编译）：
+`--build` 会用源码重新构建，并把结果打成本地 `sallysuite/sally-enterprise:latest`（覆盖从 Hub 拉取的同名镜像）。含 OnlyOffice 的一键构建启动脚本为 [`scripts/up-onlyoffice-stack.sh`](scripts/up-onlyoffice-stack.sh)（内部同样是 `up -d --build`，仅适合源码构建场景）。
+
+维护者构建并发布新版本：
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml pull app
-docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --no-build
-```
-
-`postgres`、`redis`、`nginx`、`onlyoffice` 仍从 Registry 拉取（需能访问对应仓库）。**只有 `sally-enterprise` 镜像需要你们自己 build/push**。
-
-发布方推送示例：
-
-```bash
-docker tag sally-enterprise:latest yourorg/sally-enterprise:1.1.10
-docker push yourorg/sally-enterprise:1.1.10
+docker tag sally-enterprise:v1.1.12 sallysuite/sally-enterprise:v1.1.12
+docker tag sally-enterprise:v1.1.12 sallysuite/sally-enterprise:latest
+docker push sallysuite/sally-enterprise:v1.1.12
+docker push sallysuite/sally-enterprise:latest
 ```
 
 ---
 
-### 方式三：纯离线交付包
+### 方式四：纯离线交付包
 
 适合：**不能访问 Docker Hub** 的内网服务器，只有 Docker 环境。
 
@@ -212,7 +223,9 @@ npm run dev                  # tsx watch
 | `cd server && npm run build` | 编译 TS 到 `server/dist/` |
 | `cd server && npm start` | 运行编译产物 |
 | `cd server && npm run build:docker` | 构建 Docker 镜像 |
-| `docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --build` | 在线完整栈（含 OnlyOffice） |
+| `docker compose pull app && docker compose up -d --no-build` | 使用已发布镜像启动 / 升级 |
+| `docker compose up -d --build` | 源码构建并启动 |
+| `docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --build` | 源码构建完整栈（含 OnlyOffice） |
 | `cd release && ./install.sh` | 离线内网一键安装 |
 | `npm run build:amd64 -- <版本>` | 发布方打离线交付包 |
 

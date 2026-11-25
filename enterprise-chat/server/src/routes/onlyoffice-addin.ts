@@ -30,6 +30,24 @@ function resolveDocChatDir(): string {
 
 const DOC_CHAT_DIR = resolveDocChatDir();
 
+/**
+ * Plugin guid parsed from public/only-chat/doc-chat/config.json (cached once).
+ * The editor's `autostart` list must reference plugins by this guid, while the
+ * plugin URL itself goes into `pluginsData` — passing the URL in `autostart`
+ * makes the editor look it up among installed plugins and never load ours.
+ */
+export function getDocChatPluginGuid(): string | null {
+  try {
+    const configPath = path.join(DOC_CHAT_DIR, 'config.json');
+    const config = JSON.parse(readFileSync(configPath, 'utf8')) as { guid?: string };
+    const guid = config?.guid?.trim();
+    return guid ? guid : null;
+  } catch (error) {
+    console.warn('[onlyoffice-addin] failed to read plugin guid from config.json:', error);
+    return null;
+  }
+}
+
 /** Placeholder replaced inside built assets (e.g. index.html). */
 const SERVER_URL_PLACEHOLDER = '{SERVER_URL}';
 

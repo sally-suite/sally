@@ -223,6 +223,7 @@ export interface OnlyOfficeStoredConfig {
   dsInternalUrl: string;
   jwtEnabled: string;
   jwtSecret: string;
+  collaboration?: string;
 }
 
 export interface OnlyOfficeEffectiveConfig {
@@ -231,6 +232,7 @@ export interface OnlyOfficeEffectiveConfig {
   internalUrl: string;
   dsInternalUrl: string;
   jwtEnabled: boolean;
+  collaboration: boolean;
   jwtSecretSet: boolean;
 }
 

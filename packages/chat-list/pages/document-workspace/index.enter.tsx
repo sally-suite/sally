@@ -1,6 +1,6 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import OnlyOfficeEditor from 'chat-list/components/onlyoffice-editor';
+import OnlyOfficeEditor, { type OnlyOfficeEdition } from 'chat-list/components/onlyoffice-editor';
 import { isHtmlWorkspacePath } from 'chat-list/utils/onlyoffice-editable';
 import DocumentWorkspaceChat from 'chat-list/components/document-workspace-chat';
 import { DocumentWorkspaceGateHeader } from 'chat-list/components/document-workspace-chrome/gate-header';
@@ -63,6 +63,9 @@ const DocumentWorkspacePageEnter: React.FC = () => {
   const [presenceEditors, setPresenceEditors] = useState<DocumentPresenceEditor[]>([]);
   const [offlineMembers, setOfflineMembers] = useState<DocumentPresenceEditor[]>([]);
   const [shareOpen, setShareOpen] = useState(false);
+  // OnlyOffice DS edition from the editor session: enterprise DS only supports
+  // the internal plugin, so the external AI sidebar is hidden for it.
+  const [ooEdition, setOoEdition] = useState<OnlyOfficeEdition>('developer');
   const { user } = useContext(UserContext);
   const { summary: notificationSummary } = useNotificationInbox({
     projectId: meta?.projectId ?? (Number.isFinite(projectId) ? projectId : undefined),
@@ -422,6 +425,7 @@ const DocumentWorkspacePageEnter: React.FC = () => {
       <DocumentWorkspaceChromeProvider value={chromeValue}>
         <DocumentWorkspaceSplitLayout
           permissionNotice={permissionNotice}
+          hideSidebar={ooEdition === 'enterprise'}
           editor={
             <OnlyOfficeEditor
               className="h-full w-full"
@@ -429,6 +433,7 @@ const DocumentWorkspacePageEnter: React.FC = () => {
               filePath={meta.filePath}
               mode={ooMode}
               shareToken={editorShareToken}
+              onEditionChange={setOoEdition}
             />
           }
           renderSidebarHeader={renderSidebarHeader}

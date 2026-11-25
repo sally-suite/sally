@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { documentDocType } from '../utils/onlyoffice-doc';
+import { getOnlyOfficeConfig } from '../utils/onlyoffice-config';
 import {
   assertDocumentFileCapabilities,
   getShareLinkByToken,
@@ -146,6 +147,11 @@ export async function documentWorkspaceRoutes(fastify: FastifyInstance) {
     if (!email) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
+    // 协作模式被后台关闭时拒绝协作在线状态上报（强约束，不只藏 UI）。
+    const ooCfg = await getOnlyOfficeConfig();
+    if (!ooCfg.collaboration) {
+      return reply.code(403).send({ code: 403, data: null, message: 'Collaboration mode is disabled' });
+    }
     const body = request.body as {
       projectId?: number;
       filePath?: string;
@@ -246,6 +252,12 @@ export async function documentWorkspaceRoutes(fastify: FastifyInstance) {
     } catch (err: any) {
       const code = err?.statusCode === 403 ? 403 : 404;
       return reply.code(code).send({ code, data: null, message: err?.message || 'Forbidden' });
+    }
+
+    // 协作模式被后台关闭时拒绝协作者名单查询（强约束，不只藏 UI）。
+    const ooCfg = await getOnlyOfficeConfig();
+    if (!ooCfg.collaboration) {
+      return reply.code(403).send({ code: 403, data: null, message: 'Collaboration mode is disabled' });
     }
 
     const onlineEmails = listDocumentEditors(projectId, filePath).map((e) => e.email);

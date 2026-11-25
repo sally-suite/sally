@@ -54,6 +54,7 @@ export default function OnlyOfficeConfig() {
   const [testResult, setTestResult] = useState<OnlyOfficeTestResult | null>(null);
   const [edition, setEdition] = useState<'developer' | 'enterprise'>('developer');
   const [jwtEnabled, setJwtEnabled] = useState(false);
+  const [collaboration, setCollaboration] = useState(true);
   const [jwtSecretSet, setJwtSecretSet] = useState(false);
   const [effective, setEffective] = useState<{
     publicUrl: string;
@@ -73,6 +74,7 @@ export default function OnlyOfficeConfig() {
         const { stored, effective: eff } = res;
         setEdition(eff.edition === 'enterprise' ? 'enterprise' : 'developer');
         setJwtEnabled(eff.jwtEnabled);
+        setCollaboration(Boolean(eff.collaboration));
         setJwtSecretSet(eff.jwtSecretSet);
         setEffective({
           publicUrl: eff.publicUrl,
@@ -102,6 +104,7 @@ export default function OnlyOfficeConfig() {
         internalUrl: values.internalUrl,
         dsInternalUrl: values.dsInternalUrl,
         jwtEnabled: jwtEnabled ? 'true' : 'false',
+        collaboration: collaboration ? 'true' : 'false',
         // 未修改密钥（仍为掩码/为空）时，服务端保留原值
         ...(values.jwtSecret.trim() && values.jwtSecret !== MASKED_SECRET
           ? { jwtSecret: values.jwtSecret }
@@ -239,6 +242,14 @@ export default function OnlyOfficeConfig() {
                     <p className="text-sm text-muted-foreground">{t('jwtEnabledHint')}</p>
                   </div>
                   <Switch checked={jwtEnabled} onCheckedChange={setJwtEnabled} />
+                </FormItem>
+
+                <FormItem className="flex items-center justify-between rounded-lg border p-3">
+                  <div>
+                    <Label>{t('collaborationLabel')}</Label>
+                    <p className="text-sm text-muted-foreground">{t('collaborationHint')}</p>
+                  </div>
+                  <Switch checked={collaboration} onCheckedChange={setCollaboration} />
                 </FormItem>
 
                 {jwtEnabled && (
