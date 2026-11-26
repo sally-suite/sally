@@ -7,8 +7,12 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuSeparator,
+    DropdownMenuSub,
+    DropdownMenuSubContent,
+    DropdownMenuSubTrigger,
     DropdownMenuTrigger,
 } from '../ui/dropdown-menu';
+import { TableGridPicker } from './table-grid-picker';
 
 interface BlockInfo {
     /** 顶层块节点的起止位置（ProseMirror 文档坐标） */
@@ -48,6 +52,9 @@ export function BlockHandle({ editor, children, onInsertImage, onInsertLink }: B
     const [block, setBlock] = useState<BlockInfo | null>(null);
     // 菜单打开期间用 ref 冻结定位，避免把手跳动导致菜单错位
     const openRef = React.useRef(false);
+    // 受控开关：表格子菜单选中后需要连同整个菜单一起关闭
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [tableSubOpen, setTableSubOpen] = useState(false);
 
     const locate = useCallback((e: React.MouseEvent) => {
         // 菜单打开时不重新定位：移向菜单途中经过编辑器内容会触发 mouseover，
@@ -111,7 +118,7 @@ export function BlockHandle({ editor, children, onInsertImage, onInsertLink }: B
         <div className="relative" onMouseOver={locate}>
             {children}
             {block && (
-                <DropdownMenu onOpenChange={(open) => { openRef.current = open; }}>
+                <DropdownMenu open={menuOpen} onOpenChange={(open) => { openRef.current = open; setMenuOpen(open); if (!open) setTableSubOpen(false); }}>
                     <DropdownMenuTrigger asChild>
                         <button
                             type="button"
@@ -198,18 +205,29 @@ export function BlockHandle({ editor, children, onInsertImage, onInsertLink }: B
                             >
                                 <ImagePlus size={13} />
                             </DropdownMenuItem>
-                            <DropdownMenuItem
-                                className={cn(segmentClass, segmentIdleClass)}
-                                title="Insert table"
-                                onClick={() => {
-                                    editor.chain()
-                                        .setTextSelection(block.to)
-                                        .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
-                                        .run();
-                                }}
-                            >
-                                <TableIcon size={13} />
-                            </DropdownMenuItem>
+                            {/* 表格子菜单：弹出尺寸网格，滑过格子划选行列数后插入到当前块之后 */}
+                            <DropdownMenuSub open={tableSubOpen} onOpenChange={setTableSubOpen}>
+                                <DropdownMenuSubTrigger
+                                    className={cn(segmentClass, segmentIdleClass, '[&>svg:last-child]:hidden')}
+                                    title="Insert table"
+                                >
+                                    <TableIcon size={13} />
+                                </DropdownMenuSubTrigger>
+                                <DropdownMenuSubContent className="p-0 min-w-0 w-auto" sideOffset={4}>
+                                    <TableGridPicker
+                                        onPick={(rows, cols) => {
+                                            setTableSubOpen(false);
+                                            setMenuOpen(false);
+                                            // 受控关闭不会触发 onOpenChange，需手动恢复 hover 定位
+                                            openRef.current = false;
+                                            editor.chain()
+                                                .setTextSelection(block.to)
+                                                .insertTable({ rows, cols, withHeaderRow: true })
+                                                .run();
+                                        }}
+                                    />
+                                </DropdownMenuSubContent>
+                            </DropdownMenuSub>
                         </div>
                         <DropdownMenuSeparator />
                         {/* 第四行：块操作（仅图标） */}
@@ -233,6 +251,7 @@ export function BlockHandle({ editor, children, onInsertImage, onInsertLink }: B
                                     editor.chain().deleteRange({ from: block.from, to: block.to }).run();
                                     // 删除会卸载菜单，不会再触发 onOpenChange(false)，需手动恢复 hover 定位
                                     openRef.current = false;
+                                    setMenuOpen(false);
                                     setBlock(null);
                                 }}
                             >

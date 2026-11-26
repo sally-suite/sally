@@ -16,6 +16,7 @@ import {
 import { UserContext } from 'chat-list/store/userContext';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import { buildProjectShareUrl } from 'chat-list/utils/project-share';
+import { copyByClipboard } from 'chat-list/utils';
 
 export interface ProjectMemberRow {
   email: string;
@@ -111,17 +112,19 @@ const ProjectMembersSettingsEnter: React.FC<ProjectMembersSettingsProps> = ({
   }, [open, projectId, isOwner, loadMembers, loadPendingRequests]);
 
   const copyShareLink = async () => {
-    try {
-      await navigator.clipboard.writeText(buildProjectShareUrl(projectId));
+    // Same helper as the message copy button: falls back to execCommand when
+    // navigator.clipboard is unavailable (editor iframe / non-secure context).
+    const ok = await copyByClipboard(buildProjectShareUrl(projectId));
+    if (ok) {
       setShareCopied(true);
       window.setTimeout(() => setShareCopied(false), 2000);
-    } catch {
-      showAlert({
-        title: t('common.copy_failed', 'Copy failed'),
-        description: buildProjectShareUrl(projectId),
-        confirmText: t('common.got_it', 'Got it'),
-      });
+      return;
     }
+    showAlert({
+      title: t('common.copy_failed', 'Copy failed'),
+      description: buildProjectShareUrl(projectId),
+      confirmText: t('common.got_it', 'Got it'),
+    });
   };
 
   const onApproveRequest = async (requesterEmail: string, role: string) => {

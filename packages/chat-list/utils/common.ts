@@ -453,7 +453,8 @@ export const copyTextByCommand = (type: 'text' | 'html', content: string) => {
     return success;
 };
 
-export const copyByClipboard = async (content: string, html?: string) => {
+/** Resolves to whether the text actually landed in the clipboard. */
+export const copyByClipboard = async (content: string, html?: string): Promise<boolean> => {
     try {
         if (html) {
             const htmlBlob = new Blob([html], {
@@ -478,8 +479,10 @@ export const copyByClipboard = async (content: string, html?: string) => {
                 }),
             ]);
         }
+        return true;
     } catch (e) {
-        copyTextByCommand(html ? 'html' : 'text', html || content);
+        // Insecure context / plugin iframe: navigator.clipboard is missing or denied.
+        return copyTextByCommand(html ? 'html' : 'text', html || content);
     }
 };
 

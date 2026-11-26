@@ -52,6 +52,7 @@ import { Dialog, DialogContent, DialogFooter, DialogTitle } from '../ui/dialog';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { BlockHandle } from './block-handle';
+import { TableGridPicker } from './table-grid-picker';
 import { TableToolbarFloating } from './table-toolbar';
 import { TableHandles } from './table-handles';
 import { TextEditor } from './text-editor';
@@ -346,6 +347,8 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
 
     // 插入图片：弹出项目图片选择窗，选中后以相对路径写入 Markdown
     const [imagePickerOpen, setImagePickerOpen] = useState(false);
+    // 表格尺寸选择网格（受控 DropdownMenu，选中后手动关闭）
+    const [tablePickerOpen, setTablePickerOpen] = useState(false);
     // 从块把手菜单触发时，记录插入位置（当前块之后）；工具栏触发时为 null（光标处）
     const pendingInsertPosRef = React.useRef<number | null>(null);
 
@@ -714,7 +717,21 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
                 <ToolbarSeparator />
                 <ToolbarButton icon={Quote} label="Blockquote" active={editor.isActive('blockquote')} onClick={() => run((ed) => ed.chain().focus().toggleBlockquote().run())} />
                 <ToolbarButton icon={Braces} label="Code block" active={editor.isActive('codeBlock')} onClick={() => run((ed) => ed.chain().focus().toggleCodeBlock().run())} />
-                {/* 插入下拉：链接 / 图片 / 表格 / 分割线 */}
+                {/* 表格：点击图标弹出尺寸网格，滑过格子划选行列数创建表格 */}
+                <DropdownMenu open={tablePickerOpen} onOpenChange={setTablePickerOpen}>
+                    <DropdownMenuTrigger asChild>
+                        <ToolbarMenuButton icon={TableIcon} label="Table" active={editor.isActive('table')} />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="p-0 min-w-0 w-auto" onCloseAutoFocus={(e) => e.preventDefault()}>
+                        <TableGridPicker
+                            onPick={(rows, cols) => {
+                                setTablePickerOpen(false);
+                                run((ed) => ed.chain().focus().insertTable({ rows, cols, withHeaderRow: true }).run());
+                            }}
+                        />
+                    </DropdownMenuContent>
+                </DropdownMenu>
+                {/* 插入下拉：链接 / 图片 / 分割线 */}
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <ToolbarMenuButton icon={Plus} label="Insert" />
@@ -727,13 +744,6 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
                         <DropdownMenuItem className={dropdownItemClass} onClick={openImagePicker}>
                             <ImagePlus size={13} />
                             Image
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                            className={dropdownItemClass}
-                            onClick={() => run((ed) => ed.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run())}
-                        >
-                            <TableIcon size={13} />
-                            Table
                         </DropdownMenuItem>
                         <DropdownMenuItem
                             className={dropdownItemClass}

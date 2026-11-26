@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Hot-deploy enterprise enter UI + admin UI + server bundle into a running app container (no image rebuild).
+# Hot-deploy enterprise enter UI + only-chat UI + admin UI + server bundle into a running app container (no image rebuild).
+# Skip individual builds: SKIP_ENTER_BUILD=1 SKIP_ONLY_CHAT_BUILD=1 SKIP_ADMIN_BUILD=1 SKIP_SERVER_BUILD=1.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -26,6 +27,13 @@ else
   echo "==> skip enter build (SKIP_ENTER_BUILD=1)"
 fi
 
+if [[ "${SKIP_ONLY_CHAT_BUILD:-}" != "1" ]]; then
+  echo "==> build:enter (only-chat → enterprise-chat/server/public/only-chat)"
+  (cd "${REPO_ROOT}/only-chat" && npm run build:enter)
+else
+  echo "==> skip only-chat build (SKIP_ONLY_CHAT_BUILD=1)"
+fi
+
 if [[ "${SKIP_ADMIN_BUILD:-}" != "1" ]]; then
   echo "==> build:admin (web-admin → enterprise-chat/server/public/admin)"
   (cd "${ENTERPRISE_DIR}/web-admin" && npm run build)
@@ -42,6 +50,7 @@ fi
 
 PUBLIC_SRC="${ENTERPRISE_DIR}/server/public/sally-chat"
 ADMIN_SRC="${ENTERPRISE_DIR}/server/public/admin"
+ONLY_CHAT_SRC="${ENTERPRISE_DIR}/server/public/only-chat"
 BUNDLE_SRC="${ENTERPRISE_DIR}/server/dist/bundle.js"
 MIGRATE_BUNDLE_SRC="${ENTERPRISE_DIR}/server/dist/migrate-bundle.js"
 
@@ -62,13 +71,27 @@ if [[ ! -f "${MIGRATE_BUNDLE_SRC}" ]]; then
   exit 1
 fi
 
+# Assets are owned either by the image user (node) or by the host uid that docker cp
+# preserves (501), so the runtime user cannot unlink them; always remove as root.
 echo "==> docker cp → /app/server/public/sally-chat"
-docker exec "${CONTAINER}" rm -rf /app/server/public/sally-chat
+docker exec -u root "${CONTAINER}" rm -rf /app/server/public/sally-chat
 docker cp "${PUBLIC_SRC}" "${CONTAINER}:/app/server/public/"
 
 echo "==> docker cp → /app/server/public/admin"
-docker exec "${CONTAINER}" rm -rf /app/server/public/admin
+docker exec -u root "${CONTAINER}" rm -rf /app/server/public/admin
 docker cp "${ADMIN_SRC}" "${CONTAINER}:/app/server/public/"
+
+ONLY_CHAT_DEPLOYED=0
+# only-chat (OnlyOffice plugin entries, e.g. doc-chat) is optional: warn instead of
+# failing so environments that never build it can still hot-deploy.
+if [[ -d "${ONLY_CHAT_SRC}" ]]; then
+  echo "==> docker cp → /app/server/public/only-chat"
+  docker exec -u root "${CONTAINER}" rm -rf /app/server/public/only-chat
+  docker cp "${ONLY_CHAT_SRC}" "${CONTAINER}:/app/server/public/"
+  ONLY_CHAT_DEPLOYED=1
+else
+  echo "warn: missing ${ONLY_CHAT_SRC}, skip only-chat assets" >&2
+fi
 
 echo "==> docker cp → /app/server/dist/bundle.js"
 docker cp "${BUNDLE_SRC}" "${CONTAINER}:/app/server/dist/bundle.js"
@@ -76,11 +99,17 @@ docker cp "${BUNDLE_SRC}" "${CONTAINER}:/app/server/dist/bundle.js"
 echo "==> docker cp → /app/server/dist/migrate-bundle.js"
 docker cp "${MIGRATE_BUNDLE_SRC}" "${CONTAINER}:/app/server/dist/migrate-bundle.js"
 
-docker exec -u root "${CONTAINER}" chown -R enterprise:nodejs \
-  /app/server/public/sally-chat \
-  /app/server/public/admin \
-  /app/server/dist/bundle.js \
+CHOWN_TARGETS=(
+  /app/server/public/sally-chat
+  /app/server/public/admin
+  /app/server/dist/bundle.js
   /app/server/dist/migrate-bundle.js
+)
+if [[ "${ONLY_CHAT_DEPLOYED}" == "1" ]]; then
+  CHOWN_TARGETS+=(/app/server/public/only-chat)
+fi
+
+docker exec -u root "${CONTAINER}" chown -R enterprise:nodejs "${CHOWN_TARGETS[@]}"
 
 echo "==> database migrate (schema sync for new models)"
 docker exec "${CONTAINER}" node server/dist/migrate.js

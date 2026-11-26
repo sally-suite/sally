@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from 'chat-list/components/ui/dialog';
 import { buildDocumentShareUrl } from 'chat-list/utils/document-share';
+import { copyByClipboard } from 'chat-list/utils';
 import DocumentShareInvitePickerEnter from 'chat-list/components/document-share-invite-picker/index';
 import { isHtmlWorkspacePath } from 'chat-list/utils/onlyoffice-editable';
 import { emitNotificationInboxChanged } from 'chat-list/utils/notification-inbox';
@@ -147,17 +148,19 @@ const DocumentShareSettingsEnter: React.FC<DocumentShareSettingsProps> = ({
 
   const copyLink = async () => {
     if (!activeToken) return;
-    try {
-      await navigator.clipboard.writeText(buildDocumentShareUrl(activeToken));
+    // navigator.clipboard is unavailable in the editor iframe / non-secure context,
+    // so go through the shared helper that falls back to execCommand.
+    const ok = await copyByClipboard(buildDocumentShareUrl(activeToken));
+    if (ok) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      showAlert({
-        title: t('enterprise.copy_failed'),
-        description: buildDocumentShareUrl(activeToken),
-        confirmText: t('enterprise.got_it'),
-      });
+      return;
     }
+    showAlert({
+      title: t('enterprise.copy_failed'),
+      description: buildDocumentShareUrl(activeToken),
+      confirmText: t('enterprise.got_it'),
+    });
   };
 
   const onApprove = async (email: string) => {
