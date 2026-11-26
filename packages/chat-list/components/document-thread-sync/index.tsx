@@ -10,6 +10,7 @@ import { getToken } from 'chat-list/local/local';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import { IChatMessage } from 'chat-list/types/message';
 import { getDocumentSession, patchDocumentSession } from 'chat-list/utils/document-session';
+import { openReconnectingEventSource } from 'chat-list/utils/reconnecting-event-source';
 import { buildChatMessage } from 'chat-list/utils';
 import { buildDocumentAgentStartNoticeText } from 'chat-list/utils/document-room-system-message';
 import { logDocRoom } from 'chat-list/utils/document-room-debug';
@@ -40,6 +41,8 @@ function stampMessage(
 export interface DocumentThreadSyncProps {
   projectId: number;
   filePath: string;
+  /** Share link token (guest / mixed owner+link flows). Prefer over session store for SSE URL. */
+  shareToken?: string;
   browserSessionId: string;
   /** Called once after server thread history is merged (ids only — not live SSE). */
   onThreadHistoryReady?: (baselineMessageIds: string[]) => void;
@@ -63,6 +66,7 @@ export interface DocumentThreadSyncProps {
 const DocumentThreadSync: React.FC<DocumentThreadSyncProps> = ({
   projectId,
   filePath,
+  shareToken: shareTokenProp,
   browserSessionId,
   onThreadHistoryReady,
   initialHistoryTail,
@@ -71,6 +75,10 @@ const DocumentThreadSync: React.FC<DocumentThreadSyncProps> = ({
 }) => {
   const { user } = useContext(UserContext);
   const authorEmail = user?.email?.trim() || '';
+  const resolveShareToken = useCallback(
+    () => shareTokenProp || getDocumentSession()?.shareToken,
+    [shareTokenProp],
+  );
   const { messages, appendMsg, prependMsgs, updateMsg, typing } = useChatState();
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
@@ -155,7 +163,7 @@ const DocumentThreadSync: React.FC<DocumentThreadSyncProps> = ({
     const id = payload._id;
     if (!id) return;
     postingRef.current.add(id);
-    const shareToken = getDocumentSession()?.shareToken;
+    const shareToken = resolveShareToken();
     void api
       .documentThreadMessage({
         projectId,
@@ -209,7 +217,7 @@ const DocumentThreadSync: React.FC<DocumentThreadSyncProps> = ({
       loadingOlderRef.current = true;
       notifyPaging();
       try {
-        const shareToken = getDocumentSession()?.shareToken;
+        const shareToken = resolveShareToken();
         const res = (await api.documentThreadMessages({
           projectId,
           filePath,
@@ -238,7 +246,7 @@ const DocumentThreadSync: React.FC<DocumentThreadSyncProps> = ({
 
     (async () => {
       try {
-        const shareToken = getDocumentSession()?.shareToken;
+        const shareToken = resolveShareToken();
         const query = initialHistoryTail
           ? { projectId, filePath, tail: initialHistoryTail, ...(shareToken ? { shareToken } : {}) }
           : {
@@ -347,35 +355,34 @@ const DocumentThreadSync: React.FC<DocumentThreadSyncProps> = ({
     if (!Number.isFinite(projectId) || projectId < 0 || !filePath) return;
     const ctx = { projectId, filePath, browserSessionId };
 
-    let source: EventSource | null = null;
-    let disposed = false;
-
-    (async () => {
-      const token = await getToken();
-      if (disposed) return;
-      const origin = SHEET_CHAT_SITE || window.location.origin;
-      const shareToken = getDocumentSession()?.shareToken;
-      const qs = new URLSearchParams({
-        projectId: String(ctx.projectId),
-        filePath: ctx.filePath,
-      });
-      if (token) qs.set('token', token);
-      if (shareToken) qs.set('shareToken', shareToken);
-      const url = `${origin}/api/document/thread/events?${qs.toString()}`;
-      logDocRoom('thread','SSE connect', {
-        projectId: ctx.projectId,
-        filePath: ctx.filePath,
-        localSessionId: ctx.browserSessionId,
-        hasToken: Boolean(token),
-        hasShareToken: Boolean(shareToken),
-      });
-      source = new EventSource(url);
-
-      source.addEventListener('open', () => {
+    const stream = openReconnectingEventSource({
+      buildUrl: async () => {
+        const token = await getToken();
+        const origin = SHEET_CHAT_SITE || window.location.origin;
+        const shareToken = resolveShareToken();
+        const qs = new URLSearchParams({
+          projectId: String(ctx.projectId),
+          filePath: ctx.filePath,
+        });
+        if (token) qs.set('token', token);
+        if (shareToken) qs.set('shareToken', shareToken);
+        logDocRoom('thread','SSE connect', {
+          projectId: ctx.projectId,
+          filePath: ctx.filePath,
+          localSessionId: ctx.browserSessionId,
+          hasToken: Boolean(token),
+          hasShareToken: Boolean(shareToken),
+        });
+        return `${origin}/api/document/thread/events?${qs.toString()}`;
+      },
+      onOpen: () => {
         logDocRoom('thread','SSE open');
-      });
-
-      source.addEventListener('thread.message', (ev: MessageEvent) => {
+      },
+      onRetry: ({ delayMs }) => {
+        logDocRoom('thread','SSE reconnect scheduled', { delayMs });
+      },
+      events: {
+        'thread.message': (ev: MessageEvent) => {
         try {
           const row = JSON.parse(ev.data) as {
             browserSessionId?: string;
@@ -403,9 +410,9 @@ const DocumentThreadSync: React.FC<DocumentThreadSyncProps> = ({
         } catch (e) {
           console.warn('[document-thread] SSE message parse failed', e);
         }
-      });
+        },
 
-      source.addEventListener('agent.start', (ev: MessageEvent) => {
+        'agent.start': (ev: MessageEvent) => {
         try {
           const data = JSON.parse(ev.data) as {
             executorSessionId?: string;
@@ -433,18 +440,12 @@ const DocumentThreadSync: React.FC<DocumentThreadSyncProps> = ({
         } catch {
           // ignore
         }
-      });
+        },
+      },
+    });
 
-      source.onerror = () => {
-        logDocRoom('thread','SSE error (EventSource will retry)');
-      };
-    })();
-
-    return () => {
-      disposed = true;
-      source?.close();
-    };
-  }, [projectId, filePath, browserSessionId, appendMsg, updateMsg]);
+    return () => stream.close();
+  }, [projectId, filePath, shareTokenProp, browserSessionId, appendMsg, updateMsg]);
 
   return null;
 };

@@ -1,6 +1,9 @@
 import { FastifyInstance } from 'fastify';
 import { buildCorsHeaders } from '../utils/cors';
-import { assertDocumentFileCapabilities } from '../service/document-share';
+import {
+  assertDocumentFileCapabilities,
+  normalizeDocumentThreadScope,
+} from '../service/document-share';
 import {
   upsertDocumentThreadMessage,
   documentThreadKey,
@@ -46,12 +49,23 @@ export async function documentThreadRoutes(fastify: FastifyInstance) {
     if (!Number.isFinite(projectId) || !filePath) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
     }
+    const scope = await normalizeDocumentThreadScope(
+      projectId,
+      filePath,
+      shareToken?.trim(),
+    );
     try {
-      await assertDocumentThreadAccess(projectId, filePath, email, 'chat', shareToken?.trim());
+      await assertDocumentThreadAccess(
+        scope.projectId,
+        scope.filePath,
+        email,
+        'chat',
+        shareToken?.trim(),
+      );
     } catch {
       return reply.code(403).send({ code: 403, data: null, message: 'Forbidden' });
     }
-    const key = documentThreadKey(projectId, filePath);
+    const key = documentThreadKey(scope.projectId, scope.filePath);
     const tail = rawTail !== undefined && rawTail !== '' ? Number(rawTail) : NaN;
     const beforeSeq = rawBefore !== undefined && rawBefore !== '' ? Number(rawBefore) : NaN;
     const pageLimit = rawLimit !== undefined && rawLimit !== '' ? Number(rawLimit) : DOCUMENT_THREAD_PAGE_LIMIT;
@@ -100,10 +114,15 @@ export async function documentThreadRoutes(fastify: FastifyInstance) {
     if (!Number.isFinite(projectId) || !filePath || !browserSessionId || !message) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing fields' });
     }
+    const scope = await normalizeDocumentThreadScope(
+      projectId,
+      filePath,
+      body.shareToken?.trim(),
+    );
     try {
       await assertDocumentThreadAccess(
-        projectId,
-        filePath,
+        scope.projectId,
+        scope.filePath,
         email,
         'chat',
         body.shareToken?.trim(),
@@ -111,7 +130,7 @@ export async function documentThreadRoutes(fastify: FastifyInstance) {
     } catch {
       return reply.code(403).send({ code: 403, data: null, message: 'Forbidden' });
     }
-    const key = documentThreadKey(projectId, filePath);
+    const key = documentThreadKey(scope.projectId, scope.filePath);
     const row = await upsertDocumentThreadMessage(key, {
       browserSessionId,
       authorEmail: email,
@@ -161,10 +180,15 @@ export async function documentThreadRoutes(fastify: FastifyInstance) {
     if (!Number.isFinite(projectId) || !filePath || !executorSessionId) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing fields' });
     }
+    const scope = await normalizeDocumentThreadScope(
+      projectId,
+      filePath,
+      body.shareToken?.trim(),
+    );
     try {
       await assertDocumentThreadAccess(
-        projectId,
-        filePath,
+        scope.projectId,
+        scope.filePath,
         email,
         'agent',
         body.shareToken?.trim(),
@@ -172,13 +196,13 @@ export async function documentThreadRoutes(fastify: FastifyInstance) {
     } catch {
       return reply.code(403).send({ code: 403, data: null, message: 'Forbidden' });
     }
-    const key = documentThreadKey(projectId, filePath);
+    const key = documentThreadKey(scope.projectId, scope.filePath);
     publishDocumentAgentStart(key, {
       executorSessionId,
       executorEmail: email,
       messageId: body.messageId,
-      projectId,
-      filePath,
+      projectId: scope.projectId,
+      filePath: scope.filePath,
     });
     return { code: 0, data: { ok: true }, message: 'ok' };
   });
@@ -199,13 +223,39 @@ export async function documentThreadRoutes(fastify: FastifyInstance) {
     if (!Number.isFinite(projectId) || !filePath) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
     }
+    const scope = await normalizeDocumentThreadScope(
+      projectId,
+      filePath,
+      shareToken?.trim(),
+    );
     try {
-      await assertDocumentThreadAccess(projectId, filePath, email, 'chat', shareToken?.trim());
-    } catch {
+      // The stream only carries reads (thread.message / thread.reply / agent.start);
+      // posting still requires 'chat' on its own endpoint. Requiring 'chat' here left
+      // read-only viewers with a permanently dead receive channel.
+      await assertDocumentThreadAccess(
+        scope.projectId,
+        scope.filePath,
+        email,
+        'view',
+        shareToken?.trim(),
+      );
+    } catch (err: any) {
+      // A rejected stream is silent on the client (EventSource cannot read the
+      // status), so record why: identity/capability problems show up here only.
+      console.warn(
+        '[document-thread] SSE denied',
+        JSON.stringify({
+          email,
+          projectId: scope.projectId,
+          filePath: scope.filePath,
+          hasShareToken: Boolean(shareToken?.trim()),
+          cause: String(err?.message || err),
+        }),
+      );
       return reply.code(403).send({ code: 403, data: null, message: 'Forbidden' });
     }
 
-    const key = documentThreadKey(projectId, filePath);
+    const key = documentThreadKey(scope.projectId, scope.filePath);
     reply.raw.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',

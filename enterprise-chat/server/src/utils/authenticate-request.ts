@@ -15,14 +15,16 @@ export async function authenticateRequest(
   if (authorization && authorization.startsWith('Bearer ')) {
     token = authorization.slice(7).trim();
   }
-  if (!token) {
-    token = (request.cookies as Record<string, string> | undefined)?.[AUTH_COOKIE_NAME] || '';
-  }
+  // Explicit ?token= outranks the browser-wide cookie (see plugins/auth.ts):
+  // different tabs may be logged in as different users.
   if (!token) {
     const queryToken = (request.query as { token?: string })?.token;
     if (typeof queryToken === 'string' && queryToken) {
       token = queryToken;
     }
+  }
+  if (!token) {
+    token = (request.cookies as Record<string, string> | undefined)?.[AUTH_COOKIE_NAME] || '';
   }
   if (!token) {
     await reply.code(401).send({ error: 'Unauthorized' });

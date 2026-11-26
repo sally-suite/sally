@@ -82,20 +82,19 @@ async function authPlugin(fastify: FastifyInstance) {
     if (authorization && authorization.startsWith('Bearer ')) {
       token = authorization.slice(7).trim();
     }
-    // Fallback: read the JWT from cookie.
+    // An explicit ?token= (EventSource/SSE, iframe documents) is attached by the
+    // client to *this* request, so it outranks the browser-wide cookie: several tabs
+    // may be logged in as different users, and a cookie planted by one of them must
+    // not silently switch the identity of another tab's stream.
     if (!token) {
-      token = (request.cookies as any)?.[AUTH_COOKIE_NAME] || '';
-    }
-    // Fallback: read the JWT from the query string. Needed for EventSource
-    // (SSE) connections, which cannot set the Authorization header and are
-    // not always same-origin (so no cookie is sent).
-    if (!token) {
-      console.log('No token in header or cookie, checking query string...');
-      console.log('Request query:', request.query);
       const queryToken = (request.query as any)?.token;
       if (typeof queryToken === 'string' && queryToken) {
         token = queryToken;
       }
+    }
+    // Fallback: read the JWT from cookie (iframe child assets cannot carry a token).
+    if (!token) {
+      token = (request.cookies as any)?.[AUTH_COOKIE_NAME] || '';
     }
     if (!token) {
       // Read-only agent display-name endpoint: anonymous callers (document

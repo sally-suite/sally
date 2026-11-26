@@ -873,6 +873,36 @@ export async function resolveDocumentSandboxRoot(
   return resolveProjectRootForUser(projectId, link.ownerEmail);
 }
 
+/**
+ * Canonical projectId/filePath for document thread routes.
+ * Clients (OnlyOffice plugin panel) sometimes send basename-only paths while
+ * share links store a project-relative path — keep everyone on the same key.
+ */
+export async function normalizeDocumentThreadScope(
+  projectId: number,
+  filePath: string,
+  shareToken?: string,
+): Promise<{ projectId: number; filePath: string }> {
+  const fp = filePath.trim();
+  const token = (shareToken || '').trim();
+  if (!token) {
+    return { projectId, filePath: fp };
+  }
+  const link = await getShareLinkByToken(token);
+  if (!link) {
+    return { projectId, filePath: fp };
+  }
+  if (
+    !fp
+    || link.filePath === fp
+    || path.basename(link.filePath) === fp
+    || path.basename(link.filePath) === path.basename(fp)
+  ) {
+    return { projectId: link.projectId, filePath: link.filePath };
+  }
+  return { projectId, filePath: fp };
+}
+
 /** Project member or valid share guest with view permission. */
 export async function assertDocumentFileCapabilities(
   projectId: number,

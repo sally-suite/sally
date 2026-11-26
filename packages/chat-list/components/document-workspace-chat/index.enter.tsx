@@ -122,7 +122,11 @@ const DocumentWorkspaceChatEnter: React.FC<DocumentWorkspaceChatProps> = ({
   if (waitingPresence) {
     return (
       <div className={cn('flex flex-col flex-1 min-h-0', className)}>
-        <DocumentPermissionSseEnter projectId={projectId} filePath={filePath} />
+        <DocumentPermissionSseEnter
+          projectId={projectId}
+          filePath={filePath}
+          shareToken={shareToken}
+        />
         <div className="flex flex-1 min-h-0 items-center justify-center text-xs text-muted-foreground">
           {t('enterprise.connecting_presence')}
         </div>
@@ -133,7 +137,11 @@ const DocumentWorkspaceChatEnter: React.FC<DocumentWorkspaceChatProps> = ({
   if (showGate) {
     return (
       <div className={cn('flex flex-col flex-1 min-h-0', className)}>
-        <DocumentPermissionSseEnter projectId={projectId} filePath={filePath} />
+        <DocumentPermissionSseEnter
+          projectId={projectId}
+          filePath={filePath}
+          shareToken={shareToken}
+        />
         <DocumentChatModeGate
           onlineCount={onlineCount}
           onChoose={setChatMode}
@@ -145,7 +153,13 @@ const DocumentWorkspaceChatEnter: React.FC<DocumentWorkspaceChatProps> = ({
   }
 
   if (!resolvedMode) {
-    return <DocumentPermissionSseEnter projectId={projectId} filePath={filePath} />;
+    return (
+      <DocumentPermissionSseEnter
+        projectId={projectId}
+        filePath={filePath}
+        shareToken={shareToken}
+      />
+    );
   }
 
   const syncThread = shouldSyncDocumentThread(resolvedMode) && canChat;
@@ -154,7 +168,11 @@ const DocumentWorkspaceChatEnter: React.FC<DocumentWorkspaceChatProps> = ({
   if (!canChat) {
     return (
       <div className={cn('flex flex-col flex-1 min-h-0', className)}>
-        <DocumentPermissionSseEnter projectId={projectId} filePath={filePath} />
+        <DocumentPermissionSseEnter
+          projectId={projectId}
+          filePath={filePath}
+          shareToken={shareToken}
+        />
         <div className="flex flex-1 min-h-0 items-center justify-center p-4 text-xs text-muted-foreground text-center">
           {t('enterprise.readonly_chat_hint', { agent: agentMention })}
         </div>
@@ -171,11 +189,16 @@ const DocumentWorkspaceChatEnter: React.FC<DocumentWorkspaceChatProps> = ({
       <SidebarSubpageProvider>
       <DocumentThreadPagingProvider value={threadPaging}>
         <div className={cn('relative flex flex-col flex-1 min-h-0 h-full overflow-hidden', className)}>
-          <DocumentPermissionSseEnter projectId={projectId} filePath={filePath} />
+          <DocumentPermissionSseEnter
+            projectId={projectId}
+            filePath={filePath}
+            shareToken={shareToken}
+          />
           {syncThread && (
             <DocumentThreadSync
               projectId={projectId}
               filePath={filePath}
+              shareToken={shareToken}
               browserSessionId={browserSessionId}
               onThreadHistoryReady={onThreadHistoryReady}
               initialHistoryTail={DOCUMENT_THREAD_INITIAL_TAIL}

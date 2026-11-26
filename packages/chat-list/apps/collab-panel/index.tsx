@@ -10,7 +10,7 @@
  * 且组件链内部的 react-router hook 全部从本包解析（单实例，无 Context 隔离问题）。
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
 import { UserProvider, UserContext } from 'chat-list/store/userContext';
@@ -23,10 +23,48 @@ import { Toaster } from 'chat-list/components/ui/toaster';
 import { DocumentRoomCollabProvider } from 'chat-list/components/document-room-collab/context';
 import DocumentWorkspaceChatEnter from 'chat-list/components/document-workspace-chat';
 import { useDocumentAgentPlugins } from 'chat-list/hook/useDocumentAgentPlugins';
+import { useDocumentChatMode } from 'chat-list/hook/useDocumentChatMode';
+import { useNotificationInbox } from 'chat-list/hook/useNotificationInbox';
 import { getOoDocumentKind } from 'chat-list/utils/oo-document-kind';
+import api from 'chat-list/api/index';
 import i18n from 'chat-list/locales/i18n';
 import type { DocumentPresenceEditor } from 'chat-list/utils/document-human-mention';
 import { useTranslation } from 'react-i18next';
+import {
+  DocumentWorkspaceChromeProvider,
+} from 'chat-list/components/document-workspace-chrome/context';
+import { DocumentWorkspaceGateHeader } from 'chat-list/components/document-workspace-chrome/gate-header';
+import { DocumentWorkspaceModeSwitch } from 'chat-list/components/document-workspace-chrome/mode-switch';
+import { DocumentWorkspaceShareButton } from 'chat-list/components/document-workspace-chrome/share-button';
+import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index';
+
+interface DocumentResolveMeta {
+  projectId: number;
+  filePath: string;
+  name: string;
+  canView?: boolean;
+  canEdit?: boolean;
+  canChat?: boolean;
+  canAgent?: boolean;
+  shareToken?: string;
+  accessRole?: string;
+}
+
+/** 关闭 OnlyOffice 插件右侧面板（collab.html 由 PluginWindow 打开，URL 带 windowID）。 */
+function closePluginCollabPanel(): void {
+  const Asc: any = (window as any).Asc;
+  const wid = new URLSearchParams(window.location.search).get('windowID');
+  try {
+    if (wid && Asc?.plugin) Asc.plugin.executeMethod('CloseWindow', [wid]);
+  } catch {
+    /* ignore */
+  }
+  try {
+    Asc?.plugin?.executeCommand('close', '');
+  } catch {
+    /* ignore */
+  }
+}
 
 export interface CollabPanelOptions {
   projectId: number;
@@ -55,22 +93,20 @@ async function presenceCall(
   sessionId: string,
   shareToken?: string
 ): Promise<{ editors: DocumentPresenceEditor[]; sessionCount: number }> {
-  const body: Record<string, unknown> = { projectId, filePath, sessionId, action };
-  if (shareToken) body.shareToken = shareToken;
-  const res = await fetch('/api/document/presence', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error(`presence ${res.status}`);
-  const json = await res.json().catch(() => null);
-  const data = json?.data || {};
-  const editors: DocumentPresenceEditor[] = Array.isArray(data.members)
-    ? data.members
-    : Array.isArray(data.editors)
-      ? data.editors
-      : [];
-  return { editors, sessionCount: Number(data.sessionCount || editors.length || 0) };
+  // 与主应用 document-workspace 相同的 api 客户端（自动携带 Bearer token），
+  // 保证鉴权与房间归属判定完全一致。
+  const data = (await api.documentPresence({
+    projectId,
+    filePath,
+    sessionId,
+    action,
+    ...(shareToken ? { shareToken } : {}),
+  })) as {
+    sessionCount?: number;
+    editors?: DocumentPresenceEditor[];
+  };
+  const editors: DocumentPresenceEditor[] = Array.isArray(data?.editors) ? data.editors : [];
+  return { editors, sessionCount: Number(data?.sessionCount || editors.length || 0) };
 }
 
 /** 等待 UserProvider 完成鉴权后渲染（需要 user.email 驱动 room 协作）。 */
@@ -84,9 +120,69 @@ const CollabInner: React.FC<CollabPanelOptions> = (props) => {
   const [editors, setEditors] = useState<DocumentPresenceEditor[]>([]);
   const [sessionCount, setSessionCount] = useState(0);
   const [presenceError, setPresenceError] = useState<string>('');
+  const [meta, setMeta] = useState<DocumentResolveMeta | null>(null);
+  const [offlineMembers, setOfflineMembers] = useState<DocumentPresenceEditor[]>([]);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const docType = React.useMemo(() => getOoDocumentKind(props.filePath), [props.filePath]);
   const { plugins } = useDocumentAgentPlugins(docType);
+
+  const loadResolve = useCallback(async (): Promise<DocumentResolveMeta | null> => {
+    try {
+      const st = props.shareToken?.trim();
+      const data = (await api.documentResolve(
+        st
+          ? { shareToken: st }
+          : { projectId: props.projectId, filePath: props.filePath },
+      )) as DocumentResolveMeta;
+      return data?.filePath ? data : null;
+    } catch {
+      return null;
+    }
+  }, [props.projectId, props.filePath, props.shareToken]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const data = await loadResolve();
+      if (!cancelled && data) setMeta(data);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [loadResolve]);
+
+  const rosterReady = Boolean(meta && meta.canChat !== false);
+  useEffect(() => {
+    if (!rosterReady) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const pid = meta?.projectId ?? props.projectId;
+        const fp = meta?.filePath ?? props.filePath;
+        const st = props.shareToken?.trim() || meta?.shareToken;
+        if (!Number.isFinite(pid) || !fp) return;
+        const data = (await api.documentMentionRoster({
+          projectId: pid,
+          filePath: fp,
+          ...(st ? { shareToken: st } : {}),
+        })) as { members?: { email: string; online: boolean }[] };
+        if (cancelled) return;
+        const members = Array.isArray(data?.members) ? data.members : [];
+        setOfflineMembers(
+          members.filter((m) => !m.online && m.email).map((m) => ({ email: m.email })),
+        );
+      } catch {
+        /* roster is best-effort */
+      }
+    };
+    void load();
+    const timer = window.setInterval(load, 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [meta, props.projectId, props.filePath, props.shareToken, rosterReady]);
 
   // presence join + 15s heartbeat + leave
   useEffect(() => {
@@ -129,6 +225,30 @@ const CollabInner: React.FC<CollabPanelOptions> = (props) => {
     };
   }, []);
 
+  const onlineCount = Math.max(editors.length, 1);
+  const fallbackFileName = props.filePath.split('/').pop() || props.filePath;
+  const fileName = meta?.name || fallbackFileName;
+  const canChat = meta?.canChat !== false;
+  const canEdit = meta?.canEdit !== false;
+  const canAgent = meta?.canAgent !== false;
+  const isOwner = meta?.accessRole === 'owner';
+  const editorShareToken = props.shareToken?.trim() || meta?.shareToken;
+  const effectiveFilePath = meta?.filePath?.trim() || props.filePath;
+
+  const {
+    setChatMode,
+    resolvedMode,
+    waitingPresence,
+    showGate,
+  } = useDocumentChatMode(onlineCount);
+
+  const { summary: notificationSummary } = useNotificationInbox({
+    projectId: meta?.projectId ?? props.projectId,
+    type: 'document_share_request',
+    enabled: isAuthenticated && isOwner,
+  });
+  const sharePendingCount = notificationSummary.actionableCount;
+
   if (!isAuthenticated) {
     return (
       <div className="flex h-screen flex-col items-center justify-center p-6 text-sm text-muted-foreground text-center">
@@ -137,43 +257,89 @@ const CollabInner: React.FC<CollabPanelOptions> = (props) => {
     );
   }
 
-  const onlineCount = Math.max(editors.length, 1);
-  const fileName = props.filePath.split('/').pop() || props.filePath;
+  const shareControl =
+    canEdit && isOwner ? (
+      <DocumentWorkspaceShareButton
+        pendingCount={sharePendingCount}
+        onClick={() => setShareOpen(true)}
+      />
+    ) : null;
+
+  const modeSwitchInner =
+    resolvedMode && !showGate && canChat ? (
+      <DocumentWorkspaceModeSwitch
+        mode={resolvedMode}
+        onChange={setChatMode}
+        onlineCount={canEdit ? onlineCount : undefined}
+      />
+    ) : null;
+
+  const chromeValue = useMemo(
+    () => ({
+      onBack: closePluginCollabPanel,
+      modeSwitch: modeSwitchInner,
+      shareControl,
+    }),
+    [modeSwitchInner, shareControl],
+  );
+
+  const useIntegratedChatHeader =
+    canChat && Boolean(resolvedMode) && !waitingPresence && !showGate;
 
   return (
-    <ChatProvider key={i18n.resolvedLanguage} docType={docType} plugins={plugins}>
-      <DocumentRoomCollabProvider
-        projectId={props.projectId}
-        filePath={props.filePath}
-        browserSessionId={sessionId}
-        userEmail={userEmail}
-        onlineCount={onlineCount}
-        presenceSessionCount={sessionCount}
-        chatMode="room"
-        canChat
-        presenceEditors={editors}
-      >
-        <DocumentWorkspaceChatEnter
-          projectId={props.projectId}
-          filePath={props.filePath}
-          fileName={fileName}
-          browserSessionId={sessionId}
-          onlineCount={onlineCount}
-          resolvedMode="room"
-          setChatMode={() => undefined}
-          waitingPresence={false}
-          showGate={false}
-          canChat
-          canAgent={false}
-          canEdit
-        />
-        {presenceError ? (
-          <div className="fixed bottom-2 left-2 right-2 rounded bg-red-50 px-3 py-1.5 text-xs text-red-600">
-            {t('collab_presence_error')}: {presenceError}
-          </div>
+    // ChatList 根节点是 flex-1 min-h-0 h-full，要求父容器有固定高度，
+    // 否则消息会把输入框顶出视口（与主应用 workspace 布局一致）
+    <div className="flex h-screen flex-col overflow-hidden">
+      <DocumentWorkspaceChromeProvider value={chromeValue}>
+        <ChatProvider key={i18n.resolvedLanguage} docType={docType} plugins={plugins}>
+          <DocumentRoomCollabProvider
+            projectId={props.projectId}
+            filePath={effectiveFilePath}
+            browserSessionId={sessionId}
+            userEmail={userEmail}
+            onlineCount={onlineCount}
+            presenceSessionCount={sessionCount}
+            chatMode={resolvedMode}
+            canChat={canChat}
+            presenceEditors={editors}
+            offlineMembers={offlineMembers}
+          >
+            {!useIntegratedChatHeader ? <DocumentWorkspaceGateHeader /> : null}
+            <DocumentWorkspaceChatEnter
+              className="flex-1 min-h-0"
+              projectId={props.projectId}
+              filePath={effectiveFilePath}
+              fileName={fileName}
+              browserSessionId={sessionId}
+              onlineCount={onlineCount}
+              resolvedMode={resolvedMode}
+              setChatMode={setChatMode}
+              waitingPresence={waitingPresence}
+              showGate={showGate}
+              shareToken={editorShareToken}
+              canChat={canChat}
+              canAgent={canAgent}
+              canEdit={canEdit}
+            />
+          </DocumentRoomCollabProvider>
+        </ChatProvider>
+        {isOwner && meta ? (
+          <DocumentShareSettingsEnter
+            open={shareOpen}
+            onOpenChange={setShareOpen}
+            projectId={meta.projectId}
+            filePath={meta.filePath}
+            fileName={fileName}
+            isOwner={isOwner}
+          />
         ) : null}
-      </DocumentRoomCollabProvider>
-    </ChatProvider>
+      </DocumentWorkspaceChromeProvider>
+      {presenceError ? (
+        <div className="fixed bottom-2 left-2 right-2 rounded bg-red-50 px-3 py-1.5 text-xs text-red-600">
+          {t('collab_presence_error')}: {presenceError}
+        </div>
+      ) : null}
+    </div>
   );
 };
 
