@@ -265,8 +265,8 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
             className={cn(
                 "group relative flex items-center gap-1.5 px-2 py-1 transition-colors select-none",
                 entry.isDirectory
-                    ? "cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-800"
-                    : "cursor-default hover:bg-gray-50 dark:hover:bg-slate-800/50",
+                    ? "cursor-pointer hover:bg-gray-100 dark:hover:bg-accent"
+                    : "cursor-default hover:bg-gray-50 dark:hover:bg-accent/50",
                 isSelected && !entry.isDirectory ? "bg-primary/5 dark:bg-primary/10" : "",
                 isFocused && "bg-primary/10 dark:bg-primary/20",
                 (isLoading || isDownloading) && !entry.isDirectory && "opacity-70"
@@ -279,7 +279,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                 {entry.isDirectory ? (
                     <ChevronRight
                         className={cn(
-                            "h-3.5 w-3.5 text-gray-400 dark:text-slate-500 transition-transform",
+                            "h-3.5 w-3.5 text-gray-400 dark:text-muted-foreground transition-transform",
                             expanded && "rotate-90"
                         )}
                     />
@@ -291,7 +291,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                 expanded ? (
                     <FolderOpen className="h-4 w-4 flex-shrink-0 text-primary" />
                 ) : (
-                    <Folder className="h-4 w-4 flex-shrink-0 text-gray-400 dark:text-slate-500" />
+                    <Folder className="h-4 w-4 flex-shrink-0 text-gray-400 dark:text-muted-foreground" />
                 )
             ) : (isLoading || isDownloading) ? (
                 <Loader2 className="h-4 w-4 flex-shrink-0 animate-spin text-primary" />
@@ -311,7 +311,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                         "h-3 w-3 rounded border flex items-center justify-center flex-shrink-0 transition-colors cursor-pointer",
                         folderChecked
                             ? "bg-primary border-primary"
-                            : "border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900"
+                            : "border-gray-300 dark:border-border bg-white dark:bg-card"
                     )}
                     title={t('common.select_all_files', 'Select all files in folder')}
                 >
@@ -328,7 +328,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                         "h-3 w-3 rounded border flex items-center justify-center flex-shrink-0 transition-colors cursor-pointer",
                         isSelected
                             ? "bg-primary border-primary"
-                            : "border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900"
+                            : "border-gray-300 dark:border-border bg-white dark:bg-card"
                     )}
                 >
                     {isSelected && <Check className="h-2 w-2 text-white stroke-[3]" />}
@@ -341,8 +341,8 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                     className={cn(
                         "text-xs truncate flex-1 min-w-0",
                         entry.isDirectory
-                            ? "font-medium text-gray-700 dark:text-slate-300"
-                            : "text-gray-600 dark:text-slate-400"
+                            ? "font-medium text-gray-700 dark:text-foreground"
+                            : "text-gray-600 dark:text-muted-foreground"
                     )}
                 >
                     {entry.name}
@@ -351,20 +351,20 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
 
             {/* file size */}
             {!entry.isDirectory && (
-                <span className="text-[10px] text-gray-400 dark:text-slate-500 flex-shrink-0 ml-1">
+                <span className="text-[10px] text-gray-400 dark:text-muted-foreground flex-shrink-0 ml-1">
                     {formatBytes(entry.size)}
                 </span>
             )}
 
             {/* action buttons (hover; files: download + delete, directories: delete only) */}
-            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-white dark:bg-black pl-1">
+            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-white dark:bg-card pl-1">
                 {/* {isLocalStorage && !entry.isDirectory && (
                         <button
                             onClick={(e) => {
                                 e.stopPropagation();
                                 onOpenFile(entry.path, e);
                             }}
-                            className="p-1 text-gray-400 dark:text-slate-500 hover:text-primary rounded hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                            className="p-1 text-gray-400 dark:text-muted-foreground hover:text-primary rounded hover:bg-gray-100 dark:hover:bg-accent transition-colors"
                         >
                             <ExternalLink className="h-3.5 w-3.5" />
                         </button>
@@ -375,7 +375,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                                 e.stopPropagation();
                                 onDocumentShare(entry.path, entry.name, e);
                             }}
-                            className="p-1 text-gray-400 dark:text-slate-500 hover:text-primary rounded hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                            className="p-1 text-gray-400 dark:text-muted-foreground hover:text-primary rounded hover:bg-gray-100 dark:hover:bg-accent transition-colors"
                             title={t('document.share_permissions', 'Document sharing')}
                         >
                             <Share2 className="h-3.5 w-3.5" />
@@ -387,7 +387,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                                 e.stopPropagation();
                                 onDownloadFile(entry.path, e);
                             }}
-                            className="p-1 text-gray-400 dark:text-slate-500 hover:text-primary rounded hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                            className="p-1 text-gray-400 dark:text-muted-foreground hover:text-primary rounded hover:bg-gray-100 dark:hover:bg-accent transition-colors"
                         >
                             <Download className="h-3.5 w-3.5" />
                         </button>
@@ -401,7 +401,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                                 onDeleteFile(entry.path, e);
                             }
                         }}
-                        className="p-1 text-gray-400 dark:text-slate-500 hover:text-red-500 rounded hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                        className="p-1 text-gray-400 dark:text-muted-foreground hover:text-red-500 rounded hover:bg-gray-100 dark:hover:bg-accent transition-colors"
                         title={entry.isDirectory
                             ? t('common.delete_folder', 'Delete Folder')
                             : t('common.delete_file', 'Delete File')}
@@ -913,7 +913,7 @@ export default function FileTree(props: IFileTreeProps) {
             onClick={(e) => e.stopPropagation()}
         >
             <span className="flex-shrink-0 w-4 flex items-center justify-center">
-                <ChevronRight className="h-3.5 w-3.5 text-gray-400 dark:text-slate-500" />
+                <ChevronRight className="h-3.5 w-3.5 text-gray-400 dark:text-muted-foreground" />
             </span>
             <input
                 autoFocus
@@ -930,7 +930,7 @@ export default function FileTree(props: IFileTreeProps) {
                 }}
                 onBlur={() => setCreatingIn(null)}
                 placeholder={t('common.folder_name', 'Folder name')}
-                className="flex-1 min-w-0 text-xs bg-transparent border border-primary/40 rounded px-1 py-0.5 outline-none focus:border-primary dark:bg-slate-900"
+                className="flex-1 min-w-0 text-xs bg-transparent border border-primary/40 rounded px-1 py-0.5 outline-none focus:border-primary dark:bg-card"
             />
         </div>
     ), [newFolderName, submitNewFolder, t]);
@@ -967,9 +967,9 @@ export default function FileTree(props: IFileTreeProps) {
 
     if (!currentProject) {
         return (
-            <div className="flex flex-col items-center justify-center flex-1 text-center py-20 dark:bg-black">
-                <Folder className="h-12 w-12 text-gray-300 dark:text-slate-600 mb-2" />
-                <span className="text-sm text-gray-500 dark:text-slate-400 font-semibold">{t('common.no_active_project', 'No Active Project')}</span>
+            <div className="flex flex-col items-center justify-center flex-1 text-center py-20 dark:bg-card">
+                <Folder className="h-12 w-12 text-gray-300 dark:text-muted-foreground mb-2" />
+                <span className="text-sm text-gray-500 dark:text-muted-foreground font-semibold">{t('common.no_active_project', 'No Active Project')}</span>
             </div>
         );
     }
@@ -977,10 +977,10 @@ export default function FileTree(props: IFileTreeProps) {
     const showEmpty = !loading && rootItems.length === 0;
 
     return (
-        <div className="flex-1 overflow-y-auto min-h-0 dark:bg-black flex flex-col">
+        <div className="flex-1 overflow-y-auto min-h-0 dark:bg-card flex flex-col">
             {/* Header toolbar: always visible so folders can be created even when empty */}
             <div className="flex items-center justify-between mb-1.5 px-2 flex-shrink-0">
-                <div className="text-[10px] font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider">
+                <div className="text-[10px] font-semibold text-gray-400 dark:text-muted-foreground uppercase tracking-wider">
                     {t('common.files', 'Files')}
                 </div>
                 <div className="flex items-center gap-0.5">
@@ -1055,20 +1055,20 @@ export default function FileTree(props: IFileTreeProps) {
                     <Loader2 className="animate-spin h-6 w-6 text-primary" />
                 </div>
             ) : showEmpty ? (
-                <div className="flex flex-col items-center justify-center py-16 text-center px-3 dark:bg-black">
+                <div className="flex flex-col items-center justify-center py-16 text-center px-3 dark:bg-card">
                     {creatingIn === '/' ? (
                         renderNewFolderInput(0)
                     ) : (
                         <>
-                            <Inbox className="h-10 w-10 text-gray-300 dark:text-slate-600 mb-2" />
-                            <span className="text-sm text-gray-500 dark:text-slate-400 font-medium">{t('common.no_files', 'No files in this project')}</span>
+                            <Inbox className="h-10 w-10 text-gray-300 dark:text-muted-foreground mb-2" />
+                            <span className="text-sm text-gray-500 dark:text-muted-foreground font-medium">{t('common.no_files', 'No files in this project')}</span>
                         </>
                     )}
                 </div>
             ) : filteredRootItems.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-16 text-center px-3 dark:bg-black">
-                    <Inbox className="h-10 w-10 text-gray-300 dark:text-slate-600 mb-2" />
-                    <span className="text-sm text-gray-500 dark:text-slate-400 font-medium">{t('common.no_matching_files', 'No matching files')}</span>
+                <div className="flex flex-col items-center justify-center py-16 text-center px-3 dark:bg-card">
+                    <Inbox className="h-10 w-10 text-gray-300 dark:text-muted-foreground mb-2" />
+                    <span className="text-sm text-gray-500 dark:text-muted-foreground font-medium">{t('common.no_matching_files', 'No matching files')}</span>
                 </div>
             ) : (
                 <div className="py-1">

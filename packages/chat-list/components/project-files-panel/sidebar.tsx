@@ -12,7 +12,7 @@ export default function ProjectFilesSidebar(props: IProjectFilesSidebarProps) {
     const { onClose, onPreviewFile, previewLoadingPath } = props;
 
     return (
-        <div className="h-full w-full border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-black overflow-hidden">
+        <div className="h-full w-full border-r border-gray-200 dark:border-border bg-white dark:bg-card overflow-hidden">
             <div className="h-full flex flex-col overflow-hidden">
                 {/* File list content */}
                 <FileListViewer

@@ -188,14 +188,14 @@ const App = (props: IChatListProps) => {
     }
     if (typeof content === 'string') {
       return (
-        <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white dark:to-slate-950'>
+        <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white dark:to-card'>
           {/* <Avatar icon={plugin.icon} name={plugin.name} /> */}
           <ReactMarkdown showTableMenu={false} copyContentBtn={false} className="bubble text">{(content || text) + ''}</ReactMarkdown>
         </div>
       );
     }
     return (
-      <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white dark:to-slate-950'>
+      <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white dark:to-card'>
         {/* <Avatar icon={plugin.icon} name={plugin.name} /> */}
         {content}
       </div>
@@ -272,7 +272,7 @@ const App = (props: IChatListProps) => {
 
   if (loading) {
     return (
-      <div className={cn('flex fixed flex-col h-screen top-0 bottom-0 right-0 left-0 z-50 bg-white dark:bg-black items-center justify-center', className)}>
+      <div className={cn('flex fixed flex-col h-screen top-0 bottom-0 right-0 left-0 z-50 bg-white dark:bg-card items-center justify-center', className)}>
         <Loading />
       </div>
     );
@@ -281,7 +281,7 @@ const App = (props: IChatListProps) => {
   if (mode[plugin.action] == 'custom' && plugin.render) {
     pageView(plugin.action);
     return (
-      <div className={cn('flex flex-col h-screen relative bg-white dark:bg-black', className)}>
+      <div className={cn('flex flex-col h-screen relative bg-white dark:bg-card', className)}>
         {/* <ChatHeader /> */}
         <Header
           onBack={() => {
@@ -319,7 +319,7 @@ const App = (props: IChatListProps) => {
 
   return (
     <div
-      className={cn('flex flex-col h-screen relative bg-white dark:bg-black', className)}
+      className={cn('flex flex-col h-screen relative bg-white dark:bg-card', className)}
       onPaste={handlePaste}
       onDrop={handleDrop}
     >
@@ -336,7 +336,7 @@ const App = (props: IChatListProps) => {
         /* ── 树形模式：左侧树 + 右侧聊天 ── */
         <div className='flex-1 flex flex-row overflow-hidden'>
           {/* 左侧：树形视图（自由宽度） */}
-          <div className='flex-1 min-w-0 border-r border-gray-100 dark:border-slate-800 flex flex-col'>
+          <div className='flex-1 min-w-0 border-r border-gray-100 dark:border-border flex flex-col'>
             <TreeView className="flex-1" />
           </div>
           {/* 右侧：聊天 + 输入（固定 400px） */}
@@ -345,7 +345,7 @@ const App = (props: IChatListProps) => {
               <div className='flex-1 flex flex-col items-center justify-center px-4'>
                 <div className='w-full max-w-2xl flex flex-col items-center gap-6'>
                   <div className='text-center'>
-                    <h1 className='text-2xl font-semibold text-gray-800 dark:text-slate-100 tracking-tight'>
+                    <h1 className='text-2xl font-semibold text-gray-800 dark:text-foreground tracking-tight'>
                       Hi, I'm Sally, Welcome. 👋
                     </h1>
                   </div>
@@ -386,7 +386,7 @@ const App = (props: IChatListProps) => {
                 rightActions={composerActions.rightActions}
                 leftActions={composerActions.leftActions}
               />
-              <div className="flex items-center justify-center gap-3 py-1"><SessionUsage messages={messages} /><p className="text-xs text-gray-400 dark:text-slate-500">AI-generated, for reference only</p></div>
+              <div className="flex items-center justify-center gap-3 py-1"><SessionUsage messages={messages} /><p className="text-xs text-gray-400 dark:text-muted-foreground">AI-generated, for reference only</p></div>
             </div>
           </div>
         </div>
@@ -397,7 +397,7 @@ const App = (props: IChatListProps) => {
             <div className='flex-1 flex flex-col items-center justify-center px-4'>
               <div className='w-full max-w-[700px] min-w-[330px] flex flex-col items-center gap-6'>
                 <div className='text-center'>
-                  <h1 className='text-2xl font-semibold text-gray-800 dark:text-slate-100 tracking-tight'>
+                  <h1 className='text-2xl font-semibold text-gray-800 dark:text-foreground tracking-tight'>
                     Hi, I'm Sally, Welcome. 👋
                   </h1>
                 </div>
@@ -429,7 +429,7 @@ const App = (props: IChatListProps) => {
                     rightActions={composerActions.rightActions}
                     leftActions={composerActions.leftActions}
                   />
-                  <div className="flex items-center justify-center gap-3 py-1"><SessionUsage messages={messages} /><p className="text-xs text-gray-400 dark:text-slate-500">AI-generated, for reference only</p></div>
+                  <div className="flex items-center justify-center gap-3 py-1"><SessionUsage messages={messages} /><p className="text-xs text-gray-400 dark:text-muted-foreground">AI-generated, for reference only</p></div>
                 </div>
               </div>
             </div>
@@ -464,7 +464,7 @@ const App = (props: IChatListProps) => {
                   rightActions={composerActions.rightActions}
                   leftActions={composerActions.leftActions}
                 />
-                <div className="flex items-center justify-center gap-3 py-1"><SessionUsage messages={messages} /><p className="text-xs text-gray-400 dark:text-slate-500">AI-generated, for reference only</p></div>
+                <div className="flex items-center justify-center gap-3 py-1"><SessionUsage messages={messages} /><p className="text-xs text-gray-400 dark:text-muted-foreground">AI-generated, for reference only</p></div>
               </div>
             </div>
           )}

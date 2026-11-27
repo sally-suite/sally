@@ -6,13 +6,11 @@ import child_process from 'child_process';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
 import chalk from 'chalk';
+import { listStaticProjects } from './list-static-projects.mjs';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 function getProjects() {
-  const dirs = fs.readdirSync(path.resolve(__dirname, '../static'));
-  return dirs.filter((dir) => {
-    return !dir.startsWith('_') && !dir.startsWith('.');
-  });
+  return listStaticProjects(path.resolve(__dirname, '../static'));
 }
 
 function buildProject(name) {

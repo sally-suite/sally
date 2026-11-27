@@ -105,7 +105,7 @@ const AgentStore = () => {
         loadAgents('');
     }, []);
     return (
-        <div className="container mx-auto p-0 h-screen overflow-auto dark:bg-black ">
+        <div className="container mx-auto p-0 h-screen overflow-auto dark:bg-card ">
             <div className="flex flex-col space-y-1 sticky top-0 z-10">
                 <PageHeader className='w-full' onBack={onBack}
                     title='Agent Store'

@@ -44,26 +44,26 @@ function ToolCell({ cell }: { cell: TraceToolCell }) {
   return (
     <div className="text-xs">
       <button
-        className="flex items-center gap-1.5 w-full text-left py-0.5 hover:bg-gray-50 dark:hover:bg-slate-800/50 rounded"
+        className="flex items-center gap-1.5 w-full text-left py-0.5 hover:bg-gray-50 dark:hover:bg-accent/50 rounded"
         onClick={() => setOpen(!open)}
       >
         {open ? <ChevronDown size={12} className="text-gray-400 shrink-0" /> : <ChevronRight size={12} className="text-gray-400 shrink-0" />}
         <Wrench size={12} className="text-gray-400 shrink-0" />
-        <span className="font-medium text-gray-700 dark:text-slate-200">{cell.name}</span>
+        <span className="font-medium text-gray-700 dark:text-foreground">{cell.name}</span>
         <StatusIcon size={12} className={cn('shrink-0', statusColor[cell.status], cell.status === 'running' && 'animate-spin')} />
         <span className="text-gray-400 ml-auto shrink-0">{formatDuration(cell.durationMs)}</span>
       </button>
       {open && (
         <div className="ml-6 mt-1 mb-2 space-y-1">
           {cell.args && (
-            <pre className="bg-gray-50 dark:bg-slate-800 rounded p-1.5 overflow-auto max-h-40 text-[11px] whitespace-pre-wrap break-all">
+            <pre className="bg-gray-50 dark:bg-secondary rounded p-1.5 overflow-auto max-h-40 text-[11px] whitespace-pre-wrap break-all">
               {prettyJson(cell.args)}
             </pre>
           )}
           {cell.result !== undefined && (
             <pre className={cn(
               'rounded p-1.5 overflow-auto max-h-56 text-[11px] whitespace-pre-wrap break-all',
-              cell.isError ? 'bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300' : 'bg-gray-50 dark:bg-slate-800'
+              cell.isError ? 'bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300' : 'bg-gray-50 dark:bg-secondary'
             )}>
               {cell.result.slice(0, RESULT_PREVIEW)}{(cell.result.length || 0) > RESULT_PREVIEW ? '\n…(truncated)' : ''}
             </pre>
@@ -80,7 +80,7 @@ function Cell({ cell }: { cell: TraceCell }) {
     return (
       <div className={cn(
         'text-xs py-0.5',
-        cell.tone === 'error' ? 'text-red-500' : 'text-gray-500 dark:text-slate-400'
+        cell.tone === 'error' ? 'text-red-500' : 'text-gray-500 dark:text-muted-foreground'
       )}>
         {cell.text}
       </div>
@@ -91,9 +91,9 @@ function Cell({ cell }: { cell: TraceCell }) {
     `${cell.content.length} chars`,
   ].filter(Boolean).join(' · ');
   return (
-    <div className="text-xs py-0.5 text-gray-600 dark:text-slate-300 flex items-center gap-1.5">
+    <div className="text-xs py-0.5 text-gray-600 dark:text-foreground flex items-center gap-1.5">
       <Bot size={12} className="text-gray-400 shrink-0" />
-      <span className="text-gray-500 dark:text-slate-400">llm{cell.step !== undefined ? ` · step ${cell.step}` : ''}</span>
+      <span className="text-gray-500 dark:text-muted-foreground">llm{cell.step !== undefined ? ` · step ${cell.step}` : ''}</span>
       <span className="text-gray-400">{parts}</span>
     </div>
   );
@@ -171,11 +171,11 @@ export default function TraceView({ className }: { className?: string }) {
   return (
     <div className={cn('flex flex-col overflow-hidden', className)}>
       {/* toolbar */}
-      <div className="flex items-center gap-2 px-3 py-1.5 border-b border-gray-100 dark:border-slate-800 text-xs shrink-0">
+      <div className="flex items-center gap-2 px-3 py-1.5 border-b border-gray-100 dark:border-border text-xs shrink-0">
         {/* <select
           value={runId ?? ''}
           onChange={(e) => load(sessionId, e.target.value)}
-          className="max-w-[240px] bg-transparent border border-gray-200 dark:border-slate-700 rounded px-1 py-0.5 text-gray-600 dark:text-slate-300"
+          className="max-w-[240px] bg-transparent border border-gray-200 dark:border-border rounded px-1 py-0.5 text-gray-600 dark:text-foreground"
         >
           {runs.length === 0 && <option value="">no runs recorded</option>}
           <option value="">(whole session)</option>
@@ -191,20 +191,20 @@ export default function TraceView({ className }: { className?: string }) {
         )}
         {layout?.usage && (
           <span
-            className="text-[11px] text-gray-400 dark:text-slate-500"
+            className="text-[11px] text-gray-400 dark:text-muted-foreground"
             title="token usage across the selected view (input ↑ / output ↓ / model calls)"
           >
             ↑{formatTokens(layout.usage.prompt)} ↓{formatTokens(layout.usage.completion)} · {layout.usage.calls} calls
           </span>
         )}
         {/* <div className="ml-auto flex items-center gap-2">
-          <label className="flex items-center gap-1 text-gray-500 dark:text-slate-400 cursor-pointer">
+          <label className="flex items-center gap-1 text-gray-500 dark:text-muted-foreground cursor-pointer">
             <input type="checkbox" checked={autoRefresh} onChange={(e) => setAutoRefresh(e.target.checked)} className="accent-gray-500" />
             auto
           </label>
           <button
             onClick={() => load(sessionId, runId, true)}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-slate-300"
+            className="text-gray-400 hover:text-gray-600 dark:hover:text-foreground"
             title="refresh"
           >
             <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
@@ -230,10 +230,10 @@ export default function TraceView({ className }: { className?: string }) {
                 onClick={() => toggleTurn(turn.index)}
               >
                 {expanded ? <ChevronDown size={13} className="text-gray-400" /> : <ChevronRight size={13} className="text-gray-400" />}
-                <span className="text-xs font-semibold text-gray-700 dark:text-slate-200">Turn {turn.index}</span>
+                <span className="text-xs font-semibold text-gray-700 dark:text-foreground">Turn {turn.index}</span>
                 <span className="text-[11px] text-gray-400">{formatClock(turn.ts)}</span>
                 {turn.runLabel && (
-                  <span className="text-[10px] px-1.5 rounded bg-gray-100 text-gray-500 dark:bg-slate-800 dark:text-slate-400">
+                  <span className="text-[10px] px-1.5 rounded bg-gray-100 text-gray-500 dark:bg-secondary dark:text-muted-foreground">
                     {turn.runLabel}
                   </span>
                 )}
@@ -248,17 +248,17 @@ export default function TraceView({ className }: { className?: string }) {
                   </span>
                 )}
                 {turn.usage && (
-                  <span className="text-[10px] text-gray-400 dark:text-slate-500">
+                  <span className="text-[10px] text-gray-400 dark:text-muted-foreground">
                     ↑{formatTokens(turn.usage.prompt)} ↓{formatTokens(turn.usage.completion)}
                   </span>
                 )}
               </button>
               {expanded && (
-                <div className="ml-4 border-l border-gray-100 dark:border-slate-800 pl-2.5 space-y-0.5">
+                <div className="ml-4 border-l border-gray-100 dark:border-border pl-2.5 space-y-0.5">
                   {turn.input && (
                     <div className="text-xs py-0.5 flex items-start gap-1.5">
                       <User size={12} className="text-gray-400 mt-0.5 shrink-0" />
-                      <span className="text-gray-600 dark:text-slate-300 whitespace-pre-wrap break-all">{turn.input}</span>
+                      <span className="text-gray-600 dark:text-foreground whitespace-pre-wrap break-all">{turn.input}</span>
                     </div>
                   )}
                   {turn.cells.map((cell, i) => <Cell key={i} cell={cell} />)}

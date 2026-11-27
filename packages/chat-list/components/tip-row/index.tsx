@@ -26,7 +26,7 @@ export default function TipRow({ text, storageKey }: { text: string; storageKey:
     };
 
     return (
-        <div className='mt-2 flex items-start text-xs text-slate-400 dark:text-slate-500'>
+        <div className='mt-2 flex items-start text-xs text-slate-400 dark:text-muted-foreground'>
             <Lightbulb height={12} width={12} className='mr-1 mt-0.5 shrink-0' />
             <span>{text}</span>
             <X

@@ -29,7 +29,7 @@ const WorkbenchTabBar: React.FC<WorkbenchTabBarProps> = ({
 
   return (
     <div
-      className="flex items-end gap-0.5 h-9 px-2 border-b border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-900 shrink-0 overflow-x-auto"
+      className="flex items-end gap-0.5 h-9 px-2 border-b border-gray-200 dark:border-border bg-gray-50 dark:bg-card shrink-0 overflow-x-auto"
       style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
     >
       <button
@@ -38,8 +38,8 @@ const WorkbenchTabBar: React.FC<WorkbenchTabBarProps> = ({
         className={cn(
           'px-3 py-1.5 text-xs font-medium rounded-t-md border border-b-0 max-w-[160px] truncate shrink-0',
           isWorkspace
-            ? 'bg-white dark:bg-slate-950 border-gray-200 dark:border-slate-700 text-gray-900 dark:text-slate-100'
-            : 'bg-transparent border-transparent text-gray-500 hover:text-gray-800 dark:text-slate-400'
+            ? 'bg-white dark:bg-background border-gray-200 dark:border-border text-gray-900 dark:text-foreground'
+            : 'bg-transparent border-transparent text-gray-500 hover:text-gray-800 dark:text-muted-foreground'
         )}
       >
         {workspaceLabel}
@@ -52,7 +52,7 @@ const WorkbenchTabBar: React.FC<WorkbenchTabBarProps> = ({
             className={cn(
               'flex items-center max-w-[200px] rounded-t-md border border-b-0 shrink-0',
               active
-                ? 'bg-white dark:bg-slate-950 border-gray-200 dark:border-slate-700'
+                ? 'bg-white dark:bg-background border-gray-200 dark:border-border'
                 : 'bg-transparent border-transparent'
             )}
           >
@@ -61,7 +61,7 @@ const WorkbenchTabBar: React.FC<WorkbenchTabBarProps> = ({
               onClick={() => onSelectEditor(tab.id)}
               className={cn(
                 'px-2 py-1.5 text-xs truncate max-w-[160px]',
-                active ? 'text-gray-900 dark:text-slate-100 font-medium' : 'text-gray-500 dark:text-slate-400'
+                active ? 'text-gray-900 dark:text-foreground font-medium' : 'text-gray-500 dark:text-muted-foreground'
               )}
               title={tab.path}
             >
@@ -73,7 +73,7 @@ const WorkbenchTabBar: React.FC<WorkbenchTabBarProps> = ({
                 e.stopPropagation();
                 onCloseEditor(tab.id);
               }}
-              className="p-1 mr-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400"
+              className="p-1 mr-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400"
               title="关闭"
             >
               <X className="h-3 w-3" />

@@ -239,15 +239,15 @@ export default function ComposerContextBar({ showBackendToggle = false, groupRem
         <>
             <div className="flex items-center gap-1.5 px-1 pb-1 pt-1">
                 {showBackendToggle && (
-                <div className="flex items-center rounded-md bg-gray-100 p-0.5 dark:bg-slate-900">
+                <div className="flex items-center rounded-md bg-gray-100 p-0.5 dark:bg-card">
                     <button
                         type="button"
                         onClick={() => switchKind('local')}
                         className={cn(
                             'flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors',
                             activeKind === 'local'
-                                ? 'bg-white text-gray-900 shadow-sm dark:bg-slate-800 dark:text-slate-100'
-                                : 'text-gray-500 hover:text-gray-800 dark:text-slate-400 dark:hover:text-slate-200'
+                                ? 'bg-white text-gray-900 shadow-sm dark:bg-secondary dark:text-foreground'
+                                : 'text-gray-500 hover:text-gray-800 dark:text-muted-foreground dark:hover:text-foreground'
                         )}
                     >
                         <HardDrive className="h-3 w-3" />
@@ -260,8 +260,8 @@ export default function ComposerContextBar({ showBackendToggle = false, groupRem
                         className={cn(
                             'flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors',
                             activeKind === 'remote'
-                                ? 'bg-white text-gray-900 shadow-sm dark:bg-slate-800 dark:text-slate-100'
-                                : 'text-gray-500 hover:text-gray-800 dark:text-slate-400 dark:hover:text-slate-200'
+                                ? 'bg-white text-gray-900 shadow-sm dark:bg-secondary dark:text-foreground'
+                                : 'text-gray-500 hover:text-gray-800 dark:text-muted-foreground dark:hover:text-foreground'
                         )}
                     >
                         <Cloud className="h-3 w-3" />
@@ -274,12 +274,12 @@ export default function ComposerContextBar({ showBackendToggle = false, groupRem
                     <DropdownMenuTrigger asChild>
                         <button
                             type="button"
-                            className="flex min-w-0 max-w-[220px] items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-gray-700 hover:bg-gray-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                            className="flex min-w-0 max-w-[220px] items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-gray-700 hover:bg-gray-100 dark:text-foreground dark:hover:bg-accent"
                         >
                             {projectsLoading ? (
                                 <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-gray-400" />
                             ) : (
-                                <Folder className="h-3.5 w-3.5 shrink-0 text-gray-400 dark:text-slate-500" />
+                                <Folder className="h-3.5 w-3.5 shrink-0 text-gray-400 dark:text-muted-foreground" />
                             )}
                             <span className="truncate">{projectLabel}</span>
                             <ChevronDown className="h-3 w-3 shrink-0 text-gray-400" />
@@ -300,7 +300,7 @@ export default function ComposerContextBar({ showBackendToggle = false, groupRem
                                                 </span>
                                                 {group.sourceUrl && (
                                                     <span
-                                                        className="truncate text-[9px] leading-tight text-gray-400 dark:text-slate-500"
+                                                        className="truncate text-[9px] leading-tight text-gray-400 dark:text-muted-foreground"
                                                         title={formatSourceUrl(group.sourceUrl)}
                                                     >
                                                         {formatSourceUrl(group.sourceUrl)}
@@ -314,7 +314,7 @@ export default function ComposerContextBar({ showBackendToggle = false, groupRem
                                                     sourceId: group.sourceId || undefined,
                                                     sourceLabel: group.sourceLabel || undefined,
                                                 })}
-                                                className="rounded p-0.5 text-gray-400 hover:bg-gray-200 hover:text-gray-600 dark:hover:bg-slate-800 dark:hover:text-slate-300"
+                                                className="rounded p-0.5 text-gray-400 hover:bg-gray-200 hover:text-gray-600 dark:hover:bg-accent dark:hover:text-foreground"
                                                 title={t('desk.create_cloud_project', 'Create cloud project')}
                                             >
                                                 <Plus className="h-3 w-3" />
@@ -359,8 +359,8 @@ export default function ComposerContextBar({ showBackendToggle = false, groupRem
                     className={cn(
                         'flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium',
                         canPickFiles
-                            ? 'text-gray-600 hover:bg-gray-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                            : 'cursor-not-allowed text-gray-300 dark:text-slate-600'
+                            ? 'text-gray-600 hover:bg-gray-100 dark:text-foreground dark:hover:bg-accent'
+                            : 'cursor-not-allowed text-gray-300 dark:text-muted-foreground'
                     )}
                 >
                     <File className="h-3.5 w-3.5" />

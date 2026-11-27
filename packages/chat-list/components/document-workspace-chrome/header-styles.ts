@@ -14,7 +14,7 @@ export const documentWorkspaceHeaderBackButtonClass = cn(
 );
 
 export const documentWorkspaceHeaderShellClass = cn(
-  'relative z-20 w-full border-b border-gray-200 dark:border-slate-800 bg-white dark:bg-black',
+  'relative z-20 w-full border-b border-gray-200 dark:border-border bg-white dark:bg-card',
 );
 
 export const documentWorkspaceHeaderRowClass = cn(

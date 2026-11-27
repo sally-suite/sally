@@ -102,18 +102,18 @@ export default function InviteEarn({ trigger }: InviteEarnProps) {
                     </DialogTitle>
                 </DialogHeader>
                 <div className="space-y-2 py-2">
-                    <p className="text-center text-gray-600 dark:text-gray-300 font-medium">
+                    <p className="text-center text-gray-600 dark:text-foreground font-medium">
                         {t('invite.desc', '分享您的专属链接，立即获得奖励！')}
                     </p>
 
                     <div className="flex flex-col space-y-2">
-                        <div className="group flex items-center gap-4 p-2 bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm rounded-2xl border border-white dark:border-gray-700 shadow-sm hover:border-orange-200 dark:hover:border-orange-600 hover:shadow-md dark:hover:shadow-orange-950/20 transition-all duration-300">
+                        <div className="group flex items-center gap-4 p-2 bg-white/60 dark:bg-secondary/60 backdrop-blur-sm rounded-2xl border border-white dark:border-gray-700 shadow-sm hover:border-orange-200 dark:hover:border-orange-600 hover:shadow-md dark:hover:shadow-orange-950/20 transition-all duration-300">
                             <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-orange-100 dark:bg-orange-900/50 text-orange-600 dark:text-orange-300 font-bold text-sm shrink-0 group-hover:rotate-6 transition-transform">
                                 +7d
                             </div>
                             <div className="text-[15px] text-gray-700 dark:text-gray-200 leading-relaxed" dangerouslySetInnerHTML={{ __html: t('invite.reward_register') }} />
                         </div>
-                        <div className="group flex items-center gap-4 p-2 bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm rounded-2xl border border-white dark:border-gray-700 shadow-sm hover:border-orange-200 dark:hover:border-orange-600 hover:shadow-md dark:hover:shadow-orange-950/20 transition-all duration-300">
+                        <div className="group flex items-center gap-4 p-2 bg-white/60 dark:bg-secondary/60 backdrop-blur-sm rounded-2xl border border-white dark:border-gray-700 shadow-sm hover:border-orange-200 dark:hover:border-orange-600 hover:shadow-md dark:hover:shadow-orange-950/20 transition-all duration-300">
                             <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-300 font-bold text-sm shrink-0 group-hover:-rotate-6 transition-transform">
                                 +1m
                             </div>
@@ -123,14 +123,14 @@ export default function InviteEarn({ trigger }: InviteEarnProps) {
 
                     <div className="space-y-3 pt-2">
                         <div className="flex items-center justify-between px-1">
-                            <label className="text-[13px] font-bold text-gray-500 dark:text-gray-400">
+                            <label className="text-[13px] font-bold text-gray-500 dark:text-muted-foreground">
                                 {t('invite.link_label', '您的专属邀请链接')}
                             </label>
                         </div>
                         <div className="flex flex-col sm:flex-row gap-3">
                             <div className="relative flex-1 group overflow-hidden">
                                 <div
-                                    className="w-full px-4 py-2 bg-white/80 dark:bg-gray-800/80 border border-gray-100 dark:border-gray-700 rounded-2xl text-sm text-gray-600 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-orange-500/20 shadow-inner group-hover:border-orange-200 dark:group-hover:border-orange-600 transition-colors whitespace-nowrap text-ellipsis overflow-hidden"
+                                    className="w-full px-4 py-2 bg-white/80 dark:bg-secondary/80 border border-gray-100 dark:border-gray-700 rounded-2xl text-sm text-gray-600 dark:text-foreground focus:outline-none focus:ring-2 focus:ring-orange-500/20 shadow-inner group-hover:border-orange-200 dark:group-hover:border-orange-600 transition-colors whitespace-nowrap text-ellipsis overflow-hidden"
                                 >
                                     {inviteLink}
                                 </div>

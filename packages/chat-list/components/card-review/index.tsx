@@ -150,7 +150,7 @@ export default React.memo(function CardReview(
     <div className="flex flex-col gap-3">
       {/* 顶部栏：建议数 + 批量操作按钮 */}
       {operations.length > 1 && (
-        <div className="flex items-center justify-between px-3 py-2 bg-background dark:bg-gray-800 rounded-lg dark:border dark:border-gray-700">
+        <div className="flex items-center justify-between px-3 py-2 bg-background dark:bg-secondary rounded-lg dark:border dark:border-gray-700">
           <span className="text-xs text-muted-foreground">
             {/* <span className="font-medium text-foreground">{operations.length}</span> */}
           </span>
@@ -208,12 +208,12 @@ export default React.memo(function CardReview(
         const itemError = errors[index];
 
         return (
-          <Card key={index} className="w-card shadow-md text-slate-900 dark:text-gray-100 overflow-hidden transition-colors relative dark:bg-gray-800 dark:border-gray-700">
+          <Card key={index} className="w-card shadow-md text-slate-900 dark:text-gray-100 overflow-hidden transition-colors relative dark:bg-secondary dark:border-gray-700">
             {/* 锚点：右上角绝对定位 */}
             <Button
               variant="ghost"
               size="sm"
-              className="absolute top-2 right-2 h-6 px-2 text-[10px] font-mono text-slate-400 dark:text-gray-400 hover:text-primary dark:hover:text-primary hover:bg-primary/5 dark:hover:bg-primary/10 transition-colors z-10"
+              className="absolute top-2 right-2 h-6 px-2 text-[10px] font-mono text-slate-400 dark:text-muted-foreground hover:text-primary dark:hover:text-primary hover:bg-primary/5 dark:hover:bg-primary/10 transition-colors z-10"
               onClick={() => onFocus(op.anchor)}
               title={t('review.focus_tip')}
             >

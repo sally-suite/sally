@@ -32,13 +32,13 @@ const LeftNavigation = () => {
     };
 
     return (
-        <div className="flex flex-col h-full overflow-y-auto w-10 dark:bg-gray-900 dark:text-gray-300">
+        <div className="flex flex-col h-full overflow-y-auto w-10 dark:bg-card dark:text-foreground">
             <div className="p-0 flex-1 overflow-auto">
                 {plugins?.map((item) => {
                     return (
                         <div key={item.action} className={cn(
-                            'flex flex-row items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer w-full h-10',
-                            plugin?.action == item.action ? 'bg-gray-100 dark:bg-gray-700' : ''
+                            'flex flex-row items-center justify-center hover:bg-gray-100 dark:hover:bg-accent cursor-pointer w-full h-10',
+                            plugin?.action == item.action ? 'bg-gray-100 dark:bg-muted' : ''
                         )}
                             onClick={onSelect.bind(null, item)}
                         >
@@ -50,7 +50,7 @@ const LeftNavigation = () => {
                 })}
 
                 <div className={cn(
-                    'flex flex-row items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer w-full h-10'
+                    'flex flex-row items-center justify-center hover:bg-gray-100 dark:hover:bg-accent cursor-pointer w-full h-10'
                 )}
                     onClick={onCreate}
                 >
@@ -58,7 +58,7 @@ const LeftNavigation = () => {
                 </div>
             </div>
             {/* <div className="flex items-center justify-center py-1 border-t dark:border-gray-700 whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer " >
-                <div title={user?.email} className="h-6 w-6 rounded-full flex shrink-0 justify-center items-center border dark:border-gray-600 bg-gray-200 dark:bg-gray-700 text-sm dark:text-gray-300"  >
+                <div title={user?.email} className="h-6 w-6 rounded-full flex shrink-0 justify-center items-center border dark:border-gray-600 bg-gray-200 dark:bg-muted text-sm dark:text-foreground"  >
                     <a target='_blank' href={`${OFFICIAL_URL}/profile`} rel="noreferrer">
                         {user?.email?.charAt(0).toUpperCase() || ''}
                     </a>

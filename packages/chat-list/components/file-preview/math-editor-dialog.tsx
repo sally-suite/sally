@@ -248,7 +248,7 @@ export default function MathEditorDialog({ open, initialValue = '', onConfirm, o
                         <div ref={attachContainer} />
                     )}
                     <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-gray-400 dark:text-slate-500">
+                        <span className="text-[11px] text-gray-400 dark:text-muted-foreground">
                             LaTeX · Esc to cancel · Ctrl/⌘+Enter to confirm
                         </span>
                         <div className="flex items-center gap-2">

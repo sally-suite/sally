@@ -20,7 +20,8 @@
     "gs:deploy": "clasp deploy",
     "deploy": "yarn build && yarn gs:push",
     "push": "npm run build && git commit -am release && git push",
-    "lint": "eslint --ext .ts,.tsx ./ --fix --quiet"
+    "lint": "eslint --ext .ts,.tsx ./ --fix --quiet",
+    "file-viewer:assets": "file-viewer-copy-assets ../../sally-chat/static/_file-viewer --no-clean"
   },
   "repository": {
     "type": "git",
@@ -38,8 +39,8 @@
     "@codemirror/state": "^6.4.1",
     "@emoji-mart/data": "^1.1.2",
     "@emoji-mart/react": "^1.1.1",
-    "@filumo/react": "^0.1.1",
-    "@filumo/viewer": "^0.1.1",
+    "@file-viewer/react-full": "^3.3.6",
+    "@filumo/dom": "^0.1.1",
     "@hookform/resolvers": "^3.3.4",
     "@maxgraph/core": "^0.23.0",
     "@radix-ui/react-alert-dialog": "^1.1.6",

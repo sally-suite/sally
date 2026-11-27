@@ -825,12 +825,12 @@ export default function FileListViewer(props: IFileListViewerProps) {
     }
 
     return (
-        <div className={cn("flex flex-col flex-1 overflow-auto dark:bg-black", className)}>
+        <div className={cn("flex flex-col flex-1 overflow-auto dark:bg-card", className)}>
             {/* Header */}
             {!hideHeader && (
-                <div className="flex items-center justify-between px-2 py-2 border-b dark:border-slate-800 shrink-0" style={{ WebkitAppRegion: 'drag' as any }}>
+                <div className="flex items-center justify-between px-2 py-2 border-b dark:border-border shrink-0" style={{ WebkitAppRegion: 'drag' as any }}>
                     <div className="flex items-center gap-2" style={{ WebkitAppRegion: 'no-drag' as any }}>
-                        <span className="text-sm font-semibold text-gray-800 dark:text-slate-100">
+                        <span className="text-sm font-semibold text-gray-800 dark:text-foreground">
                             {title || t('common.files', 'Files')}
                         </span>
                         {currentProject && (
@@ -846,7 +846,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
             {currentProject ? (
                 <div className="flex flex-col flex-1 overflow-hidden">
                     {/* Tab bar */}
-                    <div className="flex items-center  border-b dark:border-slate-800 shrink-0 h-8" style={{ WebkitAppRegion: 'drag' as any }}>
+                    <div className="flex items-center  border-b dark:border-border shrink-0 h-8" style={{ WebkitAppRegion: 'drag' as any }}>
                         <Button
                             variant="ghost"
                             size="sm"
@@ -856,7 +856,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                 'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
                                 activeTab === 'files'
                                     ? 'border-primary text-primary'
-                                    : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300'
+                                    : 'border-transparent text-gray-500 dark:text-muted-foreground hover:text-gray-700 dark:hover:text-foreground'
                             )}
                         >
                             <FolderOpen className="h-3.5 w-3.5" />
@@ -872,7 +872,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                     'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
                                     activeTab === 'wiki'
                                         ? 'border-primary text-primary'
-                                        : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300'
+                                        : 'border-transparent text-gray-500 dark:text-muted-foreground hover:text-gray-700 dark:hover:text-foreground'
                                 )}
                             >
                                 <BookOpen className="h-3.5 w-3.5" />
@@ -889,7 +889,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                     'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
                                     activeTab === 'zotero'
                                         ? 'border-primary text-primary'
-                                        : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300'
+                                        : 'border-transparent text-gray-500 dark:text-muted-foreground hover:text-gray-700 dark:hover:text-foreground'
                                 )}
                             >
                                 <Library className="h-3.5 w-3.5" />
@@ -908,7 +908,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                             filePath: folderPath,
                                         });
                                     }}
-                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 shrink-0"
+                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground shrink-0"
                                     title={activeTab === 'wiki' ? t('common.open_wiki_folder', 'Open Wiki Folder') : t('common.open_project_folder', 'Open Project Folder')}
                                 >
                                     <ExternalLink className="h-4 w-4" />
@@ -917,7 +917,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                             {!pickMode && (
                                 <button
                                     onClick={openEditDialog}
-                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 shrink-0"
+                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground shrink-0"
                                     title={t('common.project_settings', 'Project Settings')}
                                 >
                                     <Settings className="h-4 w-4" />
@@ -926,7 +926,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                             {onClose && (
                                 <button
                                     onClick={onClose}
-                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 shrink-0"
+                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground shrink-0"
                                     title={t('common.close', 'Close')}
                                 >
                                     <X className="h-4 w-4" />
@@ -958,7 +958,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
 
                         {/* Content: image wall in image-only pick mode, tree view otherwise */}
                         {pickMode && imageOnly ? (
-                            <div className="flex-1 min-h-0 overflow-y-auto dark:bg-black">
+                            <div className="flex-1 min-h-0 overflow-y-auto dark:bg-card">
                                 {loading ? (
                                     <div className="flex justify-center items-center py-12">
                                         <Loader2 className="animate-spin h-6 w-6 text-primary" />
@@ -973,7 +973,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                 )}
                             </div>
                         ) : (
-                            <div className="flex-1 min-h-0 dark:bg-black">
+                            <div className="flex-1 min-h-0 dark:bg-card">
                             <FileTree
                                 isLocalStorage={isLocalStorage}
                                 selectedFiles={selectedFiles}
@@ -1017,8 +1017,8 @@ export default function FileListViewer(props: IFileListViewerProps) {
 
                     {/* Footer: Add to chat (files tab only) */}
                     {activeTab === 'files' && (selectedFiles.size > 0 || selectedFolderPaths.length > 0) && (
-                        <div className="flex-shrink-0 py-2 px-3 border-t dark:border-slate-800 space-y-1.5 dark:bg-black">
-                            <div className="text-xs text-gray-500 dark:text-slate-400 font-medium">
+                        <div className="flex-shrink-0 py-2 px-3 border-t dark:border-border space-y-1.5 dark:bg-card">
+                            <div className="text-xs text-gray-500 dark:text-muted-foreground font-medium">
                                 {selectedFolderPaths.length > 0
                                     ? t('common.selected_count_with_folders', 'Selected {{count}} files, {{folderCount}} folders', { count: selectedFiles.size, folderCount: selectedFolderPaths.length })
                                     : t('common.selected_count', 'Selected {{count}} files', { count: selectedFiles.size })}
@@ -1074,8 +1074,8 @@ export default function FileListViewer(props: IFileListViewerProps) {
                     )}
 
                     {activeTab === 'wiki' && selectedWikiPages.size > 0 && (
-                        <div className="flex-shrink-0 py-2 px-3 border-t dark:border-slate-800 space-y-1.5 dark:bg-black">
-                            <div className="text-xs text-gray-500 dark:text-slate-400 font-medium">
+                        <div className="flex-shrink-0 py-2 px-3 border-t dark:border-border space-y-1.5 dark:bg-card">
+                            <div className="text-xs text-gray-500 dark:text-muted-foreground font-medium">
                                 {t('common.selected_count_pages', 'Selected {{count}} pages', { count: selectedWikiPages.size })}
                             </div>
                             <div className="flex gap-2">
@@ -1100,8 +1100,8 @@ export default function FileListViewer(props: IFileListViewerProps) {
                     )}
 
                     {activeTab === 'zotero' && selectedZoteroItems.size > 0 && (
-                        <div className="flex-shrink-0 py-2 px-3 border-t dark:border-slate-800 space-y-1.5 dark:bg-black">
-                            <div className="text-xs text-gray-500 dark:text-slate-400 font-medium">
+                        <div className="flex-shrink-0 py-2 px-3 border-t dark:border-border space-y-1.5 dark:bg-card">
+                            <div className="text-xs text-gray-500 dark:text-muted-foreground font-medium">
                                 {addingZotero
                                     ? zoteroProgress
                                     : t('common.selected_count_references', 'Selected {{count}} references', { count: selectedZoteroItems.size })}
@@ -1131,10 +1131,10 @@ export default function FileListViewer(props: IFileListViewerProps) {
                     )}
                 </div>
             ) : (
-                <div className="flex flex-col items-center justify-center flex-1 text-center py-20 dark:bg-black">
-                    <FolderOpen className="h-12 w-12 text-gray-300 dark:text-slate-600 mb-2" />
-                    <span className="text-sm text-gray-500 dark:text-slate-400 font-semibold">{t('common.no_active_project', 'No Active Project')}</span>
-                    <span className="text-xs text-gray-400 dark:text-slate-500 mt-1 max-w-[200px]">
+                <div className="flex flex-col items-center justify-center flex-1 text-center py-20 dark:bg-card">
+                    <FolderOpen className="h-12 w-12 text-gray-300 dark:text-muted-foreground mb-2" />
+                    <span className="text-sm text-gray-500 dark:text-muted-foreground font-semibold">{t('common.no_active_project', 'No Active Project')}</span>
+                    <span className="text-xs text-gray-400 dark:text-muted-foreground mt-1 max-w-[200px]">
                         {t('common.select_project_first_desc', 'Please choose or create a project from the project selector first.')}
                     </span>
                 </div>

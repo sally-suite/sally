@@ -185,7 +185,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
   return (
     <FootnoteProvider>
       <div className={cn(
-        `relative group w-full dark:text-slate-100`,
+        `relative group w-full dark:text-foreground`,
         className,
         copyContentBtn ? 'mb-6' : ''
       )}>

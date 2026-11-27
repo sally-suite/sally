@@ -140,7 +140,7 @@ export default function UpdateNotification() {
         <div
             className={cn(
                 'mx-3 mb-3 rounded-lg border bg-gradient-to-br from-primary/10 to-background shadow-sm overflow-hidden transition-all duration-300 ease-out',
-                'dark:from-primary/20 dark:to-slate-900 dark:border-slate-700',
+                'dark:from-primary/20 dark:to-card dark:border-border',
                 isLeaving
                     ? 'opacity-0 scale-95 translate-y-1'
                     : 'opacity-100 scale-100 translate-y-0'

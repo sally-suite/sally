@@ -1,8 +1,11 @@
 import React, { useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import ProjectFilesSidebar from 'chat-list/components/project-files-panel/sidebar';
+import { WorkspaceListSidebarLayout } from 'chat-list/components/workspace-list-sidebar-layout';
 import useChatState from 'chat-list/hook/useChatState';
 import ChatWorkspace from './chat-workspace';
+
+const PROJECT_FILES_SIDEBAR_WIDTH_KEY = 'sally-project-files-sidebar-width';
 
 /**
  * ProjectFilesWorkspace — the /files page (toggled by the "files panel" button).
@@ -29,18 +32,18 @@ export default function ProjectFilesWorkspace() {
     }, [removeDataContextItemByType, mergeDataContextItems]);
 
     return (
-        <div className="h-full w-full flex overflow-hidden">
-            <div className="h-full w-72 flex-shrink-0 min-w-0">
+        <WorkspaceListSidebarLayout
+            storageKey={PROJECT_FILES_SIDEBAR_WIDTH_KEY}
+            sidebar={(
                 <ProjectFilesSidebar
                     onClose={() => navigate(projectHome)}
                     onPreviewFile={handlePreviewFile}
                 />
-            </div>
-            <div className="flex-1 min-w-0 h-full">
-                {/* editorOpenMode="external"：与聊天主页一致，OnlyOffice 可编辑文档
-                    的预览工具栏显示编辑按钮，浏览器中新页签打开编辑工作台 */}
-                <ChatWorkspace editorOpenMode="external" />
-            </div>
-        </div>
+            )}
+            main={(
+                /* Edit 按钮仅随云端项目（backend=remote）出现；见 chat-workspace onOpenInEditor */
+                <ChatWorkspace />
+            )}
+        />
     );
 }

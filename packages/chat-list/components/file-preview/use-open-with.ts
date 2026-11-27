@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import type { ToolbarIcon } from '@filumo/react';
+import type { PreviewToolbarIcon } from './preview-toolbar-types';
 import api from '@api/index';
 import { getOfvLucideActionIcon } from './lucide-to-ofv';
 import type { PreviewFile } from './types';
@@ -164,7 +164,7 @@ export function useOpenWithApps(args: UseOpenWithAppsArgs) {
 
     // 合并为一个长方形按钮：左侧应用图标（2/3，点击用默认应用打开）+ 右侧下拉箭头（1/3，点击弹出应用菜单）
     // 图标区拿到系统默认应用真实图标后命令式替换，加载前用 ExternalLink 兜底
-    const openWithIcon: ToolbarIcon = useMemo(() => ({
+    const openWithIcon: PreviewToolbarIcon = useMemo(() => ({
         mount(container) {
             // filumo 基础样式把 .filumo-custom-icon 固定为 16×16 且 pointer-events:none、
             // 按钮固定 32px 宽，会导致按钮呈正方形且分区点击失效，这里用内联样式覆盖（优先级最高）

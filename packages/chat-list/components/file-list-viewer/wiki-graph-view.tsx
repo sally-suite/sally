@@ -70,17 +70,17 @@ export default function WikiGraphView(props: IWikiGraphViewProps) {
     }, [data, onSelectPage]);
 
     return (
-        <div className="flex flex-col h-full w-full bg-white dark:bg-slate-950">
+        <div className="flex flex-col h-full w-full bg-white dark:bg-background">
             {/* Header — h-8 (32px)，与附件预览 filumo 工具栏高度对齐 */}
-            <div className="flex items-center justify-between h-8 px-3 border-b border-gray-200 dark:border-slate-800 shrink-0">
-                <span className="text-xs font-semibold text-gray-600 dark:text-slate-400 truncate min-w-0 flex-1">
+            <div className="flex items-center justify-between h-8 px-3 border-b border-gray-200 dark:border-border shrink-0">
+                <span className="text-xs font-semibold text-gray-600 dark:text-muted-foreground truncate min-w-0 flex-1">
                     {t('wiki:graph_title', 'Knowledge Graph')}
                 </span>
                 {onClose && (
                     <button
                         type="button"
                         onClick={onClose}
-                        className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 shrink-0"
+                        className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground shrink-0"
                         title={t('base:common.close_preview', 'Close preview')}
                     >
                         <X className="h-4 w-4" />
@@ -101,7 +101,7 @@ export default function WikiGraphView(props: IWikiGraphViewProps) {
                     </div>
                 )}
                 {!loading && !error && data && data.nodes.length === 0 && (
-                    <div className="absolute inset-0 flex items-center justify-center text-xs text-gray-400 dark:text-slate-500 px-6 text-center">
+                    <div className="absolute inset-0 flex items-center justify-center text-xs text-gray-400 dark:text-muted-foreground px-6 text-center">
                         {t('graph_empty', 'No wiki pages yet. Build the wiki first.')}
                     </div>
                 )}
@@ -109,7 +109,7 @@ export default function WikiGraphView(props: IWikiGraphViewProps) {
 
                 {/* Hover tooltip */}
                 {hoverInfo && (
-                    <div className="absolute top-2 left-2 px-2.5 py-1.5 rounded bg-gray-900/90 dark:bg-slate-800/95 text-white text-[11px] shadow-lg pointer-events-none max-w-[220px]">
+                    <div className="absolute top-2 left-2 px-2.5 py-1.5 rounded bg-gray-900/90 dark:bg-secondary/95 text-white text-[11px] shadow-lg pointer-events-none max-w-[220px]">
                         <div className="font-medium truncate">{hoverInfo.title}</div>
                         <div className="text-gray-400 flex items-center gap-1 mt-0.5">
                             {hoverInfo.type === 'entities' && <Box className="h-3 w-3" />}
@@ -122,7 +122,7 @@ export default function WikiGraphView(props: IWikiGraphViewProps) {
             </div>
 
             {/* Legend footer */}
-            <div className="flex items-center gap-3 px-3 py-1.5 border-t dark:border-slate-800 shrink-0 text-[10px] text-gray-400 dark:text-slate-500">
+            <div className="flex items-center gap-3 px-3 py-1.5 border-t dark:border-border shrink-0 text-[10px] text-gray-400 dark:text-muted-foreground">
                 <span className="flex items-center gap-1">
                     <span className="h-2 w-2 rounded-full" style={{ background: TYPE_COLORS.entities }} />
                     {t('index_entities')}

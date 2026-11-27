@@ -69,20 +69,20 @@ export default function WikiIndexView(props: IWikiIndexViewProps) {
     ];
 
     return (
-        <div className="relative flex flex-col h-full overflow-y-auto dark:bg-black">
+        <div className="relative flex flex-col h-full overflow-y-auto dark:bg-card">
             {/* Stats header */}
-            <div className="px-3 py-3 border-b dark:border-slate-800">
+            <div className="px-3 py-3 border-b dark:border-border">
                 <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-gray-600 dark:text-slate-400">
+                    <span className="text-xs font-semibold text-gray-600 dark:text-muted-foreground">
                         {data.stats.totalPages} {t('index_pages')}
                     </span>
                     <div className="flex items-center gap-2">
-                        <span className="text-[10px] text-gray-400 dark:text-slate-500">
+                        <span className="text-[10px] text-gray-400 dark:text-muted-foreground">
                             {t('index_updated')} {formatDate(data.stats.lastUpdate, t('index_never'))}
                         </span>
                         <button
                             onClick={() => onOpenGraph?.()}
-                            className="p-1.5 rounded hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-400 dark:text-slate-500 hover:text-primary dark:hover:text-primary transition-colors"
+                            className="p-1.5 rounded hover:bg-gray-100 dark:hover:bg-accent text-gray-400 dark:text-muted-foreground hover:text-primary dark:hover:text-primary transition-colors"
                             title={t('graph_title', 'Knowledge Graph')}
                         >
                             <Network className="h-3.5 w-3.5" />
@@ -98,20 +98,20 @@ export default function WikiIndexView(props: IWikiIndexViewProps) {
                         {/* Section header */}
                         <button
                             onClick={() => toggleSection(section.key)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 w-full text-left hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                            className="flex items-center gap-1.5 px-3 py-1.5 w-full text-left hover:bg-gray-100 dark:hover:bg-accent transition-colors"
                         >
                             {expandedSections.has(section.key) ? (
-                                <ChevronDown className="h-3 w-3 text-gray-400 dark:text-slate-500 shrink-0" />
+                                <ChevronDown className="h-3 w-3 text-gray-400 dark:text-muted-foreground shrink-0" />
                             ) : (
-                                <ChevronRight className="h-3 w-3 text-gray-400 dark:text-slate-500 shrink-0" />
+                                <ChevronRight className="h-3 w-3 text-gray-400 dark:text-muted-foreground shrink-0" />
                             )}
-                            <span className="text-gray-400 dark:text-slate-500">
+                            <span className="text-gray-400 dark:text-muted-foreground">
                                 {section.icon}
                             </span>
-                            <span className="text-xs font-medium text-gray-600 dark:text-slate-400">
+                            <span className="text-xs font-medium text-gray-600 dark:text-muted-foreground">
                                 {section.label}
                             </span>
-                            <span className="text-[10px] text-gray-400 dark:text-slate-600 ml-auto">
+                            <span className="text-[10px] text-gray-400 dark:text-muted-foreground ml-auto">
                                 {section.items.length}
                             </span>
                         </button>
@@ -120,7 +120,7 @@ export default function WikiIndexView(props: IWikiIndexViewProps) {
                         {expandedSections.has(section.key) && (
                             <div className="ml-5">
                                 {section.items.length === 0 ? (
-                                    <div className="px-8 py-2 text-[11px] text-gray-400 dark:text-slate-600 italic">
+                                    <div className="px-8 py-2 text-[11px] text-gray-400 dark:text-muted-foreground italic">
                                         {t('index_no_pages')}
                                     </div>
                                 ) : (
@@ -131,7 +131,7 @@ export default function WikiIndexView(props: IWikiIndexViewProps) {
                                                 'flex items-center gap-1.5 pl-1 pr-3 py-1 text-xs transition-colors rounded',
                                                 currentPage === item.path
                                                     ? 'bg-primary/10 text-primary font-medium'
-                                                    : 'text-gray-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800',
+                                                    : 'text-gray-700 dark:text-foreground hover:bg-gray-100 dark:hover:bg-accent',
                                             )}
                                         >
                                             {/* checkbox: add page to chat context */}
@@ -145,7 +145,7 @@ export default function WikiIndexView(props: IWikiIndexViewProps) {
                                                     "h-3 w-3 rounded border flex items-center justify-center flex-shrink-0 transition-colors cursor-pointer",
                                                     selectedPages?.has(item.path)
                                                         ? "bg-primary border-primary"
-                                                        : "border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900"
+                                                        : "border-gray-300 dark:border-border bg-white dark:bg-card"
                                                 )}
                                                 title={t('index_select_page', 'Select for chat')}
                                             >

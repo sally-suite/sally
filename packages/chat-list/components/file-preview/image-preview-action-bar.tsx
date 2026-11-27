@@ -27,6 +27,7 @@ const HOST_SELECTOR = '.sally-image-preview-host';
 const GAP_BELOW_IMAGE_PX = 10;
 const HOST_SIDE_INSET_PX = 12;
 const HOST_BOTTOM_PAD_PX = 8;
+const TOOLBAR_MIN_WIDTH_PX = 500;
 
 export interface ImagePreviewActionBarProps {
     annotateEnabled: boolean;
@@ -74,16 +75,24 @@ export default function ImagePreviewActionBar({
                     return;
                 }
                 const host = hostEl.getBoundingClientRect();
-                setAnchor(
-                    computeToolbarBelowImage(
-                        imgRect,
-                        host,
-                        barHeight,
-                        GAP_BELOW_IMAGE_PX,
-                        HOST_SIDE_INSET_PX,
-                        HOST_BOTTOM_PAD_PX,
-                    ),
+                const base = computeToolbarBelowImage(
+                    imgRect,
+                    host,
+                    barHeight,
+                    GAP_BELOW_IMAGE_PX,
+                    HOST_SIDE_INSET_PX,
+                    HOST_BOTTOM_PAD_PX,
                 );
+                const width = Math.max(base.width, TOOLBAR_MIN_WIDTH_PX);
+                const centerX = base.left + base.width / 2;
+                const hostLeft = host.left + HOST_SIDE_INSET_PX;
+                const hostRight = host.right - HOST_SIDE_INSET_PX;
+                let left = centerX - width / 2;
+                if (left < hostLeft) left = hostLeft;
+                if (left + width > hostRight) {
+                    left = Math.max(hostLeft, hostRight - width);
+                }
+                setAnchor({ ...base, left, width });
             },
         );
     }, [barHeight]);
@@ -132,7 +141,7 @@ export default function ImagePreviewActionBar({
             className={cn(
                 'shrink-0 rounded-full border border-white/45 dark:border-white/12',
                 'bg-white/38 dark:bg-white/8 backdrop-blur-md',
-                'text-slate-900 dark:text-slate-100 hover:bg-white/80 dark:hover:bg-slate-700/90',
+                'text-slate-900 dark:text-foreground hover:bg-white/80 dark:hover:bg-accent/90',
                 'transition-colors shadow-sm h-8 inline-flex items-center px-3 text-xs whitespace-nowrap',
             )}
             onClick={() => onPreset(p.id, p.promptHint)}
@@ -162,11 +171,11 @@ export default function ImagePreviewActionBar({
                     'pointer-events-auto inline-flex flex-row flex-nowrap items-center gap-2',
                     'rounded-full border border-white/35 dark:border-white/12',
                     'bg-gradient-to-b from-white/62 via-white/48 to-white/38',
-                    'dark:from-slate-900/62 dark:via-slate-900/48 dark:to-slate-900/38',
+                    'dark:from-card/62 dark:via-card/48 dark:to-card/38',
                     'backdrop-blur-2xl backdrop-saturate-150',
                     'px-3 py-2',
                     'shadow-[0_10px_36px_rgba(15,23,42,0.14)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.45)]',
-                    'max-w-full overflow-hidden',
+                    'w-full min-w-[500px] max-w-full overflow-hidden',
                 )}
             >
                 <Button
@@ -177,7 +186,7 @@ export default function ImagePreviewActionBar({
                         'h-8 shrink-0 rounded-full text-xs gap-1.5 px-3 border-0 shadow-sm',
                         annotateEnabled
                             ? 'bg-primary text-white hover:bg-primary/90 hover:text-white'
-                            : 'bg-white/70 dark:bg-slate-800/85 text-slate-900 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-700',
+                            : 'bg-white/70 dark:bg-secondary/85 text-slate-900 dark:text-foreground hover:bg-white dark:hover:bg-accent',
                     )}
                     onClick={onToggleAnnotate}
                 >
@@ -189,8 +198,8 @@ export default function ImagePreviewActionBar({
                     <SelectTrigger
                         className={cn(
                             'h-8 w-[7.25rem] shrink-0 rounded-full text-xs gap-1 px-2.5',
-                            'bg-white/70 dark:bg-slate-800/85 border-white/40 dark:border-white/12 shadow-sm',
-                            'text-slate-900 dark:text-slate-100',
+                            'bg-white/70 dark:bg-secondary/85 border-white/40 dark:border-white/12 shadow-sm',
+                            'text-slate-900 dark:text-foreground',
                         )}
                         aria-label={t('base:common.image_aspect_ratio', 'Aspect ratio')}
                     >
@@ -217,7 +226,7 @@ export default function ImagePreviewActionBar({
                                 type="button"
                                 variant="ghost"
                                 size="sm"
-                                className="h-8 shrink-0 rounded-full text-xs gap-1 border-0 bg-white/70 dark:bg-slate-800/85 text-slate-900 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-700 shadow-sm px-3"
+                                className="h-8 shrink-0 rounded-full text-xs gap-1 border-0 bg-white/70 dark:bg-secondary/85 text-slate-900 dark:text-foreground hover:bg-white dark:hover:bg-accent shadow-sm px-3"
                             >
                                 <Sparkles className="h-3.5 w-3.5 shrink-0" />
                                 <span className="whitespace-nowrap">{t('base:common.image_more_presets', 'More')}</span>
@@ -261,7 +270,7 @@ export default function ImagePreviewActionBar({
                     className={cn(
                         'h-8 shrink-0 rounded-full text-xs gap-1.5 px-3 border-0 shadow-sm ml-auto',
                         sendDisabled
-                            ? 'cursor-not-allowed bg-slate-200/60 dark:bg-slate-700/50 text-slate-500 dark:text-slate-400 opacity-100'
+                            ? 'cursor-not-allowed bg-slate-200/60 dark:bg-muted/50 text-slate-500 dark:text-muted-foreground opacity-100'
                             : 'bg-primary text-white hover:bg-primary/90 hover:text-white',
                     )}
                     onClick={() => void onSend()}

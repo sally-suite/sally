@@ -225,7 +225,7 @@ const NotificationCenterEnter: React.FC = () => {
     <>
       <button
         type="button"
-        className="relative p-1.5 rounded-lg text-gray-500 hover:bg-gray-200 hover:text-gray-800 transition-colors dark:hover:bg-slate-800 dark:text-slate-400 dark:hover:text-slate-100"
+        className="relative p-1.5 rounded-lg text-gray-500 hover:bg-gray-200 hover:text-gray-800 transition-colors dark:hover:bg-accent dark:text-muted-foreground dark:hover:text-foreground"
         title={t('notification.center', 'Messages')}
         aria-label={t('notification.center', 'Messages')}
         onClick={() => {
@@ -246,7 +246,7 @@ const NotificationCenterEnter: React.FC = () => {
 
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="right" className="w-full sm:max-w-md flex flex-col p-0 gap-0">
-          <SheetHeader className="px-4 py-3 border-b dark:border-slate-800 shrink-0">
+          <SheetHeader className="px-4 py-3 border-b dark:border-border shrink-0">
             <div className="flex items-center justify-between pr-6">
               <SheetTitle className="text-base">
                 {t('notification.center', 'Messages')}
@@ -271,7 +271,7 @@ const NotificationCenterEnter: React.FC = () => {
                     'px-3 py-1 rounded-full text-xs font-medium transition-colors',
                     tab === key
                       ? 'bg-primary text-primary-foreground'
-                      : 'bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-slate-300',
+                      : 'bg-gray-100 text-gray-600 dark:bg-secondary dark:text-foreground',
                   )}
                 >
                   {key === 'pending'
@@ -289,13 +289,13 @@ const NotificationCenterEnter: React.FC = () => {
                 <Loader2 className="h-5 w-5 animate-spin" />
               </div>
             ) : items.length === 0 ? (
-              <p className="text-sm text-gray-500 dark:text-slate-400 text-center py-16 px-4">
+              <p className="text-sm text-gray-500 dark:text-muted-foreground text-center py-16 px-4">
                 {tab === 'pending'
                   ? t('notification.empty_pending', 'No pending items')
                   : t('notification.empty_all', 'No messages yet')}
               </p>
             ) : (
-              <ul className="divide-y dark:divide-slate-800">
+              <ul className="divide-y dark:divide-border">
                 {items.map((item) => {
                   const openAction = isActionableOpen(item);
                   const busy = actingId === item.id;
@@ -305,7 +305,7 @@ const NotificationCenterEnter: React.FC = () => {
                     <li
                       key={item.id}
                       className={cn(
-                        'px-4 py-3 hover:bg-gray-50 dark:hover:bg-slate-900/50 transition-colors',
+                        'px-4 py-3 hover:bg-gray-50 dark:hover:bg-card/50 transition-colors',
                         !item.read && 'bg-primary/[0.03]',
                       )}
                     >
@@ -318,18 +318,18 @@ const NotificationCenterEnter: React.FC = () => {
                           <Icon className="h-4 w-4 text-gray-400 shrink-0 mt-0.5" />
                           <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between gap-2">
-                              <p className="text-sm font-medium text-gray-900 dark:text-slate-100">
+                              <p className="text-sm font-medium text-gray-900 dark:text-foreground">
                                 {item.title}
                               </p>
                               <span className="text-[10px] text-gray-400 shrink-0">
                                 {formatRelativeTime(item.createdAt)}
                               </span>
                             </div>
-                            <p className="text-xs text-gray-600 dark:text-slate-300 mt-0.5 line-clamp-2">
+                            <p className="text-xs text-gray-600 dark:text-foreground mt-0.5 line-clamp-2">
                               {item.summary}
                             </p>
                             {item.message && (
-                              <p className="text-[11px] text-gray-500 dark:text-slate-400 mt-1 line-clamp-2 italic">
+                              <p className="text-[11px] text-gray-500 dark:text-muted-foreground mt-1 line-clamp-2 italic">
                                 「{item.message}」
                               </p>
                             )}

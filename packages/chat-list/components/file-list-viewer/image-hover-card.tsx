@@ -66,13 +66,13 @@ export default function ImageHoverCard({ preview }: { preview: IHoverPreviewStat
     // which would both re-anchor and clip a `position: fixed` descendant.
     return createPortal(
         <div
-            className="fixed z-[100200] pointer-events-none rounded-lg overflow-hidden border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg"
+            className="fixed z-[100200] pointer-events-none rounded-lg overflow-hidden border border-gray-200 dark:border-border bg-white dark:bg-card shadow-lg"
             style={{ left, top, width: CARD_WIDTH, height: CARD_HEIGHT }}
         >
             <div className="flex items-center justify-center w-full h-full">
-                {status === 'loading' && <Loader2 className="h-5 w-5 text-gray-400 dark:text-slate-500 animate-spin" />}
+                {status === 'loading' && <Loader2 className="h-5 w-5 text-gray-400 dark:text-muted-foreground animate-spin" />}
                 {status === 'error' && (
-                    <div className="flex flex-col items-center gap-1 text-gray-400 dark:text-slate-500">
+                    <div className="flex flex-col items-center gap-1 text-gray-400 dark:text-muted-foreground">
                         <ImageOff className="h-5 w-5" />
                         <span className="text-[10px]">{t('base:common.image_no_preview', 'No preview')}</span>
                     </div>

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import { MessageSquarePlus, MousePointer2 } from 'lucide-react';
+import { Download, FileOutput, MessageSquarePlus, MousePointer2, Printer, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { ToolbarAction } from '@filumo/react';
+import type { PreviewToolbarAction } from './preview-toolbar-types';
 import { cn } from 'chat-list/lib/utils';
 import { FilumoShellIcon } from './filumo-shell-icon';
 
@@ -20,7 +20,28 @@ export interface HtmlPreviewHeaderTools {
   onZoomReset?: () => void;
 }
 
-function FilumoSallyActionButton({ action }: { action: ToolbarAction }) {
+/** File Viewer 自定义顶栏：缩放 / 搜索 / 打印 / 导出 / 下载（内置 toolbar 关闭后由 Sally 顶栏承载）。 */
+export interface FileViewerHeaderTools {
+  zoomPercent: number;
+  zoomMin?: number;
+  zoomMax?: number;
+  canZoomIn?: boolean;
+  canZoomOut?: boolean;
+  canZoomReset?: boolean;
+  onZoomOut?: () => void;
+  onZoomIn?: () => void;
+  onZoomReset?: () => void;
+  canSearch?: boolean;
+  onSearch?: () => void;
+  canPrint?: boolean;
+  onPrint?: () => void;
+  canExportHtml?: boolean;
+  onExportHtml?: () => void;
+  canDownload?: boolean;
+  onDownload?: () => void;
+}
+
+function FilumoSallyActionButton({ action }: { action: PreviewToolbarAction }) {
     const iconRef = useRef<HTMLSpanElement>(null);
     useEffect(() => {
         const host = iconRef.current;
@@ -48,12 +69,13 @@ function FilumoSallyActionButton({ action }: { action: ToolbarAction }) {
 
 export interface PreviewFilumoChromeProps {
     fileName?: string;
-    toolbarActions?: ToolbarAction[];
+    toolbarActions?: PreviewToolbarAction[];
     isFullscreen?: boolean;
     onToggleFullscreen?: () => void;
     /** 退出全屏（与 toggle 分离，避免 stuck 态点不动） */
     onExitFullscreen?: () => void;
     htmlTools?: HtmlPreviewHeaderTools;
+    fileViewerTools?: FileViewerHeaderTools;
 }
 
 /** Filumo-aligned top bar for previews that do not use DocumentViewer (e.g. workspace HTML). */
@@ -64,14 +86,19 @@ export default function PreviewFilumoChrome({
     onToggleFullscreen,
     onExitFullscreen,
     htmlTools,
+    fileViewerTools,
 }: PreviewFilumoChromeProps) {
     const { t } = useTranslation(['base']);
     const sorted = [...toolbarActions].sort(
         (a, b) => (a.toolbar?.order ?? 0) - (b.toolbar?.order ?? 0),
     );
-    const zoomPercent = htmlTools?.zoomPercent ?? 100;
-    const zoomMin = htmlTools?.zoomMin ?? 50;
-    const zoomMax = htmlTools?.zoomMax ?? 200;
+    const htmlZoomPercent = htmlTools?.zoomPercent ?? 100;
+    const htmlZoomMin = htmlTools?.zoomMin ?? 50;
+    const htmlZoomMax = htmlTools?.zoomMax ?? 200;
+    const fv = fileViewerTools;
+    const fvZoomPercent = fv?.zoomPercent ?? 100;
+    const fvZoomMin = fv?.zoomMin ?? 25;
+    const fvZoomMax = fv?.zoomMax ?? 400;
 
     return (
         <div
@@ -80,7 +107,7 @@ export default function PreviewFilumoChrome({
             role="toolbar"
         >
             <div className="filumo-file-title flex items-center gap-1.5 min-w-0 flex-1 pointer-events-none">
-                <span className="filumo-title truncate text-gray-700 dark:text-slate-200" title={fileName}>
+                <span className="filumo-title truncate text-gray-700 dark:text-foreground" title={fileName}>
                     {fileName || ''}
                 </span>
             </div>
@@ -92,7 +119,7 @@ export default function PreviewFilumoChrome({
                         style={NO_DRAG_STYLE}
                         title={t('base:common.zoom_out', 'Zoom out')}
                         aria-label={t('base:common.zoom_out', 'Zoom out')}
-                        disabled={zoomPercent <= zoomMin}
+                        disabled={htmlZoomPercent <= htmlZoomMin}
                         onClick={() => htmlTools.onZoomOut?.()}
                     >
                         <FilumoShellIcon name="zoomOut" />
@@ -103,7 +130,7 @@ export default function PreviewFilumoChrome({
                         style={NO_DRAG_STYLE}
                         title={t('base:common.zoom_in', 'Zoom in')}
                         aria-label={t('base:common.zoom_in', 'Zoom in')}
-                        disabled={zoomPercent >= zoomMax}
+                        disabled={htmlZoomPercent >= htmlZoomMax}
                         onClick={() => htmlTools.onZoomIn?.()}
                     >
                         <FilumoShellIcon name="zoomIn" />
@@ -115,10 +142,111 @@ export default function PreviewFilumoChrome({
                         title={t('base:common.zoom_reset', 'Reset zoom to 100%')}
                         onClick={() => htmlTools.onZoomReset?.()}
                     >
-                        <span className="filumo-zoom-input">{zoomPercent}</span>
+                        <span className="filumo-zoom-input">{htmlZoomPercent}</span>
                         <span>%</span>
                     </button>
                 </div>
+            )}
+            {fv?.onZoomOut && fv.onZoomIn && (
+                <div className="sally-html-zoom-group inline-flex items-center gap-1 flex-shrink-0">
+                    <button
+                        type="button"
+                        className="filumo-icon-button"
+                        style={NO_DRAG_STYLE}
+                        title={t('base:common.zoom_out', 'Zoom out')}
+                        aria-label={t('base:common.zoom_out', 'Zoom out')}
+                        disabled={fv.canZoomOut === false || fvZoomPercent <= fvZoomMin}
+                        onClick={() => fv.onZoomOut?.()}
+                    >
+                        <FilumoShellIcon name="zoomOut" />
+                    </button>
+                    <button
+                        type="button"
+                        className="filumo-icon-button"
+                        style={NO_DRAG_STYLE}
+                        title={t('base:common.zoom_in', 'Zoom in')}
+                        aria-label={t('base:common.zoom_in', 'Zoom in')}
+                        disabled={fv.canZoomIn === false || fvZoomPercent >= fvZoomMax}
+                        onClick={() => fv.onZoomIn?.()}
+                    >
+                        <FilumoShellIcon name="zoomIn" />
+                    </button>
+                    <button
+                        type="button"
+                        className="filumo-zoom-field text-[12px] tabular-nums min-w-[52px] justify-center"
+                        style={NO_DRAG_STYLE}
+                        title={t('base:common.zoom_reset', 'Reset zoom to 100%')}
+                        disabled={fv.canZoomReset === false}
+                        onClick={() => fv.onZoomReset?.()}
+                    >
+                        <span className="filumo-zoom-input">{fvZoomPercent}</span>
+                        <span>%</span>
+                    </button>
+                </div>
+            )}
+            {fv?.onSearch && (
+                <button
+                    type="button"
+                    className="filumo-icon-button"
+                    style={NO_DRAG_STYLE}
+                    title={t('base:common.search', 'Search')}
+                    aria-label={t('base:common.search', 'Search')}
+                    disabled={fv.canSearch === false}
+                    onClick={() => fv.onSearch?.()}
+                    data-filumo-action="sally-fv-search"
+                >
+                    <span className="filumo-custom-icon inline-flex items-center justify-center">
+                        <Search className="h-3.5 w-3.5" strokeWidth={1.8} />
+                    </span>
+                </button>
+            )}
+            {fv?.onPrint && (
+                <button
+                    type="button"
+                    className="filumo-icon-button"
+                    style={NO_DRAG_STYLE}
+                    title={t('base:common.print', 'Print')}
+                    aria-label={t('base:common.print', 'Print')}
+                    disabled={fv.canPrint === false}
+                    onClick={() => fv.onPrint?.()}
+                    data-filumo-action="sally-fv-print"
+                >
+                    <span className="filumo-custom-icon inline-flex items-center justify-center">
+                        <Printer className="h-3.5 w-3.5" strokeWidth={1.8} />
+                    </span>
+                </button>
+            )}
+            {fv?.onExportHtml && (
+                <button
+                    type="button"
+                    className="filumo-icon-button"
+                    style={NO_DRAG_STYLE}
+                    title={t('base:common.export_html', 'Export HTML')}
+                    aria-label={t('base:common.export_html', 'Export HTML')}
+                    disabled={fv.canExportHtml === false}
+                    onClick={() => fv.onExportHtml?.()}
+                    data-filumo-action="sally-fv-export"
+                >
+                    <span className="filumo-custom-icon inline-flex items-center justify-center">
+                        <FileOutput className="h-3.5 w-3.5" strokeWidth={1.8} />
+                    </span>
+                </button>
+            )}
+            {fv?.onDownload && (
+                <button
+                    type="button"
+                    className="filumo-icon-button"
+                    style={NO_DRAG_STYLE}
+                    title={t('base:common.download', 'Download')}
+                    aria-label={t('base:common.download', 'Download')}
+                    disabled={fv.canDownload === false}
+                    onClick={() => fv.onDownload?.()}
+                    data-filumo-action="sally-fv-download"
+                >
+                    <span className="filumo-custom-icon inline-flex items-center justify-center">
+                        <Download className="h-3.5 w-3.5" strokeWidth={1.8} />
+                    </span>
+                </button>
             )}
             {htmlTools?.enableAnnotate && htmlTools.onToggleAnnotate && (
                 <button

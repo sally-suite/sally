@@ -40,7 +40,7 @@ export function CardCliConfirm(props: ICardCliConfirmProps) {
           {t(reasonKey as any)}
         </p>
       )}
-      <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+      <p className="text-sm text-gray-600 dark:text-muted-foreground mb-3">
         {t('cli_confirm.review_command')}
       </p>
 

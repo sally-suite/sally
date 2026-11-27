@@ -294,7 +294,7 @@ export default React.memo(function index(props: IBubbleMenuProps) {
 
       {usage && (
         <span
-          className="ml-2 text-[11px] leading-6 text-gray-400 dark:text-slate-500 select-none whitespace-nowrap"
+          className="ml-2 text-[11px] leading-6 text-gray-400 dark:text-muted-foreground select-none whitespace-nowrap"
           title={`input ↑${usage.promptTokens} · output ↓${usage.completionTokens} · ${usage.calls} model call${usage.calls > 1 ? 's' : ''}${usage.cacheReadTokens ? ` · cache hit ${usage.cacheReadTokens}/${usage.promptTokens} tokens` : ''}`}
         >
           ↑{formatTokens(usage.promptTokens)} ↓{formatTokens(usage.completionTokens)}

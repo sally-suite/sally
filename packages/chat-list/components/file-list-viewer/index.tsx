@@ -343,12 +343,12 @@ export default function FileListViewer(props: IFileListViewerProps) {
     const showUpload = !hideUpload;
 
     return (
-        <div className={cn("flex flex-col flex-1 overflow-hidden dark:bg-black", className)}>
+        <div className={cn("flex flex-col flex-1 overflow-hidden dark:bg-card", className)}>
             {/* Header */}
             {!hideHeader && (
-                <div className="flex items-center justify-between px-2 py-2 border-b dark:border-slate-800 shrink-0">
+                <div className="flex items-center justify-between px-2 py-2 border-b dark:border-border shrink-0">
                     <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-gray-800 dark:text-slate-100">
+                        <span className="text-sm font-semibold text-gray-800 dark:text-foreground">
                             {title || t('common.files', 'Files')}
                         </span>
                         {currentProject && (
@@ -382,7 +382,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                     />
 
                     {/* Content: list or tree */}
-                    <div className=" min-h-0 dark:bg-black ">
+                    <div className=" min-h-0 dark:bg-card ">
                         {viewMode === 'list' ? (
                             <FileList
                                 files={files}
@@ -415,10 +415,10 @@ export default function FileListViewer(props: IFileListViewerProps) {
                     </div>
                 </div>
             ) : (
-                <div className="flex flex-col items-center justify-center flex-1 text-center py-20 dark:bg-black">
-                    <FolderOpen className="h-12 w-12 text-gray-300 dark:text-slate-600 mb-2" />
-                    <span className="text-sm text-gray-500 dark:text-slate-400 font-semibold">{t('common.no_active_project', 'No Active Project')}</span>
-                    <span className="text-xs text-gray-400 dark:text-slate-500 mt-1 max-w-[200px]">
+                <div className="flex flex-col items-center justify-center flex-1 text-center py-20 dark:bg-card">
+                    <FolderOpen className="h-12 w-12 text-gray-300 dark:text-muted-foreground mb-2" />
+                    <span className="text-sm text-gray-500 dark:text-muted-foreground font-semibold">{t('common.no_active_project', 'No Active Project')}</span>
+                    <span className="text-xs text-gray-400 dark:text-muted-foreground mt-1 max-w-[200px]">
                         {t('common.select_project_first_desc', 'Please choose or create a project from the project selector first.')}
                     </span>
                 </div>
@@ -426,8 +426,8 @@ export default function FileListViewer(props: IFileListViewerProps) {
 
             {/* Footer Selected Action */}
             {selectedFiles.size > 0 && (
-                <div className="flex-shrink-0 py-2 px-3 border-t dark:border-slate-800 space-y-1.5 dark:bg-black">
-                    <div className="text-xs text-gray-500 dark:text-slate-400 font-medium">
+                <div className="flex-shrink-0 py-2 px-3 border-t dark:border-border space-y-1.5 dark:bg-card">
+                    <div className="text-xs text-gray-500 dark:text-muted-foreground font-medium">
                         {t('common.selected_count', 'Selected {{count}} files', { count: selectedFiles.size })}
                     </div>
                     <div className="flex gap-2">
@@ -439,7 +439,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                         </button>
                         <button
                             onClick={handleClearSelection}
-                            className="flex-1 px-3 py-1.5 text-xs font-medium rounded-md border border-gray-300 dark:border-slate-700 text-gray-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                            className="flex-1 px-3 py-1.5 text-xs font-medium rounded-md border border-gray-300 dark:border-border text-gray-700 dark:text-foreground hover:bg-gray-100 dark:hover:bg-accent transition-colors"
                         >
                             {t('common.cancel', 'Cancel')}
                         </button>

@@ -300,7 +300,7 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
   }
 
   return (
-    <div className={cn('relative flex-1 h-full w-full min-h-[480px] bg-white dark:bg-slate-950', className)}>
+    <div className={cn('relative flex-1 h-full w-full min-h-[480px] bg-white dark:bg-background', className)}>
       {loading && (
         <div className="absolute inset-0 flex items-center justify-center text-sm text-gray-500 z-10">
           正在打开编辑器…

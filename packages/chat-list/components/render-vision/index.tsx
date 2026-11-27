@@ -201,7 +201,7 @@ export default function VisionRender(props: IVisionRenderProps) {
                             }}>
 
                             </p>
-                            <XCircle onClick={closeTip} className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 dark:text-gray-400 cursor-pointer" />
+                            <XCircle onClick={closeTip} className=" absolute top-1 w-5 h-5 right-1 opacity-50 text-gray-500 dark:text-muted-foreground cursor-pointer" />
 
                         </AlertDescription>
                     </Alert>
@@ -222,7 +222,7 @@ export default function VisionRender(props: IVisionRenderProps) {
                         return (
                             <div key={i} className=' relative' >
                                 <img className=' rounded border dark:border-gray-700 max-h-[100px]' src={img} alt="" />
-                                <XCircle onClick={removeImage.bind(null, i)} className=" absolute top-1 w-4 h-4 right-1 text-gray-500 dark:text-gray-400 cursor-pointer" />
+                                <XCircle onClick={removeImage.bind(null, i)} className=" absolute top-1 w-4 h-4 right-1 text-gray-500 dark:text-muted-foreground cursor-pointer" />
 
                             </div>
                         );

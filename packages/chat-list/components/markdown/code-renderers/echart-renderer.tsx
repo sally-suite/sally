@@ -8,7 +8,8 @@ import { parseChartOption } from 'chat-list/utils/remark-echart';
  */
 export class EChartCodeRenderer extends BaseCodeRenderer {
     canHandle(language: string): boolean {
-        return language === 'echart';
+        const lang = language?.toLowerCase();
+        return lang === 'echart' || lang === 'echarts';
     }
 
     renderContent(props: CodeRendererProps): React.ReactNode {

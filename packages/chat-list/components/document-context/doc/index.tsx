@@ -66,16 +66,16 @@ export default function GenericSelectedText() {
     }
 
     return (
-        <div className='flex flex-row items-center h-6 mb-1 pl-1 pr-2 w-auto mx-1 text-sm bg-white dark:bg-black border dark:border-slate-700 justify-start sm:w-auto rounded-sm '>
-            <TextCursorInput height={14} width={14} className='text-gray-500 dark:text-slate-400' />
-            <div className='flex-1 ml-1 text-gray-500 dark:text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis'>
+        <div className='flex flex-row items-center h-6 mb-1 pl-1 pr-2 w-auto mx-1 text-sm bg-white dark:bg-card border dark:border-border justify-start sm:w-auto rounded-sm '>
+            <TextCursorInput height={14} width={14} className='text-gray-500 dark:text-muted-foreground' />
+            <div className='flex-1 ml-1 text-gray-500 dark:text-muted-foreground whitespace-nowrap overflow-hidden text-ellipsis'>
                 {textContent}
             </div>
-            <span className='text-gray-500 dark:text-slate-400'>
+            <span className='text-gray-500 dark:text-muted-foreground'>
                 [{textContent.length}]
             </span>
             <span className='cursor-pointer' onClick={onDeselect}>
-                <X height={16} width={16} className='text-gray-500 dark:text-slate-400' />
+                <X height={16} width={16} className='text-gray-500 dark:text-muted-foreground' />
             </span>
         </div>
     );

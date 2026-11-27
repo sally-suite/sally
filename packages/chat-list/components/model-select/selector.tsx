@@ -272,7 +272,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                 className={cn("cursor-pointer rounded-md border transition-all duration-200 hover:bg-primary/5 dark:hover:bg-primary/10 hover:border-primary/30 dark:hover:border-primary/40 p-2",
                     selectedModel === item.name
                         ? 'bg-primary/10 dark:bg-primary/15 border-primary/50 dark:border-primary/60 shadow-sm'
-                        : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700',
+                        : 'bg-white dark:bg-secondary border-gray-200 dark:border-gray-700',
                     item.disabled && 'opacity-50 cursor-not-allowed'
                 )}
                 onClick={() => handleModelSelect(item)}
@@ -319,7 +319,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                                 {
                                     (ModelTip?.[item.id] || []).map((label: string) => {
                                         return (
-                                            <Badge key={label} variant="outline" className="dark:border-gray-600 dark:text-gray-300">
+                                            <Badge key={label} variant="outline" className="dark:border-gray-600 dark:text-foreground">
                                                 {label}
                                             </Badge>
 
@@ -333,10 +333,10 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                 {
                     item.context_length && item.pricing && (
                         <div className='flex flex-row items-center space-x-2  font-normal'>
-                            <Badge variant='outline' className="dark:border-gray-600 dark:text-gray-300">
+                            <Badge variant='outline' className="dark:border-gray-600 dark:text-foreground">
                                 {formatNumber(item.context_length)}
                             </Badge>
-                            <Badge variant='outline' className="dark:border-gray-600 dark:text-gray-300">
+                            <Badge variant='outline' className="dark:border-gray-600 dark:text-foreground">
                                 {formatCurrency(item.pricing.prompt * 1000000)}-{formatCurrency(item.pricing.completion * 1000000)}/M
                             </Badge>
                         </div>
@@ -385,7 +385,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                 className={cn("cursor-pointer rounded-md border transition-all duration-200 hover:bg-primary/5 dark:hover:bg-primary/10 hover:border-primary/30 dark:hover:border-primary/40 p-2",
                     selectedModel === item.id
                         ? 'bg-primary/10 dark:bg-primary/15 border-primary/50 dark:border-primary/60 shadow-sm'
-                        : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700',
+                        : 'bg-white dark:bg-secondary border-gray-200 dark:border-gray-700',
                     item.disabled && 'opacity-50 cursor-not-allowed'
                 )}
                 onClick={() => handleModelSelect(item)}
@@ -427,7 +427,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                     {
                         (item.version && item.version !== currentVersion) && (
                             <div className="flex flex-row items-center">
-                                <Badge variant="outline" className="text-xs font-normal dark:border-gray-600 dark:text-gray-300">
+                                <Badge variant="outline" className="text-xs font-normal dark:border-gray-600 dark:text-foreground">
                                     {item.version.toUpperCase()}
                                 </Badge>
                             </div>
@@ -443,7 +443,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                     {
                         (item.version && item.version === currentVersion && !item.needCredits) && (
                             <div className="flex flex-row items-center">
-                                <Badge variant="outline" className="text-xs font-normal dark:border-gray-600 dark:text-gray-300">
+                                <Badge variant="outline" className="text-xs font-normal dark:border-gray-600 dark:text-foreground">
                                     Unlimited
                                 </Badge>
                             </div>
@@ -748,7 +748,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                             )} />
                     </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-full p-2 relative shadow-xl dark:shadow-2xl dark:shadow-black/50 dark:bg-gray-900 dark:border-gray-700" align="start">
+                <PopoverContent className="w-full p-2 relative shadow-xl dark:shadow-2xl dark:shadow-black/50 dark:bg-card dark:border-gray-700" align="start">
                     <div className="flex flex-col space-y-2 min-h-[500px] max-h-[500px] w-[280px] dark:text-gray-100">
                         <h3 className='relative flex items-center gap-1 px-0 font-semibold text-lg dark:text-gray-100'>
                             <span>Model</span>
@@ -764,7 +764,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                             >
                                 <SlidersHorizontal className="h-3.5 w-3.5" />
                             </button>
-                            <X className='absolute w-4 h-4 text-gray-500 dark:text-gray-400 right-1 top-2 transform -translate-y-1/2 cursor-pointer' onClick={onClose}></X>
+                            <X className='absolute w-4 h-4 text-gray-500 dark:text-muted-foreground right-1 top-2 transform -translate-y-1/2 cursor-pointer' onClick={onClose}></X>
                         </h3>
                         <div className=" flex flex-row items-center space-x-1">
                             <Select
@@ -787,11 +787,11 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                                 </SelectContent>
                             </Select>
                             <div className='p-0 relative'>
-                                <Search height={18} width={18} className=' absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-500 dark:text-gray-400' />
-                                <Input className='w-full h-8 pl-8 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-200 dark:placeholder:text-gray-400' autoComplete='off' value={input} placeholder={t('common.search', "Search")} onChange={onInputChange}></Input>
+                                <Search height={18} width={18} className=' absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-500 dark:text-muted-foreground' />
+                                <Input className='w-full h-8 pl-8 dark:bg-secondary dark:border-gray-600 dark:text-gray-200 dark:placeholder:text-gray-400' autoComplete='off' value={input} placeholder={t('common.search', "Search")} onChange={onInputChange}></Input>
                                 {
                                     input && (
-                                        <XCircle className='absolute w-4 h-4 text-gray-500 dark:text-gray-400 right-2 top-1/2 transform -translate-y-1/2 cursor-pointer' onClick={onClearInput}></XCircle>
+                                        <XCircle className='absolute w-4 h-4 text-gray-500 dark:text-muted-foreground right-2 top-1/2 transform -translate-y-1/2 cursor-pointer' onClick={onClearInput}></XCircle>
                                     )
                                 }
                             </div>
@@ -810,7 +810,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                                     <div className="space-y-1">
                                         <label className="text-sm font-medium dark:text-gray-200">API Key</label>
                                         <Input
-                                            className="dark:bg-gray-800 dark:border-gray-600 dark:text-gray-200 dark:placeholder:text-gray-400"
+                                            className="dark:bg-secondary dark:border-gray-600 dark:text-gray-200 dark:placeholder:text-gray-400"
                                             placeholder="Enter your API Key"
                                             value={apiKey}
                                             onChange={(e) => setApiKey(e.target.value)}
@@ -819,7 +819,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                                     <div className="space-y-1">
                                         <label className="text-sm font-medium dark:text-gray-200">Base URL</label>
                                         <Input
-                                            className="dark:bg-gray-800 dark:border-gray-600 dark:text-gray-200 dark:placeholder:text-gray-400"
+                                            className="dark:bg-secondary dark:border-gray-600 dark:text-gray-200 dark:placeholder:text-gray-400"
                                             placeholder="Enter Base URL"
                                             value={baseUrl}
                                             onChange={(e) => setBaseUrl(e.target.value)}
@@ -828,7 +828,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                                     <div className="space-y-1">
                                         <label className="text-sm font-medium dark:text-gray-200">Model</label>
                                         <Input
-                                            className="dark:bg-gray-800 dark:border-gray-600 dark:text-gray-200 dark:placeholder:text-gray-400"
+                                            className="dark:bg-secondary dark:border-gray-600 dark:text-gray-200 dark:placeholder:text-gray-400"
                                             placeholder="Enter Model Name"
                                             value={modelName}
                                             onChange={(e) => setModelName(e.target.value)}
@@ -849,13 +849,13 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                                 <div className=" space-y-2 p-2">
                                     <label className="text-sm font-medium dark:text-gray-200">API Key</label>
                                     <Input
-                                        className="dark:bg-gray-800 dark:border-gray-600 dark:text-gray-200 dark:placeholder:text-gray-400"
+                                        className="dark:bg-secondary dark:border-gray-600 dark:text-gray-200 dark:placeholder:text-gray-400"
                                         placeholder={`Enter your ${currentProvider?.name} API Key`}
                                         value={apiKey}
                                         onChange={(e) => setApiKey(e.target.value)}
                                     />
-                                    <p className="text-xs text-gray-500 dark:text-gray-400">Base URL: {currentProvider?.baseUrl}</p>
-                                    <p className="text-xs text-gray-500 dark:text-gray-400">Get API KEY at: <a className='link dark:text-blue-400' target='_blank' href={currentProvider?.siteUrl} rel="noreferrer">{currentProvider?.siteUrl}</a> </p>
+                                    <p className="text-xs text-gray-500 dark:text-muted-foreground">Base URL: {currentProvider?.baseUrl}</p>
+                                    <p className="text-xs text-gray-500 dark:text-muted-foreground">Get API KEY at: <a className='link dark:text-blue-400' target='_blank' href={currentProvider?.siteUrl} rel="noreferrer">{currentProvider?.siteUrl}</a> </p>
                                     <Button disabled={loading} className='h-8 flex flex-row items-center' onClick={onSaveSettings}>
                                         {
                                             loading && <Loading className='h-4 w-4' />
@@ -890,7 +890,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                                             return (
                                                 <Badge variant='outline'
                                                     key={tag}
-                                                    className="cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 active:bg-gray-200 dark:active:bg-gray-600 dark:text-gray-300 dark:border-gray-600"
+                                                    className="cursor-pointer hover:bg-gray-100 dark:hover:bg-accent active:bg-gray-200 dark:active:bg-gray-600 dark:text-foreground dark:border-gray-600"
                                                     onClick={() => onTagClick(tag)}>
                                                     {tag}
                                                 </Badge>
@@ -905,7 +905,7 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                         {
                             (!loading && models.length === 0) && (
                                 <div className='flex justify-center items-center'>
-                                    <span className='text-sm text-gray-500 dark:text-gray-400'>No models found</span>
+                                    <span className='text-sm text-gray-500 dark:text-muted-foreground'>No models found</span>
                                 </div>
                             )
                         }

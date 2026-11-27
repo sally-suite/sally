@@ -241,7 +241,7 @@ export default function LoginPanel({ onSuccess, onModeChange, compact = false }:
     // Full-screen login page (unauthenticated shell).
     return (
         <div className='w-full h-screen flex flex-col items-center justify-center'>
-            <div className='w-4/5 max-w-[320px] min-w-[250px] p-6 rounded-lg border shadow-sm bg-white dark:bg-gray-800 space-y-4'>
+            <div className='w-4/5 max-w-[320px] min-w-[250px] p-6 rounded-lg border shadow-sm bg-white dark:bg-secondary space-y-4'>
                 <h2 className='text-lg font-semibold text-center'>
                     {isLogin ? t('common.enter.login') : t('common.enter.register')}
                 </h2>

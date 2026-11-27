@@ -6,29 +6,29 @@ import { DataContextItem } from 'chat-list/types/plugin';
 const ContextIcon = ({ type }: { type: string }) => {
     switch (type) {
         case 'project_folder':
-            return <Folder height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
+            return <Folder height={14} width={14} className='text-gray-500 dark:text-muted-foreground flex-shrink-0' />;
         case 'sheet_range':
-            return <MousePointerSquareDashed height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
+            return <MousePointerSquareDashed height={14} width={14} className='text-gray-500 dark:text-muted-foreground flex-shrink-0' />;
         case 'selected_text':
-            return <TextCursorInput height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
+            return <TextCursorInput height={14} width={14} className='text-gray-500 dark:text-muted-foreground flex-shrink-0' />;
         case 'selected_image':
-            return <ImageIcon height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
+            return <ImageIcon height={14} width={14} className='text-gray-500 dark:text-muted-foreground flex-shrink-0' />;
         case 'email':
-            return <Mail height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
+            return <Mail height={14} width={14} className='text-gray-500 dark:text-muted-foreground flex-shrink-0' />;
         case 'file':
-            return <FileText height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
+            return <FileText height={14} width={14} className='text-gray-500 dark:text-muted-foreground flex-shrink-0' />;
         case 'wiki_page':
-            return <BookOpen height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
+            return <BookOpen height={14} width={14} className='text-gray-500 dark:text-muted-foreground flex-shrink-0' />;
         case 'zotero_file':
         case 'zotero_item':
-            return <Library height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
+            return <Library height={14} width={14} className='text-gray-500 dark:text-muted-foreground flex-shrink-0' />;
         case 'html_annotation':
         case 'image_annotation':
         case 'image_reference':
         case 'image_aspect_ratio':
-            return <MessageSquarePlus height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
+            return <MessageSquarePlus height={14} width={14} className='text-gray-500 dark:text-muted-foreground flex-shrink-0' />;
         default:
-            return <Folder height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
+            return <Folder height={14} width={14} className='text-gray-500 dark:text-muted-foreground flex-shrink-0' />;
     }
 };
 
@@ -88,17 +88,17 @@ export default function ContextChat({ content = '', items }: { content?: string;
     // 有结构化数据时优先展示结构化内容
     if (items && items.length > 0) {
         return (
-            <div className='flex flex-row flex-wrap items-center gap-1 py-1 px-2 w-full text-sm bg-[#f0f1f5] dark:bg-slate-800 border-b dark:border-slate-800 justify-start rounded-tl-sm'>
+            <div className='flex flex-row flex-wrap items-center gap-1 py-1 px-2 w-full text-sm bg-[#f0f1f5] dark:bg-secondary border-b dark:border-border justify-start rounded-tl-sm'>
                 {items.map((item, index) => {
                     const label = getItemLabel(item);
                     return (
                         <div
                             key={`${item.type}-${index}`}
-                            className='flex flex-row items-center max-w-[150px] h-5 px-1 rounded-sm border border-gray-200 dark:border-slate-600 bg-gray-50 dark:bg-slate-700 flex-shrink-0'
+                            className='flex flex-row items-center max-w-[150px] h-5 px-1 rounded-sm border border-gray-200 dark:border-border bg-gray-50 dark:bg-muted flex-shrink-0'
                         >
                             <ContextIcon type={item.type} />
                             <span
-                                className='ml-1 text-gray-600 dark:text-slate-300 whitespace-nowrap overflow-hidden text-ellipsis text-xs'
+                                className='ml-1 text-gray-600 dark:text-foreground whitespace-nowrap overflow-hidden text-ellipsis text-xs'
                                 title={label}
                             >
                                 {label}
@@ -112,9 +112,9 @@ export default function ContextChat({ content = '', items }: { content?: string;
 
     // 兜底：显示纯文本
     return (
-        <div className='flex flex-row items-center h-6 min-w-20 w-full px-2 text-sm bg-[#f0f1f5] dark:bg-slate-800 border-b dark:border-slate-800 justify-start rounded-tl-sm '>
-            <Folder height={16} width={16} className='mr-1 text-gray-500 dark:text-slate-400' />
-            <span className='text-gray-500 dark:text-slate-400 truncate w-full' title={content}>
+        <div className='flex flex-row items-center h-6 min-w-20 w-full px-2 text-sm bg-[#f0f1f5] dark:bg-secondary border-b dark:border-border justify-start rounded-tl-sm '>
+            <Folder height={16} width={16} className='mr-1 text-gray-500 dark:text-muted-foreground' />
+            <span className='text-gray-500 dark:text-muted-foreground truncate w-full' title={content}>
                 {content}
             </span>
         </div >

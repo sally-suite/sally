@@ -2,10 +2,12 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ChatRender from 'chat-list/components/chat-render';
 import { cn } from 'chat-list/lib/utils';
 import { PanelRightClose, PanelRightOpen } from 'lucide-react';
-import { Panel, PanelGroup, PanelResizeHandle, ImperativePanelHandle } from 'react-resizable-panels';
+import { Panel, PanelGroup, ImperativePanelHandle } from 'react-resizable-panels';
 import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield';
+import { PanelResizeHandleGrip } from 'chat-list/components/panel-resize-handle-grip';
 import FilePreview from 'chat-list/components/file-preview';
 import { getProjectFileService } from 'chat-list/service/file';
+import { SallyFileService } from 'chat-list/service/file/sally-file';
 import useChatState from 'chat-list/hook/useChatState';
 import WorkbenchTabBar, { WorkbenchEditorTab } from 'chat-list/components/workbench/tab-bar';
 import OnlyOfficeEditor from 'chat-list/components/onlyoffice-editor';
@@ -13,7 +15,7 @@ import { getCurrentProjectId, isOnlyOfficeEditablePath } from 'chat-list/utils/o
 import { buildDocumentEditUrl } from 'chat-list/utils/document-url';
 import { markDocumentEditOpenedFromChat } from 'chat-list/utils/document-workspace-exit';
 import { useTranslation } from 'react-i18next';
-import { useFilePreview } from './use-file-preview';
+import { getPersistedPreviewPath, useFilePreview } from './use-file-preview';
 
 export type ChatPageLayoutMode = 'default' | 'tabbed';
 
@@ -38,7 +40,6 @@ const WORKSPACE_TAB_ID = 'workspace';
  */
 export default function ChatWorkspace({ layoutMode = 'default', editorOpenMode = 'none', previewResolveService }: ChatWorkspaceProps) {
     const effectiveLayoutMode = editorOpenMode === 'tabbed' ? 'tabbed' : layoutMode;
-    const showExternalEditor = editorOpenMode === 'external';
     const { mergeDataContextItems, removeDataContextItemByType, currentProject } = useChatState();
     const isRemoteProject = (currentProject as { backend?: string } | null | undefined)?.backend === 'remote';
     const { t } = useTranslation(['base']);
@@ -60,14 +61,33 @@ export default function ChatWorkspace({ layoutMode = 'default', editorOpenMode =
         return () => window.removeEventListener('resize', checkDesktop);
     }, []);
 
+    const skillsFileServiceRef = useRef<SallyFileService | null>(null);
     const resolveProjectService = useCallback(() => getProjectFileService(), []);
-    const resolvePreviewService = previewResolveService ?? resolveProjectService;
+    const resolvePreviewService = useCallback(() => {
+        if (previewResolveService) return previewResolveService();
+        const persisted = getPersistedPreviewPath();
+        const normalized = persisted?.replace(/^\/+/, '') ?? '';
+        if (normalized.startsWith('skills/')) {
+            if (!skillsFileServiceRef.current) {
+                skillsFileServiceRef.current = new SallyFileService('skills');
+            }
+            return skillsFileServiceRef.current;
+        }
+        return getProjectFileService();
+    }, [previewResolveService]);
     const handleFileSelected = useCallback((path: string) => {
         removeDataContextItemByType?.('file');
         mergeDataContextItems?.([{ type: 'file', data: { path } }]);
     }, [removeDataContextItemByType, mergeDataContextItems]);
 
-    const { previewFile, previewLoadingPath, openPreview, closePreview, savePreviewFile } = useFilePreview({
+    const {
+        previewFile,
+        previewLoadingPath,
+        openPreview,
+        closePreview,
+        savePreviewFile,
+        shouldIgnorePreviewWatcher,
+    } = useFilePreview({
         resolveService: resolvePreviewService,
         onFileSelected: handleFileSelected,
     });
@@ -117,13 +137,13 @@ export default function ChatWorkspace({ layoutMode = 'default', editorOpenMode =
     useEffect(() => {
         const handler = (e: Event) => {
             const changedPath = (e as CustomEvent).detail?.path;
-            if (changedPath && previewFile?.path === changedPath) {
-                void openPreview(changedPath);
-            }
+            if (!changedPath || previewFile?.path !== changedPath) return;
+            if (shouldIgnorePreviewWatcher(changedPath)) return;
+            void openPreview(changedPath);
         };
         window.addEventListener('file_watcher_change', handler);
         return () => window.removeEventListener('file_watcher_change', handler);
-    }, [previewFile?.path, openPreview]);
+    }, [previewFile?.path, openPreview, shouldIgnorePreviewWatcher]);
 
     const handleToggleChatPanel = useCallback(() => {
         const panel = chatPanelRef.current;
@@ -152,7 +172,8 @@ export default function ChatWorkspace({ layoutMode = 'default', editorOpenMode =
         const projectId = getCurrentProjectId();
         if (!Number.isFinite(projectId)) return;
 
-        if (showExternalEditor || isRemoteProject) {
+        // 桌面端本地项目不走 OnlyOffice；云端项目用系统浏览器打开编辑页
+        if (isRemoteProject) {
             const url = buildDocumentEditUrl(projectId, filePath);
             const electronApi = (window as unknown as { electronAPI?: { openExternal?: (url: string) => Promise<void> } }).electronAPI;
             if (electronApi?.openExternal) {
@@ -176,7 +197,7 @@ export default function ChatWorkspace({ layoutMode = 'default', editorOpenMode =
             return [...prev, { id: tabId, path: filePath, title: file.name }];
         });
         setActiveMainTabId(tabId);
-    }, [showExternalEditor, isRemoteProject]);
+    }, [isRemoteProject]);
 
     const handleCloseEditorTab = useCallback((tabId: string) => {
         setEditorTabs((prev) => prev.filter((t) => t.id !== tabId));
@@ -217,20 +238,14 @@ export default function ChatWorkspace({ layoutMode = 'default', editorOpenMode =
                         onPreviewFile={openPreview}
                         onSaveFile={savePreviewFile}
                         onOpenInEditor={
-                            effectiveLayoutMode === 'tabbed' || showExternalEditor || isRemoteProject
+                            isRemoteProject || effectiveLayoutMode === 'tabbed'
                                 ? handleOpenInEditor
                                 : undefined
                         }
                     />
                 )}
             </Panel>
-            <PanelResizeHandle
-                className={cn(
-                    'bg-transparent transition-colors',
-                    previewFile ? 'w-1.5 hover:bg-primary/40 active:bg-primary' : 'w-0'
-                )}
-                onDragging={setIsResizing}
-            />
+            <PanelResizeHandleGrip hidden={!previewFile} onDragging={setIsResizing} />
             <Panel
                 ref={chatPanelRef}
                 id="chat"
@@ -280,13 +295,13 @@ export default function ChatWorkspace({ layoutMode = 'default', editorOpenMode =
 
             {/* 聊天主面板展开/收起；收起后预览区占满，按钮下移避开预览顶部工具栏 */}
             <div className={cn(
-                'fixed right-0 z-[60] flex items-center px-4 pt-2',
+                'absolute right-1.5 z-[60] flex items-center px-1.5 pt-1.5',
                 chatCollapsed ? 'top-8' : 'top-0'
             )}>
                 <button
                     onClick={handleToggleChatPanel}
                     style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-                    className="p-1.5 rounded-md text-gray-500 hover:text-primary hover:bg-gray-100 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 transition-colors"
+                    className="p-1.5 rounded-md text-gray-500 hover:text-primary hover:bg-gray-100 dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground transition-colors"
                     title={chatCollapsed ? 'Expand chat' : 'Collapse chat'}
                 >
                     {chatCollapsed ? <PanelRightOpen size={16} /> : <PanelRightClose size={16} />}

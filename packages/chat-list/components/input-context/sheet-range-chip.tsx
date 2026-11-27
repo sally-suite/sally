@@ -42,14 +42,14 @@ export default function SheetRangeChip({ item, onRemove }: ISheetRangeChipProps)
             <div className='ml-1 flex flex-row items-center whitespace-nowrap text-xs'>
                 {
                     sheetName && (
-                        <span className='text-gray-500 dark:text-slate-400 max-w-[80px] overflow-hidden text-ellipsis'>
+                        <span className='text-gray-500 dark:text-muted-foreground max-w-[80px] overflow-hidden text-ellipsis'>
                             {sheetName}
                         </span>
                     )
                 }
                 {
                     sheetName && range && (
-                        <span className='mx-1 text-gray-300 dark:text-slate-600'>·</span>
+                        <span className='mx-1 text-gray-300 dark:text-muted-foreground'>·</span>
                     )
                 }
                 {
@@ -59,7 +59,7 @@ export default function SheetRangeChip({ item, onRemove }: ISheetRangeChipProps)
                 }
             </div>
             <span className='cursor-pointer ml-1.5 flex-shrink-0' onClick={onRemove}>
-                <X height={14} width={14} className='text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300' />
+                <X height={14} width={14} className='text-gray-400 dark:text-muted-foreground hover:text-gray-600 dark:hover:text-foreground' />
             </span>
         </div>
     );

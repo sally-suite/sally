@@ -31,9 +31,23 @@ function getCssLoaders() {
   return ['style-loader', 'css-loader', 'postcss-loader'];
 }
 
+/** @file-viewer（pdfjs / maplibre）里动态 require，构建告警可忽略 */
+function isFileViewerCriticalDependencyWarning(warning) {
+  if (!/Critical dependency: the request of a dependency is an expression/.test(warning.message || '')) {
+    return false;
+  }
+  const resource = warning.module?.resource || '';
+  return (
+    resource.includes('@file-viewer') ||
+    resource.includes('pdfjs') ||
+    resource.includes('maplibre-gl')
+  );
+}
+
 module.exports = {
   mode: process.env.NODE_ENV,
   entry: `./static/${name}/index.tsx`,
+  ignoreWarnings: [isFileViewerCriticalDependencyWarning],
   output: {
     path: path.resolve(__dirname, `static/${name}/dist`),
     // filename: 'index.js',

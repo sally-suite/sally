@@ -361,7 +361,7 @@ export default React.memo(function Commands(props: ICommandsProps) {
     }
     return (
       <div
-        className={`markdown shadow shadow-gray-500 dark:shadow-slate-900 rounded overflow-hidden bg-white dark:bg-black dark:border dark:border-slate-800 ${className}`}
+        className={`markdown shadow shadow-gray-500 dark:shadow-black/30 rounded overflow-hidden bg-white dark:bg-card dark:border dark:border-border ${className}`}
         style={{
           width: "auto",
           margin: "0 5px 4px 5px",
@@ -378,22 +378,22 @@ export default React.memo(function Commands(props: ICommandsProps) {
         )}
         {!contactsLoading && hasContacts && (
           <div>
-            <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider border-b border-gray-100 dark:border-slate-800">
-              <AtSign className="h-3 w-3 dark:text-slate-500" />
+            <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-gray-400 dark:text-muted-foreground uppercase tracking-wider border-b border-gray-100 dark:border-border">
+              <AtSign className="h-3 w-3 dark:text-muted-foreground" />
               <span>{t("common.contacts", "Contacts")}</span>
             </div>
             {filteredContacts.map((item, idx) => {
               const email = item.emailAddresses?.[0] || "";
               return (
                 <div
-                  className={`flex flex-row items-center h-8 px-3 cursor-pointer ${idx === selectedIndex ? "bg-gray-100 dark:bg-slate-800" : "hover:bg-gray-100 dark:hover:bg-slate-800 dark:text-slate-300"}`}
+                  className={`flex flex-row items-center h-8 px-3 cursor-pointer ${idx === selectedIndex ? "bg-gray-100 dark:bg-secondary" : "hover:bg-gray-100 dark:hover:bg-accent dark:text-foreground"}`}
                   key={item.id}
                   onClick={selectItem.bind(null, { type: "contact", contact: item })}
                   onMouseEnter={() => setSelectedIndex(idx)}
                 >
-                  <span className="truncate text-sm dark:text-slate-300">{item.displayName}</span>
+                  <span className="truncate text-sm dark:text-foreground">{item.displayName}</span>
                   {email && (
-                    <span className="ml-2 truncate text-xs text-gray-400 dark:text-slate-500">{email}</span>
+                    <span className="ml-2 truncate text-xs text-gray-400 dark:text-muted-foreground">{email}</span>
                   )}
                 </div>
               );
@@ -412,7 +412,7 @@ export default React.memo(function Commands(props: ICommandsProps) {
 
   return (
     <div
-      className={`markdown shadow shadow-gray-500 dark:shadow-slate-900 rounded overflow-hidden bg-white dark:bg-black dark:border dark:border-slate-800 ${className}`}
+      className={`markdown shadow shadow-gray-500 dark:shadow-black/30 rounded overflow-hidden bg-white dark:bg-card dark:border dark:border-border ${className}`}
       style={{
         width: "auto",
         margin: "0 5px 4px 5px",
@@ -430,8 +430,8 @@ export default React.memo(function Commands(props: ICommandsProps) {
 
       {!loading && hasSkills && (
         <>
-          <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider border-b border-gray-100 dark:border-slate-800">
-            <Wand2 className="h-3 w-3 dark:text-slate-500" />
+          <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-gray-400 dark:text-muted-foreground uppercase tracking-wider border-b border-gray-100 dark:border-border">
+            <Wand2 className="h-3 w-3 dark:text-muted-foreground" />
             <span>
                 {t("common.skill","Skills")}
             </span>
@@ -442,12 +442,12 @@ export default React.memo(function Commands(props: ICommandsProps) {
               const idx = globalIdx;
               return (
                 <div
-                  className={`flex flex-row items-center h-8 px-3 cursor-pointer ${idx === selectedIndex ? "bg-gray-100 dark:bg-slate-800" : "hover:bg-gray-100 dark:hover:bg-slate-800 dark:text-slate-300"}`}
+                  className={`flex flex-row items-center h-8 px-3 cursor-pointer ${idx === selectedIndex ? "bg-gray-100 dark:bg-secondary" : "hover:bg-gray-100 dark:hover:bg-accent dark:text-foreground"}`}
                   key={item.name}
                   onClick={onSelectSkill.bind(null, item)}
                   onMouseEnter={() => setSelectedIndex(idx)}
                 >
-                  <code className="bg-transparent dark:text-slate-300" style={{ background: 'transparent', padding: 0 }}>{item.name}</code>
+                  <code className="bg-transparent dark:text-foreground" style={{ background: 'transparent', padding: 0 }}>{item.name}</code>
                 </div>
               );
             })}
@@ -457,8 +457,8 @@ export default React.memo(function Commands(props: ICommandsProps) {
 
       {!loading && hasPrompts && (
         <>
-          <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider border-b border-gray-100 dark:border-slate-800">
-            <MessageSquare className="h-3 w-3 dark:text-slate-500" />
+          <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-gray-400 dark:text-muted-foreground uppercase tracking-wider border-b border-gray-100 dark:border-border">
+            <MessageSquare className="h-3 w-3 dark:text-muted-foreground" />
             <span>{t("common.prompt","Prompts")}</span>
           </div>
           <div>
@@ -467,12 +467,12 @@ export default React.memo(function Commands(props: ICommandsProps) {
               const idx = globalIdx;
               return (
                 <div
-                  className={`flex flex-row items-center h-8 px-3 cursor-pointer ${idx === selectedIndex ? "bg-gray-100 dark:bg-slate-800" : "hover:bg-gray-100 dark:hover:bg-slate-800 dark:text-slate-300"}`}
+                  className={`flex flex-row items-center h-8 px-3 cursor-pointer ${idx === selectedIndex ? "bg-gray-100 dark:bg-secondary" : "hover:bg-gray-100 dark:hover:bg-accent dark:text-foreground"}`}
                   key={item.name}
                   onClick={onSelectPrompt.bind(null, item)}
                   onMouseEnter={() => setSelectedIndex(idx)}
                 >
-                  <code className="bg-transparent dark:text-slate-300" style={{ background: 'transparent', padding: 0 }}>{item.name}</code>
+                  <code className="bg-transparent dark:text-foreground" style={{ background: 'transparent', padding: 0 }}>{item.name}</code>
                 </div>
               );
             })}
@@ -482,8 +482,8 @@ export default React.memo(function Commands(props: ICommandsProps) {
 
       {!loading && hasFiles && (
         <>
-          <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider border-b border-gray-100 dark:border-slate-800">
-            <FileText className="h-3 w-3 dark:text-slate-500" />
+          <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-gray-400 dark:text-muted-foreground uppercase tracking-wider border-b border-gray-100 dark:border-border">
+            <FileText className="h-3 w-3 dark:text-muted-foreground" />
             <span>
               {t("common.files","Files")}
             </span>
@@ -494,12 +494,12 @@ export default React.memo(function Commands(props: ICommandsProps) {
               const idx = globalIdx;
               return (
                 <div
-                  className={`flex flex-row items-center h-8 px-3 cursor-pointer ${idx === selectedIndex ? "bg-gray-100 dark:bg-slate-800" : "hover:bg-gray-100 dark:hover:bg-slate-800 dark:text-slate-300"}`}
+                  className={`flex flex-row items-center h-8 px-3 cursor-pointer ${idx === selectedIndex ? "bg-gray-100 dark:bg-secondary" : "hover:bg-gray-100 dark:hover:bg-accent dark:text-foreground"}`}
                   key={item.path}
                   onClick={onSelectFile.bind(null, item)}
                   onMouseEnter={() => setSelectedIndex(idx)}
                 >
-                  <code className="truncate bg-transparent dark:text-slate-300" style={{ background: 'transparent', padding: 0 }}>{item.path}</code>
+                  <code className="truncate bg-transparent dark:text-foreground" style={{ background: 'transparent', padding: 0 }}>{item.path}</code>
                 </div>
               );
             })}

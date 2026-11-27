@@ -41,7 +41,7 @@ const ImageRenderer: React.FC<ImageRendererProps> = ({ file }) => {
 
     if (!file.blobUrl) {
         return (
-            <div className="flex items-center justify-center h-full text-gray-400 dark:text-slate-500 text-sm">
+            <div className="flex items-center justify-center h-full text-gray-400 dark:text-muted-foreground text-sm">
                 暂无内容
             </div>
         );
@@ -50,11 +50,11 @@ const ImageRenderer: React.FC<ImageRendererProps> = ({ file }) => {
     return (
         <div className="h-full flex flex-col">
             {/* 工具栏 */}
-            <div className="flex items-center justify-center gap-3 px-4 py-2 border-b shrink-0 bg-gray-50 dark:bg-[#252526] border-gray-200 dark:border-[#3c3c3c] text-gray-600 dark:text-slate-300">
+            <div className="flex items-center justify-center gap-3 px-4 py-2 border-b shrink-0 bg-gray-50 dark:bg-[#252526] border-gray-200 dark:border-[#3c3c3c] text-gray-600 dark:text-foreground">
                 <button
                     onClick={zoomOut}
                     disabled={scale <= MIN_SCALE}
-                    className="p-1 rounded transition-colors hover:bg-gray-200 dark:hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="p-1 rounded transition-colors hover:bg-gray-200 dark:hover:bg-accent disabled:opacity-30 disabled:cursor-not-allowed"
                     title="缩小"
                 >
                     <ZoomOut className="w-4 h-4" />
@@ -71,17 +71,17 @@ const ImageRenderer: React.FC<ImageRendererProps> = ({ file }) => {
                 <button
                     onClick={zoomIn}
                     disabled={scale >= MAX_SCALE}
-                    className="p-1 rounded transition-colors hover:bg-gray-200 dark:hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="p-1 rounded transition-colors hover:bg-gray-200 dark:hover:bg-accent disabled:opacity-30 disabled:cursor-not-allowed"
                     title="放大"
                 >
                     <ZoomIn className="w-4 h-4" />
                 </button>
 
-                <div className="w-px h-4 bg-gray-300 dark:bg-slate-600" />
+                <div className="w-px h-4 bg-gray-300 dark:bg-muted" />
 
                 <button
                     onClick={rotate}
-                    className="p-1 rounded transition-colors hover:bg-gray-200 dark:hover:bg-slate-700"
+                    className="p-1 rounded transition-colors hover:bg-gray-200 dark:hover:bg-accent"
                     title="旋转 90°"
                 >
                     <RotateCw className="w-4 h-4" />
@@ -89,7 +89,7 @@ const ImageRenderer: React.FC<ImageRendererProps> = ({ file }) => {
 
                 <div className="flex-1" />
 
-                <span className="text-[10px] text-gray-400 dark:text-slate-500 select-none">
+                <span className="text-[10px] text-gray-400 dark:text-muted-foreground select-none">
                     {file.name}
                 </span>
             </div>
@@ -97,7 +97,7 @@ const ImageRenderer: React.FC<ImageRendererProps> = ({ file }) => {
             {/* 图片展示区域 */}
             <div className="flex-1 overflow-auto flex items-center justify-center bg-[#f5f5f5] dark:bg-[#1e1e1e] p-4">
                 {loading && (
-                    <div className="flex items-center gap-2 text-gray-400 dark:text-slate-500 text-sm">
+                    <div className="flex items-center gap-2 text-gray-400 dark:text-muted-foreground text-sm">
                         <ImageIcon className="h-5 w-5 animate-pulse" />
                         <span>加载中...</span>
                     </div>

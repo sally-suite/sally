@@ -31,13 +31,13 @@ export function TableGridPicker({ onPick }: { onPick: (rows: number, cols: numbe
                                 active
                                     ? 'bg-blue-500 border-blue-500'
                                     : 'bg-gray-100 border-gray-300 hover:border-gray-400',
-                                'dark:bg-slate-800 dark:border-slate-600 dark:hover:border-slate-500',
+                                'dark:bg-secondary dark:border-border dark:hover:border-border',
                             )}
                         />
                     );
                 })}
             </div>
-            <div className="text-center text-[11px] text-gray-500 dark:text-slate-400 select-none">
+            <div className="text-center text-[11px] text-gray-500 dark:text-muted-foreground select-none">
                 {hover.rows > 0 ? `${hover.rows} × ${hover.cols}` : '滑动选择表格尺寸'}
             </div>
         </div>

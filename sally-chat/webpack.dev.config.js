@@ -9,6 +9,7 @@ const HtmlInlineScriptPlugin = require('html-inline-script-webpack-plugin');
 const BundleAnalyzerPlugin =
   require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
 const CopyWebpackPlugin = require('copy-webpack-plugin');
+const { getDevServerStatic } = require('./script/dev-server-static');
 
 const package = require('./package.json');
 
@@ -54,9 +55,7 @@ module.exports = {
     headers: {
       'Access-Control-Allow-Origin': '*',
     },
-    static: {
-      directory: path.join(__dirname, 'static'),
-    },
+    static: getDevServerStatic(__dirname),
     historyApiFallback: true,
     // compress: true,
     port: 9000,

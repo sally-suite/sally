@@ -59,9 +59,9 @@ export const ShellApprovalCard = ({
   const t = (key: string, fallback: string) => i18n.t(`agent:approval.${key}`, fallback);
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-[13px] leading-relaxed max-w-[640px] dark:border-slate-700 dark:bg-slate-800/80">
+    <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-[13px] leading-relaxed max-w-[640px] dark:border-border dark:bg-secondary/80">
       <div className="flex items-center gap-2 mb-2">
-        <strong className="text-gray-900 dark:text-slate-100">🔒 {t('title', 'Shell command needs approval')}</strong>
+        <strong className="text-gray-900 dark:text-foreground">🔒 {t('title', 'Shell command needs approval')}</strong>
         <span
           className="text-white rounded px-2 py-px text-[11px]"
           style={{ background: riskColor[risk] ?? '#1565c0' }}
@@ -69,14 +69,14 @@ export const ShellApprovalCard = ({
           {t(`risk.${risk}`, risk || 'review')}
         </span>
       </div>
-      <pre className="my-0 mb-2 p-2 bg-slate-800 text-slate-100 rounded-md overflow-x-auto whitespace-pre-wrap break-words dark:bg-slate-900">{command}</pre>
-      <div className="text-gray-600 dark:text-slate-400 mb-1">
-        <span className="text-gray-400 dark:text-slate-500">cwd:</span>{' '}
-        <code className="text-xs text-gray-700 dark:text-slate-300">{cwd}</code>
+      <pre className="my-0 mb-2 p-2 bg-slate-800 text-slate-100 rounded-md overflow-x-auto whitespace-pre-wrap break-words dark:bg-card">{command}</pre>
+      <div className="text-gray-600 dark:text-muted-foreground mb-1">
+        <span className="text-gray-400 dark:text-muted-foreground">cwd:</span>{' '}
+        <code className="text-xs text-gray-700 dark:text-foreground">{cwd}</code>
       </div>
       {reason && (
-        <div className="text-gray-600 dark:text-slate-400 mb-2.5">
-          <span className="text-gray-400 dark:text-slate-500">{t('reason', 'Why')}:</span> {reason}
+        <div className="text-gray-600 dark:text-muted-foreground mb-2.5">
+          <span className="text-gray-400 dark:text-muted-foreground">{t('reason', 'Why')}:</span> {reason}
         </div>
       )}
       {state === 'waiting' && (
@@ -109,7 +109,7 @@ export const ShellApprovalCard = ({
           </button>
         </div>
       )}
-      {state === 'sending' && <div className="text-gray-400 dark:text-slate-500">{t('sending', 'Sending decision…')}</div>}
+      {state === 'sending' && <div className="text-gray-400 dark:text-muted-foreground">{t('sending', 'Sending decision…')}</div>}
       {(state === 'allowed' || state === 'rejected') && (
         <div className={state === 'allowed' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}>
           {state === 'allowed'

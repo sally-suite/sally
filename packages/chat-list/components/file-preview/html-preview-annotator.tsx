@@ -371,11 +371,11 @@ export default function HtmlPreviewAnnotator({
     pending &&
     createPortal(
       <div
-        className="fixed z-[99991] w-[300px] rounded-lg border border-gray-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900 p-3 pointer-events-auto"
+        className="fixed z-[99991] w-[300px] rounded-lg border border-gray-200 bg-white shadow-lg dark:border-border dark:bg-card p-3 pointer-events-auto"
         style={popoverStyle}
         onClick={(e) => e.stopPropagation()}
       >
-        <p className="text-xs text-gray-500 dark:text-slate-400 mb-1 truncate" title={pending.selector}>
+        <p className="text-xs text-gray-500 dark:text-muted-foreground mb-1 truncate" title={pending.selector}>
           &lt;{pending.tagName}&gt; {pending.textPreview || pending.selector}
         </p>
         <Textarea

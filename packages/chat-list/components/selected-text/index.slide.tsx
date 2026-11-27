@@ -92,16 +92,16 @@ export default function index() {
     )
 
     // return (
-    //     <div className='flex flex-row items-center h-6 mb-1 px-1 w-auto text-sm bg-white dark:bg-black border-b dark:border-slate-700 justify-start sm:w-auto  rounded-t-sm '>
+    //     <div className='flex flex-row items-center h-6 mb-1 px-1 w-auto text-sm bg-white dark:bg-card border-b dark:border-border justify-start sm:w-auto  rounded-t-sm '>
     //         {
     //             text && (
     //                 <div className='flex-1 flex flex-row items-center overflow-hidden'>
-    //                     <TextCursorInput height={14} width={14} className='text-gray-500 dark:text-slate-400' />
-    //                     <div className='flex-1 ml-1 text-gray-500 dark:text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis'>
+    //                     <TextCursorInput height={14} width={14} className='text-gray-500 dark:text-muted-foreground' />
+    //                     <div className='flex-1 ml-1 text-gray-500 dark:text-muted-foreground whitespace-nowrap overflow-hidden text-ellipsis'>
     //                         {text}
     //                         {!text && (t('doc.no_text_selected'))}
     //                     </div>
-    //                     <span className='text-gray-500 dark:text-slate-400'>
+    //                     <span className='text-gray-500 dark:text-muted-foreground'>
     //                         [{text.length}]
     //                     </span>
     //                 </div>
@@ -110,15 +110,15 @@ export default function index() {
     //         {
     //             !text && slides && slides.length > 0 && (
     //                 <div className='flex-1 flex flex-row items-center mr-1 overflow-hidden'>
-    //                     <Presentation height={14} width={14} className='text-gray-500 dark:text-slate-400' />
-    //                     <span className='flex-1 ml-1 text-gray-500 dark:text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis'>
+    //                     <Presentation height={14} width={14} className='text-gray-500 dark:text-muted-foreground' />
+    //                     <span className='flex-1 ml-1 text-gray-500 dark:text-muted-foreground whitespace-nowrap overflow-hidden text-ellipsis'>
     //                         [ {slides.map(p => p.num).join(', ')} ]
     //                     </span>
     //                 </div>
     //             )
     //         }
     //         <span className='cursor-pointer' onClick={onDeselect}>
-    //             <X height={16} width={16} className='text-gray-500 dark:text-slate-400' />
+    //             <X height={16} width={16} className='text-gray-500 dark:text-muted-foreground' />
     //         </span>
     //     </div>
     // );

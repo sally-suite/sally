@@ -30,7 +30,7 @@ export default function OnlyOfficeWorkspacePreview({
   onAnalyze,
 }: OnlyOfficeWorkspacePreviewProps) {
   return (
-    <div className="flex flex-col h-full min-h-0 overflow-hidden bg-white dark:bg-slate-950">
+    <div className="flex flex-col h-full min-h-0 overflow-hidden bg-white dark:bg-background">
       <PreviewFileToolbar
         fileLabel={fileLabel}
         onClose={onClose}

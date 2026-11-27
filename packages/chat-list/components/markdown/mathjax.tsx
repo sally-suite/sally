@@ -87,14 +87,14 @@ export default function Mathjax(props: any) {
                             <Button
                                 onClick={onInsert}
                                 variant='secondary'
-                                className='rounded p-0 text-sm font-normal  w-6 h-6 flex-shrink-0 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 dark:text-gray-200'
+                                className='rounded p-0 text-sm font-normal  w-6 h-6 flex-shrink-0 border border-gray-300 dark:border-gray-600 bg-white dark:bg-muted dark:text-gray-200'
                             >
                                 <FileOutputIcon className='w-3 h-3' />
                             </Button>
                             <Button
                                 onClick={onCopyMathML}
                                 variant='secondary'
-                                className='rounded p-0 text-sm font-normal  w-6 h-6 flex-shrink-0 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 dark:text-gray-200'
+                                className='rounded p-0 text-sm font-normal  w-6 h-6 flex-shrink-0 border border-gray-300 dark:border-gray-600 bg-white dark:bg-muted dark:text-gray-200'
                                 title='Copy MathML'
                             >
                                 {copied ? <CheckIcon className='w-3 h-3 ' /> : <CopyIcon className='w-3 h-3' />}
@@ -102,14 +102,14 @@ export default function Mathjax(props: any) {
                             <Button
                                 onClick={onQuote}
                                 variant='secondary'
-                                className='rounded p-0 text-sm font-normal  w-6 h-6 flex-shrink-0 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 dark:text-gray-200'
+                                className='rounded p-0 text-sm font-normal  w-6 h-6 flex-shrink-0 border border-gray-300 dark:border-gray-600 bg-white dark:bg-muted dark:text-gray-200'
                             >
                                 <QuoteIcon className='w-3 h-3' />
                             </Button>
                             <Button
                                 onClick={() => setShowEditor(!showEditor)}
                                 variant='secondary'
-                                className='rounded p-0 text-sm font-normal  w-6 h-6 flex-shrink-0 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 dark:text-gray-200'
+                                className='rounded p-0 text-sm font-normal  w-6 h-6 flex-shrink-0 border border-gray-300 dark:border-gray-600 bg-white dark:bg-muted dark:text-gray-200'
                             >
                                 <PencilIcon className='w-3 h-3' />
                             </Button>
@@ -124,14 +124,14 @@ export default function Mathjax(props: any) {
                             {/* <Button
                                 onClick={onInsertSlide}
                                 variant='secondary'
-                                className='rounded p-0 text-sm font-normal absolute top-0 right-0 w-6 h-6 flex-shrink-0 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 dark:text-gray-200'
+                                className='rounded p-0 text-sm font-normal absolute top-0 right-0 w-6 h-6 flex-shrink-0 border border-gray-300 dark:border-gray-600 bg-white dark:bg-muted dark:text-gray-200'
                             >
                                 <FileOutputIcon className='w-3 h-3' />
                             </Button> */}
                             <Button
                                 onClick={onCopyMathML}
                                 variant='secondary'
-                                className='rounded p-0 text-sm font-normal  w-6 h-6 flex-shrink-0 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 dark:text-gray-200'
+                                className='rounded p-0 text-sm font-normal  w-6 h-6 flex-shrink-0 border border-gray-300 dark:border-gray-600 bg-white dark:bg-muted dark:text-gray-200'
                                 title='Copy MathML'
                             >
                                 {copied ? <CheckIcon className='w-3 h-3 ' /> : <CopyIcon className='w-3 h-3' />}
@@ -139,7 +139,7 @@ export default function Mathjax(props: any) {
                             <Button
                                 onClick={onQuote}
                                 variant='secondary'
-                                className='rounded p-0 text-sm font-normal  w-6 h-6 flex-shrink-0 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 dark:text-gray-200'
+                                className='rounded p-0 text-sm font-normal  w-6 h-6 flex-shrink-0 border border-gray-300 dark:border-gray-600 bg-white dark:bg-muted dark:text-gray-200'
                             >
                                 <QuoteIcon className='w-3 h-3' />
                             </Button>

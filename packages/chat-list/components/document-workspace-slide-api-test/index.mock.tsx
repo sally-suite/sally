@@ -64,8 +64,8 @@ const DocumentWorkspaceSlideApiTestMock: React.FC<DocumentWorkspaceSlideApiTestP
 
   return (
     <div className={cn('flex flex-col flex-1 min-h-0 h-full overflow-hidden bg-slate-50', className)}>
-      <div className="shrink-0 flex items-center justify-between gap-2 border-b border-gray-200 dark:border-slate-800 px-2 py-1.5 bg-white dark:bg-black">
-        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
+      <div className="shrink-0 flex items-center justify-between gap-2 border-b border-gray-200 dark:border-border px-2 py-1.5 bg-white dark:bg-card">
+        <span className="text-xs font-semibold text-slate-700 dark:text-foreground truncate">
           Slide API 测试（mock）
         </span>
         {onBackToChat && (

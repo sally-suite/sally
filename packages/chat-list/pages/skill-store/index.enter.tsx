@@ -105,7 +105,7 @@ const SkillStore = (props: { hideBack?: boolean; embedded?: boolean; onBack?: ()
     }, []);
 
     return (
-        <div className={`flex flex-col ${embedded ? 'h-full text-sm' : 'h-screen'} dark:bg-black bg-white`}>
+        <div className={`flex flex-col ${embedded ? 'h-full text-sm' : 'h-screen'} dark:bg-card bg-white`}>
             <PageHeader title="Skill Hub" onBack={hideBack ? undefined : onBack} />
             <div className="px-2 pt-1.5 pb-1 flex flex-row items-center">
                 <Input
@@ -123,7 +123,7 @@ const SkillStore = (props: { hideBack?: boolean; embedded?: boolean; onBack?: ()
                             return (
                                 <Card key={item.id} className="p-2.5 flex flex-col gap-1.5 rounded-lg">
                                     <div className="flex items-center gap-1.5 min-w-0">
-                                        <span className="text-sm font-semibold truncate dark:text-slate-100">
+                                        <span className="text-sm font-semibold truncate dark:text-foreground">
                                             {item.displayName || item.name}
                                         </span>
                                         {item.isOfficial && (
@@ -141,7 +141,7 @@ const SkillStore = (props: { hideBack?: boolean; embedded?: boolean; onBack?: ()
                                         </span>
                                     </div>
                                     <p className={cn(
-                                        'text-xs text-gray-500 dark:text-gray-400 leading-relaxed',
+                                        'text-xs text-gray-500 dark:text-muted-foreground leading-relaxed',
                                         'text-ellipsis line-clamp-2 min-h-[2rem]',
                                     )}>
                                         {item.description || ' '}

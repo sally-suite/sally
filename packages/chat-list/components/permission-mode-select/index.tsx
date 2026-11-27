@@ -85,7 +85,7 @@ function PermissionModeSelect() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
-            className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-gray-600 hover:bg-gray-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-gray-600 hover:bg-gray-100 dark:text-foreground dark:hover:bg-accent"
             title={t('permission_mode.title', 'Permission mode')}
           >
             <span className="shrink-0">{current.icon}</span>
@@ -101,7 +101,7 @@ function PermissionModeSelect() {
               <span className="mt-0.5">{m.icon}</span>
               <span className="flex-1">
                 <span className="block text-sm font-medium">{label(m)}</span>
-                <span className="block text-xs text-gray-500 dark:text-slate-400">
+                <span className="block text-xs text-gray-500 dark:text-muted-foreground">
                   {t(`permission_mode.${m.descKey}`, m.descFallback)}
                 </span>
               </span>

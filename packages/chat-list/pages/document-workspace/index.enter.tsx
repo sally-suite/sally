@@ -345,7 +345,7 @@ const DocumentWorkspacePageEnter: React.FC = () => {
   if (!meta.canView) {
     return (
       <div className="h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
-        <p className="text-sm text-gray-700 dark:text-slate-200">
+        <p className="text-sm text-gray-700 dark:text-foreground">
           {permissionNotice || t('enterprise.link_closed_no_access')}
         </p>
         <a href={backUrl} className="text-primary underline text-sm">{t('enterprise.back')}</a>

@@ -1,5 +1,6 @@
 import { EditorContent, useEditor, type Editor } from '@tiptap/react';
 import type { EditorView } from '@uiw/react-codemirror';
+import { EditorView as CodeMirrorEditorView } from '@codemirror/view';
 import { runCodeMirrorHistory } from './codemirror-history';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
@@ -10,7 +11,7 @@ import Table from '@tiptap/extension-table';
 import TableRow from '@tiptap/extension-table-row';
 import TableHeader from '@tiptap/extension-table-header';
 import TableCell from '@tiptap/extension-table-cell';
-import Image from '@tiptap/extension-image';
+import { MarkdownImage } from './markdown-image-extension';
 import Placeholder from '@tiptap/extension-placeholder';
 import { Markdown } from 'tiptap-markdown';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -56,9 +57,28 @@ import { TableGridPicker } from './table-grid-picker';
 import { TableToolbarFloating } from './table-toolbar';
 import { TableHandles } from './table-handles';
 import { TextEditor } from './text-editor';
-import { rewriteRelativeImageSrcs, restoreImageSrcs, resolveImageSrc, toRelativeMarkdownSrc } from './markdown-images';
+import { EditorPaperLayout } from './editor-paper-layout';
+import {
+    normalizeMarkdownForEditor,
+    rewriteRelativeImageSrcs,
+    restoreImageSrcs,
+    resolveImageSrc,
+    toRelativeMarkdownSrc,
+} from './markdown-images';
 import ProjectFilePickerDialog from '../file-list-viewer/project-file-picker-dialog';
 import { MathInline, MathDisplay, encodeMathToPlaceholders } from './math-extension';
+import { MermaidDiagram } from './mermaid-extension';
+import { SvgDiagram } from './svg-extension';
+import { EchartDiagram } from './echart-extension';
+import { encodeRichFencesToPlaceholders } from './rich-fence-encode';
+import { MarkdownEditorOutline } from './markdown-editor-outline';
+import {
+    collectOutlineFromEditor,
+    collectOutlineFromMarkdown,
+    outlineItemAtCursor,
+    scrollEditorToOutlineItem,
+    type MarkdownOutlineItem,
+} from './markdown-outline';
 
 interface MarkdownEditorProps {
     /** 已经 normalize 过的文件（含文本内容） */
@@ -86,14 +106,13 @@ function ToolbarButton({ icon: Icon, label, active, disabled, onClick }: Toolbar
             title={label}
             aria-label={label}
             disabled={disabled}
-            // 阻止按钮抢焦点，保持编辑器选区
             onMouseDown={(e) => e.preventDefault()}
             onClick={onClick}
             className={cn(
                 'inline-flex items-center justify-center w-6 h-6 shrink-0 rounded text-gray-500 hover:bg-gray-200/70 hover:text-gray-700',
-                'dark:text-slate-400 dark:hover:bg-slate-700/70 dark:hover:text-slate-200',
+                'dark:text-muted-foreground dark:hover:bg-accent/70 dark:hover:text-foreground',
                 'disabled:opacity-40 disabled:pointer-events-none',
-                active && 'bg-gray-200 text-gray-900 dark:bg-slate-600 dark:text-white',
+                active && 'bg-gray-200 text-gray-900 dark:bg-muted dark:text-white',
             )}
         >
             <Icon size={14} strokeWidth={2} />
@@ -102,12 +121,9 @@ function ToolbarButton({ icon: Icon, label, active, disabled, onClick }: Toolbar
 }
 
 function ToolbarSeparator() {
-    return <span className="w-px h-4 mx-1 shrink-0 bg-gray-200 dark:bg-slate-700" />;
+    return <span className="w-px h-4 mx-1 shrink-0 bg-gray-200 dark:bg-muted" />;
 }
 
-/** 下拉菜单触发按钮（与 ToolbarButton 同样式，可带 ChevronDown 后缀）。
- *  作为 DropdownMenuTrigger asChild 的子组件，必须把 Radix 传入的 props 透传到按钮上；
- *  同时必须 forwardRef，否则 Radix 拿不到 trigger DOM，菜单无法定位显示。 */
 const ToolbarMenuButton = React.forwardRef<HTMLButtonElement, React.ComponentPropsWithoutRef<'button'> & {
     icon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
     label: string;
@@ -120,13 +136,12 @@ const ToolbarMenuButton = React.forwardRef<HTMLButtonElement, React.ComponentPro
             {...rest}
             title={label}
             aria-label={label}
-            // 阻止按钮抢焦点，保持编辑器选区（不影响 Radix 自己的 onPointerDown 处理）
             onMouseDown={(e) => e.preventDefault()}
             className={cn(
                 'inline-flex items-center justify-center gap-0.5 w-6 h-6 shrink-0 rounded text-gray-500 hover:bg-gray-200/70 hover:text-gray-700',
-                'dark:text-slate-400 dark:hover:bg-slate-700/70 dark:hover:text-slate-200',
+                'dark:text-muted-foreground dark:hover:bg-accent/70 dark:hover:text-foreground',
                 'disabled:opacity-40 disabled:pointer-events-none',
-                active && 'bg-gray-200 text-gray-900 dark:bg-slate-600 dark:text-white',
+                active && 'bg-gray-200 text-gray-900 dark:bg-muted dark:text-white',
             )}
         >
             <Icon size={14} strokeWidth={2} />
@@ -147,6 +162,9 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
     // 代码视图中的 Markdown 源码
     const [codeText, setCodeText] = useState('');
     const [codeApplying, setCodeApplying] = useState(false);
+    const [outlineOpen, setOutlineOpen] = useState(false);
+    const [outlineRev, setOutlineRev] = useState(0);
+    const [activeOutlineId, setActiveOutlineId] = useState<string | null>(null);
     // 代码视图的 CodeMirror view，用于撤销/重做
     const codeViewRef = React.useRef<EditorView | null>(null);
 
@@ -191,7 +209,7 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
             .then(async (text) => {
                 if (cancelled) return;
                 // 自己保存触发的 file watcher 回推：跳过重置，保留当前编辑状态
-                const isOwnSaveEcho = Date.now() - lastSavedAtRef.current < 5000;
+                const isOwnSaveEcho = Date.now() - lastSavedAtRef.current < 12_000;
                 if (isOwnSaveEcho
                     || (lastLoadedTextRef.current !== null && text === lastLoadedTextRef.current)) return;
                 lastLoadedTextRef.current = text;
@@ -200,11 +218,21 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
                     const { text: resolved, urlMap } = await rewriteRelativeImageSrcs(text, filePath || '');
                     if (cancelled) return;
                     urlMapRef.current = urlMap;
-                    // 公式定界符 → 占位 HTML（KaTeX 渲染由 math-extension 接管）
-                    setInitialContent(encodeMathToPlaceholders(resolved));
+                    try {
+                        setInitialContent(encodeMathToPlaceholders(encodeRichFencesToPlaceholders(resolved)));
+                    } catch (encodeErr) {
+                        console.error('[MarkdownEditor] rich fence encode failed, loading raw markdown:', encodeErr);
+                        setInitialContent(encodeMathToPlaceholders(resolved));
+                    }
                 } catch (err) {
                     console.error('[MarkdownEditor] failed to resolve images:', err);
-                    if (!cancelled) setInitialContent(text);
+                    if (!cancelled) {
+                        try {
+                            setInitialContent(encodeMathToPlaceholders(encodeRichFencesToPlaceholders(text)));
+                        } catch {
+                            setInitialContent(encodeMathToPlaceholders(text));
+                        }
+                    }
                 }
             })
             .catch((err) => {
@@ -229,9 +257,12 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
         TableRow,
         TableHeader,
         TableCell,
-        Image.configure({ inline: false, allowBase64: true }),
+        MarkdownImage.configure({ inline: false, allowBase64: true }),
         MathInline,
         MathDisplay,
+        MermaidDiagram,
+        SvgDiagram,
+        EchartDiagram,
         Placeholder.configure({ placeholder: '开始编辑 Markdown…' }),
         Markdown.configure({
             // html: true 让加载期生成的公式/结构占位 HTML 能进入编辑器
@@ -247,12 +278,19 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
         content: initialContent ?? '',
         editable: true,
         autofocus: false,
-        onUpdate: () => {
+        onUpdate: ({ editor: ed }) => {
             setDirty(true);
             setSaved(false);
+            setOutlineRev((n) => n + 1);
+            const items = collectOutlineFromEditor(ed);
+            setActiveOutlineId(outlineItemAtCursor(items, ed.state.selection.from));
             // 停止输入 3 秒后自动保存
             if (autoSaveTimerRef.current !== null) window.clearTimeout(autoSaveTimerRef.current);
             autoSaveTimerRef.current = window.setTimeout(() => handleSaveRef.current(), 3000);
+        },
+        onSelectionUpdate: ({ editor: ed }) => {
+            const items = collectOutlineFromEditor(ed);
+            setActiveOutlineId(outlineItemAtCursor(items, ed.state.selection.from));
         },
     }, [initialContent]);
 
@@ -262,7 +300,9 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
         // 代码视图直接保存源码；富文本视图序列化后再把 base64 图片 src 还原为原始相对路径
         const markdown = mode === 'code'
             ? codeText
-            : restoreImageSrcs((editor.storage as any).markdown?.getMarkdown?.() ?? '', urlMapRef.current);
+            : normalizeMarkdownForEditor(
+                restoreImageSrcs((editor.storage as any).markdown?.getMarkdown?.() ?? '', urlMapRef.current),
+            );
         setSaving(true);
         setSaveError(null);
         try {
@@ -383,7 +423,9 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
     // 进入代码视图：把编辑器序列化为 Markdown 源码（图片还原为原始相对路径）
     const enterCode = useCallback(() => {
         if (!editor || mode === 'code') return;
-        const markdown = restoreImageSrcs((editor.storage as any).markdown?.getMarkdown?.() ?? '', urlMapRef.current);
+        const markdown = normalizeMarkdownForEditor(
+            restoreImageSrcs((editor.storage as any).markdown?.getMarkdown?.() ?? '', urlMapRef.current),
+        );
         setCodeText(markdown);
         setMode('code');
     }, [editor, mode]);
@@ -395,10 +437,14 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
         try {
             const { text, urlMap } = await rewriteRelativeImageSrcs(codeText, filePath || '');
             urlMapRef.current = urlMap;
-            editor.commands.setContent(encodeMathToPlaceholders(text));
+            editor.commands.setContent(
+                encodeMathToPlaceholders(encodeRichFencesToPlaceholders(text)),
+            );
         } catch (err) {
             console.error('[MarkdownEditor] failed to apply code content:', err);
-            editor.commands.setContent(encodeMathToPlaceholders(codeText));
+            editor.commands.setContent(
+                encodeMathToPlaceholders(encodeRichFencesToPlaceholders(codeText)),
+            );
         } finally {
             setCodeApplying(false);
         }
@@ -410,21 +456,43 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
         setCodeText(value);
         setDirty(true);
         setSaved(false);
+        setOutlineRev((n) => n + 1);
         // 停止输入 3 秒后自动保存
         if (autoSaveTimerRef.current !== null) window.clearTimeout(autoSaveTimerRef.current);
         autoSaveTimerRef.current = window.setTimeout(() => handleSaveRef.current(), 3000);
     }, []);
 
+    const outlineItems = useMemo((): MarkdownOutlineItem[] => {
+        if (mode === 'code') return collectOutlineFromMarkdown(codeText);
+        if (!editor) return [];
+        return collectOutlineFromEditor(editor);
+    }, [mode, codeText, editor, outlineRev]);
+
+    const handleOutlineSelect = useCallback((item: MarkdownOutlineItem) => {
+        if (mode === 'code') {
+            const view = codeViewRef.current;
+            if (!view || item.line === undefined) return;
+            const line = view.state.doc.line(item.line + 1);
+            view.dispatch({
+                selection: { anchor: line.from },
+                effects: CodeMirrorEditorView.scrollIntoView(line.from, { y: 'start', yMargin: 12 }),
+            });
+            view.focus();
+            return;
+        }
+        if (editor) scrollEditorToOutlineItem(editor, item);
+    }, [editor, mode]);
+
     if (initialContent === null || !editor) {
         return (
-            <div className="flex items-center justify-center h-full text-sm text-gray-400 bg-white dark:bg-slate-900">
+            <div className="flex items-center justify-center h-full text-sm text-gray-400 bg-white dark:bg-card">
                 Loading...
             </div>
         );
     }
 
     return (
-        <div className="flex flex-col h-full min-h-0 bg-white dark:bg-slate-900 sally-md-editor">
+        <div className="flex flex-col h-full min-h-0 bg-white dark:bg-card sally-md-editor">
             {/* 编辑器内容样式 */}
             {/* eslint-disable-next-line react/no-unknown-property */}
             <style jsx global>{`
@@ -565,6 +633,10 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
                 .dark .sally-md-editor .ProseMirror th {
                     background: #1e293b;
                 }
+                .sally-md-editor .sally-md-paper .ProseMirror {
+                    min-height: 60vh;
+                    padding: 0;
+                }
                 .sally-md-editor .ProseMirror .selectedCell::after {
                     content: '';
                     position: absolute;
@@ -590,6 +662,9 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
                     float: left;
                     height: 0;
                     pointer-events: none;
+                }
+                .dark .sally-md-editor .ProseMirror p.is-editor-empty:first-child::before {
+                    color: #64748b;
                 }
                 .sally-md-editor .ProseMirror-gapcursor:after {
                     border-top-color: #94a3b8;
@@ -626,11 +701,79 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
                     color: #ef4444;
                     white-space: pre-wrap;
                 }
+                .sally-md-editor .sally-mermaid {
+                    cursor: pointer;
+                    margin: 8px 0;
+                    padding: 8px;
+                    border-radius: 6px;
+                    border: 1px solid transparent;
+                    transition: background-color .15s, border-color .15s;
+                }
+                .sally-md-editor .sally-mermaid:hover {
+                    background: rgba(59, 130, 246, 0.06);
+                    border-color: rgba(59, 130, 246, 0.2);
+                }
+                .sally-md-editor .sally-mermaid-selected,
+                .sally-md-editor .sally-mermaid-selected:hover {
+                    background: rgba(59, 130, 246, 0.1);
+                    border-color: rgba(59, 130, 246, 0.35);
+                }
+                .sally-md-editor .sally-mermaid-svg {
+                    overflow-x: auto;
+                }
+                .sally-md-editor .sally-mermaid-placeholder {
+                    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                    font-size: 12px;
+                    color: #6b7280;
+                    padding: 12px;
+                    text-align: center;
+                    border: 1px dashed #d1d5db;
+                    border-radius: 4px;
+                }
+                .dark .sally-md-editor .sally-mermaid-placeholder {
+                    color: #94a3b8;
+                    border-color: #475569;
+                }
+                .sally-md-editor .sally-rich-fence {
+                    cursor: pointer;
+                    margin: 8px 0;
+                    padding: 8px;
+                    border-radius: 6px;
+                    border: 1px solid transparent;
+                    transition: background-color .15s, border-color .15s;
+                }
+                .sally-md-editor .sally-rich-fence:hover {
+                    background: rgba(59, 130, 246, 0.06);
+                    border-color: rgba(59, 130, 246, 0.2);
+                }
+                .sally-md-editor .sally-rich-fence-selected,
+                .sally-md-editor .sally-rich-fence-selected:hover {
+                    background: rgba(59, 130, 246, 0.1);
+                    border-color: rgba(59, 130, 246, 0.35);
+                }
+                .sally-md-editor .sally-rich-fence-placeholder {
+                    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                    font-size: 12px;
+                    color: #6b7280;
+                    padding: 12px;
+                    text-align: center;
+                    border: 1px dashed #d1d5db;
+                    border-radius: 4px;
+                }
+                .dark .sally-md-editor .sally-rich-fence-placeholder {
+                    color: #94a3b8;
+                    border-color: #475569;
+                }
+                .sally-md-editor .sally-svg-canvas svg {
+                    max-width: 100%;
+                    height: auto;
+                    display: block;
+                    margin: 0 auto;
+                }
             `}</style>
 
             {/* 顶部工具栏 */}
-            <div className="flex items-center gap-0.5 h-8 min-h-8 px-2 border-b border-gray-200 dark:border-slate-800 overflow-x-auto">
-                {/* 保存（最左侧，仅图标）：黄点表示有未保存修改，停止输入 3 秒后自动保存 */}
+            <div className="flex items-center gap-0.5 h-8 min-h-8 px-2 border-b border-gray-200 dark:border-border overflow-x-auto bg-white dark:bg-card shrink-0">
                 <button
                     type="button"
                     title={canSave ? (dirty ? 'Save (⌘S) · auto-save in 3s' : 'Saved (⌘S)') : 'Read-only preview'}
@@ -640,7 +783,7 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
                     onClick={() => void handleSave()}
                     className={cn(
                         'relative inline-flex items-center justify-center w-6 h-6 shrink-0 rounded text-gray-500 hover:bg-gray-200/70 hover:text-gray-700',
-                        'dark:text-slate-400 dark:hover:bg-slate-700/70 dark:hover:text-slate-200',
+                        'dark:text-muted-foreground dark:hover:bg-accent/70 dark:hover:text-foreground',
                         'disabled:opacity-40 disabled:pointer-events-none',
                     )}
                 >
@@ -655,19 +798,16 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
                         <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-amber-400" />
                     )}
                 </button>
-                {/* 代码视图：CodeMirror 的撤销/重做 */}
                 {mode === 'code' && (<>
                     <ToolbarSeparator />
                     <ToolbarButton icon={Undo2} label="Undo" onClick={() => runCodeHistory('undo')} />
                     <ToolbarButton icon={Redo2} label="Redo" onClick={() => runCodeHistory('redo')} />
                 </>)}
-                {/* 富文本编辑控件：仅在编辑模式显示（代码模式下命令不会生效） */}
                 {mode === 'edit' && (<>
                 <ToolbarSeparator />
                 <ToolbarButton icon={Undo2} label="Undo" disabled={!editor.can().undo()} onClick={() => run((ed) => ed.chain().focus().undo().run())} />
                 <ToolbarButton icon={Redo2} label="Redo" disabled={!editor.can().redo()} onClick={() => run((ed) => ed.chain().focus().redo().run())} />
                 <ToolbarSeparator />
-                {/* 标题下拉：正文 / H1-H3 */}
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <ToolbarMenuButton icon={Heading1} label="Heading" active={editor.isActive('heading')}>
@@ -717,7 +857,6 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
                 <ToolbarSeparator />
                 <ToolbarButton icon={Quote} label="Blockquote" active={editor.isActive('blockquote')} onClick={() => run((ed) => ed.chain().focus().toggleBlockquote().run())} />
                 <ToolbarButton icon={Braces} label="Code block" active={editor.isActive('codeBlock')} onClick={() => run((ed) => ed.chain().focus().toggleCodeBlock().run())} />
-                {/* 表格：点击图标弹出尺寸网格，滑过格子划选行列数创建表格 */}
                 <DropdownMenu open={tablePickerOpen} onOpenChange={setTablePickerOpen}>
                     <DropdownMenuTrigger asChild>
                         <ToolbarMenuButton icon={TableIcon} label="Table" active={editor.isActive('table')} />
@@ -757,8 +896,7 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
                 </>)}
 
                 <div className="ml-auto flex items-center gap-2 pl-2 shrink-0">
-                    {/* 编辑 / 代码 模式切换 */}
-                    <div className="flex items-center rounded-md overflow-hidden border border-gray-200 dark:border-slate-700">
+                    <div className="flex items-center rounded-md overflow-hidden border border-gray-200 dark:border-border">
                         <button
                             type="button"
                             title="Edit mode"
@@ -768,8 +906,8 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
                             className={cn(
                                 'inline-flex items-center gap-1 h-6 px-2 text-[12px]',
                                 mode === 'edit'
-                                    ? 'bg-gray-200 text-gray-900 dark:bg-slate-600 dark:text-white'
-                                    : 'bg-transparent text-gray-500 hover:bg-gray-100 dark:text-slate-400 dark:hover:bg-slate-700/70',
+                                    ? 'bg-gray-200 text-gray-900 dark:bg-muted dark:text-white'
+                                    : 'bg-transparent text-gray-500 hover:bg-gray-100 dark:text-muted-foreground dark:hover:bg-accent/70',
                                 'disabled:opacity-50',
                             )}
                         >
@@ -787,8 +925,8 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
                             className={cn(
                                 'inline-flex items-center gap-1 h-6 px-2 text-[12px]',
                                 mode === 'code'
-                                    ? 'bg-gray-200 text-gray-900 dark:bg-slate-600 dark:text-white'
-                                    : 'bg-transparent text-gray-500 hover:bg-gray-100 dark:text-slate-400 dark:hover:bg-slate-700/70',
+                                    ? 'bg-gray-200 text-gray-900 dark:bg-muted dark:text-white'
+                                    : 'bg-transparent text-gray-500 hover:bg-gray-100 dark:text-muted-foreground dark:hover:bg-accent/70',
                             )}
                         >
                             <FileCode size={13} strokeWidth={2} />
@@ -808,7 +946,7 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
                             onClick={onClose}
                             className={cn(
                                 'inline-flex items-center justify-center w-6 h-6 shrink-0 rounded text-gray-500 hover:bg-gray-200/70 hover:text-gray-700',
-                                'dark:text-slate-400 dark:hover:bg-slate-700/70 dark:hover:text-slate-200',
+                                'dark:text-muted-foreground dark:hover:bg-accent/70 dark:hover:text-foreground',
                             )}
                         >
                             <X size={14} strokeWidth={2} />
@@ -817,27 +955,43 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
                 </div>
             </div>
 
-            {/* 编辑区 / 预览区（编辑器保持挂载，切回编辑时不丢状态） */}
-            <div className={cn('flex-1 min-h-0 overflow-y-auto', mode !== 'edit' && 'hidden')}>
-                {/* 行列把手接管表格操作；工具条仅在拖选多个单元格时出现（合并/拆分） */}
-                <BlockHandle editor={editor} onInsertImage={openImagePicker} onInsertLink={toggleLink}>
-                    <TableHandles editor={editor}>
-                        <EditorContent editor={editor} />
-                    </TableHandles>
-                    {mode === 'edit' && <TableToolbarFloating editor={editor} />}
-                </BlockHandle>
-            </div>
-            {/* 代码视图：直接查看/编辑 Markdown 源码（复用 CodeMirror 编辑器） */}
-            {mode === 'code' && (
-                <div className="flex-1 min-h-0">
-                    <TextEditor
-                        value={codeText}
-                        onChange={handleCodeChange}
-                        hideToolbar
-                        onCreateEditor={(view) => { codeViewRef.current = view; }}
-                    />
+            {/* 编辑区 / 源码区（左侧浮动目录不随正文滚动） */}
+            <div className="flex-1 min-h-0 flex min-w-0 relative">
+                <MarkdownEditorOutline
+                    items={outlineItems}
+                    activeId={mode === 'edit' ? activeOutlineId : null}
+                    open={outlineOpen}
+                    onOpenChange={setOutlineOpen}
+                    onSelect={handleOutlineSelect}
+                />
+                <div className="flex-1 min-h-0 flex flex-col min-w-0">
+                    <div className={cn('flex-1 min-h-0 flex flex-col', mode !== 'edit' && 'hidden')}>
+                        <EditorPaperLayout innerClassName="sally-md-paper relative">
+                            <BlockHandle editor={editor} onInsertImage={openImagePicker} onInsertLink={toggleLink}>
+                                <TableHandles editor={editor}>
+                                    <EditorContent editor={editor} />
+                                </TableHandles>
+                                {mode === 'edit' && <TableToolbarFloating editor={editor} />}
+                            </BlockHandle>
+                        </EditorPaperLayout>
+                    </div>
+                    {mode === 'code' && (
+                        <div className="flex-1 min-h-0 flex flex-col">
+                            <EditorPaperLayout fillHeight innerClassName="!p-0 overflow-hidden flex flex-col">
+                                <div className="flex flex-col flex-1 min-h-0 h-full">
+                                    <TextEditor
+                                        value={codeText}
+                                        onChange={handleCodeChange}
+                                        hideToolbar
+                                        paperLayout={false}
+                                        onCreateEditor={(view) => { codeViewRef.current = view; }}
+                                    />
+                                </div>
+                            </EditorPaperLayout>
+                        </div>
+                    )}
                 </div>
-            )}
+            </div>
 
             {/* 项目图片选择弹窗：确认后把所选图片以相对路径插入 Markdown */}
             <ProjectFilePickerDialog
@@ -855,7 +1009,7 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
                     <div className="flex flex-col gap-3">
                         {linkSelectionEmptyRef.current && (
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-[12px] text-gray-500 dark:text-slate-400">Text</label>
+                                <label className="text-[12px] text-gray-500 dark:text-muted-foreground">Text</label>
                                 <Input
                                     value={linkText}
                                     onChange={(e) => setLinkText(e.target.value)}
@@ -870,7 +1024,7 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
                             </div>
                         )}
                         <div className="flex flex-col gap-1.5">
-                            <label className="text-[12px] text-gray-500 dark:text-slate-400">URL</label>
+                            <label className="text-[12px] text-gray-500 dark:text-muted-foreground">URL</label>
                             <Input
                                 ref={linkUrlInputRef}
                                 value={linkUrl}

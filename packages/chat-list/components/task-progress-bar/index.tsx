@@ -40,12 +40,12 @@ export default function TaskProgressBar() {
         <div className="mx-1">
             {/* Expanded detail panel — slides down above the bar */}
             {isExpanded && (
-                <div className="border border-slate-200 dark:border-slate-700 border-b-0 rounded-t-xl bg-white/95 dark:bg-black/95 backdrop-blur-md max-h-44 overflow-y-auto">
+                <div className="border border-slate-200 dark:border-border border-b-0 rounded-t-xl bg-white/95 dark:bg-card/95 backdrop-blur-md max-h-44 overflow-y-auto">
                     <div className="p-1.5 space-y-0.5">
                         {filteredTasks.map((task) => (
                             <div
                                 key={task.id}
-                                className="flex items-center gap-2 px-1.5 py-1 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors group/item"
+                                className="flex items-center gap-2 px-1.5 py-1 rounded-lg hover:bg-slate-50 dark:hover:bg-accent transition-colors group/item"
                             >
                                 {/* Status dot */}
                                 <div className={cn('w-1.5 h-1.5 rounded-full flex-shrink-0 mt-px', getStatusColor(task.status))} />
@@ -54,10 +54,10 @@ export default function TaskProgressBar() {
                                 <span className={cn(
                                     'flex-1 min-w-0 text-[11px] leading-tight truncate',
                                     task.status === 'completed'
-                                        ? 'text-slate-400 dark:text-slate-500 line-through'
+                                        ? 'text-slate-400 dark:text-muted-foreground line-through'
                                         : task.status === 'failed'
                                             ? 'text-red-500 dark:text-red-400'
-                                            : 'text-slate-600 dark:text-slate-300'
+                                            : 'text-slate-600 dark:text-foreground'
                                 )}>
                                     {task.description}
                                 </span>
@@ -73,7 +73,7 @@ export default function TaskProgressBar() {
                                 {/* Delete */}
                                 <button
                                     onClick={(e) => { e.stopPropagation(); handleDelete(task.id); }}
-                                    className="opacity-0 group-hover/item:opacity-100 p-0.5 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-500 dark:hover:text-red-400 text-slate-300 dark:text-slate-600 rounded transition-all"
+                                    className="opacity-0 group-hover/item:opacity-100 p-0.5 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-500 dark:hover:text-red-400 text-slate-300 dark:text-muted-foreground rounded transition-all"
                                 >
                                     <Trash2 size={11} />
                                 </button>
@@ -86,8 +86,8 @@ export default function TaskProgressBar() {
             {/* ── Compact status bar ── */}
             <div
                 className={cn(
-                    'border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-black/95 backdrop-blur-md px-2.5 py-1.5 cursor-pointer',
-                    'hover:bg-slate-50/80 dark:hover:bg-slate-800/80 transition-colors',
+                    'border border-slate-200 dark:border-border bg-white/95 dark:bg-card/95 backdrop-blur-md px-2.5 py-1.5 cursor-pointer',
+                    'hover:bg-slate-50/80 dark:hover:bg-accent/80 transition-colors',
                     isExpanded ? 'rounded-b-xl' : 'rounded-xl'
                 )}
                 onClick={() => setIsExpanded(v => !v)}
@@ -106,7 +106,7 @@ export default function TaskProgressBar() {
                     </div>
 
                     {/* Progress bar — running state shown as animated trailing dot, not extra text */}
-                    <div className="flex-1 min-w-0 h-1 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden relative">
+                    <div className="flex-1 min-w-0 h-1 bg-slate-100 dark:bg-secondary rounded-full overflow-hidden relative">
                         <div
                             className="h-full bg-primary rounded-full transition-all duration-500"
                             style={{ width: `${stats.progress}%` }}
@@ -117,7 +117,7 @@ export default function TaskProgressBar() {
                     <div className="flex items-center gap-1.5 flex-shrink-0 text-[11px] w-[20px] justify-end">
                         <span className={cn(
                             'tabular-nums',
-                            stats.failed > 0 ? 'text-red-500 dark:text-red-400' : 'text-slate-400 dark:text-slate-500'
+                            stats.failed > 0 ? 'text-red-500 dark:text-red-400' : 'text-slate-400 dark:text-muted-foreground'
                         )}>
                             {stats.failed > 0
                                 ? `${stats.failed}`
@@ -129,7 +129,7 @@ export default function TaskProgressBar() {
                     {/* Expand toggle */}
                     <button
                         onClick={(e) => { e.stopPropagation(); setIsExpanded(v => !v); }}
-                        className="text-slate-300 dark:text-slate-600 hover:text-slate-500 dark:hover:text-slate-300 transition-colors flex-shrink-0 -mr-0.5"
+                        className="text-slate-300 dark:text-muted-foreground hover:text-slate-500 dark:hover:text-foreground transition-colors flex-shrink-0 -mr-0.5"
                         aria-label={isExpanded ? 'Close' : 'Open'}
                     >
                         {isExpanded

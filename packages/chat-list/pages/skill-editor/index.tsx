@@ -84,7 +84,7 @@ export default function SkillEditorPage() {
     return (
         <div className="flex flex-col h-full overflow-hidden">
             {/* Top Bar */}
-            <div className="flex items-center justify-between px-4 py-2 border-b border-gray-200 dark:border-slate-800 shrink-0">
+            <div className="flex items-center justify-between px-4 py-2 border-b border-gray-200 dark:border-border shrink-0">
                 <div className="flex items-center gap-3">
                     <button
                         onClick={handleBack}
@@ -93,9 +93,9 @@ export default function SkillEditorPage() {
                     >
                         <ArrowLeft className="h-5 w-5" />
                     </button>
-                    <h2 className="text-lg font-semibold dark:text-slate-100">技能管理</h2>
+                    <h2 className="text-lg font-semibold dark:text-foreground">技能管理</h2>
                     {selectedFile && (
-                        <span className="text-sm text-gray-500 dark:text-slate-400 font-mono">
+                        <span className="text-sm text-gray-500 dark:text-muted-foreground font-mono">
                             {selectedFile.path}
                         </span>
                     )}
@@ -113,7 +113,7 @@ export default function SkillEditorPage() {
                         <>
                             <button
                                 onClick={handleCancel}
-                                className="flex items-center gap-1 px-3 py-1.5 text-xs rounded-md border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                                className="flex items-center gap-1 px-3 py-1.5 text-xs rounded-md border border-gray-200 dark:border-border text-gray-600 dark:text-foreground hover:bg-gray-100 dark:hover:bg-accent transition-colors"
                             >
                                 <X className="h-3.5 w-3.5" />
                                 取消
@@ -124,7 +124,7 @@ export default function SkillEditorPage() {
                                 className={cn(
                                     "flex items-center gap-1 px-3 py-1.5 text-xs rounded-md transition-colors",
                                     status === 'saving'
-                                        ? "bg-gray-200 dark:bg-slate-700 text-gray-400 cursor-not-allowed"
+                                        ? "bg-gray-200 dark:bg-muted text-gray-400 cursor-not-allowed"
                                         : "bg-primary text-white hover:bg-primary/90"
                                 )}
                             >
@@ -143,9 +143,9 @@ export default function SkillEditorPage() {
             {/* Main Content: File Tree + Editor */}
             <div className="flex flex-1 overflow-hidden">
                 {/* Left: File Tree */}
-                <div className="w-64 border-r border-gray-200 dark:border-slate-800 flex flex-col overflow-hidden shrink-0">
+                <div className="w-64 border-r border-gray-200 dark:border-border flex flex-col overflow-hidden shrink-0">
                     {/* Tab switcher */}
-                    <div className="flex border-b border-gray-200 dark:border-slate-800">
+                    <div className="flex border-b border-gray-200 dark:border-border">
                         {TABS.map((tab) => (
                             <button
                                 key={tab.id}
@@ -159,7 +159,7 @@ export default function SkillEditorPage() {
                                     "flex-1 px-3 py-2 text-xs font-medium transition-colors",
                                     activeTab === tab.id
                                         ? "text-primary border-b-2 border-primary bg-primary/5"
-                                        : "text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800"
+                                        : "text-gray-500 dark:text-muted-foreground hover:text-gray-700 dark:hover:text-foreground hover:bg-gray-50 dark:hover:bg-accent"
                                 )}
                             >
                                 {tab.label}
@@ -184,14 +184,14 @@ export default function SkillEditorPage() {
                     ) : selectedFile ? (
                         <div className="flex flex-col flex-1 overflow-hidden">
                             {/* File name bar */}
-                            <div className="px-4 py-1.5 border-b border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-900 shrink-0">
-                                <span className="text-xs font-medium text-gray-600 dark:text-slate-300 font-mono">
+                            <div className="px-4 py-1.5 border-b border-gray-100 dark:border-border bg-gray-50 dark:bg-card shrink-0">
+                                <span className="text-xs font-medium text-gray-600 dark:text-foreground font-mono">
                                     {selectedFile.name}
                                 </span>
                             </div>
                             {/* Textarea */}
                             <textarea
-                                className="flex-1 w-full resize-none border-none outline-none p-4 text-sm font-mono leading-relaxed bg-white dark:bg-black text-gray-800 dark:text-slate-200 placeholder:text-gray-300 dark:placeholder:text-slate-600"
+                                className="flex-1 w-full resize-none border-none outline-none p-4 text-sm font-mono leading-relaxed bg-white dark:bg-card text-gray-800 dark:text-foreground placeholder:text-gray-300 dark:placeholder:text-muted-foreground"
                                 value={content}
                                 onChange={(e) => setContent(e.target.value)}
                                 placeholder="文件内容将在此显示..."
@@ -201,7 +201,7 @@ export default function SkillEditorPage() {
                     ) : (
                         <div className="flex items-center justify-center flex-1">
                             <div className="text-center">
-                                <p className="text-sm text-gray-400 dark:text-slate-500">
+                                <p className="text-sm text-gray-400 dark:text-muted-foreground">
                                     请从左侧文件树中选择一个文件进行编辑
                                 </p>
                             </div>

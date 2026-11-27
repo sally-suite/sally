@@ -197,7 +197,7 @@ export default function WordTypographyPlugin() {
     }
 
     return (
-        <div className="flex flex-col max-w-full bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 relative p-2">
+        <div className="flex flex-col max-w-full bg-white dark:bg-card text-gray-900 dark:text-gray-100 relative p-2">
             <Tabs defaultValue="0" className="w-full">
                 <TabsList className="flex flex-row w-full ">
                     <TabsTrigger value="0" className="flex-1">

@@ -242,7 +242,7 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
 
     if (!file.blobUrl) {
         return (
-            <div className="flex items-center justify-center h-full text-gray-400 dark:text-slate-500 text-sm">
+            <div className="flex items-center justify-center h-full text-gray-400 dark:text-muted-foreground text-sm">
                 暂无内容
             </div>
         );
@@ -250,7 +250,7 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center h-full text-gray-400 dark:text-slate-500 text-sm">
+            <div className="flex items-center justify-center h-full text-gray-400 dark:text-muted-foreground text-sm">
                 加载中...
             </div>
         );
@@ -277,7 +277,7 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
                 <button
                     onClick={scrollToPrevPage}
                     disabled={currentPage <= 1}
-                    className="p-1 rounded transition-colors hover:bg-gray-200 dark:hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="p-1 rounded transition-colors hover:bg-gray-200 dark:hover:bg-accent disabled:opacity-30 disabled:cursor-not-allowed"
                     title="上一页"
                 >
                     <ChevronUp className="w-4 h-4" />
@@ -288,18 +288,18 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
                 <button
                     onClick={scrollToNextPage}
                     disabled={currentPage >= numPages}
-                    className="p-1 rounded transition-colors hover:bg-gray-200 dark:hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="p-1 rounded transition-colors hover:bg-gray-200 dark:hover:bg-accent disabled:opacity-30 disabled:cursor-not-allowed"
                     title="下一页"
                 >
                     <ChevronDown className="w-4 h-4" />
                 </button>
 
-                <div className="w-px h-4 bg-gray-300 dark:bg-slate-600" />
+                <div className="w-px h-4 bg-gray-300 dark:bg-muted" />
 
                 <button
                     onClick={zoomOut}
                     disabled={scale <= 0.5}
-                    className="p-1 rounded transition-colors hover:bg-gray-200 dark:hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="p-1 rounded transition-colors hover:bg-gray-200 dark:hover:bg-accent disabled:opacity-30 disabled:cursor-not-allowed"
                     title="缩小"
                 >
                     <ZoomOut className="w-4 h-4" />
@@ -312,7 +312,7 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
                 <button
                     onClick={zoomIn}
                     disabled={scale >= 4}
-                    className="p-1 rounded transition-colors hover:bg-gray-200 dark:hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="p-1 rounded transition-colors hover:bg-gray-200 dark:hover:bg-accent disabled:opacity-30 disabled:cursor-not-allowed"
                     title="放大"
                 >
                     <ZoomIn className="w-4 h-4" />

@@ -268,7 +268,7 @@ function InteractiveMarkLayers({
                             >
                                 <div className="relative pointer-events-none">
                                     {active && <span className="absolute -inset-2 rounded-full bg-primary/25" />}
-                                    <span className="relative block w-4 h-4 rounded-full border-2 border-primary bg-white dark:bg-slate-900 shadow-md" />
+                                    <span className="relative block w-4 h-4 rounded-full border-2 border-primary bg-white dark:bg-card shadow-md" />
                                     <span className={cn('absolute -top-1 -right-2', MARK_INDEX_BADGE)}>
                                         {i + 1}
                                     </span>
@@ -368,7 +368,7 @@ export default function ImagePreviewAnnotator({
     enabled,
     filePath,
     projectId,
-    hostClassName = 'filumo-preview-host',
+    hostClassName = 'sally-image-preview-host',
     presetSubmit,
     onPresetConsumed,
     aspectRatioId = IMAGE_ASPECT_RATIO_DEFAULT_ID,
@@ -682,7 +682,7 @@ export default function ImagePreviewAnnotator({
         showEditor &&
         createPortal(
             <div
-                className="fixed w-[340px] rounded-xl border border-gray-200/90 bg-white/95 backdrop-blur-md shadow-xl dark:border-slate-700 dark:bg-slate-900/95 p-3"
+                className="fixed w-[340px] rounded-xl border border-gray-200/90 bg-white/95 backdrop-blur-md shadow-xl dark:border-border dark:bg-card/95 p-3"
                 style={{
                     zIndex: POPOVER_Z,
                     top: Math.min(anchor.y + 8, window.innerHeight - 420),
@@ -690,7 +690,7 @@ export default function ImagePreviewAnnotator({
                 }}
                 onClick={(ev) => ev.stopPropagation()}
             >
-                <p className="text-xs text-gray-500 dark:text-slate-400 mb-2">
+                <p className="text-xs text-gray-500 dark:text-muted-foreground mb-2">
                     {editingMarkId
                         ? t('base:common.image_edit_mark', 'Edit annotation')
                         : pending?.kind === 'point'
@@ -719,7 +719,7 @@ export default function ImagePreviewAnnotator({
                         <span
                             key={p}
                             title={p}
-                            className="inline-flex items-center gap-1 max-w-[190px] h-7 px-2 rounded-full border border-gray-200 dark:border-slate-600 bg-gray-50 dark:bg-slate-800 text-xs text-gray-600 dark:text-slate-300"
+                            className="inline-flex items-center gap-1 max-w-[190px] h-7 px-2 rounded-full border border-gray-200 dark:border-border bg-gray-50 dark:bg-secondary text-xs text-gray-600 dark:text-foreground"
                         >
                             <span className="truncate">{p.split('/').pop() || p}</span>
                             <button
@@ -727,7 +727,7 @@ export default function ImagePreviewAnnotator({
                                 aria-label={t('base:common.image_reference_remove', 'Remove reference')}
                                 onClick={() => setReferencePaths((prev) => prev.filter((x) => x !== p))}
                             >
-                                <X className="h-3 w-3 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300" />
+                                <X className="h-3 w-3 text-gray-400 hover:text-gray-600 dark:hover:text-foreground" />
                             </button>
                         </span>
                     ))}

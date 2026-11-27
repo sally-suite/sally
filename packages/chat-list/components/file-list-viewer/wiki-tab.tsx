@@ -448,8 +448,8 @@ export default function WikiTab(props: IWikiTabProps) {
         return (
             <>
                 {filePicker}
-                <div className="flex items-center justify-center flex-1 dark:bg-black">
-                    <Loader2 className="h-5 w-5 animate-spin text-gray-400 dark:text-slate-500" />
+                <div className="flex items-center justify-center flex-1 dark:bg-card">
+                    <Loader2 className="h-5 w-5 animate-spin text-gray-400 dark:text-muted-foreground" />
                 </div>
             </>
         );
@@ -460,8 +460,8 @@ export default function WikiTab(props: IWikiTabProps) {
         return (
             <>
                 {filePicker}
-                <div className="flex flex-col flex-1 overflow-hidden dark:bg-black">
-                <div className="flex items-center gap-2 px-3 py-2 border-b dark:border-slate-800 shrink-0">
+                <div className="flex flex-col flex-1 overflow-hidden dark:bg-card">
+                <div className="flex items-center gap-2 px-3 py-2 border-b dark:border-border shrink-0">
                     <Button
                         variant="ghost"
                         size="sm"
@@ -470,21 +470,21 @@ export default function WikiTab(props: IWikiTabProps) {
                     >
                         {t('lint_back')}
                     </Button>
-                    <span className="text-xs font-semibold text-gray-600 dark:text-slate-400">{t('lint_title')}</span>
+                    <span className="text-xs font-semibold text-gray-600 dark:text-muted-foreground">{t('lint_title')}</span>
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-3 space-y-3">
                     {lintReport ? (
                         <>
-                            <div className="text-xs text-gray-600 dark:text-slate-400 p-2 bg-gray-50 dark:bg-slate-900 rounded">
+                            <div className="text-xs text-gray-600 dark:text-muted-foreground p-2 bg-gray-50 dark:bg-card rounded">
                                 {lintReport.summary}
                             </div>
 
                             {lintReport.dead_links.length > 0 && (
                                 <LintSection icon={<AlertTriangle className="h-3.5 w-3.5 text-red-500" />} title={t('lint_dead_links', { count: lintReport.dead_links.length })}>
                                     {lintReport.dead_links.map((item, i) => (
-                                        <div key={i} className="text-[11px] py-1 border-b border-gray-100 dark:border-slate-800 last:border-0">
-                                            <span className="font-medium text-gray-700 dark:text-slate-300">{item.file}</span>
+                                        <div key={i} className="text-[11px] py-1 border-b border-gray-100 dark:border-border last:border-0">
+                                            <span className="font-medium text-gray-700 dark:text-foreground">{item.file}</span>
                                             <span className="text-gray-400"> → </span>
                                             <span className="text-red-600 dark:text-red-400">{item.broken_link}</span>
                                             <span className="text-gray-400 ml-1">({item.reason})</span>
@@ -496,8 +496,8 @@ export default function WikiTab(props: IWikiTabProps) {
                             {lintReport.orphan_pages.length > 0 && (
                                 <LintSection icon={<Wrench className="h-3.5 w-3.5 text-amber-500" />} title={t('lint_orphan_pages', { count: lintReport.orphan_pages.length })}>
                                     {lintReport.orphan_pages.map((item, i) => (
-                                        <div key={i} className="text-[11px] py-1 border-b border-gray-100 dark:border-slate-800 last:border-0">
-                                            <span className="font-medium text-gray-700 dark:text-slate-300">{item.file}</span>
+                                        <div key={i} className="text-[11px] py-1 border-b border-gray-100 dark:border-border last:border-0">
+                                            <span className="font-medium text-gray-700 dark:text-foreground">{item.file}</span>
                                             <span className="text-gray-400 ml-2">{t('lint_last_updated')} {item.last_updated}</span>
                                         </div>
                                     ))}
@@ -507,8 +507,8 @@ export default function WikiTab(props: IWikiTabProps) {
                             {lintReport.low_confidence.length > 0 && (
                                 <LintSection icon={<AlertTriangle className="h-3.5 w-3.5 text-yellow-500" />} title={t('lint_low_confidence', { count: lintReport.low_confidence.length })}>
                                     {lintReport.low_confidence.map((item, i) => (
-                                        <div key={i} className="text-[11px] py-1 border-b border-gray-100 dark:border-slate-800 last:border-0">
-                                            <span className="font-medium text-gray-700 dark:text-slate-300">{item.file}</span>
+                                        <div key={i} className="text-[11px] py-1 border-b border-gray-100 dark:border-border last:border-0">
+                                            <span className="font-medium text-gray-700 dark:text-foreground">{item.file}</span>
                                             <span className="text-gray-400 ml-1">{t('lint_reason')} {item.fields.join(', ')}</span>
                                             <div className="text-yellow-600 dark:text-yellow-400">{item.reason}</div>
                                         </div>
@@ -519,7 +519,7 @@ export default function WikiTab(props: IWikiTabProps) {
                             {lintReport.index_inconsistencies.length > 0 && (
                                 <LintSection icon={<Wrench className="h-3.5 w-3.5 text-orange-500" />} title={t('lint_index_inconsistencies', { count: lintReport.index_inconsistencies.length })}>
                                     {lintReport.index_inconsistencies.map((item, i) => (
-                                        <div key={i} className="text-[11px] py-1 text-gray-600 dark:text-slate-400">{item.issue}</div>
+                                        <div key={i} className="text-[11px] py-1 text-gray-600 dark:text-muted-foreground">{item.issue}</div>
                                     ))}
                                 </LintSection>
                             )}
@@ -527,8 +527,8 @@ export default function WikiTab(props: IWikiTabProps) {
                             {lintReport.empty_fields.length > 0 && (
                                 <LintSection icon={<Wrench className="h-3.5 w-3.5 text-gray-500" />} title={t('lint_empty_fields', { count: lintReport.empty_fields.length })}>
                                     {lintReport.empty_fields.map((item, i) => (
-                                        <div key={i} className="text-[11px] py-1 border-b border-gray-100 dark:border-slate-800 last:border-0">
-                                            <span className="font-medium text-gray-700 dark:text-slate-300">{item.file}</span>
+                                        <div key={i} className="text-[11px] py-1 border-b border-gray-100 dark:border-border last:border-0">
+                                            <span className="font-medium text-gray-700 dark:text-foreground">{item.file}</span>
                                             <span className="text-gray-400 ml-1">{t('lint_reason')} {item.fields.join(', ')}</span>
                                         </div>
                                     ))}
@@ -542,12 +542,12 @@ export default function WikiTab(props: IWikiTabProps) {
                                 lintReport.empty_fields.length === 0 && (
                                     <div className="text-center py-6">
                                         <div className="text-green-500 text-lg mb-1">✓</div>
-                                        <div className="text-xs text-gray-500 dark:text-slate-400">{t('lint_no_issues')}</div>
+                                        <div className="text-xs text-gray-500 dark:text-muted-foreground">{t('lint_no_issues')}</div>
                                     </div>
                                 )}
                         </>
                     ) : (
-                        <div className="text-xs text-gray-500 dark:text-slate-400 text-center py-6">
+                        <div className="text-xs text-gray-500 dark:text-muted-foreground text-center py-6">
                             {lintError || t('lint_no_data')}
                         </div>
                     )}
@@ -562,17 +562,17 @@ export default function WikiTab(props: IWikiTabProps) {
         return (
             <>
                 {filePicker}
-                <div className="flex flex-col items-center justify-center flex-1 text-center px-6 py-8 dark:bg-black">
-                <div className="h-14 w-14 rounded-full bg-gray-100 dark:bg-slate-900 flex items-center justify-center mb-3">
-                    <BookOpen className="h-7 w-7 text-gray-400 dark:text-slate-500" />
+                <div className="flex flex-col items-center justify-center flex-1 text-center px-6 py-8 dark:bg-card">
+                <div className="h-14 w-14 rounded-full bg-gray-100 dark:bg-card flex items-center justify-center mb-3">
+                    <BookOpen className="h-7 w-7 text-gray-400 dark:text-muted-foreground" />
                 </div>
-                <h3 className="text-base font-semibold text-gray-700 dark:text-slate-300 mb-2">
+                <h3 className="text-base font-semibold text-gray-700 dark:text-foreground mb-2">
                     {t('tab_enable_title')}
                 </h3>
-                <p className="text-sm text-gray-500 dark:text-slate-400 max-w-[280px] mb-6">
+                <p className="text-sm text-gray-500 dark:text-muted-foreground max-w-[280px] mb-6">
                     {t('tab_enable_desc')}
                 </p>
-                {/* <p className="text-xs text-gray-400 dark:text-slate-500 max-w-[260px] mb-6">
+                {/* <p className="text-xs text-gray-400 dark:text-muted-foreground max-w-[260px] mb-6">
                     {t('tab_enable_hint')}
                 </p> */}
 
@@ -612,10 +612,10 @@ export default function WikiTab(props: IWikiTabProps) {
         return (
             <>
                 {filePicker}
-                <div className="flex flex-col flex-1 overflow-hidden dark:bg-black">
+                <div className="flex flex-col flex-1 overflow-hidden dark:bg-card">
                 {/* Delete Wiki button at top - ghost variant with Trash2 icon */}
                 {/* {wikiData.stats.totalPages > 0 && (
-                    <div className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 border-b dark:border-slate-800">
+                    <div className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 border-b dark:border-border">
                         <Button
                             variant="ghost"
                             size="sm"
@@ -640,7 +640,7 @@ export default function WikiTab(props: IWikiTabProps) {
                 />
 
                 {/* Bottom toolbar */}
-                {/* <div className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 border-t dark:border-slate-800">
+                {/* <div className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 border-t dark:border-border">
                     {wikiData.stats.totalPages > 0 && (
                         <Button
                             variant="outline"
@@ -687,7 +687,7 @@ export default function WikiTab(props: IWikiTabProps) {
                         </Button>
                     )}
                 </div> */}
-                <div className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 border-t dark:border-slate-800">
+                <div className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 border-t dark:border-border">
                     <Button
                         variant="outline"
                         size="sm"
@@ -712,7 +712,7 @@ export default function WikiTab(props: IWikiTabProps) {
                 </div>
 
                 {building && (
-                    <div className="flex-shrink-0 py-2 px-3 border-t dark:border-slate-800">
+                    <div className="flex-shrink-0 py-2 px-3 border-t dark:border-border">
                         <div className="flex items-center gap-2 text-xs text-primary">
                             <Loader2 className="h-3 w-3 animate-spin" />
                             {progressMessage}
@@ -740,7 +740,7 @@ function LintSection({
 }) {
     const [expanded, setExpanded] = useState(true);
     return (
-        <div className="bg-gray-50 dark:bg-slate-900 rounded overflow-hidden">
+        <div className="bg-gray-50 dark:bg-card rounded overflow-hidden">
             <Button
                 variant="ghost"
                 onClick={() => setExpanded(!expanded)}
@@ -752,7 +752,7 @@ function LintSection({
                     <ChevronRight className="h-3 w-3 text-gray-400 shrink-0" />
                 )}
                 {icon}
-                <span className="text-xs font-medium text-gray-600 dark:text-slate-400">
+                <span className="text-xs font-medium text-gray-600 dark:text-muted-foreground">
                     {title}
                 </span>
             </Button>

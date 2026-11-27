@@ -23,9 +23,9 @@ export default function WikiGuide(props: IWikiGuideProps) {
     const { t } = useTranslation(['wiki', 'base']);
 
     return (
-        <div className="flex flex-col items-center justify-center flex-1 text-center px-6 py-8 dark:bg-black">
-            <BookOpen className="h-14 w-14 text-gray-300 dark:text-slate-600 mb-3" />
-            <h3 className="text-base font-semibold text-gray-700 dark:text-slate-300 mb-6">
+        <div className="flex flex-col items-center justify-center flex-1 text-center px-6 py-8 dark:bg-card">
+            <BookOpen className="h-14 w-14 text-gray-300 dark:text-muted-foreground mb-3" />
+            <h3 className="text-base font-semibold text-gray-700 dark:text-foreground mb-6">
                 {t('guide_title')}
             </h3>
 
@@ -38,12 +38,12 @@ export default function WikiGuide(props: IWikiGuideProps) {
                     <button
                         onClick={onCancelBuild}
                         disabled={wikiCancelling}
-                        className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-gray-200 dark:border-slate-700 text-xs text-gray-500 dark:text-slate-400 hover:text-red-500 dark:hover:text-red-400 hover:border-red-200 dark:hover:border-red-900 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-gray-200 dark:border-border text-xs text-gray-500 dark:text-muted-foreground hover:text-red-500 dark:hover:text-red-400 hover:border-red-200 dark:hover:border-red-900 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                         {wikiCancelling ? t('base:common.cancelling', 'Cancelling...') : t('base:common.cancel', 'Cancel')}
                     </button>
                     {wikiCancelling && (
-                        <div className="text-[10px] text-gray-400 dark:text-slate-500 leading-tight">
+                        <div className="text-[10px] text-gray-400 dark:text-muted-foreground leading-tight">
                             {t('cancel_notice', 'Cancellation takes effect after the current operation completes.')}
                         </div>
                     )}
@@ -59,7 +59,7 @@ export default function WikiGuide(props: IWikiGuideProps) {
                     </button>
                     <button
                         onClick={onStartBuildAll}
-                        className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-gray-300 dark:border-slate-700 text-gray-700 dark:text-slate-300 text-sm hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                        className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-gray-300 dark:border-border text-gray-700 dark:text-foreground text-sm hover:bg-gray-100 dark:hover:bg-accent transition-colors"
                     >
                         <Zap className="h-4 w-4" />
                         {t('guide_build_all')}

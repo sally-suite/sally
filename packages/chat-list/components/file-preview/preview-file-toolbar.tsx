@@ -38,17 +38,17 @@ export default function PreviewFileToolbar({
   if (!visible) return null;
 
   const iconBtn =
-    'p-1 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-primary dark:hover:text-primary';
+    'p-1 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-primary dark:hover:text-primary';
 
   return (
     <div
       className={cn(
-        'flex items-center gap-2 px-2 py-1.5 border-b border-gray-200 dark:border-slate-800 bg-gray-50/80 dark:bg-slate-900/80 flex-shrink-0',
+        'flex items-center gap-2 px-2 py-1.5 border-b border-gray-200 dark:border-border bg-gray-50/80 dark:bg-card/80 flex-shrink-0',
         className,
       )}
     >
       <span
-        className="flex-1 min-w-0 text-[10px] text-gray-500 dark:text-slate-400 truncate"
+        className="flex-1 min-w-0 text-[10px] text-gray-500 dark:text-muted-foreground truncate"
         title={fileLabel}
       >
         {fileLabel}
@@ -98,7 +98,7 @@ export default function PreviewFileToolbar({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300"
+            className="p-1 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground"
             title={t('base:common.close_preview', 'Close preview')}
           >
             <X className="h-4 w-4" />

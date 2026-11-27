@@ -126,12 +126,12 @@ export function FileListHeader(props: IFileListHeaderProps) {
         <>
             {/* File Upload Section */}
             {showUpload && (
-                <div className="flex-shrink-0 px-3 pt-3 dark:bg-black">
+                <div className="flex-shrink-0 px-3 pt-3 dark:bg-card">
                     <label
                         className={cn(
                             "flex flex-col items-center justify-center border-2 border-dashed rounded-lg py-3 px-2 cursor-pointer transition-all",
-                            uploading ? "pointer-events-none opacity-60 border-gray-300 dark:border-slate-700 dark:bg-black" : "",
-                            dragOver ? "border-primary bg-primary/5" : "border-gray-300 hover:bg-gray-50 hover:border-primary dark:border-slate-700 dark:bg-black dark:hover:bg-slate-800 dark:hover:border-primary"
+                            uploading ? "pointer-events-none opacity-60 border-gray-300 dark:border-border dark:bg-card" : "",
+                            dragOver ? "border-primary bg-primary/5" : "border-gray-300 hover:bg-gray-50 hover:border-primary dark:border-border dark:bg-card dark:hover:bg-accent dark:hover:border-primary"
                         )}
                         onDragOver={onDragOver}
                         onDragLeave={onDragLeave}
@@ -140,7 +140,7 @@ export function FileListHeader(props: IFileListHeaderProps) {
                         {uploading ? (
                             <>
                                 <Loader2 className="h-6 w-6 text-primary animate-spin mb-1" />
-                                <span className="text-xs font-medium text-gray-600 dark:text-slate-400">{t('common.uploading', 'Uploading files...')}</span>
+                                <span className="text-xs font-medium text-gray-600 dark:text-muted-foreground">{t('common.uploading', 'Uploading files...')}</span>
                             </>
                         ) : dragOver ? (
                             <>
@@ -149,9 +149,9 @@ export function FileListHeader(props: IFileListHeaderProps) {
                             </>
                         ) : (
                             <>
-                                <FileUp className="h-6 w-6 text-gray-400 dark:text-slate-500 mb-1 group-hover:text-primary" />
-                                <span className="text-xs font-semibold text-gray-600 dark:text-slate-400">{t('common.upload_files', 'Click to upload files')}</span>
-                                <span className="text-[10px] text-gray-400 dark:text-slate-500">{t('common.multi_file_support', 'Supports multi-file upload')}</span>
+                                <FileUp className="h-6 w-6 text-gray-400 dark:text-muted-foreground mb-1 group-hover:text-primary" />
+                                <span className="text-xs font-semibold text-gray-600 dark:text-muted-foreground">{t('common.upload_files', 'Click to upload files')}</span>
+                                <span className="text-[10px] text-gray-400 dark:text-muted-foreground">{t('common.multi_file_support', 'Supports multi-file upload')}</span>
                             </>
                         )}
                         <input
@@ -168,16 +168,16 @@ export function FileListHeader(props: IFileListHeaderProps) {
             )}
 
             {/* Search Input */}
-            <div className='sticky top-0 z-10 bg-white dark:bg-black py-2'>
+            <div className='sticky top-0 z-10 bg-white dark:bg-card py-2'>
                 <div className="relative mb-2 px-0 pt-0 mx-2 ">
-                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400 dark:text-slate-500" />
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400 dark:text-muted-foreground" />
                     <input
                         ref={searchInputRef}
                         type="text"
                         value={searchQuery}
                         onChange={onSearchChange}
                         placeholder="Search files..."
-                        className="w-full pl-8 pr-3 py-1.5 rounded-md border border-gray-300 dark:border-slate-700 bg-white dark:bg-black text-xs text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+                        className="w-full pl-8 pr-3 py-1.5 rounded-md border border-gray-300 dark:border-border bg-white dark:bg-secondary text-xs text-gray-900 dark:text-foreground placeholder:text-gray-400 dark:placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
                     />
                 </div>
 
@@ -197,7 +197,7 @@ export function FileListHeader(props: IFileListHeaderProps) {
                                     "flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium h-8",
                                     fileFilter === cat.key && !searchQuery.trim()
                                         ? "bg-primary/10 text-primary"
-                                        : "text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                                        : "text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground"
                                 )}
                             >
                                 <Icon className="h-3.5 w-3.5" />
@@ -242,10 +242,10 @@ export default function FileList(props: IFileListProps) {
 
     if (filteredFiles.length === 0) {
         return (
-            <div className="flex flex-col items-center justify-center py-16 text-center px-3 dark:bg-black">
-                <Inbox className="h-10 w-10 text-gray-300 dark:text-slate-600 mb-2" />
-                <span className="text-sm text-gray-500 dark:text-slate-400 font-medium">{t('common.no_files', 'No files in this project')}</span>
-                <span className="text-xs text-gray-400 dark:text-slate-500 mt-1">{t('common.no_files_desc', 'Upload documents, excel tables, or slides.')}</span>
+            <div className="flex flex-col items-center justify-center py-16 text-center px-3 dark:bg-card">
+                <Inbox className="h-10 w-10 text-gray-300 dark:text-muted-foreground mb-2" />
+                <span className="text-sm text-gray-500 dark:text-muted-foreground font-medium">{t('common.no_files', 'No files in this project')}</span>
+                <span className="text-xs text-gray-400 dark:text-muted-foreground mt-1">{t('common.no_files_desc', 'Upload documents, excel tables, or slides.')}</span>
             </div>
         );
     }
@@ -253,7 +253,7 @@ export default function FileList(props: IFileListProps) {
     return (
         <>
             <div className="flex items-center justify-between mb-1.5 px-2">
-                <div className="text-[10px] font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider">
+                <div className="text-[10px] font-semibold text-gray-400 dark:text-muted-foreground uppercase tracking-wider">
                     {t('common.files', 'Files')} ({filteredFiles.length})
                 </div>
                 <button
@@ -273,7 +273,7 @@ export default function FileList(props: IFileListProps) {
                             onClick={() => onPreviewFile?.(item.path)}
                             className={cn(
                                 "group relative flex items-center px-2 py-1.5 border-b transition-all cursor-pointer",
-                                isSelected ? "bg-primary/5 border-primary dark:bg-primary/10" : "border-gray-100 dark:border-slate-800 dark:bg-black hover:bg-gray-50 dark:hover:bg-slate-800"
+                                isSelected ? "bg-primary/5 border-primary dark:bg-primary/10" : "border-gray-100 dark:border-border dark:bg-card hover:bg-gray-50 dark:hover:bg-accent"
                             )}
                         >
                             <div className="flex items-center gap-2 truncate min-w-0 flex-1">
@@ -287,7 +287,7 @@ export default function FileList(props: IFileListProps) {
                                         "h-3.5 w-3.5 rounded border flex items-center justify-center flex-shrink-0 transition-colors cursor-pointer",
                                         isSelected
                                             ? "bg-primary border-primary"
-                                            : "border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900"
+                                            : "border-gray-300 dark:border-border bg-white dark:bg-card"
                                     )}
                                 >
                                     {isSelected && <Check className="h-2.5 w-2.5 text-white stroke-[3]" />}
@@ -295,9 +295,9 @@ export default function FileList(props: IFileListProps) {
                                 <FileIcon filename={item.name} className={cn("h-4 w-4 flex-shrink-0", !isSelected && "opacity-80")} />
                                 <div className="flex items-baseline gap-1.5 truncate min-w-0">
                                     <Tooltip tip={item.name}>
-                                        <span className="text-xs font-medium text-gray-700 dark:text-slate-400 truncate">{item.name}</span>
+                                        <span className="text-xs font-medium text-gray-700 dark:text-muted-foreground truncate">{item.name}</span>
                                     </Tooltip>
-                                    <span className="text-[10px] text-gray-400 dark:text-slate-500 flex-shrink-0">{formatBytes(item.size)}</span>
+                                    <span className="text-[10px] text-gray-400 dark:text-muted-foreground flex-shrink-0">{formatBytes(item.size)}</span>
                                     {wikiEnabled && wikiFiles?.has(item.path) && (
                                         <span className="text-[9px] px-1 py-0 rounded font-medium flex-shrink-0 text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-950">
                                             ✓ Wiki
@@ -305,24 +305,24 @@ export default function FileList(props: IFileListProps) {
                                     )}
                                 </div>
                             </div>
-                            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center rounded gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-white dark:bg-black">
+                            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center rounded gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-white dark:bg-card">
                                 {/* {isLocalStorage && (
                                     <button
                                         onClick={(e) => onOpenFile(item.path, e)}
-                                        className="p-1 text-gray-400 dark:text-slate-500 hover:text-primary rounded hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                                        className="p-1 text-gray-400 dark:text-muted-foreground hover:text-primary rounded hover:bg-gray-100 dark:hover:bg-accent transition-colors"
                                     >
                                         <ExternalLink className="h-3.5 w-3.5" />
                                     </button>
                                 )} */}
                                 <button
                                     onClick={(e) => onDownloadFile(item.path, e)}
-                                    className="p-1 text-gray-400 dark:text-slate-500 hover:text-primary rounded hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                                    className="p-1 text-gray-400 dark:text-muted-foreground hover:text-primary rounded hover:bg-gray-100 dark:hover:bg-accent transition-colors"
                                 >
                                     <Download className="h-3.5 w-3.5" />
                                 </button>
                                 <button
                                     onClick={(e) => onDeleteFile(item.path, e)}
-                                    className="p-1 text-gray-400 dark:text-slate-500 hover:text-red-500 rounded hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                                    className="p-1 text-gray-400 dark:text-muted-foreground hover:text-red-500 rounded hover:bg-gray-100 dark:hover:bg-accent transition-colors"
                                 >
                                     <Trash2 className="h-3.5 w-3.5" />
                                 </button>

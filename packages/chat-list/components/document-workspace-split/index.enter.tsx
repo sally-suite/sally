@@ -73,7 +73,7 @@ const DocumentWorkspaceSplitLayout: React.FC<DocumentWorkspaceSplitLayoutProps> 
 
   if (hideSidebar) {
     return (
-      <div className="h-screen w-screen flex flex-col bg-white dark:bg-black overflow-hidden">
+      <div className="h-screen w-screen flex flex-col bg-white dark:bg-card overflow-hidden">
         <ColResizeDragShield active={false} />
         {permissionNotice && (
           <p className="text-xs text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/50 px-4 py-2 border-b border-amber-200/60 dark:border-amber-900 shrink-0">
@@ -87,7 +87,7 @@ const DocumentWorkspaceSplitLayout: React.FC<DocumentWorkspaceSplitLayoutProps> 
   }
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-white dark:bg-black overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-white dark:bg-card overflow-hidden">
       <ColResizeDragShield active={isDragging} />
       {permissionNotice && (
         <p className="text-xs text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/50 px-4 py-2 border-b border-amber-200/60 dark:border-amber-900 shrink-0">
@@ -95,12 +95,12 @@ const DocumentWorkspaceSplitLayout: React.FC<DocumentWorkspaceSplitLayoutProps> 
         </p>
       )}
       <div className="flex-1 min-h-0 flex flex-row">
-        <div className="flex-1 min-w-0 h-full border-r border-gray-200 dark:border-slate-800">
+        <div className="flex-1 min-w-0 h-full border-r border-gray-200 dark:border-border">
           {editor}
         </div>
         <div
           className={cn(
-            'h-full flex flex-col min-h-0 shrink-0 relative border-l border-gray-200 dark:border-slate-800 bg-white dark:bg-black',
+            'h-full flex flex-col min-h-0 shrink-0 relative border-l border-gray-200 dark:border-border bg-white dark:bg-card',
             !isDragging && 'transition-[width] duration-200',
           )}
           style={{ width: `${panelWidth}px` }}

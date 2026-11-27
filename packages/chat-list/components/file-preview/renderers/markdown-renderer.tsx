@@ -51,10 +51,10 @@ export const MarkdownTitleBar: React.FC<TitleBarProps> = ({
 
     return (
         <div
-            className="flex items-center justify-between h-8 px-3 border-b border-gray-200 dark:border-slate-800 shrink-0"
+            className="flex items-center justify-between h-8 px-3 border-b border-gray-200 dark:border-border shrink-0"
             style={{ WebkitAppRegion: 'drag' as any }}
         >
-            <span className="text-sm font-medium text-gray-700 dark:text-slate-300 truncate">
+            <span className="text-sm font-medium text-gray-700 dark:text-foreground truncate">
                 {file.name}
             </span>
             <div className="flex items-center gap-0.5 shrink-0 ml-2">
@@ -65,7 +65,7 @@ export const MarkdownTitleBar: React.FC<TitleBarProps> = ({
                         className={`p-0.5 rounded transition-colors ${
                             isDirty
                                 ? 'text-primary hover:bg-primary/10'
-                                : 'text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 hover:bg-gray-200 dark:hover:bg-slate-700'
+                                : 'text-gray-400 hover:text-gray-600 dark:hover:text-foreground hover:bg-gray-200 dark:hover:bg-accent'
                         }`}
                         title={isDirty ? 'Save changes' : 'No changes'}
                     >
@@ -78,7 +78,7 @@ export const MarkdownTitleBar: React.FC<TitleBarProps> = ({
                     className={`p-0.5 rounded transition-colors ${
                         isEditing
                             ? 'bg-primary/10 text-primary hover:bg-primary/20'
-                            : 'hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300'
+                            : 'hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground'
                     }`}
                     title={isEditing ? 'Close preview' : 'Open preview'}
                 >
@@ -87,7 +87,7 @@ export const MarkdownTitleBar: React.FC<TitleBarProps> = ({
                 <button
                     onClick={onClose}
                     style={{ WebkitAppRegion: 'no-drag' as any }}
-                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300"
+                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground"
                     title="Close preview"
                 >
                     <X className="h-4 w-4" />
@@ -133,7 +133,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ file, isEditing }) 
 
     if (!file.content) {
         return (
-            <div className="flex items-center justify-center h-full text-gray-400 dark:text-slate-500 text-sm">
+            <div className="flex items-center justify-center h-full text-gray-400 dark:text-muted-foreground text-sm">
                 No content 
             </div>
         );
@@ -144,19 +144,19 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ file, isEditing }) 
         return (
             <div className="h-full flex flex-col overflow-auto p-4 dark:bg-[#1e1e1e] bg-[#f3f4f6] ">
                 <textarea
-                    className="flex-1 w-full p-4 bg-white dark:bg-[#1e1e1e] text-sm text-gray-800 dark:text-slate-200 font-mono leading-relaxed border-0 outline-none resize-none focus:ring-0"
+                    className="flex-1 w-full p-4 bg-white dark:bg-[#1e1e1e] text-sm text-gray-800 dark:text-foreground font-mono leading-relaxed border-0 outline-none resize-none focus:ring-0"
                     value={editContent}
                     onChange={handleChange}
                     onKeyDown={handleKeyDown}
                     placeholder="编辑 Markdown 内容..."
                     spellCheck={false}
                 />
-                <div className="flex items-center justify-between px-4 py-1.5 border-t border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-[#252526] shrink-0">
-                    <span className="text-xs text-gray-400 dark:text-slate-500">
+                <div className="flex items-center justify-between px-4 py-1.5 border-t border-gray-200 dark:border-border bg-gray-50 dark:bg-[#252526] shrink-0">
+                    <span className="text-xs text-gray-400 dark:text-muted-foreground">
                         <FileText className="h-3 w-3 inline mr-1" />
                         Markdown
                     </span>
-                    <span className="text-xs text-gray-400 dark:text-slate-500">
+                    <span className="text-xs text-gray-400 dark:text-muted-foreground">
                         {editContent.length}
                     </span>
                 </div>

@@ -13,12 +13,12 @@ const RESULT_MAX_CHARS = 20000;
 function Section({ label, isError, children }: { label: string; isError?: boolean; children: React.ReactNode }) {
     return (
         <div className='mt-1.5'>
-            <div className='text-[10px] uppercase tracking-wide text-gray-400 dark:text-slate-500 mb-0.5'>{label}</div>
+            <div className='text-[10px] uppercase tracking-wide text-gray-400 dark:text-muted-foreground mb-0.5'>{label}</div>
             <pre className={`
                 text-xs whitespace-pre-wrap break-all rounded p-1.5 overflow-auto max-h-56
                 ${isError
                     ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-300'
-                    : 'bg-gray-50 text-gray-700 dark:bg-slate-800 dark:text-slate-300'}
+                    : 'bg-gray-50 text-gray-700 dark:bg-secondary dark:text-foreground'}
             `}>
                 {children}
             </pre>
@@ -66,11 +66,11 @@ export default function ToolMessage(props: IToolMessageProps) {
                     {failed && <AlertCircle height={16} width={16} className='text-rose-500' />}
                 </span>
                 {/* <Wrench height={13} width={13} className='ml-1 shrink-0 text-gray-400' /> */}
-                <span className={`ml-1.5 text-sm font-medium shrink-0 ${failed ? 'text-rose-600 dark:text-rose-400' : 'text-gray-600 dark:text-gray-300'}`}>
+                <span className={`ml-1.5 text-sm font-medium shrink-0 ${failed ? 'text-rose-600 dark:text-rose-400' : 'text-gray-600 dark:text-foreground'}`}>
                     {title || name}
                 </span>
                 {lineSummary && (
-                    <span className={`ml-2 text-xs truncate flex-1 ${failed ? 'text-rose-500 dark:text-rose-400' : 'text-gray-400 dark:text-slate-500'}`}>
+                    <span className={`ml-2 text-xs truncate flex-1 ${failed ? 'text-rose-500 dark:text-rose-400' : 'text-gray-400 dark:text-muted-foreground'}`}>
                         {lineSummary}
                     </span>
                 )}
@@ -79,14 +79,14 @@ export default function ToolMessage(props: IToolMessageProps) {
                         {durationMs < 1000 ? `${Math.round(durationMs)}ms` : `${(durationMs / 1000).toFixed(1)}s`}
                     </span>
                 )}
-                <span className='ml-1.5 shrink-0 text-gray-300 dark:text-slate-600 group-hover:text-gray-500'>
+                <span className='ml-1.5 shrink-0 text-gray-300 dark:text-muted-foreground group-hover:text-gray-500'>
                     {open ? <ChevronDown height={14} width={14} /> : <ChevronRight height={14} width={14} />}
                 </span>
             </button>
 
             {/* expanded body: IN/OUT sections, each internally scrollable */}
             {open && (
-                <div className='ml-5 pl-3 border-l border-gray-100 dark:border-slate-800 pb-1'>
+                <div className='ml-5 pl-3 border-l border-gray-100 dark:border-border pb-1'>
                     {args && <Section label='in'>{prettyJson(args)}</Section>}
                     {result !== undefined && <Section label={failed ? 'error' : 'out'} isError={failed}>{renderResult()}</Section>}
                     {args === undefined && result === undefined && text && (

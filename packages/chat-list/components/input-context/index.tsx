@@ -72,7 +72,7 @@ export default function InputContext({
     }
 
     return (
-        <div className='flex flex-row flex-wrap items-center gap-1 py-1 px-1 w-full text-sm bg-white dark:bg-black border-b dark:border-slate-800 rounded-t-sm'>
+        <div className='flex flex-row flex-wrap items-center gap-1 py-1 px-1 w-full text-sm bg-white dark:bg-card border-b dark:border-border rounded-t-sm'>
             {dataContextItems.map((item, index) => {
                 return isImageItem(item)
                     ? (

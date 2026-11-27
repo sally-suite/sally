@@ -9,6 +9,7 @@ const HtmlInlineScriptPlugin = require('html-inline-script-webpack-plugin');
 const BundleAnalyzerPlugin =
   require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
 const CopyWebpackPlugin = require('copy-webpack-plugin');
+const { getDevServerStatic } = require('./script/dev-server-static');
 
 const package = require('./package.json');
 
@@ -37,9 +38,23 @@ function getCssLoaders() {
   return ['style-loader', 'css-loader', 'postcss-loader'];
 }
 
+/** @file-viewer（pdfjs / maplibre）里动态 require，dev 下仅为告警不影响运行 */
+function isFileViewerCriticalDependencyWarning(warning) {
+  if (!/Critical dependency: the request of a dependency is an expression/.test(warning.message || '')) {
+    return false;
+  }
+  const resource = warning.module?.resource || '';
+  return (
+    resource.includes('@file-viewer') ||
+    resource.includes('pdfjs') ||
+    resource.includes('maplibre-gl')
+  );
+}
+
 module.exports = {
   mode: 'development',
   entry: [`./static/${name}/index.tsx`],
+  ignoreWarnings: [isFileViewerCriticalDependencyWarning],
   output: {
     path: path.resolve(__dirname, `static/${name}/dist`),
     filename: 'index.js',
@@ -54,9 +69,7 @@ module.exports = {
     headers: {
       'Access-Control-Allow-Origin': '*',
     },
-    static: {
-      directory: path.join(__dirname, 'static'),
-    },
+    static: getDevServerStatic(__dirname),
     historyApiFallback: true,
     // compress: true,
     port: 9000,
@@ -64,7 +77,7 @@ module.exports = {
       { context: '/api', target: 'http://127.0.0.1:3002', changeOrigin: true },
       { context: '/auth', target: 'http://127.0.0.1:3002', changeOrigin: true },
       {
-        context: '/workspace',
+        context: ['/workspace', '/workspace-remote'],
         target: 'http://127.0.0.1:3002',
         changeOrigin: true,
       },

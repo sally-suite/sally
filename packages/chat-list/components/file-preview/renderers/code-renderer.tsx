@@ -85,7 +85,7 @@ const CodeRenderer: React.FC<CodeRendererProps> = ({ file }) => {
 
     if (!file.content) {
         return (
-            <div className="flex items-center justify-center h-full text-gray-400 dark:text-slate-500 text-sm">
+            <div className="flex items-center justify-center h-full text-gray-400 dark:text-muted-foreground text-sm">
                 No content
             </div>
         );

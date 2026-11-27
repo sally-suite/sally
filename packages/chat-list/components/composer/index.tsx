@@ -189,11 +189,11 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   //   setToolbars(plgs.concat([{ type: '$add$', title: 'Create', icon: Plus }]))
   // }, [plugins])
   return (
-    <div className='pt-1 dark:bg-black'>
+    <div className='pt-1 dark:bg-card'>
       <div className='px-1 relative'>
         <QuickReply items={replies} quickReply={onQuickReply} />
       </div>
-      <div ref={inputPanelRef} className='p-1 pt-0 relative dark:bg-black'>
+      <div ref={inputPanelRef} className='p-1 pt-0 relative dark:bg-card'>
         <Commands
           input={text}
           suppressAgentMention={suppressAgentMention}

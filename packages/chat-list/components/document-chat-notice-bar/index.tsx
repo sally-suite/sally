@@ -12,7 +12,7 @@ const variantClass: Record<DocumentChatNoticeVariant, string> = {
   amber:
     'text-amber-700 dark:text-amber-200/90 bg-amber-50 dark:bg-amber-950/40 border-amber-200/60 dark:border-amber-900',
   slate:
-    'text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/50 border-slate-200/60 dark:border-slate-800',
+    'text-slate-600 dark:text-muted-foreground bg-slate-50 dark:bg-card/50 border-slate-200/60 dark:border-border',
   neutral:
     'text-muted-foreground bg-muted/40 border-border',
 };

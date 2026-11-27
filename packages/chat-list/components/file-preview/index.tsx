@@ -1,6 +1,5 @@
 import React, { useMemo, useState, useCallback } from 'react';
 import { X } from 'lucide-react';
-import { cn } from 'chat-list/lib/utils';
 import type { PreviewFile, FilePreviewPanelProps, FilePreviewRenderer } from './types';
 import MarkdownRenderer, { MarkdownTitleBar } from './renderers/markdown-renderer';
 import RawContentRenderer from './renderers/raw-content-renderer';
@@ -9,10 +8,6 @@ import CodeRenderer from './renderers/code-renderer';
 import PdfRenderer from './renderers/pdf-renderer';
 import ImageRenderer from './renderers/image-renderer';
 import DocxRenderer from './renderers/docx-renderer';
-
-const PANEL_MIN_WIDTH = 350;
-const PANEL_MAX_WIDTH = 850;
-const STORAGE_KEY = 'sally-file-preview-width';
 
 /**
  * 文件预览渲染器注册表
@@ -89,7 +84,7 @@ const findRenderer = (fileName: string): FilePreviewRenderer | undefined => {
  * FilePreview - 文件预览面板主组件
  * 
  * 根据文件类型自动选择对应的渲染器
- * 支持左侧边缘拖拽调整宽度（类似 ProjectFilesSidebar）
+ * 宽度由外层 Panel（chat-workspace）的 PanelResizeHandle 控制。
  * 未来扩展只需扩展 renderers 注册表和对应的渲染器组件
  */
 const FilePreview: React.FC<FilePreviewPanelProps> = ({ file, onClose, onOpenInEditor }) => {
@@ -104,58 +99,13 @@ const FilePreview: React.FC<FilePreviewPanelProps> = ({ file, onClose, onOpenInE
         setIsEditing((prev) => !prev);
     }, []);
 
-    const [panelWidth, setPanelWidth] = useState(() => {
-        if (typeof window !== 'undefined') {
-            const saved = localStorage.getItem(STORAGE_KEY);
-            return saved ? parseInt(saved, 10) : 650;
-        }
-        return 650;
-    });
-    const [isDragging, setIsDragging] = useState(false);
-
-    const handleMouseDown = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
-        setIsDragging(true);
-        const startX = e.clientX;
-        const startWidth = panelWidth;
-
-        const handleMouseMove = (moveEvent: MouseEvent) => {
-            // Right-edge drag: moving right expands, moving left shrinks
-            const newWidth = Math.max(PANEL_MIN_WIDTH, Math.min(PANEL_MAX_WIDTH, startWidth + (moveEvent.clientX - startX)));
-            setPanelWidth(newWidth);
-            localStorage.setItem(STORAGE_KEY, String(newWidth));
-        };
-
-        const handleMouseUp = () => {
-            setIsDragging(false);
-            window.removeEventListener('mousemove', handleMouseMove);
-            window.removeEventListener('mouseup', handleMouseUp);
-        };
-
-        window.addEventListener('mousemove', handleMouseMove);
-        window.addEventListener('mouseup', handleMouseUp);
-    }, [panelWidth]);
-
     if (!file) return null;
 
     const PreviewComponent = renderer?.component ?? RawContentRenderer;
     const TitleBarComponent = renderer?.titleBar;
 
     return (
-        <div
-            className={cn(
-                'h-full flex-shrink-0 relative border-r border-gray-200 dark:border-slate-800',
-                !isDragging && 'transition-[width] duration-200'
-            )}
-            style={{ width: `${panelWidth}px` }}
-        >
-            {/* Right resize handle */}
-            <div
-                onMouseDown={handleMouseDown}
-                className="absolute top-0 -right-[4px] w-1.5 h-full cursor-col-resize hover:bg-primary/40 active:bg-primary transition-colors z-30"
-            />
-
-            <div className="flex flex-col h-full bg-white dark:bg-slate-950">
+        <div className="h-full w-full min-w-0 flex flex-col bg-white dark:bg-card">
                 {/* 标题栏：优先使用渲染器自定义的，否则使用默认 */}
                 {TitleBarComponent ? (
                     <TitleBarComponent
@@ -165,8 +115,8 @@ const FilePreview: React.FC<FilePreviewPanelProps> = ({ file, onClose, onOpenInE
                         onToggleEdit={handleToggleEdit}
                     />
                 ) : (
-                    <div className="flex items-center justify-between h-8 px-3 border-b border-gray-200 dark:border-slate-800 shrink-0" style={{ WebkitAppRegion: 'drag' as any }}>
-                        <span className="text-sm font-medium text-gray-700 dark:text-slate-300 truncate">
+                    <div className="flex items-center justify-between h-8 px-3 border-b border-gray-200 dark:border-border shrink-0" style={{ WebkitAppRegion: 'drag' as any }}>
+                        <span className="text-sm font-medium text-gray-700 dark:text-foreground truncate">
                             {file.name}
                         </span>
                         <div className="flex items-center gap-0.5 shrink-0">
@@ -175,7 +125,7 @@ const FilePreview: React.FC<FilePreviewPanelProps> = ({ file, onClose, onOpenInE
                                     type="button"
                                     onClick={() => onOpenInEditor(file)}
                                     style={{ WebkitAppRegion: 'no-drag' as any }}
-                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-primary shrink-0"
+                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-primary shrink-0"
                                     title="在 OnlyOffice 中编辑"
                                 >
                                     <span className="sr-only">Edit</span>
@@ -185,7 +135,7 @@ const FilePreview: React.FC<FilePreviewPanelProps> = ({ file, onClose, onOpenInE
                             <button
                                 onClick={onClose}
                                 style={{ WebkitAppRegion: 'no-drag' as any }}
-                                className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 shrink-0"
+                                className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground shrink-0"
                                 title="关闭预览"
                             >
                                 <X className="h-4 w-4" />
@@ -194,9 +144,8 @@ const FilePreview: React.FC<FilePreviewPanelProps> = ({ file, onClose, onOpenInE
                     </div>
                 )}
                 {/* 预览内容 */}
-                <div className="flex-1 overflow-hidden">
-                    <PreviewComponent file={file} isEditing={isEditing} />
-                </div>
+            <div className="flex-1 overflow-hidden">
+                <PreviewComponent file={file} isEditing={isEditing} />
             </div>
         </div>
     );

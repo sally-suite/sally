@@ -55,15 +55,15 @@ function GridCell({
             title={entry.path}
             onClick={() => onToggle(entry.path)}
             className={cn(
-                'group relative rounded-lg overflow-hidden border bg-white dark:bg-slate-900 text-left transition-colors',
+                'group relative rounded-lg overflow-hidden border bg-white dark:bg-card text-left transition-colors',
                 selected
                     ? 'border-primary ring-2 ring-primary/40'
-                    : 'border-gray-200 dark:border-slate-700 hover:border-primary/60'
+                    : 'border-gray-200 dark:border-border hover:border-primary/60'
             )}
         >
-            <div className="aspect-square w-full flex items-center justify-center bg-gray-50 dark:bg-slate-800">
-                {status === 'loading' && <Loader2 className="h-4 w-4 text-gray-400 dark:text-slate-500 animate-spin" />}
-                {status === 'error' && <ImageOff className="h-4 w-4 text-gray-400 dark:text-slate-500" />}
+            <div className="aspect-square w-full flex items-center justify-center bg-gray-50 dark:bg-secondary">
+                {status === 'loading' && <Loader2 className="h-4 w-4 text-gray-400 dark:text-muted-foreground animate-spin" />}
+                {status === 'error' && <ImageOff className="h-4 w-4 text-gray-400 dark:text-muted-foreground" />}
                 {status === 'ok' && url && (
                     <img
                         src={url}
@@ -78,7 +78,7 @@ function GridCell({
                     <Check className="h-3 w-3 stroke-[3]" />
                 </span>
             )}
-            <span className="block px-1.5 py-1 text-[10px] text-gray-500 dark:text-slate-400 truncate">
+            <span className="block px-1.5 py-1 text-[10px] text-gray-500 dark:text-muted-foreground truncate">
                 {entry.name}
             </span>
         </button>
@@ -118,9 +118,9 @@ export default function ImageGrid({ items, selectedFiles, onToggle }: ImageGridP
 
     if (groups.length === 0) {
         return (
-            <div className="flex flex-col items-center justify-center py-16 text-center px-3 dark:bg-black">
-                <ImageOff className="h-10 w-10 text-gray-300 dark:text-slate-600 mb-2" />
-                <span className="text-sm text-gray-500 dark:text-slate-400 font-medium">
+            <div className="flex flex-col items-center justify-center py-16 text-center px-3 dark:bg-card">
+                <ImageOff className="h-10 w-10 text-gray-300 dark:text-muted-foreground mb-2" />
+                <span className="text-sm text-gray-500 dark:text-muted-foreground font-medium">
                     {t('common.no_matching_files', 'No matching files')}
                 </span>
             </div>
@@ -132,10 +132,10 @@ export default function ImageGrid({ items, selectedFiles, onToggle }: ImageGridP
             {groups.map((g) => (
                 <div key={g.dir} className="mb-4">
                     <div className="flex items-center gap-1.5 mb-1.5">
-                        <span className="text-[10px] font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider truncate" title={g.dir === '/' ? '/' : `/${g.dir}`}>
+                        <span className="text-[10px] font-semibold text-gray-400 dark:text-muted-foreground uppercase tracking-wider truncate" title={g.dir === '/' ? '/' : `/${g.dir}`}>
                             {g.dir === '/' ? '/' : `/${g.dir}`}
                         </span>
-                        <span className="text-[10px] text-gray-400 dark:text-slate-500 flex-shrink-0">
+                        <span className="text-[10px] text-gray-400 dark:text-muted-foreground flex-shrink-0">
                             ({g.files.length})
                         </span>
                     </div>

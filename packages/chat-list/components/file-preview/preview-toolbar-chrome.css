@@ -1,0 +1,154 @@
+/* Filumo 主题变量（与 @filumo/dom .filumo-viewer 一致），供编辑器工具栏与预览顶栏复用 */
+.sally-preview-toolbar-host,
+.filumo-preview-host .filumo-toolbar {
+  --filumo-bg: #f5f7fa;
+  --filumo-surface: #fff;
+  --filumo-text: #243247;
+  --filumo-muted: #697586;
+  --filumo-border: #dfe5ec;
+  --filumo-hover: #f3f6fb;
+  --filumo-primary: #1677ff;
+}
+
+.dark .sally-preview-toolbar-host,
+.filumo-preview-host[data-theme='dark'] .filumo-toolbar,
+.dark .filumo-preview-host .filumo-toolbar {
+  --filumo-bg: #1c1917;
+  --filumo-surface: #292524;
+  --filumo-text: #f5f5f4;
+  --filumo-muted: #a8a29e;
+  --filumo-border: #44403c;
+  --filumo-hover: #3f3a36;
+  --filumo-primary: #69a7ff;
+}
+
+/* 附件预览内 Filumo 顶栏（原 index.desk / index.enter 内联样式） */
+.filumo-preview-host .filumo-toolbar {
+  height: 32px;
+  min-height: 32px;
+  max-height: 32px;
+  padding: 0 8px;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.filumo-preview-host .filumo-toolbar button.filumo-icon-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 24px;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 24px;
+  min-width: 24px;
+  max-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  max-height: 24px;
+  padding: 4px;
+  white-space: nowrap;
+}
+
+/* 与图标钮同高（Filumo 默认 .filumo-zoom-field 为 32px） */
+.filumo-preview-host .filumo-toolbar button.filumo-zoom-field {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  height: 24px;
+  min-height: 24px;
+  max-height: 24px;
+  padding: 0 6px;
+  line-height: 1;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.filumo-preview-host .filumo-toolbar .filumo-zoom-field .filumo-zoom-input {
+  width: auto;
+  min-width: 0;
+  text-align: center;
+}
+
+/* 左图标 + 右下拉的复合钮（40×24），不参与 24px 方块规则 */
+.filumo-preview-host .filumo-toolbar button.filumo-icon-button[data-filumo-action='sally-openwith'] {
+  width: auto;
+  min-width: 40px;
+  max-width: none;
+  flex: 0 0 auto;
+  height: 24px;
+  min-height: 24px;
+  max-height: 24px;
+  padding: 0;
+  gap: 0;
+}
+
+.filumo-preview-host .filumo-toolbar [data-filumo-action='sally-openwith'] .filumo-custom-icon {
+  width: auto;
+  height: 24px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.filumo-preview-host .filumo-toolbar .filumo-custom-icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Markdown / 文本编辑器等内置工具栏：与 HTML 预览相同的方块描边按钮 */
+.sally-preview-toolbar-host.filumo-toolbar {
+  height: 32px;
+  min-height: 32px;
+  max-height: 32px;
+  padding: 0 8px;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.2;
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+
+/* 覆盖 @filumo/dom「toolbar button」默认 32×auto + padding 4px 8px，保持与 HTML 预览一致的方块图标钮 */
+.sally-preview-toolbar-host.filumo-toolbar button.filumo-icon-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 24px;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 24px;
+  min-width: 24px;
+  max-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  max-height: 24px;
+  padding: 4px;
+  white-space: nowrap;
+}
+
+.sally-preview-toolbar-host.filumo-toolbar button.filumo-icon-button.sally-toolbar-menu-trigger {
+  width: auto;
+  min-width: 24px;
+  max-width: none;
+  flex: 0 0 auto;
+  padding: 4px 5px;
+  gap: 2px;
+}
+
+.sally-preview-toolbar-host .filumo-custom-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.sally-preview-toolbar-separator {
+  flex: 0 0 auto;
+  align-self: center;
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: var(--filumo-border);
+}

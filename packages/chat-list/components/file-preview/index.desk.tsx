@@ -1,15 +1,16 @@
-import { DocumentViewer, type ToolbarAction, type ToolbarIcon } from "@filumo/react";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { cn } from "chat-list/lib/utils";
 import { useTheme } from "../theme-provider";
 import useChatState from 'chat-list/hook/useChatState';
-import { getOfvLucideActionIcon } from './lucide-to-ofv';
-import { filumoPreviewPlugins, setMarkdownPreviewPath } from "./filumo-markdown-plugin";
+import { createPreviewToolbarIcon } from './preview-toolbar-icon';
+import type { PreviewToolbarAction, PreviewToolbarIcon } from './preview-toolbar-types';
+import FileViewerPreviewPanel from './file-viewer-preview-panel';
 import WikiGraphPreview from "./wiki-graph-preview";
-import HtmlWorkspacePreviewPanel from "./html-workspace-preview-panel";
+import HtmlSandboxPreviewPanel from './html-sandbox-preview-panel';
+import HtmlWorkspacePreviewPanel from './html-workspace-preview-panel';
+import { isHtmlPath, resolveHtmlWorkspacePreview, resolveProjectId } from './resolve-html-workspace';
 import { setWorkspacePreviewContext } from "./preview-workspace-context";
-import MarkdownEditor from './markdown-editor';
+const MarkdownEditor = lazy(() => import('./markdown-editor'));
 import TextEditor from './text-editor';
 import { isMarkdownFilePath, isPlainTextFilePath } from './file-kind';
 import {
@@ -27,21 +28,7 @@ import { replaceImageAspectRatioItems } from 'chat-list/utils/image-context';
 import type { ImageAnnotationData, ImageAspectRatioData } from 'chat-list/types/context-image';
 import { v4 as uuidv4 } from 'uuid';
 import { useOpenWithApps } from './use-open-with';
-
-function isHtmlPath(path: string): boolean {
-    const ext = path.split('?')[0].split('.').pop()?.toLowerCase() || '';
-    return ext === 'html' || ext === 'htm';
-}
-
-function filumoToolbarIcon(id: 'share' | 'edit' | 'close' | 'openwith' | 'analyze'): ToolbarIcon {
-    return {
-        mount(container) {
-            const node = getOfvLucideActionIcon(id);
-            container.append(node);
-            return { dispose() { node.remove(); } };
-        },
-    };
-}
+import './preview-toolbar-chrome.css';
 
 /** ZIP (docx/xlsx/pptx) local file header: "PK\x03\x04" */
 const ZIP_SIGNATURE = [0x50, 0x4b, 0x03, 0x04];
@@ -172,6 +159,7 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         sendMsg,
     } = useChatState() as any;
     const [normalizedFile, setNormalizedFile] = useState<File | null>(null);
+    const normalizedSourcePathRef = React.useRef<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [documentShareOpen, setDocumentShareOpen] = useState(false);
     const [imageAnnotateEnabled, setImageAnnotateEnabled] = useState(false);
@@ -191,30 +179,19 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         return { name, path: name, content: '' };
     }, [file]);
 
-    useEffect(() => {
-        setMarkdownPreviewPath(previewMeta?.path);
-        return () => setMarkdownPreviewPath(undefined);
-    }, [previewMeta?.path]);
-
-    // HTML 项目内预览：注册 workspace 上下文，html 插件以静态站点方式渲染
+    // HTML 项目内：workspace 上下文（注释等）；有项目路径时走 workspace iframe，无路径附件走 sandbox srcdoc
     useEffect(() => {
         const path = previewMeta?.path?.split('?')[0] || '';
         const ext = path.split('.').pop()?.toLowerCase() || '';
         const isHtml = ext === 'html' || ext === 'htm';
-        if (isHtml && currentProject != null && typeof currentProject.id === 'number' && path) {
-            setWorkspacePreviewContext({ projectId: currentProject.id, filePath: path });
+        const projectId = resolveProjectId(currentProject);
+        if (isHtml && projectId !== null && path) {
+            setWorkspacePreviewContext({ projectId, filePath: path });
         } else {
             setWorkspacePreviewContext(null);
         }
         return () => setWorkspacePreviewContext(null);
     }, [previewMeta?.path, currentProject?.id]);
-
-    const htmlWorkspacePath = useMemo(() => {
-        const path = previewMeta?.path?.split('?')[0] || '';
-        if (!path || !isHtmlPath(path)) return null;
-        if (currentProject == null || typeof currentProject.id !== 'number') return null;
-        return { projectId: currentProject.id, filePath: path, sourceId: currentProject.sourceId };
-    }, [previewMeta?.path, currentProject?.id, currentProject?.sourceId]);
 
     // ─── 云端项目（backend === 'remote'）预览工具栏 ─────────────
     // 本机应用列表（fileApps/fileOpenWith）是本地 desk server 端点，
@@ -238,8 +215,9 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         return { projectId: currentProject.id, filePath: path };
     }, [previewMeta?.path, currentProject?.id, isRemoteProject]);
 
-    // OnlyOffice 可编辑文档：显示 Edit 按钮（云端项目在系统浏览器中打开编辑器）
+    // OnlyOffice 可编辑文档：仅云端项目显示 Edit（本地 Word/PPT/Excel 仅预览）
     const showEditButton = Boolean(
+        isRemoteProject &&
         onOpenInEditor &&
         previewMeta &&
         isOnlyOfficeEditablePath(previewMeta.path || previewMeta.name)
@@ -328,8 +306,13 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
 
     useEffect(() => {
         let cancelled = false;
-        setNormalizedFile(null);
         setError(null);
+        const sourcePath = previewMeta?.path?.split('?')[0] || (file as File)?.name || '';
+        const pathChanged = sourcePath !== normalizedSourcePathRef.current;
+        if (pathChanged) {
+            normalizedSourcePathRef.current = sourcePath;
+            setNormalizedFile(null);
+        }
         // Wiki 知识图谱虚拟预览：不需要真实文件内容，跳过 normalize
         if ((file as PreviewFile)?.name?.endsWith('.wikigraph')) {
             return;
@@ -349,7 +332,7 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         return () => {
             cancelled = true;
         };
-    }, [file]);
+    }, [file, previewMeta?.path]);
 
     const isWikiGraph = (file as PreviewFile)?.name?.endsWith('.wikigraph');
 
@@ -378,12 +361,12 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         theme: theme === 'dark' ? 'dark' : 'light',
     });
 
-    const filumoOptions = useMemo(() => {
-        const actions: ToolbarAction[] = [];
+    const previewToolbarActions = useMemo(() => {
+        const actions: PreviewToolbarAction[] = [];
         const push = (
             id: 'sally-edit' | 'sally-share' | 'sally-openwith' | 'sally-analyze' | 'sally-close',
             label: string,
-            icon: ToolbarIcon,
+            icon: PreviewToolbarIcon,
             order: number,
             run: () => void,
         ) => {
@@ -402,49 +385,25 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
             });
         };
         if (showEditButton && previewMeta && onOpenInEditor) {
-            push('sally-edit', 'Edit', filumoToolbarIcon('edit'), 70, () => onOpenInEditor(previewMeta));
+            push('sally-edit', 'Edit', createPreviewToolbarIcon('edit'), 70, () => onOpenInEditor(previewMeta));
         }
         if (isRemoteProject && isSpreadsheet && previewMeta?.path) {
-            push('sally-analyze', 'Analyze', filumoToolbarIcon('analyze'), 60, () => handleAnalyzeSheet());
+            push('sally-analyze', 'Analyze', createPreviewToolbarIcon('analyze'), 60, () => handleAnalyzeSheet());
         }
         if (isRemoteProject) {
             if (documentShareTarget && isProjectOwner) {
-                push('sally-share', 'Share', filumoToolbarIcon('share'), 80, () => handleDocumentShare());
+                push('sally-share', 'Share', createPreviewToolbarIcon('share'), 80, () => handleDocumentShare());
             }
         } else if (onClose) {
-            // 单按钮：左侧图标区点击用默认应用打开，右侧箭头区弹出其他应用菜单
-            // run 作为兜底（图标分区已拦截点击事件）
             push('sally-openwith', 'Open with app', openWithIcon, 80, () => { void handleOpenDefault(); });
         }
         if (onClose) {
-            push('sally-close', 'Close', filumoToolbarIcon('close'), 200, () => onClose());
+            push('sally-close', 'Close', createPreviewToolbarIcon('close'), 200, () => onClose());
         }
-        return {
-            height: '100%',
-            theme: theme === 'dark' ? 'dark' as const : 'light' as const,
-            locale: filumoLocale as 'zh-CN' | 'en-US',
-            toolbar: true,
-            toolbarVisibility: { open: false },
-            toolbarActions: actions,
-        };
-    }, [onClose, openWithIcon, handleOpenDefault, showOpenWithMenu, isRemoteProject, isSpreadsheet, documentShareTarget, isProjectOwner, handleDocumentShare, handleAnalyzeSheet, showEditButton, previewMeta, onOpenInEditor, theme, filumoLocale]);
+        return actions;
+    }, [onClose, openWithIcon, handleOpenDefault, isRemoteProject, isSpreadsheet, documentShareTarget, isProjectOwner, handleDocumentShare, handleAnalyzeSheet, showEditButton, previewMeta, onOpenInEditor]);
 
     const inner = useMemo(() => {
-        // 项目内 HTML：静态站点式预览（workspace iframe，相对资源可加载）
-        if (htmlWorkspacePath) {
-            return (
-                <HtmlWorkspacePreviewPanel
-                    projectId={htmlWorkspacePath.projectId}
-                    filePath={htmlWorkspacePath.filePath}
-                    sourceId={htmlWorkspacePath.sourceId}
-                    fileName={previewMeta?.name}
-                    toolbarActions={filumoOptions.toolbarActions}
-                    theme={theme === 'dark' ? 'dark' : 'light'}
-                    enableAnnotate
-                />
-            );
-        }
-
         // Wiki 知识图谱虚拟预览（.wikigraph）：不走文件管线，直接渲染图谱组件
         if (isWikiGraph) {
             return (
@@ -476,12 +435,20 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         const editablePath = previewPathClean || previewMeta?.name || '';
         if (isMarkdownFilePath(editablePath)) {
             return (
-                <MarkdownEditor
-                    file={normalizedFile}
-                    filePath={previewPathClean || undefined}
-                    onSave={editorOnSave}
-                    onClose={onClose}
-                />
+                <Suspense
+                    fallback={(
+                        <div className="flex items-center justify-center h-full text-sm text-gray-400">
+                            Loading...
+                        </div>
+                    )}
+                >
+                    <MarkdownEditor
+                        file={normalizedFile}
+                        filePath={previewPathClean || undefined}
+                        onSave={editorOnSave}
+                        onClose={onClose}
+                    />
+                </Suspense>
             );
         }
         // 纯文本文件：CodeMirror 编辑器
@@ -495,15 +462,38 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
             );
         }
 
+        if (editablePath && isHtmlPath(editablePath)) {
+            const htmlWorkspace = resolveHtmlWorkspacePreview(currentProject, previewPathClean || editablePath);
+            if (htmlWorkspace) {
+                return (
+                    <HtmlWorkspacePreviewPanel
+                        projectId={htmlWorkspace.projectId}
+                        filePath={htmlWorkspace.filePath}
+                        sourceId={htmlWorkspace.sourceId}
+                        fileName={previewMeta?.name}
+                        toolbarActions={previewToolbarActions}
+                        theme={theme === 'dark' ? 'dark' : 'light'}
+                        enableAnnotate
+                    />
+                );
+            }
+            return (
+                <HtmlSandboxPreviewPanel
+                    file={normalizedFile}
+                    fileName={previewMeta?.name}
+                    toolbarActions={previewToolbarActions}
+                />
+            );
+        }
+
         const viewer = (
-            <DocumentViewer
-                className={cn(
-                    'filumo-preview-host h-full min-h-0 flex-1',
-                    isImagePreview && 'sally-image-preview-host',
-                )}
-                source={normalizedFile}
-                plugins={filumoPreviewPlugins}
-                options={filumoOptions}
+            <FileViewerPreviewPanel
+                file={normalizedFile}
+                fileName={previewMeta?.name}
+                theme={theme === 'dark' ? 'dark' : 'light'}
+                locale={filumoLocale as 'zh-CN' | 'en-US'}
+                toolbarActions={previewToolbarActions}
+                imagePreviewHost={isImagePreview}
             />
         );
 
@@ -543,8 +533,8 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         file,
         onPreviewFile,
         onClose,
-        htmlWorkspacePath,
-        filumoOptions,
+        previewToolbarActions,
+        filumoLocale,
         previewMeta,
         previewPathClean,
         isWikiGraph,
@@ -552,8 +542,10 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         imageAnnotateEnabled,
         imagePresetSubmit,
         imageAspectRatio,
+        currentProject,
         currentProject?.id,
         dataContextItems,
+        editorOnSave,
         handleImagePreset,
         handleImageAspectRatioChange,
         handleImageSend,
@@ -561,93 +553,11 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
     ]);
 
     return (
-        <div className="h-full w-full relative border-r border-gray-200 dark:border-slate-800">
+        <div className="h-full w-full relative border-r border-gray-200 dark:border-border">
             <div className="flex flex-col h-full overflow-hidden">
                 <style jsx>{`
                     :global(.filumo-preview-host) {
                         height: 100%;
-                    }
-                    :global(.sally-image-preview-host) :global(.filumo-toolbar) {
-                        position: relative;
-                        z-index: 80;
-                    }
-                    :global(.filumo-preview-host) :global(.filumo-viewer) {
-                        height: 100%;
-                        border: 0;
-                        border-radius: 0;
-                    }
-                    :global(.filumo-preview-host) :global(.filumo-toolbar) {
-                        height: 32px;
-                        min-height: 32px;
-                        max-height: 32px;
-                        padding: 0 8px;
-                        gap: 4px;
-                        font-size: 12px;
-                        line-height: 1.2;
-                    }
-                    :global(.filumo-preview-host) :global(.filumo-toolbar) :global(button),
-                    :global(.filumo-preview-host) :global(.filumo-toolbar) :global(select),
-                    :global(.filumo-preview-host) :global(.filumo-toolbar) :global(.filumo-page-input),
-                    :global(.filumo-preview-host) :global(.filumo-toolbar) :global(.filumo-zoom-field) {
-                        height: 24px;
-                        min-height: 24px;
-                    }
-                    :global(.filumo-preview-host) :global(.filumo-toolbar) :global(.filumo-icon-button),
-                    :global(.filumo-preview-host) :global(.filumo-toolbar) :global(.filumo-toolbar-more-trigger) {
-                        width: 24px;
-                        min-width: 24px;
-                        padding: 4px;
-                    }
-                    /* 打开方式按钮：左侧应用图标 + 右侧下拉箭头，随内容变宽（非正方形） */
-                    :global(.filumo-preview-host) :global(.filumo-toolbar) :global([data-filumo-action='sally-openwith']) {
-                        width: auto;
-                        min-width: 0;
-                        padding: 4px 5px;
-                    }
-                    :global(.filumo-preview-host) :global(.filumo-toolbar) :global(button) :global(svg),
-                    :global(.filumo-preview-host) :global(.filumo-toolbar) :global(.filumo-custom-icon),
-                    :global(.filumo-preview-host) :global(.filumo-toolbar) :global(.filumo-icon) {
-                        width: 14px;
-                        height: 14px;
-                    }
-                    :global(.filumo-preview-host) :global(.filumo-file-title) {
-                        gap: 6px;
-                    }
-                    :global(.filumo-preview-host) :global(.filumo-title) {
-                        font-size: 12px;
-                    }
-                    :global(.filumo-preview-host) :global(.filumo-file-icon) {
-                        flex-basis: 16px;
-                        width: 16px;
-                        height: 18px;
-                    }
-                    :global(.filumo-preview-host) :global(.filumo-file-icon) > :global(svg) {
-                        width: 16px;
-                        height: 18px;
-                    }
-                    :global(.filumo-preview-host) :global(.filumo-file-icon) > :global(span) {
-                        top: 5px;
-                        font-size: 6px;
-                        line-height: 9px;
-                    }
-                    :global(.filumo-preview-host) :global(.filumo-controls:not([hidden])),
-                    :global(.filumo-preview-host) :global(.filumo-controls-main:not(.sally-html-zoom-group)) {
-                        display: contents;
-                    }
-                    :global(.filumo-preview-host) :global(.filumo-file-title) {
-                        order: 0;
-                    }
-                    :global(.filumo-preview-host) :global(.filumo-capability-group:not([data-filumo-action^='sally-'])) {
-                        order: 1;
-                    }
-                    :global(.filumo-preview-host) :global(.filumo-toolbar) > :global(button) {
-                        order: 2;
-                    }
-                    :global(.filumo-preview-host) :global(.filumo-toolbar-more) {
-                        order: 3;
-                    }
-                    :global(.filumo-preview-host) :global([data-filumo-action^='sally-']) {
-                        order: 4;
                     }
                 `}</style>
                 {inner}

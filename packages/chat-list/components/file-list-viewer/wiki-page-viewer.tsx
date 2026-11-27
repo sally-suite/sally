@@ -33,7 +33,7 @@ function renderWikiMarkdown(
         if (para.startsWith('# ')) {
             const text = para.slice(2);
             elements.push(
-                <h1 key={i} className="text-base font-bold text-gray-800 dark:text-slate-200 mt-0 mb-3">
+                <h1 key={i} className="text-base font-bold text-gray-800 dark:text-foreground mt-0 mb-3">
                     {renderInline(text, onNavigate)}
                 </h1>
             );
@@ -42,7 +42,7 @@ function renderWikiMarkdown(
         if (para.startsWith('## ')) {
             const text = para.slice(3);
             elements.push(
-                <h2 key={i} className="text-sm font-semibold text-gray-700 dark:text-slate-300 mt-4 mb-2 pb-1 border-b dark:border-slate-800">
+                <h2 key={i} className="text-sm font-semibold text-gray-700 dark:text-foreground mt-4 mb-2 pb-1 border-b dark:border-border">
                     {renderInline(text, onNavigate)}
                 </h2>
             );
@@ -51,7 +51,7 @@ function renderWikiMarkdown(
         if (para.startsWith('### ')) {
             const text = para.slice(4);
             elements.push(
-                <h3 key={i} className="text-xs font-semibold text-gray-700 dark:text-slate-400 mt-3 mb-1">
+                <h3 key={i} className="text-xs font-semibold text-gray-700 dark:text-muted-foreground mt-3 mb-1">
                     {renderInline(text, onNavigate)}
                 </h3>
             );
@@ -67,14 +67,14 @@ function renderWikiMarkdown(
                     <table className="w-full text-xs border-collapse">
                         <tbody>
                             {lines.map((line, li) => (
-                                <tr key={li} className={li === 1 && line.includes('---') ? '' : 'border-b dark:border-slate-800'}>
+                                <tr key={li} className={li === 1 && line.includes('---') ? '' : 'border-b dark:border-border'}>
                                     {line.split('|').filter(Boolean).map((cell, ci) => {
                                         const isHeader = li === 0;
                                         const Tag = isHeader ? 'th' : 'td';
                                         return (
                                             <Tag
                                                 key={ci}
-                                                className={`px-2 py-1 text-left ${isHeader ? 'font-semibold text-gray-700 dark:text-slate-300 bg-gray-50 dark:bg-slate-900' : 'text-gray-600 dark:text-slate-400'}`}
+                                                className={`px-2 py-1 text-left ${isHeader ? 'font-semibold text-gray-700 dark:text-foreground bg-gray-50 dark:bg-card' : 'text-gray-600 dark:text-muted-foreground'}`}
                                             >
                                                 {renderInline(cell.trim(), onNavigate)}
                                             </Tag>
@@ -94,7 +94,7 @@ function renderWikiMarkdown(
             elements.push(
                 <ul key={i} className="list-disc pl-5 my-1 space-y-0.5">
                     {lines.map((line, li) => (
-                        <li key={li} className="text-xs text-gray-600 dark:text-slate-400">
+                        <li key={li} className="text-xs text-gray-600 dark:text-muted-foreground">
                             {renderInline(line.replace(/^[-*]\s+/, ''), onNavigate)}
                         </li>
                     ))}
@@ -110,8 +110,8 @@ function renderWikiMarkdown(
                 ? paragraphs.slice(i + 1, endIdx).join('\n\n')
                 : para.slice(3);
             elements.push(
-                <pre key={i} className="bg-gray-100 dark:bg-slate-900 rounded-md p-3 my-2 overflow-x-auto">
-                    <code className="text-[11px] text-gray-700 dark:text-slate-300 whitespace-pre-wrap">
+                <pre key={i} className="bg-gray-100 dark:bg-card rounded-md p-3 my-2 overflow-x-auto">
+                    <code className="text-[11px] text-gray-700 dark:text-foreground whitespace-pre-wrap">
                         {codeContent}
                     </code>
                 </pre>
@@ -125,7 +125,7 @@ function renderWikiMarkdown(
         // 处理 blockquote（以 > 开头）
         if (para.startsWith('> ')) {
             elements.push(
-                <blockquote key={i} className="border-l-2 border-gray-300 dark:border-slate-700 pl-3 my-2 text-xs text-gray-500 dark:text-slate-500 italic">
+                <blockquote key={i} className="border-l-2 border-gray-300 dark:border-border pl-3 my-2 text-xs text-gray-500 dark:text-muted-foreground italic">
                     {renderInline(para.slice(2), onNavigate)}
                 </blockquote>
             );
@@ -135,7 +135,7 @@ function renderWikiMarkdown(
         // 普通段落
         if (para.trim()) {
             elements.push(
-                <p key={i} className="text-xs text-gray-600 dark:text-slate-400 my-1.5 leading-relaxed">
+                <p key={i} className="text-xs text-gray-600 dark:text-muted-foreground my-1.5 leading-relaxed">
                     {renderInline(para, onNavigate)}
                 </p>
             );
@@ -185,7 +185,7 @@ function renderInline(
         } else if (match[5]) {
             // `代码`
             parts.push(
-                <code key={match.index} className="bg-gray-100 dark:bg-slate-900 px-1 py-0.5 rounded text-[11px] text-pink-600 dark:text-pink-400">
+                <code key={match.index} className="bg-gray-100 dark:bg-card px-1 py-0.5 rounded text-[11px] text-pink-600 dark:text-pink-400">
                     {match[6]}
                 </code>,
             );
@@ -206,17 +206,17 @@ export default function WikiPageViewer(props: IWikiPageViewerProps) {
     const { title, content, onBack, onNavigate } = props;
 
     return (
-        <div className="flex flex-col h-full dark:bg-black">
+        <div className="flex flex-col h-full dark:bg-card">
             {/* Header */}
-            <div className="flex items-center gap-2 px-3 py-2 border-b dark:border-slate-800 shrink-0">
+            <div className="flex items-center gap-2 px-3 py-2 border-b dark:border-border shrink-0">
                 <button
                     onClick={onBack}
-                    className="p-1 rounded-md text-gray-400 dark:text-slate-500 hover:text-primary hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                    className="p-1 rounded-md text-gray-400 dark:text-muted-foreground hover:text-primary hover:bg-gray-100 dark:hover:bg-accent transition-colors"
                     title="返回目录"
                 >
                     <ArrowLeft className="h-4 w-4" />
                 </button>
-                <span className="text-xs font-semibold text-gray-700 dark:text-slate-300 truncate">
+                <span className="text-xs font-semibold text-gray-700 dark:text-foreground truncate">
                     {title}
                 </span>
             </div>

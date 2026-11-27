@@ -52,9 +52,12 @@ export function buildWorkspaceFileUrl(
   let url = `${origin}/workspace/${projectId}/${encoded}`;
   const attachToken = options?.includeToken !== false;
   const token = attachToken ? getLocalStore(USER_TOKEN) || '' : '';
-  if (token) {
-    const sep = url.includes('?') ? '&' : '?';
-    url += `${sep}token=${encodeURIComponent(token)}`;
+  const params = new URLSearchParams();
+  if (token) params.set('token', token);
+  if (typeof window !== 'undefined') {
+    params.set('parentOrigin', window.location.origin);
   }
+  const qs = params.toString();
+  if (qs) url += `?${qs}`;
   return url;
 }

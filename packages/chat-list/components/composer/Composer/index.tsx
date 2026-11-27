@@ -495,7 +495,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
 
     return (
       <>
-        <div id="message-input" className={cn("relative p-0 pb-0 flex flex-col bg-white dark:bg-black border border-primary dark:border-slate-700 rounded-md", className)}>
+        <div id="message-input" className={cn("relative p-0 pb-0 flex flex-col bg-white dark:bg-secondary border border-primary dark:border-border rounded-md", className)}>
           {
             !!context && (
               <div className="text-sm p-0">
@@ -506,7 +506,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
           <div className="w-full relative">
             <ComposerInput invisible={false} {...inputProps} />
             {text && (
-              <XCircle onClick={handleClear} className=" absolute top-1 w-5 h-5 right-1 sm:top-2 sm:right-2 opacity-50 text-gray-500 dark:text-slate-400 cursor-pointer" />
+              <XCircle onClick={handleClear} className=" absolute top-1 w-5 h-5 right-1 sm:top-2 sm:right-2 opacity-50 text-gray-500 dark:text-muted-foreground cursor-pointer" />
             )}
           </div>
 
@@ -522,14 +522,14 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
                 onClick={toggleSendMode}
                 title={t('base:common.send_mode_toggle', 'Click to switch send shortcut')}
                 aria-label={t('base:common.send_mode_toggle', 'Click to switch send shortcut')}
-                className="truncate select-none text-[11px] leading-none text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300 hover:underline cursor-pointer transition-colors"
+                className="truncate select-none text-[11px] leading-none text-gray-400 dark:text-muted-foreground hover:text-gray-600 dark:hover:text-foreground hover:underline cursor-pointer transition-colors"
               >
                 {sendHintText}
               </button>
             </div>
           )}
 
-          <div className="flex flex-row w-full h-7 sm:h-9 justify-between bg-white dark:bg-black rounded-md">
+          <div className="flex flex-row w-full h-7 sm:h-9 justify-between bg-white dark:bg-secondary rounded-md">
             <div className="flex flex-row items-center">
               {recorder.canRecord && <Recorder {...recorder} />}
               {shouldFoldLeading ? (
@@ -574,7 +574,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
                     title={t('base:common.more', 'More')}
                     aria-label={t('base:common.more', 'More')}
                     aria-expanded={menuOpen}
-                    className="flex items-center justify-center h-7 sm:h-9 px-1 sm:ml-1 text-gray-500 dark:text-slate-400"
+                    className="flex items-center justify-center h-7 sm:h-9 px-1 sm:ml-1 text-gray-500 dark:text-muted-foreground"
                     onClick={() => {
                       if (!menuOpen && plusRef.current) {
                         const rect = plusRef.current.getBoundingClientRect();

@@ -4,8 +4,10 @@ import LeftNavigation from 'chat-list/components/nav-left';
 import { ProjectUrlSync } from 'chat-list/hook/useProjectUrlSync';
 import { cn } from 'chat-list/lib/utils';
 import { Menu, PanelLeftOpen } from 'lucide-react';
-import { Panel, PanelGroup, PanelResizeHandle, ImperativePanelHandle } from 'react-resizable-panels';
+import { Panel, PanelGroup, ImperativePanelHandle } from 'react-resizable-panels';
 import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield';
+import { PanelResizeHandleGrip } from 'chat-list/components/panel-resize-handle-grip';
+import { WorkspaceContentFrame } from 'chat-list/components/workspace-content-frame';
 
 interface ChatLayoutProps {
     /** When rendered outside a route, pass the page content directly. */
@@ -75,26 +77,28 @@ export default function ChatLayout({ children }: ChatLayoutProps) {
         return (
             <div className="flex flex-col h-screen w-full">
                 <ProjectUrlSync />
-                <div className="w-full flex-shrink-0 bg-white dark:bg-black border-b dark:border-slate-800 p-3 flex items-center gap-2 sm:hidden">
-                    <Menu onClick={() => setOpen(!open)} className="cursor-pointer text-gray-600 dark:text-slate-400" />
-                    <span className="font-semibold text-sm dark:text-slate-100">Sally</span>
+                <div className="w-full flex-shrink-0 bg-white dark:bg-background border-b dark:border-border p-3 flex items-center gap-2 sm:hidden">
+                    <Menu onClick={() => setOpen(!open)} className="cursor-pointer text-gray-600 dark:text-muted-foreground" />
+                    <span className="font-semibold text-sm dark:text-foreground">Sally</span>
                 </div>
                 <div className="flex flex-row flex-1 min-h-0 overflow-hidden relative">
                     <div
                         className={cn(
-                            'fixed top-0 left-0 right-0 bottom-0 z-10 bg-gray-600 dark:bg-slate-900/80 transition-all',
+                            'fixed top-0 left-0 right-0 bottom-0 z-10 bg-gray-600 dark:bg-card/80 transition-all',
                             open ? 'opacity-50' : 'opacity-0 pointer-events-none'
                         )}
                         onClick={() => setOpen(false)}
                     />
                     <div className={cn(
-                        'fixed top-0 bottom-0 left-0 z-20 w-[260px] flex-shrink-0 overflow-x-hidden bg-white dark:bg-black border-r border-gray-200 dark:border-slate-800 transition-transform duration-300',
+                        'fixed top-0 bottom-0 left-0 z-20 w-[260px] flex-shrink-0 overflow-x-hidden bg-gray-100/90 dark:bg-background transition-transform duration-300',
                         open ? 'translate-x-0' : '-translate-x-full'
                     )}>
                         {navContent}
                     </div>
-                    <div className="flex-1 flex flex-row min-h-0 min-w-0 overflow-hidden">
-                        {content}
+                    <div className="flex-1 flex min-h-0 min-w-0 flex-row overflow-hidden bg-gray-100/90 dark:bg-background">
+                        <WorkspaceContentFrame className="flex-1 min-w-0">
+                            {content}
+                        </WorkspaceContentFrame>
                     </div>
                 </div>
             </div>
@@ -102,7 +106,7 @@ export default function ChatLayout({ children }: ChatLayoutProps) {
     }
 
     return (
-        <div className="h-screen w-full">
+        <div className="h-screen w-full bg-gray-100/90 dark:bg-background">
             {/* Keeps the chat project context in sync with the URL. Mounted here
                 so every consumer of ChatLayout (chat routes, note/references
                 compat pages) gets the sync exactly once. */}
@@ -119,16 +123,13 @@ export default function ChatLayout({ children }: ChatLayoutProps) {
                     collapsedSize={0}
                     onCollapse={handleNavCollapse}
                     onExpand={handleNavExpand}
-                    className="min-w-0"
+                    className="min-w-0 bg-gray-100/90 dark:bg-background"
                 >
                     {navContent}
                 </Panel>
-                <PanelResizeHandle
-                    className="w-1.5 bg-transparent hover:bg-primary/40 active:bg-primary transition-colors"
-                    onDragging={setIsResizing}
-                />
+                <PanelResizeHandleGrip onDragging={setIsResizing} />
                 <Panel id="workspace" order={2} minSize={30} className="min-w-0">
-                    {content}
+                    <WorkspaceContentFrame>{content}</WorkspaceContentFrame>
                 </Panel>
             </PanelGroup>
 
@@ -136,7 +137,7 @@ export default function ChatLayout({ children }: ChatLayoutProps) {
                 <div className="fixed left-0 top-10 z-[60]">
                     <button
                         onClick={handleToggleCollapse}
-                        className="p-1.5 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-r-md shadow-sm hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-500 dark:text-slate-400 hover:text-primary transition-colors"
+                        className="p-1.5 bg-white dark:bg-card border border-gray-200 dark:border-border rounded-r-md shadow-sm hover:bg-gray-50 dark:hover:bg-accent text-gray-500 dark:text-muted-foreground hover:text-primary transition-colors"
                         style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
                         title="Expand sidebar"
                     >

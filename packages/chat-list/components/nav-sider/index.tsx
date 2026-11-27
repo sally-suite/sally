@@ -37,7 +37,7 @@ const LeftNavigation = () => {
     };
 
     return (
-        <div className="flex flex-col h-full overflow-y-auto w-10 dark:bg-gray-900 dark:text-gray-300">
+        <div className="flex flex-col h-full overflow-y-auto w-10 dark:bg-card dark:text-foreground">
             <div className="flex flex-row justify-center items-center w-full h-10 ">
                 <a
                     href={siteConfig.domainName || 'https://www.sally.bot/'}
@@ -72,8 +72,8 @@ const LeftNavigation = () => {
                 {plugins.map((item) => {
                     return (
                         <div key={item.action} className={cn(
-                            'flex flex-row items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer w-full h-10',
-                            plugin.action == item.action ? 'bg-gray-100 dark:bg-gray-700' : ''
+                            'flex flex-row items-center justify-center hover:bg-gray-100 dark:hover:bg-accent cursor-pointer w-full h-10',
+                            plugin.action == item.action ? 'bg-gray-100 dark:bg-muted' : ''
                         )}
                             onClick={onSelect.bind(null, item)}
                         >
@@ -85,7 +85,7 @@ const LeftNavigation = () => {
                 })}
 
                 <div className={cn(
-                    'flex flex-row items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer w-full h-10'
+                    'flex flex-row items-center justify-center hover:bg-gray-100 dark:hover:bg-accent cursor-pointer w-full h-10'
                 )}
                     onClick={onCreate}
                 >

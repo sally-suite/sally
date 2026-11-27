@@ -7,7 +7,7 @@ import { cn } from 'chat-list/lib/utils';
 export default function EnalbeThinking() {
     const { enableThinking, setEnableThinking } = useChatState();;
     return (
-        <div className={cn('flex flex-row items-center rounded-full bg-white dark:bg-black gap-1 shadow-sm')}
+        <div className={cn('flex flex-row items-center rounded-full bg-white dark:bg-card gap-1 shadow-sm')}
             onClick={() => setEnableThinking?.(!enableThinking)}
         >
             <div
@@ -18,7 +18,7 @@ export default function EnalbeThinking() {
                     enableThinking ? 'h-3 w-3' : 'h-0 w-0'
                 )}></div>
             </div>
-            <span className='text-xs text-gray-500 dark:text-slate-400 font-medium cursor-pointer' >
+            <span className='text-xs text-gray-500 dark:text-muted-foreground font-medium cursor-pointer' >
                 Thinking
             </span>
         </div>

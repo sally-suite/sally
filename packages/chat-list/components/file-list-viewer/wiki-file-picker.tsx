@@ -105,14 +105,14 @@ export default function WikiFilePicker({ open, onOpenChange, onConfirm, indexedF
                     />
                 </div>
 
-                <div className="max-h-[320px] min-h-[160px] overflow-auto border rounded dark:border-slate-800">
+                <div className="max-h-[320px] min-h-[160px] overflow-auto border rounded dark:border-border">
                     {loading ? (
                         <div className="flex items-center justify-center py-10 text-gray-400">
                             <Loader2 className="h-4 w-4 animate-spin mr-2" />
                             <span className="text-xs">{t('common.loading', 'Loading...')}</span>
                         </div>
                     ) : filtered.length === 0 ? (
-                        <div className="text-center py-10 text-xs text-gray-400 dark:text-slate-500">
+                        <div className="text-center py-10 text-xs text-gray-400 dark:text-muted-foreground">
                             {t('picker_no_files', 'No files found')}
                         </div>
                     ) : (
@@ -123,8 +123,8 @@ export default function WikiFilePicker({ open, onOpenChange, onConfirm, indexedF
                                 <div
                                     key={f.path}
                                     className={cn(
-                                        "flex items-center gap-2 px-2.5 py-1.5 cursor-pointer text-xs border-b border-gray-50 dark:border-slate-800/60 last:border-0",
-                                        isSelected ? "bg-primary/5 dark:bg-primary/10" : "hover:bg-gray-50 dark:hover:bg-slate-800/50"
+                                        "flex items-center gap-2 px-2.5 py-1.5 cursor-pointer text-xs border-b border-gray-50 dark:border-border/60 last:border-0",
+                                        isSelected ? "bg-primary/5 dark:bg-primary/10" : "hover:bg-gray-50 dark:hover:bg-accent/50"
                                     )}
                                     onClick={() => toggle(f.path)}
                                 >
@@ -136,7 +136,7 @@ export default function WikiFilePicker({ open, onOpenChange, onConfirm, indexedF
                                         className="shrink-0"
                                     />
                                     <FileText className="h-3.5 w-3.5 text-gray-400 shrink-0" />
-                                    <span className="truncate text-gray-700 dark:text-slate-300" title={f.path}>{f.path}</span>
+                                    <span className="truncate text-gray-700 dark:text-foreground" title={f.path}>{f.path}</span>
                                     {isIndexed && (
                                         <span className="ml-auto shrink-0 text-[10px] text-green-600 dark:text-green-500">
                                             {t('picker_indexed', 'Indexed')}

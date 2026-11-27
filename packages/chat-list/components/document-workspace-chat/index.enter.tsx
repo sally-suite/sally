@@ -236,7 +236,7 @@ function SidebarSubpageOverlay() {
   const { subpage, closeSubpage } = useSidebarSubpage();
   if (!subpage) return null;
   return (
-    <div className="absolute inset-0 z-30 flex flex-col bg-white dark:bg-black overflow-hidden">
+    <div className="absolute inset-0 z-30 flex flex-col bg-white dark:bg-card overflow-hidden">
       {subpage === 'prompt-manage' && (
         <PromptManager embedded onBack={closeSubpage} />
       )}

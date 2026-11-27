@@ -93,10 +93,10 @@ export default function SkillsPanelSidebar(props: ISkillsPanelSidebarProps) {
     }, [onPreviewFile]);
 
     return (
-        <div className="h-full w-full border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-black overflow-hidden">
+        <div className="h-full w-full border-r border-gray-200 dark:border-border bg-white dark:bg-card overflow-hidden">
             <div className="h-full flex flex-col overflow-hidden">
                 {/* Tab bar — matches file-list-viewer/index.desk.tsx pattern */}
-                <div className="flex items-center border-b dark:border-slate-800 shrink-0 h-8">
+                <div className="flex items-center border-b dark:border-border shrink-0 h-8">
                     <Button
                         variant="ghost"
                         size="sm"
@@ -105,7 +105,7 @@ export default function SkillsPanelSidebar(props: ISkillsPanelSidebarProps) {
                             'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
                             activeTab === 'skills'
                                 ? 'border-primary text-primary'
-                                : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300'
+                                : 'border-transparent text-gray-500 dark:text-muted-foreground hover:text-gray-700 dark:hover:text-foreground'
                         )}
                     >
                         <Wand2 className="h-3.5 w-3.5" />
@@ -119,7 +119,7 @@ export default function SkillsPanelSidebar(props: ISkillsPanelSidebarProps) {
                             'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
                             activeTab === 'skillhub'
                                 ? 'border-primary text-primary'
-                                : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300'
+                                : 'border-transparent text-gray-500 dark:text-muted-foreground hover:text-gray-700 dark:hover:text-foreground'
                         )}
                     >
                         <Store className="h-3.5 w-3.5" />
@@ -130,7 +130,7 @@ export default function SkillsPanelSidebar(props: ISkillsPanelSidebarProps) {
                             onClick={handleUploadClick}
                             disabled={isUploading}
                             className={cn(
-                                'p-0.5 rounded text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 shrink-0 hover:bg-gray-200 dark:hover:bg-slate-700',
+                                'p-0.5 rounded text-gray-400 hover:text-gray-600 dark:hover:text-foreground shrink-0 hover:bg-gray-200 dark:hover:bg-accent',
                                 isUploading && 'opacity-50 cursor-not-allowed'
                             )}
                             title={t('skill:upload.title', 'Upload skill archive (.zip)')}
@@ -143,7 +143,7 @@ export default function SkillsPanelSidebar(props: ISkillsPanelSidebarProps) {
                         </button>
                         <button
                             onClick={onClose}
-                            className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 shrink-0"
+                            className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground shrink-0"
                             title={t('common.close', 'Close')}
                         >
                             <X className="h-4 w-4" />

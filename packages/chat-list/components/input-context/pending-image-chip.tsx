@@ -33,21 +33,21 @@ export default function PendingImageChip({ onAdd, onCancel }: IPendingImageChipP
 
     return (
         <div
-            className='flex flex-row items-center max-w-[160px] h-6 px-1 rounded-sm border border-gray-200 dark:border-slate-600 bg-gray-50 dark:bg-slate-800 flex-shrink-0'
+            className='flex flex-row items-center max-w-[160px] h-6 px-1 rounded-sm border border-gray-200 dark:border-border bg-gray-50 dark:bg-secondary flex-shrink-0'
             onFocus={(e) => e.stopPropagation()}
         >
             {loading
-                ? <Loader2 height={14} width={14} className='text-gray-400 dark:text-slate-500 animate-spin' />
-                : <Plus height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />}
+                ? <Loader2 height={14} width={14} className='text-gray-400 dark:text-muted-foreground animate-spin' />
+                : <Plus height={14} width={14} className='text-gray-500 dark:text-muted-foreground flex-shrink-0' />}
             <div
-                className='ml-1 text-gray-600 dark:text-slate-300 whitespace-nowrap overflow-hidden text-ellipsis text-xs cursor-pointer hover:underline'
+                className='ml-1 text-gray-600 dark:text-foreground whitespace-nowrap overflow-hidden text-ellipsis text-xs cursor-pointer hover:underline'
                 title={error || t('common.add_image_tip', 'Add the selected image to context')}
                 onClick={handleAdd}
             >
                 {t('common.add_image', 'Add Image')}
             </div>
             <span className='cursor-pointer ml-1 flex-shrink-0' onClick={onCancel}>
-                <X height={14} width={14} className='text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300' />
+                <X height={14} width={14} className='text-gray-400 dark:text-muted-foreground hover:text-gray-600 dark:hover:text-foreground' />
             </span>
         </div>
     );

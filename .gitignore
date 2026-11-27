@@ -186,3 +186,11 @@ CLAUDE.md
 
 # Open-source branch: local scripts directory (not published)
 /scripts
+
+# File Viewer WASM/worker bundle (generated: npm run file-viewer:assets in sally-chat)
+sally-chat/static/_file-viewer/
+sally-chat/static/file-viewer/
+desk-chat/server/public/lib/file-viewer/
+enterprise-chat/server/public/lib/file-viewer/
+desk-chat/server/public/file-viewer/
+enterprise-chat/server/public/file-viewer/

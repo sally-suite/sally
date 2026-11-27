@@ -327,14 +327,14 @@ const App = (props: IChatListProps) => {
     }
     if (typeof content === 'string') {
       return (
-        <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white dark:to-slate-950'>
+        <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white dark:to-card'>
           {/* <Avatar icon={plugin.icon} name={plugin.name} /> */}
           <ReactMarkdown showTableMenu={false} copyContentBtn={false} className="bubble text">{(content || text) + ''}</ReactMarkdown>
         </div>
       );
     }
     return (
-      <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white dark:to-slate-950'>
+      <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white dark:to-card'>
         {/* <Avatar icon={plugin.icon} name={plugin.name} /> */}
         {content}
       </div>
@@ -443,8 +443,8 @@ const App = (props: IChatListProps) => {
     return (
       <div className={cn(
         embeddedInDocument
-          ? 'flex flex-1 min-h-0 relative flex-col bg-white dark:bg-black items-center justify-center'
-          : 'flex fixed flex-col h-screen top-0 bottom-0 right-0 left-0 z-50 bg-white dark:bg-black items-center justify-center',
+          ? 'flex flex-1 min-h-0 relative flex-col bg-white dark:bg-card items-center justify-center'
+          : 'flex fixed flex-col h-screen top-0 bottom-0 right-0 left-0 z-50 bg-white dark:bg-card items-center justify-center',
         className,
       )}>
         <Loading />
@@ -455,7 +455,7 @@ const App = (props: IChatListProps) => {
   if (mode[plugin.action] == 'custom' && plugin.render) {
     pageView(plugin.action);
     return (
-      <div className={cn('flex flex-col h-screen relative bg-white dark:bg-black', className)}>
+      <div className={cn('flex flex-col h-screen relative bg-white dark:bg-card', className)}>
         {/* <ChatHeader /> */}
         <Header
           onBack={() => {
@@ -480,8 +480,8 @@ const App = (props: IChatListProps) => {
     <div
       className={cn(
         embeddedInDocument
-          ? 'flex flex-col h-full min-h-0 flex-1 relative bg-white dark:bg-black'
-          : 'flex flex-col h-screen relative bg-white dark:bg-black',
+          ? 'flex flex-col h-full min-h-0 flex-1 relative bg-white dark:bg-card'
+          : 'flex flex-col h-screen relative bg-white dark:bg-card',
         className,
       )}
       onPaste={handlePaste}

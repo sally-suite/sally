@@ -144,7 +144,7 @@ export default function ProjectJoinPage() {
       </div>
 
       {preview.access === 'pending' && (
-        <div className="rounded-md border p-4 text-sm space-y-2 dark:border-slate-800">
+        <div className="rounded-md border p-4 text-sm space-y-2 dark:border-border">
           <p className="font-medium">{t('common.access_pending', 'Access request pending')}</p>
           <p className="text-muted-foreground text-xs">
             {t('common.access_pending_desc', 'Waiting for the owner to approve your request.')}
@@ -157,7 +157,7 @@ export default function ProjectJoinPage() {
       )}
 
       {preview.access === 'none' && (
-        <div className="rounded-md border p-4 space-y-3 dark:border-slate-800">
+        <div className="rounded-md border p-4 space-y-3 dark:border-border">
           <p className="text-sm">{t('common.request_access_intro', 'Request access to view and collaborate on this project.')}</p>
           <div className="space-y-1">
             <Label className="text-xs">{t('common.requested_role', 'Role')}</Label>

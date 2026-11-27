@@ -48,21 +48,21 @@ export default function index() {
         <InputContext />
     )
     // return (
-    //     <div className='flex flex-row items-center h-6 mb-1 px-1 w-auto text-sm bg-white dark:bg-black border-b dark:border-slate-700 justify-start sm:w-auto  rounded-t-sm '>
+    //     <div className='flex flex-row items-center h-6 mb-1 px-1 w-auto text-sm bg-white dark:bg-card border-b dark:border-border justify-start sm:w-auto  rounded-t-sm '>
     //         {
-    //             type == 'text' && <TextCursorInput height={14} width={14} className='text-gray-500 dark:text-slate-400' />
+    //             type == 'text' && <TextCursorInput height={14} width={14} className='text-gray-500 dark:text-muted-foreground' />
     //         }
     //         {
-    //             type == 'email' && <Mail height={14} width={14} className='text-gray-500 dark:text-slate-400' />
+    //             type == 'email' && <Mail height={14} width={14} className='text-gray-500 dark:text-muted-foreground' />
     //         }
-    //         <div className='flex-1 ml-1 text-gray-500 dark:text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis'>
+    //         <div className='flex-1 ml-1 text-gray-500 dark:text-muted-foreground whitespace-nowrap overflow-hidden text-ellipsis'>
     //             {textContent}
     //         </div>
-    //         <span className='text-gray-500 dark:text-slate-400'>
+    //         <span className='text-gray-500 dark:text-muted-foreground'>
     //             [{textContent.length}]
     //         </span>
     //         <span className='cursor-pointer' onClick={onDeselect}>
-    //             <X height={16} width={16} className='text-gray-500 dark:text-slate-400' />
+    //             <X height={16} width={16} className='text-gray-500 dark:text-muted-foreground' />
     //         </span>
     //     </div>
     // );

@@ -123,7 +123,7 @@ export default function SkillHub() {
                     'flex flex-col transition-all duration-500 ease-in-out shrink-0',
                     isIdle
                         ? 'absolute inset-0 pt-[25%] items-center z-10'
-                        : 'relative border-b dark:border-slate-800 px-2 py-2'
+                        : 'relative border-b dark:border-border px-2 py-2'
                 )}
             >
                 {/* Icon - shown only in idle state */}
@@ -136,10 +136,10 @@ export default function SkillHub() {
                     <div className="w-16 h-16 rounded-2xl bg-primary/10 dark:bg-primary/20 flex items-center justify-center mb-3">
                         <Wand2 className="h-8 w-8 text-primary" />
                     </div>
-                    <span className="text-base font-semibold text-gray-800 dark:text-slate-200">
+                    <span className="text-base font-semibold text-gray-800 dark:text-foreground">
                         {t('skill:skillhub.title', 'SkillHub')}
                     </span>
-                    <span className="text-xs text-gray-400 dark:text-slate-500 mt-1">
+                    <span className="text-xs text-gray-400 dark:text-muted-foreground mt-1">
                         {t('skill:skillhub.subtitle', 'Search and install skills')}
                     </span>
                 </div>
@@ -160,7 +160,7 @@ export default function SkillHub() {
                             className={cn(
                                 'w-full pr-10 transition-all duration-500 ease-in-out',
                                 isIdle
-                                    ? 'h-10 text-sm bg-gray-50 dark:bg-slate-900 border-gray-200 dark:border-slate-700'
+                                    ? 'h-10 text-sm bg-gray-50 dark:bg-card border-gray-200 dark:border-border'
                                     : 'h-8 text-xs'
                             )}
                         />
@@ -168,7 +168,7 @@ export default function SkillHub() {
                         <button
                             onClick={handleSearch}
                             disabled={searchLoading || !searchKeyword.trim()}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-gray-200 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors"
+                            className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-gray-200 dark:hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors"
                             title={t('skill:skillhub.search', 'Search')}
                         >
                             {searchLoading ? (
@@ -200,7 +200,7 @@ export default function SkillHub() {
 
                 {searchResults.length === 0 && !searchLoading && hasSearched ? (
                     <div className="flex flex-col items-center justify-center py-10 text-center">
-                        <span className="text-xs text-gray-400 dark:text-slate-500">
+                        <span className="text-xs text-gray-400 dark:text-muted-foreground">
                             {t('skill:skillhub.no_results', 'No results found')}
                         </span>
                     </div>
@@ -214,19 +214,19 @@ export default function SkillHub() {
                         return (
                             <div
                                 key={item.slug}
-                                className="rounded-md border border-gray-200 dark:border-slate-800 p-2.5 hover:border-gray-300 dark:hover:border-slate-700 transition-colors"
+                                className="rounded-md border border-gray-200 dark:border-border p-2.5 hover:border-gray-300 dark:hover:border-border transition-colors"
                             >
                                 <div className="flex items-start gap-1.5">
                                     <Wand2 className="h-3.5 w-3.5 text-primary mt-0.5 shrink-0" />
                                     <div className="flex-1 min-w-0">
-                                        <div className="text-xs font-medium text-gray-800 dark:text-slate-200 truncate">
+                                        <div className="text-xs font-medium text-gray-800 dark:text-foreground truncate">
                                             {item.name}
                                         </div>
-                                        <div className="text-[11px] text-gray-500 dark:text-slate-400 mt-0.5 line-clamp-2">
+                                        <div className="text-[11px] text-gray-500 dark:text-muted-foreground mt-0.5 line-clamp-2">
                                             {item.description}
                                         </div>
                                         <div className="flex items-center gap-2 mt-1.5">
-                                            <span className="text-[10px] text-gray-400 dark:text-slate-500">
+                                            <span className="text-[10px] text-gray-400 dark:text-muted-foreground">
                                                 v{item.version} · {item.source}
                                             </span>
                                         </div>

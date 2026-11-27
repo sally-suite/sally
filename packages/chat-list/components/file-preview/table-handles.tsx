@@ -24,7 +24,7 @@ interface TableHandlesProps {
 
 const HANDLE_SIZE = 16;
 const itemClass = 'text-[13px] gap-2 py-1';
-const handleBtnClass = 'absolute z-10 inline-flex items-center justify-center rounded border border-gray-200 bg-white shadow-sm text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-slate-300';
+const handleBtnClass = 'absolute z-10 inline-flex items-center justify-center rounded border border-gray-200 bg-white shadow-sm text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:border-border dark:bg-secondary dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground';
 
 /** Notion 式表格行列把手：hover 到某个单元格时，
  *  该列顶部出现列把手（上/下加列、删列、切换表头列），

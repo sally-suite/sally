@@ -22,7 +22,8 @@
     "cdn": "cross-env NODE_ENV=production node ./script/build-cdn.mjs",
     "push": "cross-env NODE_ENV=production npm run build && git commit -am release && git push",
     "push:dev": "cross-env NODE_ENV=production npm run build:dev && git commit -am 'release test' && git push",
-    "push:test": "cross-env NODE_ENV=test npm run build && git commit -am release && git push"
+    "push:test": "cross-env NODE_ENV=test npm run build && git commit -am release && git push",
+    "file-viewer:assets": "node ./script/copy-file-viewer-assets.mjs"
   },
   "repository": {
     "type": "git",

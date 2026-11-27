@@ -200,12 +200,12 @@ export default function ProjectList(props: IProjectListProps) {
         <>
             <div className="flex flex-col gap-1">
                 <div className="flex flex-row justify-between items-center px-2">
-                    <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider dark:text-slate-500">
+                    <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider dark:text-muted-foreground">
                         {t('common.projects', 'Projects')}
                     </span>
                     <button
                         onClick={() => setCreateDialogOpen(true)}
-                        className="p-0.5 rounded hover:bg-gray-200 text-gray-400 hover:text-gray-600 transition-colors dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-300"
+                        className="p-0.5 rounded hover:bg-gray-200 text-gray-400 hover:text-gray-600 transition-colors dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground"
                         title={t('common.create_project', 'Create Project')}
                     >
                         <Plus size={13} />
@@ -214,10 +214,10 @@ export default function ProjectList(props: IProjectListProps) {
                 <div className="flex flex-col gap-0.5 mt-1 max-h-36 overflow-y-auto">
                     {projectsLoading ? (
                         <div className="flex items-center justify-center py-4">
-                            <Loader2 className="animate-spin h-4 w-4 text-gray-400 dark:text-slate-500" />
+                            <Loader2 className="animate-spin h-4 w-4 text-gray-400 dark:text-muted-foreground" />
                         </div>
                     ) : projList.length === 0 ? (
-                        <span className="px-2 py-2 text-xs text-gray-400 italic dark:text-slate-500">
+                        <span className="px-2 py-2 text-xs text-gray-400 italic dark:text-muted-foreground">
                             {t('common.no_projects', 'No projects')}
                         </span>
                     ) : (
@@ -234,8 +234,8 @@ export default function ProjectList(props: IProjectListProps) {
                                     className={cn(
                                         "group flex flex-row items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs text-left cursor-pointer transition-all duration-150",
                                         isActive
-                                            ? "bg-gray-200/70 text-gray-900 font-medium dark:bg-slate-950 dark:text-slate-100"
-                                            : "text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                                            ? "bg-gray-200/70 text-gray-900 font-medium dark:bg-accent dark:text-foreground"
+                                            : "text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground"
                                     )}
                                 >
                                     {isActive && filesActive ? (
@@ -246,7 +246,7 @@ export default function ProjectList(props: IProjectListProps) {
                                     ) : (
                                         <Folder
                                             size={14}
-                                            className={cn(isActive ? "text-primary" : "text-gray-400 dark:text-slate-500")}
+                                            className={cn(isActive ? "text-primary" : "text-gray-400 dark:text-muted-foreground")}
                                         />
                                     )}
                                     <span className="truncate flex-1">{itemName}</span>

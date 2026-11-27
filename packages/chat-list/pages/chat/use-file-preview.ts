@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PreviewFile } from 'chat-list/components/file-preview/types';
 import type { IFileService } from 'chat-list/service/file';
 
@@ -15,6 +15,14 @@ const OFFICE_MIME_MAP: Record<string, string> = {
     doc: 'application/msword',
     docm: 'application/vnd.ms-word.document.macroEnabled.12',
 };
+
+/** Survives ChatWorkspace remount when toggling /files ↔ chat home. */
+export const WORKSPACE_PREVIEW_PATH_KEY = 'sally-workspace-preview-path';
+
+export function getPersistedPreviewPath(): string | null {
+    if (typeof window === 'undefined') return null;
+    return sessionStorage.getItem(WORKSPACE_PREVIEW_PATH_KEY);
+}
 
 const readOfficePreviewFile = async (
     service: IFileService,
@@ -57,6 +65,8 @@ export interface UseFilePreviewResult {
     closePreview: () => void;
     /** Save edited content back through the same service used for reading. */
     savePreviewFile: (payload: { path: string; content: string }) => Promise<void>;
+    /** 预览内刚保存的文件：短时间内忽略 file watcher 的全量重载 */
+    shouldIgnorePreviewWatcher: (path: string) => boolean;
 }
 
 /**
@@ -71,6 +81,8 @@ export function useFilePreview({ resolveService, onFileSelected }: UseFilePrevie
     const [previewFile, setPreviewFile] = useState<PreviewFile | null>(null);
     const [previewLoadingPath, setPreviewLoadingPath] = useState<string | null>(null);
     const previewBlobUrlRef = useRef<string | null>(null);
+    /** path → 静音截止时间（自己保存触发的 watcher 不必重载预览） */
+    const previewSaveMuteUntilRef = useRef<Map<string, number>>(new Map());
 
     const revokePreviewBlobUrl = useCallback(() => {
         if (previewBlobUrlRef.current) {
@@ -219,6 +231,9 @@ export function useFilePreview({ resolveService, onFileSelected }: UseFilePrevie
     }, [resolveService, onFileSelected, revokePreviewBlobUrl]);
 
     const openPreview = useCallback(async (path: string) => {
+        if (typeof window !== 'undefined') {
+            sessionStorage.setItem(WORKSPACE_PREVIEW_PATH_KEY, path);
+        }
         setPreviewLoadingPath(path);
         try {
             await loadPreviewFile(path);
@@ -228,16 +243,58 @@ export function useFilePreview({ resolveService, onFileSelected }: UseFilePrevie
     }, [loadPreviewFile]);
 
     const closePreview = useCallback(() => {
+        if (typeof window !== 'undefined') {
+            sessionStorage.removeItem(WORKSPACE_PREVIEW_PATH_KEY);
+        }
         revokePreviewBlobUrl();
         setPreviewFile(null);
     }, [revokePreviewBlobUrl]);
+
+    const restoredPreviewPathRef = useRef<string | null>(null);
+    useEffect(() => {
+        if (previewFile) return;
+        const persisted = getPersistedPreviewPath();
+        if (!persisted) {
+            restoredPreviewPathRef.current = null;
+            return;
+        }
+        if (restoredPreviewPathRef.current === persisted) return;
+        restoredPreviewPathRef.current = persisted;
+        void openPreview(persisted);
+    }, [previewFile, openPreview]);
 
     // 保存复用读取时的 service：技能页写 ~/.Sally，项目页写当前项目
     const savePreviewFile = useCallback(async ({ path, content }: { path: string; content: string }) => {
         const service = resolveService();
         if (!service) throw new Error('No file service available');
         await service.writeText(path, content, { encoding: 'utf-8' });
+        previewSaveMuteUntilRef.current.set(path, Date.now() + 12_000);
+        setPreviewFile((prev) => {
+            if (!prev) return prev;
+            const prevPath = prev.path.split('?')[0];
+            const savePath = path.split('?')[0];
+            if (prevPath !== savePath) return prev;
+            return { ...prev, content };
+        });
     }, [resolveService]);
 
-    return { previewFile, previewLoadingPath, openPreview, closePreview, savePreviewFile };
+    const shouldIgnorePreviewWatcher = useCallback((path: string) => {
+        const key = path.split('?')[0];
+        const until = previewSaveMuteUntilRef.current.get(key);
+        if (!until) return false;
+        if (Date.now() > until) {
+            previewSaveMuteUntilRef.current.delete(key);
+            return false;
+        }
+        return true;
+    }, []);
+
+    return {
+        previewFile,
+        previewLoadingPath,
+        openPreview,
+        closePreview,
+        savePreviewFile,
+        shouldIgnorePreviewWatcher,
+    };
 }

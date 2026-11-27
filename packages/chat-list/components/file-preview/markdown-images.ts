@@ -25,13 +25,42 @@ function joinProjectPath(dir: string, relative: string): string {
     return parts.join('/');
 }
 
-const IMAGE_MARKDOWN_RE = /!\[([^\]]*)\]\((<[^>]+>|[^)\s]+)(\s+[^)]*)?\)/g;
+/** 匹配 `![alt](dest)`；dest 可为 `<带空格的路径>` 或任意非 `)` 字符（CommonMark 自动链接形式） */
+const IMAGE_MARKDOWN_RE = /!\[([^\]]*)\]\((<[^>\n]+>|[^)\n]+?)(?:\s+"[^"]*")?\)/g;
 const IMG_HTML_RE = /(<img\b[^>]*\ssrc=["'])([^"']+)(["'])/gi;
 
 const isExternalSrc = (src: string) =>
     /^(https?:)?\/\//i.test(src) || src.startsWith('data:') || src.startsWith('blob:');
 
-const rawSrcOf = (dest: string) => dest.startsWith('<') ? dest.slice(1, -1) : dest;
+const rawSrcOf = (dest: string) => {
+    const d = dest.trim();
+    return d.startsWith('<') && d.endsWith('>') ? d.slice(1, -1) : d;
+};
+
+/** 写入 Markdown 时的图片 URL：含空格或括号时用尖括号包裹，便于 markdown-it 解析。 */
+export function markdownImageDest(src: string): string {
+    if (!src) return '';
+    if (/^(data:|https?:|blob:)/i.test(src) || src.startsWith('<')) return src.replace(/[()]/g, '\\$&');
+    if (/[\s()]/.test(src)) return `<${src}>`;
+    return src.replace(/[()]/g, '\\$&');
+}
+
+/**
+ * 加载/写回编辑器前：把 `![](./path with space.png)` 规范为 `![](<...>)`，
+ * 并修复序列化时丢失的块级分隔（如 `)##`）。
+ */
+export function normalizeMarkdownForEditor(markdown: string): string {
+    if (!markdown) return markdown;
+    let text = markdown.replace(/!\\\[]\\\]\(/g, '![](');
+    text = text.replace(/\)([ \t]*)(#{1,6}\s)/g, ')\n\n$2');
+    text = text.replace(IMAGE_MARKDOWN_RE, (full, alt, dest) => {
+        const src = rawSrcOf(dest);
+        if (!src || isExternalSrc(src) || dest.trim().startsWith('<')) return full;
+        if (/\s/.test(src)) return `![${alt}](<${src}>)`;
+        return full;
+    });
+    return text;
+}
 
 /** 解析单个图片 src：项目相对路径 → 文件接口读出的 base64；外部地址原样返回。 */
 export async function resolveImageSrc(src: string, filePath: string): Promise<{ display: string; original: string }> {
@@ -52,6 +81,7 @@ export async function resolveImageSrc(src: string, filePath: string): Promise<{ 
  * 返回 urlMap（display → 原始 src），保存时用 restoreImageSrcs 还原。
  */
 export async function rewriteRelativeImageSrcs(text: string, filePath: string): Promise<{ text: string; urlMap: Map<string, string> }> {
+    text = normalizeMarkdownForEditor(text);
     const urlMap = new Map<string, string>();
     const srcs = new Set<string>();
     for (const m of text.matchAll(IMAGE_MARKDOWN_RE)) {
@@ -71,12 +101,11 @@ export async function rewriteRelativeImageSrcs(text: string, filePath: string): 
         if (display !== src) urlMap.set(display, src);
     }));
 
-    let out = text.replace(IMAGE_MARKDOWN_RE, (full, alt, dest, title = '') => {
+    let out = text.replace(IMAGE_MARKDOWN_RE, (full, alt, dest) => {
         const src = rawSrcOf(dest);
         const display = resolved.get(src);
         if (!display || display === src) return full;
-        const wrapped = dest.startsWith('<') ? `<${display}>` : display;
-        return `![${alt}](${wrapped}${title || ''})`;
+        return `![${alt}](${markdownImageDest(display)})`;
     });
     out = out.replace(IMG_HTML_RE, (full, pre, src) => {
         const display = resolved.get(src);
@@ -106,12 +135,11 @@ export function toRelativeMarkdownSrc(src: string, filePath: string): string {
 export function restoreImageSrcs(text: string, urlMap: Map<string, string>): string {
     if (!urlMap || urlMap.size === 0) return text;
     return text
-        .replace(IMAGE_MARKDOWN_RE, (full, alt, dest, title = '') => {
+        .replace(IMAGE_MARKDOWN_RE, (full, alt, dest) => {
             const src = rawSrcOf(dest);
             const original = urlMap.get(src);
             if (!original) return full;
-            const wrapped = dest.startsWith('<') ? `<${original}>` : original;
-            return `![${alt}](${wrapped}${title || ''})`;
+            return `![${alt}](${markdownImageDest(original)})`;
         })
         .replace(IMG_HTML_RE, (full, pre, src) => {
             const original = urlMap.get(src);

@@ -496,7 +496,7 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
     })();
 
     return (
-      <div className="p-2 border-t dark:border-slate-700 space-y-2" onClick={(e) => e.stopPropagation()}>
+      <div className="p-2 border-t dark:border-border space-y-2" onClick={(e) => e.stopPropagation()}>
         {server.authRequired && !form.secret && (
           <div className="flex items-start gap-1.5 p-2 rounded-md bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs">
             <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0 mt-0.5" />
@@ -517,9 +517,9 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
           </div>
         )}
         <div>
-          <div className="text-xs mb-1 text-gray-500 dark:text-slate-400">Auth Type</div>
+          <div className="text-xs mb-1 text-gray-500 dark:text-muted-foreground">Auth Type</div>
           <select
-            className="w-full h-8 px-2 rounded-md border border-input dark:border-slate-700 bg-background dark:bg-slate-900 text-xs dark:text-slate-100"
+            className="w-full h-8 px-2 rounded-md border border-input dark:border-border bg-background dark:bg-card text-xs dark:text-foreground"
             value={isCustom ? 'custom' : (headerName.toLowerCase() === 'authorization' ? 'authorization' : 'x-api-key')}
             onChange={(e) => {
               const value = e.target.value;
@@ -544,7 +544,7 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
 
         {isCustom && (
           <div>
-            <div className="text-xs mb-1 text-gray-500 dark:text-slate-400">Custom Header Name</div>
+            <div className="text-xs mb-1 text-gray-500 dark:text-muted-foreground">Custom Header Name</div>
             <Input
               className="h-8 text-xs"
               value={headerName}
@@ -555,7 +555,7 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
         )}
 
         <div>
-          <div className="text-xs mb-1 text-gray-500 dark:text-slate-400">Secret / API Key</div>
+          <div className="text-xs mb-1 text-gray-500 dark:text-muted-foreground">Secret / API Key</div>
           <Input
             className="h-8 text-xs"
             type="password"
@@ -611,23 +611,23 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
     }
 
     return (
-      <div className="p-3 border-y dark:border-slate-700 bg-gray-50 dark:bg-slate-900 space-y-3" onClick={(e) => e.stopPropagation()}>
-        <div className='text-sm font-medium dark:text-slate-100'>
+      <div className="p-3 border-y dark:border-border bg-gray-50 dark:bg-card space-y-3" onClick={(e) => e.stopPropagation()}>
+        <div className='text-sm font-medium dark:text-foreground'>
           {t('common.tools', 'Tools')} ({tools.length})
         </div>
         {loadingTools ? (
-          <div className='text-sm text-gray-500 dark:text-slate-400 flex items-center gap-2'>
+          <div className='text-sm text-gray-500 dark:text-muted-foreground flex items-center gap-2'>
             <Loader2 className='h-4 w-4 animate-spin' />
             {t('mcp.loading_tools', 'Loading tools...')}
           </div>
         ) : tools.length === 0 ? (
-          <div className='text-sm text-gray-500 dark:text-slate-400'>{t('mcp.no_tools_loaded', 'No tools loaded for this server.')}</div>
+          <div className='text-sm text-gray-500 dark:text-muted-foreground'>{t('mcp.no_tools_loaded', 'No tools loaded for this server.')}</div>
         ) : (
           <div className='space-y-2'>
             {tools.map((tool) => (
-              <div key={`${tool.serverId}:${tool.name}`} className='border dark:border-slate-700 rounded p-2'>
-                <div className='text-sm font-medium dark:text-slate-100'>{tool.name}</div>
-                <div className='text-xs text-gray-500 dark:text-slate-400 mt-1'>{tool.description || '-'}</div>
+              <div key={`${tool.serverId}:${tool.name}`} className='border dark:border-border rounded p-2'>
+                <div className='text-sm font-medium dark:text-foreground'>{tool.name}</div>
+                <div className='text-xs text-gray-500 dark:text-muted-foreground mt-1'>{tool.description || '-'}</div>
               </div>
             ))}
           </div>
@@ -641,17 +641,17 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
       <div
         className={showLabel
           ? 'flex w-full flex-row items-center gap-2 cursor-pointer px-2 py-1.5 text-sm text-popover-foreground'
-          : 'flex flex-row items-center rounded-full bg-white dark:bg-black gap-1 shadow-sm py-1 cursor-pointer'}
+          : 'flex flex-row items-center rounded-full bg-white dark:bg-card gap-1 shadow-sm py-1 cursor-pointer'}
         onClick={() => setOpen(true)}
         title={t('mcp.title', 'MCP Tools')}
       >
-        <Cable className={showLabel ? 'h-4 w-4 shrink-0' : 'h-4 w-4 shrink-0 text-gray-600 dark:text-slate-400'} />
+        <Cable className={showLabel ? 'h-4 w-4 shrink-0' : 'h-4 w-4 shrink-0 text-gray-600 dark:text-muted-foreground'} />
         {showLabel && (
           <span className='text-sm'>{t('mcp.label', 'MCP')}</span>
         )}
       </div>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className='max-w-5xl w-[96vw] max-h-[88vh] overflow-hidden p-4 dark:bg-black dark:border-slate-800'>
+        <DialogContent className='max-w-5xl w-[96vw] max-h-[88vh] overflow-hidden p-4 dark:bg-card dark:border-border'>
           <DialogHeader>
             <DialogTitle className='flex items-center gap-2'>
               <Wrench className='h-4 w-4' />
@@ -668,7 +668,7 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
                     {serverTags.map((tag) => (
                       <button
                         key={tag}
-                        className={`px-2 py-1 rounded text-xs border ${activeTag === tag ? 'bg-gray-900 text-white border-gray-900' : 'bg-white dark:bg-slate-900 text-gray-600 dark:text-slate-400 border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-800'}`}
+                        className={`px-2 py-1 rounded text-xs border ${activeTag === tag ? 'bg-gray-900 text-white border-gray-900' : 'bg-white dark:bg-card text-gray-600 dark:text-muted-foreground border-gray-200 dark:border-border hover:bg-gray-50 dark:hover:bg-accent'}`}
                         onClick={() => setActiveTag(tag)}
                         autoFocus={false}
                       >
@@ -702,14 +702,14 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
                 </div>
 
                 {loadingServers && (
-                  <div className='p-3 text-sm text-gray-500 dark:text-slate-400 flex items-center gap-2'>
+                  <div className='p-3 text-sm text-gray-500 dark:text-muted-foreground flex items-center gap-2'>
                     <Loader2 className='h-4 w-4 animate-spin' />
                     {t('mcp.loading_servers', 'Loading servers...')}
                   </div>
                 )}
                 {!loadingServers && error && <div className='p-3 text-sm text-red-500'>{error}</div>}
                 {!loadingServers && !error && visibleServers.length === 0 && (
-                  <div className='p-3 text-sm text-gray-500 dark:text-slate-400'>{t('mcp.no_servers_found', 'No MCP servers found.')}</div>
+                  <div className='p-3 text-sm text-gray-500 dark:text-muted-foreground'>{t('mcp.no_servers_found', 'No MCP servers found.')}</div>
                 )}
                 {visibleServers.map((server) => {
                   const selected = server.id === activeServerId;
@@ -717,10 +717,10 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
                   return (
                     <div
                       key={server.id}
-                      className={`mb-3 overflow-hidden rounded-2xl border bg-white dark:bg-slate-900 transition ${selected ? 'border-primary/60 bg-primary/10 shadow-sm ring-1 ring-primary/20' : 'border-gray-200 dark:border-slate-700 hover:border-gray-300 dark:hover:border-slate-600'}`}
+                      className={`mb-3 overflow-hidden rounded-2xl border bg-white dark:bg-card transition ${selected ? 'border-primary/60 bg-primary/10 shadow-sm ring-1 ring-primary/20' : 'border-gray-200 dark:border-border hover:border-gray-300 dark:hover:border-border'}`}
                     >
                       <div
-                        className={`w-full text-left p-4 cursor-pointer ${selected ? 'bg-primary/10' : 'hover:bg-gray-50 dark:hover:bg-slate-800'} transition-colors`}
+                        className={`w-full text-left p-4 cursor-pointer ${selected ? 'bg-primary/10' : 'hover:bg-gray-50 dark:hover:bg-accent'} transition-colors`}
                         onClick={(e) => {
                           if (activeServerId === server.id) {
                             const form = getAuthForm(server.id);
@@ -744,21 +744,21 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className='text-sm font-semibold truncate dark:text-slate-100'>{server.name}</span>
+                              <span className='text-sm font-semibold truncate dark:text-foreground'>{server.name}</span>
                               {server.source === 'user' && (
                                 <span className='text-[10px] px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 flex-shrink-0'>User</span>
                               )}
                               {!server.locale ? (
-                                <span className='text-[10px] px-2 py-0.5 rounded-full bg-gray-100 dark:bg-slate-950 text-gray-500 dark:text-slate-400 flex-shrink-0 flex items-center gap-1'>
+                                <span className='text-[10px] px-2 py-0.5 rounded-full bg-gray-100 dark:bg-background text-gray-500 dark:text-muted-foreground flex-shrink-0 flex items-center gap-1'>
                                   <Globe className='h-2.5 w-2.5' />Global
                                 </span>
                               ) : (
                                 <span className='text-[10px] px-2 py-0.5 rounded-full bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300 flex-shrink-0'>{server.locale}</span>
                               )}
                             </div>
-                            <div className='text-xs text-gray-600 dark:text-slate-400 mt-2 line-clamp-2'>{server.description || '-'}</div>
+                            <div className='text-xs text-gray-600 dark:text-muted-foreground mt-2 line-clamp-2'>{server.description || '-'}</div>
                             {server.source === 'user' && (
-                              <div className='text-[10px] text-gray-500 dark:text-slate-400 mt-2 truncate'>{server.url || server.id}</div>
+                              <div className='text-[10px] text-gray-500 dark:text-muted-foreground mt-2 truncate'>{server.url || server.id}</div>
                             )}
                           </div>
                           <div className="flex items-center gap-1 flex-shrink-0">
@@ -789,7 +789,7 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
                               <UIButton
                                 variant='ghost'
                                 size='icon'
-                                className='text-gray-500 dark:text-slate-400 hover:bg-gray-200 dark:hover:bg-slate-800'
+                                className='text-gray-500 dark:text-muted-foreground hover:bg-gray-200 dark:hover:bg-accent'
                                 onClick={(e) => toggleSettings(server.id, e)}
                                 title={t('mcp.server_settings', 'Server Settings')}
                               >
@@ -811,27 +811,27 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
 
             {!isNarrowScreen && (
               <div className='flex-1 rounded-md overflow-hidden flex flex-col min-h-[280px]'>
-                {!activeServer && <div className='text-sm text-gray-500 dark:text-slate-400 p-3'>{t('mcp.select_server_view_tools', 'Select a server to view tools.')}</div>}
+                {!activeServer && <div className='text-sm text-gray-500 dark:text-muted-foreground p-3'>{t('mcp.select_server_view_tools', 'Select a server to view tools.')}</div>}
                 {activeServer && (
                   <div className='p-3 min-h-0 flex-1 overflow-auto'>
-                    <div className='text-sm font-medium mb-2 dark:text-slate-100'>
+                    <div className='text-sm font-medium mb-2 dark:text-foreground'>
                       {t('common.tools', 'Tools')} ({tools.length})
                     </div>
                     {loadingTools && (
-                      <div className='text-sm text-gray-500 dark:text-slate-400 flex items-center gap-2'>
+                      <div className='text-sm text-gray-500 dark:text-muted-foreground flex items-center gap-2'>
                         <Loader2 className='h-4 w-4 animate-spin' />
                         {t('mcp.loading_tools', 'Loading tools...')}
                       </div>
                     )}
                     {!loadingTools && tools.length === 0 && (
-                      <div className='text-sm text-gray-500 dark:text-slate-400'>{t('mcp.no_tools_loaded', 'No tools loaded for this server.')}</div>
+                      <div className='text-sm text-gray-500 dark:text-muted-foreground'>{t('mcp.no_tools_loaded', 'No tools loaded for this server.')}</div>
                     )}
                     {!loadingTools && tools.length > 0 && (
                       <div className='space-y-2'>
                         {tools.map((tool) => (
-                          <div key={`${tool.serverId}:${tool.name}`} className='border dark:border-slate-700 rounded p-2'>
-                            <div className='text-sm font-medium dark:text-slate-100'>{tool.name}</div>
-                            <div className='text-xs text-gray-500 dark:text-slate-400 mt-1'>{tool.description || '-'}</div>
+                          <div key={`${tool.serverId}:${tool.name}`} className='border dark:border-border rounded p-2'>
+                            <div className='text-sm font-medium dark:text-foreground'>{tool.name}</div>
+                            <div className='text-xs text-gray-500 dark:text-muted-foreground mt-1'>{tool.description || '-'}</div>
                           </div>
                         ))}
                       </div>
@@ -845,7 +845,7 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
       </Dialog>
 
       <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
-        <DialogContent className='max-w-md dark:bg-black dark:border-slate-800' onClick={(e) => e.stopPropagation()}>
+        <DialogContent className='max-w-md dark:bg-card dark:border-border' onClick={(e) => e.stopPropagation()}>
           <DialogHeader>
             <DialogTitle>{t('mcp.add_mcp_server', 'Add MCP Server')}</DialogTitle>
             <DialogDescription>{t('mcp.add_dialog_desc', 'Configure connection and optional API key in one step.')}</DialogDescription>
@@ -875,12 +875,12 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
               value={newServerTag}
               onChange={(e) => setNewServerTag(e.target.value)}
             />
-            <div className='rounded-md border dark:border-slate-700 p-3 space-y-2'>
-              <div className='text-xs font-medium text-gray-700 dark:text-slate-300'>
+            <div className='rounded-md border dark:border-border p-3 space-y-2'>
+              <div className='text-xs font-medium text-gray-700 dark:text-foreground'>
                 {t('mcp.auth_optional_section', 'Authentication (optional)')}
               </div>
               <select
-                className='w-full h-8 px-2 rounded-md border border-input dark:border-slate-700 bg-background dark:bg-slate-900 text-xs'
+                className='w-full h-8 px-2 rounded-md border border-input dark:border-border bg-background dark:bg-card text-xs'
                 value={
                   (() => {
                     const n = newAuthHeaderName.toLowerCase();
@@ -937,7 +937,7 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
       </Dialog>
 
       <Dialog open={importOpen} onOpenChange={setImportOpen}>
-        <DialogContent className='max-w-lg max-h-[85vh] overflow-y-auto dark:bg-black dark:border-slate-800' onClick={(e) => e.stopPropagation()}>
+        <DialogContent className='max-w-lg max-h-[85vh] overflow-y-auto dark:bg-card dark:border-border' onClick={(e) => e.stopPropagation()}>
           <DialogHeader>
             <DialogTitle>{t('mcp.import_title', 'Import MCP config')}</DialogTitle>
             <DialogDescription>{t('mcp.import_desc', 'Paste JSON from Cursor or Claude Desktop (mcpServers).')}</DialogDescription>
@@ -957,9 +957,9 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
           )}
           {importError && <p className='text-sm text-red-500'>{importError}</p>}
           {importItems && importItems.length > 0 && (
-            <div className='rounded-md border dark:border-slate-700 divide-y dark:divide-slate-700 max-h-[200px] overflow-y-auto'>
+            <div className='rounded-md border dark:border-border divide-y dark:divide-border max-h-[200px] overflow-y-auto'>
               {importItems.map((item) => (
-                <label key={item.name} className='flex items-start gap-2 p-2 text-xs cursor-pointer hover:bg-gray-50 dark:hover:bg-slate-900'>
+                <label key={item.name} className='flex items-start gap-2 p-2 text-xs cursor-pointer hover:bg-gray-50 dark:hover:bg-card'>
                   <input
                     type='checkbox'
                     className='mt-0.5'
@@ -967,8 +967,8 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
                     onChange={(e) => setImportChecked((prev) => ({ ...prev, [item.name]: e.target.checked }))}
                   />
                   <div className='flex-1 min-w-0'>
-                    <div className='font-medium dark:text-slate-100'>{item.name}</div>
-                    <div className='truncate text-gray-500 dark:text-slate-400'>{item.url}</div>
+                    <div className='font-medium dark:text-foreground'>{item.name}</div>
+                    <div className='truncate text-gray-500 dark:text-muted-foreground'>{item.url}</div>
                     <div className='flex gap-2 mt-1 flex-wrap'>
                       {item.authHeaders && Object.keys(item.authHeaders).length > 0 && (
                         <span className='text-green-700 dark:text-green-400'>{t('mcp.import_has_auth', 'Auth')}</span>

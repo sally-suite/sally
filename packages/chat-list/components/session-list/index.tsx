@@ -263,7 +263,7 @@ export default function SessionList({ trigger }: ISessionListProps) {
             <div
                 key={session.id}
                 onClick={() => restore(session)}
-                className="group relative flex flex-col gap-1.5 p-3 rounded-xl border border-transparent dark:border-gray-700/50 bg-gray-50 dark:bg-gray-800/50 hover:bg-white dark:hover:bg-gray-800 hover:border-primary/20 hover:shadow-sm transition-all duration-150 cursor-pointer"
+                className="group relative flex flex-col gap-1.5 p-3 rounded-xl border border-transparent dark:border-gray-700/50 bg-gray-50 dark:bg-secondary/50 hover:bg-white dark:hover:bg-accent hover:border-primary/20 hover:shadow-sm transition-all duration-150 cursor-pointer"
             >
                 {/* Top row: agent avatar + model */}
                 <div className="flex items-center justify-between gap-2">
@@ -274,7 +274,7 @@ export default function SessionList({ trigger }: ISessionListProps) {
                             height={16}
                             width={16}
                         />
-                        <span className="text-xs font-medium text-gray-600 dark:text-gray-400 truncate">
+                        <span className="text-xs font-medium text-gray-600 dark:text-muted-foreground truncate">
                             {agent?.name ?? session.agent}
                         </span>
                     </div>
@@ -282,7 +282,7 @@ export default function SessionList({ trigger }: ISessionListProps) {
                 </div>
 
                 {/* Message preview */}
-                <p className="text-xs text-gray-700 dark:text-gray-300 line-clamp-2 leading-relaxed">
+                <p className="text-xs text-gray-700 dark:text-foreground line-clamp-2 leading-relaxed">
                     {firstMessage}
                 </p>
 
@@ -313,7 +313,7 @@ export default function SessionList({ trigger }: ISessionListProps) {
 
     // ── Panel content ──────────────────────────────────────────────────────
     const panel = (
-        <div className="flex flex-col h-full overflow-hidden bg-white dark:bg-gray-900">
+        <div className="flex flex-col h-full overflow-hidden bg-white dark:bg-card">
             {/* Header */}
             <div className="flex items-center justify-between px-3 py-2.5 border-b dark:border-gray-700 shrink-0">
                 <div className="flex items-center gap-2">
@@ -324,7 +324,7 @@ export default function SessionList({ trigger }: ISessionListProps) {
                     >
                         <ChevronLeft className="h-4 w-4" />
                     </button>
-                    <span className="text-sm font-semibold text-gray-800 dark:text-slate-100">
+                    <span className="text-sm font-semibold text-gray-800 dark:text-foreground">
                         {t('common.chat_history', 'Chat History')}
                     </span>
                     {currentProject && (
@@ -349,7 +349,7 @@ export default function SessionList({ trigger }: ISessionListProps) {
                 <div className="relative">
                     <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400 dark:text-gray-500 pointer-events-none" />
                     <Input
-                        className="h-8 pl-8 text-xs bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus:bg-white dark:focus:bg-gray-800"
+                        className="h-8 pl-8 text-xs bg-gray-50 dark:bg-secondary border-gray-200 dark:border-gray-700 focus:bg-white dark:focus:bg-gray-800"
                         placeholder={t('common.search', 'Search conversations…')}
                         value={searchValue}
                         onChange={onSearchChange}
@@ -382,7 +382,7 @@ export default function SessionList({ trigger }: ISessionListProps) {
                 ) : sessions.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-40 text-gray-400 dark:text-gray-500 gap-2">
                         <MessageSquare className="h-8 w-8 text-gray-200 dark:text-gray-700" />
-                        <span className="text-xs dark:text-gray-400">{t('common.no_history', 'No conversations yet')}</span>
+                        <span className="text-xs dark:text-muted-foreground">{t('common.no_history', 'No conversations yet')}</span>
                         {currentProject && (
                             <span className="text-[10px] text-gray-300 dark:text-gray-600">
                                 {t('common.no_history_in_project', 'in')} {currentProject.name}

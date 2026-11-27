@@ -147,7 +147,7 @@ const UserProvider = ({ children }: any) => {
   if (!user) {
     // Avoid a blank screen while auth state is being restored.
     return (
-      <div className={cn('flex fixed flex-col h-screen top-0 bottom-0 right-0 left-0 z-50 bg-white dark:bg-black items-center justify-center')}>
+      <div className={cn('flex fixed flex-col h-screen top-0 bottom-0 right-0 left-0 z-50 bg-white dark:bg-card items-center justify-center')}>
         <Loading />
       </div>
     )

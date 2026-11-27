@@ -197,7 +197,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     };
 
     return (
-        <div className="flex flex-col h-full w-full bg-gray-50 border-r border-gray-200">
+        <div className="flex flex-col h-full w-full bg-gray-100/90 dark:bg-background">
             {/* Top Header & New Session Button */}
             <div className="p-4 flex-shrink-0 flex flex-col gap-3">
                 <div className="flex flex-row justify-between items-center">
@@ -363,7 +363,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
             </div>
 
             {/* Bottom Settings Link & User Profile */}
-            <div className="p-0 border-t border-gray-200 flex-shrink-0 flex flex-col bg-gray-50">
+            <div className="p-0 border-t border-gray-200 flex-shrink-0 flex flex-col dark:border-border">
                 {/* <button
                     onClick={gotoSetting}
                     className="flex flex-row items-center gap-3 w-full px-2.5 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-150 hover:text-gray-900 text-left transition-all duration-150"

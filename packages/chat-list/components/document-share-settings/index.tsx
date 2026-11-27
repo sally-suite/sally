@@ -257,7 +257,7 @@ const DocumentShareSettingsEnter: React.FC<DocumentShareSettingsProps> = ({
 
         <div className="space-y-3 text-sm">
           {isHtmlShare ? (
-            <p className="text-xs text-muted-foreground rounded-md border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900/50 px-3 py-2">
+            <p className="text-xs text-muted-foreground rounded-md border border-gray-200 dark:border-border bg-gray-50 dark:bg-card/50 px-3 py-2">
               {t('enterprise.share_readonly_prefix')}
               <strong className="font-medium">{t('enterprise.readonly')}</strong>
               {t('enterprise.share_readonly_suffix')}

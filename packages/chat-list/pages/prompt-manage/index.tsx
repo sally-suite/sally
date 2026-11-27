@@ -23,7 +23,7 @@ export default function PromptManager(props: { hideBack?: boolean; embedded?: bo
     };
 
     return (
-        <div className={`flex flex-col w-full ${embedded ? 'h-full' : 'h-screen'} dark:bg-black`}>
+        <div className={`flex flex-col w-full ${embedded ? 'h-full' : 'h-screen'} dark:bg-card`}>
             <Header title={t('common.prompt_manage')} onBack={displayBack ? onBack : null} />
             <PromptList />
         </div>

@@ -34,8 +34,8 @@ export default function MessageOutboundQueue() {
   const showResumeAll = outboundDispatchPaused && pendingCount > 0;
 
   return (
-    <div className="mx-1 mb-1 border border-slate-200 dark:border-slate-700 rounded-xl bg-white/95 dark:bg-black/95 backdrop-blur-md max-h-40 overflow-y-auto">
-      <div className="px-2 py-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+    <div className="mx-1 mb-1 border border-slate-200 dark:border-border rounded-xl bg-white/95 dark:bg-card/95 backdrop-blur-md max-h-40 overflow-y-auto">
+      <div className="px-2 py-1.5 text-[11px] font-medium text-slate-500 dark:text-muted-foreground border-b border-slate-100 dark:border-border flex items-center justify-between gap-2">
         <span>
           {t('chat.outboundQueue.title', { defaultValue: 'Message queue' })}
           <span className="ml-1 text-slate-400">({items.length})</span>
@@ -48,7 +48,7 @@ export default function MessageOutboundQueue() {
             className={cn(
               'flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium shrink-0',
               agentBusy
-                ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                ? 'text-slate-300 dark:text-muted-foreground cursor-not-allowed'
                 : 'text-primary bg-primary/10 hover:bg-primary/15'
             )}
           >
@@ -67,7 +67,7 @@ export default function MessageOutboundQueue() {
           return (
             <div
               key={item.id}
-              className="flex items-center gap-2 px-1.5 py-1 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors group/item"
+              className="flex items-center gap-2 px-1.5 py-1 rounded-lg hover:bg-slate-50 dark:hover:bg-accent transition-colors group/item"
             >
               <div
                 className={cn(
@@ -81,7 +81,7 @@ export default function MessageOutboundQueue() {
               />
               <span
                 className={cn(
-                  'flex-1 min-w-0 text-[11px] leading-tight truncate text-slate-600 dark:text-slate-300',
+                  'flex-1 min-w-0 text-[11px] leading-tight truncate text-slate-600 dark:text-foreground',
                   isRunning && 'text-primary',
                   isInterrupted && 'text-orange-600 dark:text-orange-400'
                 )}
@@ -108,7 +108,7 @@ export default function MessageOutboundQueue() {
                     'p-1 rounded transition-colors shrink-0',
                     isInterrupted || outboundDispatchPaused ? 'opacity-100' : '',
                     agentBusy
-                      ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                      ? 'text-slate-300 dark:text-muted-foreground cursor-not-allowed'
                       : isInterrupted
                         ? 'text-orange-600 hover:bg-orange-500/10 dark:text-orange-400'
                         : 'text-primary hover:bg-primary/10'
@@ -122,7 +122,7 @@ export default function MessageOutboundQueue() {
                   type="button"
                   title={t('chat.outboundQueue.remove', { defaultValue: 'Remove' })}
                   onClick={() => removeOutboundMessage?.(item.id)}
-                  className="opacity-0 group-hover/item:opacity-100 p-1 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-500 text-slate-300 dark:text-slate-600 rounded transition-all"
+                  className="opacity-0 group-hover/item:opacity-100 p-1 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-500 text-slate-300 dark:text-muted-foreground rounded transition-all"
                 >
                   <Trash2 size={11} />
                 </button>

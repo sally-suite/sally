@@ -40,9 +40,9 @@ function tryParseJson(text: string): IFunctionCall[] | null {
 
 function LoadingState() {
     return (
-        <div key="streaming-loader" className="my-4 flex items-center gap-2 text-slate-400 text-sm p-1 rounded-xl border border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
-            <span className='h-5 w-5 border border-slate-200 dark:border-slate-600 rounded-[4px] flex justify-center items-center'>
-                <Loader2 height={14} width={14} className='animate-spin text-[#1f2937] dark:text-slate-300' />
+        <div key="streaming-loader" className="my-4 flex items-center gap-2 text-slate-400 text-sm p-1 rounded-xl border border-slate-100 dark:border-border bg-slate-50 dark:bg-card">
+            <span className='h-5 w-5 border border-slate-200 dark:border-border rounded-[4px] flex justify-center items-center'>
+                <Loader2 height={14} width={14} className='animate-spin text-[#1f2937] dark:text-foreground' />
             </span>
             <span>Preparing tools...</span>
         </div>
@@ -81,27 +81,27 @@ export default function FunctionCalls({ children }: IFunctionCallsProps) {
                 return (
                     <div
                         key={id}
-                        className="border border-gray-200 dark:border-slate-700 overflow-hidden rounded bg-[#f6f8fa] dark:bg-slate-950"
+                        className="border border-gray-200 dark:border-border overflow-hidden rounded bg-[#f6f8fa] dark:bg-background"
                     >
                         <div
-                            className="flex items-center justify-between p-1 cursor-pointer hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors duration-200"
+                            className="flex items-center justify-between p-1 cursor-pointer hover:bg-gray-50 dark:hover:bg-accent transition-colors duration-200"
                             onClick={() => hasParams && toggleExpand(id)}
                         >
                             <div className="flex items-center min-w-0">
                                 {hasParams && (
-                                    <span className='h-5 w-5 border border-slate-200 dark:border-slate-600 rounded-[4px] flex justify-center items-center'>
-                                        <ChevronUp className={cn('text-[#1f2937] dark:text-slate-300 transition-transform', isExpanded ? 'rotate-180' : '')} />
+                                    <span className='h-5 w-5 border border-slate-200 dark:border-border rounded-[4px] flex justify-center items-center'>
+                                        <ChevronUp className={cn('text-[#1f2937] dark:text-foreground transition-transform', isExpanded ? 'rotate-180' : '')} />
                                     </span>
                                 )}
-                                <span className="text-sm text-slate-800 dark:text-slate-300 truncate ml-2">
+                                <span className="text-sm text-slate-800 dark:text-foreground truncate ml-2">
                                     {snakeToWords(toolName)}
                                 </span>
                             </div>
                         </div>
 
                         {isExpanded && hasParams && (
-                            <div className="bg-[#f6f8fa] dark:bg-slate-900 p-0 overflow-auto max-h-[280px]">
-                                <pre className="text-xs font-mono text-slate-600 dark:text-slate-400 whitespace-pre-wrap break-all leading-relaxed">
+                            <div className="bg-[#f6f8fa] dark:bg-card p-0 overflow-auto max-h-[280px]">
+                                <pre className="text-xs font-mono text-slate-600 dark:text-muted-foreground whitespace-pre-wrap break-all leading-relaxed">
                                     <code>
                                         {JSON.stringify(parameters, null, 2)}
                                     </code>

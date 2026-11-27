@@ -77,10 +77,10 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
 
         return (
             <div key={item.id}
-                className={cn("cursor-pointer transition-all duration-200 hover:bg-primary/10 px-3 py-2 border-b border-slate-100 dark:border-slate-700 last:border-b-0",
+                className={cn("cursor-pointer transition-all duration-200 hover:bg-primary/10 px-3 py-2 border-b border-slate-100 dark:border-border last:border-b-0",
                     selectedModel === item.name
                         ? 'bg-primary/10 dark:bg-primary/15'
-                        : 'bg-white dark:bg-gray-800',
+                        : 'bg-white dark:bg-secondary',
                     item.disabled && 'opacity-50 cursor-not-allowed'
                 )}
                 onClick={() => handleModelSelect(item)}
@@ -99,13 +99,13 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                         }
                         {
                             isSallyProvider && !needCredits && (
-                                <Badge variant="outline" className="ml-2 text-xs font-normal dark:border-gray-600 dark:text-gray-300">
+                                <Badge variant="outline" className="ml-2 text-xs font-normal dark:border-gray-600 dark:text-foreground">
                                     Unlimited
                                 </Badge>
                             )
                         }
                     </span>
-                    <Badge variant="outline" className="ml-2 dark:border-gray-600 dark:text-gray-300">
+                    <Badge variant="outline" className="ml-2 dark:border-gray-600 dark:text-foreground">
                         {item.provider}
                     </Badge>
                 </div>
@@ -208,9 +208,9 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                             )} />
                     </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-full p-0 relative shadow-xl dark:shadow-2xl dark:shadow-black/50 dark:bg-gray-900 dark:border-gray-700" align="center" collisionPadding={12}>
+                <PopoverContent className="w-full p-0 relative shadow-xl dark:shadow-2xl dark:shadow-black/50 dark:bg-card dark:border-gray-700" align="center" collisionPadding={12}>
                     <div className="flex flex-col max-h-[40vh] min-h-[160px] w-[300px] pb-2 dark:text-gray-100">
-                        <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 dark:border-slate-700">
+                        <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 dark:border-border">
                             <h2 className="text-sm font-semibold dark:text-gray-100">Model</h2>
                             <div className="flex items-center gap-2">
                                 <Button
@@ -254,7 +254,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                         {
                             (!loading && models.length === 0) && (
                                 <div className='flex justify-center items-center'>
-                                    <span className='text-sm text-gray-500 dark:text-gray-400'>No models found</span>
+                                    <span className='text-sm text-gray-500 dark:text-muted-foreground'>No models found</span>
                                 </div>
                             )
                         }

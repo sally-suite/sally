@@ -10,22 +10,22 @@ import api from '@api/index';
 const ContextIcon = ({ type }: { type: string }) => {
     switch (type) {
         case 'project_folder':
-            return <Folder height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
+            return <Folder height={14} width={14} className='text-gray-500 dark:text-muted-foreground flex-shrink-0' />;
         case 'sheet_range':
-            return <MousePointerSquareDashed height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
+            return <MousePointerSquareDashed height={14} width={14} className='text-gray-500 dark:text-muted-foreground flex-shrink-0' />;
         case 'selected_text':
-            return <TextCursorInput height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
+            return <TextCursorInput height={14} width={14} className='text-gray-500 dark:text-muted-foreground flex-shrink-0' />;
         case 'email':
-            return <Mail height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
+            return <Mail height={14} width={14} className='text-gray-500 dark:text-muted-foreground flex-shrink-0' />;
         case 'file':
-            return <FileText height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
+            return <FileText height={14} width={14} className='text-gray-500 dark:text-muted-foreground flex-shrink-0' />;
         case 'wiki_page':
-            return <BookOpen height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
+            return <BookOpen height={14} width={14} className='text-gray-500 dark:text-muted-foreground flex-shrink-0' />;
         case 'zotero_file':
         case 'zotero_item':
-            return <Library height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
+            return <Library height={14} width={14} className='text-gray-500 dark:text-muted-foreground flex-shrink-0' />;
         default:
-            return <Folder height={14} width={14} className='text-gray-500 dark:text-slate-400 flex-shrink-0' />;
+            return <Folder height={14} width={14} className='text-gray-500 dark:text-muted-foreground flex-shrink-0' />;
     }
 };
 
@@ -85,12 +85,12 @@ export default function TextContextChip({ item, currentProject, onRemove }: ITex
 
     return (
         <div
-            className='flex flex-row items-center max-w-[120px] h-6 px-1 rounded-sm border border-gray-200 dark:border-slate-600 bg-gray-50 dark:bg-slate-800 flex-shrink-0'
+            className='flex flex-row items-center max-w-[120px] h-6 px-1 rounded-sm border border-gray-200 dark:border-border bg-gray-50 dark:bg-secondary flex-shrink-0'
         >
             <ContextIcon type={item.type} />
             <div
                 className={cn(
-                    'ml-1 text-gray-600 dark:text-slate-300 whitespace-nowrap overflow-hidden text-ellipsis text-xs',
+                    'ml-1 text-gray-600 dark:text-foreground whitespace-nowrap overflow-hidden text-ellipsis text-xs',
                     onClick ? 'cursor-pointer hover:underline' : ''
                 )}
                 onClick={onClick as any}
@@ -99,7 +99,7 @@ export default function TextContextChip({ item, currentProject, onRemove }: ITex
                 {label}
             </div>
             <span className='cursor-pointer ml-1 flex-shrink-0' onClick={onRemove}>
-                <X height={14} width={14} className='text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300' />
+                <X height={14} width={14} className='text-gray-400 dark:text-muted-foreground hover:text-gray-600 dark:hover:text-foreground' />
             </span>
         </div>
     );

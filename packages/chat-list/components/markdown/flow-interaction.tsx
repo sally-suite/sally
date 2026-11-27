@@ -185,8 +185,8 @@ export default function FlowInteraction({ children, onAction, disabled }: IFlowI
     // 流式刚开始，内容还没到达
     return (
       <div className="my-2 flex items-center gap-1">
-        <span className="h-8 w-16 rounded-sm bg-slate-100 dark:bg-slate-800 animate-pulse" />
-        <span className="h-8 w-16 rounded-sm bg-slate-100 dark:bg-slate-800 animate-pulse" />
+        <span className="h-8 w-16 rounded-sm bg-slate-100 dark:bg-secondary animate-pulse" />
+        <span className="h-8 w-16 rounded-sm bg-slate-100 dark:bg-secondary animate-pulse" />
       </div>
     );
   }

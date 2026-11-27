@@ -3,6 +3,13 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, Loader2, Redo2, Save, Undo2, X } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { runCodeMirrorHistory } from './codemirror-history';
+import { EditorPaperLayout } from './editor-paper-layout';
+import {
+    PreviewToolbarBar,
+    PreviewToolbarIconButton,
+    PreviewToolbarIconSlot,
+    PreviewToolbarSeparator,
+} from './preview-toolbar-controls';
 
 interface TextEditorProps {
     /** 已经 normalize 过的文件（含文本内容）；与 value 二选一 */
@@ -19,6 +26,8 @@ interface TextEditorProps {
     onClose?: () => void;
     /** CodeMirror view 创建回调（受控模式下外层可借此实现撤销/重做等操作） */
     onCreateEditor?: (view: EditorView) => void;
+    /** 灰底 + A4 白纸布局；嵌套在外层 EditorPaperLayout 时设为 false */
+    paperLayout?: boolean;
 }
 
 /**
@@ -27,7 +36,16 @@ interface TextEditorProps {
  * - 非受控：传 file，自带顶部保存工具栏；
  * - 受控：传 value + onChange（hideToolbar 可隐藏工具栏），保存逻辑交给外层。
  */
-export function TextEditor({ file, value, onChange, hideToolbar, onSave, onClose, onCreateEditor }: TextEditorProps) {
+export function TextEditor({
+    file,
+    value,
+    onChange,
+    hideToolbar,
+    onSave,
+    onClose,
+    onCreateEditor,
+    paperLayout = true,
+}: TextEditorProps) {
     const controlled = value !== undefined;
     const [internalContent, setInternalContent] = useState<string | null>(null);
     const [dirty, setDirty] = useState(false);
@@ -124,107 +142,81 @@ export function TextEditor({ file, value, onChange, hideToolbar, onSave, onClose
 
     if (content === null) {
         return (
-            <div className="flex items-center justify-center h-full text-sm text-gray-400 bg-white dark:bg-slate-900">
+            <div className="flex items-center justify-center h-full text-sm text-gray-400 bg-white dark:bg-card">
                 Loading...
             </div>
         );
     }
 
+    const cmTheme = dark ? 'dark' : 'light';
+
+    const editorPane = (
+        <div className="flex-1 min-h-0 overflow-hidden text-[13px]">
+            <CodeMirror
+                ref={editorRef}
+                value={content}
+                height="100%"
+                theme={cmTheme}
+                extensions={extensions}
+                basicSetup={basicSetup}
+                onChange={handleChange}
+                onCreateEditor={onCreateEditor}
+                style={{ height: '100%' }}
+            />
+        </div>
+    );
+
     return (
-        <div className="flex flex-col h-full min-h-0 bg-white dark:bg-slate-900">
+        <div
+            className={cn(
+                'flex flex-col h-full min-h-0',
+                paperLayout ? 'bg-white dark:bg-card' : 'bg-transparent',
+            )}
+        >
             {/* 顶部工具栏（受控模式下由外层组件提供） */}
             {!controlled && !hideToolbar && (
-            <div className="flex items-center gap-0.5 h-8 min-h-8 px-2 border-b border-gray-200 dark:border-slate-800">
-                {/* 保存（最左侧，仅图标）：黄点表示有未保存修改，与 Markdown 编辑器一致 */}
-                <button
-                    type="button"
-                    title={canSave ? (dirty ? 'Save (⌘S)' : 'Saved (⌘S)') : 'Read-only preview'}
-                    aria-label="Save"
-                    disabled={!dirty || saving || !canSave}
-                    onClick={() => void handleSave()}
-                    className={cn(
-                        'relative inline-flex items-center justify-center w-6 h-6 shrink-0 rounded text-gray-500 hover:bg-gray-200/70 hover:text-gray-700',
-                        'dark:text-slate-400 dark:hover:bg-slate-700/70 dark:hover:text-slate-200',
-                        'disabled:opacity-40 disabled:pointer-events-none',
-                    )}
-                >
-                    {saving ? (
-                        <Loader2 size={14} className="animate-spin" />
-                    ) : saved ? (
-                        <Check size={14} className="text-emerald-500" />
-                    ) : (
-                        <Save size={14} strokeWidth={2} />
-                    )}
+            <PreviewToolbarBar>
+                <div className="relative flex shrink-0">
+                    <PreviewToolbarIconSlot
+                        label={canSave ? (dirty ? 'Save (⌘S)' : 'Saved (⌘S)') : 'Read-only preview'}
+                        disabled={!dirty || saving || !canSave}
+                        onClick={() => void handleSave()}
+                    >
+                        {saving ? (
+                            <Loader2 size={14} className="animate-spin" />
+                        ) : saved ? (
+                            <Check size={14} className="text-emerald-500" />
+                        ) : (
+                            <Save size={14} strokeWidth={1.8} />
+                        )}
+                    </PreviewToolbarIconSlot>
                     {dirty && !saving && (
-                        <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-amber-400" />
+                        <span className="pointer-events-none absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-amber-400" aria-hidden />
                     )}
-                </button>
-                <span className="w-px h-4 mx-1 shrink-0 bg-gray-200 dark:bg-slate-700" />
-                {/* 撤销 / 重做 */}
-                <button
-                    type="button"
-                    title="Undo"
-                    aria-label="Undo"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => runHistory('undo')}
-                    className={cn(
-                        'inline-flex items-center justify-center w-6 h-6 shrink-0 rounded text-gray-500 hover:bg-gray-200/70 hover:text-gray-700',
-                        'dark:text-slate-400 dark:hover:bg-slate-700/70 dark:hover:text-slate-200',
-                    )}
-                >
-                    <Undo2 size={14} strokeWidth={2} />
-                </button>
-                <button
-                    type="button"
-                    title="Redo"
-                    aria-label="Redo"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => runHistory('redo')}
-                    className={cn(
-                        'inline-flex items-center justify-center w-6 h-6 shrink-0 rounded text-gray-500 hover:bg-gray-200/70 hover:text-gray-700',
-                        'dark:text-slate-400 dark:hover:bg-slate-700/70 dark:hover:text-slate-200',
-                    )}
-                >
-                    <Redo2 size={14} strokeWidth={2} />
-                </button>
-                <div className="ml-auto flex items-center gap-2 pl-2 shrink-0">
+                </div>
+                <PreviewToolbarSeparator />
+                <PreviewToolbarIconButton icon={Undo2} label="Undo" onClick={() => runHistory('undo')} />
+                <PreviewToolbarIconButton icon={Redo2} label="Redo" onClick={() => runHistory('redo')} />
+                <div className="ml-auto flex items-center gap-1 pl-2 shrink-0">
                     {saveError && (
                         <span className="text-[11px] text-red-500 truncate max-w-[180px]" title={saveError}>
                             {saveError}
                         </span>
                     )}
                     {onClose && (
-                        <button
-                            type="button"
-                            title="Close"
-                            aria-label="Close"
-                            onClick={onClose}
-                            className={cn(
-                                'inline-flex items-center justify-center w-6 h-6 shrink-0 rounded text-gray-500 hover:bg-gray-200/70 hover:text-gray-700',
-                                'dark:text-slate-400 dark:hover:bg-slate-700/70 dark:hover:text-slate-200',
-                            )}
-                        >
-                            <X size={14} strokeWidth={2} />
-                        </button>
+                        <PreviewToolbarIconButton icon={X} label="Close" onClick={onClose} preserveFocus={false} />
                     )}
                 </div>
-            </div>
+            </PreviewToolbarBar>
             )}
 
-            {/* 编辑区 */}
-            <div className="flex-1 min-h-0 overflow-hidden text-[13px]">
-                <CodeMirror
-                    ref={editorRef}
-                    value={content}
-                    height="100%"
-                    theme={dark ? 'dark' : 'light'}
-                    extensions={extensions}
-                    basicSetup={basicSetup}
-                    onChange={handleChange}
-                    onCreateEditor={onCreateEditor}
-                    style={{ height: '100%' }}
-                />
-            </div>
+            {paperLayout ? (
+                <EditorPaperLayout fillHeight innerClassName="!p-0 overflow-hidden flex flex-col min-h-[320px]">
+                    {editorPane}
+                </EditorPaperLayout>
+            ) : (
+                editorPane
+            )}
         </div>
     );
 }

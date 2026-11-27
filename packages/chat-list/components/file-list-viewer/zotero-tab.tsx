@@ -342,13 +342,13 @@ export default function ZoteroTab(props: IZoteroTabProps) {
         return (
             <div className="flex flex-col flex-1 overflow-hidden">
                 <div className="flex flex-col items-center justify-center flex-1 px-6 py-8">
-                    <div className="h-14 w-14 rounded-full bg-gray-100 dark:bg-slate-900 flex items-center justify-center mb-3">
-                        <Library className="h-7 w-7 text-gray-400 dark:text-slate-500" />
+                    <div className="h-14 w-14 rounded-full bg-gray-100 dark:bg-card flex items-center justify-center mb-3">
+                        <Library className="h-7 w-7 text-gray-400 dark:text-muted-foreground" />
                     </div>
-                    <h3 className="text-base font-semibold text-gray-700 dark:text-slate-300 mb-1">
+                    <h3 className="text-base font-semibold text-gray-700 dark:text-foreground mb-1">
                         {t('setup_title', 'Connect Zotero')}
                     </h3>
-                    <p className="text-sm text-gray-500 dark:text-slate-400 max-w-[320px] mb-4 text-center">
+                    <p className="text-sm text-gray-500 dark:text-muted-foreground max-w-[320px] mb-4 text-center">
                         {t('setup_desc', 'Connect to a local or remote Zotero library to browse references and download attachments into this project.')}
                     </p>
                     <Button variant="default" size="sm" className="h-8" onClick={() => setShowSetup(true)}>
@@ -393,7 +393,7 @@ export default function ZoteroTab(props: IZoteroTabProps) {
                         </div>
                         {mode === 'local' && (
                             <div>
-                                <label className="text-xs text-gray-500 dark:text-slate-400 block mb-1">
+                                <label className="text-xs text-gray-500 dark:text-muted-foreground block mb-1">
                                     {t('url_label', 'Local API URL')}
                                 </label>
                                 <Input
@@ -410,13 +410,13 @@ export default function ZoteroTab(props: IZoteroTabProps) {
                         {mode === 'remote' && (
                             <>
                                 <div>
-                                    <label className="text-xs text-gray-500 dark:text-slate-400 block mb-1">
+                                    <label className="text-xs text-gray-500 dark:text-muted-foreground block mb-1">
                                         {t('user_id', 'Zotero User ID')}
                                     </label>
                                     <Input value={userId} onChange={(e) => setUserId(e.target.value)} className="h-8 text-xs" />
                                 </div>
                                 <div>
-                                    <label className="text-xs text-gray-500 dark:text-slate-400 block mb-1">
+                                    <label className="text-xs text-gray-500 dark:text-muted-foreground block mb-1">
                                         {t('api_key', 'API Key')}
                                     </label>
                                     <Input
@@ -468,7 +468,7 @@ export default function ZoteroTab(props: IZoteroTabProps) {
     return (
         <div className="flex flex-col flex-1 overflow-hidden">
             {/* 顶部工具栏 */}
-            <div className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 border-b dark:border-slate-800">
+            <div className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 border-b dark:border-border">
                 <div className="relative flex-1">
                     <Search className="h-3.5 w-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-gray-400" />
                     <Input
@@ -507,7 +507,7 @@ export default function ZoteroTab(props: IZoteroTabProps) {
                             <div
                                 key={item.key}
                                 onClick={() => handleItemPreview(item)}
-                                className="w-full text-left px-3 py-2 border-b dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-900 flex items-start gap-2 cursor-pointer"
+                                className="w-full text-left px-3 py-2 border-b dark:border-border hover:bg-gray-50 dark:hover:bg-card flex items-start gap-2 cursor-pointer"
                             >
                                 {/* checkbox: add item to chat context */}
                                 <button
@@ -520,7 +520,7 @@ export default function ZoteroTab(props: IZoteroTabProps) {
                                         "h-3 w-3 rounded border flex items-center justify-center flex-shrink-0 mt-1 transition-colors cursor-pointer",
                                         selectedItems?.has(item.key)
                                             ? "bg-primary border-primary"
-                                            : "border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900"
+                                            : "border-gray-300 dark:border-border bg-white dark:bg-card"
                                     )}
                                     title={t('select_item', 'Select for chat')}
                                 >
@@ -534,7 +534,7 @@ export default function ZoteroTab(props: IZoteroTabProps) {
                                     <FileText className="h-4 w-4 text-gray-400 shrink-0 mt-0.5" />
                                 )}
                                 <div className="flex-1 min-w-0">
-                                    <div className="text-xs font-medium text-gray-800 dark:text-slate-200 truncate">{item.title}</div>
+                                    <div className="text-xs font-medium text-gray-800 dark:text-foreground truncate">{item.title}</div>
                                     <div className="text-[11px] text-gray-400 truncate">
                                         {item.creators.slice(0, 3).join(', ')}
                                         {item.creators.length > 3 ? ' et al.' : ''}
@@ -549,7 +549,7 @@ export default function ZoteroTab(props: IZoteroTabProps) {
                                         e.stopPropagation();
                                         handleItemDownload(item);
                                     }}
-                                    className="p-1 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 shrink-0"
+                                    className="p-1 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground shrink-0"
                                     title={t('download', 'Download')}
                                 >
                                     {busyDownload ? (
@@ -590,13 +590,13 @@ export default function ZoteroTab(props: IZoteroTabProps) {
                     </DialogHeader>
                     <div className="space-y-3">
                         <div>
-                            <label className="text-xs text-gray-500 dark:text-slate-400 block mb-1">
+                            <label className="text-xs text-gray-500 dark:text-muted-foreground block mb-1">
                                 {t('library', 'Library')}
                             </label>
                             <select
                                 value={link.library_scope}
                                 onChange={(e) => handleScopeChange(e.target.value)}
-                                className="w-full h-8 text-xs rounded border border-gray-200 dark:border-slate-700 bg-transparent px-2"
+                                className="w-full h-8 text-xs rounded border border-gray-200 dark:border-border bg-transparent px-2"
                             >
                                 <option value="my">{t('my_library', 'My Library')}</option>
                                 {groups.map((g) => (
@@ -605,7 +605,7 @@ export default function ZoteroTab(props: IZoteroTabProps) {
                             </select>
                         </div>
                         <div>
-                            <label className="text-xs text-gray-500 dark:text-slate-400 block mb-1">
+                            <label className="text-xs text-gray-500 dark:text-muted-foreground block mb-1">
                                 {t('collection', 'Collection')}
                             </label>
                             {loadingCollections ? (
@@ -625,7 +625,7 @@ export default function ZoteroTab(props: IZoteroTabProps) {
                                             collection_name: col?.name || null,
                                         }));
                                     }}
-                                    className="w-full h-8 text-xs rounded border border-gray-200 dark:border-slate-700 bg-transparent px-2"
+                                    className="w-full h-8 text-xs rounded border border-gray-200 dark:border-border bg-transparent px-2"
                                 >
                                     <option value="">{t('all_collections', 'All Collections')}</option>
                                     {collections.map((c) => (

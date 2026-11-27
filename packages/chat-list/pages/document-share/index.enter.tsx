@@ -41,7 +41,7 @@ function HtmlShareStandalonePage({
   }, [preview.fileName]);
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-white dark:bg-black">
+    <div className="h-screen w-screen overflow-hidden bg-white dark:bg-card">
       <HtmlWorkspacePreview
         projectId={preview.projectId}
         filePath={preview.filePath}
@@ -139,7 +139,7 @@ const DocumentSharePageEnter: React.FC = () => {
     preview.access !== 'guest_pending';
 
   return (
-    <div className="h-screen flex flex-col bg-white dark:bg-black">
+    <div className="h-screen flex flex-col bg-white dark:bg-card">
       <header className="flex-shrink-0 border-b px-4 py-2 flex flex-col gap-1">
         <h1 className="text-sm font-medium truncate">{preview.fileName}</h1>
         <p className="text-xs text-muted-foreground">
@@ -167,7 +167,7 @@ const DocumentSharePageEnter: React.FC = () => {
             </p>
           )}
           {preview.requestBlockedReason && !canRequest && !pending && (
-            <p className="text-sm text-muted-foreground bg-slate-50 dark:bg-slate-900/50 rounded p-3">
+            <p className="text-sm text-muted-foreground bg-slate-50 dark:bg-card/50 rounded p-3">
               {preview.requestBlockedReason}
             </p>
           )}

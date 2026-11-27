@@ -212,13 +212,13 @@ const App = (props: IChatListProps) => {
     }
     if (typeof content === 'string') {
       return (
-        <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white dark:to-slate-950'>
+        <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white dark:to-card'>
           <ReactMarkdown showTableMenu={false} copyContentBtn={false} className="bubble text">{(content || text) + ''}</ReactMarkdown>
         </div>
       );
     }
     return (
-      <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white dark:to-slate-950'>
+      <div className='message-list flex-1 flex flex-col overflow-auto p-2 bg-gradient-to-t from-transparent to-white dark:to-card'>
         {content}
       </div>
     );
@@ -294,7 +294,7 @@ const App = (props: IChatListProps) => {
 
   if (loading || !plugin) {
     return (
-      <div className={cn('flex fixed flex-col h-screen top-0 bottom-0 right-0 left-0 z-50 bg-white dark:bg-black items-center justify-center', className)}>
+      <div className={cn('flex fixed flex-col h-screen top-0 bottom-0 right-0 left-0 z-50 bg-white dark:bg-card items-center justify-center', className)}>
         <Loading />
       </div>
     );
@@ -303,7 +303,7 @@ const App = (props: IChatListProps) => {
   if (mode[plugin.action] == 'custom' && plugin.render) {
     pageView(plugin.action);
     return (
-      <div className={cn('flex flex-col h-screen relative bg-white dark:bg-black', className)}>
+      <div className={cn('flex flex-col h-screen relative bg-white dark:bg-card', className)}>
         <Header
           onBack={() => {
             navigate(`/`);
@@ -325,7 +325,7 @@ const App = (props: IChatListProps) => {
 
   return (
     <div
-      className={cn('flex flex-col h-screen relative bg-white dark:bg-black', className)}
+      className={cn('flex flex-col h-screen relative bg-white dark:bg-card', className)}
       onPaste={handlePaste}
       onDrop={handleDrop}
     >

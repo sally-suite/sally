@@ -165,14 +165,14 @@ export default function SurveyForm({ surveyConfig, onComplete, className, hideCo
             {/* Progress Bar */}
             <div className="mb-4">
                 <div className="flex justify-between items-center mb-2">
-                    <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
+                    <span className="text-sm font-medium text-slate-600 dark:text-muted-foreground">
                         {t.question} {currentStep + 1} / {visibleQuestions.length}
                     </span>
                     <span className="text-sm font-medium text-primary">
                         {Math.round(progress)}%
                     </span>
                 </div>
-                <div className="w-full h-2 bg-slate-200 dark:bg-slate-950 rounded-full overflow-hidden">
+                <div className="w-full h-2 bg-slate-200 dark:bg-background rounded-full overflow-hidden">
                     <div
                         className="h-full bg-gradient-to-r from-primary to-blue-500 transition-all duration-500 ease-out"
                         style={{ width: `${progress}%` }}
@@ -185,8 +185,8 @@ export default function SurveyForm({ surveyConfig, onComplete, className, hideCo
                 <div
                     key={currentQuestion?.id}
                     className={cn(
-                        "flex-1 overflow-scroll p-8 shadow-xl border border-slate-200 dark:border-slate-800 animate-in fade-in slide-in-from-bottom-4 duration-500",
-                        !hideContainer ? "bg-white dark:bg-slate-900" : "shadow-none border-none p-0"
+                        "flex-1 overflow-scroll p-8 shadow-xl border border-slate-200 dark:border-border animate-in fade-in slide-in-from-bottom-4 duration-500",
+                        !hideContainer ? "bg-white dark:bg-card" : "shadow-none border-none p-0"
                     )}
                 >
                     <Label className="text-base font-semibold text-slate-900 dark:text-white mb-4 block">
@@ -222,7 +222,7 @@ export default function SurveyForm({ surveyConfig, onComplete, className, hideCo
                                 {currentQuestion.options?.map((option) => (
                                     <label
                                         key={option}
-                                        className="flex items-center p-4 rounded-lg border-2 border-slate-200 dark:border-slate-700 hover:border-primary dark:hover:border-primary cursor-pointer transition-all duration-200 group"
+                                        className="flex items-center p-4 rounded-lg border-2 border-slate-200 dark:border-border hover:border-primary dark:hover:border-primary cursor-pointer transition-all duration-200 group"
                                     >
                                         <input
                                             type="checkbox"
@@ -234,7 +234,7 @@ export default function SurveyForm({ surveyConfig, onComplete, className, hideCo
                                             }
                                             className="w-5 h-5 text-primary border-slate-300 rounded focus:ring-2 focus:ring-primary focus:ring-offset-2"
                                         />
-                                        <span className="ml-3 text-base text-slate-700 dark:text-slate-300 group-hover:text-primary dark:group-hover:text-primary transition-colors">
+                                        <span className="ml-3 text-base text-slate-700 dark:text-foreground group-hover:text-primary dark:group-hover:text-primary transition-colors">
                                             {option}
                                         </span>
                                     </label>

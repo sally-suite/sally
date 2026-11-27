@@ -102,9 +102,9 @@ export function DocumentChatModeSwitch({
 
   const tabBase =
     'relative inline-flex h-7 items-center justify-center gap-1 rounded-full px-2.5 text-[11px] font-medium transition-all duration-150';
-  const tabSelected = 'bg-white text-primary shadow-sm dark:bg-slate-900 dark:text-primary';
+  const tabSelected = 'bg-white text-primary shadow-sm dark:bg-card dark:text-primary';
   const tabIdle =
-    'bg-transparent text-muted-foreground hover:text-foreground dark:hover:text-slate-200';
+    'bg-transparent text-muted-foreground hover:text-foreground dark:hover:text-foreground';
 
   return (
     <div

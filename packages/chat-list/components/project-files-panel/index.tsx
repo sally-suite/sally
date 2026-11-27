@@ -77,7 +77,7 @@ export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
                 {/* Project path bar — click to open in Finder/file-manager */}
                 {/* {currentProject?.storage == 'local' && currentProject?.path && (
                     <div
-                        className="flex items-center gap-1 px-3 py-1.5 border-b text-[11px] text-gray-500 dark:text-slate-400 cursor-pointer hover:text-primary hover:bg-primary/5 transition-colors"
+                        className="flex items-center gap-1 px-3 py-1.5 border-b text-[11px] text-gray-500 dark:text-muted-foreground cursor-pointer hover:text-primary hover:bg-primary/5 transition-colors"
                         onClick={handleOpenProjectFolder}
                         title={t('common.open_project_folder', 'Open project folder')}
                     >

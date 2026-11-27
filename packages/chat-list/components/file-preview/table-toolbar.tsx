@@ -10,9 +10,8 @@ import {
 } from '../ui/dropdown-menu';
 
 const itemClass = 'text-[13px] gap-2 py-1';
-const btnClass = 'inline-flex items-center justify-center gap-0.5 w-6 h-6 shrink-0 rounded text-gray-500 hover:bg-gray-200/70 hover:text-gray-700 dark:text-slate-400 dark:hover:bg-slate-700/70 dark:hover:text-slate-200';
-const btnActiveClass = 'bg-gray-200 text-gray-900 dark:bg-slate-600 dark:text-white';
-
+const btnClass = 'inline-flex items-center justify-center gap-0.5 w-6 h-6 shrink-0 rounded text-gray-500 hover:bg-gray-200/70 hover:text-gray-700 dark:text-muted-foreground dark:hover:bg-accent/70 dark:hover:text-foreground';
+const btnActiveClass = 'bg-gray-200 text-gray-900 dark:bg-muted dark:text-white';
 /** 表格工具条：行列增删、表头切换、合并/拆分单元格、删除表格，
  *  均基于 @tiptap/extension-table 内置命令。
  *  menuOpenRef：可选的外部共享 ref，由 Floating 包装组件传入，用于感知下拉菜单开合状态。 */
@@ -22,7 +21,7 @@ export function TableToolbar({ editor, menuOpenRef }: { editor: Editor; menuOpen
         openMenusRef.current += open ? 1 : -1;
     };
     return (
-        <div className="flex items-center gap-0.5 rounded-md border border-gray-200 bg-white p-1 shadow-md dark:border-slate-700 dark:bg-slate-800">
+        <div className="flex items-center gap-0.5 rounded-md border border-gray-200 bg-white p-1 shadow-md dark:border-border dark:bg-secondary">
             {/* 行操作 */}
             <DropdownMenu onOpenChange={onMenuOpenChange}>
                 <DropdownMenuTrigger asChild>
@@ -93,7 +92,6 @@ export function TableToolbar({ editor, menuOpenRef }: { editor: Editor; menuOpen
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
-            {/* 切换表头行 */}
             <button
                 type="button"
                 className={cn(btnClass, editor.isActive('tableHeader') && btnActiveClass)}
@@ -104,7 +102,6 @@ export function TableToolbar({ editor, menuOpenRef }: { editor: Editor; menuOpen
             >
                 <PanelTop size={14} />
             </button>
-            {/* 合并 / 拆分单元格 */}
             <button
                 type="button"
                 className={btnClass}
@@ -115,8 +112,7 @@ export function TableToolbar({ editor, menuOpenRef }: { editor: Editor; menuOpen
             >
                 <Merge size={14} />
             </button>
-            <span className="w-px h-4 mx-0.5 shrink-0 bg-gray-200 dark:bg-slate-700" />
-            {/* 删除表格 */}
+            <span className="w-px h-4 mx-0.5 shrink-0 bg-gray-200 dark:bg-muted" />
             <button
                 type="button"
                 className={cn(btnClass, 'hover:text-red-500')}

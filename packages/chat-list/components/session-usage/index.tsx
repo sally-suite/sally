@@ -35,7 +35,7 @@ export default function SessionUsage({ messages }: { messages: IChatMessage[] })
   const hit = cacheHitPercent(total.promptTokens, total.cacheReadTokens);
   return (
     <span
-      className="text-[11px] text-gray-400 dark:text-slate-500 select-none whitespace-nowrap"
+      className="text-[11px] text-gray-400 dark:text-muted-foreground select-none whitespace-nowrap"
       title={`session total · input ↑${total.promptTokens} · output ↓${total.completionTokens} · ${total.calls} model calls${total.cacheReadTokens ? ` · cache hit ${total.cacheReadTokens}/${total.promptTokens} tokens` : ''}`}
     >
       ↑{formatTokens(total.promptTokens)} ↓{formatTokens(total.completionTokens)} · {total.calls} calls

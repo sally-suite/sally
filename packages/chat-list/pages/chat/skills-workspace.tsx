@@ -1,9 +1,12 @@
 import React, { useCallback, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import SkillsPanelSidebar from 'chat-list/components/skills-panel/sidebar';
+import { WorkspaceListSidebarLayout } from 'chat-list/components/workspace-list-sidebar-layout';
 import { SallyFileService } from 'chat-list/service/file/sally-file';
 import useChatState from 'chat-list/hook/useChatState';
 import ChatWorkspace from './chat-workspace';
+
+const SKILLS_SIDEBAR_WIDTH_KEY = 'sally-skills-sidebar-width';
 
 /**
  * SkillsWorkspace — the /skills page.
@@ -37,16 +40,15 @@ export default function SkillsWorkspace() {
     }, [removeDataContextItemByType, mergeDataContextItems]);
 
     return (
-        <div className="h-full w-full flex overflow-hidden">
-            <div className="h-full w-72 flex-shrink-0 min-w-0">
+        <WorkspaceListSidebarLayout
+            storageKey={SKILLS_SIDEBAR_WIDTH_KEY}
+            sidebar={(
                 <SkillsPanelSidebar
                     onClose={() => navigate(projectHome)}
                     onPreviewFile={handleFileSelected}
                 />
-            </div>
-            <div className="flex-1 min-w-0 h-full">
-                <ChatWorkspace previewResolveService={() => skillFileService} />
-            </div>
-        </div>
+            )}
+            main={<ChatWorkspace previewResolveService={() => skillFileService} />}
+        />
     );
 }

@@ -11,9 +11,9 @@ const COL_GAP = 30;
 const PAD = 24;
 
 const KIND_STYLE: Record<TreeNodeKind, { bg: string; activeRing: string }> = {
-  root: { bg: 'bg-muted dark:bg-slate-800 border-muted-foreground/20 dark:border-slate-700 text-muted-foreground dark:text-slate-300', activeRing: '' },
-  turn: { bg: 'bg-primary/10 dark:bg-primary/30 border-primary/30 dark:border-primary/50 text-primary dark:text-slate-100', activeRing: 'ring-2 ring-primary' },
-  placeholder: { bg: 'border-dashed border-muted-foreground/30 dark:border-slate-600 text-muted-foreground dark:text-slate-400 bg-transparent', activeRing: 'ring-2 ring-primary/60' },
+  root: { bg: 'bg-muted dark:bg-secondary border-muted-foreground/20 dark:border-border text-muted-foreground dark:text-foreground', activeRing: '' },
+  turn: { bg: 'bg-primary/10 dark:bg-primary/30 border-primary/30 dark:border-primary/50 text-primary dark:text-foreground', activeRing: 'ring-2 ring-primary' },
+  placeholder: { bg: 'border-dashed border-muted-foreground/30 dark:border-border text-muted-foreground dark:text-muted-foreground bg-transparent', activeRing: 'ring-2 ring-primary/60' },
 };
 
 function KindIcon({ kind }: { kind: TreeNodeKind }) {
@@ -201,7 +201,7 @@ export default function TreeView({ className }: TreeViewProps) {
 
   if (!chatTree) {
     return (
-      <div className="flex items-center justify-center h-full text-gray-400 dark:text-slate-500 text-sm">
+      <div className="flex items-center justify-center h-full text-gray-400 dark:text-muted-foreground text-sm">
         开始对话后，树形结构将在此显示
       </div>
     );
@@ -215,13 +215,13 @@ export default function TreeView({ className }: TreeViewProps) {
   return (
     <div className={cn('flex flex-col min-h-0 relative', className)}>
       {/* 工具栏 */}
-      {/* <div className="flex items-center justify-between px-3 py-2 border-b border-gray-100 dark:border-slate-800 shrink-0">
-        <span className="text-xs text-gray-400 dark:text-slate-500">
+      {/* <div className="flex items-center justify-between px-3 py-2 border-b border-gray-100 dark:border-border shrink-0">
+        <span className="text-xs text-gray-400 dark:text-muted-foreground">
           {Object.keys(chatTree.nodes).length} 个节点 · 拖拽空白区域平移画布
         </span>
         <button
           onClick={handleExtractSkill}
-          className="flex items-center gap-1 text-xs text-gray-500 dark:text-slate-400 hover:text-gray-800 dark:hover:text-slate-200 transition-colors"
+          className="flex items-center gap-1 text-xs text-gray-500 dark:text-muted-foreground hover:text-gray-800 dark:hover:text-foreground transition-colors"
         >
           <Bookmark size={12} />
           提取 Skill
@@ -270,7 +270,7 @@ export default function TreeView({ className }: TreeViewProps) {
                     className={
                       isActive
                         ? 'stroke-[#1D9E75]'
-                        : 'stroke-gray-300 dark:stroke-slate-700'
+                        : 'stroke-gray-300 dark:stroke-border'
                     }
                     strokeWidth={isActive ? 1.5 : 0.8}
                     strokeDasharray={isPlaceholder ? '4 3' : undefined}
@@ -328,7 +328,7 @@ export default function TreeView({ className }: TreeViewProps) {
                     {(summary?.length ?? 0) > 60 ? '…' : ''}
                   </div>
                   {node.kind === 'turn' && node.msgRefs.length > 1 && (
-                    <div className="flex items-center gap-0.5 text-[10px] text-gray-400 dark:text-slate-500 mt-0.5">
+                    <div className="flex items-center gap-0.5 text-[10px] text-gray-400 dark:text-muted-foreground mt-0.5">
                       <MessageSquare size={10} />
                       <span>{node.msgRefs.length}</span>
                     </div>
@@ -352,18 +352,18 @@ export default function TreeView({ className }: TreeViewProps) {
 
       {/* 缩放控件 */}
       <div className="absolute bottom-3 right-3 flex items-center gap-1 z-10 pointer-events-auto">
-        <div className="flex items-center rounded-lg border border-gray-200 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 backdrop-blur shadow-sm">
+        <div className="flex items-center rounded-lg border border-gray-200 dark:border-border bg-white/90 dark:bg-card/90 backdrop-blur shadow-sm">
           <button
             onClick={zoomOut}
             disabled={scale <= 0.2}
-            className="w-7 h-7 flex items-center justify-center text-xs text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-l-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            className="w-7 h-7 flex items-center justify-center text-xs text-gray-600 dark:text-foreground hover:bg-gray-100 dark:hover:bg-accent rounded-l-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
             title=""
           >
             −
           </button>
           <button
             onClick={zoomReset}
-            className="w-9 h-7 flex items-center justify-center text-[10px] text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 border-l border-r border-gray-200 dark:border-slate-700 transition-colors"
+            className="w-9 h-7 flex items-center justify-center text-[10px] text-gray-500 dark:text-muted-foreground hover:bg-gray-100 dark:hover:bg-accent border-l border-r border-gray-200 dark:border-border transition-colors"
             title=""
           >
             {Math.round(scale * 100)}%
@@ -371,7 +371,7 @@ export default function TreeView({ className }: TreeViewProps) {
           <button
             onClick={zoomIn}
             disabled={scale >= 3}
-            className="w-7 h-7 flex items-center justify-center text-xs text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-r-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            className="w-7 h-7 flex items-center justify-center text-xs text-gray-600 dark:text-foreground hover:bg-gray-100 dark:hover:bg-accent rounded-r-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
             title=""
           >
             +
@@ -386,20 +386,20 @@ export default function TreeView({ className }: TreeViewProps) {
           onClick={() => setShowSkill(false)}
         >
           <div
-            className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-700 p-5 w-[480px] max-h-[70vh] flex flex-col"
+            className="bg-white dark:bg-card rounded-xl border border-gray-200 dark:border-border p-5 w-[480px] max-h-[70vh] flex flex-col"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-medium dark:text-slate-100">Skill 路径</h3>
-              <button onClick={() => setShowSkill(false)} className="text-gray-400 hover:text-gray-700 dark:hover:text-slate-300" title="">
+              <h3 className="text-sm font-medium dark:text-foreground">Skill 路径</h3>
+              <button onClick={() => setShowSkill(false)} className="text-gray-400 hover:text-gray-700 dark:hover:text-foreground" title="">
                 <X size={16} />
               </button>
             </div>
-            <pre className="flex-1 overflow-auto text-xs whitespace-pre-wrap text-gray-700 dark:text-slate-300 bg-gray-50 dark:bg-slate-800 rounded-lg p-3 font-mono">
+            <pre className="flex-1 overflow-auto text-xs whitespace-pre-wrap text-gray-700 dark:text-foreground bg-gray-50 dark:bg-secondary rounded-lg p-3 font-mono">
               {skillText}
             </pre>
             <button
-              className="mt-3 text-xs border border-gray-200 dark:border-slate-700 rounded-lg py-2 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors dark:text-slate-200 flex items-center justify-center gap-1"
+              className="mt-3 text-xs border border-gray-200 dark:border-border rounded-lg py-2 hover:bg-gray-50 dark:hover:bg-accent transition-colors dark:text-foreground flex items-center justify-center gap-1"
               onClick={() => navigator.clipboard.writeText(skillText)}
               title=""
             >

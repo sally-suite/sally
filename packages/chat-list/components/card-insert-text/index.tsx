@@ -113,10 +113,10 @@ export default React.memo(function CardInsertText(
   const isLoading = inserting || insertingStyled;
 
   return (
-    <Card className="w-full shadow-md overflow-hidden transition-colors dark:bg-gray-800 dark:border-gray-700">
+    <Card className="w-full shadow-md overflow-hidden transition-colors dark:bg-secondary dark:border-gray-700">
       {/* <CardHeader className="p-3 pb-0">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-medium text-muted-foreground dark:text-gray-400">
+          <span className="text-sm font-medium text-muted-foreground dark:text-muted-foreground">
             {t('text_to_insert', 'Text to Insert')}
           </span>
         </div>

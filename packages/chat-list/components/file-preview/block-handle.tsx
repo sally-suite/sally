@@ -14,10 +14,14 @@ import {
 } from '../ui/dropdown-menu';
 import { TableGridPicker } from './table-grid-picker';
 
+const LIST_CONTAINER_TYPES = new Set(['bulletList', 'orderedList', 'taskList']);
+
 interface BlockInfo {
     /** 顶层块节点的起止位置（ProseMirror 文档坐标） */
     from: number;
     to: number;
+    /** 执行块转换命令时使用的选区位置（列表内需落在 listItem 内） */
+    commandPos: number;
     /** 是否为文本块（只有文本块才能转换类型） */
     isTextblock: boolean;
     /** 顶层块的节点类型名，用于菜单选中态 */
@@ -38,12 +42,14 @@ interface BlockHandleProps {
 }
 
 const HANDLE_WIDTH = 18;
-const HANDLE_LEFT = 2;
+/** 正文左侧预留沟槽，把手放在沟槽内，不压住段落文字 */
+const HANDLE_GUTTER = 28;
+const HANDLE_LEFT = 4;
 
 /** 段选按钮（T / H1-H3 / 图标操作）通用样式 */
 const segmentClass = 'flex-1 justify-center py-1.5 rounded-none first:rounded-l-md last:rounded-r-md';
-const segmentActiveClass = 'bg-gray-100 text-gray-900 dark:bg-slate-700 dark:text-white';
-const segmentIdleClass = 'text-gray-600 dark:text-slate-300 data-[highlighted]:bg-gray-100 dark:data-[highlighted]:bg-slate-700';
+const segmentActiveClass = 'bg-gray-100 text-gray-900 dark:bg-muted dark:text-white';
+const segmentIdleClass = 'text-gray-600 dark:text-foreground data-[highlighted]:bg-gray-100 dark:data-[highlighted]:bg-muted';
 
 /** Notion 式块级把手：hover 到编辑器任意块级内容时，左侧出现 ⠿ 把手，
  *  点击弹出图标式工具条菜单（正文/标题、列表类型、块操作）。
@@ -97,11 +103,14 @@ export function BlockHandle({ editor, children, onInsertImage, onInsertLink }: B
         }
         const pmRect = (view.dom as HTMLElement).getBoundingClientRect();
         const rect = blockEl.getBoundingClientRect();
+        const typeName = node.type.name;
+        const inListContainer = LIST_CONTAINER_TYPES.has(typeName);
         setBlock({
             from,
             to: from + node.nodeSize,
-            isTextblock: node.isTextblock,
-            typeName: node.type.name,
+            commandPos: coords.pos,
+            isTextblock: node.isTextblock || inListContainer,
+            typeName,
             level: node.type.name === 'heading' ? node.attrs.level : undefined,
             top: rect.top - pmRect.top + rect.height / 2 - HANDLE_WIDTH / 2,
         });
@@ -109,13 +118,17 @@ export function BlockHandle({ editor, children, onInsertImage, onInsertLink }: B
 
     const turnInto = (command: (chain: ReturnType<Editor['chain']>) => void) => {
         if (!block) return;
-        const chain = editor.chain().setTextSelection(block.from + 1);
+        const chain = editor.chain().focus().setTextSelection(block.commandPos);
         command(chain);
         chain.run();
     };
 
     return (
-        <div className="relative" onMouseOver={locate}>
+        <div
+            className="relative sally-block-handle-host"
+            style={{ paddingLeft: HANDLE_GUTTER }}
+            onMouseOver={locate}
+        >
             {children}
             {block && (
                 <DropdownMenu open={menuOpen} onOpenChange={(open) => { openRef.current = open; setMenuOpen(open); if (!open) setTableSubOpen(false); }}>
@@ -127,7 +140,7 @@ export function BlockHandle({ editor, children, onInsertImage, onInsertLink }: B
                             aria-label="Block menu"
                             // 不抢编辑器焦点
                             onMouseDown={(e) => e.preventDefault()}
-                            className="absolute z-10 inline-flex items-center justify-center rounded text-gray-300 hover:bg-gray-100 hover:text-gray-600 dark:text-slate-600 dark:hover:bg-slate-700/70 dark:hover:text-slate-300"
+                            className="absolute z-10 inline-flex items-center justify-center rounded text-gray-300 hover:bg-gray-100 hover:text-gray-600 dark:text-muted-foreground dark:hover:bg-accent/70 dark:hover:text-foreground"
                             style={{
                                 top: block.top,
                                 left: HANDLE_LEFT,

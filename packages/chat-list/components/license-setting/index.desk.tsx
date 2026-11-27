@@ -95,7 +95,7 @@ export default function LicenseSetting() {
             return (
                 <>
                     <div
-                        className='text-xs rounded-full border py-[2px] px-2 cursor-pointer whitespace-nowrap hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors dark:text-slate-300 dark:border-slate-700'
+                        className='text-xs rounded-full border py-[2px] px-2 cursor-pointer whitespace-nowrap hover:bg-gray-100 dark:hover:bg-accent transition-colors dark:text-foreground dark:border-border'
                         onClick={() => isOnlineUser ? setShowVersionCard(true) : openDialog('sally')}
                         title={isOnlineUser ? t('common.click_to_view_quota', 'Click to view quota') : ''}
                     >
@@ -115,7 +115,7 @@ export default function LicenseSetting() {
             return (
                 <Tooltip tip={isZh ? '已连接企业服务器' : 'Connected to enterprise server'}>
                     <div
-                        className='block text-xs mr-2 rounded-md border px-3 py-1 cursor-pointer whitespace-nowrap text-gray-500 hover:text-gray-900 hover:bg-gray-150 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 dark:border-slate-700 transition-colors'
+                        className='block text-xs mr-2 rounded-md border px-3 py-1 cursor-pointer whitespace-nowrap text-gray-500 hover:text-gray-900 hover:bg-gray-150 dark:text-muted-foreground dark:hover:text-foreground dark:hover:bg-accent dark:border-border transition-colors'
                         onClick={() => openDialog('enterprise')}
                     >
                         <Building2 className='w-3 h-3 inline mr-1 -mt-[2px] text-emerald-500' />
@@ -127,7 +127,7 @@ export default function LicenseSetting() {
         return (
             <Tooltip tip={isZh ? '连接' : 'Connect'}>
                 <div
-                    className='block text-xs mr-2 rounded-md border px-3 py-1 cursor-pointer whitespace-nowrap text-gray-500 hover:text-gray-900 hover:bg-gray-150 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 dark:border-slate-700 transition-colors'
+                    className='block text-xs mr-2 rounded-md border px-3 py-1 cursor-pointer whitespace-nowrap text-gray-500 hover:text-gray-900 hover:bg-gray-150 dark:text-muted-foreground dark:hover:text-foreground dark:hover:bg-accent dark:border-border transition-colors'
                     onClick={() => openDialog('local')}
                 >
                     <HardDrive className='w-3 h-3 inline mr-1 -mt-[2px]' />
@@ -142,33 +142,33 @@ export default function LicenseSetting() {
             {statusBadge}
 
             <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen) setOpen(false); }}>
-                <DialogContent className="sm:max-w-[440px] p-0 gap-0 overflow-hidden dark:bg-black dark:border-slate-800" hideHeaderClose>
+                <DialogContent className="sm:max-w-[440px] p-0 gap-0 overflow-hidden dark:bg-card dark:border-border" hideHeaderClose>
                     {/* Header: title + language switch, compact single row */}
-                    <div className="relative flex items-center justify-center px-6 py-3 border-b border-gray-100 dark:border-slate-800">
+                    <div className="relative flex items-center justify-center px-6 py-3 border-b border-gray-100 dark:border-border">
                         <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center">
-                            <span className="text-xs text-gray-400 dark:text-slate-500">{t('common.change_language')}</span>
+                            <span className="text-xs text-gray-400 dark:text-muted-foreground">{t('common.change_language')}</span>
                             <LanguageSwitch />
                             <button
                                 onClick={() => setOpen(false)}
-                                className="rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none ml-2 dark:text-slate-400 dark:hover:text-slate-200"
+                                className="rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none ml-2 dark:text-muted-foreground dark:hover:text-foreground"
                             >
                                 <X className="h-4 w-4" />
                                 <span className="sr-only">Close</span>
                             </button>
                         </div>
-                        <DialogTitle className="text-base font-semibold text-gray-900 dark:text-slate-100">
+                        <DialogTitle className="text-base font-semibold text-gray-900 dark:text-foreground">
                             {isZh ? '连接管理' : 'Connections'}
                         </DialogTitle>
                     </div>
 
                     {/* Connection tab toggle */}
                     <div className="flex items-center justify-center gap-2 px-6 pt-3">
-                        <div className="flex items-center bg-gray-100 dark:bg-slate-800 rounded-lg p-0.5">
+                        <div className="flex items-center bg-gray-100 dark:bg-secondary rounded-lg p-0.5">
                             <button
                                 className={`px-3 py-1 text-xs rounded-md transition-colors ${
                                     tab === 'local'
-                                        ? 'bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100 shadow-sm'
-                                        : 'text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200'
+                                        ? 'bg-white dark:bg-muted text-gray-900 dark:text-foreground shadow-sm'
+                                        : 'text-gray-500 dark:text-muted-foreground hover:text-gray-700 dark:hover:text-foreground'
                                 }`}
                                 onClick={() => { setError(''); setTab('local'); }}
                             >
@@ -178,8 +178,8 @@ export default function LicenseSetting() {
                             <button
                                 className={`px-3 py-1 text-xs rounded-md transition-colors ${
                                     tab === 'sally'
-                                        ? 'bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100 shadow-sm'
-                                        : 'text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200'
+                                        ? 'bg-white dark:bg-muted text-gray-900 dark:text-foreground shadow-sm'
+                                        : 'text-gray-500 dark:text-muted-foreground hover:text-gray-700 dark:hover:text-foreground'
                                 }`}
                                 onClick={() => { setError(''); setTab('sally'); }}
                             >
@@ -189,8 +189,8 @@ export default function LicenseSetting() {
                             <button
                                 className={`px-3 py-1 text-xs rounded-md transition-colors ${
                                     tab === 'enterprise'
-                                        ? 'bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100 shadow-sm'
-                                        : 'text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200'
+                                        ? 'bg-white dark:bg-muted text-gray-900 dark:text-foreground shadow-sm'
+                                        : 'text-gray-500 dark:text-muted-foreground hover:text-gray-700 dark:hover:text-foreground'
                                 }`}
                                 onClick={() => { setError(''); setTab('enterprise'); }}
                             >
@@ -204,14 +204,14 @@ export default function LicenseSetting() {
                     <div className="px-6 py-4 space-y-3">
                         {tab === 'enterprise' && (
                             <EnterpriseServerSettings
-                                className="rounded-lg border border-gray-100 dark:border-slate-800 px-4 py-3"
+                                className="rounded-lg border border-gray-100 dark:border-border px-4 py-3"
                                 onAuthChange={() => setOpen(false)}
                             />
                         )}
 
                         {tab === 'local' && (
                             <>
-                                <DialogDescription className="text-sm text-gray-500 dark:text-slate-400 text-center">
+                                <DialogDescription className="text-sm text-gray-500 dark:text-muted-foreground text-center">
                                     {isZh
                                         ? '已可离线使用。配置自有模型的 API Key 后即可直接对话，无需激活。'
                                         : 'Ready to use offline. Configure your own model API key to start chatting — no activation required.'}
@@ -226,7 +226,7 @@ export default function LicenseSetting() {
                                 >
                                     {isZh ? '打开本地设置' : 'Open Local Settings'}
                                 </Button>
-                                <div className="border-t border-gray-100 dark:border-slate-800 pt-3 text-xs text-gray-500 dark:text-slate-400 space-y-2">
+                                <div className="border-t border-gray-100 dark:border-border pt-3 text-xs text-gray-500 dark:text-muted-foreground space-y-2">
                                     <p>{isZh ? '也可以选择连接：' : 'You can also connect to:'}</p>
                                     <p>
                                         <Cloud className='w-3 h-3 inline mr-1 -mt-[1px]' />
@@ -236,7 +236,7 @@ export default function LicenseSetting() {
                                         <Building2 className='w-3 h-3 inline mr-1 -mt-[1px]' />
                                         {isZh ? '企业服务器 — 连接内部部署的Sally企业版' : 'Enterprise Server — connect to your self-hosted Sally Enterprise'}
                                     </p>
-                                    <p className="text-gray-400 dark:text-slate-500">
+                                    <p className="text-gray-400 dark:text-muted-foreground">
                                         {isZh ? '注意：企业端连接与 Sally 激活互斥，连接一方会断开另一方。' : 'Note: the enterprise connection and Sally activation are mutually exclusive.'}
                                     </p>
                                 </div>
@@ -246,39 +246,39 @@ export default function LicenseSetting() {
                         {tab === 'sally' && (
                             <>
                                 {loading && (
-                                    <div className='flex flex-row justify-center py-8 dark:text-slate-300'>
+                                    <div className='flex flex-row justify-center py-8 dark:text-foreground'>
                                         <Loader2 className="animate-spin" width={24} height={24} />
                                     </div>
                                 )}
 
                                 {!loading && (
                                     <>
-                                        <DialogDescription className="text-sm text-gray-500 dark:text-slate-400 text-center">
+                                        <DialogDescription className="text-sm text-gray-500 dark:text-muted-foreground text-center">
                                             {user?.expired
                                                 ? (isZh ? '您的许可秘钥已过期，请前往官网获取新秘钥后重新激活' : 'Your license key has expired. Please get a new key from our website and re-activate.')
                                                 : (isZh ? '激活后即可使用 Sally AI 云端模型，无需配置 API Key' : 'Activate to use Sally AI cloud models, no API key required')}
                                         </DialogDescription>
 
                                         {/* Steps guide */}
-                                        <div className="rounded-lg bg-gray-50 dark:bg-slate-900 border border-gray-100 dark:border-slate-800 px-4 py-3 space-y-2">
-                                            <p className="text-xs font-medium text-gray-700 dark:text-slate-300">
+                                        <div className="rounded-lg bg-gray-50 dark:bg-card border border-gray-100 dark:border-border px-4 py-3 space-y-2">
+                                            <p className="text-xs font-medium text-gray-700 dark:text-foreground">
                                                 {isZh ? '获取秘钥只需三步：' : 'Get your license key in 3 steps:'}
                                             </p>
-                                            <ol className="text-xs text-gray-500 dark:text-slate-400 space-y-1 list-none">
+                                            <ol className="text-xs text-gray-500 dark:text-muted-foreground space-y-1 list-none">
                                                 <li>
-                                                    <span className="font-medium text-gray-700 dark:text-slate-300">1.</span>{' '}
+                                                    <span className="font-medium text-gray-700 dark:text-foreground">1.</span>{' '}
                                                     {isZh ? '点击下方按钮，前往官网注册/登录' : 'Click the button below to sign up / log in on our website'}
                                                 </li>
                                                 <li>
-                                                    <span className="font-medium text-gray-700 dark:text-slate-300">2.</span>{' '}
+                                                    <span className="font-medium text-gray-700 dark:text-foreground">2.</span>{' '}
                                                     {isZh ? '在个人后台「秘钥管理」中复制在线或离线激活秘钥' : 'Copy the online or offline license key from the console'}
                                                 </li>
                                                 <li>
-                                                    <span className="font-medium text-gray-700 dark:text-slate-300">3.</span>{' '}
+                                                    <span className="font-medium text-gray-700 dark:text-foreground">3.</span>{' '}
                                                     {isZh ? '将秘钥粘贴到下方输入框，点击「立即激活」' : 'Paste the key below and click "Activate Now"'}
                                                 </li>
                                             </ol>
-                                            <p className="text-xs text-gray-500 dark:text-slate-400 leading-relaxed">
+                                            <p className="text-xs text-gray-500 dark:text-muted-foreground leading-relaxed">
                                                 {isZh
                                                     ? '后台暂无离线秘钥？请发邮件至 sally-suite@hotmail.com 申请开通。'
                                                     : 'No offline key in your console yet? Email sally-suite@hotmail.com to request one.'}
@@ -303,7 +303,7 @@ export default function LicenseSetting() {
                                                 placeholder={t('license.inputPlaceholder')}
                                                 value={licenseKey}
                                                 onChange={onValueChange}
-                                                className="w-full h-10 text-sm dark:bg-slate-900 dark:text-slate-200 dark:border-slate-700"
+                                                className="w-full h-10 text-sm dark:bg-card dark:text-foreground dark:border-border"
                                                 onKeyDown={(e) => { if (e.key === 'Enter') onConfirm(); }}
                                             />
                                             {error && (
@@ -311,7 +311,7 @@ export default function LicenseSetting() {
                                                     <p className='text-red-500 text-xs dark:text-red-400'>
                                                         {error}
                                                     </p>
-                                                    <p className='text-xs text-gray-500 dark:text-slate-400'>
+                                                    <p className='text-xs text-gray-500 dark:text-muted-foreground'>
                                                         {isZh ? '秘钥无效或已过期？' : 'Key invalid or expired?'}{' '}
                                                         <span
                                                             className='text-primary cursor-pointer hover:underline'
@@ -347,7 +347,7 @@ export default function LicenseSetting() {
                                         </div>
 
                                         {/* Contact info (single compact line) */}
-                                        <div className="border-t border-gray-100 dark:border-slate-800 pt-2 mt-1 flex items-center justify-center gap-3 text-xs text-gray-400 dark:text-slate-500">
+                                        <div className="border-t border-gray-100 dark:border-border pt-2 mt-1 flex items-center justify-center gap-3 text-xs text-gray-400 dark:text-muted-foreground">
                                             <button
                                                 onClick={() => openUrl(isZh ? 'https://sallybot.cn' : 'https://www.sally.bot')}
                                                 className="hover:text-primary transition-colors cursor-pointer"

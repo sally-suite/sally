@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import '@filumo/dom/styles.css';
 import './html-workspace-preview-panel.css';
+import './preview-toolbar-chrome.css';
 import HtmlWorkspacePreview, {
   HTML_PREVIEW_ZOOM_MAX,
   HTML_PREVIEW_ZOOM_MIN,
@@ -9,7 +10,7 @@ import HtmlWorkspacePreview, {
 } from './html-workspace-preview';
 import PreviewFilumoChrome from './preview-filumo-chrome';
 import { useElementFullscreen } from './use-element-fullscreen';
-import type { ToolbarAction } from '@filumo/react';
+import type { PreviewToolbarAction } from './preview-toolbar-types';
 import { canAccessIframeDom } from 'chat-list/utils/workspace-file-url';
 
 export interface HtmlWorkspacePreviewPanelProps {
@@ -18,7 +19,7 @@ export interface HtmlWorkspacePreviewPanelProps {
   /** Desk build only: enterprise source owning the project. Ignored elsewhere. */
   sourceId?: string;
   fileName?: string;
-  toolbarActions?: ToolbarAction[];
+  toolbarActions?: PreviewToolbarAction[];
   theme?: 'light' | 'dark';
   enableAnnotate?: boolean;
 }

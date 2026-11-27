@@ -166,10 +166,10 @@ export default function ProjectPanel(props: IProjectPanelProps) {
             <DropdownMenu open={open} mask={true} onOpenChange={onToggle}>
                 <DropdownMenuTrigger asChild onClick={onToggle}>
                     <div className={cn(
-                        'flex flex-row items-center h-6 pl-1 pr-2 w-auto mx-1 bg-white dark:bg-gray-800 border dark:border-gray-700 justify-start sm:w-auto rounded-full cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700',
+                        'flex flex-row items-center h-6 pl-1 pr-2 w-auto mx-1 bg-white dark:bg-secondary border dark:border-gray-700 justify-start sm:w-auto rounded-full cursor-pointer hover:bg-gray-50 dark:hover:bg-accent',
                         className
                     )}>
-                        <span className='flex flex-row justify-center items-center text-gray-500 dark:text-gray-400'>
+                        <span className='flex flex-row justify-center items-center text-gray-500 dark:text-muted-foreground'>
                             <Folder height={14} width={14} className="mx-0.5" />
                         </span>
                         <span className={cn(
@@ -181,7 +181,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                         </span>
                         <span>
                             <ChevronUp height={16} width={16} className={cn(
-                                'text-gray-500 dark:text-gray-400 cursor-pointer transition-all ml-0.5',
+                                'text-gray-500 dark:text-muted-foreground cursor-pointer transition-all ml-0.5',
                                 open ? 'rotate-180' : ''
                             )} />
                         </span>
@@ -210,8 +210,8 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                             key={item.id}
                                             onClick={(e) => onSelectProject(item, e)}
                                             className={cn(
-                                                "flex flex-row items-center justify-between px-2 py-1.5 text-sm rounded-sm cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors",
-                                                isActive ? "bg-primary/5 text-primary font-medium" : "text-gray-700 dark:text-gray-300"
+                                                "flex flex-row items-center justify-between px-2 py-1.5 text-sm rounded-sm cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-accent transition-colors",
+                                                isActive ? "bg-primary/5 text-primary font-medium" : "text-gray-700 dark:text-foreground"
                                             )}
                                         >
                                             <div className="flex flex-row items-center truncate mr-2">
@@ -246,9 +246,9 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                             setCreateDialogOpen(true);
                             setOpen(false);
                         }}
-                        className="cursor-pointer py-2 dark:hover:bg-gray-700"
+                        className="cursor-pointer py-2 dark:hover:bg-accent"
                     >
-                        <FolderPlus className="mr-2 h-4 w-4 text-gray-500 dark:text-gray-400" />
+                        <FolderPlus className="mr-2 h-4 w-4 text-gray-500 dark:text-muted-foreground" />
                         <span className="font-medium">{t('common.create_project', 'New Project')}</span>
                     </DropdownMenuItem>
                 </DropdownMenuContent>

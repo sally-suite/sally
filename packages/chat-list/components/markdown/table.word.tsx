@@ -357,9 +357,9 @@ export default React.memo(function Table({
 
   if (!showMenu) {
     return (
-      <div className={cn("w-full dark:bg-slate-900", showScroll ? "overflow-auto" : "")}
+      <div className={cn("w-full dark:bg-card", showScroll ? "overflow-auto" : "")}
       >
-        <table ref={table} className={cn(className, 'dark:text-slate-300')} {...props}>
+        <table ref={table} className={cn(className, 'dark:text-foreground')} {...props}>
           {children}
         </table>
       </div>
@@ -368,9 +368,9 @@ export default React.memo(function Table({
   return (
     <>
       <div
-        className={cn("w-full dark:bg-slate-900", showScroll ? "overflow-auto" : "")}
+        className={cn("w-full dark:bg-card", showScroll ? "overflow-auto" : "")}
       >
-        <table ref={table} className={cn(className, 'dark:text-slate-300')} {...props}>
+        <table ref={table} className={cn(className, 'dark:text-foreground')} {...props}>
           {children}
         </table>
       </div>

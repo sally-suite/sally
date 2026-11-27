@@ -258,7 +258,7 @@ const ProjectMembersSettingsEnter: React.FC<ProjectMembersSettingsProps> = ({
           {loadingRequests ? (
             <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
           ) : (
-            <ul className="rounded-md border dark:border-slate-800 divide-y dark:divide-slate-800 max-h-32 overflow-y-auto">
+            <ul className="rounded-md border dark:border-border divide-y dark:divide-border max-h-32 overflow-y-auto">
               {pendingRequests.map((req) => (
                 <li key={req.requesterEmail} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
                   <div className="min-w-0 flex-1">
@@ -309,7 +309,7 @@ const ProjectMembersSettingsEnter: React.FC<ProjectMembersSettingsProps> = ({
           {t('common.loading', 'Loading…')}
         </div>
       ) : (
-        <ul className="max-h-40 overflow-y-auto rounded-md border dark:border-slate-800 divide-y dark:divide-slate-800">
+        <ul className="max-h-40 overflow-y-auto rounded-md border dark:border-border divide-y dark:divide-border">
           {members.length === 0 ? (
             <li className="px-3 py-2 text-xs text-muted-foreground">
               {t('common.no_members', 'No members yet')}

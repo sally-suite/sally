@@ -96,8 +96,8 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({ item, onToggle, onDelete }) =
             className={cn(
                 "group flex items-center gap-1.5 px-2 py-1 transition-colors select-none",
                 entry.isDirectory
-                    ? "cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-800"
-                    : "cursor-default hover:bg-gray-50 dark:hover:bg-slate-800/50"
+                    ? "cursor-pointer hover:bg-gray-100 dark:hover:bg-accent"
+                    : "cursor-default hover:bg-gray-50 dark:hover:bg-accent/50"
             )}
             style={{ paddingLeft }}
             onClick={handleClick}
@@ -107,7 +107,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({ item, onToggle, onDelete }) =
                 {entry.isDirectory ? (
                     <ChevronRight
                         className={cn(
-                            "h-3.5 w-3.5 text-gray-400 dark:text-slate-500 transition-transform",
+                            "h-3.5 w-3.5 text-gray-400 dark:text-muted-foreground transition-transform",
                             item.expanded && "rotate-90"
                         )}
                     />
@@ -118,7 +118,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({ item, onToggle, onDelete }) =
             {entry.isDirectory ? (
                 <FolderIcon className={cn(
                     "h-4 w-4 flex-shrink-0",
-                    item.expanded ? "text-primary" : "text-gray-400 dark:text-slate-500"
+                    item.expanded ? "text-primary" : "text-gray-400 dark:text-muted-foreground"
                 )} />
             ) : (
                 <FileIcon filename={entry.name} className="h-[18px] w-[18px] flex-shrink-0" />
@@ -128,15 +128,15 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({ item, onToggle, onDelete }) =
             <span className={cn(
                 "text-xs truncate flex-1 min-w-0",
                 entry.isDirectory
-                    ? "font-medium text-gray-700 dark:text-slate-300"
-                    : "text-gray-600 dark:text-slate-400"
+                    ? "font-medium text-gray-700 dark:text-foreground"
+                    : "text-gray-600 dark:text-muted-foreground"
             )}>
                 {entry.name}
             </span>
 
             {/* 文件大小（仅文件） */}
             {!entry.isDirectory && (
-                <span className="text-[10px] text-gray-400 dark:text-slate-500 flex-shrink-0 ml-1">
+                <span className="text-[10px] text-gray-400 dark:text-muted-foreground flex-shrink-0 ml-1">
                     {formatBytes(entry.size)}
                 </span>
             )}
@@ -146,7 +146,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({ item, onToggle, onDelete }) =
                 <button
                     className={cn(
                         "ml-1 p-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity",
-                        "text-gray-400 hover:text-red-500 dark:text-slate-500 dark:hover:text-red-400",
+                        "text-gray-400 hover:text-red-500 dark:text-muted-foreground dark:hover:text-red-400",
                         "focus:opacity-100 focus:outline-none"
                     )}
                     title="删除"
@@ -306,13 +306,13 @@ export default function FileTreeView({
                     </div>
                 ) : error ? (
                     <div className="flex flex-col items-center justify-center py-8 text-center px-3">
-                        <Folder className="h-8 w-8 text-gray-300 dark:text-slate-600 mb-2" />
-                        <span className="text-xs text-gray-400 dark:text-slate-500">{error}</span>
+                        <Folder className="h-8 w-8 text-gray-300 dark:text-muted-foreground mb-2" />
+                        <span className="text-xs text-gray-400 dark:text-muted-foreground">{error}</span>
                     </div>
                 ) : rootItems.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-8 text-center px-3">
-                        <FolderOpen className="h-8 w-8 text-gray-300 dark:text-slate-600 mb-2" />
-                        <span className="text-xs text-gray-400 dark:text-slate-500">Empty directory</span>
+                        <FolderOpen className="h-8 w-8 text-gray-300 dark:text-muted-foreground mb-2" />
+                        <span className="text-xs text-gray-400 dark:text-muted-foreground">Empty directory</span>
                     </div>
                 ) : (
                     <div className="py-1">

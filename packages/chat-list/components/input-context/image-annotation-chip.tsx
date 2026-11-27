@@ -24,15 +24,15 @@ export default function ImageAnnotationChip({ item, onRemove }: Props) {
     }
 
     return (
-        <div className="flex flex-row items-center max-w-[180px] h-6 px-1 rounded-sm border border-gray-200 dark:border-slate-600 bg-gray-50 dark:bg-slate-800 flex-shrink-0">
+        <div className="flex flex-row items-center max-w-[180px] h-6 px-1 rounded-sm border border-gray-200 dark:border-border bg-gray-50 dark:bg-secondary flex-shrink-0">
             <div
-                className="ml-1 text-gray-600 dark:text-slate-300 whitespace-nowrap overflow-hidden text-ellipsis text-xs"
+                className="ml-1 text-gray-600 dark:text-foreground whitespace-nowrap overflow-hidden text-ellipsis text-xs"
                 title={typeof item.data === 'object' ? JSON.stringify(item.data) : label}
             >
                 {label}
             </div>
             <span className="cursor-pointer ml-1 flex-shrink-0" onClick={onRemove}>
-                <X height={14} width={14} className="text-gray-400 dark:text-slate-500 hover:text-gray-600" />
+                <X height={14} width={14} className="text-gray-400 dark:text-muted-foreground hover:text-gray-600" />
             </span>
         </div>
     );

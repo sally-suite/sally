@@ -46,7 +46,7 @@ export default function Thinking(props: IThinkingProps) {
     return (
         <div className="flex flex-col w-full my-1">
             <div
-                className="flex items-center gap-2 cursor-pointer text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300 transition-colors py-1 select-none"
+                className="flex items-center gap-2 cursor-pointer text-gray-500 hover:text-gray-700 dark:text-muted-foreground dark:hover:text-gray-300 transition-colors py-1 select-none"
                 onClick={() => setExpanded(!expanded)}
             >
                 <div className="flex items-center justify-center w-4 h-4 shrink-0 text-gray-400">
@@ -74,7 +74,7 @@ export default function Thinking(props: IThinkingProps) {
                     e.stopPropagation();
                     setExpanded(false);
                 }}>
-                    <div className="text-sm text-gray-500 dark:text-gray-400 whitespace-pre-wrap leading-6 border-l-2 border-gray-200 dark:border-gray-700 pl-3 py-1">
+                    <div className="text-sm text-gray-500 dark:text-muted-foreground whitespace-pre-wrap leading-6 border-l-2 border-gray-200 dark:border-gray-700 pl-3 py-1">
                         {content}
                         {status === 'running' && (
                             <span className="inline-block w-1.5 h-3 ml-1 bg-gray-400 animate-pulse align-middle" />

@@ -111,7 +111,7 @@ const HtmlWorkspacePreview = forwardRef<HtmlWorkspacePreviewHandle, HtmlWorkspac
   const toolbarVisible = showToolbar;
 
   const iconBtn =
-    'p-1 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-primary dark:hover:text-primary disabled:opacity-30 disabled:cursor-not-allowed';
+    'p-1 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-primary dark:hover:text-primary disabled:opacity-30 disabled:cursor-not-allowed';
 
   useEffect(() => {
     const onFullscreenChange = () => {
@@ -180,12 +180,12 @@ const HtmlWorkspacePreview = forwardRef<HtmlWorkspacePreviewHandle, HtmlWorkspac
       ref={rootRef}
       className={cn(
         'flex flex-col h-full w-full min-h-0',
-        'fullscreen:h-screen fullscreen:w-screen fullscreen:max-h-none fullscreen:bg-white dark:fullscreen:bg-slate-950',
+        'fullscreen:h-screen fullscreen:w-screen fullscreen:max-h-none fullscreen:bg-white dark:fullscreen:bg-background',
       )}
     >
       {toolbarVisible && (
-        <div className="flex items-center gap-2 px-2 py-1.5 border-b border-gray-200 dark:border-slate-800 bg-gray-50/80 dark:bg-slate-900/80 flex-shrink-0">
-          <div className="flex items-center gap-0.5 flex-shrink-0 border-r border-gray-200 dark:border-slate-700 pr-2 mr-1">
+        <div className="flex items-center gap-2 px-2 py-1.5 border-b border-gray-200 dark:border-border bg-gray-50/80 dark:bg-card/80 flex-shrink-0">
+          <div className="flex items-center gap-0.5 flex-shrink-0 border-r border-gray-200 dark:border-border pr-2 mr-1">
             <button
               type="button"
               onClick={zoomOut}
@@ -207,7 +207,7 @@ const HtmlWorkspacePreview = forwardRef<HtmlWorkspacePreviewHandle, HtmlWorkspac
             <button
               type="button"
               onClick={resetZoom}
-              className="min-w-[40px] px-1 text-[11px] tabular-nums text-gray-500 dark:text-slate-400 hover:text-primary dark:hover:text-primary select-none"
+              className="min-w-[40px] px-1 text-[11px] tabular-nums text-gray-500 dark:text-muted-foreground hover:text-primary dark:hover:text-primary select-none"
               title={t('base:common.zoom_reset', 'Reset zoom to 100%')}
             >
               {zoomPercent}%
@@ -221,7 +221,7 @@ const HtmlWorkspacePreview = forwardRef<HtmlWorkspacePreviewHandle, HtmlWorkspac
                 'inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-colors flex-shrink-0',
                 annotateEnabled
                   ? 'bg-primary/15 text-primary dark:text-cyan-400'
-                  : 'text-gray-600 hover:bg-gray-200 dark:text-slate-400 dark:hover:bg-slate-800',
+                  : 'text-gray-600 hover:bg-gray-200 dark:text-muted-foreground dark:hover:bg-accent',
               )}
               title={t(
                 'base:common.html_annotate_toggle',
@@ -237,7 +237,7 @@ const HtmlWorkspacePreview = forwardRef<HtmlWorkspacePreviewHandle, HtmlWorkspac
             </button>
           )}
 
-          <span className="flex-1 min-w-0 text-[10px] text-gray-400 dark:text-slate-500 truncate" title={filePath}>
+          <span className="flex-1 min-w-0 text-[10px] text-gray-400 dark:text-muted-foreground truncate" title={filePath}>
             {enableAnnotate
               ? annotateEnabled
                 ? t('base:common.html_annotate_on_hint', 'Click an element to comment')
@@ -267,7 +267,7 @@ const HtmlWorkspacePreview = forwardRef<HtmlWorkspacePreviewHandle, HtmlWorkspac
               <button
                 type="button"
                 onClick={() => void onShare()}
-                className="p-1 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-primary dark:hover:text-primary"
+                className="p-1 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-primary dark:hover:text-primary"
                 title={t('base:common.share_html', 'Share')}
               >
                 <Share2 className="h-4 w-4" />
@@ -277,7 +277,7 @@ const HtmlWorkspacePreview = forwardRef<HtmlWorkspacePreviewHandle, HtmlWorkspac
               <button
                 type="button"
                 onClick={onOpenInEditor}
-                className="p-1 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-primary dark:hover:text-primary"
+                className="p-1 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-primary dark:hover:text-primary"
                 title={t('base:common.open_in_onlyoffice', 'Edit in OnlyOffice')}
               >
                 <Pencil className="h-4 w-4" />
@@ -287,7 +287,7 @@ const HtmlWorkspacePreview = forwardRef<HtmlWorkspacePreviewHandle, HtmlWorkspac
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1 rounded hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300"
+                className="p-1 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground"
                 title={t('base:common.close_preview', 'Close preview')}
               >
                 <X className="h-4 w-4" />

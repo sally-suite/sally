@@ -34,7 +34,7 @@ export function ModeToggle() {
                         onClick={() => setTheme('dark')}
                         className="text-slate-700 transition-all duration-300 
                                  hover:scale-110 hover:-rotate-12
-                                 dark:text-slate-200"
+                                 dark:text-foreground"
                     />
                 )
             }
