@@ -23,6 +23,7 @@ import { IProject } from 'chat-list/types/api/user';
 import useChatState from 'chat-list/hook/useChatState';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import CreateProjectDialog from 'chat-list/components/project/create-project-dialog';
+import { isHostDefaultProject } from 'chat-list/utils/chat-project-path';
 
 interface IProjectPanelProps {
     className?: string;
@@ -119,7 +120,8 @@ export default function ProjectPanel(props: IProjectPanelProps) {
     const projectDisplayName = projectsLoading
         ? t('common.loading', 'Loading...')
         : currentProject
-            ? currentProject.id === 0
+            // 只看 id 会把「某台电脑的默认项目」当成企业云端默认项；桌面项目走自己的名字
+            ? isHostDefaultProject(currentProject)
                 ? defaultProjectLabel
                 : currentProject.name
             : t('common.select_project', 'Select Project');

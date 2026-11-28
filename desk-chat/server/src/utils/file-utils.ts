@@ -108,6 +108,108 @@ export function resolveProjectPath(root: string, filePath: string): string {
 }
 
 /**
+ * Strict variant of `resolveProjectPath` for requests coming from a remote
+ * client (the relay loopback). The result is ALWAYS inside the project root:
+ * the "absolute path outside root → use it directly" fallback above exists for
+ * local CLI semantics, and exposing it through the tunnel would let any device
+ * of the same account read or write the whole disk.
+ *
+ * 远端约定：前导 `/` 表示「项目根相对」（`/` 即项目根本身），文件系统绝对路径只有在
+ * 确实落在项目根内时才接受。
+ */
+export function resolveProjectPathStrict(root: string, filePath: string): string {
+    const rootNormalized = path.resolve(root);
+    let decoded = filePath;
+    try {
+        decoded = decodeURIComponent(filePath);
+    } catch {
+        decoded = filePath;
+    }
+    if (!decoded || decoded.indexOf('\0') !== -1) {
+        throw new Error('Invalid path');
+    }
+    const realRoot = realpathRoot(rootNormalized);
+
+    if (path.isAbsolute(decoded)) {
+        const resolved = path.resolve(decoded);
+        const anchor = realpathNearest(resolved);
+        const realInside = anchor === realRoot || anchor.startsWith(realRoot + path.sep);
+        const caseInsensitive = process.platform === 'darwin' || process.platform === 'win32';
+        const self = caseInsensitive ? resolved.toLowerCase() : resolved;
+        const base = caseInsensitive ? rootNormalized.toLowerCase() : rootNormalized;
+        const textInside = self === base || self.startsWith(base + path.sep);
+        if (textInside) {
+            // 文本上在项目内但真实路径不在 → 项目内的软链指向外部，禁止跟随
+            if (!realInside) throw new Error('Path escapes the project root');
+            // 归一化大小写，保证下游 path.relative() 与项目根拼写一致
+            return path.join(rootNormalized, resolved.slice(rootNormalized.length));
+        }
+        // 项目根的另一种拼写（如 /tmp → /private/tmp、软链别名目录）：等价于项目内路径
+        if (realInside) return resolved;
+    }
+
+    // 其余一律按「前导 / = 项目根相对」的远端约定解析：远端客户端不得触达文件系统绝对路径，
+    // 否则同一账号的任意设备都能借 /write 之类接口读写整块磁盘。
+    const relative = decoded.replace(/^\/+/, '');
+    const resolved = relative.length > 0 ? path.resolve(rootNormalized, relative) : rootNormalized;
+    assertWithinProjectRoot(rootNormalized, resolved);
+    return resolved;
+}
+
+/**
+ * Guard for targets that may not exist yet (write / mkdir): verify the nearest
+ * existing ancestor stays inside the project, so a symlinked directory cannot
+ * redirect the write somewhere else.
+ */
+export function validateCreationWithinProject(root: string, targetPath: string): void {
+    assertWithinProjectRoot(root, targetPath);
+}
+
+/** 目标路径（可以还不存在）是否落在项目内的真实路径范围内 */
+function assertWithinProjectRoot(root: string, targetPath: string): void {
+    const realRoot = realpathRoot(root);
+    const anchor = realpathNearest(targetPath);
+    // 统一以 realpath 比较：isSubPath 只解析父目录，项目根本身含软链时（macOS /tmp、
+    // iCloud 同步目录、外置卷）会把未解析的子路径误判成逃逸
+    if (anchor !== realRoot && !anchor.startsWith(realRoot + path.sep)) {
+        throw new Error('Path escapes the project root');
+    }
+}
+
+function realpathNearest(target: string): string {
+    let probe = path.resolve(target);
+    for (;;) {
+        // 用 lstat 而不是 existsSync：悬空软链 existsSync 为 false，会被当成「不存在」
+        // 跳到父目录，最终让写入跟随软链落到项目外。
+        let exists = true;
+        try {
+            fs.lstatSync(probe);
+        } catch {
+            exists = false;
+        }
+        if (exists) {
+            try {
+                return fs.realpathSync(probe);
+            } catch {
+                // 典型场景：软链指向不存在的位置，无法判定落点，按逃逸处理
+                throw new Error('Path escapes the project root');
+            }
+        }
+        const parent = path.dirname(probe);
+        if (parent === probe) return probe;
+        probe = parent;
+    }
+}
+
+function realpathRoot(root: string): string {
+    try {
+        return fs.realpathSync(path.resolve(root));
+    } catch {
+        return path.resolve(root);
+    }
+}
+
+/**
  * Resolve the real path (following symlinks) and verify it stays within the project root.
  *
  * This is a defense-in-depth measure for destructive operations (delete, rmdir).

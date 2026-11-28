@@ -11,15 +11,17 @@ export function resolveProjectId(project: { id?: unknown } | null | undefined): 
 }
 
 export function resolveHtmlWorkspacePreview(
-    project: { id?: unknown; sourceId?: string } | null | undefined,
+    project: { id?: unknown; sourceId?: string; backend?: string; deviceId?: string } | null | undefined,
     previewPath: string | undefined,
-): { projectId: number; filePath: string; sourceId?: string } | null {
+): { projectId: number; filePath: string; sourceId?: string; deviceId?: string } | null {
     const path = previewPath?.split('?')[0] || '';
     if (!path || !isHtmlPath(path)) return null;
     const projectId = resolveProjectId(project);
     if (projectId === null) return null;
     const sourceId = typeof project?.sourceId === 'string' ? project.sourceId : undefined;
-    return { projectId, filePath: path, sourceId };
+    // 电脑端项目：HTML 必须经云中转取回，projectId 单独用会打企业服的 /workspace 而 404
+    const deviceId = project?.backend === 'desktop' && project.deviceId ? project.deviceId : undefined;
+    return { projectId, filePath: path, sourceId, deviceId };
 }
 
 export { isHtmlPath };

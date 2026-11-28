@@ -1,10 +1,9 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import useChatState from 'chat-list/hook/useChatState';
 import { Folder, Plus, Loader2, Check, Trash2, FolderOpen, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
-import api from '@api/index';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import CreateProjectDialog from 'chat-list/components/project/create-project-dialog';
 import { applyProjectBackendScope, withLocalScope, withRemoteScope, withSourceScope } from 'chat-list/service/backend-scope';
@@ -12,7 +11,7 @@ import { isRemoteAuthenticated, getRemoteSources, formatSourceUrl } from 'chat-l
 import { IProject } from 'chat-list/types/api/user';
 import { Badge } from 'chat-list/components/ui/badge';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { chatHomePathForProject, joinProjectHomePath } from 'chat-list/utils/chat-project-path';
+import { chatHomePathForProject, isDefaultProject, joinProjectHomePath } from 'chat-list/utils/chat-project-path';
 
 interface IProjectListProps {
     onOpen?: (open: boolean) => void;
@@ -109,30 +108,9 @@ export default function ProjectList(props: IProjectListProps) {
         }
     };
 
-    const DEFAULT_PROJECT_BASE = {
-        id: 0,
-        name: t('common.default_project', 'Default Project'),
-        email: '',
-        storage: 'local',
-        path: ''
-    };
-
-    /**
-     * Fetch the real filesystem path for the default project from the backend.
-     */
-    const fetchDefaultProjectPath = useCallback(async (): Promise<string> => {
-        try {
-            const res = await withLocalScope(() => api.fileProjectPath({ projectId: 0 }));
-            return res?.path ?? '';
-        } catch {
-            return '';
-        }
-    }, []);
-
-    const normalizeProjectList = (list: any[]) => {
-        const filtered = (list || []).filter((project: any) => project.id !== 0);
-        return [{ ...DEFAULT_PROJECT_BASE }, ...filtered];
-    };
+    // 默认项目不再在此处凭空合成：desk server 的 get_projects 已读时合成
+    // id=0 的虚拟行（见 useProject.desk.ts 的 buildMergedList），
+    // 这里直接用合并列表，避免出现第二个默认项目。
 
     const onDeleteProject = (proj: IProject, e: React.MouseEvent) => {
         e.stopPropagation();
@@ -250,7 +228,7 @@ export default function ProjectList(props: IProjectListProps) {
                                                 </button>
                                             </>
                                         )}
-                                        {proj.id !== 0 && (
+                                        {!isDefaultProject(proj) && (
                                             <button
                                                 onClick={(e) => onDeleteProject(proj, e)}
                                                 className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-red-50 hover:text-red-500 transition-all dark:hover:bg-red-950/40"

@@ -1,10 +1,12 @@
 import { FastifyInstance } from 'fastify';
 import UserPrompts from '../models/user_prompts';
+import { localDeskRecordEmail } from '../utils/local-data-scope';
 
 export async function promptsRoutes(fastify: FastifyInstance) {
+  const recordEmail = () => localDeskRecordEmail();
+
   // POST /api/prompts/add_prompt
   fastify.post('/add_prompt', async (request) => {
-    const email = request.userEmail;
     console.log('add_prompt request body:',typeof request.body, request.body);
     const { id, name, prompt, type } = request.body as any;
     if (!prompt) {
@@ -13,8 +15,9 @@ export async function promptsRoutes(fastify: FastifyInstance) {
     if (id) {
       await UserPrompts.update({ name, prompt }, { where: { id } });
     }
+    const email = recordEmail();
     const [result] = await UserPrompts.findOrCreate({
-      where: { type, name, email, prompt },
+      where: { type, name, prompt },
       defaults: { type, name, email, prompt },
     });
     return { code: 0, data: result, message: '' };
@@ -24,16 +27,8 @@ export async function promptsRoutes(fastify: FastifyInstance) {
 
   // POST /api/prompts/get_prompts
   fastify.post('/get_prompts', async (request) => {
-    const userEmail = request.userEmail;
     const { type } = request.body as any;
-    const { Op } = require('sequelize');
-    // 本地用户的提示词 + 管理后台创建的官方提示词
-    const list = await UserPrompts.findAll({
-      where: {
-        type,
-        [Op.or]: [{ email: userEmail }, { isOfficial: true }],
-      },
-    });
+    const list = await UserPrompts.findAll({ where: { type } });
     return { code: 0, data: list, message: '' };
   });
 
@@ -41,10 +36,9 @@ export async function promptsRoutes(fastify: FastifyInstance) {
 
   // POST /api/prompts/remove_prompt
   fastify.post('/remove_prompt', async (request) => {
-    const email = request.userEmail;
     const { id } = request.body as any;
-    const deletedRows = await UserPrompts.destroy({ where: { id, email } });
-    return { code: 0, data: deletedRows, message: 'delete success' };
+    const deletedRows = await UserPrompts.destroy({ where: { id } });
+    return { code: 0, data: deletedRows, message: '' };
   });
 
   fastify.get('/remove_prompt', async () => ({ code: 0, data: '', message: '' }));

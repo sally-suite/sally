@@ -34,7 +34,7 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
     }
     if (body.projectId !== undefined && body.projectId !== null && email) {
       try {
-        body.projectRoot = await resolveProjectRoot(Number(body.projectId), email);
+        body.projectRoot = await resolveProjectRoot(Number(body.projectId));
       } catch (err: any) {
         console.warn(`[agent-loop] project root resolution failed for project ${body.projectId}: ${err?.message ?? err}`);
       }

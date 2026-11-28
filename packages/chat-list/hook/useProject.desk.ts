@@ -66,7 +66,16 @@ function makeDefaultRemote(): IProject {
 }
 
 async function buildMergedList(localList: IProject[], groups: SourceProjectGroup[], t: any): Promise<IProject[]> {
-  const localDefault: IProject = { ...makeDefaultLocal() };
+  // 默认项目由桌面端 handler 读时合成（事实源是 default-project.json）：拿到这一行
+  // 就用它的名字/路径，旧版桌面端没返回时回落内置常量 —— 与下面 remote 分支同一套写法。
+  const localDefaultRow = (localList || []).find((p) => p.id === DEFAULT_PROJECT_ID);
+  const localDefault: IProject = {
+    ...makeDefaultLocal(),
+    ...(localDefaultRow || {}),
+    id: DEFAULT_PROJECT_ID,
+    backend: 'local',
+    isDefault: true,
+  };
   const localNonDefault = (localList || []).filter((p) => p.id !== DEFAULT_PROJECT_ID);
 
   const merged: IProject[] = [localDefault, ...tagLocalProjects(localNonDefault)];

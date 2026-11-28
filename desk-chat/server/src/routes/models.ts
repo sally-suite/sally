@@ -5,6 +5,7 @@ import { resetModelCache } from '../service/model';
 import OpenAI from 'openai';
 import { hasToken, proxyToSally, getCachedUserState } from '../service/online-auth';
 import { listActiveEnterpriseSources, EnterpriseSource } from '../service/sources';
+import { localDeskRecordEmail } from '../utils/local-data-scope';
 
 /** Per-source timeout for enterprise catalog fetches so one dead server can't stall the whole catalog. */
 const ENTERPRISE_FETCH_TIMEOUT_MS = 10_000;
@@ -100,9 +101,9 @@ export async function modelsRoutes(fastify: FastifyInstance) {
       await Models.update({ model, provider, baseUrl }, { where: { id } });
       result = await Models.findByPk(id);
     } else {
-      const email = request.userEmail;
+      const email = localDeskRecordEmail();
       [result] = await Models.findOrCreate({
-        where: { provider, email, model, baseUrl },
+        where: { provider, model, baseUrl },
         defaults: { provider, email, model, baseUrl },
       });
     }
@@ -198,13 +199,12 @@ export async function modelsRoutes(fastify: FastifyInstance) {
 
   // POST /api/models/remove_model
   fastify.post('/remove_model', async (request) => {
-    const email = request.userEmail;
     const { id, model, provider = '' } = request.body as any;
     if (id) {
       const deletedRows = await Models.destroy({ where: { id } });
       return { code: 0, data: deletedRows, message: 'delete success' };
     }
-    const deletedRows = await Models.destroy({ where: { model, email, provider } });
+    const deletedRows = await Models.destroy({ where: { model, provider } });
     return { code: 0, data: deletedRows, message: 'delete success' };
   });
 

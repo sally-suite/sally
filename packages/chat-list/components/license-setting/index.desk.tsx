@@ -9,6 +9,8 @@ import { Button } from 'chat-list/components/ui/button';
 import LanguageSwitch from '../language-switch';
 import VersionPopupCard from 'chat-list/components/version-card';
 import EnterpriseServerSettings from 'chat-list/components/enterprise-server-settings/index';
+import { Switch } from 'chat-list/components/ui/switch';
+import request from 'chat-list/utils/request';
 import {
     Dialog,
     DialogContent,
@@ -17,6 +19,78 @@ import {
 } from "chat-list/components/ui/dialog";
 
 type ConnectionTab = 'local' | 'sally' | 'enterprise';
+
+interface RelayStatus {
+    enabled: boolean;
+    deviceId: string;
+    deviceName: string;
+    tunnels: Array<{ sourceId: string; label: string; status: string; lastError?: string }>;
+}
+
+/**
+ * 「允许移动端控制」（docs 第 6.2 节安全开关）：开启后桌面端主动出站 WSS 连接
+ * 企业服 /relay 注册本机为受控设备，手机端/企业端 Web 即可经中继访问本机。
+ * 默认关闭，关闭时隧道全部断开，不影响现有单机使用。
+ */
+function RelayTunnelSettings({ isZh }: { isZh: boolean }) {
+    const [status, setStatus] = useState<RelayStatus | null>(null);
+    const [saving, setSaving] = useState(false);
+
+    const load = async () => {
+        try {
+            const res: any = await request.get('/api/relay/status', { useLocalScope: true } as any);
+            if (res) setStatus(res);
+        } catch (e) {
+            console.error('failed to load relay status', e);
+        }
+    };
+
+    useEffect(() => { void load(); }, []);
+
+    const toggleEnabled = async (enabled: boolean) => {
+        setSaving(true);
+        try {
+            const res: any = await request.post('/api/relay/enabled', { enabled }, { useLocalScope: true } as any);
+            if (res) setStatus(res);
+        } catch (e) {
+            console.error('failed to toggle relay', e);
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const online = (status?.tunnels || []).filter((t) => t.status === 'online').length;
+    const connectedEnterprise = (status?.tunnels || []).length > 0;
+
+    return (
+        <div className="rounded-lg border border-gray-100 dark:border-border px-4 py-3 space-y-2">
+            <div className="flex items-center justify-between">
+                <div className="text-sm font-medium text-gray-900 dark:text-foreground">
+                    {isZh ? '允许移动端控制' : 'Allow Mobile Control'}
+                </div>
+                <Switch
+                    checked={!!status?.enabled}
+                    disabled={saving || !status}
+                    onCheckedChange={(checked) => void toggleEnabled(checked)}
+                />
+            </div>
+            <div className="text-xs text-gray-500 dark:text-muted-foreground leading-relaxed">
+                {isZh
+                    ? '开启后本机将主动连接企业服务器并注册为受控设备，同一企业账号的手机端与企业端网页可远程访问本机项目。默认关闭。'
+                    : 'When enabled, this machine connects outbound to the enterprise server as a controlled device; mobile and enterprise web clients under the same account can access its projects remotely. Off by default.'}
+            </div>
+            {status?.enabled && (
+                <div className="text-xs text-gray-500 dark:text-muted-foreground">
+                    {connectedEnterprise
+                        ? (isZh
+                            ? `已连接企业服务器，${online}/${status.tunnels.length} 条通道在线（设备名：${status.deviceName}）`
+                            : `Connected, ${online}/${status.tunnels.length} tunnel(s) online (device: ${status.deviceName})`)
+                        : (isZh ? '尚未连接企业服务器：请先在上方连接企业服务器。' : 'No enterprise server connected yet.')}
+                </div>
+            )}
+        </div>
+    );
+}
 
 export default function LicenseSetting() {
     const { user, checkLicense, checkLicenseOnline, openLogin: open, setOpenLogin: setOpen } = useContext(UserContext);
@@ -203,10 +277,13 @@ export default function LicenseSetting() {
                     {/* Body */}
                     <div className="px-6 py-4 space-y-3">
                         {tab === 'enterprise' && (
-                            <EnterpriseServerSettings
-                                className="rounded-lg border border-gray-100 dark:border-border px-4 py-3"
-                                onAuthChange={() => setOpen(false)}
-                            />
+                            <>
+                                <EnterpriseServerSettings
+                                    className="rounded-lg border border-gray-100 dark:border-border px-4 py-3"
+                                    onAuthChange={() => setOpen(false)}
+                                />
+                                <RelayTunnelSettings isZh={isZh} />
+                            </>
                         )}
 
                         {tab === 'local' && (

@@ -20,7 +20,7 @@ import { resolveProjectRoot, DEFAULT_PROJECT_ROOT } from '../../utils/project-ro
 async function resolveDownloadBase(ctx?: BuiltinMCPContext): Promise<string> {
   if (ctx?.projectId !== undefined && ctx?.projectId !== null && ctx?.email) {
     try {
-      return await resolveProjectRoot(Number(ctx.projectId), ctx.email);
+      return await resolveProjectRoot(Number(ctx.projectId));
     } catch (err: any) {
       console.warn(`[paper-search] project root resolution failed for project ${ctx.projectId}: ${err?.message ?? err}`);
     }

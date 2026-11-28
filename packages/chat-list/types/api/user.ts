@@ -13,11 +13,19 @@ export interface IProject {
     createdAt?: string;
     updatedAt?: string;
     /** Desk hybrid: which API host owns this project (`local` = desk-chat, `remote` = enterprise). */
-    backend?: 'local' | 'remote';
+    backend?: 'local' | 'remote' | 'desktop';
     /** Desk build only: model source owning this project (`ent:<id>` for enterprise servers). */
     sourceId?: string;
     /** Desk build only: display label of the owning source. */
     sourceLabel?: string;
+    /** Relay: owning desktop device id (backend === 'desktop', enterprise web / mobile). */
+    deviceId?: string;
+    /**
+     * 默认项目标记：默认项目不落库（事实源在各后端的默认沙箱配置），由后端在
+     * 列表 handler 读时合成成 id=0 的首行。判断请走 isDefaultProject()，
+     * 不要直接写 id === 0 —— 电脑端的默认项与企业端的默认项 id 相同。
+     */
+    isDefault?: boolean;
     shared?: boolean;
     accessRole?: string;
     ownerEmail?: string;

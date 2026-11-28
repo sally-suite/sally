@@ -665,5 +665,22 @@
   "desk.sync_result_written": "Written",
   "desk.sync_result_identical": "Identical (skipped)",
   "desk.sync_result_failed": "Failed",
-  "common.select_all": "Select All"
+  "common.select_all": "Select All",
+  "relay.devices": "My Computers",
+  "relay.online": "Online",
+  "relay.offline": "Offline",
+  "relay.loading_projects": "Loading projects...",
+  "relay.no_projects": "No projects on this computer",
+  "relay.device_offline": "Computer is offline, projects unavailable",
+  "relay.desktop_tag": "Desktop",
+  "relay.refresh_devices": "Refresh device status",
+  "relay.revoke_device": "Revoke access",
+  "relay.revoke_title": "Revoke Device",
+  "relay.revoke_confirm": "Revoke mobile control authorization for \"{{deviceName}}\"? The desktop must re-authorize to reconnect.",
+  "relay.revoke_confirm_btn": "Revoke",
+  "relay.cancel": "Cancel",
+  "relay.project_tooltip": "{{name}} (runs on {{deviceName}})",
+  "relay.composer_desktop": "Desktop",
+  "relay.loading_devices": "Loading computers...",
+  "relay.no_devices": "No computers connected"
 }

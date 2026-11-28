@@ -10,6 +10,7 @@ import { initDatabase } from './plugins/database';
 import authPlugin from './plugins/auth';
 import { registerRoutes } from './routes/index';
 import { startNotificationDispatcher } from './service/dispatcher-role';
+import { startRelayTransitCleanup } from './service/relay-transit';
 import { authRoutes } from './routes/auth';
 import { logoRoutes } from './routes/site';
 import { workspaceRoutes } from './routes/workspace';
@@ -17,6 +18,7 @@ import { SKILLS_DIR } from './constants/paths';
 import { getOnlyOfficeConfig } from './utils/onlyoffice-config';
 import { recordErrorLog, cleanupOldErrors } from './service/error-log';
 import { randomUUID } from 'crypto';
+import { attachRelayGateway } from './relay/gateway';
 
 // Load enterprise-chat/server/.env (not repo root), regardless of process cwd.
 config({ path: path.resolve(__dirname, '../.env') });
@@ -258,10 +260,19 @@ async function start() {
   // Background scanner for delayed notification deliveries (email channel).
   startNotificationDispatcher();
 
+  // Relay 文件云中转暂存层的 TTL 定时清理（docs 6.5）
+  startRelayTransitCleanup();
+
   try {
     await app.listen({ port: PORT, host: HOST });
     console.log(`🚀 Server running at http://${HOST}:${PORT}`);
     console.log(`   Environment: ${process.env.NODE_ENV || 'development'}`);
+
+    // Relay 网关：桌面端设备出站 WSS 长连接入口（升级路径 /relay）。
+    // 逻辑上独立成 server/src/relay/ 模块（docs 12.2 设计缝），部署上仍与本
+    // 进程同跑；Phase 2 设备量/并发流超阈值时整体拆分为独立进程。
+    attachRelayGateway(app);
+    console.log('   Relay gateway ready at /relay (WS upgrade)');
   } catch (err) {
     app.log.error(err);
     process.exit(1);
@@ -269,3 +280,4 @@ async function start() {
 }
 
 start();
+

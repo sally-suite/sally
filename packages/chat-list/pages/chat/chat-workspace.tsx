@@ -89,6 +89,7 @@ export default function ChatWorkspace({ layoutMode = 'default', editorOpenMode =
         shouldIgnorePreviewWatcher,
     } = useFilePreview({
         resolveService: resolvePreviewService,
+        resolveProject: () => currentProject,
         onFileSelected: handleFileSelected,
     });
 
@@ -211,11 +212,7 @@ export default function ChatWorkspace({ layoutMode = 'default', editorOpenMode =
 
     const chatPanelContent = (
         <div className="h-full w-full relative overflow-hidden">
-            <div
-                className="absolute top-0 left-0 right-0 z-50 pointer-events-none"
-                style={{ height: '32px', WebkitAppRegion: 'drag' } as React.CSSProperties}
-            />
-            <ChatRender className={cn('h-full w-full pt-8 overflow-hidden')} />
+            <ChatRender className={cn('h-full w-full overflow-hidden')} />
         </div>
     );
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PreviewFile } from 'chat-list/components/file-preview/types';
 import type { IFileService } from 'chat-list/service/file';
+import { fetchDesktopFileBlob } from 'chat-list/service/relay-scope';
 
 /** Office 二进制格式 → MIME 类型（pptx/xlsx/doc 等不能按文本读取，必须 readBlob） */
 const OFFICE_MIME_MAP: Record<string, string> = {
@@ -46,9 +47,64 @@ const base64ToBlob = (base64: string, mimeType: string): Blob => {
     return new Blob([bytes], { type: mimeType });
 };
 
+const blobToBase64 = async (blob: Blob): Promise<string> => {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let bin = '';
+    // 分块转换：一次 String.fromCharCode(...huge) 会爆调用栈
+    const CHUNK = 0x8000;
+    for (let i = 0; i < bytes.length; i += CHUNK) {
+        bin += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
+    }
+    return btoa(bin);
+};
+
+/**
+ * 电脑端（中继）项目的预览读取改造：把 readText / readBlob 换成「经云中转取字节」。
+ *
+ * 为什么必须换：/api/file/* 命中中继白名单，直接用原 service 读预览会把整个文件的
+ * 字节塞进 exec WS 控制通道，违背「文件字节不经中继」的设计（docs 6.5 / 8.1）。
+ * 这里只覆盖这两个读取方法，其余方法（stat 等小 JSON）原样透传并绑回原实例，
+ * 于是 pdf / 图片 / office / 文本 各分支的逻辑不必重复实现一遍。
+ * 返回的 Proxy 生命周期 = 单次预览加载，中转字节在其中只取一次。
+ */
+function withTransitReads(
+    service: IFileService,
+    project: { deviceId: string; id: number },
+): IFileService {
+    const cache = new Map<string, Promise<Blob>>();
+    const load = (p: string): Promise<Blob> => {
+        const key = p.split('?')[0];
+        let task = cache.get(key);
+        if (!task) {
+            task = fetchDesktopFileBlob(project, key).then((r) => r.blob);
+            task.catch(() => cache.delete(key));
+            cache.set(key, task);
+        }
+        return task;
+    };
+    return new Proxy(service, {
+        get(target, prop, receiver) {
+            if (prop === 'readBlob') return (p: string) => load(p);
+            if (prop === 'readText') {
+                return async (p: string, opts?: { encoding?: string }) => {
+                    const blob = await load(p);
+                    return opts?.encoding === 'base64' ? await blobToBase64(blob) : await blob.text();
+                };
+            }
+            const value = Reflect.get(target, prop, receiver);
+            return typeof value === 'function' ? value.bind(target) : value;
+        },
+    });
+}
+
 export interface UseFilePreviewOptions {
     /** Resolve the file service to read from. Called lazily on each preview open. */
     resolveService: () => IFileService | null | undefined;
+    /**
+     * 当前项目（含 backend / deviceId）：desktop 项目的预览必须改走云中转，
+     * 否则文件字节会经中继 exec WS 传输。缺省表示不做改造。
+     */
+    resolveProject?: () => { backend?: string; deviceId?: string; id: number } | null | undefined;
     /**
      * Optional callback fired right before a file is loaded.
      * Use it to update the chat data context (e.g. add the file to context).
@@ -77,7 +133,7 @@ export interface UseFilePreviewResult {
  * variable is *which* file service backs the preview (project files vs skills),
  * supplied via `resolveService`.
  */
-export function useFilePreview({ resolveService, onFileSelected }: UseFilePreviewOptions): UseFilePreviewResult {
+export function useFilePreview({ resolveService, resolveProject, onFileSelected }: UseFilePreviewOptions): UseFilePreviewResult {
     const [previewFile, setPreviewFile] = useState<PreviewFile | null>(null);
     const [previewLoadingPath, setPreviewLoadingPath] = useState<string | null>(null);
     const previewBlobUrlRef = useRef<string | null>(null);
@@ -106,6 +162,12 @@ export function useFilePreview({ resolveService, onFileSelected }: UseFilePrevie
         const service = resolveService();
         if (!service) return;
 
+        // 电脑端项目：预览字节改走云中转，避免把整个文件塞进中继 exec WS
+        const project = resolveProject?.();
+        const reader = (project?.backend === 'desktop' && project.deviceId)
+            ? withTransitReads(service, { deviceId: project.deviceId, id: project.id })
+            : service;
+
         onFileSelected?.(path);
         revokePreviewBlobUrl();
 
@@ -116,7 +178,7 @@ export function useFilePreview({ resolveService, onFileSelected }: UseFilePrevie
         // PDF: read as base64 and create blob URL with correct MIME type for <iframe> preview
         if (ext === 'pdf') {
             try {
-                const base64 = await service.readText(path, { encoding: 'base64' });
+                const base64 = await reader.readText(path, { encoding: 'base64' });
                 const blobUrl = URL.createObjectURL(base64ToBlob(base64, 'application/pdf'));
                 previewBlobUrlRef.current = blobUrl;
                 setPreviewFile({ name, path, content: '', blobUrl, mimeType: 'application/pdf' });
@@ -130,7 +192,7 @@ export function useFilePreview({ resolveService, onFileSelected }: UseFilePrevie
         const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico'];
         if (imageExts.includes(ext)) {
             try {
-                const base64 = await service.readText(path, { encoding: 'base64' });
+                const base64 = await reader.readText(path, { encoding: 'base64' });
                 const mimeMap: Record<string, string> = {
                     jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
                     gif: 'image/gif', bmp: 'image/bmp', webp: 'image/webp',
@@ -149,7 +211,7 @@ export function useFilePreview({ resolveService, onFileSelected }: UseFilePrevie
         // Word files
         if (ext === 'docx') {
             try {
-                const blob = await service.readBlob(path);
+                const blob = await reader.readBlob(path);
                 const mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
                 const docxBlob = new Blob([blob], { type: mimeType });
                 const blobUrl = URL.createObjectURL(docxBlob);
@@ -165,7 +227,7 @@ export function useFilePreview({ resolveService, onFileSelected }: UseFilePrevie
         // Office 二进制文件（ppt/pptx/xls/xlsx/doc 等）
         if (OFFICE_MIME_MAP[ext]) {
             try {
-                const officePreview = await readOfficePreviewFile(service, path, name, ext);
+                const officePreview = await readOfficePreviewFile(reader, path, name, ext);
                 previewBlobUrlRef.current = officePreview.blobUrl;
                 setPreviewFile(officePreview);
             } catch (err) {
@@ -212,7 +274,7 @@ export function useFilePreview({ resolveService, onFileSelected }: UseFilePrevie
         }
 
         try {
-            const content = await service.readText(path);
+            const content = await reader.readText(path);
             setPreviewFile({ name, path, content });
         } catch (error: any) {
             const isNotFound = error?.message?.includes('ENOENT')
@@ -228,7 +290,7 @@ export function useFilePreview({ resolveService, onFileSelected }: UseFilePrevie
                 });
             }
         }
-    }, [resolveService, onFileSelected, revokePreviewBlobUrl]);
+    }, [resolveService, resolveProject, onFileSelected, revokePreviewBlobUrl]);
 
     const openPreview = useCallback(async (path: string) => {
         if (typeof window !== 'undefined') {

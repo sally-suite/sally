@@ -38,6 +38,8 @@ import PermissionModeSelect from 'chat-list/components/permission-mode-select';
 import { isTextSelectionDocType } from 'chat-list/utils/oo-document-kind';
 import ModelSelect from 'chat-list/components/model-select/selector';
 import ComposerContextBar from 'chat-list/components/chat-render/composer-context-bar';
+import { ElectronTitleBar } from 'chat-list/components/electron-titlebar';
+import useMacElectron from 'chat-list/hook/useMacElectron';
 
 interface IChatListProps {
   className?: string;
@@ -46,6 +48,7 @@ interface IChatListProps {
 
 const App = (props: IChatListProps) => {
   const { className } = props;
+  const isMacElectron = useMacElectron();
   const { t } = useTranslation('base');
   const navigate = useNavigate();
   const { agent } = useParams();
@@ -323,14 +326,15 @@ const App = (props: IChatListProps) => {
       onPaste={handlePaste}
       onDrop={handleDrop}
     >
-      {/* 浮动顶部居中的 ViewToggle */}
-      {
+      {isMacElectron ? (
+        <ElectronTitleBar center={(messages?.length || 0) > 0 ? <ViewToggle /> : undefined} />
+      ) : (
         (messages?.length || 0) > 0 && (
-          <div className="absolute top-[3px] left-1/2 -translate-x-1/2 z-20" style={{ WebkitAppRegion: 'no-drag' as any }}>
+          <div className="absolute top-[3px] left-1/2 -translate-x-1/2 z-20">
             <ViewToggle />
           </div>
         )
-      }
+      )}
 
       {viewMode === 'tree' ? (
         /* ── 树形模式：左侧树 + 右侧聊天 ── */

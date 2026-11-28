@@ -2,6 +2,7 @@ import { SHEET_CHAT_API_KEY, SHEET_CHAT_SITE } from "chat-list/config/site";
 import { fail } from 'chat-list/components/ui/use-toast';
 import { getLastAccount, getToken } from "chat-list/local/local";
 import type { BackendScope } from 'chat-list/service/backend-scope';
+import { rewriteToRelayExec } from 'chat-list/service/relay-scope';
 
 
 export type RetryConfig = {
@@ -138,7 +139,20 @@ export class Request {
       }
     };
     let fullUrl = url;
-    if (!url.startsWith('http')) {
+    // Relay 中继改写：desktop 项目激活时，执行面请求（白名单前缀）封装进
+    // POST /api/relay/device/:id/exec 信封，经企业服转发到电脑端（docs 第 6 节）。
+    // 非白名单路径与绝对地址保持原行为；该分支仅在 relay 作用域激活时生效，
+    // 对 enter/手机端的企业项目及 desk 构建零影响。
+    const relayed = !url.startsWith('http') ? rewriteToRelayExec(url, config.method as string | undefined, config.body) : null;
+    if (relayed) {
+      fullUrl = relayed.url;
+      mergedConfig.method = 'POST';
+      mergedConfig.body = relayed.body;
+      mergedConfig.headers = {
+        ...mergedConfig.headers,
+        'Content-Type': 'application/json',
+      };
+    } else if (!url.startsWith('http')) {
       fullUrl = this.baseUrl ? this.baseUrl + url : url;
     }
 

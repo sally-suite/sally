@@ -91,6 +91,25 @@ async function bundle() {
     logLevel: 'info',
   });
 
+  // Phase 2 可选形态：独立 relay-gateway 进程（docs 12.2），与业务包分开构建，
+  // 只带 WS 网关 + DB 依赖，不拉入业务路由。
+  await esbuild.build({
+    entryPoints: [path.join(srcDir, 'relay-gateway.ts')],
+    outfile: path.join(outDir, 'relay-gateway-bundle.js'),
+    bundle: true,
+    platform: 'node',
+    target: 'node20',
+    format: 'cjs',
+    sourcemap: false,
+    minify: true,
+    treeShaking: true,
+    external: externalModules,
+    alias: {
+      'agent-loop-sandbox': agentLoopSandboxEntry,
+    },
+    logLevel: 'info',
+  });
+
   // Write a small wrapper that loads the bundle (also copies package.json for version)
   const bundleContent = `#!/usr/bin/env node
 /**
@@ -109,6 +128,15 @@ require('./migrate-bundle');
 `;
 
   fs.writeFileSync(path.join(outDir, 'migrate.js'), migrateContent);
+
+  const relayGatewayContent = `#!/usr/bin/env node
+/**
+ * Auto-generated relay-gateway entry point (built by esbuild).
+ */
+require('./relay-gateway-bundle');
+`;
+
+  fs.writeFileSync(path.join(outDir, 'relay-gateway.js'), relayGatewayContent);
 
   console.log('\n✅ Bundle complete!');
 

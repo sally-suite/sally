@@ -5,23 +5,48 @@ export const DEFAULT_CHAT_PROJECT_ID = 0;
 export const DEFAULT_CHAT_AGENT = 'sally';
 
 /**
+ * 默认项目是「虚拟行」：不落库，由各后端在列表 handler 里读时合成，id 固定为 0。
+ * 优先看后端显式给出的 `isDefault`，`id === 0` 兜住旧版后端与客户端合成的行。
+ *
+ * 注意每台电脑都有自己的默认项目、id 同样是 0，所以「哪台机器的默认项目」
+ * 只能靠 backend + deviceId 区分，不能只看 id。
+ */
+export function isDefaultProject(p: { id?: number; isDefault?: boolean } | null | undefined): boolean {
+    return p?.isDefault === true || p?.id === DEFAULT_CHAT_PROJECT_ID;
+}
+
+/** 当前宿主（企业云端）的默认项目：UI 标签、分享/成员等约束用它，排除电脑端的同名默认项。 */
+export function isHostDefaultProject(
+    p: { id?: number; isDefault?: boolean; backend?: string } | null | undefined,
+): boolean {
+    return isDefaultProject(p) && p?.backend !== 'desktop';
+}
+
+/**
  * Scope-aware project identity used in chat URLs.
  *
  * Numeric id alone is ambiguous (local default and remote default are both 0;
- * different enterprise sources can share ids), so the URL carries the full
- * `backend:sourceId:id` triple. This is the same key used by `sameProject`
+ * different enterprise sources can share ids; every relay computer has its own
+ * default project with id 0 too), so the URL carries the full
+ * `backend:owner:id` triple. This is the same key used by `sameProject`
  * in the project list.
  */
 export interface ProjectRef {
-    backend: 'local' | 'remote';
+    backend: 'local' | 'remote' | 'desktop';
     /** Enterprise source id; empty string for local or the legacy default remote source. */
     sourceId: string;
+    /** Desktop only: owning relay device id (URL-encoded inside the token). */
+    deviceId?: string;
     id: number;
 }
 
-/** Encode a project into the URL token `backend:sourceId:id`. */
-export function encodeProjectRef(p: { backend?: string; sourceId?: string; id: number }): string {
-    const backend = (p.backend || 'local') as 'local' | 'remote';
+/** Encode a project into the URL token `backend:owner:id`. */
+export function encodeProjectRef(
+    p: { backend?: string; sourceId?: string; deviceId?: string; id: number },
+): string {
+    const backend = (p.backend || 'local') as ProjectRef['backend'];
+    // 电脑端项目必须带上 deviceId，否则同一账号下多台电脑的同 id 项目会撞车。
+    if (backend === 'desktop') return `desktop:${encodeURIComponent(p.deviceId || '')}:${p.id}`;
     return `${backend}:${p.sourceId || ''}:${p.id}`;
 }
 
@@ -43,19 +68,36 @@ export function decodeProjectRef(raw: string): ProjectRef | null {
     }
     const first = raw.indexOf(':');
     const last = raw.lastIndexOf(':');
-    // Need at least two colons: `backend:` + `:id` (sourceId may be empty).
+    // Need at least two colons: `backend:` + `:id` (owner may be empty).
     if (first === -1 || last <= first) return null;
     const backend = raw.slice(0, first);
-    const sourceId = raw.slice(first + 1, last);
+    const owner = raw.slice(first + 1, last);
     const idStr = raw.slice(last + 1);
-    if (backend !== 'local' && backend !== 'remote') return null;
+    if (backend !== 'local' && backend !== 'remote' && backend !== 'desktop') return null;
     const id = Number(idStr);
     if (!Number.isFinite(id) || id < 0) return null;
-    return { backend: backend as 'local' | 'remote', sourceId: sourceId || '', id };
+    if (backend === 'desktop') {
+        let deviceId = owner;
+        try {
+            deviceId = decodeURIComponent(owner);
+        } catch {
+            /* 非标准转义：按原样用 */
+        }
+        // 没有 deviceId 的 desktop token 无法定位到具体电脑，视为无效。
+        if (!deviceId) return null;
+        return { backend: 'desktop', sourceId: '', deviceId, id };
+    }
+    return { backend: backend as 'local' | 'remote', sourceId: owner || '', id };
 }
 
 /** Compare a ProjectRef against a project object using the same rule as `sameProject`. */
-export function projectRefMatches(ref: ProjectRef, p: { backend?: string; sourceId?: string; id: number }): boolean {
+export function projectRefMatches(
+    ref: ProjectRef,
+    p: { backend?: string; sourceId?: string; deviceId?: string; id: number },
+): boolean {
+    if (ref.backend === 'desktop') {
+        return p.backend === 'desktop' && (p.deviceId || '') === (ref.deviceId || '') && p.id === ref.id;
+    }
     return (
         p.id === ref.id
         && (p.backend || 'local') === ref.backend
@@ -115,10 +157,14 @@ export function chatHomePath(projectId: number): string {
 }
 
 /**
- * Chat home path for a project using the scope-aware `backend:sourceId:id` form.
- * The default local project stays at `/` for clean URLs.
+ * Chat home path for a project using the scope-aware `backend:owner:id` form.
+ * The default *local* project stays at `/` for clean URLs; the default project
+ * of a relay computer keeps its own token (`/p/desktop:<deviceId>:0`) so it
+ * never collides with the host's `/` default.
  */
-export function chatHomePathForProject(p: { backend?: string; sourceId?: string; id: number }): string {
+export function chatHomePathForProject(
+    p: { backend?: string; sourceId?: string; deviceId?: string; id: number },
+): string {
     const backend = p.backend || 'local';
     if (backend === 'local' && p.id === DEFAULT_CHAT_PROJECT_ID) return '/';
     return `/p/${encodeProjectRef(p)}`;

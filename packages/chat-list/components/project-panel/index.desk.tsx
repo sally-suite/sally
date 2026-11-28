@@ -29,7 +29,7 @@ import { IProject } from 'chat-list/types/api/user';
 import useChatState from 'chat-list/hook/useChatState';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { chatHomePathForProject, joinProjectHomePath } from 'chat-list/utils/chat-project-path';
+import { chatHomePathForProject, isDefaultProject, isHostDefaultProject, joinProjectHomePath } from 'chat-list/utils/chat-project-path';
 import { applyProjectBackendScope } from 'chat-list/service/backend-scope';
 
 interface IProjectPanelProps {
@@ -130,7 +130,8 @@ export default function ProjectPanel(props: IProjectPanelProps) {
     const projectDisplayName = projectsLoading
         ? t('common.loading', 'Loading...')
         : currentProject
-            ? currentProject.id === 0
+            ? // 仅本机默认项目用 i18n 文案；电脑端默认项目应显示其真实名称
+              isHostDefaultProject(currentProject)
                 ? defaultProjectLabel
                 : currentProject.name
             : t('common.select_project', 'Select Project');
@@ -189,7 +190,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                         const key = `${item.backend || 'local'}:${item.id}`;
                                         const active = isActiveProject(item);
                                         const isDeleting = deletingKey === key;
-                                        const itemName = item.id === 0
+                                        const itemName = isDefaultProject(item)
                                             ? ((item.backend === 'remote')
                                                 ? t('desk.project_default_remote', 'Default Project (Cloud)')
                                                 : defaultProjectLabel)
@@ -234,7 +235,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                                             </button>
                                                         </>
                                                     )}
-                                                    {item.id !== 0 && (
+                                                    {!isDefaultProject(item) && (
                                                         <button
                                                             onClick={(e) => { e.stopPropagation(); void onDeleteProject(item); }}
                                                             className="p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded text-gray-400 dark:text-gray-500 hover:text-red-500 dark:hover:text-red-400 transition-colors"

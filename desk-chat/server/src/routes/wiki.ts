@@ -8,8 +8,8 @@
  */
 
 import { FastifyInstance } from 'fastify';
-import Project from '../models/projects';
 import { WikiManager, IngestProgressEvent } from '../services/wiki/wiki-manager';
+import { resolveProjectRoot } from '../utils/project-root';
 import { resolveProjectPath } from '../utils/file-utils';
 import { resolveDefaultProjectRoot } from '../utils/default-project-config';
 import { wikiJobQueue } from '../services/wiki/job-queue';
@@ -20,31 +20,7 @@ import os from 'os';
 import fs from 'fs/promises';
 import crypto from 'crypto';
 
-const DEFAULT_PROJECT_ID = 0;
 const DEFAULT_PROJECT_ROOT = path.join(os.homedir(), '.Sally', 'data');
-
-/**
- * 解析项目根目录（与 file.ts 中的逻辑保持一致）
- */
-async function resolveProjectRoot(projectId: number, email: string): Promise<string> {
-    if (projectId === DEFAULT_PROJECT_ID) {
-        // Read from config file, falls back to ~/.Sally/data
-        return await resolveDefaultProjectRoot();
-    }
-
-    const project = await Project.findOne({ where: { id: projectId, email } });
-    if (!project) {
-        const err: any = new Error('Project not found');
-        err.statusCode = 404;
-        throw err;
-    }
-    if (!project.path) {
-        const err: any = new Error('Project has no local storage path configured');
-        err.statusCode = 400;
-        throw err;
-    }
-    return project.path;
-}
 
 /**
  * 将 filePaths 中的绝对路径转为相对于 root 的相对路径（以 / 开头）。
@@ -205,7 +181,7 @@ export async function wikiRoutes(fastify: FastifyInstance) {
         }
 
         try {
-            const root = await resolveProjectRoot(Number(projectId), email);
+            const root = await resolveProjectRoot(Number(projectId));
             const manager = new WikiManager(root);
             manager.init();
             return { code: 0, data: { initialized: true }, message: 'Wiki initialized' };
@@ -232,7 +208,7 @@ export async function wikiRoutes(fastify: FastifyInstance) {
 
         let root: string;
         try {
-            root = await resolveProjectRoot(Number(projectId), email);
+            root = await resolveProjectRoot(Number(projectId));
         } catch (err: any) {
             return reply.code(err.statusCode || 500).send({
                 code: err.statusCode || 500,
@@ -276,7 +252,7 @@ export async function wikiRoutes(fastify: FastifyInstance) {
 
         let root: string;
         try {
-            root = await resolveProjectRoot(Number(projectId), email);
+            root = await resolveProjectRoot(Number(projectId));
         } catch (err: any) {
             return reply.code(err.statusCode || 500).send({
                 code: err.statusCode || 500,
@@ -353,7 +329,7 @@ export async function wikiRoutes(fastify: FastifyInstance) {
         }
 
         try {
-            const root = await resolveProjectRoot(Number(projectId), email);
+            const root = await resolveProjectRoot(Number(projectId));
             const normalizedFilePaths = normalizeFilePaths(filePaths, root);
             const manager = new WikiManager(root);
             const result = await manager.remove(normalizedFilePaths, provider, model);
@@ -378,7 +354,7 @@ export async function wikiRoutes(fastify: FastifyInstance) {
         }
 
         try {
-            const root = await resolveProjectRoot(Number(projectId), email);
+            const root = await resolveProjectRoot(Number(projectId));
             const manager = new WikiManager(root);
             const content = manager.readPage(pagePath);
             return { code: 0, data: { content, pagePath }, message: '' };
@@ -402,7 +378,7 @@ export async function wikiRoutes(fastify: FastifyInstance) {
         }
 
         try {
-            const root = await resolveProjectRoot(Number(projectId), email);
+            const root = await resolveProjectRoot(Number(projectId));
             const manager = new WikiManager(root);
 
             const isInit = manager.isInitialized();
@@ -449,7 +425,7 @@ export async function wikiRoutes(fastify: FastifyInstance) {
         }
 
         try {
-            const root = await resolveProjectRoot(Number(projectId), email);
+            const root = await resolveProjectRoot(Number(projectId));
             const manager = new WikiManager(root);
             const report = await manager.lint(provider, model);
             return { code: 0, data: report, message: modelCheck.warning || '' };
@@ -479,7 +455,7 @@ export async function wikiRoutes(fastify: FastifyInstance) {
         }
 
         try {
-            const root = await resolveProjectRoot(Number(projectId), email);
+            const root = await resolveProjectRoot(Number(projectId));
             const manager = new WikiManager(root);
             const result = await manager.synthesis(topic, provider, model);
             return { code: 0, data: result, message: modelCheck.warning || 'Synthesis completed' };
@@ -503,7 +479,7 @@ export async function wikiRoutes(fastify: FastifyInstance) {
         }
 
         try {
-            const root = await resolveProjectRoot(Number(projectId), email);
+            const root = await resolveProjectRoot(Number(projectId));
             const manager = new WikiManager(root);
             const content = manager.exportAll();
             return { code: 0, data: { content }, message: '' };
@@ -527,7 +503,7 @@ export async function wikiRoutes(fastify: FastifyInstance) {
         }
 
         try {
-            const root = await resolveProjectRoot(Number(projectId), email);
+            const root = await resolveProjectRoot(Number(projectId));
             const manager = new WikiManager(root);
             const results = manager.search(query, topK || 6);
             return { code: 0, data: { results, query }, message: '' };
@@ -551,7 +527,7 @@ export async function wikiRoutes(fastify: FastifyInstance) {
         }
 
         try {
-            const root = await resolveProjectRoot(Number(projectId), email);
+            const root = await resolveProjectRoot(Number(projectId));
             const manager = new WikiManager(root);
             const result = manager.getRelated(pagePath, depth || 1);
             return { code: 0, data: result, message: '' };
@@ -575,7 +551,7 @@ export async function wikiRoutes(fastify: FastifyInstance) {
         }
 
         try {
-            const root = await resolveProjectRoot(Number(projectId), email);
+            const root = await resolveProjectRoot(Number(projectId));
             const manager = new WikiManager(root);
             const result = manager.isInitialized() ? manager.getGraph() : { nodes: [], edges: [] };
             return { code: 0, data: result, message: '' };
@@ -599,7 +575,7 @@ export async function wikiRoutes(fastify: FastifyInstance) {
         }
 
         try {
-            const root = await resolveProjectRoot(Number(projectId), email);
+            const root = await resolveProjectRoot(Number(projectId));
             const manager = new WikiManager(root);
             const resolved = manager.resolveWikiLink(pageName);
             return { code: 0, data: { path: resolved }, message: '' };
@@ -623,7 +599,7 @@ export async function wikiRoutes(fastify: FastifyInstance) {
         }
 
         try {
-            const root = await resolveProjectRoot(Number(projectId), email);
+            const root = await resolveProjectRoot(Number(projectId));
             const manager = new WikiManager(root);
             const files = manager.isInitialized() ? manager.getProcessedFiles() : [];
             return { code: 0, data: { files }, message: '' };
@@ -647,7 +623,7 @@ export async function wikiRoutes(fastify: FastifyInstance) {
         }
 
         try {
-            const root = await resolveProjectRoot(Number(projectId), email);
+            const root = await resolveProjectRoot(Number(projectId));
             const manager = new WikiManager(root);
             const result = manager.addNote(pagePath, note, source || '');
             return { code: 0, data: result, message: 'Note added' };

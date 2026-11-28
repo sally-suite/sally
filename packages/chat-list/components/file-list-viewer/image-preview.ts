@@ -1,4 +1,5 @@
 import { getProjectFileService } from 'chat-list/service/file';
+import { fetchDesktopFileBlob, getDesktopPreviewProject } from 'chat-list/service/relay-scope';
 
 const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico'];
 
@@ -43,21 +44,31 @@ function evictOldest() {
  * Returns null if the file cannot be read or is not an image.
  */
 export function getImagePreviewUrl(path: string): Promise<string | null> {
-    const cached = previewUrlCache.get(path);
+    // 电脑端项目的图片必须走云中转：/api/file 在中继白名单内，直读会把整张图的
+    // base64 塞进 exec WS 控制通道（docs 6.5 / 8.1）。缓存键带上设备与项目，
+    // 避免切换项目后沿用同名路径的旧图。
+    const desktop = getDesktopPreviewProject();
+    const cacheKey = desktop ? `desktop:${desktop.deviceId}:${desktop.id}:${path}` : path;
+    const cached = previewUrlCache.get(cacheKey);
     if (cached) {
         return Promise.resolve(cached);
     }
 
-    const pending = pendingRequests.get(path);
+    const pending = pendingRequests.get(cacheKey);
     if (pending) {
         return pending;
     }
 
     const request = (async () => {
         try {
-            const service = getProjectFileService();
-            if (!service) return null;
-            const blob = await service.readBlob(path);
+            let blob: Blob | null = null;
+            if (desktop) {
+                blob = (await fetchDesktopFileBlob(desktop, path)).blob;
+            } else {
+                const service = getProjectFileService();
+                if (!service) return null;
+                blob = await service.readBlob(path);
+            }
             if (!blob || blob.size === 0) return null;
             const ext = path.split('.').pop()?.toLowerCase() || '';
             const mime = EXT_TO_MIME[ext];
@@ -73,16 +84,16 @@ export function getImagePreviewUrl(path: string): Promise<string | null> {
             if (previewUrlCache.size >= MAX_CACHE_SIZE) {
                 evictOldest();
             }
-            previewUrlCache.set(path, url);
+            previewUrlCache.set(cacheKey, url);
             return url;
         } catch (error) {
             console.warn('Failed to load image preview for', path, error);
             return null;
         } finally {
-            pendingRequests.delete(path);
+            pendingRequests.delete(cacheKey);
         }
     })();
 
-    pendingRequests.set(path, request);
+    pendingRequests.set(cacheKey, request);
     return request;
 }

@@ -16,10 +16,10 @@ import { FastifyInstance } from 'fastify';
 import axios from 'axios';
 import path from 'path';
 import fs from 'fs/promises';
-import Project from '../models/projects';
 import { ZoteroAccountConfig, ZoteroProjectLink } from '../models/zotero';
+import { resolveProjectRoot } from '../utils/project-root';
+import { localDeskRecordEmail } from '../utils/local-data-scope';
 import { resolveProjectPath } from '../utils/file-utils';
-import { resolveDefaultProjectRoot } from '../utils/default-project-config';
 
 const ZOTERO_API_BASE = 'https://api.zotero.org';
 const ZOTERO_API_VERSION = '3';
@@ -37,24 +37,6 @@ interface ZoteroLinkRow {
     collection_key?: string | null;
 }
 
-/** 解析项目根目录（与 wiki.ts 一致） */
-async function resolveProjectRoot(projectId: number, email: string): Promise<string> {
-    if (projectId === 0) {
-        return await resolveDefaultProjectRoot();
-    }
-    const project = await Project.findOne({ where: { id: projectId, email } });
-    if (!project) {
-        const err: any = new Error('Project not found');
-        err.statusCode = 404;
-        throw err;
-    }
-    if (!project.path) {
-        const err: any = new Error('Project has no local storage path configured');
-        err.statusCode = 400;
-        throw err;
-    }
-    return project.path;
-}
 
 /** 根据配置和 library scope 构造 Zotero API 基地址 */
 function buildLibraryBase(config: ZoteroConfigRow, libraryScope: string): string {
@@ -151,8 +133,8 @@ function slimItem(raw: any) {
 }
 
 /** 读取账号配置（缺失返回 null） */
-async function loadAccountConfig(email: string): Promise<ZoteroConfigRow | null> {
-    const row = await ZoteroAccountConfig.findOne({ where: { email } });
+async function loadAccountConfig(): Promise<ZoteroConfigRow | null> {
+    const row = await ZoteroAccountConfig.findOne({ order: [['id', 'ASC']] });
     if (!row) return null;
     return {
         mode: row.mode as 'local' | 'remote',
@@ -162,14 +144,14 @@ async function loadAccountConfig(email: string): Promise<ZoteroConfigRow | null>
     };
 }
 
-async function loadProjectLink(email: string, projectId: number): Promise<ZoteroLinkRow | null> {
-    const row = await ZoteroProjectLink.findOne({ where: { email, project_id: projectId } });
+async function loadProjectLink(projectId: number): Promise<ZoteroLinkRow | null> {
+    const row = await ZoteroProjectLink.findOne({ where: { project_id: projectId } });
     if (!row) return null;
     return { library_scope: row.library_scope || 'my', collection_key: row.collection_key };
 }
 
-async function requireConfig(email: string): Promise<ZoteroConfigRow> {
-    const config = await loadAccountConfig(email);
+async function requireConfig(): Promise<ZoteroConfigRow> {
+    const config = await loadAccountConfig();
     if (!config) {
         const err: any = new Error('Zotero is not configured');
         err.statusCode = 400;
@@ -179,15 +161,16 @@ async function requireConfig(email: string): Promise<ZoteroConfigRow> {
 }
 
 export async function zoteroRoutes(fastify: FastifyInstance) {
+    const recordEmail = () => localDeskRecordEmail();
     // ─── GET /api/zotero/config ────────────────────────────────
     fastify.get('/config', async (request, reply) => {
         const email = request.userEmail;
         if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
         const { projectId } = request.query as any;
         try {
-            const account = await loadAccountConfig(email);
+            const account = await loadAccountConfig();
             const link = projectId !== undefined && projectId !== ''
-                ? await loadProjectLink(email, Number(projectId))
+                ? await loadProjectLink(Number(projectId))
                 : null;
             // apiKey 脱敏返回（只回是否已设置）
             return {
@@ -222,7 +205,7 @@ export async function zoteroRoutes(fastify: FastifyInstance) {
             return reply.code(400).send({ code: 400, data: null, message: 'Remote mode requires userId and apiKey' });
         }
         try {
-            const existing = await ZoteroAccountConfig.findOne({ where: { email } });
+            const existing = await ZoteroAccountConfig.findOne({ order: [['id', 'ASC']] });
             const payload: any = {
                 mode,
                 url: mode === 'local' ? (url || 'http://localhost:23119/api') : (url || ZOTERO_API_BASE),
@@ -236,7 +219,7 @@ export async function zoteroRoutes(fastify: FastifyInstance) {
                 await existing.update(payload);
             } else {
                 await ZoteroAccountConfig.create({
-                    email,
+                    email: recordEmail(),
                     ...payload,
                     api_key: apiKey && apiKey !== '__SET__' ? apiKey : '',
                 });
@@ -256,7 +239,7 @@ export async function zoteroRoutes(fastify: FastifyInstance) {
             return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
         }
         try {
-            const existing = await ZoteroProjectLink.findOne({ where: { email, project_id: Number(projectId) } });
+            const existing = await ZoteroProjectLink.findOne({ where: { project_id: Number(projectId) } });
             const payload = {
                 library_scope: libraryScope || 'my',
                 collection_key: collectionKey || null,
@@ -265,7 +248,7 @@ export async function zoteroRoutes(fastify: FastifyInstance) {
             if (existing) {
                 await existing.update(payload);
             } else {
-                await ZoteroProjectLink.create({ email, project_id: Number(projectId), ...payload });
+                await ZoteroProjectLink.create({ email: recordEmail(), project_id: Number(projectId), ...payload });
             }
             return { code: 0, data: { saved: true }, message: 'ok' };
         } catch (err: any) {
@@ -278,7 +261,7 @@ export async function zoteroRoutes(fastify: FastifyInstance) {
         const email = request.userEmail;
         if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
         try {
-            const config = await requireConfig(email);
+            const config = await requireConfig();
             const base = buildLibraryBase(config, 'my');
             const resp = await axios.get(`${base}/items`, {
                 headers: buildHeaders(config),
@@ -300,7 +283,7 @@ export async function zoteroRoutes(fastify: FastifyInstance) {
         const email = request.userEmail;
         if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
         try {
-            const config = await requireConfig(email);
+            const config = await requireConfig();
             let groups: any[] = [];
             if (config.mode === 'remote' && config.user_id) {
                 const resp = await axios.get(`${ZOTERO_API_BASE}/users/${config.user_id}/groups`, {
@@ -336,7 +319,7 @@ export async function zoteroRoutes(fastify: FastifyInstance) {
         if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
         const { libraryScope } = request.body as any;
         try {
-            const config = await requireConfig(email);
+            const config = await requireConfig();
             const base = buildLibraryBase(config, libraryScope || 'my');
             const resp = await axios.get(`${base}/collections`, {
                 headers: buildHeaders(config),
@@ -360,8 +343,8 @@ export async function zoteroRoutes(fastify: FastifyInstance) {
         if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
         const { projectId, q, tag, start = 0, limit = 25 } = request.body as any;
         try {
-            const config = await requireConfig(email);
-            const link = await loadProjectLink(email, Number(projectId));
+            const config = await requireConfig();
+            const link = await loadProjectLink(Number(projectId));
             const base = buildLibraryBase(config, link?.library_scope || 'my');
             const params: any = {
                 format: 'json',
@@ -392,8 +375,8 @@ export async function zoteroRoutes(fastify: FastifyInstance) {
         const { projectId, itemKey } = request.body as any;
         if (!itemKey) return reply.code(400).send({ code: 400, data: null, message: 'Missing itemKey' });
         try {
-            const config = await requireConfig(email);
-            const link = await loadProjectLink(email, Number(projectId));
+            const config = await requireConfig();
+            const link = await loadProjectLink(Number(projectId));
             const base = buildLibraryBase(config, link?.library_scope || 'my');
             const headers = buildHeaders(config);
             const [itemResp, childrenResp] = await Promise.all([
@@ -425,10 +408,10 @@ export async function zoteroRoutes(fastify: FastifyInstance) {
             return reply.code(400).send({ code: 400, data: null, message: 'Missing itemKey/attachmentKey' });
         }
         try {
-            const config = await requireConfig(email);
-            const link = await loadProjectLink(email, Number(projectId));
+            const config = await requireConfig();
+            const link = await loadProjectLink(Number(projectId));
             const base = buildLibraryBase(config, link?.library_scope || 'my');
-            const root = await resolveProjectRoot(Number(projectId), email);
+            const root = await resolveProjectRoot(Number(projectId));
             const headers = buildHeaders(config);
 
             // 确定文件名（先取附件元数据）

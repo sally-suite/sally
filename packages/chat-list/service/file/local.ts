@@ -1,5 +1,6 @@
 import { IFileService, FileMetadata, FileEntry, ReadOptions, WriteOptions, ListOptions } from './types';
 import api from '@api/index';
+import { getDesktopPreviewProject, writeDesktopFileViaTransit } from 'chat-list/service/relay-scope';
 
 /**
  * HTTP file service that talks to the project's owning server via the
@@ -14,6 +15,19 @@ export class LocalFileService implements IFileService {
 
     constructor(projectId: number) {
         this.projectId = projectId;
+    }
+
+    /**
+     * 当前实例是否正对着「电脑端项目」写文件（docs 6.5 / 14.2 A#1）。
+     *
+     * 命中时写入必须改走云中转：`/api/file/write` 经中继 exec 下发会让字节 base64
+     * 膨胀 1.33 倍并在两端整块驻留，信令通道也不该承载文件内容。
+     * 桌面端构建里 current_project 的 backend 只会是 local / remote，取不到 desktop
+     * 标记，因此这里对桌面端本身恒为 null —— 行为零变化。
+     */
+    private desktopTransitTarget(): { deviceId: string; id: number } | null {
+        const desktop = getDesktopPreviewProject();
+        return desktop && desktop.id === this.projectId ? desktop : null;
     }
 
     async exists(path: string): Promise<boolean> {
@@ -56,6 +70,12 @@ export class LocalFileService implements IFileService {
     }
 
     async writeText(path: string, content: string, options?: WriteOptions): Promise<void> {
+        const desktop = this.desktopTransitTarget();
+        if (desktop) {
+            // 与原有 `/api/file/write` 语义一致：目标存在即覆盖
+            await writeDesktopFileViaTransit(desktop, path, new Blob([content ?? ''], { type: 'text/plain;charset=utf-8' }));
+            return;
+        }
         await api.fileWrite({
             projectId: this.projectId,
             filePath: path,
@@ -79,6 +99,13 @@ export class LocalFileService implements IFileService {
     }
 
     async writeBinary(path: string, content: Uint8Array | Blob, options?: WriteOptions): Promise<void> {
+        // 电脑端项目：整块字节走云中转（stash + 桌面端拉取），不做 base64、不占 exec 通道
+        const desktop = this.desktopTransitTarget();
+        if (desktop) {
+            const blob = content instanceof Blob ? content : new Blob([content]);
+            await writeDesktopFileViaTransit(desktop, path, blob);
+            return;
+        }
         let base64: string;
         if (content instanceof Blob) {
             const buffer = await content.arrayBuffer();

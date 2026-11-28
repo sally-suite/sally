@@ -111,7 +111,7 @@ export async function upsertSessionMessages(email: string, sessionId: string, in
     return { code: 0, data: { sessionId }, message: 'Messages upserted' };
   }
 
-  const session = await Session.findOne({ where: { id: sessionId, email } });
+  const session = await Session.findByPk(sessionId);
   if (!session) throw new PersistError(404, 'Session not found');
 
   const current: any[] = parseBlob(session.getDataValue('messages')) || [];
@@ -143,7 +143,7 @@ export async function upsertSessionMessages(email: string, sessionId: string, in
 
 /** Remove one message by its `_id`. Throws PersistError(404) if the session does not exist. */
 export async function deleteSessionMessage(email: string, sessionId: string, id: string): Promise<PersistResult> {
-  const session = await Session.findOne({ where: { id: sessionId, email } });
+  const session = await Session.findByPk(sessionId);
   if (!session) throw new PersistError(404, 'Session not found');
 
   const current: any[] = parseBlob(session.getDataValue('messages')) || [];
@@ -156,7 +156,7 @@ export async function deleteSessionMessage(email: string, sessionId: string, id:
 
 /** Replace memory for a session. Throws PersistError(404) if the session does not exist. */
 export async function upsertSessionMemory(email: string, sessionId: string, memory: any[]): Promise<PersistResult> {
-  const session = await Session.findOne({ where: { id: sessionId, email } });
+  const session = await Session.findByPk(sessionId);
   if (!session) throw new PersistError(404, 'Session not found');
 
   await session.update({ memory: memory || [] });
@@ -165,7 +165,7 @@ export async function upsertSessionMemory(email: string, sessionId: string, memo
 
 /** Upsert the conversation tree. Throws PersistError(404) if the session does not exist. */
 export async function saveSessionTree(email: string, sessionId: string, tree: any): Promise<PersistResult> {
-  const session = await Session.findOne({ where: { id: sessionId, email } });
+  const session = await Session.findByPk(sessionId);
   if (!session) throw new PersistError(404, 'Session not found');
 
   await session.update({ tree: tree || null });
@@ -182,7 +182,7 @@ export async function appendSessionMemoryTurns(email: string, sessionId: string,
   if (!turns.length) {
     return { code: 0, data: null, message: 'Memory upserted' };
   }
-  const session = await Session.findOne({ where: { id: sessionId, email } });
+  const session = await Session.findByPk(sessionId);
   if (!session) throw new PersistError(404, 'Session not found');
 
   const current: any[] = parseBlob(session.getDataValue('memory')) || [];

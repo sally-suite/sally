@@ -1,9 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, Cloud, Folder, HardDrive, Loader2, File, Plus } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Check, ChevronDown, Cloud, Folder, HardDrive, Loader2, Monitor, File, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import useChatState from 'chat-list/hook/useChatState';
+import { useRelayDeviceProjects } from 'chat-list/hook/useRelayDeviceProjects';
 import { IProject } from 'chat-list/types/api/user';
 import { applyProjectBackendScope, withLocalScope, withRemoteScope, withSourceScope } from 'chat-list/service/backend-scope';
+import { applyProjectRelayScope } from 'chat-list/service/relay-scope';
 import { isRemoteAuthenticated, isRemoteConfigured, getRemoteSources, formatSourceUrl } from 'chat-list/local/remote';
 import api from '@api/index';
 import userApi from '@api/user';
@@ -19,7 +21,7 @@ import {
     DropdownMenuTrigger,
 } from 'chat-list/components/ui/dropdown-menu';
 
-type BackendKind = 'local' | 'remote';
+type BackendKind = 'local' | 'remote' | 'desktop';
 
 interface ComposerContextBarProps {
     /** Whether to show the Local/Cloud switch. Only true on desk builds with a connected cloud session. */
@@ -27,10 +29,16 @@ interface ComposerContextBarProps {
     /** Desk only: split the Cloud view into one group per enterprise source (like the left sidebar). */
     groupRemoteBySource?: boolean;
     /**
-     * Desk only: drives project switching through the URL. When provided the
-     * bar never writes the project store directly — it applies the backend
-     * scope, then navigates; useProjectUrlSync applies the full project. This
-     * keeps the URL the single source of truth (deep links, back/forward).
+     * Enterprise only: show the Cloud/Desktop switch. The Cloud side is the
+     * same-origin enterprise server (projects have no backend field there);
+     * the Desktop side lists relay-connected computers and their projects.
+     */
+    showDeviceToggle?: boolean;
+    /**
+     * URL/导航驱动的项目切换（desk 与 enter 变体都会传入）。传入后 the bar
+     * 不直接写项目 store：先应用 backend/relay 作用域，再交给调用方导航。
+     * desk 由 useProjectUrlSync 按 URL 还原项目；enter 由包装组件直接
+     * setCurrentProject（桌面项目 URL 非数字，URL 同步无法还原）。
      */
     navigateToProject?: (project: IProject) => void;
 }
@@ -50,14 +58,15 @@ function sameProject(a: IProject | null | undefined, b: IProject | null | undefi
     return !!a && !!b
         && a.id === b.id
         && (a.backend || 'local') === (b.backend || 'local')
-        && (a.sourceId || '') === (b.sourceId || '');
+        && (a.sourceId || '') === (b.sourceId || '')
+        && (a.deviceId || '') === (b.deviceId || '');
 }
 
 /**
  * Codex-style row above the composer: local/cloud scope, project list,
  * and a dialog that reuses the project file list to attach files to chat.
  */
-export default function ComposerContextBar({ showBackendToggle = false, groupRemoteBySource = false, navigateToProject }: ComposerContextBarProps) {
+export default function ComposerContextBar({ showBackendToggle = false, groupRemoteBySource = false, showDeviceToggle = false, navigateToProject }: ComposerContextBarProps) {
     const { t } = useTranslation(['base']);
     const {
         currentProject,
@@ -66,13 +75,23 @@ export default function ComposerContextBar({ showBackendToggle = false, groupRem
         projectsLoading,
         loadProjects,
     } = useChatState();
+    // Desktop 设备数据（企业端 Desktop 视图用；desk 构建不会触发拉取）
+    const {
+        devices,
+        loadingDevices,
+        deviceProjects,
+        loadingProjects,
+        refreshDevices,
+        loadDeviceProjects,
+    } = useRelayDeviceProjects();
     const [viewKind, setViewKind] = useState<BackendKind>(
         (currentProject?.backend || 'local') as BackendKind
     );
 
-    // When the Local/Cloud switch is hidden (desktop without a cloud session,
-    // or the enterprise build), the bar always operates in local scope.
-    const activeKind: BackendKind = showBackendToggle ? viewKind : 'local';
+    // When the scope switches are hidden, the bar always operates in local
+    // scope (plain enterprise / desktop without a cloud session).
+    const hasScopeToggle = showBackendToggle || showDeviceToggle;
+    const activeKind: BackendKind = hasScopeToggle ? viewKind : 'local';
     const [fileOpen, setFileOpen] = useState(false);
 
     // Create project dialog
@@ -127,7 +146,7 @@ export default function ComposerContextBar({ showBackendToggle = false, groupRem
         // Keep the toggle in sync with the active project (the URL drives it
         // on desk via useProjectUrlSync, so this also covers deep links).
         setViewKind((currentProject.backend || 'local') as BackendKind);
-    }, [currentProject?.id, currentProject?.backend]);
+    }, [currentProject?.id, currentProject?.backend, currentProject?.deviceId]);
 
     const projectList = (projects || []) as IProject[];
     const visibleProjects = useMemo(
@@ -163,6 +182,18 @@ export default function ComposerContextBar({ showBackendToggle = false, groupRem
     const kindMatches = !!currentProject && (currentProject.backend || 'local') === viewKind;
     const canPickFiles = kindMatches && currentProject != null;
 
+    // Desktop 视图（企业端）：下拉内容切换为「设备 → 项目」分组
+    const showDeviceGroups = showDeviceToggle && activeKind === 'desktop';
+
+    /** Desktop 视图数据加载：刷新设备列表并为所有在线设备拉取项目 */
+    const loadDeviceGroups = useCallback(async () => {
+        if (!showDeviceToggle) return;
+        const list = await refreshDevices();
+        for (const d of list) {
+            if (d.online) void loadDeviceProjects(d);
+        }
+    }, [showDeviceToggle, refreshDevices, loadDeviceProjects]);
+
     const selectProject = async (proj: IProject) => {
         // URL-driven mode (desk): the router owns the project context. Apply
         // the backend scope immediately so in-flight API calls hit the right
@@ -170,7 +201,12 @@ export default function ComposerContextBar({ showBackendToggle = false, groupRem
         // (including its lazily resolved folder path).
         if (navigateToProject) {
             const changed = !sameProject(currentProject, proj);
-            applyProjectBackendScope(proj);
+            if (proj.backend === 'desktop') {
+                // 桌面项目：切换中继作用域（执行面请求经企业服中继下发到电脑端）
+                applyProjectRelayScope(proj);
+            } else {
+                applyProjectBackendScope(proj);
+            }
             navigateToProject(proj);
             if (changed) {
                 window.dispatchEvent(new CustomEvent('project_changed', { detail: proj }));
@@ -202,6 +238,10 @@ export default function ComposerContextBar({ showBackendToggle = false, groupRem
         if (kind === 'remote' && isRemoteAuthenticated()) {
             void loadProjects?.();
         }
+        if (kind === 'desktop') {
+            // Desktop 视图没有「默认项目」概念：只切视图，项目由用户从设备分组点选
+            void loadDeviceGroups();
+        }
         if ((currentProject?.backend || 'local') === kind) return;
         // Switching scope always lands on that scope's default project
         // (id 0), falling back to the first one when it is not in the list.
@@ -224,7 +264,8 @@ export default function ComposerContextBar({ showBackendToggle = false, groupRem
         const active = kindMatches && sameProject(currentProject, proj);
         return (
             <DropdownMenuItem
-                key={`${proj.backend || 'local'}:${proj.sourceId || ''}:${proj.id}`}
+                // deviceId 参与去重：不同电脑上可能存在同 id 的项目
+                key={`${proj.backend || 'local'}:${proj.deviceId || proj.sourceId || ''}:${proj.id}`}
                 onSelect={() => { void selectProject(proj); }}
                 className="gap-2 text-xs"
             >
@@ -270,7 +311,44 @@ export default function ComposerContextBar({ showBackendToggle = false, groupRem
                 </div>
                 )}
 
-                <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+                {showDeviceToggle && (
+                // 企业端（enter）专用：同源即企业云端（云端项目无 backend 字段，
+                // kind 归为 'local'），Desktop 侧列出中继连接的电脑及其项目。
+                <div className="flex items-center rounded-md bg-gray-100 p-0.5 dark:bg-card">
+                    <button
+                        type="button"
+                        onClick={() => switchKind('local')}
+                        className={cn(
+                            'flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors',
+                            activeKind === 'local'
+                                ? 'bg-white text-gray-900 shadow-sm dark:bg-secondary dark:text-foreground'
+                                : 'text-gray-500 hover:text-gray-800 dark:text-muted-foreground dark:hover:text-foreground'
+                        )}
+                    >
+                        <Cloud className="h-3 w-3" />
+                        {t('desk.project_section_cloud', 'Cloud')}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => switchKind('desktop')}
+                        className={cn(
+                            'flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors',
+                            activeKind === 'desktop'
+                                ? 'bg-white text-gray-900 shadow-sm dark:bg-secondary dark:text-foreground'
+                                : 'text-gray-500 hover:text-gray-800 dark:text-muted-foreground dark:hover:text-foreground'
+                        )}
+                    >
+                        <Monitor className="h-3 w-3" />
+                        {t('relay.composer_desktop', 'Desktop')}
+                    </button>
+                </div>
+                )}
+
+                <DropdownMenu open={menuOpen} onOpenChange={(open) => {
+                    setMenuOpen(open);
+                    // Desktop 视图每次打开都重新拉取：电脑端可能刚重启，项目已变化
+                    if (open && showDeviceGroups) void loadDeviceGroups();
+                }}>
                     <DropdownMenuTrigger asChild>
                         <button
                             type="button"
@@ -286,7 +364,57 @@ export default function ComposerContextBar({ showBackendToggle = false, groupRem
                         </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent side="top" align="start" className="max-h-64 w-56 overflow-y-auto">
-                        {groupedRemote ? (
+                        {showDeviceGroups ? (
+                            // Desktop 视图：设备分组（设备名 + 在线状态），组下为该电脑的项目
+                            devices.length === 0 ? (
+                                <div className="px-2 py-2 text-xs text-muted-foreground">
+                                    {loadingDevices
+                                        ? t('relay.loading_devices', 'Loading computers...')
+                                        : t('relay.no_devices', 'No computers connected')}
+                                </div>
+                            ) : (
+                                devices.map((device, index) => (
+                                    <React.Fragment key={`device-${device.deviceId}`}>
+                                        {index > 0 && <DropdownMenuSeparator />}
+                                        <div className="flex items-center gap-1.5 px-2 pb-0.5 pt-1.5">
+                                            <Monitor
+                                                className={cn(
+                                                    'h-3 w-3 shrink-0',
+                                                    device.online ? 'text-green-500' : 'text-gray-300 dark:text-gray-600',
+                                                )}
+                                            />
+                                            <span className="min-w-0 flex-1 truncate text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                                                {device.deviceName}
+                                            </span>
+                                            <span
+                                                className={cn(
+                                                    'shrink-0 rounded-full px-1.5 text-[9px] leading-4',
+                                                    device.online
+                                                        ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400'
+                                                        : 'bg-gray-200 text-gray-400 dark:bg-gray-800 dark:text-gray-500',
+                                                )}
+                                            >
+                                                {device.online ? t('relay.online', 'Online') : t('relay.offline', 'Offline')}
+                                            </span>
+                                        </div>
+                                        {loadingProjects[device.deviceId] ? (
+                                            <div className="flex items-center gap-1.5 px-2 py-1.5 text-xs text-muted-foreground">
+                                                <Loader2 className="h-3 w-3 animate-spin" />
+                                                {t('relay.loading_projects', 'Loading projects...')}
+                                            </div>
+                                        ) : (deviceProjects[device.deviceId] || []).length === 0 ? (
+                                            <div className="px-2 py-1.5 text-xs text-muted-foreground">
+                                                {device.online
+                                                    ? t('relay.no_projects', 'No projects on this computer')
+                                                    : t('relay.device_offline', 'Computer is offline, projects unavailable')}
+                                            </div>
+                                        ) : (
+                                            (deviceProjects[device.deviceId] || []).map((proj) => renderProjectItem(proj))
+                                        )}
+                                    </React.Fragment>
+                                ))
+                            )
+                        ) : groupedRemote ? (
                             remoteGroups.length === 0 ? (
                                 <div className="px-2 py-2 text-xs text-muted-foreground">{emptyHint}</div>
                             ) : (

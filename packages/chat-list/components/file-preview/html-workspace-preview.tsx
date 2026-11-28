@@ -17,6 +17,7 @@ import {
   canAccessIframeDom,
 } from 'chat-list/utils/workspace-file-url';
 import { parseWorkspaceIframeOrigin } from 'chat-list/utils/html-workspace-bridge';
+import { fetchDesktopFileBlob } from 'chat-list/service/relay-scope';
 import { FilumoShellIcon } from './filumo-shell-icon';
 
 export const HTML_PREVIEW_ZOOM_MIN = 50;
@@ -29,6 +30,11 @@ export interface HtmlWorkspacePreviewProps {
   /** Desk build only: enterprise source owning the project (routes the same-origin
    * remote preview proxy to the right server). Ignored in other builds. */
   sourceId?: string;
+  /**
+   * 电脑端（中继）项目的设备 ID：设置后 HTML 改由云中转取回并转为 blob URL，
+   * 不再请求企业服的 /workspace（电脑端文件不在云服务器上，直连必然 404）。
+   */
+  deviceId?: string;
   /** When set, iframe loads via `/workspace/s/:token/...` (document share guest). */
   shareToken?: string;
   onShare?: () => void;
@@ -59,6 +65,7 @@ const HtmlWorkspacePreview = forwardRef<HtmlWorkspacePreviewHandle, HtmlWorkspac
   projectId,
   filePath,
   sourceId,
+  deviceId,
   shareToken,
   onShare,
   onClose,
@@ -103,10 +110,47 @@ const HtmlWorkspacePreview = forwardRef<HtmlWorkspacePreviewHandle, HtmlWorkspac
     [annotateEnabled, onAnnotateEnabledChange],
   );
 
-  const src = shareToken
-    ? buildWorkspaceShareFileUrl(shareToken, filePath)
-    : buildWorkspaceFileUrl(projectId, filePath, { sourceId });
-  const iframeOrigin = parseWorkspaceIframeOrigin(src);
+  // 电脑端（中继）项目：企业服的 /workspace 上没有这台电脑的文件，且服务端把
+  // text/html 强制为 attachment（防同源 XSS），不能直接当 iframe src。
+  // 因此经云中转 HTTPS 取回字节，再转成同源 blob URL 交给 iframe 渲染。
+  const [transitSrc, setTransitSrc] = useState<string | null>(null);
+  const [transitError, setTransitError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!deviceId) {
+      setTransitSrc(null);
+      setTransitError(null);
+      return;
+    }
+    let cancelled = false;
+    let objectUrl = '';
+    setTransitSrc(null);
+    setTransitError(null);
+    void (async () => {
+      try {
+        const { blob } = await fetchDesktopFileBlob({ deviceId, id: projectId }, filePath);
+        objectUrl = URL.createObjectURL(new Blob([blob], { type: 'text/html' }));
+        if (cancelled) {
+          URL.revokeObjectURL(objectUrl);
+          return;
+        }
+        setTransitSrc(objectUrl);
+      } catch (err) {
+        if (!cancelled) setTransitError(err instanceof Error ? err.message : String(err));
+      }
+    })();
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [deviceId, projectId, filePath]);
+
+  const src = deviceId
+    ? transitSrc
+    : shareToken
+      ? buildWorkspaceShareFileUrl(shareToken, filePath)
+      : buildWorkspaceFileUrl(projectId, filePath, { sourceId });
+  const iframeOrigin = src ? parseWorkspaceIframeOrigin(src) : '';
 
   const toolbarVisible = showToolbar;
 
@@ -307,14 +351,20 @@ const HtmlWorkspacePreview = forwardRef<HtmlWorkspacePreviewHandle, HtmlWorkspac
           className="relative w-full h-full min-h-full"
           style={{ zoom: zoomPercent / 100 }}
         >
-          <iframe
-            ref={iframeRef}
-            src={src}
-            title={filePath}
-            className="absolute inset-0 w-full h-full border-0 bg-white"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
-          />
-          {enableAnnotate && (
+          {src ? (
+            <iframe
+              ref={iframeRef}
+              src={src}
+              title={filePath}
+              className="absolute inset-0 w-full h-full border-0 bg-white"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+            />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center px-6 text-center text-xs text-gray-500 dark:text-muted-foreground">
+              {transitError || t('base:common.loading', 'Loading…')}
+            </div>
+          )}
+          {enableAnnotate && src && (
             <HtmlPreviewAnnotator
               iframeRef={iframeRef}
               projectId={projectId}

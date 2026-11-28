@@ -8,6 +8,8 @@ import os from 'os';
 import {
   getProjectRoot,
   resolveProjectPath,
+  resolveProjectPathStrict,
+  validateCreationWithinProject,
   validateRealPathWithinProject,
   assertNotProjectRoot
 } from '../utils/file-utils';
@@ -30,6 +32,46 @@ import {
 } from '../service/file-sync';
 
 const DEFAULT_PROJECT_ROOT = path.join(os.homedir(), '.Sally', 'data');
+
+/** 云中转单文件上限：与企业服 multipart 50MB 上限对齐（docs 6.5） */
+const MAX_TRANSIT_FILE_BYTES = 50 * 1024 * 1024;
+
+/** 云中转拉取（pull-transit）的整体超时：拉字节 + 写盘 */
+const TRANSIT_PULL_TIMEOUT_MS = 240 * 1000;
+
+/** transitId 必须是 UUID（企业服的下载凭证格式），同时挡掉拼 URL 时的路径穿越 */
+const TRANSIT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * 路径解析（带中继护栏）。
+ *
+ * 中继回环请求（x-relay-request: 1，由企业服 exec 通道从远端浏览器/手机转发而来）
+ * 一律限定在项目内：resolveProjectPath 的「绝对路径且不在项目根时直接使用」分支是给
+ * 本地 CLI 用的，经隧道暴露出去就等于允许同账号的任意设备读写本机整块磁盘（docs 14.2 A#8）。
+ * 桌面端本地 UI 的请求不受影响，行为与改动前完全一致。
+ */
+function resolveScopedPath(request: { headers: Record<string, any> }, root: string, filePath: string): string {
+  return request.headers['x-relay-request'] === '1'
+    ? resolveProjectPathStrict(root, filePath)
+    : resolveProjectPath(root, filePath);
+}
+
+/** 云中转上传时的 Content-Type 猜测（覆盖常见类型，默认 octet-stream） */
+function guessContentType(fileName: string): string {
+  const ext = (fileName.split('.').pop() || '').toLowerCase();
+  const map: Record<string, string> = {
+    png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif',
+    webp: 'image/webp', svg: 'image/svg+xml',
+    pdf: 'application/pdf',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    txt: 'text/plain', md: 'text/markdown', csv: 'text/csv',
+    json: 'application/json', html: 'text/html', htm: 'text/html',
+    zip: 'application/zip',
+  };
+  return map[ext] || 'application/octet-stream';
+}
 
 interface FileEntry {
   name: string;
@@ -553,7 +595,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
     let root: string;
     try {
-      root = await resolveProjectRoot(Number(projectId), email);
+      root = await resolveProjectRoot(Number(projectId));
     } catch (err: any) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
@@ -612,12 +654,12 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
     let root: string;
     try {
-      root = await resolveProjectRoot(Number(projectId), email);
+      root = await resolveProjectRoot(Number(projectId));
     } catch (err: any) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
 
-    const resolvedPath = resolveProjectPath(root, filePath);
+    const resolvedPath = resolveScopedPath(request, root, filePath);
     const safePath = validateRealPathWithinProject(root, resolvedPath);
     await fs.stat(safePath);
     await openWithSystemApp(safePath);
@@ -634,7 +676,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
     let root: string;
     try {
-      root = await resolveProjectRoot(Number(projectId), email);
+      root = await resolveProjectRoot(Number(projectId));
     } catch (err: any) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
@@ -643,7 +685,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
     let tempPath: string | undefined;
     try {
       if (filePath) {
-        const resolvedPath = resolveProjectPath(root, filePath);
+        const resolvedPath = resolveScopedPath(request, root, filePath);
         absPath = validateRealPathWithinProject(root, resolvedPath);
       } else if (fileName && contentBase64) {
         cleanupTempPreviewFiles();
@@ -669,7 +711,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
     let root: string;
     try {
-      root = await resolveProjectRoot(Number(projectId), email);
+      root = await resolveProjectRoot(Number(projectId));
     } catch (err: any) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
@@ -677,7 +719,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
     try {
       let absPath: string;
       if (filePath) {
-        const resolvedPath = resolveProjectPath(root, filePath);
+        const resolvedPath = resolveScopedPath(request, root, filePath);
         absPath = validateRealPathWithinProject(root, resolvedPath);
       } else if (tempPath) {
         absPath = validateTempPath(tempPath);
@@ -701,12 +743,12 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
     let root: string;
     try {
-      root = await resolveProjectRoot(Number(projectId), email);
+      root = await resolveProjectRoot(Number(projectId));
     } catch (err: any) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
 
-    const resolvedPath = resolveProjectPath(root, dirPath);
+    const resolvedPath = resolveScopedPath(request, root, dirPath);
     const safePath = validateRealPathWithinProject(root, resolvedPath);
     const stat = await fs.stat(safePath);
     if (!stat.isDirectory()) return reply.code(400).send({ code: 400, data: null, message: 'Path is not a directory' });
@@ -723,12 +765,12 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
     let root: string;
     try {
-      root = await resolveProjectRoot(Number(projectId), email);
+      root = await resolveProjectRoot(Number(projectId));
     } catch (err: any) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
 
-    const resolvedPath = resolveProjectPath(root, filePath);
+    const resolvedPath = resolveScopedPath(request, root, filePath);
     const safePath = validateRealPathWithinProject(root, resolvedPath);
     await fs.unlink(safePath);
     return { code: 0, data: null, message: 'File deleted successfully' };
@@ -743,12 +785,12 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
     let root: string;
     try {
-      root = await resolveProjectRoot(Number(projectId), email);
+      root = await resolveProjectRoot(Number(projectId));
     } catch (err: any) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
 
-    const resolvedPath = resolveProjectPath(root, filePath);
+    const resolvedPath = resolveScopedPath(request, root, filePath);
     await fs.access(resolvedPath);
     return { code: 0, data: { url: `file://${resolvedPath}` }, message: '' };
   });
@@ -762,12 +804,12 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
     let root: string;
     try {
-      root = await resolveProjectRoot(Number(projectId), email);
+      root = await resolveProjectRoot(Number(projectId));
     } catch (err: any) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
 
-    const resolvedPath = resolveProjectPath(root, filePath);
+    const resolvedPath = resolveScopedPath(request, root, filePath);
     try {
       await fs.access(resolvedPath);
       return { code: 0, data: { exists: true }, message: '' };
@@ -785,12 +827,12 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
     let root: string;
     try {
-      root = await resolveProjectRoot(Number(projectId), email);
+      root = await resolveProjectRoot(Number(projectId));
     } catch (err: any) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
 
-    const resolvedPath = resolveProjectPath(root, dirPath);
+    const resolvedPath = resolveScopedPath(request, root, dirPath);
     const stat = await fs.stat(resolvedPath);
     if (!stat.isDirectory()) return reply.code(400).send({ code: 400, data: null, message: 'Path is not a directory' });
     let entries: FileEntry[];
@@ -826,12 +868,12 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
     let root: string;
     try {
-      root = await resolveProjectRoot(Number(projectId), email);
+      root = await resolveProjectRoot(Number(projectId));
     } catch (err: any) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
 
-    const resolvedPath = resolveProjectPath(root, dirPath);
+    const resolvedPath = resolveScopedPath(request, root, dirPath);
     await fs.mkdir(resolvedPath, { recursive: true });
     return { code: 0, data: null, message: 'Directory created successfully' };
   });
@@ -845,12 +887,12 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
     let root: string;
     try {
-      root = await resolveProjectRoot(Number(projectId), email);
+      root = await resolveProjectRoot(Number(projectId));
     } catch (err: any) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
 
-    const resolvedPath = resolveProjectPath(root, dirPath);
+    const resolvedPath = resolveScopedPath(request, root, dirPath);
     const safePath = validateRealPathWithinProject(root, resolvedPath);
     assertNotProjectRoot(root, safePath);
     await fs.rm(safePath, { recursive, force: true });
@@ -866,12 +908,12 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
     let root: string;
     try {
-      root = await resolveProjectRoot(Number(projectId), email);
+      root = await resolveProjectRoot(Number(projectId));
     } catch (err: any) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
 
-    const resolvedPath = resolveProjectPath(root, filePath);
+    const resolvedPath = resolveScopedPath(request, root, filePath);
     const stat = await fs.stat(resolvedPath);
     const relativePath = path.relative(root, resolvedPath);
     if (stat.isDirectory()) {
@@ -925,12 +967,12 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
     let root: string;
     try {
-      root = await resolveProjectRoot(Number(projectId), email);
+      root = await resolveProjectRoot(Number(projectId));
     } catch (err: any) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
 
-    const resolvedPath = resolveProjectPath(root, filePath);
+    const resolvedPath = resolveScopedPath(request, root, filePath);
     if (encoding === 'base64') {
       const buffer = await fs.readFile(resolvedPath);
       const content = buffer.toString('base64');
@@ -950,7 +992,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
     let root: string;
     try {
-      root = await resolveProjectRoot(Number(projectId), email);
+      root = await resolveProjectRoot(Number(projectId));
     } catch (err: any) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
@@ -969,12 +1011,17 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
     let root: string;
     try {
-      root = await resolveProjectRoot(Number(projectId), email);
+      root = await resolveProjectRoot(Number(projectId));
     } catch (err: any) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
 
-    const resolvedPath = resolveProjectPath(root, filePath);
+    const resolvedPath = resolveScopedPath(request, root, filePath);
+    // 中继请求补一道 symlink 护栏：写入目标通常还不存在，resolveScopedPath 只挡得住字面
+    // 路径，中间目录被做成软链时字节仍会落到项目外（本地 CLI 保持原有宽松行为）
+    if (request.headers['x-relay-request'] === '1') {
+      validateCreationWithinProject(root, resolvedPath);
+    }
     await fs.mkdir(path.dirname(resolvedPath), { recursive: true });
     if (encoding === 'base64') {
       const buffer = Buffer.from(content, 'base64');
@@ -1007,7 +1054,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
     let root: string;
     try {
-      root = await resolveProjectRoot(Number(projectId), email);
+      root = await resolveProjectRoot(Number(projectId));
     } catch (err: any) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
@@ -1042,7 +1089,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
 
     let root: string;
     try {
-      root = await resolveProjectRoot(Number(projectId), email);
+      root = await resolveProjectRoot(Number(projectId));
     } catch (err: any) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
@@ -1057,7 +1104,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
     if (relativePathIsHiddenOrReserved(relPath)) {
       return reply.code(400).send({ code: 400, data: null, message: 'Reserved path' });
     }
-    const dest = resolveProjectPath(root, relPath);
+    const dest = resolveScopedPath(request, root, relPath);
     if (!isSubPathOf(root, dest)) {
       return reply.code(403).send({ code: 403, data: null, message: 'Path traversal' });
     }
@@ -1113,7 +1160,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
     // Resolve local file
     let root: string;
     try {
-      root = await resolveProjectRoot(Number(projectId), email);
+      root = await resolveProjectRoot(Number(projectId));
     } catch (err: any) {
       return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
     }
@@ -1122,7 +1169,7 @@ export async function fileRoutes(fastify: FastifyInstance) {
     if (relativePathIsHiddenOrReserved(relPath)) {
       return reply.code(400).send({ code: 400, data: null, message: 'Reserved path' });
     }
-    const absPath = resolveProjectPath(root, relPath);
+    const absPath = resolveScopedPath(request, root, relPath);
     if (!isSubPathOf(root, absPath)) {
       return reply.code(403).send({ code: 403, data: null, message: 'Path traversal' });
     }
@@ -1203,6 +1250,207 @@ export async function fileRoutes(fastify: FastifyInstance) {
       clearTimeout(timeout);
       request.raw.off('aborted', onClientGone);
       request.raw.off('close', onClientGone);
+    }
+  });
+
+  // POST /api/file/upload-transit —— 文件云中转回环上传（docs 6.5）
+  // 仅由 relay 隧道回环调用：收到企业服下发的小 JSON 指令后，读取本地项目文件，
+  // 用来源企业源凭证 HTTPS multipart 上传到企业服 /api/relay/transit/upload 暂存。
+  // 文件字节不经中继 WS，桌面端也不因此暴露任何入站端口。
+  fastify.post('/upload-transit', async (request, reply) => {
+    // 仅允许中继回环流量（外部直刷该路径一律拒绝）
+    if (request.headers['x-relay-request'] !== '1') {
+      return reply.code(403).send({ code: 403, data: null, message: 'Relay loopback only' });
+    }
+    const { transitId, projectId, filePath, expectedMtimeMs, expectedSize } = request.body as any;
+    if (!transitId) return reply.code(400).send({ code: 400, data: null, message: 'Missing transitId' });
+    if ((projectId === undefined || projectId === null || projectId === '') || !filePath) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
+    }
+
+    // 定位来源企业源（云端上传目的地）：优先用隧道注入的 sourceId，回退默认企业源
+    const { resolveSource, getDefaultEnterpriseSource } = await import('../service/sources');
+    const sourceIdHeader = String(request.headers['x-relay-source-id'] || '');
+    const source = (sourceIdHeader ? await resolveSource(sourceIdHeader) : null)
+      || await getDefaultEnterpriseSource();
+    if (!source || source.kind !== 'enterprise' || !source.credential || !source.baseUrl) {
+      return reply.code(500).send({ code: 500, data: null, message: 'NO_ENTERPRISE_SESSION' });
+    }
+
+    // 定位本地文件：与 /delete 一致的路径防护（防穿越 + 防 symlink 逃逸）
+    let root: string;
+    try {
+      root = await resolveProjectRoot(Number(projectId));
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+    const resolvedPath = resolveScopedPath(request, root, filePath);
+    let safePath: string;
+    try {
+      safePath = validateRealPathWithinProject(root, resolvedPath);
+    } catch (err: any) {
+      return reply.code(403).send({ code: 403, data: null, message: err?.message || 'Invalid path' });
+    }
+    const stat = await fs.stat(safePath);
+    if (!stat.isFile()) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Path is not a file' });
+    }
+    // 与企业服 multipart 上限（50MB）对齐：超限直接拒绝，不发起上传
+    if (stat.size > MAX_TRANSIT_FILE_BYTES) {
+      return reply.code(413).send({ code: 413, data: null, message: 'File too large for transit (max 50MB)' });
+    }
+
+    // 幂等命中：企业服已暂存该文件且告知了期望指纹，本地 mtime/size 一致则
+    // 直接确认——既不读盘也不上传，省掉一次完整上行（预览反复打开的主要开销）
+    const wantMtime = Number(expectedMtimeMs);
+    const wantSize = Number(expectedSize);
+    if (Number.isFinite(wantMtime) && Number.isFinite(wantSize)
+      && Math.round(stat.mtimeMs) === wantMtime && stat.size === wantSize) {
+      return {
+        code: 0,
+        data: {
+          transitId: String(transitId),
+          fileName: path.basename(safePath),
+          notModified: true,
+          mtimeMs: wantMtime,
+          size: wantSize,
+        },
+        message: '',
+      };
+    }
+
+    const buffer = await fs.readFile(safePath);
+    const fileName = path.basename(safePath);
+    const contentType = guessContentType(fileName);
+
+    // HTTPS multipart 上传企业服暂存（AbortController 限时，防止挂死信令通道）
+    const fwd = new AbortController();
+    const timeout = setTimeout(() => fwd.abort(new Error('timeout')), 120_000);
+    try {
+      const form = new FormData();
+      form.append('transitId', String(transitId));
+      form.append('file', new Blob([new Uint8Array(buffer)], { type: contentType }), fileName);
+      // 随上传回传源文件指纹：企业服写入 sidecar，作为下次幂等复用的期望值
+      const uploadUrl = `${source.baseUrl.replace(/\/+$/, '')}/api/relay/transit/upload`
+        + `?transitId=${encodeURIComponent(String(transitId))}`
+        + `&projectId=${encodeURIComponent(String(projectId))}`
+        + `&filePath=${encodeURIComponent(String(filePath))}`
+        + `&mtimeMs=${encodeURIComponent(String(Math.round(stat.mtimeMs)))}`;
+      const resp = await fetch(uploadUrl, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${source.credential}` },
+        body: form,
+        signal: fwd.signal,
+      });
+      const text = await resp.text();
+      let payload: any = null;
+      try { payload = text ? JSON.parse(text) : null; } catch { /* 非 JSON 响应 */ }
+      if (!resp.ok || !payload || payload.code !== 0) {
+        return reply.code(502).send({
+          code: 502,
+          data: null,
+          message: payload?.message || `Enterprise transit upload failed (${resp.status})`,
+        });
+      }
+      return {
+        code: 0,
+        data: { transitId: String(transitId), fileName, size: buffer.length, contentType },
+        message: '',
+      };
+    } catch (err: any) {
+      return reply.code(502).send({ code: 502, data: null, message: `Enterprise unreachable: ${err?.message || err}` });
+    } finally {
+      clearTimeout(timeout);
+    }
+  });
+
+  // POST /api/file/pull-transit —— 文件云中转下行拉取（写入方向，docs 6.5 / 14.2 A#1）
+  // 仅由 relay 隧道回环调用：远端浏览器先把待写入的字节暂存到企业服
+  // （POST /api/relay/transit/stash），桌面端再用企业源凭证 HTTPS 拉回并写入项目内路径。
+  // 于是上传不再把 1.33x 膨胀的 base64 塞进 exec 信令通道——exec 只承载这条小 JSON
+  // 指令和它的结果，方向上与「预览下载」完全对称。
+  fastify.post('/pull-transit', async (request, reply) => {
+    // 仅允许中继回环流量（桌面端本地 UI 也不该走这条路，它没有暂存对象）
+    if (request.headers['x-relay-request'] !== '1') {
+      return reply.code(403).send({ code: 403, data: null, message: 'Relay loopback only' });
+    }
+    const { transitId, projectId, filePath, overwrite } = request.body as any;
+    if (!TRANSIT_ID_RE.test(String(transitId || ''))) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Invalid transitId' });
+    }
+    if ((projectId === undefined || projectId === null || projectId === '') || !filePath) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId or filePath' });
+    }
+
+    // 定位来源企业源（暂存对象所在地）：优先隧道注入的 sourceId，回退默认企业源
+    const { resolveSource, getDefaultEnterpriseSource } = await import('../service/sources');
+    const sourceIdHeader = String(request.headers['x-relay-source-id'] || '');
+    const source = (sourceIdHeader ? await resolveSource(sourceIdHeader) : null)
+      || await getDefaultEnterpriseSource();
+    if (!source || source.kind !== 'enterprise' || !source.credential || !source.baseUrl) {
+      return reply.code(500).send({ code: 500, data: null, message: 'NO_ENTERPRISE_SESSION' });
+    }
+
+    let root: string;
+    try {
+      root = await resolveProjectRoot(Number(projectId));
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+    // 目标必须落在项目内：中继请求走严格解析（不给绝对路径直用分支任何机会），
+    // 并对「最近已存在父目录」做软链校验，防止目录软链把字节写到磁盘其它位置
+    let resolvedPath: string;
+    try {
+      resolvedPath = resolveScopedPath(request, root, String(filePath));
+      validateCreationWithinProject(root, resolvedPath);
+    } catch (err: any) {
+      return reply.code(403).send({ code: 403, data: null, message: err?.message || 'Invalid path' });
+    }
+    if (fsSync.existsSync(resolvedPath) && overwrite === false) {
+      return reply.code(409).send({ code: 409, data: null, message: 'File already exists' });
+    }
+
+    const fwd = new AbortController();
+    const timeout = setTimeout(() => fwd.abort(new Error('timeout')), TRANSIT_PULL_TIMEOUT_MS);
+    try {
+      const downloadUrl = `${source.baseUrl.replace(/\/+$/, '')}/api/relay/file-transit/${encodeURIComponent(String(transitId))}`;
+      const resp = await fetch(downloadUrl, {
+        headers: { 'Authorization': `Bearer ${source.credential}` },
+        signal: fwd.signal,
+      });
+      if (!resp.ok) {
+        return reply.code(502).send({ code: 502, data: null, message: `Transit download failed (${resp.status})` });
+      }
+      const declared = Number(resp.headers.get('content-length'));
+      if (Number.isFinite(declared) && declared > MAX_TRANSIT_FILE_BYTES) {
+        return reply.code(413).send({ code: 413, data: null, message: 'File too large for transit (max 50MB)' });
+      }
+      const buffer = Buffer.from(await resp.arrayBuffer());
+      if (buffer.length === 0) {
+        return reply.code(502).send({ code: 502, data: null, message: 'Transit payload is empty' });
+      }
+      if (buffer.length > MAX_TRANSIT_FILE_BYTES) {
+        return reply.code(413).send({ code: 413, data: null, message: 'File too large for transit (max 50MB)' });
+      }
+      await fs.mkdir(path.dirname(resolvedPath), { recursive: true });
+      await fs.writeFile(resolvedPath, new Uint8Array(buffer));
+      const stat = await fs.stat(resolvedPath);
+      return {
+        code: 0,
+        data: {
+          transitId: String(transitId),
+          // 返回项目内相对路径：调用方（远端浏览器）据此刷新文件树，不泄露本机绝对路径
+          path: path.relative(root, resolvedPath).split(path.sep).join('/'),
+          fileName: path.basename(resolvedPath),
+          size: stat.size,
+          mtimeMs: Math.round(stat.mtimeMs),
+        },
+        message: '',
+      };
+    } catch (err: any) {
+      return reply.code(502).send({ code: 502, data: null, message: `Enterprise unreachable: ${err?.message || err}` });
+    } finally {
+      clearTimeout(timeout);
     }
   });
 }

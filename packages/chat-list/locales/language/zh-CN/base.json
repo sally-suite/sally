@@ -668,5 +668,22 @@
   "desk.sync_result_written": "已写入",
   "desk.sync_result_identical": "相同（跳过）",
   "desk.sync_result_failed": "失败",
-  "common.select_all": "全选"
+  "common.select_all": "全选",
+  "relay.devices": "我的电脑",
+  "relay.online": "在线",
+  "relay.offline": "离线",
+  "relay.loading_projects": "加载项目...",
+  "relay.no_projects": "电脑上暂无项目",
+  "relay.device_offline": "电脑离线，无法获取项目",
+  "relay.desktop_tag": "电脑端",
+  "relay.refresh_devices": "刷新设备状态",
+  "relay.revoke_device": "吊销授权",
+  "relay.revoke_title": "吊销设备",
+  "relay.revoke_confirm": "确定吊销「{{deviceName}}」的移动端控制授权吗？吊销后需在电脑端重新授权。",
+  "relay.revoke_confirm_btn": "吊销",
+  "relay.cancel": "取消",
+  "relay.project_tooltip": "{{name}}（执行位置：{{deviceName}}）",
+  "relay.composer_desktop": "电脑",
+  "relay.loading_devices": "正在加载电脑...",
+  "relay.no_devices": "暂无已连接的电脑"
 }

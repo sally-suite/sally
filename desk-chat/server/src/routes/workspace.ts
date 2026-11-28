@@ -78,7 +78,7 @@ export async function workspaceRoutes(fastify: FastifyInstance) {
 
     let root: string;
     try {
-      root = await resolveProjectRoot(projectId, user.email);
+      root = await resolveProjectRoot(projectId);
     } catch (err: any) {
       return reply.code(err.statusCode || 500).send({ error: err.message || 'Failed to resolve project' });
     }

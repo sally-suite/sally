@@ -39,6 +39,7 @@ import './tool_configs'
 import './audit_logs'
 import './error_logs'
 import './session_tool_states'
+import './relay_devices'
 
 // sequelize.sync({ alter: true }) // 使用 `alter: true` 来修改表结构而不是重新创建
 //     .then(() => {

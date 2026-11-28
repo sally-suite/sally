@@ -1,8 +1,7 @@
 /**
  * Project root resolution shared by /api/file/* routes and the agent-loop
  * file tools. Resolves a projectId to an absolute directory, checking
- * project ownership against the authenticated user's email — the same
- * trust chain as the file routes.
+ * project on this machine (local desk is single-tenant; no email filter).
  * @module utils/project-root
  */
 
@@ -23,12 +22,12 @@ export const DEFAULT_PROJECT_ID = 0;
  *
  * @throws Error when the project does not exist or has no local path.
  */
-export async function resolveProjectRoot(projectId: number, email: string): Promise<string> {
+export async function resolveProjectRoot(projectId: number): Promise<string> {
   if (projectId === DEFAULT_PROJECT_ID) {
     return await resolveDefaultProjectRoot();
   }
 
-  const project = await Project.findOne({ where: { id: projectId, email } });
+  const project = await Project.findOne({ where: { id: projectId } });
   if (!project) {
     const err: any = new Error('Project not found');
     err.statusCode = 404;

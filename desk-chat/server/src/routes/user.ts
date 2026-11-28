@@ -8,6 +8,7 @@ import { iniDatabase } from '../service/database';
 import { getAccessKey } from '../service/access';
 import { verifyLicense, getLicenseVersion } from '../utils/license';
 import { SYSTEM_ACTIVATION_KEY } from '../plugins/auth';
+import { localDeskRecordEmail } from '../utils/local-data-scope';
 import { hasToken, getToken, proxyToSally, saveUserState, getCachedUserState, isUserStateExpired, clearToken } from '../service/online-auth';
 
 const MEMORIES_DIR = path.join(os.homedir(), '.Sally', 'memories');
@@ -300,12 +301,14 @@ export async function userRoutes(fastify: FastifyInstance) {
     const { name, type, displayName, description, instruction } = request.body as any;
     if (!name) return reply.code(400).send({ code: 400, data: null, message: 'Missing skill name' });
 
-    const existingSkill = await UserSkill.findOne({ where: { email, name } });
+    const existingSkill = await UserSkill.findOne({ where: { name } });
     if (existingSkill) {
       await existingSkill.update({ type, displayName, description, instruction });
       return { code: 0, data: existingSkill, message: 'Skill updated successfully' };
     }
-    const skill = await UserSkill.create({ name, type, displayName, description, instruction, email });
+    const skill = await UserSkill.create({
+      name, type, displayName, description, instruction, email: localDeskRecordEmail(),
+    });
     return { code: 0, data: skill, message: 'Skill created successfully' };
   });
 

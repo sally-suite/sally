@@ -184,6 +184,13 @@ export async function upsertEnterpriseSource(input: UpsertEnterpriseInput): Prom
 export async function removeSource(id: string): Promise<void> {
     if (!id || !id.startsWith('ent:')) return;
     await ModelSources.destroy({ where: { id } });
+    // 登出企业账号后立即注销对应 relay 隧道，不等 15s reconcile 周期
+    // （docs 6.2：桌面端登出企业账号时自动注销 relay 通道）。动态 import
+    // 避免静态循环依赖（relay/manager 依赖本模块的 listActiveEnterpriseSources）。
+    try {
+        const { relayTunnelManager } = await import('../relay/manager');
+        void relayTunnelManager.reconcile();
+    } catch { /* relay 模块不可用时忽略（周期 reconcile 兜底） */ }
 }
 
 /** Drop the default (most recent) enterprise source — legacy logout entry point. */

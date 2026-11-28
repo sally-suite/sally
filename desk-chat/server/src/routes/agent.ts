@@ -1,10 +1,12 @@
 import { FastifyInstance } from 'fastify';
 import Agents from '../models/agents';
+import { localDeskRecordEmail } from '../utils/local-data-scope';
 
 export async function agentRoutes(fastify: FastifyInstance) {
+  const recordEmail = () => localDeskRecordEmail();
+
   // POST /api/agent/add_agent
   fastify.post('/add_agent', async (request) => {
-    const email = request.userEmail;
     const body = request.body as any;
     const { avatar, type, name, description, introduce, instruction, tools = [], agents = [], visibility = 'private', status = 'active', version = '1.0', dataAsContext = false, tags = [], acitions = [] } = body;
 
@@ -14,7 +16,7 @@ export async function agentRoutes(fastify: FastifyInstance) {
 
     const agent = await Agents.create({
       avatar, type, name, description, introduce, instruction, tools, agents,
-      visibility, status, version, dataAsContext, tags, acitions, owner: email,
+      visibility, status, version, dataAsContext, tags, acitions, owner: recordEmail(),
     });
 
     return { code: 0, data: agent, message: '' };
@@ -24,9 +26,8 @@ export async function agentRoutes(fastify: FastifyInstance) {
 
   // POST /api/agent/get_agent
   fastify.post('/get_agent', async (request) => {
-    const email = request.userEmail;
     const { id } = request.body as any;
-    const item = await Agents.findOne({ where: { id, owner: email } });
+    const item = await Agents.findOne({ where: { id } });
     return { code: 0, data: item, message: '' };
   });
 
@@ -34,9 +35,8 @@ export async function agentRoutes(fastify: FastifyInstance) {
 
   // POST /api/agent/get_agents
   fastify.post('/get_agents', async (request) => {
-    const email = request.userEmail;
     const { type } = request.body as any;
-    const list = await Agents.findAll({ where: { type, owner: email } });
+    const list = await Agents.findAll({ where: { type } });
     return { code: 0, data: list, message: '' };
   });
 
@@ -60,10 +60,9 @@ export async function agentRoutes(fastify: FastifyInstance) {
       return { code: 1, data: null, message: 'Name, description and instruction are required' };
     }
 
-    const email = request.userEmail;
     const updatedRows = await Agents.update({
       name, description, instruction, introduce, tools, agents,
-      visibility, status, version, dataAsContext, tags, acitions, owner: email,
+      visibility, status, version, dataAsContext, tags, acitions, owner: recordEmail(),
     }, { where: { id } });
 
     return { code: 0, data: updatedRows, message: '' };

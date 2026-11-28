@@ -198,6 +198,12 @@ async function start() {
     await app.listen({ port: PORT, host: HOST });
     console.log(`🚀 Server running at http://${HOST}:${PORT}`);
     console.log(`   Environment: ${process.env.NODE_ENV || 'development'}`);
+
+    // Relay 隧道客户端：桌面端主动出站 WSS 连企业服 /relay（docs 第 6 节）。
+    // 「允许移动端控制」默认关闭，开启后按企业源建立隧道；此处仅启动管理器，
+    // 不改变默认行为，对现有单机使用零影响。
+    const { relayTunnelManager } = await import('./relay/manager');
+    relayTunnelManager.start();
   } catch (err) {
     app.log.error(err);
     process.exit(1);

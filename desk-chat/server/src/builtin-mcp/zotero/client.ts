@@ -39,13 +39,8 @@ export async function resolveZoteroConfig(
   const env: Record<string, string> = { ...(baseEnv || {}) };
   const result: ResolvedZoteroConfig = { env, collectionKey: null };
 
-  if (!ctx?.email) {
-    console.log(`[zotero:client] resolveZoteroConfig: no user context, using config.json env`);
-    return result;
-  }
-
   try {
-    const account = await ZoteroAccountConfig.findOne({ where: { email: ctx.email } });
+    const account = await ZoteroAccountConfig.findOne({ order: [['id', 'ASC']] });
     if (account && account.mode === 'local') {
       env.ZOTERO_LOCAL = 'true';
       env.ZOTERO_LOCAL_API_URL = account.url || 'http://localhost:23119/api';
@@ -60,14 +55,14 @@ export async function resolveZoteroConfig(
       env.ZOTERO_API_KEY = account.api_key || '';
       console.log(`[zotero:client] resolveZoteroConfig: DB remote mode, userId="${account.user_id}", apiKey present=${!!account.api_key}`);
     } else {
-      console.log(`[zotero:client] resolveZoteroConfig: no DB config for "${ctx.email}", falling back to config.json env`);
+      console.log('[zotero:client] resolveZoteroConfig: no DB config, falling back to config.json env');
       return result;
     }
 
     // Project-level link: narrow the library / collection scope.
     if (ctx.projectId !== undefined && ctx.projectId !== null) {
       const link = await ZoteroProjectLink.findOne({
-        where: { email: ctx.email, project_id: Number(ctx.projectId) },
+        where: { project_id: Number(ctx.projectId) },
       });
       if (link) {
         if (link.library_scope && link.library_scope.startsWith('group:')) {

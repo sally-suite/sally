@@ -10,6 +10,7 @@ import {
   saveSessionTree,
   PersistError,
 } from '../services/history/persist';
+import { localDeskRecordEmail } from '../utils/local-data-scope';
 
 /** Convert a PersistError into the route's {code,data,message} shape. */
 const persistFailure = (err: unknown) => {
@@ -21,20 +22,17 @@ const persistFailure = (err: unknown) => {
 
 
 export async function historyRoutes(fastify: FastifyInstance) {
+  const recordEmail = () => localDeskRecordEmail();
+
   // POST /api/history/save_session — Create or update a session
   fastify.post('/save_session', async (request, reply) => {
-    const email = request.userEmail;
-    if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
-    }
-
     const sessionData = request.body as any;
     if (!sessionData.id) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing session id' });
     }
 
     try {
-      return await saveSessionRecord(email, sessionData);
+      return await saveSessionRecord(recordEmail(), sessionData);
     } catch (err) {
       return persistFailure(err);
     }
@@ -42,13 +40,8 @@ export async function historyRoutes(fastify: FastifyInstance) {
 
   // GET /api/history/get_session/:id
   fastify.get('/get_session/:id', async (request, reply) => {
-    const email = request.userEmail;
-    if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
-    }
-
     const { id } = request.params as any;
-    const session = await Session.findOne({ where: { id, email } });
+    const session = await Session.findByPk(id);
     if (!session) {
       return reply.code(404).send({ code: 404, data: null, message: 'Session not found' });
     }
@@ -57,15 +50,10 @@ export async function historyRoutes(fastify: FastifyInstance) {
   });
 
   // POST /api/history/get_sessions — Paginated session list
-  fastify.post('/get_sessions', async (request, reply) => {
-    const email = request.userEmail;
-    if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
-    }
-
+  fastify.post('/get_sessions', async (request) => {
     const { offset = 0, limit = 20, projectId } = request.body as any;
 
-    const whereClause: any = { email };
+    const whereClause: any = {};
     if (projectId !== undefined && projectId !== null) {
       whereClause.projectId = projectId;
     }
@@ -84,17 +72,10 @@ export async function historyRoutes(fastify: FastifyInstance) {
   });
 
   // GET /api/history/get_sessions — Also support GET
-  fastify.get('/get_sessions', async (request, reply) => {
-    const email = request.userEmail;
-    console.log('=======================')
-    console.log(email)
-    if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
-    }
-
+  fastify.get('/get_sessions', async (request) => {
     const { offset = 0, limit = 20, projectId } = request.query as any;
 
-    const whereClause: any = { email };
+    const whereClause: any = {};
     if (projectId !== undefined && projectId !== null) {
       whereClause.projectId = Number(projectId);
     }
@@ -113,15 +94,10 @@ export async function historyRoutes(fastify: FastifyInstance) {
   });
 
   // POST /api/history/search_sessions — Search sessions by keyword
-  fastify.post('/search_sessions', async (request, reply) => {
-    const email = request.userEmail;
-    if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
-    }
-
+  fastify.post('/search_sessions', async (request) => {
     const { keyword = '', field = 'input', projectId } = request.body as any;
 
-    const whereClause: any = { email };
+    const whereClause: any = {};
     if (projectId !== undefined && projectId !== null) {
       whereClause.projectId = projectId;
     }
@@ -141,40 +117,24 @@ export async function historyRoutes(fastify: FastifyInstance) {
 
   // POST /api/history/delete_session
   fastify.post('/delete_session', async (request, reply) => {
-    const email = request.userEmail;
-    if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
-    }
-
     const { id } = request.body as any;
     if (!id) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing session id' });
     }
 
-    await Session.destroy({ where: { id, email } });
+    await Session.destroy({ where: { id } });
     return { code: 0, data: null, message: 'Session deleted' };
   });
 
   // POST /api/history/clear_sessions — Clear all sessions for the user
-  fastify.post('/clear_sessions', async (request, reply) => {
-    const email = request.userEmail;
-    if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
-    }
-
-    await Session.destroy({ where: { email } });
+  fastify.post('/clear_sessions', async () => {
+    await Session.destroy({ where: {} });
     return { code: 0, data: null, message: 'All sessions cleared' };
   });
 
   // GET /api/history/get_all_sessions — Get all sessions (for internal use / sync)
-  fastify.get('/get_all_sessions', async (request, reply) => {
-    const email = request.userEmail;
-    if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
-    }
-
+  fastify.get('/get_all_sessions', async () => {
     const sessions = await Session.findAll({
-      where: { email },
       order: [['createdAt', 'DESC']],
     });
 
@@ -196,28 +156,21 @@ export async function historyRoutes(fastify: FastifyInstance) {
   // POST /api/history/sync_session — full split sync (same shape as save_session
   // with full messages/memory/tree; rebuilds the blob columns).
   fastify.post('/sync_session', async (request, reply) => {
-    const email = request.userEmail;
-    if (!email) {
-      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
-    }
     const sessionData = request.body as any;
     if (!sessionData.id) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing session id' });
     }
 
-    return await syncSessionRecord(email, sessionData);
+    return await syncSessionRecord(recordEmail(), sessionData);
   });
 
   // POST /api/history/upsert_messages — append/upsert messages, merge by `_id`
   fastify.post('/upsert_messages', async (request, reply) => {
-    const email = request.userEmail;
-    if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
-
     const { sessionId, messages: incoming } = request.body as any;
     if (!sessionId) return reply.code(400).send({ code: 400, data: null, message: 'Missing sessionId' });
 
     try {
-      return await upsertSessionMessages(email, sessionId, incoming);
+      return await upsertSessionMessages(recordEmail(), sessionId, incoming);
     } catch (err) {
       return persistFailure(err);
     }
@@ -225,16 +178,13 @@ export async function historyRoutes(fastify: FastifyInstance) {
 
   // POST /api/history/delete_message — remove one message by its `_id`
   fastify.post('/delete_message', async (request, reply) => {
-    const email = request.userEmail;
-    if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
-
     const { sessionId, id } = request.body as any;
     if (!sessionId || !id) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing sessionId or id' });
     }
 
     try {
-      return await deleteSessionMessage(email, sessionId, id);
+      return await deleteSessionMessage(recordEmail(), sessionId, id);
     } catch (err) {
       return persistFailure(err);
     }
@@ -242,14 +192,11 @@ export async function historyRoutes(fastify: FastifyInstance) {
 
   // POST /api/history/upsert_memory — replace memory for a session
   fastify.post('/upsert_memory', async (request, reply) => {
-    const email = request.userEmail;
-    if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
-
     const { sessionId, memory } = request.body as any;
     if (!sessionId) return reply.code(400).send({ code: 400, data: null, message: 'Missing sessionId' });
 
     try {
-      return await upsertSessionMemory(email, sessionId, memory);
+      return await upsertSessionMemory(recordEmail(), sessionId, memory);
     } catch (err) {
       return persistFailure(err);
     }
@@ -257,14 +204,11 @@ export async function historyRoutes(fastify: FastifyInstance) {
 
   // POST /api/history/save_tree — upsert the conversation tree
   fastify.post('/save_tree', async (request, reply) => {
-    const email = request.userEmail;
-    if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
-
     const { sessionId, tree } = request.body as any;
     if (!sessionId) return reply.code(400).send({ code: 400, data: null, message: 'Missing sessionId' });
 
     try {
-      return await saveSessionTree(email, sessionId, tree);
+      return await saveSessionTree(recordEmail(), sessionId, tree);
     } catch (err) {
       return persistFailure(err);
     }

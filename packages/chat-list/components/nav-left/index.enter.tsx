@@ -5,6 +5,7 @@ import useChatState from 'chat-list/hook/useChatState';
 import { IChatPlugin } from 'chat-list/types/plugin';
 import { useLocation, useNavigate } from 'react-router-dom';
 import ProjectList from './project-list';
+import RelayDeviceList from '../relay-device-list';
 import Tooltip from '../tooltip';
 
 import { cn } from 'chat-list/lib/utils';
@@ -297,6 +298,9 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                         {skillsActive && <Check size={14} className="text-primary flex-shrink-0" />}
                     </button>
                 </div>
+
+                {/* My Desktop Devices（relay 受控设备 + 其本地项目） */}
+                <RelayDeviceList />
 
                 {/* Project List */}
                 <ProjectList onOpen={onOpen} />

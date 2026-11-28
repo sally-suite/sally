@@ -2,6 +2,7 @@ import { fail } from 'chat-list/components/ui/use-toast';
 import { getActiveBackendScope, getLlmApiScope, getLocalDeskScope, prepareAuthHeaders, clearAllSourceTokens, type BackendScope } from 'chat-list/service/backend-scope';
 import { clearRemoteSession, isRemoteAuthenticated } from 'chat-list/local/remote';
 import { fetchRemoteSessionState } from 'chat-list/service/auth.remote';
+import { rewriteToRelayExec } from 'chat-list/service/relay-scope';
 
 const LLM_SCOPE_PATHS = ['/api/chat_proxy', '/api/gpt'];
 function pathUsesLlmScope(url: string): boolean {
@@ -171,6 +172,13 @@ export class Request {
   }
 
   async prepareConfig(url: string, config: RequestInit & { useLlmScope?: boolean; useLocalScope?: boolean; useScope?: BackendScope }) {
+    // Relay 中继改写（docs 第 6 节）：desktop 项目激活时，执行面请求（白名单
+    // 前缀）封装进 POST /api/relay/device/:id/exec 信封，经企业服转发到电脑端。
+    // 注意：enter 与 desk 构建的 resolve.extensions 中 .desk 变体优先于通用 .ts，
+    // 实际生效的 request 模块是本文件 —— 改写逻辑必须在这里生效。
+    // 非白名单路径与绝对地址保持原行为；relay 作用域未激活（desk 本地/企业项目）
+    // 时 rewriteToRelayExec 返回 null，对现有链路零影响。
+    const relayed = !url.startsWith('http') ? rewriteToRelayExec(url, config.method, config.body) : null;
     const scope = resolveScope(url, config);
     const mergedConfig = {
       ...this.defaultConfig,
@@ -181,7 +189,15 @@ export class Request {
       },
     };
     let fullUrl = url;
-    if (!url.startsWith('http')) {
+    if (relayed) {
+      fullUrl = relayed.url;
+      mergedConfig.method = 'POST';
+      mergedConfig.body = relayed.body;
+      mergedConfig.headers = {
+        ...mergedConfig.headers,
+        'Content-Type': 'application/json',
+      };
+    } else if (!url.startsWith('http')) {
       fullUrl = scope.baseUrl ? scope.baseUrl + url : url;
     }
     const authHeaders = await prepareAuthHeaders(scope);

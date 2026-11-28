@@ -436,6 +436,7 @@ export function AttachmentPreview({
                         projectId={htmlWorkspace.projectId}
                         filePath={htmlWorkspace.filePath}
                         sourceId={htmlWorkspace.sourceId}
+                        deviceId={htmlWorkspace.deviceId}
                         fileName={previewMeta?.name}
                         toolbarActions={previewToolbarActions}
                         theme={theme === 'dark' ? 'dark' : 'light'}

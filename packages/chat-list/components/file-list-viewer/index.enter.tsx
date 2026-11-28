@@ -9,6 +9,7 @@ import { DataContextItem } from 'chat-list/types/plugin';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import { getToken } from 'chat-list/local/local';
+import { downloadDesktopFileViaTransit } from 'chat-list/service/relay-scope';
 import api from '@api/index';
 import { FileListHeader } from './file-list';
 import FileTree from './file-tree';
@@ -389,12 +390,22 @@ export default function FileListViewer(props: IFileListViewerProps) {
 
     const handleDownloadFile = async (path: string, e: React.MouseEvent) => {
         e.stopPropagation();
-        const service = getProjectFileService();
-        if (!service) return;
 
         // Track downloading state so the tree node can show a spinner
         setDownloadingPath(path);
         try {
+            // 电脑端项目：文件字节走云中转（docs 6.5），不读进内存也不经中继 WS
+            if (currentProject?.backend === 'desktop' && currentProject?.deviceId) {
+                await downloadDesktopFileViaTransit(
+                    { deviceId: currentProject.deviceId, id: currentProject.id },
+                    path,
+                );
+                return;
+            }
+
+            const service = getProjectFileService();
+            if (!service) return;
+
             // Read the file content as a Blob via the file service API
             const blob = await service.readBlob(path);
             const fileName = path.split('/').pop() || path;
