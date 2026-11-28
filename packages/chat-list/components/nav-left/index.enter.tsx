@@ -5,6 +5,7 @@ import useChatState from 'chat-list/hook/useChatState';
 import { IChatPlugin } from 'chat-list/types/plugin';
 import { useLocation, useNavigate } from 'react-router-dom';
 import ProjectList from './project-list';
+import ServerSwitcher from './server-switcher';
 import RelayDeviceList from '../relay-device-list';
 import Tooltip from '../tooltip';
 
@@ -36,6 +37,7 @@ import logo from 'chat-list/assets/icon/logo.png';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import { chatHomePath, chatPathWithAgent } from 'chat-list/utils/chat-project-path';
 import NotificationCenterEnter from 'chat-list/components/notification-center/index';
+import { openExternal } from 'chat-list/native-bridge';
 
 interface ILeftNavigationProps {
     onOpen: (open: boolean) => void;
@@ -190,7 +192,9 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
         // Settings live in the server-side admin console, not in this SPA.
         // In production the backend serves it at the same origin (`/admin`);
         // in dev the frontend runs on its own port, so use the backend base.
-        window.location.href = `${SHEET_CHAT_SITE}/admin`;
+        // 移动端（Capacitor WebView）没有同源后台，交给 native-bridge：
+        // 原生壳里用系统浏览器打开，纯浏览器仿真下退回 window.open。
+        openExternal(`${SHEET_CHAT_SITE}/admin`);
         onOpen?.(false);
     };
 
@@ -239,6 +243,8 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                         </button>
                     </div>
                 </div>
+                {/* 企业端（服务器 Profile）切换器：桌面/企业端变体渲染 null，移动端渲染抽屉面板 */}
+                <ServerSwitcher />
                 <button
                     onClick={handleNewSession}
                     className="flex flex-row items-center justify-center gap-2 w-full h-10 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-medium rounded-lg text-sm transition-all duration-150 shadow-sm dark:bg-card dark:border-border dark:hover:bg-accent dark:text-foreground dark:shadow-none"

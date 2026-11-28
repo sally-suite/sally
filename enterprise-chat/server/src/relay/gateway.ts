@@ -122,7 +122,20 @@ function retireEntry(entry: PendingEntry, outcome: { resolve?: RelayForwardResul
     if (entry.viaBus) {
         void releaseResponse(entry.reqId).catch(() => {});
     }
-    if (entry.settled) return;
+    if (entry.settled) {
+        // stream 模式已提前 resolve：此后异常终止（流超时长 / 设备断连）调用方无从得知，
+        // reply.raw 会一直挂着。补发一个 error 帧让 exec 路由收尾连接。
+        if (outcome.reject) {
+            entry.onChunk?.({
+                type: 'response',
+                reqId: entry.reqId,
+                seq: -1,
+                kind: 'error',
+                payload: outcome.reject.message,
+            });
+        }
+        return;
+    }
     entry.settled = true;
     clearTimeout(entry.headerTimer);
     if (outcome.reject) entry.reject(outcome.reject);

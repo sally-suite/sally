@@ -682,5 +682,18 @@
   "relay.project_tooltip": "{{name}} (runs on {{deviceName}})",
   "relay.composer_desktop": "Desktop",
   "relay.loading_devices": "Loading computers...",
-  "relay.no_devices": "No computers connected"
+  "relay.no_devices": "No computers connected",
+  "common.server": "Server",
+  "common.server_name": "Name",
+  "common.add_server": "Add server",
+  "common.edit_server": "Edit server",
+  "common.test_connection": "Test connection",
+  "common.connected": "Connected",
+  "common.unreachable": "Cannot reach this server",
+  "common.email": "Email",
+  "common.password": "Password",
+  "common.sign_in": "Sign in",
+  "common.sign_in_to_server": "Sign in to this server",
+  "common.not_signed_in": "Not signed in",
+  "common.save_and_switch": "Save & switch"
 }

@@ -685,5 +685,18 @@
   "relay.project_tooltip": "{{name}}（执行位置：{{deviceName}}）",
   "relay.composer_desktop": "电脑",
   "relay.loading_devices": "正在加载电脑...",
-  "relay.no_devices": "暂无已连接的电脑"
+  "relay.no_devices": "暂无已连接的电脑",
+  "common.server": "企业端",
+  "common.server_name": "名称",
+  "common.add_server": "添加企业端",
+  "common.edit_server": "编辑企业端",
+  "common.test_connection": "测试连接",
+  "common.connected": "已连通",
+  "common.unreachable": "无法连接该企业端",
+  "common.email": "邮箱",
+  "common.password": "密码",
+  "common.sign_in": "登录",
+  "common.sign_in_to_server": "登录该企业端",
+  "common.not_signed_in": "未登录",
+  "common.save_and_switch": "保存并切换"
 }

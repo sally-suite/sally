@@ -33,12 +33,33 @@ const HOP_BY_HOP_HEADERS = new Set([
     'proxy-authenticate', 'proxy-authorization', 'te', 'trailer',
 ]);
 
+/**
+ * 设备端响应里的 CORS 头一律丢弃：跨源口径由本网关面向调用方统一决定。
+ *
+ * 桌面端部分流式路由（如 `agent-loop` 的 SSE）在 `reply.raw.writeHead` 里硬编码了
+ * `Access-Control-Allow-Origin: *`，这些头会随 header 帧回到网关。而网关拼响应头时
+ * 用的是驼峰键（`buildCorsHeaders`），设备端头经 undici 读回后是**全小写**键——两者
+ * 在 JS 对象里是不同键，展开合并不会去重，`writeHead` 于是发出两个
+ * `Access-Control-Allow-Origin`，浏览器判定 CORS 违规直接掐断连接，调用方只看到
+ * `TypeError: Failed to fetch`（非流式 JSON 响应因 `origin` 请求头被剥离、设备端不产
+ * CORS 头，所以不受影响）。这里从源头剔除，改由网关单值注入。
+ */
+const CORS_RESPONSE_HEADERS = new Set([
+    'access-control-allow-origin',
+    'access-control-allow-credentials',
+    'access-control-allow-methods',
+    'access-control-allow-headers',
+    'access-control-expose-headers',
+    'access-control-max-age',
+]);
+
 function filterResponseHeaders(headers: Record<string, string>): Record<string, string> {
     const filtered: Record<string, string> = {};
     for (const [key, value] of Object.entries(headers || {})) {
-        if (!HOP_BY_HOP_HEADERS.has(key.toLowerCase())) {
-            filtered[key] = value;
-        }
+        const lower = key.toLowerCase();
+        if (HOP_BY_HOP_HEADERS.has(lower) || CORS_RESPONSE_HEADERS.has(lower)) continue;
+        // 统一小写：避免设备端驼峰头与网关注入头键名大小写不一致造成重复响应头
+        filtered[lower] = value;
     }
     return filtered;
 }

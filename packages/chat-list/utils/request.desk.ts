@@ -190,7 +190,11 @@ export class Request {
     };
     let fullUrl = url;
     if (relayed) {
-      fullUrl = relayed.url;
+      // rewriteToRelayExec 返回的是相对路径（/api/relay/device/:id/exec）。
+      // enter/desk 下 scope.baseUrl 恒为 ''（同源），拼接是严格 no-op；
+      // 移动端没有同源后端，必须补上激活企业端的绝对地址，否则中继请求
+      // 会打到 capacitor://localhost 上直接 404。
+      fullUrl = scope.baseUrl ? scope.baseUrl + relayed.url : relayed.url;
       mergedConfig.method = 'POST';
       mergedConfig.body = relayed.body;
       mergedConfig.headers = {

@@ -15,6 +15,8 @@
     "mock": "cross-env MOCK=true webpack serve --config webpack.dev.config.js --name sally-chat",
     "mock:desk": "cross-env MOCK=true webpack serve --config webpack.desk.dev.config.js --name sally-chat",
     "mock:enter": "cross-env MOCK=true webpack serve --config webpack.enter.dev.config.js --name sally-chat",
+    "dev:mobile": "cross-env MOCK=false webpack serve --config webpack.mobile.dev.config.js --name sally-chat",
+    "build:mobile": "rm -rf ../mobile-app/www && cross-env NODE_ENV=production node ./script/build-mobile.mjs",
     "build": "rm -rf ../web-chat/public/sally-chat && cross-env NODE_ENV=production node ./script/build-cdn.mjs",
     "build:dev": "cross-env NODE_ENV=development node ./script/build-cdn.mjs",
     "build:desk": "rm -rf ../desk-chat/server/public/sally-chat && cross-env NODE_ENV=production  node ./script/build-desk.mjs",

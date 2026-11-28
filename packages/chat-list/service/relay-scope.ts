@@ -367,7 +367,10 @@ export function buildTransitFileUrl(
     const token = getLocalStore(USER_TOKEN) || '';
     const sep = downloadPath.includes('?') ? '&' : '?';
     const disp = opts?.disposition ? `&disposition=${opts.disposition}` : '';
-    return `${window.location.origin}${downloadPath}${sep}token=${encodeURIComponent(token)}${disp}`;
+    // 中转下载永远发生在企业服。enter/desk 同源时 SHEET_CHAT_SITE 为空 → 沿用 origin，
+    // 移动端 WebView 的 origin 是本地壳（capacitor://localhost），必须走绝对地址。
+    const origin = SHEET_CHAT_SITE || window.location.origin;
+    return `${origin}${downloadPath}${sep}token=${encodeURIComponent(token)}${disp}`;
 }
 
 /** 电脑端项目文件下载：经云中转拿 downloadUrl，浏览器直连企业服拉文件流 */

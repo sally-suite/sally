@@ -92,6 +92,14 @@ out
 .nuxt
 dist
 
+# 移动端（Capacitor）构建产物与原生工程：由 `npm run build:mobile` 生成，勿入库
+mobile-app/www/
+mobile-app/android/
+mobile-app/ios/
+
+# Trae IDE 本地会话数据（计划/临时文档）
+.trae/
+
 # Gatsby files
 .cache/
 # Comment in the public line in if your project uses Gatsby and not Next.js

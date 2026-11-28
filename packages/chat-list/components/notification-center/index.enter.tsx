@@ -11,7 +11,7 @@ import {
   type NotificationInboxItem,
 } from 'chat-list/hook/useNotificationInbox';
 import { emitNotificationInboxChanged } from 'chat-list/utils/notification-inbox';
-import { buildDocumentEditUrl } from 'chat-list/utils/document-url';
+import { buildDocumentEditUrl, getShareSpaBase } from 'chat-list/utils/document-url';
 import { cn } from 'chat-list/lib/utils';
 import { Button } from 'chat-list/components/ui/button';
 import {
@@ -179,7 +179,7 @@ const NotificationCenterEnter: React.FC = () => {
       const filePath = String(item.payload?.filePath || '');
       const shareToken = item.payload?.shareToken as string | undefined;
       if (shareToken) {
-        window.location.href = `${window.location.origin}/chat#/share/d/${encodeURIComponent(shareToken)}`;
+        window.location.href = `${getShareSpaBase()}#/share/d/${encodeURIComponent(shareToken)}`;
       } else if (filePath) {
         window.location.href = buildDocumentEditUrl(item.projectId, filePath);
       }
@@ -208,7 +208,7 @@ const NotificationCenterEnter: React.FC = () => {
           (item.type === 'document_share_approved' && linkMode === 'request_edit')
             ? '/edit'
             : '';
-        window.location.href = `${window.location.origin}/chat#/share/d/${encodeURIComponent(shareToken)}${editSuffix}`;
+        window.location.href = `${getShareSpaBase()}#/share/d/${encodeURIComponent(shareToken)}${editSuffix}`;
       } else if (filePath) {
         window.open(buildDocumentEditUrl(item.projectId, filePath), '_blank', 'noopener');
       }

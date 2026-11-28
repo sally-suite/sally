@@ -1,0 +1,27 @@
+{
+  "name": "sally-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sally 移动端原生壳（Capacitor）：承载 sally-chat 的 .mobile 变体产物 www/",
+  "scripts": {
+    "build:web": "cd .. && npm run build:mobile",
+    "sync": "npm run build:web && cap sync",
+    "open:ios": "cap open ios",
+    "open:android": "cap open android",
+    "run:ios": "cap run ios",
+    "run:android": "cap run android"
+  },
+  "dependencies": {
+    "@capacitor/app": "^6.0.0",
+    "@capacitor/clipboard": "^6.0.0",
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/push-notifications": "^6.0.0",
+    "@capacitor/share": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/ios": "^6.0.0",
+    "typescript": "^5.4.0"
+  }
+}

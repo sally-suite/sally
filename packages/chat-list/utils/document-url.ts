@@ -4,6 +4,7 @@
  */
 import { getRemoteBaseUrl } from 'chat-list/local/remote';
 import { getActiveBackendScope } from 'chat-list/service/backend-scope';
+import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 export function encodeFileRef(filePath: string): string {
   const normalized = filePath.replace(/^\/+/, '');
   return encodeURIComponent(normalized);
@@ -19,7 +20,10 @@ export function decodeFileRef(fileRef: string): string {
 
 /** Origin + pathname of the chat SPA (e.g. https://host/chat). */
 export function getChatSpaBase(): string {
-  const { origin, pathname } = window.location;
+  const { pathname } = window.location;
+  // 移动端 WebView 的 origin 是本地壳（capacitor://localhost），聊天 SPA 只存在于企业服。
+  // enter/desk 构建里 SHEET_CHAT_SITE 为空串，仍沿用页面 origin，行为不变。
+  const origin = SHEET_CHAT_SITE || window.location.origin;
   if (pathname.includes('/chat')) {
     const idx = pathname.indexOf('/chat');
     return `${origin}${pathname.slice(0, idx + '/chat'.length)}`;

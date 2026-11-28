@@ -24,6 +24,8 @@
     "build:outlook-enter": "cd outlook-chat && npm run build:enter",
     "build:chat": "cd sally-chat && npm run build",
     "build:chat-desk": "cd sally-chat && npm run build:desk",
+    "build:mobile": "cd sally-chat && npm run build:mobile",
+    "dev:mobile": "cd sally-chat && npm run dev:mobile",
     "build:only": "cd only-chat && npm run build",
     "build:only-enter": "cd only-chat && npm run build:enter",
     "build:only-desk": "cd only-chat && npm run build:desk",

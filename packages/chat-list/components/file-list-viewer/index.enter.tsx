@@ -194,7 +194,14 @@ export default function FileListViewer(props: IFileListViewerProps) {
 
     useEffect(() => {
         // 云端项目（客户端双后端模式）不走本地 desk server 的文件监听
-        if (typeof currentProject?.id == 'undefined' || !isLocalStorage || currentProject?.backend === 'remote') return;
+        // 「我的电脑」（desktop）项目：文件树在桌面端机器上，其 projectId 是桌面侧 id，
+        // 拿它去订阅企业服的 /api/file/watch 只会串到同号的无关企业项目上，必须跳过。
+        if (
+            typeof currentProject?.id == 'undefined'
+            || !isLocalStorage
+            || currentProject?.backend === 'remote'
+            || currentProject?.backend === 'desktop'
+        ) return;
 
         let source: EventSource | null = null;
         let disposed = false;

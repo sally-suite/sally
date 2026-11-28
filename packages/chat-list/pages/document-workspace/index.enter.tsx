@@ -14,6 +14,7 @@ import { decodeFileRef, getChatSpaBase } from 'chat-list/utils/document-url';
 import { chatHomePath } from 'chat-list/utils/chat-project-path';
 import { leaveDocumentWorkspace } from 'chat-list/utils/document-workspace-exit';
 import { logDocRoom } from 'chat-list/utils/document-room-debug';
+import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import {
   DOCUMENT_PERMISSION_CHANGE,
   type DocumentPermissionChangeDetail,
@@ -284,7 +285,8 @@ const DocumentWorkspacePageEnter: React.FC = () => {
           ? { shareToken: shareToken || meta?.shareToken }
           : {}),
       });
-      const url = `${window.location.origin}/api/document/presence`;
+      // 移动端 WebView 的 origin 是本地壳，presence/beacon 必须打企业服绝对地址
+      const url = `${SHEET_CHAT_SITE || window.location.origin}/api/document/presence`;
       if (navigator.sendBeacon) {
         const blob = new Blob([body], { type: 'application/json' });
         navigator.sendBeacon(url, blob);

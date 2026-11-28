@@ -4,6 +4,7 @@
  */
 import type { IProject } from 'chat-list/types/api/user';
 import { getLastAccount, getToken } from 'chat-list/local/local';
+import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import {
   getRemoteBaseUrl,
   getRemoteToken,
@@ -19,9 +20,19 @@ export interface BackendScope {
   getToken: () => Promise<string | undefined>;
 }
 
+// 只有 webpack.mobile*.config.js 会 DefinePlugin 注入 __MOBILE_API_BASE__，
+// 因此 `typeof` 判断是**构建期常量**：enter/desk 构建里恒为 false，
+// LOCAL_SCOPE.baseUrl 保持 ''（同源）不变，零回归。
+declare const __MOBILE_API_BASE__: string | undefined;
+const IS_MOBILE_BUILD = typeof __MOBILE_API_BASE__ !== 'undefined';
+
 const LOCAL_SCOPE: BackendScope = {
   kind: 'local',
-  baseUrl: '', // same-origin local desk server
+  // '' = 同源 local desk server；移动端 WebView 没有同源后端，
+  // 改为「当前激活企业端」的绝对地址（site.mobile.ts 已从 Profile 解析）。
+  // kind 必须保持 'local'：'remote' 会触发 request 层走桌面服 /session 复核链路，
+  // 而移动端不存在桌面服。
+  baseUrl: IS_MOBILE_BUILD ? SHEET_CHAT_SITE : '',
   getToken: getToken,
 };
 
