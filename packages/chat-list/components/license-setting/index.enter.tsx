@@ -69,8 +69,12 @@ export default function LicenseSetting({ className = '' }: { className?: string 
                 </div>
             </Tooltip>
             <Modal
-                className='w-[280px] md:w-[280px]'
-                title={mode === 'login' ? t('common.enter.login') : t('common.enter.register')}
+                className='w-[92vw] max-w-[920px] md:w-[92vw] gap-0 overflow-hidden rounded-[24px] border-white/90 p-0 shadow-[0_28px_80px_rgba(82,91,169,0.18)] sm:rounded-[24px]'
+                title={(
+                    <span className="sr-only">
+                        {mode === 'login' ? t('common.enter.login') : t('common.enter.register')}
+                    </span>
+                )}
                 open={open}
                 showConfirm={false}
                 showClose={false}

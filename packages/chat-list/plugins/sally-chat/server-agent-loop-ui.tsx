@@ -4,7 +4,7 @@ import sallyPng from 'chat-list/assets/img/sally.png';
 // import CardTools from 'chat-list/components/card-tools';
 import React from 'react';
 import ContextChat from 'chat-list/components/context-chat';
-import { runAgentLoop, cancelAgentLoopRun, attachAgentLoop, getAgentLoopStatus, type AgentEvent } from 'chat-list/service/agent-loop';
+import { runAgentLoop, cancelAgentLoopRun, attachAgentLoopWithReconnect, getAgentLoopStatus, type AgentEvent } from 'chat-list/service/agent-loop';
 import { serializeTree } from 'chat-list/utils/tree';
 import { getModel, getProvider } from 'chat-list/local/local';
 import type { TokenUsage } from 'chat-list/types/message';
@@ -236,9 +236,14 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
    * chat UI — text deltas stream into one assistant bubble, tool calls render
    * as 'tool' cards that update in place when the result arrives.
    */
-  runServerAgentLoop = async (message: IChatMessage, opts: { attach?: boolean } = {}) => {
+  runServerAgentLoop = async (message: IChatMessage, opts: { attach?: boolean; runId?: string } = {}) => {
     const { setTyping, setStatus, appendMsg, updateMsg, chat, showMessage, model: ctxModel, provider: ctxProvider } = this.context;
     const attaching = opts.attach === true;
+    // 每轮一个 AbortController（基类 startRun 新建并作废上一轮的）：stop 按钮
+    // 走 this.abortController.abort()，只有把它的 signal 接到 SSE fetch 上，
+    // 停止才真正掐掉这条流——否则只是服务端 /cancel 后本地继续读残帧。
+    this.startRun();
+    const runSignal = this.abortController?.signal;
     setTyping(true);
     setStatus('typing');
 
@@ -559,7 +564,41 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
         // reload the in-memory guard set is empty, and the server is still the
         // single writer for this conversation — the client must not full-sync.
         this.context.markServerAgentRun?.(this.getServerSessionId());
-        await attachAgentLoop(this.getServerSessionId(), { onEvent });
+        // 断线自动续流（二期 A#3）：手机切后台 / 锁屏 / 蜂窝与 Wi-Fi 切换都会掐掉
+        // SSE，而服务端 run 仍在继续并写库。原实现掉线即抛错，UI 永久停在半截答案
+        // 上。这里按 seq 游标退避重连，只补掉线期间漏掉的事件。
+        let reconnectMsgId = '';
+        let reconnectRestored = false;
+        const setReconnectNotice = (key: string, fallback: string) => {
+          const built = this.buildChatMessage(i18n.t(`agent:agent_loop.${key}`, fallback), 'text') as any;
+          if (!reconnectMsgId) {
+            reconnectMsgId = built._id;
+            guardedAppend(built);
+          } else {
+            guardedUpdate(reconnectMsgId, { ...built, _id: reconnectMsgId });
+          }
+        };
+        const onAttachEvent = (event: AgentEvent) => {
+          if (reconnectMsgId && !reconnectRestored) {
+            reconnectRestored = true;
+            setReconnectNotice('reconnected', 'Connection restored, resuming…');
+          }
+          onEvent(event);
+        };
+        const { gaveUp } = await attachAgentLoopWithReconnect(this.getServerSessionId(), {
+          onEvent: onAttachEvent,
+          ...(opts.runId ? { runId: opts.runId } : {}),
+          ...(runSignal ? { signal: runSignal } : {}),
+          onRetry: () => {
+            reconnectRestored = false;
+            setReconnectNotice('reconnecting', 'Connection lost, reconnecting…');
+          },
+        });
+        // 重连上限用尽：run 大概率还在电脑上跑，服务端是这条会话的写入者，
+        // 历史里会有完整结果——提示用户稍后刷新，而不是把半截答案当成终态。
+        if (gaveUp && !isStaleRun()) {
+          setReconnectNotice('reconnect_failed', 'Reconnect failed. The agent is still running on your computer — refresh this conversation later to see the full result.');
+        }
       } else {
         // From this point the server is the single writer of this
         // conversation's history: the store's saveChatHistory skips sessions
@@ -616,7 +655,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
             treeSnapshot: serializeTree(this.context.chatTree),
             treeTurnId: this.context.chatTree.currentTurnId ?? null,
           } : {}),
-        }, { onEvent });
+        }, { onEvent, ...(runSignal ? { signal: runSignal } : {}) });
         }
     } catch (error: any) {
       // Stream died without a loop.done (network drop, HTTP error): settle
@@ -660,7 +699,8 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
     this.serverRunCancelled = false;
     this.stopped = false;
     try {
-      await this.runServerAgentLoop(null as any, { attach: true });
+      // runId 用于校验续流游标：seq 是 per-run 计数，轮次不同必须全量回放
+      await this.runServerAgentLoop(null as any, { attach: true, ...(status.runId ? { runId: status.runId } : {}) });
       return true;
     } catch (error) {
       console.warn('[sally-chat] re-attach failed', error);

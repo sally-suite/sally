@@ -8,6 +8,7 @@ import { recordAudit } from '../service/audit-log';
 import {
     deviceRegistry,
     registryDistributed,
+    tunnelKeyOf,
     RELAY_INSTANCE_ID,
     type DevicePresence,
 } from './device-registry';
@@ -34,6 +35,11 @@ import {
  *   在其它进程 → 命令帧经 bus 投递给持有进程，响应帧经 bus 回流喂给同一套
  *   pending 状态机（status→header→data*→end|error 语义完全复用）；
  * - REDIS_URL 未设置时所有跨进程分支不可达，行为与 Phase 1 完全一致。
+ *
+ * **寻址单位是「隧道」（deviceId + userId），不是裸 deviceId**（docs 6.4 / 14.2 A#10）：
+ * 桌面端可同时连接多个云端账号，为每个企业源各建一条隧道；一台电脑因此可以在网关上
+ * 同时存在 N 条互不干扰的连接。所有表键（deviceSockets / deviceLimits / presence /
+ * bus 命令帧）统一用 tunnelKeyOf()，归属校验由「按 userId 分片」这一结构本身保证。
  */
 
 const HEARTBEAT_INTERVAL_MS = 30_000;
@@ -57,8 +63,10 @@ export class RelayError extends Error {
 
 interface PendingEntry {
     reqId: string;
-    /** 本进程持有 socket 的请求才有 conn；跨进程请求为 undefined（按 deviceId 归属清理） */
+    /** 本进程持有 socket 的请求才有 conn；跨进程请求为 undefined（按隧道归属清理） */
     conn?: DeviceConnection;
+    /** 隧道键（deviceId:userId）：同一台电脑不同账号的在途请求互不影响 */
+    tunnelKey: string;
     deviceId: string;
     /** stream 模式：每帧回调（exec 路由用它向调用方实时泵流） */
     onChunk?: (frame: RelayResponseFrame) => void;
@@ -78,6 +86,8 @@ interface PendingEntry {
 }
 
 interface DeviceConnection {
+    /** 隧道键（deviceId:userId），deviceSockets 的 Map 键 */
+    tunnelKey: string;
     deviceId: string;
     userId: string;
     email: string;
@@ -87,17 +97,17 @@ interface DeviceConnection {
     socket: WebSocket;
 }
 
-/** 本进程持有的设备 WS 连接（socket 不进注册表，presence 才进） */
+/** 本进程持有的桌面端 WS 连接，键为隧道（一台电脑可同时挂多个企业账号） */
 const deviceSockets = new Map<string, DeviceConnection>();
 const pending = new Map<string, PendingEntry>();
-// 每设备并发限制（p-limit 排队）
+// 每隧道并发限制（p-limit 排队）
 const deviceLimits = new Map<string, ReturnType<typeof pLimit>>();
 
-function limitFor(deviceId: string) {
-    let limit = deviceLimits.get(deviceId);
+function limitFor(tunnelKey: string) {
+    let limit = deviceLimits.get(tunnelKey);
     if (!limit) {
         limit = pLimit(MAX_CONCURRENT_PER_DEVICE);
-        deviceLimits.set(deviceId, limit);
+        deviceLimits.set(tunnelKey, limit);
     }
     return limit;
 }
@@ -146,10 +156,10 @@ function abortEntry(entry: PendingEntry, err: RelayError) {
     retireEntry(entry, { reject: err });
 }
 
-/** 本进程连接断开/重连顶替：按 deviceId 归属清理在途请求（本地 conn 或 bus 路径均含） */
-function failPendingForDevice(deviceId: string, message: string) {
+/** 隧道断开/重连顶替：按隧道键清理在途请求（本地 conn 与 bus 路径均含），不影响同一电脑其它账号的会话 */
+function failPendingForTunnel(tunnelKey: string, message: string) {
     for (const entry of Array.from(pending.values())) {
-        if (entry.deviceId === deviceId) {
+        if (entry.tunnelKey === tunnelKey) {
             abortEntry(entry, new RelayError('DEVICE_DISCONNECTED', 502, message));
         }
     }
@@ -226,29 +236,30 @@ export async function forwardRequest(
     request: { method: string; path: string; headers?: Record<string, string>; body?: Buffer | string },
     opts: { onChunk?: (frame: RelayResponseFrame) => void; headerTimeoutMs?: number } = {},
 ): Promise<RelayForwardResult & { body?: Buffer }> {
-    const presence = await deviceRegistry.get(deviceId);
+    const tunnelKey = tunnelKeyOf(deviceId, userId);
+    // 按 (deviceId, userId) 取隧道 presence：查不到即「该账号没有连到这台电脑」，
+    // 归属校验由键本身完成，不再需要跨账号的 403 判定（docs 6.4 / 14.2 A#10）。
+    const presence = await deviceRegistry.get(deviceId, userId);
     if (!presence) {
-        throw new RelayError('DEVICE_OFFLINE', 409, 'Device is not online');
-    }
-    if (presence.userId !== userId) {
-        throw new RelayError('FORBIDDEN', 403, 'Device does not belong to current user');
+        throw new RelayError('DEVICE_OFFLINE', 409, 'Device is not connected to your account');
     }
 
     const distributed = registryDistributed();
     const remote = distributed && presence.instanceId !== RELAY_INSTANCE_ID;
     // 非分布式，或分布式但 presence 归属本进程：走本地 socket
-    const conn = !remote ? deviceSockets.get(deviceId) : undefined;
+    const conn = !remote ? deviceSockets.get(tunnelKey) : undefined;
     if (!distributed && !conn) {
         // presence 在内存注册表中但 socket 已消失（极窄竞态）：判离线
         throw new RelayError('DEVICE_OFFLINE', 409, 'Device is not online');
     }
 
-    const limit = limitFor(deviceId);
+    const limit = limitFor(tunnelKey);
     return limit(() => new Promise<RelayForwardResult & { body?: Buffer }>((resolve, reject) => {
         const reqId = randomUUID();
         const entry: PendingEntry = {
             reqId,
             conn,
+            tunnelKey,
             deviceId,
             onChunk: opts.onChunk,
             buffer: opts.onChunk ? undefined : ([] as Buffer[]),
@@ -276,7 +287,7 @@ export async function forwardRequest(
             void subscribeResponse(reqId, (respFrame) => {
                 if (pending.get(reqId) === entry) handleResponseFrame(entry, respFrame);
             })
-                .then(() => publishCommand(presence.instanceId, deviceId, frame))
+                .then(() => publishCommand(presence.instanceId, tunnelKey, frame))
                 .catch((err: any) => {
                     abortEntry(entry, new RelayError('RELAY_BUS_FAILED', 502, err?.message || 'relay bus delivery failed'));
                 });
@@ -298,8 +309,8 @@ export async function forwardRequest(
  * 直接写入；桌面端响应帧经 socket message 回调泵回 bus（见 handleConnection）。
  * 设备不在本进程（presence 僵尸/进程切换竞态）则回 error 帧让调用方快速失败。
  */
-function handleRemoteCommand(deviceId: string, frame: RelayRequestFrame): void {
-    const conn = deviceSockets.get(deviceId);
+function handleRemoteCommand(tunnelKey: string, frame: RelayRequestFrame): void {
+    const conn = deviceSockets.get(tunnelKey);
     const sendErrorBack = (message: string) => {
         void publishResponseFrame(frame.reqId, {
             type: 'response',
@@ -343,7 +354,7 @@ export function attachRelayGateway(fastify: FastifyInstance) {
     // 多实例模式：订阅命令通道，处理发给本实例的转发请求
     if (registryDistributed()) {
         startCommandListener((msg) => {
-            handleRemoteCommand(msg.deviceId, msg.frame);
+            handleRemoteCommand(msg.tunnelKey, msg.frame);
         });
         fastify.log.info(`relay: multi-instance mode on (instance ${RELAY_INSTANCE_ID})`);
     }
@@ -395,6 +406,11 @@ export function attachRelayGateway(fastify: FastifyInstance) {
             return;
         }
 
+        // 多属主隧道（docs 6.4 / 14.2 A#10）：**不回收其它账号的同 deviceId 行**。
+        // 桌面端本来就为每个已连接的企业源各建一条隧道，同一台电脑同时服务多个账号
+        // 是产品能力；presence 与 socket 都按 (deviceId, userId) 分片，各账号只看得见、
+        // 只点得开自己那条隧道。历史实现把 deviceId 当成全局唯一属主键，两条隧道互相
+        // 顶替（4002 replaced）→ 桌面端 2s 一轮重连 → 「电脑在线但项目列表为空」。
         // 设备授权校验（docs 6.2/6.4）：配对 = 企业账号绑定 deviceId。
         // 首次连接自动注册（桌面端持有效企业 JWT 即视为授权）；
         // 已吊销的 deviceId 拒绝重连；重连即刷新元数据与 lastOnlineAt。
@@ -438,6 +454,7 @@ export function attachRelayGateway(fastify: FastifyInstance) {
         }
 
         const conn: DeviceConnection = {
+            tunnelKey: tunnelKeyOf(deviceId, userId),
             deviceId,
             userId,
             email,
@@ -447,15 +464,16 @@ export function attachRelayGateway(fastify: FastifyInstance) {
             socket: ws,
         };
 
-        // 同 deviceId 的本进程旧连接：顶替并关闭旧 socket（重连竞态保护）。
+        // 同一隧道（同账号 + 同机器）的本进程旧连接：顶替并关闭旧 socket（重连竞态保护）。
+        // 其它账号的隧道不在此列 —— 它们是本机并行服务的另一个云端账号，必须共存。
         // 跨进程旧连接由 presence 覆盖 + 旧进程 TTL/桌面端单连接语义自然收敛。
-        const prev = deviceSockets.get(deviceId);
+        const prev = deviceSockets.get(conn.tunnelKey);
         if (prev && prev !== conn) {
-            deviceSockets.delete(deviceId);
-            failPendingForDevice(deviceId, 'device reconnected');
+            deviceSockets.delete(conn.tunnelKey);
+            failPendingForTunnel(conn.tunnelKey, 'device reconnected');
             try { prev.socket.close(4002, 'replaced by new connection'); } catch { /* ignore */ }
         }
-        deviceSockets.set(deviceId, conn);
+        deviceSockets.set(conn.tunnelKey, conn);
         await deviceRegistry.register(presenceOf(conn));
 
         // 该设备在其它进程存在僵尸 presence（本进程刚接管）：无需处理，
@@ -482,9 +500,10 @@ export function attachRelayGateway(fastify: FastifyInstance) {
         });
         ws.on('close', () => {
             clearInterval(heartbeat);
-            if (deviceSockets.get(deviceId) === conn) deviceSockets.delete(deviceId);
-            void deviceRegistry.unregister(deviceId, RELAY_INSTANCE_ID);
-            failPendingForDevice(deviceId, 'device connection closed');
+            if (deviceSockets.get(conn.tunnelKey) === conn) deviceSockets.delete(conn.tunnelKey);
+            void deviceRegistry.unregister(deviceId, userId, RELAY_INSTANCE_ID);
+            failPendingForTunnel(conn.tunnelKey, 'device connection closed');
+            void deviceLimits.delete(conn.tunnelKey);
         });
         ws.on('error', () => { /* close 事件会随后触发 */ });
 
@@ -499,21 +518,18 @@ export function attachRelayGateway(fastify: FastifyInstance) {
             }
             isAlive = false;
             try { ws.ping(); } catch { /* ignore */ }
-            void deviceRegistry.touch(deviceId, RELAY_INSTANCE_ID);
+            void deviceRegistry.touch(deviceId, userId, RELAY_INSTANCE_ID);
         }, HEARTBEAT_INTERVAL_MS);
 
         const ack = { type: 'registered', deviceId, deviceName: conn.deviceName };
         try { ws.send(JSON.stringify(ack)); } catch { /* ignore */ }
         void deviceRegistry.onlineCount().then((count) => {
-            fastify.log.info({ email, deviceId }, `relay: device connected (${count} online)`);
+            fastify.log.info({ email, deviceId }, `relay: tunnel connected (${count} tunnels online)`);
         }).catch(() => {});
     }
 }
 
-/** 设备是否在线（REST 路由用，异步：单进程内存 / 多实例 Redis 全局可见） */
-export async function isDeviceOnline(deviceId: string): Promise<boolean> {
-    if (!registryDistributed()) {
-        return deviceSockets.has(deviceId);
-    }
-    return !!(await deviceRegistry.get(deviceId));
+/** 该用户当前有活动隧道的 deviceId 集合（供 /devices 列表与 activity 查询使用） */
+export function onlineTunnelDeviceIds(userId: string): Promise<Set<string>> {
+    return deviceRegistry.onlineDeviceIds(userId);
 }

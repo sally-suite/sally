@@ -104,11 +104,12 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
     return { code: 0, data: isRunning(sessionId, email), message: '' };
   });
 
-  // GET /api/agent-loop/events?sessionId=... — SSE subscribe to a live run.
+  // GET /api/agent-loop/events?sessionId=...[&fromSeq=N] — SSE subscribe to a live run.
   // Replays the buffered events first, then streams live ones, so a client
   // returning to a conversation resumes the run mid-flight.
+  // fromSeq（或 SSE 标准头 Last-Event-ID）：断线重连时只补 n 之后的事件，避免整段重放。
   fastify.get('/events', async (request, reply) => {
-    const { sessionId } = request.query as any;
+    const { sessionId, fromSeq } = request.query as any;
     if (!sessionId) {
       return reply.code(400).send({ error: 'sessionId is required' });
     }
@@ -116,6 +117,10 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
     if (!verifySessionAccess(sessionId, email)) {
       return reply.code(403).send({ error: 'forbidden' });
     }
+    const lastEventId = Number.parseInt(String(request.headers['last-event-id'] ?? ''), 10);
+    const resumeSeq = Number.parseInt(String(fromSeq ?? ''), 10);
+    const cursor = Number.isFinite(resumeSeq) ? resumeSeq
+      : (Number.isFinite(lastEventId) ? lastEventId : undefined);
 
     reply.raw.writeHead(200, {
       'Content-Type': 'text/event-stream',
@@ -124,11 +129,11 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
       'X-Accel-Buffering': 'no',
       'Access-Control-Allow-Origin': '*',
     });
-    reply.raw.write(`event: open\ndata: ${JSON.stringify({ sessionId })}\n\n`);
+    reply.raw.write(`event: open\ndata: ${JSON.stringify({ sessionId, fromSeq: cursor ?? 0 })}\n\n`);
 
     const unsubscribe = subscribe(sessionId, (event: AgentEvent) => {
-      reply.raw.write(`event: agent_event\ndata: ${JSON.stringify(event)}\n\n`);
-    });
+      reply.raw.write(`id: ${event.seq}\nevent: agent_event\ndata: ${JSON.stringify(event)}\n\n`);
+    }, { fromSeq: cursor });
     request.raw.on('close', unsubscribe);
     // The stream ends when the run settles; nothing further to end here —
     // keep-alive until the client disconnects.

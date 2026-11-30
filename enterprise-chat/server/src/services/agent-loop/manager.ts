@@ -138,13 +138,29 @@ export function startRun(body: AgentRunBody): LoopHandle {
   return entry.handle;
 }
 
-/** Subscribe to a session's live (and buffered) events; returns an unsubscribe fn. */
-export function subscribe(sessionId: string, onEvent: (event: AgentEvent) => void): () => void {
+/**
+ * Subscribe to a session's live (and buffered) events; returns an unsubscribe fn.
+ *
+ * `fromSeq` 用于断线重连的增量补拉：只回放 `seq > fromSeq` 的事件。buffer 保留本次
+ * run 的全部事件（不裁剪），客户端带上自己已见的最大 seq 即可无缝续流，
+ * 不会把已渲染过的事件重放一遍。不传则全量回放（首次进入会话重建视图）。
+ */
+export function subscribe(
+  sessionId: string,
+  onEvent: (event: AgentEvent) => void,
+  opts?: { fromSeq?: number },
+): () => void {
   const entry = runs.get(sessionId);
   if (!entry) return () => {};
-  for (const event of entry.buffer) onEvent(event);
-  entry.subscribers.add(onEvent);
-  return () => entry.subscribers.delete(onEvent);
+  const fromSeq = opts?.fromSeq;
+  const emit = fromSeq === undefined || !Number.isFinite(fromSeq)
+    ? onEvent
+    : (event: AgentEvent) => {
+        if (typeof event.seq !== 'number' || event.seq > (fromSeq as number)) onEvent(event);
+      };
+  for (const event of entry.buffer) emit(event);
+  entry.subscribers.add(emit);
+  return () => entry.subscribers.delete(emit);
 }
 
 export function cancelRun(sessionId: string, userEmail?: string): boolean {

@@ -2,6 +2,10 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import useChatState from 'chat-list/hook/useChatState';
 import {
+    applyProjectRelayScope,
+    isRelayDevicePaired,
+} from 'chat-list/service/relay-scope';
+import {
     DEFAULT_CHAT_PROJECT_ID,
     parseProjectIdFromLocation,
     parseProjectRefFromLocation,
@@ -34,20 +38,34 @@ export default function useProjectUrlSync() {
         if (ref?.backend === 'desktop') {
             // 已指向同一电脑项目则跳过，避免 setCurrentProject 反复触发回流。
             if (currentProject && projectRefMatches(ref, currentProject)) return;
-            // 作用域路由只需 deviceId + projectId（resolveRelayScopeForProject）；
-            // name/path 等展示字段由「我的电脑」设备列表后续刷新补齐，URL 还原
-            // 阶段先用最小自含对象激活中继作用域。
-            const restored = {
-                id: ref.id,
-                backend: 'desktop',
-                deviceId: ref.deviceId,
-                storage: 'local',
-                email: '',
-                name: '',
-                path: '',
-                isDefault: ref.id === DEFAULT_CHAT_PROJECT_ID,
-            } as IProject;
-            setCurrentProject(restored);
+            let cancelled = false;
+            void (async () => {
+                // 深链（`/p/desktop:<deviceId>:<id>` 留在地址栏/分享链接里）不能无条件
+                // 还原：这台电脑可能从没跟当前账号配对过（换账号残留、链接来自别人），
+                // 还原了只会一直报错。以设备列表为准；列表里没有这一行才清除，
+                // 请求失败（null）时保持原行为，不误伤正常的深链还原。
+                const paired = await isRelayDevicePaired(ref.deviceId);
+                if (cancelled) return;
+                if (paired === false) {
+                    localStorage.removeItem('current_project');
+                    applyProjectRelayScope(null);
+                    return;
+                }
+                // 作用域路由只需 deviceId + projectId（resolveRelayScopeForProject）；
+                // name/path 等展示字段由「我的电脑」设备列表后续刷新补齐，URL 还原
+                // 阶段先用最小自含对象激活中继作用域。
+                const restored = {
+                    id: ref.id,
+                    backend: 'desktop',
+                    deviceId: ref.deviceId,
+                    storage: 'local',
+                    email: '',
+                    name: '',
+                    path: '',
+                    isDefault: ref.id === DEFAULT_CHAT_PROJECT_ID,
+                } as IProject;
+                setCurrentProject(restored);
+            })();
             return;
         }
 

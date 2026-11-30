@@ -37,7 +37,7 @@ import MCPManagerAction from 'chat-list/components/mcp-manager';
 import PermissionModeSelect from 'chat-list/components/permission-mode-select';
 import { isTextSelectionDocType } from 'chat-list/utils/oo-document-kind';
 import ModelSelect from 'chat-list/components/model-select/selector';
-import ComposerContextBar from 'chat-list/components/chat-render/composer-context-bar';
+import ComposerContextBar from 'chat-list/components/composer-context-bar';
 import { ElectronTitleBar } from 'chat-list/components/electron-titlebar';
 import useMacElectron from 'chat-list/hook/useMacElectron';
 

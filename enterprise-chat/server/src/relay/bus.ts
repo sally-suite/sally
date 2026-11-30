@@ -17,8 +17,8 @@ const respChannel = (reqId: string) => `relay:resp:${reqId}`;
 export interface RelayCommandMessage {
     targetInstanceId: string;
     fromInstanceId: string;
-    /** 目标设备 id（持有进程据此找到本地 socket；请求帧本身不带 deviceId 字段） */
-    deviceId: string;
+    /** 目标隧道键（deviceId:userId，持有进程据此找到本地 socket；请求帧本身不带该字段） */
+    tunnelKey: string;
     frame: RelayRequestFrame;
 }
 
@@ -64,8 +64,8 @@ export function startCommandListener(onFrame: (msg: RelayCommandMessage) => void
 }
 
 /** 把请求帧投递给目标实例；无人应答（目标进程已崩溃）由调用侧 header 超时兜底 */
-export async function publishCommand(targetInstanceId: string, deviceId: string, frame: RelayRequestFrame): Promise<void> {
-    const msg: RelayCommandMessage = { targetInstanceId, fromInstanceId: RELAY_INSTANCE_ID, deviceId, frame };
+export async function publishCommand(targetInstanceId: string, tunnelKey: string, frame: RelayRequestFrame): Promise<void> {
+    const msg: RelayCommandMessage = { targetInstanceId, fromInstanceId: RELAY_INSTANCE_ID, tunnelKey, frame };
     await getPublisher().publish(CMD_CHANNEL, JSON.stringify(msg));
 }
 

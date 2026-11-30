@@ -37,6 +37,27 @@ let activeRelayScope: RelayScopeState | null = null;
 
 const RELAY_SCOPE_EVENT = 'relay_scope_changed';
 
+/** 作用域写入时的账号指纹（独立键，不与 current_project 的多个写入方耦合） */
+const SCOPE_OWNER_KEY = 'relay_scope_owner';
+
+/**
+ * 当前登录账号指纹：直接从 localStorage 的企业 JWT 里同步解出 payload。
+ * 服务端 exec 的归属校验用的就是同一个 userId，口径对齐才能提前拦住。
+ * 取不到（未登录 / 非 JWT / 字段缺失）返回空串，调用方按「不判定」处理。
+ */
+function currentAccountFingerprint(): string {
+    try {
+        const token = getLocalStore(USER_TOKEN) || '';
+        const payload = token.split('.')[1];
+        if (!payload) return '';
+        const b64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+        const json = JSON.parse(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)));
+        return String(json?.userId ?? json?.email ?? '');
+    } catch {
+        return '';
+    }
+}
+
 export function getActiveRelayScope(): RelayScopeState | null {
     return activeRelayScope;
 }
@@ -44,6 +65,11 @@ export function getActiveRelayScope(): RelayScopeState | null {
 function setRelayScope(scope: RelayScopeState | null): void {
     activeRelayScope = scope;
     if (typeof window !== 'undefined') {
+        // 记录作用域归属账号，供换账号登录后恢复时判定（见 restoreRelayScopeFromStorage）；
+        // 解不出当前账号（未登录/非 JWT）时清掉旧指纹，宁可少拦不可错拦
+        const fp = currentAccountFingerprint();
+        if (scope && fp) localStorage.setItem(SCOPE_OWNER_KEY, fp);
+        else localStorage.removeItem(SCOPE_OWNER_KEY);
         window.dispatchEvent(new CustomEvent(RELAY_SCOPE_EVENT, { detail: scope }));
     }
 }
@@ -75,10 +101,53 @@ export function restoreRelayScopeFromStorage(): void {
             setRelayScope(null);
             return;
         }
-        applyProjectRelayScope(JSON.parse(raw) as IProject);
+        const project = JSON.parse(raw) as IProject;
+        // 换账号防护：同一浏览器 / 同一企业端 Profile 下 localStorage 是共享的，
+        // 上一个账号留下的 desktop 项目对当前账号并不存在授权（电脑只属于最后
+        // 连接它的那个账号）。继续沿用会把白名单请求打到别人的电脑上，服务端
+        // 按 presence 归属挡下 403，表现为「刚登录就报错 + 看不到项目列表」。
+        if (project?.backend === 'desktop') {
+            const fp = currentAccountFingerprint();
+            const owner = localStorage.getItem(SCOPE_OWNER_KEY) || '';
+            if (fp && owner && owner !== fp) {
+                localStorage.removeItem('current_project');
+                setRelayScope(null);
+                return;
+            }
+        }
+        applyProjectRelayScope(project);
     } catch {
         setRelayScope(null);
     }
+}
+
+/**
+ * 当前登录账号是否**配对**了这台电脑（服务端设备列表里有这一行即为配对）。
+ * 判定用配对关系而不是在线状态：列表的 online 已按「本账号的活动隧道」口径给出
+ * （docs 6.4 / 14.2 A#10），离线多半只是电脑暂时没开机，不该因此清掉用户选好的电脑
+ * 项目；而「这一行根本不存在」意味着配对属于别的账号（换账号残留 / 已被吊销），
+ * 此时恢复出来的 desktop 项目只会一直报错，必须落回企业云端项目。
+ * 返回 null = 列表请求本身失败（网络 / 服务异常），调用方应保持原状，
+ * 不能把它当成「没配对」而误清掉用户选好的电脑端项目。
+ *
+ * 结果短暂缓存：URL 还原与项目列表加载两处都要判定，避免同一个页面初始化
+ * 里反复打 /api/relay/devices（设备列表本身也在被轮询，5s 内视为同一快照）。
+ */
+let pairingSnapshot: { at: number; deviceIds: Set<string> } | null = null;
+
+export async function isRelayDevicePaired(deviceId?: string): Promise<boolean | null> {
+    if (!deviceId) return false;
+    if (!pairingSnapshot || Date.now() - pairingSnapshot.at > 5_000) {
+        try {
+            const res: any = await request.get('/api/relay/devices');
+            const list: RelayDevice[] = Array.isArray(res) ? res : (res?.data || []);
+            pairingSnapshot = { at: Date.now(), deviceIds: new Set(list.map((d) => d.deviceId)) };
+        } catch {
+            // 失败不缓存：下一次判定重新请求，避免一次抖动把「没配对」固化 5 秒
+            return null;
+        }
+    }
+    return pairingSnapshot.deviceIds.has(deviceId);
 }
 
 /** 临时把作用域切到某台设备执行一个异步操作（列表拉取等），结束后还原 */
@@ -371,6 +440,65 @@ export function buildTransitFileUrl(
     // 移动端 WebView 的 origin 是本地壳（capacitor://localhost），必须走绝对地址。
     const origin = SHEET_CHAT_SITE || window.location.origin;
     return `${origin}${downloadPath}${sep}token=${encodeURIComponent(token)}${disp}`;
+}
+
+export interface RelayDirBundle {
+    bundleId: string;
+    /** 可直接用作 HTML `<base href>` 的绝对 URL（凭证在路径里，末尾带 /） */
+    baseHref: string;
+    dirPath: string;
+    files: number;
+    totalBytes: number;
+    /** 目录内未改动、本轮零字节上传 */
+    reused: boolean;
+    /** 触达打包预算（文件数/体积/深度上限）被截断：子资源可能不全 */
+    truncated: boolean;
+}
+
+/** 同一目录的并发打包只下发一次（bundleId 由「设备+项目+目录」派生，本身幂等） */
+const dirBundleInflight = new Map<string, Promise<RelayDirBundle>>();
+
+/**
+ * 整目录打包（docs 8.3 第 4 条 / 14.2 A#7）：让桌面端把 HTML 所在目录镜像到企业服，
+ * 换取一个可以作为 `<base href>` 的 URL 前缀。预览 HTML 里的相对子资源（外链 CSS、
+ * CSS 里的 url() 图片与字体、JS 里的 fetch、<img>/<script>）从此由浏览器原生解析，
+ * 不必逐个改写属性——blob 文档没有可用的 base，这正是它此前渲染错乱的原因。
+ */
+export function requestDirBundle(
+    project: { deviceId: string; id: number },
+    dirPath: string,
+): Promise<RelayDirBundle> {
+    const key = `${project.deviceId}:${project.id}:${dirPath}`;
+    const pending = dirBundleInflight.get(key);
+    if (pending) return pending;
+    const task = (async (): Promise<RelayDirBundle> => {
+        const res: any = await request.post(
+            `/api/relay/device/${encodeURIComponent(project.deviceId)}/transit-dir`,
+            { projectId: project.id, dirPath },
+        );
+        const data = res?.data || res;
+        if (!data?.bundleId || !data?.basePath) {
+            throw new Error(res?.message || 'Directory bundle failed');
+        }
+        const origin = SHEET_CHAT_SITE || window.location.origin;
+        // basePath 已含 bundle 作用域的取回凭证（不是会话 JWT）：凭证必须落在**路径**里，
+        // `<base href="...?token=x">` 的查询串不参与相对 URL 解析（RFC 3986 §5.3）
+        const baseHref = `${origin}${data.basePath}`;
+        return {
+            bundleId: data.bundleId,
+            baseHref,
+            dirPath: data.dirPath || dirPath,
+            files: Number(data.files) || 0,
+            totalBytes: Number(data.totalBytes) || 0,
+            reused: !!data.reused,
+            truncated: !!data.truncated,
+        };
+    })();
+    dirBundleInflight.set(key, task);
+    task.finally(() => {
+        if (dirBundleInflight.get(key) === task) dirBundleInflight.delete(key);
+    }).catch(() => { /* 失败由调用方呈现 */ });
+    return task;
 }
 
 /** 电脑端项目文件下载：经云中转拿 downloadUrl，浏览器直连企业服拉文件流 */

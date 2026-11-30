@@ -17,7 +17,8 @@ import {
   canAccessIframeDom,
 } from 'chat-list/utils/workspace-file-url';
 import { parseWorkspaceIframeOrigin } from 'chat-list/utils/html-workspace-bridge';
-import { fetchDesktopFileBlob } from 'chat-list/service/relay-scope';
+import { buildTransitFileUrl, fetchDesktopFileBlob, requestDirBundle, requestFileTransit } from 'chat-list/service/relay-scope';
+import { applyAssetUrls, collectEscapedRefs, htmlDirOf, withPreviewBase } from './html-asset-base';
 import { FilumoShellIcon } from './filumo-shell-icon';
 
 export const HTML_PREVIEW_ZOOM_MIN = 50;
@@ -129,7 +130,30 @@ const HtmlWorkspacePreview = forwardRef<HtmlWorkspacePreviewHandle, HtmlWorkspac
     void (async () => {
       try {
         const { blob } = await fetchDesktopFileBlob({ deviceId, id: projectId }, filePath);
-        objectUrl = URL.createObjectURL(new Blob([blob], { type: 'text/html' }));
+        let html = await blob.text();
+        // 整目录打包换 <base>：相对子资源（css/js/图片/字体，含外链 CSS 的 url()）
+        // 交给浏览器按目录前缀解析，blob 文档没有 base 导致的渲染错乱由此解决。
+        const dir = htmlDirOf(filePath);
+        try {
+          const bundle = await requestDirBundle({ deviceId, id: projectId }, dir);
+          if (bundle.truncated) {
+            console.warn('[relay] 目录打包触达预算上限，子资源可能不全:', bundle.dirPath);
+          }
+          // `<base>` 管不到的两类（根绝对 / 越出打包目录）逐个走单文件云中转
+          const urls = new Map<string, string>();
+          await Promise.all(collectEscapedRefs(html, dir).map(async (ref) => {
+            try {
+              const info = await requestFileTransit(deviceId, projectId, ref);
+              urls.set(ref, buildTransitFileUrl(info.downloadPath, { disposition: 'inline' }));
+            } catch {
+              // 单个子资源取不到就保留原样，不连累整页渲染
+            }
+          }));
+          html = withPreviewBase(applyAssetUrls(html, dir, (ref) => urls.get(ref)), bundle.baseHref);
+        } catch (err) {
+          console.warn('[relay] directory bundle failed, rendering without asset base:', err);
+        }
+        objectUrl = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
         if (cancelled) {
           URL.revokeObjectURL(objectUrl);
           return;

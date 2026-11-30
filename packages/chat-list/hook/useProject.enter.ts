@@ -9,6 +9,7 @@ import {
 } from 'chat-list/utils/chat-project-path';
 import {
     applyProjectRelayScope,
+    isRelayDevicePaired,
     restoreRelayScopeFromStorage,
 } from 'chat-list/service/relay-scope';
 
@@ -90,8 +91,19 @@ export default function useProject() {
                 if (savedRaw) saved = JSON.parse(savedRaw) as IProject;
             } catch { /* ignore */ }
             const preferredId = resolveChatProjectIdFromLocation();
-            // 上次选择的是桌面项目时直接恢复（项目对象自含 deviceId/id，不依赖
-            // 主列表匹配），保证刷新页面后执行面仍指向对应电脑。
+            // 上次选择的是桌面项目：先跟服务端确认这台电脑仍与当前账号配对再恢复
+            //（项目对象自含 deviceId/id，不依赖主列表匹配），保证刷新页面后执行面
+            // 仍指向对应电脑。换账号登录时旧账号留下的 desktop 项目会被这里拦下；
+            // 同机多账号并发（桌面端连了多个云端账号）时各账号都有自己的配对行，
+            // 都能正常恢复，互不影响（docs 6.4 / 14.2 A#10）。
+            if (saved?.backend === 'desktop') {
+                const paired = await isRelayDevicePaired(saved.deviceId);
+                if (paired === false && isLatestReq(reqId)) {
+                    localStorage.removeItem('current_project');
+                    applyProjectRelayScope(null);
+                    saved = null;
+                }
+            }
             const savedMatch = (saved
                 && (saved.backend === 'desktop'
                     ? saved

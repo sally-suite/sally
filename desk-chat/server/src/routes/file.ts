@@ -585,6 +585,65 @@ async function readDirRecursive(dir: string, root: string): Promise<FileEntry[]>
   return entries;
 }
 
+/** 整目录打包的预算：与云中转单文件上限对齐，避免为一个预览页拖垮上行带宽 */
+const BUNDLE_MAX_FILES = 500;
+const BUNDLE_MAX_TOTAL_BYTES = 50 * 1024 * 1024;
+const BUNDLE_MAX_DEPTH = 8;
+/** 打包时跳过的目录：体积大且与预览无关 */
+const BUNDLE_SKIP_DIRS = new Set(['node_modules', 'wiki', 'dist', 'build', '.next', '__pycache__']);
+
+interface BundleEntry {
+  /** bundle 内的相对路径（posix 分隔，即 <base> 解析出来的形状） */
+  relPath: string;
+  absPath: string;
+  name: string;
+  size: number;
+  mtimeMs: number;
+}
+
+/**
+ * 遍历目录收集待打包文件（docs 14.2 A#7）。
+ * 跳过隐藏项、依赖/构建产物目录与符号链接（链接指向目录外的文件不属于本次预览），
+ * 超预算即停止并把 truncated 置真——宁可不完整，也不能把一个 monorepo 整棵传上云。
+ */
+async function collectBundleEntries(dirAbs: string): Promise<{ files: BundleEntry[]; totalBytes: number; truncated: boolean }> {
+  const files: BundleEntry[] = [];
+  let totalBytes = 0;
+  let truncated = false;
+
+  const walk = async (dir: string, rel: string, depth: number): Promise<void> => {
+    if (truncated) return;
+    if (depth > BUNDLE_MAX_DEPTH) {
+      truncated = true;
+      return;
+    }
+    const items = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
+    for (const item of items) {
+      if (truncated) return;
+      if (item.name.startsWith('.') || item.isSymbolicLink()) continue;
+      const fullPath = path.join(dir, item.name);
+      const relPath = rel ? `${rel}/${item.name}` : item.name;
+      if (item.isDirectory()) {
+        if (BUNDLE_SKIP_DIRS.has(item.name)) continue;
+        await walk(fullPath, relPath, depth + 1);
+        continue;
+      }
+      if (!item.isFile()) continue;
+      const stat = await fs.stat(fullPath).catch(() => null);
+      if (!stat || stat.size > MAX_TRANSIT_FILE_BYTES) continue;
+      if (files.length >= BUNDLE_MAX_FILES || totalBytes + stat.size > BUNDLE_MAX_TOTAL_BYTES) {
+        truncated = true;
+        return;
+      }
+      files.push({ relPath, absPath: fullPath, name: item.name, size: stat.size, mtimeMs: Math.round(stat.mtimeMs) });
+      totalBytes += stat.size;
+    }
+  };
+
+  await walk(dirAbs, '', 1);
+  return { files, totalBytes, truncated };
+}
+
 export async function fileRoutes(fastify: FastifyInstance) {
   // GET /api/file/watch?projectId=1
   fastify.get('/watch', async (request, reply) => {
@@ -1362,6 +1421,126 @@ export async function fileRoutes(fastify: FastifyInstance) {
     } finally {
       clearTimeout(timeout);
     }
+  });
+
+  // POST /api/file/transit-dir —— HTML 预览整目录打包上传（docs 8.3 边界① / 14.2 A#7）
+  // 仅由 relay 隧道回环调用：企业服下发 {bundleId, projectId, dirPath}，本机遍历该目录，
+  // 把每个文件 multipart 上传到企业服 /api/relay/bundle/upload，让预览页可以用
+  // <base href> 原生解析相对子资源（css/js/图片/字体，含外链 CSS 里的 url()）。
+  // 字节同样走 HTTPS 出站，不占中继 WS；企业服回传的 expectedFiles 指纹用于跳过未改动的文件。
+  fastify.post('/transit-dir', async (request, reply) => {
+    if (request.headers['x-relay-request'] !== '1') {
+      return reply.code(403).send({ code: 403, data: null, message: 'Relay loopback only' });
+    }
+    const { bundleId, projectId, dirPath, expectedFiles } = request.body as any;
+    if (!bundleId || !TRANSIT_ID_RE.test(String(bundleId))) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Invalid bundleId' });
+    }
+    if (projectId === undefined || projectId === null || projectId === '') {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing projectId' });
+    }
+
+    const { resolveSource, getDefaultEnterpriseSource } = await import('../service/sources');
+    const sourceIdHeader = String(request.headers['x-relay-source-id'] || '');
+    const source = (sourceIdHeader ? await resolveSource(sourceIdHeader) : null)
+      || await getDefaultEnterpriseSource();
+    if (!source || source.kind !== 'enterprise' || !source.credential || !source.baseUrl) {
+      return reply.code(500).send({ code: 500, data: null, message: 'NO_ENTERPRISE_SESSION' });
+    }
+
+    let root: string;
+    try {
+      root = await resolveProjectRoot(Number(projectId));
+    } catch (err: any) {
+      return reply.code(err.statusCode || 500).send({ code: err.statusCode || 500, data: null, message: err.message });
+    }
+    const dirAbs = resolveScopedPath(request, root, String(dirPath || '.'));
+    let safeDir: string;
+    try {
+      safeDir = validateRealPathWithinProject(root, dirAbs);
+    } catch (err: any) {
+      return reply.code(403).send({ code: 403, data: null, message: err?.message || 'Invalid path' });
+    }
+    const dirStat = await fs.stat(safeDir).catch(() => null);
+    if (!dirStat || !dirStat.isDirectory()) {
+      return reply.code(400).send({ code: 400, data: null, message: 'dirPath is not a directory' });
+    }
+
+    const collected = await collectBundleEntries(safeDir);
+    const uploadBase = `${source.baseUrl.replace(/\/+$/, '')}/api/relay/bundle/upload`;
+    const expected = (expectedFiles && typeof expectedFiles === 'object')
+      ? expectedFiles as Record<string, { mtimeMs?: number; size?: number }>
+      : {};
+    let uploaded = 0;
+    let reused = 0;
+    const failures: string[] = [];
+
+    for (const item of collected.files) {
+      const want = expected[item.relPath];
+      if (want && Number.isFinite(Number(want.mtimeMs)) && Number(want.mtimeMs) === item.mtimeMs
+        && Number(want.size) === item.size) {
+        reused += 1;
+        continue;
+      }
+      let buffer: Buffer;
+      try {
+        buffer = await fs.readFile(item.absPath);
+      } catch {
+        failures.push(item.relPath);
+        continue;
+      }
+      const form = new FormData();
+      form.append('file', new Blob([new Uint8Array(buffer)], { type: guessContentType(item.name) }), item.name);
+      const uploadUrl = `${uploadBase}?bundleId=${encodeURIComponent(String(bundleId))}`
+        + `&path=${encodeURIComponent(item.relPath)}`
+        + `&projectId=${encodeURIComponent(String(projectId))}`
+        + `&dirPath=${encodeURIComponent(String(dirPath || ''))}`
+        + `&mtimeMs=${encodeURIComponent(String(item.mtimeMs))}`;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(new Error('timeout')), 120_000);
+      try {
+        const resp = await fetch(uploadUrl, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${source.credential}` },
+          body: form,
+          signal: ctrl.signal,
+        });
+        const text = await resp.text();
+        let payload: any = null;
+        try { payload = text ? JSON.parse(text) : null; } catch { /* 非 JSON 响应 */ }
+        if (!resp.ok || !payload || payload.code !== 0) {
+          failures.push(`${item.relPath}: ${payload?.message || `HTTP ${resp.status}`}`);
+          continue;
+        }
+        uploaded += 1;
+      } catch (err: any) {
+        failures.push(`${item.relPath}: ${err?.message || 'upload failed'}`);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    // 全部「需要上传的」都失败才算失败；全部命中复用（uploaded=0, failures=0）是正常快路径
+    if (failures.length > 0 && failures.length === collected.files.length - reused) {
+      return reply.code(502).send({
+        code: 502,
+        data: null,
+        message: `Bundle upload failed: ${failures.slice(0, 3).join('; ') || 'no file uploaded'}`,
+      });
+    }
+    return {
+      code: 0,
+      data: {
+        bundleId: String(bundleId),
+        files: collected.files.length,
+        uploaded,
+        reused,
+        totalBytes: collected.totalBytes,
+        truncated: collected.truncated,
+        failed: failures.length,
+      },
+      message: '',
+    };
   });
 
   // POST /api/file/pull-transit —— 文件云中转下行拉取（写入方向，docs 6.5 / 14.2 A#1）

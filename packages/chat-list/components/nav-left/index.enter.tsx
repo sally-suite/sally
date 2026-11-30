@@ -39,6 +39,12 @@ import { chatHomePath, chatPathWithAgent } from 'chat-list/utils/chat-project-pa
 import NotificationCenterEnter from 'chat-list/components/notification-center/index';
 import { openExternal } from 'chat-list/native-bridge';
 
+// `__MOBILE_API_BASE__` 只由 webpack.mobile(.dev).config.js 注入，因此它是否被定义
+// 等价于「当前是移动端构建」——同款判定见 service/backend-scope.ts。
+// 移动端只是云端 Web 的 Capacitor 壳，本机没有管理后台可跳，故其菜单不露出「设置」。
+declare const __MOBILE_API_BASE__: string | undefined;
+const IS_MOBILE_BUILD = typeof __MOBILE_API_BASE__ !== 'undefined';
+
 interface ILeftNavigationProps {
     onOpen: (open: boolean) => void;
     onToggleCollapse?: () => void;
@@ -453,10 +459,12 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                                 </DropdownMenuRadioGroup>
                             </DropdownMenuSubContent>
                         </DropdownMenuSub>
-                        <DropdownMenuItem onSelect={setting} className="gap-2">
-                            <Settings size={16} className="text-gray-500 dark:text-muted-foreground" />
-                            <span>{t('common.setting', 'Settings')}</span>
-                        </DropdownMenuItem>
+                        {!IS_MOBILE_BUILD && (
+                            <DropdownMenuItem onSelect={setting} className="gap-2">
+                                <Settings size={16} className="text-gray-500 dark:text-muted-foreground" />
+                                <span>{t('common.setting', 'Settings')}</span>
+                            </DropdownMenuItem>
+                        )}
                     </DropdownMenuContent>
                 </DropdownMenu>
                 <div className="ml-auto flex flex-row items-center">

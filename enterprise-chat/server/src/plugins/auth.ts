@@ -42,6 +42,9 @@ const PUBLIC_API_PREFIXES = [
   // OnlyOffice Document Server fetches files and posts callbacks without user JWT.
   '/api/onlyoffice/file/',
   '/api/onlyoffice/callback',
+  // Relay 目录打包预览（docs 8.3 / 14.2 A#7）：子资源由浏览器发起，凭证只能落在
+  // URL 路径里（?token= 不参与相对解析），故此处放行、由路由自行校验路径中的 JWT。
+  '/api/relay/bp/',
 ];
 
 async function authPlugin(fastify: FastifyInstance) {

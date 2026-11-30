@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import useUserState from 'chat-list/hook/useUserState';
-import { Settings, X, Plus, MessageSquare, Trash2, Check, Loader2, Pin, PanelLeftClose, Wand2, Sun, Moon, Monitor, Globe2 } from 'lucide-react';
+import { Settings, X, Plus, MessageSquare, Trash2, Check, Loader2, Pin, PanelLeftClose, Wand2, Sun, Moon, Monitor, Globe2, Smartphone } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
 import { IChatPlugin } from 'chat-list/types/plugin';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import useMacElectron from 'chat-list/hook/useMacElectron';
 import InviteEarn from '../invite-earn';
 import LicenseSetting from '../license-setting';
+import MobileRelaySettings from '../mobile-relay-settings';
 import UpdateNotification from '../update-notification';
 import {
     DropdownMenu,
@@ -71,6 +72,8 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     // macOS Electron 下红绿灯悬浮在左上角，需要为其留出空间
     const isMacElectron = useMacElectron();
     const [sessions, setSessions] = useState<Session[]>([]);
+    // 「移动端」中继设置弹窗（docs 14.2 A#12）：从底部上拉菜单打开
+    const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
     const [loadingSessions, setLoadingSessions] = useState(false);
 
     const supportedLanguages = siteConfig.supportedLanguages ?? [];
@@ -438,6 +441,10 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                                 </DropdownMenuRadioGroup>
                             </DropdownMenuSubContent>
                         </DropdownMenuSub>
+                        <DropdownMenuItem onSelect={() => setMobileSettingsOpen(true)} className="gap-2">
+                            <Smartphone size={16} className="text-gray-500 dark:text-muted-foreground" />
+                            <span>{t('relay.mobile_settings', 'Mobile Access')}</span>
+                        </DropdownMenuItem>
                         <DropdownMenuItem onSelect={setting} className="gap-2">
                             <Settings size={16} className="text-gray-500 dark:text-muted-foreground" />
                             <span>{t('common.setting', 'Settings')}</span>
@@ -447,6 +454,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                 <div className="ml-auto flex flex-row items-center">
                     <InviteEarn />
                     <LicenseSetting />
+                    <MobileRelaySettings open={mobileSettingsOpen} onOpenChange={setMobileSettingsOpen} />
                 </div>
             </div>
 
