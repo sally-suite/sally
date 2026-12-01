@@ -251,7 +251,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
         </div>
         {copyContentBtn && (
           <BubbleMenu
-            className="absolute -bottom-[28px] left-1 "
+            className="absolute -bottom-7 left-1 "
             element={root}
             content={content}
             showBookmark={showBookmark}

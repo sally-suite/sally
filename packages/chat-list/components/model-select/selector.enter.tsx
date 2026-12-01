@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from 'chat-list/components/ui/popover';
 import { Button } from 'chat-list/components/ui/button';
-import { ChevronDown, RefreshCw, Settings, X, Star } from 'lucide-react';
+import { ChevronDown, RefreshCw, SlidersHorizontal, X, Star } from 'lucide-react';
+import { getModelListIcon } from 'chat-list/config/model';
+import ModelConfig from 'chat-list/components/model-config';
 import { Badge } from '../ui/badge';
 import { cn } from 'chat-list/lib/utils';
 import useChatState from 'chat-list/hook/useChatState';
@@ -15,7 +17,6 @@ import {
 import { useTranslation } from 'react-i18next';
 import Loading from '../loading';
 import Tooltip from '../tooltip';
-import { useNavigate } from 'react-router-dom';
 interface Pricing {
     prompt: number;
     completion: number;
@@ -39,9 +40,9 @@ interface Model {
 
 const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className?: string }) => {
     const { t } = useTranslation('base');
-    const navigate = useNavigate();
 
     const [open, setOpen] = useState(false);
+    const [configOpen, setConfigOpen] = useState(false);
     const [selectedModel, setSelectedModel] = useState(null);
     const [loading, setLoading] = useState(false);
     const [models, setModels] = useState<Model[]>([]);
@@ -74,6 +75,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
         const currentVersion = user?.version || '';
         const needCredits = item.needCredits?.includes(currentVersion);
         const isSallyProvider = item.provider === 'sally';
+        const listIcon = getModelListIcon(item.id, item.provider);
 
         return (
             <div key={item.id}
@@ -87,6 +89,15 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
             >
                 <div className="flex flex-row items-center font-bold text-sm select-none justify-between">
                     <span className='flex-1 flex flex-row items-center overflow-hidden'>
+                        {
+                            listIcon && (
+                                <img
+                                    src={listIcon}
+                                    alt=""
+                                    className="h-4 w-4 mr-1.5 shrink-0"
+                                />
+                            )
+                        }
                         <span className="truncate" title={item.name || item.model}>
                             {item.name || item.model}
                         </span>
@@ -193,6 +204,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
 
     return (
         <div className="w-full max-w-md">
+            <ModelConfig hideTrigger open={configOpen} onOpenChange={setConfigOpen} />
             <Popover open={open} onOpenChange={setOpen}>
                 <PopoverTrigger asChild >
                     <Button variant="ghost" className={cn("flex items-center justify-start h-6 px-2 min-w-[90px] max-w-[150px] rounded-full", className)}>
@@ -209,7 +221,8 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                     </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-full p-0 relative shadow-xl dark:shadow-2xl dark:shadow-black/50 dark:bg-card dark:border-gray-700" align="center" collisionPadding={12}>
-                    <div className="flex flex-col max-h-[40vh] min-h-[160px] w-[300px] pb-2 dark:text-gray-100">
+                    {/* 手机视口下随底部面板全宽，桌面恢复 300px 列宽 */}
+                    <div className="flex flex-col max-h-[40vh] min-h-[160px] w-full sm:w-[300px] pb-2 dark:text-gray-100">
                         <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 dark:border-border">
                             <h2 className="text-sm font-semibold dark:text-gray-100">Model</h2>
                             <div className="flex items-center gap-2">
@@ -225,13 +238,14 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                                     variant="ghost"
                                     size="icon"
                                     className="h-6 w-6 rounded-full"
+                                    title={t('common.model_configuration', 'Model configuration')}
+                                    aria-label={t('common.model_configuration', 'Model configuration')}
                                     onClick={() => {
-                                        // window.location.href = "/admin/models";
-                                        // onClose();
-                                        navigate('/admin/models');
+                                        setOpen(false);
+                                        setConfigOpen(true);
                                     }}
                                 >
-                                    <Settings className="h-3.5 w-3.5" />
+                                    <SlidersHorizontal className="h-3.5 w-3.5" />
                                 </Button>
                                 <Button
                                     variant="ghost"

@@ -79,7 +79,7 @@ export default function FencedSourceEditorDialog({
                 <Textarea
                     value={value}
                     onChange={(e) => setValue(e.target.value)}
-                    className="min-h-[200px] font-mono text-[13px] leading-relaxed"
+                    className="min-h-[200px] font-mono text-[0.8125rem] leading-relaxed"
                     placeholder={placeholder}
                     spellCheck={false}
                     onMouseDown={stopEditorPointer}

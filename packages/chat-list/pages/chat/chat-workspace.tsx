@@ -290,20 +290,21 @@ export default function ChatWorkspace({ layoutMode = 'default', editorOpenMode =
         <div className="h-full w-full relative overflow-hidden">
             {workspaceContent}
 
-            {/* 聊天主面板展开/收起；收起后预览区占满，按钮下移避开预览顶部工具栏 */}
-            <div className={cn(
-                'absolute right-1.5 z-[60] flex items-center px-1.5 pt-1.5',
-                chatCollapsed ? 'top-8' : 'top-0'
-            )}>
-                <button
-                    onClick={handleToggleChatPanel}
-                    style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-                    className="p-1.5 rounded-md text-gray-500 hover:text-primary hover:bg-gray-100 dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground transition-colors"
-                    title={chatCollapsed ? 'Expand chat' : 'Collapse chat'}
-                >
-                    {chatCollapsed ? <PanelRightOpen size={16} /> : <PanelRightClose size={16} />}
-                </button>
-            </div>
+            {isDesktop && (
+                <div className={cn(
+                    'absolute right-1.5 z-[60] flex items-center px-1.5 pt-1.5',
+                    chatCollapsed ? 'top-8' : 'top-0'
+                )}>
+                    <button
+                        onClick={handleToggleChatPanel}
+                        style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+                        className="p-1.5 rounded-md text-gray-500 hover:text-primary hover:bg-gray-100 dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground transition-colors"
+                        title={chatCollapsed ? 'Expand chat' : 'Collapse chat'}
+                    >
+                        {chatCollapsed ? <PanelRightOpen size={16} /> : <PanelRightClose size={16} />}
+                    </button>
+                </div>
+            )}
 
             <ColResizeDragShield active={isResizing} />
         </div>

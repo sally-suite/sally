@@ -151,7 +151,7 @@ export function TextEditor({
     const cmTheme = dark ? 'dark' : 'light';
 
     const editorPane = (
-        <div className="flex-1 min-h-0 overflow-hidden text-[13px]">
+        <div className="flex-1 min-h-0 overflow-hidden text-[0.8125rem]">
             <CodeMirror
                 ref={editorRef}
                 value={content}

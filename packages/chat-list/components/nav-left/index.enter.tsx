@@ -1,6 +1,6 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React from 'react';
 import useUserState from 'chat-list/hook/useUserState';
-import { Settings, X, Plus, MessageSquare, Trash2, Check, Loader2, Pin, PanelLeftClose, Wand2, Sun, Moon, Monitor, Globe2 } from 'lucide-react';
+import { Settings, X, Plus, Check, PanelLeftClose, ChevronLeft, Wand2, Sun, Moon, Monitor, Globe2 } from 'lucide-react';
 import useChatState from 'chat-list/hook/useChatState';
 import { IChatPlugin } from 'chat-list/types/plugin';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -10,9 +10,9 @@ import RelayDeviceList from '../relay-device-list';
 import Tooltip from '../tooltip';
 
 import { cn } from 'chat-list/lib/utils';
-import { getSessionsPaginated, getSession, deleteSession, saveSession } from 'chat-list/service/session';
-import { Session } from 'chat-list/service/session';
-import imageStore from 'chat-list/utils/image';
+import SessionHistoryList from 'chat-list/components/session-history-list';
+import { useNewChatSession } from 'chat-list/hook/useNewChatSession';
+import { IS_MOBILE_BUILD } from 'chat-list/utils/mobile-build';
 import { useTranslation } from 'react-i18next';
 import InviteEarn from '../invite-earn';
 import LicenseSetting from '../license-setting';
@@ -35,23 +35,19 @@ import { useSiteConfig } from 'chat-list/store/siteConfig';
 import { languages } from 'chat-list/locales/i18n';
 import logo from 'chat-list/assets/icon/logo.png';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
-import { chatHomePath, chatPathWithAgent } from 'chat-list/utils/chat-project-path';
+import { chatPathWithAgent } from 'chat-list/utils/chat-project-path';
 import NotificationCenterEnter from 'chat-list/components/notification-center/index';
 import { openExternal } from 'chat-list/native-bridge';
-
-// `__MOBILE_API_BASE__` 只由 webpack.mobile(.dev).config.js 注入，因此它是否被定义
-// 等价于「当前是移动端构建」——同款判定见 service/backend-scope.ts。
-// 移动端只是云端 Web 的 Capacitor 壳，本机没有管理后台可跳，故其菜单不露出「设置」。
-declare const __MOBILE_API_BASE__: string | undefined;
-const IS_MOBILE_BUILD = typeof __MOBILE_API_BASE__ !== 'undefined';
 
 interface ILeftNavigationProps {
     onOpen: (open: boolean) => void;
     onToggleCollapse?: () => void;
+    /** 抽屉形态：顶部显示返回箭头，点击关闭抽屉；面板形态不传 */
+    drawer?: boolean;
 }
 
 const LeftNavigation = (props: ILeftNavigationProps) => {
-    const { onOpen, onToggleCollapse } = props;
+    const { onOpen, onToggleCollapse, drawer = false } = props;
     const navigate = useNavigate();
     const location = useLocation();
     const skillsActive = location.pathname === '/skills';
@@ -66,50 +62,9 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
         messages,
         setMode,
         plugins,
-        newChat,
         currentProject,
-        setTasks,
-        restoreTree,
-        setViewMode,
     } = useChatState();
-
-    const platform = (window as any).electronAPI?.platform;
-    const [sessions, setSessions] = useState<Session[]>([]);
-    const [loadingSessions, setLoadingSessions] = useState(false);
-
-    // ── Load Sessions ──────────────────────────────────────────────────
-    const loadSessions = useCallback(async () => {
-        if (!user?.email) return;
-        setLoadingSessions(true);
-        try {
-            const result = await getSessionsPaginated(0, 15, currentProject?.id);
-            setSessions(result ?? []);
-        } catch (e) {
-            console.error('nav-left: failed to load sessions', e);
-        } finally {
-            setLoadingSessions(false);
-        }
-    }, [currentProject?.id, user?.email]);
-
-    useEffect(() => {
-        loadSessions();
-    }, [loadSessions, plugin?.conversationId, messages.length]);
-
-    useEffect(() => {
-        const handleHistoryChange = () => {
-            loadSessions();
-        };
-        window.addEventListener('chat_history_changed', handleHistoryChange);
-        return () => {
-            window.removeEventListener('chat_history_changed', handleHistoryChange);
-        };
-    }, [loadSessions]);
-
-    const handleNewSession = () => {
-        newChat?.();
-        navigate(chatHomePath(currentProject?.id ?? 0));
-        onOpen?.(false);
-    };
+    const handleNewSession = useNewChatSession(() => onOpen?.(false));
 
     const onAgentSelect = (plg: IChatPlugin) => {
         if (plugin) {
@@ -124,74 +79,6 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
         setMode(plg.action, 'chat');
         navigate(chatPathWithAgent(currentProject?.id ?? 0, plg.action));
         onOpen?.(false);
-    };
-
-    const restoreSession = async (session: Session) => {
-        const plg = plugins?.find((p) => p.action === session.agent);
-        if (plg) {
-            plg.conversationId = session.id;
-            setPlugin?.(plg);
-            setMode?.(plg.action, 'chat');
-        }
-
-        // Always fetch the full session detail before restoring. The list row
-        // may carry a stale payload snapshot (taken while a background agent
-        // run was still streaming), which would restore in-flight tool cards
-        // and truncated replies.
-        let full = session;
-        try {
-            const detail = await getSession(session.id);
-            if (detail) full = detail;
-        } catch (e) {
-            console.error('nav-left: failed to load session detail', e);
-        }
-
-        imageStore.load(full.images || {});
-        setTasks?.(full.tasks ?? []);
-        if (full.tree && restoreTree) {
-            // restoreTree 内部会同步线性视图的 messages 和 plugin.memory 到活跃路径
-            restoreTree(full.tree, full.messages || [], full.memory || []);
-            // setViewMode?.('tree');
-        } else {
-            // 无树的情况保持原有线性恢复逻辑
-            if (plg) {
-                plg.memory = full.memory || [];
-            }
-            resetList(full.messages || []);
-        }
-        onOpen?.(false);
-    };
-
-    const removeSession = async (sessionId: string, e: React.MouseEvent) => {
-        e.stopPropagation();
-        await deleteSession(sessionId);
-        loadSessions();
-    };
-
-    const togglePinSession = async (sess: Session, e: React.MouseEvent) => {
-        e.stopPropagation();
-
-        // The list entry may be lightweight (preview only). Load the full
-        // session before toggling pin so `saveSession` doesn't wipe messages.
-        let base = sess;
-        const isLightweight = !sess.tree && !sess.memory;
-        if (isLightweight) {
-            try {
-                const detail = await getSession(sess.id);
-                if (detail) base = detail;
-            } catch (err) {
-                console.error('nav-left: failed to load session detail for pin', err);
-            }
-        }
-
-        // Never re-save a lightweight preview (would wipe messages/tree).
-        if (isLightweight && base === sess) return;
-
-        const updated = {
-            ...base,
-            pinned: !sess.pinned
-        };
-        await saveSession(updated);
     };
 
     const setting = () => {
@@ -220,6 +107,16 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
             <div className="px-4 flex-shrink-0 flex flex-col" >
                 <div className="flex flex-row justify-between items-center" style={{ WebkitAppRegion: 'drag' as any }}>
                     <div className="flex items-center gap-1">
+                        {drawer && (
+                            <button
+                                type="button"
+                                onClick={() => onOpen?.(false)}
+                                aria-label={t('base:common.close', 'Close')}
+                                className="-ml-1 flex h-9 w-9 items-center justify-center rounded-lg text-gray-700 active:bg-gray-200 dark:text-foreground dark:active:bg-accent"
+                            >
+                                <ChevronLeft size={20} />
+                            </button>
+                        )}
                         <img src={logo} className='h-6 w-6' alt="loading" />
                         <span className="text-sm font-semibold text-gray-800 tracking-wide dark:text-foreground">Sally</span>
                     </div>
@@ -227,9 +124,11 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                         <div style={{ WebkitAppRegion: 'no-drag' as any }}>
                             <NotificationCenterEnter />
                         </div>
-                        <div style={{ WebkitAppRegion: 'no-drag' as any }} onClick={onToggleCollapse} className="group w-auto border-none px-1 py-3 cursor-pointer hover:text-primary transition-colors">
-                            <PanelLeftClose size={18} className='text-gray-800 dark:text-muted-foreground' />
-                        </div>
+                        {!drawer && (
+                            <div style={{ WebkitAppRegion: 'no-drag' as any }} onClick={onToggleCollapse} className="group w-auto border-none px-1 py-3 cursor-pointer hover:text-primary transition-colors">
+                                <PanelLeftClose size={18} className='text-gray-800 dark:text-muted-foreground' />
+                            </div>
+                        )}
                         {/* <div style={{ WebkitAppRegion: 'no-drag' as any }}>
                             <Tooltip tip={t('common.theme', 'Theme')}>
                                 <ModeToggle />
@@ -240,24 +139,28 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                                 <LanguageSwitch className='mx-0 hover:scale-110 hover:rotate-90 transition-all text-gray-800 dark:text-muted-foreground' />
                             </Tooltip>
                         </div> */}
-                        <button
-                            style={{ WebkitAppRegion: 'no-drag' as any }}
-                            className="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 sm:hidden transition-colors dark:hover:bg-accent dark:text-muted-foreground"
-                            onClick={() => onOpen?.(false)}
-                        >
-                            <X size={16} />
-                        </button>
+                        {!drawer && (
+                            <button
+                                style={{ WebkitAppRegion: 'no-drag' as any }}
+                                className="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 sm:hidden transition-colors dark:hover:bg-accent dark:text-muted-foreground"
+                                onClick={() => onOpen?.(false)}
+                            >
+                                <X size={16} />
+                            </button>
+                        )}
                     </div>
                 </div>
                 {/* 企业端（服务器 Profile）切换器：桌面/企业端变体渲染 null，移动端渲染抽屉面板 */}
                 <ServerSwitcher />
-                <button
-                    onClick={handleNewSession}
-                    className="flex flex-row items-center justify-center gap-2 w-full h-10 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-medium rounded-lg text-sm transition-all duration-150 shadow-sm dark:bg-card dark:border-border dark:hover:bg-accent dark:text-foreground dark:shadow-none"
-                >
-                    <Plus size={16} className="text-gray-500 dark:text-muted-foreground" />
-                    <span>{t('base:common.new_chat', 'New Chat')}</span>
-                </button>
+                {!IS_MOBILE_BUILD && (
+                    <button
+                        onClick={handleNewSession}
+                        className="flex flex-row items-center justify-center gap-2 w-full h-10 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-medium rounded-lg text-sm transition-all duration-150 shadow-sm dark:bg-card dark:border-border dark:hover:bg-accent dark:text-foreground dark:shadow-none"
+                    >
+                        <Plus size={16} className="text-gray-500 dark:text-muted-foreground" />
+                        <span>{t('base:common.new_chat', 'New Chat')}</span>
+                    </button>
+                )}
             </div>
 
             {/* Scrollable Content */}
@@ -317,70 +220,9 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                 {/* Project List */}
                 <ProjectList onOpen={onOpen} />
 
-                {/* Session List */}
-                <div className="flex flex-col gap-1">
-                    <span className="px-2 text-[11px] font-semibold text-gray-400 uppercase tracking-wider dark:text-muted-foreground">
-                        {t('common.chat_history', 'Chat History')}
-                    </span>
-                    <div className="flex flex-col gap-0.5 mt-1">
-                        {loadingSessions && sessions.length === 0 ? (
-                            <div className="flex items-center justify-center py-4">
-                                <Loader2 className="animate-spin h-4 w-4 text-gray-400 dark:text-muted-foreground" />
-                            </div>
-                        ) : sessions.length === 0 ? (
-                            <span className="px-2 py-2 text-xs text-gray-400 italic dark:text-muted-foreground">No history</span>
-                        ) : (
-                            sessions.map((sess) => {
-                                const firstMessage = typeof sess.messages[0]?.content === 'string'
-                                    ? sess.messages[0].content
-                                    : 'New conversation';
-                                const isActive = plugin?.conversationId === sess.id;
-                                return (
-                                    <div
-                                        key={sess.id}
-                                        onClick={() => restoreSession(sess)}
-                                        className={cn(
-                                            "group relative flex flex-row items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-left cursor-pointer transition-all duration-150",
-                                            isActive ? "bg-gray-200/70 text-gray-900 font-medium dark:bg-accent dark:text-foreground" : "text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground"
-                                        )}
-                                    >
-                                        <MessageSquare size={13} className="text-gray-400 flex-shrink-0 mt-0.5 dark:text-muted-foreground" />
-                                        {sess.pinned ? (
-                                            <>
-                                                <span className="truncate flex-1 leading-tight">{firstMessage}</span>
-                                                <button
-                                                    onClick={(e) => togglePinSession(sess, e)}
-                                                    className="flex-shrink-0 p-0.5 rounded bg-white/80 hover:bg-gray-200 text-primary dark:bg-card/80 dark:hover:bg-accent transition-all"
-                                                    title="Unpin"
-                                                >
-                                                    <Pin size={12} className="fill-primary rotate-45 dark:fill-primary" />
-                                                </button>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <span className="truncate flex-1 leading-tight group-hover:pr-7 transition-all">{firstMessage}</span>
-                                                <button
-                                                    onClick={(e) => togglePinSession(sess, e)}
-                                                    className="absolute right-7 top-1/2 -translate-y-1/2 p-0.5 rounded bg-white/80 hover:bg-gray-200 transition-all dark:bg-card/80 dark:hover:bg-accent opacity-0 group-hover:opacity-100 text-gray-400 hover:text-gray-600 dark:text-muted-foreground dark:hover:text-foreground"
-                                                    title="Pin"
-                                                >
-                                                    <Pin size={12} />
-                                                </button>
-                                                <button
-                                                    onClick={(e) => removeSession(sess.id, e)}
-                                                    className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-0.5 rounded bg-white/80 hover:bg-red-50 hover:text-red-500 transition-all dark:bg-card/80 dark:hover:bg-red-950/40 text-gray-400 dark:text-muted-foreground"
-                                                    title="Delete"
-                                                >
-                                                    <Trash2 size={12} />
-                                                </button>
-                                            </>
-                                        )}
-                                    </div>
-                                );
-                            })
-                        )}
-                    </div>
-                </div>
+                {!IS_MOBILE_BUILD && (
+                    <SessionHistoryList onClose={() => onOpen?.(false)} />
+                )}
             </div>
 
             {/* Update Notification */}

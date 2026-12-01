@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import api from '@api/index';
 import { DocType, IQuickPrompt } from 'chat-list/types/plugin';
 
@@ -6,7 +6,7 @@ import { DocType, IQuickPrompt } from 'chat-list/types/plugin';
 export default function usePrompts(type: DocType) {
     const [prompts, setPrompts] = useState<IQuickPrompt[]>([]);
     const [loading, setLoading] = useState(true);
-    const loadPrompts = async () => {
+    const loadPrompts = useCallback(async () => {
         try {
             setLoading(true);
             const list = await api.getUserPrompts({ type });
@@ -15,7 +15,7 @@ export default function usePrompts(type: DocType) {
         } catch (e) {
             console.log(e)
         }
-    }
+    }, [type]);
     const addPrompts = async (name: string, prompt: string, id?: string,) => {
         try {
             const list = await api.addUserPrompt({ id, name, prompt, type });

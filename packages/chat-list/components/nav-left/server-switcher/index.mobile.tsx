@@ -7,7 +7,7 @@
  *   因为 SHEET_CHAT_SITE 是 import 期常量（见 config/site.mobile.ts），不重载不生效；
  * - token 按 Profile 隔离，切换企业端不会把另一个企业端的登录态带过去。
  *
- * 面板做成**抽屉内联展开**而不是浮层：左抽屉只有 260px 宽且本身可滚动，
+ * 面板做成**抽屉内联展开**而不是浮层：左抽屉宽度有限（min(300px, 85vw)）且本身可滚动，
  * 浮层在小屏上会被裁切，还要处理 z-index 与点击外部关闭。
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';

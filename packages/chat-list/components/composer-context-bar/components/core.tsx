@@ -7,10 +7,10 @@ import type { CreateProjectVariant } from 'chat-list/components/project/create-p
 import type { IProject } from 'chat-list/types/api/user';
 import { cn } from 'chat-list/lib/utils';
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuTrigger,
-} from 'chat-list/components/ui/dropdown-menu';
+    Popover,
+    PopoverTrigger,
+    PopoverContent,
+} from 'chat-list/components/ui/popover';
 import type { ComposerTabId } from '../composer-tab/types';
 
 export interface ComposerTabStripItem {
@@ -85,8 +85,11 @@ export default function ComposerContextBarCore(props: ComposerContextBarCoreProp
                     </div>
                 )}
 
-                <DropdownMenu open={menuOpen} onOpenChange={onMenuOpenChange}>
-                    <DropdownMenuTrigger asChild>
+                {/* Popover 而非 DropdownMenu：桌面锚定弹出（side="top"），
+                    移动构建自动变全宽底部面板（popover.mobile）；menuContent 由 hook
+                    注入普通元素，不再依赖 DropdownMenu 上下文 */}
+                <Popover open={menuOpen} onOpenChange={onMenuOpenChange}>
+                    <PopoverTrigger asChild>
                         <button
                             type="button"
                             className="flex min-w-0 max-w-[220px] items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-gray-700 hover:bg-gray-100 dark:text-foreground dark:hover:bg-accent"
@@ -99,11 +102,11 @@ export default function ComposerContextBarCore(props: ComposerContextBarCoreProp
                             <span className="truncate">{projectLabel}</span>
                             <ChevronDown className="h-3 w-3 shrink-0 text-gray-400" />
                         </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent side="top" align="start" className="max-h-64 w-56 overflow-y-auto">
+                    </PopoverTrigger>
+                    <PopoverContent side="top" align="start" className="max-h-64 w-56 overflow-y-auto p-1">
                         {menuContent}
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                    </PopoverContent>
+                </Popover>
 
                 <button
                     type="button"

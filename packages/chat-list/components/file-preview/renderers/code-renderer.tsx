@@ -103,7 +103,7 @@ const CodeRenderer: React.FC<CodeRendererProps> = ({ file }) => {
                     margin: 0,
                     padding: '16px',
                     minHeight: '100%',
-                    fontSize: '13px',
+                    fontSize: '0.8125rem', /* 13px @ 16px 根字号；随 html.mobile-scale 等比缩放 */
                     lineHeight: '1.6',
                     borderRadius: 0,
                     background: isDark ? 'rgb(40, 44, 52)' : '#ffffff',

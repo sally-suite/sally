@@ -559,13 +559,22 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
                       </button>
                       {renderFileSelector(fileConfig, true)}
                       {foldedActions.map((action, index) => (
-                        <div
-                          key={index}
-                          className="rounded-md hover:bg-accent"
-                          onClick={() => setMenuOpen(false)}
-                        >
-                          {action.children}
-                        </div>
+                        <React.Fragment key={index}>
+                          {React.isValidElement(action.children)
+                            ? React.cloneElement(
+                                action.children as React.ReactElement<{
+                                  presentation?: string;
+                                  menuItemClass?: string;
+                                  onMenuAction?: () => void;
+                                }>,
+                                {
+                                  presentation: 'menu',
+                                  menuItemClass,
+                                  onMenuAction: () => setMenuOpen(false),
+                                },
+                              )
+                            : action.children}
+                        </React.Fragment>
                       ))}
                   </div>
                   <button

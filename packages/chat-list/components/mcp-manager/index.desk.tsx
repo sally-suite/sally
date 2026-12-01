@@ -7,6 +7,11 @@ import { useTranslation } from 'react-i18next';
 import { Input } from "../ui/input";
 import { Button as UIButton } from 'chat-list/components/ui/button';
 import { openUrl } from 'chat-list/utils/common';
+import { cn } from 'chat-list/lib/utils';
+import {
+  COMPOSER_MENU_ITEM_CLASS,
+  type ComposerActionPresentation,
+} from 'chat-list/components/composer/composer-menu-item';
 
 interface MCPServerAuthForm {
   headerName: string;
@@ -18,7 +23,19 @@ interface MCPServerStatus {
   message: string;
 }
 
-function MCPManagerAction({ context, showLabel = false }: { context: Partial<any>; showLabel?: boolean }) {
+function MCPManagerAction({
+  context,
+  showLabel = false,
+  presentation = 'toolbar',
+  menuItemClass,
+  onMenuAction,
+}: {
+  context: Partial<any>;
+  showLabel?: boolean;
+  presentation?: ComposerActionPresentation;
+  menuItemClass?: string;
+  onMenuAction?: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const [loadingServers, setLoadingServers] = useState(false);
   const [loadingTools, setLoadingTools] = useState(false);
@@ -636,8 +653,23 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
     );
   }, [activeServerId, isNarrowScreen, loadingTools, tools, t]);
 
-  return (
-    <>
+  const openManager = () => {
+    onMenuAction?.();
+    setOpen(true);
+  };
+
+  const trigger =
+    presentation === 'menu' ? (
+      <button
+        type="button"
+        className={menuItemClass ?? COMPOSER_MENU_ITEM_CLASS}
+        onClick={openManager}
+        title={t('mcp.title', 'MCP Tools')}
+      >
+        <Cable className="h-4 w-4 shrink-0" />
+        <span>{t('mcp.label', 'MCP')}</span>
+      </button>
+    ) : (
       <div
         className={showLabel
           ? 'flex w-full flex-row items-center gap-2 cursor-pointer px-2 py-1.5 text-sm text-popover-foreground'
@@ -650,6 +682,11 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
           <span className='text-sm'>{t('mcp.label', 'MCP')}</span>
         )}
       </div>
+    );
+
+  return (
+    <>
+      {trigger}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className='max-w-5xl w-[96vw] max-h-[88vh] overflow-hidden p-4 dark:bg-card dark:border-border'>
           <DialogHeader>
@@ -678,11 +715,14 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
                   </div>
                 )}
 
-                <div className='py-2 flex gap-1.5'>
+                <div className={cn('py-2 flex gap-1.5', isNarrowScreen ? 'flex-col' : 'flex-row')}>
                   <UIButton
                     variant='outline'
                     size='sm'
-                    className='flex-1 flex items-center justify-center gap-1.5 rounded text-xs border-dashed'
+                    className={cn(
+                      'flex items-center justify-center gap-1.5 rounded text-xs border-dashed',
+                      isNarrowScreen ? 'w-full' : 'flex-1',
+                    )}
                     onClick={openImportDialog}
                     autoFocus={false}
                   >
@@ -692,7 +732,10 @@ function MCPManagerAction({ context, showLabel = false }: { context: Partial<any
                   <UIButton
                     variant='outline'
                     size='sm'
-                    className='flex-1 flex items-center justify-center gap-1.5 rounded text-xs border-dashed'
+                    className={cn(
+                      'flex items-center justify-center gap-1.5 rounded text-xs border-dashed',
+                      isNarrowScreen ? 'w-full' : 'flex-1',
+                    )}
                     onClick={openAddDialog}
                     autoFocus={false}
                   >

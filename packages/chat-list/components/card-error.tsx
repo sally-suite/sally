@@ -60,7 +60,7 @@ export const CardError = ({ message, i18nKey = 'agent_loop.error', fallback, ret
   };
 
   return (
-    <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-[13px] leading-relaxed max-w-[640px] dark:border-red-900 dark:bg-red-950/60">
+    <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-[0.8125rem] leading-relaxed max-w-[640px] dark:border-red-900 dark:bg-red-950/60">
       <div className="flex items-start gap-2">
         <span aria-hidden>⛔</span>
         <div className="flex-1 min-w-0">

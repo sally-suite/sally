@@ -59,7 +59,7 @@ export const ShellApprovalCard = ({
   const t = (key: string, fallback: string) => i18n.t(`agent:approval.${key}`, fallback);
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-[13px] leading-relaxed max-w-[640px] dark:border-border dark:bg-secondary/80">
+    <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-[0.8125rem] leading-relaxed max-w-[640px] dark:border-border dark:bg-secondary/80">
       <div className="flex items-center gap-2 mb-2">
         <strong className="text-gray-900 dark:text-foreground">🔒 {t('title', 'Shell command needs approval')}</strong>
         <span

@@ -62,6 +62,17 @@
   }
 }
 
+/* ---------------------------------------------------------------------------
+ * 移动端根字号缩放：仅 index.mobile.html 的 <html class="mobile-scale"> 命中
+ * （构建产物级隔离，enter/desk/web 不受影响）。Tailwind 字号/间距/圆角均为 rem，
+ * 提升根字号即全局等比放大；真机调参后当前取 20px（16→17→18→20 逐档上探的结果）。
+ * 已知代价：text-[9px]/[10px]/[11px] 等 px 硬编码字号与 lucide 图标不随动
+ * （内容级 13px 已改 rem：markdown.less、聊天卡片、文件/代码编辑器）。
+ * ------------------------------------------------------------------------- */
+html.mobile-scale {
+  font-size: 20px;
+}
+
 /* Admin-configured brand primary color (see ThemeProvider). The --brand-*
    variables are set inline on <html>; the .theme-primary class maps them onto
    the shadcn color tokens. Higher specificity than the :root / .dark blocks
@@ -165,6 +176,55 @@
 }
 .mc-dialog-content[data-state='closed'] {
   animation: mc-dialog-content-out 200ms ease;
+}
+
+/* ---------------------------------------------------------------------------
+ * 移动端 UI 原子层（docs 15.5）：安全区变量 + 底部 Sheet 动画
+ *
+ * mc-mobile-sheet 供 dialog.mobile.tsx / popover.mobile.tsx 使用，
+ * 与桌面版 mc-* 系列同样独立于全局 enter/exit keyframes。
+ * ------------------------------------------------------------------------- */
+:root,
+#sally-root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pt-safe {
+  padding-top: var(--safe-top);
+}
+
+.pb-safe {
+  padding-bottom: var(--safe-bottom);
+}
+
+@keyframes mc-mobile-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mc-mobile-sheet-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+.mc-mobile-sheet[data-state='open'] {
+  animation: mc-mobile-sheet-in 200ms ease;
+}
+.mc-mobile-sheet[data-state='closed'] {
+  animation: mc-mobile-sheet-out 200ms ease;
 }
 
 /* open-file-viewer: Sally custom toolbar actions — icon only */

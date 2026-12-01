@@ -157,7 +157,8 @@ export default function ProjectList(props: IProjectListProps) {
                         <Plus size={13} />
                     </button>
                 </div>
-                <div className="flex flex-col gap-0.5 mt-1 max-h-36 overflow-y-auto">
+                {/* 不设内部高度上限：随内容展开，由 nav-left 外层滚动容器统一滚动 */}
+                <div className="flex flex-col gap-0.5 mt-1">
                     {projectsLoading ? (
                         <div className="flex items-center justify-center py-4">
                             <Loader2 className="animate-spin h-4 w-4 text-gray-400 dark:text-muted-foreground" />

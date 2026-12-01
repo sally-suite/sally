@@ -23,15 +23,10 @@ import { Button as UIButton } from 'chat-list/components/ui/button';
 import { Eye, PencilLine, ShieldAlert, ChevronDown, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-export type PermissionMode = 'read-only' | 'workspace-write' | 'full-access';
-
-const STORAGE_KEY = 'sally-permission-mode';
-
-/** Current persisted mode; falls back to 'workspace-write' (Harness default). */
-export function getPermissionMode(): PermissionMode {
-  const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
-  return raw === 'read-only' || raw === 'full-access' ? raw : 'workspace-write';
-}
+export type { PermissionMode } from './permission-mode-util';
+export { getPermissionMode, STORAGE_KEY } from './permission-mode-util';
+import type { PermissionMode } from './permission-mode-util';
+import { getPermissionMode, STORAGE_KEY } from './permission-mode-util';
 
 const MODES: {
   value: PermissionMode;

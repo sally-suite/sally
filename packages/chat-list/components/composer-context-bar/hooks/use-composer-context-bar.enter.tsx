@@ -9,10 +9,6 @@ import { applyProjectRelayScope } from 'chat-list/service/relay-scope';
 import userApi from '@api/user';
 import { DEFAULT_CHAT_PROJECT_ID } from 'chat-list/utils/chat-project-path';
 import { cn } from 'chat-list/lib/utils';
-import {
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-} from 'chat-list/components/ui/dropdown-menu';
 import type { ComposerTabId } from '../composer-tab/types';
 import { tabForProject } from '../composer-tab/project-tab.enter';
 import { ENTER_COMPOSER_DEFAULT_TAB, ENTER_COMPOSER_TABS, enterTabById } from '../composer-tab/tabs.enter';
@@ -113,18 +109,25 @@ export function useComposerContextBarEnter(
 
     const renderProjectItem = (proj: IProject) => {
         const active = tabMatches && sameProject(currentProject, proj);
+        // 普通 button：Popover 外壳下不依赖 DropdownMenu 上下文；选中即关面板
         return (
-            <DropdownMenuItem
+            <button
+                type="button"
                 key={`${proj.backend || 'local'}:${proj.deviceId || ''}:${proj.id}`}
-                onSelect={() => { void selectProject(proj); }}
-                className="gap-2 text-xs"
+                onClick={() => {
+                    setMenuOpen(false);
+                    void selectProject(proj);
+                }}
+                className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-gray-100 dark:hover:bg-accent"
             >
                 <Folder className="h-3.5 w-3.5 shrink-0 text-gray-400" />
                 <span className="min-w-0 flex-1 truncate">{proj.name}</span>
                 {active && <Check className="h-3.5 w-3.5 shrink-0 text-primary" />}
-            </DropdownMenuItem>
+            </button>
         );
     };
+
+    const MenuSeparator = () => <div className="my-1 h-px bg-gray-200 dark:bg-border" />;
 
     const menuContent = showRelayDevices ? (
         devices.length === 0 ? (
@@ -136,7 +139,7 @@ export function useComposerContextBarEnter(
         ) : (
             devices.map((device, index) => (
                 <React.Fragment key={`device-${device.deviceId}`}>
-                    {index > 0 && <DropdownMenuSeparator />}
+                    {index > 0 && <MenuSeparator />}
                     <div className="flex items-center gap-1.5 px-2 pb-0.5 pt-1.5">
                         <Monitor
                             className={cn(
@@ -184,19 +187,20 @@ export function useComposerContextBarEnter(
             )}
             {activeTabDef.create?.enabled && (
                 <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                        onSelect={() => {
+                    <MenuSeparator />
+                    <button
+                        type="button"
+                        onClick={() => {
                             setMenuOpen(false);
                             setCreateDialogOpen(true);
                         }}
-                        className="gap-2 text-xs"
+                        className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-gray-100 dark:hover:bg-accent"
                     >
                         <Plus className="h-3.5 w-3.5 shrink-0 text-gray-400" />
                         <span className="min-w-0 flex-1 truncate">
                             {t(activeTabDef.create.createLabelKey, 'Create cloud project')}
                         </span>
-                    </DropdownMenuItem>
+                    </button>
                 </>
             )}
         </>
