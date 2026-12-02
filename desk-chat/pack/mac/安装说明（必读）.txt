@@ -5,5 +5,5 @@
 xattr -rd com.apple.quarantine /Applications/Sally.app
 
 2. 桌面端端版本本地模式可以直接使用，需要左下角进入设置页面，自配模型，并且安装插件
-3. 安装Office插件，需要支持HTTPS，可以时间脚本安装，如果脚本安装失败，可以手动安装，可以参考文档 https://sallybot.cn/offline-deployment/deploy-on-windows ，注意安装Office插件之前要导入证书，导入到“受信任的证书颁发机构”
+3. 安装Office插件，需要支持HTTPS，可以使用脚本安装，如果脚本安装失败，可以手动安装，可以参考文档 https://sallybot.cn/offline-deployment/deploy-on-windows ，注意安装Office插件之前要导入证书，导入到“受信任的证书颁发机构”
 4. 安装WPS插件，可以使用离线安装脚本，在后台的 WPS add-in 里可以找到离线安装脚本，可以支持Windows和Mac
