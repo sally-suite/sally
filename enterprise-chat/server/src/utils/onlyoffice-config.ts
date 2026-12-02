@@ -55,7 +55,7 @@ export function invalidateOnlyOfficeConfigCache(): void {
 }
 
 function envEdition(): OnlyOfficeEdition {
-  const raw = (process.env.ONLYOFFICE_EDITION || 'developer').toLowerCase();
+  const raw = (process.env.ONLYOFFICE_EDITION || 'community').toLowerCase();
   return raw === 'community' || raw === 'enterprise' ? 'enterprise' : 'developer';
 }
 

@@ -23,6 +23,7 @@ import Bookmarks from 'chat-list/components/bookmarks';
 import PromptManage from 'chat-list/pages/prompt-manage';
 import History from 'chat-list/components/chat-history';
 import Main from 'chat-list/components/main';
+import { MEMORY_CHAT_PROJECT_PATH } from 'chat-list/apps/shared/memory-chat-project-route';
 
 const router = createMemoryRouter(
   [
@@ -32,6 +33,10 @@ const router = createMemoryRouter(
     // },
     {
       path: '/',
+      element: <ChatList />,
+    },
+    {
+      path: MEMORY_CHAT_PROJECT_PATH,
       element: <ChatList />,
     },
     {

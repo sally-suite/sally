@@ -69,8 +69,8 @@ info "构建 + 导出镜像（调用 release/build.sh）..."
 
 # ---- 1. 构建并导出镜像 tar ----
 set +e
-ONLYOFFICE_IMAGE="${ONLYOFFICE_IMAGE:-onlyoffice/documentserver-de:latest}"
-ONLYOFFICE_TAR_BASENAME="${ONLYOFFICE_TAR_BASENAME:-onlyoffice-documentserver-de}"
+ONLYOFFICE_IMAGE="${ONLYOFFICE_IMAGE:-onlyoffice/documentserver:latest}"
+ONLYOFFICE_TAR_BASENAME="${ONLYOFFICE_TAR_BASENAME:-onlyoffice-documentserver}"
 
 PLATFORM="$PLATFORM" \
   POSTGRES_IMAGE="${POSTGRES_IMAGE:-postgres:16-alpine}" \
@@ -86,19 +86,21 @@ if [ "$RC" -ne 0 ]; then
   APP_TAR="$IMAGES_DIR/sally-enterprise-v${VERSION}.tar"
   OO_TAR="$IMAGES_DIR/${ONLYOFFICE_TAR_BASENAME}.tar"
   REDIS_IMAGE="${REDIS_IMAGE:-redis:7-alpine}"
-  if [ -f "$APP_TAR" ] && docker image inspect postgres:16-alpine >/dev/null 2>&1; then
-    warn "app 镜像 tar 已生成；postgres / redis / onlyoffice 改用本地缓存导出（不重新拉取）。"
-    docker save -o "$IMAGES_DIR/postgres-16-alpine.tar" postgres:16-alpine
-    if docker image inspect "$REDIS_IMAGE" >/dev/null 2>&1; then
-      docker save -o "$IMAGES_DIR/redis-7-alpine.tar" "$REDIS_IMAGE"
+  # shellcheck disable=SC1091
+  source "$RELEASE_DIR/lib-offline.sh"
+  if [ -f "$APP_TAR" ] && offline_find_platform_image_local "postgres:16-alpine" "$PLATFORM"; then
+    warn "app 镜像 tar 已生成；postgres / redis / onlyoffice 改用本地平台缓存导出（不重新拉取）。"
+    docker save -o "$IMAGES_DIR/postgres-16-alpine.tar" "$OFFLINE_PLATFORM_IMAGE_REF"
+    if offline_find_platform_image_local "$REDIS_IMAGE" "$PLATFORM"; then
+      docker save -o "$IMAGES_DIR/redis-7-alpine.tar" "$OFFLINE_PLATFORM_IMAGE_REF"
     else
-      err "本地无 ${REDIS_IMAGE} 镜像，无法导出 Redis tar（内网交付必需）。"
+      err "本地无 ${REDIS_IMAGE}（${PLATFORM}）镜像，无法导出 Redis tar（内网交付必需）。"
       exit "$RC"
     fi
-    if docker image inspect "$ONLYOFFICE_IMAGE" >/dev/null 2>&1; then
-      docker save -o "$OO_TAR" "$ONLYOFFICE_IMAGE"
+    if offline_find_platform_image_local "$ONLYOFFICE_IMAGE" "$PLATFORM"; then
+      docker save -o "$OO_TAR" "$OFFLINE_PLATFORM_IMAGE_REF"
     else
-      err "本地无 ${ONLYOFFICE_IMAGE} 镜像，无法导出 OnlyOffice tar。"
+      err "本地无 ${ONLYOFFICE_IMAGE}（${PLATFORM}）镜像，无法导出 OnlyOffice tar。"
       exit "$RC"
     fi
   else

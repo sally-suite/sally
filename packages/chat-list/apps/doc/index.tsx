@@ -20,6 +20,7 @@ import { init } from 'chat-list/service/log';
 import ChatList from 'chat-list/pages/chat-panel';
 // 应用根组件：统一包裹全局 Provider（User / Chat / 站点配置 / 主题）并挂载路由
 import Main from 'chat-list/components/main';
+import { MEMORY_CHAT_PROJECT_PATH } from 'chat-list/apps/shared/memory-chat-project-route';
 
 // 图标注册（副作用导入）
 import 'chat-list/components/icon/svg-icons-register';
@@ -36,7 +37,8 @@ import 'chat-list/locales/i18n';
  * 应用路由
  *
  * 各路由由聊天界面中的组件触发 navigate 跳转：
- * - "/" "/:agent/*"                   聊天主界面，"/:agent/*" 用于切换 Agent（如 /sally-doc）；
+ * - "/" "/p/:projectId/*" "/:agent/*"  聊天主界面；内存路由内 `/p/:id` 表示当前项目（与主站语义一致）；
+ *   "/:agent/*" 用于切换 Agent（如 /sally-doc）；
  * - "/create-agent" "/setting/:id"    新建 / 编辑自定义 Agent（/setting/:id 编辑已有 Agent）；
  * - "/python-editor" "/javascript-editor"  Markdown 代码块中运行 Python / JavaScript/VBA 代码；
  * - "/bookmarks/:agent" "/history/:agent"  收藏与会话历史；
@@ -46,8 +48,9 @@ import 'chat-list/locales/i18n';
 const router = createMemoryRouter(
   createRoutesFromElements(
     <>
-      {/* 聊天主界面 */}
+      {/* 聊天主界面 — `/p/:projectId` 须在 `/:agent/*` 之前，避免把 `p` 当成 agent */}
       <Route path="/" element={<ChatList />} />
+      <Route path={MEMORY_CHAT_PROJECT_PATH} element={<ChatList />} />
       <Route path="/:agent/*" element={<ChatList />} />
 
       {/* 自定义 Agent：新建与编辑 */}

@@ -106,7 +106,7 @@ docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --no
 
 部署到服务器后，把 `.env` 里的 **`ONLYOFFICE_URL`** 改成用户浏览器能访问的 Document Server 地址（例如 `http://<内网 IP>:8000`，**不要**尾斜杠）。`DOMAIN_NAME` 填 Sally 站点地址。
 
-- OnlyOffice Document Server 镜像可通过 `.env` 里的 **`ONLYOFFICE_IMAGE`** 切换：默认 `onlyoffice/documentserver-de:latest`（开发者版，需向 OnlyOffice 获取 **license.lic** 并挂载）；设为 `onlyoffice/documentserver:latest` 并把 `ONLYOFFICE_EDITION=community` 即可改用**免费开源社区版**（无需 license，AI 侧边栏走插件模式），详见 [OnlyOffice Docker 说明](docs/ONLYOFFICE-DOCKER.md)。
+- OnlyOffice Document Server 默认使用**开源社区版** `onlyoffice/documentserver:latest`（`ONLYOFFICE_EDITION=community`，无需 license，AI 侧边栏走插件模式）；开发者版可改 `.env` 中 **`ONLYOFFICE_IMAGE=onlyoffice/documentserver-de:latest`** 与 **`ONLYOFFICE_EDITION=developer`** 并挂载 **license.lic**，详见 [OnlyOffice Docker 说明](docs/ONLYOFFICE-DOCKER.md)。
 - 客户**已有**独立 Document Server 时，不要叠加 `docker-compose.onlyoffice.yml`，在管理后台 **OnlyOffice 集成** 里配置企业版地址即可。
 - `postgres`、`redis`、`nginx`、`onlyoffice` 仍从 Registry 拉取（需能访问对应仓库）；**只有 `sally-enterprise` 是已发布的应用镜像**。
 

@@ -59,6 +59,7 @@ import EnalbeThinking from '../enable-thinking';
 import ToolMessage from 'chat-list/components/tool-message';
 import ProjectFilesPanel from '../project-files-panel';
 import MCPManagerAction from 'chat-list/components/mcp-manager';
+import { ProjectUrlSync } from 'chat-list/hook/useProjectUrlSync';
 
 
 interface IChatListProps {
@@ -582,4 +583,14 @@ const App = (props: IChatListProps) => {
   );
 };
 
-export default App;
+/** Enterprise project URL sync for memory-router plugin entries that mount `chat-list` directly. */
+function ChatListWithProjectSync(props: IChatListProps) {
+  return (
+    <>
+      <ProjectUrlSync />
+      <App {...props} />
+    </>
+  );
+}
+
+export default ChatListWithProjectSync;

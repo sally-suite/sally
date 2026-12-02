@@ -100,15 +100,17 @@ chmod +x *.sh
 ./install.sh
 ```
 
-脚本会自动完成：检测 Docker → 校验四个镜像 tar → `docker load` → 校验本地镜像 tag → 生成 `.env`（自动填充随机密钥）→ `docker compose up -d --pull never` → 健康检查。
+脚本会自动完成：检测 Docker → 校验四个镜像 tar → `docker load` → 校验本地镜像 tag → 生成 `.env`（**交互式终端会提示设置管理员密码**；数据库密码可指定或回车自动生成；JWT 类密钥自动生成）→ `docker compose up -d --pull never` → 健康检查。
+
+非交互环境（如 `curl | bash`、CI）可设 `INSTALL_NONINTERACTIVE=1` 或 `INSTALL_AUTO_PASSWORDS=1` 跳过提问，全部使用随机密码。
 
 完成后访问：
 - 聊天应用：`http://<服务器内网IP>:3000`
 - 管理后台：`http://<服务器内网IP>:3000/admin`
 - OnlyOffice 欢迎页：`http://<服务器内网IP>:8000/welcome/`（端口见 `.env` 的 `ONLYOFFICE_PORT`）
-- 管理员邮箱见 `.env` 的 `ADMIN_EMAILS`（默认 `admin@example.com`），密码见 `.env` 的 `ADMIN_PASSWORD`（首次安装自动生成）
+- 管理员邮箱见 `.env` 的 `ADMIN_EMAILS`（默认 `admin@example.com`）；首次安装时交互式输入的管理员密码写入 `ADMIN_PASSWORD`
 
-**OnlyOffice 在线编辑**：将 `.env` 中的 `ONLYOFFICE_URL` 改为用户浏览器可访问的 Document Server 地址（例如 `http://<内网IP>:8000`，不要尾斜杠），与 `DOMAIN_NAME`（Sally 站点）区分端口即可。Developer Edition 需向 OnlyOffice 获取 **license.lic** 并挂载到容器（见 `enterprise-chat/docs/ONLYOFFICE-DOCKER.md`）。
+**OnlyOffice 在线编辑**：将 `.env` 中的 `ONLYOFFICE_URL` 改为用户浏览器可访问的 Document Server 地址（例如 `http://<内网IP>:8000`，不要尾斜杠），与 `DOMAIN_NAME`（Sally 站点）区分端口即可。离线包默认内置**开源社区版** Document Server；若改用开发者版需 **license.lic**（见 `enterprise-chat/docs/ONLYOFFICE-DOCKER.md`）。
 
 ### 安装前可自定义（可选）
 编辑 `.env` 后再运行（或首次运行后编辑 `.env` 再 `docker compose up -d`）：

@@ -3,10 +3,7 @@ import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
 import api from '@api/index';
 import { IProject } from 'chat-list/types/api/user';
-import {
-    DEFAULT_CHAT_PROJECT_ID,
-    resolveChatProjectIdFromLocation,
-} from 'chat-list/utils/chat-project-path';
+import { DEFAULT_CHAT_PROJECT_ID } from 'chat-list/utils/chat-project-path';
 import {
     applyProjectRelayScope,
     isRelayDevicePaired,
@@ -33,15 +30,6 @@ const normalizeProjectList = (list: IProject[]): IProject[] => {
     return [DEFAULT_PROJECT, ...filtered];
 };
 
-/**
- * 项目唯一匹配（主项目列表只含企业云端项目）。桌面端项目不并入主列表，
- * 只在「我的电脑」设备列表里展示与切换（见 components/relay-device-list）。
- */
-function matchProject(list: IProject[], saved: IProject | null | undefined): IProject | undefined {
-    if (!saved || saved.backend === 'desktop') return undefined;
-    return list.find((p) => p.id === saved.id && p.backend !== 'desktop');
-}
-
 export default function useProject() {
     const { t } = useTranslation(['base']);
     const [currentProject, setCurrentProjectState] = useState<IProject | null>(null);
@@ -56,20 +44,12 @@ export default function useProject() {
         try {
             const list = await userApi.getProjects(null);
             const verifiedList = list || [];
-            // 主项目列表只含企业云端项目；桌面端项目走「我的电脑」设备列表入口
             const normalizedList = normalizeProjectList(verifiedList);
-
-            if (!isLatestReq(reqId)) return;
-            setProjects(normalizedList);
 
             const defaultProject: IProject = {
                 ...DEFAULT_PROJECT,
                 name: t('common.default_project', 'Default Project'),
             };
-            // Enterprise: prefer the server-provided default project so the
-            // real sandbox path is reflected locally. Fall back to the
-            // hardcoded value if the request fails — the server maps id 0 to
-            // the user's sandbox default directory regardless of path.
             try {
                 const remote: any = await (api as any).getDefaultProject();
                 const remoteProject = remote?.data || remote;
@@ -83,56 +63,42 @@ export default function useProject() {
                 // Keep hardcoded defaults — server resolves the sandbox itself.
             }
 
-            // 优先恢复上次选择的项目（desktop 项目按 deviceId+id 精确匹配），
-            // 其次 URL 中的项目 id，最后回退默认项目。
-            let saved: IProject | null = null;
-            try {
-                const savedRaw = localStorage.getItem('current_project');
-                if (savedRaw) saved = JSON.parse(savedRaw) as IProject;
-            } catch { /* ignore */ }
-            const preferredId = resolveChatProjectIdFromLocation();
-            // 上次选择的是桌面项目：先跟服务端确认这台电脑仍与当前账号配对再恢复
-            //（项目对象自含 deviceId/id，不依赖主列表匹配），保证刷新页面后执行面
-            // 仍指向对应电脑。换账号登录时旧账号留下的 desktop 项目会被这里拦下；
-            // 同机多账号并发（桌面端连了多个云端账号）时各账号都有自己的配对行，
-            // 都能正常恢复，互不影响（docs 6.4 / 14.2 A#10）。
-            if (saved?.backend === 'desktop') {
-                const paired = await isRelayDevicePaired(saved.deviceId);
-                if (paired === false && isLatestReq(reqId)) {
-                    localStorage.removeItem('current_project');
-                    applyProjectRelayScope(null);
-                    saved = null;
-                }
-            }
-            const savedMatch = (saved
-                && (saved.backend === 'desktop'
-                    ? saved
-                    : matchProject(normalizedList, saved))) || undefined;
-            const preferredMatch = normalizedList.find(
-                (p) => p.id === preferredId && p.backend !== 'desktop');
-            let selected =
-                savedMatch ??
-                preferredMatch ??
-                normalizedList.find((p) => p.id === DEFAULT_PROJECT_ID) ??
-                defaultProject;
+            let merged = normalizedList.map((p) =>
+                p.id === DEFAULT_PROJECT_ID ? { ...defaultProject, ...p, name: defaultProject.name } : p,
+            );
 
-            if (selected.id === DEFAULT_PROJECT_ID) {
-                selected = { ...defaultProject, ...selected, name: defaultProject.name };
-            }
-            if (selected.id === DEFAULT_PROJECT_ID && !selected.path) {
+            const defaultRow = merged.find((p) => p.id === DEFAULT_PROJECT_ID);
+            if (defaultRow && !defaultRow.path) {
                 try {
                     const res = await api.fileProjectPath({ projectId: 0 });
-                    selected = { ...selected, path: res?.path ?? '' };
+                    merged = merged.map((p) =>
+                        p.id === DEFAULT_PROJECT_ID ? { ...p, path: res?.path ?? '' } : p,
+                    );
                 } catch {
                     /* server resolves sandbox */
                 }
             }
 
+            // 桌面项目残留：列表刷新时若设备已解配对，清 localStorage 与中继 scope。
+            try {
+                const savedRaw = localStorage.getItem('current_project');
+                if (savedRaw) {
+                    const saved = JSON.parse(savedRaw) as IProject;
+                    if (saved?.backend === 'desktop') {
+                        const paired = await isRelayDevicePaired(saved.deviceId);
+                        if (paired === false && isLatestReq(reqId)) {
+                            localStorage.removeItem('current_project');
+                            applyProjectRelayScope(null);
+                        }
+                    }
+                }
+            } catch { /* ignore */ }
+
             if (!isLatestReq(reqId)) return;
-            setCurrentProjectState(selected);
-            applyProjectRelayScope(selected);
-            localStorage.setItem('current_project', JSON.stringify(selected));
-            return selected;
+            setProjects(merged);
+
+            // Active project is driven by router pathname + ProjectUrlSync (desk pattern).
+            return merged[0] || null;
         } catch (error) {
             console.error('Failed to load projects:', error);
             return null;
@@ -157,7 +123,6 @@ export default function useProject() {
 
     // Initial load is triggered from ChatProvider after auth (chatContext.enter).
 
-    // 启动时恢复 desktop 项目对应的中继作用域（早于首次请求发出）
     useEffect(() => {
         restoreRelayScopeFromStorage();
     }, []);

@@ -110,16 +110,20 @@ chmod +x *.sh
 ```
 
 The script automatically: checks Docker → verifies four image tars → `docker load` → verifies local image tags →
-generates `.env` (with random secrets) →
+generates `.env` (**interactive terminals prompt for the admin password**; optional Postgres password or auto-generate;
+JWT-related secrets are always auto-generated) →
 runs `docker compose up -d --pull never` → performs a health check.
+
+For non-interactive installs set `INSTALL_NONINTERACTIVE=1` or `INSTALL_AUTO_PASSWORDS=1` to skip prompts and use
+random secrets.
 
 Once it finishes, open:
 
 - Chat app: `http://<server-intranet-IP>:3000`
 - Admin console: `http://<server-intranet-IP>:3000/admin`
 - OnlyOffice welcome page: `http://<server-intranet-IP>:8000/welcome/` (port from `ONLYOFFICE_PORT` in `.env`)
-- The admin email is `ADMIN_EMAILS` in `.env` (defaults to `admin@example.com`); the password is `ADMIN_PASSWORD`
-  in `.env` (generated on first install)
+- The admin email is `ADMIN_EMAILS` in `.env` (defaults to `admin@example.com`); `ADMIN_PASSWORD` is set during the
+  interactive first install
 
 **OnlyOffice online editing**: set `ONLYOFFICE_URL` in `.env` to a Document Server address reachable from the user's
 browser (e.g. `http://<intranet-IP>:8000`, no trailing slash) — simply using a different port from `DOMAIN_NAME`

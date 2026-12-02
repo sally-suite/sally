@@ -6,27 +6,27 @@
 
 | 版本 | 镜像 | 费用 | 能力 |
 |------|------|------|------|
-| 开发者版（默认） | `onlyoffice/documentserver-de:latest` | 需 license.lic | Automation API（Command Service、DocBuilder、编辑器外连接器） |
-| **社区版（开源免费）** | `onlyoffice/documentserver:latest` | 免费，无需 license | 在线编辑 + callback 保存 + 插件；无 Automation API，20 并发连接限制 |
+| **社区版（开源免费，默认）** | `onlyoffice/documentserver:latest` | 免费，无需 license | 在线编辑 + callback 保存 + 插件；无 Automation API，20 并发连接限制 |
+| 开发者版 | `onlyoffice/documentserver-de:latest` | 需 license.lic | Automation API（Command Service、DocBuilder、编辑器外连接器） |
 
 与社区版相比，开发者版在有效许可下支持 **Automation API**（Command Service、DocBuilder、自定义插件等）。当前 Sally 集成仍走 **session + callback** 编辑链路；Automation 接入见 `docs/ai-office-tech-design.md` Phase 3。
 
-## 切换到开源社区版（免 license）
+## 开源社区版（默认，免 license）
 
-1. 在 `enterprise-chat/.env` 中设置：
+默认 `docker-compose.onlyoffice.yml` / `release/docker-compose.yml` 已使用社区版镜像，`.env` 中：
 
-   ```env
-   ONLYOFFICE_IMAGE=onlyoffice/documentserver:latest
-   ONLYOFFICE_EDITION=community
-   ```
+```env
+ONLYOFFICE_IMAGE=onlyoffice/documentserver:latest
+ONLYOFFICE_EDITION=community
+```
 
-2. 重建容器（镜像变了需要重建而非重启）：
+重建容器（镜像变了需要重建而非重启）：
 
-   ```bash
-   docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --force-recreate onlyoffice app
-   ```
+```bash
+docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --force-recreate onlyoffice app
+```
 
-3. 若之前在管理后台保存过 OnlyOffice 配置（DB 优先于 env），到 **「OnlyOffice 集成」** 页把版本切为 **「企业版」**——社区版没有 Automation API，应用侧行为与「企业版」一致：AI 侧边栏自动走插件桥（autostart plugin）模式，插件在社区版上可用。
+若之前在管理后台保存过 OnlyOffice 配置（DB 优先于 env），到 **「OnlyOffice 集成」** 页把版本切为 **「企业版」**——社区版没有 Automation API，应用侧行为与「企业版」一致：AI 侧边栏自动走插件桥（autostart plugin）模式，插件在社区版上可用。
 
 社区版限制：最多 **20 个并发编辑连接**、编辑器内有开源版横幅、不支持 `createConnector`/DocBuilder。对纯在线编辑 + AI 插件侧边栏的场景足够。
 
@@ -68,7 +68,7 @@ chmod +x scripts/up-onlyoffice-stack.sh
 脚本会：
 
 1. `sally-chat` 执行 `npm run build:enter`（含文档新 Tab 编辑前端）
-2. 构建并启动 `app` + `db` + `nginx` + `onlyoffice`（**documentserver-de**）
+2. 构建并启动 `app` + `db` + `nginx` + `onlyoffice`（**documentserver** 社区版）
 3. 若存在旧的 `onlyoffice-documentserver` 容器，会先停掉以释放 8000 端口
 
 ## 访问
@@ -93,13 +93,14 @@ chmod +x scripts/up-onlyoffice-stack.sh
 
 ```env
 ONLYOFFICE_URL=http://localhost:8000
-ONLYOFFICE_IMAGE=onlyoffice/documentserver-de:latest
-ONLYOFFICE_EDITION=developer
+ONLYOFFICE_IMAGE=onlyoffice/documentserver:latest
+ONLYOFFICE_EDITION=community
 ONLYOFFICE_INTERNAL_URL=http://app:3000
 ONLYOFFICE_DS_INTERNAL_URL=http://onlyoffice
 ONLYOFFICE_JWT_SECRET=my-super-secret-jwt-key-change-me
 ONLYOFFICE_DEBUG=true
 ONLYOFFICE_PORT=8000
+# 开发者版：ONLYOFFICE_IMAGE=onlyoffice/documentserver-de:latest ONLYOFFICE_EDITION=developer
 # ONLYOFFICE_LICENSE_FILE=/path/to/license.lic
 ```
 

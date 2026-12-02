@@ -105,21 +105,23 @@ export function projectRefMatches(
     );
 }
 
+function normalizePathname(pathname: string): string {
+    const raw = (pathname || '/').split('?')[0] || '/';
+    return raw.startsWith('/') ? raw : `/${raw}`;
+}
+
 /**
- * Parse project id from hash-router location (`#/p/42`, `#/p/42/edit/...`).
- * Returns null when the URL is not project-scoped (e.g. `#/`).
- * Legacy numeric form only (enterprise).
+ * Parse enterprise numeric project id from a React Router `location.pathname`
+ * (`/p/42`, `/p/42/...`). Returns null when not project-scoped (e.g. `/`).
  */
-export function parseProjectIdFromLocation(): number | null {
-    if (typeof window === 'undefined') return null;
-    const raw = (window.location.hash || '').replace(/^#/, '').split('?')[0] || '/';
-    const pathname = raw.startsWith('/') ? raw : `/${raw}`;
-    const home = pathname.match(/^\/p\/(\d+)$/);
+export function parseProjectIdFromPathname(pathname: string): number | null {
+    const p = normalizePathname(pathname);
+    const home = p.match(/^\/p\/(\d+)$/);
     if (home) {
         const id = Number(home[1]);
         return Number.isFinite(id) && id >= 0 ? id : null;
     }
-    const nested = pathname.match(/^\/p\/(\d+)\//);
+    const nested = p.match(/^\/p\/(\d+)(?:\/|$)/);
     if (nested) {
         const id = Number(nested[1]);
         return Number.isFinite(id) && id >= 0 ? id : null;
@@ -128,22 +130,36 @@ export function parseProjectIdFromLocation(): number | null {
 }
 
 /**
- * Parse the scope-aware ProjectRef from the hash-router location.
- * Returns null when the URL is not project-scoped (e.g. `#/`).
+ * Parse scope-aware ProjectRef from `location.pathname` (`/p/local::0`, `/p/5`, …).
  */
-export function parseProjectRefFromLocation(): ProjectRef | null {
-    if (typeof window === 'undefined') return null;
-    const raw = (window.location.hash || '').replace(/^#/, '').split('?')[0] || '/';
-    const pathname = raw.startsWith('/') ? raw : `/${raw}`;
-    const m = pathname.match(/^\/p\/([^/]+)/);
+export function parseProjectRefFromPathname(pathname: string): ProjectRef | null {
+    const p = normalizePathname(pathname);
+    const m = p.match(/^\/p\/([^/]+)/);
     if (!m) return null;
     return decodeProjectRef(m[1]);
 }
 
 /**
- * Single source of truth for chat project id: explicit `/p/:id` in the hash URL,
- * otherwise the default sandbox project (0). Ignores localStorage.
- * Legacy numeric form only (enterprise).
+ * @deprecated Prefer `parseProjectIdFromPathname(useLocation().pathname)`.
+ * Hash fallback for code outside the router tree (e.g. native shell).
+ */
+export function parseProjectIdFromLocation(): number | null {
+    if (typeof window === 'undefined') return null;
+    const raw = (window.location.hash || '').replace(/^#/, '').split('?')[0] || '/';
+    return parseProjectIdFromPathname(raw);
+}
+
+/**
+ * @deprecated Prefer `parseProjectRefFromPathname(useLocation().pathname)`.
+ */
+export function parseProjectRefFromLocation(): ProjectRef | null {
+    if (typeof window === 'undefined') return null;
+    const raw = (window.location.hash || '').replace(/^#/, '').split('?')[0] || '/';
+    return parseProjectRefFromPathname(raw);
+}
+
+/**
+ * @deprecated URL truth is owned by `ProjectUrlSync` via router pathname.
  */
 export function resolveChatProjectIdFromLocation(): number {
     const urlId = parseProjectIdFromLocation();

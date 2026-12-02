@@ -23,7 +23,8 @@ import { IProject } from 'chat-list/types/api/user';
 import useChatState from 'chat-list/hook/useChatState';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import CreateProjectDialog from 'chat-list/components/project/create-project-dialog';
-import { isHostDefaultProject } from 'chat-list/utils/chat-project-path';
+import { chatHomePath, isHostDefaultProject } from 'chat-list/utils/chat-project-path';
+import { useNavigate } from 'react-router-dom';
 
 interface IProjectPanelProps {
     className?: string;
@@ -34,7 +35,8 @@ export default function ProjectPanel(props: IProjectPanelProps) {
     const { onProjectSelect, className } = props;
     const { t } = useTranslation(['base']);
 
-    const { currentProject, setCurrentProject, projects, setProjects, projectsLoading } = useChatState();
+    const navigate = useNavigate();
+    const { currentProject, projects, setProjects, projectsLoading } = useChatState();
     const { showAlert } = useAlert();
     const [open, setOpen] = useState(false);
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -49,7 +51,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
         if (e) {
             e.stopPropagation();
         }
-        setCurrentProject(project);
+        navigate(chatHomePath(project.id));
         if (onProjectSelect) {
             onProjectSelect(project);
         }
@@ -103,7 +105,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
                                 storage: 'local',
                                 path: '/'
                             };
-                            setCurrentProject(defaultProject);
+                            navigate(chatHomePath(0));
                             window.dispatchEvent(new CustomEvent('project_changed', { detail: defaultProject }));
                         }
                     }

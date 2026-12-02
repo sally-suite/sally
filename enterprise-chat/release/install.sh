@@ -71,10 +71,14 @@ if ! offline_verify_docker_images; then
 fi
 info "离线镜像齐全（app / postgres / redis / onlyoffice）。"
 
+use_interactive_passwords=0
+
 # ---- 2. 生成 .env（仅首次） ----
 if [ ! -f .env ]; then
-  info "未找到 .env，正在从 .env.example 生成并自动填充随机密钥..."
-  cp .env.example .env
+  info "未找到 .env，正在从 .env.example 生成..."
+  ENV_BOOTSTRAP="$(mktemp "${RELEASE_DIR}/.env.bootstrap.XXXXXX")"
+  cp .env.example "$ENV_BOOTSTRAP"
+  trap 'rm -f "${ENV_BOOTSTRAP:-}"' EXIT INT TERM
 
   if command -v openssl >/dev/null 2>&1; then
     gen_hex(){ openssl rand -hex "$1"; }
@@ -85,22 +89,113 @@ if [ ! -f .env ]; then
     gen_alnum(){ head -c "$1" /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c "$1"; }
   fi
 
+  # 值可含特殊字符；避免 sed 转义问题
   set_env(){
     local key="$1" value="$2"
-    if grep -q "^${key}=" .env; then
-      sed -i.bak "s|^${key}=.*|${key}=${value}|" .env
-      rm -f .env.bak
-    else
-      printf '\n%s=%s\n' "$key" "$value" >> .env
-    fi
+    local tmp
+    tmp="$(mktemp)"
+    awk -v k="$key" -v v="$value" '
+      BEGIN { found = 0 }
+      $0 ~ "^" k "=" { print k "=" v; found = 1; next }
+      { print }
+      END { if (!found) print k "=" v }
+    ' "$ENV_BOOTSTRAP" >"$tmp"
+    mv "$tmp" "$ENV_BOOTSTRAP"
   }
 
-  set_env POSTGRES_PASSWORD      "$(gen_hex 16)"
+  MIN_ADMIN_PASSWORD_LEN="${MIN_ADMIN_PASSWORD_LEN:-8}"
+  MIN_POSTGRES_PASSWORD_LEN="${MIN_POSTGRES_PASSWORD_LEN:-8}"
+
+  prompt_password_twice() {
+    local label="$1" min_len="$2"
+    local a="" b=""
+    while true; do
+      printf '%s' "$label" >&2
+      read -r -s a </dev/tty
+      echo >&2
+      if [ "${#a}" -lt "$min_len" ]; then
+        warn "密码至少 ${min_len} 位，请重试。"
+        continue
+      fi
+      printf '请再次输入以确认: ' >&2
+      read -r -s b </dev/tty
+      echo >&2
+      if [ "$a" != "$b" ]; then
+        warn "两次输入不一致，请重试。"
+        continue
+      fi
+      printf '%s' "$a"
+      return 0
+    done
+  }
+
+  prompt_password_optional() {
+    local label="$1" min_len="$2"
+    local a=""
+    printf '%s' "$label" >&2
+    read -r -s a </dev/tty
+    echo >&2
+    if [ -z "$a" ]; then
+      return 1
+    fi
+    if [ "${#a}" -lt "$min_len" ]; then
+      warn "密码至少 ${min_len} 位，将改为自动生成。"
+      return 1
+    fi
+    printf '%s' "$a"
+    return 0
+  }
+
+  use_interactive_passwords=0
+  if [ "${INSTALL_NONINTERACTIVE:-}" != "1" ] && [ "${INSTALL_AUTO_PASSWORDS:-}" != "1" ] && [ -t 0 ] && [ -r /dev/tty ]; then
+    use_interactive_passwords=1
+  fi
+
+  POSTGRES_PASSWORD_VAL=""
+  ADMIN_PASSWORD_VAL=""
+
+  if [ "$use_interactive_passwords" -eq 1 ]; then
+    echo
+    ADMIN_EMAIL_PREVIEW="$(grep -E '^ADMIN_EMAILS=' "$ENV_BOOTSTRAP" 2>/dev/null | head -1 | cut -d= -f2-)"
+    ADMIN_EMAIL_PREVIEW="${ADMIN_EMAIL_PREVIEW:-admin@example.com}"
+    info "请设置安装密码（输入不回显）。JWT / OnlyOffice 密钥仍将自动生成。"
+    warn "当前管理员邮箱（ADMIN_EMAILS）: ${ADMIN_EMAIL_PREVIEW}"
+    warn "若要修改邮箱：按 Ctrl+C 退出，编辑 .env.example 或准备好自定义 .env 后再运行 install.sh。"
+    printf '按 Enter 继续设置密码… ' >&2
+    read -r _ </dev/tty
+    echo
+    ADMIN_PASSWORD_VAL="$(prompt_password_twice "管理员登录密码（ADMIN_PASSWORD，至少 ${MIN_ADMIN_PASSWORD_LEN} 位）: " "$MIN_ADMIN_PASSWORD_LEN")"
+    if POSTGRES_PASSWORD_VAL="$(prompt_password_optional "数据库密码 POSTGRES_PASSWORD（至少 ${MIN_POSTGRES_PASSWORD_LEN} 位，直接回车则自动生成）: " "$MIN_POSTGRES_PASSWORD_LEN")"; then
+      :
+    else
+      POSTGRES_PASSWORD_VAL="$(gen_hex 16)"
+      info "已自动生成数据库密码（见 .env 的 POSTGRES_PASSWORD）。"
+    fi
+  else
+    if [ "${INSTALL_NONINTERACTIVE:-}" = "1" ] || [ "${INSTALL_AUTO_PASSWORDS:-}" = "1" ]; then
+      info "非交互模式：全部为随机密钥（INSTALL_NONINTERACTIVE 或 INSTALL_AUTO_PASSWORDS）。"
+    else
+      warn "当前非交互终端，无法提示输入密码；已自动生成随机密码（见 .env）。"
+      warn "如需自行指定密码：在可交互终端运行 ./install.sh，或安装前编辑 .env。"
+    fi
+    POSTGRES_PASSWORD_VAL="$(gen_hex 16)"
+    ADMIN_PASSWORD_VAL="$(gen_alnum 16)"
+  fi
+
+  set_env POSTGRES_PASSWORD      "$POSTGRES_PASSWORD_VAL"
   set_env JWT_SECRET             "$(gen_hex 32)"
-  set_env ADMIN_PASSWORD         "$(gen_alnum 16)"
+  set_env ADMIN_PASSWORD         "$ADMIN_PASSWORD_VAL"
   set_env ONLYOFFICE_JWT_SECRET  "$(gen_hex 32)"
 
-  warn "已自动生成随机密码。请确认 .env 中的 ADMIN_EMAILS（管理员邮箱）无误后继续。"
+  if [ "$use_interactive_passwords" -eq 1 ]; then
+    info "管理员密码已写入 .env（ADMIN_PASSWORD），请妥善保管。"
+  else
+    warn "请尽快查看并保管 .env 中的 ADMIN_PASSWORD / POSTGRES_PASSWORD。"
+  fi
+
+  mv "$ENV_BOOTSTRAP" .env
+  rm -f "$ENV_BOOTSTRAP"
+  trap - EXIT INT TERM
 else
   info "检测到已有 .env，跳过生成。"
 fi
@@ -142,9 +237,16 @@ if [ "$READY" -eq 1 ]; then
   echo -e "   访问地址: ${C_GREEN}http://<本机内网IP>:${PORT_VAL}${C_NC}"
   echo -e "   管理后台: ${C_GREEN}http://<本机内网IP>:${PORT_VAL}/admin${C_NC}"
   echo -e "   OnlyOffice: ${C_GREEN}http://<本机内网IP>:${OO_PORT_VAL}/welcome/${C_NC}（请将 .env 的 ONLYOFFICE_URL 改为同地址根路径，无尾斜杠）"
-  echo -e "   管理员邮箱: ${C_GREEN}${ADMIN_EMAIL}${C_NC}（密码见 .env 的 ADMIN_PASSWORD）"
+  echo -e "   管理员邮箱: ${C_GREEN}${ADMIN_EMAIL}${C_NC}"
+  if [ -f .env ] && grep -q '^ADMIN_PASSWORD=' .env 2>/dev/null; then
+    if [ "$use_interactive_passwords" -eq 1 ]; then
+      echo -e "   管理员密码: ${C_GREEN}安装时您设置的密码${C_NC}（亦可在 .env 的 ADMIN_PASSWORD 查看）"
+    else
+      echo -e "   管理员密码: 见 .env 的 ${C_GREEN}ADMIN_PASSWORD${C_NC}"
+    fi
+  fi
   echo -e "   提示: 如需开放注册，保持 .env 的 ENABLE_REGIST=true"
-  echo -e "   提示: Developer Edition 需挂载 license.lic，见 release/README.md"
+  echo -e "   提示: 默认 OnlyOffice 为开源社区版；开发者版需 license.lic，见 release/README.md"
 else
   err "服务未在预期时间内就绪。请查看日志定位问题："
   err "   ${COMPOSE} logs app"

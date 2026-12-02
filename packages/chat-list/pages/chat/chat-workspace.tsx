@@ -167,28 +167,39 @@ export default function ChatWorkspace({ layoutMode = 'default', editorOpenMode =
     const [editorTabs, setEditorTabs] = useState<WorkbenchEditorTab[]>([]);
     const [activeMainTabId, setActiveMainTabId] = useState(WORKSPACE_TAB_ID);
 
+    const useExternalDocumentEditor = isRemoteProject || editorOpenMode === 'external';
+    const showPreviewEditorActions =
+        useExternalDocumentEditor || effectiveLayoutMode === 'tabbed';
+
+    const openDocumentInExternalEditor = useCallback((projectId: number, filePath: string) => {
+        const url = buildDocumentEditUrl(projectId, filePath);
+        const electronApi = (window as unknown as { electronAPI?: { openExternal?: (url: string) => Promise<void> } }).electronAPI;
+        if (electronApi?.openExternal) {
+            void electronApi.openExternal(url);
+            markDocumentEditOpenedFromChat();
+            return;
+        }
+        const tab = window.open(url, '_blank');
+        if (tab) {
+            markDocumentEditOpenedFromChat();
+            tab.opener = null;
+        } else {
+            window.location.assign(url);
+        }
+    }, []);
+
     const handleOpenInEditor = useCallback((file: { name: string; path?: string }) => {
         const filePath = file.path || file.name;
         if (!isOnlyOfficeEditablePath(filePath)) return;
-        const projectId = getCurrentProjectId();
+        const fromProject = currentProject?.id;
+        const projectId = typeof fromProject === 'number' && Number.isFinite(fromProject)
+            ? fromProject
+            : getCurrentProjectId();
         if (!Number.isFinite(projectId)) return;
 
-        // 桌面端本地项目不走 OnlyOffice；云端项目用系统浏览器打开编辑页
-        if (isRemoteProject) {
-            const url = buildDocumentEditUrl(projectId, filePath);
-            const electronApi = (window as unknown as { electronAPI?: { openExternal?: (url: string) => Promise<void> } }).electronAPI;
-            if (electronApi?.openExternal) {
-                void electronAPI.openExternal(url);
-                markDocumentEditOpenedFromChat();
-                return;
-            }
-            const tab = window.open(url, '_blank');
-            if (tab) {
-                markDocumentEditOpenedFromChat();
-                tab.opener = null;
-            } else {
-                window.location.assign(url);
-            }
+        // 企业 Web（external）与桌面端云端项目：跳转独立 OnlyOffice 编辑页
+        if (useExternalDocumentEditor) {
+            openDocumentInExternalEditor(projectId, filePath);
             return;
         }
 
@@ -198,7 +209,7 @@ export default function ChatWorkspace({ layoutMode = 'default', editorOpenMode =
             return [...prev, { id: tabId, path: filePath, title: file.name }];
         });
         setActiveMainTabId(tabId);
-    }, [isRemoteProject]);
+    }, [currentProject?.id, useExternalDocumentEditor, openDocumentInExternalEditor]);
 
     const handleCloseEditorTab = useCallback((tabId: string) => {
         setEditorTabs((prev) => prev.filter((t) => t.id !== tabId));
@@ -235,9 +246,7 @@ export default function ChatWorkspace({ layoutMode = 'default', editorOpenMode =
                         onPreviewFile={openPreview}
                         onSaveFile={savePreviewFile}
                         onOpenInEditor={
-                            isRemoteProject || effectiveLayoutMode === 'tabbed'
-                                ? handleOpenInEditor
-                                : undefined
+                            showPreviewEditorActions ? handleOpenInEditor : undefined
                         }
                     />
                 )}

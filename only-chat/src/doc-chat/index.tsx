@@ -73,7 +73,7 @@ function buildMenuItems() {
         type: "button",
         text: t("collaboration_mode"),
         hint: t("collaboration_mode"),
-        icons: icon("connect"),
+        icons: icon("collaborative"),
         separator: true,
     };
 
@@ -146,7 +146,7 @@ function buildToolbarMenu(): any {
     // 协作菜单对 word/sheet/slide 均可用（面板内部按文档类型适配）；
     // writing/review/transform 等 AI 工具仅 word 显示。
     const items = isWordEditor()
-        ? [sidebarItem, ...writingItems, ...reviewItems, ...(isCollaborationEnabled() ? [collabItem] : []), ...transformItems]
+        ? [sidebarItem, ...(isCollaborationEnabled() ? [collabItem] : []), ...writingItems, ...reviewItems, ...transformItems]
         : [sidebarItem, ...(isCollaborationEnabled() ? [collabItem] : [])];
     return {
         guid: (window as any).Asc.plugin.guid,
@@ -170,11 +170,11 @@ function buildContextMenu(): any {
     const { sidebarItem, writingItems, reviewItems, transformItems } = buildMenuItems();
     const subItems = isWordEditor()
         ? [...writingItems, ...reviewItems, ...transformItems].map(({ id, text, hint, separator }) => ({
-              id,
-              text,
-              hint,
-              separator,
-          }))
+            id,
+            text,
+            hint,
+            separator,
+        }))
         : [];
     return {
         guid: (window as any).Asc.plugin.guid,

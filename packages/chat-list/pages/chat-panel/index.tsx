@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import SiderNav from 'chat-list/components/nav-sider';
 import ChatRender from 'chat-list/components/chat-list';
 import { cn } from 'chat-list/lib/utils';

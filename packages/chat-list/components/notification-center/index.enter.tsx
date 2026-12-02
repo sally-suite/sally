@@ -22,6 +22,8 @@ import {
 } from 'chat-list/components/ui/sheet';
 import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index';
 import EnterpriseProjectSettingsDialog from 'chat-list/components/project-settings-dialog/index';
+import { useNavigate } from 'react-router-dom';
+import { chatHomePath } from 'chat-list/utils/chat-project-path';
 
 function formatRelativeTime(iso: string): string {
   const t = new Date(iso).getTime();
@@ -42,6 +44,7 @@ function isActionableOpen(item: NotificationInboxItem): boolean {
 
 const NotificationCenterEnter: React.FC = () => {
   const { t } = useTranslation(['base']);
+  const navigate = useNavigate();
   const { setCurrentProject, projects, setProjects, loadProjects } = useChatState() as {
     setCurrentProject?: (p: unknown) => void;
     projects?: unknown[];
@@ -167,7 +170,7 @@ const NotificationCenterEnter: React.FC = () => {
     if (!Number.isFinite(item.projectId) || item.projectId < 0) return;
     const proj = await resolveProject(item.projectId);
     if (setCurrentProject) {
-      setCurrentProject(proj);
+      navigate(chatHomePath(item.projectId));
       window.dispatchEvent(new CustomEvent('project_changed', { detail: proj }));
     }
     if (item.type === 'project_access_request' && isActionableOpen(item)) {
@@ -215,7 +218,7 @@ const NotificationCenterEnter: React.FC = () => {
       return;
     }
     if (item.type === 'project_access_approved' || item.type === 'project_access_rejected') {
-      window.location.hash = `#/p/${item.projectId}`;
+      navigate(chatHomePath(item.projectId));
     }
   };
 

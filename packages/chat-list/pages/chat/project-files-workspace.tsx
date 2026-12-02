@@ -40,10 +40,7 @@ export default function ProjectFilesWorkspace() {
                     onPreviewFile={handlePreviewFile}
                 />
             )}
-            main={(
-                /* Edit 按钮仅随云端项目（backend=remote）出现；见 chat-workspace onOpenInEditor */
-                <ChatWorkspace />
-            )}
+            main={<ChatWorkspace editorOpenMode="external" />}
         />
     );
 }
