@@ -41,9 +41,6 @@ import EnalbeThinking from '../enable-thinking';
 import MCPManagerAction from 'chat-list/components/mcp-manager';
 import ToolMessage from 'chat-list/components/tool-message';
 import ProjectFilesPanel from '../project-files-panel';
-import { getAgentProcessViewEnabled, toggleAgentProcessView } from 'chat-list/local/agent-process-view';
-
-
 interface IChatListProps {
   className?: string;
 }
@@ -58,8 +55,6 @@ const App = (props: IChatListProps) => {
   const { t } = useTranslation('base');
   const navigate = useNavigate();
   const { agent } = useParams();
-  const [agentProcessView, setAgentProcessView] = useState(() => getAgentProcessViewEnabled());
-
   const context = useContext(ChatContext);
   const {
     messages,
@@ -331,10 +326,7 @@ const App = (props: IChatListProps) => {
       onPaste={handlePaste}
       onDrop={handleDrop}
     >
-      <ChatHeader
-        agentProcessView={agentProcessView}
-        onToggleAgentProcessView={() => setAgentProcessView(toggleAgentProcessView())}
-      />
+      <ChatHeader />
       {viewMode === 'tree' ? (
         <TreeView className="flex-1" direction="vertical" />
       ) : messages.length == 0 ? (
@@ -346,7 +338,6 @@ const App = (props: IChatListProps) => {
           className="flex-1 flex flex-col overflow-auto"
           messages={messages}
           renderMessageContent={renderMessageContent}
-          groupProcessView={agentProcessView}
         />
       )}
   

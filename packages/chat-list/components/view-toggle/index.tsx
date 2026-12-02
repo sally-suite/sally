@@ -1,19 +1,11 @@
 import React, { useMemo } from 'react';
-import { LayoutList, GitFork, Layers, MessageSquarePlus } from 'lucide-react';
+import { LayoutList, GitFork, MessageSquarePlus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import useChatState from 'chat-list/hook/useChatState';
 import { cn } from 'chat-list/lib/utils';
 import { useNavigate } from 'react-router-dom';
 
-export interface ViewToggleProps {
-  agentProcessView?: boolean;
-  onToggleAgentProcessView?: () => void;
-}
-
-export default function ViewToggle({
-  agentProcessView = false,
-  onToggleAgentProcessView,
-}: ViewToggleProps) {
+export default function ViewToggle() {
   const { t } = useTranslation('base');
   const { viewMode, setViewMode, newChat } = useChatState();
   const navigate = useNavigate();
@@ -48,24 +40,6 @@ export default function ViewToggle({
           <Icon size={13} />
         </button>
       ))}
-      {onToggleAgentProcessView ? (
-        <>
-          <div className="w-px h-4 bg-gray-300 dark:bg-muted mx-0.5" />
-          <button
-            type="button"
-            onClick={onToggleAgentProcessView}
-            className={cn(
-              'flex items-center gap-1 px-2 py-1 rounded-md text-xs transition-colors',
-              agentProcessView
-                ? 'bg-white dark:bg-secondary shadow-sm text-gray-800 dark:text-foreground'
-                : 'text-gray-400 hover:text-gray-600 dark:hover:text-foreground'
-            )}
-            title={t('chat.viewToggle.processFold')}
-          >
-            <Layers size={13} />
-          </button>
-        </>
-      ) : null}
       <div className="w-px h-4 bg-gray-300 dark:bg-muted mx-0.5" />
       <button
         onClick={handleNewSession}

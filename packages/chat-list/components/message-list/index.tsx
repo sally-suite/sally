@@ -44,7 +44,7 @@ function isDivNearBottom(targetDiv: HTMLElement) {
 }
 
 
-const MessageList = React.memo<MessageListProps>(({ className = '', messages = [], renderMessageContent = () => null, shouldForceScrollOnMessage, listPrefix, onScrollNearTop, historyScrollLockRef, groupProcessView = false }: MessageListProps) => {
+const MessageList = React.memo<MessageListProps>(({ className = '', messages = [], renderMessageContent = () => null, shouldForceScrollOnMessage, listPrefix, onScrollNearTop, historyScrollLockRef, groupProcessView = true }: MessageListProps) => {
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const wrapper = useRef(null);
     const [showBackBottom, setShowBackBottom] = useState(false);

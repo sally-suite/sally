@@ -16,7 +16,6 @@ import MessageList from 'chat-list/components/message-list';
 import { cn } from 'chat-list/lib/utils';
 import TreeView from 'chat-list/components/tree-view';
 import ViewToggle from 'chat-list/components/view-toggle';
-import { getAgentProcessViewEnabled, toggleAgentProcessView } from 'chat-list/local/agent-process-view';
 import SessionUsage from 'chat-list/components/session-usage';
 
 import Loading from '../loading-logo';
@@ -73,11 +72,6 @@ export default function ChatRenderCore(props: ChatRenderCoreProps) {
   const { t } = useTranslation('base');
   const navigate = useNavigate();
   const { agent } = useParams();
-
-  const [agentProcessView, setAgentProcessView] = useState(() => getAgentProcessViewEnabled());
-  const onToggleAgentProcessView = useCallback(() => {
-    setAgentProcessView(toggleAgentProcessView());
-  }, []);
 
   const context = useContext(ChatContext);
   const {
@@ -363,18 +357,12 @@ export default function ChatRenderCore(props: ChatRenderCoreProps) {
         (isMacElectron ? (
           <ElectronTitleBar
             center={
-              <ViewToggle
-                agentProcessView={agentProcessView}
-                onToggleAgentProcessView={onToggleAgentProcessView}
-              />
+              <ViewToggle />
             }
           />
         ) : (
           <div className="absolute top-[3px] left-1/2 -translate-x-1/2 z-20">
-            <ViewToggle
-              agentProcessView={agentProcessView}
-              onToggleAgentProcessView={onToggleAgentProcessView}
-            />
+            <ViewToggle />
           </div>
         ))}
 
@@ -407,7 +395,6 @@ export default function ChatRenderCore(props: ChatRenderCoreProps) {
                 className="flex-1 flex flex-col overflow-auto"
                 messages={messages}
                 renderMessageContent={renderMessageContent}
-                groupProcessView={agentProcessView}
               />
             )}
             <TaskProgressBar />
@@ -444,7 +431,6 @@ export default function ChatRenderCore(props: ChatRenderCoreProps) {
                 className="flex-1 flex flex-col overflow-auto"
                 messages={messages}
                 renderMessageContent={renderMessageContent}
-                groupProcessView={agentProcessView}
               />
             </div>
           )}

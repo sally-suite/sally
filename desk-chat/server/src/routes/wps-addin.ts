@@ -37,52 +37,41 @@ function pluginXml(addon: typeof WPS_ADDONS[number], hostname: string): string {
  * Generate publish.xml content, merging with an existing file if present.
  *
  * - If publish.xml does not exist, create one from scratch.
- * - If it exists, parse existing <jspluginonline> entries and only
- *   append new plugins whose `name` attribute is not already present.
+ * - If it exists, remove our <jspluginonline> entries (WPS_ADDONS names) and
+ *   re-insert them with the current hostname/url so re-install updates config.
+ *   Other (user-installed) plugins are left unchanged.
  */
 function generatePublishXml(hostname: string, existingPath?: string): string {
   const desired = WPS_ADDONS.map((a) => ({
     name: a.name,
     xml: pluginXml(a, hostname),
   }));
+  const ourPluginsXml = desired.map((d) => d.xml).join('');
+  const ourNames = new Set(WPS_ADDONS.map((a) => a.name));
 
   // ── No existing file → create fresh ──
   if (!existingPath || !existsSync(existingPath)) {
-    const plugins = desired.map((d) => d.xml).join('');
-    return `<?xml version="1.0" encoding="UTF-8"?><jsplugins>${plugins}</jsplugins>`;
+    return `<?xml version="1.0" encoding="UTF-8"?><jsplugins>${ourPluginsXml}</jsplugins>`;
   }
 
-  // ── Existing file → merge ──
+  // ── Existing file → replace our entries, keep everything else ──
   const raw = readFileSync(existingPath, 'utf-8');
+  const tagRe = /<jspluginonline[^>]*\/?>/gi;
+  const withoutOurs = raw.replace(tagRe, (tag) => {
+    const nameMatch = /\bname="([^"]*)"/i.exec(tag);
+    if (nameMatch && ourNames.has(nameMatch[1])) {
+      return '';
+    }
+    return tag;
+  });
 
-  // Extract names already declared in the file.
-  // We look for name="xxx" inside <jspluginonline .../> tags.
-  const existingNames = new Set<string>();
-  const re = /<jspluginonline[^>]*\bname="([^"]*)"[^>]*\/?>/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(raw)) !== null) {
-    existingNames.add(m[1]);
-  }
-
-  // Which of our desired plugins are NOT already in the file?
-  const missing = desired.filter((d) => !existingNames.has(d.name));
-
-  // If nothing is missing, return the existing content untouched.
-  if (missing.length === 0) {
-    return raw;
-  }
-
-  // Append new plugins just before the closing </jsplugins> tag.
   const closingTag = '</jsplugins>';
-  const idx = raw.lastIndexOf(closingTag);
+  const idx = withoutOurs.lastIndexOf(closingTag);
   if (idx === -1) {
-    // Malformed file? Rebuild from scratch.
-    const plugins = desired.map((d) => d.xml).join('');
-    return `<?xml version="1.0" encoding="UTF-8"?><jsplugins>${plugins}</jsplugins>`;
+    return `<?xml version="1.0" encoding="UTF-8"?><jsplugins>${ourPluginsXml}</jsplugins>`;
   }
 
-  const newPluginsXml = missing.map((d) => d.xml).join('');
-  return raw.slice(0, idx) + newPluginsXml + raw.slice(idx);
+  return withoutOurs.slice(0, idx) + ourPluginsXml + withoutOurs.slice(idx);
 }
 
 // ─────────────────────────────────────────────
