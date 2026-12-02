@@ -12,6 +12,7 @@ export type UseChatOutboundPipelineOptions = {
   setMute: (mute: boolean) => void;
   setTyping: (typing: boolean) => void;
   setStatus: (status: IChatStatus) => void;
+  setAgentActivity?: (label: string | null) => void;
   appendMsg: (message: IChatMessage) => void;
   setUserState: (state: Partial<IUserState>) => void;
   getPlugin: () => IChatPlugin | null | undefined;
@@ -29,6 +30,7 @@ export function useChatOutboundPipeline(options: UseChatOutboundPipelineOptions)
     setMute,
     setTyping,
     setStatus,
+    setAgentActivity,
     appendMsg,
     setUserState,
     getPlugin,
@@ -80,9 +82,10 @@ export function useChatOutboundPipeline(options: UseChatOutboundPipelineOptions)
     } catch (e) {
       console.log(e);
     }
+    setAgentActivity?.(null);
     setTyping(false);
     setStatus('done');
-  }, [getPlugin, getPlugins, pauseDispatch, setStatus, setTyping]);
+  }, [getPlugin, getPlugins, pauseDispatch, setAgentActivity, setStatus, setTyping]);
 
   return {
     outboundQueue,

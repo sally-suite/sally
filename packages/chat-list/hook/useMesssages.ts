@@ -76,18 +76,20 @@ export default function useMessages(initialState: ChatMessageWithoutId[] = []) {
         setMessages(list);
     }, []);
     const setTyping = useCallback(function (typing: boolean) {
-        if (typing === isTypingRef.current) return;
-
         if (typing) {
-            appendMsg({
-                _id: TYPING_ID,
-                type: 'typing'
-            });
-        } else {
-            deleteMsg(TYPING_ID);
+            if (!isTypingRef.current) {
+                appendMsg({
+                    _id: TYPING_ID,
+                    type: 'typing',
+                });
+                isTypingRef.current = true;
+            }
+            return;
         }
-
-        isTypingRef.current = typing;
+        if (isTypingRef.current) {
+            deleteMsg(TYPING_ID);
+            isTypingRef.current = false;
+        }
     }, [appendMsg, deleteMsg]);
 
     return {

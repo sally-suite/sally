@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useEffect } from 'react';
+import React, { useCallback, useContext, useEffect, useState } from 'react';
 import { ChatMessageType, IChatMessage } from 'chat-list/types/message';
 import Composer from 'chat-list/components/composer';
 import TaskProgressBar from 'chat-list/components/task-progress-bar';
@@ -41,6 +41,7 @@ import EnalbeThinking from '../enable-thinking';
 import MCPManagerAction from 'chat-list/components/mcp-manager';
 import ToolMessage from 'chat-list/components/tool-message';
 import ProjectFilesPanel from '../project-files-panel';
+import { getAgentProcessViewEnabled, toggleAgentProcessView } from 'chat-list/local/agent-process-view';
 
 
 interface IChatListProps {
@@ -57,6 +58,7 @@ const App = (props: IChatListProps) => {
   const { t } = useTranslation('base');
   const navigate = useNavigate();
   const { agent } = useParams();
+  const [agentProcessView, setAgentProcessView] = useState(() => getAgentProcessViewEnabled());
 
   const context = useContext(ChatContext);
   const {
@@ -329,7 +331,10 @@ const App = (props: IChatListProps) => {
       onPaste={handlePaste}
       onDrop={handleDrop}
     >
-      <ChatHeader />
+      <ChatHeader
+        agentProcessView={agentProcessView}
+        onToggleAgentProcessView={() => setAgentProcessView(toggleAgentProcessView())}
+      />
       {viewMode === 'tree' ? (
         <TreeView className="flex-1" direction="vertical" />
       ) : messages.length == 0 ? (
@@ -341,6 +346,7 @@ const App = (props: IChatListProps) => {
           className="flex-1 flex flex-col overflow-auto"
           messages={messages}
           renderMessageContent={renderMessageContent}
+          groupProcessView={agentProcessView}
         />
       )}
   

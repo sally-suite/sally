@@ -139,10 +139,9 @@ export default function ChatLayout({ children }: ChatLayoutProps) {
                             className="h-full"
                         />
                     </div>
-                    <div className="flex-1 flex min-h-0 min-w-0 flex-row overflow-hidden bg-gray-100/90 dark:bg-background">
-                        <WorkspaceContentFrame className="flex-1 min-w-0">
-                            {content}
-                        </WorkspaceContentFrame>
+                    {/* 手机分支不套 WorkspaceContentFrame 圆角卡片（桌面端设计），内容直接铺满 */}
+                    <div className="flex-1 flex min-h-0 min-w-0 flex-row overflow-hidden bg-white dark:bg-card">
+                        {content}
                     </div>
                 </div>
             </div>

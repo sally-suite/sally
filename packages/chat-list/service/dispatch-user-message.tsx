@@ -4,6 +4,7 @@ import { IChatPlugin } from 'chat-list/types/plugin';
 import { IUserState } from 'chat-list/types/user';
 import { buildChatMessage } from 'chat-list/utils/chat';
 import { logEvent } from 'chat-list/service/log';
+import i18n from 'chat-list/locales/i18n';
 import CardMute from 'chat-list/components/card-mute';
 
 export type UserTurnResult = 'completed' | 'cancelled' | 'muted';
@@ -18,6 +19,7 @@ export type DispatchUserMessageParams = {
   mute: boolean;
   setMute: (mute: boolean) => void;
   setTyping: (typing: boolean) => void;
+  setAgentActivity?: (label: string | null) => void;
   appendMsg: (message: IChatMessage) => void;
   sendMsg: (message: IChatMessage) => void | Promise<void>;
   setUserState: (state: Partial<IUserState>) => void;
@@ -34,6 +36,7 @@ export async function dispatchUserMessage(
     mute,
     setMute,
     setTyping,
+    setAgentActivity,
     appendMsg,
     sendMsg,
     setUserState,
@@ -46,6 +49,7 @@ export async function dispatchUserMessage(
 
   try {
     setTyping(true);
+    setAgentActivity?.(i18n.t('chat.agentActivity.waitingResponse'));
     if (mute) {
       appendMsg(
         buildChatMessage(
@@ -101,6 +105,7 @@ export async function dispatchUserMessage(
     }
     return 'completed';
   } finally {
+    setAgentActivity?.(null);
     setTyping(false);
   }
 }

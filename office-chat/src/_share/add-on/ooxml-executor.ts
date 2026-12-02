@@ -14,6 +14,7 @@
  */
 
 import OOXMLConverter from 'chat-list/utils/ooxml-converter';
+import image, { flushPendingImages } from 'chat-list/utils/image';
 import { markdownToWordOOXML } from 'chat-list/utils/mark-to-ooxml';
 import { WordStyleConfig, HeadingStyle, ParagraphStyle } from 'chat-list/types/word-style';
 import { getStyleConfig } from 'chat-list/config/word-style';
@@ -221,11 +222,17 @@ function pickMostFrequentStyle(candidates: Partial<WordStyleConfig>[]): Partial<
     return best?.style ?? null;
 }
 
+export type ReadDocumentOptions = {
+    /** 为 true 时将图片落盘并返回 `![imageN](path)` */
+    includeImages?: boolean;
+};
+
 /**
  * 读取当前 Word 文档，返回锚点格式文本
- * 每次操作前调用，§N 始终反映当前文档状态
+ * 每次操作前调用，§N 始终反映当前文档状态（与 executeCommands 的顶层 §N 编号一致）
  */
-export async function readDocument(): Promise<string> {
+export async function readDocument(options: ReadDocumentOptions = {}): Promise<string> {
+    const { includeImages = false } = options;
     return Word.run(async (ctx) => {
         const body = ctx.document.body;
         // getOoxml() 返回完整的 Flat OPC XML
@@ -236,6 +243,14 @@ export async function readDocument(): Promise<string> {
         const anchored = await converter.convertFromXml(ooxml.value, {
             imageMode: 'skip',
             includeTableParagraphs: false,
+            ...(includeImages
+                ? {
+                      onProcessImage: async (img: { base64: string; imageName: string }) => {
+                          const path = await image.set(img.base64);
+                          return `![${img.imageName}](${path})`;
+                      },
+                  }
+                : {}),
         });
         return anchored;
     });
@@ -1861,7 +1876,6 @@ async function executeSingleCommandWithRef(
 // 图片提取：按锚点/选区/全文把 Word 图片存入虚拟文件系统
 // ─────────────────────────────────────────────
 
-import image, { flushPendingImages } from 'chat-list/utils/image';
 import { parseFlatOpcMediaImages as parseMediaImagesInOrder } from 'chat-list/utils/ooxml-media';
 
 export type ExtractImageScope = 'selection' | 'anchor' | 'all';

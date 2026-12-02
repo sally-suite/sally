@@ -13,6 +13,7 @@ export type DispatchUserTurnDeps = {
   getMute: () => boolean;
   setMute: (mute: boolean) => void;
   setTyping: (typing: boolean) => void;
+  setAgentActivity?: (label: string | null) => void;
   appendMsg: (message: IChatMessage) => void;
   sendMsg: (message: IChatMessage) => void | Promise<void>;
   setUserState: (state: Partial<IUserState>) => void;
@@ -37,6 +38,7 @@ export function useDispatchUserTurn(deps: DispatchUserTurnDeps) {
         mute: d.getMute(),
         setMute: d.setMute,
         setTyping: d.setTyping,
+        setAgentActivity: d.setAgentActivity,
         appendMsg: d.appendMsg,
         sendMsg: d.sendMsg,
         setUserState: d.setUserState,

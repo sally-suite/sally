@@ -1,6 +1,8 @@
 // MessageList.tsx
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Message from '../message';
+import AgentProcessBlock from 'chat-list/components/agent-process-block';
+import { groupMessagesForRender } from 'chat-list/utils/group-messages-for-render';
 import { IChatMessage } from 'chat-list/types/message';
 import { cn } from 'chat-list/lib/utils';
 import { ChevronsDown } from 'lucide-react';
@@ -22,6 +24,7 @@ interface MessageListProps {
      * Parent sets `'restore'` before prepend and clears after useLayoutEffect anchor fix.
      */
     historyScrollLockRef?: React.MutableRefObject<'idle' | 'restore'>;
+    groupProcessView?: boolean;
 }
 
 function getToBottom(el: HTMLElement) {
@@ -41,7 +44,7 @@ function isDivNearBottom(targetDiv: HTMLElement) {
 }
 
 
-const MessageList = React.memo<MessageListProps>(({ className = '', messages = [], renderMessageContent = () => null, shouldForceScrollOnMessage, listPrefix, onScrollNearTop, historyScrollLockRef }: MessageListProps) => {
+const MessageList = React.memo<MessageListProps>(({ className = '', messages = [], renderMessageContent = () => null, shouldForceScrollOnMessage, listPrefix, onScrollNearTop, historyScrollLockRef, groupProcessView = false }: MessageListProps) => {
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const wrapper = useRef(null);
     const [showBackBottom, setShowBackBottom] = useState(false);
@@ -51,6 +54,15 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
     const followBottomRef = useRef(true);
     // 最近一次程序滚动的时间窗口，用于区分程序滚动和用户滚动
     const programmaticScrollUntilRef = useRef(0);
+
+    const renderItems = useMemo(
+        () => (
+            groupProcessView
+                ? groupMessagesForRender(messages)
+                : messages.map((m) => ({ kind: 'message' as const, message: m }))
+        ),
+        [messages, groupProcessView],
+    );
 
     const lastMessage = messages[messages.length - 1];
     const lastMessageScrollKey = lastMessage
@@ -194,14 +206,26 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
             }}
         >
             {listPrefix}
-            {messages.map((message, index) => (
-                <Message
-                    key={message._id || `msg-${index}`}
-                    message={message}
-                    timestamp={message.createdAt + ''}
-                    renderMessageContent={renderMessageContent}
-                />
-            ))}
+            {renderItems.map((item, index) => {
+                if (item.kind === 'process') {
+                    return (
+                        <div key={item.id} className="message left transition-[transform,opacity] duration-300 ease-out translate-y-0 opacity-100">
+                            <div className="message-main">
+                                <AgentProcessBlock messages={item.messages} />
+                            </div>
+                        </div>
+                    );
+                }
+                const message = item.message;
+                return (
+                    <Message
+                        key={message._id || `msg-${index}`}
+                        message={message}
+                        timestamp={message.createdAt + ''}
+                        renderMessageContent={renderMessageContent}
+                    />
+                );
+            })}
             <div ref={messagesEndRef} />
             {
                 showBackBottom && (

@@ -756,7 +756,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         };
     };
     async handleTools(tool_call: ToolFunctinCall, toolMap: { [x: string]: ITool }, message: any, dataContext: any, runToken?: number) {
-        const { appendMsg, model, showMessage } = this.context;
+        const { appendMsg, model, showMessage, setAgentActivity } = this.context;
         // console.log('tool_call.function.arguments', tool_call.function.arguments)
         // 兜底解析：私有部署（vLLM 等）tool-call parser 异常时可能输出
         // `undefined( {"command": "..."} )` 这类非法 JSON，尝试自救
@@ -787,6 +787,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
         console.log('this.dynamicTools', this.dynamicTools)
 
+        // Tool card + (optional) process block headline already show the tool name.
+        setAgentActivity?.(null);
         const toolMsg = showMessage?.(displayName, 'tool', undefined, {
             name,
             title: displayName,
@@ -1183,6 +1185,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         if (this.context?.setTyping) {
             this.context.setTyping(false);
         }
+        this.context?.setAgentActivity?.(null);
         if (this.context?.setStatus) {
             this.context.setStatus('done');
         }
@@ -1816,9 +1819,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
         return result.content;
     }
     async handleByReact(message: IChatMessage, options: IChatOptions = { stream: true, maxMemoryLength: 30 }) {
-        const { setTyping, setStatus, platform, showMessage, model, plugin, plugins, user, chat, appendMsg, updateMsg, currentProject } = this.context;
+        const { setTyping, setStatus, setAgentActivity, platform, showMessage, model, plugin, plugins, user, chat, appendMsg, updateMsg, currentProject } = this.context;
         setTyping(true);
         setStatus('typing');
+        setAgentActivity?.(i18n.t('chat.agentActivity.waitingResponse'));
         const { tools: initTools = [] } = await this.buildAllTools();
 
         let dataContext = '';
@@ -2148,6 +2152,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             }
             throw error;
         } finally {
+            setAgentActivity?.(null);
             setTyping(false);
             setStatus('done');
         }
@@ -2249,6 +2254,8 @@ export type ChatState = {
     stopChat?: () => void;
     status?: IChatStatus;
     setStatus?: (status: IChatStatus) => void;
+    agentActivity?: string | null;
+    setAgentActivity?: (label: string | null) => void;
     /**
      * Append a tool / assistant bubble. `msgId` (5th arg) is the server-assigned
      * chat-message id from the agent-loop event stream: adopting it makes the

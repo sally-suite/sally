@@ -401,7 +401,10 @@ const App = (props: IChatListProps) => {
       }
     }
 
-  }, [agent, currentProject?.id, navigate, plugins, setMode, setPlugin]);
+    // Intentionally omit setMode/setPlugin from deps: ChatProvider exposes a new
+    // setAgentMode reference each render; including it retriggers this effect
+    // every paint and can freeze the add-in (Maximum update depth exceeded).
+  }, [agent, currentProject?.id, plugins]);
 
   useEffect(() => {
     if (!user.isAuthenticated) {

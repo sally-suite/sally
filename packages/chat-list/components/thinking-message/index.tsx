@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface IThinkingProps {
     status: 'running' | 'success' | 'failed';
@@ -10,6 +11,7 @@ interface IThinkingProps {
 
 export default function Thinking(props: IThinkingProps) {
     const { status, content, time, startTime } = props;
+    const { t, i18n } = useTranslation('base');
     const [expanded, setExpanded] = useState(false);
     const [elapsed, setElapsed] = useState('');
     const isRunning = status === 'running';
@@ -43,30 +45,36 @@ export default function Thinking(props: IThinkingProps) {
         };
     }, [isRunning, startTime]);
 
+    const title = useMemo(() => {
+        const elapsedLabel = elapsed || time || '';
+        if (status === 'running') {
+            return elapsedLabel
+                ? t('chat.thinking.runningElapsed', { elapsed: elapsedLabel })
+                : t('chat.thinking.running');
+        }
+        return elapsedLabel
+            ? t('chat.thinking.doneElapsed', { elapsed: elapsedLabel })
+            : t('chat.thinking.done');
+    }, [status, elapsed, time, t, i18n.language]);
+
     return (
         <div className="flex flex-col w-full my-1">
             <div
-                className="flex items-center gap-2 cursor-pointer text-gray-500 hover:text-gray-700 dark:text-muted-foreground dark:hover:text-gray-300 transition-colors py-1 select-none"
+                className="flex items-start gap-2 cursor-pointer text-gray-500 hover:text-gray-700 dark:text-muted-foreground dark:hover:text-gray-300 transition-colors py-1 select-none"
                 onClick={() => setExpanded(!expanded)}
             >
-                <div className="flex items-center justify-center w-4 h-4 shrink-0 text-gray-400">
+                <div className="flex items-center justify-center w-4 h-4 shrink-0 text-gray-400 mt-0.5">
                     {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
-                    {/* {status === 'running' && (
-                        <Loader2 size={14} className="animate-spin text-gray-400" />
-                    )} */}
-                    <span className={`text-sm font-medium`}>
-                        {status === 'running' ? (elapsed ? `Thinking for ${elapsed}...` : 'Thinking...') : (time || elapsed ? `Thought for ${time || elapsed}` : 'Thinking Process')}
-                    </span>
+                <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+                    <span className="text-sm font-medium text-gray-600 dark:text-foreground">{title}</span>
+                    {!expanded && content.trim() ? (
+                        <span className="text-xs text-gray-400 dark:text-muted-foreground line-clamp-2 leading-relaxed">
+                            {content.replace(/\n/g, ' ')}
+                        </span>
+                    ) : null}
                 </div>
-
-                {!expanded && (
-                    <div className="flex-1 min-w-0 text-xs text-gray-400 truncate opacity-80">
-                        {content.replace(/\n/g, ' ')}
-                    </div>
-                )}
             </div>
 
             {expanded && (

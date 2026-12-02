@@ -29,7 +29,8 @@ export default function ProjectFilePickerDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 hideHeaderClose={true}
-                className={'flex h-[min(72vh,640px)] w-[min(92vw,42rem)] max-w-none flex-col gap-0 overflow-hidden p-0'}
+                // 手机（<640px，底部 Sheet）尽量占满高度方便浏览文件；≥640px（平板/桌面居中弹窗）保持原高度
+                className={'flex h-[min(88dvh,720px)] w-[min(92vw,42rem)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:h-[min(72vh,640px)]'}
             >
                 <div className="flex min-h-0 flex-1 flex-col">
                     {open && (

@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Check, Copy, Link2, Loader2, UserCheck, UserX } from 'lucide-react';
+import { Check, Copy, Link2, Loader2, Share2, UserCheck, UserX } from 'lucide-react';
 import api from '@api/index';
 import { Button } from 'chat-list/components/ui/button';
 import { Label } from 'chat-list/components/ui/label';
+import { share } from 'chat-list/native-bridge';
+import { IS_MOBILE_BUILD } from 'chat-list/utils/mobile-build';
 import {
   Select,
   SelectContent,
@@ -163,6 +165,13 @@ const DocumentShareSettingsEnter: React.FC<DocumentShareSettingsProps> = ({
     });
   };
 
+  const shareLinkToApp = async () => {
+    if (!activeToken) return;
+    // 移动端：拉起系统分享面板，把分享链接直接发给微信/QQ/钉钉等应用
+    const url = buildDocumentShareUrl(activeToken);
+    await share({ title: fileName, text: url, url });
+  };
+
   const onApprove = async (email: string) => {
     setActing(email);
     try {
@@ -288,6 +297,13 @@ const DocumentShareSettingsEnter: React.FC<DocumentShareSettingsProps> = ({
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                   <span className="ml-1">{t('enterprise.copy')}</span>
                 </Button>
+                {/* 仅移动端构建出现：拉起系统分享面板，把链接直接发到其他应用（web/桌面保持原样） */}
+                {IS_MOBILE_BUILD && (
+                  <Button type="button" size="sm" variant="secondary" onClick={shareLinkToApp}>
+                    <Share2 className="h-4 w-4" />
+                    <span className="ml-1">{t('enterprise.send_to_app', '发送到应用')}</span>
+                  </Button>
+                )}
                 <Button type="button" size="sm" variant="outline" onClick={disableLink}>
                   {t('enterprise.close_link')}
                 </Button>

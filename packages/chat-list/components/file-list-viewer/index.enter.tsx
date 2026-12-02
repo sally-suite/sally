@@ -9,7 +9,8 @@ import { DataContextItem } from 'chat-list/types/plugin';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import { getToken } from 'chat-list/local/local';
-import { downloadDesktopFileViaTransit } from 'chat-list/service/relay-scope';
+import { downloadDesktopFileViaTransit, fetchDesktopFileBlob } from 'chat-list/service/relay-scope';
+import { isNativeShell, saveOrShareFile } from 'chat-list/native-bridge';
 import api from '@api/index';
 import { FileListHeader } from './file-list';
 import FileTree from './file-tree';
@@ -400,9 +401,30 @@ export default function FileListViewer(props: IFileListViewerProps) {
 
         // Track downloading state so the tree node can show a spinner
         setDownloadingPath(path);
+        // 原生壳内 <a download> 是无效的（WebView 无下载管理器）：原生保存失败时
+        // 必须给出可见的错误提示，绝不能静默回退到链接点击（真机上表现为毫无反应）
+        const showDownloadError = (detail?: string) => {
+            showAlert({
+                title: t('common.download_file_failed', 'Download File Failed'),
+                description: detail
+                    ? `${t('common.download_file_failed_desc', 'Unable to download this file.')}\n${detail}`
+                    : t('common.download_file_failed_desc', 'Unable to download this file.'),
+                confirmText: t('common.got_it', 'Got it'),
+            });
+        };
         try {
             // 电脑端项目：文件字节走云中转（docs 6.5），不读进内存也不经中继 WS
             if (currentProject?.backend === 'desktop' && currentProject?.deviceId) {
+                // Capacitor 原生壳：先经中转取回字节再走系统分享面板
+                if (isNativeShell()) {
+                    const { blob, fileName } = await fetchDesktopFileBlob(
+                        { deviceId: currentProject.deviceId, id: currentProject.id },
+                        path,
+                    );
+                    const saved = await saveOrShareFile(blob, fileName);
+                    if (!saved.ok) showDownloadError(saved.error);
+                    return;
+                }
                 await downloadDesktopFileViaTransit(
                     { deviceId: currentProject.deviceId, id: currentProject.id },
                     path,
@@ -417,6 +439,14 @@ export default function FileListViewer(props: IFileListViewerProps) {
             const blob = await service.readBlob(path);
             const fileName = path.split('/').pop() || path;
 
+            // Capacitor 原生壳：走 Filesystem 落盘 + 系统分享面板（保存到文件 / 用应用打开）；
+            // Web 环境返回 ok=false，继续走标准下载链接。
+            if (isNativeShell()) {
+                const saved = await saveOrShareFile(blob, fileName);
+                if (!saved.ok) showDownloadError(saved.error);
+                return;
+            }
+
             // Create an object URL and simulate a download link click
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
@@ -428,11 +458,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
             URL.revokeObjectURL(url);
         } catch (error) {
             console.error('Failed to download file:', error);
-            showAlert({
-                title: t('common.download_file_failed', 'Download File Failed'),
-                description: t('common.download_file_failed_desc', 'Unable to download this file.'),
-                confirmText: t('common.got_it', 'Got it'),
-            });
+            showDownloadError(error instanceof Error ? error.message : String(error));
         } finally {
             // Clear only if no newer download has started
             setDownloadingPath((current) => (current === path ? null : current));
@@ -864,7 +890,8 @@ export default function FileListViewer(props: IFileListViewerProps) {
                 setProjects={setProjects}
                 reloadProjects={loadProjects}
             />
-            {shareTarget && currentProject?.id && (
+            {/* 注意不能用 `currentProject?.id &&`：默认项目 id=0 是 falsy，会把字面量 0 渲染出来且弹窗不挂载 */}
+            {shareTarget && currentProject?.id != null && (
                 <DocumentShareSettingsEnter
                     open={shareDialogOpen}
                     onOpenChange={(open) => {

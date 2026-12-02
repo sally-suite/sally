@@ -356,8 +356,10 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                 </span>
             )}
 
-            {/* action buttons (hover; files: download + delete, directories: delete only) */}
-            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-white dark:bg-card pl-1">
+            {/* action buttons (files: share + download + delete, directories: delete only).
+                手机（<640px）触屏没有 hover，图标必须常显；≥640px（平板/桌面）保持 hover 显隐。
+                手机上加大触控目标（p-1.5）。 */}
+            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-100 transition-opacity duration-200 bg-white dark:bg-card pl-1 sm:opacity-0 sm:group-hover:opacity-100">
                 {/* {isLocalStorage && !entry.isDirectory && (
                         <button
                             onClick={(e) => {
@@ -375,7 +377,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                                 e.stopPropagation();
                                 onDocumentShare(entry.path, entry.name, e);
                             }}
-                            className="p-1 text-gray-400 dark:text-muted-foreground hover:text-primary rounded hover:bg-gray-100 dark:hover:bg-accent transition-colors"
+                            className="p-1.5 text-gray-400 dark:text-muted-foreground hover:text-primary rounded hover:bg-gray-100 dark:hover:bg-accent transition-colors sm:p-1"
                             title={t('document.share_permissions', 'Document sharing')}
                         >
                             <Share2 className="h-3.5 w-3.5" />
@@ -387,7 +389,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                                 e.stopPropagation();
                                 onDownloadFile(entry.path, e);
                             }}
-                            className="p-1 text-gray-400 dark:text-muted-foreground hover:text-primary rounded hover:bg-gray-100 dark:hover:bg-accent transition-colors"
+                            className="p-1.5 text-gray-400 dark:text-muted-foreground hover:text-primary rounded hover:bg-gray-100 dark:hover:bg-accent transition-colors sm:p-1"
                         >
                             <Download className="h-3.5 w-3.5" />
                         </button>
@@ -401,7 +403,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                                 onDeleteFile(entry.path, e);
                             }
                         }}
-                        className="p-1 text-gray-400 dark:text-muted-foreground hover:text-red-500 rounded hover:bg-gray-100 dark:hover:bg-accent transition-colors"
+                        className="p-1.5 text-gray-400 dark:text-muted-foreground hover:text-red-500 rounded hover:bg-gray-100 dark:hover:bg-accent transition-colors sm:p-1"
                         title={entry.isDirectory
                             ? t('common.delete_folder', 'Delete Folder')
                             : t('common.delete_file', 'Delete File')}

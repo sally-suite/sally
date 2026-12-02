@@ -728,12 +728,12 @@ const ChatProvider = ({
 
   };
 
-  const setAgentMode = (agent: string, modeType: ModeType) => {
+  const setAgentMode = useCallback((agent: string, modeType: ModeType) => {
     setMode({
       ...mode,
-      [agent]: modeType
+      [agent]: modeType,
     });
-  };
+  }, [mode, setMode]);
 
   const saveChatHistory = async () => {
     try {

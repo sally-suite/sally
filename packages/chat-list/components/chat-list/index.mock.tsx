@@ -1,10 +1,11 @@
 /**
- * MOCK 专用（webpack 在 MOCK=true 时优先于 index.enter.tsx）。
- * Slide 侧栏插件：聊天 ↔ Slide API Tester 切换。
+ * MOCK 专用（webpack 在 MOCK=true 时优先解析本文件）。
+ * Slide 侧栏插件：聊天 ↔ Slide API Tester 切换；其它 docType 走真实聊天页。
  */
 import React, { useContext, useEffect, useState } from 'react';
 import { FlaskConical } from 'lucide-react';
-import EnterChat from './index';
+// Must be ./index.tsx — bare ./index resolves to index.mock.tsx again (infinite render).
+import EnterChat from './index.tsx';
 import SlideApiTester from 'chat-list/components/slide-api-tester';
 import { attachSlideApiTestGlobals } from 'chat-list/components/slide-api-tester/slide-api-test-runner';
 import { Button } from 'chat-list/components/ui/button';

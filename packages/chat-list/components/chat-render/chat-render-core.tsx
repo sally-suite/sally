@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useEffect } from 'react';
+import React, { useCallback, useContext, useEffect, useState } from 'react';
 import { ChatMessageType, IChatMessage } from 'chat-list/types/message';
 import Composer from 'chat-list/components/composer';
 import TaskProgressBar from 'chat-list/components/task-progress-bar';
@@ -16,6 +16,7 @@ import MessageList from 'chat-list/components/message-list';
 import { cn } from 'chat-list/lib/utils';
 import TreeView from 'chat-list/components/tree-view';
 import ViewToggle from 'chat-list/components/view-toggle';
+import { getAgentProcessViewEnabled, toggleAgentProcessView } from 'chat-list/local/agent-process-view';
 import SessionUsage from 'chat-list/components/session-usage';
 
 import Loading from '../loading-logo';
@@ -72,6 +73,11 @@ export default function ChatRenderCore(props: ChatRenderCoreProps) {
   const { t } = useTranslation('base');
   const navigate = useNavigate();
   const { agent } = useParams();
+
+  const [agentProcessView, setAgentProcessView] = useState(() => getAgentProcessViewEnabled());
+  const onToggleAgentProcessView = useCallback(() => {
+    setAgentProcessView(toggleAgentProcessView());
+  }, []);
 
   const context = useContext(ChatContext);
   const {
@@ -258,7 +264,7 @@ export default function ChatRenderCore(props: ChatRenderCoreProps) {
     } else {
       setPlugin(plugins[0]);
     }
-  }, [agent, navigate, plugins, setMode, setPlugin]);
+  }, [agent, plugins]);
 
   useEffect(() => {
     if (!user.isAuthenticated) {
@@ -355,10 +361,20 @@ export default function ChatRenderCore(props: ChatRenderCoreProps) {
     >
       {showViewToggle &&
         (isMacElectron ? (
-          <ElectronTitleBar center={<ViewToggle />} />
+          <ElectronTitleBar
+            center={
+              <ViewToggle
+                agentProcessView={agentProcessView}
+                onToggleAgentProcessView={onToggleAgentProcessView}
+              />
+            }
+          />
         ) : (
           <div className="absolute top-[3px] left-1/2 -translate-x-1/2 z-20">
-            <ViewToggle />
+            <ViewToggle
+              agentProcessView={agentProcessView}
+              onToggleAgentProcessView={onToggleAgentProcessView}
+            />
           </div>
         ))}
 
@@ -391,6 +407,7 @@ export default function ChatRenderCore(props: ChatRenderCoreProps) {
                 className="flex-1 flex flex-col overflow-auto"
                 messages={messages}
                 renderMessageContent={renderMessageContent}
+                groupProcessView={agentProcessView}
               />
             )}
             <TaskProgressBar />
@@ -427,6 +444,7 @@ export default function ChatRenderCore(props: ChatRenderCoreProps) {
                 className="flex-1 flex flex-col overflow-auto"
                 messages={messages}
                 renderMessageContent={renderMessageContent}
+                groupProcessView={agentProcessView}
               />
             </div>
           )}

@@ -8,6 +8,8 @@ import { useSiteConfig } from 'chat-list/store/siteConfig';
 import { useTranslation } from 'react-i18next';
 import { Button } from 'chat-list/components/ui/button';
 import aiWorkspaceImage from 'chat-list/assets/img/ai-workspace.png';
+import defaultLogo from 'chat-list/assets/icon/logo.png';
+import { IS_MOBILE_BUILD } from 'chat-list/utils/mobile-build';
 
 const DEFAULT_LOGO = '/logo.png';
 
@@ -115,7 +117,13 @@ export default function LoginPanel({ onSuccess, onModeChange, compact = false }:
         ? siteConfig.primaryColor
         : '';
     const brandName = siteConfig.siteName.trim() || t('common.enter.enterprise_name', 'Enterprise');
-    const logo = siteConfig.siteLogo.trim() || DEFAULT_LOGO;
+    // 登录页永远处于未登录态，站点配置（GET /site/config）可能拿不到
+    // （服务器不可达 / 管理员没配 / 退出登录后）。移动端不能依赖服务器资源：
+    // 管理员配了 logo 就用配置的，否则用打包进应用的默认 logo，保证恒有图。
+    // 企业端 Web 同源部署 '/logo.png' 恒可用，保持原兜底不变。
+    const logo = IS_MOBILE_BUILD
+        ? siteConfig.siteLogo.trim() || defaultLogo
+        : siteConfig.siteLogo.trim() || DEFAULT_LOGO;
     const themeStyle = {
         '--login-accent': configuredColor || '#6c58e8',
         '--login-accent-start': configuredColor ? `color-mix(in srgb, ${configuredColor} 88%, white)` : '#4779ed',
@@ -162,7 +170,9 @@ export default function LoginPanel({ onSuccess, onModeChange, compact = false }:
 
                 <div className="relative z-10 px-10 pt-14">
                     <div className="flex items-center gap-3">
-                        <img src={logo} alt={brandName} className="h-10 w-10 shrink-0 rounded-xl bg-white/70 p-1 object-contain shadow-sm" />
+                        {logo ? (
+                            <img src={logo} alt={brandName} className="h-10 w-10 shrink-0 rounded-xl bg-white/70 p-1 object-contain shadow-sm" />
+                        ) : null}
                         <h1 className="break-words text-[22px] font-semibold tracking-tight text-slate-950">{brandName}</h1>
                     </div>
                     <p className="mt-5 whitespace-nowrap text-[12px] tracking-wide text-slate-600">
@@ -178,7 +188,9 @@ export default function LoginPanel({ onSuccess, onModeChange, compact = false }:
             <section className="relative flex min-w-0 items-center bg-white/95 px-6 py-10 sm:px-10 md:px-10 md:py-14">
                 <div className="w-full">
                     <div className="mb-6 flex items-center gap-3 md:hidden">
-                        <img src={logo} alt={brandName} className="h-10 w-10 rounded-lg object-contain" />
+                        {logo ? (
+                            <img src={logo} alt={brandName} className="h-10 w-10 rounded-lg object-contain" />
+                        ) : null}
                         <span className="truncate text-sm font-medium text-slate-700">{brandName}</span>
                     </div>
                     <header>

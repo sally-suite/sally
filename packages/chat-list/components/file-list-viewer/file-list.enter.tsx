@@ -305,7 +305,7 @@ export default function FileList(props: IFileListProps) {
                                     )}
                                 </div>
                             </div>
-                            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center rounded gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-white dark:bg-card">
+                            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center rounded gap-0.5 opacity-100 transition-opacity duration-200 bg-white dark:bg-card sm:opacity-0 sm:group-hover:opacity-100">
                                 {/* {isLocalStorage && (
                                     <button
                                         onClick={(e) => onOpenFile(item.path, e)}
@@ -316,13 +316,13 @@ export default function FileList(props: IFileListProps) {
                                 )} */}
                                 <button
                                     onClick={(e) => onDownloadFile(item.path, e)}
-                                    className="p-1 text-gray-400 dark:text-muted-foreground hover:text-primary rounded hover:bg-gray-100 dark:hover:bg-accent transition-colors"
+                                    className="p-1.5 text-gray-400 dark:text-muted-foreground hover:text-primary rounded hover:bg-gray-100 dark:hover:bg-accent transition-colors sm:p-1"
                                 >
                                     <Download className="h-3.5 w-3.5" />
                                 </button>
                                 <button
                                     onClick={(e) => onDeleteFile(item.path, e)}
-                                    className="p-1 text-gray-400 dark:text-muted-foreground hover:text-red-500 rounded hover:bg-gray-100 dark:hover:bg-accent transition-colors"
+                                    className="p-1.5 text-gray-400 dark:text-muted-foreground hover:text-red-500 rounded hover:bg-gray-100 dark:hover:bg-accent transition-colors sm:p-1"
                                 >
                                     <Trash2 className="h-3.5 w-3.5" />
                                 </button>

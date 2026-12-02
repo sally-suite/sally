@@ -71,6 +71,72 @@ export async function share(options: { title?: string; text?: string; url?: stri
     return false;
 }
 
+/** Blob → 不带 data: 前缀的 base64 字符串（Filesystem.writeFile 的 data 格式） */
+function blobToBase64(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+            const result = String(reader.result || '');
+            const idx = result.indexOf(',');
+            resolve(idx >= 0 ? result.slice(idx + 1) : result);
+        };
+        reader.onerror = () => reject(reader.error || new Error('readAsDataURL failed'));
+        reader.readAsDataURL(blob);
+    });
+}
+
+/**
+ * 移动端保存文件：把字节写入原生缓存目录后拉起系统分享面板
+ * （用户可「保存到文件/下载」、用其他应用打开或转发）。
+ *
+ * 为什么不走 <a download>：Capacitor WebView 没有下载管理器，
+ * blob URL 的模拟下载链接点击后不会有任何反应。
+ *
+ * 仅 Capacitor 原生壳内可用；ok=false 表示环境不支持或落盘失败（error 带原因），
+ * 调用方回退标准 Web 下载（<a download>）。用户取消分享面板视为已处理。
+ */
+export async function saveOrShareFile(
+    blob: Blob,
+    fileName: string,
+): Promise<{ ok: boolean; error?: string }> {
+    const Filesystem = capacitorPlugins()?.Filesystem;
+    if (!Filesystem?.writeFile) {
+        return { ok: false, error: 'Filesystem plugin unavailable' };
+    }
+    if (!blob) {
+        return { ok: false, error: 'empty blob' };
+    }
+    let uri: string | undefined;
+    try {
+        const data = await blobToBase64(blob);
+        const result = await Filesystem.writeFile({
+            path: fileName,
+            data,
+            // Android 端 getDirectory() 的 switch 只认全大写枚举（'CACHE'/'DATA'/'EXTERNAL'...），
+            // 传官方 JS 枚举风格的 'Cache' 会得到 INVALID_DIR
+            directory: 'CACHE',
+            recursive: true,
+        });
+        uri = result?.uri;
+    } catch (e: any) {
+        console.warn('[native-bridge] writeFile failed:', e);
+        return { ok: false, error: e?.message || String(e) };
+    }
+    if (!uri) {
+        return { ok: false, error: 'writeFile returned no uri' };
+    }
+    const Share = capacitorPlugins()?.Share;
+    if (Share?.share) {
+        try {
+            await Share.share({ title: fileName, files: [uri] });
+        } catch (e) {
+            // 用户取消分享面板（或无可用接收方）不算失败：文件已落盘
+            console.warn('[native-bridge] share file dismissed:', e);
+        }
+    }
+    return { ok: true };
+}
+
 /** 复制到剪贴板 */
 export async function copy(text: string): Promise<void> {
     const Clipboard = capacitorPlugins()?.Clipboard;
@@ -91,6 +157,39 @@ export async function copy(text: string): Promise<void> {
     ta.select();
     document.execCommand('copy');
     document.body.removeChild(ta);
+}
+
+/**
+ * Android 硬件返回键兜底（仅原生壳内生效）。
+ *
+ * 为什么必须由 JS 接管：Capacitor 6 的 App 插件在加载时无条件注册了一个
+ * OnBackPressedCallback，把系统返回键事件整体消费掉：
+ * - 没有 backButton 监听器时，它只在 WebView 可后退时 goBack()，
+ *   不可后退时**什么都不做** → 主界面按返回键 App 永远不退出；
+ * - 只有注册了监听器，事件才会转交给 JS 自行决策。
+ *
+ * 决策规则：聊天主界面（#/ 或 #/p/:id）按返回键退出 App；
+ * 其它二级页面（技能、文件、编辑器等）先返回上一页。
+ */
+export function initHardwareBack(): void {
+    const App = capacitorPlugins()?.App;
+    if (!isNativeShell() || !App?.addListener) return;
+    const flag = globalThis as any;
+    if (flag.__sallyHardwareBackBound) return;
+    flag.__sallyHardwareBackBound = true;
+
+    const isChatRoot = () => {
+        const hash = window.location.hash.replace(/^#/, '') || '/';
+        return hash === '/' || /^\/p\/[^/]+\/?$/.test(hash);
+    };
+
+    App.addListener('backButton', ({ canGoBack }: { canGoBack: boolean }) => {
+        if (!isChatRoot() && canGoBack) {
+            window.history.back();
+            return;
+        }
+        App.exitApp?.();
+    });
 }
 
 /**

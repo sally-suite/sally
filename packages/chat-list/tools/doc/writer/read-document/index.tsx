@@ -2,8 +2,7 @@
 
 
 
-import { ITool, ChatState } from 'chat-list/types/plugin';
-import docApi from '@api/doc';
+import { ITool } from 'chat-list/types/plugin';
 import { readDoc } from 'chat-list/utils/ooxml-reader';
 import description from './description.md';
 import React from 'react';
@@ -26,40 +25,46 @@ export const main: ITool['func'] = async ({ context, ...options }: any): Promise
             ? 'Images in the document have been extracted and saved to the project folder. Each image placeholder has been replaced with its real file path in the `![imageN](path)` markdown above. Other tools can read these image files directly from the project folder.)'
             : 'If the content contains an image placeholder like `[§15|IMG] ![image1](placeholder)` and you need the actual image, call `read_document` again with `include_images=true` (e.g., with `start_anchor="§15"` and `end_anchor="§15"` to limit scope) to extract the images to the project folder and get their real file paths.)');
 
-    // If user specified range or keyword, use readDoc directly
-    if (start_anchor !== null || end_anchor !== null || around_keyword !== null) {
-        const res = await readDoc(options);
-        if (res.success && res.content) {
-            res.content += TOOL_HINT;
-        }
+    const hasRange =
+        start_anchor !== null || end_anchor !== null || around_keyword !== null;
+
+    const res = await readDoc({
+        start_anchor,
+        end_anchor,
+        around_keyword,
+        return_metadata,
+        context_blocks,
+        include_images,
+    });
+
+    if (!res.success) {
         return res;
     }
 
-    // Otherwise, check document length first, then return full content.
-    // Only one read is performed: include_images=true 时提取逻辑在同一次读取里完成，
-    // 避免两次 ToJSON 调用（带图片提取耗时较长）。
-    const fullContent = await docApi.getDocumentContent({ includeImages: include_images });
+    const baseContent = res.content ?? '';
 
-    if (fullContent.length > MAX_LENGTH_THRESHOLD) {
-        return `# Alert:\n\nThe document is too long (${Math.round(fullContent.length / 1000)}K characters, limit is ${Math.round(MAX_LENGTH_THRESHOLD / 1000)}K). \n\nPlease use the \`get_document_map\` tool first to understand the document structure, then call \`read_document\` with specific \`start_anchor\` and \`end_anchor\` or \`around_keyword\` parameters to read the relevant sections.\n\nExample:\n1. Call \`get_document_map\` to see the document overview\n2. Find the section you're interested in\n3. Call \`read_document\` with \`start_anchor="§1"\` and \`end_anchor="§10"\` or \`around_keyword="your keyword"\` to read that section`;
+    // Full-document read: enforce length limit (range/keyword reads stay partial).
+    if (!hasRange && baseContent.length > MAX_LENGTH_THRESHOLD) {
+        return `# Alert:\n\nThe document is too long (${Math.round(baseContent.length / 1000)}K characters, limit is ${Math.round(MAX_LENGTH_THRESHOLD / 1000)}K). \n\nPlease use the \`get_document_map\` tool first to understand the document structure, then call \`read_document\` with specific \`start_anchor\` and \`end_anchor\` or \`around_keyword\` parameters to read the relevant sections.\n\nExample:\n1. Call \`get_document_map\` to see the document overview\n2. Find the section you're interested in\n3. Call \`read_document\` with \`start_anchor="§1"\` and \`end_anchor="§10"\` or \`around_keyword="your keyword"\` to read that section`;
     }
 
-    // Document is not too long, return full content
-    // if (include_line_numbers) {
-    //     const lines = fullContent.split('\n');
-    //     const width = Math.max(4, lines.length.toString().length);
-    //     const contentWithLineNumbers = lines.map((line, index) => {
-    //         const lineNum = (index + 1).toString().padStart(width, ' ');
-    //         return `${lineNum}\t${line}`;
-    //     }).join('\n');
-
-    //     return `# Reference:\n\n${contentWithLineNumbers}`;
-    // }
-
-    if (!fullContent)
+    if (!baseContent) {
         return 'No content found in the document.' + TOOL_HINT;
+    }
 
-    return fullContent + TOOL_HINT;
+    const contentWithHint = baseContent + TOOL_HINT;
+
+    if (return_metadata || hasRange) {
+        const metaBlock = res.metadata
+            ? `\n\n---\n[Read metadata]\n${JSON.stringify(res.metadata, null, 2)}`
+            : '';
+        return {
+            ...res,
+            content: contentWithHint + metaBlock,
+        };
+    }
+
+    return contentWithHint;
 };
 
 export default {

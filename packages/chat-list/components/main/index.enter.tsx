@@ -14,6 +14,7 @@ import { AlertProvider } from 'chat-list/components/ui/use-alert';
 import { useTranslation } from 'react-i18next';
 import { ThemeProvider } from "chat-list/components/theme-provider"
 import Loading from 'chat-list/components/loading';
+import { initHardwareBack } from 'chat-list/native-bridge';
 // Resolves to login-panel/index.enter.tsx in the enterprise build.
 import LoginPanel from 'chat-list/components/login-panel';
 
@@ -59,6 +60,9 @@ export default function Main({ router, docType, plugins }: IMainProps) {
         if (loading) {
             loading.remove();
         }
+        // Android 硬件返回键：Capacitor 的 App 插件会吞掉返回事件，
+        // 不注册监听器时主界面按返回键不会退出 App（仅原生壳内生效）
+        initHardwareBack();
     }, []);
     return (
         <React.StrictMode>

@@ -226,6 +226,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
     if (this.context?.setTyping) {
       this.context.setTyping(false);
     }
+    this.context?.setAgentActivity?.(null);
     if (this.context?.setStatus) {
       this.context.setStatus('done');
     }
@@ -237,7 +238,17 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
    * as 'tool' cards that update in place when the result arrives.
    */
   runServerAgentLoop = async (message: IChatMessage, opts: { attach?: boolean; runId?: string } = {}) => {
-    const { setTyping, setStatus, appendMsg, updateMsg, chat, showMessage, model: ctxModel, provider: ctxProvider } = this.context;
+    const {
+      setTyping,
+      setStatus,
+      setAgentActivity,
+      appendMsg,
+      updateMsg,
+      chat,
+      showMessage,
+      model: ctxModel,
+      provider: ctxProvider,
+    } = this.context;
     const attaching = opts.attach === true;
     // 每轮一个 AbortController（基类 startRun 新建并作废上一轮的）：stop 按钮
     // 走 this.abortController.abort()，只有把它的 signal 接到 SSE fetch 上，
@@ -246,6 +257,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
     const runSignal = this.abortController?.signal;
     setTyping(true);
     setStatus('typing');
+    setAgentActivity?.(i18n.t('chat.agentActivity.connecting'));
 
     // ── 防串会话守卫：newChat/会话切换后，旧 run 的残存 SSE 事件
     //    不得写入新会话的消息列表和 memory ──
@@ -270,8 +282,9 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
     // after a tool result there is no feedback while the next model call runs.
     // step.start / tool.result restore it; setTyping(true) is a no-op when
     // already visible, so repeated calls are safe.
-    const showTyping = () => {
+    const showTyping = (label = i18n.t('chat.agentActivity.waitingModel')) => {
       if (isStaleRun()) return;
+      setAgentActivity?.(label);
       setTyping(true);
       setStatus?.('typing');
     };
@@ -372,13 +385,14 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
     const onEvent = (event: AgentEvent) => {
       switch (event.type) {
         case 'step.start':
-          // Waiting on the model again (first call or after tool results).
-          showTyping();
+          showTyping(i18n.t('chat.agentActivity.waitingModel'));
           break;
         case 'reasoning.delta':
-          // v1: reasoning stays in the trace; surfaced later in a thinking card.
+          setAgentActivity?.(i18n.t('chat.agentActivity.thinking'));
           break;
         case 'message.delta':
+          setAgentActivity?.(i18n.t('chat.agentActivity.replying'));
+          setStatus?.('processing');
           if (event.payload?.msgId) textMsgId = event.payload.msgId;
           textBuffer += event.payload?.delta ?? '';
           flushText();
@@ -390,6 +404,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
           break;
         case 'tool.call': {
           const { callId, name, arguments: args, msgId } = event.payload;
+          setAgentActivity?.(null);
           // Close the pre-tool text bubble; the next text delta (usually the
           // final answer) appends a fresh bubble below the tool cards.
           textId = '';
@@ -672,6 +687,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
       }
       throw error;
     } finally {
+      setAgentActivity?.(null);
       setTyping(false);
       setStatus('done');
     }

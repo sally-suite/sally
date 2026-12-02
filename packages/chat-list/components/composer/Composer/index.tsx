@@ -48,7 +48,7 @@ export type ComposerProps = {
   rightActions?: IconButtonProps[];
   /** Fold the slash action, file attach, and this many leading left actions into a plus menu. */
   collapseLeadingActions?: number;
-  /** Show a subtle hint about the keyboard shortcut (Enter wraps, Ctrl/Cmd + Enter sends). */
+  /** Show a subtle hint about the keyboard shortcut (Enter sends by default; click to toggle). */
   showSendHint?: boolean;
   fileConfig?: any;
   files?: File[];
@@ -109,7 +109,9 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     const [fileList, setFileList] = useState<File[]>(files);
     const [menuOpen, setMenuOpen] = useState(false);
     const [menuSide, setMenuSide] = useState<'top' | 'bottom'>('top');
-    const [sendOnEnter, setSendOnEnter] = useState<boolean>(() => getLocalStore(SEND_ON_ENTER_KEY) === true);
+    const [sendOnEnter, setSendOnEnter] = useState<boolean>(
+      () => getLocalStore(SEND_ON_ENTER_KEY) !== false
+    );
     const menuRef = useRef<HTMLDivElement>(null);
     const plusRef = useRef<HTMLButtonElement>(null);
 

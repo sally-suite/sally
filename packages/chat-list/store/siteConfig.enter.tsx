@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import api from 'chat-list/api';
 import { DEFAULT_SITE_CONFIG, ISiteConfig } from 'chat-list/types/site';
+import { resolveSiteAssetUrl } from 'chat-list/utils/site-asset-url';
 
 export interface ISiteConfigState {
   siteConfig: ISiteConfig;
@@ -52,7 +53,9 @@ export function SiteConfigProvider({ children }: { children?: React.ReactNode })
           domainName:
             typeof data.domain_name === 'string' ? data.domain_name : DEFAULT_SITE_CONFIG.domainName,
           siteLogo:
-            typeof data.site_logo === 'string' ? data.site_logo : DEFAULT_SITE_CONFIG.siteLogo,
+            resolveSiteAssetUrl(
+              typeof data.site_logo === 'string' ? data.site_logo : DEFAULT_SITE_CONFIG.siteLogo
+            ),
           enableDark:
             typeof data.enable_dark === 'boolean'
               ? data.enable_dark

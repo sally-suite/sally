@@ -12,11 +12,17 @@ import userApi from '@api/user'
 
 import { ModeToggle } from 'chat-list/components/mode-toggle';
 import { ViewModeIcon } from 'chat-list/components/view-toggle/view-mode-icon';
+import { ProcessViewIcon } from 'chat-list/components/view-toggle/process-view-icon';
 
 /**
  * 聊天页头部：项目面板、会话列表、Agent 设置/删除、新对话等操作
  */
-export default function Header() {
+type ChatHeaderProps = {
+  agentProcessView?: boolean;
+  onToggleAgentProcessView?: () => void;
+};
+
+export default function Header({ agentProcessView, onToggleAgentProcessView }: ChatHeaderProps = {}) {
     const { plugin, newChat, messages, loadAgents, setPlugin, plugins } = useChatState();
     const { t } = useTranslation('base');
     const [removing, setRemoving] = useState(false);
@@ -82,6 +88,12 @@ export default function Header() {
                     messages.length > 0 && (
                         <>
                             <ViewModeIcon />
+                            {onToggleAgentProcessView ? (
+                                <ProcessViewIcon
+                                    enabled={Boolean(agentProcessView)}
+                                    onToggle={onToggleAgentProcessView}
+                                />
+                            ) : null}
                             <Button icon={MessageSquarePlus} className='w-auto sm:w-auto h-6 ml-1 px-2' variant='secondary' onClick={newChat} >
                                 {t('base:common.new_chat')}
                             </Button>

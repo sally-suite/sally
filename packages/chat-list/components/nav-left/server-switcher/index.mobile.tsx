@@ -208,8 +208,15 @@ const ServerSwitcher = () => {
         setReachable('');
         const res = await probeServer(active.baseUrl);
         setBusy('');
-        if (res.ok) setReachable(res.version || hostOf(active.baseUrl));
-        else setError(res.message || t('common.unreachable', '无法连接该企业端'));
+        if (res.ok) {
+            setReachable(
+                res.version
+                    ? `${t('common.connected', '已连通')} · ${res.version}`
+                    : t('common.connected', '已连通')
+            );
+        } else {
+            setError(res.message || t('common.unreachable', '无法连接该企业端'));
+        }
     };
 
     const inputCls =
@@ -292,10 +299,15 @@ const ServerSwitcher = () => {
                 <button
                     className="px-2 py-1.5 text-sm text-gray-500 dark:text-muted-foreground"
                     onClick={onProbeActive}
+                    disabled={busy === 'probe'}
                 >
                     {busy === 'probe' ? <Loader2 size={14} className="animate-spin" /> : t('common.test_connection', '测试连接')}
                 </button>
             </div>
+            {/* 列表视图也必须显示探测结果：之前只在表单视图渲染，
+                导致点「测试连接」成功/失败都毫无反馈 */}
+            {error && <div className="px-2 pt-1 text-[11px] text-red-500 break-all">{error}</div>}
+            {reachable && <div className="px-2 pt-1 text-[11px] text-green-600 break-all">{reachable}</div>}
         </div>
     );
 

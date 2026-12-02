@@ -985,7 +985,7 @@ class OOXMLConverter {
                     }
                 }
 
-                const runText = this.runPlainText(child);
+                let runText = this.runPlainText(child);
 
                 if (runText.trim()) {
                     const rPr = child.getElementsByTagName('w:rPr')[0];

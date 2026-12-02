@@ -181,6 +181,7 @@ const ChatProvider = ({
   } = useChatTree({ resetList, getPlugin });
   const [fileList, setFileList] = useState<File[]>([]);
   const [status, setStatus] = useState<IChatStatus>('done');
+  const [agentActivity, setAgentActivity] = useState<string | null>(null);
   const {
     outboundQueue,
     dispatchOutboundMessage,
@@ -198,6 +199,7 @@ const ChatProvider = ({
     setMute,
     setTyping,
     setStatus,
+    setAgentActivity,
     appendMsg,
     setUserState,
     getPlugin: () => pluginRef.current,
@@ -417,6 +419,7 @@ const ChatProvider = ({
       setViewMode('linear');
       setTyping(false);
       setStatus('done');
+      setAgentActivity(null);
       clearOutboundQueue();
     } catch (e) {
       console.log(e);
@@ -946,6 +949,8 @@ const ChatProvider = ({
     stopChat,
     status,
     setStatus,
+    agentActivity,
+    setAgentActivity,
     showMessage,
     fileList,
     setFileList,

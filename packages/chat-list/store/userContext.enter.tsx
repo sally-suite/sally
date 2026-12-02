@@ -11,6 +11,33 @@ import { cn } from 'chat-list/lib/utils';
 
 const UserContext = createContext<IUserContextState>(null);
 
+/**
+ * 启动鉴权的兜底超时。
+ *
+ * 服务器不可达时（地址失效 / 无网络 / 公网 IP 被黑洞），fetch 会一直挂起
+ * 而不是 reject —— 表现为 App 永远停在启动 loading 上。
+ * 超时后按「未登录」处理，落到登录页（登录页有企业端切换器可改地址自救）。
+ */
+const AUTH_CHECK_TIMEOUT = 10000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`${label} timeout after ${ms}ms`));
+    }, ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
+
 const UserProvider = ({ children }: any) => {
   const [user, setUser] = useState<IUserState>(null);
   const [points, setPoints] = useState(0);
@@ -33,7 +60,7 @@ const UserProvider = ({ children }: any) => {
       if (!token) {
         // Silent plugin SSO: exchanges the host-editor user info for a token.
         try {
-          const ssoToken = await pluginSsoLogin();
+          const ssoToken = await withTimeout(pluginSsoLogin(), AUTH_CHECK_TIMEOUT, 'plugin-sso');
           if (ssoToken) {
             token = ssoToken;
             setToken(token);
@@ -53,7 +80,7 @@ const UserProvider = ({ children }: any) => {
         return;
       }
 
-      const userState = await userApi.checkUser();
+      const userState = await withTimeout(userApi.checkUser(), AUTH_CHECK_TIMEOUT, 'check-user');
       const { state, email, version, exp, interval, type, points } = userState;
       // console.log(userState)
       setUser({
@@ -78,7 +105,7 @@ const UserProvider = ({ children }: any) => {
         // attempt, not on the retry itself) before falling back to login.
         if (!retrySso) {
           try {
-            const ssoToken = await pluginSsoLogin();
+            const ssoToken = await withTimeout(pluginSsoLogin(), AUTH_CHECK_TIMEOUT, 'plugin-sso-retry');
             if (ssoToken) {
               setToken(ssoToken);
               await checkUserState(true);
@@ -89,6 +116,16 @@ const UserProvider = ({ children }: any) => {
           }
         }
         setToken('');
+        setUser({
+          ...user,
+          isAuthenticated: false
+        });
+      } else {
+        // 非 401 失败（网络不通 / 5xx / 响应异常）：token 保留在本地，
+        // 但必须放行到登录页 —— 否则 user 恒为 null，会永远卡在
+        // `if (!user)` 的 Loading 上（升级安装后服务器地址失效就是这条死路）。
+        // 登录页上有企业端切换器，用户可以改地址自救；网络恢复后重进即恢复登录态。
+        console.error('[auth] checkUser failed:', e);
         setUser({
           ...user,
           isAuthenticated: false
