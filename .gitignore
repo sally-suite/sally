@@ -164,13 +164,13 @@ enterprise-chat/server/public/wps-slide/*
 enterprise-chat/server/public/sally-chat/*
 enterprise-chat/server/public/admin/*
 
-desk-chat/server/public/only-chat/*
-desk-chat/server/public/office-chat/*
-desk-chat/server/public/outlook-chat/*
-desk-chat/server/public/wps-doc/*
-desk-chat/server/public/wps-sheet/*
-desk-chat/server/public/wps-slide/*
-desk-chat/server/public/sally-chat/*
+# desk-chat/server/public/only-chat/*
+# desk-chat/server/public/office-chat/*
+# desk-chat/server/public/outlook-chat/*
+# desk-chat/server/public/wps-doc/*
+# desk-chat/server/public/wps-sheet/*
+# desk-chat/server/public/wps-slide/*
+# desk-chat/server/public/sally-chat/*
 
 .github/
 .vscode/
@@ -198,7 +198,7 @@ CLAUDE.md
 # File Viewer WASM/worker bundle (generated: npm run file-viewer:assets in sally-chat)
 sally-chat/static/_file-viewer/
 sally-chat/static/file-viewer/
-desk-chat/server/public/lib/file-viewer/
+# desk-chat/server/public/lib/file-viewer/
 enterprise-chat/server/public/lib/file-viewer/
-desk-chat/server/public/file-viewer/
+# desk-chat/server/public/file-viewer/
 enterprise-chat/server/public/file-viewer/

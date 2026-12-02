@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkoffice_chat=self.webpackChunkoffice_chat||[]).push([[3158],{23158:function(e,c,t){t.d(c,{createArchitectureServices:function(){return f.i}});var f=t(75609);t(57845)}}]);
