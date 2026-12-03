@@ -5,11 +5,7 @@ import useChatState from 'chat-list/hook/useChatState';
 
 let timer: NodeJS.Timeout = null;
 
-/**
- * 通用（轮询）选区实现：原 selected-text/index.tsx 的内容原样迁移到此处，
- * index.tsx 仅做 re-export，保证所有按扩展名静态解析的构建行为不变。
- * 提取出来是为了让 index.chat.tsx 分发器可以安全引用（避免 './index' 自解析）。
- */
+/** Polling selection context (split from index for webpack suffix builds). */
 export default function GenericSelectedText() {
     const lastText = useRef({ text: '' });
     const { dataContextItems, mergeDataContextItems, removeDataContextItemByType } = useChatState();

@@ -77,10 +77,9 @@ const LatexToWordConverter = () => {
             async (done, result) => {
                 // console.log(result.delta?.content)
                 if (done) {
-                    // 处理最后剩余的内容
                     const finalParagraphs = await markdownProcessor.finalize();
                     for (const paragraph of finalParagraphs) {
-                        if (paragraph.trim()) {  // 只插入非空段落
+                        if (paragraph.trim()) {
                             // range = range.insertOoxml(paragraph, Word.InsertLocation.after);
                             // await insertMarkdown(paragraph)
                             try {
@@ -105,13 +104,11 @@ const LatexToWordConverter = () => {
                 }
 
                 if (result?.delta?.content) {
-                    // 处理流式内容
                     const { newParagraphs, remainingBuffer } =
                         await markdownProcessor.processStream(result.delta.content);
 
-                    // 只插入新的段落
                     for (const paragraph of newParagraphs) {
-                        if (paragraph.trim()) {  // 只插入非空段落
+                        if (paragraph.trim()) {
                             // range = range.insertOoxml(paragraph, Word.InsertLocation.after);
                             try {
                                 setMarksExpand({ [name]: true });
@@ -211,62 +208,6 @@ const LatexToWordConverter = () => {
         }
         setRunning(false);
         setMarksExpand({});
-        // const markdownProcessor = new StreamingMarkdownProcessor();
-        // try {
-        //     const { apiKey, } = await getCurrentModelConfig();
-        //     await chatByTemplate(prompt, {
-        //         input: input
-        //     }, {
-        //         model: apiKey ? undefined : 'gpt-4o-mini',
-        //         stream: true,
-        //         temperature: 0.8
-        //     },
-        //         async (done, result) => {
-        //             // console.log(result.delta?.content)
-        //             if (done) {
-        //                 // 处理最后剩余的内容
-        //                 const finalParagraphs = await markdownProcessor.finalize();
-        //                 for (const paragraph of finalParagraphs) {
-        //                     if (paragraph.trim()) {  // 只插入非空段落
-        //                         // range = range.insertOoxml(paragraph, Word.InsertLocation.after);
-        //                         // await insertMarkdown(paragraph)
-        //                         try {
-        //                             await docApi.insertText(paragraph)
-        //                         } catch (e) {
-        //                             console.error('Error inserting text:', e);
-        //                             setError(t('try_insert_manually'));
-        //                             setMarks((prevMarks) => [...prevMarks, paragraph]);
-        //                         }
-
-        //                     }
-        //                 }
-        //                 return;
-        //             }
-
-        //             if (result?.delta?.content) {
-        //                 // 处理流式内容
-        //                 const { newParagraphs, remainingBuffer } =
-        //                     await markdownProcessor.processStream(result.delta.content);
-
-        //                 // 只插入新的段落
-        //                 for (const paragraph of newParagraphs) {
-        //                     if (paragraph.trim()) {  // 只插入非空段落
-        //                         // range = range.insertOoxml(paragraph, Word.InsertLocation.after);
-        //                         try {
-        //                             await docApi.insertText(paragraph)
-        //                         } catch (e) {
-        //                             console.error('Error inserting text:', e);
-        //                             setError(t('try_insert_manually'));
-        //                             setMarks((prevMarks) => [...prevMarks, paragraph]);
-        //                         }
-        //                     }
-        //                 }
-        //             }
-        //         }
-        //     );
-        // } catch (e) {
-        //     setError(e.message);
-        // }
     };
     const handleStop = async () => {
         if (window.abort) {

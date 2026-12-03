@@ -85,13 +85,10 @@ const App = (props: IChatBoxProps) => {
         // const selection = window.getSelection();
 
         // if (startContainer && startContainer.nodeType === Node.TEXT_NODE) {
-        //   // 如果存在文本节点
         //   range.setStart(startContainer, startOffset);
         //   range.setEnd(startContainer, end);
         // } else {
-        //   // 如果没有文本节点，直接选择元素内容
         //   range.selectNodeContents(startContainer);
-        //   range.collapse(false); // 折叠到内容末尾
         // }
 
         // selection.removeAllRanges();
@@ -134,17 +131,14 @@ const App = (props: IChatBoxProps) => {
     try {
       const selection = window.getSelection();
       const range = document.createRange();
-      // 设置 Range 的起始和结束
       // console.log('startContainer', startContainer);
 
       range.setStart(startContainer, startOffset);
       range.setEnd(startContainer, endOffset);
 
-      // 清除之前的所有选区并添加新的 Range
       selection.removeAllRanges();
       selection.addRange(range);
 
-      // 替换文本
       await replaceText(range, text);
 
     } catch (e) {
@@ -186,7 +180,6 @@ const App = (props: IChatBoxProps) => {
       startOffset = position.startOffset;
       startContainer = position.startContainer;
 
-      // console.log('起始位置:', startOffset);
       // console.log('startContainer:', startContainer);
     }
   }
@@ -275,7 +268,6 @@ const App = (props: IChatBoxProps) => {
 
     const onInput = debounce(async (e) => {
       const position: any = getCaretPosition(currentEditableElement);
-      // 每次输入时，更新endOffset
       endOffset = position.endOffset;
       startContainer = position.startContainer;
       if ((endOffset <= startOffset)) {

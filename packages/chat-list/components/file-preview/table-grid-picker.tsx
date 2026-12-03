@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { cn } from 'chat-list/lib/utils';
 
-/** 表格尺寸选择网格：鼠标滑过格子高亮行列范围，点击按滑过的范围插入表格。
- *  供顶部工具栏与块把手菜单共用。 */
+/** Table size grid for toolbar and block handle menu. */
 const TABLE_GRID_MAX = 10;
 
 export function TableGridPicker({ onPick }: { onPick: (rows: number, cols: number) => void }) {

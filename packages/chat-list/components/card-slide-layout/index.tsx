@@ -40,7 +40,6 @@ export default function CardLayout(props: ICardLayoutProps) {
         }
         return null;
     };
-    // 获取窗口的宽度，除以960，得到比例值
     const rate = (window.innerWidth - 24) / 960;
 
     return (

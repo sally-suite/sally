@@ -24,7 +24,6 @@ const TextSelectionToolbar = () => {
                 const text = selection.toString().trim();
 
                 if (text) {
-                    // 延迟设置位置，确保在DOM更新后进行边界检测
                     setTimeout(() => {
                         const toolbarEl = toolbarRef.current;
                         if (!toolbarEl) return;
@@ -33,22 +32,16 @@ const TextSelectionToolbar = () => {
                         const viewportWidth = window.innerWidth;
                         const toolWidth = 32 * 3;
                         const toolHeight = 32;
-                        // 计算初始位置
                         let x = e.clientX;
-                        let y = window.scrollY + e.clientY - 50; // 默认在选中文本上方40px
+                        let y = window.scrollY + e.clientY - 50;
 
-                        // 左右边界检测
                         if (x - toolWidth / 2 < 0) {
-                            // 如果超出左边界，将工具条靠左显示，留出一定边距
                             x = toolWidth / 2 + 8;
                         } else if (x + toolWidth / 2 > viewportWidth) {
-                            // 如果超出右边界，将工具条靠右显示，留出一定边距
                             x = viewportWidth - toolWidth / 2 - 8;
                         }
 
-                        // 上边界检测
                         if (y < toolHeight) {
-                            // 如果上方空间不足，将工具条显示在选中文本的下方
                             y = window.scrollY + 10;
                         }
                         setPosition({ x, y });
@@ -63,7 +56,6 @@ const TextSelectionToolbar = () => {
         };
 
         const handleMouseDown = (e: any) => {
-            // 点击toolbar以外的区域时隐藏toolbar
             if (!e.target.closest('.selection-toolbar')) {
                 setShowToolbar(false);
             }

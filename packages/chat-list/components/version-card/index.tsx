@@ -40,8 +40,6 @@ export default function VersionPopupCard({ title, open, onClose }: VersionPopupC
     }
 
     const handleLogout = async () => {
-        // 处理退出登录逻辑
-        // console.log("用户退出登录")
         await signOut()
         onClose()
     }
@@ -77,7 +75,6 @@ export default function VersionPopupCard({ title, open, onClose }: VersionPopupC
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             {/* <Modal open={open} title={user.version.toUpperCase()} onClose={onClose} showClose={false} showConfirm={false} > */}
-            {/* 积分信息 */}
 
             <DialogContent className="p-4 w-11/12 md:w-1/2  rounded-md" >
 
@@ -118,7 +115,6 @@ export default function VersionPopupCard({ title, open, onClose }: VersionPopupC
                         </div>
                     </div>
                     <hr className="my-4" />
-                    {/* 积分使用进度条 */}
                     <div className="space-y-2">
                         <div className="flex justify-between text-sm">
                             <div className="flex flex-row items-center">
@@ -169,7 +165,6 @@ export default function VersionPopupCard({ title, open, onClose }: VersionPopupC
                     </div>
                 </div>
                 <hr className="my-2" />
-                {/* 套餐信息 */}
                 <div className="flex  items-center justify-center group">
                     <a className='link text-sm flex flex-row items-center' target='_blank' rel="noreferrer" onClick={openPricing} >
                         {
@@ -178,7 +173,6 @@ export default function VersionPopupCard({ title, open, onClose }: VersionPopupC
                         <ChevronRight className="h-4 w-4 ml-1 group-hover:translate-x-1 transition-transform duration-300" />
                     </a>
                 </div>
-                {/* 操作按钮 */}
                 <div className="space-y-3">
                     <Button onClick={handleRefresh} disabled={isRefreshing} className="w-full bg-transparent" variant="outline">
                         <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? "animate-spin" : ""}`} />

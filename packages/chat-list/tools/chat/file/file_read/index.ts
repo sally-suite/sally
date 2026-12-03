@@ -1,4 +1,4 @@
-import { ChatState, ITool } from 'chat-list/types/plugin';
+import { ITool } from 'chat-list/types/plugin';
 import { getProjectFileService } from 'chat-list/service/file';
 import { formatFileSize, parseWord, parsePDF } from 'chat-list/utils/file';
 import XLSX from 'xlsx';

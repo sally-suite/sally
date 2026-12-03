@@ -39,7 +39,6 @@ export function DocumentPreview({ title = '', headings, presetConfig }: Document
       style = presetConfig.elements.H1;
     }
     const fontFamily = fontMap[style.fontFamily] || style.fontFamily;
-    // 构建CSS样式 - 字号单位改为pt
     const cssStyle = {
       fontSize: `${style.fontSize}pt`, // 改为pt单位
       lineHeight: style.lineHeight,
@@ -53,7 +52,6 @@ export function DocumentPreview({ title = '', headings, presetConfig }: Document
 
     return cssStyle
   }
-  // 根据配置返回样式
   const getHeadingStyle = (level: number) => {
     if (!presetConfig) {
       return "text-sm text-gray-500"
@@ -67,7 +65,6 @@ export function DocumentPreview({ title = '', headings, presetConfig }: Document
     }
 
     const fontFamily = fontMap[style.fontFamily] || style.fontFamily;
-    // 构建CSS样式 - 字号单位改为pt
     const cssStyle = {
       fontSize: `${style.fontSize}pt`, // 改为pt单位
       lineHeight: style.lineHeight,
@@ -81,7 +78,6 @@ export function DocumentPreview({ title = '', headings, presetConfig }: Document
     return cssStyle
   }
 
-  // 在getParagraphStyle函数中，也将单位改为pt
   const getParagraphStyle = () => {
     if (!presetConfig) {
       return "text-sm text-gray-500"
@@ -124,14 +120,12 @@ export function DocumentPreview({ title = '', headings, presetConfig }: Document
                 </div>
               ))}
 
-              {/* 示例段落 */}
               <div style={getParagraphStyle()} className="mt-4">
                 {t('pargraphSample1')}
               </div>
               <div style={getParagraphStyle()}>
                 {t('pargraphSample2')}
               </div>
-              {/* <div className="text-xs text-gray-400 mt-4 italic">+ {Math.max(0, 12 - headings.length)} 个其他段落</div> */}
             </>
           ) : (
             <div className="text-center py-8 text-gray-500">

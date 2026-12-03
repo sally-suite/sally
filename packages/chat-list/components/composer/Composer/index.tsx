@@ -172,7 +172,6 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     const handleInputKeyDown = useCallback(
       (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
 
-        // 如果正在 IME 组合输入（如中文输入法），不处理键盘事件，避免拼音被发送
         if (e.nativeEvent.isComposing) {
           return;
         }
@@ -182,20 +181,16 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
         }
         if (e.key === "Enter") {
           if (sendOnEnter) {
-            // 模式 B：Enter 发送，Shift+Enter 换行
             if (e.shiftKey) {
-              // 不拦截，textarea 自然换行
               return;
             }
             e.preventDefault();
             send();
           } else {
-            // 模式 A：Enter 换行，Cmd/Ctrl+Enter 发送
             if (e.metaKey || e.ctrlKey) {
               e.preventDefault();
               send();
             }
-            // 普通 Enter：不拦截，textarea 自然换行
           }
         }
       },
@@ -467,7 +462,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     const inlineActions = shouldFoldLeading ? actionList.slice(collapseLeadingActions) : actionList;
     const menuItemClass = "flex w-full items-center justify-start gap-2 rounded-md px-2 py-1.5 text-left text-sm text-popover-foreground hover:bg-accent";
 
-    // 发送快捷键：macOS 为 ⌘ + Enter，Windows/Linux 为 Ctrl + Enter
+    // Send shortcut: ⌘+Enter on macOS, Ctrl+Enter on Windows/Linux
     const isMacPlatform = typeof navigator !== 'undefined' &&
       /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
     const sendShortcutKey = isMacPlatform ? '⌘' : 'Ctrl';

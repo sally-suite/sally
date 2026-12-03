@@ -90,7 +90,6 @@ export function DocumentChatModeSwitch({
 }: {
   mode: DocumentChatMode;
   onChange: (mode: DocumentChatMode) => void;
-  /** Shown on the 协作 tab when canEdit (deduped editor count). */
   onlineCount?: number;
   className?: string;
 }) {

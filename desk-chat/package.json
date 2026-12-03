@@ -37,7 +37,7 @@
     "url": ""
   },
   "author": "Sally Team <sally-suite@hotmail.com>",
-  "license": "ISC",
+  "license": "GPL-3.0-or-later",
   "dependencies": {
     "iconv-lite": "^0.7.3",
     "pdf-parse": "^2.4.5",

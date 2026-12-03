@@ -5,7 +5,7 @@ import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { getProjectFileService, FileEntry } from 'chat-list/service/file';
 import { zoteroItem, zoteroDownload, ZoteroItem, ZoteroAttachment } from 'chat-list/service/zotero';
-// 云端项目运行时切换到企业版侧栏（双版本并存，此处必须显式指定后缀）
+// Remote projects: enterprise sidebar variant (explicit suffix while dual builds coexist).
 import FileListViewerEnter from './index.enter';
 import useChatState from 'chat-list/hook/useChatState';
 import { DataContextItem } from 'chat-list/types/plugin';
@@ -136,7 +136,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
     const searchInputRef = useRef<HTMLInputElement>(null);
     const refreshTimerRef = useRef<number | null>(null);
 
-    // 加载项目文件列表
     const loadProjectFiles = useCallback(async (showLoading = true) => {
         const service = getProjectFileService();
         if (!service) {
@@ -164,7 +163,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
         return currentProject?.storage === 'local';
     }, [currentProject?.storage]);
 
-    // 云端项目：Zotero 依赖本地 Zotero 服务，隐藏页签
+    // Hide Zotero tab on remote projects (requires local Zotero).
     const isRemoteProject = currentProject?.backend === 'remote';
 
     const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -518,7 +517,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
         });
     };
 
-    /** 取条目的最佳可下载附件（与 zotero-tab 的预览逻辑一致：优先 PDF） */
     const pickBestZoteroAttachment = (attachments: ZoteroAttachment[]): ZoteroAttachment | null => {
         if (!attachments || attachments.length === 0) return null;
         return (
@@ -801,8 +799,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
 
     const showUpload = !hideUpload;
 
-    // 云端项目：使用企业版侧栏（含项目设置/成员授权/文档分享，且自带 Wiki 页签）。
-    // Zotero 依赖本地 Zotero 服务，企业版侧栏本身不包含该页签。
     const pickMode = Boolean(onPickFiles);
     const effectiveFilter: FileCategory = pickMode && imageOnly ? 'image' : fileFilter;
 

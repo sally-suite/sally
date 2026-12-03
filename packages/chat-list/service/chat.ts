@@ -3,12 +3,7 @@ import { IChatMessage } from "chat-list/types/message";
 import { IChatPlugin } from "chat-list/types/plugin";
 import { memoize, removeMentions } from "chat-list/utils";
 /**
- * 带废弃
- * @param messages 
- * @param role 
- * @param content 
- * @param prompt 
- * @returns 
+ * @deprecated
  */
 export const buildChatMessages = async (
   messages: IChatMessage[],

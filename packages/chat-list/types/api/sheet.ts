@@ -96,8 +96,8 @@ export interface ISheetService {
     activeSheet: (sheetName: string, dataRange?: string) => void;
 
     /**
-     * 当前文档的基础信息。host 拿不到时返回 null。
-     * id：平台内稳定标识；name：文件名快照，仅用于展示。
+     * Basic document metadata; null when the host cannot provide it.
+     * id: stable platform id; name: filename snapshot for display only.
      */
     getDocInfo?: () => Promise<{ id: string; name: string } | null>;
 }
@@ -125,7 +125,7 @@ export interface ISheetInfo {
 }
 
 export interface IRangeValue {
-    /** 返回值所属的工作表名（当前活动表） */
+    /** Worksheet name for the returned range (active sheet) */
     sheetName?: string;
     address: string;
     row: number;

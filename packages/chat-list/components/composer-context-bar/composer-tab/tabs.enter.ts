@@ -2,7 +2,7 @@ import type { ComposerTabDefinition, ComposerTabId } from './types';
 
 export const ENTER_COMPOSER_DEFAULT_TAB: ComposerTabId = 'cloud';
 
-/** Enter build: 云端 + 我的电脑 */
+/** Enter build: cloud + My Computer */
 export const ENTER_COMPOSER_TABS: ComposerTabDefinition[] = [
     {
         id: 'cloud',

@@ -26,7 +26,6 @@ export default function FormulaNumberingAddin() {
 
     return (
         <div className="flex-1 bg-background flex flex-col">
-            {/* 标题栏 */}
             {/* <div className="bg-primary text-primary-foreground p-4">
                 <h1 className="text-lg font-semibold flex items-center gap-2">
                     <Hash size={20} />
@@ -34,7 +33,6 @@ export default function FormulaNumberingAddin() {
                 </h1>
             </div> */}
 
-            {/* 标签页 */}
             <Tabs defaultValue="insert" className="flex-1 flex flex-col">
                 {/* <TabsList className="grid w-full grid-cols-3 rounded-none border-b">
                     <TabsTrigger value="insert">插入编号</TabsTrigger>
@@ -46,7 +44,6 @@ export default function FormulaNumberingAddin() {
 
                 <div className="flex-1 overflow-y-auto">
                     <TabsContent value="insert" className="p-4 space-y-4 mt-0">
-                        {/* 编号格式 */}
                         <div className="space-y-2">
                             <Label>编号格式</Label>
                             <div className="grid grid-cols-4 gap-2">
@@ -64,7 +61,6 @@ export default function FormulaNumberingAddin() {
                             </div>
                         </div>
 
-                        {/* 位置对齐 */}
                         {/* <div className="space-y-2">
                             <Label>编号位置</Label>
                             <div className="grid grid-cols-2 gap-2">
@@ -89,7 +85,6 @@ export default function FormulaNumberingAddin() {
                             </div>
                         </div> */}
 
-                        {/* 章节编号 */}
                         <Card>
                             <CardHeader className="p-4 pb-3">
                                 <div className="flex items-center justify-between">
@@ -105,7 +100,6 @@ export default function FormulaNumberingAddin() {
                             </CardHeader>
                         </Card>
 
-                        {/* 预览 */}
                         <Card>
                             <CardHeader className="p-4 pb-2">
                                 <CardDescription className="text-xs">预览效果</CardDescription>
@@ -127,7 +121,6 @@ export default function FormulaNumberingAddin() {
                             </CardContent>
                         </Card>
 
-                        {/* 操作按钮 */}
                         <div className="space-y-2">
                             <Button className="w-full" size="lg">
                                 <Plus size={18} className="mr-2" />

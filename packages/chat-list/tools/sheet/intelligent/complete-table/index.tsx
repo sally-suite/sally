@@ -3,11 +3,11 @@ import description from './description.md';
 // import { publish } from 'chat-list/msb/public'
 import sheetApi from '@api/sheet';
 import { arrayToMarkdownTable, buildChatMessage, extractJsonDataFromMd, template } from "chat-list/utils";
-import { chatByPrompt, chatByTemplate } from "chat-list/service/message";
+import { chatByTemplate } from "chat-list/service/message";
 import answerDataTmp from './answer-data.md';
 import { Puzzle } from "lucide-react";
 
-const BATCH_SIZE = 5; // 每个批次处理的行数
+const BATCH_SIZE = 5; // rows processed per batch
 
 /**
  * Code generation and run it in Google Apps Script
@@ -22,7 +22,7 @@ export const func = async ({ user_requirements, context }: { user_requirements: 
 
     let allValues: any[] = [];
     const totalBatches = Math.ceil(values.length / BATCH_SIZE);
-    const exampleRow = values[0]; // 获取示例数据行
+    const exampleRow = values[0]; // sample row for the prompt
     for (let batch = 0; batch < totalBatches; batch++) {
         const batchValues = values.slice(batch * BATCH_SIZE, (batch + 1) * BATCH_SIZE);
         let content = '';

@@ -10,10 +10,8 @@ export interface PreviewFileToolbarProps {
   showShare?: boolean;
   onOpenInEditor?: () => void;
   showEdit?: boolean;
-  /** 用本地默认应用打开（客户端 + 本地项目） */
   onOpenWithApp?: () => void;
   showOpenWithApp?: boolean;
-  /** 把表格加入聊天上下文供 AI 分析（云端项目） */
   onAnalyze?: () => void;
   showAnalyze?: boolean;
   className?: string;

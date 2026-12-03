@@ -15,7 +15,6 @@ import 'chat-list/assets/css/editor.less';
 import 'chat-list/assets/css/markdown.less';
 
 import CreateAgent from 'chat-list/pages/create-agent';
-// import AgentStore from 'chat-list/pages/agent-store';
 import 'chat-list/locales/i18n';
 import PythonEditor from 'chat-list/pages/python-editor';
 import Bookmarks from 'chat-list/components/bookmarks';
@@ -26,10 +25,6 @@ import { MEMORY_CHAT_PROJECT_PATH } from 'chat-list/apps/shared/memory-chat-proj
 
 const router = createMemoryRouter(
   [
-    // {
-    //   path: '/chat',
-    //   element: <Chat />
-    // },
     {
       path: '/',
       element: <ChatList />,
@@ -66,10 +61,6 @@ const router = createMemoryRouter(
       path: '/:agent/*',
       element: <ChatList />
     },
-    // {
-    //   path: '/agent-store',
-    //   element: <AgentStore />,
-    // }
   ],
   {
     basename: '/',
@@ -79,6 +70,6 @@ const router = createMemoryRouter(
 export const render = () => {
   init();
   const container: any = document.getElementById('root');
-  const root = createRoot(container); // createRoot(container!) if you use TypeScript
+  const root = createRoot(container);
   root.render(<Main router={router} docType='email' plugins={plugins} />);
 };

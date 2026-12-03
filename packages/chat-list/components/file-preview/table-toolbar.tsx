@@ -12,9 +12,7 @@ import {
 const itemClass = 'text-[13px] gap-2 py-1';
 const btnClass = 'inline-flex items-center justify-center gap-0.5 w-6 h-6 shrink-0 rounded text-gray-500 hover:bg-gray-200/70 hover:text-gray-700 dark:text-muted-foreground dark:hover:bg-accent/70 dark:hover:text-foreground';
 const btnActiveClass = 'bg-gray-200 text-gray-900 dark:bg-muted dark:text-white';
-/** 表格工具条：行列增删、表头切换、合并/拆分单元格、删除表格，
- *  均基于 @tiptap/extension-table 内置命令。
- *  menuOpenRef：可选的外部共享 ref，由 Floating 包装组件传入，用于感知下拉菜单开合状态。 */
+/** TipTap table toolbar (rows/cols, header, merge, delete). */
 export function TableToolbar({ editor, menuOpenRef }: { editor: Editor; menuOpenRef?: React.MutableRefObject<number> }) {
     const openMenusRef = menuOpenRef ?? React.useRef(0);
     const onMenuOpenChange = (open: boolean) => {
@@ -22,7 +20,6 @@ export function TableToolbar({ editor, menuOpenRef }: { editor: Editor; menuOpen
     };
     return (
         <div className="flex items-center gap-0.5 rounded-md border border-gray-200 bg-white p-1 shadow-md dark:border-border dark:bg-secondary">
-            {/* 行操作 */}
             <DropdownMenu onOpenChange={onMenuOpenChange}>
                 <DropdownMenuTrigger asChild>
                     <button
@@ -57,7 +54,6 @@ export function TableToolbar({ editor, menuOpenRef }: { editor: Editor; menuOpen
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
-            {/* 列操作 */}
             <DropdownMenu onOpenChange={onMenuOpenChange}>
                 <DropdownMenuTrigger asChild>
                     <button
@@ -127,24 +123,16 @@ export function TableToolbar({ editor, menuOpenRef }: { editor: Editor; menuOpen
     );
 }
 
-/** 浮动表格工具条：光标位于表格内时出现在光标上方（需置于编辑器的 relative 包裹层内）。
- *  不依赖 tippy/BubbleMenu，直接基于选区坐标定位，随事务（输入、移动光标）实时更新。 */
+/** Floating table toolbar above selection. */
 export function TableToolbarFloating({ editor }: { editor: Editor }) {
     const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
     const toolbarRef = useRef<HTMLDivElement>(null);
-    // 当前打开的下拉菜单数：打开期间冻结工具条（菜单打开会把焦点移进菜单，触发编辑器 blur，
-    // 若此时隐藏工具条，菜单会随工具条一起被卸载）
     const openMenusRef = useRef(0);
-    // 工具条是否已显示：首次出现需要非空选区（拖选单元格），出现后只要仍在表格内且
-    // 编辑器聚焦就保持，避免鼠标划过时的瞬时状态抖动导致闪烁隐藏
     const shownRef = useRef(false);
 
     useEffect(() => {
         const update = () => {
-            // 菜单打开期间冻结定位
             if (openMenusRef.current > 0) return;
-            // 仅在表格内且存在非空选区（拖选多个单元格）时显示，用于合并/拆分；
-            // 普通光标编辑由 table-handles 的行列把手接管
             const shouldShow = editor.isActive('table')
                 && editor.isFocused
                 && (shownRef.current || !editor.state.selection.empty);
@@ -161,7 +149,6 @@ export function TableToolbarFloating({ editor }: { editor: Editor }) {
             const width = toolbarRef.current?.offsetWidth ?? 216;
             const height = toolbarRef.current?.offsetHeight ?? 32;
             let left = coords.left - pmRect.left - width / 2;
-            // 保持工具条在编辑区可视范围内
             left = Math.max(0, Math.min(left, pmRect.width - width));
             const top = Math.max(0, coords.top - pmRect.top - height - 6);
             setPos({ top, left });
@@ -169,8 +156,6 @@ export function TableToolbarFloating({ editor }: { editor: Editor }) {
         update();
         editor.on('transaction', update);
         editor.on('focus', update);
-        // 失焦时隐藏；工具条按钮都 preventDefault 了 mousedown，不会触发 blur；
-        // 下拉菜单打开期间的 blur（焦点移入菜单）被忽略
         const onBlur = () => {
             if (openMenusRef.current > 0) return;
             shownRef.current = false;

@@ -136,21 +136,18 @@ EChartRenderer.displayName = 'EChartRenderer';
 // const ExampleChart = () => {
 //   const chartConfig = {
 //     title: {
-//       text: '示例图表'
 //     },
 //     tooltip: {
 //       trigger: 'axis'
 //     },
 //     xAxis: {
 //       type: 'category',
-//       data: ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
 //     },
 //     yAxis: {
 //       type: 'value'
 //     },
 //     series: [
 //       {
-//         name: '销售额',
 //         type: 'line',
 //         data: [150, 230, 224, 218, 135, 147, 260]
 //       }
@@ -159,7 +156,6 @@ EChartRenderer.displayName = 'EChartRenderer';
 
 //   return (
 //     <div className="p-4 bg-white rounded-lg shadow-md">
-//       <h2 className="text-lg font-semibold mb-4">ECharts 示例</h2>
 //       <EChartRenderer 
 //         config={chartConfig} 
 //         className="border border-gray-200 rounded" 

@@ -23,10 +23,11 @@ import type { IProject } from 'chat-list/types/api/user';
  * Uses React Router `location.pathname` (hash router, memory router, or
  * browser router) — never `window.location.hash`.
  *
- * 桌面项目（「我的电脑」）是例外：它不进主项目列表，URL token 为
- * `desktop:<deviceId>:<id>`（docs 14.2 A#6）。这里以 URL 作为桌面项目的最终
- * 事实源——刷新/深链时 localStorage 未必可信（被清空或与 URL 不一致），若只靠
- * localStorage 恢复会落到错误的云端默认项目，导致执行面 scope 不还原。
+ * Desktop projects ("My computer") are an exception: they are not in the main list.
+ * URL token is `desktop:<deviceId>:<id>` (docs 14.2 A#6). The URL is the source
+ * of truth for desktop projects — on refresh/deep link localStorage may be wrong,
+ * and restoring only from localStorage can pick the wrong cloud default and break
+ * relay execution scope.
  */
 export default function useProjectUrlSync() {
     const location = useLocation();
@@ -61,10 +62,10 @@ export default function useProjectUrlSync() {
     }, [projects, location.pathname, navigate]);
 
     useEffect(() => {
-        // 桌面 token 优先：URL 命中 desktop:<deviceId>:<id> 时直接还原执行面，
-        // 不依赖云端主列表是否就绪（桌面项目本就不在列表里）。
+        // Desktop token first: restore execution scope from desktop:<deviceId>:<id>
+        // without waiting for the cloud project list (desktop projects are not listed).
         if (ref?.backend === 'desktop') {
-            // 已指向同一电脑项目则跳过，避免 setCurrentProject 反复触发回流。
+            // Skip when already on the same desktop project to avoid setCurrentProject feedback loops.
             if (currentProject && projectRefMatches(ref, currentProject)) return;
             let cancelled = false;
             void (async () => {
@@ -93,8 +94,8 @@ export default function useProjectUrlSync() {
         }
 
         if (projects.length === 0) return;
-        // 云端数字 id 同步：桌面项目激活期间不参与，避免把刚按 URL 还原的桌面
-        // 项目覆盖回 URL 里残留的云端数字 id。
+        // Cloud numeric id sync: skip while a desktop project is active so we do not overwrite
+        // a URL-restored desktop project with a stale cloud id from the URL.
         if ((currentProject as IProject | null)?.backend === 'desktop') return;
 
         const id = parseProjectIdFromPathname(location.pathname);

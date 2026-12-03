@@ -1,51 +1,51 @@
 /**
- * 表格样式配置接口
+ * Table style configuration
  */
 export interface TableStyle {
-    /** 样式名称 */
+    /** Style name */
     name: string;
 
-    /** 边框配置 */
+    /** Border settings */
     borders: {
-        /** 表格外边框 */
+        /** Outer table border */
         outer?: BorderStyle;
-        /** 表头顶部边框 */
+        /** Header top border */
         headerTop?: BorderStyle;
-        /** 表头底部边框 */
+        /** Header bottom border */
         headerBottom?: BorderStyle;
-        /** 表格底部边框 */
+        /** Table bottom border */
         tableBottom?: BorderStyle;
-        /** 行间边框 */
+        /** Horizontal inner borders */
         innerHorizontal?: BorderStyle;
-        /** 列间边框 */
+        /** Vertical inner borders */
         innerVertical?: BorderStyle;
     };
 
-    /** 单元格配置 */
+    /** Cell settings */
     cells: {
-        /** 表头单元格 */
+        /** Header cells */
         header?: CellStyle;
-        /** 数据行单元格（支持隔行变色） */
+        /** Data rows (supports zebra striping) */
         dataRows?: {
-            odd?: CellStyle;   // 奇数行
-            even?: CellStyle;  // 偶数行
-            default?: CellStyle; // 默认样式
+            odd?: CellStyle;   // odd rows
+            even?: CellStyle;  // even rows
+            default?: CellStyle; // default row style
         };
-        /** 页脚单元格 */
+        /** Footer cells */
         footer?: CellStyle;
     };
 
-    /** 对齐方式配置 */
+    /** Alignment settings */
     alignment?: {
-        /** 是否根据内容类型自动对齐 */
+        /** Auto-align by content type */
         autoAlign?: boolean;
-        /** 表头对齐方式 */
+        /** Header alignment */
         header?: 'left' | 'center' | 'right';
-        /** 数据行默认对齐方式 */
+        /** Default data-row alignment */
         data?: 'left' | 'center' | 'right';
     };
 
-    /** 单元格内边距 */
+    /** Cell padding */
     cellMargin?: {
         top?: number;    // twips
         bottom?: number;
@@ -55,46 +55,46 @@ export interface TableStyle {
 }
 
 /**
- * 边框样式
+ * Border style
  */
 export interface BorderStyle {
-    /** 边框类型: single(单线), double(双线), nil(无边框) */
+    /** Border type: single, double, nil (none) */
     type: 'single' | 'double' | 'nil' | 'thick';
-    /** 边框宽度 (eighths of a point, 1/8磅) */
+    /** Width in eighths of a point (1/8 pt) */
     size?: number;
-    /** 边框颜色 (十六进制) */
+    /** Color (hex) */
     color?: string;
-    /** 边框间距 */
+    /** Border spacing */
     space?: number;
 }
 
 /**
- * 单元格样式
+ * Cell style
  */
 export interface CellStyle {
-    /** 背景色 */
+    /** Background color */
     backgroundColor?: string;
-    /** 文字颜色 */
+    /** Font color */
     fontColor?: string;
-    /** 是否加粗 */
+    /** Bold */
     bold?: boolean;
-    /** 垂直对齐方式 */
+    /** Vertical alignment */
     verticalAlign?: 'top' | 'center' | 'bottom';
 }
 
 /**
- * 预设表格样式
+ * Built-in table presets
  */
 export const TABLE_PRESETS1: Record<string, TableStyle> = {
-    // 三线表样式
+    // Three-line table
     THREE_LINE: {
         name: 'THREE-LINE TABLE',
         borders: {
-            headerTop: { type: 'single', size: 12, color: '000000' },      // 表格顶部粗线
-            headerBottom: { type: 'single', size: 6, color: '000000' },    // 表头底部细线
-            tableBottom: { type: 'single', size: 12, color: '000000' },    // 表格底部粗线
-            innerHorizontal: { type: 'nil' },                              // 无行间线
-            innerVertical: { type: 'nil' },                                // 无列间线
+            headerTop: { type: 'single', size: 12, color: '000000' },      // thick top rule
+            headerBottom: { type: 'single', size: 6, color: '000000' },    // thin header bottom
+            tableBottom: { type: 'single', size: 12, color: '000000' },    // thick bottom rule
+            innerHorizontal: { type: 'nil' },                              // no row rules
+            innerVertical: { type: 'nil' },                                // no column rules
         },
         cells: {
             header: {
@@ -123,7 +123,7 @@ export const TABLE_PRESETS1: Record<string, TableStyle> = {
         },
     },
 
-    // 全边框样式
+    // Full grid
     GRID: {
         name: 'GRID TABLE',
         borders: {
@@ -161,7 +161,7 @@ export const TABLE_PRESETS1: Record<string, TableStyle> = {
         },
     },
 
-    // 斑马纹样式
+    // Zebra striping
     STRIPED: {
         name: 'STRIPED TABLE',
         borders: {
@@ -203,7 +203,7 @@ export const TABLE_PRESETS1: Record<string, TableStyle> = {
         },
     },
 
-    // 简约样式
+    // Minimal
     MINIMAL: {
         name: 'MINIMAL TABLE',
         borders: {

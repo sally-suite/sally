@@ -30,8 +30,8 @@ export interface IUserState {
   email: string;
   image?: string;
   /**
-   * 1是订阅用户，2是积分用户
-   *  */
+   * 1 = subscription user, 2 = points-based user
+   */
   type?: 1 | 2,
   state: 'free' | 'paid';
   order?: string;

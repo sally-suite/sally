@@ -64,8 +64,8 @@ export interface ISlideService {
     chatWithPrompt?: (messages: any[], options: IChatWithPromptOptions) => Promise<string>;
 
     /**
-     * 当前文档的基础信息。host 拿不到时返回 null。
-     * id：平台内稳定标识；name：文件名快照，仅用于展示。
+     * Basic document metadata; null when the host cannot provide it.
+     * id: stable platform id; name: filename snapshot for display only.
      */
     getDocInfo?: () => Promise<{ id: string; name: string } | null>;
     get_slides_overview: () => Promise<{ slides: SlideInfo[] }>;
@@ -134,8 +134,8 @@ export interface ISlideService {
 type LayoutType = "TITLE_AND_CONTENT" | string;
 
 interface Background {
-    color: string; // 背景颜色
-    image?: string; // 背景图片URL（可选）
+    color: string; // background color
+    image?: string; // optional background image URL
 }
 
 export interface TextOption {
@@ -145,12 +145,12 @@ export interface TextOption {
     bold?: boolean;
     italic?: boolean;
     underline?: boolean;
-    bullet?: boolean; // 仅适用于文本类型
-    lineSpacing?: number; // 仅适用于文本类型
-    align?: "left" | "center" | "right"; // 仅适用于文本类型
-    valign?: "top" | "middle" | "bottom"; // 仅适用于文本类型
-    spaceAfter?: number; // 仅适用于文本类型
-    spaceBefore?: number; // 仅适用于文本类型
+    bullet?: boolean; // text shapes only
+    lineSpacing?: number; // text shapes only
+    align?: "left" | "center" | "right"; // text shapes only
+    valign?: "top" | "middle" | "bottom"; // text shapes only
+    spaceAfter?: number; // text shapes only
+    spaceBefore?: number; // text shapes only
     fill?: FillProps;
     margin?: number | [number, number, number, number];
     /**
@@ -160,13 +160,13 @@ export interface TextOption {
 }
 
 export interface Position {
-    x: number; // 英寸
-    y: number; // 英寸
+    x: number; // inches
+    y: number; // inches
 }
 
 export interface Size {
-    width: number; // 英寸
-    height: number; // 英寸
+    width: number; // inches
+    height: number; // inches
 }
 
 export interface TextBlock {
@@ -229,14 +229,14 @@ export interface SlideElement {
     style?: TextOption;
     position: Position;
     size: Size;
-    src?: string; // 仅适用于图片类型
-    chartType?: string; // 仅适用于图表类型
-    chartImage?: string; // 仅适用于图表类型
+    src?: string; // image elements only
+    chartType?: string; // chart elements only
+    chartImage?: string; // chart elements only
     table?: {
-        rows?: ITableCell[][]; // 仅适用于表格类型
-        options?: ITableOption; // 仅适用于表格类型
+        rows?: ITableCell[][]; // table elements only
+        options?: ITableOption; // table elements only
     }
-    data?: { name: string, labels: string[]; values: number[] }[]; // 仅适用于图表类型
+    data?: { name: string, labels: string[]; values: number[] }[]; // chart elements only
 }
 
 export interface Slide {
@@ -346,19 +346,19 @@ export interface TextStyleParams {
 }
 
 export interface ColumnConfig {
-    width?: number                   // pt，省略则均分
+    width?: number                   // pt; equal split when omitted
     align?: "left" | "center" | "right"
 }
 
 export interface RowConfig {
-    height?: number                  // pt，省略则均分
+    height?: number                  // pt; equal split when omitted
 }
 
 export interface MergeArea {
-    row: number                     // 起始行（0-based）
-    col: number                     // 起始列（0-based）
-    rowSpan: number                 // 合并行数
-    colSpan: number                 // 合并列数
+    row: number                     // start row (0-based)
+    col: number                     // start column (0-based)
+    rowSpan: number                 // row span
+    colSpan: number                 // column span
 }
 
 export interface CellStyle {
@@ -366,63 +366,63 @@ export interface CellStyle {
     italic?: boolean
     fontSize?: number               // pt
     fontName?: string
-    color?: string                  // hex，如 "#FF0000"
+    color?: string                  // hex, e.g. "#FF0000"
     background?: string            // hex
     align?: "left" | "center" | "right"
     valign?: "top" | "middle" | "bottom"
-    border?: BorderShorthand        // 见下
+    border?: BorderShorthand        // see below
     padding?: number | [number, number] | [number, number, number, number]
 }
 
-/** 边框速记：宽度(pt) 样式 颜色，类似 CSS border */
+/** Border shorthand: width(pt) style color, like CSS border */
 export type BorderShorthand = string     // e.g. "1 solid #CCCCCC"
 
 export interface FriendlyTableOptions {
 
-    /** 表格数据：二维字符串数组，第一行自动作为表头 */
+    /** Table data: 2D string array; first row is treated as header */
     data: string[][]
 
-    /** 表格位置与尺寸，省略时居中并自适应 */
+    /** Table position/size; centered and auto-sized when omitted */
     layout?: {
-        left?: number     // 距左边距，pt
-        top?: number      // 距上边距，pt
-        width?: number    // 表格总宽度，pt
-        height?: number   // 表格总高度，pt
+        left?: number     // from left margin, pt
+        top?: number      // from top margin, pt
+        width?: number    // total table width, pt
+        height?: number   // total table height, pt
     }
 
-    /** 内置主题名称，直接映射到 TableStyle */
+    /** Built-in theme name, maps to TableStyle */
     theme?: "default" | "light" | "medium" | "dark"
     | "accent1" | "accent2" | "accent3"
     | "noStyle" | "grid"
 
-    /** 是否将第一行视为表头（默认 true），加粗+背景色 */
+    /** Treat first row as header (default true): bold + background */
     hasHeader?: boolean
 
-    /** 列配置：长度须等于列数，可按索引跳过（用 null） */
+    /** Column configs: length must match column count; use null to skip an index */
     columns?: ColumnConfig[]
 
-    /** 行配置：长度须等于行数 */
+    /** Row configs: length must match row count */
     rows?: RowConfig[]
 
-    /** 合并区域 */
+    /** Merged cell regions */
     merges?: MergeArea[]
 
-    /** 单元格级别样式覆盖，键为 "row,col"（0-based） */
+    /** Per-cell style overrides; keys "row,col" (0-based) */
     cells?: Record<`${number},${number}`, CellStyle>
 
-    /** 全局单元格样式（最低优先级） */
+    /** Default cell style (lowest priority) */
     cellStyle?: CellStyle
 }
 
 
 export interface FriendlyTableUpdateOptions {
-    /** 更新部分或全部单元格的文本值，键为 "row,col"（0-based） */
+    /** Update cell text; keys "row,col" (0-based) */
     cells?: Record<`${number},${number}`, CellStyle & { text?: string }>
 
-    /** 更新所有单元格的统一样式（不会清除未提及的格子的原有样式） */
+    /** Apply one style to all cells (does not clear styles on untouched cells) */
     cellStyle?: CellStyle
 
-    /** 更新表格位置/尺寸，仅提供需要修改的字段 */
+    /** Update table layout/size; only pass fields to change */
     layout?: {
         left?: number
         top?: number
@@ -430,9 +430,9 @@ export interface FriendlyTableUpdateOptions {
         height?: number
     }
 
-    /** 列配置：可修改列宽/对齐，长度可少于列数（不足的列不动），见 ColumnConfig */
+    /** Column configs: width/align; may be shorter than column count (see ColumnConfig) */
     columns?: ColumnConfig[]
 
-    /** 替换全部数据（行列数必须与原表格一致） */
+    /** Replace all data (same row/column count as existing table) */
     data?: string[][]
 }

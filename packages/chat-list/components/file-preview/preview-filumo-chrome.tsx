@@ -5,7 +5,6 @@ import type { PreviewToolbarAction } from './preview-toolbar-types';
 import { cn } from 'chat-list/lib/utils';
 import { FilumoShellIcon } from './filumo-shell-icon';
 
-/** Electron 标题栏 drag 区域会吞掉未标 no-drag 的控件 */
 const NO_DRAG_STYLE = { WebkitAppRegion: 'no-drag' } as React.CSSProperties;
 
 export interface HtmlPreviewHeaderTools {
@@ -20,7 +19,6 @@ export interface HtmlPreviewHeaderTools {
   onZoomReset?: () => void;
 }
 
-/** File Viewer 自定义顶栏：缩放 / 搜索 / 打印 / 导出 / 下载（内置 toolbar 关闭后由 Sally 顶栏承载）。 */
 export interface FileViewerHeaderTools {
   zoomPercent: number;
   zoomMin?: number;
@@ -72,7 +70,6 @@ export interface PreviewFilumoChromeProps {
     toolbarActions?: PreviewToolbarAction[];
     isFullscreen?: boolean;
     onToggleFullscreen?: () => void;
-    /** 退出全屏（与 toggle 分离，避免 stuck 态点不动） */
     onExitFullscreen?: () => void;
     htmlTools?: HtmlPreviewHeaderTools;
     fileViewerTools?: FileViewerHeaderTools;

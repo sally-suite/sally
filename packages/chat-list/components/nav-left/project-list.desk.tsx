@@ -108,10 +108,6 @@ export default function ProjectList(props: IProjectListProps) {
         }
     };
 
-    // 默认项目不再在此处凭空合成：desk server 的 get_projects 已读时合成
-    // id=0 的虚拟行（见 useProject.desk.ts 的 buildMergedList），
-    // 这里直接用合并列表，避免出现第二个默认项目。
-
     const onDeleteProject = (proj: IProject, e: React.MouseEvent) => {
         e.stopPropagation();
         showAlert({
@@ -124,7 +120,6 @@ export default function ProjectList(props: IProjectListProps) {
                 setDeletingKey(key);
                 try {
                     if (proj.backend === 'remote') {
-                        // 云端删除强制项目所属源的作用域，防止误删其他服务器同 id 项目
                         const remove = () => userApi.removeProject(proj.id);
                         if (proj.sourceId) {
                             await withSourceScope(proj.sourceId, remove);
@@ -132,7 +127,6 @@ export default function ProjectList(props: IProjectListProps) {
                             await withRemoteScope(remove);
                         }
                     } else {
-                        // 本地删除强制本地作用域，防止误删云端同 id 项目
                         await withLocalScope(() => userApi.removeProject(proj.id));
                     }
                     await loadProjects?.({ force: true });

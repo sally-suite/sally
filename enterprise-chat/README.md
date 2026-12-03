@@ -63,7 +63,9 @@ docker compose pull app
 docker compose up -d --no-build
 ```
 
-- 浏览器访问：`http://<主机 IP 或 localhost>:3000`
+- 浏览器访问：`http://<主机 IP 或 localhost>:3000`（产品入口页，无需登录）
+- 使用文档：`http://<主机>:3000/docs/`（VitePress，无需登录）
+- 用户工作台：`http://<主机>:3000/chat`
 - 管理后台：`http://<主机>:3000/admin`（账号见 `.env`）
 
 > **必须带 `--no-build`**，也不要使用 `docker compose up -d --build`。[`docker-compose.yml`](docker-compose.yml) 同时带有 `build:` 段，省略 `--no-build` 时 Compose 在本地无镜像（或拉取失败）后会**回退到源码构建**，而不是使用已发布镜像。
@@ -101,7 +103,10 @@ docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --no
 
 | 地址 | 说明 |
 |---|---|
-| `http://<主机>:3000` | Sally 工作台 + `/admin` |
+| `http://<主机>:3000` | 产品入口（介绍 + 用户/管理员入口） |
+| `http://<主机>:3000/docs/` | 使用文档（VitePress） |
+| `http://<主机>:3000/chat` | 用户工作台 |
+| `http://<主机>:3000/admin` | 管理后台 |
 | `http://<主机>:8000/welcome/` | OnlyOffice Document Server |
 
 部署到服务器后，把 `.env` 里的 **`ONLYOFFICE_URL`** 改成用户浏览器能访问的 Document Server 地址（例如 `http://<内网 IP>:8000`，**不要**尾斜杠）。`DOMAIN_NAME` 填 Sally 站点地址。
@@ -196,7 +201,8 @@ enterprise-chat/
 │   ├── dist/        # esbuild 打包输出
 │   ├── data/        # 运行时数据（上传/项目/技能/MCP 配置）
 │   └── tsconfig.json / build-bundle.mjs / ecosystem.config.js / .env(.example)
-├── web-admin/       # 管理后台前端（Vite + React，构建到 server/public/admin）
+├── web-admin/       # 管理后台 + 产品入口页（构建到 server/public/admin、welcome）
+├── docs-site/       # VitePress 文档站（构建到 server/public/docs，对外 /docs/）
 ├── Dockerfile
 ├── docker-compose.yml          # 在线：app + postgres + redis + nginx
 ├── docker-compose.onlyoffice.yml
@@ -287,6 +293,13 @@ npm run build   # 产出到 ../server/public/admin
 ```bash
 cd web-admin
 npm run dev     # http://localhost:5173 ，/api 与 /auth 代理到 127.0.0.1:3100
+```
+
+文档站（VitePress）：
+
+```bash
+cd docs-site
+npm install && npm run dev    # 本地预览；npm run build → server/public/docs
 ```
 
 ## 反向代理建议

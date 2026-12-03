@@ -1,9 +1,4 @@
-/**
- * wiki-index-view.tsx — Wiki 目录页
- *
- * 展示 Wiki 的三层结构：entities / concepts / synthesis，
- * 每个分类下的页面以树形列表展示，点击进入详情。
- */
+/** Wiki index: entities / concepts / synthesis trees. */
 
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,11 +10,8 @@ interface IWikiIndexViewProps {
     data: WikiListData;
     onSelectPage: (pagePath: string) => void;
     currentPage?: string;
-    /** 打开知识图谱（走 onPreviewFile 虚拟预览链路，在右侧预览面板展示） */
     onOpenGraph?: () => void;
-    /** 已勾选的页面路径（相对 wiki/ 目录，如 'entities/xxx.md'） */
     selectedPages?: Set<string>;
-    /** 勾选/取消勾选某个页面（不触发预览） */
     onToggleSelectPage?: (pagePath: string) => void;
 }
 

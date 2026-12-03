@@ -65,7 +65,6 @@ export default function ModelsPage(props: { hideBack?: boolean }) {
     })
     const [isAddingModel, setIsAddingModel] = useState(false)
 
-    // 加载Providers
     useEffect(() => {
         loadProviders()
     }, [])
@@ -74,7 +73,6 @@ export default function ModelsPage(props: { hideBack?: boolean }) {
         try {
             setIsLoading(true)
             const data = await api.getProviders({}, { useLocalScope: true });
-            // Providers中排除已经设置apikey的
             const unSetProvider = Providers.filter((item: any) => !data.some((p: any) => p.id === item.id))
             const list = [{
                 id: 'all',
@@ -84,7 +82,6 @@ export default function ModelsPage(props: { hideBack?: boolean }) {
             }].concat(data.concat(unSetProvider))
             setProviders(list as Provider[])
 
-            // 如果有providers且没有选中的，默认选中第一个
             if (list.length > 0 && !selectedProviderId) {
                 setSelectedProviderId(list[0].id)
             }
@@ -115,7 +112,6 @@ export default function ModelsPage(props: { hideBack?: boolean }) {
             setNewProvider({ provider: "", baseUrl: "", apiKey: "" })
             setIsAddDialogOpen(false)
 
-            // 如果这是第一个provider，自动选中
             if (providers.length === 0) {
                 setSelectedProviderId(addedProvider.id)
             }
@@ -136,7 +132,6 @@ export default function ModelsPage(props: { hideBack?: boolean }) {
             setProviders(providers.filter((p) => p.id !== providerId))
             setModels(models.filter((m) => m.providerId !== providerId))
 
-            // 如果删除的是当前选中的provider，选择其他的
             if (selectedProviderId === providerId) {
                 const remainingProviders = providers.filter((p) => p.id !== providerId)
                 setSelectedProviderId(remainingProviders[0]?.id || "")
@@ -248,7 +243,6 @@ export default function ModelsPage(props: { hideBack?: boolean }) {
     const onSelectProvider = (providerId: string) => {
         console.log(providerId)
         setSelectedProviderId(providerId);
-        //获取apikey
         const selectedProvider = providers.find((p) => p.id === providerId);
         console.log(selectedProvider)
         if (selectedProvider && selectedProvider.apiKey) {

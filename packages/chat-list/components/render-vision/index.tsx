@@ -156,7 +156,6 @@ export default function VisionRender(props: IVisionRenderProps) {
         if (platform == 'wps') {
             return;
         }
-        // 获取剪贴板数据
         const clipboardData = e.clipboardData || (window as any).clipboardData;
         const files = clipboardData.files;
         const filesArray = Array.from(files) as File[];
@@ -249,7 +248,6 @@ export default function VisionRender(props: IVisionRenderProps) {
                     {t("ask", '')}
                 </Button>
             </div>
-            {/**帮我实现四宫格布局，使用tailwindcss */}
             <div className='grid grid-cols-2 gap-1 mt-2 sm:grid-cols-4'>
                 <Button
                     variant='secondary'

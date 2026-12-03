@@ -152,18 +152,14 @@ export const Code = React.memo((props: any) => {
                 return null;
             }
 
-            // 清理script内容，移除可能的代码块标记
             let cleanScript = script.trim();
 
-            // 如果script以```开头，移除代码块标记
             if (cleanScript.startsWith('```')) {
                 cleanScript = cleanScript.replace(/^```[\w]*\n?/, '').replace(/\n?```$/, '');
             }
 
 
-            // 检查是否是函数格式
 
-            // 直接作为对象处理
             if (!cleanScript.startsWith('{')) {
                 cleanScript = '{' + cleanScript;
             }
@@ -174,7 +170,6 @@ export const Code = React.memo((props: any) => {
             const chartConfig = JSON.parse(cleanScript);
 
 
-            // 验证配置对象是否有效
             if (!chartConfig || typeof chartConfig !== 'object') {
                 console.error('Invalid chart configuration');
                 return null;

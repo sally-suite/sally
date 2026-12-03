@@ -16,7 +16,6 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
         // tableHeight = SLIDE_HEIGHT - yPosition - 0.5; // Calculate remaining space for table
         const rows = slideItem.table.map((rows: string[], i) => {
             return rows.map((cell, cellIndex) => {
-                // 计算当前单元格的位置，用于确定需要显示哪些边框
                 const isFirstRow = i === 0;
                 const isLastRow = i === slideItem.table.length - 1;
                 const isFirstCell = cellIndex === 0;

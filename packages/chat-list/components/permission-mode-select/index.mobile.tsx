@@ -1,8 +1,4 @@
-/**
- * Mobile: icon-only trigger for the permission mode selector.
- * 菜单用 ui/popover（移动构建下是底部面板），不用 DropdownMenu——
- * Radix DropdownMenu 自带锚定定位，不做底部 Sheet 变体（见 docs 15.6）。
- */
+/** Mobile permission mode selector; uses ui/popover bottom sheet instead of DropdownMenu. */
 import React, { useState } from 'react';
 import {
   Popover, PopoverTrigger, PopoverContent,
@@ -14,9 +10,6 @@ import { Button as UIButton } from 'chat-list/components/ui/button';
 import { Eye, PencilLine, ShieldAlert, ChevronDown, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { PermissionMode } from './permission-mode-util';
-// 与桌面版 index.tsx 的再导出保持一致：server-agent-loop-ui 从模块根 import
-// getPermissionMode，移动构建命中本文件时缺这个导出会运行时报
-// "getPermissionMode is not a function"（发送消息即崩）。
 export { getPermissionMode, STORAGE_KEY } from './permission-mode-util';
 import { getPermissionMode, STORAGE_KEY } from './permission-mode-util';
 import {

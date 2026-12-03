@@ -36,7 +36,7 @@ export const ModelTip: any = {
     'claude-sonnet-4.5': ['PRO'],
 }
 
-// 按优先级排序的关键词匹配规则（靠前的优先匹配）
+// Keyword rules for icons (earlier entries win)
 const ModelIconRules: { keyword: string; logo: string }[] = [
     { keyword: 'gpt', logo: openaiLogo },
     { keyword: 'o1', logo: openaiLogo },
@@ -81,7 +81,7 @@ export const getModelListIcon = (modelId: string, provider?: string): string | u
     return getModelIcon(modelId) || getProviderIcon(provider);
 };
 
-// 保留 ModelIcon 兼容旧代码（通过 Proxy 或函数方式）
+// ModelIcon kept for legacy call sites (Proxy over getModelIcon)
 export const ModelIcon: any = new Proxy({}, {
     get: (_target, prop: string) => getModelIcon(prop),
 });
@@ -178,7 +178,7 @@ export const buildOpenAIOptions = (model: string, params: any) => {
         return options;
     }
 
-    // gpt-4 系列无 reasoning
+    // gpt-4 family: no reasoning param
     if (model.includes('gpt-4') || model.includes('gpt-4o') || model.includes('gpt-4.1')) {
         return {
             temperature: 1,
@@ -198,31 +198,6 @@ export const buildOpenAIOptions = (model: string, params: any) => {
 
 
 export const Providers: IProvider[] = [
-
-    // Anthropic / Claude
-    // {
-    //     id: 'anthropic',
-    //     name: 'Anthropic',
-    //     logo: claudeLogo,
-    //     baseUrl: 'https://api.anthropic.com',
-    //     buildOptions(model: string, params: any) {
-    //         const thinkingOn = isThinkingEnabled(params.enable_thinking, params.reasoning_effort);
-    //         if (!thinkingOn) {
-    //             return { temperature: params.temperature, max_tokens: params.max_tokens };
-    //         }
-    //         const effort = getEffort(params.reasoning_effort);
-    //         const budgetMap: Record<string, number> = { low: 1024, medium: 2048, high: 4096 };
-    //         const budget_tokens = budgetMap[effort] || 2048;
-    //         return {
-    //             temperature: params.temperature,
-    //             max_tokens: params.max_tokens,
-    //             thinking: {
-    //                 type: "enabled",
-    //                 budget_tokens: budget_tokens > (params.max_tokens || 2048) ? budget_tokens : (params.max_tokens || 2048) + 1024,
-    //             },
-    //         };
-    //     },
-    // },
     {
         id: 'sally',
         name: 'Sally',
@@ -368,27 +343,6 @@ export const Providers: IProvider[] = [
             }
         }
     },
-    // {
-    //     id: 'xiaomi',
-    //     name: 'XiaoMi',
-    //     baseUrl: 'https://api.xiaomimimo.com/v1',
-    //     siteUrl: 'https://platform.xiaomimimo.com/',
-    //     buildOptions(model: string, params: any) {
-    //         const enable_thinking = params.enable_thinking || false;
-    //         return {
-    //             temperature: params.temperature,
-    //             max_tokens: params.max_tokens,
-    //             thinking: { type: enable_thinking ? "enabled" : "disabled" },
-    //         }
-    //     }
-    // },
-    // {
-    //     id: 'ollama',
-    //     name: 'Ollama',
-    //     apiKey: 'ollama',
-    //     baseUrl: 'http://127.0.0.1:11434/v1',
-    //     siteUrl: '',
-    // }
 ]
 
 export const ProvidersMap = Providers.reduce((acc: any, cur: any) => {
@@ -402,85 +356,80 @@ export const TEMPERATURE = 0.7;
 export const MAX_TOKENS = 65536;
 
 /**
- * 每个模型的最大输出 Token 配置
- * key 为模型名（小写），支持模糊匹配
+ * Per-model max output tokens (lowercase keys; prefix matching supported).
  */
 const MODEL_MAX_OUTPUT_TOKENS: Record<string, number> = {
-    // ===== OpenAI（当前旗舰为 GPT-5.6 系列，gpt-5.6 别名指向 gpt-5.6-sol）=====
-    'gpt-5.6-sol': 128000,      // = 'gpt-5.6' 别名，旗舰
-    'gpt-5.6-terra': 128000,    // 性价比款
-    'gpt-5.6-luna': 128000,     // 高吞吐/低成本款
-    // 下列 4.x 系列已从 ChatGPT 下线，Azure 也已陆续退役，仅作兼容保留，建议尽快迁移
-    'gpt-4.1': 32768,           // 官方 max_output_tokens 实为 32768（不是 64000）
+    // ===== OpenAI (GPT-5.6 flagship; gpt-5.6 aliases gpt-5.6-sol) =====
+    'gpt-5.6-sol': 128000,
+    'gpt-5.6-terra': 128000,
+    'gpt-5.6-luna': 128000,
+    // 4.x deprecated on ChatGPT/Azure — compat only
+    'gpt-4.1': 32768,           // official max_output_tokens is 32768, not 64000
     'gpt-4.1-mini': 32768,
     'gpt-4.1-nano': 32768,
     'gpt-4o': 16384,
     'gpt-4o-mini': 16384,
 
-    // ===== DeepSeek（deepseek-chat / deepseek-reasoner 即将于 2026-07-24 停用，请改用下方 v4 系列）=====
+    // ===== DeepSeek (deepseek-chat / deepseek-reasoner sunset 2026-07-24; use v4 below) =====
     'deepseek-flash': 384000,
     'deepseek-v4-flash': 384000,
     'deepseek-v4-pro': 384000,
-    'deepseek-chat': 384000,       // 兼容别名，指向 v4-flash 非思考模式，停用倒计时中
-    'deepseek-reasoner': 384000,   // 兼容别名，指向 v4-flash 思考模式，停用倒计时中
+    'deepseek-chat': 384000,       // compat alias → v4-flash non-thinking
+    'deepseek-reasoner': 384000,   // compat alias → v4-flash thinking
 
-    // ===== 智谱 GLM（旗舰已是 GLM-5.2）=====
+    // ===== Zhipu GLM (GLM-5.2 flagship) =====
     'glm-5.2': 131072,
-    'glm-4.5': 96000,           // 官方文档为 96K，非 64K
+    'glm-4.5': 96000,           // docs: 96K, not 64K
     'glm-4.5-air': 96000,
-    'glm-4': 4096,               // 老模型，仍保留原值
+    'glm-4': 4096,
 
-    // ===== Moonshot Kimi（旗舰已是 K3，K2 系列 2026-05-25 起停止维护）=====
-    'kimi-k3': 131072,           // 默认 max_completion_tokens，可配置到 1,048,576
+    // ===== Moonshot Kimi (K3 flagship; K2 maintenance ends 2026-05-25) =====
+    'kimi-k3': 131072,
     'kimi-k2.7-code': 131072,
     'kimi-k2.6': 131072,
-    'kimi-k2.5': 131072,         // K2.5 将于 2026-08-31 随 moonshot-v1 一起下线
+    'kimi-k2.5': 131072,         // sunsets 2026-08-31 with moonshot-v1
 
-    // ===== 阿里云百炼 Qwen（旗舰已是 Qwen3.7，Qwen-Max/Plus 已过时）=====
+    // ===== Alibaba Qwen (Qwen3.7 flagship) =====
     'qwen3.7-max': 65536,
     'qwen3.7-plus': 65536,
     'qwen3.6-flash': 65536,
-    'qwen3.8-max-preview': 131072, // 仅 Token Plan 订阅可用，尚未开放按量 API
+    'qwen3.8-max-preview': 131072, // Token Plan only
 
-    // ===== Anthropic Claude（旗舰已是 Sonnet 5 / Opus 4.8 / Fable 5）=====
+    // ===== Anthropic Claude =====
     'claude-fable-5': 128000,
-    'claude-mythos-5': 128000,   // 仅 Project Glasswing 可用
+    'claude-mythos-5': 128000,   // Project Glasswing only
     'claude-opus-4-8': 128000,
     'claude-opus-4-7': 128000,
     'claude-sonnet-5': 128000,
     'claude-sonnet-4-6': 64000,
     'claude-haiku-4-5-20251001': 64000,
 
-    // ===== Google Gemini（旗舰已是 3.1 Pro）=====
+    // ===== Google Gemini (3.1 Pro flagship) =====
     'gemini-3.1-pro': 65536,
-    'gemini-3-pro': 65536,       // 官方未升级过输出上限，与 3.1 一致
+    'gemini-3-pro': 65536,       // same output cap as 3.1
     'gemini-3-pro-image': 65536,
 
-    // ===== xAI Grok（旗舰已是 Grok 4.5，2026-07-08 发布）=====
-    'grok-4.5': 128000,          // ⚠️ xAI 文档未单独公布输出上限，此为业内常见配置值，建议以控制台实测为准
+    // ===== xAI Grok (4.5 flagship) =====
+    'grok-4.5': 128000,          // xAI docs omit explicit cap; common hosting default
     'grok-4.3': 128000,
 
     // ===== Meta Llama =====
-    'llama-4-maverick': 16384,   // 各托管商略有差异（8K~16K），16384 为 OpenRouter/多数第三方口径
+    'llama-4-maverick': 16384,   // varies by host (8K–16K); OpenRouter-style default
 
-    // 默认兜底
+    // default fallback
     'default': 65536,
 };
 
 /**
- * 通过模型名匹配获取该模型的最大输出 Token
- * 匹配规则：以 key 开头（支持模型名后面带版本/日期后缀，如 deepseek-chat:20250701）
- * 先尝试精确匹配，再尝试前缀匹配（按 key 从长到短排序，避免 gpt-5-mini 被 gpt-5 误匹配）
+ * Resolve max output tokens by model id (exact match, then longest-prefix match).
  */
 export function getModelMaxTokens(modelId: string): number {
     if (!modelId) return MODEL_MAX_OUTPUT_TOKENS['default'];
     const id = modelId.toLowerCase();
-    // 精确匹配
     if (MODEL_MAX_OUTPUT_TOKENS[id] !== undefined) return MODEL_MAX_OUTPUT_TOKENS[id];
-    // 按 key 前缀匹配（按优先级从长到短排序）
     const keys = Object.keys(MODEL_MAX_OUTPUT_TOKENS)
         .filter(k => k !== 'default')
-        .sort((a, b) => b.length - a.length); // 长的优先匹配，如 gpt-5-mini 先于 gpt-5
+        .sort((a, b) => b.length - a.length); // e.g. gpt-5-mini before gpt-5
     for (const key of keys) {
         if (id.startsWith(key)) return MODEL_MAX_OUTPUT_TOKENS[key];
     }

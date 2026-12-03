@@ -34,7 +34,7 @@ export const syncLocalSkills = async (type?: string) => {
 
 export const saveSkill = async (skill: UserSkill) => {
     const result = await userApi.addSkill(skill);
-    // 新建技能后，失效缓存，下次获取时重新拉取
+    // Invalidate cache after create so the next fetch is fresh
     skillCache.invalidate(skill.type);
     return result;
 //    await saveUserSkill(skill);
@@ -47,13 +47,13 @@ export const getSkill = async (name: string) => {
 
 export const getSkills = async (type?: string) => {
     await syncLocalSkills(type);
-    // 走缓存，避免重复请求
+    // Use cache to avoid duplicate requests
     return await skillCache.get(type);
 };
 
 export const removeSkill = async (name: string) => {
     await userApi.removeSkill(name);
-    // 删除技能后，失效所有缓存（因为不知道这个技能属于哪个 type）
+    // Invalidate all caches after delete (skill type is unknown)
     skillCache.invalidate();
 };
 

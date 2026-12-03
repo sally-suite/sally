@@ -82,7 +82,6 @@ const App = (props: IChatListProps) => {
         editorRef.current.style.left = `${initialLeft + deltaX}px`;
         editorRef.current.style.top = `${initialTop + deltaY}px`;
         editorRef.current.style.bottom = 'auto';
-        // 加入边界检查，禁止拖拽到屏幕外
         if (editorRef.current.offsetLeft < 0) {
             editorRef.current.style.left = '0px';
         }
@@ -117,7 +116,6 @@ const App = (props: IChatListProps) => {
         }
     };
 
-    // 当鼠标离开编辑器区域时，也停止拖动
     const handleMouseLeave = () => {
         setIsDragging(false);
     };
@@ -160,7 +158,6 @@ const App = (props: IChatListProps) => {
             const text = selection.toString().trim();
 
             if (text) {
-                // 延迟设置位置，确保在DOM更新后进行边界检测
                 setTimeout(() => {
                     const toolbarEl = toolbarRef.current;
                     if (!toolbarEl) return;
@@ -168,22 +165,16 @@ const App = (props: IChatListProps) => {
                     const toolbarRect = toolbarEl.getBoundingClientRect();
                     const viewportWidth = window.innerWidth;
 
-                    // 计算初始位置
                     let x = e.clientX;
                     let y = e.clientY - 50; // 默认在选中文本上方40px
 
-                    // 左右边界检测
                     if (x - toolbarRect.width / 2 < 0) {
-                        // 如果超出左边界，将工具条靠左显示，留出一定边距
                         x = toolbarRect.width / 2 + 8;
                     } else if (x + toolbarRect.width / 2 > viewportWidth) {
-                        // 如果超出右边界，将工具条靠右显示，留出一定边距
                         x = viewportWidth - toolbarRect.width / 2 - 8;
                     }
 
-                    // 上边界检测
                     if (y < toolbarRect.height) {
-                        // 如果上方空间不足，将工具条显示在选中文本的下方
                         y = 10;
                     }
 
@@ -199,7 +190,6 @@ const App = (props: IChatListProps) => {
 
     const onContentMouseDown: MouseEventHandler<HTMLDivElement> = (e) => {
         e.stopPropagation();
-        // 点击toolbar以外的区域时隐藏toolbar
         if (!(e.target as HTMLDivElement).closest('.selection-toolbar')) {
             setShowToolbar(false);
         }
@@ -231,7 +221,6 @@ const App = (props: IChatListProps) => {
         });
     }, [boxPosition])
 
-    // 处理组件的显示和隐藏
     // useEffect(() => {
     //     if (isVisible) {
     //         const left = window.innerWidth - width;
@@ -246,12 +235,10 @@ const App = (props: IChatListProps) => {
     //     } else {
     //         const timer = setTimeout(() => {
     //             setIsRendered(false);
-    //         }, 300); // 等待动画结束后再移除DOM
     //         return () => clearTimeout(timer);
     //     }
     // }, [isVisible]);
 
-    // 首次渲染动画控制
     useEffect(() => {
         if (isVisible) {
             setIsRendered(true);
@@ -263,7 +250,6 @@ const App = (props: IChatListProps) => {
                 top: boxPosition.top > top ? top : boxPosition.top,
                 left: boxPosition.left > left ? left : boxPosition.left
             });
-            // 使用 requestAnimationFrame 确保在下一帧启用动画
             requestAnimationFrame(() => {
                 requestAnimationFrame(() => {
                     setShouldAnimate(true);
@@ -281,7 +267,6 @@ const App = (props: IChatListProps) => {
         }
     }, [isVisible]);
 
-    // 如果组件不应该被渲染，直接返回null
     if (!isRendered) return null;
 
     return (

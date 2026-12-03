@@ -20,8 +20,6 @@ import {
     type PreviewToolbarAnchor,
 } from 'chat-list/utils/image-preview-geometry';
 
-// 高于面板内容（resize handle z-30），低于 Dialog 遮罩/弹窗（z-40/z-50），
-// 否则 portal 到 body 的工具栏会盖在弹窗遮罩上
 const TOOLBAR_Z = 35;
 const HOST_SELECTOR = '.sally-image-preview-host';
 const GAP_BELOW_IMAGE_PX = 10;

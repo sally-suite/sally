@@ -5,10 +5,6 @@ interface RawContentRendererProps {
     file: PreviewFile;
 }
 
-/**
- * 原始文件内容渲染器
- * 使用 <pre> 标签展示文件的原始文本内容
- */
 const RawContentRenderer: React.FC<RawContentRendererProps> = ({ file }) => {
     if (!file.content) {
         return (

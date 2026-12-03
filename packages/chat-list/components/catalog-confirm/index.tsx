@@ -125,7 +125,6 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
             referenceRef.current.focus();
             return;
         }
-        // 这里可以添加生成大纲的逻辑
         setChapters([]);
         let fileContent;
         if (fileList.length > 0) {

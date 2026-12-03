@@ -3,12 +3,7 @@ import { getActiveBackendScope, getLlmApiScope, getLocalDeskScope, prepareAuthHe
 import { clearRemoteSession, isRemoteAuthenticated } from 'chat-list/local/remote';
 import { fetchRemoteSessionState } from 'chat-list/service/auth.remote';
 import { rewriteToRelayExec } from 'chat-list/service/relay-scope';
-import {
-  cachedReadOnlyRequest,
-  invalidateReadOnlyRequestCache,
-  readOnlyCachePath,
-  ttlForReadOnlyPath,
-} from 'chat-list/utils/read-only-request-cache.desk';
+import { withReadOnlyRequestCache } from 'chat-list/utils/read-only-request-cache';
 
 const LLM_SCOPE_PATHS = ['/api/chat_proxy', '/api/gpt'];
 function pathUsesLlmScope(url: string): boolean {
@@ -247,27 +242,14 @@ export class Request {
           return res;
         };
 
-        const cachePath = readOnlyCachePath(url);
-        const ttl = cachePath ? ttlForReadOnlyPath(cachePath) : 0;
-        const method = String(mergedConfig.method || restConfig.method || 'POST');
-        const cacheable = !!cachePath
-          && ttl > 0
-          && (method === 'GET' || method === 'POST');
-
-        if (cacheable) {
-          const refresh = readCache === false;
-          if (refresh) {
-            invalidateReadOnlyRequestCache(cachePath);
-          }
-          const cacheKey = `${method}:${fullUrl}:${mergedConfig.body || ''}`;
-          return cachedReadOnlyRequest(
-            cacheKey,
-            ttl,
-            runFetch,
-            refresh ? { force: true } : undefined,
-          );
-        }
-        return await runFetch();
+        return await withReadOnlyRequestCache(
+          url,
+          fullUrl,
+          mergedConfig,
+          restConfig.method,
+          readCache,
+          runFetch,
+        );
       } catch (error: any) {
         console.error('Request failed:', error.message);
         handleRemoteAuthError(url, error?.code);

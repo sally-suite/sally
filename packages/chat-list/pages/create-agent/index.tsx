@@ -10,11 +10,7 @@ import useChatState from 'chat-list/hook/useChatState';
 import { IAgent } from 'chat-list/types/agent';
 import Loading from 'chat-list/components/loading-logo';
 
-/**
- * 创建 / 编辑自定义 Agent 页面
- * - 新建：/create-agent
- * - 编辑：/setting/:id
- */
+/** Create or edit a custom agent (/create-agent, /setting/:id). */
 export default function CreateAgent() {
     const { setPlugins, setPlugin, plugins, docType, resetList, loadAgents } = useChatState();
     const [loading, setLoading] = useState(true);
@@ -25,7 +21,7 @@ export default function CreateAgent() {
 
     const onSubmit = async (data: any) => {
         if (!params.id) {
-            // 新建 Agent：调用后端保存并注入插件列表
+            // New agent: persist and inject into plugin list
             const conf = await userApi.addAgent({
                 type: docType,
                 ...data
@@ -43,7 +39,7 @@ export default function CreateAgent() {
             }, 1000)
 
         } else {
-            // 编辑已有 Agent
+            // Update existing agent
             await userApi.updateAgent({
                 id: params.id,
                 type: docType,

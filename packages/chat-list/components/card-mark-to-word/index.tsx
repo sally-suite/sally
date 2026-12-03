@@ -182,12 +182,10 @@ const MarkToWordConverter = () => {
         return data.downloadUrl;
     }
     const extractFileName = (content: string) => {
-        // 尝试从内容中提取主标题作为文件名，比如 # 标题 
         const titleMatch = content.match(/^#\s+(.*)$/m);
         if (titleMatch && titleMatch[1]) {
             return titleMatch[1].trim().substring(0, 50); // 限制文件名长度
         }
-        // 如果没有标题，使用默认文件名
         return 'document';
     }
     const onExportWord = async (config: WordStyleConfig) => {

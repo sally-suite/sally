@@ -109,7 +109,6 @@ const SlideRender = (props: SlideRenderProps) => {
             //     },
             //     metadata: metadata
             // });
-            // // base64字符串转File
             // const file = await base64ToFile(base64, metadata.title + '.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
             // const newBlob = await upload(`office-file/${file.name}`, file, {
             //     access: 'public',
@@ -178,7 +177,6 @@ const SlideRender = (props: SlideRenderProps) => {
                 if (temp.image && temp.imageRatio) {
                     const img = selectedSlide.image[0];
                     const imgRatio = temp.imageRatio;
-                    // 按imgRatio比例裁剪img
                     const tarImage = await corpImageByRatio(img.src, imgRatio, null, 'cover');
                     selectedSlide.image[0].src = tarImage;
                 }
@@ -406,7 +404,6 @@ const SlideRender = (props: SlideRenderProps) => {
                 if (temp.image && temp.imageRatio) {
                     const img = slideData[index].image[0];
                     const imgRatio = temp.imageRatio;
-                    // 按imgRatio比例裁剪img
                     const tarImage = await corpImageByRatio(img.src, imgRatio, null, 'cover');
                     slideData[index].image[0].src = tarImage;
                 }

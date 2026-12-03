@@ -1,4 +1,3 @@
-/** 短属性值转义（语言标签等单行字段） */
 export function escapeFenceAttr(s: string): string {
     return String(s)
         .replace(/&/g, '&amp;')

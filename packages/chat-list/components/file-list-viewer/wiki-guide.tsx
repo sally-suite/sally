@@ -1,9 +1,4 @@
-/**
- * wiki-guide.tsx — Wiki 引导页
- *
- * 当 Wiki 尚未构建或没有任何页面时显示，引导用户选择文件并开始构建。
- * 支持两种模式：选中文件构建 / 一键构建全部项目文件。
- */
+/** Empty-state guide to build wiki from project files. */
 
 import React from 'react';
 import { useTranslation } from 'react-i18next';

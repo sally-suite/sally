@@ -63,17 +63,14 @@ export default function ImageCropper(props: ImageCropperProps) {
         const imgBase64 = await proxyImage(image);
         const { x, y, height, width } = crop;
 
-        // 计算缩放前的中心点（百分比）
         const centerX = x + width / 2;
         const centerY = y + height / 2;
 
-        // 计算缩放后的裁剪区域（百分比）
         const scaledWidth = width / scale;
         const scaledHeight = height / scale;
         const scaledX = centerX - scaledWidth / 2;
         const scaledY = centerY - scaledHeight / 2;
 
-        // 将百分比转换为像素
         const cropX = (scaledX * naturalWidth) / 100;
         const cropY = (scaledY * naturalHeight) / 100;
         const cropWidth = (scaledWidth * naturalWidth) / 100;

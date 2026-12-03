@@ -43,7 +43,6 @@ export function PreviewPanel({ inputText, headings, config }: PreviewPanelProps)
       const trimmedLine = line.trim()
       if (!trimmedLine) return <br key={index} />
 
-      // 检查是否是标题
       const heading = headings.find((h) => h.lineNumber === index + 1)
       if (heading) {
         const headingConfig = config[`h${heading.level}`]
@@ -67,7 +66,6 @@ export function PreviewPanel({ inputText, headings, config }: PreviewPanelProps)
         }
       }
 
-      // 普通段落
       const paragraphConfig = config.paragraph
       if (paragraphConfig) {
         const style = {
@@ -96,7 +94,6 @@ export function PreviewPanel({ inputText, headings, config }: PreviewPanelProps)
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      {/* 原文 */}
       <Card>
         <CardHeader>
           <CardTitle>{t('originalText')}</CardTitle>
@@ -110,7 +107,6 @@ export function PreviewPanel({ inputText, headings, config }: PreviewPanelProps)
         </CardContent>
       </Card>
 
-      {/* 预览效果 */}
       <Card>
         <CardHeader>
           <CardTitle>{t('typographyPreview')}</CardTitle>

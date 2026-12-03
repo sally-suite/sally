@@ -25,7 +25,7 @@ const DEFAULT_PROJECT: IProject = {
     isDefault: true,
 };
 
-/** Enter 依赖 ChatProvider 在 isAuthenticated 后触发首拉 */
+/** Enter relies on ChatProvider to trigger the initial fetch after isAuthenticated. */
 export const PROJECT_LIST_LOAD_ON_CHAT_AUTH = true;
 
 const normalizeProjectList = (list: IProject[]): IProject[] => {
@@ -82,7 +82,7 @@ export default function useProject() {
                 }
             }
 
-            // 桌面项目残留：列表刷新时若设备已解配对，清 localStorage 与中继 scope。
+            // Stale desktop project: if the device is unpaired on list refresh, clear localStorage and relay scope.
             try {
                 const savedRaw = localStorage.getItem('current_project');
                 if (savedRaw) {

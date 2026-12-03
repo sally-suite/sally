@@ -12,7 +12,6 @@ const PlanList: React.FC = () => {
     const naviate = useNavigate();
 
     const handleExecutePlan = (id: string) => {
-        // 在这里执行导航到计划明细页面的操作
         naviate(`/planner/plan/${id}`);
     };
     const addPlan = () => {

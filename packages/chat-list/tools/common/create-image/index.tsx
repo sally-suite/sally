@@ -40,7 +40,7 @@ function base64ToUint8(b64: string): Uint8Array {
     return bytes;
 }
 
-/** 与 server 端 create-images 一致：输出为项目相对路径，编辑时跟随第一张参考图目录。 */
+/** Aligns with server create-images: project-relative output path; edits follow the first reference image directory. */
 function outputRelPath(paths: string[]): string {
     const name = `generated-${Date.now()}.png`;
     const first = (paths[0] || '').replace(/\\/g, '/');
@@ -60,7 +60,7 @@ async function firstToBytes(first: { b64_json?: string; url?: string }): Promise
             }
             return new Uint8Array(await res.arrayBuffer());
         } catch {
-            // 直连可能被 CORS 拦截，走后端 /images/proxy 兜底（与 image preview 同规则）
+            // Direct fetch may hit CORS; fall back to /images/proxy (same as image preview)
             const blob = await api.imageProxy(first.url);
             return new Uint8Array(await blob.arrayBuffer());
         }

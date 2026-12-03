@@ -17,10 +17,6 @@ const editContentRef: { current: string } = { current: '' };
 /** Callback set by MarkdownTitleBar to receive dirty state changes from MarkdownRenderer. */
 const onDirtyChangeRef: { current: ((dirty: boolean) => void) | null } = { current: null };
 
-/**
- * Markdown 标题栏组件
- * 包含文件名、保存按钮（编辑模式下显示，内容修改后高亮）、编辑/预览切换按钮、关闭按钮
- */
 export const MarkdownTitleBar: React.FC<TitleBarProps> = ({
     file,
     onClose,
@@ -97,11 +93,6 @@ export const MarkdownTitleBar: React.FC<TitleBarProps> = ({
     );
 };
 
-/**
- * Markdown 文件预览渲染器
- * 使用 MarkDown 组件渲染 Markdown 内容
- * 支持编辑模式：在 textarea 和预览之间切换
- */
 const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ file, isEditing }) => {
     const [editContent, setEditContent] = useState(file.content || '');
 
@@ -139,7 +130,6 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ file, isEditing }) 
         );
     }
 
-    // 编辑模式：显示 textarea
     if (isEditing) {
         return (
             <div className="h-full flex flex-col overflow-auto p-4 dark:bg-[#1e1e1e] bg-[#f3f4f6] ">
@@ -164,7 +154,6 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ file, isEditing }) 
         );
     }
 
-    // 预览模式
     return (
         <div className="h-full overflow-auto p-4 dark:bg-[#1e1e1e] bg-[#f3f4f6] ">
             <MarkDown className="h-auto bg-white dark:bg-[#1e1e1e] p-4 shadow-lg" copyContentBtn={false}>

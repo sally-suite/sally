@@ -1,5 +1,5 @@
 /**
- * 在前端（OnlyOffice / Enterprise 插件 iframe）中执行：
+ * Run in OnlyOffice / Enterprise plugin iframe:
  *
  *   import sheetApi from '@api/sheet';
  *   import { runSheetApiSmoke, invokeSheetApiMethod } from 'chat-list/components/sheet-api-tester/sheet-api-test-runner';
@@ -30,7 +30,6 @@ export async function runSheetApiSmoke(
   return runSheetApiBatch(api, SHEET_API_SMOKE_CASES, log);
 }
 
-/** 挂到 window 方便在 DevTools 里：await __sheetApiTest.smoke() */
 export function attachSheetApiTestGlobals(api: ISheetService = sheetApi) {
   const g = globalThis as typeof globalThis & {
     __sheetApiTest?: {

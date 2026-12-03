@@ -107,14 +107,14 @@ export default function ProjectPanel(props: IProjectPanelProps) {
         const key = projectKey(proj);
         setDeletingKey(key);
         try {
-            // 按 backend 分路：本地只删 desk server，云端只删企业服务器，互不可达
+            // Route deletes by backend (local desk vs remote server).
             if ((proj.backend || 'local') === 'remote') {
                 await withRemoteScope(() => userApi.removeProject(proj.id));
             } else {
                 await withLocalScope(() => userApi.removeProject(proj.id));
             }
             const list = await withLocalScope(() => userApi.getProjects(null));
-            // 保留合并列表中的云端项目，仅替换本地部分
+            // Keep remote rows in merged list; replace local slice only.
             setProjects((prev) => [
                 ...(prev || []).filter((p) => p.backend === 'remote'),
                 ...((list || []) as IProject[]).map((p) => ({ ...p, backend: 'local' as const })),

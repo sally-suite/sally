@@ -27,7 +27,7 @@ import insertChart from './insert-chart'
 // import extractImages from './extract-images'
 
 /**
- * doc（Word 文档）写作相关工具集
+ * Writing-related tools for the doc (Word) scenario.
  */
 export const tools: ITool[] = [
   readDocument, InsertText, getOoxmlMap, getDocumentMap, appendTextChunk, commitTextInsert, replaceText, executeCommands,

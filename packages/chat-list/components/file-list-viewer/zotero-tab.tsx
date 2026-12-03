@@ -1,14 +1,4 @@
-/**
- * zotero-tab.tsx — Zotero 文献页签
- *
- * 视图：
- * - setup: 未配置时的连接引导（本地 / 远端 Zotero API）
- * - list:  文献列表（搜索、分页），点击条目弹出详情可预览/下载附件到项目目录
- *
- * 配置分层：
- * - 账号级连接配置（API Key 只配一次）
- * - 项目级关联（库 + 分类），可随时切换
- */
+/** Zotero tab: setup guide, library list, account vs project-scoped config. */
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -59,9 +49,7 @@ const PAGE_SIZE = 25;
 
 interface IZoteroTabProps {
     onPreviewFile?: (path: string) => void;
-    /** 已勾选的条目 key 集合，用于"添加到聊天" */
     selectedItems?: Set<string>;
-    /** 勾选/取消勾选某个条目 */
     onToggleSelectItem?: (item: ZoteroItem) => void;
 }
 
@@ -70,7 +58,6 @@ export default function ZoteroTab(props: IZoteroTabProps) {
     const { currentProject } = useChatState();
     const { t } = useTranslation(['zotero', 'base']);
     const { showAlert } = useAlert();
-    // useAlert 需要对象参数；统一在此包装
     const notify = useCallback((message: string, isError?: boolean) => {
         showAlert({
             title: isError ? t('error', 'Error') : t('success', 'Success'),
@@ -81,13 +68,11 @@ export default function ZoteroTab(props: IZoteroTabProps) {
     }, [showAlert, t]);
     const projectId = currentProject?.id ?? 0;
 
-    // ─── 全局状态 ─────────────────────────────────────────────
     const [view, setView] = useState<'loading' | 'setup' | 'list'>('loading');
     const [hasAccount, setHasAccount] = useState(false);
     const [showSetup, setShowSetup] = useState(false);
     const [showLinkPanel, setShowLinkPanel] = useState(false);
 
-    // 连接配置表单
     const [mode, setMode] = useState<'local' | 'remote'>('local');
     const [url, setUrl] = useState('http://localhost:23119/api');
     const [userId, setUserId] = useState('');
@@ -96,13 +81,11 @@ export default function ZoteroTab(props: IZoteroTabProps) {
     const [pinging, setPinging] = useState(false);
     const [pingResult, setPingResult] = useState<{ ok: boolean; message: string } | null>(null);
 
-    // 项目关联
     const [link, setLink] = useState<ZoteroProjectLink>({ library_scope: 'my', collection_key: null });
     const [groups, setGroups] = useState<ZoteroGroup[]>([]);
     const [collections, setCollections] = useState<ZoteroCollection[]>([]);
     const [loadingCollections, setLoadingCollections] = useState(false);
 
-    // 文献列表
     const [items, setItems] = useState<ZoteroItem[]>([]);
     const [total, setTotal] = useState(0);
     const [query, setQuery] = useState('');
@@ -111,10 +94,8 @@ export default function ZoteroTab(props: IZoteroTabProps) {
     const searchTimerRef = useRef<number | null>(null);
     const itemsStartRef = useRef(0);
 
-    // 附件操作 loading（key = `preview|download:${itemKey}`）
     const [busyKey, setBusyKey] = useState<string | null>(null);
 
-    // ─── 初始化：加载配置 ─────────────────────────────────────
     const loadConfig = useCallback(async () => {
         try {
             const res = await zoteroGetConfig(projectId);
@@ -143,7 +124,6 @@ export default function ZoteroTab(props: IZoteroTabProps) {
         loadConfig();
     }, [loadConfig]);
 
-    // ─── 连接设置 ─────────────────────────────────────────────
     const handleSaveConfig = useCallback(async () => {
         setSavingConfig(true);
         try {
@@ -181,7 +161,6 @@ export default function ZoteroTab(props: IZoteroTabProps) {
         }
     }, [mode, url, userId, apiKey, t]);
 
-    // ─── 项目关联（库 / 分类）──────────────────────────────────
     const loadCollections = useCallback(async (scope: string) => {
         setLoadingCollections(true);
         try {
@@ -212,7 +191,6 @@ export default function ZoteroTab(props: IZoteroTabProps) {
         loadCollections(scope);
     }, [loadCollections]);
 
-    // ─── 文献列表 ─────────────────────────────────────────────
     const loadItems = useCallback(async (reset: boolean, q: string) => {
         if (reset) {
             itemsStartRef.current = 0;
@@ -235,7 +213,6 @@ export default function ZoteroTab(props: IZoteroTabProps) {
         }
     }, [projectId, showAlert, t]);
 
-    // 供保存关联后刷新列表使用
     const loadItemsRef = useRef<(reset: boolean, q: string) => void>(() => { });
     useEffect(() => {
         loadItemsRef.current = (reset, q) => { loadItems(reset, q); };
@@ -275,8 +252,6 @@ export default function ZoteroTab(props: IZoteroTabProps) {
         }
     }, [items.length, total, query, loadItems]);
 
-    // ─── 详情 / 附件操作 ──────────────────────────────────────
-    /** 取条目的最佳可预览附件（优先 PDF / imported_file） */
     const getBestAttachment = useCallback(async (item: ZoteroItem): Promise<ZoteroAttachment | null> => {
         const res = await zoteroItem(projectId, item.key);
         const attachments = res.attachments || [];
@@ -289,7 +264,6 @@ export default function ZoteroTab(props: IZoteroTabProps) {
         );
     }, [projectId]);
 
-    /** 点击条目：自动下载最佳附件并预览 */
     const handleItemPreview = useCallback(async (item: ZoteroItem) => {
         if (busyKey) return;
         setBusyKey(`preview:${item.key}`);
@@ -308,7 +282,6 @@ export default function ZoteroTab(props: IZoteroTabProps) {
         }
     }, [busyKey, getBestAttachment, projectId, onPreviewFile, notify, t]);
 
-    /** 点击下载按钮：保存附件到项目目录并提示路径 */
     const handleItemDownload = useCallback(async (item: ZoteroItem) => {
         if (busyKey) return;
         setBusyKey(`download:${item.key}`);
@@ -327,7 +300,6 @@ export default function ZoteroTab(props: IZoteroTabProps) {
         }
     }, [busyKey, getBestAttachment, projectId, notify, t]);
 
-    // ─── 渲染：加载中 ─────────────────────────────────────────
     if (view === 'loading') {
         return (
             <div className="flex flex-col items-center justify-center flex-1 text-gray-400">
@@ -337,7 +309,6 @@ export default function ZoteroTab(props: IZoteroTabProps) {
         );
     }
 
-    // ─── 渲染：未配置引导 ─────────────────────────────────────
     if (view === 'setup' || showSetup) {
         return (
             <div className="flex flex-col flex-1 overflow-hidden">
@@ -361,7 +332,6 @@ export default function ZoteroTab(props: IZoteroTabProps) {
         );
     }
 
-    // ─── 渲染：设置弹窗（setup 与 list 共用）───────────────────
     function renderSetupDialog() {
         return (
             <Dialog open={showSetup} onOpenChange={setShowSetup}>
@@ -460,14 +430,12 @@ export default function ZoteroTab(props: IZoteroTabProps) {
         );
     }
 
-    // ─── 渲染：文献列表 ───────────────────────────────────────
     const collectionLabel = link.collection_key
         ? (link.collection_name || link.collection_key)
         : t('all_collections', 'All Collections');
 
     return (
         <div className="flex flex-col flex-1 overflow-hidden">
-            {/* 顶部工具栏 */}
             <div className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 border-b dark:border-border">
                 <div className="relative flex-1">
                     <Search className="h-3.5 w-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -487,7 +455,6 @@ export default function ZoteroTab(props: IZoteroTabProps) {
                 </Button>
             </div>
 
-            {/* 列表 */}
             <div className="flex-1 overflow-y-auto">
                 {loadingItems ? (
                     <div className="flex items-center justify-center py-10 text-gray-400">
@@ -577,7 +544,6 @@ export default function ZoteroTab(props: IZoteroTabProps) {
         </div>
     );
 
-    // ─── 渲染：库 / 分类关联弹窗 ───────────────────────────────
     function renderLinkPanelDialog() {
         return (
             <Dialog open={showLinkPanel} onOpenChange={setShowLinkPanel}>

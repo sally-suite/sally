@@ -42,7 +42,6 @@ function calculateChartLayouts(chartCount: number): LayoutResult {
 
     switch (chartCount) {
         case 1:
-            // 文字占据上方所有空间，图表在下方居中
             textLayout = {
                 x: MARGIN_X,
                 y: MARGIN_Y,
@@ -59,7 +58,6 @@ function calculateChartLayouts(chartCount: number): LayoutResult {
             break;
 
         case 2:
-            // 文字占据上方所有空间，两个图表在下方并列
             textLayout = {
                 x: MARGIN_X,
                 y: MARGIN_Y,
@@ -85,7 +83,6 @@ function calculateChartLayouts(chartCount: number): LayoutResult {
             break;
 
         case 3:
-            // 文字占据上方所有空间，三个图表在下方并列
             textLayout = {
                 x: MARGIN_X,
                 y: MARGIN_Y,
@@ -104,7 +101,6 @@ function calculateChartLayouts(chartCount: number): LayoutResult {
             break;
 
         case 4:
-            // 文字占据上方两个格子，一个图表在右上角，三个在下方
             textLayout = {
                 x: MARGIN_X,
                 y: MARGIN_Y,
@@ -112,7 +108,6 @@ function calculateChartLayouts(chartCount: number): LayoutResult {
                 height: gridHeight
             };
 
-            // 右上角的图表
             layouts.push({
                 x: MARGIN_X + (gridWidth + GRID_SPACING) * 2,
                 y: MARGIN_Y,
@@ -120,7 +115,6 @@ function calculateChartLayouts(chartCount: number): LayoutResult {
                 height: gridHeight
             });
 
-            // 下方三个图表
             for (let i = 0; i < 3; i++) {
                 layouts.push({
                     x: MARGIN_X + (gridWidth + GRID_SPACING) * i,
@@ -140,11 +134,9 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
     const chartCount = slideItem.data?.length || 0;
     const { textLayout, chartLayouts } = calculateChartLayouts(chartCount);
 
-    // 添加标题和描述文本
     const titleHeight = 0.7;
     const textSpacing = 0.2;
 
-    // 添加标题
     elements.push({
         type: 'title',
         content: slideItem.title,
@@ -158,7 +150,6 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
         size: { width: textLayout.width, height: titleHeight },
     });
 
-    // 添加描述文本
     if (slideItem.text) {
         elements.push({
             type: 'text',
@@ -194,7 +185,6 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
         });
     }
 
-    // 添加图表
     if (slideItem.data && slideItem.data.length > 0) {
         slideItem.data.forEach((item, index) => {
             if (index < chartLayouts.length) {

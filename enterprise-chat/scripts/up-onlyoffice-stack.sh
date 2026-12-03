@@ -4,8 +4,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 ENTERPRISE="$(cd "$(dirname "$0")/.." && pwd)"
 
-cd "$ROOT/sally-chat"
-echo "── Building sally-chat (enter) → enterprise-chat/server/public/sally-chat ──"
+cd "$ROOT"
+echo "── npm run build:enter (sally-chat + enter 插件前端 → enterprise-chat/server/public) ──"
 npm run build:enter
 
 cd "$ENTERPRISE"

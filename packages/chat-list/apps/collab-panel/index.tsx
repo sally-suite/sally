@@ -1,13 +1,11 @@
 /**
- * OnlyOffice 插件协作模式面板（供 only-chat/doc-chat 的 collab.html 薄入口渲染）。
+ * OnlyOffice collab panel (thin entry for collab.html in only-chat / doc-chat).
  *
- * 与主应用文档协作侧边栏共用同一套组件链：
- *   UserProvider（完整鉴权）→ presence（在线人数）→ DocumentRoomCollabProvider
- *   → DocumentWorkspaceChatEnter（消息列表/输入框/轮询/未读，docx/xlsx/pptx 通用，
- *     docType 由 filePath 扩展名推断，Excel/PowerPoint 自动获得对应文档上下文）。
+ * Same stack as the main document workspace sidebar:
+ *   UserProvider → presence → DocumentRoomCollabProvider → DocumentWorkspaceChatEnter
+ *   (docx/xlsx/pptx; docType from filePath extension).
  *
- * Router 用 MemoryRouter：面板是独立 iframe 页面，不依赖浏览器 URL，
- * 且组件链内部的 react-router hook 全部从本包解析（单实例，无 Context 隔离问题）。
+ * MemoryRouter: standalone iframe, single react-router instance (no context isolation).
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -50,7 +48,7 @@ interface DocumentResolveMeta {
   accessRole?: string;
 }
 
-/** 关闭 OnlyOffice 插件右侧面板（collab.html 由 PluginWindow 打开，URL 带 windowID）。 */
+/** Close the OnlyOffice plugin side panel (PluginWindow; URL includes windowID). */
 function closePluginCollabPanel(): void {
   const Asc: any = (window as any).Asc;
   const wid = new URLSearchParams(window.location.search).get('windowID');
@@ -73,7 +71,7 @@ export interface CollabPanelOptions {
   lang?: string;
 }
 
-/** 面板内会话 id：presence join/leave 与 browserSessionId 用（刷新后保持）。 */
+/** Panel session id for presence and browserSessionId (persists across refresh). */
 function getSessionId(): string {
   try {
     const existing = sessionStorage.getItem('sally-collab-session');
@@ -93,8 +91,7 @@ async function presenceCall(
   sessionId: string,
   shareToken?: string
 ): Promise<{ editors: DocumentPresenceEditor[]; sessionCount: number }> {
-  // 与主应用 document-workspace 相同的 api 客户端（自动携带 Bearer token），
-  // 保证鉴权与房间归属判定完全一致。
+  // Same api client as document-workspace (Bearer token) for consistent auth/room checks.
   const data = (await api.documentPresence({
     projectId,
     filePath,
@@ -109,7 +106,7 @@ async function presenceCall(
   return { editors, sessionCount: Number(data?.sessionCount || editors.length || 0) };
 }
 
-/** 等待 UserProvider 完成鉴权后渲染（需要 user.email 驱动 room 协作）。 */
+/** Render after UserProvider auth (user.email drives room collab). */
 const CollabInner: React.FC<CollabPanelOptions> = (props) => {
   const { t } = useTranslation('doc');
   const user = React.useContext(UserContext)?.user;
@@ -287,8 +284,7 @@ const CollabInner: React.FC<CollabPanelOptions> = (props) => {
     canChat && Boolean(resolvedMode) && !waitingPresence && !showGate;
 
   return (
-    // ChatList 根节点是 flex-1 min-h-0 h-full，要求父容器有固定高度，
-    // 否则消息会把输入框顶出视口（与主应用 workspace 布局一致）
+    /* Fixed-height shell: chat list uses flex-1 min-h-0 h-full (same as main workspace) */
     <div className="flex h-screen flex-col overflow-hidden">
       <DocumentWorkspaceChromeProvider value={chromeValue}>
         <ChatProvider key={i18n.resolvedLanguage} docType={docType} plugins={plugins}>
@@ -345,7 +341,7 @@ const CollabInner: React.FC<CollabPanelOptions> = (props) => {
 
 export const CollabPanel: React.FC<CollabPanelOptions> = (props) => {
   const { t } = useTranslation('doc');
-  // 面板语言跟随 docContext 传入的 lang
+  // Language follows docContext lang
   useEffect(() => {
     if (props.lang) {
       try {
@@ -365,7 +361,7 @@ export const CollabPanel: React.FC<CollabPanelOptions> = (props) => {
   }
 
   return (
-    // Provider 链与主应用 Main 组件保持一致（siteConfig/theme/tooltip/alert/user/chat）
+    /* Provider stack matches Main (siteConfig/theme/tooltip/alert/user/chat) */
     <SiteConfigProvider>
       <ThemeProvider defaultTheme="system" storageKey="vite-ui-theme">
         <TooltipProvider>

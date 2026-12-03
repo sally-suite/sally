@@ -1,17 +1,6 @@
 "use client";
 
-/**
- * DiagramPreview
- * 离线图表预览组件，支持 draw.io XML 和 Mermaid 两种格式
- *
- * 依赖安装：
- *   npm install @maxgraph/core mermaid lucide-react
- *   npx shadcn@latest add button badge card tooltip
- *
- * 使用方式：
- *   <DiagramPreview type="xml" content={xmlString} />
- *   <DiagramPreview type="mermaid" content={mermaidString} />
- */
+/** Draw.io XML and Mermaid diagram preview. */
 
 import { useEffect, useRef, useState, useCallback, useId } from "react";
 import {
@@ -47,22 +36,15 @@ import sheetApi from "@api/sheet";
 import docApi from "@api/doc";
 import slideApi from "@api/slide";
 
-// ─── 类型 ─────────────────────────────────────────────────────────────────────
 
 export type DiagramType = "xml" | "mermaid";
 
 export interface DiagramPreviewProps {
-    /** 图表内容：draw.io mxGraph XML 字符串 或 Mermaid 语法字符串 */
     content: string;
-    /** 图表类型 */
     type: DiagramType;
-    /** 组件高度，默认 400 */
     height?: number;
-    /** 是否显示工具栏，默认 true */
     showToolbar?: boolean;
-    /** 图表标题（显示在工具栏） */
     title?: string;
-    /** 额外 className */
     className?: string;
 }
 
@@ -93,7 +75,6 @@ function normalizeMxGraphXml(content: string): string {
     return xml;
 }
 
-// ─── Mermaid 渲染器 ───────────────────────────────────────────────────────────
 
 async function renderMermaid(container: HTMLDivElement, content: string, id: string) {
     const mermaid = (await import("mermaid")).default;
@@ -111,7 +92,6 @@ async function renderMermaid(container: HTMLDivElement, content: string, id: str
     const { svg } = await mermaid.render(`mermaid-${id}`, content.trim());
     container.innerHTML = svg;
 
-    // 让 SVG 自适应宽度
     const svgEl = container.querySelector("svg");
     if (svgEl) {
         svgEl.style.width = "100%";
@@ -120,14 +100,12 @@ async function renderMermaid(container: HTMLDivElement, content: string, id: str
     }
 }
 
-// ─── mxGraph XML 渲染器 ───────────────────────────────────────────────────────
 
 async function renderMxGraph(
     container: HTMLDivElement,
     content: string,
     interactive: boolean
 ): Promise<{ zoomIn: () => void; zoomOut: () => void; fit: () => void } | null> {
-    // FitPlugin 在新版 @maxgraph/core 中承载了 fit 方法
     const { Graph, ModelXmlSerializer, FitPlugin } = await import("@maxgraph/core");
 
     container.innerHTML = "";
@@ -139,25 +117,20 @@ async function renderMxGraph(
         graph.popupMenuHandler?.setEnabled(false);
     }
 
-    // 导入 XML
     const serializer = new ModelXmlSerializer((graph as any).model);
     serializer.import(normalizeMxGraphXml(content));
 
-    // 统一 fit 执行器，三级降级
     const doFit = () => {
-        // 方式 1：FitPlugin（新版推荐）
         const fitPlugin = graph.getPlugin<InstanceType<typeof FitPlugin>>("FitPlugin");
         if (fitPlugin && typeof (fitPlugin as any).fit === "function") {
             (fitPlugin as any).fit();
             return;
         }
-        // 方式 2：graph.fit() 直接存在（Graph 类默认挂载时）
         if (typeof (graph as any).fit === "function") {
             (graph as any).fit();
             (graph as any).center?.();
             return;
         }
-        // 方式 3：纯手动 —— 根据图内容边界缩放 view
         const view = graph.getView();
         const bounds = graph.getGraphBounds();
         if (!bounds || bounds.width === 0 || bounds.height === 0) return;
@@ -180,7 +153,6 @@ async function renderMxGraph(
     };
 }
 
-// ─── 主组件 ──────────────────────────────────────────────────────────────────
 
 export function DiagramPreview({
     content,
@@ -202,7 +174,6 @@ export function DiagramPreview({
 
     const uid = useId().replace(/:/g, "");
 
-    // 渲染逻辑
     const render = useCallback(async () => {
         if (!containerRef.current || !content.trim()) return;
 
@@ -226,7 +197,6 @@ export function DiagramPreview({
         }
     }, [content, type, uid]);
 
-    // content / type 变化时重新渲染
     useEffect(() => {
         render();
         return () => {
@@ -237,14 +207,12 @@ export function DiagramPreview({
         };
     }, [render, renderKey]);
 
-    // 复制原始内容
     const handleCopy = async () => {
         try {
             await navigator.clipboard.writeText(content);
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
         } catch {
-            // fallback：创建临时 textarea
             const ta = document.createElement("textarea");
             ta.value = content;
             document.body.appendChild(ta);
@@ -330,10 +298,8 @@ export function DiagramPreview({
     return (
         <TooltipProvider delayDuration={300}>
             <Card className={cn("overflow-hidden", className)}>
-                {/* ── 工具栏 ── */}
                 {showToolbar && (
                     <div className="flex items-center justify-between px-3 py-2 border-b bg-muted/30">
-                        {/* 左侧：类型徽章 + 标题 */}
                         <div className="flex items-center gap-2 min-w-0">
                             <Badge
                                 variant="secondary"
@@ -351,9 +317,7 @@ export function DiagramPreview({
                             )}
                         </div>
 
-                        {/* 右侧：操作按钮 */}
                         <div className="flex items-center gap-1 shrink-0">
-                            {/* XML 专属：缩放控制 */}
                             {hasZoomControls && (
                                 <>
                                     <Tooltip>
@@ -405,7 +369,6 @@ export function DiagramPreview({
                                 </>
                             )}
 
-                            {/* 复制原始内容 */}
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <Button
@@ -423,7 +386,6 @@ export function DiagramPreview({
                                 </TooltipContent>
                             </Tooltip>
 
-                            {/* 重新渲染 */}
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <Button
@@ -446,16 +408,12 @@ export function DiagramPreview({
                     </div>
                 )}
 
-                {/* ── 图表区域 ── */}
                 <CardContent className="p-0 relative overflow-hidden bg-white dark:bg-zinc-950" style={{ height }}>
-                    {/* 实际渲染容器 */}
                     <div
                         ref={containerRef}
                         className="w-full h-full p-4"
                         style={{
-                            // mxGraph 需要 relative 父容器
                             position: "relative",
-                            // Mermaid SVG 居中
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
@@ -463,7 +421,6 @@ export function DiagramPreview({
                         }}
                     />
 
-                    {/* 加载遮罩 */}
                     {status === "loading" && (
                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/80 backdrop-blur-sm">
                             <div className="flex gap-1.5">
@@ -481,7 +438,6 @@ export function DiagramPreview({
                         </div>
                     )}
 
-                    {/* 错误状态 */}
                     {status === "error" && (
                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-destructive/5 p-6">
                             <div className="flex items-center gap-2 text-destructive">
@@ -502,7 +458,6 @@ export function DiagramPreview({
                         </div>
                     )}
 
-                    {/* 空内容提示 */}
                     {status === "idle" && !content.trim() && (
                         <div className="absolute inset-0 flex items-center justify-center">
                             <p className="text-sm text-muted-foreground">暂无图表内容</p>
@@ -532,7 +487,6 @@ export function DiagramPreview({
     );
 }
 
-// ─── 使用示例 ─────────────────────────────────────────────────────────────────
 
 const DEMO_XML = `<mxGraphModel>
   <root>

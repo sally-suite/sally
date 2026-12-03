@@ -16,7 +16,7 @@ export const getSheetDataInMarkdown = (data: string[][]) => {
     }
     let markdown = '|';
 
-    // 获取表头
+    // Header row
     const headerRow = data[0];
     for (let i = 0; i < headerRow.length; i++) {
         markdown += ' ' + headerRow[i] + ' |';
@@ -24,14 +24,14 @@ export const getSheetDataInMarkdown = (data: string[][]) => {
 
     markdown += '\n|';
 
-    // 添加分隔符
+    // Separator row
     for (let i = 0; i < headerRow.length; i++) {
         markdown += ' --- |';
     }
 
     markdown += '\n';
 
-    // 添加数据行
+    // Data rows
     for (let i = 1; i < data.length; i++) {
         const rowData = data[i];
         for (let j = 0; j < rowData.length; j++) {

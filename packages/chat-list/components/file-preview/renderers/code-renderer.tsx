@@ -7,9 +7,6 @@ interface CodeRendererProps {
     file: PreviewFile;
 }
 
-/**
- * 文件扩展名 → react-syntax-highlighter 语言标识的映射表
- */
 const languageMap: Record<string, string> = {
     js: 'javascript',
     jsx: 'jsx',
@@ -60,22 +57,14 @@ const languageMap: Record<string, string> = {
     conf: 'ini',
 };
 
-/**
- * 根据文件名推断语言标识
- */
 const getLanguage = (fileName: string): string => {
     const ext = fileName.split('.').pop()?.toLowerCase() || '';
     return languageMap[ext] || 'text';
 };
 
-/**
- * 代码文件预览渲染器
- * 使用 react-syntax-highlighter (Prism) 进行语法高亮
- */
 const CodeRenderer: React.FC<CodeRendererProps> = ({ file }) => {
     const language = useMemo(() => getLanguage(file.name), [file.name]);
 
-    // 根据当前主题选择样式
     const isDark = useMemo(() => {
         if (typeof document !== 'undefined') {
             return document.documentElement.classList.contains('dark');
@@ -103,7 +92,7 @@ const CodeRenderer: React.FC<CodeRendererProps> = ({ file }) => {
                     margin: 0,
                     padding: '16px',
                     minHeight: '100%',
-                    fontSize: '0.8125rem', /* 13px @ 16px 根字号；随 html.mobile-scale 等比缩放 */
+                    fontSize: '0.8125rem', /* 13px at 16px root; scales with html.mobile-scale */
                     lineHeight: '1.6',
                     borderRadius: 0,
                     background: isDark ? 'rgb(40, 44, 52)' : '#ffffff',

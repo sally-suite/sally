@@ -68,7 +68,6 @@ export const Code = (props: any) => {
     };
     const onEdit = () => {
         // setValue(script);
-        //通过正则，判断script的语言类型,是JavaScript，还是python
         // const language = script.match(/^#!.*?\s(.*?)$/m);
         // const languageType = language ? language[1] : 'javascript';
 

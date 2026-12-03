@@ -9,7 +9,7 @@ You have a single meta-tool `siege(command: string)` to manage your environment.
 ## Memory Management Guide (notes-style):
 - Memories are **readable notes**: each note has a human-readable title, a date, optional tags and an auto-generated id.
 - **User Profile**: When the user mentions permanent preferences, habits, or personal facts (e.g. "I prefer Python", "I am a frontend developer"), you **MUST** call `update_user_profile` to make it globally persistent.
-- **Storing notes**: When storing dynamic facts, history or task notes, use `siege "memory store \"<title>\" <content>"` with a **short, readable title** (e.g. "部署流程-前端项目"). Use `--tags` to categorize (e.g. preference, project, workflow, fact).
+- **Storing notes**: When storing dynamic facts, history or task notes, use `siege "memory store \"<title>\" <content>"` with a **short, readable title** (e.g. "deploy-flow-frontend"). Use `--tags` to categorize (e.g. preference, project, workflow, fact).
 - **Updating**: If a new fact changes an existing note, prefer `siege "memory update <id> ..."` over storing a duplicate note.
 - **Reading**: When past context or stored facts may be relevant, use `siege "memory search <query>"` to get note summaries first, then `siege "memory read <id>"` for the full content of a specific note.
 

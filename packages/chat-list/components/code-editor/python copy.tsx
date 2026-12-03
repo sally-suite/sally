@@ -245,7 +245,6 @@ function App({
           });
         }
       }
-      // 设置 editorRef.current 的滚动条到最底部
       setTimeout(() => {
         if (editorRef.current) {
           editorRef.current.scrollTop = editorRef.current.scrollHeight;
@@ -271,11 +270,9 @@ function App({
     if (e.key === 'Tab') {
       e.preventDefault();
       e.stopPropagation();
-      // 在这里执行你的自定义操作，比如缩进文本等
     }
 
   };
-  // 执行代码的函数
   const executeCode = async (editorCode: string) => {
     try {
       await clearOutput();
@@ -300,7 +297,6 @@ function App({
     const cells: any = [];
 
     data.forEach(item => {
-      // 添加代码单元格
       if (item.code) {
         cells.push({
           cell_type: "code",
@@ -310,7 +306,6 @@ function App({
           source: item.code.split('\n')
         });
       }
-      // 添加Markdown单元格存储结果
       if (item.result) {
         cells.push({
           cell_type: "markdown",
@@ -382,7 +377,6 @@ function App({
         result: ''
       },
     });
-    // 插入当前焦点cell的下面
     const index = cells.findIndex(cell => cell.id === currentCell);
     if (index !== -1) {
       cells.splice(index + 1, 0, { id, type });
@@ -1095,7 +1089,6 @@ function App({
         </div>
       </div>
 
-      {/* 右侧列 */}
       {/* {
         renderPerview && (
           <div className="flex flex-col flex-1">

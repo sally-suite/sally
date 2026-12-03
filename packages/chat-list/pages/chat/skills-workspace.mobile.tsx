@@ -19,21 +19,13 @@ import {
 } from 'chat-list/components/ui/dialog';
 
 /**
- * 移动端 /skills 页 — 全屏技能列表 + 预览弹窗。
- *
- * 与桌面版（skills-workspace.tsx 三栏工作区）交互模型不同：
- * - 技能以**普通列表**呈现（每项 = skills/ 下的一个技能目录），不渲染文件树；
- * - 顶部「技能 | SkillHub」分段切换：SkillHub 保留搜索安装能力（桌面版 sidebar 的
- *   SkillHub 标签页），切回技能 tab 时列表自动刷新以纳入刚安装的技能；
- * - 点技能弹出底部 Sheet 展示其 SKILL.md 内容（Markdown 渲染），
- *   Sheet 底部「使用」按钮 = 把 SKILL.md 附加到聊天输入上下文并返回聊天；
- * - 返回入口 = 顶部返回箭头 + 安卓硬件返回键（history 回退）。
+ * Mobile /skills page: full-screen skill list and preview sheet (see skills-workspace.tsx on desktop).
  */
 export default function SkillsWorkspace() {
     const { t } = useTranslation(['base']);
     const navigate = useNavigate();
     const location = useLocation();
-    // 返回项目主页：去掉尾部 /skills 段（同时兼容 /skills 与 /p/{ref}/skills）。
+    // Project home: strip trailing /skills (/skills and /p/{ref}/skills)
     const projectHome = location.pathname.replace(/\/skills$/, '') || '/';
     const { mergeDataContextItems, removeDataContextItemByType } = useChatState();
 
@@ -42,7 +34,7 @@ export default function SkillsWorkspace() {
     const [skills, setSkills] = useState<FileEntry[]>([]);
     const [loadingList, setLoadingList] = useState(true);
     const [activeTab, setActiveTab] = useState<'skills' | 'skillhub'>('skills');
-    // 切回技能 tab 时 +1，重新拉取列表（SkillHub 刚安装的技能才会出现）
+    // Bump refreshKey when switching back to skills tab (pick up SkillHub installs)
     const [refreshKey, setRefreshKey] = useState(0);
     const [preview, setPreview] = useState<{ name: string; path: string } | null>(null);
     const [content, setContent] = useState('');
@@ -55,7 +47,7 @@ export default function SkillsWorkspace() {
             .readDir('', { recursive: false })
             .then((entries) => {
                 if (cancelled) return;
-                // 技能 = skills/ 下的目录（内含 SKILL.md）；根级 .md 文件也算独立技能
+                // Skill = directory under skills/ with SKILL.md, or a root-level .md file
                 const list = entries
                     .filter((e) => e.isDirectory || /\.md$/i.test(e.name))
                     .sort((a, b) => a.name.localeCompare(b.name));
@@ -79,7 +71,7 @@ export default function SkillsWorkspace() {
 
     const openPreview = useCallback(
         async (entry: FileEntry) => {
-            // 目录技能读其 SKILL.md；根级 .md 文件直接读自身
+            // Directory skills → SKILL.md; root .md files → file itself
             const path = entry.isDirectory ? `${entry.path}/SKILL.md` : entry.path;
             setPreview({ name: entry.name, path });
             setContent('');
@@ -97,7 +89,7 @@ export default function SkillsWorkspace() {
 
     const handleUse = useCallback(() => {
         if (!preview) return;
-        // 与桌面版同一条归一化规则：agent 文件工具期望无前导斜杠的相对路径
+        // Same path normalization as desktop: relative path without leading slash
         const path = preview.path.replace(/^\/+/, '');
         removeDataContextItemByType?.('file');
         mergeDataContextItems?.([{ type: 'file', data: { path } }]);
@@ -107,7 +99,7 @@ export default function SkillsWorkspace() {
 
     return (
         <div className="flex h-full w-full flex-col overflow-hidden bg-white dark:bg-card">
-            {/* Header：返回 + 「技能 | SkillHub」分段切换 */}
+            {/* Header: back + Skills | SkillHub tabs */}
             <div className="flex shrink-0 items-center gap-2 border-b border-gray-200 px-2 py-2 dark:border-border">
                 <button
                     type="button"

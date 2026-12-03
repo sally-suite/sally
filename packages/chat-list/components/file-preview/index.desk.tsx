@@ -54,17 +54,11 @@ const base64ToBytes = (base64: string) => {
 };
 
 /**
- * 预览器直接读取 File 的二进制内容（arrayBuffer），
- * 如果上游用 base64 字符串/文本构造了 File（new File([base64String], name)），
- * 库读到的就是 base64 的 ASCII 文本而不是 docx 的 ZIP 二进制，
- * 会导致 docx-preview / Mammoth / JSZip 全部解析失败，
- * 并提示 "DOCX 内容解析失败，文件可能已损坏或不是有效的 DOCX。"。
- * 这里做一次规范化：校验文件头签名，必要时将 base64 文本解码成真正的二进制。
+ * Preview reads binary via arrayBuffer. Upstream may wrap base64 text as File — decode when headers don't match ZIP/OLE.
  */
 export async function normalizeBinaryFile(file: File): Promise<File> {
     const candidate: any = file;
 
-    // 情况 1：不是真正的 File/Blob（没有 slice/arrayBuffer），是普通对象伪装的
     if (typeof Blob === "undefined" || !(candidate instanceof Blob)) {
         return normalizePlainObject(candidate);
     }
@@ -74,15 +68,11 @@ export async function normalizeBinaryFile(file: File): Promise<File> {
         return file;
     }
 
-    // 用 FileReader 读取文件头（兼容没有 Blob.arrayBuffer 的旧内核）
     const head = await readBlobBytes(candidate.slice(0, 8));
 
-    // 已经是合法二进制（docx 的 ZIP 或旧版 doc 的 OLE），直接返回原 File
     if (hasSignature(head, ZIP_SIGNATURE) || hasSignature(head, OLE_SIGNATURE)) {
         return file;
     }
-
-    // 内容看起来是 base64 文本/数据 URL，说明 File 被字符串化构造过，解码成真二进制
     const text = bytesToUtf8(await readBlobBytes(candidate.slice(0, 512)));
     if (looksLikeBase64(text)) {
         console.warn("[AttachmentPreview] file content is base64 text, decoding to binary:", candidate.name);
@@ -94,10 +84,7 @@ export async function normalizeBinaryFile(file: File): Promise<File> {
     return file;
 }
 
-/**
- * 兼容上游传入的"伪 File"普通对象（没有 slice/arrayBuffer）：
- * 支持 { name, content: base64String }、{ name, blobUrl }、{ name, path } 等形态。
- */
+/** Plain objects with blobUrl / content / path instead of a real Blob. */
 async function normalizePlainObject(candidate: any): Promise<File> {
     if (typeof candidate?.blobUrl === "string" && candidate.blobUrl) {
         const response = await fetch(candidate.blobUrl);
@@ -109,16 +96,13 @@ async function normalizePlainObject(candidate: any): Promise<File> {
 
     if (typeof candidate?.content === "string" && candidate.content) {
         const content = candidate.content;
-        // data URL 形式
         if (/^data:[^;]+;base64,/.test(content)) {
             const mime = content.slice(5, content.indexOf(";"));
             return new File([base64ToBytes(content)], candidate.name || "file", { type: mime });
         }
-        // 纯 base64 文本
         if (looksLikeBase64(content)) {
             return new File([base64ToBytes(content)], candidate.name || "file", { type: candidate.mimeType || "application/octet-stream" });
         }
-        // 普通文本内容（markdown 等）
         return new File([content], candidate.name || "file", { type: "text/plain" });
     }
 
@@ -146,7 +130,6 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
     onClose?: () => void;
     onPreviewFile?: (path: string) => void;
     onOpenInEditor?: (file: PreviewFile) => void;
-    /** 保存实现由调用方注入（决定写到哪个存储）；不传则文件不可保存 */
     onSaveFile?: (payload: { path: string; content: string }) => Promise<void>;
 }) {
     const { setTheme, theme } = useTheme()
@@ -179,7 +162,6 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         return { name, path: name, content: '' };
     }, [file]);
 
-    // HTML 项目内：workspace 上下文（注释等）；有项目路径时走 workspace iframe，无路径附件走 sandbox srcdoc
     useEffect(() => {
         const path = previewMeta?.path?.split('?')[0] || '';
         const ext = path.split('.').pop()?.toLowerCase() || '';
@@ -193,9 +175,6 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         return () => setWorkspacePreviewContext(null);
     }, [previewMeta?.path, currentProject?.id]);
 
-    // ─── 云端项目（backend === 'remote'）预览工具栏 ─────────────
-    // 本机应用列表（fileApps/fileOpenWith）是本地 desk server 端点，
-    // 企业服务端没有对应实现，云端项目改用企业版分享工具栏。
     const isRemoteProject = currentProject?.backend === 'remote';
 
     const isProjectOwner = useMemo(() => {
@@ -215,7 +194,6 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         return { projectId: currentProject.id, filePath: path };
     }, [previewMeta?.path, currentProject?.id, isRemoteProject]);
 
-    // OnlyOffice 可编辑文档：仅云端项目显示 Edit（本地 Word/PPT/Excel 仅预览）
     const showEditButton = Boolean(
         isRemoteProject &&
         onOpenInEditor &&
@@ -227,7 +205,6 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
     const isSpreadsheet = isOnlyOfficeSpreadsheetPath(previewPathClean || previewMeta?.name || '');
     const isImagePreview = Boolean(previewPathClean && isImageFile(previewPathClean));
 
-    // 只有调用方提供了保存实现、且文件带真实路径（聊天附件没有）时才允许保存
     const editorOnSave = useMemo(() => {
         if (!onSaveFile || !hasPath || !previewPathClean) return undefined;
         return (content: string) => onSaveFile({ path: previewPathClean, content });
@@ -313,7 +290,6 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
             normalizedSourcePathRef.current = sourcePath;
             setNormalizedFile(null);
         }
-        // Wiki 知识图谱虚拟预览：不需要真实文件内容，跳过 normalize
         if ((file as PreviewFile)?.name?.endsWith('.wikigraph')) {
             return;
         }
@@ -336,7 +312,6 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
 
     const isWikiGraph = (file as PreviewFile)?.name?.endsWith('.wikigraph');
 
-    // 「分析」：把表格文件写入聊天上下文并关闭预览，让 AI 分析（云端项目）
     const handleAnalyzeSheet = useCallback(() => {
         const path = previewMeta?.path || '';
         if (!path) return;
@@ -350,7 +325,6 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
 
     const filumoLocale = i18n.language?.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en-US';
 
-    // 「用本地应用打开」：单按钮，左侧默认应用图标 + 右侧下拉箭头
     const { openWithIcon, handleOpenDefault, showOpenWithMenu } = useOpenWithApps({
         projectId: currentProject?.id,
         isRemoteProject,
@@ -404,7 +378,6 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
     }, [onClose, openWithIcon, handleOpenDefault, isRemoteProject, isSpreadsheet, documentShareTarget, isProjectOwner, handleDocumentShare, handleAnalyzeSheet, showEditButton, previewMeta, onOpenInEditor]);
 
     const inner = useMemo(() => {
-        // Wiki 知识图谱虚拟预览（.wikigraph）：不走文件管线，直接渲染图谱组件
         if (isWikiGraph) {
             return (
                 <WikiGraphPreview
@@ -431,7 +404,6 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
             );
         }
 
-        // Markdown 文件：TipTap 所见即所得编辑器（工具栏在顶部）
         const editablePath = previewPathClean || previewMeta?.name || '';
         if (isMarkdownFilePath(editablePath)) {
             return (
@@ -451,7 +423,6 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
                 </Suspense>
             );
         }
-        // 纯文本文件：CodeMirror 编辑器
         if (isPlainTextFilePath(editablePath)) {
             return (
                 <TextEditor

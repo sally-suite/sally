@@ -18,12 +18,12 @@ export class LocalFileService implements IFileService {
     }
 
     /**
-     * 当前实例是否正对着「电脑端项目」写文件（docs 6.5 / 14.2 A#1）。
+     * Whether this instance is writing into a desktop project (docs 6.5 / 14.2 A#1).
      *
-     * 命中时写入必须改走云中转：`/api/file/write` 经中继 exec 下发会让字节 base64
-     * 膨胀 1.33 倍并在两端整块驻留，信令通道也不该承载文件内容。
-     * 桌面端构建里 current_project 的 backend 只会是 local / remote，取不到 desktop
-     * 标记，因此这里对桌面端本身恒为 null —— 行为零变化。
+     * When true, writes must use cloud transit: relaying `/api/file/write` via exec base64-inflates
+     * bytes ~1.33× and buffers them whole on both ends; the signaling channel must not carry file bodies.
+     * In desk builds, current_project backend is only local/remote, never desktop,
+     * so this is always null for the desk app itself — no behavior change.
      */
     private desktopTransitTarget(): { deviceId: string; id: number } | null {
         const desktop = getDesktopPreviewProject();
@@ -72,7 +72,7 @@ export class LocalFileService implements IFileService {
     async writeText(path: string, content: string, options?: WriteOptions): Promise<void> {
         const desktop = this.desktopTransitTarget();
         if (desktop) {
-            // 与原有 `/api/file/write` 语义一致：目标存在即覆盖
+            // Match `/api/file/write` semantics: overwrite when target exists
             await writeDesktopFileViaTransit(desktop, path, new Blob([content ?? ''], { type: 'text/plain;charset=utf-8' }));
             return;
         }
@@ -99,7 +99,7 @@ export class LocalFileService implements IFileService {
     }
 
     async writeBinary(path: string, content: Uint8Array | Blob, options?: WriteOptions): Promise<void> {
-        // 电脑端项目：整块字节走云中转（stash + 桌面端拉取），不做 base64、不占 exec 通道
+        // Desktop project: bytes via cloud transit (stash + desk pull), no base64, no exec channel
         const desktop = this.desktopTransitTarget();
         if (desktop) {
             const blob = content instanceof Blob ? content : new Blob([content]);

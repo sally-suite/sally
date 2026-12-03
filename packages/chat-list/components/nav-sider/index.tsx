@@ -10,7 +10,7 @@ import { useNavigate } from 'react-router-dom';
 import Tooltip from 'chat-list/components/tooltip';
 
 /**
- * 左侧导航栏：展示 Agent 列表与「新建 Agent」入口（/create-agent）
+ * Left nav: agent list and create-agent entry
  */
 const LeftNavigation = () => {
     const { plugins, plugin, setPlugin, resetList, messages, setMode, } = useChatState();

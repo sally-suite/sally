@@ -7,9 +7,6 @@ interface ISheetRangeChipProps {
     onRemove: () => void;
 }
 
-/**
- * 解析 "Sheet1!$B$3:$F$8" / "B3:F8" 类型的地址，拆出 sheet 名和范围
- */
 const parseAddress = (address: string): { sheetName: string; range: string } => {
     const addr = address || '';
     const idx = addr.lastIndexOf('!');
@@ -19,9 +16,6 @@ const parseAddress = (address: string): { sheetName: string; range: string } => 
     return { sheetName: '', range: addr };
 };
 
-/**
- * 表格选区上下文 chip：表格图标 + sheet 名 + 选区范围 + 关闭
- */
 export default function SheetRangeChip({ item, onRemove }: ISheetRangeChipProps) {
     const data = (typeof item.data === 'object' && item.data !== null ? item.data : {}) as {
         address?: string;
@@ -29,7 +23,6 @@ export default function SheetRangeChip({ item, onRemove }: ISheetRangeChipProps)
         activeRange?: string;
     };
     const parsed = parseAddress(data.address || data.activeRange || '');
-    // 优先使用 data.sheetName，其次从地址里解析
     const sheetName = data.sheetName || parsed.sheetName || '';
     const range = parsed.range;
 

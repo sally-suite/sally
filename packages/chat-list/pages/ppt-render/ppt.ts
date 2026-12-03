@@ -5,13 +5,11 @@ import pptxgen from 'pptxgenjs';
 export function generatePPT(pptStructure: Presentation) {
     const pres = new pptxgen();
     pres.layout = 'LAYOUT_WIDE';
-    // 设置元数据
     pres.title = pptStructure.metadata.title;
     pres.subject = pptStructure.metadata.subject;
     pres.author = pptStructure.metadata.author;
     pres.company = pptStructure.metadata.company;
 
-    // 设置主题
     pres.theme = {
         headFontFace: pptStructure.theme.fonts.title,
         bodyFontFace: pptStructure.theme.fonts.body,
@@ -21,11 +19,9 @@ export function generatePPT(pptStructure: Presentation) {
         // }
     };
 
-    // 遍历每个幻灯片
     pptStructure.slides.forEach(slideData => {
         const slide = pres.addSlide({ masterName: slideData.layout });
 
-        // 设置背景
         if (slideData.background.color) {
             slide.background = { color: slideData.background.color };
         }
@@ -33,7 +29,6 @@ export function generatePPT(pptStructure: Presentation) {
             slide.background = { path: slideData.background.image };
         }
 
-        // 添加元素
         slideData.elements.forEach((element) => {
             switch (element.type) {
                 case 'title':
@@ -142,6 +137,5 @@ export function generatePPT(pptStructure: Presentation) {
         });
     });
 
-    // 保存PPT
     pres.writeFile({ fileName: pptStructure.metadata.title + ".pptx" });
 }

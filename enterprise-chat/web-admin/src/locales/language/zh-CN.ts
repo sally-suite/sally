@@ -1,8 +1,8 @@
-// 简体中文语言包（默认语言）。按模块组织：
-// common  — 通用词（加载/保存/取消等）
-// layout  — 管理后台布局
-// nav     — 侧边栏导航菜单
-// login   — 登录页（含校验与 toast 消息）
+// Simplified Chinese locale (default). Organized by module:
+// common  — shared strings (loading/save/cancel, etc.)
+// layout  — admin shell layout
+// nav     — sidebar navigation
+// login   — login page (validation and toasts)
 export default {
   common: {
     clearDate: '清除日期',
@@ -1112,6 +1112,123 @@ export default {
       serverStep2: '将该目录拷贝到 Document Server 的插件目录：',
       serverStep3: '使用插件的 GUID 作为文件夹名：',
       serverStep4: '重启 OnlyOffice Document Server（及编辑器），菜单栏中将出现 {{plugin_name}} 插件。',
+    },
+  },
+  welcome: {
+    header: {
+      productName: 'Sally Enterprise',
+      tagline: '企业内网私有部署 AI 办公平台',
+      userEntry: '用户入口',
+      adminEntry: '管理员入口',
+      docsEntry: '使用文档',
+    },
+    hero: {
+      badge: '私有化部署',
+      title: 'Sally 企业版',
+      subtitle: '数据留在内网，能力对齐云端',
+      description:
+        '基于 Fastify + PostgreSQL + JWT 的企业内网 AI 工作台。支持聊天、Agent、知识库与全局治理，可 Docker 一键部署；员工通过浏览器或移动端使用，管理员在独立后台运维。',
+      ctaUser: '进入工作台',
+      ctaAdmin: '管理后台',
+      visualCaption: '统一 AI 工作空间',
+      visualNote: '对话、文档与智能体在同一套内网服务中运行',
+      trust: ['Docker 部署', 'PostgreSQL', 'JWT 本地认证', '审计与错误日志'],
+    },
+    features: {
+      badge: '产品能力',
+      title: '企业级能力一览',
+      subtitle: '面向内网交付的完整 Sally 能力栈，无 SaaS 积分/订阅模块。',
+      items: [
+        {
+          title: '智能对话与 Agent',
+          description: '流式聊天、Agent Loop、工具与 MCP，支持企业内自定义智能体与技能。',
+        },
+        {
+          title: 'PostgreSQL 数据底座',
+          description: '用户、会话、配置与审计数据落库，适合长期运行与备份恢复。',
+        },
+        {
+          title: '安全与合规导向',
+          description: 'JWT 鉴权、操作/错误日志、可配置注册开关；敏感数据不出内网。',
+        },
+        {
+          title: '全局模型治理',
+          description: '管理员统一配置大模型、生图模型与密钥，员工开箱即用。',
+        },
+        {
+          title: '用户与权限',
+          description: '管理员创建用户、分配角色；员工登录后即可使用个人工作台。',
+        },
+        {
+          title: '办公插件生态',
+          description: 'Office / Outlook / WPS / OnlyOffice 插件可对接同一企业服地址。',
+        },
+      ],
+    },
+    mobile: {
+      badge: '移动端',
+      title: '手机连接云端与电脑端',
+      description:
+        '移动端只需访问本企业服务器：可直接使用云端项目；内网电脑通过 Relay 出站隧道注册到企业服，手机经中继远程查看文件、收发消息，Agent 在电脑本机执行。',
+      steps: [
+        {
+          title: '登录企业服务器',
+          description: '手机 App 或浏览器打开 /chat，使用企业账号即可使用云端项目与协作能力。',
+        },
+        {
+          title: '桌面端主动连入',
+          description: '内网 desk-chat 以企业 JWT 向 /relay 建立长连接，无需暴露电脑入站端口。',
+        },
+        {
+          title: '手机远程电脑项目',
+          description: '信令经 WebSocket 中继，文件可走 HTTPS 云中转；手机像「遥控器」，执行留在电脑端。',
+        },
+      ],
+      diagram: {
+        phone: '手机（外网）— HTTPS',
+        enterprise: '企业服务器 — API + Relay 网关',
+        desk: '桌面端（内网）— 出站 WSS',
+        note: '拓扑：手机只与企业服通信，电脑仅需出站连接企业内网常允许的 HTTPS。',
+      },
+    },
+    security: {
+      badge: '安全架构',
+      title: '内网优先，默认不信任公网',
+      description:
+        '部署在企业自有环境：大模型可对接内网推理或经管理员配置的出口；OnlyOffice 等组件可按需叠加，全链路可置于反向代理与 HTTPS 之后。',
+      points: [
+        '聊天与文件数据保存在企业侧 PostgreSQL 与数据卷',
+        '管理接口独立鉴权（/api/admin/*）',
+        '支持审计日志与错误日志，便于排障与合规留痕',
+        '可选 Landlock 沙箱约束高危 Shell 能力',
+      ],
+      panel: {
+        title: 'deployment / internal',
+        clients: '员工浏览器 · 移动端 · 办公插件',
+        server: 'Sally Enterprise（Fastify + nginx）',
+        data: 'PostgreSQL · Redis · 本地上传与项目目录',
+        note: '全部流量默认在企业边界内终结；可按需开放注册与邮件通知。',
+      },
+    },
+    admin: {
+      title: '管理员后台',
+      subtitle: '访问 /admin 登录后可管理用户、模型、站点与插件集成。',
+      items: [
+        '概览与用量统计',
+        '用户与管理员角色',
+        '全局模型与站点品牌',
+        'OnlyOffice / 邮件 / MCP 配置',
+      ],
+      cta: '进入管理后台',
+    },
+    cta: {
+      title: '选择您的入口',
+      subtitle: '本页无需登录即可浏览；进入工作台或后台时再完成认证。',
+      user: '用户工作台 /chat',
+      admin: '管理员 /admin',
+    },
+    footer: {
+      note: 'Sally Enterprise · 私有部署版',
     },
   },
 } as const;

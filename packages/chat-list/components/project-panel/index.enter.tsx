@@ -122,7 +122,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
     const projectDisplayName = projectsLoading
         ? t('common.loading', 'Loading...')
         : currentProject
-            // 只看 id 会把「某台电脑的默认项目」当成企业云端默认项；桌面项目走自己的名字
+            // Match by id alone conflates desktop default projects with cloud default; desktop uses its own name.
             ? isHostDefaultProject(currentProject)
                 ? defaultProjectLabel
                 : currentProject.name

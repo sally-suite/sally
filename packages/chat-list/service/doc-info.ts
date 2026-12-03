@@ -8,14 +8,13 @@ export interface IDocInfo {
 }
 
 /**
- * 获取当前文档的 id / 名称快照，用于写入 session（docId / docName）。
+ * Snapshot of the current document id/name for session persistence (docId / docName).
  *
- * 实际取值委托给各宿主平台实现的 `getDocInfo`（定义在
- * `chat-list/types/api/{doc,sheet,slide}.ts`，由各 host app 的
- * `_share/api/*.ts` 提供）。平台未实现或拿不到时返回 null，
- * session 里就不带这两个字段，完全向后兼容。
+ * Delegates to each host's `getDocInfo` (declared in
+ * `chat-list/types/api/{doc,sheet,slide}.ts`, implemented in host `_share/api/*.ts`).
+ * Returns null when unsupported; session omits those fields — fully backward compatible.
  *
- * 结果做短时缓存，避免每次保存会话都去问一次编辑器。
+ * Short-lived cache so every session save does not query the editor.
  */
 let cache: { info: IDocInfo | null; at: number } | null = null;
 const CACHE_TTL = 30 * 1000;

@@ -45,7 +45,13 @@ export default function SessionHistoryList({
           )}
         </div>
       )}
-      <div className="flex-1 overflow-y-auto px-3 py-2">
+      {/* Sidebar embed (!showHeader): parent nav already has px-3 — match ProjectList layout. */}
+      <div
+        className={cn(
+          'flex flex-col min-h-0',
+          showHeader ? 'flex-1 overflow-y-auto px-3 py-2' : 'gap-1',
+        )}
+      >
         {!showHeader && (
           <span className="px-2 text-[11px] font-semibold text-gray-400 uppercase tracking-wider dark:text-muted-foreground">
             {t('common.chat_history', 'Chat History')}
@@ -102,7 +108,7 @@ export default function SessionHistoryList({
                       <button
                         type="button"
                         onClick={(e) => togglePinSession(sess, e)}
-                        className="absolute right-7 top-1/2 -translate-y-1/2 p-0.5 rounded bg-white/80 hover:bg-gray-200 transition-all dark:bg-card/80 dark:hover:bg-accent opacity-0 group-hover:opacity-100 sm:opacity-100 text-gray-400 hover:text-gray-600 dark:text-muted-foreground dark:hover:text-foreground"
+                        className="absolute right-7 top-1/2 -translate-y-1/2 p-0.5 rounded bg-white/80 hover:bg-gray-200 transition-all dark:bg-card/80 dark:hover:bg-accent opacity-0 group-hover:opacity-100 text-gray-400 hover:text-gray-600 dark:text-muted-foreground dark:hover:text-foreground"
                         title="Pin"
                       >
                         <Pin size={12} />
@@ -110,7 +116,7 @@ export default function SessionHistoryList({
                       <button
                         type="button"
                         onClick={(e) => removeSession(sess.id, e)}
-                        className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 sm:opacity-100 p-0.5 rounded bg-white/80 hover:bg-red-50 hover:text-red-500 transition-all dark:bg-card/80 dark:hover:bg-red-950/40 text-gray-400 dark:text-muted-foreground"
+                        className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-0.5 rounded bg-white/80 hover:bg-red-50 hover:text-red-500 transition-all dark:bg-card/80 dark:hover:bg-red-950/40 text-gray-400 dark:text-muted-foreground"
                         title="Delete"
                       >
                         <Trash2 size={12} />

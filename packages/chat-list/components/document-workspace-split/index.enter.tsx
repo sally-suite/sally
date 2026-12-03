@@ -15,10 +15,8 @@ interface DocumentWorkspaceSplitLayoutProps {
   editor: React.ReactNode;
   renderSidebarHeader: (sidebarToggle: React.ReactNode) => React.ReactNode | null;
   sidebar: React.ReactNode;
-  /** 折叠为窄条时，在展开按钮下方渲染的扩展区（如图标入口） */
   renderCollapsedRail?: () => React.ReactNode;
   footer?: React.ReactNode;
-  /** 为 true 时完全不渲染右侧侧边栏（编辑器撑满，如企业版 DS 仅用内部插件） */
   hideSidebar?: boolean;
 }
 

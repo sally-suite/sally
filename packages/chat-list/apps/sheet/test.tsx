@@ -78,6 +78,6 @@ export default function Main({ docType, plugins }: IMainProps) {
 export const render = () => {
     init();
     const container: any = document.getElementById('root');
-    const root = createRoot(container); // createRoot(container!) if you use TypeScript
+    const root = createRoot(container);
     root.render(<Main docType="sheet" plugins={plugins} />);
 };

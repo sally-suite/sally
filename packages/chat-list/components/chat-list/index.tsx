@@ -46,9 +46,7 @@ interface IChatListProps {
 }
 
 /**
- * 聊天主界面组件
- * - 渲染消息列表、输入框、工具/技能卡片等；
- * - 通过 /:agent/* 路由切换当前 Agent。
+ * Main chat UI: message list, composer, tool cards; agent switched via /:agent/* routes.
  */
 const App = (props: IChatListProps) => {
   const { className } = props;
@@ -231,7 +229,6 @@ const App = (props: IChatListProps) => {
       return;
     }
 
-    // 获取剪贴板数据
     const clipboardData = e.clipboardData || (window as any).clipboardData;
     const files = clipboardData.files;
     const filesArray = Array.from(files) as File[];
@@ -261,9 +258,9 @@ const App = (props: IChatListProps) => {
   useEffect(() => {
     let tarAgent = agent;
     if (!tarAgent) {
-      const queryString = window.location.search; // 获取查询字符串
+      const queryString = window.location.search;
       const params = new URLSearchParams(queryString);
-      tarAgent = params.get('agent'); // 获取查询参数 foo
+      tarAgent = params.get('agent');
     }
     if (tarAgent) {
       const plg = plugins.find(p => p.action === tarAgent);

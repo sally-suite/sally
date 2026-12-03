@@ -1,16 +1,16 @@
 /**
  * index.ts — Wiki Knowledge Base Tool
  *
- * 提供 7 个命令供 Agent 使用（类似 siege 的命令行风格）：
- *   wiki ingest <path1 path2 ...>   — 摄入文件或目录到知识库
- *   wiki search <query>             — BM25 检索知识库
- *   wiki list                       — 列出知识库结构
- *   wiki read <pagePath>            — 读取页面详情
- *   wiki related <path> [depth]     — [[链接]] 图遍历获取关联页面
- *   wiki note <path> <content>      — 向页面追加研究笔记
- *   wiki help                       — 显示帮助
+ * Seven CLI-style sub-commands (like siege):
+ *   wiki ingest <path1 path2 ...>   — ingest files or directories
+ *   wiki search <query>             — BM25 search
+ *   wiki list                       — list wiki structure
+ *   wiki read <pagePath>            — read a page
+ *   wiki related <path> [depth]     — traverse [[links]] graph
+ *   wiki note <path> <content>      — append a research note
+ *   wiki help                       — show help
  *
- * 需要 Wiki 能力的 Agent 在 tools 数组中指定 "wiki" 即可加载。
+ * Agents that need Wiki should include "wiki" in their tools array.
  */
 
 import { ChatState, ITool } from 'chat-list/types/plugin';
@@ -23,12 +23,10 @@ import { parseWikiCommand, WikiAction } from './parser';
 import { getProjectWikiEnable } from 'chat-list/local/local';
 
 // ──────────────────────────────────────────────────────────────────────────────
-//  Handler 实现
+//  Handlers
 // ──────────────────────────────────────────────────────────────────────────────
 
-/**
- * 从 context 中获取 projectId。
- */
+/** Resolve projectId from context. */
 function getProjectId(context: ChatState): number | null {
     const { currentProject } = context;
     if (typeof currentProject?.id == 'undefined' || currentProject?.id == null) {
@@ -47,7 +45,7 @@ async function handleIngest(args: string[], context: ChatState): Promise<string>
     }
 
     if (args.length === 0) {
-        return 'Usage: wiki ingest <path1 path2 ...>  — 摄入文件或目录到知识库\n' +
+        return 'Usage: wiki ingest <path1 path2 ...>  — ingest files or directories into the wiki\n' +
             'Example: wiki ingest /src/services/auth /docs/api.md';
     }
 
@@ -57,10 +55,10 @@ async function handleIngest(args: string[], context: ChatState): Promise<string>
     }
     const { model, provider } = context;
     console.log(model, provider);
-    // 展开所有路径：如果是目录则递归列出文件
+    // Expand paths: directories are listed recursively
     const allFiles: string[] = [];
     for (const rawPath of args) {
-        // 确保路径以 / 开头
+        // Ensure path starts with /
         const filePath = rawPath.startsWith('/') ? rawPath : '/' + rawPath;
         const meta = await fs.stat(filePath);
         if (!meta) {
@@ -81,10 +79,9 @@ async function handleIngest(args: string[], context: ChatState): Promise<string>
         return 'No files found in the specified paths.';
     }
 
-    // 流式显示进度用的消息（轮询 job 状态，逐次覆盖更新）
+    // Chat message updated while polling ingest job state
     let msg: any = null;
 
-    // 由 JobState 构建单行进度文本
     function buildProgressLine(state: JobState): string {
         const emoji: Record<string, string> = {
             pending: '⏳',
@@ -100,7 +97,7 @@ async function handleIngest(args: string[], context: ChatState): Promise<string>
         }
         line += state.progress || '';
 
-        // 完成时附加新建/更新信息
+        // Append created/updated page info when completed
         if (state.status === 'completed' && (state.newPages?.length || state.updatedPages?.length)) {
             const parts: string[] = [];
             if (state.newPages?.length) parts.push(`Created: ${state.newPages.join(', ')}`);
@@ -133,7 +130,7 @@ async function handleIngest(args: string[], context: ChatState): Promise<string>
             projectId,
             allFiles,
             (state) => {
-                // 轮询覆盖式进度：始终展示最新一行
+                // Overwrite progress line on each poll
                 lastProgressLine = buildProgressLine(state);
                 renderProgress(lastProgressLine);
             },
@@ -168,7 +165,7 @@ async function handleIngest(args: string[], context: ChatState): Promise<string>
     }
 }
 
-// ── search (服务端 BM25) ────────────────────────────────────────────────────
+// ── search (server-side BM25) ───────────────────────────────────────────────
 
 async function handleSearch(args: string[], context: ChatState): Promise<string> {
     const projectId = getProjectId(context);
@@ -178,7 +175,7 @@ async function handleSearch(args: string[], context: ChatState): Promise<string>
 
     const query = args.join(' ');
     if (!query) {
-        return 'Usage: wiki search <query>  — 检索知识库\nExample: wiki search authentication flow';
+        return 'Usage: wiki search <query>  — search the wiki\nExample: wiki search authentication flow';
     }
 
     let resp: any;
@@ -292,7 +289,7 @@ async function handleRead(args: string[], context: ChatState): Promise<string> {
         return `Page not found: ${pagePath}`;
     }
 
-    // 限制返回长度
+    // Cap response length
     const content = data.content as string;
     const MAX_CHARS = 8000;
     if (content.length > MAX_CHARS) {
@@ -454,7 +451,7 @@ async function handleWikiCommand(
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
-//  ITool 定义
+//  ITool definition
 // ──────────────────────────────────────────────────────────────────────────────
 
 const wikiTool: ITool = {
@@ -478,13 +475,13 @@ To use: wiki <sub-command> [args...]`,
                 type: 'string',
                 description: `The wiki command to execute. Format: wiki <action> [args...]
 Actions:
-- ingest:  摄入文件或目录，支持多个路径，目录自动递归
-- search:  BM25 检索知识库，支持自然语言查询
-- list:    列出所有 wiki 页面
-- read:    读取指定页面内容（需要 pagePath）
-- related: 通过 [[链接]] 图遍历发现关联页面，可选 depth 参数
-- note:    向页面追加研究笔记（只追加不覆盖）
-- help:    显示帮助信息`,
+- ingest:  Ingest files or directories (multiple paths; directories recurse)
+- search:  BM25 search with natural-language queries
+- list:    List all wiki pages
+- read:    Read a page (requires pagePath)
+- related: Related pages via [[link]] graph; optional depth
+- note:    Append a research note (append-only)
+- help:    Show help`,
             },
         },
         required: ['command'],

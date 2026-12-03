@@ -39,6 +39,16 @@ COPY enterprise-chat/server/ ./enterprise-chat/server/
 COPY enterprise-chat/web-admin/ ./enterprise-chat/web-admin/
 
 RUN cd /app/mate-chat/enterprise-chat/web-admin && npm run build
+
+WORKDIR /app/mate-chat
+COPY enterprise-chat/docs-site/package*.json ./enterprise-chat/docs-site/
+WORKDIR /app/mate-chat/enterprise-chat/docs-site
+RUN --mount=type=cache,target=/root/.npm,sharing=locked \
+    npm ci
+
+WORKDIR /app/mate-chat
+COPY enterprise-chat/docs-site/ ./enterprise-chat/docs-site/
+RUN cd /app/mate-chat/enterprise-chat/docs-site && npm run build
 RUN cd /app/mate-chat/enterprise-chat/server && npm run build
 # Landlock exec helper (kernel-level FS confinement for the shell tool's
 # full-access preset): plain C, no kernel headers needed (syscall numbers +

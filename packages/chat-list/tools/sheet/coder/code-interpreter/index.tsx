@@ -25,22 +25,18 @@ export const func = async ({
     explain: string,
     context: ChatState
 }) => {
-    // 合并代码片段或使用单个脚本
     let finalScript = code;
 
-    // 如果提供了 code_chunks，优先使用
     if (code_chunks && code_chunks.length > 0) {
         finalScript = code_chunks.join('\n');
     }
 
-    // 如果代码不完整，不执行，只返回确认信息
     if (is_complete === false) {
         // const chunkMsg = buildChatMessage(`Received code chunk ${chunk_index} (ID: ${chunk_id}). Waiting for remaining chunks...`, 'text');
         // context.appendMsg(chunkMsg);
         return `Code chunk ${chunk_index} received. Waiting for remaining code chunks before execution.`;
     }
 
-    // 只在代码完整时执行
     if (finalScript) {
         const resMsg = buildChatMessage(`${explain}\n\`\`\`javascript\n${finalScript}\n\`\`\``, 'text');
         context.appendMsg(resMsg);

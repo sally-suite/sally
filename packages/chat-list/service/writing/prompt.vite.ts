@@ -1,7 +1,7 @@
 
 function loadPromptAsync() {
   
-  // 正确配置的 glob 导入
+  // Vite glob import for prompt markdown files
   const modules = import.meta.glob('./**/*.md', {
     eager: true,
     // query: { raw: true },
@@ -11,7 +11,7 @@ function loadPromptAsync() {
   const result:any = {};
 
   for (const [path, content] of Object.entries(modules)) {
-    // 提取文件名 - 根据你的实际路径结构调整
+    // Extract filename from the module path
     const match = path.match(/\/([^\/]+)\.md$/);
     if (match) {
       const fileName = match[1];

@@ -16,7 +16,7 @@ const AGENTS: { [x: string]: string[] } = {
 };
 
 /**
- * 欢迎页「Agent」卡片：按平台展示可切换的 Agent 列表
+ * Welcome agent picker card
  */
 export default React.memo(function ToolList(props: IToolListProps) {
 

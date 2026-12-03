@@ -1,6 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
 
-/** TipTap 围栏块：防止关闭弹窗后点击穿透再次打开。 */
 export function useFencedBlockEditor() {
     const [editing, setEditing] = useState(false);
     const suppressOpenUntilRef = useRef(0);

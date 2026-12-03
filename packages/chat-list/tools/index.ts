@@ -6,9 +6,7 @@ import slideTools from './slide';
 import emailTools from './email';
 import toolTools from './tool';
 import { ITool } from 'chat-list/types/plugin';
-// import i18n from 'chat-list/locales/i18n';
 import { snakeToWords } from 'chat-list/utils';
-// export const tools = sheetTools.tools;
 
 
 const map: { [x: string]: ITool[][] } = {
@@ -38,9 +36,7 @@ function buildToolList(tools: ITool[][]) {
 
 function buildTool(toolMap: { [x: string]: ITool[][] }): { [x: string]: ITool[] } {
     const result: { [x: string]: ITool[] } = {};
-    // 遍历toolMap的key
     for (const key in toolMap) {
-        // 获取对应的value
         const value = toolMap[key];
         result[key] = buildToolList(value);
     }

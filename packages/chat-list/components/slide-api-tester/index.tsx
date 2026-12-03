@@ -18,7 +18,6 @@ import {
 const METHODS = SLIDE_API_METHOD_DEFAULTS;
 
 export interface SlideApiTesterProps {
-    /** 嵌入文档工作区窄侧栏时使用单列紧凑布局 */
     embedded?: boolean;
     className?: string;
 }

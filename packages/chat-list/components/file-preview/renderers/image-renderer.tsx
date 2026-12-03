@@ -10,12 +10,6 @@ const MIN_SCALE = 0.25;
 const MAX_SCALE = 4;
 const SCALE_STEP = 0.25;
 
-/**
- * ImageRenderer - 图片文件预览渲染器
- *
- * 支持常见图片格式：.png, .jpg, .jpeg, .gif, .bmp, .webp, .svg, .ico
- * 提供缩放、旋转、原始尺寸查看功能
- */
 const ImageRenderer: React.FC<ImageRendererProps> = ({ file }) => {
     const [scale, setScale] = useState(1);
     const [rotation, setRotation] = useState(0);
@@ -49,7 +43,6 @@ const ImageRenderer: React.FC<ImageRendererProps> = ({ file }) => {
 
     return (
         <div className="h-full flex flex-col">
-            {/* 工具栏 */}
             <div className="flex items-center justify-center gap-3 px-4 py-2 border-b shrink-0 bg-gray-50 dark:bg-[#252526] border-gray-200 dark:border-[#3c3c3c] text-gray-600 dark:text-foreground">
                 <button
                     onClick={zoomOut}
@@ -94,7 +87,6 @@ const ImageRenderer: React.FC<ImageRendererProps> = ({ file }) => {
                 </span>
             </div>
 
-            {/* 图片展示区域 */}
             <div className="flex-1 overflow-auto flex items-center justify-center bg-[#f5f5f5] dark:bg-[#1e1e1e] p-4">
                 {loading && (
                     <div className="flex items-center gap-2 text-gray-400 dark:text-muted-foreground text-sm">

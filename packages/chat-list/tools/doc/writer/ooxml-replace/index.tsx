@@ -17,7 +17,7 @@ export default {
             },
             "new_str": {
                 "type": "string",
-                // 增加警告和拆分指引
+                // Surface warnings and guidance to split large replacements
                 "description": "Replacement string (must be valid XML). WARNING: If the new string is very long (e.g., > 2000 chars or spanning many paragraphs), DO NOT replace it all in a single call. Break your replacements down into multiple smaller `ooxml_replace` tool calls to avoid length limit truncation."
             },
             "expected_count": {

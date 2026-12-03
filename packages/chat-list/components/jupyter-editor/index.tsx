@@ -213,7 +213,6 @@ function App({
 
     if (e.key === 'Tab') {
       e.preventDefault();
-      // 在这里执行你的自定义操作，比如缩进文本等
     }
 
     if (isCtrlPlus(e, 'z')) {
@@ -226,11 +225,9 @@ function App({
       await redoAction();
     }
   };
-  // 执行代码的函数
   const executeCode = async (editorCode: string) => {
     try {
       const result = await onRun?.(editorCode);
-      // const fun = buildFunc(editorCode); // 在浏览器中执行JavaScript代码
       // const copy = JSON.parse(JSON.stringify(jsonData));
       // const result = fun(copy);
       if (result) {

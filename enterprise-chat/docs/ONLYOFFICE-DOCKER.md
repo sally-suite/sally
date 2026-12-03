@@ -67,7 +67,7 @@ chmod +x scripts/up-onlyoffice-stack.sh
 
 脚本会：
 
-1. `sally-chat` 执行 `npm run build:enter`（含文档新 Tab 编辑前端）
+1. 在仓库根目录执行 `npm run build:enter`（含 `sally-chat` 与 enter 插件前端，含文档新 Tab 编辑）
 2. 构建并启动 `app` + `db` + `nginx` + `onlyoffice`（**documentserver** 社区版）
 3. 若存在旧的 `onlyoffice-documentserver` 容器，会先停掉以释放 8000 端口
 

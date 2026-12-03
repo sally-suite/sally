@@ -4,9 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import PromptList from 'chat-list/components/prompt-manage';
 import { useTranslation } from 'react-i18next';
 
-/**
- * 提示词管理页面（/prompt-manage）
- */
+/** Prompt management page (/prompt-manage). */
 export default function PromptManager(props: { hideBack?: boolean; embedded?: boolean; onBack?: () => void }) {
     const { hideBack, embedded, onBack: customBack } = props;
     const [displayBack, setDisplayBack] = useState(!hideBack);

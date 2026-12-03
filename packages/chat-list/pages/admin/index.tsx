@@ -1,5 +1,5 @@
 import React from 'react';
-import { Settings, FileCode, Puzzle, Wand2, BrainCircuit, ChevronLeft, Sliders, ScrollText } from 'lucide-react';
+import { Settings, FileCode, Puzzle, BrainCircuit, ChevronLeft, Sliders, ScrollText } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -19,7 +19,6 @@ export default function AdminPage() {
 
     const navItems: NavItem[] = [
         { id: 'models', label: t('admin.models'), icon: <Settings className="h-5 w-5" />, path: '/admin/models' },
-        // { id: 'skills', label: '技能', icon: <Wand2 className="h-5 w-5" />, path: '/admin/skills' },
         { id: 'memories', label: t('admin.memories'), icon: <BrainCircuit className="h-5 w-5" />, path: '/admin/memories' },
         { id: 'config', label: t('admin.config'), icon: <Sliders className="h-5 w-5" />, path: '/admin/config' },
         { id: 'add-in-office', label: t('admin.add_in_office'), icon: <FileCode className="h-5 w-5" />, path: '/admin/add-in-office' },

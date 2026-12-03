@@ -92,7 +92,6 @@ export default function SurveyPopup() {
             try {
                 const data = await request.get('/api/survey/status');
                 if (data.needsSurvey) {
-                    // 先加载调查数据，准备好后再弹出弹窗
                     setIsLoadingSurvey(true);
                     try {
                         const surveyData = await request.post("/api/survey/get_survey", {
@@ -103,12 +102,10 @@ export default function SurveyPopup() {
                             setSurveyConfig(surveyData);
                             setIsOpen(true);
                         } else {
-                            // 数据为空，标记为已完成避免重复弹窗
                             localStorage.setItem(storageKey, 'true');
                         }
                     } catch (surveyError) {
                         console.error('Error loading survey data:', surveyError);
-                        // 加载失败，标记为已完成避免重复弹窗
                         localStorage.setItem(storageKey, 'true');
                     } finally {
                         setIsLoadingSurvey(false);
@@ -135,7 +132,6 @@ export default function SurveyPopup() {
         return null;
     }
 
-    // 数据未准备好时不显示弹窗
     if (!isOpen || !surveyConfig) {
         return null;
     }

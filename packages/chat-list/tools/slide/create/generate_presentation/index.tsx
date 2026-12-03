@@ -14,12 +14,10 @@ import imageStore from 'chat-list/utils/image';
 // import { chatByPrompt } from 'chat-list/service/message';
 // import { template } from 'chat-list/utils';
 export const func = async ({ reference, is_add_image, page_num, context }: { reference: string, page_num: number, is_add_image: boolean, is_use_search: boolean, context: ChatState }) => {
-    // 生成大纲
-    // 根据大纲生成每页内容和配图建议
-    // 根据配图建议生成内容
+    // Outline → per-slide content and image suggestions → render
     const { appendMsg } = context;
     const slideElements: ISlideItem[] = [];
-    // 三页以内不生成首页和Overview 
+    // Skip cover and overview when there are three pages or fewer 
     if (page_num <= 3) {
         const result = await generatePage(reference);
         const items = result?.slides || [];

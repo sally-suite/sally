@@ -190,10 +190,8 @@ export default React.memo(function CardTranslate() {
 
 
   useEffect(() => {
-    // 设置焦点事件监听器
     window.addEventListener('focus', updateContext);
 
-    // 清理函数，在组件卸载时移除监听器
     return () => {
       window.removeEventListener('focus', updateContext);
     };

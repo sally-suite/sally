@@ -2,41 +2,40 @@ import { runCommand, resetExecutionState } from "./commands";
 import { getOnlyOfficeEditorType, isWordEditor, renderForCurrentEditor } from "../_share/plugin/editor-context";
 import i18n from "chat-list/locales/i18n";
 import { setLocalStore } from "chat-list/local/local";
-// 企业版插件桥：父页面（Sally 前端）经 postMessage 中继 callCommand/executeMethod
-// 到本隐藏插件上下文执行（企业版 DS 无 Automation API，见 plugin-bridge.ts）。
+// Enterprise plugin bridge: parent (Sally UI) relays callCommand/executeMethod via postMessage
+// into this hidden plugin context (enterprise DS has no Automation API; see plugin-bridge.ts).
 import "./plugin-bridge";
-// 协作模式能力开关（后台 onlyoffice_collaboration，见 collab-flag.ts；
-// 注意不能叫 collab.ts —— 会被 webpack 解析到 collab.tsx 面板）。
+// Collaboration feature flag (server onlyoffice_collaboration; see collab-flag.ts —
+// must not be named collab.ts or webpack resolves to collab.tsx).
 import { fetchCollaborationFlag, isCollaborationEnabled } from "./collab-flag";
-// 文档上下文（父页面经 plugin-bridge 推送，协作面板打开时需要）。
+// Document context (pushed from parent via plugin-bridge; required when opening collab panel).
 import { getDocContext } from "./plugin-bridge";
 
 /* ============================================================
- * ONLYOFFICE 插件（主变体 type: "system"，index.html 为隐藏的系统上下文）
+ * ONLYOFFICE plugin (main variation type: "system"; index.html is hidden system context)
  * ------------------------------------------------------------
- * 本文件（index.html）负责：
- *   1. 初始化插件并渲染聊天应用（render()）
- *   2. 动态添加自定义工具栏菜单（AddToolbarMenuItem）
- *   3. 响应菜单点击（event_onToolbarMenuClick），用 PluginWindow
- *      打开右侧聊天面板（index.html）/ 智能排版面板（ai-format.html）
+ * This file (index.html) is responsible for:
+ *   1. Initializing the plugin and rendering the chat app (render())
+ *   2. Adding the custom toolbar menu (AddToolbarMenuItem)
+ *   3. Handling toolbar clicks (event_onToolbarMenuClick) and opening the right-side
+ *      chat panel (index.html) or smart-format panel (ai-format.html) via PluginWindow
  *
- * 说明：config.json 里主变体是 type:"system"（隐藏、常驻），index.html
- * 本身不是常驻可见面板，因此点击菜单项时通过 new Asc.PluginWindow()
- * + .show() 真正打开一个右侧面板（SDK 会自动生成窗口 id 并注册）。
+ * Note: config.json uses type:"system" (hidden, always loaded). index.html is not a visible panel,
+ * so menu clicks use new Asc.PluginWindow().show() to open the right panel (SDK assigns window id).
  * ============================================================ */
 
-const TAB_ID = "sally_tab"; // 自定义标签页 id
-// 标签页标题：运行时从同级的 config.json 读取（打包时会被替换为站点名称），
-// 见 plugin-brand.ts。init 完成加载前用 getPluginBrandName() 的默认值兜底。
+const TAB_ID = "sally_tab"; // custom toolbar tab id
+// Tab title: read from sibling config.json at runtime (replaced at build with site name); see plugin-brand.ts.
+// Before init, getPluginBrandName() provides the fallback default.
 
-// 工具栏按钮图标（相对插件目录 resources 下）
+// Toolbar button icons (under plugin resources/)
 const icon = (name: string) => `resources/icons/${name}-80.png`;
-// 主按钮（侧边栏入口）用插件自身 logo
+// Main sidebar entry uses the plugin logo
 const logoIcon = "resources/light/icon.png";
 
 /**
- * 读取 doc 命名空间下的翻译文案（菜单 text / hint 多语言）。
- * 文案配置见 packages/chat-list/locales/language/<lang>/doc.json。
+ * Resolve doc-namespace i18n strings (menu text / hint).
+ * Copy lives in packages/chat-list/locales/language/<lang>/doc.json.
  */
 const t = (key: string) => i18n.t(`doc:${key}`);
 
@@ -67,7 +66,7 @@ function buildMenuItems() {
         lockInViewMode: false,
     };
 
-    /* ---- 协作模式（后台开关 onlyoffice_collaboration 控制，见 collab.ts）---- */
+    /* ---- Collaboration (onlyoffice_collaboration server flag; see collab-flag.ts) ---- */
     const collabItem: any = {
         id: "sally.collab",
         type: "button",
@@ -77,21 +76,21 @@ function buildMenuItems() {
         separator: true,
     };
 
-    /* ---- 论文 / 学术写作 ---- */
+    /* ---- Paper / academic writing ---- */
     const paperItems: any[] = [
         { id: "paper.equationNumbering", type: "button", text: t("equation_numbering"), hint: t("equation_numbering"), icons: icon("equation-numbering") },
         { id: "paper.latex", type: "button", text: t("latex_to_word"), hint: t("latex_to_word"), icons: icon("latex") },
         { id: "paper.markdown", type: "button", text: t("markdown_to_word"), hint: t("markdown_to_word"), icons: icon("mark") },
     ];
 
-    /* ---- 数据 / 图像 / 排版 ---- */
+    /* ---- Data / image / formatting ---- */
     const toolItems: any[] = [
         // { id: "data.analysis", type: "button", text: "Data Analysis", hint: "Data Analysis", icons: icon("data"), separator: true },
         // { id: "image.scanner", type: "button", text: "Image Scanner", hint: "Image Scanner", icons: icon("image") },
         { id: "format.smart", type: "button", text: t("smart_format"), hint: t("smart_format"), icons: icon("format") },
     ];
 
-    /* ---- 写作（展开为独立按钮）---- */
+    /* ---- Writing (flat toolbar buttons) ---- */
     const writingItems: any[] = [
         { id: "writing.expand", type: "button", text: t("expand"), hint: t("expand"), icons: icon("expand") },
         { id: "writing.continue", type: "button", text: t("continue_writing"), hint: t("continue_writing"), icons: icon("continue") },
@@ -100,14 +99,14 @@ function buildMenuItems() {
         { id: "writing.summarize", type: "button", text: t("summarize"), hint: t("summarize"), icons: icon("summarize") },
     ];
 
-    /* ---- 审阅（展开为独立按钮）---- */
+    /* ---- Review (flat toolbar buttons) ---- */
     const reviewItems: any[] = [
         { id: "review.spellCheck", type: "button", text: t("spell_check"), hint: t("spell_check"), icons: icon("spell"), separator: true },
         { id: "review.grammar", type: "button", text: t("spelling_grammar"), hint: t("spelling_grammar"), icons: icon("grammar") },
         { id: "review.removeComments", type: "button", text: t("remove_comments"), hint: t("remove_comments"), icons: icon("remove-comments") },
     ];
 
-    /* ---- 文本转换（展开为独立按钮）---- */
+    /* ---- Text transforms (flat toolbar buttons) ---- */
     const transformItems: any[] = [
         { id: "transform.toTable", type: "button", text: t("to_table"), hint: t("to_table"), icons: icon("table"), separator: true },
         { id: "transform.toFlowchart", type: "button", text: t("to_flowchart"), hint: t("to_flowchart"), icons: icon("flowchart") },
@@ -115,7 +114,7 @@ function buildMenuItems() {
         { id: "transform.toEquation", type: "button", text: t("to_formula"), hint: t("to_formula"), icons: icon("equation") },
     ];
 
-    /* ---- 帮助 ---- */
+    /* ---- Help ---- */
     const helpItem: any = {
         id: "help",
         type: "button",
@@ -139,12 +138,12 @@ function buildMenuItems() {
 }
 
 /**
- * 构建主工具栏菜单结构（AddToolbarMenuItem 需要的格式）。
+ * Build the main toolbar menu payload for AddToolbarMenuItem.
  */
 function buildToolbarMenu(): any {
     const { sidebarItem, collabItem, writingItems, reviewItems, transformItems } = buildMenuItems();
-    // 协作菜单对 word/sheet/slide 均可用（面板内部按文档类型适配）；
-    // writing/review/transform 等 AI 工具仅 word 显示。
+    // Collab is available for word/sheet/slide (panel adapts by doc type);
+    // writing/review/transform AI tools are word-only.
     const items = isWordEditor()
         ? [sidebarItem, ...(isCollaborationEnabled() ? [collabItem] : []), ...writingItems, ...reviewItems, ...transformItems]
         : [sidebarItem, ...(isCollaborationEnabled() ? [collabItem] : [])];
@@ -161,10 +160,9 @@ function buildToolbarMenu(): any {
 }
 
 /**
- * 构建右键菜单结构（AddContextMenuItem 需要的格式）。
- * 顶层只有一个 "Sally" 分组，其子菜单为当前操作：写作 / 审阅 / 转换。
- * 子菜单项不设置 icons：OnlyOffice SDK 无法正确渲染子菜单图标（会回退成插件 logo），
- * 因此干脆不放图标。
+ * Build the context menu payload for AddContextMenuItem.
+ * Single top-level "Sally" group with writing / review / transform actions.
+ * Submenu items omit icons — OnlyOffice cannot render submenu icons and falls back to the plugin logo.
  */
 function buildContextMenu(): any {
     const { sidebarItem, writingItems, reviewItems, transformItems } = buildMenuItems();
@@ -192,16 +190,15 @@ function buildContextMenu(): any {
 }
 
 
-// 已创建的插件面板窗口缓存（key: 目标页面文件名，如 index.html / ai-format.html）。
-// 桌面端每次 new PluginWindow().show() 都会生成新 frameId 并真正新开一个面板，
-// 因此必须缓存实例：面板已存在时改用 activate() 复用（网页版编辑器会自行按插件
-// guid 去重，缓存逻辑对其同样兼容）。面板被关闭时通过 event_asc_onPluginWindowClose
-// 清除对应缓存，下次点击才能重新创建。
+// Cache of open plugin panel windows (key: target page file, e.g. index.html / ai-format.html).
+// On desktop, each new PluginWindow().show() can allocate a new frameId and open another panel,
+// so reuse instances when possible (web editor dedupes by plugin guid; same logic applies).
+// event_asc_onPluginWindowClose clears the cache when the panel is closed.
 const pluginWindows: { [key: string]: any } = {};
 
 let pluginUser: any = null;
 
-/** 将已打开的插件右侧面板重新置前（幻灯片选中文本框后会切到原生「文本设置」右侧栏）。 */
+/** Bring the plugin right panel to the front (slides switch to native "text settings" when a text box is selected). */
 function activatePluginPanel(frameId: string | undefined) {
     if (!frameId) {
         return;
@@ -215,14 +212,14 @@ function activatePluginPanel(frameId: string | undefined) {
 }
 
 /**
- * 居中模态提示弹窗（复用 alert.html 子页面，模式同 commands.ts 的 showSelectTextAlert）。
+ * Centered modal alert (reuses alert.html; same pattern as showSelectTextAlert in commands.ts).
  */
 function showCollabPlaceholder(message?: string) {
     const text = message || t("collaboration_coming_soon");
     const Asc: any = (window as any).Asc;
     try {
         if (!Asc || typeof Asc.PluginWindow !== "function") {
-            throw new Error("[Sally] window.Asc.PluginWindow 不可用");
+            throw new Error("[Sally] window.Asc.PluginWindow is not available");
         }
         new Asc.PluginWindow().show({
             url: `${getFullUrl("alert.html")}&sallyAlert=${encodeURIComponent(text)}`,
@@ -245,15 +242,14 @@ function openSidebar(url: string) {
     const Asc: any = (window as any).Asc;
     if (!Asc || typeof Asc.PluginWindow !== "function") {
         // eslint-disable-next-line no-console
-        console.error("[Sally] window.Asc.PluginWindow 不可用");
+        console.error("[Sally] window.Asc.PluginWindow is not available");
         return;
     }
 
-    // 复用已打开/已存在的同页面板（桌面端防止重复新开；网页版行为不变）。
-    // 注意：不要在这里用 activate() 复用——面板被用户手动关闭后，SDK 不会把
-    // asc_onPluginWindowClose 事件转发回插件主页面，缓存会失效，对已销毁的
-    // frameId 调 activate() 会毫无反应。这里改用同一个 PluginWindow 实例
-    // （即同一个 window id）重新 show()：窗口还在则复用，已关闭则重建。
+    // Reuse an open panel for the same page URL (desktop: avoid duplicate panels; web: unchanged).
+    // Do not rely on activate() here — after manual close the SDK may not forward asc_onPluginWindowClose
+    // to the plugin main page, so the cache can point at a dead frameId. Re-show the same PluginWindow
+    // instance (same window id): reuse if still open, recreate if closed.
 
     // Append the plugin-provided user info (used by the panel's SSO
     // auto-login as a fallback when localStorage is not shared cross-origin).
@@ -269,35 +265,32 @@ function openSidebar(url: string) {
         }
     }
 
-    // 每次调用都会重新 show()：同一实例重复 show 传给 SDK 的是同一个 window id，
-    // 编辑器/桌面端会复用或重建该窗口（show 内部会用当前 variation.url 重新拼接
-    // windowID，targetUrl 每次都新建，不会重复追加参数）。
+    // Each call show() again: same instance passes the same window id; editor/desktop reuses or recreates.
+    // show() rebuilds windowID from variation.url; targetUrl is fresh each time (no duplicate query params).
     const variation = {
         url: targetUrl,
         description: getPluginBrandName(),
         type: "panelRight", // "window" | "panel" | "panelRight"
         isVisual: true,
-        isModal: false, // panelRight 非模态；true 时与幻灯片原生右侧栏切换冲突
-        isActivated: true, // 创建即展开
+        isModal: false, // panelRight is non-modal; true conflicts with slide native right bar
+        isActivated: true, // open expanded on create
         EditorsSupport: ["word", "cell", "slide"],
     };
 
-    // 用 SDK 的 PluginWindow.show() 创建子窗口/面板：
-    // 它会生成新的窗口 id、把窗口注册到 plugin._windows，
-    // 并自动往 url 追加 ?windowID=<id>，子页面才能以插件窗口身份完成初始化。
+    // PluginWindow.show() creates the child panel: assigns window id, registers in plugin._windows,
+    // and appends ?windowID=<id> so the iframe can initialize as a plugin window.
     try {
         let pluginWindow = pluginWindows[url];
         if (!pluginWindow) {
             pluginWindow = new Asc.PluginWindow();
             pluginWindows[url] = pluginWindow;
         }
-        // 首次必须用 PluginWindow.show()，否则 iframe 拿不到正确的 windowID / initialize，
-        // 面板会一直停在 index.html 的 Loading。
+        // Must use PluginWindow.show() so the iframe gets windowID / initialize; otherwise stuck on Loading.
         const plugin = (window as any).Asc?.plugin;
         const hadOpenPanel = Boolean(pluginWindow.id);
         pluginWindow.show(variation);
         activatePluginPanel(pluginWindow.id);
-        // 幻灯片：选中对象后原生右侧栏会顶掉插件面板，show() 可能无效；仅在已成功开过面板时用 ShowWindow 强刷。
+        // Slides: native right bar can hide the plugin panel; if we had opened once, force refresh via ShowWindow.
         if (
             hadOpenPanel &&
             getOnlyOfficeEditorType() === 'slide' &&
@@ -322,8 +315,8 @@ function openSidebar(url: string) {
     }
 }
 
-// 面板被关闭时清除缓存（SDK 会向编辑器派发 asc_onPluginWindowClose，若转发到
-// 插件主页面则在此清理；主要兜底逻辑是上方“同一实例重新 show”，不依赖本事件）。
+// Clear cache when a panel closes (if asc_onPluginWindowClose is forwarded here).
+// Primary path is re-show on the same instance above; this handler is a fallback.
 if ((window as any).Asc && (window as any).Asc.plugin) {
     (window as any).Asc.plugin.event_asc_onPluginWindowClose = function (frameId: string) {
         for (const key of Object.keys(pluginWindows)) {
@@ -336,7 +329,7 @@ if ((window as any).Asc && (window as any).Asc.plugin) {
 }
 
 /**
- * 菜单动作分发。id 对应 buildToolbarMenu 里各按钮/下拉项的 id。
+ * Dispatch toolbar/context menu actions (id matches buildToolbarMenu entries).
  */
 function handleMenuAction(id: string) {
     // eslint-disable-next-line no-console
@@ -344,8 +337,7 @@ function handleMenuAction(id: string) {
 
     switch (id) {
         case "sally.sidebar":
-            // 插件主变体是 type:"system"（隐藏），index.html 本身不是常驻可见面板，
-            // 所以点击该项要真正打开一个右侧面板（复用 openSidebar 打开 index.html 聊天）。
+            // Main variation is type:"system" (hidden); open the chat panel via openSidebar.
             openSidebar('index.html');
             break;
         case "format.smart":
@@ -354,7 +346,7 @@ function handleMenuAction(id: string) {
             }
             break;
         case "sally.collab": {
-            // 协作模式：打开多人房间聊天面板（collab.html，独立子页面入口）。
+            // Collaboration: open collab.html multi-user room panel.
             const ctx = getDocContext();
             if (ctx) {
                 const qs = new URLSearchParams({
@@ -366,7 +358,7 @@ function handleMenuAction(id: string) {
                 });
                 openSidebar(`collab.html?${qs.toString()}`);
             } else {
-                // 父页面尚未推送文档上下文（编辑器刚打开就点了协作模式）。
+                // Parent has not pushed document context yet (collab clicked right after editor open).
                 showCollabPlaceholder(
                     "文档上下文未就绪，请稍候重试\nDocument context is not ready yet, please retry later."
                 );
@@ -377,9 +369,8 @@ function handleMenuAction(id: string) {
             if (!isWordEditor()) {
                 break;
             }
-            // 执行对应命令（写作/审阅/转换/引用/帮助等）
             void runCommand(id);
-            // 同时保留事件转发，供面板应用监听（可选）
+            // Optional: forward for panel listeners
             try {
                 window.dispatchEvent(new CustomEvent("sally:menu", { detail: { id } }));
             } catch (e) {
@@ -404,12 +395,11 @@ function handleMenuAction(id: string) {
                 setLocalStore('user-info', args.user);
                 setLocalStore('doc-id', args.docid);
             }
-            // 插件(重新)加载即视为无执行中任务，清掉可能因刷新/中断而残留的执行锁，
-            // 否则后续菜单操作会被 debounce 误判为"正在执行"而全部拦截。
+            // Plugin load/reload: clear stale execution locks so debounce does not block menu actions.
             resetExecutionState();
             renderForCurrentEditor();
 
-            // 先拉取协作开关（后台可关闭协作模式；失败默认开启），再注册菜单
+            // Fetch collaboration flag (server can disable; default on if fetch fails), then register menu
             try {
                 await fetchCollaborationFlag();
             } catch (e) {
@@ -417,7 +407,7 @@ function handleMenuAction(id: string) {
                 console.warn("[Sally] fetchCollaborationFlag failed:", e);
             }
 
-            // 添加自定义工具栏菜单（单独一个 Sally 标签页）
+            // Add custom toolbar tab (single Sally tab)
             try {
                 (window as any).Asc.plugin.executeMethod("AddToolbarMenuItem", [buildToolbarMenu()]);
             } catch (e) {
@@ -425,13 +415,13 @@ function handleMenuAction(id: string) {
                 console.error("[Sally] AddToolbarMenuItem failed:", e);
             }
 
-            // 响应工具栏按钮点击
+            // Toolbar menu clicks
             (window as any).Asc.plugin.event_onToolbarMenuClick = function (id: string) {
                 handleMenuAction(id);
             };
 
             if (isWordEditor()) {
-                // 右键菜单：选中文本后右键时，向编辑器右键菜单注入写作/审阅/转换/帮助等操作
+                // Context menu: inject writing/review/transform actions when text is selected
                 try {
                     (window as any).Asc.plugin.attachEditorEvent("onContextMenuShow", (options: any) => {
                         (window as any).Asc.plugin.executeMethod("AddContextMenuItem", [buildContextMenu()]);
@@ -456,7 +446,7 @@ function handleMenuAction(id: string) {
                 });
             }
         };
-        // 插件按钮点击处理
+        // Plugin button handler
         window.Asc.plugin.button = (id, windowId) => {
             if (windowId === undefined) {
                 window.Asc.plugin.executeCommand("close", "");

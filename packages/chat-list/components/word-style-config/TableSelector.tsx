@@ -302,7 +302,6 @@ export const TABLE_PRESETS1 = {
   },
 };
 
-// 示例数据
 const sampleData = {
   headers: ['Col1', 'Col2', 'Col3'],
   rows: [
@@ -344,7 +343,6 @@ const StylePreviewCard = ({ styleKey, preset, isSelected, onSelect }) => {
   const getBorderStyle = (border) => {
     if (!border || border.type === 'nil') return 'none';
 
-    // 对于double类型，使用固定的3px宽度以确保双线效果可见
     const width = border.type === 'double'
       ? '3px'
       : (border.size ? `${border.size / 8}px` : '1px');

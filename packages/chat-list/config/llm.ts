@@ -1,5 +1,3 @@
-import i18n from "chat-list/locales/i18n";
-
 export const MODEL_LIST = [
     {
         value: 'gpt-4o-mini',
@@ -44,18 +42,6 @@ export const MODEL_LIST = [
 ];
 
 export const VISION_MODEL_LIST = [
-    // {
-    //     value: 'gemini-pro-vision',
-    //     name: 'GEMINI PRO VISION'
-    // },
-    // {
-    //     value: 'gpt-4-vision-preview',
-    //     name: 'GPT-4 VISION'
-    // },
-    // {
-    //     value: 'glm-4v',
-    //     name: 'GLM-4V'
-    // }, 
     {
         value: 'gpt-4o-mini',
         name: 'GPT-4o-mini',
@@ -68,17 +54,7 @@ export const VISION_MODEL_LIST = [
         value: 'gpt-5',
         name: 'GPT-5'
     },
-    // {
-    //     value: 'gpt-4o-mini',
-    //     name: 'GPT-4o-mini'
-    // },
 ];
-
-// 中文和英文模式是deepseek-chat
-// let defaultModel = 'gpt-4o-mini';
-// if (i18n.resolvedLanguage === 'zh-CN' || i18n.resolvedLanguage === 'zh-TW' || i18n.resolvedLanguage === 'en-US') {
-//     defaultModel = 'deepseek-chat';
-// }
 
 export const DEFAULT_MODEL = 'deepseek-chat';
 export const DEFAULT_VISION_MODEL = 'glm-flash';

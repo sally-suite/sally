@@ -8,7 +8,7 @@ Your company's own AI coworker — open source, runs on your servers, no per-sea
 
 [![Hosted](https://img.shields.io/badge/Hosted-www.sally.bot-10B981)](https://www.sally.bot)
 [![Hosted China](https://img.shields.io/badge/Hosted%20China-sallybot.cn-059669)](https://sallybot.cn)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 ![Platforms](https://img.shields.io/badge/Platforms-Office%20%7C%20WPS%20%7C%20OnlyOffice%20%7C%20Web%20%7C%20Desktop-10B981)
 ![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)
 
@@ -152,8 +152,8 @@ You get the full stack: enterprise workspace + `/admin` console, OnlyOffice co-e
 
 | Your environment | What to run |
 | --- | --- |
-| **Online** (Docker Hub reachable), run the published image (recommended) | `cd enterprise-chat` → `cp .env.example .env` → `docker compose pull app` → `docker compose up -d --no-build` |
-| **Online**, build from source | `cd enterprise-chat` → `cp .env.example .env` → `docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --build` |
+| **Online** (Docker Hub reachable), run the published image (recommended) | `cd enterprise-chat` → `cp .env.example .env` → `docker compose pull` → `docker compose up -d --no-build` → portal `/`, docs `/docs/`, chat `/chat`, admin `/admin` |
+| **Online**, build from source | Repo root: `npm run build:enter` first → `cd enterprise-chat` → `docker compose up -d --build` (add `-f docker-compose.onlyoffice.yml` if needed) |
 | **Air-gapped** (no registry) | Unpack `sally-enterprise-release-v*.tar.gz` → `cd release` → `./install.sh` (four image tars, no pull) |
 
 The published image is [sallysuite/sally-enterprise](https://hub.docker.com/r/sallysuite/sally-enterprise) (`linux/amd64`). Always keep `--no-build`: the compose file also has a `build:` section, so without it Compose falls back to a source build.
@@ -274,7 +274,7 @@ npm run build:wps         # WPS Writer + Spreadsheets + Presentation
 npm run build:only        # OnlyOffice
 npm run build:chat        # sally-chat (web workspace)
 
-npm run build:enter       # all enterprise frontends (only / outlook / office / wps suite)
+npm run build:enter       # all enterprise frontends (sally-chat /chat + only / outlook / office / wps)
 npm run build:desk        # all desktop frontends
 npm run build:desk-pack   # desktop build + Electron packaging (macOS; Windows: desk-chat pack:win)
 ```
@@ -288,7 +288,14 @@ Cutting an enterprise release:
 
 ```bash
 cd enterprise-chat && npm run build:amd64 -- 1.0.0   # four offline image tars + release tar.gz (arm64: PROFILE=arm64)
-npm run deploy:enterprise-docker                 # hot-update Docker deployment
+```
+
+Hot-update a **running** container (no image rebuild), from repo root:
+
+```bash
+npm run deploy:enterprise-docker                      # full: sync default public + server bundle (no build; build locally first)
+npm run deploy:enter-docker -- office-chat            # copy one built folder under server/public/
+DEPLOY_SERVER_ONLY=1 npm run deploy:enter-docker      # update dist/bundle.js only (not full server tree)
 ```
 
 ## 🛠️ Tech Stack
@@ -305,6 +312,7 @@ npm run deploy:enterprise-docker                 # hot-update Docker deployment
 | Doc (English) | 简体中文 | Covers |
 | --- | --- | --- |
 | [Enterprise README](enterprise-chat/README.en.md) | [企业版 README](enterprise-chat/README.md) | Self-hosting, environment variables, permission modes, admin console, reverse-proxy tips |
+| Runtime docs at `/docs/` (source: `enterprise-chat/docs-site/`) | — | Deployment, operations, integrations (VitePress) |
 | [Offline Deployment Guide](enterprise-chat/release/README.en.md) | [离线部署手册](enterprise-chat/release/README.md) | Air-gapped install, image export, upgrade / backup / uninstall, FAQ |
 | [OnlyOffice Docker Guide](enterprise-chat/docs/ONLYOFFICE-DOCKER.en.md) | [OnlyOffice Docker 说明](enterprise-chat/docs/ONLYOFFICE-DOCKER.md) | Bundled Developer Edition, license, JWT, plugin bridge, connectivity checks |
 
@@ -334,7 +342,7 @@ Issues and PRs welcome.
 
 ## 📄 License
 
-Released under the [MIT License](LICENSE).
+Released under the [GNU General Public License v3.0 or later](LICENSE) (GPL-3.0-or-later). Bundled third-party components (npm packages, vendored assets such as KaTeX/MathLive, etc.) remain under their respective licenses.
 
 > ⚠️ Third-party licensing: OnlyOffice Document Server **Developer Edition** (Automation API) requires a valid `license.lic` from OnlyOffice; bundled skills such as OfficeCLI follow their own licenses (Apache-2.0, etc.). Review the relevant terms before commercial integration.
 

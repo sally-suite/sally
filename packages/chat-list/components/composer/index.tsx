@@ -107,11 +107,9 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     setFileList(newFiles);
   }, [fileList]);
 
-  // 处理粘贴事件
   const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
     e.preventDefault();
 
-    // 获取剪贴板数据
     const clipboardData = e.clipboardData || (window as any).clipboardData;
     // const items = clipboardData.items;
     const files = clipboardData.files;
@@ -163,7 +161,6 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     const actions: IconButtonProps[] = rest?.rightActions || [];
 
     if (!hideNewChat) {
-      // 新对话已集成到聊天头部（chat-header），此处不再重复添加入口
     }
     return actions;
   }, [mute, plugin, rest?.rightActions]);

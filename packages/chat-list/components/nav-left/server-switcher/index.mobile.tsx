@@ -1,14 +1,6 @@
 /**
- * 移动端左菜单顶部的「企业端切换器」。
- *
- * 交互语义（与已批准方案一致）：**多 Profile / 单激活**。
- * - 任意时刻只有一个激活企业端；
- * - 切换 = 前置清理（current_project / 中继执行面）+ token 镜像 + location.reload()，
- *   因为 SHEET_CHAT_SITE 是 import 期常量（见 config/site.mobile.ts），不重载不生效；
- * - token 按 Profile 隔离，切换企业端不会把另一个企业端的登录态带过去。
- *
- * 面板做成**抽屉内联展开**而不是浮层：左抽屉宽度有限（min(300px, 85vw)）且本身可滚动，
- * 浮层在小屏上会被裁切，还要处理 z-index 与点击外部关闭。
+ * Enterprise server profile switcher (nav drawer header). Single active profile; switch clears state
+ * and reloads because SHEET_CHAT_SITE is fixed at import time (site.mobile.ts). Inline expand in drawer, not a popover.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -84,13 +76,10 @@ const ServerSwitcher = () => {
         setView('list');
     }, []);
 
-    // 每次展开面板先收编一次全局 token：本次会话内从登录页拿到的 token
-    // 只写了全局 user-token，不收编的话徽章会一直显示「未登录」。
     useEffect(() => {
         if (open) adoptGlobalToken(activeId);
     }, [open, activeId]);
 
-    // 切换 / 登录 / 登出 / 删除激活项都要重载：让 site.mobile 重新求值常量
     const reload = () => window.location.reload();
 
     const onPick = (profile: ServerProfile) => {
@@ -149,7 +138,7 @@ const ServerSwitcher = () => {
         setError('');
         try {
             const next = updateProfile(editing.id, { label, baseUrl });
-            // 地址变了必须重载：旧地址上的请求与中继执行面都已失效
+            // Base URL change requires reload; in-flight requests and relay are invalid.
             if (next.id === activeId && next.baseUrl !== editing.baseUrl) {
                 reload();
                 return;
@@ -304,8 +293,7 @@ const ServerSwitcher = () => {
                     {busy === 'probe' ? <Loader2 size={14} className="animate-spin" /> : t('common.test_connection', '测试连接')}
                 </button>
             </div>
-            {/* 列表视图也必须显示探测结果：之前只在表单视图渲染，
-                导致点「测试连接」成功/失败都毫无反馈 */}
+            {/* Show probe result in list view too (not only the form). */}
             {error && <div className="px-2 pt-1 text-[11px] text-red-500 break-all">{error}</div>}
             {reachable && <div className="px-2 pt-1 text-[11px] text-green-600 break-all">{reachable}</div>}
         </div>

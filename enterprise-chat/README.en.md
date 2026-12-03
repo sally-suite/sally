@@ -64,7 +64,9 @@ docker compose pull app
 docker compose up -d --no-build
 ```
 
-- App: `http://<host or localhost>:3000`
+- Portal: `http://<host or localhost>:3000` (product overview, no login)
+- Docs: `http://<host>:3000/docs/` (VitePress, no login)
+- Workspace: `http://<host>:3000/chat`
 - Admin: `http://<host>:3000/admin` (credentials from `.env`)
 
 > **Always pass `--no-build`**, and never run `docker compose up -d --build` here. [`docker-compose.yml`](docker-compose.yml) also contains a `build:` section, so without `--no-build` Compose **falls back to building from source** when the image is missing locally (or the pull fails) instead of using the published image.
@@ -102,7 +104,9 @@ docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --no
 
 | URL | Purpose |
 |---|---|
-| `http://<host>:3000` | SALLY workspace + `/admin` |
+| `http://<host>:3000` | Product portal (intro + user/admin entry) |
+| `http://<host>:3000/chat` | User workspace |
+| `http://<host>:3000/admin` | Admin console |
 | `http://<host>:8000/welcome/` | OnlyOffice Document Server |
 
 On a real server, set **`ONLYOFFICE_URL`** in `.env` to an address the user's browser can reach (e.g. `http://<intranet-IP>:8000`, no trailing slash). Set **`DOMAIN_NAME`** to the SALLY site URL.

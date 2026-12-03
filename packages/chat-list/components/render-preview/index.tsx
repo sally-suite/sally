@@ -10,7 +10,6 @@ export default function RenderPreview() {
     useEffect(() => {
         let timer: any;
         if (preview) {
-            // 设置一个延迟，等待动画完成后再显示内容
             timer = setTimeout(() => setShowContent(true), 300); // 300ms 与 CSS transition 时间相匹配
         } else {
             setShowContent(false);

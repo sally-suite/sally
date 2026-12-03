@@ -12,15 +12,11 @@ export interface IPendingImage {
 }
 
 interface IInputContextProps {
-    /** 待添加的图片选区（局部状态，不进 store，避免选图事件触发全局重渲染） */
     pendingImage?: IPendingImage | null;
-    /** 点击 Add image：提取选区图片到虚拟文件并入 store */
     onAddImage?: () => Promise<void>;
-    /** 取消待添加 chip */
     onCancelPendingImage?: () => void;
 }
 
-// 图片类上下文：独立的 selected_image 类型（已提取的路径版）
 const isImageItem = (item: DataContextItem): boolean => {
     return item.type === 'selected_image';
 };
@@ -29,7 +25,6 @@ const isImageAnnotationItem = (item: DataContextItem): boolean => {
     return item.type === 'image_annotation' || item.type === 'image_reference' || item.type === 'image_aspect_ratio';
 };
 
-/** 上下文里是否已有相同内容的选中文本项（避免重复选同一段文字时多建 chip） */
 export function hasSelectedTextContext(
     items: DataContextItem[] | undefined,
     text: string

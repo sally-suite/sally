@@ -2,57 +2,19 @@ import React from 'react';
 
 import { createRoot } from 'react-dom/client';
 import App from 'chat-list/pages/side/index.content';
-import { init } from 'chat-list/service/log'
+import { init } from 'chat-list/service/log';
 import 'chat-list/components/icon/svg-icons-register';
 import 'chat-list/assets/css/global.css';
 import 'chat-list/assets/css/common.less';
 import 'chat-list/assets/css/markdown.less';
-
 import 'chat-list/locales/i18n';
 import { TooltipProvider } from 'chat-list/components/ui/tooltip';
-// import { UserProvider } from 'chat-list/store/userContext';
-// import { ChatProvider } from 'chat-list/store/chatContext';
-// import { Toaster } from "chat-list/components/ui/toaster";
-// import { useTranslation } from 'react-i18next';
-// import { plugins } from 'chat-list/plugins/side';
-// import { RouterProvider, createMemoryRouter } from 'react-router-dom';
-// import './shadow-dom'
-import { SALLY_ROOT_TAG, SALLY_ROOT_ID } from "chat-list/config/side"
-
-// const router = createMemoryRouter(
-//     [
-//         {
-//             path: '/',
-//             element: <App />,
-//         },
-//     ],
-//     {
-//         basename: '/',
-//     }
-// );
-
+import { SALLY_ROOT_TAG, SALLY_ROOT_ID } from 'chat-list/config/side';
 
 export default function Main() {
-    // const { t, i18n } = useTranslation('base', {
-    //     lng: 'en-US',
-    // });
-
-    // useEffect(() => {
-    //   const loading = document.getElementById('loading');
-    //   if (loading) {
-    //     loading.remove();
-    //   }
-    // }, []);
     return (
         <React.StrictMode>
             <TooltipProvider>
-                {/* <UserProvider>
-                    <ChatProvider key={i18n.resolvedLanguage} docType={'doc'} plugins={plugins}>
-                        <RouterProvider router={router} />
-                        <Toaster />
-                    </ChatProvider>
-                </UserProvider> */}
-                {/* <RouterProvider router={router} /> */}
                 <App />
             </TooltipProvider>
         </React.StrictMode>
@@ -60,39 +22,7 @@ export default function Main() {
 }
 
 export const render = async () => {
-
     init();
-
-    // let container: any = document.getElementById('__sally_chat__');
-    // if (!container) {
-    //     container = document.createElement('div');
-    //     container.id = '__sally_chat__';
-    //     document.body.appendChild(container);
-    // }
-
-    // const root = createRoot(container); // createRoot(container!) if you use TypeScript
-    // root.render(<Main />);
-
-    // const testBar = document.createElement('div');
-    // testBar.style.cssText = "position: fixed; top: 0; left: 0; z-index: 2147483647; display: block; width: 100%;";
-
-    // const shadow = testBar.attachShadow({ mode: "open" });
-    // const content = document.createElement("div");
-    // content.textContent = "Hello from Shadow DOM!";
-    // content.style.cssText = "background: red; color: white; padding: 10px; margin: 0;";
-    // shadow.appendChild(content);
-
-    // const container = document.createElement(SALLY_ROOT_TAG)
-    // container.id = SALLY_ROOT_TAG;
-    // container.className = SALLY_ROOT_TAG
-    // container.style.position = 'relative';
-    // container.style.zIndex = "10000000000";
-    // container.style.fontSize = "16px";
-    // document.documentElement.append(container)
-
-    // const root = createRoot(container.shadowRoot.querySelector(`#${SALLY_ROOT_ID}`)); // createRoot(container!) if you use TypeScript
-    // root.render(<Main />);
-
 
     const container = document.createElement('div');
     container.id = SALLY_ROOT_TAG;
@@ -108,18 +38,14 @@ export const render = async () => {
             overflow: hidden;
         `;
 
-    // 创建Shadow DOM
     const shadow = container.attachShadow({ mode: 'open' });
-
-    // 在Shadow DOM中创建React挂载点
     const reactMountPoint = document.createElement('div');
     reactMountPoint.id = SALLY_ROOT_ID;
     shadow.appendChild(reactMountPoint);
-
-    // 将容器添加到页面
     document.body.appendChild(container);
 
-    // 在Shadow DOM中挂载React
-    const root = createRoot(shadow.querySelector(`#${SALLY_ROOT_ID}`));
+    const mount = shadow.querySelector(`#${SALLY_ROOT_ID}`);
+    if (!mount) return;
+    const root = createRoot(mount);
     root.render(React.createElement(Main));
 };

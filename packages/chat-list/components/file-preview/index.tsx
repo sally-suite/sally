@@ -9,39 +9,28 @@ import PdfRenderer from './renderers/pdf-renderer';
 import ImageRenderer from './renderers/image-renderer';
 import DocxRenderer from './renderers/docx-renderer';
 
-/**
- * 文件预览渲染器注册表
- * 
- * 未来新增文件类型只需在这里添加注册项 + 对应的渲染器组件
- */
 const renderers: FilePreviewRenderer[] = [
-    // Wiki 知识图谱虚拟预览（虚拟文件 knowledge-graph.wikigraph，不走文件读取）
     {
         extensions: ['.wikigraph'],
         component: WikiGraphPreview as unknown as React.ComponentType<{ file: PreviewFile; isEditing?: boolean }>,
     },
-    // .md / .markdown 使用 Markdown 渲染器（支持编辑/预览切换）
     {
         extensions: ['.md', '.markdown'],
         component: MarkdownRenderer,
         titleBar: MarkdownTitleBar,
     },
-    // PDF 使用 <iframe> 内嵌预览
     {
         extensions: ['.pdf'],
         component: PdfRenderer,
     },
-    // Word 使用 docx-preview 预览
     {
         extensions: ['.docx'],
         component: DocxRenderer,
     },
-    // 图片文件使用 ImageRenderer 预览（支持缩放、旋转）
     {
         extensions: ['.png', '.jpg', '.jpeg', '.gif', '.bmp', '.webp', '.svg', '.ico'],
         component: ImageRenderer,
     },
-    // 常见代码/配置文件使用 react-syntax-highlighter 语法高亮
     {
         extensions: [
             '.js', '.mjs', '.cjs', '.jsx',
@@ -59,41 +48,27 @@ const renderers: FilePreviewRenderer[] = [
         ],
         component: CodeRenderer,
     },
-    // 其余文件使用 <pre> 标签显示原始内容（通用回退）
     {
         extensions: [],
         component: RawContentRenderer,
     },
 ];
 
-/**
- * 根据文件名查找匹配的渲染器
- */
 const findRenderer = (fileName: string): FilePreviewRenderer | undefined => {
     const lowerName = fileName.toLowerCase();
-    // 先尝试精确匹配有明确扩展名的渲染器
     const matched = renderers.find(r =>
         r.extensions.length > 0 && r.extensions.some(ext => lowerName.endsWith(ext))
     );
     if (matched) return matched;
-    // 回退到扩展名列表为空的通用渲染器（RawContentRenderer）
     return renderers.find(r => r.extensions.length === 0);
 };
 
-/**
- * FilePreview - 文件预览面板主组件
- * 
- * 根据文件类型自动选择对应的渲染器
- * 宽度由外层 Panel（chat-workspace）的 PanelResizeHandle 控制。
- * 未来扩展只需扩展 renderers 注册表和对应的渲染器组件
- */
 const FilePreview: React.FC<FilePreviewPanelProps> = ({ file, onClose, onOpenInEditor }) => {
     const renderer = useMemo(() => {
         if (!file) return undefined;
         return findRenderer(file.name);
     }, [file]);
 
-    // 编辑模式状态（由主组件管理，通过 props 传递给标题栏和渲染器）
     const [isEditing, setIsEditing] = useState(false);
     const handleToggleEdit = useCallback(() => {
         setIsEditing((prev) => !prev);
@@ -106,7 +81,6 @@ const FilePreview: React.FC<FilePreviewPanelProps> = ({ file, onClose, onOpenInE
 
     return (
         <div className="h-full w-full min-w-0 flex flex-col bg-white dark:bg-card">
-                {/* 标题栏：优先使用渲染器自定义的，否则使用默认 */}
                 {TitleBarComponent ? (
                     <TitleBarComponent
                         file={file}
@@ -143,7 +117,6 @@ const FilePreview: React.FC<FilePreviewPanelProps> = ({ file, onClose, onOpenInE
                         </div>
                     </div>
                 )}
-                {/* 预览内容 */}
             <div className="flex-1 overflow-hidden">
                 <PreviewComponent file={file} isEditing={isEditing} />
             </div>

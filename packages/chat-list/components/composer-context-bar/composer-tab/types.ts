@@ -1,7 +1,7 @@
 import type { CreateProjectVariant } from 'chat-list/components/project/create-project-dialog';
 import type { IProject } from 'chat-list/types/api/user';
 
-/** Product-wide tab ids: 本地 / 云端 / 我的电脑 */
+/** Product-wide tab ids: local / cloud / My Computer */
 export type ComposerTabId = 'local' | 'cloud' | 'desktop';
 
 export type ComposerListMode = 'main-list' | 'relay-devices';

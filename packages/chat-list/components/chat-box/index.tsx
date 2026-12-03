@@ -86,7 +86,6 @@ const App = (props: IChatListProps) => {
     setIsDragging(false);
   };
 
-  // 当鼠标离开编辑器区域时，也停止拖动
   const handleMouseLeave = () => {
     setIsDragging(false);
   };

@@ -1,8 +1,7 @@
 /**
- * parser.ts — Wiki 命令解析器
+ * parser.ts — Wiki command parser.
  *
- * 解析 `wiki <action> [args...]` 格式的命令字符串。
- * 风格同 siege/parser.ts。
+ * Parses `wiki <action> [args...]` command strings (same style as siege/parser.ts).
  */
 
 export type WikiAction = 'ingest' | 'search' | 'list' | 'read' | 'related' | 'note' | 'help';
@@ -13,7 +12,7 @@ export interface WikiCommand {
 }
 
 /**
- * 简单 shell 风格参数拆分（支持双引号包裹的参数）。
+ * Simple shell-style argument split (supports double-quoted tokens).
  */
 export function splitArgs(input: string): string[] {
     const args: string[] = [];
@@ -42,7 +41,7 @@ export function splitArgs(input: string): string[] {
 }
 
 /**
- * 解析 `wiki <action> <args...>` 命令。
+ * Parse a `wiki <action> <args...>` command.
  */
 export function parseWikiCommand(command: string): WikiCommand {
     const parts = splitArgs(command);

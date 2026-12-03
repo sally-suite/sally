@@ -15,16 +15,12 @@ interface RelayStatus {
     deviceId: string;
     deviceName: string;
     tunnels: Array<{ sourceId: string; label: string; status: string; lastError?: string }>;
-    /** 本机另一个桌面端实例正持有中继隧道 */
+    /** Another local desk instance holds the relay tunnel */
     paused?: boolean;
     holder?: { pid: number; since: number } | null;
 }
 
-/**
- * 「允许移动端控制」（docs 第 6.2 节安全开关）：开启后桌面端主动出站 WSS 连接
- * 企业服 /relay 注册本机为受控设备，手机端/企业端 Web 即可经中继访问本机。
- * 默认关闭，关闭时隧道全部断开，不影响现有单机使用。
- */
+/** Allow mobile control relay (docs 6.2). */
 function RelayTunnelSettings({ isZh }: { isZh: boolean }) {
     const [status, setStatus] = useState<RelayStatus | null>(null);
     const [saving, setSaving] = useState(false);
@@ -106,7 +102,6 @@ interface RelayActivitySource {
     devices: Array<{ deviceId: string; deviceName: string; revoked?: boolean; clients?: RelayActivityClient[] }>;
 }
 
-/** UA → 一句人话，够用户认出「这是哪台设备在用我的电脑」 */
 function describeClient(userAgent: string, isZh: boolean): string {
     const ua = userAgent || '';
     if (!ua) return isZh ? '未知客户端' : 'Unknown client';
@@ -150,14 +145,7 @@ function timeAgo(iso: string, isZh: boolean): string {
     return new Date(t).toLocaleDateString();
 }
 
-/**
- * 「最近通过中继访问本机的客户端」（docs 6.2 时序图最后一步 / 14.2 A#2）
- *
- * 手机端不是 `relay_devices` 里的受控设备（只有桌面端出站 `/relay/connect` 会建档），它只是
- * 同账号的 JWT 调用方，与本机天然配对、没有独立的授权关系可撤。因此桌面端这一侧能落地的
- * 「可见/可管」是两件事：这里给出**谁在什么时间访问了本机的什么路径**，而「管」由上方
- * 「允许移动端控制」开关承担——关掉即刻断开全部隧道，等价于吊销所有移动会话。
- */
+/** Relay access log (docs 6.2 / 14.2 A#2). */
 function RelayActivitySettings({ isZh }: { isZh: boolean }) {
     const [sources, setSources] = useState<RelayActivitySource[] | null>(null);
     const [loading, setLoading] = useState(false);
@@ -167,8 +155,6 @@ function RelayActivitySettings({ isZh }: { isZh: boolean }) {
         setLoading(true);
         setError('');
         try {
-            // request 层（request.desk.ts）在 code===0 时已经返回 data 本身，
-            // 这里拿到的是 { deviceId, days, sources }，不可再判 res.code。
             const res: any = await request.get('/api/relay/mobile-clients?days=7', { useLocalScope: true } as any);
             if (Array.isArray(res?.sources)) setSources(res.sources);
             else setError(res?.message || (isZh ? '返回数据格式不正确' : 'unexpected response'));
@@ -218,7 +204,6 @@ function RelayActivitySettings({ isZh }: { isZh: boolean }) {
                 </div>
             )}
 
-            {/* 记录条数不可预知：固定高度自带滚动，保证上方权限开关始终可见 */}
             <div className="space-y-1.5 max-h-[300px] overflow-y-auto pr-1">
                 {rows.slice(0, 200).map(({ src, dev, c }, idx) => (
                     <div key={`${src.sourceId}-${c.ip}-${c.userAgent}-${idx}`}
@@ -251,12 +236,7 @@ function RelayActivitySettings({ isZh }: { isZh: boolean }) {
     );
 }
 
-/**
- * 移动端（中继）设置：左侧菜单入口打开的独立弹窗（docs 14.2 A#12）
- *
- * 原先这两块内嵌在「连接管理」弹窗的企业 tab 里，记录一长就把上方表单顶出可视区；
- * 拆成独立入口后，弹窗只承载中继权限 + 访问记录，正文自带滚动。
- */
+/** Mobile relay settings dialog (docs 14.2 A#12). */
 export default function MobileRelaySettings({ open, onOpenChange }: {
     open: boolean;
     onOpenChange: (next: boolean) => void;

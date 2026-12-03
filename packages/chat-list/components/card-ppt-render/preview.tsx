@@ -16,7 +16,6 @@ const vAlignMap = {
     'bottom': 'flex-end',
 };
 
-// 组件 props 类型
 interface SlideElementProps {
     element: SlideElement;
     onSelectElement?: (element: SlideElement) => void;
@@ -41,7 +40,6 @@ const SlideEle: React.FC<SlideElementProps> = ({ element, onSelectElement }) => 
             return {};
         }
         if (Array.isArray(margin)) {
-            //新建一个数组， 把第一个元素移动到最后，
             const newMargin = [...margin];
             newMargin.push(newMargin.shift() as number);
             return {
@@ -251,10 +249,8 @@ const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement }) =
         const containerWidth = contianerRef.current.clientWidth;
         // const containerHeight = contianerRef.current.clientHeight;
 
-        // 计算缩放比例
         const scaleX = containerWidth / width;
         // const scaleY = containerHeight / height;
-        // const scale = Math.min(scaleX, scaleY); // 取最小比例以确保内容不溢出
         contianerRef.current.style.height = `${height * scaleX}px`;
         slideRef.current.style.transform = `scale(${scaleX})`;
         // slideRef.current.style.opacity = 1;

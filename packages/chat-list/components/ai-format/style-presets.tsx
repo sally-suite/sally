@@ -13,7 +13,6 @@ interface StylePresetsProps {
   setActivePreset: (preset: string) => void
   onSettingsClick: (presetId: string) => void
   presets: PresetConfig[]
-  // 是否允许编辑样式，默认允许；后端配置的样式不允许编辑
   editable?: boolean
 }
 

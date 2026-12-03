@@ -9,7 +9,7 @@ import { useComposerContextBarEnter } from './hooks/use-composer-context-bar.ent
 import React from 'react';
 
 /**
- * Enter build: 云端 / 我的电脑 tabs above the composer.
+ * Enter build: cloud / My Computer tabs above the composer.
  */
 export default function ComposerContextBarEnter() {
     const { setCurrentProject } = useChatState();

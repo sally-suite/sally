@@ -54,9 +54,7 @@ const ScreenshotComponent = () => {
                 useCORS: true, // 解决跨域问题
             }).then((canvas) => {
                 const base64Image = canvas.toDataURL('image/png');
-                // 处理截图结果，比如将base64Image传递给父组件或进行其他操作
                 console.log(base64Image);
-                // 重置状态
                 // setIsCapturing(false);
                 // setSelection(null);
                 // setConfirming(false);

@@ -10,9 +10,7 @@ import { cn } from 'chat-list/lib/utils';
 import { getProjectFileService, FileEntry, IFileService } from 'chat-list/service/file';
 import FileIcon from 'chat-list/components/file-list-viewer/file-icon';
 
-// ─── 辅助函数 ──────────────────────────────────────────────────
 
-/** 格式化文件大小 */
 function formatBytes(bytes?: number, decimals = 2): string {
     const k = 1024;
     const dm = decimals < 0 ? 0 : decimals;
@@ -21,7 +19,6 @@ function formatBytes(bytes?: number, decimals = 2): string {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
 }
 
-// ─── 类型定义 ──────────────────────────────────────────────────
 
 export interface FileTreeItem {
     entry: FileEntry;
@@ -32,22 +29,15 @@ export interface FileTreeItem {
 }
 
 export interface IFileTreeViewProps {
-    /** 目标目录路径，如 '/'、'/projects/3/src' */
     rootPath: string;
     className?: string;
-    /** 自定义 fileService，不传则使用 getProjectFileService() */
     fileService?: IFileService;
-    /** 点击文件的回调 */
     onFileClick?: (entry: FileEntry) => void;
-    /** 点击目录的回调 */
     onDirClick?: (entry: FileEntry) => void;
-    /** 删除文件或目录的回调（可选，用于外部做额外处理如 toast 提示） */
     onDelete?: (entry: FileEntry) => void;
-    /** 外部刷新 key，值变化时重新加载根目录 */
     refreshKey?: number;
 }
 
-// ─── 排序：目录在前，按名称排序 ───────────────────────────────
 
 function sortEntries(entries: FileEntry[]): FileEntry[] {
     return [...entries].sort((a, b) => {
@@ -68,7 +58,6 @@ function entryToItem(entry: FileEntry, depth: number): FileTreeItem {
     };
 }
 
-// ─── 单节点组件 ────────────────────────────────────────────────
 
 interface TreeNodeRowProps {
     item: FileTreeItem;
@@ -102,7 +91,6 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({ item, onToggle, onDelete }) =
             style={{ paddingLeft }}
             onClick={handleClick}
         >
-            {/* 展开/折叠箭头（仅目录） */}
             <span className="flex-shrink-0 w-4 flex items-center justify-center">
                 {entry.isDirectory ? (
                     <ChevronRight
@@ -114,7 +102,6 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({ item, onToggle, onDelete }) =
                 ) : null}
             </span>
 
-            {/* 图标 */}
             {entry.isDirectory ? (
                 <FolderIcon className={cn(
                     "h-4 w-4 flex-shrink-0",
@@ -124,7 +111,6 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({ item, onToggle, onDelete }) =
                 <FileIcon filename={entry.name} className="h-[18px] w-[18px] flex-shrink-0" />
             )}
 
-            {/* 文件名 */}
             <span className={cn(
                 "text-xs truncate flex-1 min-w-0",
                 entry.isDirectory
@@ -134,14 +120,12 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({ item, onToggle, onDelete }) =
                 {entry.name}
             </span>
 
-            {/* 文件大小（仅文件） */}
             {!entry.isDirectory && (
                 <span className="text-[10px] text-gray-400 dark:text-muted-foreground flex-shrink-0 ml-1">
                     {formatBytes(entry.size)}
                 </span>
             )}
 
-            {/* 删除按钮（hover 显示） */}
             {onDelete && (
                 <button
                     className={cn(
@@ -159,7 +143,6 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({ item, onToggle, onDelete }) =
     );
 };
 
-// ─── 主组件 ────────────────────────────────────────────────────
 
 export default function FileTreeView({
     rootPath,
@@ -174,10 +157,8 @@ export default function FileTreeView({
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    // 获取文件服务
     const service = useMemo(() => fileService || getProjectFileService(), [fileService]);
 
-    // 加载根目录的直接子项
     const loadRoot = useCallback(async () => {
         if (!service) return;
         setLoading(true);
@@ -200,7 +181,6 @@ export default function FileTreeView({
         loadRoot();
     }, [loadRoot, refreshKey]);
 
-    // 展开/折叠目录，懒加载子项
     const handleToggle = useCallback(async (targetItem: FileTreeItem) => {
         if (!targetItem.entry.isDirectory) {
             onFileClick?.(targetItem.entry);
@@ -209,9 +189,7 @@ export default function FileTreeView({
 
         onDirClick?.(targetItem.entry);
 
-        // 折叠
         if (targetItem.expanded) {
-            // 递归更新折叠状态
             const updateCollapse = (items: FileTreeItem[]): FileTreeItem[] =>
                 items.map(item => {
                     if (item === targetItem) {
@@ -226,13 +204,11 @@ export default function FileTreeView({
             return;
         }
 
-        // 展开
         const expandAndLoad = async (items: FileTreeItem[]): Promise<FileTreeItem[]> => {
             const result: FileTreeItem[] = [];
             for (const item of items) {
                 if (item === targetItem) {
                     let children = item.children;
-                    // 如果未加载过，加载子目录
                     if (!item.loaded) {
                         try {
                             const list = await service.readDir(item.entry.path, {});
@@ -264,7 +240,6 @@ export default function FileTreeView({
         setRootItems(await expandAndLoad(rootItems));
     }, [service, rootItems, onFileClick, onDirClick]);
 
-    // 删除文件或目录
     const handleDelete = useCallback(async (targetItem: FileTreeItem) => {
         if (!service) return;
         try {
@@ -274,15 +249,12 @@ export default function FileTreeView({
                 await service.deleteFile(targetItem.entry.path);
             }
             onDelete?.(targetItem.entry);
-            // 删除成功后刷新根目录
             await loadRoot();
         } catch (err: any) {
             console.error('FileTreeView: failed to delete', targetItem.entry.path, err);
-            // 可以在这里添加错误提示
         }
     }, [service, onDelete, loadRoot]);
 
-    // 递归渲染树节点
     const renderTree = useCallback((items: FileTreeItem[]): React.ReactNode => {
         return items.map(item => (
             <div key={item.entry.path}>
@@ -298,7 +270,6 @@ export default function FileTreeView({
 
     return (
         <div className={cn("flex flex-col overflow-hidden", className)}>
-            {/* 内容区 */}
             <div className="flex-1 overflow-y-auto min-h-0">
                 {loading ? (
                     <div className="flex items-center justify-center py-8">

@@ -15,7 +15,6 @@ import IndentUnitToggle from "./indent-toggle"
 import React from "react"
 import { useTranslation } from "react-i18next";
 
-// 预设字体颜色面板
 const COLOR_PALETTE = [
   "#000000", "#333333", "#4a4a4a", "#666666", "#999999", "#a0aec0",
   "#c0c0c0", "#e6e6e6", "#ffffff", "#7f7f7f",
@@ -38,11 +37,9 @@ export function SettingsPanel({ isOpen, onClose, presetId, presetName, onSave }:
   const [currentPreset, setCurrentPreset] = useState<PresetConfig | null>(null)
   const [isLoading, setIsLoading] = useState(false)
 
-  // 获取本地化的字体和字号选项
   const localizedFonts = useLocalizedFonts();
   const localizedFontSizes = useLocalizedFontSizes();
 
-  // 加载预设配置
   useEffect(() => {
     if (isOpen && presetId) {
       const configService = ConfigService.getInstance()
@@ -83,7 +80,6 @@ export function SettingsPanel({ isOpen, onClose, presetId, presetName, onSave }:
     { id: "right", icon: AlignRight, label: t('alignRight') },
   ]
 
-  // 获取当前元素的样式
   const getCurrentElementStyle = (): TextElementStyle => {
     if (activeElement === "image") {
       return {} as TextElementStyle // 图片没有文本样式
@@ -91,19 +87,16 @@ export function SettingsPanel({ isOpen, onClose, presetId, presetName, onSave }:
     return currentPreset.elements[activeElement]
   }
 
-  // 更新当前元素的样式
   const updateElementStyle = (property: keyof TextElementStyle, value: any) => {
     if (!currentPreset) return
 
     const updatedPreset = { ...currentPreset }
     if (activeElement === "image") {
-      // 处理图片样式
       updatedPreset.elements.image = {
         ...updatedPreset.elements.image,
         [property]: value,
       }
     } else {
-      // 处理文本样式
       updatedPreset.elements[activeElement] = {
         ...updatedPreset.elements[activeElement],
         [property]: value,
@@ -119,7 +112,6 @@ export function SettingsPanel({ isOpen, onClose, presetId, presetName, onSave }:
     if (!currentPreset) return
 
     const updatedPreset = { ...currentPreset }
-    // 处理文本样式
     updatedPreset.elements['list'] = {
       ...updatedPreset.elements['list'],
       ...value,
@@ -127,7 +119,6 @@ export function SettingsPanel({ isOpen, onClose, presetId, presetName, onSave }:
     console.log(updatedPreset.elements['list'])
     setCurrentPreset(updatedPreset)
   }
-  // 保存设置
   const handleSave = async () => {
     if (!currentPreset) return
 
@@ -169,11 +160,9 @@ export function SettingsPanel({ isOpen, onClose, presetId, presetName, onSave }:
 
         <CardContent className="p-0">
           <div className="px-2 max-h-[70vh] overflow-auto">
-            {/* 标题和段落部分 */}
             <div className="mb-6">
               <h3 className="text-base font-medium mb-4 ">{t('titleAndParagraph')}</h3>
 
-              {/* 元素类型选择 */}
               <div className="mb-6">
                 <div className="flex bg-gray-100 rounded-lg p-1 items-center justify-stretch">
                   {elementTabs.map((tab) => (
@@ -192,11 +181,9 @@ export function SettingsPanel({ isOpen, onClose, presetId, presetName, onSave }:
                 </div>
               </div>
 
-              {/* 字体和字号设置 - 新的布局 */}
               <div className="mb-6">
                 <Label className="text-sm font-medium mb-3 block">{t('fontAndSize')}</Label>
                 <div className="grid grid-cols-2 gap-3">
-                  {/* 字体选择 */}
                   <div>
                     <Label className="text-xs text-gray-500 mb-1 block">{t('font')}</Label>
                     <Select
@@ -216,7 +203,6 @@ export function SettingsPanel({ isOpen, onClose, presetId, presetName, onSave }:
                     </Select>
                   </div>
 
-                  {/* 字号选择 */}
                   <div>
                     <Label className="text-xs text-gray-500 mb-1 block">{t('fontSize')}</Label>
                     <Select
@@ -241,11 +227,9 @@ export function SettingsPanel({ isOpen, onClose, presetId, presetName, onSave }:
                 </div>
               </div>
 
-              {/* 字体颜色设置 */}
               <div className="mb-6">
                 <Label className="text-sm font-medium mb-3 block">{t('fontColor')}</Label>
                 <div className="flex items-start gap-3">
-                  {/* 预设颜色面板 */}
                   <div className="grid grid-cols-9 gap-1.5 flex-1">
                     {COLOR_PALETTE.map((color) => (
                       <button
@@ -263,7 +247,6 @@ export function SettingsPanel({ isOpen, onClose, presetId, presetName, onSave }:
                     ))}
                   </div>
 
-                  {/* 自定义颜色（系统取色器） */}
                   <label
                     className="relative h-8 w-8 rounded-full border border-gray-300 cursor-pointer overflow-hidden shrink-0"
                     style={{ backgroundColor: currentStyle.color || "#000000" }}
@@ -281,7 +264,6 @@ export function SettingsPanel({ isOpen, onClose, presetId, presetName, onSave }:
                 <div className="text-xs text-gray-500 mt-2 font-mono">{currentStyle.color || "#000000"}</div>
               </div>
 
-              {/* 行距设置 */}
               <div className="mb-6">
                 <div className="flex justify-between items-center mb-2">
                   <Label className="text-sm font-medium">{t('lineHeight')}</Label>
@@ -297,7 +279,6 @@ export function SettingsPanel({ isOpen, onClose, presetId, presetName, onSave }:
                 />
               </div>
 
-              {/* 对齐设置 */}
               <div className="mb-6">
                 <Label className="text-sm font-medium mb-3 block">{t('alignment')}</Label>
                 <div className="flex gap-2">
@@ -320,7 +301,6 @@ export function SettingsPanel({ isOpen, onClose, presetId, presetName, onSave }:
                 </div>
               </div>
 
-              {/* 首行缩进设置 - 仅段落显示 */}
               {activeElement === "paragraph" && (
                 <div className="mb-6">
                   <div className="flex justify-between items-center mb-2">
@@ -341,7 +321,6 @@ export function SettingsPanel({ isOpen, onClose, presetId, presetName, onSave }:
                 </div>
               )}
 
-              {/* 间距设置 */}
               <div className="mb-6">
                 <Label className="text-sm font-medium mb-3 block">{t('spacing')}</Label>
                 <div className="grid grid-cols-2 gap-3">
@@ -389,7 +368,6 @@ export function SettingsPanel({ isOpen, onClose, presetId, presetName, onSave }:
               <ListStyle value={currentPreset.elements.list} onChange={onListStyleChange} />
             </div> */}
 
-            {/* 图片部分 */}
             {/* <div className="mb-6">
               <h3 className="text-base font-medium mb-4 border-b-2 border-gray-200 pb-2">{t('image')}</h3>
               <div className="space-y-3">
@@ -420,7 +398,6 @@ export function SettingsPanel({ isOpen, onClose, presetId, presetName, onSave }:
             </div> */}
           </div>
 
-          {/* 底部按钮 */}
           <div className="p-4 border-t bg-gray-50 flex justify-between gap-3">
             <Button variant="outline" onClick={onClose} className="flex-1">
               {t('cancel')}

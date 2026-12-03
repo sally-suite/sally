@@ -85,7 +85,6 @@ const getItemLabel = (item: DataContextItem): string => {
 };
 
 export default function ContextChat({ content = '', items }: { content?: string; items?: DataContextItem[] }) {
-    // 有结构化数据时优先展示结构化内容
     if (items && items.length > 0) {
         return (
             <div className='flex flex-row flex-wrap items-center gap-1 py-1 px-2 w-full text-sm bg-[#f0f1f5] dark:bg-secondary border-b dark:border-border justify-start rounded-tl-sm'>
@@ -110,7 +109,6 @@ export default function ContextChat({ content = '', items }: { content?: string;
         );
     }
 
-    // 兜底：显示纯文本
     return (
         <div className='flex flex-row items-center h-6 min-w-20 w-full px-2 text-sm bg-[#f0f1f5] dark:bg-secondary border-b dark:border-border justify-start rounded-tl-sm '>
             <Folder height={16} width={16} className='mr-1 text-gray-500 dark:text-muted-foreground' />

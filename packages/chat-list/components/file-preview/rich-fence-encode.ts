@@ -15,7 +15,6 @@ function replaceFencedLang(
     });
 }
 
-/** 将 ```mermaid 围栏块转为 TipTap 占位 HTML（需在 encodeMathToPlaceholders 之前调用）。 */
 export function encodeMermaidToPlaceholders(markdown: string): string {
     return replaceFencedLang(
         markdown,
@@ -24,7 +23,6 @@ export function encodeMermaidToPlaceholders(markdown: string): string {
     );
 }
 
-/** 在 encodeMathToPlaceholders 之前调用：Mermaid / SVG / ECharts 围栏 → TipTap 占位 HTML。 */
 export function encodeRichFencesToPlaceholders(markdown: string): string {
     let text = markdown;
     text = encodeMermaidToPlaceholders(text);

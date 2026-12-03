@@ -27,20 +27,16 @@ export const func = async ({
     explain: string,
     context: ChatState
 }) => {
-    // 合并代码片段或使用单个脚本
     let finalScript = code;
 
-    // 如果提供了 code_chunks，优先使用
     if (code_chunks && code_chunks.length > 0) {
         finalScript = code_chunks.join('\n');
     }
 
-    // 如果代码不完整，不执行，只返回确认信息
     if (is_complete === false) {
         return `Code chunk ${chunk_index} received. Waiting for remaining code chunks before execution.`;
     }
 
-    // 只在代码完整时执行
     if (finalScript) {
         const resMsg = buildChatMessage(`${explain || ""}\n\`\`\`javascript\n${finalScript}\n\`\`\``, 'text');
         context.appendMsg(resMsg);
@@ -48,18 +44,15 @@ export const func = async ({
         try {
             const result = await sheetApi.runScript(finalScript);
             if (result) {
-                // 检查是否包含日志
                 const logs = result.logs;
                 const executionResult = result.result;
 
                 let message = 'Task done';
 
-                // 如果有执行结果，添加到消息中
                 if (executionResult !== undefined) {
                     message += `, the script execution result is ${JSON.stringify(executionResult)}`;
                 }
 
-                // 如果有日志，添加到消息中
                 if (logs && logs.length > 0) {
                     message += `\n\nConsole logs:\n${logs.map((log: string, index: number) => `${index + 1}. ${log}`).join('\n')}`;
                 }

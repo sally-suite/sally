@@ -221,7 +221,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                     </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-full p-0 relative shadow-xl dark:shadow-2xl dark:shadow-black/50 dark:bg-card dark:border-gray-700" align="center" collisionPadding={12}>
-                    {/* 手机视口下随底部面板全宽，桌面恢复 300px 列宽 */}
+                    {/* Full width on mobile sheet; 300px on desktop */}
                     <div className="flex flex-col max-h-[40vh] min-h-[160px] w-full sm:w-[300px] pb-2 dark:text-gray-100">
                         <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 dark:border-border">
                             <h2 className="text-sm font-semibold dark:text-gray-100">Model</h2>

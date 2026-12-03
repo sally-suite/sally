@@ -27,7 +27,7 @@ import i18n from 'chat-list/locales/i18n';
 import { useSiteConfig } from 'chat-list/store/siteConfig';
 
 /**
- * 创建 Agent 表单的静态校验 schema（模块级，用于类型推导）
+ * Static zod schema for agent form (module-level types)
  */
 const formSchema = z.object({
     avatar: z.string(),
@@ -84,7 +84,6 @@ export default function AgenForm(props: IAgentFormProps) {
         });
         return schema;
     }, [t]);
-    // 使用 react-hook-form 创建表单
     const form = useForm<IAgent>({
         mode: 'onBlur',
         values: value || {

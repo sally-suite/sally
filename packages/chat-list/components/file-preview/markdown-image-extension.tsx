@@ -1,7 +1,6 @@
 import Image from '@tiptap/extension-image';
 import { markdownImageDest } from './markdown-images';
 
-/** TipTap 图片：序列化时补块级换行，并对含空格的 src 使用 `![](<...>)` 形式。 */
 export const MarkdownImage = Image.extend({
     addStorage() {
         return {

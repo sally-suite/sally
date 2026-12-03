@@ -8,7 +8,6 @@ const buildDefaultPresets = (): PresetConfig[] => {
   const currentLanguage = i18n.resolvedLanguage || 'en-US';
   const { unit: textIndentUnit, value: textIndent } = getIndentSetting(currentLanguage);
 
-  // 根据语言返回不同的预设配置
   switch (currentLanguage) {
     case 'en-US':
       return getEnglishPresets(textIndent, textIndentUnit);
@@ -303,7 +302,6 @@ const getChinesePresets = (textIndent: number, textIndentUnit: 'pt' | 'char'): P
 };
 
 
-// 英语预设
 const getEnglishPresets = (textIndent: number, textIndentUnit: 'pt' | 'char'): PresetConfig[] => {
   return [
     {
@@ -504,7 +502,6 @@ const getEnglishPresets = (textIndent: number, textIndentUnit: 'pt' | 'char'): P
   ];
 };
 
-// 法语预设
 const getFrenchPresets = (textIndent: number, textIndentUnit: 'pt' | 'char'): PresetConfig[] => {
   return [
     {
@@ -2112,19 +2109,16 @@ const getArabicPresets = (textIndent: number, textIndentUnit: 'pt' | 'char'): Pr
 };
 
 
-// 配置服务类
 export class ConfigService {
   private static instance: ConfigService
   private presets: PresetConfig[]
   private storageKey = "ai-typography-presets-"
 
   private constructor() {
-    // 从本地存储加载预设，如果没有则使用默认预设
     const savedPresets = this.loadFromStorage();
     this.presets = savedPresets || buildDefaultPresets();
   }
 
-  // 单例模式获取实例
   public static getInstance(): ConfigService {
     if (!ConfigService.instance) {
       ConfigService.instance = new ConfigService()
@@ -2132,7 +2126,6 @@ export class ConfigService {
     return ConfigService.instance
   }
 
-  // 从本地存储加载预设
   private loadFromStorage(): PresetConfig[] | null {
     if (typeof window === "undefined") return null
 
@@ -2146,7 +2139,6 @@ export class ConfigService {
     }
   }
 
-  // 保存预设到本地存储
   private saveToStorage(): void {
     if (typeof window === "undefined") return
 
@@ -2158,23 +2150,19 @@ export class ConfigService {
     }
   }
 
-  // 获取所有预设
   public getAllPresets(): PresetConfig[] {
     return [...this.presets]
   }
 
-  // 应用企业版管理端下发的远程模板（仅在拉取成功时调用，不写入本地存储，失败时保持默认）
   public setRemotePresets(presets: PresetConfig[]): void {
     if (!presets || presets.length === 0) return
     this.presets = [...presets]
   }
 
-  // 获取指定预设
   public getPreset(presetId: string): PresetConfig | undefined {
     return this.presets.find((preset) => preset.id === presetId)
   }
 
-  // 更新预设
   public updatePreset(updatedPreset: PresetConfig): boolean {
     const index = this.presets.findIndex((preset) => preset.id === updatedPreset.id)
     if (index !== -1) {
@@ -2185,13 +2173,11 @@ export class ConfigService {
     return false
   }
 
-  // 添加新预设
   public addPreset(newPreset: PresetConfig): void {
     this.presets.push(newPreset)
     this.saveToStorage()
   }
 
-  // 删除预设
   public deletePreset(presetId: string): boolean {
     const initialLength = this.presets.length
     this.presets = this.presets.filter((preset) => preset.id !== presetId)
@@ -2202,7 +2188,6 @@ export class ConfigService {
     return deleted
   }
 
-  // 重置为默认预设
   public resetToDefaults(): void {
     this.presets = [...defaultPresets]
     this.saveToStorage()

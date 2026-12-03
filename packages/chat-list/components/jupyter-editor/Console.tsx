@@ -21,7 +21,6 @@ const Console = ({
 }: IConsoleProps) => {
   const consoleRef = useRef(null);
 
-  // 自动滚动到底部
   const scrollToBottom = () => {
     if (consoleRef.current) {
       consoleRef.current.scrollTop = consoleRef.current.scrollHeight;
@@ -32,7 +31,6 @@ const Console = ({
     scrollToBottom();
   }, [logs]);
 
-  //   // 添加日志的函数
   //   const addLog = (message, type = 'info') => {
   //     const newLog = { message, type };
   //     setLogs((prevLogs) => [...prevLogs, newLog]);
@@ -40,7 +38,6 @@ const Console = ({
 
   return (
     <div className=" h-full flex flex-col overflow-y-auto" ref={consoleRef}>
-      {/* 显示日志 */}
       {logs
         .filter((p) => {
           if (logType === "all") {

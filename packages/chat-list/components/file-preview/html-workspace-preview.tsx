@@ -31,10 +31,7 @@ export interface HtmlWorkspacePreviewProps {
   /** Desk build only: enterprise source owning the project (routes the same-origin
    * remote preview proxy to the right server). Ignored in other builds. */
   sourceId?: string;
-  /**
-   * 电脑端（中继）项目的设备 ID：设置后 HTML 改由云中转取回并转为 blob URL，
-   * 不再请求企业服的 /workspace（电脑端文件不在云服务器上，直连必然 404）。
-   */
+  /** Relay desktop device: fetch HTML via transit blob URL instead of /workspace. */
   deviceId?: string;
   /** When set, iframe loads via `/workspace/s/:token/...` (document share guest). */
   shareToken?: string;
@@ -111,9 +108,6 @@ const HtmlWorkspacePreview = forwardRef<HtmlWorkspacePreviewHandle, HtmlWorkspac
     [annotateEnabled, onAnnotateEnabledChange],
   );
 
-  // 电脑端（中继）项目：企业服的 /workspace 上没有这台电脑的文件，且服务端把
-  // text/html 强制为 attachment（防同源 XSS），不能直接当 iframe src。
-  // 因此经云中转 HTTPS 取回字节，再转成同源 blob URL 交给 iframe 渲染。
   const [transitSrc, setTransitSrc] = useState<string | null>(null);
   const [transitError, setTransitError] = useState<string | null>(null);
 
@@ -131,22 +125,18 @@ const HtmlWorkspacePreview = forwardRef<HtmlWorkspacePreviewHandle, HtmlWorkspac
       try {
         const { blob } = await fetchDesktopFileBlob({ deviceId, id: projectId }, filePath);
         let html = await blob.text();
-        // 整目录打包换 <base>：相对子资源（css/js/图片/字体，含外链 CSS 的 url()）
-        // 交给浏览器按目录前缀解析，blob 文档没有 base 导致的渲染错乱由此解决。
         const dir = htmlDirOf(filePath);
         try {
           const bundle = await requestDirBundle({ deviceId, id: projectId }, dir);
           if (bundle.truncated) {
             console.warn('[relay] 目录打包触达预算上限，子资源可能不全:', bundle.dirPath);
           }
-          // `<base>` 管不到的两类（根绝对 / 越出打包目录）逐个走单文件云中转
           const urls = new Map<string, string>();
           await Promise.all(collectEscapedRefs(html, dir).map(async (ref) => {
             try {
               const info = await requestFileTransit(deviceId, projectId, ref);
               urls.set(ref, buildTransitFileUrl(info.downloadPath, { disposition: 'inline' }));
             } catch {
-              // 单个子资源取不到就保留原样，不连累整页渲染
             }
           }));
           html = withPreviewBase(applyAssetUrls(html, dir, (ref) => urls.get(ref)), bundle.baseHref);

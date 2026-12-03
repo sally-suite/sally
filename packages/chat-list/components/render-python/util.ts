@@ -56,7 +56,6 @@ export const runScript = async (script: string) => {
         // let wboutArrayBuffer
 
         // if (window.INPUT_EXCEL_FILE) {
-        //     // 把 File 转成 ArrayBuffer
         //     const buffer = await window.INPUT_EXCEL_FILE.arrayBuffer();
         //     wboutArrayBuffer = new Uint8Array(buffer)
         // } else {
@@ -70,7 +69,6 @@ export const runScript = async (script: string) => {
         if (!fileNames || fileNames.length <= 0) {
             return result;
         }
-        // JavaScript 从文件系统中读取修改后的文件
         for (let i = 0; i < fileNames.length; i++) {
             const path = fileNames[i];
             const matchResult = /\/?([^/]+)(?=\.\w+$)/.exec(path);

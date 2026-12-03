@@ -6,9 +6,7 @@ export interface AttachmentResult {
     content: string;
 }
 
-/**
- * 邮件历史记录项
- */
+/** Email history item */
 export interface EmailHistoryItem {
     id: string;
     subject: string;
@@ -29,17 +27,13 @@ export interface EmailHistoryItem {
     conversationId: string;
 }
 
-/**
- * 邮件历史记录结果
- */
+/** Email history query result */
 export interface EmailHistoryResult {
     received: EmailHistoryItem[];
     sent: EmailHistoryItem[];
 }
 
-/**
- * 待办任务
- */
+/** Todo task (create payload) */
 export interface TodoTask {
     title: string;
     body?: string;
@@ -49,9 +43,7 @@ export interface TodoTask {
     status?: 'notStarted' | 'inProgress' | 'completed' | 'waitingOnOthers' | 'deferred';
 }
 
-/**
- * 待办任务结果
- */
+/** Todo task (API result) */
 export interface TodoTaskResult {
     id: string;
     title: string;
@@ -63,9 +55,7 @@ export interface TodoTaskResult {
     createdDateTime: string;
 }
 
-/**
- * 日历事件
- */
+/** Calendar event (create/update payload) */
 export interface CalendarEvent {
     subject: string;
     body?: {
@@ -98,9 +88,7 @@ export interface CalendarEvent {
     transactionId?: string;
 }
 
-/**
- * 日历事件结果
- */
+/** Calendar event (API result) */
 export interface CalendarEventResult extends CalendarEvent {
     id: string;
     webLink?: string;
@@ -112,9 +100,7 @@ export interface CalendarEventResult extends CalendarEvent {
     };
 }
 
-/**
- * 邮件文件夹
- */
+/** Mail folder */
 export interface MailFolder {
     id: string;
     displayName: string;
@@ -124,9 +110,7 @@ export interface MailFolder {
     totalItemCount?: number;
 }
 
-/**
- * 联系人
- */
+/** Contact */
 export interface Contact {
     id: string;
     displayName: string;
@@ -154,39 +138,37 @@ export interface IEmailService {
     setBCCRecipients: (recipients: { displayName: string, emailAddress: string }[]) => Promise<void>;
     openDialog: (url: string, options?: any, callback?: (result: any) => void) => Promise<void>;
 
-    // 获取历史邮件相关
+    // Email history
     getRecentEmailHistory?: (days?: number, maxResults?: number) => Promise<EmailHistoryResult>;
     getEmailFullContent?: (emailId: string) => Promise<string>;
     searchEmail?: (keyword: string, maxResults?: number) => Promise<EmailHistoryItem[]>;
 
-    // 待办任务相关
+    // Todo tasks
     createTodoTask?: (task: TodoTask) => Promise<TodoTaskResult>;
     getTodoTasks?: (maxResults?: number) => Promise<TodoTaskResult[]>;
     updateTodoTask?: (taskId: string, updates: Partial<TodoTask>) => Promise<TodoTaskResult>;
     deleteTodoTask?: (taskId: string) => Promise<void>;
 
-    // 日历相关
+    // Calendar
     createCalendarEvent?: (event: CalendarEvent) => Promise<CalendarEventResult>;
     getCalendarEvents?: (startDateTime?: string, endDateTime?: string) => Promise<CalendarEventResult[]>;
     updateCalendarEvent?: (eventId: string, updates: Partial<CalendarEvent>) => Promise<CalendarEventResult>;
     deleteCalendarEvent?: (eventId: string) => Promise<void>;
 
-    // 联系人相关（用于 @ 指定联系人）
+    // Contacts (for @mentions)
     searchContacts?: (keyword: string, maxResults?: number) => Promise<Contact[]>;
     getContacts?: (maxResults?: number) => Promise<Contact[]>;
 
-    // 文件夹操作
+    // Mail folders
     getMailFolders?: () => Promise<MailFolder[]>;
     moveEmail?: (emailId: string, folderId: string) => Promise<void>;
     createMailFolder?: (displayName: string) => Promise<MailFolder>;
 
-    // 发送邮件
+    // Send email
     sendEmail?: (options: SendEmailOptions) => Promise<void>;
 }
 
-/**
- * 发送邮件选项
- */
+/** Send-email options */
 export interface SendEmailOptions {
     subject: string;
     body: string;

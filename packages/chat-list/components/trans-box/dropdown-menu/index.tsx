@@ -18,7 +18,7 @@ interface DropdownMenuProps {
     className?: string;
     options: Option[];
     onChange: (value: string, subValue?: string) => void;
-    children: React.ReactNode;  // 允许传入自定义触发元素
+    children: React.ReactNode;
     valueField?: string;
     textField?: string;
     renderOption?: (option: Option, index: number) => React.ReactNode;
@@ -47,12 +47,12 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ open = false, trigger = 'ho
             let left = align == 'left' ? 0 : (- menuRect.width / 5)
 
             if (buttonRect.bottom + menuRect.height > window.innerHeight) {
-                top = `-${menuRect.height}px`; // 向上弹出
+                top = `-${menuRect.height}px`;
                 reverse = true;
             }
 
             if (buttonRect.left + menuRect.width > window.innerWidth) {
-                left = window.innerWidth - buttonRect.right - menuRect.width; // 左侧对齐
+                left = window.innerWidth - buttonRect.right - menuRect.width;
             }
 
             setMenuPosition({ top, left, reverse });
@@ -98,7 +98,6 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ open = false, trigger = 'ho
             onClose()
     };
     const reverseArray = useMemo(() => {
-        // 反转数组，返回一个新的数组
         const result = options.map((item, index) => options[options.length - 1 - index]);
         return result;
     }, [options]);
@@ -112,7 +111,7 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({ open = false, trigger = 'ho
             onMouseLeave={handleMouseLeave}
         >
             <div ref={buttonRef} onClick={toggleMenu}>
-                {children} {/* 允许传入任意元素 */}
+                {children}
             </div >
             {(isOpen && opts.length > 0) && (
                 <div ref={menuRef}

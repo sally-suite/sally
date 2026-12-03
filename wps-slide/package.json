@@ -6,7 +6,7 @@
 		"type": "git",
 		"url": ""
 	},
-	"license": "MIT",
+	"license": "GPL-3.0-or-later",
 	"private": true,
 	"scripts": {
 		"build": "rm -rf ../web-chat/public/wps-slide && node ./script/build-cdn.mjs",

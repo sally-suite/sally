@@ -1,5 +1,4 @@
 import { ITool, ChatState } from 'chat-list/types/plugin';
-import gpt from '@api/gpt';
 import { buildChatMessage } from 'chat-list/utils';
 import { getProjectFileService } from 'chat-list/service/file';
 import { IMessageBody, IMessagePart } from 'chat-list/types/chat';

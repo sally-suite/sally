@@ -56,7 +56,6 @@ export default function TreeView({ className }: TreeViewProps) {
   const [showSkill, setShowSkill] = useState(false);
   const [skillText, setSkillText] = useState('');
 
-  // ── 拖拽平移 ──
   const containerRef = useRef<HTMLDivElement>(null);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const panRef = useRef(pan);
@@ -64,7 +63,6 @@ export default function TreeView({ className }: TreeViewProps) {
   const dragging = useRef(false);
   const lastMouse = useRef({ x: 0, y: 0 });
 
-  // ── 缩放 ──
   const [scale, setScale] = useState(1);
   const scaleRef = useRef(scale);
   scaleRef.current = scale;
@@ -73,7 +71,6 @@ export default function TreeView({ className }: TreeViewProps) {
   const zoomReset = useCallback(() => setScale(1), []);
 
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    // 只在画布背景上拖拽，不拦截节点点击
     if ((e.target as HTMLElement).closest('[data-node]')) return;
     dragging.current = true;
     lastMouse.current = { x: e.clientX, y: e.clientY };
@@ -99,7 +96,6 @@ export default function TreeView({ className }: TreeViewProps) {
     };
   }, []);
 
-  // ── 键盘缩放 ──
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey)) return;
@@ -118,7 +114,6 @@ export default function TreeView({ className }: TreeViewProps) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [zoomIn, zoomOut, zoomReset]);
 
-  // ── 鼠标滚轮缩放 ──
   const handleWheel = useCallback(
     (e: React.WheelEvent) => {
       if (!(e.metaKey || e.ctrlKey)) return;
@@ -142,21 +137,17 @@ export default function TreeView({ className }: TreeViewProps) {
   const isGenerating = status !== 'done';
   const generatingNodeId = isGenerating ? chatTree?.currentTurnId : null;
 
-  // ── 自动滚动到活跃节点 ──
   const scrollTarget = chatTree?.currentTurnId || (chatTree ? chatTree.activeNodeId : null);
   const prevScrollTarget = useRef<string | null>(null);
   useEffect(() => {
     const nodeId = scrollTarget;
     if (!nodeId || !containerRef.current) return;
-    // 首次进入树视图时也滚动；后续只在节点变化时滚动
     if (prevScrollTarget.current === nodeId) return;
     prevScrollTarget.current = nodeId;
 
-    // 等 layout 更新以及 DOM 就绪
     const tryScroll = () => {
       const p = layout[nodeId];
       if (!p || !containerRef.current) {
-        // layout 可能还没算好，再等一帧
         requestAnimationFrame(tryScroll);
         return;
       }
@@ -166,7 +157,6 @@ export default function TreeView({ className }: TreeViewProps) {
       const x = PAD + p.col * (COL_W + COL_GAP);
       const y = PAD + p.row * ROW_H;
 
-      // 考虑缩放和平移，计算节点在容器内的实际位置
       const scaledX = x * curScale + curPan.x;
       const scaledY = y * curScale + curPan.y;
 
@@ -214,7 +204,6 @@ export default function TreeView({ className }: TreeViewProps) {
 
   return (
     <div className={cn('flex flex-col min-h-0 relative', className)}>
-      {/* 工具栏 */}
       {/* <div className="flex items-center justify-between px-3 py-2 border-b border-gray-100 dark:border-border shrink-0">
         <span className="text-xs text-gray-400 dark:text-muted-foreground">
           {Object.keys(chatTree.nodes).length} 个节点 · 拖拽空白区域平移画布
@@ -228,7 +217,6 @@ export default function TreeView({ className }: TreeViewProps) {
         </button>
       </div> */}
 
-      {/* 画布容器：overflow-auto 内部滚动 */}
       <div
         ref={containerRef}
         className="flex-1 overflow-auto cursor-grab active:cursor-grabbing select-none relative"
@@ -244,7 +232,6 @@ export default function TreeView({ className }: TreeViewProps) {
             transformOrigin: '0 0',
           }}
         >
-          {/* SVG 连线 */}
           <svg
             className="absolute inset-0 pointer-events-none overflow-visible"
             width={canvasW}
@@ -281,7 +268,6 @@ export default function TreeView({ className }: TreeViewProps) {
             )}
           </svg>
 
-          {/* 节点 */}
           {Object.values(chatTree.nodes).map(node => {
             const p = layout[node.id];
             if (!p) return null;
@@ -333,7 +319,6 @@ export default function TreeView({ className }: TreeViewProps) {
                       <span>{node.msgRefs.length}</span>
                     </div>
                   )}
-                  {/* 生成中指示器 */}
                   {node.id === generatingNodeId && (
                     <div className="flex items-center gap-1 mt-1.5 pt-1 border-t border-primary/20 dark:border-primary/30">
                       <span className="relative flex h-2 w-2">
@@ -350,7 +335,6 @@ export default function TreeView({ className }: TreeViewProps) {
 
       </div>
 
-      {/* 缩放控件 */}
       <div className="absolute bottom-3 right-3 flex items-center gap-1 z-10 pointer-events-auto">
         <div className="flex items-center rounded-lg border border-gray-200 dark:border-border bg-white/90 dark:bg-card/90 backdrop-blur shadow-sm">
           <button
@@ -379,7 +363,6 @@ export default function TreeView({ className }: TreeViewProps) {
         </div>
       </div>
 
-      {/* Skill 弹窗 */}
       {showSkill && (
         <div
           className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center"

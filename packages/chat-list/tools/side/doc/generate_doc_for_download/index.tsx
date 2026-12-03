@@ -168,7 +168,7 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
     articleMessage.content = mark;
     updateMsg(messageId, articleMessage);
 
-    // 在浏览器下载这个文件
+    // Trigger browser download
     const markBlob = new Blob([mark], { type: 'text/plain' });
     const markFile = new File([markBlob], `${title}.md`, { type: 'text/plain' });
 

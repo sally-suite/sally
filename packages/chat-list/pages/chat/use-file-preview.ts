@@ -3,7 +3,7 @@ import type { PreviewFile } from 'chat-list/components/file-preview/types';
 import type { IFileService } from 'chat-list/service/file';
 import { fetchDesktopFileBlob } from 'chat-list/service/relay-scope';
 
-/** Office 二进制格式 → MIME 类型（pptx/xlsx/doc 等不能按文本读取，必须 readBlob） */
+/** Office binary extensions to MIME types (must use readBlob, not readText). */
 const OFFICE_MIME_MAP: Record<string, string> = {
     ppt: 'application/vnd.ms-powerpoint',
     pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
@@ -50,7 +50,7 @@ const base64ToBlob = (base64: string, mimeType: string): Blob => {
 const blobToBase64 = async (blob: Blob): Promise<string> => {
     const bytes = new Uint8Array(await blob.arrayBuffer());
     let bin = '';
-    // 分块转换：一次 String.fromCharCode(...huge) 会爆调用栈
+    // Chunk to avoid call-stack overflow from String.fromCharCode(...hugeArray)
     const CHUNK = 0x8000;
     for (let i = 0; i < bytes.length; i += CHUNK) {
         bin += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
@@ -59,13 +59,9 @@ const blobToBase64 = async (blob: Blob): Promise<string> => {
 };
 
 /**
- * 电脑端（中继）项目的预览读取改造：把 readText / readBlob 换成「经云中转取字节」。
- *
- * 为什么必须换：/api/file/* 命中中继白名单，直接用原 service 读预览会把整个文件的
- * 字节塞进 exec WS 控制通道，违背「文件字节不经中继」的设计（docs 6.5 / 8.1）。
- * 这里只覆盖这两个读取方法，其余方法（stat 等小 JSON）原样透传并绑回原实例，
- * 于是 pdf / 图片 / office / 文本 各分支的逻辑不必重复实现一遍。
- * 返回的 Proxy 生命周期 = 单次预览加载，中转字节在其中只取一次。
+ * Desktop (relay) projects: route readText/readBlob through cloud transit instead of the relay WS.
+ * File bytes must not travel on the exec control channel (see docs 6.5 / 8.1); only these two
+ * methods are proxied; other calls pass through to the original service.
  */
 function withTransitReads(
     service: IFileService,
@@ -100,10 +96,7 @@ function withTransitReads(
 export interface UseFilePreviewOptions {
     /** Resolve the file service to read from. Called lazily on each preview open. */
     resolveService: () => IFileService | null | undefined;
-    /**
-     * 当前项目（含 backend / deviceId）：desktop 项目的预览必须改走云中转，
-     * 否则文件字节会经中继 exec WS 传输。缺省表示不做改造。
-     */
+    /** Current project (backend/deviceId); desktop previews use cloud transit when set. */
     resolveProject?: () => { backend?: string; deviceId?: string; id: number } | null | undefined;
     /**
      * Optional callback fired right before a file is loaded.
@@ -121,7 +114,7 @@ export interface UseFilePreviewResult {
     closePreview: () => void;
     /** Save edited content back through the same service used for reading. */
     savePreviewFile: (payload: { path: string; content: string }) => Promise<void>;
-    /** 预览内刚保存的文件：短时间内忽略 file watcher 的全量重载 */
+    /** Ignore file-watcher reload briefly after an in-preview save. */
     shouldIgnorePreviewWatcher: (path: string) => boolean;
 }
 
@@ -137,7 +130,7 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
     const [previewFile, setPreviewFile] = useState<PreviewFile | null>(null);
     const [previewLoadingPath, setPreviewLoadingPath] = useState<string | null>(null);
     const previewBlobUrlRef = useRef<string | null>(null);
-    /** path → 静音截止时间（自己保存触发的 watcher 不必重载预览） */
+    /** path → mute-until timestamp for self-triggered watcher events */
     const previewSaveMuteUntilRef = useRef<Map<string, number>>(new Map());
 
     const revokePreviewBlobUrl = useCallback(() => {
@@ -148,7 +141,7 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
     }, []);
 
     const loadPreviewFile = useCallback(async (path: string) => {
-        // Wiki 知识图谱虚拟预览：不对应真实文件，直接设置虚拟预览项
+        // Virtual wiki graph preview (no backing file on disk)
         if (path.split('?')[0].endsWith('.wikigraph')) {
             revokePreviewBlobUrl();
             setPreviewFile({
@@ -162,7 +155,7 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
         const service = resolveService();
         if (!service) return;
 
-        // 电脑端项目：预览字节改走云中转，避免把整个文件塞进中继 exec WS
+        // Desktop project: read via cloud transit
         const project = resolveProject?.();
         const reader = (project?.backend === 'desktop' && project.deviceId)
             ? withTransitReads(service, { deviceId: project.deviceId, id: project.id })
@@ -224,7 +217,7 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
             return;
         }
 
-        // Office 二进制文件（ppt/pptx/xls/xlsx/doc 等）
+        // Office binaries (ppt/pptx/xls/xlsx/doc, etc.)
         if (OFFICE_MIME_MAP[ext]) {
             try {
                 const officePreview = await readOfficePreviewFile(reader, path, name, ext);
@@ -325,7 +318,7 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
         void openPreview(persisted);
     }, [previewFile, openPreview]);
 
-    // 保存复用读取时的 service：技能页写 ~/.Sally，项目页写当前项目
+    // Reuse the same service as reads (skills → ~/.Sally, project → current project)
     const savePreviewFile = useCallback(async ({ path, content }: { path: string; content: string }) => {
         const service = resolveService();
         if (!service) throw new Error('No file service available');

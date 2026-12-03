@@ -228,7 +228,6 @@ const ThemePanel: React.FC<IThemePanelProps> = (props: IThemePanelProps) => {
         }
     };
     const resizePanel = () => {
-        // 判断屏幕宽度
         if (window.innerWidth > 500) {
             setSide('right');
         } else {

@@ -14,9 +14,7 @@ import gpt from '@api/gpt';
 import { IChatBody } from 'chat-list/types/chat';
 
 /**
- * 会话追踪：非聊天操作每次执行生成一个 sessionId，随模型调用上报。
- * 服务端 session_llm_calls 按 sessionId 分组，sessions 表里也会惰性创建一条
- * agent=source 的轻量记录，后台会话日志即可看到该操作。（对齐 only 版）
+ * Each non-chat action gets a sessionId for LLM call logging.
  */
 const opOptions = (id: string): Partial<IChatBody> => ({
     sessionId: uuid(),

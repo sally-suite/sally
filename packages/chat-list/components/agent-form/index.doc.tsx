@@ -29,7 +29,6 @@ import { useSiteConfig } from 'chat-list/store/siteConfig';
 
 // import PpromptSelect, { IPrompts } from 'chat-list/components/prompt-select';
 // import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
-// 更新表单的 schema 以匹配你的数据模型
 const formSchema = z.object({
     avatar: z.string(),
     name: z.string().min(2, {
@@ -99,7 +98,6 @@ export default function AgenForm(props: IAgentFormProps) {
         });
         return schema;
     }, [t]);
-    // 使用 react-hook-form 创建表单
     const form = useForm<IAgent>({
         mode: 'onBlur',
         values: value || {

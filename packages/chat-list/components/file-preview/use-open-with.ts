@@ -44,10 +44,7 @@ export interface UseOpenWithAppsArgs {
     theme: 'dark' | 'light';
 }
 
-/**
- * 「用本地应用打开」能力：预取应用列表、维护默认应用图标、点击打开、下拉选择其他应用。
- * 工具栏按钮由 Filumo 命令式挂载（ToolbarIcon.mount），图标通过 store listeners 命令式刷新。
- */
+/** Open-with-local-app: prefetch app list, default icon, Filumo toolbar mount. */
 export function useOpenWithApps(args: UseOpenWithAppsArgs) {
     const { projectId, isRemoteProject, hasPath, previewFilePath, file, normalizedFile, theme } = args;
     const tempPathRef = useRef<string | null>(null);
@@ -61,7 +58,7 @@ export function useOpenWithApps(args: UseOpenWithAppsArgs) {
 
     const fetchOpenableApps = useCallback(async (): Promise<{ apps: OpenableApp[]; tempPath?: string; error: string | null }> => {
         if (projectId === undefined || projectId === null) {
-            return { apps: [], error: '当前项目不可用，无法获取应用列表' };
+            return { apps: [], error: 'No active project' };
         }
         try {
             let res: any;
@@ -75,9 +72,7 @@ export function useOpenWithApps(args: UseOpenWithAppsArgs) {
                 const contentBase64 = await blobToBase64(source);
                 res = await api.fileApps({ projectId, fileName: source.name, contentBase64 });
             }
-            // interceptFetch 在 code==0 时直接返回 data 字段，这里 res 即 { apps, tempPath }
             if (res && Array.isArray(res.apps)) {
-                // 按名称去重（系统可能同时返回 bundle id 与路径重复项）
                 const seen = new Set<string>();
                 const apps: OpenableApp[] = res.apps.filter((app: any) => {
                     const key = String(app?.name || '').toLowerCase();
@@ -90,7 +85,7 @@ export function useOpenWithApps(args: UseOpenWithAppsArgs) {
             return { apps: [], error: null };
         } catch (err) {
             console.error('[useOpenWithApps] failed to list openable apps:', err);
-            return { apps: [], error: String((err as any)?.message || err || '获取应用列表失败') };
+            return { apps: [], error: String((err as any)?.message || err || 'Failed to list apps') };
         }
     }, [projectId, hasPath, previewFilePath, normalizedFile, file]);
 
@@ -108,7 +103,6 @@ export function useOpenWithApps(args: UseOpenWithAppsArgs) {
         }
     }, [projectId, hasPath, previewFilePath]);
 
-    // 文件变化时预取「打开方式」列表：用于工具栏默认应用图标与下拉菜单
     useEffect(() => {
         const store = storeRef.current;
         store.apps = [];
@@ -117,7 +111,6 @@ export function useOpenWithApps(args: UseOpenWithAppsArgs) {
         store.loaded = false;
         store.listeners.forEach((fn) => fn());
         if (isRemoteProject) return;
-        // 内存文件要等 normalize 完成（需要真实内容转 base64）
         if (!hasPath && !normalizedFile) return;
         let cancelled = false;
         void (async () => {
@@ -162,12 +155,8 @@ export function useOpenWithApps(args: UseOpenWithAppsArgs) {
         });
     }, [fetchOpenableApps, handleOpenWith, theme]);
 
-    // 合并为一个长方形按钮：左侧应用图标（2/3，点击用默认应用打开）+ 右侧下拉箭头（1/3，点击弹出应用菜单）
-    // 图标区拿到系统默认应用真实图标后命令式替换，加载前用 ExternalLink 兜底
     const openWithIcon: PreviewToolbarIcon = useMemo(() => ({
         mount(container) {
-            // filumo 基础样式把 .filumo-custom-icon 固定为 16×16 且 pointer-events:none、
-            // 按钮固定 32px 宽，会导致按钮呈正方形且分区点击失效，这里用内联样式覆盖（优先级最高）
             container.style.width = 'auto';
             container.style.height = '24px';
             container.style.flexShrink = '0';
@@ -184,12 +173,10 @@ export function useOpenWithApps(args: UseOpenWithAppsArgs) {
             const wrap = document.createElement('span');
             wrap.style.cssText =
                 'display:inline-flex;align-items:center;justify-content:center;height:24px;flex-shrink:0;';
-            // 左侧图标区（24px，禁止缩小）
             const iconZone = document.createElement('span');
             iconZone.style.cssText =
                 'display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex-shrink:0;min-width:24px;cursor:pointer;' +
                 'border-right:1px solid rgba(128,128,128,.4);box-sizing:border-box;';
-            // 右侧箭头区（16px，禁止缩小）
             const arrowZone = document.createElement('span');
             arrowZone.style.cssText =
                 'display:inline-flex;align-items:center;justify-content:center;width:16px;height:24px;flex-shrink:0;min-width:16px;cursor:pointer;';
@@ -199,7 +186,6 @@ export function useOpenWithApps(args: UseOpenWithAppsArgs) {
             arrowZone.append(chevron);
             wrap.append(iconZone, arrowZone);
 
-            // 拦截分区上的所有指针事件，避免冒泡触发 filumo 按钮自身的 run
             const stopEvent = (e: Event) => { e.stopPropagation(); };
             for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup'] as const) {
                 iconZone.addEventListener(type, stopEvent);
@@ -216,7 +202,6 @@ export function useOpenWithApps(args: UseOpenWithAppsArgs) {
                 void showOpenWithMenu();
             });
 
-            // 默认应用图标渲染：拿到真实图标后替换；加载完成前留白避免闪现兜底图标
             const render = () => {
                 iconZone.innerHTML = '';
                 const store = storeRef.current;
@@ -228,7 +213,6 @@ export function useOpenWithApps(args: UseOpenWithAppsArgs) {
                     img.style.cssText = 'width:24px;height:24px;object-fit:contain;display:block;';
                     iconZone.append(img);
                 } else if (store.loaded) {
-                    // 已加载但没有默认应用图标（如非 macOS 或解析失败），用 ExternalLink 兜底
                     const fallbackIcon = getOfvLucideActionIcon('openwith');
                     fallbackIcon.style.width = '16px';
                     fallbackIcon.style.height = '16px';

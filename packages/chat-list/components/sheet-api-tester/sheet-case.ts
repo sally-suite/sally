@@ -1,6 +1,4 @@
-/**
- * Sheet API 测试样例（对应 sally-chat/static/_share/add-on/sheet-edit.ts / sheet-read.ts 接口）
- */
+/** Sheet API smoke cases (sheet-edit / sheet-read add-ons). */
 export const SHEET_CASES = [
   {
     name: 'SC-R1: 读取工作表信息',

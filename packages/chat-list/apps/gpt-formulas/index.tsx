@@ -71,12 +71,6 @@ export default function GPTFormulas() {
 
 
 export function Main() {
-    // useEffect(() => {
-    //   const loading = document.getElementById('loading');
-    //   if (loading) {
-    //     loading.remove();
-    //   }
-    // }, []);
     return (
         <React.StrictMode>
             <GPTFormulas />
@@ -87,6 +81,6 @@ export function Main() {
 
 export const render = () => {
     const container: any = document.getElementById('root');
-    const root = createRoot(container); // createRoot(container!) if you use TypeScript
+    const root = createRoot(container);
     root.render(<Main />);
 };

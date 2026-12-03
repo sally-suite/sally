@@ -6,7 +6,6 @@ import Icon from 'chat-list/components/icon';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import styles from './content.module.css';
 import Container from 'chat-list/components/trans-box/container';
-// import { IPagePlugin } from 'chat-list/components/trans-box/plugins/types';
 import plugins from 'chat-list/components/trans-box/plugins'
 import { Settings } from 'lucide-react'
 import Toolbar, { CloseType } from 'chat-list/components/trans-box/toolbar';
@@ -21,12 +20,9 @@ import { Input } from 'chat-list/components/ui/input';
 import userApi from '@api/user';
 import Button from 'chat-list/components/trans-box/button';
 import { useSelection, SelectionProvider } from 'chat-list/components/trans-box/store/useSelection';
-// import { tag } from 'chat-list/apps/side/shadow-dom';
-
 const LatexSites = ['overleaf.com', 'keepresearch.com', 'sharelatex.com']
 
 function showLatex() {
-    // 判断当前站点是否在LatexSites中
     const isLatexSite = LatexSites.some((site) => window.location.host.includes(site));
     return isLatexSite;
 }
@@ -85,7 +81,6 @@ const App = () => {
 
         editorRef.current.style.top = `${initialTop + deltaY}px`;
         editorRef.current.style.bottom = 'auto'
-        // 加入边界检查，禁止拖拽到屏幕外
         if (editorRef.current.offsetLeft < 0) {
             editorRef.current.style.left = '0px';
         }
@@ -109,7 +104,6 @@ const App = () => {
         });
     };
 
-    // 当鼠标离开编辑器区域时，也停止拖动
     const handleMouseLeave = () => {
         setIsDragging(false);
     };
@@ -144,11 +138,6 @@ const App = () => {
     }
     function onPinPlugin(id: string) {
 
-        // if (boxVisible[id]) {
-        //     setBoxVisible({ ...boxVisible, [id]: false })
-        // } else {
-        //     setBoxVisible({ ...boxVisible, [id]: true })
-        // }
         if (list.findIndex(p => p.id === id) === -1) {
             setList(list.concat({ id }))
         } else {
@@ -156,11 +145,9 @@ const App = () => {
         }
     }
     function getCenterPosition(popupWidth = 300, popupHeight = 300) {
-        // 获取浏览器窗口的宽度和高度
         const windowWidth = window.innerWidth;
         const windowHeight = window.innerHeight;
 
-        // 计算居中位置
         const left = (windowWidth - popupWidth) / 2;
         const top = (windowHeight - popupHeight) / 2;
 
@@ -171,36 +158,29 @@ const App = () => {
         e?.preventDefault();
         e?.stopPropagation();
 
-        // boxVisible 中
         if (!plugins.some(p => boxVisible[p.id])) {
 
             const target = e?.currentTarget as HTMLElement;
             if (target) {
                 const { top, left, height } = target.parentElement.getBoundingClientRect();
 
-                // 假设弹窗的高度为 550，宽度为 450
                 const boxHeight = 600;
                 const boxWidth = 450;
 
-                // 计算弹窗的初始位置
                 let topPosition = top + height + 10;
                 let leftPosition = left + 4;
 
-                // 确保弹窗不超出视口
                 const windowHeight = window.innerHeight;
                 const windowWidth = window.innerWidth;
 
-                // 检查弹窗是否会超出底部，如果超出，调整位置
                 if (topPosition + boxHeight > windowHeight) {
                     topPosition = windowHeight - boxHeight - 10;
                 }
 
-                // 检查弹窗是否会超出右侧，如果超出，调整位置
                 if (leftPosition + boxWidth > windowWidth) {
                     leftPosition = windowWidth - boxWidth - 10;
                 }
 
-                // 设置弹窗位置
                 setBoxPosition({
                     top: topPosition,
                     left: leftPosition,
@@ -212,11 +192,8 @@ const App = () => {
                     left,
                 });
             }
-            // 隐藏侧边栏
             setBarVisible(false);
         }
-
-        // 显示弹窗
         setBoxVisible({
             [key]: {
                 params,
@@ -294,7 +271,6 @@ const App = () => {
         };
     }, [isDragging]);
 
-    // 添加快捷键监听器
     useEffect(() => {
         const handleKeyDown = (e: any) => {
 
@@ -328,7 +304,7 @@ const App = () => {
 
         };
     }, [boxVisible, activePlugins]);
-    // 判断父元素是否有id为sally-input的元素
+
     const isParentContain = (element: any, id: string): boolean => {
         if (!element) return false;
         if (element.id === id) return true;
@@ -363,7 +339,6 @@ const App = () => {
         checkAuth();
     }, []);
 
-    // 添加快捷键监听器
     useEffect(() => {
         const handleMouseUp = (e: any) => {
             if (temporaryDisable) {
@@ -450,8 +425,8 @@ const App = () => {
                         const toolWidth = (activePlugins.length + 2) * 32;
                         const left = window.innerWidth - toolWidth;
                         const top = e.clientY + 20;
-                        const bottomEdge = window.innerHeight - 40; // 20 是工具条底部与窗口底部的距离
-                        const adjustedTop = Math.min(top, bottomEdge - 40); // 确保工具条不会超出窗口底部
+                        const bottomEdge = window.innerHeight - 40;
+                        const adjustedTop = Math.min(top, bottomEdge - 40);
 
                         setBarPosition({
                             top: adjustedTop > 0 ? adjustedTop : 20,

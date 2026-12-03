@@ -27,15 +27,12 @@ export const func = async ({
     explain: string,
     context: ChatState
 }) => {
-    // 合并代码片段
     let finalScript = code;
 
-    // 从 code_chunks 合并代码
     if (code_chunks && code_chunks.length > 0) {
         finalScript = code_chunks.join('\n');
     }
 
-    // 如果代码不完整，不执行，只返回确认信息
     if (is_complete === false) {
         return `Code chunk ${chunk_index} received. Waiting for remaining code chunks before execution.`;
     }

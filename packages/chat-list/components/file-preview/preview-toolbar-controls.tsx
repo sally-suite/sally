@@ -31,12 +31,10 @@ export interface PreviewToolbarIconButtonProps
     icon: IconComponent;
     label: string;
     active?: boolean;
-    /** 保留编辑器焦点（TipTap / CodeMirror） */
     preserveFocus?: boolean;
     children?: React.ReactNode;
 }
 
-/** 保存态等自定义图标内容 */
 export function PreviewToolbarIconSlot({
     label,
     active,
@@ -104,7 +102,6 @@ export function PreviewToolbarIconButton({
     );
 }
 
-/** Radix DropdownMenuTrigger asChild：须 forwardRef */
 export const PreviewToolbarMenuButton = React.forwardRef<
     HTMLButtonElement,
     React.ComponentPropsWithoutRef<'button'> & {

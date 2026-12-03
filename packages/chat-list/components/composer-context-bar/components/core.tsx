@@ -85,9 +85,7 @@ export default function ComposerContextBarCore(props: ComposerContextBarCoreProp
                     </div>
                 )}
 
-                {/* Popover 而非 DropdownMenu：桌面锚定弹出（side="top"），
-                    移动构建自动变全宽底部面板（popover.mobile）；menuContent 由 hook
-                    注入普通元素，不再依赖 DropdownMenu 上下文 */}
+                {/* Popover (bottom sheet on mobile) instead of DropdownMenu */}
                 <Popover open={menuOpen} onOpenChange={onMenuOpenChange}>
                     <PopoverTrigger asChild>
                         <button

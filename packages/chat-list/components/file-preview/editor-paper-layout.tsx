@@ -1,21 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { cn } from 'chat-list/lib/utils';
 
-/** 与 Word 预览一致：210mm @ 96dpi，容器较窄时保持最小可读宽度 */
 export const EDITOR_PAPER_A4_MIN_WIDTH = 600;
 export const EDITOR_PAPER_A4_MAX_WIDTH = 800;
 
 interface EditorPaperLayoutProps {
     children: React.ReactNode;
-    /** 纸张内层额外 class（如 CodeMirror 容器） */
     innerClassName?: string;
-    /** 铺满父级高度（纯文本 / 代码视图） */
     fillHeight?: boolean;
 }
 
-/**
- * 文档类预览的「灰底 + 居中 A4 白纸 + 阴影」布局，与 docx / pdf 预览视觉一致。
- */
 export function EditorPaperLayout({ children, innerClassName, fillHeight }: EditorPaperLayoutProps) {
     const [isDark, setIsDark] = useState(false);
 

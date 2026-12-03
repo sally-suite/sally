@@ -21,7 +21,6 @@ export default function Katex(props: any) {
 
     const onInsert = async () => {
 
-        // 从containerRef的子节点中找到annotation节点
         const annotationNode = containerRef.current?.querySelector('annotation');
         const mark = annotationNode.textContent;
         await docApi.insertText(`$$${mark}$$`, {
@@ -49,7 +48,6 @@ export default function Katex(props: any) {
         const html = containerRef.current.querySelector('.katex-html');
         console.log(html);
         html2canvas(html).then(function (canvas) {
-            // 将canvas转换为图像并显示
             // const img = document.createElement('img');
             const base64 = canvas.toDataURL();
             console.log(base64);

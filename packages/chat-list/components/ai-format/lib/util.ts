@@ -21,8 +21,6 @@ export function parseXmlToTitles(xmlContent: string): { level: number, text: str
     const titles = [];
     let index = 0;
 
-    // 正则表达式匹配 h1-h6 标签，包括可能不完整的情况
-    // 优先匹配完整的标签对
     const completeRegex = /<h([1-6])([^>]*)>([^<]*?)<\/h[1-6]>/gi;
 
     let match;
@@ -39,17 +37,14 @@ export function parseXmlToTitles(xmlContent: string): { level: number, text: str
         }
     }
 
-    // 匹配可能不完整的标签（没有结束标签或内容被截断）
     const incompleteRegex = /<h([1-6])([^>]*)>([^<]*?)(?!<\/h[1-6]>)/gi;
 
-    // 重置正则表达式的lastIndex
     incompleteRegex.lastIndex = 0;
 
     while ((match = incompleteRegex.exec(xmlContent)) !== null) {
         const level = parseInt(match[1]);
         const text = match[3].trim();
 
-        // 检查这个标题是否已经被完整匹配处理过
         const alreadyExists = titles.some(title =>
             title.level === level && title.text === text
         );
@@ -67,7 +62,6 @@ export function parseXmlToTitles(xmlContent: string): { level: number, text: str
 }
 
 export function parseTitle(xmlContent: string) {
-    // 匹配完整的title标签
     const completeTitleRegex = /<title([^>]*)>([^<]*?)<\/title>/i;
     const completeMatch = completeTitleRegex.exec(xmlContent);
 
@@ -75,7 +69,6 @@ export function parseTitle(xmlContent: string) {
         return completeMatch[2].trim();
     }
 
-    // 匹配可能不完整的title标签
     const incompleteTitleRegex = /<title([^>]*)>([^<]*?)(?!<\/title>)/i;
     const incompleteMatch = incompleteTitleRegex.exec(xmlContent);
 

@@ -93,7 +93,7 @@ export default function ChatWorkspace({ layoutMode = 'default', editorOpenMode =
         onFileSelected: handleFileSelected,
     });
 
-    // 文件预览面板的展开收起由内容是否存在决定
+    // Expand/collapse file preview panel based on whether content is loaded
     const filePreviewPanelRef = useRef<ImperativePanelHandle>(null);
     useEffect(() => {
         if (!isDesktop) return;
@@ -106,7 +106,7 @@ export default function ChatWorkspace({ layoutMode = 'default', editorOpenMode =
 
     const handleClosePreview = useCallback(() => {
         closePreview();
-        // 聊天已收起时关闭预览会两个面板都没内容，这里顺带展开聊天
+        // If chat was collapsed, expand it so one panel still has content
         const panel = chatPanelRef.current;
         if (panel?.isCollapsed()) panel.expand();
     }, [closePreview]);
@@ -197,7 +197,7 @@ export default function ChatWorkspace({ layoutMode = 'default', editorOpenMode =
             : getCurrentProjectId();
         if (!Number.isFinite(projectId)) return;
 
-        // 企业 Web（external）与桌面端云端项目：跳转独立 OnlyOffice 编辑页
+        // External / cloud desktop: open dedicated OnlyOffice edit route
         if (useExternalDocumentEditor) {
             openDocumentInExternalEditor(projectId, filePath);
             return;

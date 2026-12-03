@@ -110,31 +110,26 @@ export default React.memo(function MathLiveDialog({
   );
 });
 
-// // 使用示例组件
 // export function MathLiveExample() {
 //   const [open, setOpen] = useState(false);
 
 //   return (
 //     <div className="p-4">
-//       {/* 方式1: 使用trigger prop */}
 //       <MathLiveDialog
 //         open={open}
 //         onOpenChange={setOpen}
 //         trigger={
 //           <Button>
-//             打开数学公式编辑器
 //           </Button>
 //         }
 //         initialValue="x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}"
 //       />
       
-//       {/* 方式2: 手动控制open状态 */}
 //       <Button 
 //         onClick={() => setOpen(true)}
 //         className="ml-2"
 //         variant="outline"
 //       >
-//         手动打开编辑器
 //       </Button>
 //     </div>
 //   );

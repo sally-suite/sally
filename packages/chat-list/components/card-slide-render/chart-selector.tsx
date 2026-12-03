@@ -31,7 +31,6 @@ export default function ChartSelector(props: ChartSelectorProps) {
     };
 
     const resizePanel = () => {
-        // 判断屏幕宽度
         if (window.innerWidth > 500) {
             setSide('right');
         } else {

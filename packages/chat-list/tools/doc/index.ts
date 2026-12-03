@@ -8,8 +8,8 @@ import { ITool } from 'chat-list/types/plugin';
 import pythonInterpreter from 'chat-list/tools/sheet/python';
 
 /**
- * doc（Word 文档）场景的函数调用（tool）列表
- * 供 sally-doc 等插件在执行任务时调用。
+ * Function-call (tool) list for the doc (Word) scenario.
+ * Used by plugins such as sally-doc when executing tasks.
  */
 export const toolList: ITool[][] = [
     writer, review, common, Coder, pythonInterpreter

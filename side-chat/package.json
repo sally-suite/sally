@@ -23,7 +23,7 @@
     "url": ""
   },
   "author": "",
-  "license": "ISC",
+  "license": "GPL-3.0-or-later",
   "dependencies": {
     "@chatui/core": "^2.4.2",
     "@types/chrome": "^0.0.268",

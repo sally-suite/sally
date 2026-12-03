@@ -33,7 +33,6 @@ export default function IntelligentRender() {
         const dataValues = JSON.parse(rawValues) as string[][];
         console.log(dataValues);
         // const headers = dataValues[0];
-        // 根据表头和行数据，构建每一行的表单数据，
         const dataSource = dataValues.slice(1);
 
         const jsonTemplate = await getValues(0, templateSheet, { range: 'all' });
@@ -52,7 +51,6 @@ export default function IntelligentRender() {
                         console.log(jsonTemplate[n][m]);
                         const tempValue: string = jsonTemplate[n][m];
                         if (tempValue.includes('{{')) {
-                            // 通过正则 从val的{{vaue}} 提取value值
                             const head = tempValue.match(/\{\{(.*?)\}\}/g)?.[0]?.replace(/{{|}}/g, '');
                             if (!head) {
                                 continue;

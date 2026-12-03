@@ -32,9 +32,7 @@ export const InfographicToolbar: React.FC<InfographicToolbarProps> = ({
     const insertToDoc = async () => {
         const svg = containerRef.current?.childNodes[0] as SVGElement;
         if (!svg) return;
-        // 修改svg但是不影响原来的节点
         const svgCopy = svg.cloneNode(true) as SVGElement;
-        // 修改svg下的所有的foreignobject的width，增大5%,返回新的svg
         const foreignObjects = svgCopy.querySelectorAll('foreignObject');
         foreignObjects.forEach((foreignObject) => {
             const width = foreignObject.getAttribute('width');
@@ -46,7 +44,6 @@ export const InfographicToolbar: React.FC<InfographicToolbarProps> = ({
         const width = rect.width;
         const height = rect.height;
 
-        // 把svg准成字符串
         // const svgString = svgCopy.outerHTML;
         // await slideApi.insertText(svgString, { type: 'svg' });
 
@@ -104,7 +101,6 @@ export const InfographicToolbar: React.FC<InfographicToolbarProps> = ({
             binaryString += String.fromCharCode(compressed[i]);
         }
 
-        // 转成 base64url（替换 +→- /→_ 并去掉末尾 =）
         const base64url = btoa(binaryString)
             .replace(/\+/g, '-')
             .replace(/\//g, '_')

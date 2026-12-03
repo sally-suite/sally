@@ -1,16 +1,4 @@
-/**
- * wiki-graph-view.tsx — Wiki 知识图谱视图（纯展示组件）
- *
- * 使用 cytoscape（项目已有依赖）渲染力导向知识图谱：
- * - 节点 = Wiki 页面，按 entities/concepts/synthesis 着色，大小按连接度加权
- * - 边 = [[page name]] 引用关系
- * - hover：高亮邻居与相连边，其余淡出
- * - 单击：固定选中一跳子图；点击空白还原
- * - 双击：onSelectPage 打开对应 Wiki 页面
- *
- * 数据获取由外层负责（file-preview/wiki-graph-preview.tsx），
- * 面板宽度拖拽由预览面板负责；关闭按钮在 header 内（onClose）。
- */
+/** Wiki knowledge graph (cytoscape); data from parent preview. */
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -71,7 +59,6 @@ export default function WikiGraphView(props: IWikiGraphViewProps) {
 
     return (
         <div className="flex flex-col h-full w-full bg-white dark:bg-background">
-            {/* Header — h-8 (32px)，与附件预览 filumo 工具栏高度对齐 */}
             <div className="flex items-center justify-between h-8 px-3 border-b border-gray-200 dark:border-border shrink-0">
                 <span className="text-xs font-semibold text-gray-600 dark:text-muted-foreground truncate min-w-0 flex-1">
                     {t('wiki:graph_title', 'Knowledge Graph')}

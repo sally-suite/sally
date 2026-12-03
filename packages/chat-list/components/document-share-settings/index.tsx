@@ -167,7 +167,7 @@ const DocumentShareSettingsEnter: React.FC<DocumentShareSettingsProps> = ({
 
   const shareLinkToApp = async () => {
     if (!activeToken) return;
-    // 移动端：拉起系统分享面板，把分享链接直接发给微信/QQ/钉钉等应用
+    // Mobile: system share sheet for the link
     const url = buildDocumentShareUrl(activeToken);
     await share({ title: fileName, text: url, url });
   };
@@ -297,7 +297,7 @@ const DocumentShareSettingsEnter: React.FC<DocumentShareSettingsProps> = ({
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                   <span className="ml-1">{t('enterprise.copy')}</span>
                 </Button>
-                {/* 仅移动端构建出现：拉起系统分享面板，把链接直接发到其他应用（web/桌面保持原样） */}
+                {/* Mobile build only: native share sheet */}
                 {IS_MOBILE_BUILD && (
                   <Button type="button" size="sm" variant="secondary" onClick={shareLinkToApp}>
                     <Share2 className="h-4 w-4" />

@@ -16,7 +16,6 @@ import 'chat-list/assets/css/markdown.less';
 import CreateAgent from 'chat-list/pages/create-agent';
 import PythonEditor from 'chat-list/pages/python-editor';
 import JavascriptEditor from 'chat-list/pages/javascript-editor';
-// import AgentStore from 'chat-list/pages/agent-store';
 import 'chat-list/locales/i18n';
 import Jupyter from 'chat-list/pages/jupyter';
 import PromptManage from 'chat-list/pages/prompt-manage';
@@ -71,10 +70,6 @@ const router = createMemoryRouter(
       element: <ChatList />
     },
 
-    // {
-    //   path: '/agent-store',
-    //   element: <AgentStore />,
-    // }
   ],
   {
     basename: '/',
@@ -85,6 +80,6 @@ const router = createMemoryRouter(
 export const render = () => {
   init();
   const container: any = document.getElementById('root');
-  const root = createRoot(container); // createRoot(container!) if you use TypeScript
+  const root = createRoot(container);
   root.render(<Main router={router} docType="sheet" plugins={plugins} />);
 };

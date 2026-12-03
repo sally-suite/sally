@@ -19,11 +19,9 @@ const DraggableElement: React.FC<{
     collect: (monitor) => ({
       isDragging: !!monitor.isDragging(),
     }),
-    // 在拖拽过程中持续调用 onDrag
-    // 在拖拽结束时调用 onDragEnd
-    // 这里使用 useEffect 来处理，因为 useDrag 的回调中不能直接使用最新的 props
   }), [element, onDrag, onDragEnd]);
 
+  // useDrag cannot see latest onDrag/onDragEnd; wire mousemove during drag in useEffect
   useEffect(() => {
     if (isDragging) {
       const handleDrag = (e: MouseEvent) => {

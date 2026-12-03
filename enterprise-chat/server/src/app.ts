@@ -32,30 +32,28 @@ async function buildApp() {
       level: process.env.NODE_ENV === 'development' ? 'info' : 'warn',
     },
     bodyLimit: 50 * 1024 * 1024, // 50MB
-    // UUID request id：错误日志与 500 响应体都带该 id，便于用户报障时精确检索
+    // UUID request id on errors and 5xx bodies for support lookup
     genReqId: () => randomUUID(),
   });
 
-  // ── 全局错误处理：记录异常 + 返回 requestId ─────────────
-  // 未被路由 try/catch 捕获的异常统一到这里。5xx 详情由下方
-  // onResponse Hook 写入 error_logs（错误对象暂存在 request 上）。
+  // ── Global error handler: log + return requestId ─────────────
+  // Uncaught route errors land here. 5xx details go to error_logs via onResponse (error stored on request).
   app.setErrorHandler((error, request, reply) => {
     const statusCode = (error as any).statusCode || 500;
     if (statusCode >= 500) {
-      // 暂存错误对象，onResponse Hook 据此记录 message/stack
+      // Stash for onResponse to record message/stack
       (request as any).__error = error;
       request.log.error({ err: error, requestId: request.id, url: request.url }, 'unhandled server error');
     }
-    // 客户端可拿到 requestId，报障时提供给管理员在"错误日志"页检索
+    // Client receives requestId for admin error-log lookup
     return reply.status(statusCode).send({
       error: (error as Error).message || 'Internal Server Error',
       requestId: request.id,
     });
   });
 
-  // ── 全局异常日志 Hook：/api/* 的 5xx 请求写入 error_logs ──
-  // 流式响应（chat_proxy）已 hijack reply，状态码不在走这里，
-  // 由 routes/chat-proxy.ts 内部手动记录。
+  // ── Persist /api/* 5xx responses to error_logs ──
+  // Streamed chat_proxy hijacks reply; status is logged inside routes/chat-proxy.ts.
   app.addHook('onResponse', async (request, reply) => {
     if (!request.url.startsWith('/api/')) return;
     if (reply.statusCode < 500) return;
@@ -73,7 +71,7 @@ async function buildApp() {
     });
   });
 
-  // 每天清理 30 天前的异常日志（尽力而为，失败不影响服务）
+  // Purge error logs older than 30 days (best-effort)
   setInterval(() => { cleanupOldErrors(30); }, 24 * 60 * 60 * 1000).unref();
 
   // ── Plugins ──────────────────────────────────────────
@@ -108,19 +106,136 @@ async function buildApp() {
     }
   });
 
-  // NOTE: 不注册 @fastify/compress。8.3.1 版本在 Node 22 + fastify 5 下
-  // 所有压缩响应会返回 0 字节（premature close），desk-chat 也未启用。
-  // 生产环境建议由反向代理（nginx 等）统一做 gzip/br 压缩。
+  // NOTE: Skip @fastify/compress — v8.3.1 on Node 22 + Fastify 5 returns 0-byte responses (premature close).
+  // Use reverse proxy gzip/br in production.
+
+  const publicDir = path.resolve(__dirname, '../public');
+
+  // ── VitePress /docs (register before fastifyStatic) ──────────
+  // cleanUrls serves guide/foo.html at /docs/guide/foo; static 404 would not reach API routes.
+  const docsIndexPath = path.join(publicDir, 'docs/index.html');
+  const hasDocsSite = fs.existsSync(docsIndexPath);
+  const docsRootDir = path.join(publicDir, 'docs');
+  const docs404Path = path.join(docsRootDir, '404.html');
+
+  const DOCS_ASSET_EXT =
+    /\.(js|mjs|cjs|css|woff2?|ttf|otf|png|jpe?g|gif|svg|ico|webp|wasm|json|map)$/i;
+
+  const docsMimeType = (filePath: string): string => {
+    const ext = path.extname(filePath).toLowerCase();
+    const types: Record<string, string> = {
+      '.js': 'text/javascript',
+      '.mjs': 'text/javascript',
+      '.cjs': 'text/javascript',
+      '.css': 'text/css',
+      '.json': 'application/json',
+      '.woff2': 'font/woff2',
+      '.woff': 'font/woff',
+      '.svg': 'image/svg+xml',
+      '.wasm': 'application/wasm',
+      '.html': 'text/html',
+      '.map': 'application/json',
+    };
+    return types[ext] ?? 'application/octet-stream';
+  };
+
+  /** Resolved on-disk path; fall back to /docs/assets/foo.js when clients request /docs/guide/foo.js by mistake */
+  const resolveDocsAssetFile = (urlPath: string): string | null => {
+    const rel = urlPath.slice('/docs'.length).replace(/^\//, '');
+    if (!rel || rel.includes('..')) return null;
+    const resolvedRoot = path.resolve(docsRootDir);
+    const direct = path.resolve(docsRootDir, rel);
+    if (direct.startsWith(`${resolvedRoot}${path.sep}`) && fs.existsSync(direct) && fs.statSync(direct).isFile()) {
+      return direct;
+    }
+    const base = path.basename(rel);
+    if (!DOCS_ASSET_EXT.test(base)) return null;
+    for (const candidate of [
+      path.join(docsRootDir, 'assets', base),
+      path.join(docsRootDir, 'assets', 'chunks', base),
+    ]) {
+      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
+    }
+    return null;
+  };
+
+  const sendDocsAsset = (reply: import('fastify').FastifyReply, filePath: string, urlPath: string) => {
+    const leaf = urlPath.split('/').pop() ?? '';
+    const immutable = /\/assets\//.test(urlPath) || /\.[0-9a-f]{8,}\./i.test(leaf);
+    return reply
+      .header('Cache-Control', immutable ? 'public, max-age=2592000, immutable' : 'public, max-age=3600')
+      .type(docsMimeType(filePath))
+      .send(fs.createReadStream(filePath));
+  };
+
+  const resolveVitePressDocFile = (urlWithQuery: string): string | null => {
+    if (!hasDocsSite) return null;
+    const urlPath = urlWithQuery.split('?')[0];
+    if (!urlPath.startsWith('/docs')) return null;
+    if (urlPath === '/docs' || urlPath === '/docs/') return docsIndexPath;
+    let rel = urlPath.slice('/docs'.length).replace(/^\//, '').replace(/\/$/, '');
+    if (!rel || rel.includes('..')) return null;
+    // VitePress cleanUrls: map stray *.md / *.html client paths to on-disk .html
+    if (rel.endsWith('.md')) rel = rel.slice(0, -3);
+    else if (rel.endsWith('.html')) rel = rel.slice(0, -5);
+    const segments = rel.split('/').filter(Boolean);
+    const base = path.join(docsRootDir, ...segments);
+    const resolvedRoot = path.resolve(docsRootDir);
+    const resolvedBase = path.resolve(base);
+    if (resolvedBase !== resolvedRoot && !resolvedBase.startsWith(`${resolvedRoot}${path.sep}`)) {
+      return null;
+    }
+    for (const candidate of [`${resolvedBase}.html`, path.join(resolvedBase, 'index.html')]) {
+      if (fs.existsSync(candidate)) return candidate;
+    }
+    return null;
+  };
+
+  const sendDocsPage = (reply: import('fastify').FastifyReply, urlWithQuery: string) => {
+    const file = resolveVitePressDocFile(urlWithQuery);
+    if (file) {
+      return reply.header('Cache-Control', 'no-cache').type('text/html').send(fs.readFileSync(file, 'utf-8'));
+    }
+    if (hasDocsSite && fs.existsSync(docs404Path)) {
+      return reply
+        .code(404)
+        .header('Cache-Control', 'no-cache')
+        .type('text/html')
+        .send(fs.readFileSync(docs404Path, 'utf-8'));
+    }
+    return reply.code(404).send({ error: 'Not found' });
+  };
+
+  const docsRequestPath = (request: import('fastify').FastifyRequest): string => {
+    const star = (request.params as { '*'?: string })['*'];
+    if (typeof star === 'string') {
+      return `/docs/${star}`.split('?')[0];
+    }
+    return request.url.split('?')[0];
+  };
+
+  const sendDocsIndex = (reply: import('fastify').FastifyReply) => sendDocsPage(reply, '/docs/');
+
+  app.get('/docs', async (_request, reply) => sendDocsIndex(reply));
+  app.get('/docs/', async (_request, reply) => sendDocsIndex(reply));
+  app.get('/docs/*', async (request, reply) => {
+    const urlPath = docsRequestPath(request);
+    const query = request.url.includes('?') ? request.url.slice(request.url.indexOf('?')) : '';
+    const leaf = urlPath.split('/').pop() ?? '';
+    if (leaf.includes('.')) {
+      const asset = resolveDocsAssetFile(urlPath);
+      if (asset) return sendDocsAsset(reply, asset, urlPath);
+    }
+    return sendDocsPage(reply, urlPath + query);
+  });
 
   // Serve static files from public/
-  const publicDir = path.resolve(__dirname, '../public');
   await app.register(fastifyStatic, {
     root: publicDir,
     prefix: '/',
     decorateReply: false,
     cacheControl: false,
-    // 插件页面加载大量 JS chunk：带 hash 的构建产物长期缓存，
-    // HTML 不缓存（保证发版后立即生效），其余静态资源短缓存。
+    // Hashed plugin chunks: long cache; HTML no-cache; other assets short cache.
     setHeaders: (res, pathname) => {
       if (/\/assets\//.test(pathname) || /\.[0-9a-f]{8,}\.[jt]s(\.map|\.css)?$/.test(pathname)) {
         res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
@@ -157,7 +272,7 @@ async function buildApp() {
   app.register(workspaceRoutes);
 
   // ── /chat: serve Sally chat SPA ──
-  // 构建产物以相对路径引用资源，直接走本机 fastifyStatic 静态服务。
+  // Chat SPA uses relative assets; served via fastifyStatic below.
   const chatHtmlPath = path.join(publicDir, 'sally-chat/sally-chat/index.html');
   const hasChatSpa = fs.existsSync(chatHtmlPath);
   const chatIndexHtml = hasChatSpa ? fs.readFileSync(chatHtmlPath, 'utf-8') : '';
@@ -174,16 +289,32 @@ async function buildApp() {
     reply.header('Cache-Control', 'no-cache').type('text/html').send(chatIndexHtml);
   });
 
-  // ── Default route: serve admin SPA as homepage ──
+  // ── Portal at / (product intro + entry links); admin SPA under /admin ──
+  const welcomeHtmlPath = path.join(publicDir, 'welcome/welcome.html');
+  const hasWelcomeSpa = fs.existsSync(welcomeHtmlPath);
+  const welcomeIndexHtml = hasWelcomeSpa ? fs.readFileSync(welcomeHtmlPath, 'utf-8') : '';
+
   const adminHtmlPath = path.join(publicDir, 'admin/index.html');
   const hasAdminSpa = fs.existsSync(adminHtmlPath);
   const adminIndexHtml = hasAdminSpa ? fs.readFileSync(adminHtmlPath, 'utf-8') : '';
-  app.get('/', async (request, reply) => {
+
+  const sendAdminIndex = (reply: import('fastify').FastifyReply) => {
     if (!hasAdminSpa) {
       return reply.code(404).send({ error: 'Not found' });
     }
-    reply.type('text/html').send(adminIndexHtml);
+    return reply.header('Cache-Control', 'no-cache').type('text/html').send(adminIndexHtml);
+  };
+
+  app.get('/', async (_request, reply) => {
+    if (hasWelcomeSpa) {
+      return reply.header('Cache-Control', 'no-cache').type('text/html').send(welcomeIndexHtml);
+    }
+    // Back-compat when welcome bundle is missing (dev without web-admin build)
+    return sendAdminIndex(reply);
   });
+
+  app.get('/admin', async (_request, reply) => sendAdminIndex(reply));
+  app.get('/admin/', async (_request, reply) => sendAdminIndex(reply));
 
   // ── SPA fallback ─────────────────────────────────────
   // API routes that don't exist → 404
@@ -202,8 +333,11 @@ async function buildApp() {
       }
       return reply.code(404).send({ error: 'Not found' });
     }
-    if (hasAdminSpa) {
-      return reply.type('text/html').send(adminIndexHtml);
+    if (url === '/admin' || url.startsWith('/admin/')) {
+      return sendAdminIndex(reply);
+    }
+    if (url.startsWith('/docs')) {
+      return sendDocsPage(reply, url);
     }
     return reply.code(404).send({ error: 'Not found' });
   });
@@ -229,8 +363,7 @@ async function buildApp() {
       // overrides for built-in agents. Non-enterprise backends omit this flag,
       // so the client skips fetching built-in overrides and keeps defaults.
       agentOverridesEnabled: true,
-      // AI 智能排版（ai-format）模板由管理端维护；客户端据此决定是否拉取远端模板，
-      // 拉取失败时回退内置默认配置。
+      // ai-format presets from admin; client fetches remotely with built-in fallback.
       formatPresetsEnabled: true,
       // Skills are installed server-side into a shared directory. Expose the
       // absolute path so the client can inject it into the agent system prompt
@@ -260,7 +393,7 @@ async function start() {
   // Background scanner for delayed notification deliveries (email channel).
   startNotificationDispatcher();
 
-  // Relay 文件云中转暂存层的 TTL 定时清理（docs 6.5）
+  // Relay cloud transit TTL cleanup (docs §6.5)
   startRelayTransitCleanup();
 
   try {
@@ -268,9 +401,8 @@ async function start() {
     console.log(`🚀 Server running at http://${HOST}:${PORT}`);
     console.log(`   Environment: ${process.env.NODE_ENV || 'development'}`);
 
-    // Relay 网关：桌面端设备出站 WSS 长连接入口（升级路径 /relay）。
-    // 逻辑上独立成 server/src/relay/ 模块（docs 12.2 设计缝），部署上仍与本
-    // 进程同跑；Phase 2 设备量/并发流超阈值时整体拆分为独立进程。
+    // Relay gateway: desktop devices upgrade to WSS at /relay (see server/src/relay/, docs §12.2).
+    // Runs in-process today; split out when device/stream limits are exceeded.
     attachRelayGateway(app);
     console.log('   Relay gateway ready at /relay (WS upgrade)');
   } catch (err) {

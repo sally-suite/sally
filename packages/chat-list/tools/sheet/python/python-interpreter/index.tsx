@@ -51,7 +51,6 @@ export const func = async ({
 }) => {
     console.log('output_files', output_files);
 
-    // 合并代码片段
     const finalCode = code_chunks.join('\n');
 
     if (!initialize) {
@@ -65,7 +64,6 @@ export const func = async ({
 
     const { appendMsg, docType, platform, setPreview, user } = context;
 
-    // 如果是多步骤任务，显示当前步骤信息
     if (is_multi_step_task && total_steps > 1) {
         const stepInfo = `**Step ${task_step} of ${total_steps}:** ${task_description || 'Processing data'}`;
         const stepMsg = buildChatMessage(`\n${stepInfo}\n`, 'text');
@@ -154,9 +152,8 @@ export const func = async ({
     let summary = `Script run completed, here is execution result:\n\n${result}`;
     let hasImages = false;
     // let hasSheetData = false;
-    // 找到这段循环，替换内部逻辑
     for (let i = 0; i < fileContents.length; i++) {
-        const { type, content, modelContent, data, path, name } = fileContents[i]; // ✨ 解构新增 modelContent
+        const { type, content, modelContent, data, path, name } = fileContents[i];
 
         const exist = output_files?.some((fileName) => {
             if (fileName.startsWith('/output')) {
@@ -167,7 +164,6 @@ export const func = async ({
         if (!exist) continue;
 
         if (content) {
-            // ✨ 给用户展示完整内容
             const resMsg = buildChatMessage(`${content}`, 'text');
             appendMsg(resMsg);
         }
@@ -187,14 +183,11 @@ export const func = async ({
             //         summary += `\n\nData from ${sheetName} in file ${file.name} is updated to sheet ${n} of the current workbook.`
             //     }
             // }
-            // ✨ summary 用 modelContent（精简），不用 content（完整表格）
             summary += `\n\nTask completed.\n${modelContent}`;
         } else if (type === 'png' || type === 'jpeg') {
             hasImages = true;
-            // ✨ 其他类型也用 modelContent
             summary += `\n\nTask completed, result:\n\n${modelContent}`;
         } else {
-            // ✨ 其他类型也用 modelContent
             summary += `\n\nTask completed, result:\n\n${modelContent}`;
         }
     }
@@ -231,7 +224,6 @@ export const func = async ({
 
     }
 
-    // 如果是多步骤任务但不是最后一步，返回提示要求继续下一步
     if (is_multi_step_task && task_step < total_steps) {
         return {
             __requires_next_step: true,
@@ -321,7 +313,7 @@ export default {
             },
             'input_file_paths': {
                 "type": "array",
-                "description": "List of file paths from the project library to make available to Python. Each file is copied to /input/<baseFilename> in the Python sandbox. Your Python code must read from /input/<baseFilename> using the exact same filename. Example: input_file_paths=['/测试数据2.xlsx'] → Python reads pd.read_excel('/input/测试数据2.xlsx'). Omit this if analyzing the current spreadsheet (it is auto-saved to /input/data.xlsx).",
+                "description": "List of file paths from the project library to make available to Python. Each file is copied to /input/<baseFilename> in the Python sandbox. Your Python code must read from /input/<baseFilename> using the exact same filename. Example: input_file_paths=['/sales-data.xlsx'] → Python reads pd.read_excel('/input/sales-data.xlsx'). Omit this if analyzing the current spreadsheet (it is auto-saved to /input/data.xlsx).",
                 "items": {
                     "type": "string",
                     "description": "File path from the project library (e.g. 'data/report.xlsx'). Do NOT use paths starting with /input/ — those are internal to the sandbox."

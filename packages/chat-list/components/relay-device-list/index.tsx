@@ -10,11 +10,7 @@ import { chatHomePathForProject, joinProjectHomePath } from 'chat-list/utils/cha
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import { useTranslation } from 'react-i18next';
 
-/**
- * 「我的电脑」设备列表（docs 第 6.2/9 节）：展示当前企业账号下已授权的桌面端
- * 设备与在线状态；点击设备展开其本地项目（经 relay 中继拉取），点击项目即
- * 切换执行面到该电脑。手机端未来复用同一组接口（/api/relay/*）。
- */
+/** My Computer relay devices (docs 6.2/9): online status, local projects, execution target. */
 
 export default function RelayDeviceList() {
     const { setCurrentProject, currentProject } = useChatState();
@@ -32,14 +28,11 @@ export default function RelayDeviceList() {
         loadDeviceProjects,
     } = useRelayDeviceProjects();
     const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-    // 上一轮轮询的在线状态 / 展开状态（用于检测「离线→在线」恢复事件）
     const prevOnlineRef = useRef<Record<string, boolean>>({});
     const expandedRef = useRef<Record<string, boolean>>({});
 
     const refresh = useCallback(async () => {
         const list = await refreshDevices();
-        // 设备从离线恢复在线时（桌面端重启等），若已展开则自动重新拉取项目，
-        // 避免用户需要刷新整个页面才能看到最新项目列表。
         const prev = prevOnlineRef.current;
         prevOnlineRef.current = Object.fromEntries(list.map((d) => [d.deviceId, d.online]));
         for (const d of list) {
@@ -51,7 +44,6 @@ export default function RelayDeviceList() {
 
     useEffect(() => {
         void refresh();
-        // 轻量轮询在线状态（设备上线/下线）
         const timer = setInterval(() => void refresh(), 30_000);
         return () => clearInterval(timer);
     }, [refresh]);
@@ -61,7 +53,6 @@ export default function RelayDeviceList() {
         const next = { ...expanded, [device.deviceId]: !isOpen };
         setExpanded(next);
         expandedRef.current = next;
-        // 展开时总是重新拉取：桌面端可能刚重启（项目已变化），离线时展示提示
         if (!isOpen) {
             if (device.online) {
                 await loadDeviceProjects(device);
@@ -72,19 +63,12 @@ export default function RelayDeviceList() {
     };
 
     const selectDesktopProject = (project: IProject) => {
-        // 用切换前的 currentProject 判断是否重复点击同一个电脑端项目
-        // （deviceId 由 tagDesktopProjects 统一打在行上，组件作用域里没有 device）
         const isSameProject = currentProject?.backend === 'desktop'
             && currentProject?.deviceId === project.deviceId
             && currentProject?.id === project.id;
         setCurrentProject?.(project);
         window.dispatchEvent(new CustomEvent('project_changed', { detail: project }));
-        // URL 必须同步，否则 useProjectUrlSync 会按 URL 里的云端项目把 currentProject
-        // 覆盖回来（表现为「切不过去」）。token 统一走 chatHomePathForProject：
-        // desktop:<deviceId>:<id>，电脑端的默认项目（id=0）也有自己的 token。
-        // 文件树挂在 /p/:token/files 子路由上，只跳 home 永远进不了文件页 ——
-        // 这里与云端项目列表（project-list.enter）一致：再次点击当前项目在
-        // 聊天 ↔ 文件之间切换。
+        // Keep URL in sync (useProjectUrlSync); toggle chat ↔ files when re-selecting same desktop project.
         const home = chatHomePathForProject(project);
         const filesActive = location.pathname.endsWith('/files');
         navigate(isSameProject && filesActive
@@ -92,7 +76,7 @@ export default function RelayDeviceList() {
             : isSameProject ? joinProjectHomePath(home, 'files') : home);
     };
 
-    /** 默认项目名可能取不到（旧版桌面端 + 取配置失败），回落 i18n 标签 */
+    /** Fallback i18n label when default project name is missing */
     const desktopProjectName = (p: IProject) => (
         p.name || (p.isDefault ? t('common.default_project', 'Default Project') : '')
     );

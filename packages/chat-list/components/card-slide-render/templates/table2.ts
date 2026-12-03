@@ -10,15 +10,12 @@ const TABLE_WIDTH_RATIO = 0.6;
 export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide> {
     const elements: SlideElement[] = [];
 
-    // 计算水平区域宽度
     const contentWidth = SLIDE_WIDTH - (MARGIN_X * 3);
     const tableWidth = contentWidth * TABLE_WIDTH_RATIO;
     const textWidth = contentWidth - tableWidth;
 
-    // 计算表格区域高度
     const tableHeight = SLIDE_HEIGHT - (MARGIN_Y * 2);
 
-    // 计算左侧文本区域的总高度并确定起始位置
     const titleHeight = 0.8;
     const textSpacing = 0.3; // 标题和描述文本之间的间距
     let totalTextHeight = titleHeight;
@@ -27,7 +24,6 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
     }
     const textStartY = (SLIDE_HEIGHT - totalTextHeight) / 2; // 垂直居中
 
-    // Add title (现在在左侧区域内)
     elements.push({
         type: 'title',
         content: slideItem.title,

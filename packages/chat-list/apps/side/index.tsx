@@ -55,10 +55,6 @@ const router = createMemoryRouter(
             element: <Chat />
         },
 
-        // {
-        //   path: '/agent-store',
-        //   element: <AgentStore />,
-        // }
     ],
     {
         basename: '/',
@@ -77,7 +73,7 @@ export const render = () => {
         document.body.appendChild(container);
     }
 
-    const root = createRoot(container); // createRoot(container!) if you use TypeScript
+    const root = createRoot(container);
     root.render(<Main router={router} docType='side' plugins={plugins} />);
 };
 

@@ -9,7 +9,6 @@ import 'chat-list/assets/css/chatui-theme.less';
 import 'chat-list/assets/css/editor.less';
 import 'chat-list/assets/css/markdown.less';
 
-// import AgentStore from 'chat-list/pages/agent-store';
 import 'chat-list/locales/i18n';
 
 
@@ -42,6 +41,6 @@ export default function test() {
 export const render = () => {
 
     const container: any = document.getElementById('root');
-    const root = createRoot(container); // createRoot(container!) if you use TypeScript
+    const root = createRoot(container);
     root.render(<CardLayout elements={elements} />);
 };

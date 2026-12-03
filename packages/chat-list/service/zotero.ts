@@ -1,18 +1,18 @@
 /**
- * service/zotero.ts — Zotero 前端服务
+ * service/zotero.ts — Zotero client service.
  *
- * 封装 Zotero 相关 API 调用（走 desk server 代理）。
+ * Wraps Zotero API calls (proxied via the desk server).
  */
 
 import api from '@api/index';
 
-// ─── 类型定义 ────────────────────────────────────────────────
+// ─── Types ────────────────────────────────────────────────
 
 export interface ZoteroAccountConfig {
     mode: 'local' | 'remote';
     url: string;
     user_id?: string;
-    /** '__SET__' 表示已配置但未回显 */
+    /** '__SET__' means configured but not echoed back */
     api_key?: string;
 }
 
@@ -55,7 +55,7 @@ export interface ZoteroCollection {
     parentCollection: string | null;
 }
 
-// ─── API 方法 ────────────────────────────────────────────────
+// ─── API methods ────────────────────────────────────────────────
 
 export async function zoteroGetConfig(projectId: number): Promise<{ account: ZoteroAccountConfig | null; link: ZoteroProjectLink | null }> {
     return await api.zoteroGetConfig({ projectId });
@@ -111,7 +111,7 @@ export async function zoteroDownload(
         attachmentKey: attachment.key,
         attachmentTitle: attachment.filename || attachment.title,
     });
-    // 项目内文件路径约定：不带前导斜杠的相对路径（带斜杠会被
-    // resolveProjectPath 误判为文件系统绝对路径）
+    // In-project paths are relative without a leading slash (a leading slash makes
+    // resolveProjectPath treat them as filesystem absolute paths)
     return { ...res, relativePath: (res?.relativePath || '').replace(/^\//, '') };
 }

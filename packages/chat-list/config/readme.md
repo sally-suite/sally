@@ -1,1 +1,1 @@
-存放配置文件
+Configuration files for chat-list.

@@ -8,7 +8,7 @@
 
 [![国际版](https://img.shields.io/badge/国际版-www.sally.bot-10B981)](https://www.sally.bot)
 [![中国版](https://img.shields.io/badge/中国版-sallybot.cn-059669)](https://sallybot.cn)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 ![Platforms](https://img.shields.io/badge/平台-Office%20%7C%20WPS%20%7C%20OnlyOffice%20%7C%20Web%20%7C%20桌面端-10B981)
 ![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)
 
@@ -153,9 +153,11 @@ cd enterprise-chat
 cp .env.example .env
 # 编辑 .env：POSTGRES_PASSWORD / JWT_SECRET / ADMIN_EMAILS / ADMIN_PASSWORD
 
-docker compose pull app
+docker compose pull
 docker compose up -d --no-build
-# 聊天工作台 http://<内网IP>:3000
+# 产品入口   http://<内网IP>:3000/
+# 使用文档   http://<内网IP>:3000/docs/
+# 用户工作台 http://<内网IP>:3000/chat
 # 管理后台   http://<内网IP>:3000/admin
 ```
 
@@ -166,7 +168,7 @@ docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml pull app
 docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --no-build
 ```
 
-修改了源码、需要自己构建镜像时，改用 `docker compose up -d --build`（详见 [企业版 README](enterprise-chat/README.md)）。
+修改了源码、需要自己构建镜像时：先在**仓库根目录**执行 `npm run build:enter`（企业版前端写入 `enterprise-chat/server/public/`），再在 `enterprise-chat/` 下 `docker compose up -d --build`（详见 [企业版 README](enterprise-chat/README.md)）。
 
 **完全离线的内网环境**：使用离线交付包（镜像 tar + 脚本），全程不联网、不接触源码：
 
@@ -289,7 +291,7 @@ npm run build:wps         # WPS 文字 + 表格 + 演示
 npm run build:only        # OnlyOffice
 npm run build:chat        # sally-chat（Web 工作台）
 
-npm run build:enter       # 企业版全套前端（only / outlook / office / wps 三件套）
+npm run build:enter       # 企业版全套前端（sally-chat /chat + only / outlook / office / wps）
 npm run build:desk        # 桌面端全套前端
 npm run build:desk-pack   # 桌面端构建 + Electron 打包（macOS；Windows 见 desk-chat pack:win）
 ```
@@ -303,7 +305,14 @@ npm run build:desk-pack   # 桌面端构建 + Electron 打包（macOS；Windows 
 
 ```bash
 cd enterprise-chat/release && ./build.sh 1.0.0   # 构建镜像并导出离线 tar（支持 PLATFORM=linux/arm64）
-npm run deploy:enterprise-docker                 # Docker 热更新部署
+```
+
+容器已在运行时，可在**仓库根目录**热更新（不重建镜像）：
+
+```bash
+npm run deploy:enterprise-docker                      # 全量：同步默认 public + server bundle（脚本不构建，须先本地 build）
+npm run deploy:enter-docker -- office-chat            # 仅拷贝已构建的 public/<目录>
+DEPLOY_SERVER_ONLY=1 npm run deploy:enter-docker      # 仅更新 server/dist 下 bundle.js（非整份 server 源码）
 ```
 
 ## 🛠️ 技术栈
@@ -320,6 +329,7 @@ npm run deploy:enterprise-docker                 # Docker 热更新部署
 | 文档 | English | 内容 |
 | --- | --- | --- |
 | [企业版 README](enterprise-chat/README.md) | [Enterprise README](enterprise-chat/README.en.md) | 私有部署、环境变量、权限模式、管理后台、反代建议 |
+| 部署后 `/docs/` 文档站（源码 `enterprise-chat/docs-site/`） | — | 部署步骤、运维排障、集成说明（VitePress） |
 | [离线部署手册](enterprise-chat/release/README.md) | [Offline Deployment Guide](enterprise-chat/release/README.en.md) | 离线安装、镜像导出、升级 / 备份 / 卸载、常见问题 |
 | [OnlyOffice Docker 说明](enterprise-chat/docs/ONLYOFFICE-DOCKER.md) | [OnlyOffice Docker Guide](enterprise-chat/docs/ONLYOFFICE-DOCKER.en.md) | 开发者版镜像、许可、JWT、插件桥、连通性排查 |
 
@@ -349,9 +359,9 @@ npm run deploy:enterprise-docker                 # Docker 热更新部署
 
 ## 📄 开源许可
 
-本项目基于 [MIT License](LICENSE) 开源。
+本项目基于 [GNU General Public License v3.0 或更高版本](LICENSE)（GPL-3.0-or-later）开源。若你修改并分发本软件（含提供服务），须按 GPL 提供对应源代码。
 
-> ⚠️ 第三方组件许可提示：OnlyOffice Document Server **开发者版**（Automation API）需要向 OnlyOffice 获取有效 `license.lic`；OfficeCLI 等内置技能遵循其各自许可（Apache-2.0 等）。商用集成前请确认相关许可条款。
+> ⚠️ 许可说明：**本仓库自有代码**为 GPL-3.0-or-later；仓库内捆绑的第三方库（如 KaTeX、MathLive、npm 依赖等）仍适用其**原许可证**。OnlyOffice **开发者版**须单独向 OnlyOffice 获取 `license.lic`。商用集成前请核对 GPL 义务与第三方条款。
 
 ---
 

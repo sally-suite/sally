@@ -49,7 +49,7 @@ chmod +x scripts/up-onlyoffice-stack.sh
 
 The script will:
 
-1. Run `npm run build:enter` for `sally-chat` (including the new document-tab editing frontend);
+1. At the repo root, run `npm run build:enter` (includes `sally-chat` and enter add-in frontends, including the document-tab editing UI);
 2. Build and start `app` + `db` + `nginx` + `onlyoffice` (**documentserver-de**);
 3. Stop an existing `onlyoffice-documentserver` container first, if present, to free port 8000.
 

@@ -72,11 +72,11 @@ export interface IChatPluginRenderProps {
 }
 
 export interface DataContextItem {
-    /** 上下文类型: project_folder, sheet_range, selected_text, file, 等等 */
+    /** Context item type: project_folder, sheet_range, selected_text, file, etc. */
     type: string;
-    /** 类型相关的数据体，可以是 string 或 object */
+    /** Type-specific payload (string or object) */
     data: any;
-    /** 给大模型的提示，说明如何理解这段上下文 */
+    /** Model hint explaining how to interpret this context */
     hint?: string;
 }
 
@@ -235,7 +235,7 @@ export interface IChatPlugin {
 
 export abstract class ChatPluginBase implements IChatPlugin {
     constructor(...mixins: any[]) {
-        // 将传入的mixins应用到当前实例
+        // Apply passed mixins to this instance
         this.applyMixins(this, mixins);
     }
     private applyMixins(derivedCtor: any, baseCtors: any[]) {
@@ -278,7 +278,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     onLoad?: () => void;
     transfer?: (message: IChatMessage) => Promise<IChatMessage>;
     memory: IMessageBody[] = [];
-    /** 内存写入钩子，由树系统设置，每次 push 到 memory 时通知 */
+    /** Memory-write hook set by tree system; fires on each push to memory */
     _onMemoryPush: ((msg: IMessageBody) => void) | null = null;
 
     push = (message: IMessageBody) => {
@@ -366,10 +366,10 @@ export abstract class ChatPluginBase implements IChatPlugin {
         } = args;
         let instruction = this.instruction;
 
-        // 注入操作系统信息。
-        // 默认取浏览器 OS（仅适用于前端本地执行的 agent 循环）；
-        // 服务端 agent 循环（sally-chat server loop）的 shell/file 工具在服务器上执行，
-        // 必须传 includeSystemInfo: false 跳过浏览器 OS，由服务端按 process.platform 注入真实 OS。
+        // Inject OS info.
+        // Default: browser OS (client-side agent loop only);
+        // Server agent loop shell/file tools run on the server;
+        // Pass includeSystemInfo: false so server injects real OS via process.platform.
         if (args.includeSystemInfo !== false) {
             const osName = getOS();
             instruction += `\n\n## System Info:\nPlatform: ${osName}\n(When executing CLI commands, use OS-appropriate commands: e.g., 'open' on macOS, 'start' on Windows)`;
@@ -379,7 +379,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             ?? `To read project document files, use the siege tool's file command: file <read|map|grep> "<path>" [--lines <N|S-E>] [--tail <N>]`;
         instruction += `\n\n##Project & Document Library\nProject Name: ${currentProject?.name ?? 'Default Project'}\nProject root path: ${currentProject?.path || '(the configured default project directory)'}\n${fileHint}`;
 
-        // 根据项目Wiki开关注入Wiki提示
+        // Inject wiki prompts when project wiki is enabled
         if (typeof currentProject?.id !== 'undefined' && getProjectWikiEnable(currentProject.id)) {
             instruction += wiki_prompt;
         }
@@ -406,22 +406,22 @@ export abstract class ChatPluginBase implements IChatPlugin {
             instruction += `\n\n[Language]: \nIf the user does not specify, prioritize responding in ${i18n.resolvedLanguage}.`;
         }
 
-        // 注入个人画像
+        // Inject user profile
         const profile = await getUserMemory('user_personal_profile');
         if (profile) {
             instruction += `\n\n## User Personal Profile:\n${profile.content}`;
         }
 
-        // 注入最近记忆笔记摘要（仅标题+日期+标签，全文按需读取）
+        // Inject recent memory note summaries (title/date/tags; full body on demand)
         const memorySummary = await buildMemorySummary(5);
         if (memorySummary) {
             instruction += `\n\n${memorySummary}`;
         }
 
-        // 注入记忆行为指南
+        // Inject memory behavior guide
         instruction += `\n\n${siegeMetaGuidePrompt}`;
 
-        // 注入 MarkdownFlow 交互卡片指南
+        // Inject MarkdownFlow interactive card guide
         instruction += `\n\n${mdflowPrompt}`;
 
         return instruction;
@@ -514,7 +514,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const { docType, agentTools, plugin } = this.context;
 
         const tools = this.tools;
-        // 如果tools是空数组，那么不加任何工具
+        // Skip tools when list is empty
         if (Array.isArray(tools) && tools.length == 0) {
             return [];
         }
@@ -650,18 +650,18 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
         const installedDynamicToolSet = new Set(this.dynamicTools);
 
-        // ✅ 前两个作为默认工具，直接加载
+        // First two tools load eagerly as defaults
         const defaultTools = deduplicatedAllTools.slice(0, 2);
-        // ✅ 第三个起走动态加载
+        // Third+ tools are lazy-loaded
         const lazySourceTools = deduplicatedAllTools.slice(2);
 
-        // 默认工具的 ToolFunction 列表
+        // Default tool ToolFunction list
         const defaultToolList: ToolFunction[] = defaultTools.map(({ name, description, parameters }) => ({
             type: 'function',
             function: { name, description, parameters }
         }));
 
-        // 默认工具的 toolMap（始终可用）
+        // Default tool map (always available)
         const defaultToolMap = defaultTools.reduce((acc, tool) => {
             if (tool.name) acc[tool.name] = tool;
             return acc;
@@ -702,7 +702,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 function: { name, description, parameters }
             }));
 
-            // 所有工具描述（用于 instruction 提示）
+            // All tool descriptions (for instruction)
             const toolDescription = deduplicatedAllTools.map(t => `*${t.name}*: ${t.description}`).join('\n');
             const skillDescription = (await skillList(docType)).map(t => `*${t.name}*: ${t.description}`).join('\n');
 
@@ -715,11 +715,11 @@ export abstract class ChatPluginBase implements IChatPlugin {
             });
 
             return {
-                // ✅ 默认工具 + lazy工具 + 已动态加载的工具
+                // Default + lazy + dynamically loaded tools
                 tools: Array.from(uniqueToolsMap.values()),
                 toolMap: {
-                    ...defaultToolMap,   // 默认工具始终在 map 里
-                    ...dynamicToolMap,   // 动态加载的工具
+                    ...defaultToolMap,   // default tools always in map
+                    ...dynamicToolMap,   // dynamically loaded tools
                     ...lazyToolMap,      // siege tool
                 },
                 toolDescription,
@@ -729,7 +729,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             };
         }
 
-        // 所有工具都在前两个以内，全部直接加载
+        // All tools within first two — load eagerly
         return {
             toolMap,
             tools: defaultToolList.length === 0 ? undefined : defaultToolList,
@@ -758,8 +758,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
     async handleTools(tool_call: ToolFunctinCall, toolMap: { [x: string]: ITool }, message: any, dataContext: any, runToken?: number) {
         const { appendMsg, model, showMessage, setAgentActivity } = this.context;
         // console.log('tool_call.function.arguments', tool_call.function.arguments)
-        // 兜底解析：私有部署（vLLM 等）tool-call parser 异常时可能输出
-        // `undefined( {"command": "..."} )` 这类非法 JSON，尝试自救
+        // Fallback parse: self-hosted parsers may emit
+        // invalid JSON like `undefined( {"command": "..."} )` — try recovery
         const args = safeParseToolArguments(tool_call.function.arguments);
         const name = tool_call.function.name;
         const tool = toolMap[name];
@@ -796,7 +796,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             summary: summarizeToolArgs(name, args),
         }) as any;
         await sleep(100);
-        // 工具真正执行前再检查一次（stop/newChat 可能在 sleep 期间发生）
+        // Re-check before tool runs (stop/newChat may occur during sleep)
         this.checkAborted(runToken);
         const startedAt = Date.now();
         try {
@@ -809,7 +809,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 message,
                 context: this.context,
                 plugin: this,
-                // 长耗时工具可协作式取消（渐进式接入）
+                // Long-running tools: cooperative cancel (rolling adoption)
                 abortSignal: this.abortController?.signal
                 // dataContext
             });
@@ -822,7 +822,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
             return res;
         } catch (e: any) {
-            // 用户终止：向上传播，由 handleToolCall 补中断 tool 消息
+            // User abort: propagate; handleToolCall adds interrupted tool message
             if (e?.name === 'AbortError') {
                 toolMsg?.failed?.(`${name} tool stopped by user.`);
                 throw e;
@@ -882,7 +882,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const recentCount = 6;
         const maxAllowed = recentCount * 2;
 
-        // 修复：用 tool_call_id 匹配，避免多个 tool 结果时误删
+        // Fix: match by tool_call_id to avoid deleting wrong tool results
         const safeCleanedMemory = this.cleanOrphanedToolMessages(memory);
 
         if (safeCleanedMemory.length <= maxLength) {
@@ -924,12 +924,12 @@ export abstract class ChatPluginBase implements IChatPlugin {
             }
         }
 
-        // 强制兜底
+        // Hard fallback
         sliceIndex = Math.max(sliceIndex, hardLimit);
 
         const rawLastMessages = safeCleanedMemory.slice(sliceIndex);
 
-        // 修复：截断后开头可能有孤儿 tool 消息，跳过它们
+        // Fix: skip orphan tool messages at start after truncation
         let startIndex = 0;
         while (startIndex < rawLastMessages.length && rawLastMessages[startIndex].role === 'tool') {
             startIndex++;
@@ -941,23 +941,23 @@ export abstract class ChatPluginBase implements IChatPlugin {
             ? `[Context]\n${contexts[contexts.length - 1].context}\n\n[History]\n${result.content}`
             : `\n[History]\n${result.content}`;
 
-        // 压缩后必须保证 messages 里存在 user 消息：
-        // 部分服务端会校验 "No user query found in messages" / "first message must be user",
-        // 而原用户消息可能已全部被摘要掉、截断片段也可能只剩 assistant/tool。
-        // 所以摘要消息固定用 user 角色（语义：把历史摘要作为用户侧补充上下文）。
+        // After compression, messages must include a user message:
+        // Some servers require "No user query found" / "first message must be user",
+        // Original user turns may be summarized away; truncated tail may be assistant/tool only.
+        // Summary message uses user role (history digest as supplemental user context).
         const summaryMessages: IMessageBody[] = [
             { role: 'user', content: summaryContent },
             ...lastMessages,
         ];
 
-        // 兜底 1：首条非 tool 消息必须是 user（跳过开头的孤儿 assistant/tool）
+        // Fallback 1: first non-tool message must be user
         let startIndex2 = 0;
         while (startIndex2 < summaryMessages.length && summaryMessages[startIndex2].role !== 'user') {
             startIndex2++;
         }
         const safeMessages = summaryMessages.slice(startIndex2);
 
-        // 兜底 2：极端情况下截断后为空，至少保留摘要本身
+        // Fallback 2: if empty after truncation, keep summary only
         if (safeMessages.length === 0) {
             return [{ role: 'user', content: summaryContent }];
         }
@@ -966,7 +966,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: { [x: string]: ITool }, dataContext: string, runToken?: number) => {
         const { tool_calls } = response;
         let currentToolMap = { ...toolMap };
-        // 检查tool_calls里的tool id，如果为空，设置一个随机值
+        // Ensure non-empty tool_call ids
         tool_calls.forEach(tool_call => {
             if (!tool_call.id) {
                 tool_call.id = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
@@ -994,7 +994,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             const tool_call = tool_calls[i];
             const name = tool_call.function.name;
             try {
-                // 每个工具执行前检查是否已被终止（stop/newChat）
+                // Check abort before each tool (stop/newChat)
                 this.checkAborted(runToken);
                 let res;
                 if (typeof currentToolMap[name] !== 'undefined') {
@@ -1041,7 +1041,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
             } catch (e: any) {
                 if (e?.name === 'AbortError') {
-                    // 用户终止：补一条中断 tool 消息保持 memory 合法（下一轮对话模型知道任务被中断），再向上传播退出循环
+                    // User abort: add interrupted tool message for valid memory, then exit loop
                     this.push({
                         tool_call_id: tool_call.id,
                         role: 'tool',
@@ -1116,20 +1116,20 @@ export abstract class ChatPluginBase implements IChatPlugin {
     //     }
     // }
     conversationId = uuid();
-    /** 用于在 stop 时清除 pending 的 typing 定时器 */
+    /** Clear pending typing timer on stop */
     _typingTimer: NodeJS.Timeout | null = null;
     abort: () => void = null;
-    /** 当前运行的 AbortController（每次 startRun 新建，stop 时 abort） */
+    /** Active AbortController (new per startRun, aborted on stop) */
     abortController: AbortController | null = null;
-    /** 运行代号：每次 startRun 递增，用于识别过期运行 */
+    /** Run token: incremented each startRun to detect stale runs */
     runToken = 0;
-    /** 显式停止标志（与 abortController 双保险） */
+    /** Explicit stop flag (backup to abortController) */
     stopped = false;
 
     /**
-     * 开始一次新的 agent 运行：递增 runToken、重置停止标志、
-     * 取消上一轮残留的 AbortController 并新建一个。
-     * 返回本次运行的 token，供 checkAborted 校验。
+     * Start a new agent run: bump runToken, reset stop flag,
+     * abort stale AbortController and create a new one.
+     * Returns run token for checkAborted.
      */
     startRun = (): number => {
         this.runToken++;
@@ -1143,7 +1143,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         return this.runToken;
     };
 
-    /** 本次运行是否仍然有效（未被 stop、token 未过期、signal 未 abort） */
+    /** Whether this run is still valid (not stopped, token fresh, signal not aborted) */
     isRunActive = (token?: number): boolean => {
         if (this.stopped) return false;
         if (typeof token === 'number' && token !== this.runToken) return false;
@@ -1152,8 +1152,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
     };
 
     /**
-     * 运行已被终止时抛出 AbortError，由外层 catch 捕获并优雅退出。
-     * @param token 可选：startRun 返回的运行 token，用于过期校验
+     * Throws AbortError when run was stopped; caught by outer handler.
+     * @param token optional run token from startRun
      */
     checkAborted = (token?: number) => {
         if (!this.isRunActive(token)) {
@@ -1170,14 +1170,14 @@ export abstract class ChatPluginBase implements IChatPlugin {
         if (this.abort) {
             this.abort();
         }
-        // 任务级中止：终止工具执行中的 agent 循环
+        // Task-level abort: stop agent loop during tool execution
         this.stopped = true;
         try {
             this.abortController?.abort();
         } catch (e) {
             // ignore
         }
-        // 清除 pending 的 typing 定时器，防止 stop 后仍被倒计时拉入 typing 状态
+        // Clear pending typing timer so stop does not later flip to typing
         if (this._typingTimer) {
             clearTimeout(this._typingTimer);
             this._typingTimer = null;
@@ -1207,9 +1207,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
     // }
     prependContext = (message: IChatMessage): IMessageBody => {
         const content = message.content;
-        // 加上时间戳
+        // Append timestamp
         const datetime = new Date().toLocaleString();
-        // 获取对应的时区
+        // Resolve timezone
         const timeZoneName = new Intl.DateTimeFormat().resolvedOptions().timeZone;
         const timestamp = `(For reference only: system time = ${datetime}, ${timeZoneName})`
         const context = message.context ? `(For reference:\n<context>\n\n${message.context})\n\n</context>` : '';
@@ -1234,9 +1234,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
         const images = await Promise.all(ps);
         const content = message.context ? message.context + '\n\n' + message.content : message.content;
-        // 加上时间戳
+        // Append timestamp
         const datetime = new Date().toLocaleString();
-        // 获取对应的时区
+        // Resolve timezone
         const timeZoneName = new Intl.DateTimeFormat().resolvedOptions().timeZone;
         const timestamp = `(For reference only: system time = ${datetime}, ${timeZoneName})`
         const msgs: any = [{ type: 'text', text: content + '\n\n' + timestamp }, ...images];
@@ -1397,7 +1397,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             ...userMsg
         });
 
-        // 开始一次新的运行：终止上一轮残留，取到本次运行的 token
+        // Start new run: abort stale work, capture run token
         const runToken = this.startRun();
 
         // const msgs: any = this.buildContextMessage(message.content);
@@ -1439,7 +1439,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     break;
                 }
 
-                // 每次 LLM 请求前检查运行是否已被终止（stop/newChat）
+                // Check abort before each LLM request (stop/newChat)
                 this.checkAborted(runToken);
 
                 // ------------------ Moved inside ------------------
@@ -1557,8 +1557,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
                                 return `![image](${img?.image_url?.url})`
                             }).join('\n');
                             resMsg.content = content ? content + '\n\n' + imgStr : imgStr;
-                            // 纯图片、无文本且图片只在 done 回调才到达时，消息可能还没 append，
-                            // 先 append 拿到 _id 再更新，否则 updateMsg(undefined) 无法显示图片
+                            // Image-only: images may arrive in done before message exists —
+                            // append first for _id, then update; else updateMsg(undefined) skips image
                             if (!isAppend) {
                                 appendMsg(resMsg);
                                 isAppend = true;
@@ -1665,13 +1665,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     //     return await this.handleAgentCall(message, { ...result, tool_calls: agentCalls }, toolMap);
                     // }
                 } else if (result.reasoning_content) {
-                    // thinking 被截断（max_tokens），没有正式 content/tool_calls
+                    // Thinking truncated (max_tokens) with no final content/tool_calls
                     this.push({
                         role: 'assistant',
                         content: result.content || '',
                         reasoning_content: result.reasoning_content
                     });
-                    // 如果 finish_reason 指示截断，自动续写，避免用户手动点"继续"产生连续 user 消息
+                    // Auto-continue on length to avoid duplicate user "continue" messages
                     if (result.finish_reason === 'length') {
                         continue;
                     }
@@ -1696,7 +1696,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
     async callTool(message: IChatMessage, toolName: string, callback: (content: string) => void, options = { stream: true }) {
         const { model, chat, user, platform } = this.context;
-        // 开始一次新的运行（支持 stop/newChat 终止）
+        // Start new run (supports stop/newChat)
         const runToken = this.startRun();
 
         let instruction = this.instruction;
@@ -1856,7 +1856,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             key: message._id
         });
 
-        // 开始一次新的运行：终止上一轮残留，取到本次运行的 token
+        // Start new run: abort stale work, capture run token
         const runToken = this.startRun();
 
         // const isDeepseek = tarModel.toLowerCase().indexOf('deepseek') >= 0;
@@ -1896,7 +1896,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 if (this.context.mute) {
                     break;
                 }
-                // 每次 LLM 请求前检查运行是否已被终止（stop/newChat）
+                // Check abort before each LLM request (stop/newChat)
                 this.checkAborted(runToken);
                 setTyping(true);
                 setStatus('typing');
@@ -2037,8 +2037,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
                                 return `![image](${img?.image_url?.url})`
                             }).join('\n');
                             resMsg.content = content ? content + '\n\n' + imgStr : imgStr;
-                            // 纯图片、无文本且图片只在 done 回调才到达时，消息可能还没 append，
-                            // 先 append 拿到 _id 再更新，否则 updateMsg(undefined) 无法显示图片
+                            // Image-only: images may arrive in done before message exists —
+                            // append first for _id, then update; else updateMsg(undefined) skips image
                             if (!isAppend) {
                                 appendMsg(resMsg);
                                 isAppend = true;
@@ -2062,13 +2062,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 console.log(content)
                 let toolsList = extractToolJsonDataFromMd(content);
 
-                // 如果没有解析到工具且内容包含action代码块，尝试修复JSON格式
+                // No tools parsed but action fence present — try JSON repair
                 if (!toolsList && (content.includes('<function_calls>'))) {
                     try {
                         const fixedJson = await this.fixJsonFormat(content);
                         toolsList = extractToolJsonDataFromMd(fixedJson);
                     } catch (error) {
-                        // JSON修复失败，提示用户重新输出
+                        // JSON repair failed — ask user to retry
                         this.push({
                             role: 'assistant',
                             content: content
@@ -2116,7 +2116,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
                 } else {
                     if (result?.reasoning_content && !result.content) {
-                        // thinking 被截断（max_tokens），没有正式 content/tool_calls
+                        // Thinking truncated (max_tokens) with no final content/tool_calls
                         this.push({
                             role: 'assistant',
                             content: '',
@@ -2226,19 +2226,19 @@ export type ChatState = {
     setBaseUrl?: (provider: string, baseUrl: string) => void;
     getApiKey?: (provider: string) => Promise<string>;
     getBaseUrl?: (provider: string) => Promise<string>;
-    /** @deprecated 使用 dataContextItems 替代 */
+    /** @deprecated Use dataContextItems */
     dataContext?: string;
-    /** @deprecated 使用 setDataContextItems/mergeDataContextItems 替代 */
+    /** @deprecated Use setDataContextItems/mergeDataContextItems */
     setDataContext?: (dataContext: string) => void;
-    /** 结构化的上下文数组（新） */
+    /** Structured context items (new API) */
     dataContextItems?: DataContextItem[];
-    /** 设置结构化的上下文数组（新） */
+    /** Set structured context items (new API) */
     setDataContextItems?: (items: DataContextItem[]) => void;
-    /** 按 type 合并：同 type 替换去重，不同 type 追加保留 */
+    /** Merge by type: same type replaces; different types append */
     mergeDataContextItems?: (items: DataContextItem[]) => void;
-    /** 按 type 移除指定类型的上下文 */
+    /** Remove context items by type */
     removeDataContextItemByType?: (type: string) => void;
-    /** 按索引移除单项上下文 */
+    /** Remove one context item by index */
     removeDataContextItemByIndex?: (index: number) => void;
     dataAsContext: boolean;
     setDataAsContext?: (dataAsContext: boolean) => void;
@@ -2250,7 +2250,7 @@ export type ChatState = {
     setAgentTools: (list: IAgentToolItem[]) => void;
     setColAgents: (list: IAgentToolItem[]) => void;
     newChat?: () => void;
-    /** 终止当前会话的流式输出与任务执行，不清空消息，可继续发消息 */
+    /** Stop streaming and tasks; keep messages; user can send more */
     stopChat?: () => void;
     status?: IChatStatus;
     setStatus?: (status: IChatStatus) => void;
@@ -2295,16 +2295,16 @@ export type ChatState = {
     tasks?: SiegeTask[];
     setTasks?: React.Dispatch<React.SetStateAction<SiegeTask[]>>;
 
-    // ─── 树形视图 ───────────────────────────────
-    /** 当前会话的树结构（null 表示尚未启用树模式） */
+    // ─── Tree view ───────────────────────────────
+    /** Tree for current conversation (null = tree mode off) */
     chatTree?: IChatTree | null;
     setChatTree?: React.Dispatch<React.SetStateAction<IChatTree | null>>;
-    /** 视图模式 */
+    /** View mode */
     viewMode?: 'linear' | 'tree' | 'trace';
     setViewMode?: (mode: 'linear' | 'tree') => void;
-    /** 点击树节点，切换到该分支 */
+    /** Select tree node / switch branch */
     switchBranch?: (nodeId: string) => void;
-    /** 在指定消息/节点处分叉出新分支（光标切到新分支，等待用户输入） */
+    /** Branch at message/node; focus new branch and wait for input */
     forkBranch?: (nodeId: string) => void;
     /**
      * Record that a conversation's history is now written by the server-side
@@ -2313,24 +2313,24 @@ export type ChatState = {
      * server wrote while no client was attached.
      */
     markServerAgentRun?: (sessionId: string) => void;
-    /** 初始化树 */
+    /** Initialize tree */
     initTree?: (conversationId: string) => void;
-    /** 从线性消息构建初始树（线性→树形切换时用） */
+    /** Build tree from linear messages when enabling tree mode */
     initTreeFromMessages?: (conversationId: string, messages: IChatMessage[], memory: IMessageBody[]) => void;
-    /** 清空树 */
+    /** Clear tree */
     clearTree?: () => void;
-    /** 从存储快照恢复树 */
+    /** Restore tree from storage snapshot */
     restoreTree?: (snapshot: IChatTreeSnapshot, messages: IChatMessage[], memory: IMessageBody[]) => void;
-    /** 根据消息 ID 获取树节点 ID */
+    /** Map message id to tree node id */
     getNodeIdByMsgId?: (msgId: string) => string | undefined;
 
-    /** 用户消息出站队列（Stop 后手动执行） */
+    /** Outbound user message queue (manual after Stop) */
     outboundQueue?: import('chat-list/hook/useOutboundMessageQueue').OutboundQueueItem[];
     executeOutboundMessage?: (queueId: string) => void | Promise<void>;
     removeOutboundMessage?: (queueId: string) => void;
-    /** Stop 后恢复按顺序自动执行待办队列 */
+    /** Resume auto-processing queued messages after Stop */
     resumeOutboundQueue?: () => void | Promise<void>;
     outboundDispatchPaused?: boolean;
-    /** Stop 当前 Agent，保留待办队列且不自动继续 */
+    /** Stop agent; keep queue without auto-continue */
     stopAgent?: () => void;
 };

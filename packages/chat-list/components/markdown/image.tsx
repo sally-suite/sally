@@ -49,21 +49,18 @@ export default function Image(props: any) {
             let tarWidth = width;
             let tarHeight = height;
 
-            // 首先确保满足最小宽度（放大）
             if (tarWidth < minWidth) {
                 const scale = minWidth / tarWidth;
                 tarWidth = minWidth;
                 tarHeight = tarHeight * scale;
             }
 
-            // 然后检查是否超过最大宽度（缩小）
             if (tarWidth > maxWidth) {
                 const scale = maxWidth / tarWidth;
                 tarWidth = maxWidth;
                 tarHeight = tarHeight * scale;
             }
 
-            // 最后检查是否超过最大高度（缩小）
             if (tarHeight > maxHeight) {
                 const scale = maxHeight / tarHeight;
                 tarHeight = maxHeight;
@@ -91,7 +88,6 @@ export default function Image(props: any) {
             mergeDataContextItems?.([{ type: 'selected_text', data: decodeURIComponent(props.src), hint: 'Image source context' }]);
             return;
         }
-        // 如果src是http开头，需要先下载
         if (props.src.startsWith('http')) {
             try {
                 const result = await proxyImage(props.src);

@@ -105,7 +105,6 @@ export function useComposerContextBarDesk(
     const switchTab = useCallback((tab: ComposerTabId) => {
         setActiveTab(tab);
         const def = tabDefs.find((d) => d.id === tab);
-        // 项目列表与侧栏共享 context，切 Tab 只过滤展示，不重复 get_projects
         if (!def || !currentProject || tabForProject(currentProject) === tab) return;
         const list = projectList.filter(def.matchProject);
         const next = list.find((p) => p.id === DEFAULT_CHAT_PROJECT_ID) ?? list[0];
@@ -158,7 +157,6 @@ export function useComposerContextBarDesk(
 
     const renderProjectItem = (proj: IProject) => {
         const active = tabMatches && sameProject(currentProject, proj);
-        // 普通 button：Popover 外壳下不依赖 DropdownMenu 上下文；选中即关面板
         return (
             <button
                 type="button"

@@ -38,7 +38,7 @@ export function useChatTree(options: UseChatTreeOptions) {
     return tree;
   }, []);
 
-  /** 从线性消息 + memory 构建初始树（线性→树形切换时用） */
+  /** Build the initial tree from linear messages + memory (linear → tree mode). */
   const initTreeFromMessages = useCallback((
     conversationId: string,
     messages: IChatMessage[],
@@ -54,12 +54,12 @@ export function useChatTree(options: UseChatTreeOptions) {
     return tree;
   }, []);
 
-  /** 用户发送消息 → 开始新回合 */
+  /** User send — start a new turn */
   const onUserSend = useCallback((msg: IChatMessage, memory: IMessageBody) => {
     const tree = treeRef.current;
     if (!tree) return;
 
-    // 找到 parent：activeNode 如果是 placeholder，取其父；否则直接用 activeNode
+    // Parent: if activeNode is a placeholder, use its parent; otherwise use activeNode
     let parentId = tree.activeNodeId;
     const activeNode = tree.nodes[parentId];
     if (activeNode?.kind === 'placeholder') {
@@ -74,7 +74,7 @@ export function useChatTree(options: UseChatTreeOptions) {
     setChatTree({ ...tree });
   }, []);
 
-  /** 模型/工具消息 → 追加到当前回合 */
+  /** Model/tool message — append to the current turn */
   const onAssistantMsg = useCallback((
     msg: IChatMessage,
     memory: IMessageBody | null,
@@ -93,7 +93,7 @@ export function useChatTree(options: UseChatTreeOptions) {
     setChatTree({ ...tree });
   }, []);
 
-  /** 流式更新 */
+  /** Streaming update */
   const onAssistantMsgUpdate = useCallback((msgId: string, msg: IChatMessage) => {
     const tree = treeRef.current;
     if (!tree) return;
@@ -104,13 +104,12 @@ export function useChatTree(options: UseChatTreeOptions) {
     setChatTree({ ...tree });
   }, []);
 
-  /** 工具结果（通过 memory push 回调触发） */
+  /** Tool result (triggered via memory push callback) */
   const onToolResult = useCallback((_msg: IChatMessage | null, memory: IMessageBody) => {
     const tree = treeRef.current;
     if (!tree) return;
 
-    // 为没有 key 的 memory 条目分配 UUID，确保序列化时不被丢弃
-    // (serializeTree 会通过 filter(Boolean) 过滤掉 key 为 undefined/null 的条目)
+    // Assign a UUID when memory.key is missing so serializeTree does not drop the entry
     if (memory.key == null) {
       memory.key = uuid();
     }
@@ -121,7 +120,7 @@ export function useChatTree(options: UseChatTreeOptions) {
     setChatTree({ ...tree });
   }, []);
 
-  /** 回合完成，追加 placeholder */
+  /** Turn complete — append placeholder */
   const onTurnComplete = useCallback(() => {
     const tree = treeRef.current;
     if (!tree) return;
@@ -132,7 +131,7 @@ export function useChatTree(options: UseChatTreeOptions) {
     setChatTree({ ...tree });
   }, []);
 
-  /** 切换分支 */
+  /** Switch branch */
   const switchBranch = useCallback((nodeId: string) => {
     const tree = treeRef.current;
     const plugin = getPlugin();
@@ -153,7 +152,7 @@ export function useChatTree(options: UseChatTreeOptions) {
     setChatTree({ ...tree });
   }, [resetList, getPlugin]);
 
-  /** 在指定消息/节点处分叉出一个新分支 */
+  /** Fork a new branch at the given message/node */
   const forkBranch = useCallback((nodeId: string) => {
     const tree = treeRef.current;
     const plugin = getPlugin();
@@ -181,7 +180,7 @@ export function useChatTree(options: UseChatTreeOptions) {
     return initTree(conversationId);
   }, [initTree]);
 
-  /** 从存储快照 + 消息/记忆数组恢复树 */
+  /** Restore tree from stored snapshot + messages/memory arrays */
   const restoreTree = useCallback((
     snapshot: IChatTreeSnapshot,
     messages: IChatMessage[],
@@ -195,7 +194,7 @@ export function useChatTree(options: UseChatTreeOptions) {
     }
     setChatTree({ ...tree });
 
-    // 同步线性视图到树当前活跃路径
+    // Sync linear view to the tree's active path
     const path = getPathToRoot(tree, tree.activeNodeId);
     resetList(rebuildMessagesFromPath(path));
     const plugin = getPlugin();

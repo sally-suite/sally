@@ -14,7 +14,6 @@ export default function menu(props: IIconButtonProps & { onOpen?: () => void, on
     const onMenuSelect = (value: string, subValue?: string) => {
         // // console.log(value)
         // const tool = options.find((item) => item.value === value)
-        // // 获取鼠标位置
         // const { left, top } = getCenterPosition(450, 500);
         // setBoxPosition({ left, top })
         // setAction({ code: value, name: tool?.text || '', subCode: subValue })

@@ -109,7 +109,6 @@ export function useComposerContextBarEnter(
 
     const renderProjectItem = (proj: IProject) => {
         const active = tabMatches && sameProject(currentProject, proj);
-        // 普通 button：Popover 外壳下不依赖 DropdownMenu 上下文；选中即关面板
         return (
             <button
                 type="button"

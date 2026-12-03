@@ -35,7 +35,6 @@ const PromptFormModal: React.FC<PromptFormModalProps> = ({
         prompt: ''
     });
 
-    // 当 initialData 或 open 状态改变时更新表单数据
     useEffect(() => {
         if (open) {
             if (initialData) {

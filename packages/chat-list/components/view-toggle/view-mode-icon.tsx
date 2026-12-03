@@ -3,9 +3,7 @@ import React from 'react'
 import useChatState from "chat-list/hook/useChatState"
 
 /**
- * 单图标视图模式切换组件
- * - 线性状态下显示树图标 (GitFork)，点击切换到树形视图
- * - 树状态下显示线性图标 (LayoutList)，点击切换到线性视图
+ * Toggle linear/tree view (single icon)
  */
 export function ViewModeIcon() {
     const { viewMode, setViewMode } = useChatState()

@@ -801,8 +801,7 @@ export default function FileTree(props: IFileTreeProps) {
 
     // Refresh only the focused directory (or the whole tree when focus is root),
     // keeping the expansion/collapse state of the rest of the tree.
-    // 注意：handleRefresh 的依赖数组在 render 时求值，必须定义在 resolveTargetDir 之后
-    //（const 存在 TDZ，旧 babel targets 转译成 var 时不会暴露此问题）
+    // handleRefresh deps are evaluated at render; define after resolveTargetDir (const TDZ).
     const handleRefresh = useCallback(async () => {
         const target = resolveTargetDir();
         if (target === '/') {

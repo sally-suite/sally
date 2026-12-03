@@ -16,12 +16,9 @@ import Loading from 'chat-list/components/loading';
 
 const mobile = isMobile();
 
-/**
- * Python 代码编辑器页面
- * 通过 /python-editor 路由进入，支持运行脚本、安装依赖与代码补全。
- */
+/** Python editor at /python-editor. */
 export default function PythonEditor() {
-    const [editorCode, setEditorCode] = useState(getSessionStore('python-code') || ''); // 初始化代码
+    const [editorCode, setEditorCode] = useState(getSessionStore('python-code') || '');
     const [history, setHistory] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [message, setMessage] = useState('');
@@ -36,7 +33,7 @@ export default function PythonEditor() {
     const onRun = async (code: string) => {
         const script = code.trim();
         if (script.startsWith('!') || script.startsWith('pip')) {
-            // 形如 "!pip install numpy" 的命令：提取包名并安装
+            // Commands like "!pip install numpy": extract package names and install
             const packages = extractPackageNames(script);
             if (packages && packages.length > 0) {
                 try {

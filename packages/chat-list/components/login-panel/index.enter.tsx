@@ -117,10 +117,6 @@ export default function LoginPanel({ onSuccess, onModeChange, compact = false }:
         ? siteConfig.primaryColor
         : '';
     const brandName = siteConfig.siteName.trim() || t('common.enter.enterprise_name', 'Enterprise');
-    // 登录页永远处于未登录态，站点配置（GET /site/config）可能拿不到
-    // （服务器不可达 / 管理员没配 / 退出登录后）。移动端不能依赖服务器资源：
-    // 管理员配了 logo 就用配置的，否则用打包进应用的默认 logo，保证恒有图。
-    // 企业端 Web 同源部署 '/logo.png' 恒可用，保持原兜底不变。
     const logo = IS_MOBILE_BUILD
         ? siteConfig.siteLogo.trim() || defaultLogo
         : siteConfig.siteLogo.trim() || DEFAULT_LOGO;

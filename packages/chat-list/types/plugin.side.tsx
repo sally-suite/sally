@@ -51,11 +51,11 @@ export interface IChatPluginRenderProps {
 }
 
 export interface DataContextItem {
-    /** 上下文类型: project_folder, sheet_range, selected_text, file, 等等 */
+    /** Context item type: project_folder, sheet_range, selected_text, file, etc. */
     type: string;
-    /** 类型相关的数据体，可以是 string 或 object */
+    /** Type-specific payload (string or object) */
     data: any;
-    /** 给大模型的提示，说明如何理解这段上下文 */
+    /** Model hint explaining how to interpret this context */
     hint?: string;
 }
 
@@ -208,7 +208,7 @@ export interface IChatPlugin {
 
 export abstract class ChatPluginBase implements IChatPlugin {
     constructor(...mixins: any[]) {
-        // 将传入的mixins应用到当前实例
+        // Apply passed mixins to this instance
         this.applyMixins(this, mixins);
     }
     private applyMixins(derivedCtor: any, baseCtors: any[]) {
@@ -475,18 +475,18 @@ export abstract class ChatPluginBase implements IChatPlugin {
             return acc;
         }, {} as Record<string, any>);
 
-        // ✅ 前两个作为默认工具，直接加载
+        // First two tools load eagerly as defaults
         const defaultTools = deduplicatedAllTools.slice(0, 2);
-        // ✅ 第三个起走动态加载
+        // Third+ tools are lazy-loaded
         const lazySourceTools = deduplicatedAllTools.slice(2);
 
-        // 默认工具的 ToolFunction 列表
+        // Default tool ToolFunction list
         const defaultToolList: ToolFunction[] = defaultTools.map(({ name, description, parameters }) => ({
             type: 'function',
             function: { name, description, parameters }
         }));
 
-        // 默认工具的 toolMap（始终可用）
+        // Default tool map (always available)
         const defaultToolMap = defaultTools.reduce((acc, tool) => {
             if (tool.name) acc[tool.name] = tool;
             return acc;
@@ -518,7 +518,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 function: { name, description, parameters }
             }));
 
-            // 所有工具描述（用于 instruction 提示）
+            // All tool descriptions (for instruction)
             const toolDescription = deduplicatedAllTools.map(t => `*${t.name}*: ${t.description}`).join('\n');
             const skillDescription = (await skillList(docType)).map(t => `*${t.name}*: ${t.description}`).join('\n');
 
@@ -531,11 +531,11 @@ export abstract class ChatPluginBase implements IChatPlugin {
             });
 
             return {
-                // ✅ 默认工具 + lazy工具 + 已动态加载的工具
+                // Default + lazy + dynamically loaded tools
                 tools: Array.from(uniqueToolsMap.values()),
                 toolMap: {
-                    ...defaultToolMap,   // 默认工具始终在 map 里
-                    ...dynamicToolMap,   // 动态加载的工具
+                    ...defaultToolMap,   // default tools always in map
+                    ...dynamicToolMap,   // dynamically loaded tools
                     ...lazyToolMap,      // siege tool
                 },
                 toolDescription,
@@ -543,7 +543,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             };
         }
 
-        // 所有工具都在前两个以内，全部直接加载
+        // All tools within first two — load eagerly
         return {
             toolMap,
             tools: defaultToolList.length === 0 ? undefined : defaultToolList
@@ -566,8 +566,8 @@ export abstract class ChatPluginBase implements IChatPlugin {
     handleTools = async (tool_call: ToolFunctinCall, toolMap: { [x: string]: ITool }, message: any, dataContext: any) => {
         const { appendMsg, model, showMessage } = this.context;
         // console.log('tool_call.function.arguments', tool_call.function.arguments)
-        // 兜底解析：私有部署（vLLM 等）tool-call parser 异常时可能输出
-        // `undefined( {"command": "..."} )` 这类非法 JSON，尝试自救
+        // Fallback parse: self-hosted parsers may emit
+        // invalid JSON like `undefined( {"command": "..."} )` — try recovery
         const args = safeParseToolArguments(tool_call.function.arguments);
         const name = tool_call.function.name;
         const tool = toolMap[name];
@@ -607,7 +607,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
             return res;
         } catch (e) {
             console.error(e);
-            // 异常信息只保留在 console 并回传给大模型用于自愈，不展示给用户
+            // Log errors to console and model for self-heal; do not show user
             toolMsg?.delete?.();
             return `${name} tool failed to handle your request:` + e.message;
         }
@@ -660,7 +660,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         const recentCount = 6;
         const maxAllowed = recentCount * 2;
 
-        // 修复：用 tool_call_id 匹配，避免多个 tool 结果时误删
+        // Fix: match by tool_call_id to avoid deleting wrong tool results
         const safeCleanedMemory = this.cleanOrphanedToolMessages(memory);
 
         if (safeCleanedMemory.length <= maxLength) {
@@ -702,12 +702,12 @@ export abstract class ChatPluginBase implements IChatPlugin {
             }
         }
 
-        // 强制兜底
+        // Hard fallback
         sliceIndex = Math.max(sliceIndex, hardLimit);
 
         const rawLastMessages = safeCleanedMemory.slice(sliceIndex);
 
-        // 修复：截断后开头可能有孤儿 tool 消息，跳过它们
+        // Fix: skip orphan tool messages at start after truncation
         let startIndex = 0;
         while (startIndex < rawLastMessages.length && rawLastMessages[startIndex].role === 'tool') {
             startIndex++;
@@ -726,7 +726,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
     };
     handleToolCall = async (message: IChatMessage, response: IChatResult, toolMap: { [x: string]: ITool }, dataContext: string) => {
         const { tool_calls } = response;
-        // 检查tool_calls里的tool id，如果为空，设置一个随机值
+        // Ensure non-empty tool_call ids
         tool_calls.forEach(tool_call => {
             if (!tool_call.id) {
                 tool_call.id = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
@@ -883,9 +883,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
     // }
     prependContext = (message: IChatMessage): IMessageBody => {
         const content = message.context ? message.context + '\n\n' + message.content : message.content;
-        // 加上时间戳
+        // Append timestamp
         const datetime = new Date().toLocaleString();
-        // 获取对应的时区
+        // Resolve timezone
         const timeZoneName = new Intl.DateTimeFormat().resolvedOptions().timeZone;
         const timestamp = `(For reference only: system time = ${datetime}, ${timeZoneName})`
         return {
@@ -909,9 +909,9 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
         const images = await Promise.all(ps);
         const content = message.context ? message.context + '\n\n' + message.content : message.content;
-        // 加上时间戳
+        // Append timestamp
         const datetime = new Date().toLocaleString();
-        // 获取对应的时区
+        // Resolve timezone
         const timeZoneName = new Intl.DateTimeFormat().resolvedOptions().timeZone;
         const timestamp = `(For reference only: system time = ${datetime}, ${timeZoneName})`
         const msgs: any = [{ type: 'text', text: content + '\n\n' + timestamp }, ...images];
@@ -1111,22 +1111,22 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     instruction += `\n\n[Language]: \nIf the user does not specify, prioritize responding in ${i18n.resolvedLanguage}.`
                 }
 
-                // 注入个人画像
+                // Inject user profile
                 const profile = await getUserMemory('user_personal_profile');
                 if (profile) {
                     instruction += `\n\n## User Personal Profile:\n${profile.content}`;
                 }
 
-                // 注入最近记忆笔记摘要（仅标题+日期+标签，全文按需读取）
+                // Inject recent memory note summaries (title/date/tags; full body on demand)
                 const memorySummary = await buildMemorySummary(5);
                 if (memorySummary) {
                     instruction += `\n\n${memorySummary}`;
                 }
 
-                // 注入记忆行为指南
+                // Inject memory behavior guide
                 instruction += `\n\n${siegeMetaGuidePrompt}`;
 
-                // 注入 MarkdownFlow 交互卡片指南
+                // Inject MarkdownFlow interactive card guide
                 instruction += `\n\n${mdflowPrompt}`;
 
                 const context: IMessageBody[] = []
@@ -1503,22 +1503,22 @@ export abstract class ChatPluginBase implements IChatPlugin {
                     instruction += `\n\n[Language]: \nIf the user does not specify, prioritize responding in ${i18n.resolvedLanguage}.`
                 }
 
-                // 注入个人画像
+                // Inject user profile
                 const profile = await getUserMemory('user_personal_profile');
                 if (profile) {
                     instruction += `\n\n## User Personal Profile:\n${profile.content}`;
                 }
 
-                // 注入最近记忆笔记摘要（仅标题+日期+标签，全文按需读取）
+                // Inject recent memory note summaries (title/date/tags; full body on demand)
                 const memorySummary = await buildMemorySummary(5);
                 if (memorySummary) {
                     instruction += `\n\n${memorySummary}`;
                 }
 
-                // 注入记忆行为指南
+                // Inject memory behavior guide
                 instruction += `\n\n${siegeMetaGuidePrompt}`;
 
-                // 注入 MarkdownFlow 交互卡片指南
+                // Inject MarkdownFlow interactive card guide
                 instruction += `\n\n${mdflowPrompt}`;
 
                 const context: IMessageBody[] = []
@@ -1640,13 +1640,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
                 console.log(content)
                 let toolsList = extractToolJsonDataFromMd(content);
 
-                // 如果没有解析到工具且内容包含action代码块，尝试修复JSON格式
+                // No tools parsed but action fence present — try JSON repair
                 if (!toolsList && (content.includes('<function_calls>'))) {
                     try {
                         const fixedJson = await this.fixJsonFormat(content);
                         toolsList = extractToolJsonDataFromMd(fixedJson);
                     } catch (error) {
-                        // JSON修复失败，提示用户重新输出
+                        // JSON repair failed — ask user to retry
                         this.push({
                             role: 'assistant',
                             content: content
@@ -1774,13 +1774,13 @@ export type ChatState = {
     setBaseUrl?: (provider: string, baseUrl: string) => void;
     getApiKey?: (provider: string) => Promise<string>;
     getBaseUrl?: (provider: string) => Promise<string>;
-    /** @deprecated 使用 dataContextItems 替代 */
+    /** @deprecated Use dataContextItems */
     dataContext?: string;
-    /** @deprecated 使用 setDataContextItems/mergeDataContextItems 替代 */
+    /** @deprecated Use setDataContextItems/mergeDataContextItems */
     setDataContext?: (dataContext: string) => void;
-    /** 结构化的上下文数组（新） */
+    /** Structured context items (new API) */
     dataContextItems?: DataContextItem[];
-    /** 设置结构化的上下文数组（新） */
+    /** Set structured context items (new API) */
     setDataContextItems?: (items: DataContextItem[]) => void;
     mergeDataContextItems?: (items: DataContextItem[]) => void;
     removeDataContextItemByType?: (type: string) => void;

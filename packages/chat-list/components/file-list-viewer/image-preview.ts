@@ -44,9 +44,6 @@ function evictOldest() {
  * Returns null if the file cannot be read or is not an image.
  */
 export function getImagePreviewUrl(path: string): Promise<string | null> {
-    // 电脑端项目的图片必须走云中转：/api/file 在中继白名单内，直读会把整张图的
-    // base64 塞进 exec WS 控制通道（docs 6.5 / 8.1）。缓存键带上设备与项目，
-    // 避免切换项目后沿用同名路径的旧图。
     const desktop = getDesktopPreviewProject();
     const cacheKey = desktop ? `desktop:${desktop.deviceId}:${desktop.id}:${path}` : path;
     const cached = previewUrlCache.get(cacheKey);

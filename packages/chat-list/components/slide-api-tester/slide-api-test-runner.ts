@@ -1,5 +1,5 @@
 /**
- * 在前端（OnlyOffice / Enterprise 插件 iframe）中执行：
+ * Run in OnlyOffice / Enterprise plugin iframe:
  *
  *   import slideApi from '@api/slide';
  *   import { runSlideApiSmoke, runSlideApiBatch, invokeSlideApiMethod } from 'chat-list/components/slide-api-tester/slide-api-test-runner';
@@ -30,7 +30,6 @@ export async function runSlideApiSmoke(
   return runSlideApiBatch(api, SLIDE_API_SMOKE_CASES, log);
 }
 
-/** 挂到 window 方便在 DevTools 里：await __slideApiTest.smoke() */
 export function attachSlideApiTestGlobals(api: ISlideService = slideApi) {
   const g = globalThis as typeof globalThis & {
     __slideApiTest?: {

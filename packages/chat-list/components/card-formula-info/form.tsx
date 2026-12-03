@@ -94,8 +94,6 @@ const MyForm: React.FC<IFormProps> = (props: IFormProps) => {
 
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
-        // 在这里可以处理表单提交的逻辑
-        // formData 对象包含了所有的表单数据
         console.log('Form Data:', formData);
         onSubmit?.(formData);
     };

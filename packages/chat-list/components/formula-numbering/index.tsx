@@ -79,7 +79,6 @@ export default function FormulaNumberingAddin() {
                 />
             </div>
 
-            {/* 章节编号 */}
             <Card>
                 <CardHeader className="p-4 pb-3">
                     <div className="flex items-center justify-between">

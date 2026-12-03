@@ -1,10 +1,7 @@
 /* eslint-disable react/prop-types */
 "use client";
 
-// 移动端变体：仅 mobile 构建命中。用 Radix Dialog 实现同 API 的底部面板。
-// 不能直接改 PopoverContent 样式：Radix Popover 由 floating-ui 写内联 top/left/transform，
-// className 无法可靠覆盖；Dialog 根节点最稳，open / onOpenChange / asChild 语义与桌面版一致。
-// align / sideOffset 为桌面版透传属性，移动端接收但忽略，保证调用点不改。
+// Mobile-only build: same Popover API via Radix Dialog as bottom sheet (Popover uses floating-ui inline styles).
 
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
@@ -16,15 +13,15 @@ const Popover = DialogPrimitive.Root;
 const PopoverTrigger = DialogPrimitive.Trigger;
 
 type MobilePopoverContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
-    /** 桌面版透传属性，移动端接收但忽略 */
+    /** Desktop-only; accepted for API parity. */
     align?: "start" | "center" | "end";
-    /** 桌面版透传属性，移动端接收但忽略 */
+    /** Desktop-only; accepted for API parity. */
     sideOffset?: number;
-    /** 桌面版透传属性，移动端接收但忽略（避免透传到 DOM 触发 React 告警） */
+    /** Desktop-only; stripped so it is not passed to the DOM. */
     collisionPadding?: number;
-    /** 桌面版透传属性，移动端接收但忽略 */
+    /** Desktop-only; accepted for API parity. */
     avoidCollisions?: boolean;
-    /** 桌面版透传属性，移动端接收但忽略 */
+    /** Desktop-only; accepted for API parity. */
     side?: "top" | "right" | "bottom" | "left";
 };
 
@@ -36,8 +33,6 @@ const PopoverContent = React.forwardRef<
         <DialogPrimitive.Overlay className="mc-dialog-overlay fixed inset-0 z-40 !bg-black/40" />
         <DialogPrimitive.Content
             ref={ref}
-            // 定位与宽度必须用内联 style：caller className 会经 twMerge 覆盖 fixed/宽度类，
-            // 宽度类与 inset 的 left+right 过度约束时盒子贴左缘、右侧留白（见 15.3 坑说明）。
             style={{
                 position: "fixed",
                 inset: "auto 0px 0px 0px",
@@ -52,7 +47,6 @@ const PopoverContent = React.forwardRef<
             )}
             {...props}
         >
-            {/* Dialog 语义要求有无障碍标题；视觉上隐藏 */}
             <DialogPrimitive.Title className="sr-only">Options</DialogPrimitive.Title>
             {children}
         </DialogPrimitive.Content>

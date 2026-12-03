@@ -10,7 +10,6 @@ const mimeToExtensionMap: any = {
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
     'application/vnd.openxmlformats-officedocument.presentationml.presentation': '.pptx',
     'application/pdf': '.pdf',
-    // 可以根据需要添加更多 MIME 类型和扩展名的映射
 };
 
 function getFileExtension(mimeType: string) {

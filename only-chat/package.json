@@ -1,7 +1,7 @@
 {
   "name": "only-chat",
   "version": "0.0.1",
-  "license": "MIT",
+  "license": "GPL-3.0-or-later",
   "private": true,
   "scripts": {
     "build": "rm -rf ./dist && rm -rf ../web-chat/public/only-chat && node ./script/build-cdn.mjs",

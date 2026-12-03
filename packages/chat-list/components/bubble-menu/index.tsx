@@ -29,7 +29,6 @@ interface IBubbleMenuProps {
   showDownload?: boolean;
   /** Token usage of the agent-loop turn that produced this message. */
   usage?: TokenUsage;
-  /** 消息 ID，用于在消息卡片下方提供“从此处分叉”按钮 */
   msgId?: string;
 }
 
@@ -171,7 +170,6 @@ export default React.memo(function index(props: IBubbleMenuProps) {
     return t('common.copy');
   }, []);
 
-  // 从该消息处分叉：仅在树模式可用（chatTree 存在）且会话空闲时展示
   const canFork = !!msgId && !!chatTree && !!forkBranch && status === 'done';
   const onForkBranch = () => {
     if (!canFork) return;

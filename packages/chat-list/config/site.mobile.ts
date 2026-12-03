@@ -1,13 +1,13 @@
 /**
- * 移动端站点配置（webpack.mobile*.config.js 的 `.mobile` 变体）。
+ * Mobile site config (`.mobile` variant from webpack.mobile*.config.js).
  *
- * 与 site.enter.ts 的本质差别：enter 的地址来自服务端注入的 window.SERVER_URL
- * （同源部署），而移动端跑在 Capacitor WebView 里，页面源是 capacitor://localhost，
- * **没有同源后端**，所以地址必须来自「当前激活的企业端 Profile」。
+ * Unlike site.enter.ts (window.SERVER_URL from same-origin deploy), the Capacitor
+ * WebView origin is capacitor://localhost with no same-origin backend, so URLs
+ * must come from the active enterprise Profile.
  *
- * 这里仍然是 import 期求值的常量 —— 这正是「切换 Profile 必须 location.reload()」
- * 的原因：不重载就无法让下面这批 const 指向新企业端。任何「改激活态但不重载」的
- * 代码路径都不允许出现。
+ * These constants are evaluated at import time — profile switch requires
+ * location.reload() so the values point at the new server. Do not change the
+ * active profile without a full reload.
  */
 import {
     adoptGlobalToken,
@@ -18,13 +18,13 @@ import {
     reconcileProjectProfile,
 } from 'chat-list/service/server-profiles';
 
-// 初始化顺序固定：保证有默认 Profile → 收编登录页写下的全局 token
-// → 镜像回全局 → 校验 current_project 归属，全部完成后才读取 SHEET_CHAT_SITE。
+// Fixed init order: default Profile → adopt login-page global token → mirror to global
+// → reconcile current_project, then read SHEET_CHAT_SITE.
 ensureDefaultProfile();
-// 标准登录页只写全局 user-token、不感知 Profile；不收编的话刷新即被当成未登录。
-// 必须放在 mirrorToken 之前（mirror 会用 Profile 名下的值覆盖全局），
-// 且**绝不能**挪进 mirrorToken 内部：switchProfile 是先写激活态再 mirror 的，
-// 内置收编会把上一个企业的 token 误认领到新建激活项名下。
+// Login page writes global user-token only; without adopt, refresh looks logged out.
+// Must run before mirrorToken (mirror overwrites global from Profile keys).
+// Do not move inside mirrorToken: switchProfile activates first, then mirrors;
+// inline adopt would assign the previous enterprise token to the new profile.
 adoptGlobalToken(getActiveProfileId());
 mirrorToken(getActiveProfileId());
 reconcileProjectProfile();

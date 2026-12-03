@@ -32,10 +32,10 @@ export interface UserSkill {
 
 export interface UserMemory {
     name: string;
-    /** 人类可读标题（如"用户偏好-Tailwind CSS"），缺省时由内容摘要兜底 */
+    /** Human-readable title (e.g. "User preference — Tailwind CSS"); defaults to content summary */
     title?: string;
     content: string;
-    /** 可选分类标签，如 preference / project / workflow / fact */
+    /** Optional tags such as preference / project / workflow / fact */
     tags?: string[];
     createdAt: string;
 }

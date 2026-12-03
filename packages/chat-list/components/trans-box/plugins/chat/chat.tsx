@@ -53,7 +53,6 @@ const App = (props: IPluginComponentProps) => {
   }
 
   function getPageContent() {
-    // 获取页面的文本内容,获取main获取artcile
     const article = document.querySelector('article');
     const main = document.querySelector('main');
     const pageContent = document.documentElement.innerText;

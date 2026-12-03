@@ -6,35 +6,28 @@ import { TABLE_PRESETS } from "chat-list/types/table-styles";
 
 export class WordApiService {
 
-  // 应用文本样式到Word文档
   public static async applyTextStyle(elementType: string, style: TextElementStyle): Promise<boolean> {
 
     try {
-      // 获取Word应用程序上下文
       await Word.run(async (context) => {
         let selection
 
-        // 根据元素类型选择不同的内容
         switch (elementType) {
           case "H1":
           case "H2":
           case "H3":
           case "H4":
-            // 查找所有指定级别的标题
             const level = Number.parseInt(elementType.substring(1))
             selection = context.document.body.paragraphs.getByHeadingLevel(level)
             break
           case "paragraph":
-            // 获取所有非标题段落
             selection = context.document.body.paragraphs
-            // 这里需要过滤掉标题段落，实际实现可能更复杂
             break
           default:
             console.error(`Unknown element type: ${elementType}`)
             return
         }
 
-        // 应用字体样式
         selection.font.size = style.fontSize
         selection.font.name = style.fontFamily
         if (style.color) {
@@ -44,17 +37,14 @@ export class WordApiService {
           selection.font.bold = style.fontWeight === "bold" || style.fontWeight === "600" || style.fontWeight === "700"
         }
 
-        // 应用段落样式
         selection.lineSpacing = style.lineHeight * 100 // Word API使用百分比表示行距
         selection.beforeParagraphSpacing = style.spacingBefore
         selection.afterParagraphSpacing = style.spacingAfter
 
-        // 应用首行缩进（仅段落）
         if (elementType === "paragraph" && style.textIndent !== undefined) {
           selection.firstLineIndent = style.textIndent
         }
 
-        // 同步更改到文档
         await context.sync()
       })
 
@@ -65,17 +55,13 @@ export class WordApiService {
     }
   }
 
-  // 应用整个预设配置到Word文档
   public static async applyPresetConfig(documentData: DocumentData, preset: PresetConfig): Promise<boolean> {
     try {
-      // 应用文本样式
       // await this.applyTextStyle("H1", preset.elements.H1)
       // await this.applyTextStyle("H2", preset.elements.H2)
       // await this.applyTextStyle("H3", preset.elements.H3)
       // await this.applyTextStyle("H4", preset.elements.H4)
       // await this.applyTextStyle("paragraph", preset.elements.paragraph)
-      // 性能优化：文档大标题 + 各级小标题合并为一次批量调用（一次 Word.run），
-      // 避免每个标题单独起一个 Word 会话导致往返次数随标题数线性增长
       const titleItems = [];
       const titleStyle = preset.elements.title as TextElementStyle;
       if (documentData.title && documentData.title.trim()) {
@@ -115,7 +101,6 @@ export class WordApiService {
           console.warn('[ai-format] 批量设置标题部分未匹配:', failed.map((r: any) => r.text))
         }
       } else {
-        // 兜底：当前平台 docApi 不支持 setTitlesStyle 时，回退到逐个设置
         for (const item of titleItems) {
           const { text, level, ...style } = item
           await docApi.setTitleStyle(text, style)
@@ -149,14 +134,11 @@ export class WordApiService {
       //         // template: "%1.",
       //         suffix: '.'
       //       }
-      //     },      // 第一级：1, 2, 3...
       //     1: {
       //       numberFormat: {
       //         format: 'lowerLetter',
       //         suffix: '.'
       //       }
-      //     }, // 第二级：a, b, c...
-      //     2: { bulletFormat: 'bullet' }       // 第三级：项目符号
       //   }
       // }
       // await docApi.setListStyle({
@@ -170,7 +152,6 @@ export class WordApiService {
       //   fontWeight: paragraph.fontWeight,
       //   color: paragraph.color,
       //   textAlignment: 'left',
-      //   skipEmptyParagraphs: true, // 是否跳过空段落
       //   leftIndent: paragraph.textIndent,
       //   leftIndentUnit: paragraph.textIndentUnit == 'pt' ? "points" : 'characters',
       //   ...listStyle
@@ -228,7 +209,6 @@ export class WordApiService {
   }
   public static async applyImageStyle(itemStyle: ImageElementStyle): Promise<boolean> {
     try {
-      // 应用图片样式
       await docApi.setImageStyle(itemStyle)
       return true
     } catch (error) {
@@ -236,7 +216,6 @@ export class WordApiService {
       return false
     }
   }
-  // 应用内置表格样式到文档中的所有表格
   public static async applyTableStyle(theme: string): Promise<boolean> {
     try {
       // @ts-ignore
@@ -249,7 +228,6 @@ export class WordApiService {
     }
   }
   public static async analyzeDocument(headLevel: number, callback: any): Promise<any> {
-    // 快路径：文档已用内置标题样式排版，直接复用其结构，避免走大模型分析
     try {
       const structure = await docApi.getDocumentStructure?.();
       console.log("structure", structure);

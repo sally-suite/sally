@@ -1112,4 +1112,121 @@ export default {
       serverStep4: 'Restart OnlyOffice Document Server (and editors); the {{plugin_name}} plugin will appear in the menu bar.',
     },
   },
+  welcome: {
+    header: {
+      productName: 'Sally Enterprise',
+      tagline: 'Private AI workspace for your intranet',
+      userEntry: 'User portal',
+      adminEntry: 'Admin console',
+      docsEntry: 'Documentation',
+    },
+    hero: {
+      badge: 'On-premise',
+      title: 'Sally Enterprise',
+      subtitle: 'Keep data inside, match cloud power',
+      description:
+        'An intranet AI workbench on Fastify + PostgreSQL + JWT: chat, agents, knowledge, and centralized ops—Docker-ready. Employees use the browser or mobile apps; admins use a dedicated console.',
+      ctaUser: 'Open workspace',
+      ctaAdmin: 'Admin console',
+      visualCaption: 'Unified AI workspace',
+      visualNote: 'Chat, documents, and agents on one internal service',
+      trust: ['Docker deploy', 'PostgreSQL', 'Local JWT auth', 'Audit & error logs'],
+    },
+    features: {
+      badge: 'Capabilities',
+      title: 'What you get',
+      subtitle: 'Full Sally stack for private deployment—no SaaS billing or credits modules.',
+      items: [
+        {
+          title: 'Chat & agents',
+          description: 'Streaming chat, agent loop, tools, and MCP with custom agents and skills.',
+        },
+        {
+          title: 'PostgreSQL core',
+          description: 'Users, sessions, settings, and audit data for long-running production use.',
+        },
+        {
+          title: 'Security-first',
+          description: 'JWT auth, audit/error logs, configurable registration—data stays on your network.',
+        },
+        {
+          title: 'Model governance',
+          description: 'Admins configure LLM and image models; employees start working immediately.',
+        },
+        {
+          title: 'Users & roles',
+          description: 'Admins provision users and roles; employees sign in to their workspace.',
+        },
+        {
+          title: 'Office add-ins',
+          description: 'Office, Outlook, WPS, and OnlyOffice add-ins target the same enterprise URL.',
+        },
+      ],
+    },
+    mobile: {
+      badge: 'Mobile',
+      title: 'Cloud and desktop from one URL',
+      description:
+        'Mobile clients only talk to this server: cloud projects work directly; intranet desktops register via an outbound relay tunnel so phones can browse files, chat, and run agents locally on the PC.',
+      steps: [
+        {
+          title: 'Sign in to enterprise',
+          description: 'Open /chat on phone or browser with your enterprise account for cloud projects.',
+        },
+        {
+          title: 'Desktop connects outbound',
+          description: 'desk-chat opens a long-lived /relay WebSocket with enterprise JWT—no inbound ports on the PC.',
+        },
+        {
+          title: 'Control PC projects remotely',
+          description: 'Signaling over relay WS, files over HTTPS transit—the phone is the remote control; execution stays on desktop.',
+        },
+      ],
+      diagram: {
+        phone: 'Phone (external) — HTTPS',
+        enterprise: 'Enterprise server — API + relay gateway',
+        desk: 'Desktop (intranet) — outbound WSS',
+        note: 'Phones only reach the enterprise server; desktops need only outbound HTTPS.',
+      },
+    },
+    security: {
+      badge: 'Security',
+      title: 'Intranet-first by design',
+      description:
+        'Runs in your environment: models can stay internal or use admin-approved exits. Optional OnlyOffice stack and HTTPS reverse proxy when you need them.',
+      points: [
+        'Chat and files stored in your PostgreSQL and data volumes',
+        'Admin APIs separately authorized (/api/admin/*)',
+        'Audit and error logs for compliance and troubleshooting',
+        'Optional Landlock sandbox for elevated shell modes',
+      ],
+      panel: {
+        title: 'deployment / internal',
+        clients: 'Browsers · mobile · Office add-ins',
+        server: 'Sally Enterprise (Fastify + nginx)',
+        data: 'PostgreSQL · Redis · uploads & project dirs',
+        note: 'Traffic terminates inside your boundary; registration and email are configurable.',
+      },
+    },
+    admin: {
+      title: 'Admin console',
+      subtitle: 'Sign in at /admin to manage users, models, branding, and integrations.',
+      items: [
+        'Overview & usage',
+        'Users and admin roles',
+        'Global models & site branding',
+        'OnlyOffice / email / MCP settings',
+      ],
+      cta: 'Go to admin',
+    },
+    cta: {
+      title: 'Pick your entry',
+      subtitle: 'This page is public; authentication happens when you open the workspace or console.',
+      user: 'Workspace /chat',
+      admin: 'Admin /admin',
+    },
+    footer: {
+      note: 'Sally Enterprise · private deployment',
+    },
+  },
 } as const;

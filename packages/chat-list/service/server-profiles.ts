@@ -1,14 +1,13 @@
 /**
- * 移动端「多企业端」Profile 存储层。
+ * Mobile multi-enterprise Profile storage.
  *
- * 设计约束（务必先读）：
- * 1. 本文件是**无变体后缀的共享 leaf 模块**：只依赖 local 存储 + 原生 fetch，
- *    不 import config/site、不 import backend-scope，避免和 site.mobile.ts 形成
- *    循环依赖（site.mobile.ts 反过来要 import 本文件）。
- * 2. 语义是「多 Profile / 单激活」：任意时刻只有一个激活企业端，
- *    切换必须走 location.reload()，因为 SHEET_CHAT_SITE 是 import 期常量。
- * 3. token 按 Profile 隔离存储，同时**镜像**到全局 user-token，
- *    这样现有 UI 的登录态判定（useUserState / getToken）完全不用改。
+ * Design constraints (read first):
+ * 1. **Shared leaf module** (no variant suffix): depends only on local storage + fetch,
+ *    must not import config/site or backend-scope (avoids a cycle with site.mobile.ts).
+ * 2. Multi-profile / single active: only one enterprise server is active; switching requires
+ *    location.reload() because SHEET_CHAT_SITE is fixed at import time.
+ * 3. Tokens are stored per Profile and **mirrored** to global user-token so existing UI
+ *    auth (useUserState / getToken) stays unchanged.
  */
 import {
     getLocalStore,
@@ -19,7 +18,7 @@ import {
 
 declare const __MOBILE_API_BASE__: string;
 
-/** 构建期注入的默认企业地址（webpack.mobile.config.js DefinePlugin） */
+/** Default enterprise URL injected at build time (webpack.mobile.config.js DefinePlugin) */
 export const MOBILE_DEFAULT_BASE_URL: string =
     (typeof __MOBILE_API_BASE__ === 'string' && __MOBILE_API_BASE__) ||
     'http://localhost:3000';
@@ -28,7 +27,7 @@ export interface ServerProfile {
     id: string;
     label: string;
     baseUrl: string;
-    /** 该 Profile 最后登录邮箱，仅作展示与表单回填；不代表已登录 */
+    /** Last login email for display/form fill only; not proof of signed-in state */
     email: string;
     createdAt: number;
     updatedAt: number;
@@ -39,15 +38,15 @@ const KEY_ACTIVE = 'mobile-active-profile';
 const KEY_TOKEN = 'mobile-profile-token:';
 const KEY_TOKEN_EXPIRE = 'mobile-profile-token-expire:';
 /**
- * 全局 user-token 当前「属于哪个 Profile」。
- * 只有 mirrorToken 写入全局 token 时才会赋值，清空全局 token 时一并清空。
- * adoptGlobalToken 靠它判断全局残留是不是别的企业端的 token，防止跨企业串号。
+ * Which Profile owns the global user-token.
+ * Set when mirrorToken writes a token; cleared when global token is cleared.
+ * adoptGlobalToken uses this to reject tokens from another enterprise server.
  */
 const KEY_GLOBAL_OWNER = 'mobile-global-token-owner';
-/** token 有效期，与企业端 local.setToken 保持一致（4 天） */
+/** Token TTL, aligned with enterprise local.setToken (4 days) */
 const TOKEN_TTL = 60 * 60 * 24 * 4 * 1000;
 
-/** 归一化用户输入的企业地址：补协议、去尾斜杠、拒绝非 http(s)。失败返回 ''。 */
+/** Normalize enterprise URL: add scheme, strip trailing slashes, reject non http(s). Returns '' on failure. */
 export function normalizeBaseUrl(raw: string): string {
     const input = (raw || '').trim();
     if (!input) return '';
@@ -100,9 +99,9 @@ export function getActiveProfile(): ServerProfile | null {
 }
 
 /**
- * 激活企业端的绝对地址，**永不为空串**。
- * site.mobile.ts 依赖这一点：Capacitor 下 window.location.origin 是
- * capacitor://localhost，一旦被当兜底就会打出无效请求。
+ * Active enterprise base URL — **never empty**.
+ * site.mobile.ts relies on this: on Capacitor, window.location.origin is
+ * capacitor://localhost and must not be used as a fallback.
  */
 export function getActiveBaseUrl(): string {
     const profile = getActiveProfile();
@@ -110,7 +109,7 @@ export function getActiveBaseUrl(): string {
     return normalizeBaseUrl(MOBILE_DEFAULT_BASE_URL) || MOBILE_DEFAULT_BASE_URL;
 }
 
-/** 首次进入：预置一个可编辑的默认企业地址，保证有东西可登录。 */
+/** First launch: seed an editable default enterprise entry so login is possible. */
 export function ensureDefaultProfile(): ServerProfile {
     const rows = listProfiles();
     if (rows.length) {
@@ -170,7 +169,7 @@ export function updateProfile(
         if (rows.some((p) => p.id !== id && p.baseUrl === url)) {
             throw new Error('该企业地址已存在');
         }
-        // 地址变了，旧 token 不再属于这个企业端
+        // Base URL changed — drop token for this profile
         if (url !== next.baseUrl) clearToken(id);
         next.baseUrl = url;
     }
@@ -179,7 +178,7 @@ export function updateProfile(
     return next;
 }
 
-/** 删除 Profile；若删的是激活项，自动落到剩余第一个（或重新预置默认）。 */
+/** Delete a profile; if active, fall back to the first remaining (or re-seed default). */
 export function deleteProfile(id: string): ServerProfile {
     const rows = listProfiles();
     const next = rows.filter((p) => p.id !== id);
@@ -196,7 +195,7 @@ export function deleteProfile(id: string): ServerProfile {
     return getActiveProfile() || next[0];
 }
 
-// ── token 按 Profile 隔离 ────────────────────────────────────────────────
+// ── Per-profile tokens ────────────────────────────────────────────────
 
 export function getToken(profileId: string): string {
     if (!profileId) return '';
@@ -222,24 +221,21 @@ export function clearToken(profileId: string): void {
 }
 
 /**
- * 反向认领：把全局 user-token 收编到指定 Profile 名下。
+ * Adopt the global user-token into a Profile when the profile has none.
  *
- * 必须存在，否则移动端「从登录页登录」等于白做：标准登录页（useUserState 那条链路）
- * 只写全局 user-token、完全不感知 Profile，而 mirrorToken 只做了「Profile → 全局」
- * 单向镜像 —— 刷新一次就会把刚拿到的 token 当未登录清空。
+ * Required for mobile login via the standard page (useUserState writes only global token).
+ * mirrorToken is one-way Profile → global; without adopt, refresh clears a fresh login.
  *
- * 只在 Profile 名下没有 token 时才认领：一旦有值就以 Profile 为准，
- * 避免把别的企业的残留 token 误绑进来。返回是否发生了认领。
- * 调用点限定两处：site.mobile 初始化（在 mirrorToken 之前）与切换器展开时；
- * 不要塞进 mirrorToken —— switchProfile 先改激活态再 mirror，内置收编会串号。
+ * Claims only when the profile has no token. Returns whether adoption happened.
+ * Call from site.mobile init (before mirrorToken) and when opening the switcher —
+ * not inside mirrorToken (switchProfile order would cross-bind tokens).
  */
 export function adoptGlobalToken(profileId: string): boolean {
     if (!profileId) return false;
     if (getToken(profileId)) return false;
     const token = getLocalStore(USER_TOKEN) || '';
     if (!token) return false;
-    // 全局 token 明确属于别的企业端（上一次 mirrorToken 写下的归属）→ 绝不认领，
-    // 否则 A 服的登录态会被原样搬到 B 服名下，形成跨企业串号。
+    // Global token belongs to another profile — never adopt (prevents cross-server session bleed)
     const owner = getLocalStore(KEY_GLOBAL_OWNER) || '';
     if (owner && owner !== profileId) return false;
     const expire = Number(getLocalStore(USER_TOKEN_EXPIRE) || 0) || Date.now() + TOKEN_TTL;
@@ -250,9 +246,8 @@ export function adoptGlobalToken(profileId: string): boolean {
 }
 
 /**
- * 把该 Profile 的 token 镜像进全局 user-token。
- * 现有登录态判定（useUserState、路由守卫）读的是全局 key，
- * 镜像后无需改动任何 UI 代码。传空即清空全局登录态。
+ * Mirror this profile's token into global user-token for useUserState / route guards.
+ * Empty token clears global auth.
  */
 export function mirrorToken(profileId: string): void {
     const token = profileId ? getToken(profileId) : '';
@@ -268,7 +263,7 @@ export function mirrorToken(profileId: string): void {
     }
 }
 
-/** 激活 Profile 的 token；过期即视为未登录（同时清掉，避免反复 401）。 */
+/** Active profile token; expired tokens are cleared to avoid repeat 401s. */
 export function getActiveToken(): string {
     const id = getActiveProfileId();
     if (!id) return '';
@@ -283,9 +278,8 @@ export function getActiveToken(): string {
 }
 
 /**
- * 该 Profile 是否算「已登录」。
- * 激活项要额外认全局 user-token：标准登录页只写那里，本次会话内不刷新时
- * Profile 名下还是空的（adoptGlobalToken 只在 mirrorToken / 打开面板时收编）。
+ * Whether this profile counts as signed in.
+ * Active profile also accepts global user-token when profile storage is empty this session.
  */
 export function isProfileSignedIn(profileId: string): boolean {
     if (getToken(profileId)) return true;
@@ -298,9 +292,7 @@ export function isProfileSignedIn(profileId: string): boolean {
     return !expire || expire > Date.now();
 }
 
-/**
- * 登出：只删本 Profile 的 token，其他企业端的登录态不受影响。
- */
+/** Log out active profile only; other profiles keep their tokens. */
 export function logoutActive(): void {
     const id = getActiveProfileId();
     if (id) clearToken(id);
@@ -310,14 +302,14 @@ export function logoutActive(): void {
 }
 
 /**
- * 切换到指定 Profile（**不含 reload**）。
- * 顺序固定：先做跨 Profile 前置清理，再镜像 token，最后写激活态；
- * 调用方必须紧接一次 location.reload()，否则 SHEET_CHAT_SITE 仍是旧地址。
+ * Switch profile (**does not reload**).
+ * Order: cross-profile cleanup, mirror token, then set active id.
+ * Caller must location.reload() or SHEET_CHAT_SITE stays on the old host.
  */
 export function switchProfile(id: string): ServerProfile {
     const profile = getProfile(id);
     if (!profile) throw new Error('企业端不存在');
-    // 跨 Profile 串味防护：A 服的桌面设备 deviceId 会残留成 B 服的执行面
+    // Cross-profile: drop current_project so desktop deviceId does not bleed across servers
     localStorage.removeItem('current_project');
     setLocalStore(KEY_ACTIVE, id);
     mirrorToken(id);
@@ -325,9 +317,8 @@ export function switchProfile(id: string): ServerProfile {
 }
 
 /**
- * current_project 与 Profile 的绑定校验，在 site.mobile.ts 初始化时调用一次。
- * 老数据没有 profileId 字段 → 认领为当前 Profile；
- * 已有 profileId 但不等于当前激活项 → 丢弃，防止把 B 服请求打到 A 服设备。
+ * Bind current_project to the active profile (site.mobile.ts init).
+ * Missing profileId → claim current; mismatch → drop project to avoid wrong-server device calls.
  */
 export function reconcileProjectProfile(): void {
     const active = getActiveProfileId();
@@ -354,7 +345,7 @@ export function reconcileProjectProfile(): void {
     }
 }
 
-// ── 与企业服的连通性 / 登录 ──────────────────────────────────────────────
+// ── Connectivity and login ──────────────────────────────────────────────
 
 function fetchWithTimeout(url: string, config: RequestInit, ms = 8000): Promise<Response> {
     const ctrl = new AbortController();
@@ -364,7 +355,7 @@ function fetchWithTimeout(url: string, config: RequestInit, ms = 8000): Promise<
     );
 }
 
-/** 连通性探测走免鉴权的 /api/version（见 enterprise-chat plugins/auth.ts 白名单） */
+/** Connectivity probe via unauthenticated /api/version (enterprise-chat auth whitelist) */
 export async function probeServer(
     baseUrl: string
 ): Promise<{ ok: boolean; version?: string; message?: string }> {
@@ -388,8 +379,8 @@ export async function probeServer(
 }
 
 /**
- * 邮箱密码登录该企业端并把 token 落到该 Profile 名下。
- * 登录路由在 /api/auth/login 与 /auth/login 都注册了，用前者（已实测）。
+ * Email/password login; stores token on the profile.
+ * Prefer /api/auth/login (both /api/auth/login and /auth/login exist).
  */
 export async function loginProfile(
     profileId: string,

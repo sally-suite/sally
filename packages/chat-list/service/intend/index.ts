@@ -1,5 +1,5 @@
 import { ITool } from 'chat-list/types/plugin';
-import { chatByPrompt, chatByTemplate } from '../message';
+import { chatByTemplate } from '../message';
 import prompt from './prompt.md';
 import { extractJsonDataFromMd } from 'chat-list/utils';
 

@@ -10,7 +10,6 @@ import {
 import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context';
 import { useTranslation } from 'react-i18next';
 
-/** Enterprise: room/solo switch; online roster on 协作 tab. Unread counts live on chat list bar only. */
 export function DocumentChatModeSwitch({
   mode,
   onChange,

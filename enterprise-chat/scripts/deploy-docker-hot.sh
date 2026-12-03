@@ -1,11 +1,22 @@
 #!/usr/bin/env bash
-# Hot-deploy enterprise enter UI + only-chat UI + admin UI + server bundle into a running app container (no image rebuild).
-# Skip individual builds: SKIP_ENTER_BUILD=1 SKIP_ONLY_CHAT_BUILD=1 SKIP_ADMIN_BUILD=1 SKIP_SERVER_BUILD=1.
+# 将已构建的 server/public（及可选 server/dist bundle）拷入运行中的 app 容器（本脚本不执行任何 npm build）。
+#
+#   ./deploy-docker-hot.sh                    # 全量：默认 public 目录 + server bundle
+#   ./deploy-docker-hot.sh office-chat         # 只拷 public/office-chat（不更新 server bundle）
+#   DEPLOY_SERVER_ONLY=1 ./deploy-docker-hot.sh   # 仅拷 server/dist 下两个 bundle
+#
+#   npm run deploy:enter-docker -- office-chat
+#
+# 部署前请自行构建产物，例如：
+#   根目录 npm run build:enter-plugins；enterprise-chat/web-admin、docs-site、server 各自 npm run build
+#   /chat、only-chat：npm run build:chat-enter / build:only-enter 后可用参数 sally-chat、only-chat 单独拷
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENTERPRISE_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
-REPO_ROOT="$(cd "${ENTERPRISE_DIR}/.." && pwd)"
+PUBLIC_ROOT="${ENTERPRISE_DIR}/server/public"
+BUNDLE_SRC="${ENTERPRISE_DIR}/server/dist/bundle.js"
+MIGRATE_BUNDLE_SRC="${ENTERPRISE_DIR}/server/dist/migrate-bundle.js"
 
 CONTAINER="${DOCKER_APP_CONTAINER:-}"
 if [[ -z "${CONTAINER}" ]]; then
@@ -18,101 +29,106 @@ if [[ -z "${CONTAINER}" ]]; then
   exit 1
 fi
 
-echo "==> Target container: ${CONTAINER}"
-
-if [[ "${SKIP_ENTER_BUILD:-}" != "1" ]]; then
-  echo "==> build:enter (sally-chat → enterprise-chat/server/public/sally-chat)"
-  (cd "${REPO_ROOT}/sally-chat" && npm run build:enter)
-else
-  echo "==> skip enter build (SKIP_ENTER_BUILD=1)"
-fi
-
-if [[ "${SKIP_ONLY_CHAT_BUILD:-}" != "1" ]]; then
-  echo "==> build:enter (only-chat → enterprise-chat/server/public/only-chat)"
-  (cd "${REPO_ROOT}/only-chat" && npm run build:enter)
-else
-  echo "==> skip only-chat build (SKIP_ONLY_CHAT_BUILD=1)"
-fi
-
-if [[ "${SKIP_ADMIN_BUILD:-}" != "1" ]]; then
-  echo "==> build:admin (web-admin → enterprise-chat/server/public/admin)"
-  (cd "${ENTERPRISE_DIR}/web-admin" && npm run build)
-else
-  echo "==> skip admin build (SKIP_ADMIN_BUILD=1)"
-fi
-
-if [[ "${SKIP_SERVER_BUILD:-}" != "1" ]]; then
-  echo "==> enterprise server bundle"
-  (cd "${ENTERPRISE_DIR}/server" && npm run build)
-else
-  echo "==> skip server build (SKIP_SERVER_BUILD=1)"
-fi
-
-PUBLIC_SRC="${ENTERPRISE_DIR}/server/public/sally-chat"
-ADMIN_SRC="${ENTERPRISE_DIR}/server/public/admin"
-ONLY_CHAT_SRC="${ENTERPRISE_DIR}/server/public/only-chat"
-BUNDLE_SRC="${ENTERPRISE_DIR}/server/dist/bundle.js"
-MIGRATE_BUNDLE_SRC="${ENTERPRISE_DIR}/server/dist/migrate-bundle.js"
-
-if [[ ! -d "${PUBLIC_SRC}" ]]; then
-  echo "error: missing ${PUBLIC_SRC}" >&2
-  exit 1
-fi
-if [[ ! -d "${ADMIN_SRC}" ]]; then
-  echo "error: missing ${ADMIN_SRC}" >&2
-  exit 1
-fi
-if [[ ! -f "${BUNDLE_SRC}" ]]; then
-  echo "error: missing ${BUNDLE_SRC}" >&2
-  exit 1
-fi
-if [[ ! -f "${MIGRATE_BUNDLE_SRC}" ]]; then
-  echo "error: missing ${MIGRATE_BUNDLE_SRC}" >&2
-  exit 1
-fi
-
-# Assets are owned either by the image user (node) or by the host uid that docker cp
-# preserves (501), so the runtime user cannot unlink them; always remove as root.
-echo "==> docker cp → /app/server/public/sally-chat"
-docker exec -u root "${CONTAINER}" rm -rf /app/server/public/sally-chat
-docker cp "${PUBLIC_SRC}" "${CONTAINER}:/app/server/public/"
-
-echo "==> docker cp → /app/server/public/admin"
-docker exec -u root "${CONTAINER}" rm -rf /app/server/public/admin
-docker cp "${ADMIN_SRC}" "${CONTAINER}:/app/server/public/"
-
-ONLY_CHAT_DEPLOYED=0
-# only-chat (OnlyOffice plugin entries, e.g. doc-chat) is optional: warn instead of
-# failing so environments that never build it can still hot-deploy.
-if [[ -d "${ONLY_CHAT_SRC}" ]]; then
-  echo "==> docker cp → /app/server/public/only-chat"
-  docker exec -u root "${CONTAINER}" rm -rf /app/server/public/only-chat
-  docker cp "${ONLY_CHAT_SRC}" "${CONTAINER}:/app/server/public/"
-  ONLY_CHAT_DEPLOYED=1
-else
-  echo "warn: missing ${ONLY_CHAT_SRC}, skip only-chat assets" >&2
-fi
-
-echo "==> docker cp → /app/server/dist/bundle.js"
-docker cp "${BUNDLE_SRC}" "${CONTAINER}:/app/server/dist/bundle.js"
-
-echo "==> docker cp → /app/server/dist/migrate-bundle.js"
-docker cp "${MIGRATE_BUNDLE_SRC}" "${CONTAINER}:/app/server/dist/migrate-bundle.js"
-
-CHOWN_TARGETS=(
-  /app/server/public/sally-chat
-  /app/server/public/admin
-  /app/server/dist/bundle.js
-  /app/server/dist/migrate-bundle.js
+FULL_PUBLIC_DIRS=(
+  admin
+  welcome
+  docs
+  office-chat
+  outlook-chat
+  wps-doc
+  wps-sheet
+  wps-slide
 )
-if [[ "${ONLY_CHAT_DEPLOYED}" == "1" ]]; then
-  CHOWN_TARGETS+=(/app/server/public/only-chat)
+
+declare -a COPY_DIRS=()
+mode="full"   # full | public-only | server-only
+
+if [[ "${DEPLOY_SERVER_ONLY:-}" == "1" ]]; then
+  if [[ $# -gt 0 ]]; then
+    echo "error: DEPLOY_SERVER_ONLY=1 时不要再传 public 目录参数" >&2
+    exit 1
+  fi
+  mode="server-only"
+elif [[ $# -gt 0 ]]; then
+  mode="public-only"
+  for arg in "$@"; do
+    if [[ "${arg}" == *"/"* || "${arg}" == *".."* ]]; then
+      echo "error: invalid public dir name: ${arg}" >&2
+      exit 1
+    fi
+    COPY_DIRS+=("${arg}")
+  done
+fi
+
+echo "==> Target container: ${CONTAINER}"
+case "${mode}" in
+  full) echo "==> mode: full (public/* + server bundle)" ;;
+  public-only) echo "==> mode: public-only (${COPY_DIRS[*]})" ;;
+  server-only) echo "==> mode: server-only (dist bundle + migrate)" ;;
+esac
+
+# ── public：拷 server/public/<dir> ─────────────────────────
+deploy_public_dir() {
+  local name="$1"
+  local src="${PUBLIC_ROOT}/${name}"
+  if [[ ! -d "${src}" ]]; then
+    echo "warn: missing ${src}, skip ${name}" >&2
+    return 1
+  fi
+  echo "==> docker cp → /app/server/public/${name}"
+  docker exec -u root "${CONTAINER}" rm -rf "/app/server/public/${name}"
+  docker cp "${src}" "${CONTAINER}:/app/server/public/"
+  return 0
+}
+
+declare -a CHOWN_TARGETS=()
+
+deploy_public_batch() {
+  local -a dirs=("$@")
+  for name in "${dirs[@]}"; do
+    if deploy_public_dir "${name}"; then
+      CHOWN_TARGETS+=(/app/server/public/"${name}")
+    fi
+  done
+}
+
+if [[ "${mode}" == "full" ]]; then
+  deploy_public_batch "${FULL_PUBLIC_DIRS[@]}"
+elif [[ "${mode}" == "public-only" ]]; then
+  deploy_public_batch "${COPY_DIRS[@]}"
+fi
+
+# ── server：仅拷构建产物 dist/bundle.js + dist/migrate-bundle.js（不拷 server 源码）─
+RUN_MIGRATE=0
+
+deploy_server_bundle() {
+  if [[ ! -f "${BUNDLE_SRC}" || ! -f "${MIGRATE_BUNDLE_SRC}" ]]; then
+    echo "error: missing server dist (cd enterprise-chat/server && npm run build)" >&2
+    exit 1
+  fi
+  echo "==> docker cp → /app/server/dist/bundle.js"
+  docker cp "${BUNDLE_SRC}" "${CONTAINER}:/app/server/dist/bundle.js"
+  echo "==> docker cp → /app/server/dist/migrate-bundle.js"
+  docker cp "${MIGRATE_BUNDLE_SRC}" "${CONTAINER}:/app/server/dist/migrate-bundle.js"
+  CHOWN_TARGETS+=(/app/server/dist/bundle.js /app/server/dist/migrate-bundle.js)
+  RUN_MIGRATE=1
+}
+
+if [[ "${mode}" == "full" || "${mode}" == "server-only" ]]; then
+  deploy_server_bundle
+fi
+
+if [[ ${#CHOWN_TARGETS[@]} -eq 0 ]]; then
+  echo "error: nothing to deploy" >&2
+  exit 1
 fi
 
 docker exec -u root "${CONTAINER}" chown -R enterprise:nodejs "${CHOWN_TARGETS[@]}"
 
-echo "==> database migrate (schema sync for new models)"
-docker exec "${CONTAINER}" node server/dist/migrate.js
+if [[ "${RUN_MIGRATE}" == "1" ]]; then
+  echo "==> database migrate"
+  docker exec "${CONTAINER}" node server/dist/migrate.js
+fi
 
 echo "==> restart ${CONTAINER}"
 docker restart "${CONTAINER}" >/dev/null

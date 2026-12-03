@@ -348,7 +348,6 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
     };
 
     const renderModelListForSally = (item: any) => {
-        // 获取配额信息 - 你需要根据实际数据结构调整
         const quota = item.quota || null; // 假设配额信息在 item.quota 中
         //    quota,
         //     used,
@@ -356,7 +355,6 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
         const usedQuota = quota ? quota.used : 0;
         const quotaPercentage = usedQuota >= totalQuota ? 100 : (usedQuota / totalQuota) * 100;
 
-        // 配额状态颜色
         const getQuotaColor = (percentage: number) => {
             if (percentage > 70) return 'bg-green-500';
             if (percentage > 30) return 'bg-yellow-500';
@@ -451,7 +449,6 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                     }
                 </div>
 
-                {/* 配额进度条 */}
                 {/* {quota && totalQuota >= 0 && (
                     <div className="px-2 h-4 flex items-center space-x-2">
                         <div className="flex-1 bg-gray-200 rounded-full h-1">

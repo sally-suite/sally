@@ -11,12 +11,10 @@ import { searchStore } from 'chat-list/utils/vertor';
 import { generateSlides } from 'chat-list/service/slide';
 import CardDownload from 'chat-list/components/card-download-file';
 export const func = async ({ reference, message, is_add_image, language, page_num, context }: { reference: string, message: IChatMessage, language: string, page_num: number, is_add_image: boolean, is_use_search: boolean, context: ChatState }) => {
-    // 生成大纲
-    // 根据大纲生成每页内容和配图建议
-    // 根据配图建议生成内容
+    // Outline → per-slide content and image suggestions → render
     const { appendMsg, setTyping, updateMsg } = context;
     // const slideElements: ISlideItem[] = [];
-    // 三页以内不生成首页和Overview 
+    // Skip cover and overview when there are three pages or fewer
     let fileId = '', fileContent = '';
     let pageNum = page_num + '';
     if (message?.files && message?.files.length > 0) {
@@ -110,7 +108,7 @@ export const func = async ({ reference, message, is_add_image, language, page_nu
     const markFile = new File([markBlob], `${title}.md`, { type: 'text/plain' });
 
     const file = await generateSlides(slideElements, { outputType: 'blob', download: true }) as Blob;
-    // 在浏览器下载这个文件
+    // Trigger browser download
     const pptFile = new Blob([file], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
     const newFile = new File([pptFile], `${title}.pptx`, { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
 

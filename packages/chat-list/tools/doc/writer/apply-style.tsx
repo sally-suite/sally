@@ -30,7 +30,7 @@ export default {
     type: 'function',
     name: 'apply_style',
     icon: Highlighter,
-    description: 'Apply specific styles and formatting to paragraphs. Body paragraphs: use anchors from read_document (ANCHOR PROTOCOL; prefer @token). Table cells: "T{table}-R{row}-C{col}" (e.g. "T1-R0-C2" — applies to ALL paragraphs in that cell). Cell text formatting (font, size, color, bold, alignment, etc.) IS supported via cell anchors. Do NOT use this tool to change table-level styles such as borders, widths, or background (三线表); use code_interpreter for those instead. Pass an array of operations. IMPORTANT: Process at most 20 operations per call to prevent output truncation. For longer documents, split into multiple sequential calls and wait for each result before sending the next batch.',
+    description: 'Apply specific styles and formatting to paragraphs. Body paragraphs: use anchors from read_document (ANCHOR PROTOCOL; prefer @token). Table cells: "T{table}-R{row}-C{col}" (e.g. "T1-R0-C2" — applies to ALL paragraphs in that cell). Cell text formatting (font, size, color, bold, alignment, etc.) IS supported via cell anchors. Do NOT use this tool to change table-level styles such as borders, widths, or background (three-line table style); use code_interpreter for those instead. Pass an array of operations. IMPORTANT: Process at most 20 operations per call to prevent output truncation. For longer documents, split into multiple sequential calls and wait for each result before sending the next batch.',
     parameters: {
         type: 'object',
         properties: {

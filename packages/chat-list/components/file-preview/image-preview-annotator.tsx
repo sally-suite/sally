@@ -27,8 +27,6 @@ import { subscribePreviewImageLayout } from 'chat-list/utils/image-preview-geome
 const DRAG_THRESHOLD_PX = 8;
 const MIN_RECT_PX = 6;
 const OVERLAY_Z = 40;
-// 与 OVERLAY_Z 同层（portal 挂载顺序在 overlay 之后，故盖在 marks 上）；
-// 高于工具栏（z-35），低于后打开的 Dialog/Sheet（z-40/z-50，portal 更晚，会盖住本弹层）
 const POPOVER_Z = 40;
 
 const IMAGE_MARK_TAG_BASE = cn(

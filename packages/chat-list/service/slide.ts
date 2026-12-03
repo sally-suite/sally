@@ -6,13 +6,13 @@ export async function generatePPT(data: Presentation): Promise<string> {
     const pptStructure = JSON.parse(JSON.stringify(data));
     const pres = new pptxgen();
     pres.layout = 'LAYOUT_WIDE';
-    // 设置元数据
+    // Metadata
     pres.title = pptStructure.metadata.title;
     pres.subject = pptStructure.metadata.subject;
     pres.author = pptStructure.metadata.author;
     // pres.company = pptStructure.metadata.company;
 
-    // 设置主题
+    // Theme
     pres.theme = {
         headFontFace: pptStructure.theme.fonts.title,
         bodyFontFace: pptStructure.theme.fonts.body,
@@ -22,11 +22,11 @@ export async function generatePPT(data: Presentation): Promise<string> {
         // }
     };
 
-    // 遍历每个幻灯片
+    // Each slide
     pptStructure.slides.forEach(slideData => {
         const slide = pres.addSlide({ masterName: slideData.layout });
 
-        // 设置背景
+        // Background
         if (slideData.background.color) {
             slide.background = { color: slideData.background.color };
         }
@@ -34,7 +34,7 @@ export async function generatePPT(data: Presentation): Promise<string> {
             slide.background = { path: slideData.background.image };
         }
 
-        // 添加元素
+        // Elements
         slideData.elements.forEach((element) => {
             switch (element.type) {
                 case 'title':
@@ -225,7 +225,7 @@ export async function generatePPT(data: Presentation): Promise<string> {
 
     });
 
-    // 保存PPT
+    // Write PPTX
     pres.writeFile({
         fileName: pptStructure.metadata.title + ".pptx"
     });
@@ -248,11 +248,11 @@ export async function generateSlides(slides: Slide[]) {
     pres.layout = 'LAYOUT_WIDE';
 
 
-    // 遍历每个幻灯片
+    // Each slide
     slides.forEach(slideData => {
         const slide = pres.addSlide({ masterName: slideData.layout });
 
-        // 设置背景
+        // Background
         if (slideData.background.color) {
             slide.background = { color: slideData.background.color };
         }
@@ -260,7 +260,7 @@ export async function generateSlides(slides: Slide[]) {
             slide.background = { path: slideData.background.image };
         }
 
-        // 添加元素
+        // Elements
         slideData.elements.forEach((element) => {
             switch (element.type) {
                 case 'title':
@@ -438,7 +438,7 @@ export async function generateSlides(slides: Slide[]) {
 
     });
 
-    // 保存PPT
+    // Write PPTX
     pres.writeFile({
         fileName: "slide.pptx"
     });

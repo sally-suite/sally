@@ -2,11 +2,7 @@ import { getToken } from "chat-list/local/local";
 import type { PresetConfig } from "./types"
 import { SHEET_CHAT_SITE } from "chat-list/config/site"
 
-/**
- * 从企业版服务端拉取管理端维护的排版模板。
- * 兼容性：任何失败（非企业后端、网络错误、空数据）都返回 [],
- * 由调用方继续使用内置默认配置，不影响 C 端用户。
- */
+/** Fetch enterprise format presets; returns [] on any failure. */
 export async function fetchRemotePresets(): Promise<PresetConfig[]> {
   try {
     const base = SHEET_CHAT_SITE || (typeof window !== 'undefined' ? window.location.origin : '');

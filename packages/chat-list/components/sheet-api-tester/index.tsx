@@ -18,7 +18,6 @@ import {
 const METHODS = SHEET_API_METHOD_DEFAULTS;
 
 export interface SheetApiTesterProps {
-    /** 嵌入文档工作区窄侧栏时使用单列紧凑布局 */
     embedded?: boolean;
     className?: string;
 }

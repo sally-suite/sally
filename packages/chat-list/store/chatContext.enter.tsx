@@ -11,7 +11,7 @@ import {
 } from 'chat-list/types/plugin';
 import { ChatMessageType, ChatMessageWithoutId, IChatMessage, ToolMessageMeta } from 'chat-list/types/message';
 import { useChatTree } from 'chat-list/hook/useChatTree';
-import { IChatTree, IChatTreeSnapshot } from 'chat-list/types/tree';
+import { IChatTree } from 'chat-list/types/tree';
 import { serializeTree } from 'chat-list/utils/tree';
 import { dataContextItemMergeKey } from 'chat-list/utils/data-context-merge';
 import React, {
@@ -128,7 +128,7 @@ const ChatProvider = ({
         keyMap.set(dataContextItemMergeKey(item), item);
       }
       const next = Array.from(keyMap.values());
-      // 内容未变化时返回原引用，让 React 跳过重渲染
+      // Keep same reference when unchanged so React can skip re-renders
       if (next.length === prev.length && next.every((item, i) => item === prev[i])) {
         return prev;
       }
@@ -136,12 +136,9 @@ const ChatProvider = ({
     });
   }, []);
 
-  // 按 type 移除指定类型的所有上下文
   const removeDataContextItemByType = useCallback((type: string) => {
     setDataContextItems(prev => prev.filter(item => item.type !== type));
   }, []);
-
-  // 按索引移除单项
   const removeDataContextItemByIndex = useCallback((index: number) => {
     setDataContextItems(prev => prev.filter((_, i) => i !== index));
   }, []);
@@ -149,7 +146,7 @@ const ChatProvider = ({
   const [replies, setReplies] = useState([]);
   const [viewMode, setViewMode] = useState<'linear' | 'tree' | 'trace'>('linear');
 
-  // ─── 树形视图 ───────────────────────────────
+  // ─── Tree view ───────────────────────────────
   const pluginRef = useRef(plugin);
   pluginRef.current = plugin;
   const pluginsRef = useRef(plugins);
@@ -465,7 +462,7 @@ const ChatProvider = ({
     };
   };
 
-  // ─── 动态 ref，供内部闭包使用包装后的版本 ───────────────────────
+  // Refs for tree-aware append/update wrappers used inside closures
   const appendMsgRef = useRef<(msg: IChatMessage) => void>(appendMsg);
   const updateMsgRef = useRef<(messageId: string, msg: ChatMessageWithoutId) => void>(updateMsg);
 
@@ -752,8 +749,8 @@ const ChatProvider = ({
       }
       await initDB(docType)
       if (messages.length > 0) {
-        // 当树存在时，从树的所有节点（包括所有 fork 分支）收集完整的消息和记忆，
-        // 否则仅保存当前活跃路径的消息/记忆会导致其他分支的 ID 引用失效。
+        // When a tree exists, persist messages/memory from all nodes (including fork branches);
+        // saving only the active path would break id references on other branches.
         let persistedMessages: IChatMessage[];
         let persistedMemory: IMessageBody[];
 
@@ -803,7 +800,7 @@ const ChatProvider = ({
     }
   }
 
-  // ─── 将 treeRef 暴露出来让包装函数能用 ───────────────────────────────
+  // Keep treeRef in sync for wrapper functions
   const treeRef = useRef<IChatTree | null>(null);
   useEffect(() => {
     treeRef.current = chatTree as IChatTree | null;
@@ -827,7 +824,7 @@ const ChatProvider = ({
     };
   }, [plugin?.conversationId, plugin?.action]);
 
-  // ─── 树：包装 appendMsg ───────────────────────────────
+  // Tree-aware appendMsg
   const appendMsgWithTree = useCallback((msg: IChatMessage) => {
     appendMsg(msg);
     if (!treeRef.current) return;
@@ -836,7 +833,7 @@ const ChatProvider = ({
     }
   }, [appendMsg, onAssistantMsg]);
 
-  // ─── 树：包装 updateMsg ───────────────────────────────
+  // Tree-aware updateMsg
   const updateMsgWithTree = useCallback((messageId: string, msg: ChatMessageWithoutId) => {
     updateMsg(messageId, msg);
     if (chatTree) {
@@ -951,7 +948,7 @@ const ChatProvider = ({
     projectsLoading,
     loadProjects,
 
-    // ─── 树形视图 ───────────────────────────────
+    // ─── Tree view ───────────────────────────────
     chatTree: chatTree as IChatTree | null | undefined,
     viewMode,
     setViewMode,
@@ -970,24 +967,22 @@ const ChatProvider = ({
     stopAgent,
   };
 
-  // ─── 提前初始化 IndexedDB ──────────────────────────────────────────
+  // Eager IndexedDB init
   useEffect(() => {
     initDB(docType).catch((e) => {
       console.error('Failed to init DB:', e);
     });
   }, [docType]);
 
-  // ─── 树：初始化，只要有 conversationId 且无树就创建 ───────────────
+  // Create tree when conversationId is set and no tree yet
   useEffect(() => {
     if (!plugin) {
       return;
     }
     if (plugin?.conversationId && !chatTree) {
       if (messages.length > 0) {
-        // 有现有消息 → 从消息构建树
         initTreeFromMessages(plugin.conversationId || uuid(), messages, plugin.memory);
       } else {
-        // 无消息 → 空树
         initTree(plugin.conversationId || uuid());
       }
     }

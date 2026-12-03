@@ -8,4 +8,5 @@ server/.env.*
 .DS_Store
 web-admin/node_modules
 web-admin/dist
+docs-site/node_modules
 

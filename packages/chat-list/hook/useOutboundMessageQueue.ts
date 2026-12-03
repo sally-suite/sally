@@ -11,9 +11,9 @@ export type OutboundQueueItem = {
   message: IChatMessage;
   status: OutboundQueueItemStatus;
   createdAt: number;
-  /** 已写入聊天列表（Stop 后重试勿重复 append） */
+  /** Message already appended to the chat list (avoid duplicate append on Stop/retry). */
   shownInChat?: boolean;
-  /** Stop 打断的执行 */
+  /** Run interrupted by Stop */
   interrupted?: boolean;
 };
 
@@ -23,7 +23,7 @@ type UseOutboundMessageQueueOptions = {
     intent: RunPublishIntent,
     helpers: { isDispatchPaused: () => boolean }
   ) => Promise<UserTurnResult>;
-  /** 真正发往 Agent 前写入消息列表（排队期间不调用） */
+  /** Append to the message list before the message is sent to the agent (not while queued). */
   onBeforePublish?: (message: IChatMessage) => void | Promise<void>;
   status: IChatStatus;
   typing: boolean;
@@ -44,7 +44,7 @@ export function getOutboundQueuePreview(message: IChatMessage): string {
   return text.length > 120 ? `${text.slice(0, 120)}…` : text;
 }
 
-/** 单条且正在执行、未 Stop 时不展示面板，避免打扰正常聊天 */
+/** Hide the panel for a single in-flight item (not stopped) to avoid disturbing normal chat. */
 export function shouldShowOutboundQueuePanel(
   items: OutboundQueueItem[],
   outboundDispatchPaused: boolean

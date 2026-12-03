@@ -4,9 +4,6 @@ import { DataContextItem } from 'chat-list/types/plugin';
 import { cn } from 'chat-list/lib/utils';
 import api from '@api/index';
 
-/**
- * 根据 context type 返回对应的图标组件
- */
 const ContextIcon = ({ type }: { type: string }) => {
     switch (type) {
         case 'project_folder':
@@ -29,9 +26,6 @@ const ContextIcon = ({ type }: { type: string }) => {
     }
 };
 
-/**
- * 从 DataContextItem 提取显示标签
- */
 const getItemLabel = (item: DataContextItem): string => {
     if (typeof item.data === 'string') {
         return item.data;
@@ -64,9 +58,6 @@ interface ITextContextChipProps {
     onRemove: () => void;
 }
 
-/**
- * 文本类上下文 chip：图标 + 文本标签
- */
 export default function TextContextChip({ item, currentProject, onRemove }: ITextContextChipProps) {
     const label = getItemLabel(item);
 

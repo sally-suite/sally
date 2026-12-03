@@ -155,11 +155,11 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
         }
         setTasks?.(session.tasks ?? []);
         if (session.tree && restoreTree) {
-            // restoreTree 内部会同步线性视图的 messages 和 plugin.memory 到活跃路径
+            // restoreTree syncs linear messages and plugin.memory
             restoreTree(session.tree, session.messages, session.memory);
             setViewMode?.('tree');
         } else {
-            // 无树的情况保持原有线性恢复逻辑
+            // No tree: legacy linear restore
             if (plg) {
                 plg.memory = session.memory;
             }

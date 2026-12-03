@@ -1,11 +1,7 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 
 import { createRoot } from 'react-dom/client';
-// import { plugins } from 'chat-list/plugins/doc';
 import { init } from 'chat-list/service/log';
-// import ChatList from 'chat-list/pages/chat-panel';
 import { UserProvider } from 'chat-list/store/userContext';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import 'chat-list/components/icon/svg-icons-register';
@@ -16,18 +12,14 @@ import 'chat-list/assets/css/editor.less';
 import 'chat-list/assets/css/markdown.less';
 
 import { DocType, IChatPlugin } from 'chat-list/types/plugin';
-import { getLocalStore } from 'chat-list/local/local';
-// import AgentStore from 'chat-list/pages/agent-store';
 import { TooltipProvider } from 'chat-list/components/ui/tooltip';
 import 'chat-list/locales/i18n';
 import { useTranslation } from 'react-i18next';
 import MarkToWord from 'chat-list/pages/mark-to-word';
 import { plugins } from 'chat-list/plugins/doc';
-
 import { ChatProvider } from 'chat-list/store/chatContext';
 import { AlertProvider } from 'chat-list/components/ui/use-alert';
-
-import { Toaster } from "chat-list/components/ui/toaster";
+import { Toaster } from 'chat-list/components/ui/toaster';
 
 const router = createMemoryRouter(
   [
@@ -47,7 +39,7 @@ interface IMainProps {
 }
 
 export default function Main({ docType, plugins }: IMainProps) {
-  const { t, i18n } = useTranslation('base', {
+  const { i18n } = useTranslation('base', {
     lng: 'en-US',
   });
 
@@ -57,6 +49,7 @@ export default function Main({ docType, plugins }: IMainProps) {
       loading.remove();
     }
   }, []);
+
   return (
     <React.StrictMode>
       <TooltipProvider>
@@ -75,7 +68,8 @@ export default function Main({ docType, plugins }: IMainProps) {
 
 export const render = () => {
   init();
-  const container: any = document.getElementById('root');
-  const root = createRoot(container); // createRoot(container!) if you use TypeScript
+  const container = document.getElementById('root');
+  if (!container) return;
+  const root = createRoot(container);
   root.render(<Main docType="doc" plugins={plugins} />);
 };

@@ -169,7 +169,6 @@ export default function LicenseSetting({ className = '' }: { className?: string 
                 }}
                 className="sm:max-w-md"
             >
-                {/* 内容区域 */}
                 <div className="px-6 pb-6">
                     {loading && (
                         <div className='flex justify-center py-8'>
@@ -179,7 +178,6 @@ export default function LicenseSetting({ className = '' }: { className?: string 
 
                     {loginMode === 'phone' ? (
                         <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
-                            {/* 手机号输入 */}
                             <div className="space-y-1.5">
                                 <div className="relative">
                                     <Smartphone className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
@@ -193,7 +191,6 @@ export default function LicenseSetting({ className = '' }: { className?: string 
                                 </div>
                             </div>
 
-                            {/* 验证码输入 */}
                             <div className="space-y-1.5">
                                 <div className="flex gap-3">
                                     <div className="relative flex-1">
@@ -221,7 +218,6 @@ export default function LicenseSetting({ className = '' }: { className?: string 
                                 </div>
                             </div>
 
-                            {/* 邀请码输入 */}
                             <div className="space-y-1.5">
                                 <div className="relative">
                                     <Input
@@ -233,7 +229,6 @@ export default function LicenseSetting({ className = '' }: { className?: string 
                                 </div>
                             </div>
 
-                            {/* 错误提示 */}
                             {phoneError && (
                                 <div className="flex items-center gap-2 text-red-500 text-sm bg-red-50 p-3 rounded-lg">
                                     <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
@@ -241,7 +236,6 @@ export default function LicenseSetting({ className = '' }: { className?: string 
                                 </div>
                             )}
 
-                            {/* 登录按钮 */}
                             <Button
                                 className="w-full h-11 mt-6 bg-gradient-to-r from-primary to-primary hover:from-primary/90 hover:to-primary/90 text-white font-medium shadow-lg shadow-primary/25 transition-all hover:shadow-xl hover:shadow-primary/30 active:scale-[0.98]"
                                 onClick={handlePhoneLogin}
@@ -262,7 +256,6 @@ export default function LicenseSetting({ className = '' }: { className?: string 
                         </div>
                     ) : (
                         <div className="space-y-4 animate-in fade-in slide-in-from-left-4 duration-300">
-                            {/* License Key 输入 */}
                             {!loading && (
                                 <div className="space-y-1.5">
                                     <Input
@@ -299,7 +292,6 @@ export default function LicenseSetting({ className = '' }: { className?: string 
                                 </span>
                             </div>
 
-                            {/* 注册提示 */}
                             <div className="flex items-start gap-2 p-3 bg-gradient-to-r from-primary/10 to-primary/5 rounded-lg border border-primary/10 mt-4">
                                 <Sparkles size={16} className="text-primary mt-0.5 shrink-0" />
                                 <div className="text-sm text-primary leading-relaxed">

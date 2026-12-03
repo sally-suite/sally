@@ -3,9 +3,9 @@ import { getCurrentModelConfig } from 'chat-list/local/local';
 import { fail } from 'chat-list/components/ui/use-toast';
 
 export type RetryConfig = {
-  retries?: number;      // 重试次数，默认 3
-  retryDelay?: number;   // 初始延迟 ms，默认 500，指数退避
-  retryOn?: number[];    // 触发重试的状态码，默认 [500, 502, 503, 504]
+  retries?: number;      // Retry count, default 3
+  retryDelay?: number;   // Initial delay ms, default 500, exponential backoff
+  retryOn?: number[];    // HTTP status codes to retry, default [500, 502, 503, 504]
 };
 
 export class ErrorWithCode extends Error {
@@ -17,9 +17,9 @@ export class ErrorWithCode extends Error {
 }
 
 /**
- * 通用重试包装函数（指数退避）
- * - 只对 retryOn 中的状态码重试
- * - 延迟策略：retryDelay * 2^attempt，如 500ms → 1000ms → 2000ms
+ * Generic retry wrapper (exponential backoff).
+ * - Retries only for status codes in retryOn
+ * - Delay: retryDelay * 2^attempt (e.g. 500ms → 1000ms → 2000ms)
  */
 async function withRetry<T>(
   fn: () => Promise<T>,
@@ -95,9 +95,8 @@ export function mergeToolCalls(toToolCalls: any[], fromToolCalls: any[]) {
         if (matchingIndex !== -1) {
             const toToolCall = toToolCalls[matchingIndex];
             Object.keys(fromToolCall.function).forEach(key => {
-                // 防护：vLLM 等实现的首个 delta 只有 id/name、没有 arguments 字段，
-                // 此时 toToolCall.function[key] 为 undefined，直接 += 会拼出
-                // "undefined{...}" 前缀，导致后续 JSON.parse 失败。
+                // Guard: some backends (e.g. vLLM) omit arguments on the first delta;
+                // += on undefined would produce "undefined{...}" and break JSON.parse.
                 toToolCall.function[key] = (toToolCall.function[key] ?? '') + fromToolCall.function[key];
             });
             Object.keys(fromToolCall).forEach(key => {
@@ -176,7 +175,7 @@ export const chatStream = async (body: any, callback: any, retry?: RetryConfig) 
                 signal: controller.signal,
             });
 
-            // 500 在此处抛出，withRetry 捕获后重试，流式读取尚未开始，重试安全
+            // Throw 500 here; withRetry retries before streaming starts — safe to retry
             if (!response.ok) {
                 const body = await response.json();
                 if (body.error) {
@@ -237,7 +236,7 @@ export const chatStream = async (body: any, callback: any, retry?: RetryConfig) 
                         res.tool_calls = mergeToolCalls(res.tool_calls, toolCalls);
                     }
 
-                    // 捕获结束原因：length=截断(触发上层自动续传) / tool_calls / stop
+                    // Capture finish_reason: length (truncation / auto-continue) / tool_calls / stop
                     if (choice.finish_reason !== undefined && choice.finish_reason !== null) {
                         res.finish_reason = choice.finish_reason;
                     }

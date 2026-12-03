@@ -6,7 +6,6 @@ import pdfImg from 'chat-list/assets/img/pdf.png';
 import chromeImg from 'chat-list/assets/img/chrome-48.png';
 import textImg from 'chat-list/assets/img/text.png';
 
-/** 系统无法提供图标时的兜底：按应用名称映射到本地资源图标 */
 const APP_NAME_ICON_PATTERNS: Array<[RegExp, string]> = [
     [/word/i, wordImg],
     [/excel|sheet/i, excelImg],
@@ -20,17 +19,13 @@ export const fallbackAppIcon = (name: string): string | null =>
     APP_NAME_ICON_PATTERNS.find(([re]) => re.test(name))?.[1] || null;
 
 interface OpenWithMenuOptions {
-    /** 除默认应用外的候选应用列表 */
     apps: OpenableApp[];
     error: string | null;
     theme: 'dark' | 'light';
     onPick: (app: OpenableApp) => void;
 }
 
-/**
- * 在 ofv 工具栏右下方弹出「用其他应用打开」浮层菜单。
- * 纯命令式 DOM 实现，不依赖 React 渲染。
- */
+/** Imperative "open with" menu below the toolbar. */
 export function openOpenWithMenu(options: OpenWithMenuOptions): void {
     const { apps, error, theme, onPick } = options;
     const dark = theme === 'dark';

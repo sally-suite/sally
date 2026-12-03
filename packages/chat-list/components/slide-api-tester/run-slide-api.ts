@@ -284,7 +284,6 @@ export async function invokeSlideApiMethod(
   return await invoker(api, params);
 }
 
-/** 可在浏览器控制台或插件内批量跑用例：import slideApi from '@api/slide' */
 export async function runSlideApiBatch(
   api: ISlideService,
   cases: { method: string; args?: Record<string, unknown> }[],
@@ -306,7 +305,6 @@ export async function runSlideApiBatch(
   return results;
 }
 
-/** 只读 smoke：适合打开 PPT 后快速验证 host 是否正常 */
 export const SLIDE_API_SMOKE_CASES: { method: string; args?: Record<string, unknown> }[] = [
   { method: 'getDocInfo' },
   { method: 'get_slides_overview' },

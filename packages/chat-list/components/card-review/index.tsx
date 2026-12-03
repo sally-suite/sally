@@ -148,7 +148,6 @@ export default React.memo(function CardReview(
 
   return (
     <div className="flex flex-col gap-3">
-      {/* 顶部栏：建议数 + 批量操作按钮 */}
       {operations.length > 1 && (
         <div className="flex items-center justify-between px-3 py-2 bg-background dark:bg-secondary rounded-lg dark:border dark:border-gray-700">
           <span className="text-xs text-muted-foreground">
@@ -188,7 +187,6 @@ export default React.memo(function CardReview(
         </div>
       )}
 
-      {/* 全局状态反馈 */}
       {globalStatus !== 'idle' && (
         <div className={`p-3 rounded-md text-xs flex items-center gap-2 shadow-sm border ${globalStatus === 'success'
           ? 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800 text-green-700 dark:text-green-400'
@@ -201,7 +199,6 @@ export default React.memo(function CardReview(
         </div>
       )}
 
-      {/* 卡片列表 */}
       {operations.map((op, index) => {
         const isItemLoading = loading[index];
         const isItemTrackLoading = loadingTrack[index];
@@ -209,7 +206,6 @@ export default React.memo(function CardReview(
 
         return (
           <Card key={index} className="w-card shadow-md text-slate-900 dark:text-gray-100 overflow-hidden transition-colors relative dark:bg-secondary dark:border-gray-700">
-            {/* 锚点：右上角绝对定位 */}
             <Button
               variant="ghost"
               size="sm"
@@ -221,7 +217,6 @@ export default React.memo(function CardReview(
               <ArrowUpRight size={12} className="opacity-70 ml-0.5" />
             </Button>
 
-            {/* 内容区：pt-8 给锚点留出距离 */}
             <CardContent className="p-3 pt-8 pb-2">
               <Markdown docType="doc" copyContentBtn={false}>
                 {op.new_text}

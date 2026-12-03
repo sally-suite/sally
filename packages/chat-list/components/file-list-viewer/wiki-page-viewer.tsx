@@ -1,8 +1,4 @@
-/**
- * wiki-page-viewer.tsx — Wiki 页面阅读器
- *
- * 渲染 Markdown 内容，支持 [[内部链接]] 点击导航。
- */
+/** Wiki page reader with [[wikilinks]]. */
 
 import React from 'react';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
@@ -14,22 +10,16 @@ interface IWikiPageViewerProps {
     onNavigate: (pagePath: string) => void;
 }
 
-/**
- * 将 wiki 格式的 [[页面名]] 转换为可点击的链接。
- * 页面名可能包含路径，如 [[entities/AuthService]]。
- */
 function renderWikiMarkdown(
     content: string,
     onNavigate: (pagePath: string) => void,
 ): React.ReactNode {
-    // 分割内容为段落
     const paragraphs = content.split('\n\n');
     const elements: React.ReactNode[] = [];
 
     for (let i = 0; i < paragraphs.length; i++) {
         const para = paragraphs[i];
 
-        // 处理标题行
         if (para.startsWith('# ')) {
             const text = para.slice(2);
             elements.push(
@@ -58,7 +48,6 @@ function renderWikiMarkdown(
             continue;
         }
 
-        // 处理表格（以 | 开头的行）
         const lines = para.split('\n');
         const isTable = lines.every((l) => l.trim().startsWith('|') && l.trim().endsWith('|'));
         if (isTable && lines.length > 1) {
@@ -89,7 +78,6 @@ function renderWikiMarkdown(
             continue;
         }
 
-        // 处理列表项（以 - 或 * 开头的行）
         if (lines.every((l) => /^[-*]\s/.test(l.trim()))) {
             elements.push(
                 <ul key={i} className="list-disc pl-5 my-1 space-y-0.5">
@@ -103,7 +91,6 @@ function renderWikiMarkdown(
             continue;
         }
 
-        // 处理代码块（以 ``` 开头）
         if (para.startsWith('```')) {
             const endIdx = paragraphs.indexOf('```', i + 1);
             const codeContent = endIdx > i
@@ -122,7 +109,6 @@ function renderWikiMarkdown(
             continue;
         }
 
-        // 处理 blockquote（以 > 开头）
         if (para.startsWith('> ')) {
             elements.push(
                 <blockquote key={i} className="border-l-2 border-gray-300 dark:border-border pl-3 my-2 text-xs text-gray-500 dark:text-muted-foreground italic">
@@ -132,7 +118,6 @@ function renderWikiMarkdown(
             continue;
         }
 
-        // 普通段落
         if (para.trim()) {
             elements.push(
                 <p key={i} className="text-xs text-gray-600 dark:text-muted-foreground my-1.5 leading-relaxed">
@@ -145,28 +130,22 @@ function renderWikiMarkdown(
     return <div className="space-y-0">{elements}</div>;
 }
 
-/**
- * 渲染行内元素：**粗体**、`代码`、[[内部链接]]
- */
 function renderInline(
     text: string,
     onNavigate: (pagePath: string) => void,
 ): React.ReactNode {
     const parts: React.ReactNode[] = [];
-    // 正则：匹配 `[[页面名]]`、**粗体**、`代码`、普通文字
     const regex = /(\[\[(.+?)\]\])|(\*\*(.+?)\*\*)|(`(.+?)`)/g;
 
     let lastIdx = 0;
     let match;
 
     while ((match = regex.exec(text)) !== null) {
-        // 前置普通文本
         if (match.index > lastIdx) {
             parts.push(text.slice(lastIdx, match.index));
         }
 
         if (match[1]) {
-            // [[内部链接]]
             const pageName = match[2];
             const pagePath = pageName.endsWith('.md') ? pageName : `${pageName}.md`;
             parts.push(
@@ -180,10 +159,8 @@ function renderInline(
                 </button>,
             );
         } else if (match[3]) {
-            // **粗体**
             parts.push(<strong key={match.index}>{match[4]}</strong>);
         } else if (match[5]) {
-            // `代码`
             parts.push(
                 <code key={match.index} className="bg-gray-100 dark:bg-card px-1 py-0.5 rounded text-[11px] text-pink-600 dark:text-pink-400">
                     {match[6]}
@@ -194,7 +171,6 @@ function renderInline(
         lastIdx = match.index + match[0].length;
     }
 
-    // 剩余文本
     if (lastIdx < text.length) {
         parts.push(text.slice(lastIdx));
     }

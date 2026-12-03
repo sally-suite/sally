@@ -3,9 +3,7 @@ import Header from 'chat-list/components/header';
 import { useNavigate } from 'react-router-dom';
 import SkillList from 'chat-list/components/skill-manage';
 
-/**
- * 技能管理页面（/skill-manage）
- */
+/** Skill management page (/skill-manage). */
 export default function SkillManage(props: { hideBack?: boolean; embedded?: boolean; onBack?: () => void }) {
     const { hideBack, embedded, onBack: customBack } = props;
     const [displayBack] = useState(!hideBack);

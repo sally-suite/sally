@@ -23,9 +23,7 @@ export default function CheckContext({ className = '' }: { className?: string })
     const { t } = useTranslation(['base']);
     const [address, setAddress] = useState('');
     const lastAddress = useRef({ address: '' });
-    // 标记 updateContext 是否正在执行，避免并发重查询
     const updatingRef = useRef(false);
-    // 焦点事件防抖定时器
     const focusTimer = useRef<any>(null);
 
     const hasSheetRange = dataContextItems?.some(item => item.type === 'sheet_range');
@@ -51,7 +49,6 @@ export default function CheckContext({ className = '' }: { className?: string })
     };
 
     const updateContext = async (contextType: 'sample' | 'full') => {
-        // 防止并发执行：上一次查询未结束时忽略本次触发
         if (updatingRef.current) {
             return;
         }
@@ -106,7 +103,6 @@ export default function CheckContext({ className = '' }: { className?: string })
 
     useEffect(() => {
         function update() {
-            // 防抖：窗口焦点连续触发时只执行最后一次，避免频繁全量查询
             if (focusTimer.current) {
                 clearTimeout(focusTimer.current);
             }
@@ -115,13 +111,9 @@ export default function CheckContext({ className = '' }: { className?: string })
                 updateContext(contextType);
             }, 300);
         }
-        // 设置焦点事件监听器：
-        //   window 'focus'  —— 整个窗口从其它窗口切回（例如从 OnlyOffice 编辑器独立窗口回来）
-        //   document 'focusin' —— 点击聊天输入框等面板内元素（同页嵌入时点击输入框不触发 window focus）
         window.addEventListener('focus', update);
         document.addEventListener('focusin', update);
 
-        // 清理函数，在组件卸载时移除监听器和防抖定时器
         return () => {
             if (focusTimer.current) {
                 clearTimeout(focusTimer.current);

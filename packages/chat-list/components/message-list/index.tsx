@@ -1,4 +1,3 @@
-// MessageList.tsx
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Message from '../message';
 import AgentProcessBlock from 'chat-list/components/agent-process-block';
@@ -36,23 +35,13 @@ function isNearBottom(el: HTMLElement, n: number) {
     return getToBottom(el) < offsetHeight * n;
 }
 
-function isDivNearBottom(targetDiv: HTMLElement) {
-
-    // 判断滚动条是否接近底部（可以根据实际情况调整阈值，比如设为10）
-    const threshold = 600;
-    return targetDiv.scrollHeight - targetDiv.scrollTop <= targetDiv.clientHeight + threshold;
-}
-
-
 const MessageList = React.memo<MessageListProps>(({ className = '', messages = [], renderMessageContent = () => null, shouldForceScrollOnMessage, listPrefix, onScrollNearTop, historyScrollLockRef, groupProcessView = true }: MessageListProps) => {
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const wrapper = useRef(null);
     const [showBackBottom, setShowBackBottom] = useState(false);
     const [newCount, setNewCount] = useState(0);
     const newCountRef = useRef(newCount);
-    // 用户是否想跟随底部：向上滚动即 false，贴底/点按钮/自己发消息时恢复 true
     const followBottomRef = useRef(true);
-    // 最近一次程序滚动的时间窗口，用于区分程序滚动和用户滚动
     const programmaticScrollUntilRef = useRef(0);
 
     const renderItems = useMemo(
@@ -77,7 +66,6 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
             setLocalStore('scoll-position', el.scrollTop);
             if (isNearBottom(el, 1)) {
                 if (newCountRef.current) {
-                    // 如果有新消息，离底部0.5屏-隐藏提示
                     if (isNearBottom(el, 0.5)) {
                         clearBackBottom();
                     }
@@ -85,14 +73,12 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
                     setShowBackBottom(false);
                 }
             } else {
-                // 3屏+显示回到底部
                 setShowBackBottom(true);
             }
         }),
     );
 
-    // 即时钉底：不用 smooth，避免动画与用户手势叠加冲突；
-    // 仅在用户想跟随时生效，避免节流队列中的"残留子弹"把用户拽回底部
+    // Instant scroll-to-bottom (no smooth): avoids fighting user gestures; only when followBottom is true.
     const scrollToBottom = throttle(() => {
         if (!followBottomRef.current) {
             return;
@@ -100,7 +86,6 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
         if (!wrapper.current) {
             return;
         }
-        // 标记这是程序滚动，scroll 事件中不要据此恢复跟随
         programmaticScrollUntilRef.current = Date.now() + 120;
         wrapper.current.scrollTop = wrapper.current.scrollHeight;
     }, 300);
@@ -113,7 +98,6 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
         const isProgrammatic = Date.now() < programmaticScrollUntilRef.current;
         const distanceFromBottom = el.scrollHeight - el.scrollTop - el.offsetHeight;
         if (!isProgrammatic) {
-            // 离底部较远时在任意滚动方式下都停止跟底（含拖动滚动条）
             if (distanceFromBottom < 50) {
                 followBottomRef.current = true;
             } else if (distanceFromBottom > 120) {
@@ -122,12 +106,10 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
         }
     };
 
-    // 用户主动向上滚动（滚轮/触摸/键盘），立即脱离自动跟随
     const handleUserScrollUp = () => {
         followBottomRef.current = false;
     };
 
-    // 强制回底（用户主动行为）：绕过节流，立即执行
     const forceScrollToBottom = () => {
         followBottomRef.current = true;
         programmaticScrollUntilRef.current = Date.now() + 120;
@@ -193,7 +175,6 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
             ref={wrapper}
             onScroll={handleScroll}
             onWheel={(e) => {
-                // deltaY < 0 表示向上滚动
                 if (e.deltaY < 0) {
                     handleUserScrollUp();
                 }
@@ -234,17 +215,6 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
                     </div>
                 )
             }
-            {/* {
-                messages.length >= 1 && (
-                    <div className='float-button z-10' onClick={clearMessages}>
-                        <Tooltip tip="Clean up messages and start new chat">
-                            <span className='ml-1'>
-                                {t('base:common.new_chat')}
-                            </span>
-                        </Tooltip>
-                    </div>
-                )
-            } */}
         </div>
     );
 });

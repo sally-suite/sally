@@ -11,12 +11,12 @@ export async function translateSheetByGoogle(sourceLanguage: string, targetLangu
     const values = await getValues();
     const { col, row, colNum, rowNum } = await sheeApi.getRowColNum();
 
-    // 将数据转换为 CSV 文本
+    // Build rows for translation
     const name = 'Sheet' + (Math.random() * 100).toFixed(0);
     let isActive = false;
     for (let i = 0; i < values.length; i++) {
         const rowData = values[i];
-        // 翻译 CSV 文本
+        // Translate each row batch
 
         const translatedCSV = await sheeApi.translateText(
             JSON.stringify(rowData),
@@ -111,7 +111,7 @@ export async function translateSheetByGpt(
     const name = 'Sheet' + (Math.random() * 100).toFixed(0);
     let isActive = false;
     for (let i = 0; i < values.length; i += batch) {
-        // 这句有bug，帮我修复
+        // TODO: slice batching — verify row boundaries
         const rowData = values.slice(i, i + batch);
 
         console.log(rowData);

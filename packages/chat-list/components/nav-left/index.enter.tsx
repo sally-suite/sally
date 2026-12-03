@@ -42,7 +42,7 @@ import { openExternal } from 'chat-list/native-bridge';
 interface ILeftNavigationProps {
     onOpen: (open: boolean) => void;
     onToggleCollapse?: () => void;
-    /** 抽屉形态：顶部显示返回箭头，点击关闭抽屉；面板形态不传 */
+    /** Drawer mode: show back arrow to close; omit for panel layout. */
     drawer?: boolean;
 }
 
@@ -85,8 +85,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
         // Settings live in the server-side admin console, not in this SPA.
         // In production the backend serves it at the same origin (`/admin`);
         // in dev the frontend runs on its own port, so use the backend base.
-        // 移动端（Capacitor WebView）没有同源后台，交给 native-bridge：
-        // 原生壳里用系统浏览器打开，纯浏览器仿真下退回 window.open。
+        // Native shell: open in system browser via bridge; web fallback uses window.open.
         openExternal(`${SHEET_CHAT_SITE}/admin`);
         onOpen?.(false);
     };
@@ -150,7 +149,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                         )}
                     </div>
                 </div>
-                {/* 企业端（服务器 Profile）切换器：桌面/企业端变体渲染 null，移动端渲染抽屉面板 */}
+                {/* Server profile switcher — mobile only */}
                 <ServerSwitcher />
                 {!IS_MOBILE_BUILD && (
                     <button
@@ -214,7 +213,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                     </button>
                 </div>
 
-                {/* My Desktop Devices（relay 受控设备 + 其本地项目） */}
+                {/* Relay-controlled desktop devices and their local projects */}
                 <RelayDeviceList />
 
                 {/* Project List */}
@@ -237,7 +236,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                             title={t('common.setting', 'Settings')}
                             className="group flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-150 hover:text-gray-900 data-[state=open]:bg-gray-200/70 data-[state=open]:text-primary dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground dark:data-[state=open]:bg-accent dark:data-[state=open]:text-primary"
                         >
-                            {/* Hamburger → X：上下两条横线移到中间交叉，中间线淡出 */}
+                            {/* Hamburger → X icon morph */}
                             <span className="relative block h-[10px] w-[14px]">
                                 <span className="absolute left-0 top-0 h-[1.5px] w-full rounded-full bg-current transition-all duration-200 ease-out group-data-[state=open]:top-1/2 group-data-[state=open]:-translate-y-1/2 group-data-[state=open]:rotate-45" />
                                 <span className="absolute left-0 top-1/2 h-[1.5px] w-full -translate-y-1/2 rounded-full bg-current transition-all duration-200 ease-out group-data-[state=open]:scale-x-0 group-data-[state=open]:opacity-0" />

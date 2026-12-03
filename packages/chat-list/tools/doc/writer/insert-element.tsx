@@ -2,11 +2,10 @@ import { ChatState, ITool } from "chat-list/types/plugin";
 import docApi from '@api/doc';
 import { ArrowDown } from 'lucide-react';
 import { buildHtml, sanitizeText } from 'chat-list/utils';
-import React from "react";
 import { DOC_TOOL_ANCHOR_DESC, DOC_TOOL_EMPTY_DOC_ANCHOR_DESC } from 'chat-list/config/doc-anchor-prompt';
 
-// 安全网：工具结果会整体回传给 LLM，任何超长字符串（如 base64 图片、长文本回显）
-// 都可能撑爆模型上下文。深度遍历结果对象，超过阈值的字符串替换为截断摘要。
+// Tool results are echoed back to the LLM; truncate oversized strings in the result tree
+// (e.g. base64 images, long text) to avoid blowing the context window.
 const MAX_RESULT_STRING_LENGTH = 1000;
 const truncateLongStrings = (value: any, depth = 0): any => {
     if (depth > 8) return '[depth limit]';

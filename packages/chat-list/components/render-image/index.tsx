@@ -13,7 +13,7 @@ import { blobToBase64Image, resizeImg } from 'chat-list/utils';
 import { IChatMessage } from 'chat-list/types/message';
 import { IMessageBody } from 'chat-list/types/chat';
 /**
- * 文生图渲染组件（配合 Image Agent 使用）
+ * Image generation render (Image agent)
  */
 export default function VisionRender() {
     const { t } = useTranslation(['base', 'image']);

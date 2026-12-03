@@ -1,7 +1,5 @@
-// 定义元素类型
 export type ElementType = "title" | "H1" | "H2" | "H3" | "H4" | "paragraph" | "image" | 'list'
 
-// 更新TextElementStyle接口，将fontSize的注释改为pt单位
 export interface TextElementStyle {
   fontSize: number // 字号，单位为pt
   lineHeight: number
@@ -29,7 +27,6 @@ export interface ListElementStyle extends TextElementStyle {
   }
 }
 
-// 定义图片元素样式
 export interface ImageElementStyle {
   alignment: "left" | "center" | "right"
   width?: number
@@ -37,7 +34,6 @@ export interface ImageElementStyle {
   caption?: boolean
 }
 
-// 定义预设配置
 export interface PresetConfig {
   id: string
   name: string
@@ -55,7 +51,6 @@ export interface PresetConfig {
   }
 }
 
-// 定义应用配置的参数
 export interface ApplyConfigParams {
   presetId: string
   documentData: any

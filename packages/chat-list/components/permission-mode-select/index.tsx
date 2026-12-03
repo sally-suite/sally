@@ -1,9 +1,9 @@
 /**
  * Permission mode selector (DeepSeek Harness ui-permission-presets port):
  * a composer dropdown bundling sandbox scope with an approval policy.
- * - read-only (仅可查看): non-read-only shell commands are rejected outright
- * - workspace-write (工作区内修改): writes inside the workspace ask for approval
- * - full-access (完全权限): everything runs without approval (hard safety
+ * - read-only: non-read-only shell commands are rejected outright
+ * - workspace-write: writes inside the workspace ask for approval
+ * - full-access: everything runs without approval (hard safety
  *   blocklist still applies); selecting it requires a risk acknowledgement
  *
  * The choice persists in localStorage and is read per run start by the agent

@@ -6,7 +6,7 @@ const PROFILE_KEY = 'user_personal_profile';
 
 // ── helpers ─────────────────────────────────────────────────────
 
-/** 从标题生成文件名友好的 slug：保留中英文/数字，空格与非法字符替换为下划线 */
+/** Build a filename-safe slug from a title (keeps letters/digits; spaces/illegal chars → underscore). */
 const slugifyTitle = (title: string): string => {
     const slug = (title || '')
         .trim()
@@ -16,8 +16,7 @@ const slugifyTitle = (title: string): string => {
     return slug;
 };
 
-/** 生成稳定且按日期排序友好的 key：日期前缀 + 可读标题 + 随机后缀，
- *  如 "20260510_部署流程-前端项目_a3f2"（桌面端同时作为文件名） */
+/** Stable, date-sortable key: date prefix + readable title + random suffix (also used as desktop filename). */
 export const genMemoryName = (title?: string): string => {
     const d = new Date();
     const pad = (n: number, l = 2) => String(n).padStart(l, '0');
@@ -27,7 +26,7 @@ export const genMemoryName = (title?: string): string => {
     return `${date}_${slug}_${rand}`;
 };
 
-/** 从参数中提取 --tags t1,t2 和 --limit n 旗标，返回剩余位置参数 */
+/** Parse --tags and --limit flags; return remaining positional args. */
 const parseFlags = (args: string[]): { positional: string[], tags?: string[], limit?: number } => {
     const positional: string[] = [];
     let tags: string[] | undefined;
@@ -58,7 +57,7 @@ const formatDate = (iso?: string): string => {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-/** 人类可读的一行：日期 + 标题 + 摘要 + 标签 */
+/** One human-readable line: date, title, excerpt, tags. */
 const formatLine = (index: number, m: UserMemory): string => {
     const title = m.title || (m.content || '').slice(0, 30);
     const excerpt = (m.content || '').replace(/\s+/g, ' ').slice(0, 80);
@@ -67,9 +66,8 @@ const formatLine = (index: number, m: UserMemory): string => {
 };
 
 /**
- * 构建最近记忆笔记的轻量摘要（标题 + 日期 + 标签，不含正文），
- * 用于注入 system prompt，让模型“知道自己记得什么”；
- * 全文按需通过 `memory_read` 或 `siege "memory read <id>"` 获取。
+ * Lightweight summary of recent memory notes (title, date, tags; no body) for the system prompt.
+ * Full text via `memory_read` or `siege "memory read <id>"` when needed.
  */
 export const buildMemorySummary = async (limit = 5): Promise<string> => {
     try {
@@ -98,7 +96,7 @@ export const handleMemoryCommand = async (action: string, args: string[]): Promi
         let title: string;
         let content: string;
         if (positional.length === 1) {
-            // 未提供标题时兜底：取内容前 30 字符作为标题
+            // No title: use first 30 chars of content as title
             content = positional[0];
             title = content.slice(0, 30);
         } else {

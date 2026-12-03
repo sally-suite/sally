@@ -13,7 +13,7 @@ export const main: ITool['func'] = async ({ table_data, sheet_name, context }: {
         'text',
         'assistant'
     ));
-    return `Ok,I have show data to user,let user check it and update data to sheet.`; // 返回表格数据，以便在聊天窗口中显示
+    return `Ok,I have show data to user,let user check it and update data to sheet.`;
 };
 
 export default {

@@ -69,10 +69,10 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     const projectHome = chatHomePathForProject(currentProject || { id: 0, backend: 'local' });
 
     const platform = (window as any).electronAPI?.platform;
-    // macOS Electron 下红绿灯悬浮在左上角，需要为其留出空间
+    // Leave space for macOS traffic lights in Electron.
     const isMacElectron = useMacElectron();
     const [sessions, setSessions] = useState<Session[]>([]);
-    // 「移动端」中继设置弹窗（docs 14.2 A#12）：从底部上拉菜单打开
+    // Mobile relay settings sheet (docs 14.2 A#12).
     const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
     const [loadingSessions, setLoadingSessions] = useState(false);
 
@@ -160,11 +160,11 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
         imageStore.load(full.images || {});
         setTasks?.(full.tasks ?? []);
         if (full.tree && restoreTree) {
-            // restoreTree 内部会同步线性视图的 messages 和 plugin.memory 到活跃路径
+            // restoreTree syncs linear messages and plugin.memory to the active path
             restoreTree(full.tree, full.messages || [], full.memory || []);
             // setViewMode?.('tree');
         } else {
-            // 无树的情况保持原有线性恢复逻辑
+            // No tree: keep legacy linear restore
             if (plg) {
                 plg.memory = full.memory || [];
             }
@@ -377,7 +377,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                             title={t('common.setting', 'Settings')}
                             className="group flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-150 hover:text-gray-900 data-[state=open]:bg-gray-200/70 data-[state=open]:text-primary dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground dark:data-[state=open]:bg-accent dark:data-[state=open]:text-primary"
                         >
-                            {/* Hamburger → X：上下两条横线移到中间交叉，中间线淡出 */}
+                            {/* Hamburger → X icon morph */}
                             <span className="relative block h-[10px] w-[14px]">
                                 <span className="absolute left-0 top-0 h-[1.5px] w-full rounded-full bg-current transition-all duration-200 ease-out group-data-[state=open]:top-1/2 group-data-[state=open]:-translate-y-1/2 group-data-[state=open]:rotate-45" />
                                 <span className="absolute left-0 top-1/2 h-[1.5px] w-full -translate-y-1/2 rounded-full bg-current transition-all duration-200 ease-out group-data-[state=open]:scale-x-0 group-data-[state=open]:opacity-0" />

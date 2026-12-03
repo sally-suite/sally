@@ -10,7 +10,6 @@ import 'chat-list/components/icon/svg-icons-register';
 import 'chat-list/assets/css/global.css';
 import 'chat-list/assets/css/common.less';
 
-// import AgentStore from 'chat-list/pages/agent-store';
 import 'chat-list/locales/i18n';
 import AIFormat from 'chat-list/pages/ai-format';
 import Main from 'chat-list/components/main';
@@ -22,10 +21,6 @@ const router = createMemoryRouter(
             path: '/',
             element: <AIFormat />,
         },
-        // {
-        //   path: '/agent-store',
-        //   element: <AgentStore />,
-        // }
     ],
     {
         basename: '/',
@@ -35,6 +30,6 @@ const router = createMemoryRouter(
 export const render = () => {
     init();
     const container: any = document.getElementById('root');
-    const root = createRoot(container); // createRoot(container!) if you use TypeScript
+    const root = createRoot(container);
     root.render(<Main router={router} docType="doc" plugins={plugins} />);
 };

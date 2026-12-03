@@ -13,9 +13,7 @@ import userApi from '@api/user'
 import { ModeToggle } from 'chat-list/components/mode-toggle';
 import { ViewModeIcon } from 'chat-list/components/view-toggle/view-mode-icon';
 
-/**
- * 聊天页头部：项目面板、会话列表、Agent 设置/删除、新对话等操作
- */
+/** Chat header: project panel, sessions, agent settings, new chat. */
 export default function Header() {
     const { plugin, newChat, messages, loadAgents, setPlugin, plugins } = useChatState();
     const { t } = useTranslation('base');

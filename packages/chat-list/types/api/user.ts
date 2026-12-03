@@ -21,9 +21,9 @@ export interface IProject {
     /** Relay: owning desktop device id (backend === 'desktop', enterprise web / mobile). */
     deviceId?: string;
     /**
-     * 默认项目标记：默认项目不落库（事实源在各后端的默认沙箱配置），由后端在
-     * 列表 handler 读时合成成 id=0 的首行。判断请走 isDefaultProject()，
-     * 不要直接写 id === 0 —— 电脑端的默认项与企业端的默认项 id 相同。
+     * Default project flag: default projects are not persisted (source of truth is each backend's default
+     * sandbox config); list handlers synthesize id=0 as the first row. Use isDefaultProject() —
+     * do not assume id === 0 alone (desk and enterprise defaults share the same id).
      */
     isDefault?: boolean;
     shared?: boolean;

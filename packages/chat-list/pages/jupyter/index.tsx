@@ -6,7 +6,6 @@ import { getSheetInfo, getValues } from 'chat-list/service/sheet';
 import { editFunction, createFunction, } from './util';
 import { pipInstall, runScript } from 'chat-list/tools/sheet/python/util';
 import { createXlsxFile, initEnv, prepareFolder, writeFile, extractPackageNames } from 'chat-list/tools/sheet/python/util';
-// import { getSessionStore } from 'chat-list/local/session';
 import Loading from 'chat-list/components/loading';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
@@ -14,12 +13,10 @@ import { isMobile } from 'chat-list/utils';
 import Header from 'chat-list/components/header';
 import { useNavigate } from 'react-router-dom';
 
-// import Header from 'chat-list/components/header';
-// import { useNavigate } from 'react-router-dom'
 const mobile = isMobile();
 
 export default function PythonEditor() {
-    const [editorCode, setEditorCode] = useState(''); // 初始化代码
+    const [editorCode, setEditorCode] = useState('');
     const [message, setMessage] = useState('');
     const [loading, setLoading] = useState(true);
     const [history, setHistory] = useState<any[]>([]);
@@ -56,31 +53,7 @@ export default function PythonEditor() {
     const codeCompletion = async (code = '', input: string, callback: (done: boolean, code: string) => void) => {
         // console.log(code, input)
         const sheetInfo = await getSheetInfo();
-        //         const result = `import pandas as pd
-        // import matplotlib.pyplot as plt
-
-        // def main():
-        //     file_path = '/input/data.xlsx'
-        //     df = pd.read_excel(file_path, sheet_name="Sheet193",header=1)
-
-        //     # 数据处理
-        //     df['销售额'] = df['销售额'].replace({'\$': '', ',': ''}, regex=True).astype(float)
-        //     df_grouped = df.groupby('城市')['销售额'].sum()
-
-        //     # 生成饼图
-        //     plt.figure(figsize=(8, 8))
-        //     plt.pie(df_grouped, labels=df_grouped.index, autopct='%1.1f%%', startangle=140)
-        //     plt.title('销售额饼图')
-
-        //     output_file = '/output/销售额饼图.png'
-        //     plt.savefig(output_file)
-        // `
         if (!code.trim()) {
-            // if (callback) {
-
-            //     callback(false, result)
-            // }
-            // return result;
             return await createFunction(sheetInfo, input, callback);
         } else {
             return await editFunction(sheetInfo, input, code, callback);

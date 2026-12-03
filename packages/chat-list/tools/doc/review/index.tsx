@@ -4,7 +4,7 @@ import replyToComments from './reply-to-comments'
 import deleteComments from './delete-comments'
 
 /**
- * doc 场景文档批注/审阅工具集
+ * Document comment/review tools for the doc scenario.
  */
 export const tools: ITool[] = [
   getComments,

@@ -10,7 +10,6 @@ import { cn } from 'chat-list/lib/utils';
 export default function Link(props: any = {}) {
     const { href, children, ...rest } = props;
     const { removeDataContextItemByType, docType, currentProject } = useChatState();
-    // 使用 useState 跟踪解析状态：'pending' | 'found' | 'not_found'
     const [resolveState, setResolveState] = React.useState<'idle' | 'loading' | 'found' | 'not_found'>('idle');
 
     let decodedHref = '';
@@ -31,7 +30,6 @@ export default function Link(props: any = {}) {
         openUrl(decodedHref)
     }
 
-    // [[页面名]] 解析链接：调用服务端 resolve，再派发 wiki_navigate 事件
     if (isResolveLink) {
         const pageName = decodeURIComponent(decodedHref.replace('wiki/', ''));
 
@@ -53,7 +51,6 @@ export default function Link(props: any = {}) {
                     }));
                 } else {
                     setResolveState('not_found');
-                    // 3 秒后自动恢复 idle，允许再次点击
                     setTimeout(() => setResolveState('idle'), 3000);
                 }
             } catch (err) {
@@ -62,7 +59,6 @@ export default function Link(props: any = {}) {
             }
         };
 
-        // 根据状态渲染不同样式
         const stateClass = resolveState === 'not_found'
             ? 'border border-dashed border-red-400 text-red-500 bg-red-50 dark:bg-red-950/30 rounded py-0 px-0.5'
             : resolveState === 'loading'
@@ -89,7 +85,6 @@ export default function Link(props: any = {}) {
             e.stopPropagation();
             e.preventDefault();
             if (isAnchor) {
-                // 解析表格单元格锚点: T1-R0-C2 → anchor: "T1-R0", col: 2
                 const cellMatch = decodedHref.match(/^(T\d+-R\d+)-C(\d+)$/);
                 if (cellMatch) {
                     await docApi.executeCommands([{

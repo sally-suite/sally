@@ -100,7 +100,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
     const refreshTimerRef = useRef<number | null>(null);
-    // 加载项目文件列表
     const loadProjectFiles = useCallback(async (showLoading = true) => {
         const service = getProjectFileService();
         if (!service) {
@@ -194,9 +193,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
     }, [currentProject?.id, loadProjectFiles]);
 
     useEffect(() => {
-        // 云端项目（客户端双后端模式）不走本地 desk server 的文件监听
-        // 「我的电脑」（desktop）项目：文件树在桌面端机器上，其 projectId 是桌面侧 id，
-        // 拿它去订阅企业服的 /api/file/watch 只会串到同号的无关企业项目上，必须跳过。
+        // Skip watch for remote/desktop projects (tree lives on desk machine; same id would collide on enterprise API).
         if (
             typeof currentProject?.id == 'undefined'
             || !isLocalStorage
@@ -401,8 +398,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
 
         // Track downloading state so the tree node can show a spinner
         setDownloadingPath(path);
-        // 原生壳内 <a download> 是无效的（WebView 无下载管理器）：原生保存失败时
-        // 必须给出可见的错误提示，绝不能静默回退到链接点击（真机上表现为毫无反应）
         const showDownloadError = (detail?: string) => {
             showAlert({
                 title: t('common.download_file_failed', 'Download File Failed'),
@@ -413,9 +408,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
             });
         };
         try {
-            // 电脑端项目：文件字节走云中转（docs 6.5），不读进内存也不经中继 WS
             if (currentProject?.backend === 'desktop' && currentProject?.deviceId) {
-                // Capacitor 原生壳：先经中转取回字节再走系统分享面板
                 if (isNativeShell()) {
                     const { blob, fileName } = await fetchDesktopFileBlob(
                         { deviceId: currentProject.deviceId, id: currentProject.id },
@@ -439,8 +432,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
             const blob = await service.readBlob(path);
             const fileName = path.split('/').pop() || path;
 
-            // Capacitor 原生壳：走 Filesystem 落盘 + 系统分享面板（保存到文件 / 用应用打开）；
-            // Web 环境返回 ok=false，继续走标准下载链接。
             if (isNativeShell()) {
                 const saved = await saveOrShareFile(blob, fileName);
                 if (!saved.ok) showDownloadError(saved.error);
@@ -890,7 +881,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                 setProjects={setProjects}
                 reloadProjects={loadProjects}
             />
-            {/* 注意不能用 `currentProject?.id &&`：默认项目 id=0 是 falsy，会把字面量 0 渲染出来且弹窗不挂载 */}
+            {/* Use `id != null` — default project id 0 is falsy with `id &&`. */}
             {shareTarget && currentProject?.id != null && (
                 <DocumentShareSettingsEnter
                     open={shareDialogOpen}

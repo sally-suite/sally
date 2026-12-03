@@ -58,7 +58,6 @@ export default React.memo(function Table({
   const getBorderStyle = (border: any) => {
     if (!border || border.type === 'nil') return 'none';
 
-    // 对于double类型，使用固定的3px宽度以确保双线效果可见
     const width = border.type === 'double'
       ? '3px'
       : (border.size ? `${border.size / 8}px` : '1px');
@@ -68,14 +67,10 @@ export default React.memo(function Table({
     return `${width} ${type} ${color}`;
   };
 
-  // 将表格内"文字级别"元素（行内 code、mark、span 等）的背景色设为
-  // 与其所在单元格(td/th)相同的背景色，使文字与单元格融为一体；
-  // 单元格自身的背景色保持不变。
   const matchTextBackgroundToCell = () => {
     const tb = table.current;
     if (!tb) return;
 
-    // 表格结构元素，其背景色应保留（这是"单元格背景色"）
     const structural = ['TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD', 'COLGROUP', 'COL', 'CAPTION'];
     const elements = tb.querySelectorAll('*');
     elements.forEach((el) => {
@@ -281,7 +276,6 @@ export default React.memo(function Table({
       }
     }
 
-    // 最后将单元格内部"文字级别"元素的背景色设为与单元格一致，保留单元格背景色
     matchTextBackgroundToCell();
   };
 

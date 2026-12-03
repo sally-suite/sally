@@ -35,10 +35,8 @@ export default function SkillsPanelSidebar(props: ISkillsPanelSidebarProps) {
     // Desk: sally-file/list follows BackendScope (tied to currentProject). Remount tree when project/backend changes.
     const skillsTreeKey = `${currentProject?.backend ?? 'local'}:${currentProject?.id ?? 0}`;
 
-    // 上传压缩包：选择 .zip 文件 → base64 → /sally-file/upload（服务端解压到 ~/.Sally/skills/<名称>/）
     const handleUploadFile = useCallback(async (file: File | undefined) => {
         if (!file) return;
-        // 清理文件名中的路径部分，只保留文件名
         const fileName = file.name.split(/[\\/]/).pop() || 'archive.zip';
         if (!fileName.toLowerCase().endsWith('.zip')) {
             setUploadMessage(t('skill:upload.only_zip', 'Only .zip archives are supported'));
@@ -53,7 +51,6 @@ export default function SkillsPanelSidebar(props: ISkillsPanelSidebarProps) {
         try {
             const buffer = await file.arrayBuffer();
             const bytes = new Uint8Array(buffer);
-            // 分块转 base64，避免 String.fromCharCode 参数过多报错
             let binary = '';
             const chunkSize = 0x8000;
             for (let i = 0; i < bytes.length; i += chunkSize) {

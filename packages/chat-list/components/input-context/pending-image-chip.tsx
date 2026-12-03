@@ -7,11 +7,6 @@ interface IPendingImageChipProps {
     onCancel: () => void;
 }
 
-/**
- * 待添加图片 chip（不进 store，局部状态）：
- * [＋] Add image（文字可点击，hover 提示把图片添加到上下文） [✕]
- * 点击文字 → 提取当前选区图片到虚拟文件 → 入 store 变为已添加 chip
- */
 export default function PendingImageChip({ onAdd, onCancel }: IPendingImageChipProps) {
     const { t } = useTranslation('base');
     const [loading, setLoading] = React.useState(false);

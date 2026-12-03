@@ -63,9 +63,7 @@ export const Code = (props: any) => {
 
     // Special case for bash/shell/excel with multiple lines
     if (['bash', 'shell', 'sh', 'excel'].includes(language)) {
-        // 去除首尾的换行
         const cleanScript = script.replace(/^\s+|\s+$/g, '');
-        // 判断是否包含换行
         if (cleanScript.indexOf('\n') === -1) {
             return <SimpleBashCodeBlock script={cleanScript} language={language} />;
         }
@@ -111,7 +109,6 @@ export const Code = (props: any) => {
                     >
                         <code>{children[0].props.children}</code>
                     </pre>
-                    {/* 占位元素，确保容器高度 */}
                     {!expand && (
                         <div style={{ visibility: 'hidden' }}>
                             <pre>{children[0].props.children}</pre>

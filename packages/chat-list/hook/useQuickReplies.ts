@@ -17,8 +17,7 @@ export default function useQuickReplies(initialState: QuickReplies = []) {
     setQuickReplies((prev) => [...list, ...prev]);
   };
 
-  // prepend、replace 后立即 save 只会保存上一个状态
-  // 因为 savedRef.current 的更新优先级最后，用 setTimeout 可解
+  // Stash the list before prepend/replace; savedRef updates after render so we read the prior state here.
   const save = () => {
     stashRef.current = savedRef.current;
   };

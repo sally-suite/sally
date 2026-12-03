@@ -2,7 +2,7 @@ import type { ComposerTabDefinition, ComposerTabId } from './types';
 
 export const DESK_COMPOSER_DEFAULT_TAB: ComposerTabId = 'local';
 
-/** Desk build: local + cloud (when connected). No「我的电脑」in composer. */
+/** Desk build: local + cloud when connected. No My Computer tab in composer. */
 export const DESK_COMPOSER_TAB_BY_ID: Record<ComposerTabId, ComposerTabDefinition | undefined> = {
     local: {
         id: 'local',

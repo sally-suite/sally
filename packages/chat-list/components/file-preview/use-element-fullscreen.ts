@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-/**
- * 预览区「全屏」：应用内 fixed 层（由 panel 配合 portal 挂到 body）。
- */
+/** In-app fullscreen overlay for preview panels. */
 export function useElementFullscreen<T extends HTMLElement>() {
   const ref = useRef<T | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);

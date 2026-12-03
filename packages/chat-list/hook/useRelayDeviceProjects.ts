@@ -9,10 +9,8 @@ import {
 import { IProject } from 'chat-list/types/api/user';
 
 /**
- * 「我的电脑」共享数据 hook：设备列表 + 每设备项目缓存（经 relay 中继拉取）。
- *
- * 左侧设备列表（relay-device-list）与 composer 顶部的 Desktop 下拉共用，
- * 避免两处重复实现拉取/打标逻辑。轮询、展开折叠等展示策略由调用方自行组合。
+ * Shared relay data for "My computer": device list plus per-device project cache
+ * fetched via relay. Used by relay-device-list and the composer Desktop dropdown.
  */
 export function useRelayDeviceProjects() {
     const [devices, setDevices] = useState<RelayDevice[]>([]);
@@ -20,14 +18,13 @@ export function useRelayDeviceProjects() {
     const [deviceProjects, setDeviceProjects] = useState<Record<string, IProject[]>>({});
     const [loadingProjects, setLoadingProjects] = useState<Record<string, boolean>>({});
 
-    /** 拉取某台设备的项目列表并打标为 desktop 项目（缓存进 hook 状态） */
+    /** Fetch one device's project list, tag as desktop projects, and cache in hook state. */
     const loadDeviceProjects = useCallback(async (device: RelayDevice) => {
         setLoadingProjects((prev) => ({ ...prev, [device.deviceId]: true }));
         try {
             const rows = await relayExecJson<IProject[]>(
                 device.deviceId, 'POST', '/api/project/get_projects');
-            // 默认项目行由桌面端读时合成；旧版桌面端没有，这里幂等补一行
-            //（列表本身已含 id=0 时原样返回，不会重复）。
+            // Default row is synthesized on the desk; idempotently ensure one for older desk builds.
             const list = await ensureDesktopDefaultProject(tagDesktopProjects(rows || [], device), device);
             setDeviceProjects((prev) => ({
                 ...prev,
@@ -41,7 +38,7 @@ export function useRelayDeviceProjects() {
         }
     }, []);
 
-    /** 刷新设备列表（含在线状态），返回最新列表供调用方做增量处理 */
+    /** Refresh device list (including online status); returns the latest list for callers. */
     const refreshDevices = useCallback(async (): Promise<RelayDevice[]> => {
         setLoadingDevices(true);
         try {

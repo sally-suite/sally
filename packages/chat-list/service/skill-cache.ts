@@ -6,18 +6,18 @@ interface CacheEntry<T> {
 }
 
 /**
- * SkillCache — 技能列表缓存
+ * SkillCache — cached user skill lists.
  *
- * 职责：
- * 1. 缓存用户技能列表（按 type 分组），避免重复请求
- * 2. 同一时刻相同 type 的并发请求去重（只发一次请求）
- * 3. 提供 invalidate/refresh 接口，供增删操作后主动失效/刷新
+ * Responsibilities:
+ * 1. Cache skills grouped by type to avoid duplicate requests
+ * 2. Deduplicate concurrent requests for the same type (single in-flight request)
+ * 3. Expose invalidate/refresh after create/delete operations
  */
 class SkillCache {
     private cacheMap = new Map<string, CacheEntry<any>>();
     private pendingRequests = new Map<string, Promise<any[]>>();
 
-    /** 缓存有效期（毫秒），默认 5 分钟 */
+    /** Cache TTL in milliseconds (default 5 minutes) */
     private ttl = 0.5 * 60 * 1000;
 
     constructor(ttl?: number) {
@@ -27,26 +27,26 @@ class SkillCache {
     }
 
     /**
-     * 获取指定类型的技能列表
-     * - 缓存有效 → 直接返回缓存
-     * - 缓存失效/不存在 → 发起请求，并缓存结果
-     * - 同一时刻相同 type 的并发调用 → 共享同一个请求
+     * Fetch skills for a type.
+     * - Valid cache → return cached data
+     * - Missing/expired → fetch and cache
+     * - Concurrent calls for the same type → share one request
      */
     async get(type?: string): Promise<any[]> {
         const key = type ?? '__all__';
 
-        // 1. 缓存命中且未过期
+        // 1. Cache hit and not expired
         const entry = this.cacheMap.get(key);
         if (entry && Date.now() - entry.timestamp < this.ttl) {
             return entry.data;
         }
 
-        // 2. 已有相同 type 的请求在进行中，复用
+        // 2. Reuse in-flight request for this type
         if (this.pendingRequests.has(key)) {
             return this.pendingRequests.get(key)!;
         }
 
-        // 3. 发起新请求
+        // 3. Start a new request
         const promise = userApi.getSkills(type).then((data) => {
             this.cacheMap.set(key, {
                 data: data ?? [],
@@ -64,8 +64,7 @@ class SkillCache {
     }
 
     /**
-     * 失效指定 type 的缓存
-     * 如果不传 type，则失效所有缓存
+     * Invalidate cache for a type, or all types when omitted.
      */
     invalidate(type?: string): void {
         if (type) {
@@ -76,8 +75,7 @@ class SkillCache {
     }
 
     /**
-     * 强制刷新指定 type 的缓存
-     * 忽略 TTL，直接请求最新数据并更新缓存
+     * Force-refresh a type: ignore TTL, fetch latest, update cache.
      */
     async refresh(type?: string): Promise<any[]> {
         const key = type ?? '__all__';
@@ -85,13 +83,13 @@ class SkillCache {
         return this.get(type);
     }
 
-    /** 设置 TTL */
+    /** Set TTL */
     setTTL(ttl: number): void {
         this.ttl = ttl;
     }
 }
 
-/** 全局单例 */
+/** Global singleton */
 export const skillCache = new SkillCache();
 
 export default SkillCache;

@@ -55,8 +55,6 @@ const FileSelector = (props: IFileSelectorProps) => {
     const [open, setOpen] = useState(false);
     const [rejectedFiles, setRejectedFiles] = useState([] as FileRejection[]);
     // const onDrop = (acceptedFiles: File[]) => {
-    //     // 处理文件上传逻辑，可以使用 fetch 或其他方式发送文件到服务器
-    //     // console.log('上传的文件:', acceptedFiles);
     //     onSelect?.(acceptedFiles)
     // };
     const maxSize = config.maxSize || 2 * 1014 * 1024;

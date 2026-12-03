@@ -225,8 +225,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
         }
     };
 
-    // 模型目录由 desk 聚合（useLocalScope），与 BackendScope 切换无关；
-    // 灰显逻辑在 render 时按 currentProject 计算，无需监听 backend_scope_changed。
+    // Model catalog is aggregated on desk (useLocalScope); grey-out uses currentProject at render time.
     const userLoading = useContext(UserContext)?.loading;
 
     const init = async () => {
@@ -292,7 +291,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
         void init();
     }, [user?.isAuthenticated, userLoading]);
 
-    // 企业源列表变更会清 read cache；首屏 init 结束后才软刷新，避免与 init 叠请求
+    // Remote source changes clear read cache; soft-refresh only after first init completes.
     useEffect(() => {
         const onSourcesChanged = () => {
             if (!user?.isAuthenticated || userLoading || !modelsLoadedOnceRef.current) return;

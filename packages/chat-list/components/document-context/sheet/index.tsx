@@ -11,7 +11,6 @@ export default function CheckContext({ className = '' }: { className?: string })
 
     const init = async () => {
         return sheetApi?.registSelectEvent?.(async ({ address, sheetName }: { address: string, sheetName?: string }) => {
-            // 地址没变化时不重复更新上下文
             if (!address || address === lastAddress.current) {
                 return;
             }

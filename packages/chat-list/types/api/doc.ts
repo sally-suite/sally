@@ -8,13 +8,13 @@ export interface IChatWithPromptOptions {
 }
 
 export interface IInsertTextOption {
-    // 纯文本
+    // Plain text
     text?: string;
     type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown' | 'ooxml' | 'svg';
     position?: 'End' | 'After' | 'Replace';
     style?: WordStyleConfig
     /**
-     * 可选锚点（§N / @… / Tn / §0）。不提供时在光标位置插入。
+     * Optional anchor (§N / @… / Tn / §0). Inserts at caret when omitted.
      */
     anchor?: string;
 }
@@ -33,7 +33,7 @@ interface BaseStyle {
     skipEmptyParagraphs?: boolean;
 }
 
-// 普通段落样式接口
+// Paragraph style (body text)
 export interface ParagraphStyle extends BaseStyle {
     skipTables?: boolean;
     skipLists?: boolean;
@@ -41,30 +41,30 @@ export interface ParagraphStyle extends BaseStyle {
     firstLineIndentUnit?: 'characters' | 'points';
 }
 
-// 表格样式接口（无首行缩进）
+// Table style (no first-line indent)
 export interface TableStyle extends BaseStyle {
-    // 表格样式不需要首行缩进
+    // Tables do not use first-line indent
 }
 
 
-// 列表编号格式类型
+// List numbering formats
 export type ListNumberFormat =
-    | 'arabic'          // 阿拉伯数字：1, 2, 3...
-    | 'upperRoman'      // 大写罗马数字：I, II, III...
-    | 'lowerRoman'      // 小写罗马数字：i, ii, iii...
-    | 'upperLetter'     // 大写字母：A, B, C...
-    | 'lowerLetter'     // 小写字母：a, b, c...、
+    | 'arabic'          // 1, 2, 3...
+    | 'upperRoman'      // I, II, III...
+    | 'lowerRoman'      // i, ii, iii...
+    | 'upperLetter'     // A, B, C...
+    | 'lowerLetter'     // a, b, c...
 
-// 项目符号格式类型  
+// Bullet formats
 export type ListBulletFormat =
-    | 'bullet'          // 实心圆点 •
-    | 'none'            // 无符号
-    | 'square'          // 方形 ■
-    | 'diamond'         // 菱形 ♦
-    | 'arrow'           // 箭头 →
-    | 'checkmark'       // 复选标记 ✓
+    | 'bullet'          // filled bullet •
+    | 'none'            // none
+    | 'square'          // square ■
+    | 'diamond'         // diamond ♦
+    | 'arrow'           // arrow →
+    | 'checkmark'       // checkmark ✓
 
-// 列表类型
+// List kind
 export type ListType = 'numbered' | 'bulleted';
 
 type CustomNumberFormat = {
@@ -74,15 +74,15 @@ type CustomNumberFormat = {
     // template?: string;
 }
 
-// 列表样式接口（使用左缩进）
+// List style (uses left indent)
 interface ListStyle extends BaseStyle {
     leftIndent?: number;
     leftIndentUnit?: 'characters' | 'points';
-    listType?: ListType;                    // 列表类型：编号列表或项目符号列表
-    numberFormat?: ListNumberFormat | CustomNumberFormat;        // 编号格式（仅用于编号列表）
-    bulletFormat?: ListBulletFormat;        // 项目符号格式（仅用于项目符号列表）
-    startNumber?: number;                   // 起始编号（仅用于编号列表）
-    levelFormat?: {                         // 多级列表格式配置
+    listType?: ListType;                    // numbered vs bulleted
+    numberFormat?: ListNumberFormat | CustomNumberFormat;        // numbering format (numbered lists)
+    bulletFormat?: ListBulletFormat;        // bullet format (bulleted lists)
+    startNumber?: number;                   // start index (numbered lists)
+    levelFormat?: {                         // multi-level list formats
         [level: number]: {
             numberFormat?: ListNumberFormat | CustomNumberFormat;
             bulletFormat?: ListBulletFormat;
@@ -119,7 +119,7 @@ export type ParagraphRole =
 
 export interface ParagraphStyleProps {
     fontFamily?: string;
-    fontSize?: number;   // 磅 (pt)
+    fontSize?: number;   // pt
     bold?: boolean;
     italic?: boolean;
     underline?: boolean;
@@ -127,8 +127,8 @@ export interface ParagraphStyleProps {
     alignment?: AlignValue;
     spaceBefore?: number;   // pt
     spaceAfter?: number;   // pt
-    lineSpacing?: number;   // 倍数，如 1.5
-    firstLineIndent?: number;   // pt，正值首行缩进，负值悬挂缩进
+    lineSpacing?: number;   // multiplier, e.g. 1.5
+    firstLineIndent?: number;   // pt; positive = first-line indent, negative = hanging
     leftIndent?: number;   // pt
     rightIndent?: number;   // pt
     keepWithNext?: boolean;
@@ -139,12 +139,12 @@ export interface IApplyStyleCommand {
     action: 'apply_style';
     anchor: string;
     /**
-     * 先应用 Word 内置样式基线（可选）
-     * 不传则只做属性 patch，保留段落现有样式
+     * Apply a Word built-in style baseline first (optional).
+     * When omitted, only patch props and keep the paragraph's current style.
      */
     role?: ParagraphRole;
     /**
-     * 精细属性覆盖（可选，与 role 独立）
+     * Fine-grained property overrides (optional; independent of role)
      */
     props?: ParagraphStyleProps;
 }
@@ -250,12 +250,12 @@ export interface IDocService {
     setTitleStyle: (headerText: string, options: {
         level: number,
         fontSize: number, // pt
-        lineSpacing: number, // 行距，根据lineSpacingUnit决定单位
-        lineSpacingUnit?: 'lines' | 'points', // 行距单位，默认为points
+        lineSpacing: number, // line spacing; unit from lineSpacingUnit
+        lineSpacingUnit?: 'lines' | 'points', // default points
         fontFamily: string,
-        spacingBefore: number, // 段前间距
-        spacingAfter: number, // 段后间距
-        spacingUnit?: 'lines' | 'points', // 间距单位，默认为points
+        spacingBefore: number, // space before paragraph
+        spacingAfter: number, // space after paragraph
+        spacingUnit?: 'lines' | 'points', // spacing unit, default points
         fontWeight: string,
         color: string,
         textAlignment?: 'left' | 'center' | 'right' | 'justify',
@@ -288,10 +288,10 @@ export interface IDocService {
 
     executeCommands?: (commands: IDocCommand[]) => Promise<IDocCommandResult>;
     /**
-     * 提取 Word 图片并存入虚拟文件系统。
-     * - scope 'selection'（默认）：当前选区中的内嵌图片
-     * - scope 'anchor'：指定 §N 段落中的内嵌图片（需传 anchor）
-     * - scope 'all'：整篇文档的所有媒体图片
+     * Extract Word images into the virtual file system.
+     * - scope 'selection' (default): inline images in the current selection
+     * - scope 'anchor': inline images in anchor paragraph §N (requires anchor)
+     * - scope 'all': all media images in the document
      */
     extractImages?: (options?: { anchor?: string; scope?: 'selection' | 'anchor' | 'all' }) => Promise<{ name: string; path: string }[]>;
 
@@ -300,9 +300,9 @@ export interface IDocService {
     deleteComments?: (ids?: string[]) => Promise<void>;
 
     /**
-     * 当前文档的基础信息。host 拿不到时返回 null（如 web 端、本地未保存文件）。
-     * id：平台内稳定标识（OnlyOffice docid / WPS FullName / Office document.url）。
-     * name：文件名快照，仅用于展示（文档可能被重命名，不保证实时同步）。
+     * Basic document metadata; null when unavailable (web, unsaved local file, etc.).
+     * id: stable platform id (OnlyOffice docid / WPS FullName / Office document.url).
+     * name: filename snapshot for display (may be stale after rename).
      */
     getDocInfo?: () => Promise<{ id: string; name: string } | null>;
 }
@@ -321,15 +321,15 @@ export interface IChapterItem {
 }
 
 export interface PublicationInfo {
-    summary: string;  // 简介
-    authors?: PublicationAuthor[];  // 作者数组
-    resources?: Resource[];  // 相关资源数组
-    publicationYear?: number;  // 出版年份
-    journalName?: string;  // 期刊名称
-    volume?: string;  // 卷号
-    pages?: string;  // 页码
-    doi?: string;  // DOI（数字对象标识符）
-    // 可以根据需要添加其他属性
+    summary: string;  // abstract
+    authors?: PublicationAuthor[];
+    resources?: Resource[];
+    publicationYear?: number;
+    journalName?: string;
+    volume?: string;
+    pages?: string;
+    doi?: string;
+    // extend as needed
 }
 
 

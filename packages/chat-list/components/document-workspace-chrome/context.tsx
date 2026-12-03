@@ -2,7 +2,6 @@ import React, { createContext, useContext } from 'react';
 
 export interface DocumentWorkspaceChromeValue {
   onBack: () => void;
-  /** 协作 / 仅 AI segmented control */
   modeSwitch?: React.ReactNode;
   /** Owner share entry (badge on button when pending approvals) */
   shareControl?: React.ReactNode;

@@ -6,13 +6,10 @@ export interface MarkdownOutlineItem {
     id: string;
     level: OutlineLevel;
     text: string;
-  /** ProseMirror 文档位置（编辑模式） */
     pos?: number;
-  /** 源码行号，0-based（源码模式） */
     line?: number;
 }
 
-/** 从 TipTap 文档收集 H1–H3 标题 */
 export function collectOutlineFromEditor(editor: Editor): MarkdownOutlineItem[] {
     const items: MarkdownOutlineItem[] = [];
     editor.state.doc.descendants((node, pos) => {
@@ -30,7 +27,6 @@ export function collectOutlineFromEditor(editor: Editor): MarkdownOutlineItem[] 
     return items;
 }
 
-/** 从 Markdown 源码收集 ATX 标题（仅 # / ## / ###） */
 export function collectOutlineFromMarkdown(markdown: string): MarkdownOutlineItem[] {
     if (!markdown) return [];
     const items: MarkdownOutlineItem[] = [];
@@ -49,7 +45,6 @@ export function collectOutlineFromMarkdown(markdown: string): MarkdownOutlineIte
     return items;
 }
 
-/** 根据当前选区推断高亮条目 */
 export function outlineItemAtCursor(items: MarkdownOutlineItem[], docPos: number): string | null {
     let active: MarkdownOutlineItem | null = null;
     for (const item of items) {

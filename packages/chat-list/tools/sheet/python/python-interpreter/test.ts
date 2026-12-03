@@ -74,7 +74,7 @@ render();
 // console.log(result.toString())
 // console.log(Object.getPrototypeOf(result))
 async function main() {
-    // 要导出的数据
+    // Sample export data
     const data = [
         ['Name', 'Age', 'Country'],
         ['John Doe', 30, 'USA'],
@@ -87,17 +87,13 @@ async function main() {
         ['Jane Smith', 1, 'Canada'],
         ['Bob Johnson', 1, 'UK']
     ];
-    // 创建新的 Workbook 对象
     const wb = XLSX.utils.book_new();
-    // 创建新的工作表对象
     const ws = XLSX.utils.aoa_to_sheet(data);
     const ws2 = XLSX.utils.aoa_to_sheet(data2);
 
-    // 将工作表添加到 Workbook
+    // Append sheets to workbook
     XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
     XLSX.utils.book_append_sheet(wb, ws2, "Sheet2");
-
-    // 将 Workbook 导出为 Excel 文件
 
     const pyodide = await loadPyodide();
     // const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'binary' });
@@ -108,17 +104,13 @@ async function main() {
     await pyodide.loadPackage("micropip");
     const micropip = pyodide.pyimport("micropip");
     await micropip.install(['pandas', 'matplotlib', 'numpy', 'openpyxl']);
-    // Python 修改文件并保存到文件系统
     const pythonCode = `
         import pandas as pd
 
-        # 读取 Excel 文件
         df = pd.read_excel("/input/hello.xlsx",sheet_name="Sheet2")
         print(df)
-        # 修改数据（这里只是简单示例，你可以根据需求进行修改）
         df["Age"] = df["Age"] + 1
         print(df)
-        # 将修改后的数据保存到 Excel 文件
         df.to_excel("/output/hello_modified.xlsx", index=False)
     `;
     pyodide.runPython(pythonCode);
@@ -128,11 +120,9 @@ async function main() {
     const directory = pyodide.FS.open(directoryPath);
     let currentFileName;
     while ((currentFileName = pyodide.FS.readdir(directory))) {
-        // 排除 . 和 .. 目录
         if (currentFileName !== "." && currentFileName !== "..") {
             const filePath = pyodide.path.join(directoryPath, currentFileName);
             if (!pyodide.FS.isDir(pyodide.FS.lookup(filePath).mode)) {
-                // 如果是文件，则将文件路径添加到列表中
                 fileNames.push(filePath);
             }
         }

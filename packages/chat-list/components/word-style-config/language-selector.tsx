@@ -8,7 +8,6 @@ import {
     SelectValue,
 } from "chat-list/components/ui/select"
 
-// 语言数据接口
 interface Language {
     base: {
         name: string

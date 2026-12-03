@@ -22,7 +22,6 @@ export default function CheckContext({ className = '' }: { className?: string })
     const { t } = useTranslation(['base']);
     const [address, setAddress] = useState('');
     const lastAddress = useRef({ address: '' });
-    // 标记 updateContext 是否正在执行，避免选区事件风暴下的并发重查询
     const updatingRef = useRef(false);
 
     const hasSheetRange = dataContextItems?.some(item => item.type === 'sheet_range');
@@ -41,7 +40,6 @@ export default function CheckContext({ className = '' }: { className?: string })
     };
 
     const updateContext = async (contextType: 'address' | 'sample' = 'sample') => {
-        // 防止并发执行：上一次查询未结束时忽略本次触发
         if (updatingRef.current) {
             return;
         }
@@ -49,7 +47,6 @@ export default function CheckContext({ className = '' }: { className?: string })
         try {
             setStatus('running');
 
-            // 先用轻量的地址读取做短路，地址没变化时不再执行全量查询
             const currentAddress = await sheetApi.getRangeA1Notation();
             if (currentAddress) {
                 const addrPart = currentAddress.indexOf('!') > -1 ? currentAddress.split('!')[1] : currentAddress;

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-this-alias */
-// 创建一个 Lunr.js 索引
+// Lunr.js index
 
 import { chunkText } from 'chat-list/utils/file';
 import lunr from 'lunr';
@@ -9,7 +9,7 @@ import lunr from 'lunr';
 //   lunr(function () {
 //     this.field('title');
 //     this.field('content');
-//     // 添加要索引的其他字段
+//     // Additional indexed fields
 //     idx = this;
 //   });
 //   return idx;
@@ -31,7 +31,7 @@ export const buildStore = () => {
 };
 
 export const addIndex = (name: string, chunks: any[]) => {
-  // 添加文档到索引
+  // Add documents to the index
   const store = buildStore();
   chunks.forEach((content, i) => {
     store.add({
@@ -43,7 +43,7 @@ export const addIndex = (name: string, chunks: any[]) => {
 };
 
 export const search = (keyword: string, content: string) => {
-  // 执行搜索
+  // Run the search
   const chunks = chunkText(content, 1000);
   const idx = lunr(function () {
     this.ref('id');

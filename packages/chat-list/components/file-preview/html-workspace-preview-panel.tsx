@@ -18,7 +18,6 @@ export interface HtmlWorkspacePreviewPanelProps {
   filePath: string;
   /** Desk build only: enterprise source owning the project. Ignored elsewhere. */
   sourceId?: string;
-  /** 电脑端（中继）项目：HTML 经云中转取回，不走企业服 /workspace */
   deviceId?: string;
   fileName?: string;
   toolbarActions?: PreviewToolbarAction[];

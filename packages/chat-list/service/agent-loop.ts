@@ -116,22 +116,18 @@ function parseSseLine(line: string): { event?: string; data?: any } {
 }
 
 /**
- * 每个会话已消费事件的最大 seq，作为断线重连的游标回传服务端
- * （`GET /api/agent-loop/events?fromSeq=N`）。服务端一轮 run 的 buffer 保留全部事件
- * 且不裁剪，因此按 seq 续流既能补上掉线期间漏掉的事件，又不会把已渲染的
- * 事件重放一遍（重放会因 msgId 相同而重复覆盖，移动端打字机表现为回跳）。
- * 页面刷新后表为空 → fromSeq 省略 → 全量回放重建视图，与原行为一致。
+ * Per-session high-water seq for reconnect (`GET /api/agent-loop/events?fromSeq=N`).
+ * The server buffers a full run without trimming, so resuming by seq fills gaps without
+ * replaying rendered events (replay collides on msgId and causes typewriter jumps on mobile).
+ * After refresh the map is empty → omit fromSeq → full replay, same as before.
  *
- * 游标必须与 runId 绑定：`seq` 由 `AgentLoop` 实例逐轮从 1 自增（per-run，不是
- * per-session）。同一会话发起第二轮 run 时 seq 会从头计数，若沿用上一轮遗留的
- * 游标（例如 40），`seq > fromSeq` 会把新一轮的全部事件过滤掉——表现为手机重连后
- * 永久停在半截答案。故记录 runId，跨轮自动失效。
+ * The cursor must bind to runId: seq resets to 1 each run (per-run, not per-session).
+ * Reusing an old cursor (e.g. 40) filters out the whole new run after reconnect.
+ * We store runId and invalidate across runs.
  */
 const sessionEventSeq = new Map<string, { runId: string; seq: number }>();
 
-/**
- * 该会话已消费到的事件序号（无记录或不属于同一轮 run 返回 0 → 全量回放）
- */
+/** Highest consumed seq for the session (0 if missing or different run → full replay). */
 export function getAgentLoopSeq(sessionId: string, runId?: string): number {
   const entry = sessionEventSeq.get(sessionId);
   if (!entry) return 0;
@@ -139,10 +135,7 @@ export function getAgentLoopSeq(sessionId: string, runId?: string): number {
   return entry.seq;
 }
 
-/**
- * 清空游标：新一轮 run 发起前调用，确保本次的事件不被上一轮游标过滤掉。
- * （也可用于会话全量重载后强制从头重放。）
- */
+/** Clear cursor before a new run (or to force full replay after reload). */
 export function resetAgentLoopSeq(sessionId: string): void {
   sessionEventSeq.delete(sessionId);
 }
@@ -190,7 +183,7 @@ function makeSseLineHandler(sessionId: string, handlers: AgentLoopHandlers) {
 
     const event = parsed.data as AgentEvent;
     if (!event || !event.type) return;
-    // 记录游标：断线重连时以 fromSeq 续流（含 frontend.tool.request，它同样推进 seq）
+    // Track cursor for fromSeq resume (includes frontend.tool.request events)
     recordAgentLoopSeq(event, sessionId);
 
     if (event.type === 'frontend.tool.request' && onFrontendTool) {
@@ -225,8 +218,7 @@ function makeSseLineHandler(sessionId: string, handlers: AgentLoopHandlers) {
 export async function runAgentLoop(params: RunAgentLoopParams, handlers: AgentLoopHandlers = {}): Promise<void> {
   const { signal } = handlers;
   const handleLine = makeSseLineHandler(params.sessionId, handlers);
-  // 新一轮 run 的 seq 从 1 重新开始（服务端 seq 是 per-run 计数），必须丢弃上一轮
-  // 遗留的游标，否则本轮若发生断线重连，fromSeq 会把新 run 的全部事件过滤掉。
+  // New run resets seq to 1 server-side — drop stale cursor or reconnect would filter all events
   resetAgentLoopSeq(params.sessionId);
 
   await http.interceptFetchByStreamLine('/api/agent-loop/run', {
@@ -269,7 +261,7 @@ export async function attachAgentLoop(
   handlers: AgentLoopHandlers & { fromSeq?: number; runId?: string } = {}
 ): Promise<void> {
   const { signal } = handlers;
-  // 默认以本会话已消费到的 seq 续流；显式传 0 / 未记录过 / 轮次不同则全量回放
+  // Default: resume from consumed seq; explicit 0 / no record / different run → full replay
   const fromSeq = handlers.fromSeq ?? getAgentLoopSeq(sessionId, handlers.runId);
   const handleLine = makeSseLineHandler(sessionId, handlers);
   await http.interceptSseGet('/api/agent-loop/events', {
@@ -280,35 +272,34 @@ export async function attachAgentLoop(
   });
 }
 
-/** attachAgentLoopWithReconnect 的续流结果 */
+/** Result of attachAgentLoopWithReconnect. */
 export interface AgentLoopAttachResult {
-  /** 服务端 run 已终态（收到 loop.done / error），无需再补拉 */
+  /** Run reached a terminal event (loop.done / error). */
   settled: boolean;
-  /** 因达到重连上限而放弃 */
+  /** Gave up after max retries. */
   gaveUp: boolean;
 }
 
 /**
- * 带断线自动续流的 re-attach。
+ * Re-attach with automatic resume after disconnect.
  *
- * 手机端切后台、锁屏、蜂窝/Wi-Fi 切换都会掐掉 SSE 长连接，而服务端 run 仍在继续
- * （服务端是这条会话的唯一写入者）。原实现掉线即抛错，UI 落到「Agent stopped:
- * connection lost」并永久停在半截答案上。这里按 seq 游标指数退避重连，直到：
- * 看到终态事件 / 服务端探测到 run 已结束 / 达到重试上限。
+ * Mobile backgrounding, lock screen, and network handoff drop SSE while the server run
+ * continues. This retries with exponential backoff keyed on seq until a terminal event,
+ * the server reports the run stopped, or retries are exhausted.
  *
- * 退避上限与 `utils/reconnecting-event-source.ts` 保持一致（15s）。断网期间不空转，
- * 等浏览器 `online` 事件或超时后再试。
+ * Backoff cap matches `utils/reconnecting-event-source.ts` (15s). While offline, wait for
+ * the browser `online` event or timeout before retrying.
  */
 export async function attachAgentLoopWithReconnect(
   sessionId: string,
   handlers: AgentLoopHandlers & {
-    /** 最大重连次数（不含首次），默认 6 */
+    /** Max reconnect attempts after the first, default 6 */
     maxRetries?: number;
-    /** 单次等待网络恢复的上限，默认 30s */
+    /** Max wait for network recovery per wait, default 30s */
     onlineWaitMs?: number;
-    /** 每次退避重连前回调（UI 可提示「重连中…」） */
+    /** Called before each backoff retry (UI can show "Reconnecting…") */
     onRetry?: (info: { attempt: number; delayMs: number }) => void;
-    /** 目标 run：与游标记录的轮次不一致时按全量回放（seq 是 per-run 计数） */
+    /** Target run; mismatch with cursor runId → full replay (seq is per-run) */
     runId?: string;
   } = {}
 ): Promise<AgentLoopAttachResult> {
@@ -331,7 +322,7 @@ export async function attachAgentLoopWithReconnect(
     }
     if (settled || signal?.aborted) return { settled, gaveUp: false };
 
-    // 流结束但未见终态事件：区分「run 确实结束了（服务端已收尾）」与「连接被掐断」
+    // Stream ended without terminal event — distinguish finished run vs dropped connection
     const status = await probeAgentLoopRunning(sessionId, signal);
     if (status === 'stopped' || signal?.aborted) return { settled: status === 'stopped', gaveUp: false };
 
@@ -348,7 +339,7 @@ export async function attachAgentLoopWithReconnect(
   }
 }
 
-/** 'running' 仍在跑 / 'stopped' 已结束 / 'unknown' 探测失败（多为网络未恢复） */
+/** 'running' | 'stopped' | 'unknown' (probe failed, often still offline) */
 async function probeAgentLoopRunning(sessionId: string, signal?: AbortSignal): Promise<'running' | 'stopped' | 'unknown'> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'unknown';
   try {
@@ -375,7 +366,7 @@ function sleepWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-/** 断网时等 `online` 事件；超时或无 window 环境直接返回，交由下一轮退避重试 */
+/** Wait for `online` when offline; timeout or no window → resolve and let backoff retry */
 function waitForOnline(timeoutMs: number, signal?: AbortSignal): Promise<void> {
   if (typeof window === 'undefined' || typeof navigator === 'undefined' || navigator.onLine !== false) {
     return Promise.resolve();

@@ -90,7 +90,6 @@ function App({
     setIsDragging(false);
   };
 
-  // 当鼠标离开编辑器区域时，也停止拖动
   const handleMouseLeave = () => {
     setIsDragging(false);
   };
@@ -242,7 +241,6 @@ function App({
     if (e.key === 'Tab') {
       e.preventDefault();
       e.stopPropagation();
-      // 在这里执行你的自定义操作，比如缩进文本等
     }
 
     if (isCtrlPlus(e, 'z')) {
@@ -255,7 +253,6 @@ function App({
       await redoAction();
     }
   };
-  // 执行代码的函数
   const executeCode = async (editorCode: string) => {
     try {
       setStatus('running');
@@ -591,7 +588,6 @@ function App({
         </div>
       </div>
 
-      {/* 右侧列 */}
       {/* {
         renderPerview && (
           <div className="flex flex-col flex-1">

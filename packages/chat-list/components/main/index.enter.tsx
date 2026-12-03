@@ -60,8 +60,7 @@ export default function Main({ router, docType, plugins }: IMainProps) {
         if (loading) {
             loading.remove();
         }
-        // Android 硬件返回键：Capacitor 的 App 插件会吞掉返回事件，
-        // 不注册监听器时主界面按返回键不会退出 App（仅原生壳内生效）
+        // Capacitor App plugin consumes back; without a listener the native shell does not exit.
         initHardwareBack();
     }, []);
     return (

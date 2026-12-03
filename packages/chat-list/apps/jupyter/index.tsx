@@ -22,10 +22,6 @@ const router = createMemoryRouter(
             path: '/',
             element: <Jupyter />,
         },
-        // {
-        //   path: '/agent-store',
-        //   element: <AgentStore />,
-        // }
     ],
     {
         basename: '/',
@@ -36,6 +32,6 @@ const router = createMemoryRouter(
 export const render = () => {
     init();
     const container: any = document.getElementById('root');
-    const root = createRoot(container); // createRoot(container!) if you use TypeScript
+    const root = createRoot(container);
     root.render(<Main router={router} docType='sheet' plugins={plugins} />);
 };

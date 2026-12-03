@@ -10,7 +10,6 @@ export default function useLanguages() {
     const addLang = (lang: string) => {
         if (lang) {
             const item = { value: lang, text: lang }
-            // 去重
             if (langs.findIndex(p => p.value == item.value) == -1) {
                 setLangs([item].concat(langs))
             }
@@ -30,10 +29,8 @@ export default function useLanguages() {
                     name: getLanguage(key)
                 }
             })
-            // 排除topLangs中的语言
             // opts = opts.filter((item) => langs.findIndex(p => p.value == item.value) == -1)
             const lngs = langs.concat(opts);
-            // 移除add
             // const lng = options.filter((item) => item.value != 'add');
             const options = lngs.concat([{ value: 'add', text: "Input Language" }]);
             setLangs(lngs);
@@ -48,7 +45,6 @@ export default function useLanguages() {
     const setTop = (value: string) => {
         const item = langs.find(p => p.value == value);
         if (item) {
-            // 插入到第一个位置
             setLangs([item].concat(langs.filter(p => p.value != value)))
         }
     }

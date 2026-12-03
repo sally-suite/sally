@@ -2,11 +2,10 @@ let chunkStore = '';
 let chunkFormat: 'ooxml' | 'markdown' = 'ooxml';
 
 export const appendChunk = (chunk: string, format: 'ooxml' | 'markdown' = 'ooxml'): { success: boolean; error?: string } => {
-    // 如果是第一个 chunk，设置格式
     if (!chunkStore) {
         chunkFormat = format;
     } else {
-        // 验证格式一致性：后续 chunk 的格式必须与第一个 chunk 一致
+        // All chunks in one append operation must share the same format as the first chunk
         if (chunkFormat !== format) {
             return {
                 success: false,

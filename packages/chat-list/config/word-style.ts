@@ -1028,7 +1028,7 @@ export const defaultConfig: WordStyleConfig = {
 export const enUSConfig: WordStyleConfig = {
     headings: {
         h1: { // Document Title
-            fontSize: "20",              // 英文论文标题常见 18–20 pt
+            fontSize: "20",              // typical EN thesis title 18–20 pt
             fontFamily: "Times New Roman",
             bold: true,
             alignment: "start",
@@ -1037,10 +1037,10 @@ export const enUSConfig: WordStyleConfig = {
             lineSpacing: 1.15,
         },
         h2: { // Level 1 Heading
-            fontSize: "16",              // 与正文区分明显
+            fontSize: "16",              // distinct from body
             fontFamily: "Times New Roman",
             bold: true,
-            alignment: "start",          // 英文一级标题通常左对齐
+            alignment: "start",          // EN level-1 headings usually left-aligned
             spaceBefore: 24,
             spaceAfter: 12,
             lineSpacing: 1.15,
@@ -1231,13 +1231,13 @@ export const ruRUConfig: WordStyleConfig = {
         spaceBefore: 0,
         spaceAfter: 6,
         lineSpacing: 1.5,
-        firstLineIndent: 18, // ГОСТ 标准常用缩进
+        firstLineIndent: 18, // GOST-style first-line indent
     },
     numbering: { scheme: "none" },
     table: { theme: 'THREE_LINE', config: TABLE_PRESETS.THREE_LINE },
     page: {
         width: 210, height: 297,
-        marginTop: 25, marginBottom: 25, marginLeft: 30, marginRight: 15 // ГОСТ 建议左边较大
+        marginTop: 25, marginBottom: 25, marginLeft: 30, marginRight: 15 // GOST: wider left margin
     },
 };
 
@@ -1258,7 +1258,7 @@ export const arSAConfig: WordStyleConfig = {
         spaceAfter: 6,
         lineSpacing: 1.6,
         firstLineIndent: 0,
-        direction: "rtl", // ← 重点
+        direction: "rtl",
     },
     numbering: { scheme: "none" },
     table: { theme: 'THREE_LINE', config: TABLE_PRESETS.THREE_LINE },
@@ -1282,7 +1282,7 @@ export const esESConfig: WordStyleConfig = {
         fontFamily: "Times New Roman",
         alignment: "start",
         spaceBefore: 0,
-        spaceAfter: 8, // 西语略大段后间距
+        spaceAfter: 8, // slightly larger paragraph spacing (ES)
         lineSpacing: 1.3,
         firstLineIndent: 12,
     },
@@ -1298,7 +1298,7 @@ export const zhTWConfig: WordStyleConfig = {
     headings: {
         h1: {
             fontSize: "28",
-            fontFamily: "DFKai-SB", // 標楷體，MS Office 常见
+            fontFamily: "DFKai-SB", // BiauKai / standard Kai (MS Office)
             bold: true,
             alignment: "start",
             spaceBefore: 30,
@@ -1353,26 +1353,26 @@ export const zhTWConfig: WordStyleConfig = {
     },
     paragraph: {
         fontSize: 12,
-        fontFamily: "MingLiU", // 新細明體
+        fontFamily: "MingLiU",
         color: "#000000",
-        alignment: "start",      // 两端对齐是普遍习惯
+        alignment: "start",
         spaceBefore: 0,
         spaceAfter: 6,
         lineSpacing: 1.5,
-        firstLineIndent: 24,    // 约等于 2 字
+        firstLineIndent: 24,    // ~2 characters
     },
     numbering: {
         scheme: "none",
     },
     table: {
-        theme: 'THREE_LINE',         // 台湾论文非常常见三线表
+        theme: 'THREE_LINE',
     },
     page: {
         width: 210,
         height: 297,
         marginTop: 25.4,
         marginBottom: 25.4,
-        marginLeft: 30,   // 华文习惯左边稍大
+        marginLeft: 30,   // slightly wider left margin (Chinese layout)
         marginRight: 25.4,
     },
 };

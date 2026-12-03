@@ -21,7 +21,7 @@ export default function ChatLayout({ children }: ChatLayoutProps) {
     const content = children ?? <Outlet />;
     const { t } = useTranslation('base');
     const { messages } = useChatState();
-    // 空会话没有「新会话」的意义：当前对话有消息时才显示新建按钮
+    // Show "new chat" only when the current session has messages
     const hasMessages = (messages?.length ?? 0) > 0;
     const [open, setOpen] = useState(false);
     const [historyOpen, setHistoryOpen] = useState(false);
@@ -139,7 +139,7 @@ export default function ChatLayout({ children }: ChatLayoutProps) {
                             className="h-full"
                         />
                     </div>
-                    {/* 手机分支不套 WorkspaceContentFrame 圆角卡片（桌面端设计），内容直接铺满 */}
+                    {/* Mobile: full-bleed content without WorkspaceContentFrame card */}
                     <div className="flex-1 flex min-h-0 min-w-0 flex-row overflow-hidden bg-white dark:bg-card">
                         {content}
                     </div>

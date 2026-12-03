@@ -1,5 +1,5 @@
 import { setLocalStore, getLocalStore } from 'chat-list/local/local';
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 export default function useLocalStore<T>(key: string, defaultValue?: any): { value: T, setValue: (value: T) => void } {
     const currentValue = useMemo(() => {

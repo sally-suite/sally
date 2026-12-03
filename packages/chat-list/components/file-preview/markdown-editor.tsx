@@ -81,13 +81,9 @@ import {
 } from './markdown-outline';
 
 interface MarkdownEditorProps {
-    /** 已经 normalize 过的文件（含文本内容） */
     file: File;
-    /** 文件路径（用于相对图片解析），聊天附件时为空 */
     filePath?: string;
-    /** 保存回调：由调用方决定写到哪个存储；不传则不可保存 */
     onSave?: (content: string) => Promise<void> | void;
-    /** 关闭编辑器（工具栏最右侧的 X 按钮） */
     onClose?: () => void;
 }
 
@@ -159,13 +155,11 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
     const [saved, setSaved] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
     const [mode, setMode] = useState<'edit' | 'code'>('edit');
-    // 代码视图中的 Markdown 源码
     const [codeText, setCodeText] = useState('');
     const [codeApplying, setCodeApplying] = useState(false);
     const [outlineOpen, setOutlineOpen] = useState(false);
     const [outlineRev, setOutlineRev] = useState(0);
     const [activeOutlineId, setActiveOutlineId] = useState<string | null>(null);
-    // 代码视图的 CodeMirror view，用于撤销/重做
     const codeViewRef = React.useRef<EditorView | null>(null);
 
     const runCodeHistory = useCallback((side: 'undo' | 'redo') => {
@@ -173,14 +167,9 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
     }, []);
 
     const canSave = Boolean(onSave);
-    // display src（base64）→ 文件内原始相对路径 的映射，保存/预览前还原
     const urlMapRef = React.useRef<Map<string, string>>(new Map());
-    // 最近一次加载/写入的原始文本：保存后 file watcher 会回推同内容的新 File 对象，
-    // 内容一致时跳过重置，避免编辑器 / 代码视图被清空
     const lastLoadedTextRef = React.useRef<string | null>(null);
-    // 最近一次自己保存的时间戳：时间窗内的 watcher 回推一律视为自身保存的回声
     const lastSavedAtRef = React.useRef(0);
-    // 自动保存：停止输入 3 秒后自动保存（仅项目文件）
     const autoSaveTimerRef = React.useRef<number | null>(null);
     const handleSaveRef = React.useRef<() => void>(() => undefined);
 
@@ -191,9 +180,6 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
         }
     };
 
-    // 读取文件文本内容，并把相对路径图片解析成可显示的 base64。
-    // 注意：先读内容再判断是否重置——保存后 file watcher 会回推新 File 对象，
-    // 若是自己保存的回声（内容一致或刚保存过）则完全跳过，避免闪 Loading / 清空视图。
     useEffect(() => {
         let cancelled = false;
         const resetState = () => {
@@ -208,7 +194,6 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
         file.text()
             .then(async (text) => {
                 if (cancelled) return;
-                // 自己保存触发的 file watcher 回推：跳过重置，保留当前编辑状态
                 const isOwnSaveEcho = Date.now() - lastSavedAtRef.current < 12_000;
                 if (isOwnSaveEcho
                     || (lastLoadedTextRef.current !== null && text === lastLoadedTextRef.current)) return;
@@ -265,7 +250,6 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
         EchartDiagram,
         Placeholder.configure({ placeholder: '开始编辑 Markdown…' }),
         Markdown.configure({
-            // html: true 让加载期生成的公式/结构占位 HTML 能进入编辑器
             html: true,
             breaks: false,
             linkify: false,
@@ -284,7 +268,6 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
             setOutlineRev((n) => n + 1);
             const items = collectOutlineFromEditor(ed);
             setActiveOutlineId(outlineItemAtCursor(items, ed.state.selection.from));
-            // 停止输入 3 秒后自动保存
             if (autoSaveTimerRef.current !== null) window.clearTimeout(autoSaveTimerRef.current);
             autoSaveTimerRef.current = window.setTimeout(() => handleSaveRef.current(), 3000);
         },
@@ -297,7 +280,6 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
     const handleSave = useCallback(async () => {
         if (!editor || !dirty || saving || !canSave) return;
         clearAutoSaveTimer();
-        // 代码视图直接保存源码；富文本视图序列化后再把 base64 图片 src 还原为原始相对路径
         const markdown = mode === 'code'
             ? codeText
             : normalizeMarkdownForEditor(
@@ -307,7 +289,6 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
         setSaveError(null);
         try {
             await onSave?.(markdown);
-            // 记录写入内容与时间：file watcher 的回推在时间窗内一律跳过重置
             lastLoadedTextRef.current = markdown;
             lastSavedAtRef.current = Date.now();
             setDirty(false);
@@ -322,10 +303,8 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
     }, [editor, dirty, saving, canSave, onSave, mode, codeText]);
     handleSaveRef.current = handleSave;
 
-    // 卸载时清理自动保存定时器
     useEffect(() => () => clearAutoSaveTimer(), []);
 
-    // Cmd/Ctrl + S 保存
     useEffect(() => {
         const handler = (e: KeyboardEvent) => {
             if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
@@ -342,18 +321,15 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
         fn(editor);
     }, [editor, mode]);
 
-    // 插入链接：Electron/WebView 不支持 window.prompt，改用弹窗
     const [linkDialogOpen, setLinkDialogOpen] = useState(false);
     const [linkUrl, setLinkUrl] = useState('');
     const [linkText, setLinkText] = useState('');
-    // 打开弹窗时选区是否为空：为空则按"文本 + 链接"插入新链接，否则修改选中文本的链接
     const linkSelectionEmptyRef = React.useRef(false);
     const linkUrlInputRef = React.useRef<HTMLInputElement>(null);
 
     const toggleLink = useCallback((insertPos?: number) => {
         if (!editor || mode !== 'edit') return;
         if (typeof insertPos === 'number') {
-            // 从块把手菜单触发：把光标定位到当前块之后，按"文本 + 链接"插入
             editor.chain().setTextSelection(insertPos).run();
             linkSelectionEmptyRef.current = true;
         } else {
@@ -372,7 +348,6 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
     const applyLink = useCallback(() => {
         const url = linkUrl.trim();
         if (!editor || !url) return;
-        // 缺少协议时补 https://（已带协议/锚点/相对路径的保持原样）
         const href = /^([a-z][a-z0-9+.-]*:|\/\/|#|\.\/|\.\.\/)/i.test(url) ? url : `https://${url}`;
         if (linkSelectionEmptyRef.current) {
             const text = linkText.trim() || href;
@@ -385,11 +360,8 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
         setLinkDialogOpen(false);
     }, [editor, linkUrl, linkText]);
 
-    // 插入图片：弹出项目图片选择窗，选中后以相对路径写入 Markdown
     const [imagePickerOpen, setImagePickerOpen] = useState(false);
-    // 表格尺寸选择网格（受控 DropdownMenu，选中后手动关闭）
     const [tablePickerOpen, setTablePickerOpen] = useState(false);
-    // 从块把手菜单触发时，记录插入位置（当前块之后）；工具栏触发时为 null（光标处）
     const pendingInsertPosRef = React.useRef<number | null>(null);
 
     const openImagePicker = useCallback((insertPos?: number) => {
@@ -420,7 +392,6 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
         }
     }, [editor, filePath]);
 
-    // 进入代码视图：把编辑器序列化为 Markdown 源码（图片还原为原始相对路径）
     const enterCode = useCallback(() => {
         if (!editor || mode === 'code') return;
         const markdown = normalizeMarkdownForEditor(
@@ -430,7 +401,6 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
         setMode('code');
     }, [editor, mode]);
 
-    // 退出代码视图：把源码写回编辑器（相对路径图片重新解析成 base64）
     const exitCode = useCallback(async () => {
         if (!editor || mode !== 'code' || codeApplying) return;
         setCodeApplying(true);
@@ -451,13 +421,11 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
         setMode('edit');
     }, [editor, mode, codeApplying, codeText, filePath]);
 
-    // 代码视图中编辑源码
     const handleCodeChange = useCallback((value: string) => {
         setCodeText(value);
         setDirty(true);
         setSaved(false);
         setOutlineRev((n) => n + 1);
-        // 停止输入 3 秒后自动保存
         if (autoSaveTimerRef.current !== null) window.clearTimeout(autoSaveTimerRef.current);
         autoSaveTimerRef.current = window.setTimeout(() => handleSaveRef.current(), 3000);
     }, []);
@@ -493,7 +461,6 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
 
     return (
         <div className="flex flex-col h-full min-h-0 bg-white dark:bg-card sally-md-editor">
-            {/* 编辑器内容样式 */}
             {/* eslint-disable-next-line react/no-unknown-property */}
             <style jsx global>{`
                 .sally-md-editor .ProseMirror {
@@ -772,7 +739,6 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
                 }
             `}</style>
 
-            {/* 顶部工具栏 */}
             <div className="flex items-center gap-0.5 h-8 min-h-8 px-2 border-b border-gray-200 dark:border-border overflow-x-auto bg-white dark:bg-card shrink-0">
                 <button
                     type="button"
@@ -870,7 +836,6 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
                         />
                     </DropdownMenuContent>
                 </DropdownMenu>
-                {/* 插入下拉：链接 / 图片 / 分割线 */}
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <ToolbarMenuButton icon={Plus} label="Insert" />
@@ -955,7 +920,6 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
                 </div>
             </div>
 
-            {/* 编辑区 / 源码区（左侧浮动目录不随正文滚动） */}
             <div className="flex-1 min-h-0 flex min-w-0 relative">
                 <MarkdownEditorOutline
                     items={outlineItems}
@@ -993,7 +957,6 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
                 </div>
             </div>
 
-            {/* 项目图片选择弹窗：确认后把所选图片以相对路径插入 Markdown */}
             <ProjectFilePickerDialog
                 open={imagePickerOpen}
                 onOpenChange={setImagePickerOpen}
@@ -1002,7 +965,6 @@ export function MarkdownEditor({ file, filePath, onSave, onClose }: MarkdownEdit
                 onPick={(paths) => void handlePickImages(paths)}
             />
 
-            {/* 链接弹窗：选中文本时仅设置 URL，未选中时可填链接文本 */}
             <Dialog open={linkDialogOpen} onOpenChange={(open) => { if (!open) setLinkDialogOpen(false); }}>
                 <DialogContent className="w-[min(92vw,26rem)] gap-3" aria-describedby={undefined}>
                     <DialogTitle className="text-base">Insert link</DialogTitle>

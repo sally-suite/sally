@@ -18,7 +18,6 @@ const LEVEL_PAD: Record<1 | 2 | 3, string> = {
     3: 'pl-6',
 };
 
-/** 左侧浮动目录：按钮固定不随正文滚动，展开列表在按钮下方。 */
 export function MarkdownEditorOutline({
     items,
     activeId,

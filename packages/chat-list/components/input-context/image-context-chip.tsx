@@ -7,10 +7,6 @@ interface IImageContextChipProps {
     onRemove: () => void;
 }
 
-/**
- * 已添加的图片上下文 chip：绿色 Check + 虚拟文件路径 + 关闭
- * （data 已是 ![imageN](images/xxx.png) 路径版，存于 store）
- */
 export default function ImageContextChip({ item, onRemove }: IImageContextChipProps) {
     const data = typeof item.data === 'string' ? item.data : '';
     const paths: string[] = [];

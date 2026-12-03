@@ -24,7 +24,6 @@ export interface IPagePlugin {
     button?: React.FC<IIconButtonProps>;
     shortcut?: string;
     component?: React.FC<IPluginComponentProps>;
-    // 窗口宽度
     width?: number;
     hideTip?: boolean;
     mode: 'dialog' | 'dropdown' | 'inline'

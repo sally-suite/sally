@@ -217,11 +217,9 @@ export default function SessionList({ trigger }: ISessionListProps) {
         imageStore.load(full.images || {});
         setTasks?.(full.tasks ?? []);
         if (full.tree && restoreTree) {
-            // restoreTree 内部会同步线性视图的 messages 和 plugin.memory 到活跃路径
             restoreTree(full.tree, full.messages || [], full.memory || []);
             // setViewMode?.('tree');
         } else {
-            // 无树的情况保持原有线性恢复逻辑
             if (plg) {
                 plg.memory = full.memory || [];
             }

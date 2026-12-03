@@ -17,7 +17,6 @@ export interface DocumentWorkspaceSheetApiTestProps {
   className?: string;
 }
 
-/** MOCK 专用：文档工作区侧栏 Sheet API 测试（仅 MOCK=true + enterprise enter 构建生效） */
 const DocumentWorkspaceSheetApiTestMock: React.FC<DocumentWorkspaceSheetApiTestProps> = ({
   projectId,
   filePath,

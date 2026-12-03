@@ -67,8 +67,8 @@ function makeDefaultRemote(): IProject {
 }
 
 async function buildMergedList(localList: IProject[], groups: SourceProjectGroup[], t: any): Promise<IProject[]> {
-  // 默认项目由桌面端 handler 读时合成（事实源是 default-project.json）：拿到这一行
-  // 就用它的名字/路径，旧版桌面端没返回时回落内置常量 —— 与下面 remote 分支同一套写法。
+  // Default project row is synthesized when the desk handler reads default-project.json;
+  // fall back to built-in constants when older desk builds omit it (same as remote below).
   const localDefaultRow = (localList || []).find((p) => p.id === DEFAULT_PROJECT_ID);
   const localDefault: IProject = {
     ...makeDefaultLocal(),
@@ -100,7 +100,7 @@ async function buildMergedList(localList: IProject[], groups: SourceProjectGroup
   return merged;
 }
 
-/** Desk 自举项目列表（mount / session sync / sources 事件）；ChatProvider 不再重复调 loadProjects */
+/** Desk loads the project list on mount / session sync / sources events; ChatProvider does not call loadProjects again. */
 export const PROJECT_LIST_LOAD_ON_CHAT_AUTH = false;
 
 async function fetchProjectPathFor(project: IProject): Promise<string> {
@@ -138,8 +138,8 @@ export default function useProject() {
       : undefined;
     setLoading(true);
     try {
-      // 强制本地作用域：active scope 是 remote 时 userApi 会打到企业服务器，
-      // 导致云端项目（如 test2）混进本地项目列表
+      // Force local scope: when active scope is remote, userApi hits the enterprise server
+      // and remote projects can leak into the local list.
       const localList = tagLocalProjects(
         (await withLocalScope(() => userApi.getProjects(null, projectListConfig))) || [],
       );
@@ -191,7 +191,7 @@ export default function useProject() {
     }
   };
 
-  /** 启动时 remote_sources_changed / userLoading / remoteAuthed 会连发，合并成一次拉取 */
+  /** Coalesce bursty startup events (remote_sources_changed / userLoading / remoteAuthed) into one fetch. */
   const scheduleLoadProjects = useCallback(() => {
     if (loadDebounceRef.current) clearTimeout(loadDebounceRef.current);
     loadDebounceRef.current = setTimeout(() => {

@@ -64,21 +64,17 @@ const ScreenshotComponent = (props: IScreenShotProps) => {
         setConfirming(false);
     };
     const handleConfirm = () => {
-        // 使用 requestAnimationFrame 或 setTimeout 来避免 ResizeObserver 的问题
         requestAnimationFrame(() => {
             html2canvas(document.body, {
                 // x: selection.left,
                 // y: selection.top,
                 // width: selection.width,
                 // height: selection.height,
-                // useCORS: true, // 解决跨域问题
                 // scrollX: -window.scrollX,
                 // scrollY: -window.scrollY
             }).then((canvas) => {
                 const base64Image = canvas.toDataURL('image/png');
-                // 处理截图结果，比如将base64Image传递给父组件或进行其他操作
                 console.log(base64Image);
-                // 重置状态
                 setIsCapturing(false);
                 setSelection(null);
                 setConfirming(false);

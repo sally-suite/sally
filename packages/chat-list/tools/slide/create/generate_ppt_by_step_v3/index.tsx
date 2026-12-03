@@ -18,7 +18,7 @@ export const func = async ({ outline, message, is_add_image, language, page_num,
 
     const { appendMsg } = context;
     // const slideElements: ISlideItem[] = [];
-    // 三页以内不生成首页和Overview 
+    // Skip cover and overview when there are three pages or fewer
     let fileId = '', fileContent = '';
     let pageNum = page_num + '';
     if (message?.files && message?.files.length > 0) {

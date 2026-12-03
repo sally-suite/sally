@@ -42,17 +42,9 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
     };
     const onSend = () => {
         if (chatTree && chatTree.nodes && getNodeIdByMsgId && switchBranch) {
-            // 树形模式下：找到该消息所在 turn 的父节点（上一个 turn），
-            // 切换到那里，再用新 _id 发送，形成与原始消息并行的新分支。
             const turnNodeId = getNodeIdByMsgId(message._id);
             if (turnNodeId) {
                 const turnNode = chatTree.nodes[turnNodeId];
-                // 编辑消息时，应切换到该消息所在 turn 的父节点，
-                // 这样 startTurn 会在父节点下创建新的 turn 分支，替换被编辑的消息。
-                // 无论父节点是 turn 还是 root，都应切换到父节点：
-                //  - 编辑第 2+ 条消息：父节点是上一个 turn，切换后保留之前的对话，新消息作为新分支
-                //  - 编辑第 1 条消息：父节点是 root，切换后视图清空，新消息正确替换第一条消息
-                //    （之前的 bug：回退到 turn 自身，导致旧消息仍保留、新消息被追加到后面）
                 const targetNodeId = turnNode?.parentId || turnNodeId;
                 switchBranch(targetNodeId);
                 setTimeout(() => {
@@ -66,7 +58,6 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
                 return;
             }
         }
-        // 线性模式/无树模式：保持原有截断逻辑
         const index = messages.findIndex(p => p._id == message._id);
         const newMessages = messages.slice(0, index);
         resetList(newMessages);

@@ -68,7 +68,6 @@ interface CitationModalProps {
 
 async function extractFootnoteInfo(data: SearchPaperResult): Promise<Footnote> {
     // console.log(data);
-    // // 提取作者信息
     // const authors = data?.authors ?
     //     data?.authors?.map(author => {
     //         const [lastName, initials] = author.name.split(' ').reduce((acc: string[], name: string) => {
@@ -85,12 +84,9 @@ async function extractFootnoteInfo(data: SearchPaperResult): Promise<Footnote> {
     //         return { lastName, initials };
     //     });
 
-    // // 提取年份
     // const yearMatch = data?.publication?.match(/(\d{4})/);
     // const year = yearMatch ? parseInt(yearMatch[0]) : undefined;
 
-    // // 提取期刊信息
-    // const journalName = (data?.publication?.replace(/…/g, '').match(/-\s*(.+?)\s*,/)?.[1] || ""); // 从summary中提取期刊名称并去除省略号
 
     const result = await chatByTemplate(extractCitationPrompt, {
         input: JSON.stringify(data.publication_info),
@@ -224,11 +220,8 @@ export default function PaperList({ papers }: { papers: SearchPaperResult[] }) {
     }, []);
 
     const handleCitationSelect = async (citation: Citation) => {
-        // 这里应该调用实际的API来将引用插入Word文档
         // console.log(`Inserting citation: ${citation.title} for paper: ${selectedPaper?.title}`)
-        // // 模拟API调用
         // setTimeout(() => {
-        //     alert(`已将 ${citation.title} 格式的引用插入到Word文档中。`)
         //     closeModal()
         // }, 1000)
         await docApi.insertText(citation.snippet, { type: 'text' });
@@ -250,7 +243,6 @@ export default function PaperList({ papers }: { papers: SearchPaperResult[] }) {
             setPaperList(result);
             setLoadingPaper(false);
         }
-        // 这里可以添加额外的搜索逻辑，如果需要的话
         console.log(`Searching for: ${searchTerm}`);
     };
     const handleSearch = async () => {
@@ -315,7 +307,6 @@ export default function PaperList({ papers }: { papers: SearchPaperResult[] }) {
         );
     };
 
-    // // 模拟引用数据
     // const mockCitations: Citation[] = [
     //     { title: "MLA", snippet: "Schwertmann, U. T. R. M., and Reginald M. Taylor. Iron oxides. Minerals in soil environments 1 (1989): 379-438." },
     //     { title: "APA", snippet: "Schwertmann, U. T. R. M., & Taylor, R. M. (1989). Iron oxides. Minerals in soil environments, 1, 379-438." }

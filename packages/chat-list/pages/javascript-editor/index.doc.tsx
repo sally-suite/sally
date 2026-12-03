@@ -2,16 +2,13 @@ import React, { useState } from 'react';
 import CodeEditor from 'chat-list/components/code-editor';
 import docApi from '@api/doc';
 
-// import { extractCodeFromMd } from 'chat-list/utils'
-// import functionEditPrompt from './prompts/v1.md'
-// import { IMessageBody } from 'chat-list/types/chat'
 import { editFunction } from './edit';
 import { getSessionStore } from 'chat-list/local/session';
 import Header from 'chat-list/components/header';
 import { useNavigate } from 'react-router-dom';
 
 export default function CoderRender() {
-    const [editorCode, setEditorCode] = useState(getSessionStore('javascript-code') || ''); // 初始化代码
+    const [editorCode, setEditorCode] = useState(getSessionStore('javascript-code') || '');
     const navigate = useNavigate();
     const onCodeChange = (code: string) => {
         setEditorCode(code);

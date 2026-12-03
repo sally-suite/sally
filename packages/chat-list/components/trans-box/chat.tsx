@@ -51,7 +51,6 @@ const App = (props: IChatListProps) => {
   }
 
   function getPageContent() {
-    // 获取页面的文本内容,获取main获取artcile
     const article = document.querySelector('article');
     const main = document.querySelector('main');
     const pageContent = document.documentElement.innerText;
@@ -75,7 +74,6 @@ const App = (props: IChatListProps) => {
       }
 
     }
-    // 判断父元素是否有id为sally-input的元素
     const isSallyContainer = (element: any): boolean => {
       if (!element) return false;
       if (element.id === 'sally-container') return true;

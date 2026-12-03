@@ -16,7 +16,6 @@ const App = (props: IPluginComponentProps) => {
   };
   useEffect(() => {
     const emojiPicker = document.querySelector('sally-assistant').shadowRoot.querySelector('em-emoji-picker') as HTMLElement;
-    // 设置emojiPicker的样式
     if (emojiPicker) {
       emojiPicker.style.boxShadow = 'none';
       emojiPicker.style.width = '100%';

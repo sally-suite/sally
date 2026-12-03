@@ -2,7 +2,7 @@ import userApi from '@api/user';
 
 import React, { createContext, useCallback, useLayoutEffect, useState } from 'react';
 import { IUserContextState, IUserMonthlyQuota, IUserState } from 'chat-list/types/user';
-import { setLicenseConfig, setToken } from 'chat-list/local/local';
+import { setToken } from 'chat-list/local/local';
 import { activate, login } from 'chat-list/service/auth';
 import { isRemoteAuthenticated, isRemoteConfigured, clearRemoteSession, setRemoteBaseUrl, setRemoteEmail, setRemoteToken, setRemoteSources } from 'chat-list/local/remote';
 import { fetchRemoteSessionState } from 'chat-list/service/auth.remote';

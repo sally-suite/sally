@@ -13,13 +13,7 @@ import {
 } from 'chat-list/components/ui/popover';
 import type { ComposerContextBarCoreProps, ComposerTabStripItem } from './core';
 
-/**
- * 移动端变体：顶栏不再内联 tab 条（云端/我的电脑），只留「项目名 ▾ + Files」，
- * tab 选择挪进项目选择的底部 Sheet 顶部做成分段选择器——Sheet 内宽度充足，
- * 切 tab 时面板保持打开、下方列表原地刷新。
- *
- * Props 与桌面版 core.tsx 完全一致（hook 无需感知构建形态）。
- */
+/** Mobile: tabs live inside project picker sheet; same props as core.tsx. */
 export default function ComposerContextBarCore(props: ComposerContextBarCoreProps) {
     const { t } = useTranslation(['base']);
     const {
@@ -83,7 +77,7 @@ export default function ComposerContextBarCore(props: ComposerContextBarCoreProp
                                 {tabStrip.map(renderTabSegment)}
                             </div>
                         )}
-                        {/* 列表区限高滚动：Sheet 本身 max-h-85dvh，这里再收一档留出分段选择器与安全区 */}
+                        {/* Scrollable list below tab segment inside the sheet */}
                         <div className="max-h-[50dvh] overflow-y-auto">
                             {menuContent}
                         </div>

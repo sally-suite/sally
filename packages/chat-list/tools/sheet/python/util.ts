@@ -1,4 +1,4 @@
-import { arrayToMarkdownTable, letter2columnNum, loadScript, memoize, numberToLetter } from "chat-list/utils";
+import { arrayToMarkdownTable, loadScript, memoize } from "chat-list/utils";
 import { PyodideInterface } from 'pyodide';
 import XLSX from 'xlsx';
 import sheetApi from '@api/sheet';
@@ -16,11 +16,10 @@ export const createXlsxFile = async (sheetName?: string) => {
         sheets = [sheetName];
     }
 
-    // 同时获取值和公式
     const ps = sheets.map(async (name) => {
         const raw = await getValues(0, name, {
             range: 'all',
-            includeFormulas: true,   // ← 开启公式获取
+            includeFormulas: true,
         });
         return { name, raw };
     });
@@ -32,12 +31,12 @@ export const createXlsxFile = async (sheetName?: string) => {
         const data: string[][] = raw;
 
         if (!Array.isArray(data) || data.length === 0) {
-            // 空表也要追加，保证 sheet 存在
+            // Append empty sheet so the tab still exists in the workbook
             XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([]), name);
             return;
         }
 
-        // ── CellData 模式：手动构建 worksheet ──
+        // Build worksheet manually from cell data
         const cellData = data as string[][];
         const worksheet: XLSX.WorkSheet = {};
 
@@ -46,14 +45,14 @@ export const createXlsxFile = async (sheetName?: string) => {
         cellData.forEach((row, rowIdx) => {
             maxCol = Math.max(maxCol, row.length);
             row.forEach((cell, colIdx) => {
-                // xlsx 地址：列从 0 开始，行从 1 开始
+                // xlsx address: columns 0-based, rows 1-based in encode_cell
                 const addr = XLSX.utils.encode_cell({ r: rowIdx, c: colIdx });
                 const xlsxCell: XLSX.CellObject = buildCell(cell);
                 worksheet[addr] = xlsxCell;
             });
         });
 
-        // 必须设置 !ref，否则 xlsx 不知道范围
+        // !ref is required so xlsx knows the used range
         worksheet['!ref'] = XLSX.utils.encode_range({
             s: { r: 0, c: 0 },
             e: { r: cellData.length - 1, c: maxCol - 1 },
@@ -70,12 +69,11 @@ export const createXlsxFile = async (sheetName?: string) => {
 };
 
 /**
- * 将一个 CellData 转为 xlsx CellObject
- * xlsx 公式单元格格式：{ t: 'n'|'s'|..., f: '=SUM(A1:A3)', v: <计算结果缓存> }
- * v 是可选的缓存值，Excel 打开时若没有 v 会自动重算
+ * Convert a cell value to an xlsx CellObject.
+ * Formula cells: { t: 'n'|'s'|..., f: 'SUM(A1:A3)', v: <cached value> } (v optional).
  */
 function buildCell(raw: unknown): XLSX.CellObject {
-    // eq:=SUM(A1:A3) → f: "SUM(A1:A3)"（xlsx 不需要 =）
+    // eq:=SUM(A1:A3) → f: "SUM(A1:A3)" (xlsx stores f without leading =)
     if (typeof raw === 'string' && raw.startsWith('eq:=')) {
         return { t: 'n', f: raw.slice(4) };
     }
@@ -90,15 +88,14 @@ export const readXlsxFileToJson = async (path: string): Promise<{ name: string, 
 
     const modifiedFileData = pyodide.FS.readFile(path, { encoding: "binary" });
     const workbook = XLSX.read(modifiedFileData, { type: "array" });
-    // 遍历 workbook.SheetNames，获取二维数组数据
+    // Walk sheets and build 2D arrays
     const results: { name: string, data: any[][] }[] = [];
     for (let i = 0; i < workbook.SheetNames.length; i++) {
         const name = workbook.SheetNames[i];
         const worksheet = workbook.Sheets[name];
 
-        // 获取工作表的范围
         const range = XLSX.utils.decode_range(worksheet['!ref']);
-        // 手动遍历单元格以保留公式：公式单元格返回 =FORMULA，普通单元格返回原始值
+        // Walk cells to keep formulas as =FORMULA strings
         const jsonData: any[][] = [];
         for (let r = 0; r <= range.e.r; r++) {
             const row: any[] = [];
@@ -108,10 +105,8 @@ export const readXlsxFileToJson = async (path: string): Promise<{ name: string, 
                 if (!cell) {
                     row.push(null);
                 } else if (cell.f) {
-                    // 公式单元格：返回带等号的公式字符串
                     row.push(`=${cell.f}`);
                 } else {
-                    // 普通单元格：返回原始值
                     row.push(cell.v !== undefined ? cell.v : (cell.w || null));
                 }
             }
@@ -132,7 +127,7 @@ export const readCsvFileToJson = async (path: string): Promise<{ name: string, d
     const modifiedFileData = pyodide.FS.readFile(path, { encoding: "binary" });
     const arrayBuffer = new Uint8Array(modifiedFileData).buffer;
     const workbook = XLSX.read(arrayBuffer, { type: "array" });
-    // 遍历 workbook.SheetNames，获取二维数组数据 
+    // Walk sheets and build 2D arrays 
     const results: { name: string, data: any[][] }[] = [];
     for (let i = 0; i < workbook.SheetNames.length; i++) {
         const name = workbook.SheetNames[i];
@@ -222,7 +217,7 @@ export async function checkDirectoryExists(directoryPath: string) {
         const stats = await pyodide.FS.stat(directoryPath);
         return pyodide.FS.isDir(stats.mode);
     } catch (error) {
-        // 如果发生错误，则说明文件夹不存在
+        // Stat failed — treat as missing
         return false;
     }
 }
@@ -233,7 +228,7 @@ export async function checkFileExists(directoryPath: string) {
         const stats = await pyodide.FS.stat(directoryPath);
         return pyodide.FS.isFile(stats.mode);
     } catch (error) {
-        // 如果发生错误，则说明文件夹不存在
+        // Stat failed — treat as missing
         return false;
     }
 }
@@ -248,10 +243,10 @@ export async function emptyDirectory(folder: string, fs: any) {
                 console.log(itemPath);
                 const exist = await checkDirectoryExists(itemPath);
                 if (exist) {
-                    await emptyDirectory(itemPath, fs); // 递归删除子目录
-                    fs.rmdir(itemPath); // 删除空子目录
+                    await emptyDirectory(itemPath, fs);
+                    fs.rmdir(itemPath);
                 } else {
-                    fs.unlink(itemPath); // 删除文件
+                    fs.unlink(itemPath);
                 }
             }
 
@@ -263,26 +258,15 @@ export async function emptyDirectory(folder: string, fs: any) {
 
 export const clearFolder = async (folder: string) => {
     const env = await initEnv();
-    // 使用 pyodide 初始化 input 文件夹，判断文件夹是否存在，如果存在，先删除，再创建,使用pyodide的FS API
     const fs = env.FS;
     await emptyDirectory(folder, fs);
 };
 
 export const removeFile = async (filePath: string) => {
     const env = await initEnv();
-    // 使用 pyodide 初始化 input 文件夹，判断文件夹是否存在，如果存在，先删除，再创建,使用pyodide的FS API
     const fs = env.FS;
-    fs.unlink(filePath); // 删除文件
+    fs.unlink(filePath);
 };
-
-function s2ab(s: string) {
-    const buf = new ArrayBuffer(s.length);
-    const view = new Uint8Array(buf);
-    for (let i = 0; i < s.length; i++) {
-        view[i] = s.charCodeAt(i) & 0xFF;
-    }
-    return buf;
-}
 
 export const downloadFile = async (filePath: string) => {
     const pyodide = await initEnv();
@@ -309,7 +293,7 @@ export const downloadFile = async (filePath: string) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    const filename = filePath.split('/').pop(); // 获取文件名
+    const filename = filePath.split('/').pop();
     a.download = filename;
     document.body.appendChild(a);
     a.click();
@@ -320,8 +304,6 @@ export const downloadFile = async (filePath: string) => {
 
 export const prepareFolder = async (folders: string[], clear = true) => {
     const env = await initEnv();
-    // 使用 pyodide 初始化 input 文件夹，判断文件夹是否存在，如果存在，先删除，再创建,使用pyodide的FS API
-
     const fs = env.FS;
     for (let i = 0; i < folders.length; i++) {
         const folder = folders[i];
@@ -361,7 +343,7 @@ export const listFiles = async (directoryPath: string): Promise<string[]> => {
             const filePath = pyodide.PATH.join(directoryPath, dir);
             const mode = pyodide.FS.lookupPath(filePath);
             if (!pyodide.FS.isDir(mode)) {
-                // 如果是文件，则将文件路径添加到列表中
+                // Collect file paths
                 fileNames.push(filePath);
             }
         }
@@ -465,7 +447,7 @@ export const readFilesToData = async (folder: string, showFileContent = true): P
         return [];
     }
     const results: { type: string, name: string, path: string; data: any }[] = [];
-    // JavaScript 从文件系统中读取修改后的文件
+    // Read modified files from the Pyodide FS
     for (let i = 0; i < files.length; i++) {
         const path = files[i];
         const matchResult = /\/?([^/]+)(?=\.\w+$)/.exec(path);
@@ -556,7 +538,7 @@ export const readFilesToData = async (folder: string, showFileContent = true): P
     return results;
 };
 
-// 修改返回类型，新增 modelContent 字段
+// convertFileToMark returns separate user-facing and model-facing content
 export const convertFileToMark = async (files: {
     type: string;
     name: string;
@@ -566,8 +548,8 @@ export const convertFileToMark = async (files: {
     type: string;
     path: string;
     name: string;
-    content: string;        // 给用户展示（完整）
-    modelContent: string;   // 给模型返回（精简）✨ 新增
+    content: string;        // full content for the user UI
+    modelContent: string;   // condensed content for the model
     data?: string | ({ name: string; data: any[][] }[]);
 }[]> => {
 
@@ -578,7 +560,7 @@ export const convertFileToMark = async (files: {
         if (type === 'xlsx' || type === 'xls') {
             const datas = data as { name: string; data: any[][] }[];
 
-            // ✨ 修改：分别生成给用户和给模型的内容
+            // Build separate user vs model payloads
             const userContentParts: string[] = [];
             const modelContentParts: string[] = [];
 
@@ -593,8 +575,8 @@ export const convertFileToMark = async (files: {
                 path,
                 name,
                 data,
-                content: userContentParts.join('\n\n'),        // 给用户：完整
-                modelContent: modelContentParts.join('\n\n'),  // 给模型：精简
+                content: userContentParts.join('\n\n'),
+                modelContent: modelContentParts.join('\n\n'),
             });
         }
         else if (type === 'csv') {
@@ -632,7 +614,7 @@ export const convertFileToMark = async (files: {
         }
         else if (type === 'txt') {
             const txtContent = `\`\`\`plaintext\n${data}\n\`\`\``;
-            // txt 通常较短，模型和用户都看完整（超长时截断）
+            // txt is usually short; truncate when very long
             const truncated = typeof data === 'string' && data.length > MAX_STDOUT_CHARS
                 ? truncateStdout(data as string)
                 : data as string;
@@ -705,7 +687,7 @@ export const runScript = async (script: string) => {
             return result;
         }
         let execResult = result;
-        // JavaScript 从文件系统中读取修改后的文件
+        // Read modified files from the Pyodide FS
         for (let i = 0; i < fileNames.length; i++) {
             const path = fileNames[i];
             const matchResult = /\/?([^/]+)(?=\.\w+$)/.exec(path);
@@ -793,7 +775,7 @@ export async function prepareFont(language = 'en-US') {
         const pyodide = await initEnv();
         // await prepareFolder(['/input'], false)
         await writeFile(`/language.ttf`, new Uint8Array(data));
-        // 初始化 Matplotlib 字体设置
+        // Matplotlib font setup
         pyodide.runPython(`
 from pathlib import Path
 import matplotlib.pyplot as plt
@@ -819,34 +801,32 @@ plt.rcParams['axes.unicode_minus'] = False
     // fpath = Path("/language.ttf")
     // font_prop = FontProperties(fname=str(fpath))
 
-    // # 绘制图表
+    // # Example plot
     // plt.plot([1, 2, 3], [4, 5, 6])
     // plt.title('hello world', fontproperties=font_prop)
     // plt.xlabel('こんにちは、私はPythonの専門家です', fontproperties=font_prop)
     // plt.ylabel('うむ', fontproperties=font_prop)
 
-    // # 保存图表到 Pyodide 虚拟文件系统中的目录
+    // # Save chart under Pyodide virtual FS
     // plt.savefig('/input/plot.png')
     //             `);
 }
 
 // ============================================================
-// 新增：数据摘要工具函数
+// Data summary helpers for large sheet outputs
 // ============================================================
 
 const DISPLAY_THRESHOLDS = {
-    FULL: 50,       // ≤50行：返回完整表格
-    PREVIEW: 500,   // ≤500行：返回前20行 + 统计摘要
-    // >500行：仅统计摘要
+    FULL: 50,       // full table up to this many rows
+    PREVIEW: 500,   // preview first N rows + stats up to this many rows
+    // above PREVIEW: summary only for the model
 };
 
 const MAX_PREVIEW_ROWS = 20;
 const MAX_COLS = 15;
 const MAX_STDOUT_CHARS = 3000;
 
-/**
- * 新增：对单个数值列计算统计信息
- */
+/** Column stats for numeric values. */
 function calcColumnStats(col: string, values: number[]): string {
     if (values.length === 0) return `${col}: (text/empty)`;
     const sum = values.reduce((a, b) => a + b, 0);
@@ -856,9 +836,7 @@ function calcColumnStats(col: string, values: number[]): string {
     return `${col}[min=${min}, max=${max}, avg=${avg.toFixed(2)}]`;
 }
 
-/**
- * 新增：生成二维数组的统计摘要（返回给模型）
- */
+/** Build a text summary of a 2D table for the model. */
 export function buildDataSummary(data: any[][]): string {
     if (!data || data.length === 0) return '(empty dataset)';
     const headers = data[0] as string[];
@@ -879,8 +857,7 @@ export function buildDataSummary(data: any[][]): string {
 }
 
 /**
- * 新增：根据数据量智能决定返回内容
- * - 给模型看的是摘要，给用户展示的是完整数据（由 appendMsg 负责）
+ * Choose user vs model payload by row count (appendMsg shows full data to the user).
  */
 export function smartConvertSheet(
     name: string,
@@ -888,7 +865,7 @@ export function smartConvertSheet(
 ): { modelContent: string; userContent: string } {
     const rows = data.length;
 
-    // 列数截断处理
+    // Truncate wide tables
     const colTruncated = data.map(row =>
         row.length > MAX_COLS ? [...row.slice(0, MAX_COLS), `...(+${row.length - MAX_COLS} cols)`] : row
     );
@@ -897,11 +874,11 @@ export function smartConvertSheet(
     const summary = buildDataSummary(data);
 
     if (rows <= DISPLAY_THRESHOLDS.FULL) {
-        // 小表：模型和用户都看完整表格
+        // Small table: full markdown for both
         const content = `**${name}**\n\n${fullTable}`;
         return { modelContent: content, userContent: content };
     } else if (rows <= DISPLAY_THRESHOLDS.PREVIEW) {
-        // 中等表：用户看完整，模型看前N行 + 摘要
+        // Medium table: full for user, preview + summary for model
         const previewTable = arrayToMarkdownTable(colTruncated.slice(0, MAX_PREVIEW_ROWS + 1)); // +1 for header
         const modelContent =
             `**${name}** (${rows} rows, preview: first ${MAX_PREVIEW_ROWS})\n\n` +
@@ -909,7 +886,7 @@ export function smartConvertSheet(
         const userContent = `**${name}**\n\n${fullTable}`;
         return { modelContent, userContent };
     } else {
-        // 大表：用户看完整，模型只看摘要
+        // Large table: full for user, summary for model
         const previewTable = arrayToMarkdownTable(colTruncated.slice(0, MAX_PREVIEW_ROWS + 1));
         const modelContent =
             `**${name}** (${rows} rows — large dataset, showing summary only)\n\n` +
@@ -920,9 +897,7 @@ export function smartConvertSheet(
     }
 }
 
-/**
- * 新增：截断 stdout，避免超长日志撑爆上下文
- */
+/** Truncate stdout to avoid blowing the model context. */
 export function truncateStdout(stdout: string): string {
     if (!stdout || stdout.length <= MAX_STDOUT_CHARS) return stdout;
     const head = stdout.slice(0, MAX_STDOUT_CHARS * 0.7);

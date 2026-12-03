@@ -10,9 +10,7 @@ import {
 } from '../ui/dropdown-menu';
 
 interface HandleTarget {
-    /** 单元格起始位置，命令执行前把选区移入该单元格 */
     cellPos: number;
-    /** 把手相对编辑区顶部的位置 */
     top: number;
     left: number;
 }
@@ -26,28 +24,22 @@ const HANDLE_SIZE = 16;
 const itemClass = 'text-[13px] gap-2 py-1';
 const handleBtnClass = 'absolute z-10 inline-flex items-center justify-center rounded border border-gray-200 bg-white shadow-sm text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:border-border dark:bg-secondary dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground';
 
-/** Notion 式表格行列把手：hover 到某个单元格时，
- *  该列顶部出现列把手（上/下加列、删列、切换表头列），
- *  该行右侧出现行把手（上/下加行、切换表头行、删行）。
- *  通过包裹编辑器内容实现把手与内容同滚动。 */
+/** Row/column handles on table hover (Notion-style). */
 export function TableHandles({ editor, children }: TableHandlesProps) {
     const [row, setRow] = useState<HandleTarget | null>(null);
     const [col, setCol] = useState<HandleTarget | null>(null);
-    // 菜单打开期间冻结把手定位
     const openRef = useRef(false);
 
     const locate = (e: React.MouseEvent) => {
         if (openRef.current) return;
         const view = editor.view;
         const target = e.target as HTMLElement;
-        // 把手自身与 Portal 菜单（React 事件沿组件树冒泡）都忽略
         if (!target || !view.dom.contains(target)) return;
         const coords = view.posAtCoords({ left: e.clientX, top: e.clientY });
         if (!coords) return;
 
         const doc = view.state.doc;
         const $pos = doc.resolve(coords.pos);
-        // 自内向外找到 table / tableRow / tableCell(或 tableHeader) 祖先
         let tableDepth = -1;
         let rowDepth = -1;
         let cellDepth = -1;
@@ -58,8 +50,6 @@ export function TableHandles({ editor, children }: TableHandlesProps) {
             else if ((name === 'tableCell' || name === 'tableHeader') && cellDepth < 0) cellDepth = d;
         }
         if (tableDepth < 0 || rowDepth < 0 || cellDepth < 0) {
-            // 不在表格内：若鼠标处于把手热区（行把手右侧带、列把手上侧带），保持现状不清除，
-            // 否则鼠标从单元格移向把手时，越过表格边缘的几像素就会把把手清掉
             const pmRect = (view.dom as HTMLElement).getBoundingClientRect();
             const x = e.clientX - pmRect.left;
             const y = e.clientY - pmRect.top;
@@ -100,7 +90,6 @@ export function TableHandles({ editor, children }: TableHandlesProps) {
         });
     };
 
-    /** 把选区移入目标单元格后执行表格命令 */
     const cellCmd = (cellPos: number, command: (chain: ReturnType<Editor['chain']>) => void) => {
         const chain = editor.chain().setTextSelection(cellPos + 1);
         command(chain);

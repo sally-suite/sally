@@ -22,7 +22,6 @@ function calculateChartLayouts(chartCount: number, availableWidth: number, avail
 
     switch (chartCount) {
         case 1:
-            // 单个图表占满右侧
             layouts.push({
                 x: startX,
                 y: MARGIN_Y,
@@ -32,7 +31,6 @@ function calculateChartLayouts(chartCount: number, availableWidth: number, avail
             break;
 
         case 2:
-            // 右侧上下布局
             const heightForTwo = (availableHeight - CHART_SPACING) / 2;
             layouts.push(
                 {
@@ -52,11 +50,9 @@ function calculateChartLayouts(chartCount: number, availableWidth: number, avail
 
         case 3:
         case 4:
-            // 四宫格布局
             const gridWidth = (availableWidth - CHART_SPACING) / 2;
             const gridHeight = (availableHeight - CHART_SPACING) / 2;
 
-            // 左上
             layouts.push({
                 x: startX,
                 y: MARGIN_Y,
@@ -64,7 +60,6 @@ function calculateChartLayouts(chartCount: number, availableWidth: number, avail
                 height: gridHeight
             });
 
-            // 右上
             layouts.push({
                 x: startX + gridWidth + CHART_SPACING,
                 y: MARGIN_Y,
@@ -72,7 +67,6 @@ function calculateChartLayouts(chartCount: number, availableWidth: number, avail
                 height: gridHeight
             });
 
-            // 左下
             layouts.push({
                 x: startX,
                 y: MARGIN_Y + gridHeight + CHART_SPACING,
@@ -80,7 +74,6 @@ function calculateChartLayouts(chartCount: number, availableWidth: number, avail
                 height: gridHeight
             });
 
-            // 如果是4个图表，添加右下位置
             if (chartCount === 4) {
                 layouts.push({
                     x: startX + gridWidth + CHART_SPACING,
@@ -98,15 +91,12 @@ function calculateChartLayouts(chartCount: number, availableWidth: number, avail
 export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide> {
     const elements: SlideElement[] = [];
 
-    // 计算水平区域宽度
     const contentWidth = SLIDE_WIDTH - (MARGIN_X * 3);
     const chartWidth = contentWidth * TABLE_WIDTH_RATIO;
     const textWidth = contentWidth - chartWidth;
 
-    // 计算表格区域高度
     const tableHeight = SLIDE_HEIGHT - (MARGIN_Y * 2);
 
-    // 计算左侧文本区域
     const titleHeight = 0.8;
     const textSpacing = 0.3;
     let totalTextHeight = titleHeight;
@@ -115,7 +105,6 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
     }
     const textStartY = (SLIDE_HEIGHT - totalTextHeight) / 3;
 
-    // 添加标题
     elements.push({
         type: 'title',
         content: slideItem.title,
@@ -129,7 +118,6 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
         size: { width: textWidth, height: titleHeight },
     });
 
-    // 添加描述文本
     if (slideItem.text) {
         elements.push({
             type: 'text',
@@ -158,7 +146,6 @@ export async function render(slideItem: ISlideItem, theme: Theme): Promise<Slide
         });
     }
 
-    // 处理图表
     if (slideItem.data && slideItem.data.length > 0) {
         const chartCount = slideItem.data.length;
         const chartLayouts = calculateChartLayouts(

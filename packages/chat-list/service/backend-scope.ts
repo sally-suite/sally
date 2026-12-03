@@ -20,18 +20,18 @@ export interface BackendScope {
   getToken: () => Promise<string | undefined>;
 }
 
-// 只有 webpack.mobile*.config.js 会 DefinePlugin 注入 __MOBILE_API_BASE__，
-// 因此 `typeof` 判断是**构建期常量**：enter/desk 构建里恒为 false，
-// LOCAL_SCOPE.baseUrl 保持 ''（同源）不变，零回归。
+// Only webpack.mobile*.config.js injects __MOBILE_API_BASE__ via DefinePlugin,
+// so the `typeof` check is a **build-time constant**: enter/desk builds are always false,
+// and LOCAL_SCOPE.baseUrl stays '' (same-origin) with zero regression.
 declare const __MOBILE_API_BASE__: string | undefined;
 const IS_MOBILE_BUILD = typeof __MOBILE_API_BASE__ !== 'undefined';
 
 const LOCAL_SCOPE: BackendScope = {
   kind: 'local',
-  // '' = 同源 local desk server；移动端 WebView 没有同源后端，
-  // 改为「当前激活企业端」的绝对地址（site.mobile.ts 已从 Profile 解析）。
-  // kind 必须保持 'local'：'remote' 会触发 request 层走桌面服 /session 复核链路，
-  // 而移动端不存在桌面服。
+  // '' = same-origin local desk server; mobile WebView has no same-origin backend,
+  // so use the active enterprise server absolute URL (resolved in site.mobile.ts from Profile).
+  // kind must stay 'local': 'remote' triggers the request layer's desk /session review path,
+  // which does not exist on mobile.
   baseUrl: IS_MOBILE_BUILD ? SHEET_CHAT_SITE : '',
   getToken: getToken,
 };

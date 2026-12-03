@@ -3,12 +3,13 @@ import { fail } from 'chat-list/components/ui/use-toast';
 import { getLastAccount, getToken } from "chat-list/local/local";
 import type { BackendScope } from 'chat-list/service/backend-scope';
 import { rewriteToRelayExec } from 'chat-list/service/relay-scope';
+import { withReadOnlyRequestCache } from 'chat-list/utils/read-only-request-cache';
 
 
 export type RetryConfig = {
-  retries?: number;      // 重试次数，默认 3
-  retryDelay?: number;   // 初始延迟 ms，默认 500，指数退避
-  retryOn?: number[];    // 触发重试的状态码，默认 [500, 502, 503, 504]
+  retries?: number;      // retry attempts (default 3)
+  retryDelay?: number;   // initial delay in ms (default 500), exponential backoff
+  retryOn?: number[];    // HTTP status codes that trigger retry (default 5xx)
 };
 
 export type RequestConfig = RequestInit & {
@@ -21,8 +22,8 @@ export type RequestConfig = RequestInit & {
   /** Desk build only: per-request scope override (ignored by other builds). */
   useScope?: BackendScope;
   /**
-   * Desk build only: 白名单只读接口是否用响应缓存（默认 true）。
-   * false = 作废当前 TTL 并重新请求，与同 key 的 in-flight 仍会合并。
+   * Whether whitelisted read-only calls (get_projects / get_models) use the response cache (default true).
+   * false = bypass TTL and refetch; in-flight requests for the same key are still deduped.
    */
   readCache?: boolean;
 };
@@ -58,9 +59,9 @@ function parseJson(text: string) {
 }
 
 /**
- * 通用重试包装函数（指数退避）
- * - 只对 retryOn 中的状态码重试
- * - 延迟策略：retryDelay * 2^attempt，如 500ms → 1000ms → 2000ms
+ * Generic retry wrapper (exponential backoff).
+ * - Retries only when the status is listed in retryOn.
+ * - Delay: retryDelay * 2^attempt (e.g. 500ms → 1000ms → 2000ms).
  */
 async function withRetry<T>(
   fn: () => Promise<T>,
@@ -144,10 +145,10 @@ export class Request {
       }
     };
     let fullUrl = url;
-    // Relay 中继改写：desktop 项目激活时，执行面请求（白名单前缀）封装进
-    // POST /api/relay/device/:id/exec 信封，经企业服转发到电脑端（docs 第 6 节）。
-    // 非白名单路径与绝对地址保持原行为；该分支仅在 relay 作用域激活时生效，
-    // 对 enter/手机端的企业项目及 desk 构建零影响。
+    // Relay rewrite: when a desktop project is active, whitelisted exec paths are wrapped
+    // into POST /api/relay/device/:id/exec and forwarded via the enterprise server (docs §6).
+    // Non-whitelisted paths and absolute URLs are unchanged; only applies when relay scope is on
+    // (no effect on enter/mobile enterprise projects or desk builds).
     const relayed = !url.startsWith('http') ? rewriteToRelayExec(url, config.method as string | undefined, config.body) : null;
     if (relayed) {
       fullUrl = relayed.url;
@@ -179,30 +180,41 @@ export class Request {
   }
 
   async interceptFetch(url: string, config: RequestConfig) {
-    const { retry, ...restConfig } = config;
+    const { retry, readCache, useLocalScope, useScope, ...restConfig } = config;
 
     return withRetry(async () => {
       try {
         const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, restConfig);
-        const response = await fetch(fullUrl, mergedConfig);
 
-        if (!response.ok) {
-          const text = await response.text();
-          throw new ErrorWithCode(
-            text || `Request failed with status ${response.status}`,
-            response.status
-          );
-        }
+        const runFetch = async () => {
+          const response = await fetch(fullUrl, mergedConfig);
 
-        const res = await response.json();
-        if (Object.prototype.hasOwnProperty.call(res, 'code')) {
-          if (res.code == 0) {
-            return res.data;
-          } else {
+          if (!response.ok) {
+            const text = await response.text();
+            throw new ErrorWithCode(
+              text || `Request failed with status ${response.status}`,
+              response.status,
+            );
+          }
+
+          const res = await response.json();
+          if (Object.prototype.hasOwnProperty.call(res, 'code')) {
+            if (res.code == 0) {
+              return res.data;
+            }
             throw new ErrorWithCode(res.message, res.code);
           }
-        }
-        return res;
+          return res;
+        };
+
+        return await withReadOnlyRequestCache(
+          url,
+          fullUrl,
+          mergedConfig,
+          restConfig.method,
+          readCache,
+          runFetch,
+        );
       } catch (error) {
         console.log(url, error);
         console.error('Request failed:', error.message);
@@ -275,7 +287,7 @@ export class Request {
           signal: controller.signal,
         });
 
-        // 500 在此处抛出，withRetry 捕获后重试，流式读取尚未开始，重试安全
+        // Throw 5xx here so withRetry can retry before the stream body is consumed.
         if (!response.ok) {
           const text = await response.text();          
           throw new ErrorWithCode(
@@ -330,7 +342,7 @@ export class Request {
           signal: controller.signal,
         });
 
-        // 500 在此处抛出，withRetry 捕获后重试，流式读取尚未开始，重试安全
+        // Throw 5xx here so withRetry can retry before the stream body is consumed.
         if (!response.ok) {
           const text = await response.text();
           throw new ErrorWithCode(

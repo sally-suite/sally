@@ -11,7 +11,7 @@ import {
 } from 'chat-list/types/plugin';
 import { ChatMessageType, ChatMessageWithoutId, IChatMessage, ToolMessageMeta } from 'chat-list/types/message';
 import { useChatTree } from 'chat-list/hook/useChatTree';
-import { IChatTree, IChatTreeSnapshot } from 'chat-list/types/tree';
+import { IChatTree } from 'chat-list/types/tree';
 import { serializeTree } from 'chat-list/utils/tree';
 import { dataContextItemMergeKey } from 'chat-list/utils/data-context-merge';
 import React, {
@@ -55,7 +55,7 @@ import { cancelAgentLoopRun, getAgentLoopStatus } from 'chat-list/service/agent-
 import { getDocInfo } from 'chat-list/service/doc-info';
 import { createThinkingMessageHandle } from 'chat-list/utils/structured-message';
 import { MCPRegistry } from 'chat-list/mcp';
-import { SHOW_PRIVATE_STATE, SHEET_CHAT_SITE, MCP_GATEWAY_URL } from 'chat-list/config/site';
+import { SHOW_PRIVATE_STATE, MCP_GATEWAY_URL } from 'chat-list/config/site';
 import { getMcpProxyBaseUrl } from 'chat-list/utils/mcp-proxy-base';
 
 const memStore = {
@@ -134,12 +134,9 @@ const ChatProvider = ({
     });
   }, []);
 
-  // 按 type 移除指定类型的所有上下文
   const removeDataContextItemByType = useCallback((type: string) => {
     setDataContextItems(prev => prev.filter(item => item.type !== type));
   }, []);
-
-  // 按索引移除单项
   const removeDataContextItemByIndex = useCallback((index: number) => {
     setDataContextItems(prev => prev.filter((_, i) => i !== index));
   }, []);
@@ -147,7 +144,7 @@ const ChatProvider = ({
   const [replies, setReplies] = useState([]);
   const [viewMode, setViewMode] = useState<'linear' | 'tree' | 'trace'>('linear');
 
-  // ─── 树形视图 ───────────────────────────────
+  // ─── Tree view ───────────────────────────────
   const pluginRef = useRef(plugin);
   pluginRef.current = plugin;
   const pluginsRef = useRef(plugins);
@@ -332,24 +329,22 @@ const ChatProvider = ({
     setLoading(false);
   };
 
-  /** 终止当前会话的流式输出与任务执行：不清空消息和 memory，用户可继续发消息 */
+  /** Stop streaming/task for the current session without clearing messages or memory. */
   const stopChat = useCallback(() => {
     stopAgent();
   }, [stopAgent]);
 
   /**
-   * 切换 agent：先终止旧 agent 正在运行的流式输出/任务（避免消息串台、
-   * typing/status 竞态、LLM 请求 agent 字段串掉），再清空消息列表与树。
-   * 每个 agent 拥有独立的 memory 和 conversationId，会话彼此隔离。
-   * 通过 context.setPlugin 暴露给所有 UI 调用点，替代直接的 setPlugin。
+   * Switch agent: stop the previous agent's run first (avoid cross-talk, typing/status races,
+   * wrong agent field on LLM requests), then reset messages and tree. Each agent has its own
+   * memory and conversationId. Exposed as context.setPlugin for UI callers.
    */
   const switchPlugin = useCallback((plg: IChatPlugin) => {
     const prev = pluginRef.current;
     if (prev && prev !== plg) {
-      // 1. 先终止旧 agent 的运行（必须在切 plugin 之前，
-      //    保证 cancel/abort 拿到正确的会话标识）
+      // Stop old agent before changing plugin so cancel uses the correct session id
       stopChat();
-      // 2. 每 agent 独立会话：清空消息列表，重建该 agent 的树
+      // Per-agent session: clear messages and rebuild tree for the new agent
       resetList([]);
       clearTree(plg?.conversationId || uuid());
       setViewMode('linear');
@@ -389,12 +384,11 @@ const ChatProvider = ({
     if (mode === 'terminate' && prevSessionId) {
       cancelAgentLoopRun(prevSessionId).catch(() => {});
     }
-    // 1. 先终止所有运行（必须在改 conversationId 之前，
-    //    否则 sally-chat 的 cancelServerAgentLoop 会拿到新的 session id，取消不到旧 run）
+    // Stop runs before changing conversationId so cancel targets the old session
     if (mode === 'terminate') {
       stopChat();
     }
-    // 2. 清空并开启新会话
+    // Reset and start a new conversation
     resetList([]);
     imageStore.clear();
     const newId = uuid();
@@ -404,9 +398,8 @@ const ChatProvider = ({
       plugins.forEach((plg) => {
         plg.memory = [];
         plg.conversationId = newId;
-        // 重置停止标志，新会话可正常运行
         (plg as any).stopped = false;
-        // sally-chat 特有：防止 cancel 悬挂时新会话收到 "still running" 死锁
+        // sally-chat: clear server-run flags so a new session is not stuck on "still running"
         if (!keepServerRun) {
           (plg as any).serverRunInFlight = false;
           (plg as any).serverRunCancelled = false;
@@ -444,7 +437,6 @@ const ChatProvider = ({
   };
   const quickReply = useCallback((item: any) => {
     if (item.action === 'abort') {
-      // 终止当前会话的流式输出与任务执行（保留消息，可继续发消息）
       stopChat();
       return;
     }
@@ -508,7 +500,7 @@ const ChatProvider = ({
     };
   };
 
-  // ─── 动态 ref，供内部闭包使用包装后的版本 ───────────────────────
+  // Refs for tree-aware append/update wrappers used inside closures
   const appendMsgRef = useRef<(msg: IChatMessage) => void>(appendMsg);
   const updateMsgRef = useRef<(messageId: string, msg: ChatMessageWithoutId) => void>(updateMsg);
 
@@ -764,8 +756,8 @@ const ChatProvider = ({
       console.log('saveChatHistory',messages);
       
       if (messages.length > 0) {
-        // 当树存在时，从树的所有节点（包括所有 fork 分支）收集完整的消息和记忆，
-        // 否则仅保存当前活跃路径的消息/记忆会导致其他分支的 ID 引用失效。
+        // When a tree exists, persist messages/memory from all nodes (including fork branches);
+        // saving only the active path would break id references on other branches.
         let persistedMessages: IChatMessage[];
         let persistedMemory: IMessageBody[];
 
@@ -815,7 +807,7 @@ const ChatProvider = ({
     }
   }
 
-  // ─── 将 treeRef 暴露出来让包装函数能用 ───────────────────────────────
+  // Keep treeRef in sync for wrapper functions
   const treeRef = useRef<IChatTree | null>(null);
   useEffect(() => {
     treeRef.current = chatTree as IChatTree | null;
@@ -841,7 +833,7 @@ const ChatProvider = ({
     };
   }, [plugin?.conversationId, plugin?.action]);
 
-  // ─── 树：包装 appendMsg ───────────────────────────────
+  // Tree-aware appendMsg
   const appendMsgWithTree = useCallback((msg: IChatMessage) => {
     appendMsg(msg);
     if (!treeRef.current) return;
@@ -850,7 +842,7 @@ const ChatProvider = ({
     }
   }, [appendMsg, onAssistantMsg]);
 
-  // ─── 树：包装 updateMsg ───────────────────────────────
+  // Tree-aware updateMsg
   const updateMsgWithTree = useCallback((messageId: string, msg: ChatMessageWithoutId) => {
     updateMsg(messageId, msg);
     if (chatTree) {
@@ -900,7 +892,6 @@ const ChatProvider = ({
     typing,
     placeholder,
     setPlaceholder,
-    // 切换 agent 时先终止旧 agent 运行并隔离会话（防止消息串台/状态竞态）
     setPlugin: switchPlugin,
     setPlugins,
     appendMsg: appendMsgWithTree,
@@ -974,7 +965,7 @@ const ChatProvider = ({
 
     markServerAgentRun,
 
-    // ─── 树形视图 ───────────────────────────────
+    // ─── Tree view ───────────────────────────────
     chatTree: chatTree as IChatTree | null | undefined,
     viewMode,
     setViewMode,
@@ -993,21 +984,19 @@ const ChatProvider = ({
     stopAgent,
   };
 
-  // ─── 提前初始化 IndexedDB ──────────────────────────────────────────
+  // Eager IndexedDB init
   useEffect(() => {
     initDB(docType).catch((e) => {
       console.error('Failed to init DB:', e);
     });
   }, [docType]);
 
-  // ─── 树：初始化，只要有 conversationId 且无树就创建 ───────────────
+  // Create tree when conversationId is set and no tree yet
   useEffect(() => {
     if (plugin?.conversationId && !chatTree) {
       if (messages.length > 0) {
-        // 有现有消息 → 从消息构建树
         initTreeFromMessages(plugin.conversationId || uuid(), messages, plugin.memory);
       } else {
-        // 无消息 → 空树
         initTree(plugin.conversationId || uuid());
       }
     }

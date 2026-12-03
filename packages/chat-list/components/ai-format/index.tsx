@@ -21,7 +21,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs"
 import ImageStyle from './image-style'
 import TableStyle from './table-style'
 
-// 模拟从Word获取的文档数据
 const mockDocumentData: any = {
     title: "My Document",
     headings: [],
@@ -36,14 +35,11 @@ export default function WordTypographyPlugin() {
     const [activePreset, setActivePreset] = useState("academic")
     const [step, setStep] = useState(1)
     const [presets, setPresets] = useState<PresetConfig[]>([])
-    // 是否使用后端配置的排版样式，此时不允许用户编辑
     const [isRemotePresets, setIsRemotePresets] = useState(false)
     const alert = useAlert();
-    // 设置面板相关状态
     const [settingsPanelOpen, setSettingsPanelOpen] = useState(false)
     const [selectedPresetForSettings, setSelectedPresetForSettings] = useState("")
     const [headLevel, setHeadLevel] = useState(4);
-    // 加载预设配置：先使用内置默认，异步拉取企业版管理端配置的模板，成功则替换
     useEffect(() => {
         const configService = ConfigService.getInstance()
         setPresets(configService.getAllPresets())
@@ -53,31 +49,25 @@ export default function WordTypographyPlugin() {
             setIsRemotePresets(true)
             configService.setRemotePresets(remotePresets)
             setPresets(configService.getAllPresets())
-            // 当前选中的预设可能不在远程列表中，回退到第一个
             if (!remotePresets.some((p) => p.id === activePreset)) {
                 setActivePreset(remotePresets[0].id)
             }
-        }).catch(() => { /* 保持内置默认配置 */ })
+        }).catch(() => { /* keep built-in defaults */ })
         return () => { cancelled = true }
     }, [])
 
-    // 检查Word API是否可用
     const [isWordApiAvailable, setIsWordApiAvailable] = useState(false)
     useEffect(() => {
-        // 在实际应用中，这里会检查Word API是否可用
         // setIsWordApiAvailable(WordApiService.isWordApiAvailable())
 
-        // 为了演示，我们假设API可用
         setIsWordApiAvailable(true)
     }, [])
 
-    // 模拟分析文档结构
     const analyzeDocument = async () => {
         setDocumentData({ title: '', headings: [], paragraphCount: 0 })
         setIsAnalyzing(true)
 
         try {
-            // 在实际应用中，这里会调用Word API获取文档结构
             // const data = await WordApiService.analyzeDocument()
             // setDocumentData(data)
             await WordApiService.analyzeDocument(headLevel, (data: DocumentData) => {
@@ -86,7 +76,6 @@ export default function WordTypographyPlugin() {
                 if (!heads || heads.length === 0) {
                     return;
                 }
-                // 获取heades里最大的level值
                 const maxLevel = Math.max(...heads.map(head => head.level))
                 setHeadLevel(maxLevel)
             })
@@ -102,7 +91,6 @@ export default function WordTypographyPlugin() {
             setIsAnalyzing(false)
         }
     }
-    // 应用样式到文档
     const applyStyles = async () => {
 
         alert.showAlert({
@@ -127,7 +115,6 @@ export default function WordTypographyPlugin() {
                         throw new Error("Selected preset not found")
                     }
 
-                    // 在实际应用中，这里会调用Word API应用样式
                     await WordApiService.applyPresetConfig(documentData, selectedPreset)
 
                     setStep(3)
@@ -151,43 +138,34 @@ export default function WordTypographyPlugin() {
 
     }
 
-    // 处理设置按钮点击
     const handleSettingsClick = (presetId: string) => {
-        // 后端配置的排版样式不允许用户编辑
         if (isRemotePresets) return
         setSelectedPresetForSettings(presetId)
         setSettingsPanelOpen(true)
     }
 
-    // 关闭设置面板
     const closeSettingsPanel = () => {
         setSettingsPanelOpen(false)
         setSelectedPresetForSettings("")
     }
 
-    // 保存设置后更新预设列表
     const handleSaveSettings = (updatedPreset: PresetConfig) => {
         const configService = ConfigService.getInstance()
         setPresets(configService.getAllPresets())
-        // 如果当前选中的预设被更新了，触发预览更新
         if (updatedPreset.id === activePreset) {
-            // 强制重新渲染预览
             setActivePreset(updatedPreset.id)
         }
     }
 
-    // 获取当前选中预设的名称
     const getPresetName = (presetId: string) => {
         const preset = presets.find((p) => p.id === presetId)
         return preset ? preset.name : ""
     }
 
-    // 获取当前选中的预设配置
     const getCurrentPresetConfig = (): PresetConfig | null => {
         return presets.find((p) => p.id === activePreset) || null
     }
 
-    // 处理预设选择变化
     const handlePresetChange = (presetId: string) => {
         setActivePreset(presetId)
     }
@@ -203,7 +181,6 @@ export default function WordTypographyPlugin() {
                     <TabsTrigger value="0" className="flex-1">
                         {t('titleAndParagraph')}
                     </TabsTrigger>
-                    {/* <TabsTrigger value="1">列表</TabsTrigger> */}
                     <TabsTrigger value="2" className="flex-1">
                         {t('image')}
                     </TabsTrigger>
@@ -274,7 +251,6 @@ export default function WordTypographyPlugin() {
 
                         </div>
 
-                        {/* 步骤2：选择样式 */}
                         {step >= 2 && (
                             <div>
                                 <div className="flex items-center mb-2">

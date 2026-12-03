@@ -23,12 +23,10 @@ export const func = async ({ reference, webpage_urls = [], is_add_image = true, 
     is_use_search: boolean,
     context: ChatState
 }) => {
-    // 生成大纲
-    // 根据大纲生成每页内容和配图建议
-    // 根据配图建议生成内容
+    // Outline → page content + image suggestions → render with suggested assets
     const { appendMsg, setTyping, updateMsg } = context;
     // const slideElements: ISlideItem[] = [];
-    // 三页以内不生成首页和Overview 
+    // Skip cover and overview when there are three pages or fewer
     let fileId = '', fileContent = '';
     // let wordCount = word_count + '';
     if (message?.files && message?.files.length > 0) {

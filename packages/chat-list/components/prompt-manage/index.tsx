@@ -10,7 +10,6 @@ import Modal from 'chat-list/components/modal';
 import { useTranslation } from 'react-i18next';
 import useChatState from 'chat-list/hook/useChatState';
 
-// 列表中提示词文本的截断长度
 const PROMPT_PREVIEW_LENGTH = 80;
 
 function truncatePrompt(text: string) {

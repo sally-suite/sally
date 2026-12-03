@@ -3,7 +3,6 @@ import type { PreviewFile } from '../types';
 import { ChevronDown, ChevronUp, ZoomIn, ZoomOut } from 'lucide-react';
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 
-// webpack 5 处理 worker
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
     'pdfjs-dist/legacy/build/pdf.worker.mjs',
     import.meta.url,
@@ -16,17 +15,11 @@ interface PdfRendererProps {
     file: PreviewFile;
 }
 
-/** 每页的 DOM 引用 */
 interface PageRefs {
     canvas: HTMLCanvasElement;
     textLayer: HTMLDivElement;
 }
 
-/**
- * PDF 文件预览渲染器
- * 一次性渲染所有页面，纵向滚动查看
- * Canvas + 官方 renderTextLayer 文本层叠加，支持选中文本
- */
 const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
     const scrollRef = useRef<HTMLDivElement>(null);
     const pageRefsMap = useRef<Map<number, PageRefs>>(new Map());
@@ -46,7 +39,6 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
         return true;
     });
 
-    // 监听主题切换，实时响应 dark/light 变化
     useEffect(() => {
         if (typeof document === 'undefined') return;
 
@@ -62,7 +54,6 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
         return () => observer.disconnect();
     }, []);
 
-    // 加载 PDF 文档
     useEffect(() => {
         if (!file.blobUrl) {
             setLoading(false);
@@ -95,7 +86,6 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
         };
     }, [file.blobUrl]);
 
-    // 注册单个页面的 canvas + textLayer ref
     const registerPageRef = useCallback(
         (pageNum: number) => ({
             canvasRef: (el: HTMLCanvasElement | null) => {
@@ -122,7 +112,6 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
         [],
     );
 
-    // 渲染所有页面
     const renderAllPages = useCallback(async () => {
         if (!pdfDoc || numPages === 0) return;
 
@@ -136,7 +125,6 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
             }
         }
 
-        // 先取消旧任务
         textLayerTasksRef.current.forEach((t) => {
             try { t?.cancel?.(); } catch (_) { /* ignore */ }
         });
@@ -148,7 +136,6 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
                 const page = await pdfDoc.getPage(pageNum);
                 const viewport = page.getViewport({ scale });
 
-                // HiDPI canvas：实际像素 = viewport * DPR，CSS 尺寸仍为 viewport
                 const canvasWidth = viewport.width * dpr;
                 const canvasHeight = viewport.height * dpr;
 
@@ -160,12 +147,8 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
                 const ctx = refs.canvas.getContext('2d')!;
                 ctx.scale(dpr, dpr);
                 await page.render({ canvasContext: ctx, viewport }).promise;
-                ctx.setTransform(1, 0, 0, 1, 0, 0); // 重置 transform，避免影响后续缩放重绘
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
 
-                // 文本层
-                // 注意：不要手动设置 textLayer 的 width/height inline style，
-                // pdfjs 内部的 setLayerDimensions() 会用 calc(var(--scale-factor) * pageWidth) 覆盖它们。
-                // textLayer 通过 --scale-factor CSS 变量 + inset: 0 获得正确尺寸。
                 refs.textLayer.innerHTML = '';
                 const textContent = await page.getTextContent();
                 const task = pdfjsLib.renderTextLayer({
@@ -183,20 +166,16 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
         await Promise.all(tasks);
     }, [pdfDoc, numPages, scale]);
 
-    // pdfDoc 加载完成 或 scale 变化后重新渲染全部页面
     useEffect(() => {
         if (pdfDoc && numPages > 0) {
-            // 给一点时间让 DOM 挂载（React 渲染 page divs 到 DOM）
             const timer = setTimeout(() => renderAllPages(), 50);
             return () => clearTimeout(timer);
         }
     }, [pdfDoc, numPages, scale, renderAllPages]);
 
-    // 缩放
     const zoomIn = () => setScale((s) => Math.min(4, s + 0.25));
     const zoomOut = () => setScale((s) => Math.max(0.5, s - 0.25));
 
-    // 监听当前可见的页面
     useEffect(() => {
         if (numPages === 0 || !scrollRef.current) return;
 
@@ -226,7 +205,6 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
         return () => observer.disconnect();
     }, [numPages, scale]);
 
-    // 快速翻页按钮
     const scrollToPage = (pageNum: number) => {
         const el = document.getElementById(`pdf-page-${pageNum}`);
         el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -266,7 +244,6 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
 
     return (
         <div className="h-full flex flex-col">
-            {/* 工具栏 */}
             <div
                 className={`flex items-center justify-center gap-3 px-4 py-2 border-b shrink-0 ${
                     isDark
@@ -319,7 +296,6 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
                 </button>
             </div>
 
-            {/* 滚动页面区域 */}
             <div
                 ref={scrollRef}
                 className={`flex-1 overflow-auto flex flex-col items-center py-4 gap-4 ${

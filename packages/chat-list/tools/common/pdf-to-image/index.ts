@@ -2,7 +2,7 @@ import { ITool, ChatState } from 'chat-list/types/plugin';
 import { getProjectFileService } from 'chat-list/service/file';
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 
-// webpack 5 处理 worker，与 components/file-preview/renderers/pdf-renderer.tsx 保持一致
+// webpack 5 worker setup (same as components/file-preview/renderers/pdf-renderer.tsx)
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
     'pdfjs-dist/legacy/build/pdf.worker.mjs',
     import.meta.url,
@@ -16,7 +16,7 @@ interface RenderOptions {
     scale?: number;
 }
 
-/** 解析页码表达式，如 "1-3,5" -> [1,2,3,5]；不传则返回 null 表示全部页 */
+/** Parse page expressions, e.g. "1-3,5" -> [1,2,3,5]; null means all pages. */
 function parsePageRanges(expr?: string, numPages = 0): number[] | null {
     if (!expr || !String(expr).trim()) {
         return null;
@@ -42,14 +42,14 @@ function parsePageRanges(expr?: string, numPages = 0): number[] | null {
     return [...new Set(result)].sort((a, b) => a - b);
 }
 
-/** 将单个 PDF 页面渲染为 PNG Blob */
+/** Render a single PDF page to a PNG Blob. */
 async function renderPageToPng(page: any, scale: number): Promise<Blob> {
     const viewport = page.getViewport({ scale });
     const canvas = document.createElement('canvas');
     canvas.width = Math.floor(viewport.width);
     canvas.height = Math.floor(viewport.height);
     const ctx = canvas.getContext('2d');
-    // 白色背景，避免透明 PNG 在部分查看器中显示异常
+    // White background so transparent PNGs display correctly in some viewers
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvasContext: ctx, viewport }).promise;
@@ -93,7 +93,7 @@ const func: ITool['func'] = async ({ path, pages, scale }: RenderOptions & { con
 
             const renderScale = Number(scale) > 0 ? Number(scale) : DEFAULT_SCALE;
 
-            // 输出目录：与 PDF 同目录，命名为 <name>_images
+            // Output dir: same folder as PDF, folder name <name>_images
             const normalizedPath = (path as string).replace(/\\/g, '/');
             const dir = normalizedPath.includes('/')
                 ? normalizedPath.slice(0, normalizedPath.lastIndexOf('/'))

@@ -39,7 +39,6 @@ export function LLMConfigModal(props: {
     const modelMaxTokens = getModelMaxTokens(currentModel);
 
     const onOnfirm = () => {
-        // 保存时裁剪，确保不超出模型上限
         const clipped = Math.min(maxTokens, modelMaxTokens);
         setModelParams({
             temperature,
@@ -57,7 +56,6 @@ export function LLMConfigModal(props: {
         const config = await getModelParams();
         if (config) {
             setTemperature(config.temperature || TEMPERATURE);
-            // 读取时裁剪，确保已存储值不超出当前模型上限
             setMaxTokens(Math.min(config.max_tokens || MAX_TOKENS, maxForModel));
             setReasoningEffort(config.reasoning_effort || 'medium');
         } else {

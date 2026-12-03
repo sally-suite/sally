@@ -285,7 +285,7 @@ const DocumentWorkspacePageEnter: React.FC = () => {
           ? { shareToken: shareToken || meta?.shareToken }
           : {}),
       });
-      // 移动端 WebView 的 origin 是本地壳，presence/beacon 必须打企业服绝对地址
+      // Mobile WebView origin is the local shell; beacon must hit the server absolute URL
       const url = `${SHEET_CHAT_SITE || window.location.origin}/api/document/presence`;
       if (navigator.sendBeacon) {
         const blob = new Blob([body], { type: 'application/json' });

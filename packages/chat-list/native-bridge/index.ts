@@ -1,19 +1,19 @@
 /**
- * Native 能力桥（单文件运行时探测）。
+ * Native capability bridge (single file, runtime detection).
  *
- * 为什么不做 index.mobile.ts / index.desk.ts 三件套：
- * 本模块会被**共享**组件（如 nav-left/index.enter.tsx）import，一旦被解析不到就
- * 连带 enter/desk 构建挂掉；而三件套会让同一份逻辑在三个变体里各写一遍。
- * 这里改为运行期探测 `globalThis.Capacitor`：
- * - 在 Capacitor WebView 里走原生插件；
- * - 在浏览器（含 Chrome 移动仿真）里退化为标准 Web API。
+ * Why not index.mobile.ts / index.desk.ts variants: shared components (e.g.
+ * nav-left/index.enter.tsx) import this module; a missing resolve breaks enter/desk
+ * builds, and triple variants would duplicate the same logic. We detect
+ * `globalThis.Capacitor` at runtime:
+ * - Capacitor WebView → native plugins;
+ * - browser (including Chrome device emulation) → standard Web APIs.
  *
- * 重要约束：
- * 1. **绝不允许 static import `@capacitor/*`**。插件一律从
- *    `globalThis.Capacitor.Plugins.*` 取（Capacitor 运行时已把它们挂到 bridge 上），
- *    这样在没有安装依赖的 enter/desk 构建里也不会产生模块解析失败。
- * 2. **绝不引入 @capacitor/http**：它会全局 patch fetch，破坏
- *    `response.body.getReader()`，SSE 打字机效果会直接失效（docs §6.5 同源约束）。
+ * Constraints:
+ * 1. **No static `import '@capacitor/*'`**. Read plugins from
+ *    `globalThis.Capacitor.Plugins.*` so enter/desk builds without Capacitor deps
+ *    still bundle.
+ * 2. **Do not use @capacitor/http**: it patches fetch globally and breaks
+ *    `response.body.getReader()`, killing SSE streaming (docs §6.5).
  */
 
 type AnyPlugins = Record<string, any> | undefined;
@@ -22,12 +22,12 @@ function capacitorPlugins(): AnyPlugins {
     return (globalThis as any)?.Capacitor?.Plugins;
 }
 
-/** 是否运行在 Capacitor 原生壳内 */
+/** Whether the app runs inside a Capacitor native shell */
 export function isNativeShell(): boolean {
     return !!(globalThis as any)?.Capacitor?.isNativePlatform?.();
 }
 
-/** 在系统浏览器 / 外部应用中打开链接（如企业端 /admin 后台） */
+/** Open a URL in the system browser or an external app (e.g. enterprise /admin) */
 export async function openExternal(url: string): Promise<void> {
     if (!url) return;
     const Browser = capacitorPlugins()?.Browser;
@@ -38,7 +38,7 @@ export async function openExternal(url: string): Promise<void> {
     window.open(url, '_blank', 'noopener,noreferrer');
 }
 
-/** 用系统「打开方式」唤起外部应用（文档、图片等） */
+/** Open with the system "Open with" sheet (documents, images, etc.) */
 export async function openWith(url: string, mimeType?: string): Promise<void> {
     const Cap = (globalThis as any)?.Capacitor;
     const FileOpener = Cap?.Plugins?.FileOpener;
@@ -49,7 +49,7 @@ export async function openWith(url: string, mimeType?: string): Promise<void> {
     await openExternal(url);
 }
 
-/** 系统分享面板 */
+/** System share sheet */
 export async function share(options: { title?: string; text?: string; url?: string }): Promise<boolean> {
     const Share = capacitorPlugins()?.Share;
     if (Share?.share) {
@@ -71,7 +71,7 @@ export async function share(options: { title?: string; text?: string; url?: stri
     return false;
 }
 
-/** Blob → 不带 data: 前缀的 base64 字符串（Filesystem.writeFile 的 data 格式） */
+/** Blob → base64 without the `data:` prefix (Filesystem.writeFile data format) */
 function blobToBase64(blob: Blob): Promise<string> {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -86,14 +86,14 @@ function blobToBase64(blob: Blob): Promise<string> {
 }
 
 /**
- * 移动端保存文件：把字节写入原生缓存目录后拉起系统分享面板
- * （用户可「保存到文件/下载」、用其他应用打开或转发）。
+ * Mobile save: write bytes to the native cache dir, then open the system share sheet
+ * (save to Files/Downloads, open in another app, forward, etc.).
  *
- * 为什么不走 <a download>：Capacitor WebView 没有下载管理器，
- * blob URL 的模拟下载链接点击后不会有任何反应。
+ * `<a download>` does not work: the Capacitor WebView has no download manager;
+ * blob-URL "downloads" are no-ops.
  *
- * 仅 Capacitor 原生壳内可用；ok=false 表示环境不支持或落盘失败（error 带原因），
- * 调用方回退标准 Web 下载（<a download>）。用户取消分享面板视为已处理。
+ * Native shell only. ok=false → caller should fall back to `<a download>`. Dismissing
+ * the share sheet is still success (file is already on disk).
  */
 export async function saveOrShareFile(
     blob: Blob,
@@ -112,8 +112,7 @@ export async function saveOrShareFile(
         const result = await Filesystem.writeFile({
             path: fileName,
             data,
-            // Android 端 getDirectory() 的 switch 只认全大写枚举（'CACHE'/'DATA'/'EXTERNAL'...），
-            // 传官方 JS 枚举风格的 'Cache' 会得到 INVALID_DIR
+            // Android getDirectory() expects uppercase ('CACHE'/'DATA'/...); 'Cache' → INVALID_DIR
             directory: 'CACHE',
             recursive: true,
         });
@@ -130,14 +129,14 @@ export async function saveOrShareFile(
         try {
             await Share.share({ title: fileName, files: [uri] });
         } catch (e) {
-            // 用户取消分享面板（或无可用接收方）不算失败：文件已落盘
+            // User dismissed share or no target app — file is already saved
             console.warn('[native-bridge] share file dismissed:', e);
         }
     }
     return { ok: true };
 }
 
-/** 复制到剪贴板 */
+/** Copy text to the clipboard */
 export async function copy(text: string): Promise<void> {
     const Clipboard = capacitorPlugins()?.Clipboard;
     if (Clipboard?.write) {
@@ -148,7 +147,7 @@ export async function copy(text: string): Promise<void> {
         await navigator.clipboard.writeText(text);
         return;
     }
-    // 非安全上下文（http://localhost 之外的 file:// 等）兜底
+    // Fallback for non-secure contexts (file://, etc.)
     const ta = document.createElement('textarea');
     ta.value = text;
     ta.style.position = 'fixed';
@@ -160,16 +159,14 @@ export async function copy(text: string): Promise<void> {
 }
 
 /**
- * Android 硬件返回键兜底（仅原生壳内生效）。
+ * Android hardware back (native shell only).
  *
- * 为什么必须由 JS 接管：Capacitor 6 的 App 插件在加载时无条件注册了一个
- * OnBackPressedCallback，把系统返回键事件整体消费掉：
- * - 没有 backButton 监听器时，它只在 WebView 可后退时 goBack()，
- *   不可后退时**什么都不做** → 主界面按返回键 App 永远不退出；
- * - 只有注册了监听器，事件才会转交给 JS 自行决策。
+ * Capacitor 6 App registers an OnBackPressedCallback that consumes the back key:
+ * - without a backButton listener it only goBack() when the WebView can go back;
+ *   at the root it does nothing → the app never exits;
+ * - listeners receive the event for custom handling.
  *
- * 决策规则：聊天主界面（#/ 或 #/p/:id）按返回键退出 App；
- * 其它二级页面（技能、文件、编辑器等）先返回上一页。
+ * Policy: on chat home (#/ or #/p/:id) back exits the app; on other routes, history.back().
  */
 export function initHardwareBack(): void {
     const App = capacitorPlugins()?.App;
@@ -193,9 +190,9 @@ export function initHardwareBack(): void {
 }
 
 /**
- * 推送注册：把设备 token 交给调用方上报。
- * 本期不接真实推送服务（docs §八「本期不做」），因此在没有原生插件时直接返回空，
- * 调用方据此跳过上报，不会报错。
+ * Push registration: pass the device token to the caller for upload.
+ * Real push is out of scope for this release; returns '' when the plugin is missing
+ * so callers skip upload without error.
  */
 export async function pushRegister(handler: (token: string) => Promise<void> | void): Promise<string> {
     const Push = capacitorPlugins()?.PushNotifications;

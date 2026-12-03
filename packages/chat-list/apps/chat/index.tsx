@@ -1,6 +1,4 @@
-/**
- * MOCK 专用 enterprise 路由（含 slide-api-test 路径）。MOCK=true 时替代 index.enter.tsx。
- */
+/** Enterprise routes for MOCK builds (includes slide-api-test). Used when MOCK=true instead of index.enter.tsx. */
 import React from 'react';
 
 import { createRoot } from 'react-dom/client';

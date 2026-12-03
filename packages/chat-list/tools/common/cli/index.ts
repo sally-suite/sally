@@ -16,7 +16,7 @@ export const execute: ITool = {
     name: 'run_cli',
     formatDisplayName: (args: any) => {
         const command = args?.command || '';
-        //如果是单行,使用`,如果是多行,使用```包裹
+        // Single line: backticks; multiline: fenced code block
         if (command.includes('\n')) {
             return `Run cli: \n\`\`\`\n${command}\n\`\`\``;
         }
@@ -127,7 +127,7 @@ Examples:
                             msg = buildChatMessage('', 'text');
                             appendMsg(msg);
                         }
-                        // 检查outpu是否已换行结尾，如果是换行结尾，删除换行符
+                        // Strip trailing newline from output when present
                         if (output.endsWith('\n')) {
                             output = output.slice(0, -1);
                         }

@@ -19,7 +19,6 @@ export function resolveHtmlWorkspacePreview(
     const projectId = resolveProjectId(project);
     if (projectId === null) return null;
     const sourceId = typeof project?.sourceId === 'string' ? project.sourceId : undefined;
-    // 电脑端项目：HTML 必须经云中转取回，projectId 单独用会打企业服的 /workspace 而 404
     const deviceId = project?.backend === 'desktop' && project.deviceId ? project.deviceId : undefined;
     return { projectId, filePath: path, sourceId, deviceId };
 }

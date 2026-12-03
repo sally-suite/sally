@@ -11,7 +11,6 @@ import { useLocalizedFonts, useLocalizedFontSizes } from "chat-list/utils/i18n-f
 import { Slider } from '../ui/slider';
 import { ListElementStyle, TextElementStyle } from './lib/types';
 
-// 类型定义
 export type ListNumberFormat =
     | 'arabic'          // 阿拉伯数字：1, 2, 3...
     | 'upperRoman'      // 大写罗马数字：I, II, III...
@@ -67,7 +66,6 @@ const ListStyleConfigComponent = () => {
             }
         }
     });
-    // 获取本地化的字体和字号选项
     const localizedFonts = useLocalizedFonts();
     const localizedFontSizes = useLocalizedFontSizes();
     const [listTypes, setListTypes] = useState<any>({
@@ -76,7 +74,6 @@ const ListStyleConfigComponent = () => {
         2: 'bulleted' as ListType
     });
 
-    // 数字格式选项
     const numberFormatOptions = [
         { value: 'arabic', label: '阿拉伯数字 (1, 2, 3...)', example: '1' },
         { value: 'upperRoman', label: '大写罗马数字 (I, II, III...)', example: 'I' },
@@ -85,7 +82,6 @@ const ListStyleConfigComponent = () => {
         { value: 'lowerLetter', label: '小写字母 (a, b, c...)', example: 'a' }
     ];
 
-    // 符号格式选项
     const bulletFormatOptions = [
         { value: 'bullet', label: '实心圆点', symbol: '•' },
         { value: 'square', label: '方形', symbol: '■' },
@@ -95,7 +91,6 @@ const ListStyleConfigComponent = () => {
         { value: 'none', label: '无符号', symbol: '' }
     ];
 
-    // 更新级别列表类型
     const updateLevelListType = (level: number, type: ListType) => {
         setListTypes((prev: any) => ({
             ...prev,
@@ -113,7 +108,6 @@ const ListStyleConfigComponent = () => {
         })
     };
 
-    // 更新数字格式
     const updateNumberFormat = (level: number, format: ListNumberFormat) => {
         setListStyle({
             ...listStyle,
@@ -129,7 +123,6 @@ const ListStyleConfigComponent = () => {
         })
     };
 
-    // 更新符号格式
     const updateBulletFormat = (level: number, format: ListBulletFormat) => {
         setListStyle({
             ...listStyle,
@@ -142,7 +135,6 @@ const ListStyleConfigComponent = () => {
         })
     };
 
-    // 更新前缀后缀
     const updateFormatFix = (level: number, field: 'prefix' | 'suffix', value: string) => {
         setListStyle({
             ...listStyle,
@@ -158,19 +150,16 @@ const ListStyleConfigComponent = () => {
             }
         })
     };
-    // 更新当前元素的样式
     const updateElementStyle = (property: keyof TextElementStyle, value: any) => {
         // if (!currentPreset) return
 
         // const updatedPreset = { ...currentPreset }
         // if (activeElement === "image") {
-        //     // 处理图片样式
         //     updatedPreset.elements.image = {
         //         ...updatedPreset.elements.image,
         //         [property]: value,
         //     }
         // } else {
-        //     // 处理文本样式
         //     updatedPreset.elements[activeElement] = {
         //         ...updatedPreset.elements[activeElement],
         //         [property]: value,
@@ -185,7 +174,6 @@ const ListStyleConfigComponent = () => {
 
     }
 
-    // 生成预览文本
     const generatePreview = (level: number) => {
         const levelConfig = listStyle.levelFormat?.[level];
         if (!levelConfig) return '';
@@ -214,7 +202,6 @@ const ListStyleConfigComponent = () => {
 
     return (
         <div>
-            {/* 预览区域 */}
             <div className='p-2'>
                 <Label>预览</Label>
                 <div className="space-y-2 font-mono text-sm p-4">
@@ -248,7 +235,6 @@ const ListStyleConfigComponent = () => {
                                 </Badge>
                             </div> */}
 
-                            {/* 列表类型选择 */}
                             <div className="space-y-2">
                                 <Label>列表类型</Label>
                                 <Select
@@ -267,7 +253,6 @@ const ListStyleConfigComponent = () => {
                                 </Select>
                             </div>
 
-                            {/* 根据列表类型显示不同的配置选项 */}
                             {listTypes[level] === 'numbered' ? (
                                 <div className="space-y-2">
                                     <div className="space-y-2">
@@ -344,7 +329,6 @@ const ListStyleConfigComponent = () => {
             </div>
 
 
-            {/* 配置输出 */}
             {/* <Card>
                 <CardHeader>
                     <CardTitle className="text-lg">配置输出</CardTitle>

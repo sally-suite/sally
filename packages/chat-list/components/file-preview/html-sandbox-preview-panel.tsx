@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import PreviewFilumoChrome from './preview-filumo-chrome';
 import type { PreviewToolbarAction } from './preview-toolbar-types';
 
-/** 聊天附件 / 无项目路径的 HTML：sandbox srcdoc（不走 File Viewer / workspace）。 */
 export default function HtmlSandboxPreviewPanel({
     file,
     fileName,

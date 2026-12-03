@@ -7,7 +7,7 @@ import Tooltip from '../tooltip';
 import TipRow from '../tip-row';
 
 /**
- * 欢迎页「提示词」卡片：展示已保存的提示词，点击快速填充输入框
+ * Welcome prompts card — fill composer on click
  */
 export default function CardPrompts() {
     const { t } = useTranslation(['base']);

@@ -37,7 +37,6 @@ export type SheetApiMethodName = keyof Pick<
 type Invoker = (api: ISheetService, params: Record<string, unknown>) => Promise<unknown> | unknown;
 
 const INVOKERS: Record<string, Invoker> = {
-  // ---- 读取（sheet-read.ts）----
   getSheetInfo: (api) => api.getSheetInfo(),
   getValues: (api, p) =>
     api.getValues(
@@ -60,7 +59,6 @@ const INVOKERS: Record<string, Invoker> = {
     api.getRowColNum(p.sheetName as string | undefined, p.rangeAddress as string | undefined),
   getDocInfo: (api) => api.getDocInfo?.(),
 
-  // ---- 写入（sheet-edit.ts）----
   setValues: (api, p) =>
     api.setValues(
       p.values as string[][],
@@ -97,7 +95,6 @@ const INVOKERS: Record<string, Invoker> = {
   copySheet: (api, p) => api.copySheet(p.sourceSheet as string, p.targetSheet as string),
   formatTable: (api, p) => api.formatTable(p.options as any, p.sheetName as string | undefined, p.address as string | undefined),
 
-  // ---- 其他 ----
   AddChart: (api, p) => api.AddChart(p.option as any),
   setDataValidationAfterRow: (api, p) =>
     api.setDataValidationAfterRow(
@@ -231,7 +228,6 @@ export async function invokeSheetApiMethod(
   return await invoker(api, params);
 }
 
-/** 可在浏览器控制台或插件内批量跑用例：import sheetApi from '@api/sheet' */
 export async function runSheetApiBatch(
   api: ISheetService,
   cases: { method: string; args?: Record<string, unknown> }[],
@@ -253,7 +249,6 @@ export async function runSheetApiBatch(
   return results;
 }
 
-/** 只读 smoke：打开表格后快速验证 host 是否正常 */
 export const SHEET_API_SMOKE_CASES: { method: string; args?: Record<string, unknown> }[] = [
   { method: 'getDocInfo' },
   { method: 'getSheetInfo' },

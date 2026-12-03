@@ -7,12 +7,9 @@ import { getSessionStore } from 'chat-list/local/session';
 import Header from 'chat-list/components/header';
 import { useNavigate } from 'react-router-dom';
 
-/**
- * JavaScript / VBA 代码编辑器页面
- * 通过 /javascript-editor 路由进入，支持运行脚本与代码补全。
- */
+/** JavaScript / VBA editor at /javascript-editor. */
 export default function CoderRender() {
-    const [editorCode, setEditorCode] = useState(getSessionStore('javascript-code') || ''); // 初始化代码
+    const [editorCode, setEditorCode] = useState(getSessionStore('javascript-code') || '');
     const [history, setHistory] = useState<any[]>([]);
     const navigate = useNavigate();
     const onCodeChange = (code: string) => {

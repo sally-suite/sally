@@ -352,7 +352,6 @@ const App = (props: IChatListProps) => {
       return;
     }
 
-    // 获取剪贴板数据
     const clipboardData = e.clipboardData || (window as any).clipboardData;
     // const items = clipboardData.items;
     const files = clipboardData.files;

@@ -17,7 +17,6 @@ export interface DocumentWorkspaceSlideApiTestProps {
   className?: string;
 }
 
-/** MOCK 专用：文档工作区侧栏 Slide API 测试（仅 MOCK=true + enterprise enter 构建生效） */
 const DocumentWorkspaceSlideApiTestMock: React.FC<DocumentWorkspaceSlideApiTestProps> = ({
   projectId,
   filePath,

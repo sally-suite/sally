@@ -7,20 +7,14 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../ui/dia
 
 interface MathEditorDialogProps {
     open: boolean;
-    /** 初始 LaTeX 源码 */
     initialValue?: string;
     onConfirm: (latex: string) => void;
     onCancel: () => void;
 }
 
-/**
- * 判断交互目标是否在 MathLive 虚拟键盘内。
- * 键盘挂在 document.body 上（弹窗内容之外），会被 Radix Dialog 当成
- * "点击外部"而关闭弹窗，需要单独豁免。
- */
+/** MathLive virtual keyboard is outside Dialog; do not treat as outside click. */
 const isInsideVirtualKeyboard = (target: EventTarget | null): boolean => {
     if (!(target instanceof Element)) return false;
-    // 键盘根元素：div.ML__keyboard（内部为 MLK__plate / MLK__keycap 等）
     if (target.closest('.ML__keyboard')) return true;
     const kb = (window as any).mathVirtualKeyboard;
     const container = kb?.container;
@@ -33,16 +27,7 @@ const isInsideVirtualKeyboard = (target: EventTarget | null): boolean => {
     );
 };
 
-/**
- * MathLive 可视化公式编辑弹窗。
- *
- * 实现方式参考 components/markdown/math-live.tsx，但改为命令式创建
- * MathfieldElement 实例（new MathfieldElement() + appendChild + 原生事件监听），
- * 规避 React 18 对自定义元素的 upgrade / 合成事件时机问题
- * （React 19 才正式支持 custom element 的属性与事件绑定）。
- *
- * 快捷键：Esc 取消，Ctrl/Cmd+Enter 确认。
- */
+/** MathLive formula dialog (imperative MathfieldElement; Esc cancel, Cmd+Enter confirm). */
 export default function MathEditorDialog({ open, initialValue = '', onConfirm, onCancel }: MathEditorDialogProps) {
     const [value, setValue] = useState(initialValue);
     const [fallback, setFallback] = useState(false);
@@ -51,8 +36,6 @@ export default function MathEditorDialog({ open, initialValue = '', onConfirm, o
     // eslint-disable-next-line @typescript-eslint/no-empty-function
     const confirmRef = useRef<() => void>(() => { });
 
-    // Radix Portal 的容器可能晚于 effect 挂载：用 ref 回调，
-    // 容器真正出现在 DOM 的那一刻再把 mathfield 插进去
     const attachContainer = useCallback((el: HTMLDivElement | null) => {
         containerRef.current = el;
         const mf = mfRef.current;
@@ -85,7 +68,7 @@ export default function MathEditorDialog({ open, initialValue = '', onConfirm, o
             let mf: MathfieldElement | null = null;
             console.log('[MathEditorDialog] opening with latex:', JSON.stringify(initialValue));
             try {
-                // 0.107 起 virtualKeyboardMode 更名为 mathVirtualKeyboardPolicy
+                // MathLive 0.107+: mathVirtualKeyboardPolicy
                 mf = new MathfieldElement({ mathVirtualKeyboardPolicy: 'auto' });
             } catch (e) {
                 console.error('[MathEditorDialog] MathfieldElement constructor failed:', e);
@@ -94,7 +77,6 @@ export default function MathEditorDialog({ open, initialValue = '', onConfirm, o
 
             const onInput = () => setValue(mf!.value);
             const onMount = () => {
-                // 挂载后确保初始值已进入字段（deferred state 的双保险）
                 try {
                     console.log('[MathEditorDialog] mount event, field value:', JSON.stringify(mf!.value));
                     if (mf!.value !== initialValue) mf!.value = initialValue;
@@ -131,7 +113,7 @@ export default function MathEditorDialog({ open, initialValue = '', onConfirm, o
                 console.log('[MathEditorDialog] container not mounted yet, wait for ref callback');
             }
 
-            // 若字段在挂载后仍未 upgrade（shadow 未建立），降级为文本框
+            // Fallback to plain textarea if custom element never upgrades
             fallbackTimer = window.setTimeout(() => {
                 if (disposed) return;
                 const upgraded = mf!.shadowRoot && mf!.shadowRoot.childElementCount > 0;
@@ -171,7 +153,6 @@ export default function MathEditorDialog({ open, initialValue = '', onConfirm, o
             <DialogContent
                 className="max-w-2xl"
                 hideHeaderClose={true}
-                // 点击 MathLive 虚拟键盘不算"外部交互"，不能关闭弹窗
                 onPointerDownOutside={(e) => {
                     if (isInsideVirtualKeyboard(e.target as Element)) {
                         e.preventDefault();
@@ -244,7 +225,6 @@ export default function MathEditorDialog({ open, initialValue = '', onConfirm, o
                             autoFocus
                         />
                     ) : (
-                        /* mathfield 由 effect 创建，容器 ref 回调负责插入 DOM */
                         <div ref={attachContainer} />
                     )}
                     <div className="flex items-center justify-between gap-2">
