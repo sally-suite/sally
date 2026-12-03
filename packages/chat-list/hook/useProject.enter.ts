@@ -25,6 +25,9 @@ const DEFAULT_PROJECT: IProject = {
     isDefault: true,
 };
 
+/** Enter 依赖 ChatProvider 在 isAuthenticated 后触发首拉 */
+export const PROJECT_LIST_LOAD_ON_CHAT_AUTH = true;
+
 const normalizeProjectList = (list: IProject[]): IProject[] => {
     const filtered = list.filter((project) => project.id !== DEFAULT_PROJECT_ID);
     return [DEFAULT_PROJECT, ...filtered];

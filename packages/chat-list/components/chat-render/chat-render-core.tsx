@@ -353,18 +353,13 @@ export default function ChatRenderCore(props: ChatRenderCoreProps) {
       onPaste={handlePaste}
       onDrop={handleDrop}
     >
-      {showViewToggle &&
-        (isMacElectron ? (
-          <ElectronTitleBar
-            center={
-              <ViewToggle />
-            }
-          />
-        ) : (
-          <div className="absolute top-[3px] left-1/2 -translate-x-1/2 z-20">
-            <ViewToggle />
-          </div>
-        ))}
+      {isMacElectron ? (
+        <ElectronTitleBar center={showViewToggle ? <ViewToggle /> : undefined} />
+      ) : showViewToggle ? (
+        <div className="absolute top-[3px] left-1/2 -translate-x-1/2 z-20">
+          <ViewToggle />
+        </div>
+      ) : null}
 
       {effectiveViewMode === 'tree' ? (
         <div className="flex-1 flex flex-row overflow-hidden">

@@ -75,7 +75,7 @@ export default function ProjectList(props: IProjectListProps) {
     };
 
     const handleProjectCreated = async (tagged: IProject) => {
-        await loadProjects?.();
+        await loadProjects?.({ force: true });
         // URL is the source of truth: jump to the new project's home route.
         navigate(chatHomePathForProject(tagged));
         window.dispatchEvent(new CustomEvent('project_changed', { detail: tagged }));
@@ -135,7 +135,7 @@ export default function ProjectList(props: IProjectListProps) {
                         // 本地删除强制本地作用域，防止误删云端同 id 项目
                         await withLocalScope(() => userApi.removeProject(proj.id));
                     }
-                    await loadProjects?.();
+                    await loadProjects?.({ force: true });
                 } catch (error) {
                     console.error('Failed to delete project:', error);
                 } finally {

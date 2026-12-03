@@ -20,6 +20,11 @@ export type RequestConfig = RequestInit & {
   useLocalScope?: boolean;
   /** Desk build only: per-request scope override (ignored by other builds). */
   useScope?: BackendScope;
+  /**
+   * Desk build only: 白名单只读接口是否用响应缓存（默认 true）。
+   * false = 作废当前 TTL 并重新请求，与同 key 的 in-flight 仍会合并。
+   */
+  readCache?: boolean;
 };
 
 export type StreamRequestConfig = RequestInit & {

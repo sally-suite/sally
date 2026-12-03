@@ -3,6 +3,12 @@ import { getActiveBackendScope, getLlmApiScope, getLocalDeskScope, prepareAuthHe
 import { clearRemoteSession, isRemoteAuthenticated } from 'chat-list/local/remote';
 import { fetchRemoteSessionState } from 'chat-list/service/auth.remote';
 import { rewriteToRelayExec } from 'chat-list/service/relay-scope';
+import {
+  cachedReadOnlyRequest,
+  invalidateReadOnlyRequestCache,
+  readOnlyCachePath,
+  ttlForReadOnlyPath,
+} from 'chat-list/utils/read-only-request-cache.desk';
 
 const LLM_SCOPE_PATHS = ['/api/chat_proxy', '/api/gpt'];
 function pathUsesLlmScope(url: string): boolean {
@@ -27,6 +33,8 @@ export type RequestConfig = RequestInit & {
   useLocalScope?: boolean;
   /** Per-request scope override — routes this call WITHOUT touching the global active scope (no backend_scope_changed events, no races). */
   useScope?: BackendScope;
+  /** Whitelisted read APIs: use TTL cache (default true). false = refresh, still merge in-flight. */
+  readCache?: boolean;
 };
 
 export type StreamRequestConfig = RequestInit & {
@@ -214,7 +222,8 @@ export class Request {
   }
 
   async interceptFetch(url: string, config: RequestConfig) {
-    const { retry, useLlmScope, useLocalScope, useScope, ...restConfig } = config;
+    const { retry, useLlmScope, useLocalScope, useScope, readCache, ...restConfig } = config;
+
     return withRetry(async () => {
       try {
         const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, {
@@ -223,21 +232,46 @@ export class Request {
           useLocalScope,
           useScope,
         });
-        const response = await fetch(fullUrl, mergedConfig);
-        if (!response.ok) {
-          const text = await response.text();
-          throw new ErrorWithCode(text || `Request failed with status ${response.status}`, response.status);
+
+        const runFetch = async () => {
+          const response = await fetch(fullUrl, mergedConfig);
+          if (!response.ok) {
+            const text = await response.text();
+            throw new ErrorWithCode(text || `Request failed with status ${response.status}`, response.status);
+          }
+          const res = await response.json();
+          if (Object.prototype.hasOwnProperty.call(res, 'code')) {
+            if (res.code == 0) return res.data;
+            throw new ErrorWithCode(res.message, res.code);
+          }
+          return res;
+        };
+
+        const cachePath = readOnlyCachePath(url);
+        const ttl = cachePath ? ttlForReadOnlyPath(cachePath) : 0;
+        const method = String(mergedConfig.method || restConfig.method || 'POST');
+        const cacheable = !!cachePath
+          && ttl > 0
+          && (method === 'GET' || method === 'POST');
+
+        if (cacheable) {
+          const refresh = readCache === false;
+          if (refresh) {
+            invalidateReadOnlyRequestCache(cachePath);
+          }
+          const cacheKey = `${method}:${fullUrl}:${mergedConfig.body || ''}`;
+          return cachedReadOnlyRequest(
+            cacheKey,
+            ttl,
+            runFetch,
+            refresh ? { force: true } : undefined,
+          );
         }
-        const res = await response.json();
-        if (Object.prototype.hasOwnProperty.call(res, 'code')) {
-          if (res.code == 0) return res.data;
-          throw new ErrorWithCode(res.message, res.code);
-        }
-        return res;
-      } catch (error) {
+        return await runFetch();
+      } catch (error: any) {
         console.error('Request failed:', error.message);
-        handleRemoteAuthError(url, error.code);
-        if (error.code == 403) fail(error.message);
+        handleRemoteAuthError(url, error?.code);
+        if (error?.code == 403) fail(error.message);
         throw error;
       }
     }, retry);

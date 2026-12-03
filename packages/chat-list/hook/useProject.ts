@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
 import { IProject } from 'chat-list/types/api/user';
 
+export const PROJECT_LIST_LOAD_ON_CHAT_AUTH = true;
+
 const DEFAULT_PROJECT_ID = 0;
 const DEFAULT_PROJECT: IProject = {
     id: DEFAULT_PROJECT_ID,

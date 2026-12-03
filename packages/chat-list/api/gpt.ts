@@ -281,7 +281,7 @@ class GptServiceMock implements IGptService {
     addModel = (value: { id?: string, model: string, provider?: string, baseUrl?: string }, config?: { useLocalScope?: boolean }) => {
         return api.addModel(value, config);
     };
-    getModels = (config?: { useLocalScope?: boolean }) => {
+    getModels = (config?: { useLocalScope?: boolean; readCache?: boolean }) => {
         return api.getModels({}, config);
     };
     removeModel = (id: string, config?: { useLocalScope?: boolean }) => {

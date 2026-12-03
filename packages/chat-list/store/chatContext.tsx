@@ -38,7 +38,7 @@ import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 import { parseImage, formatFileSize } from 'chat-list/utils/file';
 import { getProjectFileService } from 'chat-list/service/file';
 import useModel from 'chat-list/hook/useModel';
-import useProject from 'chat-list/hook/useProject';
+import useProject, { PROJECT_LIST_LOAD_ON_CHAT_AUTH } from 'chat-list/hook/useProject';
 import toolMap from 'chat-list/tools';
 import useAgentTools from 'chat-list/hook/useAgentTools';
 import { useChatOutboundPipeline } from 'chat-list/hook/useChatOutboundPipeline';
@@ -1052,6 +1052,7 @@ const ChatProvider = ({
   }, [user.isAuthenticated]);
 
   useEffect(() => {
+    if (!PROJECT_LIST_LOAD_ON_CHAT_AUTH) return;
     if (!user.isAuthenticated) {
       return;
     }

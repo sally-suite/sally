@@ -96,10 +96,6 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
             ? (currentProject.sourceId || getDefaultRemoteSourceId())
             : '';
 
-    const getModelsByProvider = async () => {
-        return await getCustomModels();
-    };
-
     const handleModelSelect = async (sel: any) => {
         if (isModelDisabled(sel, projectSourceId)) return;
         setSelectedModel(sel);
@@ -181,14 +177,16 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
 
     };
 
-    const getUserModels = async () => {
-        const list = await gptApi.getModels({ useLocalScope: true });
-        return list;
+    const getUserModels = async (refresh?: boolean) => {
+        return gptApi.getModels({
+            useLocalScope: true,
+            ...(refresh ? { readCache: false } : {}),
+        });
     };
 
-    const getCustomModels = async () => {
+    const getCustomModels = async (refresh?: boolean) => {
         try {
-            const options = await getUserModels();
+            const options = await getUserModels(refresh);
             const mods: Model[] = [];
             for (let i = 0; i < options.length; i++) {
                 const item = options[i];
@@ -216,37 +214,23 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
         setOpen(false);
     }
 
-    const refresh = async () => {
-        setLoading(true);
-        const list = await getModelsByProvider();
-        setModels(list);
-        setLoading(false);
+    const reloadModels = async (opts?: { hard?: boolean; showSpinner?: boolean }) => {
+        if (opts?.showSpinner) setLoading(true);
+        try {
+            const list = await getCustomModels(!!opts?.hard);
+            setModels(list);
+            return list;
+        } finally {
+            if (opts?.showSpinner) setLoading(false);
+        }
     };
 
-    useEffect(() => {
-        const onRemoteAuth = () => {
-            void refresh();
-        };
-        window.addEventListener('backend_scope_changed', onRemoteAuth);
-        return () => {
-            window.removeEventListener('backend_scope_changed', onRemoteAuth);
-        };
-    }, []);
-
-    // Enterprise login / logout flips `user.isRemoteAuthenticated` in the
-    // UserContext — refresh the model list (no window events). Skip the first
-    // run: models are loaded by init() on mount.
-    const remoteAuthed = useContext(UserContext)?.user?.isRemoteAuthenticated;
-    const remoteAuthedRef = useRef(remoteAuthed);
-    useEffect(() => {
-        if (remoteAuthedRef.current === remoteAuthed) return;
-        remoteAuthedRef.current = remoteAuthed;
-        void refresh();
-    }, [remoteAuthed]);
+    // 模型目录由 desk 聚合（useLocalScope），与 BackendScope 切换无关；
+    // 灰显逻辑在 render 时按 currentProject 计算，无需监听 backend_scope_changed。
+    const userLoading = useContext(UserContext)?.loading;
 
     const init = async () => {
-        const list = await getModelsByProvider();
-        setModels(list);
+        const list = (await reloadModels()) || [];
         // setModelList(list);
         if (list.length > 0) {
             // Prefer models enabled for the active project's source; remote
@@ -291,14 +275,32 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                 sourceId: mod.sourceId || 'local',
             });
         }
+        modelsLoadedOnceRef.current = true;
     }
 
+    const modelInitStartedRef = useRef(false);
+    const modelsLoadedOnceRef = useRef(false);
     useEffect(() => {
         if (!user?.isAuthenticated) {
+            modelInitStartedRef.current = false;
+            modelsLoadedOnceRef.current = false;
             return;
         }
-        init();
-    }, [model, user?.isAuthenticated])
+        if (userLoading) return;
+        if (modelInitStartedRef.current) return;
+        modelInitStartedRef.current = true;
+        void init();
+    }, [user?.isAuthenticated, userLoading]);
+
+    // 企业源列表变更会清 read cache；首屏 init 结束后才软刷新，避免与 init 叠请求
+    useEffect(() => {
+        const onSourcesChanged = () => {
+            if (!user?.isAuthenticated || userLoading || !modelsLoadedOnceRef.current) return;
+            void reloadModels();
+        };
+        window.addEventListener('remote_sources_changed', onSourcesChanged);
+        return () => window.removeEventListener('remote_sources_changed', onSourcesChanged);
+    }, [user?.isAuthenticated, userLoading]);
 
     return (
         <div className="w-full max-w-md">
@@ -327,7 +329,7 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
                                     variant="ghost"
                                     size="icon"
                                     className="h-6 w-6 rounded-full"
-                                    onClick={refresh}
+                                    onClick={() => void reloadModels({ hard: true, showSpinner: true })}
                                 >
                                     <RefreshCw className="h-3.5 w-3.5" />
                                 </Button>

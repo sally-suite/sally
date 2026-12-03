@@ -60,8 +60,11 @@ class UserService implements IUserService {
     getInviteCode = async (): Promise<string> => {
         return await api.getInviteCode({});
     }
-    getProjects = async (): Promise<IProject[]> => {
-        return api.getProjects({});
+    getProjects = async (
+        _params?: unknown,
+        config?: import('chat-list/utils/request').RequestConfig,
+    ): Promise<IProject[]> => {
+        return api.getProjects({}, config);
     };
     addProject = async (project: Partial<IProject>): Promise<IProject> => {
         return api.addProject(project);

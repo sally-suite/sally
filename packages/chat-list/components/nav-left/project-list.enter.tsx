@@ -10,6 +10,7 @@ import { useAlert } from 'chat-list/components/ui/use-alert';
 import CreateProjectDialog from 'chat-list/components/project/create-project-dialog';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { chatHomePath, joinProjectHomePath } from 'chat-list/utils/chat-project-path';
+import { sameProject } from 'chat-list/components/composer-context-bar/composer-tab/same-project';
 
 interface IProjectListProps {
     onOpen?: (open: boolean) => void;
@@ -59,7 +60,7 @@ export default function ProjectList(props: IProjectListProps) {
     };
 
     const selectProject = async (proj: any) => {
-        const isSameProject = currentProject?.id === proj.id;
+        const isSameProject = sameProject(currentProject, proj);
         let resolved = proj;
         if (proj.id === 0 && !proj.path) {
             const realPath = await fetchDefaultProjectPath();
@@ -119,7 +120,8 @@ export default function ProjectList(props: IProjectListProps) {
                         setProjects(normalizedList);
                     }
 
-                    if (currentProject && currentProject.id === id) {
+                    const removed = projList.find((p) => p.id === id);
+                    if (removed && sameProject(currentProject, removed)) {
                         if (normalizedList.length > 0 && setCurrentProject) {
                             let target = normalizedList[0];
                             if (target.id === 0 && !target.path) {
@@ -169,7 +171,7 @@ export default function ProjectList(props: IProjectListProps) {
                         </span>
                     ) : (
                         projList.map((proj) => {
-                            const isActive = currentProject?.id === proj.id;
+                            const isActive = sameProject(currentProject, proj);
                             const isDeleting = deletingId === proj.id;
                             const itemName =
                                 proj.id === 0 ? t('common.default_project', 'Default Project') : proj.name;

@@ -105,14 +105,12 @@ export function useComposerContextBarDesk(
     const switchTab = useCallback((tab: ComposerTabId) => {
         setActiveTab(tab);
         const def = tabDefs.find((d) => d.id === tab);
-        if (tab === 'cloud' && isRemoteAuthenticated()) {
-            void loadProjects?.();
-        }
+        // 项目列表与侧栏共享 context，切 Tab 只过滤展示，不重复 get_projects
         if (!def || !currentProject || tabForProject(currentProject) === tab) return;
         const list = projectList.filter(def.matchProject);
         const next = list.find((p) => p.id === DEFAULT_CHAT_PROJECT_ID) ?? list[0];
         if (next) void selectProject(next);
-    }, [tabDefs, currentProject, projectList, loadProjects, selectProject]);
+    }, [tabDefs, currentProject, projectList, selectProject]);
 
     const handleCreateProject = useCallback(async ({ name, path }: { name: string; path?: string }) => {
         if (createTarget.scope === 'remote') {
@@ -138,7 +136,7 @@ export function useComposerContextBarDesk(
     }, [createTarget]);
 
     const handleProjectCreated = useCallback(async (tagged: IProject) => {
-        await loadProjects?.();
+        await loadProjects?.({ force: true });
         await selectProject(tagged);
     }, [loadProjects, selectProject]);
 
