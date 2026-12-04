@@ -47,15 +47,15 @@ SALLY 提供两种使用形态，**本仓库开源的是私有部署版**：
 
 | | 线上版（C 端） | 私有部署版（本仓库开源） |
 | --- | --- | --- |
-| 面向用户 | 个人用户，开箱即用 | 企业 / 团队，内网部署 |
-| 访问方式 | [www.sally.bot](https://www.sally.bot)（国际）/ [sallybot.cn](https://sallybot.cn)（中国） | Docker 一键 / 离线安装 |
-| 办公插件 | Office / WPS / OnlyOffice 插件 | Office / WPS / OnlyOffice 插件 |
-| Web 工作台 | —（不含企业工作台 / OfficeCLI） | 企业工作台 + **`/admin` 管理后台**（用户 / 模型 / Agent / 审计） |
-| 多人协同 / 人机双写 | — | OnlyOffice 多人同屏 + Agent 协同改稿 |
-| 桌面客户端 | 本地服务 | **本地服务 + 云端可切换** |
-| 移动端 App（iOS / Android） | — | **云端项目 + 经中继遥控自己的电脑** |
-| 后端 | — | `enterprise-chat` + `desk-chat`（**开源**） |
-| 数据存储 | 官方云端 | 企业自有 PostgreSQL / 数据卷，**数据不出域** |
+| 面向用户 | 个人，开箱即用 | 企业 / 团队 |
+| 访问方式 | [sally.bot](https://www.sally.bot) / [sallybot.cn](https://sallybot.cn) | Docker 一键 / 离线安装 |
+| 办公插件 | Office / WPS / OnlyOffice | 同左 |
+| Web 工作台 + `/admin` | — | ✅ 企业工作台 + 管理后台 |
+| 人机协同改稿 | — | ✅ OnlyOffice 多人同屏 + Agent 协同 |
+| 桌面客户端 | 仅本地服务 | 本地 + 云端可切换 |
+| 移动端 App | — | ✅ 云端项目 + 中继遥控自己的电脑 |
+| 后端 | — | ✅ 开源（`enterprise-chat` + `desk-chat`） |
+| 数据存储 | 官方云端 | 企业自有 PostgreSQL，**数据不出域** |
 
 > 📦 **开源范围**：多端前端（Office / WPS / OnlyOffice 插件、Web 工作台、移动端 App 等）+ `enterprise-chat`（企业服务端 + 管理后台）+ `desk-chat`（桌面客户端及其本地服务端）。线上 C 端版的后端为官方托管服务，不在开源范围内。
 
@@ -63,12 +63,12 @@ SALLY 提供两种使用形态，**本仓库开源的是私有部署版**：
 
 | 企业痛点 | SALLY 的解法 |
 | --- | --- |
-| 通用聊天机器人改不了版式、公式、图表，产出还要人工排版 | Agent 直接操作**真实 Office 文件**：使用 OfficeCLI/Python 批量创建 / 修改服务器上的 docx·xlsx·pptx，格式保真 |
-| 多人改一稿，邮件传附件、手工合并版本，冲突不断 | **OnlyOffice 协同页**多人同屏改同一份文档；AI 修改走协同流同步，**范围锁**支持多人并行 @AI 改稿 |
-| 员工习惯桌面 Office / WPS，不愿切换新工具 | **AI 加载项**嵌入现有办公软件侧边栏，零迁移成本，选中文字即可润色 / 改写 / 翻译 |
-| 数据敏感，不允许出企业内网 | **SALLY 企业版** Docker 一键 / 离线私有部署，PostgreSQL 本地存储，模型可接内网 Ollama / Qwen 等 |
-| AI 工具不可控、不可审计 | 管理后台统一管理用户 / 模型 / Agent / 技能 / MCP，**审计日志**可追溯，Shell 权限三档管控 + Landlock 沙箱 |
-| 固定 AI 助手无法贴合业务 | **自定义 Agent**：人设指令、可复用技能（Skills）、MCP 接入 ERP / CRM 等企业系统 |
+| 聊天机器人改不了版式、公式、图表 | Agent 直接操作**真实 Office 文件**：OfficeCLI / Python 批量改 docx·xlsx·pptx，格式保真 |
+| 邮件传附件、手工合并版本，冲突不断 | **OnlyOffice 协同页**同改一份文档；**范围锁**支持多人并行 @AI |
+| 员工不愿离开桌面 Office / WPS | **侧边栏插件**嵌入现有软件，零学习成本 |
+| 数据敏感，不允许出内网 | Docker 一键 / 离线部署，本地 PostgreSQL，内网 Ollama / Qwen 模型 |
+| AI 工具不可控、不可审计 | 管理后台统一管控 + **审计日志**；权限三档 + Landlock 沙箱 |
+| 固定助手无法贴合业务 | **自定义 Agent**：人设、技能、MCP 接入 ERP / CRM |
 
 ## 🖥️ 多端全覆盖：一套 Agent 内核
 
@@ -76,14 +76,14 @@ SALLY 提供两种使用形态，**本仓库开源的是私有部署版**：
 
 | 使用端 | 项目 | 能力 |
 | --- | --- | --- |
-| Microsoft Office（Word / Excel / PowerPoint） | `office-chat` | 官方 Add-in 侧边栏，文档撰写 / 表格分析 / 幻灯片生成 |
-| Microsoft Outlook | `outlook-chat` | 邮件撰写 / 回复 / 摘要 / 搜索，日程、待办、附件阅读 |
+| Microsoft Office（Word / Excel / PowerPoint） | `office-chat` | 官方 Add-in 侧边栏：撰写 / 表格分析 / 幻灯片生成 |
+| Microsoft Outlook | `outlook-chat` | 邮件撰写 / 摘要 / 搜索，日程、待办、附件阅读 |
 | WPS Office（文字 / 表格 / 演示） | `wps-doc` / `wps-sheet` / `wps-slide` | WPS 加载项，与 Office 版同等能力 |
-| OnlyOffice | `only-chat` | OnlyOffice 插件，桌面 / 私有 Document Server 均可接入 |
-| 浏览器 Web 工作台 | `sally-chat` | 项目工作区 + Agent 会话 + OfficeCLI 批量处理 + OnlyOffice 协同编辑 |
-| 桌面客户端 | `desk-chat` | Electron 应用（Windows / macOS / Linux），本地服务 + 云端可切换 |
-| 移动端 App（iOS / Android） | `mobile-app` | Capacitor 原生壳承载 `sally-chat` 移动端构建：企业云端项目 + 经服务器中继连接自己的电脑 |
-| 企业私有部署 | `enterprise-chat` | Fastify + PostgreSQL + 管理后台，Docker 一键 / 离线部署 |
+| OnlyOffice | `only-chat` | OnlyOffice 插件，桌面 / 私有 DS 均可接入 |
+| 浏览器 Web 工作台 | `sally-chat` | 项目工作区 + Agent 会话 + OfficeCLI 批量 + 协同编辑 |
+| 桌面客户端 | `desk-chat` | Electron（Win / macOS / Linux），本地 + 云端可切换 |
+| 移动端 App（iOS / Android） | `mobile-app` | Capacitor 壳：云端项目 + 中继连接自己的电脑 |
+| 企业私有部署 | `enterprise-chat` | Fastify + PostgreSQL + 管理后台，Docker 部署 |
 
 所有端共享 [`packages/chat-list`](packages/chat-list) 这一平台无关内核（UI + Agent + 工具 + 状态 + API 契约），**功能一次开发，多端同步获得**。
 
@@ -95,10 +95,10 @@ SALLY 提供两种使用形态，**本仓库开源的是私有部署版**：
 
 | 助手 | 能做什么 |
 | --- | --- |
-| **文档助手**（Word / WPS 文字） | 按主题生成大纲与正文（含表格、图表）、选中段落润色 / 扩写 / 翻译、摘要插入、样式排版；支持**修订模式**替换，改动可审阅 |
+| **文档助手**（Word / WPS 文字） | 大纲与正文生成（含表格、图表）、选中段落润色 / 扩写 / 翻译、样式排版；**修订模式**改动可审阅 |
 | **表格助手**（Excel / WPS 表格） | 数据分析与洞察、公式生成与解释、自动插入图表、排序去重、汇总报表 |
-| **幻灯片助手**（PowerPoint / WPS 演示） | 参考文档一键生成 PPT 大纲 → 逐页生成含配图的整页幻灯片，支持选中页修改与整体美化排版 |
-| **邮件助手**（Outlook） | 撰写 / 回复 / 摘要邮件、语义搜索、提取待办写入 Microsoft To Do、生成日程更新日历、邮件自动分类、附件（Word / PDF）阅读总结 |
+| **幻灯片助手**（PowerPoint / WPS 演示） | 参考文档一键成稿：大纲 → 整页幻灯片（含配图），支持改页与整体美化 |
+| **邮件助手**（Outlook） | 撰写 / 回复 / 摘要、语义搜索、待办写入 To Do、生成日程、附件阅读总结 |
 
 > 💡 **想试试效果？** 到 [www.sally.bot](https://www.sally.bot)（国际）或 [sallybot.cn](https://sallybot.cn)（中国）注册账号，安装 Office / WPS / OnlyOffice 插件，即可在侧边栏让 Agent 帮您改稿。
 
@@ -191,9 +191,9 @@ cd sally-enterprise-release
 
 | 平台 | 安装方式 |
 | --- | --- |
-| Microsoft Office | 打开 Word / Excel / PowerPoint →【加载项】→【更多加载项】→ 搜索 **SALLY**；或访问 [安装页](https://sallybot.cn/install/office) |
-| WPS Office | 打开 [WPS 插件安装页](https://sallybot.cn/install/wps)，选择对应组件一键安装 |
-| OnlyOffice | 打开 [OnlyOffice 插件安装页](https://sallybot.cn/install/onlyoffice) |
+| Microsoft Office | Word / Excel / PowerPoint →【加载项】→【更多加载项】→ 搜索 **SALLY**；或 [安装页](https://sallybot.cn/install/office) |
+| WPS Office | [WPS 安装页](https://sallybot.cn/install/wps) 选择组件一键安装 |
+| OnlyOffice | [OnlyOffice 安装页](https://sallybot.cn/install/onlyoffice) |
 
 安装后点击功能区的【Sally】菜单打开侧边栏，登录并选择模型即可开始对话。
 
@@ -283,8 +283,6 @@ sally/
 ├── (legacy) side-chat         # 历史项目，不再主要维护
 └── enterprise-chat            # ⭐ 企业私有部署（Fastify + PostgreSQL + web-admin + Docker）
 ```
-
-> 📦 **开源范围**：多端前端 + `enterprise-chat`（企业服务端）+ `desk-chat`（桌面客户端及本地服务端）。线上 C 端版的后端为官方托管服务，**不包含在本仓库中**。
 
 ## 📦 构建与发布
 

@@ -45,17 +45,17 @@ Your company's own AI coworker — open source, runs on your servers, no per-sea
 
 SALLY comes in two editions. **This repository is the self-hosted edition.**
 
-| | Hosted (consumer) | Self-hosted (open source, this repo) |
+| | Hosted (consumer) | Self-hosted (this repo) |
 | --- | --- | --- |
-| Built for | Individuals — zero setup | Companies & teams — your own network |
-| Access | [www.sally.bot](https://www.sally.bot) (global) / [sallybot.cn](https://sallybot.cn) (China) | One Docker command / offline installer |
-| Office add-ins | Office / WPS / OnlyOffice | Office / WPS / OnlyOffice |
-| Web workspace | — (no enterprise workspace / OfficeCLI) | Enterprise workspace + **`/admin` console** (users / models / agents / audit) |
-| Live co-editing with AI | — | OnlyOffice multi-user editing + the agent as a collaborator |
-| Desktop app | Local backend | **Local backend + switchable cloud projects** |
-| Mobile app (iOS / Android) | — | **Cloud projects + remote control of your computer via relay** |
-| Backend | — | `enterprise-chat` + `desk-chat` (**open source**) |
-| Data storage | Vendor cloud | Your own PostgreSQL / data volumes — **data stays on-prem** |
+| Built for | Individuals, zero setup | Companies & teams |
+| Access | [sally.bot](https://www.sally.bot) / [sallybot.cn](https://sallybot.cn) | One Docker command / offline installer |
+| Office add-ins | Office / WPS / OnlyOffice | Same |
+| Web workspace + `/admin` | — | ✅ Workspace + admin console |
+| Co-editing with AI | — | ✅ OnlyOffice + agent as collaborator |
+| Desktop app | Local backend only | Local + switchable cloud projects |
+| Mobile app | — | ✅ Cloud projects + relay to your computer |
+| Backend | — | ✅ Open source (`enterprise-chat` + `desk-chat`) |
+| Data | Vendor cloud | Your own PostgreSQL — stays on-prem |
 
 > 📦 **Open-source scope**: every client frontend (Office / WPS / OnlyOffice add-ins, the web workspace, the mobile app, and more) + `enterprise-chat` (enterprise server + admin console) + `desk-chat` (desktop app and its local server). The hosted consumer backend is a managed service and is not part of this repo.
 
@@ -63,12 +63,12 @@ SALLY comes in two editions. **This repository is the self-hosted edition.**
 
 | The problem | What SALLY does |
 | --- | --- |
-| Generic chatbots can't touch layout, formulas, or charts — you end up reformatting everything by hand | The agent works on **real Office files**: OfficeCLI / Python create and edit docx · xlsx · pptx in bulk on the server, formatting intact |
-| One draft, five reviewers — attachments fly around email and versions get merged by hand | **OnlyOffice co-editing**: everyone edits the same live document; AI edits flow through the same collab channel, and **range locks** let several people @AI in parallel without conflicts |
-| People live in desktop Office / WPS and won't switch tools | **AI add-ins** sit in the sidebar of the apps they already use — select text, then polish / rewrite / translate. Nothing new to learn |
-| Sensitive data can't leave the building | **One-command / offline Docker deployment**, local PostgreSQL, and models pointing at on-prem Ollama / Qwen or any OpenAI-compatible endpoint |
-| AI tools are a black box — no control, no audit trail | One console for users / models / agents / skills / MCP, end-to-end **audit logs**, three shell permission tiers + Landlock sandboxing |
-| Off-the-shelf assistants don't know your business | **Custom agents**: persona instructions, reusable Skills, and MCP connections into ERP / CRM and other internal systems |
+| Chatbots can't edit layout, formulas, or charts | Agent works on **real Office files** — OfficeCLI / Python edits docx · xlsx · pptx in bulk, formatting intact |
+| Drafts fly around as attachments, versions merged by hand | **OnlyOffice co-editing**: one live document; **range locks** let people @AI in parallel without conflicts |
+| People won't switch away from desktop Office / WPS | **Sidebar add-ins** inside the apps they already use — nothing new to learn |
+| Sensitive data can't leave the building | **One-command / offline Docker deploy**, local PostgreSQL, on-prem models (Ollama / Qwen) |
+| AI tools are a black box, no audit trail | One admin console + end-to-end **audit logs**; three permission tiers + Landlock sandbox |
+| Generic assistants don't know your business | **Custom agents**: persona, Skills, and MCP into ERP / CRM |
 
 ## 🖥️ One Agent Core, Every Surface
 
@@ -76,14 +76,14 @@ The full capability matrix of the **self-hosted edition** (the hosted edition sh
 
 | Surface | Package | What you get |
 | --- | --- | --- |
-| Microsoft Office (Word / Excel / PowerPoint) | `office-chat` | Official add-in sidebar: drafting, spreadsheet analysis, slide generation |
-| Microsoft Outlook | `outlook-chat` | Email drafting / replies / summaries / search, calendar, to-dos, attachment reading |
-| WPS Office (Writer / Spreadsheets / Presentation) | `wps-doc` / `wps-sheet` / `wps-slide` | Native WPS add-ins, same capabilities as the Office edition |
-| OnlyOffice | `only-chat` | Sidebar plugin; works with desktop and self-hosted Document Server |
-| Browser workspace | `sally-chat` | Project workspaces + agent sessions + OfficeCLI batch processing + OnlyOffice co-editing |
-| Desktop app | `desk-chat` | Electron (Windows / macOS / Linux), local backend with switchable cloud projects |
-| Mobile app (iOS / Android) | `mobile-app` | Capacitor shell over the `sally-chat` mobile build: enterprise cloud projects + your own computer through the server relay |
-| Enterprise server | `enterprise-chat` | Fastify + PostgreSQL + admin console, one-command / offline Docker deployment |
+| Microsoft Office (Word / Excel / PowerPoint) | `office-chat` | Official add-in sidebar: drafting, analysis, slides |
+| Microsoft Outlook | `outlook-chat` | Email drafting / summaries, calendar, to-dos, attachments |
+| WPS Office (Writer / Spreadsheets / Presentation) | `wps-doc` / `wps-sheet` / `wps-slide` | Native WPS add-ins, same capabilities as Office |
+| OnlyOffice | `only-chat` | Sidebar plugin; desktop & self-hosted Document Server |
+| Browser workspace | `sally-chat` | Projects + agent sessions + OfficeCLI + co-editing |
+| Desktop app | `desk-chat` | Electron (Win / macOS / Linux), local + cloud projects |
+| Mobile app (iOS / Android) | `mobile-app` | Capacitor shell: cloud projects + relay to your computer |
+| Enterprise server | `enterprise-chat` | Fastify + PostgreSQL + admin console, Docker deploy |
 
 Every surface shares [`packages/chat-list`](packages/chat-list), a platform-agnostic core (UI + agents + tools + state + API contracts). **Build a feature once, ship it everywhere.**
 
@@ -95,10 +95,10 @@ Work in plain language from the sidebar of your office app — the AI reads and 
 
 | Assistant | What it does |
 | --- | --- |
-| **Document assistant** (Word / WPS Writer) | Outlines and full drafts from a topic (tables and charts included), polish / expand / translate selected paragraphs, insert summaries, apply styles; **track-changes mode** keeps every edit reviewable |
-| **Spreadsheet assistant** (Excel / WPS Spreadsheets) | Analysis and insights, formula generation and explanation, auto-inserted charts, sorting and dedupe, summary reports |
-| **Slide assistant** (PowerPoint / WPS Presentation) | Turn a reference document into a deck: outline first, then full slides with imagery, page-level edits and whole-deck polish |
-| **Email assistant** (Outlook) | Draft / reply / summarize, semantic search, extract to-dos into Microsoft To Do, create calendar events, auto-triage, read and summarize Word / PDF attachments |
+| **Document** (Word / WPS Writer) | Outlines & full drafts (tables and charts included), polish / expand / translate selection, apply styles; **track-changes** keeps edits reviewable |
+| **Spreadsheet** (Excel / WPS Spreadsheets) | Analysis & insights, formula generation & explanation, auto-inserted charts, sort & dedupe, summary reports |
+| **Slides** (PowerPoint / WPS Presentation) | Reference doc → deck: outline first, then full slides with imagery; page edits & whole-deck polish |
+| **Email** (Outlook) | Draft / reply / summarize, semantic search, to-dos into Microsoft To Do, calendar events, attachment reading |
 
 > 💡 **Want to see it in action?** Sign up at [www.sally.bot](https://www.sally.bot) (global) or [sallybot.cn](https://sallybot.cn) (China), install the Office / WPS / OnlyOffice add-in, and let the agent edit from the sidebar.
 
@@ -154,11 +154,20 @@ You get the full stack: enterprise workspace + `/admin` console, OnlyOffice co-e
 
 📖 **[enterprise-chat/README.md](enterprise-chat/README.md)**（中文）· **[README.en.md](enterprise-chat/README.en.md)**（English）
 
-| Your environment | What to run |
-| --- | --- |
-| **Online** (Docker Hub reachable), run the published image (recommended) | `cd enterprise-chat` → `cp .env.example .env` → `docker compose pull` → `docker compose up -d --no-build` → portal `/`, docs `/docs/`, chat `/chat`, admin `/admin` |
-| **Online**, build from source | Repo root: `npm run build:enter` first → `cd enterprise-chat` → `docker compose up -d --build` (add `-f docker-compose.onlyoffice.yml` if needed) |
-| **Air-gapped** (no registry) | Unpack `sally-enterprise-release-v*.tar.gz` → `cd release` → `./install.sh` (four image tars, no pull) |
+**Online** (Docker Hub reachable) — run the published image (recommended):
+
+```bash
+cd enterprise-chat
+cp .env.example .env          # set POSTGRES_PASSWORD / JWT_SECRET / ADMIN_EMAILS / ADMIN_PASSWORD
+docker compose pull
+docker compose up -d --no-build
+```
+
+Entries: portal `/` · docs `/docs/` · workspace `/chat` · admin `/admin`.
+
+**Build from source**: run `npm run build:enter` at the repo root first, then `docker compose up -d --build` in `enterprise-chat/` (add `-f docker-compose.onlyoffice.yml` for co-editing).
+
+**Air-gapped** (no registry): unpack `sally-enterprise-release-v*.tar.gz`, `cd release`, run `./install.sh` — four image tars, no pull.
 
 The published image is [sallysuite/sally-enterprise](https://hub.docker.com/r/sallysuite/sally-enterprise) (`linux/amd64`). Always keep `--no-build`: the compose file also has a `build:` section, so without it Compose falls back to a source build.
 
@@ -174,9 +183,9 @@ No deployment needed. Sign up at **[www.sally.bot](https://www.sally.bot)** (glo
 
 | Platform | How to install |
 | --- | --- |
-| Microsoft Office | Open Word / Excel / PowerPoint → **Add-ins** → **More Add-ins** → search for **SALLY**; or visit the [install page](https://sallybot.cn/install/office) |
-| WPS Office | Open the [WPS install page](https://sallybot.cn/install/wps) and pick your app |
-| OnlyOffice | Open the [OnlyOffice install page](https://sallybot.cn/install/onlyoffice) |
+| Microsoft Office | Word / Excel / PowerPoint → **Add-ins** → **More Add-ins** → search **SALLY**; or the [install page](https://sallybot.cn/install/office) |
+| WPS Office | Pick your app on the [WPS install page](https://sallybot.cn/install/wps) |
+| OnlyOffice | The [OnlyOffice install page](https://sallybot.cn/install/onlyoffice) |
 
 After installing, click **Sally** in the ribbon to open the sidebar, sign in, pick a model, and start chatting.
 
@@ -266,8 +275,6 @@ sally/
 ├── (legacy) side-chat         # historical project, no longer actively maintained
 └── enterprise-chat            # ⭐ self-hosted enterprise edition (Fastify + PostgreSQL + web-admin + Docker)
 ```
-
-> 📦 **Open-source scope**: all client frontends + `enterprise-chat` (enterprise server) + `desk-chat` (desktop app and local server). The hosted consumer backend is a managed service and is **not included in this repo**.
 
 ## 📦 Build and Release
 
