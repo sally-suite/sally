@@ -632,7 +632,8 @@ export default {
     testFail: '连接失败，请检查地址',
     testPublic: '浏览器侧 DS 连接',
     testInternal: '应用 → DS 连接',
-    refreshHint: '保存后新配置即刻生效；正在编辑的文档建议刷新页面以使用新配置。',
+    refreshHint:
+      '未点「保存」前以部署环境变量为准；表单中展示的是当前生效值。保存后写入数据库并覆盖 env，正在编辑的文档建议刷新页面。',
   },
   builtinAgents: {
     docTypePh: '选择文档类型',

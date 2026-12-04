@@ -60,7 +60,10 @@ function envEdition(): OnlyOfficeEdition {
 }
 
 function envJwtEnabled(): boolean {
-  return process.env.ONLYOFFICE_JWT_ENABLED !== 'false';
+  const raw = (process.env.ONLYOFFICE_JWT_ENABLED || '').trim().toLowerCase();
+  if (raw === 'true' || raw === '1') return true;
+  // Default off — matches compose / release .env; avoids DS refusing document.url.
+  return false;
 }
 
 function envJwtSecret(): string {
@@ -195,6 +198,10 @@ function envInternalUrl(): string {
   const explicit = (process.env.ONLYOFFICE_INTERNAL_URL || '').trim();
   if (explicit) return normalizeUrl(explicit);
   const port = process.env.PORT || '3000';
+  // Builtin Document Server in the same compose network (see release/docker-compose.yml).
+  if (process.env.ONLYOFFICE_DS_INTERNAL_URL?.trim()) {
+    return `http://app:${port}`;
+  }
   const domain = (process.env.DOMAIN_NAME || '').replace(/\/+$/, '');
   if (domain && !/localhost|127\.0\.0\.1/i.test(domain)) {
     return domain;

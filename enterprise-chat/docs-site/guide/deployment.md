@@ -225,7 +225,7 @@ cd enterprise-chat/server && npm run build
 再在**仓库根**或 `enterprise-chat/` 执行：
 
 ```bash
-# 全量：默认 public 目录 + server bundle（不含 sally-chat/only-chat）
+# 全量：默认 public 目录（含 only-chat）+ server bundle（不含 sally-chat）
 npm run deploy:enter-docker
 
 # 只拷某一个已构建好的目录（如 office-chat、sally-chat）

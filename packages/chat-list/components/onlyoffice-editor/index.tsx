@@ -255,7 +255,7 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
         connectorRef.current = null;
         editorRef.current = null;
 
-        // Let React commit the keyed placeholder, then use a clean mount node.
+        // Let React commit the keyed wrapper, then use a clean mount node.
         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         if (isStale()) return;
@@ -267,8 +267,20 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
         }
         el.innerHTML = '';
 
+        // DocsAPI.DocEditor REPLACES the placeholder element in the DOM. That
+        // placeholder must NOT be a React-managed child: if React later unmounts
+        // this subtree it would call removeChild on a node OnlyOffice already
+        // swapped out and crash with "Failed to execute 'removeChild' on 'Node'".
+        // Create the placeholder imperatively so React's vdom stays empty here.
+        const placeholder = document.createElement('div');
+        placeholder.id = containerId;
+        placeholder.style.width = '100%';
+        placeholder.style.height = '100%';
+        el.appendChild(placeholder);
+
         editorRef.current = window.DocsAPI?.DocEditor(containerId, editorInit) ?? null;
         if (!editorRef.current) {
+          placeholder.remove();
           throw new Error('DocsAPI.DocEditor unavailable');
         }
       } catch (e: any) {
@@ -306,9 +318,10 @@ const OnlyOfficeEditor: React.FC<OnlyOfficeEditorProps> = ({
           正在打开编辑器…
         </div>
       )}
+      {/* No React children here: OnlyOffice swaps its own placeholder in this
+          node (see boot below), so React must never reconcile or remove them. */}
       <div
         ref={containerRef}
-        id={containerId}
         className="absolute inset-0 h-full w-full"
       />
     </div>

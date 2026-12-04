@@ -630,7 +630,8 @@ export default {
     testFail: 'Connection failed, please check the URLs',
     testPublic: 'Browser → DS connection',
     testInternal: 'App → DS connection',
-    refreshHint: 'New config takes effect immediately after saving; refresh open documents to pick it up.',
+    refreshHint:
+      'Until you click Save, deployment env vars apply; the form shows the effective values. Saving writes to the database and overrides env—refresh open documents after changes.',
   },
   builtinAgents: {
     docTypePh: 'Select document type',

@@ -81,10 +81,11 @@ export default function OnlyOfficeConfig() {
           internalUrl: eff.internalUrl,
           dsInternalUrl: eff.dsInternalUrl,
         });
+        // DB 未配置时展示 env 解析后的生效值（不写库，仅便于查看/再保存）
         form.reset({
-          publicUrl: stored.publicUrl,
-          internalUrl: stored.internalUrl,
-          dsInternalUrl: stored.dsInternalUrl,
+          publicUrl: stored.publicUrl.trim() || eff.publicUrl,
+          internalUrl: stored.internalUrl.trim() || eff.internalUrl,
+          dsInternalUrl: stored.dsInternalUrl.trim() || eff.dsInternalUrl,
           jwtSecret: '',
         });
       } catch (e: any) {
@@ -213,7 +214,7 @@ export default function OnlyOfficeConfig() {
                       <FormItem>
                         <FormLabel>{t('internalUrl')}</FormLabel>
                         <FormControl>
-                          <Input placeholder="http://host.docker.internal:3000" {...field} />
+                          <Input placeholder="http://app:3000（内置 DS + compose）" {...field} />
                         </FormControl>
                         <p className="text-xs text-muted-foreground">{t('internalUrlHint')}</p>
                         <FormMessage />

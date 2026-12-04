@@ -29,7 +29,7 @@ services:
       ONLYOFFICE_EDITION: ${ONLYOFFICE_EDITION:-community}
     depends_on:
       onlyoffice:
-        condition: service_started
+        condition: service_healthy
 
   onlyoffice:
     # 默认 Community Edition（开源免费，无需 license；应用侧 ONLYOFFICE_EDITION=community 等同企业版插件模式）。
@@ -37,6 +37,14 @@ services:
     image: ${ONLYOFFICE_IMAGE:-onlyoffice/documentserver:latest}
     container_name: sally-enterprise-onlyoffice
     restart: unless-stopped
+    # After `docker restart`, a stale supervisord socket can make `service supervisor start`
+    # a no-op while docservice never binds :8000 (editor blank, nginx 502). Clear it first.
+    entrypoint:
+      - /bin/bash
+      - -ec
+      - |
+        rm -f /var/run/supervisor.sock /var/run/supervisord.pid
+        exec /app/ds/run-document-server.sh
     ports:
       - "${ONLYOFFICE_PORT:-8000}:80"
     environment:
@@ -56,7 +64,8 @@ services:
       interval: 30s
       timeout: 10s
       retries: 5
-      start_period: 90s
+      # First boot / restart on Apple Silicon (amd64 emulation) can be slow (fonts, gzip).
+      start_period: 300s
 
 volumes:
   onlyoffice-data:

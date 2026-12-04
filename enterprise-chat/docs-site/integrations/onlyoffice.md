@@ -47,6 +47,14 @@ ONLYOFFICE_PORT=8000
 
 全 Docker 联调时，DS 通过 compose 内网访问 `http://app:3000/api/onlyoffice/file/...`，避免私有 IP 被 DS 拦截。
 
+## 默认连接如何生效（离线包 / compose）
+
+1. **`release/.env.example`**（或联调 overlay）里写好内网地址：`ONLYOFFICE_INTERNAL_URL=http://app:3000`、`ONLYOFFICE_DS_INTERNAL_URL=http://onlyoffice`、`ONLYOFFICE_JWT_ENABLED=false`。**不写入数据库**；运行时 DB 为空则直接用 env。
+2. **`install.sh`** 首次生成 `.env` 时会尝试用本机内网 IP 设置 `DOMAIN_NAME` / `ONLYOFFICE_URL`（浏览器加载编辑器用）。
+3. 管理后台 **OnlyOffice 集成** 打开时，未在 DB 保存过的项会**显示当前 env 生效值**，便于核对；只有点「保存」才会写入 DB 并覆盖 env。
+4. **发版 `docker-compose.yml`**：`app` 等待 `onlyoffice` **healthy** 后再启动；OnlyOffice 启动前清理 supervisord 僵死 socket，降低重启后 502/空白概率。
+5. 上线后点 **「测试连接」**；勿把 DS→应用改成 `host.docker.internal`（Linux 上常不可用）。
+
 ## 验证
 
 ```bash

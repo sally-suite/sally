@@ -187,6 +187,26 @@ if [ ! -f .env ]; then
   set_env ADMIN_PASSWORD         "$ADMIN_PASSWORD_VAL"
   set_env ONLYOFFICE_JWT_SECRET  "$(gen_hex 32)"
 
+  # Browser-facing URLs: prefer detected LAN IP over localhost when possible.
+  PORT_BOOT="$(grep -E '^PORT=' "$ENV_BOOTSTRAP" 2>/dev/null | head -1 | cut -d= -f2)"
+  PORT_BOOT="${PORT_BOOT:-3000}"
+  OO_PORT_BOOT="$(grep -E '^ONLYOFFICE_PORT=' "$ENV_BOOTSTRAP" 2>/dev/null | head -1 | cut -d= -f2)"
+  OO_PORT_BOOT="${OO_PORT_BOOT:-8000}"
+  HOST_IP=""
+  if command -v hostname >/dev/null 2>&1; then
+    HOST_IP="$(hostname -I 2>/dev/null | awk '{for(i=1;i<=NF;i++) if ($i !~ /^127\./) { print $i; exit }}')"
+  fi
+  if [ -z "$HOST_IP" ] && command -v ip >/dev/null 2>&1; then
+    HOST_IP="$(ip -4 route get 1.0.0.0 2>/dev/null | awk '{for(i=1;i<=NF;i++) if ($i=="src") { print $(i+1); exit }}')"
+  fi
+  if [ -n "$HOST_IP" ]; then
+    set_env DOMAIN_NAME     "http://${HOST_IP}:${PORT_BOOT}"
+    set_env ONLYOFFICE_URL  "http://${HOST_IP}:${OO_PORT_BOOT}"
+    info "已根据本机 IP 设置 DOMAIN_NAME / ONLYOFFICE_URL（${HOST_IP}）。"
+  else
+    warn "未能检测内网 IP，保留 .env.example 中的 localhost；局域网访问时请改为实际 IP。"
+  fi
+
   if [ "$use_interactive_passwords" -eq 1 ]; then
     info "管理员密码已写入 .env（ADMIN_PASSWORD），请妥善保管。"
   else
@@ -221,6 +241,15 @@ check_ready(){
   fi
 }
 
+check_onlyoffice_ready() {
+  local url="http://127.0.0.1:${OO_PORT_VAL}/healthcheck"
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsS -m 5 "$url" 2>/dev/null | grep -qx true
+  else
+    return 1
+  fi
+}
+
 info "等待服务就绪（端口 $PORT_VAL，最多 150 秒）..."
 READY=0
 for _ in $(seq 1 30); do
@@ -228,15 +257,31 @@ for _ in $(seq 1 30); do
   sleep 5
 done
 
+OO_READY=0
+if [ "$READY" -eq 1 ]; then
+  info "等待 OnlyOffice Document Server（端口 $OO_PORT_VAL，最多 300 秒）..."
+  for _ in $(seq 1 60); do
+    if check_onlyoffice_ready; then OO_READY=1; break; fi
+    sleep 5
+  done
+fi
+
 ADMIN_EMAIL="$(grep -E '^ADMIN_EMAILS=' .env 2>/dev/null | head -1 | cut -d= -f2)"
 ADMIN_EMAIL="${ADMIN_EMAIL:-admin@example.com}"
 
 echo
 if [ "$READY" -eq 1 ]; then
   info "✅ Sally Enterprise 部署成功！"
-  echo -e "   访问地址: ${C_GREEN}http://<本机内网IP>:${PORT_VAL}${C_NC}"
-  echo -e "   管理后台: ${C_GREEN}http://<本机内网IP>:${PORT_VAL}/admin${C_NC}"
-  echo -e "   OnlyOffice: ${C_GREEN}http://<本机内网IP>:${OO_PORT_VAL}/welcome/${C_NC}（请将 .env 的 ONLYOFFICE_URL 改为同地址根路径，无尾斜杠）"
+  DOMAIN_PREVIEW="$(grep -E '^DOMAIN_NAME=' .env 2>/dev/null | head -1 | cut -d= -f2-)"
+  OO_URL_PREVIEW="$(grep -E '^ONLYOFFICE_URL=' .env 2>/dev/null | head -1 | cut -d= -f2-)"
+  echo -e "   访问地址: ${C_GREEN}${DOMAIN_PREVIEW:-http://<本机内网IP>:${PORT_VAL}}${C_NC}"
+  echo -e "   管理后台: ${C_GREEN}${DOMAIN_PREVIEW:-http://<本机内网IP>:${PORT_VAL}}/admin${C_NC}"
+  echo -e "   OnlyOffice: ${C_GREEN}${OO_URL_PREVIEW:-http://<本机内网IP>:${OO_PORT_VAL}}${C_NC}/welcome/"
+  if [ "$OO_READY" -eq 1 ]; then
+    echo -e "   OnlyOffice 健康检查: ${C_GREEN}通过${C_NC}"
+  else
+    warn "OnlyOffice 尚未通过 healthcheck，编辑器可能暂时空白；可执行: curl -fsS http://127.0.0.1:${OO_PORT_VAL}/healthcheck"
+  fi
   echo -e "   管理员邮箱: ${C_GREEN}${ADMIN_EMAIL}${C_NC}"
   if [ -f .env ] && grep -q '^ADMIN_PASSWORD=' .env 2>/dev/null; then
     if [ "$use_interactive_passwords" -eq 1 ]; then

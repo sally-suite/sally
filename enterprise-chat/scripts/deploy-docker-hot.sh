@@ -9,7 +9,7 @@
 #
 # 部署前请自行构建产物，例如：
 #   根目录 npm run build:enter-plugins；enterprise-chat/web-admin、docs-site、server 各自 npm run build
-#   /chat、only-chat：npm run build:chat-enter / build:only-enter 后可用参数 sally-chat、only-chat 单独拷
+#   sally-chat：npm run build:chat-enter 后单独拷；only-chat 含在全量（需 build:only-enter），也可单独传参 only-chat
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -35,6 +35,7 @@ FULL_PUBLIC_DIRS=(
   docs
   office-chat
   outlook-chat
+  only-chat
   wps-doc
   wps-sheet
   wps-slide

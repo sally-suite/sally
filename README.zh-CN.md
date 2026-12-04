@@ -9,14 +9,14 @@
 [![国际版](https://img.shields.io/badge/国际版-www.sally.bot-10B981)](https://www.sally.bot)
 [![中国版](https://img.shields.io/badge/中国版-sallybot.cn-059669)](https://sallybot.cn)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-![Platforms](https://img.shields.io/badge/平台-Office%20%7C%20WPS%20%7C%20OnlyOffice%20%7C%20Web%20%7C%20桌面端-10B981)
+![Platforms](https://img.shields.io/badge/平台-Office%20%7C%20WPS%20%7C%20OnlyOffice%20%7C%20Web%20%7C%20桌面端%20%7C%20移动端-10B981)
 ![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)
 
 [官网·国际](https://www.sally.bot) · [官网·中国](https://sallybot.cn) · [版本说明](#-线上版与开源私有部署版) · [快速开始](#-快速开始) · [私有部署](#企业用户私有部署本仓库开源内容) · [文档](#-文档索引)
 
 [English](README.md) | **简体中文**
 
-![SALLY 企业版 —— 内网 Docker 一键部署：数据不出域 · 多人协同人机双写 · 自定义 Agent · 内网模型 · 管控审计](docs/images/sally-enterprise-infographic-zh.png)
+![SALLY 企业版 —— 内网 Docker 一键部署：数据不出域 · 多人协同人机双写 · 自定义 Agent · 内网模型 · 管控审计](docs/images/ai-workspace-zh.png)
 
 ### 🏢 企业私有部署（本仓库开源内容 · 内网 Docker 一键部署）
 
@@ -53,10 +53,11 @@ SALLY 提供两种使用形态，**本仓库开源的是私有部署版**：
 | Web 工作台 | —（不含企业工作台 / OfficeCLI） | 企业工作台 + **`/admin` 管理后台**（用户 / 模型 / Agent / 审计） |
 | 多人协同 / 人机双写 | — | OnlyOffice 多人同屏 + Agent 协同改稿 |
 | 桌面客户端 | 本地服务 | **本地服务 + 云端可切换** |
+| 移动端 App（iOS / Android） | — | **云端项目 + 经中继遥控自己的电脑** |
 | 后端 | — | `enterprise-chat` + `desk-chat`（**开源**） |
 | 数据存储 | 官方云端 | 企业自有 PostgreSQL / 数据卷，**数据不出域** |
 
-> 📦 **开源范围**：多端前端（Office / WPS / OnlyOffice 插件、Web 工作台等）+ `enterprise-chat`（企业服务端 + 管理后台）+ `desk-chat`（桌面客户端及其本地服务端）。线上 C 端版的后端为官方托管服务，不在开源范围内。
+> 📦 **开源范围**：多端前端（Office / WPS / OnlyOffice 插件、Web 工作台、移动端 App 等）+ `enterprise-chat`（企业服务端 + 管理后台）+ `desk-chat`（桌面客户端及其本地服务端）。线上 C 端版的后端为官方托管服务，不在开源范围内。
 
 ## 🎯 为什么企业需要它
 
@@ -81,6 +82,7 @@ SALLY 提供两种使用形态，**本仓库开源的是私有部署版**：
 | OnlyOffice | `only-chat` | OnlyOffice 插件，桌面 / 私有 Document Server 均可接入 |
 | 浏览器 Web 工作台 | `sally-chat` | 项目工作区 + Agent 会话 + OfficeCLI 批量处理 + OnlyOffice 协同编辑 |
 | 桌面客户端 | `desk-chat` | Electron 应用（Windows / macOS / Linux），本地服务 + 云端可切换 |
+| 移动端 App（iOS / Android） | `mobile-app` | Capacitor 原生壳承载 `sally-chat` 移动端构建：企业云端项目 + 经服务器中继连接自己的电脑 |
 | 企业私有部署 | `enterprise-chat` | Fastify + PostgreSQL + 管理后台，Docker 一键 / 离线部署 |
 
 所有端共享 [`packages/chat-list`](packages/chat-list) 这一平台无关内核（UI + Agent + 工具 + 状态 + API 契约），**功能一次开发，多端同步获得**。
@@ -97,12 +99,6 @@ SALLY 提供两种使用形态，**本仓库开源的是私有部署版**：
 | **表格助手**（Excel / WPS 表格） | 数据分析与洞察、公式生成与解释、自动插入图表、排序去重、汇总报表 |
 | **幻灯片助手**（PowerPoint / WPS 演示） | 参考文档一键生成 PPT 大纲 → 逐页生成含配图的整页幻灯片，支持选中页修改与整体美化排版 |
 | **邮件助手**（Outlook） | 撰写 / 回复 / 摘要邮件、语义搜索、提取待办写入 Microsoft To Do、生成日程更新日历、邮件自动分类、附件（Word / PDF）阅读总结 |
-
-| Word | Excel |
-| :---: | :---: |
-| ![Word](docs/images/word.png) | ![Excel](docs/images/excel.png) |
-| **PowerPoint** | **Outlook** |
-| ![PowerPoint](docs/images/powerpoint.png) | ![Outlook](docs/images/outlook.png) |
 
 > 💡 **想试试效果？** 到 [www.sally.bot](https://www.sally.bot)（国际）或 [sallybot.cn](https://sallybot.cn)（中国）注册账号，安装 Office / WPS / OnlyOffice 插件，即可在侧边栏让 Agent 帮您改稿。
 
@@ -124,6 +120,14 @@ SALLY 提供两种使用形态，**本仓库开源的是私有部署版**：
 - **服务端 Agent 循环**：Agent 在服务器沙箱内执行文件工具、**OfficeCLI**、**Python**，批量任务不占用员工电脑；
 - **项目协作**：所有者邀请成员或审批加入申请，团队共享同一工作区；
 - **一键进入协同**：文件点击「编辑」即打开 OnlyOffice 协同页，与桌面插件改的是同一套文件体系。
+
+### 📱 移动端 App（iOS / Android）
+
+手机端是复用同一套 `sally-chat` 聊天内核的轻量原生壳（Capacitor），一个企业服地址、两类项目：
+
+- **企业云端项目**：手机直接登录企业服务器，使用云端项目、Agent 与会话；
+- **我的电脑**：桌面端向企业服保持出站 WSS 隧道，手机即可访问**没有公网 IP** 的内网电脑——发消息、跑 Agent、预览文件都在电脑本机执行，结果实时回传手机；
+- **不新增安全边界**：桌面端只做外连，手机流量全部发往企业服（在桌面端中继设置中开启「允许移动端控制」，两端使用同一企业账号登录即可）。
 
 ### 🤖 可定制的 Agent（不是固定问答机器人）
 
@@ -225,6 +229,7 @@ flowchart TB
         P2["浏览器工作台<br/>Agent + OfficeCLI 批量处理工作区文件"]
         P3["协同编辑页<br/>OnlyOffice 多人 + AI 同改一份文档"]
         P4["桌面客户端（Electron）"]
+        P5["移动端 App（iOS / Android）<br/>云端项目 + 经中继连接自己的电脑"]
     end
 
     subgraph Core["packages/chat-list — 平台无关 Agent 内核"]
@@ -274,6 +279,7 @@ sally/
 ├── only-chat                  # OnlyOffice 插件
 ├── sally-chat                 # Web 工作台
 ├── desk-chat                  # Electron 桌面客户端（内置 Fastify 本地服务）
+├── mobile-app                 # Capacitor iOS / Android 原生壳（承载 sally-chat 移动端构建：云端 + 经中继连接我的电脑）
 ├── (legacy) side-chat         # 历史项目，不再主要维护
 └── enterprise-chat            # ⭐ 企业私有部署（Fastify + PostgreSQL + web-admin + Docker）
 ```
@@ -294,6 +300,9 @@ npm run build:chat        # sally-chat（Web 工作台）
 npm run build:enter       # 企业版全套前端（sally-chat /chat + only / outlook / office / wps）
 npm run build:desk        # 桌面端全套前端
 npm run build:desk-pack   # 桌面端构建 + Electron 打包（macOS；Windows 见 desk-chat pack:win）
+
+npm run build:mobile      # sally-chat 移动端变体 → mobile-app/www
+cd mobile-app && npm install && npm run build:android   # 或 build:ios / sync + open:ios / open:android
 ```
 
 企业版 / 桌面版构建产物直接输出到对应服务端的静态目录，随服务端一起打包发布：
@@ -323,6 +332,7 @@ DEPLOY_SERVER_ONLY=1 npm run deploy:enter-docker      # 仅更新 server/dist �
 - **管理后台**：Vite + React 18 + Tailwind + shadcn/ui + Recharts
 - **协同**：OnlyOffice Document Server（开发者版 Automation API / 企业版插件桥）
 - **桌面端**：Electron + 内置 Fastify 服务（SQLite，可切 PostgreSQL）
+- **移动端**：Capacitor 6（iOS / Android）承载 `sally-chat` 的 `.mobile` 构建；直连企业服走 HTTPS，电脑端项目经企业服中继隧道转发
 
 ## 📚 文档索引
 

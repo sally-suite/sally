@@ -9,14 +9,14 @@ Your company's own AI coworker — open source, runs on your servers, no per-sea
 [![Hosted](https://img.shields.io/badge/Hosted-www.sally.bot-10B981)](https://www.sally.bot)
 [![Hosted China](https://img.shields.io/badge/Hosted%20China-sallybot.cn-059669)](https://sallybot.cn)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-![Platforms](https://img.shields.io/badge/Platforms-Office%20%7C%20WPS%20%7C%20OnlyOffice%20%7C%20Web%20%7C%20Desktop-10B981)
+![Platforms](https://img.shields.io/badge/Platforms-Office%20%7C%20WPS%20%7C%20OnlyOffice%20%7C%20Web%20%7C%20Desktop%20%7C%20Mobile-10B981)
 ![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)
 
 **English** | [简体中文](README.zh-CN.md)
 
 [Website](https://www.sally.bot) · [Editions](#-hosted-vs-self-hosted) · [Quick Start](#-quick-start) · [Self-Hosting](#enterprise-self-hosting-this-repo) · [Docs](#-documentation)
 
-![SALLY Enterprise — one-command Docker deployment on your own network: data stays on-prem · human–AI co-editing · custom agents · local models · admin console & audit logs](docs/images/sally-enterprise-infographic-en.png)
+![SALLY Enterprise — one-command Docker deployment on your own network: data stays on-prem · human–AI co-editing · custom agents · local models · admin console & audit logs](docs/images/ai-workspace-en.png)
 
 ### 🏢 Self-Hosted for Enterprise (open source · one Docker command)
 
@@ -53,10 +53,11 @@ SALLY comes in two editions. **This repository is the self-hosted edition.**
 | Web workspace | — (no enterprise workspace / OfficeCLI) | Enterprise workspace + **`/admin` console** (users / models / agents / audit) |
 | Live co-editing with AI | — | OnlyOffice multi-user editing + the agent as a collaborator |
 | Desktop app | Local backend | **Local backend + switchable cloud projects** |
+| Mobile app (iOS / Android) | — | **Cloud projects + remote control of your computer via relay** |
 | Backend | — | `enterprise-chat` + `desk-chat` (**open source**) |
 | Data storage | Vendor cloud | Your own PostgreSQL / data volumes — **data stays on-prem** |
 
-> 📦 **Open-source scope**: every client frontend (Office / WPS / OnlyOffice add-ins, the web workspace, and more) + `enterprise-chat` (enterprise server + admin console) + `desk-chat` (desktop app and its local server). The hosted consumer backend is a managed service and is not part of this repo.
+> 📦 **Open-source scope**: every client frontend (Office / WPS / OnlyOffice add-ins, the web workspace, the mobile app, and more) + `enterprise-chat` (enterprise server + admin console) + `desk-chat` (desktop app and its local server). The hosted consumer backend is a managed service and is not part of this repo.
 
 ## 🎯 Why Enterprises Choose SALLY
 
@@ -81,6 +82,7 @@ The full capability matrix of the **self-hosted edition** (the hosted edition sh
 | OnlyOffice | `only-chat` | Sidebar plugin; works with desktop and self-hosted Document Server |
 | Browser workspace | `sally-chat` | Project workspaces + agent sessions + OfficeCLI batch processing + OnlyOffice co-editing |
 | Desktop app | `desk-chat` | Electron (Windows / macOS / Linux), local backend with switchable cloud projects |
+| Mobile app (iOS / Android) | `mobile-app` | Capacitor shell over the `sally-chat` mobile build: enterprise cloud projects + your own computer through the server relay |
 | Enterprise server | `enterprise-chat` | Fastify + PostgreSQL + admin console, one-command / offline Docker deployment |
 
 Every surface shares [`packages/chat-list`](packages/chat-list), a platform-agnostic core (UI + agents + tools + state + API contracts). **Build a feature once, ship it everywhere.**
@@ -97,12 +99,6 @@ Work in plain language from the sidebar of your office app — the AI reads and 
 | **Spreadsheet assistant** (Excel / WPS Spreadsheets) | Analysis and insights, formula generation and explanation, auto-inserted charts, sorting and dedupe, summary reports |
 | **Slide assistant** (PowerPoint / WPS Presentation) | Turn a reference document into a deck: outline first, then full slides with imagery, page-level edits and whole-deck polish |
 | **Email assistant** (Outlook) | Draft / reply / summarize, semantic search, extract to-dos into Microsoft To Do, create calendar events, auto-triage, read and summarize Word / PDF attachments |
-
-| Word | Excel |
-| :---: | :---: |
-| ![Word](docs/images/word.png) | ![Excel](docs/images/excel.png) |
-| **PowerPoint** | **Outlook** |
-| ![PowerPoint](docs/images/powerpoint.png) | ![Outlook](docs/images/outlook.png) |
 
 > 💡 **Want to see it in action?** Sign up at [www.sally.bot](https://www.sally.bot) (global) or [sallybot.cn](https://sallybot.cn) (China), install the Office / WPS / OnlyOffice add-in, and let the agent edit from the sidebar.
 
@@ -124,6 +120,14 @@ This is what sets SALLY apart from a typical AI add-in — **people and agents a
 - **Server-side agent loop**: agents run file tools, **OfficeCLI**, and **Python** inside a server sandbox — batch jobs never tie up an employee's laptop;
 - **Project collaboration**: owners invite members or approve join requests; the team shares one workspace;
 - **One click into co-editing**: hit "Edit" on any file to open the OnlyOffice co-editing page — the same files the desktop add-ins work on.
+
+### 📱 The mobile app (iOS / Android)
+
+The phone app is a thin native shell (Capacitor) over the same `sally-chat` chat core — one base URL, two kinds of projects:
+
+- **Enterprise cloud projects**: sign in to your enterprise server directly and use projects, agents, and files from the phone;
+- **Your own computer ("My Computer")**: the desktop app keeps an outbound WSS tunnel to the enterprise server, so the phone can reach a desktop that has **no public IP** — messages, agent runs, and file previews execute on the machine and stream back to the phone;
+- **No new security boundary**: the desktop only makes outbound connections; all phone traffic goes to the enterprise server (enable "allow mobile control" in the desktop app's relay settings and sign both sides into the same enterprise account).
 
 ### 🤖 Agents you can shape (not a canned chatbot)
 
@@ -208,6 +212,7 @@ flowchart TB
         P2["Browser workspace<br/>agent + OfficeCLI batch processing"]
         P3["Co-editing page<br/>OnlyOffice: many people + AI, one document"]
         P4["Desktop app (Electron)"]
+        P5["Mobile app (iOS / Android)<br/>cloud projects + your computer via relay"]
     end
 
     subgraph Core["packages/chat-list — platform-agnostic agent core"]
@@ -257,6 +262,7 @@ sally/
 ├── only-chat                  # OnlyOffice plugin
 ├── sally-chat                 # web workspace
 ├── desk-chat                  # Electron desktop app (built-in Fastify local server)
+├── mobile-app                 # Capacitor iOS / Android shell for the sally-chat mobile build (cloud + My Computer via relay)
 ├── (legacy) side-chat         # historical project, no longer actively maintained
 └── enterprise-chat            # ⭐ self-hosted enterprise edition (Fastify + PostgreSQL + web-admin + Docker)
 ```
@@ -277,6 +283,9 @@ npm run build:chat        # sally-chat (web workspace)
 npm run build:enter       # all enterprise frontends (sally-chat /chat + only / outlook / office / wps)
 npm run build:desk        # all desktop frontends
 npm run build:desk-pack   # desktop build + Electron packaging (macOS; Windows: desk-chat pack:win)
+
+npm run build:mobile      # sally-chat mobile variant → mobile-app/www
+cd mobile-app && npm install && npm run build:android   # or build:ios / sync + open:ios / open:android
 ```
 
 Enterprise / desktop builds output straight into each server's static directory and ship together with the server:
@@ -306,6 +315,7 @@ DEPLOY_SERVER_ONLY=1 npm run deploy:enter-docker      # update dist/bundle.js on
 - **Admin console**: Vite + React 18 + Tailwind + shadcn/ui + Recharts
 - **Co-editing**: OnlyOffice Document Server (Developer Edition Automation API / enterprise plugin bridge)
 - **Desktop**: Electron + built-in Fastify server (SQLite, switchable to PostgreSQL)
+- **Mobile**: Capacitor 6 (iOS / Android) around the `sally-chat` `.mobile` build; direct HTTPS to the enterprise server, desktop projects routed through the enterprise relay tunnel
 
 ## 📚 Documentation
 

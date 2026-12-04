@@ -25,7 +25,7 @@ const DialogOverlay = React.forwardRef<
     <DialogPrimitive.Overlay
         ref={ref}
         className={cn(
-            "mc-dialog-overlay fixed inset-0 z-40 !bg-black/45 backdrop-blur-[2px]",
+            "mc-dialog-overlay fixed inset-0 z-50 !bg-black/45 backdrop-blur-[2px]",
             className
         )}
         {...props}
@@ -51,7 +51,7 @@ const DialogContent = React.forwardRef<
                 ...style,
             }}
             className={cn(
-                "mc-mobile-sheet z-40 flex max-h-[88dvh] w-full flex-col gap-3 overflow-y-auto border-t bg-background p-4 shadow-lg",
+                "mc-mobile-sheet z-50 flex max-h-[88dvh] w-full flex-col gap-3 overflow-y-auto border-t bg-background p-4 shadow-lg",
                 "!rounded-t-2xl !rounded-b-none pb-[calc(1rem+env(safe-area-inset-bottom))]",
                 className
             )}
