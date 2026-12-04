@@ -1,4 +1,16 @@
+import { execSync } from 'node:child_process';
 import { defineConfig } from 'vitepress';
+
+/** VitePress lastUpdated shells out to git; skip when git or .git is unavailable (e.g. Docker build context). */
+function gitLastUpdatedEnabled(): boolean {
+  try {
+    execSync('git --version', { stdio: 'ignore' });
+    execSync('git rev-parse --git-dir', { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export default defineConfig({
   title: 'Sally Enterprise',
@@ -8,7 +20,7 @@ export default defineConfig({
   outDir: '../server/public/docs',
   cleanUrls: true,
   srcExclude: ['README.md'],
-  lastUpdated: true,
+  lastUpdated: gitLastUpdatedEnabled(),
   head: [['meta', { name: 'theme-color', content: '#6c58e8' }]],
   themeConfig: {
     nav: [

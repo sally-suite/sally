@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && vite build --config vite.config.welcome.ts",
-    "build:all": "npm run build && npm run build:docs",
+    "build": "vite build && vite build --config vite.config.welcome.ts && npm run build:docs",
     "build:docs": "npm --prefix ../docs-site run build",
     "preview": "vite preview"
   },
