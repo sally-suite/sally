@@ -1,0 +1,561 @@
+/// <reference types="wps-jsapi-declare" />
+// import {}= from "wps-jsapi-declare"
+import { ITableOption } from "chat-list/types/api/sheet";
+import { pixelsToPoints } from './utils';
+import { insertMarkdown, insertFootnoteToDoc } from './mark-katex';
+import { Footnote } from "chat-list/types/api/doc";
+import { buildHtml } from "chat-list/utils/mark";
+
+declare const wps: any;
+// window.wps.WpsApplication = wps.WpsApplication;
+
+const doc = {
+    selectedText: ''
+};
+
+/**
+ * 在WPS文档中插入文本
+ * @param text 要插入的文本
+ * @param options 插入选项
+ * @returns Promise
+ */
+export const insertText = async (text: string, options: {
+    type?: 'text' | 'html' | 'title' | 'paragraph' | 'markdown'
+    position?: string
+} = {
+        type: 'text',
+        position: 'After'
+    }): Promise<void> => {
+    const { type = 'html', position = 'After' } = options;
+    if (type === 'html') {
+        window.Application.ActiveDocument.Application.Selection.Range.InsertXML(text);
+    } else {
+        // const html = await buildHtml(text, true);
+        // window.Application.ActiveDocument.Application.Selection.Range.InsertXML(html);
+        await insertMarkdown(text);
+    }
+};
+
+/**
+ * 在WPS文档中插入脚注
+ * @param footnote 脚注对象
+ * @returns Promise
+ */
+export const insertFootnote = async (footnote: Footnote) => {
+    try {
+        const range = window.Application.ActiveDocument.Application.Selection.Range;
+        // WPS中插入脚注的实现
+        await insertFootnoteToDoc(footnote, range);
+        return Promise.resolve();
+    } catch (error) {
+        console.error("插入脚注失败:", error);
+        return Promise.reject(error);
+    }
+};
+
+function getExtensionFromMimeType(mimeType: string) {
+    const extensions: any = {
+        'image/jpeg': 'jpg',
+        'image/png': 'png',
+        'image/gif': 'gif',
+        'image/bmp': 'bmp',
+        'image/webp': 'webp'
+    };
+    return extensions[mimeType.toLowerCase()] || 'png';
+}
+
+function base64ToBlob(base64Data: string) {
+    // 去除Base64前缀（如"data:image/png;base64,"）
+    const parts = base64Data.split(';base64,');
+    const contentType = parts[0].split(':')[1];
+    const raw = atob(parts[1]);
+    const rawLength = raw.length;
+    const uInt8Array = new Uint8Array(rawLength);
+
+    for (let i = 0; i < rawLength; ++i) {
+        uInt8Array[i] = raw.charCodeAt(i);
+    }
+
+    return new Blob([uInt8Array], { type: contentType });
+}
+
+/**
+ * 在WPS文档中插入图片
+ * @param base64 Base64编码的图片
+ * @param width 宽度(可选)
+ * @param height 高度(可选)
+ * @param altTitle 替代文本标题(可选)
+ * @param altDescription 替代文本描述(可选)
+ * @param insertLocation 插入位置
+ * @returns Promise
+ */
+export const insertImage = async (
+    base64Data: string,
+    width?: number,
+    height?: number,
+    altTitle?: string,
+    altDescription?: string,
+    // insertLocation = wps.WdInsertLocation.wdInsertAfter
+) => {
+    try {
+        // 1. 解析Base64数据
+        const parts = base64Data.split(';base64,');
+        const contentType = parts[0].split(':')[1];
+        const extension = getExtensionFromMimeType(contentType);
+
+        const app = wps.WpsApplication();
+        let tempDir;
+        debugger;
+        try {
+            // 尝试使用活动工作簿的路径
+            tempDir = app.ActiveDocument.Path;
+            if (!tempDir) {
+                tempDir = await wps.FileSystem.tmpdir();
+            }
+        } catch (e) {
+            tempDir = await wps.FileSystem.tmpdir();
+        }
+        const tempFilePath = `${tempDir}/wps_temp_img_${Date.now()}.${extension}`;
+
+        // 3. 确保目录存在
+        try {
+            await wps.FileSystem.mkdirSync(tempDir);
+        } catch (e) {
+            console.log("创建目录失败:", e);
+            // 目录已存在或其他非致命错误可以忽略
+        }
+
+
+        // 4. 将Base64转换为二进制数据
+        const binaryStr = atob(parts[1]);
+        const bytes = new Uint8Array(binaryStr.length);
+        for (let i = 0; i < binaryStr.length; i++) {
+            bytes[i] = binaryStr.charCodeAt(i);
+        }
+
+        let binaryString = '';
+        bytes.forEach(byte => {
+            binaryString += String.fromCharCode(byte);
+        });
+
+        await wps.FileSystem.writeAsBinaryString(tempFilePath, binaryString);
+
+        // 5. 插入图片到Word
+        app.Selection.InlineShapes.AddPicture(
+            tempFilePath,
+            false,
+            true,
+            null
+        );
+
+        // 6. 延迟删除临时文件
+        setTimeout(async () => {
+            try {
+                await wps.FileSystem.Remove(tempFilePath);
+            } catch (e) {
+                console.warn("删除临时文件失败:", e);
+            }
+        }, 5000);
+
+        return "图片插入成功";
+    } catch (error: any) {
+        console.error("插入Base64图片失败:", error);
+        return "插入图片失败: " + error.message;
+    }
+};
+
+/**
+ * 在WPS文档中插入表格
+ * @param values 表格数据
+ * @param options 表格选项
+ * @returns Promise
+ */
+export const insertTable = async (values: string[][], options: ITableOption) => {
+    const {
+        headerRowColor = '#80cf9c',
+        headerFontColor = '#000000',
+        firstRowColor = '#ffffff',
+        secondRowColor = '#eaf8f0',
+        footerRowColor = '#bbe7cc',
+        borderColor = '#EDEDED',
+        rowFontColor = '#000000',
+        theme = 'LIGHT_GREY',
+    } = options;
+
+    // 检查是否有数据
+    if (!values || values.length === 0) {
+        console.error('Table values cannot be empty');
+        return;
+    }
+
+    // 生成HTML表格
+    let tableHtml = `<table style="border-collapse: collapse; width: 100%; border: 1px solid ${borderColor};">`;
+
+    // 表头行（第一行）
+    if (values.length > 0) {
+        tableHtml += `<tr style="background-color: ${headerRowColor};">`;
+        values[0].forEach(cell => {
+            tableHtml += `<th style="padding: 8px; text-align: left; border: 1px solid ${borderColor}; color: ${headerFontColor};">${cell}</th>`;
+        });
+        tableHtml += '</tr>';
+    }
+
+    // 数据行（从第二行开始）
+    for (let i = 1; i < values.length; i++) {
+        // 为最后一行应用页脚样式
+        const isLastRow = i === values.length - 1;
+        const rowColor = isLastRow ? footerRowColor : (i % 2 === 0 ? secondRowColor : firstRowColor);
+
+        tableHtml += `<tr style="background-color: ${rowColor};">`;
+        values[i].forEach(cell => {
+            tableHtml += `<td style="padding: 8px; text-align: left; border: 1px solid ${borderColor}; color: ${rowFontColor};">${cell}</td>`;
+        });
+        tableHtml += '</tr>';
+    }
+
+    tableHtml += '</table>';
+
+
+    try {
+
+        await window.Application.ActiveDocument.Application.Selection.Range.InsertXML(tableHtml);
+        return true;
+    } catch (error) {
+        console.error('Failed to insert table:', error);
+        return false;
+    }
+};
+
+
+/**
+ * 获取当前选中的文本
+ * @returns Promise<string>
+ */
+export const getSelectedText = async (): Promise<string> => {
+    if (doc.selectedText) {
+        return doc.selectedText;
+    }
+
+    try {
+
+        const app = wps.WpsApplication() as typeof window.Application;
+        const selection = app.ActiveDocument.Application.Selection;
+        //  Wps.WpsWdSelectionType
+        if (selection.Type === 2) {
+            return selection.Text;
+        } else {
+            return "";
+        }
+    } catch (error) {
+        console.error("获取选中文本失败:", error);
+        return "";
+    }
+};
+
+/**
+ * 运行代码
+ * 根据需要实现
+ */
+export const runCode = async (code: string) => {
+    // 在WPS环境中运行代码的实现
+    try {
+        // 此处实现根据实际需求编写
+        return Promise.resolve();
+    } catch (error) {
+        console.error("运行代码失败:", error);
+        return Promise.reject(error);
+    }
+};
+/**
+ * 获取文档内容
+ * @returns 文档内容文本
+ */
+export const getDocumentContent = async (): Promise<string> => {
+    try {
+        const app = wps.WpsApplication() as typeof window.Application;
+        const document = app.ActiveDocument;
+        return document.Content.Text;
+    } catch (error) {
+        console.error("获取文档内容失败:", error);
+        return "";
+    }
+};
+
+/**
+ * 注册文本选择事件
+ * @param callback 选择文本变化时的回调函数
+ * @returns 取消注册的函数
+ */
+export const registSelectEvent = (callback: (text: string) => void) => {
+    // 使用WPS的事件模型
+    let eventHandler: any;
+
+    try {
+        const app = wps.WpsApplication() as typeof window.Application;
+
+        function OnSelectionChanged() {
+            // console.log(selection)
+            // // 获取当前选择
+            // var selection = wps.WpsApplication().ActiveDocument.Range(
+            //     wps.WpsApplication().Selection.Start,
+            //     wps.WpsApplication().Selection.End
+            // );
+            // console.log("当前选择内容:", selection.Text);
+
+            setTimeout(() => {
+                var selection = wps.WpsApplication().ActiveDocument.Range(
+                    wps.WpsApplication().Selection.Start,
+                    wps.WpsApplication().Selection.End
+                );
+
+                if (selection.Text) {
+                    callback(selection.Text.trim());
+                } else {
+                    callback("");
+                }
+            }, 300);
+        }
+
+        // 在WPS加载项开发中
+        wps.ApiEvent.AddApiEventListener("WindowSelectionChange", OnSelectionChanged);
+
+
+        // 返回清理函数
+        return () => {
+            try {
+                if (OnSelectionChanged) {
+                    wps.ApiEvent.RemoveApiEventListener("WindowSelectionChange", OnSelectionChanged);
+                }
+            } catch (error) {
+                console.error("移除选择事件处理器失败:", error);
+            }
+        };
+    } catch (error) {
+        console.error("注册选择事件失败:", error);
+        return () => { }; // 返回空函数作为回退
+    }
+};
+
+/**
+ * 获取所选图片的信息
+ * @returns 图片标题和描述
+ */
+export const getSelectedImageInfo = async (): Promise<{ title: string, description: string } | null> => {
+    try {
+        const app = wps.WpsApplication();
+        const selection = app.ActiveDocument.Application.Selection;
+
+        // 检查选区中是否有图片
+        if (selection.InlineShapes.Count > 0) {
+            const image = selection.InlineShapes.Item(1);
+
+            // WPS中可能使用不同的属性名获取替代文本
+            // 假设WPS API中的替代文本属性
+            const altText = image.AlternativeText || "";
+
+            // 尝试从替代文本中提取标题和描述
+            // WPS可能将标题和描述存储在一个字符串中
+            let title = "";
+            let description = "";
+
+            if (altText.includes(":")) {
+                const parts = altText.split(":");
+                title = parts[0].trim();
+                description = parts.slice(1).join(":").trim();
+            } else {
+                title = altText;
+            }
+
+            return {
+                title: title,
+                description: description
+            };
+        }
+
+        return null;
+    } catch (error) {
+        console.error("获取所选图片信息失败:", error);
+        return null;
+    }
+};
+
+/**
+ * 取消选择
+ */
+export function deselect() {
+    try {
+        const app = wps.WpsApplication();
+        // 在WPS中取消选择通常是将光标移动到文档起始位置
+        const selection = app.ActiveDocument.Application.Selection;
+        selection.Collapse(1); // 折叠选区到起始位置
+        doc.selectedText = '';
+    } catch (error) {
+        console.error("取消选择失败:", error);
+    }
+}
+
+/**
+ * 运行脚本（复用之前定义的runCode函数）
+ */
+export const runScript = runCode;
+
+/**
+ * 插入标题
+ * @param titleText 标题文本
+ * @param headingLevel 标题级别
+ */
+export async function insertTitle(titleText: string, headingLevel: number) {
+    try {
+        const app = wps.WpsApplication();
+        const document = app.ActiveDocument;
+        const selection = document.Application.Selection;
+
+        // 移动到文档末尾
+        selection.EndOf(6, 0); // 6 代表 wdStory (整个文档)，0 代表不扩展选区
+
+        // 插入段落
+        selection.TypeParagraph();
+        selection.TypeText(titleText);
+
+        // 获取刚插入的段落并设置样式
+        const paragraph = selection.Paragraphs.Item(1);
+
+        // 设置标题样式
+        let styleName: string;
+        switch (headingLevel) {
+            case 0:
+                styleName = "标题"; // Title
+                break;
+            case 0.5:
+                styleName = "副标题"; // Subtitle
+                break;
+            case 1:
+                styleName = "标题 1"; // Heading 1
+                break;
+            case 2:
+                styleName = "标题 2"; // Heading 2
+                break;
+            case 3:
+                styleName = "标题 3"; // Heading 3
+                break;
+            case 4:
+                styleName = "标题 4"; // Heading 4
+                break;
+            case 5:
+                styleName = "标题 5"; // Heading 5
+                break;
+            case 6:
+                styleName = "标题 6"; // Heading 6
+                break;
+            default:
+                styleName = "正文"; // Normal
+        }
+
+        paragraph.Style = styleName;
+
+        // 设置段前段后间距
+        paragraph.SpaceBefore = 6;
+        paragraph.SpaceAfter = 6;
+
+        return Promise.resolve();
+    } catch (error) {
+        console.error("插入标题失败:", error);
+        return Promise.reject(error);
+    }
+}
+
+/**
+ * 插入段落
+ * @param paragraphText 段落文本，可以是字符串或字符串数组
+ * @returns Promise
+ */
+export async function insertParagraph(paragraphText: string | string[]) {
+    try {
+        const app = wps.WpsApplication();
+        const document = app.ActiveDocument;
+        const selection = document.Application.Selection;
+
+        // 移动到文档末尾
+        selection.EndOf(6, 0); // 6 代表 wdStory (整个文档)
+
+        // 处理字符串类型的参数
+        if (typeof paragraphText === 'string') {
+            const paragraphs = paragraphText.split('\n');
+
+            for (let i = 0; i < paragraphs.length; i++) {
+                // 插入新段落
+                selection.TypeParagraph();
+                selection.TypeText(paragraphs[i]);
+
+                // 设置段落样式
+                const paragraph = selection.Paragraphs.Item(1);
+                paragraph.Style = "正文"; // "Normal" 样式
+                paragraph.SpaceAfter = 6;
+                paragraph.SpaceBefore = 6;
+            }
+        }
+        // 处理字符串数组类型的参数
+        else if (Array.isArray(paragraphText)) {
+            for (let i = 0; i < paragraphText.length; i++) {
+                // 插入新段落
+                selection.TypeParagraph();
+                selection.TypeText(paragraphText[i]);
+
+                // 设置段落样式
+                const paragraph = selection.Paragraphs.Item(1);
+                paragraph.Style = "正文"; // "Normal" 样式
+                paragraph.SpaceAfter = 6;
+                paragraph.SpaceBefore = 6;
+            }
+        }
+
+        return Promise.resolve();
+    } catch (error) {
+        console.error("插入段落失败:", error);
+        return Promise.reject(error);
+    }
+}
+
+/**
+ * 移除换行符
+ * @returns Promise
+ */
+export function removeLineBreaks(): Promise<any> {
+    return Promise.resolve();
+}
+
+/**
+ * 打开对话框
+ * @param fullUrl 对话框URL
+ * @param options 对话框选项
+ * @param callback 回调函数
+ * @returns Promise
+ */
+export const openDialog = async (
+    fullUrl: string,
+    options: any = {},
+    callback?: (result: any) => void
+): Promise<void> => {
+    const { height = 600, width = 300 } = options;
+    const app = window.Application;//.ShowDialog(Util.GetUrlPath() + "dialog", "这是一个对话框网页", 400 * window.devicePixelRatio, 400 * window.devicePixelRatio, false)
+
+    try {
+        // WPS加载项对话框的实现
+        // 假设WPS提供了类似的API，名称可能不同
+        // app.ShowDialog({
+        //     url: fullUrl,
+        //     width: width,
+        //     height: height
+        // });
+
+        const result = app.ShowDialog(fullUrl, "", width, height, false);
+        console.log(result);
+    } catch (error) {
+        console.error("打开对话框失败:", error);
+        throw error;
+    }
+}
+
+export const showSidePanel = async (name: string, type: any) => {
+
+}

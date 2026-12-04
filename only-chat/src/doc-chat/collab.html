@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Collaboration</title>
+  <script type="text/javascript" src="resources/lib/onlyoffice/plugins.js"></script>
+</head>
+
+<body>
+  <div id="loading" style="height: 100vh; display: flex; justify-content: center; align-items: center; color: #888; font-size: 13px;">
+    Loading…
+  </div>
+  <div id="root"></div>
+  <!-- 外部库：webpack externals（react/ReactDOM/echarts/pdfjsLib/XLSX/lucide 等）
+       与主面板 index.html 保持一致的加载列表，缺任何一个都会 ReferenceError 白屏 -->
+  <script type="text/javascript" src="resources/lib/onlyoffice/plugins.js"></script>
+  <script src="resources/lib/react@18.2.0/umd/react.production.min.js"></script>
+  <script src="resources/lib/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="resources/lib/echarts/echarts.min.js"></script>
+  <script src="resources/lib/pdfjs/pdf.min.mjs" type="module"></script>
+  <script src="resources/lib/xlsx/xlsx.full.min.js"></script>
+  <script defer="defer" src="resources/lib/mathlive/mathlive.min.js"></script>
+  <script src="resources/lib/lucide/lucide-static.js"></script>
+</body>
+
+</html>

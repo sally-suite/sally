@@ -1,0 +1,16 @@
+你好，{{user_name}}！
+
+我是 Eric，Sally AI 的创始人。非常感谢您尝试使用 Sally AI！😊
+
+如果您有任何问题，请随时联系。我们会在 24 小时内通过电子邮件回复您，我们非常感谢您的反馈——这有助于我们让 Sally 变得更好！👍
+
+作为感谢，请给我们留下评价，并享受额外 7 天的免费试用！
+
+- [Microsoft AppSource](https://marketplace.microsoft.com/zh-cn/product/WA200010093?tab=Reviews)
+
+提交评价后，通过微信或电子邮件联系我们，获取 7 天的免费试用！
+
+**随时与我们联系：**
+
+- 微信: sally-suite
+- 邮箱：[sally-suite@hotmail.com](mailto:sally-suite@hotmail.com)

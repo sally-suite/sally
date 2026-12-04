@@ -1,0 +1,10 @@
+{
+    "sheet.menu.data_context": "Datenkontext",
+    "sheet.agent.analyst": "Analyst",
+    "sheet.agent.function": "Funktion",
+    "sheet.agent.chart": "Diagramm",
+    "sheet.agent.translate": "Übersetzen",
+    "sheet.agent.vision": "Vision",
+    "sheet.agent.knowledge": "Wissen",
+    "sheet.agent.coder": "Coder"
+}

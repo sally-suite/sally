@@ -1,0 +1,88 @@
+import React, { useEffect, useLayoutEffect, useState } from 'react';
+import SheetApiTester from 'chat-list/components/sheet-api-tester';
+import { attachSheetApiTestGlobals } from 'chat-list/components/sheet-api-tester/sheet-api-test-runner';
+import { Button } from 'chat-list/components/ui/button';
+import { setDocumentSession } from 'chat-list/utils/document-session';
+import { waitForOnlyOfficeDocumentApi } from 'chat-list/utils/onlyoffice-enterprise-connector';
+import { cn } from 'chat-list/lib/utils';
+
+export interface DocumentWorkspaceSheetApiTestProps {
+  projectId: number;
+  filePath: string;
+  fileName: string;
+  browserSessionId: string;
+  canEdit?: boolean;
+  shareToken?: string;
+  onBackToChat?: () => void;
+  className?: string;
+}
+
+const DocumentWorkspaceSheetApiTestMock: React.FC<DocumentWorkspaceSheetApiTestProps> = ({
+  projectId,
+  filePath,
+  fileName,
+  browserSessionId,
+  canEdit = true,
+  shareToken,
+  onBackToChat,
+  className,
+}) => {
+  const [apiReady, setApiReady] = useState(false);
+  const [apiWaitTimedOut, setApiWaitTimedOut] = useState(false);
+
+  useLayoutEffect(() => {
+    setDocumentSession({
+      projectId,
+      filePath,
+      fileName,
+      browserSessionId,
+      chatMode: 'solo',
+      onlineCount: 1,
+      shareToken,
+      canChat: false,
+      canAgent: false,
+      canEdit,
+    });
+    attachSheetApiTestGlobals();
+    return () => setDocumentSession(null);
+  }, [projectId, filePath, fileName, browserSessionId, shareToken, canEdit]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setApiReady(false);
+    setApiWaitTimedOut(false);
+    void waitForOnlyOfficeDocumentApi(120_000).then((ok) => {
+      if (cancelled) return;
+      setApiReady(ok);
+      if (!ok) setApiWaitTimedOut(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId, filePath]);
+
+  return (
+    <div className={cn('flex flex-col flex-1 min-h-0 h-full overflow-hidden bg-slate-50', className)}>
+      <div className="shrink-0 flex items-center justify-between gap-2 border-b border-gray-200 dark:border-border px-2 py-1.5 bg-white dark:bg-card">
+        <span className="text-xs font-semibold text-slate-700 dark:text-foreground truncate">
+          Sheet API 测试（mock）
+        </span>
+        {onBackToChat && (
+          <Button type="button" variant="outline" size="sm" className="h-7 text-xs shrink-0" onClick={onBackToChat}>
+            返回聊天
+          </Button>
+        )}
+      </div>
+      {!apiReady && (
+        <div className="shrink-0 px-3 py-2 text-xs text-amber-800 bg-amber-50 border-b border-amber-100">
+          {apiWaitTimedOut
+            ? 'OnlyOffice Automation API 未就绪：请确认左侧编辑器已加载完成，或刷新页面重试。'
+            : '等待 OnlyOffice 文档 API…（编辑器加载完成后即可调用 sheetApi）'}
+        </div>
+      )}
+      <SheetApiTester embedded className="flex-1 min-h-0" />
+    </div>
+  );
+};
+
+export default DocumentWorkspaceSheetApiTestMock;

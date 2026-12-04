@@ -1,0 +1,32 @@
+.sally-file-viewer-host {
+    height: 100%;
+}
+
+.sally-file-viewer-host .sally-file-viewer-body {
+    min-height: 0;
+    flex: 1 1 auto;
+}
+
+.sally-image-preview-host .filumo-toolbar {
+    position: relative;
+    z-index: 80;
+}
+
+.sally-file-viewer-host[data-preview-fullscreen='true'] {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    width: 100vw;
+    height: 100vh;
+    max-height: 100vh;
+    background: var(--filumo-bg, #f5f7fa);
+}
+
+.sally-file-viewer-host[data-preview-fullscreen='true'] .filumo-toolbar {
+    flex-shrink: 0;
+}
+
+.sally-file-viewer-host[data-preview-fullscreen='true'] .sally-file-viewer-body {
+    flex: 1;
+    min-height: 0;
+}

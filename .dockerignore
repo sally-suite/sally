@@ -1,0 +1,30 @@
+# Used when building enterprise-chat from monorepo root (docker-compose build.context: ..)
+.git
+**/.git
+**/node_modules
+enterprise-chat/server/dist
+enterprise-chat/web-admin/dist
+packages/agent-loop-sandbox/node_modules
+**/.DS_Store
+**/*.log
+enterprise-chat/server/data
+enterprise-chat/server/.env
+enterprise-chat/server/.env.*
+
+# Large platform bundles — not needed for enterprise server image
+desk-chat
+office-chat
+office-chat-zh
+wps-doc
+wps-sheet
+wps-slide
+only-chat
+doc-chat
+sheet-chat
+slide-chat
+outlook-chat
+sally-chat
+side-chat
+note-chat
+web-chat
+web-chat-zh

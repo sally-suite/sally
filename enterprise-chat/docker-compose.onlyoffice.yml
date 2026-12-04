@@ -1,0 +1,72 @@
+# OnlyOffice + Sally Enterprise on one Docker network (for integration testing).
+#
+# Usage (from enterprise-chat/):
+#   docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --build
+#
+# Browser:  http://localhost:3000  (Sally)
+# OnlyOffice: http://localhost:8000
+#
+# Document Server fetches files via http://app:3000/api/onlyoffice/file/... (same compose network).
+#
+# 企业版（客户已有 Document Server）部署：不要叠加本 overlay（不启动内置 onlyoffice
+# 容器），在管理后台「OnlyOffice 集成」页把版本切为 enterprise 并填入客户 DS 地址即可。
+
+# OnlyOffice Document Server 镜像可用 ONLYOFFICE_IMAGE 切换（见 docs/ONLYOFFICE-DOCKER.md）：
+#   社区版（默认，免费开源，无需 license）：onlyoffice/documentserver:latest
+#   开发者版（需 license.lic）：onlyoffice/documentserver-de:latest
+services:
+  app:
+    environment:
+      ONLYOFFICE_URL: ${ONLYOFFICE_URL:-http://localhost:8000}
+      # DS → enterprise API (service name `app`, not host.docker.internal)
+      ONLYOFFICE_INTERNAL_URL: ${ONLYOFFICE_INTERNAL_URL:-http://app:3000}
+      # enterprise app → DS when saving (callback body.url is localhost:8000 from browser-facing DS)
+      ONLYOFFICE_DS_INTERNAL_URL: ${ONLYOFFICE_DS_INTERNAL_URL:-http://onlyoffice}
+      ONLYOFFICE_JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:-my-super-secret-jwt-key-change-me}
+      # Dev stack: JWT off first — mismatched JWT is the usual reason DS never GETs document.url
+      ONLYOFFICE_JWT_ENABLED: ${ONLYOFFICE_JWT_ENABLED:-false}
+      ONLYOFFICE_DEBUG: ${ONLYOFFICE_DEBUG:-true}
+      ONLYOFFICE_EDITION: ${ONLYOFFICE_EDITION:-community}
+    depends_on:
+      onlyoffice:
+        condition: service_healthy
+
+  onlyoffice:
+    # 默认 Community Edition（开源免费，无需 license；应用侧 ONLYOFFICE_EDITION=community 等同企业版插件模式）。
+    # 开发者版：.env 设 ONLYOFFICE_IMAGE=onlyoffice/documentserver-de:latest、ONLYOFFICE_EDITION=developer，并挂载 license.lic。
+    image: ${ONLYOFFICE_IMAGE:-onlyoffice/documentserver:latest}
+    container_name: sally-enterprise-onlyoffice
+    restart: unless-stopped
+    # After `docker restart`, a stale supervisord socket can make `service supervisor start`
+    # a no-op while docservice never binds :8000 (editor blank, nginx 502). Clear it first.
+    entrypoint:
+      - /bin/bash
+      - -ec
+      - |
+        rm -f /var/run/supervisor.sock /var/run/supervisord.pid
+        exec /app/ds/run-document-server.sh
+    ports:
+      - "${ONLYOFFICE_PORT:-8000}:80"
+    environment:
+      JWT_ENABLED: ${ONLYOFFICE_JWT_ENABLED:-false}
+      JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:-my-super-secret-jwt-key-change-me}
+      JWT_HEADER: Authorization
+      JWT_IN_BODY: "false"
+      ALLOW_PRIVATE_IP_ADDRESS: "true"
+      ALLOW_META_IP_ADDRESS: "true"
+    volumes:
+      - onlyoffice-data:/var/www/onlyoffice/Data
+      - onlyoffice-logs:/var/log/onlyoffice
+      # Optional: mount trial/production license (set ONLYOFFICE_LICENSE_FILE in .env)
+      # - ${ONLYOFFICE_LICENSE_FILE}:/var/www/onlyoffice/Data/license.lic:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      # First boot / restart on Apple Silicon (amd64 emulation) can be slow (fonts, gzip).
+      start_period: 300s
+
+volumes:
+  onlyoffice-data:
+  onlyoffice-logs:

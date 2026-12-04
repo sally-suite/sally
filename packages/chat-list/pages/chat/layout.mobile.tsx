@@ -1,0 +1,192 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Outlet } from 'react-router-dom';
+import LeftNavigation from 'chat-list/components/nav-left';
+import useChatState from 'chat-list/hook/useChatState';
+import { ProjectUrlSync } from 'chat-list/hook/useProjectUrlSync';
+import { cn } from 'chat-list/lib/utils';
+import { Menu, PanelLeftOpen, History, MessageSquarePlus } from 'lucide-react';
+import { Panel, PanelGroup, ImperativePanelHandle } from 'react-resizable-panels';
+import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield';
+import { PanelResizeHandleGrip } from 'chat-list/components/panel-resize-handle-grip';
+import { WorkspaceContentFrame } from 'chat-list/components/workspace-content-frame';
+import SessionHistoryList from 'chat-list/components/session-history-list';
+import { useNewChatSession } from 'chat-list/hook/useNewChatSession';
+import { useTranslation } from 'react-i18next';
+
+interface ChatLayoutProps {
+    children?: React.ReactNode;
+}
+
+export default function ChatLayout({ children }: ChatLayoutProps) {
+    const content = children ?? <Outlet />;
+    const { t } = useTranslation('base');
+    const { messages } = useChatState();
+    // Show "new chat" only when the current session has messages
+    const hasMessages = (messages?.length ?? 0) > 0;
+    const [open, setOpen] = useState(false);
+    const [historyOpen, setHistoryOpen] = useState(false);
+    const handleNewChat = useNewChatSession();
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+        if (typeof window !== 'undefined') {
+            return localStorage.getItem('sally-sidebar-collapsed') === 'true';
+        }
+        return false;
+    });
+    const [isDesktop, setIsDesktop] = useState(false);
+    const navPanelRef = useRef<ImperativePanelHandle>(null);
+    const restoredLayoutRef = useRef(false);
+    const [isResizing, setIsResizing] = useState(false);
+
+    useEffect(() => {
+        const checkDesktop = () => setIsDesktop(window.innerWidth >= 640);
+        checkDesktop();
+        window.addEventListener('resize', checkDesktop);
+        return () => window.removeEventListener('resize', checkDesktop);
+    }, []);
+
+    const handleToggleCollapse = useCallback(() => {
+        const panel = navPanelRef.current;
+        if (!panel) return;
+        if (panel.isCollapsed()) panel.expand();
+        else panel.collapse();
+    }, []);
+
+    const handleNavCollapse = useCallback(() => {
+        setSidebarCollapsed(true);
+        localStorage.setItem('sally-sidebar-collapsed', 'true');
+    }, []);
+
+    const handleNavExpand = useCallback(() => {
+        setSidebarCollapsed(false);
+        localStorage.setItem('sally-sidebar-collapsed', 'false');
+    }, []);
+
+    useEffect(() => {
+        if (!isDesktop || restoredLayoutRef.current) return;
+        restoredLayoutRef.current = true;
+        if (sidebarCollapsed) navPanelRef.current?.collapse();
+    }, [isDesktop, sidebarCollapsed]);
+
+    const navContent = (
+        <LeftNavigation onOpen={setOpen} onToggleCollapse={handleToggleCollapse} />
+    );
+
+    if (!isDesktop) {
+        return (
+            <div className="flex flex-col h-screen w-full">
+                <ProjectUrlSync />
+                <div className="w-full flex-shrink-0 bg-white dark:bg-background border-b dark:border-border px-3 py-2 flex items-center gap-2 sm:hidden">
+                    <button
+                        type="button"
+                        className="p-1 shrink-0"
+                        onClick={() => setOpen(!open)}
+                        aria-label={t('common.menu', 'Menu')}
+                    >
+                        <Menu className="text-gray-600 dark:text-muted-foreground" size={22} />
+                    </button>
+                    <span className="font-semibold text-sm dark:text-foreground truncate flex-1 min-w-0">
+                        Sally
+                    </span>
+                    <button
+                        type="button"
+                        className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium text-gray-600 dark:text-muted-foreground hover:bg-gray-100 dark:hover:bg-accent shrink-0"
+                        onClick={() => setHistoryOpen(true)}
+                        aria-label={t('common.chat_history', 'Chat History')}
+                    >
+                        <History size={18} />
+                        <span className="hidden min-[360px]:inline">{t('common.chat_history', 'History')}</span>
+                    </button>
+                    {hasMessages && (
+                        <button
+                            type="button"
+                            className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium text-primary hover:bg-primary/10 shrink-0"
+                            onClick={handleNewChat}
+                            aria-label={t('common.new_chat', 'New Chat')}
+                        >
+                            <MessageSquarePlus size={18} />
+                            <span className="hidden min-[360px]:inline">{t('common.new_chat', 'New')}</span>
+                        </button>
+                    )}
+                </div>
+                <div className="flex flex-row flex-1 min-h-0 overflow-hidden relative">
+                    <div
+                        className={cn(
+                            'fixed top-0 left-0 right-0 bottom-0 z-10 bg-gray-600 dark:bg-card/80 transition-all',
+                            open || historyOpen ? 'opacity-50' : 'opacity-0 pointer-events-none',
+                        )}
+                        onClick={() => {
+                            setOpen(false);
+                            setHistoryOpen(false);
+                        }}
+                    />
+                    <div
+                        className={cn(
+                            'fixed top-0 bottom-0 left-0 z-20 w-[min(300px,85vw)] flex-shrink-0 overflow-x-hidden bg-gray-100/90 dark:bg-background transition-transform duration-300',
+                            open ? 'translate-x-0' : '-translate-x-full',
+                        )}
+                    >
+                        <LeftNavigation onOpen={setOpen} drawer />
+                    </div>
+                    <div
+                        className={cn(
+                            'fixed top-0 bottom-0 right-0 z-20 w-[min(320px,85vw)] flex-shrink-0 overflow-hidden bg-gray-100/95 dark:bg-background border-l dark:border-border shadow-xl transition-transform duration-300',
+                            historyOpen ? 'translate-x-0' : 'translate-x-full',
+                        )}
+                    >
+                        <SessionHistoryList
+                            showHeader
+                            onClose={() => setHistoryOpen(false)}
+                            className="h-full"
+                        />
+                    </div>
+                    {/* Mobile: full-bleed content without WorkspaceContentFrame card */}
+                    <div className="flex-1 flex min-h-0 min-w-0 flex-row overflow-hidden bg-white dark:bg-card">
+                        {content}
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="h-screen w-full bg-gray-100/90 dark:bg-background">
+            <ProjectUrlSync />
+            <PanelGroup direction="horizontal" autoSaveId="sally-main-layout" className="h-full w-full">
+                <Panel
+                    ref={navPanelRef}
+                    id="nav"
+                    order={1}
+                    defaultSize={18}
+                    minSize={12}
+                    maxSize={30}
+                    collapsible
+                    collapsedSize={0}
+                    onCollapse={handleNavCollapse}
+                    onExpand={handleNavExpand}
+                    className="min-w-0 bg-gray-100/90 dark:bg-background"
+                >
+                    {navContent}
+                </Panel>
+                <PanelResizeHandleGrip onDragging={setIsResizing} />
+                <Panel id="workspace" order={2} minSize={30} className="min-w-0">
+                    <WorkspaceContentFrame>{content}</WorkspaceContentFrame>
+                </Panel>
+            </PanelGroup>
+
+            {sidebarCollapsed && (
+                <div className="fixed left-0 top-10 z-[60]">
+                    <button
+                        onClick={handleToggleCollapse}
+                        className="p-1.5 bg-white dark:bg-card border border-gray-200 dark:border-border rounded-r-md shadow-sm hover:bg-gray-50 dark:hover:bg-accent text-gray-500 dark:text-muted-foreground hover:text-primary transition-colors"
+                        style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+                        title="Expand sidebar"
+                    >
+                        <PanelLeftOpen size={16} />
+                    </button>
+                </div>
+            )}
+
+            <ColResizeDragShield active={isResizing} />
+        </div>
+    );
+}

@@ -1,0 +1,1 @@
+export const globalTools = ['update_user_profile', 'save_as_skill','analyze_image', 'pdf_to_image'] as string[];

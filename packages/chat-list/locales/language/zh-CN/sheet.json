@@ -1,0 +1,11 @@
+{
+    "sheet.menu.data_context": "数据上下文",
+    "sheet.agent.analyst": "分析师",
+    "sheet.agent.function": "函数",
+    "sheet.agent.chart": "图表",
+    "sheet.agent.translate": "翻译",
+    "sheet.agent.vision": "图片信息提取",
+    "sheet.agent.knowledge": "知识库问答",
+    "sheet.agent.coder": "代码生成",
+    "sally.placeholder": "和我聊天，或者@机器人帮你解决问题。"
+}

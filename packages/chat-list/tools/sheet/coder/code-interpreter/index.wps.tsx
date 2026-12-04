@@ -1,0 +1,115 @@
+import { ChatState, ITool } from "chat-list/types/plugin";
+import instruction from './promps/instruction.wps.md';
+import scriptDescription from './promps/script-description.wps.md';
+
+// import { publish } from 'chat-list/msb/public'
+import sheetApi from '@api/sheet';
+import { buildChatMessage } from "chat-list/utils";
+import { Code } from 'lucide-react';
+
+/**
+ * Code generation and run it in Google Apps Script
+ */
+export const func = async ({
+    code,
+    code_chunks,
+    is_complete = true,
+    chunk_id,
+    chunk_index = 0,
+    explain,
+    context
+}: {
+    code?: string,
+    code_chunks?: string[],
+    is_complete?: boolean,
+    chunk_id?: string,
+    chunk_index?: number,
+    explain: string,
+    context: ChatState
+}) => {
+    let finalScript = code;
+
+    if (code_chunks && code_chunks.length > 0) {
+        finalScript = code_chunks.join('\n');
+    }
+
+    if (is_complete === false) {
+        return `Code chunk ${chunk_index} received. Waiting for remaining code chunks before execution.`;
+    }
+
+    if (finalScript) {
+        const resMsg = buildChatMessage(`${explain || ""}\n\`\`\`javascript\n${finalScript}\n\`\`\``, 'text');
+        context.appendMsg(resMsg);
+
+        try {
+            const result = await sheetApi.runScript(finalScript);
+            if (result) {
+                const logs = result.logs;
+                const executionResult = result.result;
+
+                let message = 'Task done';
+
+                if (executionResult !== undefined) {
+                    message += `, the script execution result is ${JSON.stringify(executionResult)}`;
+                }
+
+                if (logs && logs.length > 0) {
+                    message += `\n\nConsole logs:\n${logs.map((log: string, index: number) => `${index + 1}. ${log}`).join('\n')}`;
+                }
+
+                return message + '.';
+            }
+            return 'Task done, the script run completed.';
+        } catch (error: any) {
+            return `Error executing script: ${error.message}`;
+        }
+
+    } else {
+        return `Sorry! I can't generate the script code`;
+    }
+};
+
+export default {
+    type: 'function',
+    name: 'code_interpreter',
+    icon: Code,
+    description: instruction,
+    parameters: {
+        "type": "object",
+        "properties": {
+            "code": {
+                "type": "string",
+                "description": scriptDescription + "\n\n(Optional - use code_chunks for better handling of long code)"
+            },
+            "code_chunks": {
+                "type": "array",
+                "description": "Array of JavaScript code fragments. Use this instead of 'code' when code is too long to fit in a single response due to token limits.",
+                "items": {
+                    "type": "string",
+                    "description": "A fragment of JavaScript code, the same as code field rules. The code must be wrapped in a function named main."
+                }
+            },
+            "is_complete": {
+                "type": "boolean",
+                "description": "Whether the code is complete. Set to false if more code will be generated in next calls. Default is true. Only executes when true.",
+                "default": true
+            },
+            "chunk_id": {
+                "type": "string",
+                "description": "Unique identifier for this code generation task. Use same ID for all chunks of the same task."
+            },
+            "chunk_index": {
+                "type": "number",
+                "description": "Index of this chunk (0-based). Increment for each new chunk.",
+                "default": 0
+            },
+            'explain': {
+                "type": "string",
+                "description": `Explain the code using user's language`
+
+            },
+        },
+        "required": []
+    },
+    func
+} as unknown as ITool;

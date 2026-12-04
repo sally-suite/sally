@@ -1,0 +1,114 @@
+import { ChatPluginBase, IChatPlugin } from "chat-list/types/plugin";
+import { IChatMessage } from "chat-list/types/message";
+import instruction from './promps/instruction.md';
+import React from "react";
+import i18n from 'chat-list/locales/i18n';
+import sallyPng from 'chat-list/assets/img/sally.png';
+import CardIntroduce from 'chat-list/components/card-introduce';
+import { dataRangeAnalyzeMixin } from '../_mixins/sheet';
+import ContextSheet from "chat-list/components/context-sheet";
+import { ISheetInfo } from "chat-list/types/api/sheet";
+
+/**
+ * Main service, task split ,plan
+ */
+export class Main extends ChatPluginBase implements IChatPlugin {
+  name = "Sally";
+  icon = sallyPng;
+  model = {
+    prompt: ``,
+    temperature: 0.7
+  };
+  action = "sally";
+  placeholder = i18n.t('sheet.agent.sally.placeholder', "Chat with me Or @ agent to help you.");
+  shortDescription = "";
+  description = "Your AI Assistant, help you edit sheet, powered by GPT or Gemini.";
+  instruction = instruction;
+  introduce = () => {
+    return <CardIntroduce />;
+  };
+  fileConfig = {
+    accept: {
+      text: true,
+      image: true,
+      xlsx: false,
+    },
+    maxSize: 20 * 1014 * 1024,
+    maxFiles: 5,
+    multiple: true,
+  };
+  quickReplies = () => {
+    // const { colAgents = [], plugins } = this.context;
+    // const agents = (colAgents || []).filter(agent => {
+    //   if (!agent.enable) {
+    //     return false;
+    //   }
+    //   const plg = plugins.find(p => p.action == agent.id);
+    //   if (plg) {
+    //     return plg.render
+    //   }
+    //   return true;
+    // }).map((agent) => {
+    //   return {
+    //     code: agent.id,
+    //     name: capitalizeFirstLetter(i18n.t(`sheet.agent.${agent.id}` as any)),
+    //     tip: i18n.t(`sheet.agent.${agent.id}.short_description`, '')
+    //   }
+    // });
+
+    // return [
+    //   // {
+    //   //   code: 'setting',
+    //   //   name: i18n.t('sheet.menu.data_context', 'Data Context'),
+    //   //   tip: i18n.t('sheet.menu.data_context_tip', 'Show the data context of the current chat')
+    //   // },
+    //   ...agents
+    // ]
+    // return [{
+    //   code: 'test',
+    //   name: 'test'
+    // }];
+    return [];
+  };
+  onQuickReply = async () => {
+    // const { appendMsg, setDataContext, plugins, setPlugin, setMode } = this.context;
+    // if (item.code === 'setting') {
+    //   appendMsg?.(this.buildChatMessage(
+    //     <CardFormulaInfo
+    //       onSubmit={(content: string) => {
+    //         console.log(content);
+    //         setDataContext(content);
+    //         appendMsg(buildChatMessage(content, 'text', 'user'));
+    //       }}
+    //     />, 'card'));
+    // } else {
+    //   const plg = plugins.find(p => p.action == item.code);
+    //   setMode('custom');
+    //   setPlugin(plg);
+    // }
+    // const tableInfo = await this.getTableImage();
+    // console.log(tableInfo)
+  };
+  onSend = (input: IChatMessage) => {
+    // 用户发送的消息，拦截，自定义一些操作
+    return input;
+  };
+  tools = ['get_values_by_range', 'set_values_by_range', 'code_interpreter', 'create_pivot_table', 'create_pivot_chart', 'get_pivot_tables', 'search', 'get_page_content', 'python_interpreter', 'create_slide'];
+  agents = ['intelligent', 'translate', 'vision', 'coder', 'python'];
+  renderMessageContext = (context: string) => {
+    const sheetInfo: ISheetInfo = JSON.parse(context);
+    return (
+      <ContextSheet address={sheetInfo.activeRange} />
+    );
+  };
+  onReceive = async (message: IChatMessage) => {
+    const { setTyping } = this.context;
+    setTyping(true);
+    if (!message.content) {
+      setTyping(false);
+      return;
+    }
+    return await super.onReceive(message);
+  };
+}
+export default new Main(dataRangeAnalyzeMixin);

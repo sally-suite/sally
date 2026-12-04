@@ -1,0 +1,13 @@
+{
+    "generate": "Создать",
+    "explain": "Объяснить",
+    "placeholder": "Введите ваши требования к формуле",
+    "numbering_title": "Нумерация формул",
+    "number_format": "Формат номера",
+    "enable_chapter_numbering": "Включить нумерацию глав",
+    "preview": "Предпросмотр",
+    "add_to_selected": "Добавить к выделенному",
+    "batch_add": "Пакетное добавление",
+    "label": "Метка",
+    "equation": "Уравнение"
+}

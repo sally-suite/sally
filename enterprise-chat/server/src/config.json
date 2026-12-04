@@ -1,0 +1,19 @@
+{
+    "servers": [
+        {
+            "id": "tavily-search-mcp",
+            "name": "Tavily Search MCP",
+            "description": "Web search via Tavily API",
+            "tag": "Search",
+            "type": "streamable-http",
+            "url": "https://mcp.tavily.com/mcp/",
+            "auth": {
+                "envHeaders": {}
+            },
+            "authRequired": true,
+            "authWebsite": "https://www.tavily.com/",
+            "autoStart": true,
+            "enabled": true
+        }
+    ]
+}

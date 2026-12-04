@@ -1,0 +1,13 @@
+{
+  "kind": "line",
+  "label": "Line chart",
+  "sourceChartIndex": 2,
+  "chartPartPath": "charts/chart2.xml",
+  "stylePartPath": "charts/style2.xml",
+  "colorsPartPath": "charts/colors2.xml",
+  "embeddingPartPath": "embeddings/Microsoft_Excel____1.xlsx",
+  "extent": {
+    "cx": 5274310,
+    "cy": 3076575
+  }
+}

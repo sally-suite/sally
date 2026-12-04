@@ -1,0 +1,13 @@
+{
+  "kind": "scatter",
+  "label": "Scatter chart (line + markers)",
+  "sourceChartIndex": 4,
+  "chartPartPath": "charts/chart4.xml",
+  "stylePartPath": "charts/style4.xml",
+  "colorsPartPath": "charts/colors4.xml",
+  "embeddingPartPath": "embeddings/Microsoft_Excel____3.xlsx",
+  "extent": {
+    "cx": 5274310,
+    "cy": 3076575
+  }
+}

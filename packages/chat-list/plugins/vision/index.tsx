@@ -1,0 +1,96 @@
+import { QuickReplyItem } from 'chat-list/types/message';
+import { ChatPluginBase, IChatPlugin } from 'chat-list/types/plugin';
+import { IChatMessage } from 'chat-list/types/message';
+import { IMessageBody } from 'chat-list/types/chat';
+import introduce from './prompts/introduce.md';
+import instruction from './prompts/instruction.md';
+import description from './prompts/description.md';
+
+import { blobToBase64Image, resizeImg } from 'chat-list/utils';
+import VisionRender from 'chat-list/components/render-vision';
+import React from 'react';
+import i18n from 'chat-list/locales/i18n';
+import imagePng from 'chat-list/assets/img/image.png';
+import { getCurrentModelConfig } from 'chat-list/local/local';
+import { DEFAULT_VISION_MODEL } from 'chat-list/config/llm';
+
+/**
+ * Vision：图片理解 Agent（支持上传图片并提问）
+ */
+export class Vision extends ChatPluginBase implements IChatPlugin {
+  name = i18n.t('sheet.agent.vision', 'Vision');
+  icon = imagePng;
+  fileConfig = {
+    accept: {
+      image: true
+    },
+    maxSize: 20 * 1014 * 1024,
+    maxFiles: 5,
+    multiple: false,
+  };
+  mode = 'custom';
+  action = 'vision';
+  shortDescription = i18n.t('sheet.agent.vision.short_description', "Extract information from images.");
+  description = description;
+  instruction = instruction;
+  placeholder = 'Upload an image and tell me your requirements.';
+  introduce = introduce;
+  quickReplies = (input: string) => {
+    return [];
+  };
+  onQuickReply = async (item: QuickReplyItem): Promise<any> => {
+    return [];
+  };
+  onSend = (input: IChatMessage) => {
+    return input;
+  };
+  convertMessage = async (message: IChatMessage): Promise<IMessageBody> => {
+    const { type, text, files } = message;
+    const ps = files.filter(p => p.type.startsWith('image')).map(async (file) => {
+      const base64 = await blobToBase64Image(file);
+      const url = await resizeImg(base64, 1024, 1024);
+      return {
+        type: 'image_url',
+        image_url: {
+          url
+        }
+      };
+    });
+
+    const images = await Promise.all(ps);
+    const msgs: any = [{ type: 'text', text: text }, ...images];
+    return {
+      role: 'user',
+      content: msgs
+    };
+  };
+  text: string;
+  images: File[];
+  onReceive = async (message: IChatMessage) => {
+    const { appendMsg } = this.context;
+
+    const { apiKey } = await getCurrentModelConfig();
+    if (apiKey) {
+      try {
+        return await super.onReceive(message, {
+          stream: true
+        });
+      } catch (e) {
+        console.error(e);
+        appendMsg(this.buildChatMessage("An exception occurs when extracting information from pictures, please make sure that the model supports picture information extraction, we recommend using a multimodal model such as gpt-4o."));
+        return;
+      }
+    }
+    return await super.onReceive(message, {
+      model: DEFAULT_VISION_MODEL,
+      stream: true,
+      maxMemoryLength: 10
+    });
+  };
+  sourceImages: string[];
+  render() {
+    return <VisionRender images={this.sourceImages} />;
+  }
+}
+
+export default new Vision();
