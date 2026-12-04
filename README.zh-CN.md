@@ -2,7 +2,7 @@
 
 # SALLY
 
-**Agent 驱动的企业级 AI Office 解决方案 —— 聊天 · 协同 · 插件 · 私有化**
+**Agent 驱动的企业级 AI Office 套件 —— 聊天 · 协同 · 插件 · 私有化**
 
 企业自己的 AI 同事 —— 开源，跑在自家服务器上，零席位费。
 
@@ -32,9 +32,9 @@
 
 ## 💡 SALLY 是什么
 
-**SALLY** 是一套 **Agent 驱动的全栈 AI Office 解决方案**。Agent 不只是在聊天框里给建议——它**自主规划任务、调用工具、直接读写文档**，把活真正干完。同一个 Agent 内核，接入企业办公的每一个入口——
+**SALLY** 是一套 **Agent 驱动的 AI Office 套件**。Agent 不只在聊天框里给建议——它会**规划任务、调用工具、直接读写文档**，把活真正干完。同一个 Agent 内核，接入企业办公的每个入口：
 
-- 🌐 **浏览器（私有部署版）**：企业工作台（项目工作区 + Agent 会话），用 **OfficeCLI**/**Python** 在服务器上创建、编辑、**批量处理** docx / xlsx / pptx；
+- 🌐 **浏览器（私有部署版）**：企业工作台（项目工作区 + Agent 会话），在服务器上创建、编辑、**批量处理** docx / xlsx / pptx；
 - 👥 **协同编辑页（私有部署版）**：基于 **OnlyOffice**，多人同屏编辑**同一份**文档，Agent 作为虚拟协作者加入，**人机双写、互不冲突**；
 - 🖥️ **桌面 Office / WPS / OnlyOffice**：AI 插件嵌入 Word、Excel、PowerPoint、Outlook、WPS 三件套与 OnlyOffice 侧边栏，自然语言直接改当前文档；
 - 🏢 **企业内网**：Docker **一键私有部署**，数据不出域，模型可对接内网大模型，管理后台统一管控。
@@ -63,12 +63,12 @@ SALLY 提供两种使用形态，**本仓库开源的是私有部署版**：
 
 | 企业痛点 | SALLY 的解法 |
 | --- | --- |
-| 聊天机器人改不了版式、公式、图表 | Agent 直接操作**真实 Office 文件**：OfficeCLI / Python 批量改 docx·xlsx·pptx，格式保真 |
-| 邮件传附件、手工合并版本，冲突不断 | **OnlyOffice 协同页**同改一份文档；**范围锁**支持多人并行 @AI |
+| SaaS Agent 数据要出域，涉密内容不敢用 | **私有部署到企业内网**：Docker 一键 / 全离线安装，文件、会话、数据全落自有 PostgreSQL，**数据不出域** |
+| 按席位订阅费用高，还被供应商锁定 | **开源免费、零席位费**；模型配置自有（内网 Ollama / Qwen 等 OpenAI 兼容接口），无按量计费 |
+| 内网 / 离线环境用不了外部 AI 服务 | 不联网也能完整运行：离线交付包（镜像 tar + 脚本）专为无外网服务器设计 |
+| 通用 Agent 摸不到企业真实文档和内部系统 | Agent 直接批量改真实 docx·xlsx·pptx，自定义 Agent + 技能 + MCP 接入 ERP / CRM |
+| 多人改稿靠邮件传附件，版本混乱 | **OnlyOffice 协同页**同改一份文档，人机双写、范围锁并行 @AI |
 | 员工不愿离开桌面 Office / WPS | **侧边栏插件**嵌入现有软件，零学习成本 |
-| 数据敏感，不允许出内网 | Docker 一键 / 离线部署，本地 PostgreSQL，内网 Ollama / Qwen 模型 |
-| AI 工具不可控、不可审计 | 管理后台统一管控 + **审计日志**；权限三档 + Landlock 沙箱 |
-| 固定助手无法贴合业务 | **自定义 Agent**：人设、技能、MCP 接入 ERP / CRM |
 
 ## 🖥️ 多端全覆盖：一套 Agent 内核
 
@@ -80,12 +80,12 @@ SALLY 提供两种使用形态，**本仓库开源的是私有部署版**：
 | Microsoft Outlook | `outlook-chat` | 邮件撰写 / 摘要 / 搜索，日程、待办、附件阅读 |
 | WPS Office（文字 / 表格 / 演示） | `wps-doc` / `wps-sheet` / `wps-slide` | WPS 加载项，与 Office 版同等能力 |
 | OnlyOffice | `only-chat` | OnlyOffice 插件，桌面 / 私有 DS 均可接入 |
-| 浏览器 Web 工作台 | `sally-chat` | 项目工作区 + Agent 会话 + OfficeCLI 批量 + 协同编辑 |
+| 浏览器 Web 工作台 | `sally-chat` | 项目工作区 + Agent 会话 + 批量处理 + 协同编辑 |
 | 桌面客户端 | `desk-chat` | Electron（Win / macOS / Linux），本地 + 云端可切换 |
 | 移动端 App（iOS / Android） | `mobile-app` | Capacitor 壳：云端项目 + 中继连接自己的电脑 |
 | 企业私有部署 | `enterprise-chat` | Fastify + PostgreSQL + 管理后台，Docker 部署 |
 
-所有端共享 [`packages/chat-list`](packages/chat-list) 这一平台无关内核（UI + Agent + 工具 + 状态 + API 契约），**功能一次开发，多端同步获得**。
+所有端共享 [`packages/chat-list`](packages/chat-list) 这一平台无关内核（UI + Agent + 工具 + 状态 + API 契约），**一次开发，多端共用**。
 
 ## ✨ 核心能力
 
@@ -106,42 +106,42 @@ SALLY 提供两种使用形态，**本仓库开源的是私有部署版**：
 
 这是 SALLY 区别于普通 AI 插件的核心设计——**人和 Agent 都是协作者，改的是同一份文档**：
 
-- **多人同屏**：基于 OnlyOffice 官方协同流，多人实时编辑同一份在线文档，无需拷贝合并；
-- **AI 虚拟协作者**：文档专属会话里 `@AI` 下达指令，AI 的修改经编辑器写入后**通过协同流实时同步给所有人**；
-- **并行改稿不冲突**：服务端**范围锁（range lease）**仲裁——Word 按段落 / 表格锚点、Excel 按 A1 区域、PPT 按页加锁，两人 @AI 改不重叠范围可并行，重叠自动排队；
-- **在线状态机**：`IDLE / ONLINE_EDITING` 双状态 + 在线人数计数，有人在线时禁止离线覆盖改写，从机制上杜绝 AI 覆盖人工改动；
-- **文档会话留痕**：每份文档绑定专属会话，多人边聊边改边指挥 AI，消息落库、多端同步，评审过程可追溯；
-- **安全分享**：外链分享只读预览，访客**申请 → 所有者审批**后才能编辑，且仅能进入当前文档会话，看不到项目其他内容；权限可随时回收；
-- **无人在线批量处理**：主页 Agent 会话调用 **OfficeCLI** 在工作区批量创建 / 规整 / 重构文件，适合模板填充、批量生成材料。
+- **多人同屏**：基于 OnlyOffice 实时协同，多人编辑同一份在线文档，无需拷贝合并；
+- **AI 虚拟协作者**：在文档专属会话里 `@AI` 下指令，改动实时同步给所有人；
+- **并行改稿不冲突**：服务端用**范围锁**仲裁（Word 按段落、Excel 按单元格区域、PPT 按页）。改不重叠的范围可并行，重叠自动排队；
+- **AI 不会覆盖人工改动**：只要有编辑者在线，Agent 的离线批量改写会被阻止；
+- **每份文档自带会话**：边聊边改边指挥 AI，消息多端同步，评审过程有据可查；
+- **安全分享**：外链打开是只读预览；访客**申请、所有者批准**后才能编辑，且只能看到该文档的会话，权限可随时收回；
+- **无人在线批量处理**：主页 Agent 会话在工作区批量创建 / 规整 / 重构文件，适合模板填充、批量生成材料。
 
 ### 🌐 浏览器企业工作台（私有部署版）
 
 - **项目工作区**：以「项目」组织文件，上传 / 预览 / 管理 docx·xlsx·pptx·pdf 等；
-- **服务端 Agent 循环**：Agent 在服务器沙箱内执行文件工具、**OfficeCLI**、**Python**，批量任务不占用员工电脑；
+- **服务端 Agent 循环**：Agent 在服务器沙箱内执行文件工具与 **Python**，批量任务不占用员工电脑；
 - **项目协作**：所有者邀请成员或审批加入申请，团队共享同一工作区；
 - **一键进入协同**：文件点击「编辑」即打开 OnlyOffice 协同页，与桌面插件改的是同一套文件体系。
 
 ### 📱 移动端 App（iOS / Android）
 
-手机端是复用同一套 `sally-chat` 聊天内核的轻量原生壳（Capacitor），一个企业服地址、两类项目：
+手机端复用同一套 `sally-chat` 聊天内核（Capacitor 原生壳），填一个企业服地址，可用两类项目：
 
 - **企业云端项目**：手机直接登录企业服务器，使用云端项目、Agent 与会话；
-- **我的电脑**：桌面端向企业服保持出站 WSS 隧道，手机即可访问**没有公网 IP** 的内网电脑——发消息、跑 Agent、预览文件都在电脑本机执行，结果实时回传手机；
-- **不新增安全边界**：桌面端只做外连，手机流量全部发往企业服（在桌面端中继设置中开启「允许移动端控制」，两端使用同一企业账号登录即可）。
+- **我的电脑**：桌面端会主动连上企业服务器（无需公网 IP），手机就能用这台电脑——发消息、跑 Agent、预览文件都在电脑本机执行，结果实时回传手机；
+- **安全边界不变**：桌面端只主动外连，手机流量全部经过企业服务器（桌面端开启「允许移动端控制」，两端登录同一企业账号即可）。
 
 ### 🤖 可定制的 Agent（不是固定问答机器人）
 
 - **自定义 Agent**：名称、人设指令、可用工具均可配置，多 Agent `@mention` 切换，管理员后台统一增删改；
-- **技能 Skills**：可复用工作流（`SKILL.md`），支持技能市场安装，也能把对话中的经验沉淀为长期技能；
+- **技能 Skills**：可复用的工作流（`SKILL.md`），能从技能市场安装，也能把对话里调好的做法保存为长期技能；
 - **MCP 网关**：通过 MCP 协议接入 ERP / CRM / 知识库等企业系统，用户也可添加自己的 MCP Server；
-- **受控执行**：Shell / 文件权限三档——**只读 / 工作区可写 / 完全访问**；完全访问默认关闭，需管理员显式开启且 Linux Landlock 沙箱可用，否则自动降级为逐条审批，安全兜底。
+- **受控执行**：Shell / 文件权限三档——**只读 / 工作区可写 / 完全访问**。完全访问默认关闭，需管理员开启且 Linux Landlock 沙箱可用，否则自动降级为逐条审批。
 
 ### 🏢 企业级私有部署与管控
 
 - **一键部署**：Docker Compose（app + PostgreSQL + OnlyOffice）一条命令起服务；另有**全离线交付包**（镜像 tar + `install.sh`），内网服务器不联网、不接触源码即可安装，配套升级 / 备份 / 卸载脚本；
 - **数据不出域**：文件、会话、用户数据全部落在企业自己的 PostgreSQL 与数据卷；模型网关支持 OpenAI 兼容接口、DeepSeek、Qwen、SiliconFlow，以及**内网 Ollama 等私有模型**；
 - **管理后台**（`/admin`）：用户管理、全局模型配置、Agent / 技能 / MCP / 工具管理、审计日志、站点配置、OnlyOffice 集成配置；
-- **对接已有 OnlyOffice 企业版**：客户已有 Document Server 可直接接入（插件桥模式），也可使用内置开发者版，管理后台可视化切换、即时生效；
+- **对接已有 OnlyOffice 企业版**：已有 Document Server 可直接接入（插件桥模式），或用内置开发者版，后台一键切换；
 - **生产就绪**：JWT 认证、Nginx HTTPS 反代 + SSE 流式、数据库迁移带 advisory lock 支持多实例 / 滚动发布。
 
 ## 🚀 快速开始
@@ -197,7 +197,7 @@ cd sally-enterprise-release
 
 安装后点击功能区的【Sally】菜单打开侧边栏，登录并选择模型即可开始对话。
 
-> 企业工作台、OfficeCLI 批量处理、管理后台、多人协同等完整能力由**私有部署版**提供，见上文。
+> 企业工作台、批量处理、管理后台、多人协同等完整能力由**私有部署版**提供，见上文。
 
 ### 开发者：本地运行
 
@@ -226,7 +226,7 @@ npm run start:desktop     # 或 start:web
 flowchart TB
     subgraph Clients["使用端"]
         P1["Office / WPS / OnlyOffice 插件<br/>侧边栏改当前文档"]
-        P2["浏览器工作台<br/>Agent + OfficeCLI 批量处理工作区文件"]
+        P2["浏览器工作台<br/>Agent 批量处理工作区文件"]
         P3["协同编辑页<br/>OnlyOffice 多人 + AI 同改一份文档"]
         P4["桌面客户端（Electron）"]
         P5["移动端 App（iOS / Android）<br/>云端项目 + 经中继连接自己的电脑"]
@@ -334,16 +334,16 @@ DEPLOY_SERVER_ONLY=1 npm run deploy:enter-docker      # 仅更新 server/dist �
 
 ## 📚 文档索引
 
-| 文档 | English | 内容 |
-| --- | --- | --- |
-| [企业版 README](enterprise-chat/README.md) | [Enterprise README](enterprise-chat/README.en.md) | 私有部署、环境变量、权限模式、管理后台、反代建议 |
-| 部署后 `/docs/` 文档站（源码 `enterprise-chat/docs-site/`） | — | 部署步骤、运维排障、集成说明（VitePress） |
-| [离线部署手册](enterprise-chat/release/README.md) | [Offline Deployment Guide](enterprise-chat/release/README.en.md) | 离线安装、镜像导出、升级 / 备份 / 卸载、常见问题 |
-| [OnlyOffice Docker 说明](enterprise-chat/docs/ONLYOFFICE-DOCKER.md) | [OnlyOffice Docker Guide](enterprise-chat/docs/ONLYOFFICE-DOCKER.en.md) | 开发者版镜像、许可、JWT、插件桥、连通性排查 |
+| 文档 | 内容 |
+| --- | --- |
+| [企业版 README](enterprise-chat/README.md) | 私有部署、环境变量、权限模式、管理后台、反代建议 |
+| 部署后 `/docs/` 文档站（源码 `enterprise-chat/docs-site/`） | 部署步骤、运维排障、集成说明（VitePress） |
+| [离线部署手册](enterprise-chat/release/README.md) | 离线安装、镜像导出、升级 / 备份 / 卸载、常见问题 |
+| [OnlyOffice Docker 说明](enterprise-chat/docs/ONLYOFFICE-DOCKER.md) | 开发者版镜像、许可、JWT、插件桥、连通性排查 |
 
 ## 🗺️ 路线图
 
-> 方向取舍：离线批量改写统一走 **OfficeCLI** 通道，**不引入 DocBuilder**。路线图聚焦三件事：多实例生产就绪、文档资产可信、企业系统集成。
+> 路线图聚焦三件事：多实例生产就绪、文档资产可信、企业系统集成。
 
 **规模扩展与生产就绪**
 
@@ -352,7 +352,7 @@ DEPLOY_SERVER_ONLY=1 npm run deploy:enter-docker      # 仅更新 server/dist �
 
 **文档资产可信**
 
-- [ ] 文档版本链与回滚：AI / OfficeCLI 写入前自动快照 + OnlyOffice forcesave 版本，统一标注改动来源（人工 / AI），支持版本对比与一键回滚
+- [ ] 文档版本链与回滚：AI 写入前自动快照 + OnlyOffice forcesave 版本，统一标注改动来源（人工 / AI），支持版本对比与一键回滚
 
 **协作与企业集成**
 
@@ -363,7 +363,7 @@ DEPLOY_SERVER_ONLY=1 npm run deploy:enter-docker      # 仅更新 server/dist �
 
 - [ ] 行业技能包与 MCP 对接样例（ERP / CRM / 知识库），充实技能市场内容
 
-欢迎通过 Issue / PR 参与共建。
+欢迎提 Issue 和 PR。
 
 ## 📄 开源许可
 
@@ -379,6 +379,6 @@ DEPLOY_SERVER_ONLY=1 npm run deploy:enter-docker      # 仅更新 server/dist �
 
 C 端版入口：**[🌐 国际版 www.sally.bot](https://www.sally.bot)** ｜ **[🌏 中国版 sallybot.cn](https://sallybot.cn)**
 
-私有化部署咨询 · 行业 Agent 定制 · MCP 对接企业系统，欢迎通过官网或 Issue 联系我们。
+需要私有化部署、行业 Agent 定制或 MCP 对接？欢迎通过官网或 Issue 联系。
 
 </div>

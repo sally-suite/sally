@@ -32,9 +32,9 @@ Your company's own AI coworker — open source, runs on your servers, no per-sea
 
 ## 💡 What Is SALLY?
 
-**SALLY is a full-stack, agent-powered AI Office suite.** The agent doesn't just offer suggestions in a chat window — it **plans the task, calls tools, and reads and writes your documents directly**, so the work actually gets done. One agent core, plugged into every place your team already works:
+**SALLY is an agent-powered AI Office suite.** The agent doesn't just offer suggestions in a chat window — it **plans the task, calls tools, and reads and writes your documents directly**, so the work actually gets done. One agent core, plugged into every place your team already works:
 
-- 🌐 **Browser (self-hosted)**: an enterprise workspace (projects + agent sessions) that creates, edits, and **batch-processes** docx / xlsx / pptx on the server through **OfficeCLI**;
+- 🌐 **Browser (self-hosted)**: an enterprise workspace (projects + agent sessions) that creates, edits, and **batch-processes** docx / xlsx / pptx on the server;
 - 👥 **Co-editing page (self-hosted)**: powered by **OnlyOffice** — everyone edits the **same** document live, and the agent joins as a virtual collaborator. **Humans and AI write side by side, without conflicts**;
 - 🖥️ **Desktop Office / WPS / OnlyOffice**: AI add-ins inside Word, Excel, PowerPoint, Outlook, the WPS suite, and the OnlyOffice sidebar — reshape the document in front of you in plain language;
 - 🏢 **Your intranet**: **one-command Docker deployment**, data stays on-prem, models can point at local LLMs, and IT governs everything from one console.
@@ -63,12 +63,12 @@ SALLY comes in two editions. **This repository is the self-hosted edition.**
 
 | The problem | What SALLY does |
 | --- | --- |
-| Chatbots can't edit layout, formulas, or charts | Agent works on **real Office files** — OfficeCLI / Python edits docx · xlsx · pptx in bulk, formatting intact |
-| Drafts fly around as attachments, versions merged by hand | **OnlyOffice co-editing**: one live document; **range locks** let people @AI in parallel without conflicts |
+| SaaS agents send your data off-prem — sensitive content is off-limits | **Private deployment on your network**: one-command Docker or fully offline install; files, chats, and data stay in your own PostgreSQL — **data never leaves the building** |
+| Per-seat subscriptions add up, and you get vendor lock-in | **Open source, free, no seat fees**; bring your own models (on-prem Ollama / Qwen or any OpenAI-compatible endpoint), no usage billing |
+| Intranet / air-gapped environments can't reach external AI services | Runs fully offline: the offline bundle (image tars + install scripts) is built for servers with no internet |
+| Generic agents can't touch real company documents or internal systems | Agent edits real docx · xlsx · pptx in bulk; custom agents + Skills + MCP into ERP / CRM |
+| Drafts fly around as email attachments, versions get messy | **OnlyOffice co-editing**: one live document, humans and AI writing side by side, **range locks** for parallel @AI |
 | People won't switch away from desktop Office / WPS | **Sidebar add-ins** inside the apps they already use — nothing new to learn |
-| Sensitive data can't leave the building | **One-command / offline Docker deploy**, local PostgreSQL, on-prem models (Ollama / Qwen) |
-| AI tools are a black box, no audit trail | One admin console + end-to-end **audit logs**; three permission tiers + Landlock sandbox |
-| Generic assistants don't know your business | **Custom agents**: persona, Skills, and MCP into ERP / CRM |
 
 ## 🖥️ One Agent Core, Every Surface
 
@@ -80,7 +80,7 @@ The full capability matrix of the **self-hosted edition** (the hosted edition sh
 | Microsoft Outlook | `outlook-chat` | Email drafting / summaries, calendar, to-dos, attachments |
 | WPS Office (Writer / Spreadsheets / Presentation) | `wps-doc` / `wps-sheet` / `wps-slide` | Native WPS add-ins, same capabilities as Office |
 | OnlyOffice | `only-chat` | Sidebar plugin; desktop & self-hosted Document Server |
-| Browser workspace | `sally-chat` | Projects + agent sessions + OfficeCLI + co-editing |
+| Browser workspace | `sally-chat` | Projects + agent sessions + batch processing + co-editing |
 | Desktop app | `desk-chat` | Electron (Win / macOS / Linux), local + cloud projects |
 | Mobile app (iOS / Android) | `mobile-app` | Capacitor shell: cloud projects + relay to your computer |
 | Enterprise server | `enterprise-chat` | Fastify + PostgreSQL + admin console, Docker deploy |
@@ -106,18 +106,18 @@ Work in plain language from the sidebar of your office app — the AI reads and 
 
 This is what sets SALLY apart from a typical AI add-in — **people and agents are both collaborators, editing one shared document**:
 
-- **Everyone on the same page**: real-time multi-user editing through OnlyOffice's native collab stream — no copies, no manual merges;
-- **AI as a virtual collaborator**: `@AI` in the document's dedicated chat; the agent's edits go through the editor and **sync to everyone live** via the collab stream;
-- **Parallel edits without conflicts**: server-side **range leases** arbitrate — paragraphs / table anchors in Word, A1 ranges in Excel, slides in PowerPoint. Non-overlapping @AI requests run in parallel; overlapping ones queue automatically;
-- **Presence state machine**: `IDLE / ONLINE_EDITING` plus an editor count — while anyone is online, offline bulk rewrites are blocked, so AI can never clobber human edits;
-- **A paper trail per document**: each document has its own chat thread — discuss, edit, and direct the AI in one place; messages are persisted and synced across devices, so reviews are traceable;
-- **Safe sharing**: share links open a read-only preview; guests **request access → the owner approves** before editing, and even then they only see that document's thread, never the rest of the project. Access is revocable at any time;
-- **Batch work while nobody's online**: from the main workspace, agent sessions use **OfficeCLI** to create / normalize / restructure files in bulk — template filling, mass document generation, and more.
+- **Everyone on the same page**: real-time multi-user editing through OnlyOffice — no copies, no manual merges;
+- **AI as a virtual collaborator**: `@AI` in the document's dedicated chat — the agent's edits **sync to everyone live**;
+- **Parallel edits without conflicts**: server-side **range locks** arbitrate (paragraphs in Word, cell ranges in Excel, slides in PPT). Non-overlapping @AI requests run in parallel; overlapping ones queue automatically;
+- **AI never clobbers human edits**: while anyone is online, offline bulk rewrites are blocked;
+- **Every document has its own thread**: chat, edit, and direct the AI in one place; messages sync across devices, so reviews are traceable;
+- **Safe sharing**: share links open a read-only preview; guests must **request access** and get owner approval to edit — and only see that document's thread. Access can be revoked anytime;
+- **Batch work while nobody's online**: from the main workspace, agent sessions create / normalize / restructure files in bulk — template filling, mass document generation, and more.
 
 ### 🌐 The browser workspace (self-hosted)
 
 - **Project workspaces**: organize files by project; upload, preview, and manage docx · xlsx · pptx · pdf and more;
-- **Server-side agent loop**: agents run file tools, **OfficeCLI**, and **Python** inside a server sandbox — batch jobs never tie up an employee's laptop;
+- **Server-side agent loop**: agents run file tools and **Python** inside a server sandbox — batch jobs never tie up an employee's laptop;
 - **Project collaboration**: owners invite members or approve join requests; the team shares one workspace;
 - **One click into co-editing**: hit "Edit" on any file to open the OnlyOffice co-editing page — the same files the desktop add-ins work on.
 
@@ -126,22 +126,22 @@ This is what sets SALLY apart from a typical AI add-in — **people and agents a
 The phone app is a thin native shell (Capacitor) over the same `sally-chat` chat core — one base URL, two kinds of projects:
 
 - **Enterprise cloud projects**: sign in to your enterprise server directly and use projects, agents, and files from the phone;
-- **Your own computer ("My Computer")**: the desktop app keeps an outbound WSS tunnel to the enterprise server, so the phone can reach a desktop that has **no public IP** — messages, agent runs, and file previews execute on the machine and stream back to the phone;
-- **No new security boundary**: the desktop only makes outbound connections; all phone traffic goes to the enterprise server (enable "allow mobile control" in the desktop app's relay settings and sign both sides into the same enterprise account).
+- **Your own computer ("My Computer")**: the desktop app connects out to the enterprise server, so the phone can reach a desktop with **no public IP** — messages, agent runs, and file previews run on that machine and stream back;
+- **No new security boundary**: the desktop only connects out; all phone traffic goes through the enterprise server (enable "allow mobile control" in the desktop's relay settings; sign both into the same enterprise account).
 
 ### 🤖 Agents you can shape (not a canned chatbot)
 
 - **Custom agents**: configure names, persona instructions, and available tools; switch between agents with `@mention`; admins manage them centrally;
-- **Skills**: reusable workflows (`SKILL.md`), installable from the skill marketplace — or distill what worked in a conversation into a long-lived skill;
+- **Skills**: reusable workflows (`SKILL.md`) — install from the skill marketplace, or save what worked in a chat as a long-lived skill;
 - **MCP gateway**: connect ERP / CRM / knowledge bases and other internal systems over MCP; users can add their own MCP servers too;
-- **Controlled execution**: three shell / file permission tiers — **read-only / workspace-write / full-access**. Full-access is off by default and only unlocks when an admin explicitly enables it *and* the Linux Landlock sandbox is available; otherwise it falls back to per-command approval. Safe by default.
+- **Controlled execution**: three shell / file permission tiers — **read-only / workspace-write / full-access**. Full-access is off by default and only unlocks when an admin enables it *and* the Linux Landlock sandbox is available; otherwise it falls back to per-command approval.
 
 ### 🏢 Enterprise-grade deployment & governance
 
 - **One-command deployment**: Docker Compose (app + PostgreSQL + OnlyOffice) brings everything up; a **fully offline bundle** (image tars + `install.sh`) installs on air-gapped servers with no internet and no source code, with upgrade / backup / uninstall scripts included;
 - **Data stays on-prem**: files, conversations, and user data live in your own PostgreSQL and data volumes; the model gateway speaks OpenAI-compatible APIs, DeepSeek, Qwen, SiliconFlow, and **local models such as Ollama on your intranet**;
 - **Admin console** (`/admin`): users, global model configuration, agents / skills / MCP / tools, audit logs, site settings, and OnlyOffice integration;
-- **Bring your own OnlyOffice**: already running Document Server? Connect it directly (plugin-bridge mode), or use the bundled Developer Edition — switch visually in the admin console, effective immediately;
+- **Bring your own OnlyOffice**: already running Document Server? Connect it directly (plugin-bridge mode), or use the bundled Developer Edition — switch in the admin console anytime;
 - **Production-ready**: JWT auth, Nginx HTTPS reverse proxy with SSE streaming, and database migrations guarded by advisory locks for multi-instance / rolling deploys.
 
 ## 🚀 Quick Start
@@ -152,7 +152,7 @@ You get the full stack: enterprise workspace + `/admin` console, OnlyOffice co-e
 
 **Start here — one doc covers online Docker and offline bundles:**
 
-📖 **[enterprise-chat/README.md](enterprise-chat/README.md)**（中文）· **[README.en.md](enterprise-chat/README.en.md)**（English）
+📖 **[Enterprise README (English)](enterprise-chat/README.en.md)** · [企业版 README（中文）](enterprise-chat/README.md)
 
 **Online** (Docker Hub reachable) — run the published image (recommended):
 
@@ -189,7 +189,7 @@ No deployment needed. Sign up at **[www.sally.bot](https://www.sally.bot)** (glo
 
 After installing, click **Sally** in the ribbon to open the sidebar, sign in, pick a model, and start chatting.
 
-> The enterprise workspace, OfficeCLI batch processing, admin console, and live co-editing are part of the **self-hosted edition** above.
+> The enterprise workspace, batch processing, admin console, and live co-editing are part of the **self-hosted edition** above.
 
 ### Developers: run it locally
 
@@ -218,7 +218,7 @@ Set `MOCK=true` to develop the frontend offline against mock APIs (`_share/api/*
 flowchart TB
     subgraph Clients["Clients"]
         P1["Office / WPS / OnlyOffice add-ins<br/>edit the open document from the sidebar"]
-        P2["Browser workspace<br/>agent + OfficeCLI batch processing"]
+        P2["Browser workspace<br/>agent + batch file processing"]
         P3["Co-editing page<br/>OnlyOffice: many people + AI, one document"]
         P4["Desktop app (Electron)"]
         P5["Mobile app (iOS / Android)<br/>cloud projects + your computer via relay"]
@@ -326,16 +326,16 @@ DEPLOY_SERVER_ONLY=1 npm run deploy:enter-docker      # update dist/bundle.js on
 
 ## 📚 Documentation
 
-| Doc (English) | 简体中文 | Covers |
-| --- | --- | --- |
-| [Enterprise README](enterprise-chat/README.en.md) | [企业版 README](enterprise-chat/README.md) | Self-hosting, environment variables, permission modes, admin console, reverse-proxy tips |
-| Runtime docs at `/docs/` (source: `enterprise-chat/docs-site/`) | — | Deployment, operations, integrations (VitePress) |
-| [Offline Deployment Guide](enterprise-chat/release/README.en.md) | [离线部署手册](enterprise-chat/release/README.md) | Air-gapped install, image export, upgrade / backup / uninstall, FAQ |
-| [OnlyOffice Docker Guide](enterprise-chat/docs/ONLYOFFICE-DOCKER.en.md) | [OnlyOffice Docker 说明](enterprise-chat/docs/ONLYOFFICE-DOCKER.md) | Bundled Developer Edition, license, JWT, plugin bridge, connectivity checks |
+| Doc (English) | Covers |
+| --- | --- |
+| [Enterprise README](enterprise-chat/README.en.md) | Self-hosting, environment variables, permission modes, admin console, reverse-proxy tips |
+| Runtime docs at `/docs/` (source: `enterprise-chat/docs-site/`) | Deployment, operations, integrations (VitePress) |
+| [Offline Deployment Guide](enterprise-chat/release/README.en.md) | Air-gapped install, image export, upgrade / backup / uninstall, FAQ |
+| [OnlyOffice Docker Guide](enterprise-chat/docs/ONLYOFFICE-DOCKER.en.md) | Bundled Developer Edition, license, JWT, plugin bridge, connectivity checks |
 
 ## 🗺️ Roadmap
 
-> Scope note: offline batch rewriting goes through **OfficeCLI** only — we are **not** adding a DocBuilder channel. The roadmap focuses on three things: multi-instance production readiness, trustworthy document assets, and enterprise integration.
+> The roadmap focuses on three things: multi-instance production readiness, trustworthy document assets, and enterprise integration.
 
 **Scale & production readiness**
 
@@ -344,7 +344,7 @@ DEPLOY_SERVER_ONLY=1 npm run deploy:enter-docker      # update dist/bundle.js on
 
 **Trustworthy document assets**
 
-- [ ] Document version chain & rollback: automatic snapshots before AI / OfficeCLI writes plus OnlyOffice forcesave versions, every change attributed (human vs. AI), with diffing and one-click rollback
+- [ ] Document version chain & rollback: automatic snapshots before AI writes plus OnlyOffice forcesave versions, every change attributed (human vs. AI), with diffing and one-click rollback
 
 **Collaboration & enterprise integration**
 
@@ -361,7 +361,7 @@ Issues and PRs welcome.
 
 Released under the [GNU General Public License v3.0 or later](LICENSE) (GPL-3.0-or-later). Bundled third-party components (npm packages, vendored assets such as KaTeX/MathLive, etc.) remain under their respective licenses.
 
-> ⚠️ Third-party licensing: OnlyOffice Document Server **Developer Edition** (Automation API) requires a valid `license.lic` from OnlyOffice; bundled skills such as OfficeCLI follow their own licenses (Apache-2.0, etc.). Review the relevant terms before commercial integration.
+> ⚠️ Third-party licensing: OnlyOffice Document Server **Developer Edition** (Automation API) requires a valid `license.lic` from OnlyOffice; bundled skills follow their own licenses (Apache-2.0, etc.). Review the relevant terms before commercial integration.
 
 ---
 

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Loader2, RefreshCw, Smartphone, Monitor, X } from 'lucide-react';
+import { Loader2, RefreshCw, Smartphone, Monitor, X, Copy, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import request from 'chat-list/utils/request';
+import { openUrl } from 'chat-list/utils/common';
 import { Switch } from 'chat-list/components/ui/switch';
 import {
     Dialog,
@@ -20,10 +21,25 @@ interface RelayStatus {
     holder?: { pid: number; since: number } | null;
 }
 
+type Translate = (key: string, options?: any) => string;
+
 /** Allow mobile control relay (docs 6.2). */
 function RelayTunnelSettings({ isZh }: { isZh: boolean }) {
+    const { t } = useTranslation('base');
     const [status, setStatus] = useState<RelayStatus | null>(null);
     const [saving, setSaving] = useState(false);
+    const [linkCopied, setLinkCopied] = useState(false);
+
+    const openSourceUrl = 'https://github.com/sally-suite/sally';
+    const copySourceUrl = async () => {
+        try {
+            await navigator.clipboard.writeText(openSourceUrl);
+            setLinkCopied(true);
+            setTimeout(() => setLinkCopied(false), 2000);
+        } catch {
+            // clipboard unavailable, ignore
+        }
+    };
 
     const load = async () => {
         try {
@@ -48,14 +64,14 @@ function RelayTunnelSettings({ isZh }: { isZh: boolean }) {
         }
     };
 
-    const online = (status?.tunnels || []).filter((t) => t.status === 'online').length;
+    const online = (status?.tunnels || []).filter((tun) => tun.status === 'online').length;
     const connectedEnterprise = (status?.tunnels || []).length > 0;
 
     return (
         <div className="rounded-lg border border-gray-100 dark:border-border px-4 py-3 space-y-2">
             <div className="flex items-center justify-between">
                 <div className="text-sm font-medium text-gray-900 dark:text-foreground">
-                    {isZh ? '允许移动端控制' : 'Allow Mobile Control'}
+                    {t('relay.allow_mobile_control', 'Allow Mobile Control')}
                 </div>
                 <Switch
                     checked={!!status?.enabled}
@@ -64,23 +80,48 @@ function RelayTunnelSettings({ isZh }: { isZh: boolean }) {
                 />
             </div>
             <div className="text-xs text-gray-500 dark:text-muted-foreground leading-relaxed">
-                {isZh
-                    ? '开启后本机将主动连接企业服务器并注册为受控设备，同一企业账号的手机端与企业端网页可远程访问本机项目。默认关闭。'
-                    : 'When enabled, this machine connects outbound to the enterprise server as a controlled device; mobile and enterprise web clients under the same account can access its projects remotely. Off by default.'}
+                {t('relay.allow_mobile_control_desc', 'When enabled, this machine connects outbound to the enterprise server as a controlled device; mobile and enterprise web clients under the same account can access its projects remotely. Off by default.')}
             </div>
             {status?.enabled && (
                 <div className="text-xs text-gray-500 dark:text-muted-foreground">
                     {status.paused
-                        ? (isZh
-                            ? `中继隧道由本机另一个桌面端实例（进程 ${status.holder?.pid ?? '-'}）持有，本窗口暂不连接。请退出旧的桌面端实例后重试。`
-                            : `Relay tunnels are held by another desktop instance on this machine (pid ${status.holder?.pid ?? '-'}); this window will not connect. Quit the older instance and retry.`)
+                        ? t('relay.paused_by_other_instance', {
+                            pid: status.holder?.pid ?? '-',
+                            defaultValue: 'Relay tunnels are held by another desktop instance on this machine (pid {{pid}}); this window will not connect. Quit the older instance and retry.',
+                        })
                         : connectedEnterprise
-                            ? (isZh
-                                ? `已连接企业服务器，${online}/${status.tunnels.length} 条通道在线（设备名：${status.deviceName}）`
-                                : `Connected, ${online}/${status.tunnels.length} tunnel(s) online (device: ${status.deviceName})`)
-                            : (isZh ? '尚未连接企业服务器：请先在上方连接企业服务器。' : 'No enterprise server connected yet.')}
+                            ? t('relay.tunnels_online', {
+                                online,
+                                total: status.tunnels.length,
+                                device: status.deviceName,
+                                defaultValue: 'Connected, {{online}}/{{total}} tunnel(s) online (device: {{device}})',
+                            })
+                            : t('relay.no_enterprise_server', 'No enterprise server connected yet.')}
                 </div>
             )}
+            <div className="border-t border-gray-100 dark:border-border pt-2 text-xs text-gray-400 dark:text-muted-foreground leading-relaxed">
+                <p>
+                    {t('relay.enterprise_oss_hint', 'Remote control requires an enterprise server. Sally Enterprise is open source and self-hostable — send the project link to your IT team to deploy.')}
+                </p>
+                <div className="flex items-center justify-between gap-2 mt-1">
+                    <span
+                        className="text-primary cursor-pointer hover:underline truncate"
+                        title={openSourceUrl}
+                        onClick={() => openUrl(openSourceUrl)}
+                    >
+                        github.com/sally-suite/sally
+                    </span>
+                    <button
+                        className="flex-shrink-0 inline-flex items-center gap-1 hover:text-gray-900 dark:hover:text-foreground transition-colors"
+                        onClick={copySourceUrl}
+                    >
+                        {linkCopied
+                            ? <Check className="w-3 h-3 text-emerald-500" />
+                            : <Copy className="w-3 h-3" />}
+                        {linkCopied ? t('license.copied', 'Copied') : t('license.copy_link', 'Copy')}
+                    </button>
+                </div>
+            </div>
         </div>
     );
 }
@@ -102,51 +143,51 @@ interface RelayActivitySource {
     devices: Array<{ deviceId: string; deviceName: string; revoked?: boolean; clients?: RelayActivityClient[] }>;
 }
 
-function describeClient(userAgent: string, isZh: boolean): string {
+function describeClient(userAgent: string, t: Translate): string {
     const ua = userAgent || '';
-    if (!ua) return isZh ? '未知客户端' : 'Unknown client';
+    if (!ua) return t('relay.unknown_client');
     const os = /iPhone|iPad|iPod|CPU.*OS/i.test(ua)
-        ? (isZh ? 'iOS' : 'iOS')
-        : /Android/i.test(ua) ? (isZh ? '安卓' : 'Android') : '';
+        ? t('relay.client_ios')
+        : /Android/i.test(ua) ? t('relay.client_android') : '';
     const shell = /Capacitor/i.test(ua)
-        ? (isZh ? '手机 App' : 'mobile app')
+        ? t('relay.client_mobile_app')
         : /Electron/i.test(ua)
-            ? (isZh ? '桌面 App' : 'desktop app')
+            ? t('relay.client_desktop_app')
             : /;( *wv *)|Mobile Safari/i.test(ua) && os
-                ? (isZh ? '手机浏览器' : 'mobile browser')
+                ? t('relay.client_mobile_browser')
                 : '';
     if (os || shell) {
         const parts = [os, shell].filter(Boolean);
-        if (isZh) return `${parts.join(' ')}${ua.includes('iPad') ? '（iPad）' : ''}`;
-        return parts.join(' ');
+        return `${parts.join(' ')}${ua.includes('iPad') ? t('relay.ipad_suffix') : ''}`;
     }
     if (/^(curl|Wget|Go-http-client|node|okhttp|Python-urllib)/i.test(ua.trim())) {
-        return isZh ? `命令行/脚本（${ua.trim().split(/[\s/]/)[0]}）` : `CLI/script (${ua.trim().split(/[\s/]/)[0]})`;
+        return t('relay.client_cli', { ua: ua.trim().split(/[\s/]/)[0] });
     }
     const browser = /Edg\//i.test(ua) ? 'Edge'
         : /OPR\//i.test(ua) ? 'Opera'
             : /Chrome\//i.test(ua) ? 'Chrome'
                 : /Firefox\//i.test(ua) ? 'Firefox'
                     : /Safari\//i.test(ua) ? 'Safari' : '';
-    if (browser) return isZh ? `${browser} 浏览器` : `${browser} browser`;
+    if (browser) return t('relay.client_browser', { browser });
     return ua.slice(0, 40);
 }
 
-function timeAgo(iso: string, isZh: boolean): string {
-    const t = new Date(iso).getTime();
-    if (!Number.isFinite(t)) return '';
-    const min = Math.floor((Date.now() - t) / 60_000);
-    if (min < 1) return isZh ? '刚刚' : 'just now';
-    if (min < 60) return isZh ? `${min} 分钟前` : `${min}m ago`;
+function timeAgo(iso: string, t: Translate): string {
+    const time = new Date(iso).getTime();
+    if (!Number.isFinite(time)) return '';
+    const min = Math.floor((Date.now() - time) / 60_000);
+    if (min < 1) return t('relay.just_now');
+    if (min < 60) return t('relay.minutes_ago', { n: min });
     const hr = Math.floor(min / 60);
-    if (hr < 24) return isZh ? `${hr} 小时前` : `${hr}h ago`;
+    if (hr < 24) return t('relay.hours_ago', { n: hr });
     const day = Math.floor(hr / 24);
-    if (day < 30) return isZh ? `${day} 天前` : `${day}d ago`;
-    return new Date(t).toLocaleDateString();
+    if (day < 30) return t('relay.days_ago', { n: day });
+    return new Date(time).toLocaleDateString();
 }
 
 /** Relay access log (docs 6.2 / 14.2 A#2). */
 function RelayActivitySettings({ isZh }: { isZh: boolean }) {
+    const { t } = useTranslation('base');
     const [sources, setSources] = useState<RelayActivitySource[] | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -157,7 +198,7 @@ function RelayActivitySettings({ isZh }: { isZh: boolean }) {
         try {
             const res: any = await request.get('/api/relay/mobile-clients?days=7', { useLocalScope: true } as any);
             if (Array.isArray(res?.sources)) setSources(res.sources);
-            else setError(res?.message || (isZh ? '返回数据格式不正确' : 'unexpected response'));
+            else setError(res?.message || t('relay.unexpected_response'));
         } catch (e: any) {
             setError(e?.message || 'failed');
         } finally {
@@ -175,7 +216,7 @@ function RelayActivitySettings({ isZh }: { isZh: boolean }) {
         <div className="rounded-lg border border-gray-100 dark:border-border px-4 py-3 space-y-2">
             <div className="flex items-center justify-between">
                 <div className="text-sm font-medium text-gray-900 dark:text-foreground">
-                    {isZh ? '中继访问记录（近 7 天）' : 'Relay Access (last 7 days)'}
+                    {t('relay.activity_title', 'Relay Access (last 7 days)')}
                 </div>
                 <button
                     onClick={() => void load()}
@@ -185,22 +226,24 @@ function RelayActivitySettings({ isZh }: { isZh: boolean }) {
                     {loading
                         ? <Loader2 className="w-3 h-3 animate-spin" />
                         : <RefreshCw className="w-3 h-3" />}
-                    {isZh ? '刷新' : 'Refresh'}
+                    {t('relay.refresh', 'Refresh')}
                 </button>
             </div>
 
             {error && !rows.length && (
-                <div className="text-xs text-red-500">{isZh ? `读取失败：${error}` : `Load failed: ${error}`}</div>
+                <div className="text-xs text-red-500">{t('relay.load_failed', { error, defaultValue: 'Load failed: {{error}}' })}</div>
             )}
             {!loading && !error && !rows.length && (
                 <div className="text-xs text-gray-500 dark:text-muted-foreground">
-                    {isZh ? '近期没有客户端通过中继访问本机。' : 'No client accessed this machine recently.'}
+                    {t('relay.no_clients', 'No client accessed this machine recently.')}
                 </div>
             )}
             {unreachable.length > 0 && (
                 <div className="text-xs text-amber-600 dark:text-amber-500">
-                    {unreachable.map((s) => s.label).join('、')}
-                    {isZh ? '：无法读取访问记录（企业服务器不可达）' : ': activity unavailable (enterprise server unreachable)'}
+                    {t('relay.activity_unavailable', {
+                        labels: unreachable.map((s) => s.label).join(isZh ? '、' : ', '),
+                        defaultValue: '{{labels}}: activity unavailable (enterprise server unreachable)',
+                    })}
                 </div>
             )}
 
@@ -213,14 +256,14 @@ function RelayActivitySettings({ isZh }: { isZh: boolean }) {
                             : <Monitor className="w-3.5 h-3.5 mt-[2px] shrink-0 text-gray-400" />}
                         <div className="min-w-0 flex-1 leading-relaxed">
                             <div className="truncate">
-                                {describeClient(c.userAgent || '', isZh)}
+                                {describeClient(c.userAgent || '', t)}
                                 <span className="mx-1 opacity-40">·</span>
-                                {isZh ? `${c.requests || 0} 次请求` : `${c.requests || 0} requests`}
+                                {t('relay.n_requests', { n: c.requests || 0, defaultValue: '{{n}} requests' })}
                                 <span className="mx-1 opacity-40">·</span>
-                                {timeAgo(c.lastAt || '', isZh)}
+                                {timeAgo(c.lastAt || '', t)}
                             </div>
                             <div className="truncate opacity-70">
-                                {c.ip || (isZh ? '未知 IP' : 'no ip')}
+                                {c.ip || t('relay.unknown_ip')}
                                 {c.lastPath && <>
                                     <span className="mx-1 opacity-40">·</span>
                                     {c.lastPath}

@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useState } from 'react';
 import Tooltip from '../tooltip';
-import { Loader2, X, Globe, HardDrive, Cloud, Building2 } from 'lucide-react';
+import { Loader2, X, Globe, HardDrive, Cloud, Building2, Copy, Check } from 'lucide-react';
 import { Input } from 'chat-list/components/ui/input';
 import { openUrl } from 'chat-list/utils/common';
 import { UserContext } from 'chat-list/store/userContext';
@@ -25,7 +25,19 @@ export default function LicenseSetting() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [showVersionCard, setShowVersionCard] = useState(false);
+    const [linkCopied, setLinkCopied] = useState(false);
     const { t, i18n } = useTranslation('base');
+
+    const openSourceUrl = 'https://github.com/sally-suite/sally';
+    const copySourceUrl = async () => {
+        try {
+            await navigator.clipboard.writeText(openSourceUrl);
+            setLinkCopied(true);
+            setTimeout(() => setLinkCopied(false), 2000);
+        } catch {
+            // clipboard unavailable, ignore
+        }
+    };
 
     const onConfirm = async () => {
         // Sally cloud activation: try online first, then offline key.
@@ -113,25 +125,25 @@ export default function LicenseSetting() {
         }
         if (isEnterpriseConnected) {
             return (
-                <Tooltip tip={isZh ? '已连接企业服务器' : 'Connected to enterprise server'}>
+                <Tooltip tip={t('license.enterprise_connected_tip', 'Connected to enterprise server')}>
                     <div
                         className='block text-xs mr-2 rounded-md border px-3 py-1 cursor-pointer whitespace-nowrap text-gray-500 hover:text-gray-900 hover:bg-gray-150 dark:text-muted-foreground dark:hover:text-foreground dark:hover:bg-accent dark:border-border transition-colors'
                         onClick={() => openDialog('enterprise')}
                     >
                         <Building2 className='w-3 h-3 inline mr-1 -mt-[2px] text-emerald-500' />
-                        {isZh ? '企业端已连接' : 'Enterprise Connected'}
+                        {t('license.enterprise_connected', 'Enterprise Connected')}
                     </div>
                 </Tooltip>
             );
         }
         return (
-            <Tooltip tip={isZh ? '连接' : 'Connect'}>
+            <Tooltip tip={t('license.connect', 'Connect')}>
                 <div
                     className='block text-xs mr-2 rounded-md border px-3 py-1 cursor-pointer whitespace-nowrap text-gray-500 hover:text-gray-900 hover:bg-gray-150 dark:text-muted-foreground dark:hover:text-foreground dark:hover:bg-accent dark:border-border transition-colors'
                     onClick={() => openDialog('local')}
                 >
                     <HardDrive className='w-3 h-3 inline mr-1 -mt-[2px]' />
-                    {isZh ? '本地模式' : 'Local Mode'}
+                    {t('license.local_mode', 'Local Mode')}
                 </div>
             </Tooltip>
         );
@@ -157,7 +169,7 @@ export default function LicenseSetting() {
                             </button>
                         </div>
                         <DialogTitle className="text-base font-semibold text-gray-900 dark:text-foreground">
-                            {isZh ? '连接管理' : 'Connections'}
+                            {t('license.connections_title', 'Connections')}
                         </DialogTitle>
                     </div>
 
@@ -173,7 +185,7 @@ export default function LicenseSetting() {
                                 onClick={() => { setError(''); setTab('local'); }}
                             >
                                 <HardDrive className='w-3 h-3 inline mr-1 -mt-[1px]' />
-                                {isZh ? '本地模式' : 'Local'}
+                                {t('license.tab_local', 'Local')}
                             </button>
                             <button
                                 className={`px-3 py-1 text-xs rounded-md transition-colors ${
@@ -184,7 +196,7 @@ export default function LicenseSetting() {
                                 onClick={() => { setError(''); setTab('sally'); }}
                             >
                                 <Cloud className='w-3 h-3 inline mr-1 -mt-[1px]' />
-                                {isZh ? 'Sally 云端' : 'Sally Cloud'}
+                                {t('license.tab_sally', 'Sally Cloud')}
                             </button>
                             <button
                                 className={`px-3 py-1 text-xs rounded-md transition-colors ${
@@ -195,7 +207,7 @@ export default function LicenseSetting() {
                                 onClick={() => { setError(''); setTab('enterprise'); }}
                             >
                                 <Building2 className='w-3 h-3 inline mr-1 -mt-[1px]' />
-                                {isZh ? '企业服务器' : 'Enterprise Server'}
+                                {t('license.tab_enterprise', 'Enterprise Server')}
                             </button>
                         </div>
                     </div>
@@ -208,15 +220,36 @@ export default function LicenseSetting() {
                                     className="rounded-lg border border-gray-100 dark:border-border px-4 py-3"
                                     onAuthChange={() => setOpen(false)}
                                 />
+                                <div className="rounded-lg bg-gray-50 dark:bg-card border border-gray-100 dark:border-border px-4 py-3 space-y-2">
+                                    <p className="text-xs text-gray-500 dark:text-muted-foreground leading-relaxed">
+                                        {t('license.enterprise_oss_hint', 'No enterprise server yet? Sally Enterprise is open source and self-hostable — send the project link below to your IT team to deploy:')}
+                                    </p>
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span
+                                            className="text-xs text-primary cursor-pointer hover:underline truncate"
+                                            title={openSourceUrl}
+                                            onClick={() => openUrl(openSourceUrl)}
+                                        >
+                                            github.com/sally-suite/sally
+                                        </span>
+                                        <button
+                                            className="flex-shrink-0 inline-flex items-center gap-1 text-xs text-gray-500 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-foreground transition-colors"
+                                            onClick={copySourceUrl}
+                                        >
+                                            {linkCopied
+                                                ? <Check className="w-3 h-3 text-emerald-500" />
+                                                : <Copy className="w-3 h-3" />}
+                                            {linkCopied ? t('license.copied', 'Copied') : t('license.copy_link', 'Copy')}
+                                        </button>
+                                    </div>
+                                </div>
                             </>
                         )}
 
                         {tab === 'local' && (
                             <>
                                 <DialogDescription className="text-sm text-gray-500 dark:text-muted-foreground text-center">
-                                    {isZh
-                                        ? '已可离线使用。配置自有模型的 API Key 后即可直接对话，无需激活。'
-                                        : 'Ready to use offline. Configure your own model API key to start chatting — no activation required.'}
+                                    {t('license.local_desc', 'Ready to use offline. Configure your own model API key to start chatting — no activation required.')}
                                 </DialogDescription>
                                 <Button
                                     variant="default"
@@ -226,20 +259,20 @@ export default function LicenseSetting() {
                                         window.location.href = '/admin';
                                     }}
                                 >
-                                    {isZh ? '打开本地设置' : 'Open Local Settings'}
+                                    {t('license.open_local_settings', 'Open Local Settings')}
                                 </Button>
                                 <div className="border-t border-gray-100 dark:border-border pt-3 text-xs text-gray-500 dark:text-muted-foreground space-y-2">
-                                    <p>{isZh ? '也可以选择连接：' : 'You can also connect to:'}</p>
+                                    <p>{t('license.also_connect', 'You can also connect to:')}</p>
                                     <p>
                                         <Cloud className='w-3 h-3 inline mr-1 -mt-[1px]' />
-                                        {isZh ? 'Sally 云端 — 激活后无需配置 API Key 即可使用云端模型' : 'Sally Cloud — use cloud models without configuring an API key'}
+                                        {t('license.sally_cloud_desc', 'Sally Cloud — use cloud models without configuring an API key')}
                                     </p>
                                     <p>
                                         <Building2 className='w-3 h-3 inline mr-1 -mt-[1px]' />
-                                        {isZh ? '企业服务器 — 连接内部部署的Sally企业版' : 'Enterprise Server — connect to your self-hosted Sally Enterprise'}
+                                        {t('license.enterprise_desc', 'Enterprise Server — connect to your self-hosted Sally Enterprise')}
                                     </p>
                                     <p className="text-gray-400 dark:text-muted-foreground">
-                                        {isZh ? '注意：企业端连接与 Sally 激活互斥，连接一方会断开另一方。' : 'Note: the enterprise connection and Sally activation are mutually exclusive.'}
+                                        {t('license.mutual_exclusive_note', 'Note: the enterprise connection and Sally activation are mutually exclusive.')}
                                     </p>
                                 </div>
                             </>
@@ -257,33 +290,31 @@ export default function LicenseSetting() {
                                     <>
                                         <DialogDescription className="text-sm text-gray-500 dark:text-muted-foreground text-center">
                                             {user?.expired
-                                                ? (isZh ? '您的许可秘钥已过期，请前往官网获取新秘钥后重新激活' : 'Your license key has expired. Please get a new key from our website and re-activate.')
-                                                : (isZh ? '激活后即可使用 Sally AI 云端模型，无需配置 API Key' : 'Activate to use Sally AI cloud models, no API key required')}
+                                                ? t('license.expired_desc', 'Your license key has expired. Please get a new key from our website and re-activate.')
+                                                : t('license.sally_desc', 'Activate to use Sally AI cloud models, no API key required')}
                                         </DialogDescription>
 
                                         {/* Steps guide */}
                                         <div className="rounded-lg bg-gray-50 dark:bg-card border border-gray-100 dark:border-border px-4 py-3 space-y-2">
                                             <p className="text-xs font-medium text-gray-700 dark:text-foreground">
-                                                {isZh ? '获取秘钥只需三步：' : 'Get your license key in 3 steps:'}
+                                                {t('license.steps_title', 'Get your license key in 3 steps:')}
                                             </p>
                                             <ol className="text-xs text-gray-500 dark:text-muted-foreground space-y-1 list-none">
                                                 <li>
                                                     <span className="font-medium text-gray-700 dark:text-foreground">1.</span>{' '}
-                                                    {isZh ? '点击下方按钮，前往官网注册/登录' : 'Click the button below to sign up / log in on our website'}
+                                                    {t('license.step1', 'Click the button below to sign up / log in on our website')}
                                                 </li>
                                                 <li>
                                                     <span className="font-medium text-gray-700 dark:text-foreground">2.</span>{' '}
-                                                    {isZh ? '在个人后台「秘钥管理」中复制在线或离线激活秘钥' : 'Copy the online or offline license key from the console'}
+                                                    {t('license.step2', 'Copy the online or offline license key from the console')}
                                                 </li>
                                                 <li>
                                                     <span className="font-medium text-gray-700 dark:text-foreground">3.</span>{' '}
-                                                    {isZh ? '将秘钥粘贴到下方输入框，点击「立即激活」' : 'Paste the key below and click "Activate Now"'}
+                                                    {t('license.step3', 'Paste the key below and click "Activate Now"')}
                                                 </li>
                                             </ol>
                                             <p className="text-xs text-gray-500 dark:text-muted-foreground leading-relaxed">
-                                                {isZh
-                                                    ? '后台暂无离线秘钥？请发邮件至 sally-suite@hotmail.com 申请开通。'
-                                                    : 'No offline key in your console yet? Email sally-suite@hotmail.com to request one.'}
+                                                {t('license.no_offline_key', 'No offline key in your console yet? Email sally-suite@hotmail.com to request one.')}
                                             </p>
                                         </div>
 
@@ -296,8 +327,8 @@ export default function LicenseSetting() {
                                         >
                                             <Globe className="w-4 h-4 mr-1" />
                                             {user?.expired
-                                                ? (isZh ? '前往官网续订并获取新秘钥' : 'Renew on our website')
-                                                : (isZh ? '前往官网登录并获取秘钥' : 'Go to website to get a license key')}
+                                                ? t('license.renew_button', 'Renew on our website')
+                                                : t('license.get_key_button', 'Go to website to get a license key')}
                                         </Button>
 
                                         <div className="space-y-2">
@@ -314,12 +345,12 @@ export default function LicenseSetting() {
                                                         {error}
                                                     </p>
                                                     <p className='text-xs text-gray-500 dark:text-muted-foreground'>
-                                                        {isZh ? '秘钥无效或已过期？' : 'Key invalid or expired?'}{' '}
+                                                        {t('license.key_invalid_hint', 'Key invalid or expired?')}{' '}
                                                         <span
                                                             className='text-primary cursor-pointer hover:underline'
                                                             onClick={() => openUrl(isZh ? 'https://sallybot.cn' : 'https://www.sally.bot')}
                                                         >
-                                                            {isZh ? '前往官网查看或重新获取 →' : 'Go to the website to check or get a new one →'}
+                                                            {t('license.go_website_check', 'Go to the website to check or get a new one →')}
                                                         </span>
                                                     </p>
                                                 </div>
@@ -335,7 +366,7 @@ export default function LicenseSetting() {
                                                 onClick={onConfirm}
                                             >
                                                 {user?.expired
-                                                    ? (isZh ? '重新激活' : 'Re-Activate')
+                                                    ? t('license.reactivate', 'Re-Activate')
                                                     : t('license.activateNow')}
                                             </Button>
                                             <Button
@@ -354,14 +385,14 @@ export default function LicenseSetting() {
                                                 onClick={() => openUrl(isZh ? 'https://sallybot.cn' : 'https://www.sally.bot')}
                                                 className="hover:text-primary transition-colors cursor-pointer"
                                             >
-                                                🌐 {isZh ? '官网' : 'Website'}
+                                                🌐 {t('license.website', 'Website')}
                                             </button>
                                             <a href="mailto:sally-suite@hotmail.com" className="hover:text-primary transition-colors">
                                                 📧 sally-suite@hotmail.com
                                             </a>
                                             {isZh ? (
                                                 <span className="flex items-center gap-1">
-                                                    💬 微信: sally-suite
+                                                    💬 {t('license.wechat', 'WeChat: sally-suite')}
                                                 </span>
                                             ) : (
                                                 <button onClick={() => openUrl('https://wa.me/19066504137')} className="hover:text-primary transition-colors cursor-pointer">
