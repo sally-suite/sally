@@ -6,13 +6,12 @@
 
 企业自己的 AI 同事 —— 开源，跑在自家服务器上，零席位费。
 
-[![国际版](https://img.shields.io/badge/国际版-www.sally.bot-10B981)](https://www.sally.bot)
 [![中国版](https://img.shields.io/badge/中国版-sallybot.cn-059669)](https://sallybot.cn)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 ![Platforms](https://img.shields.io/badge/平台-Office%20%7C%20WPS%20%7C%20OnlyOffice%20%7C%20Web%20%7C%20桌面端%20%7C%20移动端-10B981)
 ![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)
 
-[官网·国际](https://www.sally.bot) · [官网·中国](https://sallybot.cn) · [版本说明](#-线上版与开源私有部署版) · [快速开始](#-快速开始) · [私有部署](#企业用户私有部署本仓库开源内容) · [文档](#-文档索引)
+[官网](https://sallybot.cn) · [版本说明](#-线上版与开源私有部署版) · [快速开始](#-快速开始) · [私有部署](#企业用户私有部署本仓库开源内容) · [文档](#-文档索引)
 
 [English](README.md) | **简体中文**
 
@@ -24,7 +23,7 @@
 
 *一台内网服务器 + 一条 Docker 命令，获得企业工作台、多人协同 + 人机双写、管理后台——数据不出域。*
 
-*个人用户免部署 👉 C 端线上版 **[www.sally.bot](https://www.sally.bot)**（国际）/ **[sallybot.cn](https://sallybot.cn)**（中国），注册安装 Office / WPS / OnlyOffice 插件即用，详见[快速开始 · 个人用户](#个人用户c-端线上版)。*
+*个人用户免部署 👉 C 端线上版 **[sallybot.cn](https://sallybot.cn)**，注册安装 Office / WPS / OnlyOffice 插件即用，详见[快速开始 · 个人用户](#个人用户c-端线上版)。*
 
 </div>
 
@@ -48,7 +47,7 @@ SALLY 提供两种使用形态，**本仓库开源的是私有部署版**：
 | | 线上版（C 端） | 私有部署版（本仓库开源） |
 | --- | --- | --- |
 | 面向用户 | 个人，开箱即用 | 企业 / 团队 |
-| 访问方式 | [sally.bot](https://www.sally.bot) / [sallybot.cn](https://sallybot.cn) | Docker 一键 / 离线安装 |
+| 访问方式 | [sallybot.cn](https://sallybot.cn) | Docker 一键 / 离线安装 |
 | 办公插件 | Office / WPS / OnlyOffice | 同左 |
 | Web 工作台 + `/admin` | — | ✅ 企业工作台 + 管理后台 |
 | 人机协同改稿 | — | ✅ OnlyOffice 多人同屏 + Agent 协同 |
@@ -100,7 +99,7 @@ SALLY 提供两种使用形态，**本仓库开源的是私有部署版**：
 | **幻灯片助手**（PowerPoint / WPS 演示） | 参考文档一键成稿：大纲 → 整页幻灯片（含配图），支持改页与整体美化 |
 | **邮件助手**（Outlook） | 撰写 / 回复 / 摘要、语义搜索、待办写入 To Do、生成日程、附件阅读总结 |
 
-> 💡 **想试试效果？** 到 [www.sally.bot](https://www.sally.bot)（国际）或 [sallybot.cn](https://sallybot.cn)（中国）注册账号，安装 Office / WPS / OnlyOffice 插件，即可在侧边栏让 Agent 帮您改稿。
+> 💡 **想试试效果？** 到 [sallybot.cn](https://sallybot.cn) 注册账号，安装 Office / WPS / OnlyOffice 插件，即可在侧边栏让 Agent 帮您改稿。
 
 ### 👥 多人协同 + 人机双写（私有部署版 · 浏览器协同编辑页）
 
@@ -187,7 +186,7 @@ cd sally-enterprise-release
 
 ### 个人用户：C 端线上版
 
-个人用户无需部署：到 **[国际版 www.sally.bot](https://www.sally.bot)** 或 **[中国版 sallybot.cn](https://sallybot.cn)** 注册账号，然后在您常用的办公软件里安装 SALLY 加载项，在侧边栏直接使用：
+个人用户无需部署：到 **[sallybot.cn](https://sallybot.cn)** 注册账号，然后在您常用的办公软件里安装 SALLY 加载项，在侧边栏直接使用：
 
 | 平台 | 安装方式 |
 | --- | --- |
@@ -257,7 +256,7 @@ flowchart TB
     P3 <--> DS
 ```
 
-> 线上 C 端版（[www.sally.bot](https://www.sally.bot) / [sallybot.cn](https://sallybot.cn)）使用官方托管的后端服务（不开源），前端 Agent 内核与本仓库同源。
+> 线上 C 端版（[sallybot.cn](https://sallybot.cn)）使用官方托管的后端服务（不开源），前端 Agent 内核与本仓库同源。
 
 关键设计：
 
@@ -377,7 +376,7 @@ DEPLOY_SERVER_ONLY=1 npm run deploy:enter-docker      # 仅更新 server/dist �
 
 **SALLY —— 让每一家企业都拥有自己的 AI Office Agent。**
 
-C 端版入口：**[🌐 国际版 www.sally.bot](https://www.sally.bot)** ｜ **[🌏 中国版 sallybot.cn](https://sallybot.cn)**
+C 端版入口：**[🌐 sallybot.cn](https://sallybot.cn)**
 
 需要私有化部署、行业 Agent 定制或 MCP 对接？欢迎通过官网或 Issue 联系。
 

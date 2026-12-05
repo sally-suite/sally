@@ -7,7 +7,6 @@
 Your company's own AI coworker — open source, runs on your servers, no per-seat fees.
 
 [![Hosted](https://img.shields.io/badge/Hosted-www.sally.bot-10B981)](https://www.sally.bot)
-[![Hosted China](https://img.shields.io/badge/Hosted%20China-sallybot.cn-059669)](https://sallybot.cn)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 ![Platforms](https://img.shields.io/badge/Platforms-Office%20%7C%20WPS%20%7C%20OnlyOffice%20%7C%20Web%20%7C%20Desktop%20%7C%20Mobile-10B981)
 ![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)
@@ -24,7 +23,7 @@ Your company's own AI coworker — open source, runs on your servers, no per-sea
 
 *One server on your network + one Docker command = an AI workspace, live co-editing with AI as a teammate, and an `/admin` console. Your data never leaves your network.*
 
-*Just trying it out? 👉 Skip the deployment: sign up at **[www.sally.bot](https://www.sally.bot)** (global) / **[sallybot.cn](https://sallybot.cn)** (China), install the Office / WPS / OnlyOffice add-in, and go. See [Quick Start · Individuals](#individuals-hosted-app).*
+*Just trying it out? 👉 Skip the deployment: sign up at **[www.sally.bot](https://www.sally.bot)**, install the Office / WPS / OnlyOffice add-in, and go. See [Quick Start · Individuals](#individuals-hosted-app).*
 
 </div>
 
@@ -48,7 +47,7 @@ SALLY comes in two editions. **This repository is the self-hosted edition.**
 | | Hosted (consumer) | Self-hosted (this repo) |
 | --- | --- | --- |
 | Built for | Individuals, zero setup | Companies & teams |
-| Access | [sally.bot](https://www.sally.bot) / [sallybot.cn](https://sallybot.cn) | One Docker command / offline installer |
+| Access | [sally.bot](https://www.sally.bot) | One Docker command / offline installer |
 | Office add-ins | Office / WPS / OnlyOffice | Same |
 | Web workspace + `/admin` | — | ✅ Workspace + admin console |
 | Co-editing with AI | — | ✅ OnlyOffice + agent as collaborator |
@@ -100,7 +99,7 @@ Work in plain language from the sidebar of your office app — the AI reads and 
 | **Slides** (PowerPoint / WPS Presentation) | Reference doc → deck: outline first, then full slides with imagery; page edits & whole-deck polish |
 | **Email** (Outlook) | Draft / reply / summarize, semantic search, to-dos into Microsoft To Do, calendar events, attachment reading |
 
-> 💡 **Want to see it in action?** Sign up at [www.sally.bot](https://www.sally.bot) (global) or [sallybot.cn](https://sallybot.cn) (China), install the Office / WPS / OnlyOffice add-in, and let the agent edit from the sidebar.
+> 💡 **Want to see it in action?** Sign up at [www.sally.bot](https://www.sally.bot), install the Office / WPS / OnlyOffice add-in, and let the agent edit from the sidebar.
 
 ### 👥 Live co-editing: humans + AI on the same document (self-hosted)
 
@@ -179,13 +178,13 @@ Deeper detail: [Offline Deployment Guide](enterprise-chat/release/README.en.md) 
 
 ### Individuals: hosted app
 
-No deployment needed. Sign up at **[www.sally.bot](https://www.sally.bot)** (global) or **[sallybot.cn](https://sallybot.cn)** (China), then install the SALLY add-in in the office app you already use:
+No deployment needed. Sign up at **[www.sally.bot](https://www.sally.bot)**, then install the SALLY add-in in the office app you already use:
 
 | Platform | How to install |
 | --- | --- |
-| Microsoft Office | Word / Excel / PowerPoint → **Add-ins** → **More Add-ins** → search **SALLY**; or the [install page](https://sallybot.cn/install/office) |
-| WPS Office | Pick your app on the [WPS install page](https://sallybot.cn/install/wps) |
-| OnlyOffice | The [OnlyOffice install page](https://sallybot.cn/install/onlyoffice) |
+| Microsoft Office | Word / Excel / PowerPoint → **Add-ins** → **More Add-ins** → search **SALLY**; or the [install page](https://www.sally.bot/install/office) |
+| WPS Office | Pick your app on the [WPS install page](https://www.sally.bot/install/wps) |
+| OnlyOffice | The [OnlyOffice install page](https://www.sally.bot/install/onlyoffice) |
 
 After installing, click **Sally** in the ribbon to open the sidebar, sign in, pick a model, and start chatting.
 
@@ -249,7 +248,7 @@ flowchart TB
     P3 <--> DS
 ```
 
-> The hosted edition ([www.sally.bot](https://www.sally.bot) / [sallybot.cn](https://sallybot.cn)) runs on a managed backend (not open source); its frontend agent core is the same one in this repo.
+> The hosted edition ([www.sally.bot](https://www.sally.bot)) runs on a managed backend (not open source); its frontend agent core is the same one in this repo.
 
 Key design decisions:
 
@@ -369,7 +368,7 @@ Released under the [GNU General Public License v3.0 or later](LICENSE) (GPL-3.0-
 
 **SALLY — every company deserves its own AI Office agent.**
 
-Hosted apps: **[🌐 Global · www.sally.bot](https://www.sally.bot)** ｜ **[🌏 China · sallybot.cn](https://sallybot.cn)**
+Hosted app: **[🌐 www.sally.bot](https://www.sally.bot)**
 
 Self-hosting help · industry-specific agents · MCP integrations — reach us through the website or open an issue.
 
