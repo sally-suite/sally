@@ -8,6 +8,12 @@ if (osType !== 'mac' && osType !== 'windows') {
   process.exit(1);
 }
 
+const pkg = require('../package.json');
+const productName = (pkg.build && pkg.build.productName) || 'Sally';
+// 压缩包按目标平台命名：Sally-<version>-macOS-universal.zip / Sally-<version>-windows-x64.zip
+const platformTag = osType === 'mac' ? 'macOS-universal' : 'windows-x64';
+const zipName = `${productName}-${pkg.version}-${platformTag}.zip`;
+
 const distDir = path.join(__dirname, '../dist');
 const packOsDir = path.join(__dirname, `../pack/${osType}`);
 
@@ -42,8 +48,6 @@ console.log(`在 pack/${osType} 目录中找到以下说明文件，将一并打
 for (const appFile of appFiles) {
   const appPath = path.join(distDir, appFile);
   const destAppPath = path.join(packOsDir, appFile);
-  const basename = path.basename(appFile, targetExt);
-  const zipName = `${basename}.zip`;
 
   console.log(`正在处理 ${appFile}...`);
 
@@ -57,10 +61,10 @@ for (const appFile of appFiles) {
   // 1. 将安装包文件拷贝到 pack/${osType} 目录
   fs.copyFileSync(appPath, destAppPath);
 
-  // 2. 将安装包文件和说明文件一起打包成 zip
+  // 2. 将安装包文件和说明文件一起打包成 zip（zip 名与安装包内名解耦，按平台命名）
   try {
     console.log(`正在创建压缩包 ${zipName}...`);
-    
+
     // 判断执行环境
     const isWin = process.platform === 'win32';
 
