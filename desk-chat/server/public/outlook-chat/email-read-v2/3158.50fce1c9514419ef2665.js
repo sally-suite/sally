@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkoutlook_chat=self.webpackChunkoutlook_chat||[]).push([[3158],{23158:function(e,t,c){c.d(t,{createArchitectureServices:function(){return u.i}});var u=c(75609);c(57845)}}]);

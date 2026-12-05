@@ -1,0 +1,211 @@
+import React, { useMemo } from 'react';
+import useChatState from 'chat-list/hook/useChatState';
+import { useTranslation } from 'react-i18next';
+import promptSetting from 'chat-list/service/writing/prompt';
+import CardTranslate from 'chat-list/components/card-translate-doc';
+import { buildChatMessage, template, uuid } from 'chat-list/utils';
+import api from '@api/doc';
+import commonApi from "@api/index";
+import gpt from '@api/gpt';
+import { chatByPrompt } from 'chat-list/service/message';
+import { ImageSearchResult } from 'chat-list/types/search';
+import { ImageGenerations } from 'chat-list/types/image';
+import { IChatBody } from 'chat-list/types/chat';
+import Tooltip from '../tooltip';
+import { HelpCircle } from 'lucide-react';
+
+/**
+ * Each non-chat action gets a sessionId for LLM call logging.
+ */
+const opOptions = (id: string): Partial<IChatBody> => ({
+    sessionId: uuid(),
+    source: id,
+});
+
+
+export default function ToolList() {
+    const { t } = useTranslation(['base']);
+    const { plugin, setAgentTools, chat, appendMsg, setTyping, setPlaceholder, showMessage, removeDataContextItemByType } = useChatState();
+    const tooList = useMemo(() => {
+        return [
+            // {
+            //     code: 'make_longer',
+            //     icon: '',
+            // },
+            // {
+            //     code: 'contine_write',
+            //     icon: '',
+            // },
+            {
+                code: 'translate',
+                icon: 'translate',
+            },
+            {
+                code: 'rephrase',
+                icon: '',
+            },
+            {
+                code: 'summarize',
+                icon: '',
+            },
+            {
+                code: 'grammar_check',
+                icon: '',
+            },
+            // {
+            //     code: 'make_titles',
+            //     icon: '',
+            // },
+            {
+                code: 'search_images',
+                icon: '',
+            },
+            {
+                code: 'convert_to_table',
+                icon: '',
+            },
+            {
+                code: 'convert_to_list',
+                icon: '',
+            },
+            {
+                code: 'format_text',
+                icon: '',
+            },
+            // {
+            //     code: 'remove_line_breaks',
+            //     icon: 'Remove line breaks',
+            // },
+        ];
+    }, []);
+
+    const callTool = async (item: any) => {
+        // setResult('')
+        removeDataContextItemByType?.('selected_text');
+        if (item.code == 'translate') {
+            appendMsg(buildChatMessage(
+                <CardTranslate />, 'card'));
+        } else if (item.code === 'search_images') {
+            setTyping(true);
+            const text = await api.getSelectedText();
+            const result = await chatByPrompt('', 'Help me suggest five keywords based on the following text:\n\n' + text, {
+                stream: false,
+                ...opOptions('doc.search_images'),
+            });
+            const keyword = result.content;
+            const results = await commonApi.searchImages({
+                keyword,
+                num: 5
+            }) as ImageSearchResult[];
+
+            const targets = results.filter(p => p.imageUrl);
+            if (targets.length == 0) {
+                const msg = buildChatMessage('Search result is empty', 'text', 'assistant');
+                appendMsg(msg);
+                return;
+            }
+            const content = results.map(({ title, imageUrl }) => {
+                return `![${title}](${imageUrl})`;
+            }).join('\n\n');
+
+            const msg = buildChatMessage(content, 'text', 'assistant');
+            appendMsg(msg);
+
+        } else if (item.code === 'create_images') {
+            setTyping(true);
+            const text = await api.getSelectedText();
+            const prompResult = await chatByPrompt('', 'Extract the scene, style, and characters from the following text in 100 words or less:\n\n' + text, {
+                stream: false,
+                ...opOptions('doc.create_images'),
+            });
+            const prompt = prompResult.content;
+            const result: ImageGenerations = await gpt.generateImages({
+                prompt,
+                n: 1,
+                style: 'vivid',
+                model: 'dall-e-3',
+                response_format: 'url'
+            });
+            if (result?.data?.[0].b64_json) {
+                const content = `![image](data:image/png;base64,${result.data[0].b64_json})\n\n**Prompt:**\n\n${result?.data?.[0].revised_prompt}`;
+                appendMsg(buildChatMessage(content, 'text', 'assistant'));
+            } if (result?.data?.[0].url) {
+                const content = `![image](${result.data[0].url})\n\n**Prompt:**\n\n${result?.data?.[0].revised_prompt}`;
+                appendMsg(buildChatMessage(content, 'text', 'assistant'));
+            } else {
+                appendMsg(buildChatMessage('Failed to generate image', 'text', 'assistant'));
+            }
+        } else if (item.code === 'remove_line_breaks') {
+            await api.removeLineBreaks();
+
+        } else {
+
+            setTyping(true);
+            let text = await api.getSelectedText();
+            if (!text) {
+                text = await api.getDocumentContent();
+            }
+            if (!text) {
+                appendMsg(buildChatMessage(t('doc.no_text_selected'), 'text', 'assistant'));
+                return;
+            }
+            const msg = showMessage('', 'assistant');
+            const promptTpl = promptSetting[item.prompt || item.code];
+            const prompt = template(promptTpl, {
+                input: text
+            })
+            plugin.memory.push({
+                role: 'user',
+                content: prompt
+            });
+            await chat({
+                stream: true,
+                ...opOptions(`doc.${item.code}`),
+                messages: [{
+                    role: 'user',
+                    content: prompt
+                }],
+            }, (done, result) => {
+                if (!result.content) {
+                    return;
+                }
+                msg.update(result.content);
+                if (done) {
+                    plugin.memory.push({
+                        role: 'assistant',
+                        content: result.content
+                    });
+                }
+            });
+        }
+    };
+
+    return (
+        <div className='flex flex-col text-sm'>
+            {/* <h3 className='py-1 text-base flex flex-row items-center'>
+                {t('common.tools')}
+                <Tooltip className='' tip={t('common.inside_tool_tip', 'Select the text in the document and use the following tools.')}>
+                    <HelpCircle className='text-gray-500 ml-1' height={16} width={16} />
+                </Tooltip>
+            </h3>
+            <div className='grid grid-cols-1 gap-2 mt-1'>
+                <div className='grid grid-cols-2 sm:grid-cols-4 gap-1 mt-2 '>
+                    {
+                        tooList.map((tool, i) => {
+                            return (
+                                <div
+                                    className='flex items-center justify-center py-1 px-1 text-center cursor-pointer rounded-xl border border-slate-200 bg-white select-none hover:bg-slate-100 hover:border-slate-100 transform transition-transform duration-200 hover:scale-102 active:scale-[98%] overflow-hidden'
+                                    key={i}
+                                    onClick={callTool.bind(null, tool)}
+                                >
+                                    {t(`doc.${tool.code}`)}
+                                </div>
+                            );
+                        })
+                    }
+                </div>
+            </div> */}
+        </div>
+
+    );
+}

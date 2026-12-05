@@ -1,0 +1,96 @@
+{
+    "name": "Sally",
+    "nameLocale": {
+        "zh": "Sally",
+        "en": "Sally"
+    },
+    "guid": "asc.{23bee51f-ab37-4455-9f2f-d2a518147c5c}",
+    "baseUrl": "",
+    "version": "1.0.1",
+    "offered": "Sally AI",
+    "variations": [
+        {
+            "description": "A copilot plugin for OnlyOffice Document based on Agent.",
+            "descriptionLocale": {
+                "zh": "基于 Agent 构建的 OnlyOffice 文档 Copilot 插件",
+                "en": "A copilot plugin for OnlyOffice Document based on Agent."
+            },
+            "url": "index.html",
+            "icons": [
+                "resources/light/icon.png",
+                "resources/light/icon@2x.png"
+            ],
+            "icons2": [
+                {
+                    "style": "light",
+                    "100%": {
+                        "normal": "resources/light/icon.png"
+                    },
+                    "125%": {
+                        "normal": "resources/light/icon@1.25x.png"
+                    },
+                    "150%": {
+                        "normal": "resources/light/icon@1.5x.png"
+                    },
+                    "175%": {
+                        "normal": "resources/light/icon@1.75x.png"
+                    },
+                    "200%": {
+                        "normal": "resources/light/icon@2x.png"
+                    }
+                },
+                {
+                    "style": "dark",
+                    "100%": {
+                        "normal": "resources/dark/icon.png"
+                    },
+                    "125%": {
+                        "normal": "resources/dark/icon@1.25x.png"
+                    },
+                    "150%": {
+                        "normal": "resources/dark/icon@1.5x.png"
+                    },
+                    "175%": {
+                        "normal": "resources/dark/icon@1.75x.png"
+                    },
+                    "200%": {
+                        "normal": "resources/dark/icon@2x.png"
+                    }
+                }
+            ],
+            "store": {
+                "background": {
+                    "light": "#7c84e8",
+                    "dark": "#5f55af"
+                },
+                "screenshots": [
+                    "resources/store/screenshots/screen_1.png"
+                ],
+                "icons": {
+                    "light": "resources/store/icons",
+                    "dark": "resources/store/icons"
+                },
+                "categories": [
+                    "specAbilities",
+                    "work"
+                ]
+            },
+            "isViewer": true,
+            "EditorsSupport": [
+                "word",
+                "cell",
+                "slide"
+            ],
+            "type": "system",
+            "initDataType": "none",
+            "initData": "",
+            "isUpdateOleOnResize": true,
+            "buttons": [],
+            "events": [
+                "onToolbarMenuClick",
+                "onContextMenuShow",
+                "onContextMenuClick"
+            ]
+        }
+    ]
+}

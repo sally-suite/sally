@@ -1,0 +1,169 @@
+#!/usr/bin/env bash
+# Shared helpers for offline release: required image tars + local docker image checks.
+# Sourced by install.sh / enterprise-chat/build.sh (do not execute directly).
+
+# Each entry: "glob under images/" "human label"
+OFFLINE_REQUIRED_TAR_GLOBS=(
+  'sally-enterprise-*.tar|app (sally-enterprise)'
+  'postgres-*.tar|PostgreSQL'
+  'redis-*.tar|Redis'
+  'onlyoffice-*.tar|OnlyOffice Document Server'
+)
+
+# Must match release/docker-compose.yml image: fields (after docker load).
+OFFLINE_REQUIRED_DOCKER_IMAGES=(
+  'sally-enterprise:latest'
+  'postgres:16-alpine'
+  'redis:7-alpine'
+  'onlyoffice/documentserver:latest'
+)
+
+offline_check_image_tars() {
+  local images_dir="$1"
+  local missing=0 entry glob pattern label
+  for entry in "${OFFLINE_REQUIRED_TAR_GLOBS[@]}"; do
+    pattern="${entry%%|*}"
+    label="${entry#*|}"
+    glob="${images_dir}/${pattern}"
+    # shellcheck disable=SC2086
+    if ! compgen -G "$glob" >/dev/null; then
+      echo "缺少离线镜像 tar: images/${pattern}（${label}）" >&2
+      missing=1
+    fi
+  done
+  return "$missing"
+}
+
+offline_verify_docker_images() {
+  local missing=0 ref
+  for ref in "${OFFLINE_REQUIRED_DOCKER_IMAGES[@]}"; do
+    if ! docker image inspect "$ref" >/dev/null 2>&1; then
+      echo "本地 Docker 未找到镜像: ${ref}（请确认 tar 已 docker load 且 tag 正确）" >&2
+      missing=1
+    fi
+  done
+  return "$missing"
+}
+
+offline_assert_images_dir_complete() {
+  local images_dir="$1"
+  if ! offline_check_image_tars "$images_dir"; then
+    echo "离线交付包不完整，无法在内网安装。请向发布方索取包含 4 个镜像 tar 的 release 包。" >&2
+    return 1
+  fi
+  return 0
+}
+
+# ---- Platform-scoped Docker image cache (build on Apple Silicon / multi-arch) ----
+# Untagged refs like postgres:16-alpine follow the host default arch (often arm64).
+# Offline builds pin PLATFORM=linux/amd64; we keep a stable local tag per image+arch so
+# npm run build:amd64 skips docker pull when the correct arch is already present.
+
+offline_platform_cache_tag() {
+  local img="$1"
+  local platform="$2"
+  local arch="${platform#linux/}"
+  local safe="${img//\//--}"
+  safe="${safe//:/_}"
+  echo "sally-offline-cache/${safe}--${arch}"
+}
+
+offline_image_ref_matches_platform() {
+  local ref="$1"
+  local platform="$2"
+  local want_os="${platform%%/*}"
+  local want_arch="${platform#*/}"
+  local got_os got_arch
+
+  if ! docker image inspect --format '{{.Os}} {{.Architecture}}' "$ref" >/dev/null 2>&1; then
+    return 1
+  fi
+  read -r got_os got_arch < <(docker image inspect --format '{{.Os}} {{.Architecture}}' "$ref")
+  [ "$got_os" = "$want_os" ] && [ "$got_arch" = "$want_arch" ]
+}
+
+offline_manifest_digest_for_platform() {
+  local img="$1"
+  local platform="$2"
+  docker manifest inspect "$img" 2>/dev/null | PLATFORM="$platform" python3 -c '
+import json, os, sys
+platform = os.environ["PLATFORM"]
+os_name, arch = platform.split("/", 1)
+try:
+    data = json.load(sys.stdin)
+except json.JSONDecodeError:
+    sys.exit(1)
+manifests = data.get("manifests")
+if not manifests:
+    sys.exit(1)
+for m in manifests:
+    p = m.get("platform") or {}
+    if p.get("os") == os_name and p.get("architecture") == arch:
+        d = m.get("digest")
+        if d:
+            print(d)
+            sys.exit(0)
+sys.exit(1)
+' 2>/dev/null || true
+}
+
+# Sets OFFLINE_PLATFORM_IMAGE_REF when a local image for PLATFORM exists. Return 0 = found.
+offline_find_platform_image_local() {
+  local img="$1"
+  local platform="$2"
+  local cache digest
+
+  OFFLINE_PLATFORM_IMAGE_REF=""
+  cache="$(offline_platform_cache_tag "$img" "$platform")"
+
+  if offline_image_ref_matches_platform "$cache" "$platform"; then
+    OFFLINE_PLATFORM_IMAGE_REF="$cache"
+    return 0
+  fi
+
+  if offline_image_ref_matches_platform "$img" "$platform"; then
+    docker tag "$img" "$cache" >/dev/null
+    OFFLINE_PLATFORM_IMAGE_REF="$cache"
+    return 0
+  fi
+
+  digest="$(offline_manifest_digest_for_platform "$img" "$platform")"
+  if [ -n "$digest" ] && docker image inspect "$digest" >/dev/null 2>&1; then
+    docker tag "$digest" "$cache" >/dev/null
+    OFFLINE_PLATFORM_IMAGE_REF="$cache"
+    return 0
+  fi
+
+  return 1
+}
+
+# Pull only when needed; always sets OFFLINE_PLATFORM_IMAGE_REF to the platform cache tag.
+offline_ensure_platform_image() {
+  local img="$1"
+  local platform="$2"
+  local cache pulled
+
+  cache="$(offline_platform_cache_tag "$img" "$platform")"
+  OFFLINE_PLATFORM_IMAGE_REF="$cache"
+
+  if [ "${FORCE_PULL:-0}" != "1" ] && offline_find_platform_image_local "$img" "$platform"; then
+    return 0
+  fi
+
+  if ! docker pull --platform="$platform" "$img"; then
+    return 1
+  fi
+  if offline_image_ref_matches_platform "$img" "$platform"; then
+    docker tag "$img" "$cache" >/dev/null
+  else
+    local digest
+    digest="$(offline_manifest_digest_for_platform "$img" "$platform")"
+    if [ -z "$digest" ] || ! docker image inspect "$digest" >/dev/null 2>&1; then
+      echo "拉取 ${img} 后仍未找到 ${platform} 镜像（请检查 Docker / 网络）" >&2
+      return 1
+    fi
+    docker tag "$digest" "$cache" >/dev/null
+  fi
+  OFFLINE_PLATFORM_IMAGE_REF="$cache"
+  return 0
+}

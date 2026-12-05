@@ -1,0 +1,1 @@
+Send emails directly via API. Sends subject, HTML body and recipients (To, CC, BCC).

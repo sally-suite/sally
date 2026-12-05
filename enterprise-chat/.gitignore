@@ -1,0 +1,24 @@
+# admin web frontend
+web-admin/node_modules
+web-admin/dist
+docs-site/node_modules
+
+# secrets — 严禁提交 .env（含数据库密码/JWT/管理员密码）
+.env
+.env.*
+!*.env.example
+
+# 离线交付产物（镜像 tar 较大，不入库）
+release/images/*
+release/backups/*
+
+
+server/public/only-chat/*
+server/public/doc-chat/*
+server/public/office-chat/*
+server/public/outlook-chat/*
+server/public/wps-doc/*
+server/public/wps-sheet/*
+server/public/wps-slide/*
+server/public/sally-chat/*
+server/public/admin/*

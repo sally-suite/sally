@@ -1,0 +1,93 @@
+{
+    "servers": [
+        {
+            "id": "paper-search-mcp",
+            "name": "Paper Search MCP",
+            "description": "Research Paper Search & Download(arXiv / PubMed / Semantic Scholar, etc.)",
+            "tag": "Research",
+            "type": "builtin",
+            "autoStart": true,
+            "enabled": true
+        },
+        {
+            "id": "zotero-mcp",
+            "name": "Zotero MCP (Local)",
+            "description": "Search and retrieve metadata/fulltext from your Zotero library",
+            "tag": "Research",
+            "type": "builtin",
+            "autoStart": true,
+            "enabled": true,
+            "env": {
+                "ZOTERO_LIBRARY_ID": "",
+                "ZOTERO_LIBRARY_TYPE": "user",
+                "ZOTERO_API_KEY": "",
+                "ZOTERO_LOCAL": "true",
+                "ZOTERO_LOCAL_API_URL": "http://127.0.0.1:23119/api",
+                "ZOTERO_LOCAL_PORT": "23119"
+            }
+        },
+        {
+            "id": "tavily-search-mcp",
+            "name": "Tavily Search MCP",
+            "description": "Web search via Tavily API",
+            "tag": "Search",
+            "type": "streamable-http",
+            "url": "https://mcp.tavily.com/mcp/",
+            "auth": {
+                "envHeaders": {}
+            },
+            "authRequired": true,
+            "authWebsite": "https://www.tavily.com/",
+            "autoStart": true,
+            "enabled": true
+        },
+        {
+            "id": "beida-mcp-law-service",
+            "name": "北大法宝MCP-法律检索服务",
+            "description": "提供法律文书、法规、案例等检索功能",
+            "tag": "Law",
+            "locale": "zh-CN",
+            "type": "streamable-http",
+            "url": "https://apim-gateway.pkulaw.com/mcp-law",
+            "auth": {
+                "envHeaders": {}
+            },
+            "authRequired": true,
+            "authWebsite": "https://mcp.pkulaw.com/",
+            "autoStart": true,
+            "enabled": true
+        },
+        {
+            "id": "beida-mcp-case-service",
+            "name": "北大法宝MCP-案例检索服务",
+            "description": "提供案例检索功能",
+            "tag": "Law",
+            "locale": "zh-CN",
+            "type": "streamable-http",
+            "url": "https://apim-gateway.pkulaw.com/mcp-case",
+            "auth": {
+                "envHeaders": {}
+            },
+            "authRequired": true,
+            "authWebsite": "https://mcp.pkulaw.com/",
+            "autoStart": true,
+            "enabled": true
+        },
+        {
+            "id": "beida-mcp-fatiao-service",
+            "name": "北大法宝MCP-法条检索服务",
+            "description": "提供法条检索功能",
+            "tag": "Law",
+            "locale": "zh-CN",
+            "type": "streamable-http",
+            "url": "https://apim-gateway.pkulaw.com/mcp-fatiao",
+            "auth": {
+                "envHeaders": {}
+            },
+            "authRequired": true,
+            "authWebsite": "https://mcp.pkulaw.com/",
+            "autoStart": true,
+            "enabled": true
+        }
+    ]
+}

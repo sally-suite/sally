@@ -1,0 +1,13 @@
+{
+    "generate": "Generieren",
+    "explain": "Erklären",
+    "placeholder": "Bitte geben Sie Ihre Formelanforderungen ein",
+    "numbering_title": "Gleichungsnummerierung",
+    "number_format": "Zahlenformat",
+    "enable_chapter_numbering": "Kapitelnummerierung aktivieren",
+    "preview": "Vorschau",
+    "add_to_selected": "Zur Auswahl hinzufügen",
+    "batch_add": "Stapelverarbeitung hinzufügen",
+    "label": "Beschriftung",
+    "equation": "Gleichung"
+}

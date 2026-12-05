@@ -1,0 +1,321 @@
+/**
+ * SkillHub core logic shared by routes/skillhub.ts (SSE surface) and the
+ * server-side siege tool (agent-loop). No Fastify dependency: callers wire
+ * their own progress reporting via the onProgress callback.
+ * @module service/skillhub-core
+ */
+
+import * as https from 'https';
+import * as http from 'http';
+import * as fs from 'fs';
+import * as path from 'path';
+import * as os from 'os';
+import { pipeline } from 'stream';
+import JSZip from 'jszip';
+
+// URLs from metadata.json bundled with skillhub kit
+const SEARCH_API_URL = 'https://api.skillhub.cn/api/v1/search';
+const PRIMARY_DOWNLOAD_TEMPLATE =
+  'https://api.skillhub.cn/api/v1/download?slug={slug}';
+const FALLBACK_DOWNLOAD_TEMPLATE =
+  'https://skillhub-1388575217.cos.ap-guangzhou.myqcloud.com/skills/{slug}.zip';
+const SKILLS_INDEX_URL =
+  'https://skillhub-1388575217.cos.ap-guangzhou.myqcloud.com/skills.json';
+
+// ── in-memory cache for skills index ──
+let cachedIndex: SkillIndexEntry[] | null = null;
+let cachedIndexTimestamp = 0;
+const INDEX_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
+export interface SkillIndexEntry {
+  slug: string;
+  name: string;
+  description: string;
+  version: string;
+  source: string;
+  download_url?: string;
+}
+
+export interface SkillSearchResult {
+  query: string;
+  count: number;
+  results: SkillIndexEntry[];
+  warnings: string[];
+}
+
+export type SkillProgress =
+  | { step?: string; slug?: string; target?: string; message: string };
+
+// ── Utility: HTTPS GET with redirect support, returns raw body ──
+function httpGet(url: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const client = url.startsWith('https') ? https : http;
+    client
+      .get(url, { timeout: 30000 }, (res) => {
+        // Follow redirects
+        if (
+          res.statusCode &&
+          res.statusCode >= 300 &&
+          res.statusCode < 400 &&
+          res.headers.location
+        ) {
+          return resolve(httpGet(res.headers.location));
+        }
+        if (res.statusCode && res.statusCode >= 400) {
+          return reject(
+            new Error(`HTTP ${res.statusCode} from ${url}`)
+          );
+        }
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk: Buffer) => chunks.push(chunk));
+        res.on('end', () =>
+          resolve(Buffer.concat(chunks).toString('utf-8')),
+        );
+        res.on('error', reject);
+      })
+      .on('error', reject)
+      .on('timeout', () => {
+        reject(new Error('Request timeout'));
+      });
+  });
+}
+
+// ── Utility: download file to disk ──
+function downloadFile(url: string, destPath: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const client = url.startsWith('https') ? https : http;
+    client
+      .get(url, { timeout: 60000 }, (res) => {
+        if (
+          res.statusCode &&
+          res.statusCode >= 300 &&
+          res.statusCode < 400 &&
+          res.headers.location
+        ) {
+          return resolve(downloadFile(res.headers.location, destPath));
+        }
+        if (res.statusCode && res.statusCode >= 400) {
+          return reject(
+            new Error(`HTTP ${res.statusCode} from ${url}`),
+          );
+        }
+        const fileStream = fs.createWriteStream(destPath);
+        pipeline(res, fileStream, (err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      })
+      .on('error', reject)
+      .on('timeout', () => {
+        reject(new Error('Download timeout'));
+      });
+  });
+}
+
+// ── Utility: resolve skills dir ──
+// Matches skillhub.md section 4 common paths
+export function resolveDefaultSkillsDir(): string {
+  const candidates = [
+    path.join(os.homedir(), '.Sally', 'skills'),
+    path.join(os.homedir(), '.claude', 'skills'),
+    path.join(os.homedir(), '.cursor', 'skills'),
+    path.join(os.homedir(), '.codeium', 'windsurf', 'skills'),
+    path.join(os.homedir(), '.codex', 'skills'),
+    path.join(os.homedir(), '.gemini', 'antigravity', 'skills'),
+    path.join(os.homedir(), '.gemini', 'skills'),
+    path.join(os.homedir(), '.qoderwork', 'skills'),
+    path.join(os.homedir(), '.workbuddy', 'skills'),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  // fallback to .Sally/skills
+  const fallback = path.join(os.homedir(), '.Sally', 'skills');
+  fs.mkdirSync(fallback, { recursive: true });
+  return fallback;
+}
+
+// ── Utility: fetch skills index from COS ──
+async function getSkillsIndex(): Promise<SkillIndexEntry[]> {
+  const now = Date.now();
+  if (cachedIndex && now - cachedIndexTimestamp < INDEX_CACHE_TTL) {
+    return cachedIndex;
+  }
+  try {
+    const raw = await httpGet(SKILLS_INDEX_URL);
+    const data = JSON.parse(raw);
+    // Support both { skills: [...] } array wrapper and raw array
+    const entries: SkillIndexEntry[] = Array.isArray(data)
+      ? data
+      : data.skills || data.results || [];
+    cachedIndex = entries;
+    cachedIndexTimestamp = now;
+    return entries;
+  } catch {
+    // Return stale cache if available; otherwise empty
+    return cachedIndex || [];
+  }
+}
+
+/** Search the SkillHub index for a keyword (API first, cached index fallback). */
+export async function searchSkillhub(keyword: string): Promise<SkillSearchResult> {
+  const query = keyword.trim();
+  try {
+    const searchUrl = `${SEARCH_API_URL}?q=${encodeURIComponent(query)}`;
+    const raw = await httpGet(searchUrl);
+    const parsed = JSON.parse(raw);
+    return {
+      query,
+      count: parsed.count ?? parsed.results?.length ?? 0,
+      results: parsed.results ?? (Array.isArray(parsed) ? parsed : []),
+      warnings: parsed.warnings ?? [],
+    };
+  } catch {
+    const index = await getSkillsIndex();
+    const lower = query.toLowerCase();
+    const results = index
+      .filter(
+        (entry) =>
+          entry.name?.toLowerCase().includes(lower) ||
+          entry.description?.toLowerCase().includes(lower) ||
+          entry.slug?.toLowerCase().includes(lower),
+      )
+      .slice(0, 50);
+    return {
+      query,
+      count: results.length,
+      results,
+      warnings: ['Search API unavailable; results from cached index.'],
+    };
+  }
+}
+
+// ── Utility: extract zip archive (pure Node.js, no external unzip needed) ──
+async function extractZip(
+  zipPath: string,
+  destDir: string,
+  onProgress?: (msg: string) => void,
+): Promise<void> {
+  fs.mkdirSync(destDir, { recursive: true });
+
+  const zipData = fs.readFileSync(zipPath);
+  const zip = await JSZip.loadAsync(new Uint8Array(zipData));
+  const files = Object.keys(zip.files).filter(
+    (name) => !name.startsWith('__MACOSX/') && !name.endsWith('/'),
+  );
+
+  onProgress?.(`Extracting ${files.length} files...`);
+
+  for (const filePath of files) {
+    const entry = zip.files[filePath];
+    if (!entry) continue;
+    const fullPath = path.join(destDir, filePath);
+    fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+    const content = await entry.async('nodebuffer');
+    fs.writeFileSync(fullPath, content);
+  }
+
+  // Flatten: if the zip content is entirely inside a single top-level dir,
+  // move its contents up one level so the skill ends up at destDir/ directly.
+  const entries = fs.readdirSync(destDir).filter((n) => n !== '__MACOSX');
+  if (entries.length === 1) {
+    const single = path.join(destDir, entries[0]);
+    if (fs.statSync(single).isDirectory()) {
+      const tmpDir = path.join(destDir, '.__tmp_flatten');
+      fs.renameSync(single, tmpDir);
+      const inner = fs.readdirSync(tmpDir);
+      for (const name of inner) {
+        fs.renameSync(path.join(tmpDir, name), path.join(destDir, name));
+      }
+      fs.rmdirSync(tmpDir);
+    }
+  }
+
+  // Remove macOS metadata dirs
+  const macosDir = path.join(destDir, '__MACOSX');
+  if (fs.existsSync(macosDir)) {
+    fs.rmSync(macosDir, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Download a skill from SkillHub and extract it into the default skills dir.
+ * Progress is reported through onProgress; throws on total failure.
+ */
+export async function installSkillhubSkill(
+  slug: string,
+  onProgress?: (p: SkillProgress) => void,
+): Promise<{ targetDir: string }> {
+  const cleanSlug = slug.trim();
+  const targetDir = path.join(resolveDefaultSkillsDir(), cleanSlug);
+
+  const tmpDir = path.join(os.tmpdir(), `skillhub-${Date.now()}`);
+  const zipPath = path.join(tmpDir, `${cleanSlug}.zip`);
+
+  try {
+    fs.mkdirSync(tmpDir, { recursive: true });
+
+    // Resolve download URL from skills index first (may have explicit URL)
+    let resolvedUrl = PRIMARY_DOWNLOAD_TEMPLATE.replace('{slug}', cleanSlug);
+    try {
+      const index = await getSkillsIndex();
+      const entry = index.find((e) => e.slug === cleanSlug);
+      if (entry?.download_url) {
+        resolvedUrl = entry.download_url;
+      }
+    } catch {
+      // use template URL
+    }
+
+    onProgress?.({ step: 'downloading', slug: cleanSlug, message: `Downloading ${cleanSlug}...` });
+
+    let downloadSuccess = false;
+    let lastError = '';
+    try {
+      await downloadFile(resolvedUrl, zipPath);
+      downloadSuccess = true;
+    } catch (primaryErr: unknown) {
+      lastError = primaryErr instanceof Error ? primaryErr.message : String(primaryErr);
+      onProgress?.({
+        step: 'fallback',
+        slug: cleanSlug,
+        message: `Primary download failed (${lastError}), trying fallback...`,
+      });
+      const fallbackUrl = FALLBACK_DOWNLOAD_TEMPLATE.replace('{slug}', cleanSlug);
+      await downloadFile(fallbackUrl, zipPath);
+      downloadSuccess = true;
+    }
+
+    if (!downloadSuccess) {
+      throw new Error(`Failed to download ${cleanSlug} from all sources. ${lastError}`);
+    }
+
+    onProgress?.({
+      step: 'extracting',
+      slug: cleanSlug,
+      target: targetDir,
+      message: `Extracting ${cleanSlug} to ${targetDir}...`,
+    });
+    await extractZip(zipPath, targetDir, (msg) => {
+      onProgress?.({ step: 'extracting', message: msg });
+    });
+
+    onProgress?.({
+      step: 'done',
+      slug: cleanSlug,
+      target: targetDir,
+      message: `Skill '${cleanSlug}' installed successfully.`,
+    });
+    return { targetDir };
+  } finally {
+    try {
+      if (fs.existsSync(tmpDir)) {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      }
+    } catch {
+      // ignore cleanup errors
+    }
+  }
+}

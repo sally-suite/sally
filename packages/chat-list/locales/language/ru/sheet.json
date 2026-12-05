@@ -1,0 +1,10 @@
+{
+    "sheet.menu.data_context": "Контекст данных",
+    "sheet.agent.analyst": "Аналитик",
+    "sheet.agent.function": "Функция",
+    "sheet.agent.chart": "Диаграмма",
+    "sheet.agent.translate": "Перевести",
+    "sheet.agent.vision": "Видение",
+    "sheet.agent.knowledge": "Знания",
+    "sheet.agent.coder": "Кодер"
+}

@@ -1,0 +1,10 @@
+{
+    "sheet.menu.data_context": "データコンテキスト",
+    "sheet.agent.analyst": "アナリスト",
+    "sheet.agent.function": "機能",
+    "sheet.agent.chart": "チャート",
+    "sheet.agent.translate": "翻訳",
+    "sheet.agent.vision": "ビジョン",
+    "sheet.agent.knowledge": "ナレッジ",
+    "sheet.agent.coder": "コーダー"
+}
