@@ -130,6 +130,8 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
     const [previewFile, setPreviewFile] = useState<PreviewFile | null>(null);
     const [previewLoadingPath, setPreviewLoadingPath] = useState<string | null>(null);
     const previewBlobUrlRef = useRef<string | null>(null);
+    /** Monotonic id of the latest load; stale async results must not overwrite previewFile */
+    const loadSeqRef = useRef(0);
     /** path → mute-until timestamp for self-triggered watcher events */
     const previewSaveMuteUntilRef = useRef<Map<string, number>>(new Map());
 
@@ -141,6 +143,9 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
     }, []);
 
     const loadPreviewFile = useCallback(async (path: string) => {
+        const seq = ++loadSeqRef.current;
+        const isStale = () => seq !== loadSeqRef.current;
+
         // Virtual wiki graph preview (no backing file on disk)
         if (path.split('?')[0].endsWith('.wikigraph')) {
             revokePreviewBlobUrl();
@@ -172,10 +177,12 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
         if (ext === 'pdf') {
             try {
                 const base64 = await reader.readText(path, { encoding: 'base64' });
+                if (isStale()) return;
                 const blobUrl = URL.createObjectURL(base64ToBlob(base64, 'application/pdf'));
                 previewBlobUrlRef.current = blobUrl;
                 setPreviewFile({ name, path, content: '', blobUrl, mimeType: 'application/pdf' });
             } catch {
+                if (isStale()) return;
                 setPreviewFile({ name, path, content: `> ⚠️ Preview not available\n\nFailed to load PDF file.\n\n\`${name}\`` });
             }
             return;
@@ -186,6 +193,7 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
         if (imageExts.includes(ext)) {
             try {
                 const base64 = await reader.readText(path, { encoding: 'base64' });
+                if (isStale()) return;
                 const mimeMap: Record<string, string> = {
                     jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
                     gif: 'image/gif', bmp: 'image/bmp', webp: 'image/webp',
@@ -196,6 +204,7 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
                 previewBlobUrlRef.current = blobUrl;
                 setPreviewFile({ name, path, content: '', blobUrl, mimeType });
             } catch {
+                if (isStale()) return;
                 setPreviewFile({ name, path, content: `> ⚠️ Preview not available\n\nFailed to load image file.\n\n\`${name}\`` });
             }
             return;
@@ -205,12 +214,14 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
         if (ext === 'docx') {
             try {
                 const blob = await reader.readBlob(path);
+                if (isStale()) return;
                 const mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
                 const docxBlob = new Blob([blob], { type: mimeType });
                 const blobUrl = URL.createObjectURL(docxBlob);
                 previewBlobUrlRef.current = blobUrl;
                 setPreviewFile({ name, path, content: '', blobUrl, mimeType });
             } catch (err) {
+                if (isStale()) return;
                 console.error('Failed to read docx blob:', err);
                 setPreviewFile({ name, path, content: `> ⚠️ Preview not available\n\nFailed to load Word file.\n\n\`${name}\`` });
             }
@@ -221,9 +232,14 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
         if (OFFICE_MIME_MAP[ext]) {
             try {
                 const officePreview = await readOfficePreviewFile(reader, path, name, ext);
+                if (isStale()) {
+                    URL.revokeObjectURL(officePreview.blobUrl);
+                    return;
+                }
                 previewBlobUrlRef.current = officePreview.blobUrl;
                 setPreviewFile(officePreview);
             } catch (err) {
+                if (isStale()) return;
                 console.error('Failed to read office blob:', err);
                 setPreviewFile({ name, path, content: `> ⚠️ Preview not available\n\nFailed to load ${ext.toUpperCase()} file.\n\n\`${name}\`` });
             }
@@ -254,6 +270,7 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
         const MAX_TEXT_PREVIEW_SIZE = 2 * 1024 * 1024; // 2MB
         try {
             const meta = await service.stat(path);
+            if (isStale()) return;
             if (meta?.size && meta.size > MAX_TEXT_PREVIEW_SIZE) {
                 const sizeMB = (meta.size / (1024 * 1024)).toFixed(1);
                 setPreviewFile({
@@ -268,8 +285,10 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
 
         try {
             const content = await reader.readText(path);
+            if (isStale()) return;
             setPreviewFile({ name, path, content });
         } catch (error: any) {
+            if (isStale()) return;
             const isNotFound = error?.message?.includes('ENOENT')
                 || error?.statusCode === 404
                 || error?.statusCode === 500;
@@ -298,6 +317,7 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
     }, [loadPreviewFile]);
 
     const closePreview = useCallback(() => {
+        loadSeqRef.current += 1;
         if (typeof window !== 'undefined') {
             sessionStorage.removeItem(WORKSPACE_PREVIEW_PATH_KEY);
         }

@@ -9,7 +9,7 @@ import { IProject } from 'chat-list/types/api/user';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import CreateProjectDialog from 'chat-list/components/project/create-project-dialog';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { chatHomePath, joinProjectHomePath } from 'chat-list/utils/chat-project-path';
+import { chatHomePath, joinProjectHomePath, projectHomeWithActiveView } from 'chat-list/utils/chat-project-path';
 import { sameProject } from 'chat-list/components/composer-context-bar/composer-tab/same-project';
 
 interface IProjectListProps {
@@ -67,12 +67,11 @@ export default function ProjectList(props: IProjectListProps) {
             resolved = { ...proj, path: realPath };
         }
         const home = chatHomePath(resolved.id);
-        // Clicking the already-active project toggles between chat and files.
-        const target = isSameProject && filesActive
-            ? home
-            : isSameProject
-                ? joinProjectHomePath(home, 'files')
-                : home;
+        // Clicking the already-active project toggles between chat and files;
+        // switching to another project keeps the current view (files stays open).
+        const target = isSameProject
+            ? (filesActive ? home : joinProjectHomePath(home, 'files'))
+            : projectHomeWithActiveView(location.pathname, home);
         if (setCurrentProject) {
             setCurrentProject(resolved);
         }

@@ -6,7 +6,7 @@ import useChatState from 'chat-list/hook/useChatState';
 import { revokeRelayDevice, RelayDevice } from 'chat-list/service/relay-scope';
 import { useRelayDeviceProjects } from 'chat-list/hook/useRelayDeviceProjects';
 import { IProject } from 'chat-list/types/api/user';
-import { chatHomePathForProject, joinProjectHomePath } from 'chat-list/utils/chat-project-path';
+import { chatHomePathForProject, joinProjectHomePath, projectHomeWithActiveView } from 'chat-list/utils/chat-project-path';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import { useTranslation } from 'react-i18next';
 
@@ -68,12 +68,13 @@ export default function RelayDeviceList() {
             && currentProject?.id === project.id;
         setCurrentProject?.(project);
         window.dispatchEvent(new CustomEvent('project_changed', { detail: project }));
-        // Keep URL in sync (useProjectUrlSync); toggle chat ↔ files when re-selecting same desktop project.
+        // Keep URL in sync (useProjectUrlSync); toggle chat ↔ files when re-selecting
+        // the same desktop project, keep the current view when switching projects.
         const home = chatHomePathForProject(project);
         const filesActive = location.pathname.endsWith('/files');
-        navigate(isSameProject && filesActive
-            ? home
-            : isSameProject ? joinProjectHomePath(home, 'files') : home);
+        navigate(isSameProject
+            ? (filesActive ? home : joinProjectHomePath(home, 'files'))
+            : projectHomeWithActiveView(location.pathname, home));
     };
 
     /** Fallback i18n label when default project name is missing */

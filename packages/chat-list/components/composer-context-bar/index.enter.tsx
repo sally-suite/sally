@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import useChatState from 'chat-list/hook/useChatState';
-import { chatHomePath, chatHomePathForProject } from 'chat-list/utils/chat-project-path';
+import { chatHomePath, chatHomePathForProject, projectHomeWithActiveView } from 'chat-list/utils/chat-project-path';
 import api from '@api/index';
 import type { IProject } from 'chat-list/types/api/user';
 import ComposerContextBarCore from './components/core';
@@ -14,11 +14,12 @@ import React from 'react';
 export default function ComposerContextBarEnter() {
     const { setCurrentProject } = useChatState();
     const navigate = useNavigate();
+    const location = useLocation();
 
     const navigateToProject = useCallback(async (project: IProject) => {
         if (project.backend === 'desktop' && project.deviceId) {
             setCurrentProject?.(project);
-            navigate(chatHomePathForProject(project));
+            navigate(projectHomeWithActiveView(location.pathname, chatHomePathForProject(project)));
             return;
         }
         let resolved = project;
@@ -31,8 +32,8 @@ export default function ComposerContextBarEnter() {
             }
         }
         setCurrentProject?.(resolved);
-        navigate(chatHomePath(resolved.id));
-    }, [setCurrentProject, navigate]);
+        navigate(projectHomeWithActiveView(location.pathname, chatHomePath(resolved.id)));
+    }, [setCurrentProject, navigate, location.pathname]);
 
     const coreProps = useComposerContextBarEnter(navigateToProject);
 

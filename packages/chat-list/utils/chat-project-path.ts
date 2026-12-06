@@ -197,6 +197,16 @@ export function joinProjectHomePath(projectHome: string, sub: string): string {
     return `${base}/${sub}`;
 }
 
+/**
+ * When switching projects, keep the sub-view the user is currently on
+ * (today only `files`): `/p/5/files` → `/p/6/files`, chat home → chat home.
+ */
+export function projectHomeWithActiveView(pathname: string, projectHome: string): string {
+    return (pathname || '').endsWith('/files')
+        ? joinProjectHomePath(projectHome, 'files')
+        : projectHome;
+}
+
 /** True for main chat routes (`/` or `/p/:ref`), not document edit or other apps. */
 export function isChatHomePath(pathname: string): boolean {
     const p = pathname || '/';

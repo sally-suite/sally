@@ -11,7 +11,7 @@ import { isRemoteAuthenticated, getRemoteSources, formatSourceUrl } from 'chat-l
 import { IProject } from 'chat-list/types/api/user';
 import { Badge } from 'chat-list/components/ui/badge';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { chatHomePathForProject, isDefaultProject, joinProjectHomePath } from 'chat-list/utils/chat-project-path';
+import { chatHomePathForProject, isDefaultProject, joinProjectHomePath, projectHomeWithActiveView } from 'chat-list/utils/chat-project-path';
 
 interface IProjectListProps {
     onOpen?: (open: boolean) => void;
@@ -92,10 +92,13 @@ export default function ProjectList(props: IProjectListProps) {
     const selectProject = (proj: IProject) => {
         const isSameProject = sameProject(currentProject, proj);
         const home = chatHomePathForProject(proj);
-        // Clicking the already-active project toggles between chat and files.
+        // Clicking the already-active project toggles between chat and files;
+        // switching to another project keeps the current view (files stays open).
         // Use joinProjectHomePath: for the default local project home is '/',
         // so a naive `${home}/files` yields '//files', which matches no route.
-        const target = isSameProject && filesActive ? home : isSameProject ? joinProjectHomePath(home, 'files') : home;
+        const target = isSameProject
+            ? (filesActive ? home : joinProjectHomePath(home, 'files'))
+            : projectHomeWithActiveView(location.pathname, home);
         // Switch backend scope immediately so in-flight API calls hit the right
         // server; useProjectUrlSync then applies the full project (incl. path).
         applyProjectBackendScope(proj);

@@ -202,3 +202,8 @@ sally-chat/static/file-viewer/
 enterprise-chat/server/public/lib/file-viewer/
 # desk-chat/server/public/file-viewer/
 enterprise-chat/server/public/file-viewer/
+
+.claude
+.trae
+.screenshots
+.qoder

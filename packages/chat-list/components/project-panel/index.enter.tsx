@@ -23,8 +23,8 @@ import { IProject } from 'chat-list/types/api/user';
 import useChatState from 'chat-list/hook/useChatState';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import CreateProjectDialog from 'chat-list/components/project/create-project-dialog';
-import { chatHomePath, isHostDefaultProject } from 'chat-list/utils/chat-project-path';
-import { useNavigate } from 'react-router-dom';
+import { chatHomePath, isHostDefaultProject, projectHomeWithActiveView } from 'chat-list/utils/chat-project-path';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 interface IProjectPanelProps {
     className?: string;
@@ -36,6 +36,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
     const { t } = useTranslation(['base']);
 
     const navigate = useNavigate();
+    const location = useLocation();
     const { currentProject, projects, setProjects, projectsLoading } = useChatState();
     const { showAlert } = useAlert();
     const [open, setOpen] = useState(false);
@@ -51,7 +52,7 @@ export default function ProjectPanel(props: IProjectPanelProps) {
         if (e) {
             e.stopPropagation();
         }
-        navigate(chatHomePath(project.id));
+        navigate(projectHomeWithActiveView(location.pathname, chatHomePath(project.id)));
         if (onProjectSelect) {
             onProjectSelect(project);
         }

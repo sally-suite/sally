@@ -196,9 +196,10 @@ function buildGraph({ container, elements, onSelectPage, onHover }: BuildGraphOp
             } as any,
         ],
         layout: {
+            // animate:false — cose's rAF loop survives cy.destroy() on unmount
+            // and crashes in endBatch because the renderer is already null.
             name: 'cose',
-            animate: true,
-            animationDuration: 600,
+            animate: false,
             nodeOverlap: 12,
             idealEdgeLength: 80,
             randomize: true,

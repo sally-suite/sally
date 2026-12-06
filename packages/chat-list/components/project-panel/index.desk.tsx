@@ -29,7 +29,7 @@ import { IProject } from 'chat-list/types/api/user';
 import useChatState from 'chat-list/hook/useChatState';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { chatHomePathForProject, isDefaultProject, isHostDefaultProject, joinProjectHomePath } from 'chat-list/utils/chat-project-path';
+import { chatHomePathForProject, isDefaultProject, isHostDefaultProject, joinProjectHomePath, projectHomeWithActiveView } from 'chat-list/utils/chat-project-path';
 import { applyProjectBackendScope } from 'chat-list/service/backend-scope';
 
 interface IProjectPanelProps {
@@ -85,9 +85,10 @@ export default function ProjectPanel(props: IProjectPanelProps) {
             currentProject &&
             currentProject.id === project.id &&
             (currentProject.backend || 'local') === (project.backend || 'local');
-        // URL is the source of truth: navigate to the project's home route.
+        // URL is the source of truth: navigate to the project's home route,
+        // keeping the files view open when it is currently active.
         applyProjectBackendScope(project);
-        navigate(chatHomePathForProject(project));
+        navigate(projectHomeWithActiveView(location.pathname, chatHomePathForProject(project)));
         if (!sameProject) {
             if (onProjectSelect) {
                 onProjectSelect(project);

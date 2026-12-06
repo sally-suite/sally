@@ -1,6 +1,6 @@
 /** Virtual .wikigraph preview; loads graph via wikiGraph API. */
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import useChatState from 'chat-list/hook/useChatState';
 import { wikiGraph, WikiGraphData } from 'chat-list/service/wiki';
 import WikiGraphView from 'chat-list/components/file-list-viewer/wiki-graph-view';
@@ -43,12 +43,19 @@ export default function WikiGraphPreview(props: IWikiGraphPreviewProps) {
         };
     }, [projectId, projectSourceId]);
 
+    // Graph node paths are wiki-root-relative (entities/x.md); the file preview
+    // expects project-root paths, so prefix them like wiki-tab's handleSelectPage.
+    const handleSelectPage = useCallback((pagePath: string) => {
+        const full = pagePath.startsWith('wiki/') ? pagePath : `wiki/${pagePath}`;
+        onSelectPage?.(full);
+    }, [onSelectPage]);
+
     return (
         <WikiGraphView
             data={data}
             loading={loading}
             error={error}
-            onSelectPage={onSelectPage || (() => { })}
+            onSelectPage={handleSelectPage}
             onClose={onClose}
         />
     );
