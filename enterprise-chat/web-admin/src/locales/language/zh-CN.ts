@@ -1098,6 +1098,8 @@ export default {
       packHint: '已默认使用当前访问地址，可修改为服务器 IP 或内网域名。打包后插件将指向该地址。',
       dlZip: '下载 OnlyOffice 插件 (.zip)',
       dlPlugin: '下载 OnlyOffice 插件 (.plugin)',
+      desktopHint: '尚未安装 OnlyOffice 桌面版（Desktop Editors）？',
+      desktopLink: '前往官网下载',
       guideTitle: '部署说明',
       clientTitle: '方式一：OnlyOffice 客户端版本部署（插件管理器）',
       clientDesc: '适用于 OnlyOffice 桌面版（Desktop Editors）等客户端版本。',

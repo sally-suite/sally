@@ -967,6 +967,8 @@ export default {
       serverUrl: 'Server URL',
       dlZip: 'Download full package (zip) (Server)',
       dlPlugin: 'Download .plugin package (Client)',
+      desktopHint: 'Don\'t have OnlyOffice Desktop Editors yet?',
+      desktopLink: 'Download from the official website',
       guideTitle: 'Installation Guide',
       clientTitle: 'OnlyOffice Desktop Client',
       clientDesc: 'Import the downloaded .plugin package via the desktop plugin manager (Plugins → Upload plugin).',

@@ -4,7 +4,7 @@ import { useTheme } from "../theme-provider";
 import useChatState from 'chat-list/hook/useChatState';
 import { createPreviewToolbarIcon } from './preview-toolbar-icon';
 import type { PreviewToolbarAction, PreviewToolbarIcon } from './preview-toolbar-types';
-import FileViewerPreviewPanel from './file-viewer-preview-panel';
+const FileViewerPreviewPanel = lazy(() => import('./file-viewer-preview-panel'));
 import WikiGraphPreview from "./wiki-graph-preview";
 import HtmlSandboxPreviewPanel from './html-sandbox-preview-panel';
 import HtmlWorkspacePreviewPanel from './html-workspace-preview-panel';
@@ -458,14 +458,22 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
         }
 
         const viewer = (
-            <FileViewerPreviewPanel
-                file={normalizedFile}
-                fileName={previewMeta?.name}
-                theme={theme === 'dark' ? 'dark' : 'light'}
-                locale={filumoLocale as 'zh-CN' | 'en-US'}
-                toolbarActions={previewToolbarActions}
-                imagePreviewHost={isImagePreview}
-            />
+            <Suspense
+                fallback={(
+                    <div className="flex items-center justify-center h-full text-sm text-gray-400">
+                        Loading...
+                    </div>
+                )}
+            >
+                <FileViewerPreviewPanel
+                    file={normalizedFile}
+                    fileName={previewMeta?.name}
+                    theme={theme === 'dark' ? 'dark' : 'light'}
+                    locale={filumoLocale as 'zh-CN' | 'en-US'}
+                    toolbarActions={previewToolbarActions}
+                    imagePreviewHost={isImagePreview}
+                />
+            </Suspense>
         );
 
         if (!isImagePreview || !previewMeta?.path) {

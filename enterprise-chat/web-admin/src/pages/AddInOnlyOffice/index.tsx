@@ -11,7 +11,7 @@ import { getConfig } from '@/api/admin';
 const DEFAULT_SITE_NAME = 'Sally Suite';
 
 export default function AddInOnlyOffice() {
-  const { t } = useTranslation('addins');
+  const { t, i18n } = useTranslation('addins');
   const [serverUrl, setServerUrl] = useState('');
   const [siteName, setSiteName] = useState('');
 
@@ -41,6 +41,11 @@ export default function AddInOnlyOffice() {
     const query = ext ? `&ext=${ext}` : '';
     window.location.href = `/api/onlyoffice-addin/download?domain=${encodeURIComponent(domain)}${query}`;
   };
+
+  const desktopUrl =
+    i18n.language === 'en-US'
+      ? 'https://www.onlyoffice.com/download-desktop'
+      : 'https://www.onlyoffice.com/zh/download-desktop';
 
   return (
     <div className="flex flex-col w-full">
@@ -90,6 +95,17 @@ export default function AddInOnlyOffice() {
               {t('onlyoffice.dlPlugin')}
             </Button>
           </div>
+          <p className="text-sm text-blue-600 mt-4">
+            {t('onlyoffice.desktopHint')}{' '}
+            <a
+              href={desktopUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium underline hover:text-blue-800"
+            >
+              {t('onlyoffice.desktopLink')}
+            </a>
+          </p>
         </div>
 
         {/* Usage Guide */}

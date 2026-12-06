@@ -5,7 +5,7 @@ import { getDocumentAgentPlugins } from 'chat-list/plugins/document-agent';
 import type { IAgent } from 'chat-list/types/agent';
 import type { IChatPlugin } from 'chat-list/types/plugin';
 import type { OoDocumentKind } from 'chat-list/utils/oo-document-kind';
-import { getPrimaryAgentPlugin } from 'chat-list/utils/agent-mention';
+import { cacheAgentMentionLabel, getPrimaryAgentPlugin } from 'chat-list/utils/agent-mention';
 import {
   documentWorkspaceAgentMentionHandle,
   documentWorkspaceAgentMentionLabel,
@@ -50,14 +50,9 @@ export function useDocumentAgentPlugins(docType: OoDocumentKind) {
   }, [docType]);
 
   const primaryAgent = useMemo(() => getPrimaryAgentPlugin(plugins), [plugins]);
-  const agentMention = useMemo(
-    () => documentWorkspaceAgentMentionLabel(primaryAgent),
-    [primaryAgent],
-  );
-  const agentMentionHandle = useMemo(
-    () => documentWorkspaceAgentMentionHandle(primaryAgent),
-    [primaryAgent],
-  );
+  // Overrides mutate the plugin singleton in place, so primaryAgent keeps its reference and a memo on it would freeze the pre-override handle.
+  const agentMention = documentWorkspaceAgentMentionLabel(primaryAgent);
+  const agentMentionHandle = documentWorkspaceAgentMentionHandle(primaryAgent);
   const agentDisplayName = primaryAgent?.name ?? '';
 
   return { plugins, ready, primaryAgent, agentMention, agentMentionHandle, agentDisplayName };

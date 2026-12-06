@@ -15,7 +15,7 @@ import {
 import { useTheme } from "../theme-provider";
 import { createPreviewToolbarIcon } from './preview-toolbar-icon';
 import type { PreviewToolbarAction } from './preview-toolbar-types';
-import FileViewerPreviewPanel from './file-viewer-preview-panel';
+const FileViewerPreviewPanel = lazy(() => import('./file-viewer-preview-panel'));
 const MarkdownEditor = lazy(() => import('./markdown-editor'));
 import TextEditor from './text-editor';
 import { isMarkdownFilePath, isPlainTextFilePath } from './file-kind';
@@ -433,14 +433,22 @@ export function AttachmentPreview({
         }
 
         const viewer = (
-            <FileViewerPreviewPanel
-                file={normalizedFile}
-                fileName={previewMeta?.name}
-                theme={theme === 'dark' ? 'dark' : 'light'}
-                locale={filumoLocale as 'zh-CN' | 'en-US'}
-                toolbarActions={previewToolbarActions}
-                imagePreviewHost={isImagePreview}
-            />
+            <Suspense
+                fallback={(
+                    <div className="flex items-center justify-center h-full text-sm text-gray-400">
+                        {t('enterprise.loading')}
+                    </div>
+                )}
+            >
+                <FileViewerPreviewPanel
+                    file={normalizedFile}
+                    fileName={previewMeta?.name}
+                    theme={theme === 'dark' ? 'dark' : 'light'}
+                    locale={filumoLocale as 'zh-CN' | 'en-US'}
+                    toolbarActions={previewToolbarActions}
+                    imagePreviewHost={isImagePreview}
+                />
+            </Suspense>
         );
 
         if (!isImagePreview || !previewMeta?.path) {

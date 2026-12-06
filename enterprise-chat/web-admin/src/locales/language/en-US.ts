@@ -1096,6 +1096,8 @@ export default {
       packHint: 'Defaults to the current access URL. You can change it to the server IP or intranet domain; the packaged plugin will point to it.',
       dlZip: 'Download OnlyOffice plugin (.zip)',
       dlPlugin: 'Download OnlyOffice plugin (.plugin)',
+      desktopHint: 'Don\'t have OnlyOffice Desktop Editors yet?',
+      desktopLink: 'Download from the official website',
       guideTitle: 'Deployment guide',
       clientTitle: 'Method 1: OnlyOffice client deployment (plugin manager)',
       clientDesc: 'For OnlyOffice desktop clients (Desktop Editors) and similar.',

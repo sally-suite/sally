@@ -1,39 +1,40 @@
 #!/usr/bin/env bash
 # ============================================================
-#  Sally Enterprise 容器离线包一键打包脚本（在 enterprise-chat 目录运行）
+#  Sally Enterprise one-shot packaging script for the offline container bundle
+#  (run from the enterprise-chat directory)
 #
-#  用法（npm 会把 -- 之后的参数原样传给脚本）:
-#     npm run build                              # 按配置文件 build.conf 默认配置
-#     npm run build -- 1.1.0                     # 覆盖版本号
-#     ICON_SET=office-goht npm run build         # 构建前替换图标集
-#     PROFILE=arm64 npm run build                # 使用 arm64 预设
-#     PROFILE=arm64 npm run build -- 1.1.0       # arm64 + 指定版本
+#  Usage (npm passes everything after -- straight through to the script):
+#     npm run build                              # defaults from build.conf
+#     npm run build -- 1.1.0                     # override the version
+#     ICON_SET=office-goht npm run build         # swap the icon set before building
+#     PROFILE=arm64 npm run build                # use the arm64 profile
+#     PROFILE=arm64 npm run build -- 1.1.0       # arm64 + explicit version
 #
-#  配置文件: build.conf（版本/平台/镜像名等集中管理，环境变量可覆盖）
+#  Config file: build.conf (version / platform / image names in one place, overridable via env vars)
 #
-#  产物:
-#     sally-enterprise-release-v<版本>.tar.gz
-#     release/images/sally-enterprise-v<版本>.tar
+#  Artifacts:
+#     sally-enterprise-release-v<version>.tar.gz
+#     release/images/sally-enterprise-v<version>.tar
 #     release/images/postgres-16-alpine.tar
 #     release/images/onlyoffice-documentserver-de.tar
 #     release/images/redis-7-alpine.tar
 #
-#  说明: 实际构建复用 release/build.sh（docker build + 导出 4 个镜像 tar），
-#        本脚本校验 images/ 齐全后再把 release/ 打成离线交付包。若
-#        release/build.sh 因网络失败但本地已有 postgres/redis/onlyoffice
-#        缓存，则自动降级用缓存导出。
+#  Notes: the actual build reuses release/build.sh (docker build + export of 4 image tars).
+#        This script verifies images/ is complete before packaging release/ into the offline
+#        delivery bundle. If release/build.sh fails due to the network but postgres/redis/
+#        onlyoffice are already cached locally, it falls back to exporting from the cache.
 # ============================================================
 set -euo pipefail
 
 PLATFORM="${PLATFORM:-linux/amd64}"
 VERSION="${1:-1.0.0}"
-VERSION="${VERSION#v}"   # 允许传 v1.0.0，统一去掉前导 v
+VERSION="${VERSION#v}"   # accept v1.0.0 as well; strip the leading v consistently
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RELEASE_DIR="$DIR/release"
 IMAGES_DIR="$RELEASE_DIR/images"
 
-# ---- 加载集中配置文件（环境变量优先于配置文件）----
+# ---- Load the central config file (env vars take precedence over the file) ----
 CONF_FILE="$DIR/build.conf"
 if [ -f "$CONF_FILE" ]; then
   # shellcheck disable=SC1090
@@ -41,7 +42,7 @@ if [ -f "$CONF_FILE" ]; then
 fi
 PLATFORM="${PLATFORM:-linux/amd64}"
 VERSION="${1:-${VERSION:-1.0.0}}"
-# 图标集（第二个参数或 ICON_SET 环境变量）: 为空不替换，如 office-goht
+# Icon set (second argument or the ICON_SET env var): empty means no swap, e.g. office-goht
 ICON_SET="${2:-${ICON_SET:-}}"
 
 C_GREEN='\033[0;32m'; C_YELLOW='\033[1;33m'; C_RED='\033[0;31m'; C_NC='\033[0m'
@@ -50,24 +51,24 @@ warn(){ echo -e "${C_YELLOW}[WARN]${C_NC} $*"; }
 err(){  echo -e "${C_RED}[ERROR]${C_NC} $*" >&2; }
 
 if [ ! -d "$RELEASE_DIR" ]; then
-  err "未找到目录: $RELEASE_DIR"
-  err "请确认在 enterprise-chat 目录下运行（release 子目录应存在）。"
+  err "directory not found: $RELEASE_DIR"
+  err "make sure you are running from the enterprise-chat directory (the release subdirectory must exist)."
   exit 1
 fi
 
-info "打包平台: ${PLATFORM}   版本: ${VERSION}"
+info "target platform: ${PLATFORM}   version: ${VERSION}"
 
-# ---- 0. 清理历史构建产物，避免旧版本镜像 tar 混入交付包 ----
-info "清理历史构建产物: $IMAGES_DIR/*.tar"
+# ---- 0. Clean previous build artifacts so stale image tars cannot slip into the delivery bundle ----
+info "cleaning previous build artifacts: $IMAGES_DIR/*.tar"
 mkdir -p "$IMAGES_DIR"
 rm -f "$IMAGES_DIR"/*.tar
 
-# ---- 0. 按需替换图标（ICON_SET 为空则跳过）----
+# ---- 0. Swap icons when requested (skipped when ICON_SET is empty) ----
 "$DIR/scripts/update-office-icons.sh" "$ICON_SET"
 
-info "构建 + 导出镜像（调用 release/build.sh）..."
+info "building + exporting images (delegating to release/build.sh)..."
 
-# ---- 1. 构建并导出镜像 tar ----
+# ---- 1. Build and export image tars ----
 set +e
 ONLYOFFICE_IMAGE="${ONLYOFFICE_IMAGE:-onlyoffice/documentserver:latest}"
 ONLYOFFICE_TAR_BASENAME="${ONLYOFFICE_TAR_BASENAME:-onlyoffice-documentserver}"
@@ -82,30 +83,30 @@ RC=$?
 set -e
 
 if [ "$RC" -ne 0 ]; then
-  warn "release/build.sh 退出码 ${RC}，尝试降级处理……"
+  warn "release/build.sh exited with code ${RC}, attempting fallback..."
   APP_TAR="$IMAGES_DIR/sally-enterprise-v${VERSION}.tar"
   OO_TAR="$IMAGES_DIR/${ONLYOFFICE_TAR_BASENAME}.tar"
   REDIS_IMAGE="${REDIS_IMAGE:-redis:7-alpine}"
   # shellcheck disable=SC1091
   source "$RELEASE_DIR/lib-offline.sh"
   if [ -f "$APP_TAR" ] && offline_find_platform_image_local "postgres:16-alpine" "$PLATFORM"; then
-    warn "app 镜像 tar 已生成；postgres / redis / onlyoffice 改用本地平台缓存导出（不重新拉取）。"
+    warn "app image tar was produced; exporting postgres / redis / onlyoffice from the local platform cache instead (no re-pull)."
     docker save -o "$IMAGES_DIR/postgres-16-alpine.tar" "$OFFLINE_PLATFORM_IMAGE_REF"
     if offline_find_platform_image_local "$REDIS_IMAGE" "$PLATFORM"; then
       docker save -o "$IMAGES_DIR/redis-7-alpine.tar" "$OFFLINE_PLATFORM_IMAGE_REF"
     else
-      err "本地无 ${REDIS_IMAGE}（${PLATFORM}）镜像，无法导出 Redis tar（内网交付必需）。"
+      err "no local ${REDIS_IMAGE} (${PLATFORM}) image, cannot export the Redis tar (required for air-gapped delivery)."
       exit "$RC"
     fi
     if offline_find_platform_image_local "$ONLYOFFICE_IMAGE" "$PLATFORM"; then
       docker save -o "$OO_TAR" "$OFFLINE_PLATFORM_IMAGE_REF"
     else
-      err "本地无 ${ONLYOFFICE_IMAGE}（${PLATFORM}）镜像，无法导出 OnlyOffice tar。"
+      err "no local ${ONLYOFFICE_IMAGE} (${PLATFORM}) image, cannot export the OnlyOffice tar."
       exit "$RC"
     fi
   else
-    err "构建失败，且无法降级（缺少 $APP_TAR 或本地无 postgres:16-alpine 镜像）。"
-    err "请检查网络 / Docker 后重试。"
+    err "build failed and no fallback is possible (missing $APP_TAR, or no local postgres:16-alpine image)."
+    err "check network / Docker and retry."
     exit "$RC"
   fi
 fi
@@ -113,16 +114,16 @@ fi
 # shellcheck disable=SC1091
 source "$RELEASE_DIR/lib-offline.sh"
 if ! offline_check_image_tars "$IMAGES_DIR"; then
-  err "images/ 不完整，不会生成交付包。请重跑 npm run build 或 release/build.sh。"
+  err "images/ is incomplete, so no delivery bundle will be produced. Re-run npm run build or release/build.sh."
   exit 1
 fi
 
-# ---- 2. 重新打整个 release 目录为离线交付包 ----
+# ---- 2. Repack the whole release directory as the offline delivery bundle ----
 cd "$DIR"
 OUT="sally-enterprise-release-v${VERSION}.tar.gz"
-info "打包离线交付包 -> $OUT ..."
+info "packaging offline delivery bundle -> $OUT ..."
 rm -f "$OUT"
 tar czf "$OUT" release/
 
-info "✅ 打包完成: $DIR/$OUT"
-info "请将 $OUT 交付给客户（内含 release/images/ 下 4 个镜像 tar：app、postgres、redis、onlyoffice）。"
+info "Packaging complete: $DIR/$OUT"
+info "Deliver $OUT to the customer (it contains the 4 image tars under release/images/: app, postgres, redis, onlyoffice)."

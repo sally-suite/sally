@@ -969,6 +969,8 @@ export default {
       serverUrl: '服务地址',
       dlZip: '下载完整包 (zip)（服务器）',
       dlPlugin: '下载 .plugin 包（客户端）',
+      desktopHint: '尚未安装 OnlyOffice 桌面版（Desktop Editors）？',
+      desktopLink: '前往官网下载',
       guideTitle: '安装指南',
       clientTitle: 'OnlyOffice 桌面客户端',
       clientDesc: '将下载的 .plugin 包导入 OnlyOffice 桌面版插件管理器（插件管理 → 上传插件）。',

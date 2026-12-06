@@ -8,12 +8,14 @@
 #
 # Document Server fetches files via http://app:3000/api/onlyoffice/file/... (same compose network).
 #
-# 企业版（客户已有 Document Server）部署：不要叠加本 overlay（不启动内置 onlyoffice
-# 容器），在管理后台「OnlyOffice 集成」页把版本切为 enterprise 并填入客户 DS 地址即可。
+# Enterprise deployment where the customer already runs a Document Server: do not
+# stack this overlay (the bundled onlyoffice container stays off). Switch the
+# edition to enterprise on the admin console's "OnlyOffice integration" page and
+# enter the customer's DS address.
 
-# OnlyOffice Document Server 镜像可用 ONLYOFFICE_IMAGE 切换（见 docs/ONLYOFFICE-DOCKER.md）：
-#   社区版（默认，免费开源，无需 license）：onlyoffice/documentserver:latest
-#   开发者版（需 license.lic）：onlyoffice/documentserver-de:latest
+# The OnlyOffice Document Server image is selected with ONLYOFFICE_IMAGE (see docs/ONLYOFFICE-DOCKER.md):
+#   Community Edition (default, free and open source, no license needed): onlyoffice/documentserver:latest
+#   Developer Edition (requires license.lic): onlyoffice/documentserver-de:latest
 services:
   app:
     environment:
@@ -32,8 +34,9 @@ services:
         condition: service_healthy
 
   onlyoffice:
-    # 默认 Community Edition（开源免费，无需 license；应用侧 ONLYOFFICE_EDITION=community 等同企业版插件模式）。
-    # 开发者版：.env 设 ONLYOFFICE_IMAGE=onlyoffice/documentserver-de:latest、ONLYOFFICE_EDITION=developer，并挂载 license.lic。
+    # Defaults to Community Edition (open source, free, no license; the app-side ONLYOFFICE_EDITION=community
+    # behaves like the enterprise plugin mode). For the Developer Edition: set ONLYOFFICE_IMAGE=onlyoffice/documentserver-de:latest
+    # and ONLYOFFICE_EDITION=developer in .env, and mount license.lic.
     image: ${ONLYOFFICE_IMAGE:-onlyoffice/documentserver:latest}
     container_name: sally-enterprise-onlyoffice
     restart: unless-stopped

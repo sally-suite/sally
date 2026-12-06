@@ -69,7 +69,7 @@ module.exports = {
           priority: 30,
         },
         math: {
-          test: /[\\/]node_modules[\\/](mathjax-full|katex|mermaid)[\\/]/,
+          test: /[\\/]node_modules[\\/](mathjax-full|katex|mermaid|mathlive|temml)[\\/]/,
           name: 'math-vendor',
           chunks: 'all',
           priority: 25,
@@ -86,12 +86,13 @@ module.exports = {
           chunks: 'all',
           priority: 10,
         },
+        // 不设固定 name：chunks:'all' + 固定 name 会把懒加载模块
+        // （@file-viewer/three 等）并入同名初始 chunk，导致首屏全量下载。
         commons: {
           test: /[\\/]node_modules[\\/]/,
-          name: 'commons',
           chunks: 'all',
           priority: 5,
-          enforce: true,
+          maxSize: 2_000_000,
         },
       },
     },

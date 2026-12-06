@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
  * 桌面端运行时走本地 HTTPS（默认 https://localhost:5894）。
  */
 export default function AddInOnlyOffice() {
-  const { t } = useTranslation('addins');
+  const { t, i18n } = useTranslation('addins');
   const [httpsPort, setHttpsPort] = useState(5894);
   const [serverUrl, setServerUrl] = useState('');
 
@@ -34,6 +34,11 @@ export default function AddInOnlyOffice() {
     const query = ext ? `&ext=${ext}` : '';
     window.location.href = `/api/onlyoffice-addin/download?domain=${encodeURIComponent(domain)}${query}`;
   };
+
+  const desktopUrl =
+    i18n.language === 'en-US'
+      ? 'https://www.onlyoffice.com/download-desktop'
+      : 'https://www.onlyoffice.com/zh/download-desktop';
 
   return (
     <div className="flex flex-col w-full">
@@ -67,6 +72,17 @@ export default function AddInOnlyOffice() {
                 {t('onlyoffice.dlZip')}
               </Button>
             </div>
+            <p className="text-sm text-muted-foreground">
+              {t('onlyoffice.desktopHint')}{' '}
+              <a
+                href={desktopUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="text-blue-600 hover:underline"
+              >
+                {t('onlyoffice.desktopLink')}
+              </a>
+            </p>
           </CardContent>
         </Card>
 

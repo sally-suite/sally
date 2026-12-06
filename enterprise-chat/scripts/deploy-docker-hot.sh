@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# 将已构建的 server/public（及可选 server/dist bundle）拷入运行中的 app 容器（本脚本不执行任何 npm build）。
+# Copy already-built server/public (and optionally the server/dist bundle) into a running app container. This script runs no npm build.
 #
-#   ./deploy-docker-hot.sh                    # 全量：默认 public 目录 + server bundle
-#   ./deploy-docker-hot.sh office-chat         # 只拷 public/office-chat（不更新 server bundle）
-#   DEPLOY_SERVER_ONLY=1 ./deploy-docker-hot.sh   # 仅拷 server/dist 下两个 bundle
+#   ./deploy-docker-hot.sh                    # full: default public dirs + server bundle
+#   ./deploy-docker-hot.sh office-chat         # copy only public/office-chat (server bundle untouched)
+#   DEPLOY_SERVER_ONLY=1 ./deploy-docker-hot.sh   # copy only the two bundles under server/dist
 #
 #   npm run deploy:enter-docker -- office-chat
 #
-# 部署前请自行构建产物，例如：
-#   根目录 npm run build:enter-plugins；enterprise-chat/web-admin、docs-site、server 各自 npm run build
-#   sally-chat：npm run build:chat-enter 后单独拷；only-chat 含在全量（需 build:only-enter），也可单独传参 only-chat
+# Build the artifacts yourself before deploying, e.g.:
+#   npm run build:enter-plugins at the repo root; plus npm run build in enterprise-chat/web-admin, docs-site and server
+#   sally-chat: build with npm run build:chat-enter and copy it separately; only-chat is part of the full run (needs build:only-enter), or pass only-chat as an argument
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -36,6 +36,7 @@ FULL_PUBLIC_DIRS=(
   office-chat
   outlook-chat
   only-chat
+  sally-chat
   wps-doc
   wps-sheet
   wps-slide
@@ -46,7 +47,7 @@ mode="full"   # full | public-only | server-only
 
 if [[ "${DEPLOY_SERVER_ONLY:-}" == "1" ]]; then
   if [[ $# -gt 0 ]]; then
-    echo "error: DEPLOY_SERVER_ONLY=1 时不要再传 public 目录参数" >&2
+    echo "error: do not pass public dir arguments when DEPLOY_SERVER_ONLY=1" >&2
     exit 1
   fi
   mode="server-only"
@@ -68,7 +69,7 @@ case "${mode}" in
   server-only) echo "==> mode: server-only (dist bundle + migrate)" ;;
 esac
 
-# ── public：拷 server/public/<dir> ─────────────────────────
+# ── public: copy server/public/<dir> ─────────────────────────
 deploy_public_dir() {
   local name="$1"
   local src="${PUBLIC_ROOT}/${name}"
@@ -99,7 +100,7 @@ elif [[ "${mode}" == "public-only" ]]; then
   deploy_public_batch "${COPY_DIRS[@]}"
 fi
 
-# ── server：仅拷构建产物 dist/bundle.js + dist/migrate-bundle.js（不拷 server 源码）─
+# ── server: copy only the build outputs dist/bundle.js + dist/migrate-bundle.js (no server sources) ─
 RUN_MIGRATE=0
 
 deploy_server_bundle() {

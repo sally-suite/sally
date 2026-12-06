@@ -5,7 +5,8 @@
  * `landlock-exec` (a small C helper compiled into dist/ at image build time)
  * applies a kernel-level Landlock ruleset limiting a command and all its
  * children to: read/execute under system paths, full access under the project
- * root + workspace root (+ /tmp and the user home for tool caches). This makes
+ * root (+ /tmp and /dev). Tool caches are redirected to a per-project /tmp dir
+ * because the shared server home must stay out of reach. This makes
  * 'full-access' mean "approval-free inside the project directory" — commands
  * physically cannot touch other users' workspaces or server secrets.
  *
@@ -20,14 +21,17 @@
 import fsSync from 'fs';
 import os from 'os';
 import path from 'path';
+import { createHash } from 'node:crypto';
 import { spawn } from 'child_process';
-import { SALLY_ROOT } from './fs';
 
-/** Compiled C helper, copied into dist/ by the Dockerfile builder stage. */
-const HELPER_PATH = path.resolve(__dirname, '..', '..', '..', '..', 'landlock-exec');
+/** Compiled C helper. The server ships as a flat esbuild bundle (dist/bundle.js),
+ * so the helper sits next to it in dist/ — not four levels up from a tsc tree. */
+const HELPER_PATH = path.resolve(__dirname, 'landlock-exec');
 
-/** Read-only system paths commands need to run (executables, libs, config). */
-const RO_PATHS = ['/usr', '/bin', '/sbin', '/lib', '/lib64', '/etc', '/opt', '/proc'];
+/** Read-only system paths commands need to run (executables, libs, config).
+ * /proc is deliberately excluded: same-uid /proc/<pid>/environ would leak the
+ * server process secrets even inside the sandbox. */
+const RO_PATHS = ['/usr', '/bin', '/sbin', '/lib', '/lib64', '/etc', '/opt'];
 
 /** Writable paths outside the project every toolchain needs (temp files, device nodes). */
 const RW_PATHS = ['/tmp', '/dev'];
@@ -120,24 +124,34 @@ function shellQuote(s: string): string {
   return `'${s.replace(/'/g, `'\\''`)}'`;
 }
 
+/** Per-project tool-cache dir under /tmp; the shared server home is not writable. */
+function cacheDirFor(projectRoot: string | null): string {
+  const key = createHash('sha1').update(projectRoot ?? 'workspace').digest('hex').slice(0, 12);
+  return path.join('/tmp', `sally-cache-${key}`);
+}
+
 /**
  * Wrap a login-shell command string so it runs under landlock-exec confined
- * to the given project root (plus the workspace root and standard system
- * paths). Only call when isLandlockAvailable() is true.
+ * to the given project root (plus /tmp and /dev). Only call when
+ * isLandlockAvailable() is true. Each argv element is quoted exactly once:
+ * the outer shell strips one layer, landlock-exec strcmp's the --ro/--rw
+ * tokens verbatim, and the inner shell parses the -c script itself.
  */
 export function wrapCommandWithLandlock(loginCommand: string, projectRoot: string | null): string {
-  const rw = [SALLY_ROOT, ...(projectRoot ? [projectRoot] : []), ...RW_PATHS];
-  // Home dir hosts tool caches (~/.npm, pip cache) that builds need.
-  const home = os.homedir();
-  if (!rw.includes(home)) rw.push(home);
+  const rw = [...(projectRoot ? [projectRoot] : []), ...RW_PATHS];
+  const cache = cacheDirFor(projectRoot);
+  const cacheEnv =
+    `export npm_config_cache=${shellQuote(path.join(cache, 'npm'))} ` +
+    `XDG_CACHE_HOME=${shellQuote(cache)} ` +
+    `PIP_CACHE_DIR=${shellQuote(path.join(cache, 'pip'))};`;
   const args = [
     HELPER_PATH,
-    ...RO_PATHS.map((p) => `--ro ${shellQuote(p)}`),
-    ...rw.map((p) => `--rw ${shellQuote(p)}`),
+    ...RO_PATHS.flatMap((p) => ['--ro', p]),
+    ...rw.flatMap((p) => ['--rw', p]),
     '--',
     getDefaultShellForLandlock(),
     '-c',
-    shellQuote(loginCommand),
+    `${cacheEnv} ${loginCommand}`,
   ];
   return args.map(shellQuote).join(' ');
 }

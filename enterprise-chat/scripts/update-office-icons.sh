@@ -1,18 +1,18 @@
 #!/bin/bash
-# 将 enterprise-chat/icons/<图标集> 下的图标批量复制到各产品的 assets 目录
+# Bulk-copy icons from enterprise-chat/icons/<icon set> into each product's assets directory
 #
-# 用法:
-#   ./scripts/update-office-icons.sh office-goht   # 替换为 office-goht 图标集
-#   ./scripts/update-office-icons.sh               # 不替换（直接退出）
+# Usage:
+#   ./scripts/update-office-icons.sh office-goht   # swap to the office-goht icon set
+#   ./scripts/update-office-icons.sh               # no swap (exits immediately)
 #
-# 参数:
-#   $1  图标集名称，为 enterprise-chat/icons/ 下的子文件夹名；为空则跳过
+# Arguments:
+#   $1  icon set name, a subfolder under enterprise-chat/icons/; empty means skip
 set -euo pipefail
 
 ICON_SET="${1:-}"
 
 if [ -z "$ICON_SET" ]; then
-  echo "[INFO] 未指定图标集，跳过图标替换"
+  echo "[INFO] no icon set specified, skipping icon swap"
   exit 0
 fi
 
@@ -27,24 +27,24 @@ TARGETS=(
 )
 
 if [ ! -d "$SRC_DIR" ]; then
-  echo "[ERROR] 源目录不存在: $SRC_DIR" >&2
+  echo "[ERROR] source directory does not exist: $SRC_DIR" >&2
   exit 1
 fi
 
 shopt -s nullglob
 files=("$SRC_DIR"/*.png)
 if [ ${#files[@]} -eq 0 ]; then
-  echo "[ERROR] 源目录中没有找到 png 图标: $SRC_DIR" >&2
+  echo "[ERROR] no png icons found in the source directory: $SRC_DIR" >&2
   exit 1
 fi
 
 for target in "${TARGETS[@]}"; do
   if [ ! -d "$target" ]; then
-    echo "[ERROR] 目标目录不存在: $target" >&2
+    echo "[ERROR] target directory does not exist: $target" >&2
     exit 1
   fi
   cp -v "${files[@]}" "$target"/ | sed "s|^|  |"
-  echo "[INFO] 已更新 $target: ${#files[@]} 个图标"
+  echo "[INFO] updated $target: ${#files[@]} icons"
 done
 
 echo "[INFO] icon replace done, icon set: $ICON_SET"

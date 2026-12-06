@@ -98,7 +98,7 @@ export function commandPrefix(command: string): string {
 const SAFE_COMMANDS = new Set([
   'ls', 'pwd', 'echo', 'printf', 'cat', 'head', 'tail', 'wc', 'grep', 'rg',
   'find', 'tree', 'stat', 'file', 'du', 'which', 'whoami', 'id', 'date',
-  'uname', 'hostname', 'env', 'printenv', 'diff', 'sort', 'uniq', 'cut',
+  'uname', 'hostname', 'diff', 'sort', 'uniq', 'cut',
   'awk', 'true', 'false', 'test', 'basename', 'dirname', 'realpath',
   // Windows cmd read-only built-ins / tools
   'dir', 'type', 'where', 'ver', 'systeminfo', 'tasklist', 'ipconfig',

@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 ENTERPRISE="$(cd "$(dirname "$0")/.." && pwd)"
 
 cd "$ROOT"
-echo "── npm run build:enter (sally-chat + enter 插件前端 → enterprise-chat/server/public) ──"
+echo "── npm run build:enter (sally-chat + enter plugin frontend → enterprise-chat/server/public) ──"
 npm run build:enter
 
 cd "$ENTERPRISE"

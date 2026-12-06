@@ -1,29 +1,30 @@
 #!/usr/bin/env node
 /**
  * Hotfix script (all-in-one): patches published minified bundles in place.
- * 客户环境临时热修脚本：无需更新版本，直接修改已部署的构建产物。
+ * Temporary hotfix script for customer environments: no version bump needed, it edits the
+ * deployed build artifacts in place.
  *
  * Fix 1: enlarge memory compression max message length
- *   修复: 工具调用过程中触发历史压缩时报 400（缺少 user 消息）
- *   替换: maxMemoryLength||30  -> maxMemoryLength||60  (可用 NEW_VALUE 自定义)
+ *   Fixes: a 400 (missing user message) when history compression triggers during tool calls
+ *   Replaces: maxMemoryLength||30  -> maxMemoryLength||60  (override with NEW_VALUE)
  *         maxMemoryLength:30}  -> maxMemoryLength:60}
  *
  * Fix 2: change the compression-summary message role from 'assistant' to 'user'
- *   源码: packages/chat-list/types/plugin.tsx summaryHistory ~line 929:
+ *   Source: packages/chat-list/types/plugin.tsx summaryHistory ~line 929:
  *     const summaryMessages = [ { role: 'assistant', content: summaryContent }, ...lastMessages ];
- *   修复: 部分服务端校验 "No user query found in messages" /
- *     "first message must be user"，压缩后摘要消息必须以 user 角色插入。
- *   替换（minified，变量名/helper 因 bundle 而异）:
+ *   Fixes: some servers validate "No user query found in messages" /
+ *     "first message must be user", so the compressed summary message must be inserted with the user role.
+ *   Replaces (minified; variable names/helper differ per bundle):
  *     w=[{role:"assistant",content:A}].concat((0,o.A)(y))
  *     -> w=[{role:"user",content:A}].concat((0,o.A)(y))
- *   ⚠️ bundle 里另一处 [{role:"assistant",content:g.content||""},...] 是长回复
- *     分块续写逻辑，不能改；本脚本正则只匹配摘要处（content 为单个标识符 +
- *     webpack spread 调用，且前后有 [History]\n 提示词 / "user"!== 角色检查），
- *     分块处不会命中。
+ *   Note: another [{role:"assistant",content:g.content||""},...] in the bundle belongs to the
+ *     long-reply chunking logic and must NOT be changed; this script's regex only matches the
+ *     summary site (content is a single identifier plus a webpack spread call, with the
+ *     [History]\n prompt / a "user"!==" role check around it), so chunking never matches.
  *
  * Usage (in repo):      node enterprise-chat/scripts/patch-hotfix.js
- * Usage (in container): docker cp patch-hotfix.js <容器名>:/tmp/
- *                       docker exec <容器名> node /tmp/patch-hotfix.js
+ * Usage (in container): docker cp patch-hotfix.js <container name>:/tmp/
+ *                       docker exec <container name> node /tmp/patch-hotfix.js
  *   Optional: PATCH_DIRS or NEW_VALUE env vars, or pass dirs as args.
  *   Idempotent: safe to run multiple times (already-patched = 0 replacements).
  */

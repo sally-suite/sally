@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ============================================================
-#  Sally Enterprise — 离线一键安装脚本
-#  适用：客户服务器已安装 Docker，内网/离线环境
-#  用法：./install.sh
-#  前置：images/ 下 4 个镜像 tar（app / postgres / redis / onlyoffice）
+#  Sally Enterprise — one-shot offline install script
+#  For: customer servers with Docker already installed, in an air-gapped/offline environment
+#  Usage: ./install.sh
+#  Requires: 4 image tars under images/ (app / postgres / redis / onlyoffice)
 # ============================================================
 set -euo pipefail
 
@@ -13,7 +13,7 @@ cd "$RELEASE_DIR"
 # shellcheck disable=SC1091
 source "$RELEASE_DIR/lib-offline.sh"
 
-# 固定 compose 项目名，保证卷/网络/容器名稳定
+# Pin the compose project name so volume/network/container names stay stable
 export COMPOSE_PROJECT_NAME=sally-enterprise
 
 C_GREEN='\033[0;32m'; C_YELLOW='\033[1;33m'; C_RED='\033[0;31m'; C_NC='\033[0m'
@@ -21,61 +21,67 @@ info(){ echo -e "${C_GREEN}[INFO]${C_NC} $*"; }
 warn(){ echo -e "${C_YELLOW}[WARN]${C_NC} $*"; }
 err(){  echo -e "${C_RED}[ERROR]${C_NC} $*" >&2; }
 
-# ---- 0. 检测 Docker ----
+# ---- 0. Detect Docker ----
 if ! command -v docker >/dev/null 2>&1; then
-  err "未检测到 Docker。请先在服务器安装 Docker（docker-ce）后重试。"
+  err "Docker not detected. Install Docker (docker-ce) on the server first and retry."
   exit 1
 fi
 
-# ---- 0.1 检测 docker compose ----
+# ---- 0.1 Detect docker compose ----
 if docker compose version >/dev/null 2>&1; then
   COMPOSE="docker compose"
 elif command -v docker-compose >/dev/null 2>&1; then
   COMPOSE="docker-compose"
 else
-  err "未检测到 docker compose。请安装 Docker Compose v2 插件后重试。"
-  err "参考: https://docs.docker.com/compose/install/linux/"
+  err "docker compose not detected. Install the Docker Compose v2 plugin and retry."
+  err "Reference: https://docs.docker.com/compose/install/linux/"
   exit 1
 fi
-info "使用 Docker Compose: ${COMPOSE}"
+info "using Docker Compose: ${COMPOSE}"
 
-# ---- 1. 加载镜像 ----
-IMAGES_DIR="$RELEASE_DIR/images"
-offline_assert_images_dir_complete "$IMAGES_DIR" || {
-  err "详见 release/README.md「交付物清单」。"
-  exit 1
-}
-
-load_images() {
-  local count=0 tarball
-  for tarball in \
-    "$IMAGES_DIR"/sally-enterprise-*.tar \
-    "$IMAGES_DIR"/postgres-*.tar \
-    "$IMAGES_DIR"/redis-*.tar \
-    "$IMAGES_DIR"/onlyoffice-*.tar; do
-    [ -f "$tarball" ] || continue
-    info "加载镜像: $(basename "$tarball")"
-    docker load -i "$tarball" >/dev/null || { err "加载 $(basename "$tarball") 失败"; exit 1; }
-    count=$((count+1))
-  done
-  if [ "$count" -lt 4 ]; then
-    err "应加载 4 个镜像 tar，实际加载 ${count} 个。请检查 images/ 目录。"
+# ---- 1. Load images ----
+# After install-online.sh pulls from ACR and retags, it calls this script with
+# IMAGES_ALREADY_LOADED=1 to skip tar loading.
+if [ "${IMAGES_ALREADY_LOADED:-0}" = "1" ]; then
+  info "images were already prepared by the online pull (IMAGES_ALREADY_LOADED=1), skipping the images/ load."
+else
+  IMAGES_DIR="$RELEASE_DIR/images"
+  offline_assert_images_dir_complete "$IMAGES_DIR" || {
+    err "see the delivery manifest section in release/README.md."
     exit 1
-  fi
-}
-load_images
+  }
+
+  load_images() {
+    local count=0 tarball
+    for tarball in \
+      "$IMAGES_DIR"/sally-enterprise-*.tar \
+      "$IMAGES_DIR"/postgres-*.tar \
+      "$IMAGES_DIR"/redis-*.tar \
+      "$IMAGES_DIR"/onlyoffice-*.tar; do
+      [ -f "$tarball" ] || continue
+      info "loading image: $(basename "$tarball")"
+      docker load -i "$tarball" >/dev/null || { err "failed to load $(basename "$tarball")"; exit 1; }
+      count=$((count+1))
+    done
+    if [ "$count" -lt 4 ]; then
+      err "4 image tars were expected but only ${count} were loaded. Check the images/ directory."
+      exit 1
+    fi
+  }
+  load_images
+fi
 
 if ! offline_verify_docker_images; then
-  err "镜像加载后 tag 校验失败（见上方列表）。"
+  err "image tag verification failed (see the list above)."
   exit 1
 fi
-info "离线镜像齐全（app / postgres / redis / onlyoffice）。"
+info "all images present (app / postgres / redis / onlyoffice)."
 
 use_interactive_passwords=0
 
-# ---- 2. 生成 .env（仅首次） ----
+# ---- 2. Generate .env (first run only) ----
 if [ ! -f .env ]; then
-  info "未找到 .env，正在从 .env.example 生成..."
+  info "no .env found, generating one from .env.example..."
   ENV_BOOTSTRAP="$(mktemp "${RELEASE_DIR}/.env.bootstrap.XXXXXX")"
   cp .env.example "$ENV_BOOTSTRAP"
   trap 'rm -f "${ENV_BOOTSTRAP:-}"' EXIT INT TERM
@@ -84,12 +90,12 @@ if [ ! -f .env ]; then
     gen_hex(){ openssl rand -hex "$1"; }
     gen_alnum(){ openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c "$1"; }
   else
-    # openssl 不可用时的退化实现
+    # Fallback implementation when openssl is unavailable
     gen_hex(){ head -c "$(($1/2))" /dev/urandom | od -An -tx1 | tr -d ' \n'; }
     gen_alnum(){ head -c "$1" /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c "$1"; }
   fi
 
-  # 值可含特殊字符；避免 sed 转义问题
+  # Values may contain special characters; avoid sed escaping problems
   set_env(){
     local key="$1" value="$2"
     local tmp
@@ -114,14 +120,14 @@ if [ ! -f .env ]; then
       read -r -s a </dev/tty
       echo >&2
       if [ "${#a}" -lt "$min_len" ]; then
-        warn "密码至少 ${min_len} 位，请重试。"
+        warn "the password needs at least ${min_len} characters, try again."
         continue
       fi
-      printf '请再次输入以确认: ' >&2
+      printf 'Enter it again to confirm: ' >&2
       read -r -s b </dev/tty
       echo >&2
       if [ "$a" != "$b" ]; then
-        warn "两次输入不一致，请重试。"
+        warn "the two entries do not match, try again."
         continue
       fi
       printf '%s' "$a"
@@ -139,7 +145,7 @@ if [ ! -f .env ]; then
       return 1
     fi
     if [ "${#a}" -lt "$min_len" ]; then
-      warn "密码至少 ${min_len} 位，将改为自动生成。"
+      warn "the password needs at least ${min_len} characters, generating one instead."
       return 1
     fi
     printf '%s' "$a"
@@ -158,25 +164,25 @@ if [ ! -f .env ]; then
     echo
     ADMIN_EMAIL_PREVIEW="$(grep -E '^ADMIN_EMAILS=' "$ENV_BOOTSTRAP" 2>/dev/null | head -1 | cut -d= -f2-)"
     ADMIN_EMAIL_PREVIEW="${ADMIN_EMAIL_PREVIEW:-admin@example.com}"
-    info "请设置安装密码（输入不回显）。JWT / OnlyOffice 密钥仍将自动生成。"
-    warn "当前管理员邮箱（ADMIN_EMAILS）: ${ADMIN_EMAIL_PREVIEW}"
-    warn "若要修改邮箱：按 Ctrl+C 退出，编辑 .env.example 或准备好自定义 .env 后再运行 install.sh。"
-    printf '按 Enter 继续设置密码… ' >&2
+    info "set the install passwords (input is not echoed). JWT / OnlyOffice secrets are still generated automatically."
+    warn "current admin email (ADMIN_EMAILS): ${ADMIN_EMAIL_PREVIEW}"
+    warn "to change it: press Ctrl+C to exit, edit .env.example, or prepare a custom .env before running install.sh."
+    printf 'Press Enter to continue setting passwords... ' >&2
     read -r _ </dev/tty
     echo
-    ADMIN_PASSWORD_VAL="$(prompt_password_twice "管理员登录密码（ADMIN_PASSWORD，至少 ${MIN_ADMIN_PASSWORD_LEN} 位）: " "$MIN_ADMIN_PASSWORD_LEN")"
-    if POSTGRES_PASSWORD_VAL="$(prompt_password_optional "数据库密码 POSTGRES_PASSWORD（至少 ${MIN_POSTGRES_PASSWORD_LEN} 位，直接回车则自动生成）: " "$MIN_POSTGRES_PASSWORD_LEN")"; then
+    ADMIN_PASSWORD_VAL="$(prompt_password_twice "Admin login password (ADMIN_PASSWORD, at least ${MIN_ADMIN_PASSWORD_LEN} characters): " "$MIN_ADMIN_PASSWORD_LEN")"
+    if POSTGRES_PASSWORD_VAL="$(prompt_password_optional "Database password POSTGRES_PASSWORD (at least ${MIN_POSTGRES_PASSWORD_LEN} characters, press Enter to auto-generate): " "$MIN_POSTGRES_PASSWORD_LEN")"; then
       :
     else
       POSTGRES_PASSWORD_VAL="$(gen_hex 16)"
-      info "已自动生成数据库密码（见 .env 的 POSTGRES_PASSWORD）。"
+      info "generated a database password automatically (see POSTGRES_PASSWORD in .env)."
     fi
   else
     if [ "${INSTALL_NONINTERACTIVE:-}" = "1" ] || [ "${INSTALL_AUTO_PASSWORDS:-}" = "1" ]; then
-      info "非交互模式：全部为随机密钥（INSTALL_NONINTERACTIVE 或 INSTALL_AUTO_PASSWORDS）。"
+      info "non-interactive mode: every secret is randomly generated (INSTALL_NONINTERACTIVE or INSTALL_AUTO_PASSWORDS)."
     else
-      warn "当前非交互终端，无法提示输入密码；已自动生成随机密码（见 .env）。"
-      warn "如需自行指定密码：在可交互终端运行 ./install.sh，或安装前编辑 .env。"
+      warn "this is not an interactive terminal, so passwords could not be prompted; random ones were generated (see .env)."
+      warn "to set your own: run ./install.sh in an interactive terminal, or edit .env before installing."
     fi
     POSTGRES_PASSWORD_VAL="$(gen_hex 16)"
     ADMIN_PASSWORD_VAL="$(gen_alnum 16)"
@@ -202,29 +208,29 @@ if [ ! -f .env ]; then
   if [ -n "$HOST_IP" ]; then
     set_env DOMAIN_NAME     "http://${HOST_IP}:${PORT_BOOT}"
     set_env ONLYOFFICE_URL  "http://${HOST_IP}:${OO_PORT_BOOT}"
-    info "已根据本机 IP 设置 DOMAIN_NAME / ONLYOFFICE_URL（${HOST_IP}）。"
+    info "set DOMAIN_NAME / ONLYOFFICE_URL from this host's LAN IP (${HOST_IP})."
   else
-    warn "未能检测内网 IP，保留 .env.example 中的 localhost；局域网访问时请改为实际 IP。"
+    warn "could not detect a LAN IP, keeping localhost from .env.example; change it to the real IP for LAN access."
   fi
 
   if [ "$use_interactive_passwords" -eq 1 ]; then
-    info "管理员密码已写入 .env（ADMIN_PASSWORD），请妥善保管。"
+    info "the admin password was written to .env (ADMIN_PASSWORD), store it safely."
   else
-    warn "请尽快查看并保管 .env 中的 ADMIN_PASSWORD / POSTGRES_PASSWORD。"
+    warn "review and store ADMIN_PASSWORD / POSTGRES_PASSWORD from .env as soon as possible."
   fi
 
   mv "$ENV_BOOTSTRAP" .env
   rm -f "$ENV_BOOTSTRAP"
   trap - EXIT INT TERM
 else
-  info "检测到已有 .env，跳过生成。"
+  info "existing .env detected, skipping generation."
 fi
 
-# ---- 3. 启动 ----
-info "启动服务（内网模式，不拉取远程镜像）..."
+# ---- 3. Start ----
+info "starting services (air-gapped mode, no remote image pulls)..."
 $COMPOSE up -d --pull never
 
-# ---- 4. 健康检查 ----
+# ---- 4. Health check ----
 PORT_VAL="$(grep -E '^PORT=' .env 2>/dev/null | head -1 | cut -d= -f2)"
 PORT_VAL="${PORT_VAL:-3000}"
 OO_PORT_VAL="$(grep -E '^ONLYOFFICE_PORT=' .env 2>/dev/null | head -1 | cut -d= -f2)"
@@ -250,7 +256,7 @@ check_onlyoffice_ready() {
   fi
 }
 
-info "等待服务就绪（端口 $PORT_VAL，最多 150 秒）..."
+info "waiting for the service to be ready (port $PORT_VAL, up to 150 seconds)..."
 READY=0
 for _ in $(seq 1 30); do
   if check_ready; then READY=1; break; fi
@@ -259,7 +265,7 @@ done
 
 OO_READY=0
 if [ "$READY" -eq 1 ]; then
-  info "等待 OnlyOffice Document Server（端口 $OO_PORT_VAL，最多 300 秒）..."
+  info "waiting for OnlyOffice Document Server (port $OO_PORT_VAL, up to 300 seconds)..."
   for _ in $(seq 1 60); do
     if check_onlyoffice_ready; then OO_READY=1; break; fi
     sleep 5
@@ -271,29 +277,29 @@ ADMIN_EMAIL="${ADMIN_EMAIL:-admin@example.com}"
 
 echo
 if [ "$READY" -eq 1 ]; then
-  info "✅ Sally Enterprise 部署成功！"
+  info "Done: Sally Enterprise deployed successfully!"
   DOMAIN_PREVIEW="$(grep -E '^DOMAIN_NAME=' .env 2>/dev/null | head -1 | cut -d= -f2-)"
   OO_URL_PREVIEW="$(grep -E '^ONLYOFFICE_URL=' .env 2>/dev/null | head -1 | cut -d= -f2-)"
-  echo -e "   访问地址: ${C_GREEN}${DOMAIN_PREVIEW:-http://<本机内网IP>:${PORT_VAL}}${C_NC}"
-  echo -e "   管理后台: ${C_GREEN}${DOMAIN_PREVIEW:-http://<本机内网IP>:${PORT_VAL}}/admin${C_NC}"
-  echo -e "   OnlyOffice: ${C_GREEN}${OO_URL_PREVIEW:-http://<本机内网IP>:${OO_PORT_VAL}}${C_NC}/welcome/"
+  echo -e "   URL: ${C_GREEN}${DOMAIN_PREVIEW:-http://<this-host-LAN-IP>:${PORT_VAL}}${C_NC}"
+  echo -e "   Admin console: ${C_GREEN}${DOMAIN_PREVIEW:-http://<this-host-LAN-IP>:${PORT_VAL}}/admin${C_NC}"
+  echo -e "   OnlyOffice: ${C_GREEN}${OO_URL_PREVIEW:-http://<this-host-LAN-IP>:${OO_PORT_VAL}}${C_NC}/welcome/"
   if [ "$OO_READY" -eq 1 ]; then
-    echo -e "   OnlyOffice 健康检查: ${C_GREEN}通过${C_NC}"
+    echo -e "   OnlyOffice healthcheck: ${C_GREEN}passed${C_NC}"
   else
-    warn "OnlyOffice 尚未通过 healthcheck，编辑器可能暂时空白；可执行: curl -fsS http://127.0.0.1:${OO_PORT_VAL}/healthcheck"
+    warn "OnlyOffice has not passed its healthcheck yet, so the editor may stay blank for now; you can run: curl -fsS http://127.0.0.1:${OO_PORT_VAL}/healthcheck"
   fi
-  echo -e "   管理员邮箱: ${C_GREEN}${ADMIN_EMAIL}${C_NC}"
+  echo -e "   Admin email: ${C_GREEN}${ADMIN_EMAIL}${C_NC}"
   if [ -f .env ] && grep -q '^ADMIN_PASSWORD=' .env 2>/dev/null; then
     if [ "$use_interactive_passwords" -eq 1 ]; then
-      echo -e "   管理员密码: ${C_GREEN}安装时您设置的密码${C_NC}（亦可在 .env 的 ADMIN_PASSWORD 查看）"
+      echo -e "   Admin password: ${C_GREEN}the password you set during install${C_NC} (also visible as ADMIN_PASSWORD in .env)"
     else
-      echo -e "   管理员密码: 见 .env 的 ${C_GREEN}ADMIN_PASSWORD${C_NC}"
+      echo -e "   Admin password: see ${C_GREEN}ADMIN_PASSWORD${C_NC} in .env"
     fi
   fi
-  echo -e "   提示: 如需开放注册，保持 .env 的 ENABLE_REGIST=true"
-  echo -e "   提示: 默认 OnlyOffice 为开源社区版；开发者版需 license.lic，见 release/README.md"
+  echo -e "   Note: to allow open registration, keep ENABLE_REGIST=true in .env"
+  echo -e "   Note: OnlyOffice defaults to the open source Community Edition; the Developer Edition needs license.lic, see release/README.md"
 else
-  err "服务未在预期时间内就绪。请查看日志定位问题："
+  err "the service did not become ready in time. Check the logs to locate the problem:"
   err "   ${COMPOSE} logs app"
   err "   ${COMPOSE} logs db"
   exit 1

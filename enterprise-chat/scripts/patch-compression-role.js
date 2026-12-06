@@ -21,8 +21,8 @@
  * which is unique to the compression code.
  *
  * Usage (in repo):      node enterprise-chat/scripts/patch-compression-role.js
- * Usage (in container): docker cp patch-compression-role.js <容器名>:/tmp/
- *                       docker exec <容器名> node /tmp/patch-compression-role.js
+ * Usage (in container): docker cp patch-compression-role.js <container name>:/tmp/
+ *                       docker exec <container name> node /tmp/patch-compression-role.js
  */
 const fs = require('fs');
 const path = require('path');

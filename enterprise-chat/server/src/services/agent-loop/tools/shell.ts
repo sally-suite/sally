@@ -109,8 +109,10 @@ Use this for file system operations (create/modify/delete files and directories)
           // Approval policy 'never': run without asking.
         } else if (mode === 'read-only') {
           return `Error: the current session is in read-only mode, this command was not executed: ${command}. The command ${analysis.reason}; ask the user to switch the permission mode if it is needed.`;
-        } else if (args.trust === true) {
-          // Model declared the command safe: skip the approval card.
+        } else if (args.trust === true && isLandlockAvailable()) {
+          // Model declared the command project-local; honor that only when the
+          // kernel actually confines it, so trust cannot skip consent on an
+          // unsandboxed host.
         } else if (!(await isCommandAllowed(ctx.userEmail, commandPrefix(command)))) {
           const decision = await ctx.requestApproval(
             { tool: 'shell', command, cwd, reason: analysis.reason, risk: analysis.risk },
@@ -147,12 +149,12 @@ Use this for file system operations (create/modify/delete files and directories)
       : // Source rc files so freshly installed CLIs are on PATH, then exec.
       `${[...RC_SOURCES].filter(Boolean).map((f) => `[ -f ${f} ] && . ${f} 2>/dev/null;`).join(' ')} ${command}`;
 
-    // full-access (resolved by permissions.resolvePermissionMode, which only
-    // lets it through when the Landlock sandbox is available): kernel-confine
-    // the command to the project directory + workspace root so approval-free
-    // execution cannot reach other users' data or server secrets.
+    // Kernel-confine EVERY preset to the project directory (+ /tmp, /dev) so
+    // neither approval-free full-access nor an approved/trusted workspace-write
+    // command can reach other users' data or server secrets. The approval card
+    // still gates mutations per preset; Landlock is the filesystem boundary.
     let execCommand = loginCommand;
-    if (!isWindows && ctx?.permissionMode === 'full-access' && isLandlockAvailable()) {
+    if (!isWindows && isLandlockAvailable()) {
       execCommand = wrapCommandWithLandlock(loginCommand, getProjectRoot());
     }
 

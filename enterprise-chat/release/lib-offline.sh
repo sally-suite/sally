@@ -27,7 +27,7 @@ offline_check_image_tars() {
     glob="${images_dir}/${pattern}"
     # shellcheck disable=SC2086
     if ! compgen -G "$glob" >/dev/null; then
-      echo "缺少离线镜像 tar: images/${pattern}（${label}）" >&2
+      echo "missing offline image tar: images/${pattern} (${label})" >&2
       missing=1
     fi
   done
@@ -38,7 +38,7 @@ offline_verify_docker_images() {
   local missing=0 ref
   for ref in "${OFFLINE_REQUIRED_DOCKER_IMAGES[@]}"; do
     if ! docker image inspect "$ref" >/dev/null 2>&1; then
-      echo "本地 Docker 未找到镜像: ${ref}（请确认 tar 已 docker load 且 tag 正确）" >&2
+      echo "image not found in local Docker: ${ref} (make sure the tar was docker load'ed with the right tag)" >&2
       missing=1
     fi
   done
@@ -48,7 +48,7 @@ offline_verify_docker_images() {
 offline_assert_images_dir_complete() {
   local images_dir="$1"
   if ! offline_check_image_tars "$images_dir"; then
-    echo "离线交付包不完整，无法在内网安装。请向发布方索取包含 4 个镜像 tar 的 release 包。" >&2
+    echo "the offline delivery bundle is incomplete, so an air-gapped install is not possible. Ask the publisher for a release bundle containing all 4 image tars." >&2
     return 1
   fi
   return 0
@@ -159,7 +159,7 @@ offline_ensure_platform_image() {
     local digest
     digest="$(offline_manifest_digest_for_platform "$img" "$platform")"
     if [ -z "$digest" ] || ! docker image inspect "$digest" >/dev/null 2>&1; then
-      echo "拉取 ${img} 后仍未找到 ${platform} 镜像（请检查 Docker / 网络）" >&2
+      echo "${platform} image still not found after pulling ${img} (check Docker / network)" >&2
       return 1
     fi
     docker tag "$digest" "$cache" >/dev/null

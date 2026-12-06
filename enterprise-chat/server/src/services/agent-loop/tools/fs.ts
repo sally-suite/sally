@@ -114,16 +114,22 @@ export async function resolveAgentImagePath(requestPath: string): Promise<string
 
   const basename = path.basename(normalized);
   const projectRoot = getProjectRoot();
+  // Search only the run's own sandbox: SALLY_ROOT is the shared server data dir
+  // holding EVERY user's workspace, so falling back to it would cross tenants.
   const roots = new Set<string>();
   if (projectRoot) roots.add(projectRoot);
-  roots.add(SALLY_ROOT);
+  try {
+    roots.add(getAgentPathSandbox().workspaceRoot);
+  } catch {
+    /* no run context: project root (if any) is the only search root */
+  }
 
   for (const root of roots) {
     const hit = await findFileByBasename(root, basename);
     if (hit && isWithinRoot(hit, root)) return hit;
   }
 
-  const probe = absolutePath || path.join(projectRoot || SALLY_ROOT, basename);
+  const probe = absolutePath || path.join(projectRoot || process.cwd(), basename);
   const suggestions = await findSimilarFiles(probe);
   throw new Error(
     `File not found: ${normalized}` + (suggestions ? `. Closest: ${suggestions}` : ''),

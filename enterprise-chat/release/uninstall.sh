@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # ============================================================
-#  Sally Enterprise — 卸载脚本
-#  默认：停止容器并保留数据卷（可随时用 ./install.sh 重新启动）
-#  --purge：停止并【删除】所有数据卷（数据库与上传数据永久丢失！）
+#  Sally Enterprise — uninstall script
+#  Default: stop the containers and keep the data volumes (restart anytime with ./install.sh)
+#  --purge: stop and DELETE every data volume (database and uploads are lost permanently!)
 # ============================================================
 set -euo pipefail
 
@@ -20,7 +20,7 @@ if docker compose version >/dev/null 2>&1; then
 elif command -v docker-compose >/dev/null 2>&1; then
   COMPOSE="docker-compose"
 else
-  err "未找到 docker compose"
+  err "docker compose not found"
   exit 1
 fi
 
@@ -30,13 +30,13 @@ for arg in "$@"; do
 done
 
 if [ "$PURGE" -eq 1 ]; then
-  warn "即将停止并【删除】所有数据卷（数据库与上传数据将永久丢失）..."
-  read -r -p "确认删除数据卷? 输入 yes 继续: " ans
-  [ "$ans" = "yes" ] || { info "已取消。"; exit 0; }
+  warn "about to stop the stack and DELETE every data volume (the database and uploads will be lost permanently)..."
+  read -r -p "Delete the data volumes? Type yes to continue: " ans
+  [ "$ans" = "yes" ] || { info "Cancelled."; exit 0; }
   $COMPOSE down -v
-  info "✅ 已停止并删除容器与数据卷。"
+  info "Done: containers and data volumes stopped and removed."
 else
-  warn "停止容器（保留数据卷，可随时用 ./install.sh 重新启动）..."
+  warn "stopping containers (data volumes are kept, restart anytime with ./install.sh)..."
   $COMPOSE down
-  info "✅ 已停止容器。如需连同数据一起删除，请使用: ./uninstall.sh --purge"
+  info "Done: containers stopped. To remove the data as well, run: ./uninstall.sh --purge"
 fi

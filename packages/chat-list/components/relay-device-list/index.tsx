@@ -100,14 +100,6 @@ export default function RelayDeviceList() {
         });
     };
 
-    if (loading && devices.length === 0) {
-        return (
-            <div className="flex items-center justify-center py-3">
-                <Loader2 className="animate-spin h-4 w-4 text-gray-400" />
-            </div>
-        );
-    }
-
     if (devices.length === 0) return null;
 
     return (
