@@ -15,7 +15,7 @@ import { getCurrentProjectId, isOnlyOfficeEditablePath } from 'chat-list/utils/o
 import { buildDocumentEditUrl } from 'chat-list/utils/document-url';
 import { markDocumentEditOpenedFromChat } from 'chat-list/utils/document-workspace-exit';
 import { useTranslation } from 'react-i18next';
-import { getPersistedPreviewPath, useFilePreview } from './use-file-preview';
+import { useFilePreview, type PreviewStoreKind } from './use-file-preview';
 
 export type ChatPageLayoutMode = 'default' | 'tabbed';
 
@@ -63,18 +63,35 @@ export default function ChatWorkspace({ layoutMode = 'default', editorOpenMode =
 
     const skillsFileServiceRef = useRef<SallyFileService | null>(null);
     const resolveProjectService = useCallback(() => getProjectFileService(), []);
-    const resolvePreviewService = useCallback(() => {
+    const resolvePreviewService = useCallback(async (path: string, store?: PreviewStoreKind) => {
         if (previewResolveService) return previewResolveService();
-        const persisted = getPersistedPreviewPath();
-        const normalized = persisted?.replace(/^\/+/, '') ?? '';
-        if (normalized.startsWith('skills/')) {
+        if (store === 'skills') {
             if (!skillsFileServiceRef.current) {
                 skillsFileServiceRef.current = new SallyFileService('skills');
             }
             return skillsFileServiceRef.current;
         }
-        return getProjectFileService();
-    }, [previewResolveService]);
+        const service = getProjectFileService();
+        if (store === 'project') return service;
+        // No explicit store (legacy persisted previews / untagged callers):
+        // fall back to probing — both the skills page (~/.Sally via the
+        // sally-file API) and a project's own skills/ directory produce
+        // paths shaped "skills/...". Prefer the project file when it exists.
+        const normalized = path.replace(/^\/+/, '');
+        if (normalized.startsWith('skills/') && currentProject?.backend !== 'desktop') {
+            try {
+                if (await service.exists(path)) return service;
+            } catch {
+                // Probe unavailable — trust the project service.
+                return service;
+            }
+            if (!skillsFileServiceRef.current) {
+                skillsFileServiceRef.current = new SallyFileService('skills');
+            }
+            return skillsFileServiceRef.current;
+        }
+        return service;
+    }, [previewResolveService, currentProject?.backend]);
     const handleFileSelected = useCallback((path: string) => {
         removeDataContextItemByType?.('file');
         mergeDataContextItems?.([{ type: 'file', data: { path } }]);
@@ -118,17 +135,19 @@ export default function ChatWorkspace({ layoutMode = 'default', editorOpenMode =
             const wikiPath = detail?.path;
             if (!wikiPath) return;
             const fullPath = 'wiki/' + (wikiPath.endsWith('.md') ? wikiPath : wikiPath + '.md');
-            void openPreview(fullPath);
+            void openPreview(fullPath, { store: 'project' });
         };
         window.addEventListener('wiki_navigate', handler);
         return () => window.removeEventListener('wiki_navigate', handler);
     }, [openPreview]);
 
-    // Open preview from sibling panels (e.g. the files sidebar on /files page)
+    // Open preview from sibling panels (e.g. the files sidebar on /files page).
+    // The dispatcher passes the backing store kind ('project' | 'skills') in
+    // detail.store so the read does not rely on path-prefix guessing.
     useEffect(() => {
         const handler = (e: Event) => {
-            const path = (e as CustomEvent).detail?.path;
-            if (path) void openPreview(path);
+            const detail = (e as CustomEvent).detail;
+            if (detail?.path) void openPreview(detail.path, { store: detail.store });
         };
         window.addEventListener('open_file_preview', handler);
         return () => window.removeEventListener('open_file_preview', handler);

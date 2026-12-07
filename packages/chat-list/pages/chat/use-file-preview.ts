@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PreviewFile } from 'chat-list/components/file-preview/types';
 import type { IFileService } from 'chat-list/service/file';
-import { fetchDesktopFileBlob } from 'chat-list/service/relay-scope';
+import { fetchDesktopFileBlob, getDesktopFilePreviewUrl } from 'chat-list/service/relay-scope';
 
 /** Office binary extensions to MIME types (must use readBlob, not readText). */
 const OFFICE_MIME_MAP: Record<string, string> = {
@@ -17,12 +17,27 @@ const OFFICE_MIME_MAP: Record<string, string> = {
     docm: 'application/vnd.ms-word.document.macroEnabled.12',
 };
 
+/** Which file store backs a previewed path: the current project's workspace
+ * (project file API, projectId-scoped) or the ~/.Sally skills directory
+ * (sally-file API, no projectId). Passed explicitly by preview callers so the
+ * resolver does not have to guess from "skills/..." shaped paths. */
+export type PreviewStoreKind = 'project' | 'skills';
+
 /** Survives ChatWorkspace remount when toggling /files ↔ chat home. */
 export const WORKSPACE_PREVIEW_PATH_KEY = 'sally-workspace-preview-path';
 
 export function getPersistedPreviewPath(): string | null {
     if (typeof window === 'undefined') return null;
     return sessionStorage.getItem(WORKSPACE_PREVIEW_PATH_KEY);
+}
+
+export const WORKSPACE_PREVIEW_STORE_KEY = 'sally-workspace-preview-store';
+
+/** Store kind persisted alongside the preview path (null for legacy sessions). */
+export function getPersistedPreviewStore(): PreviewStoreKind | null {
+    if (typeof window === 'undefined') return null;
+    const value = sessionStorage.getItem(WORKSPACE_PREVIEW_STORE_KEY);
+    return value === 'skills' || value === 'project' ? value : null;
 }
 
 const readOfficePreviewFile = async (
@@ -81,6 +96,9 @@ function withTransitReads(
     return new Proxy(service, {
         get(target, prop, receiver) {
             if (prop === 'readBlob') return (p: string) => load(p);
+            if (prop === 'getContentUrl') {
+                return async (p: string) => (await getDesktopFilePreviewUrl(project, p.split('?')[0])).url;
+            }
             if (prop === 'readText') {
                 return async (p: string, opts?: { encoding?: string }) => {
                     const blob = await load(p);
@@ -94,8 +112,11 @@ function withTransitReads(
 }
 
 export interface UseFilePreviewOptions {
-    /** Resolve the file service to read from. Called lazily on each preview open. */
-    resolveService: () => IFileService | null | undefined;
+    /** Resolve the file service to read from. Called lazily on each preview open
+     * / save with the clean path and the explicit store kind (when known); may
+     * return a promise (e.g. when the resolver probes the backend to
+     * disambiguate legacy paths without a store kind). */
+    resolveService: (path: string, store?: PreviewStoreKind) => IFileService | null | undefined | Promise<IFileService | null | undefined>;
     /** Current project (backend/deviceId); desktop previews use cloud transit when set. */
     resolveProject?: () => { backend?: string; deviceId?: string; id: number } | null | undefined;
     /**
@@ -108,8 +129,10 @@ export interface UseFilePreviewOptions {
 export interface UseFilePreviewResult {
     previewFile: PreviewFile | null;
     previewLoadingPath: string | null;
-    /** Load a file for preview. Falls back to a placeholder on read errors. */
-    openPreview: (path: string) => Promise<void>;
+    /** Load a file for preview. Falls back to a placeholder on read errors.
+     * `store` explicitly names the backing file store; omit it to let the
+     * resolver disambiguate. */
+    openPreview: (path: string, opts?: { store?: PreviewStoreKind }) => Promise<void>;
     /** Clear the preview and revoke any active blob URL. */
     closePreview: () => void;
     /** Save edited content back through the same service used for reading. */
@@ -132,6 +155,10 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
     const previewBlobUrlRef = useRef<string | null>(null);
     /** Monotonic id of the latest load; stale async results must not overwrite previewFile */
     const loadSeqRef = useRef(0);
+    /** In-flight openPreview tasks keyed by path, for duplicate-click dedup */
+    const inflightRef = useRef<Map<string, Promise<void>>>(new Map());
+    /** Store kind of the last successful resolve, reused when saving */
+    const lastStoreRef = useRef<PreviewStoreKind | undefined>(undefined);
     /** path → mute-until timestamp for self-triggered watcher events */
     const previewSaveMuteUntilRef = useRef<Map<string, number>>(new Map());
 
@@ -142,7 +169,7 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
         }
     }, []);
 
-    const loadPreviewFile = useCallback(async (path: string) => {
+    const loadPreviewFile = useCallback(async (path: string, store?: PreviewStoreKind) => {
         const seq = ++loadSeqRef.current;
         const isStale = () => seq !== loadSeqRef.current;
 
@@ -157,24 +184,64 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
             return;
         }
 
-        const service = resolveService();
-        if (!service) return;
+        const cleanPath = path.split('?')[0];
+        const service = await resolveService(cleanPath, store);
+        lastStoreRef.current = store;
+        if (!service) {
+            setPreviewFile({
+                name: cleanPath.split('/').pop() || cleanPath,
+                path,
+                content: `> ⚠️ Preview not available\n\nNo file service is available for \`${cleanPath}\`.`,
+            });
+            return;
+        }
 
-        // Desktop project: read via cloud transit
+        // Desktop project: read via cloud transit — but only project files.
+        // Skills live in ~/.Sally on the owning server and must never be
+        // fetched from the relay device's project sandbox.
         const project = resolveProject?.();
-        const reader = (project?.backend === 'desktop' && project.deviceId)
+        const reader = (project?.backend === 'desktop' && project.deviceId && store !== 'skills')
             ? withTransitReads(service, { deviceId: project.deviceId, id: project.id })
             : service;
 
         onFileSelected?.(path);
         revokePreviewBlobUrl();
 
-        const cleanPath = path.split('?')[0];
         const name = cleanPath.split('/').pop() || cleanPath;
         const ext = name.split('.').pop()?.toLowerCase() || '';
 
+        // URL-first binary preview: hand the content URL straight to the viewer
+        // (stream + browser cache, no base64 or client-side byte copies). The
+        // mtime version param forces a reload after watcher changes; unchanged
+        // files hit the browser cache / 304. Returns false → caller falls back
+        // to the blob path (services without URL backing, e.g. IndexedDB/WPS).
+        const tryUrlPreview = async (mimeType: string): Promise<boolean> => {
+            if (!reader.getContentUrl) return false;
+            try {
+                let version = '';
+                try {
+                    const meta = await service.stat(cleanPath);
+                    if (meta?.lastModified) version = String(Math.round(meta.lastModified));
+                } catch { /* stat is best-effort; the URL still loads without a version */ }
+                const url = await reader.getContentUrl(cleanPath);
+                if (isStale()) return true;
+                if (!url) return false;
+                setPreviewFile({
+                    name,
+                    path,
+                    content: '',
+                    url: version ? `${url}${url.includes('?') ? '&' : '?'}v=${version}` : url,
+                    mimeType,
+                });
+                return true;
+            } catch {
+                return false;
+            }
+        };
+
         // PDF: read as base64 and create blob URL with correct MIME type for <iframe> preview
         if (ext === 'pdf') {
+            if (await tryUrlPreview('application/pdf')) return;
             try {
                 const base64 = await reader.readText(path, { encoding: 'base64' });
                 if (isStale()) return;
@@ -191,15 +258,16 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
         // Image files
         const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico'];
         if (imageExts.includes(ext)) {
+            const mimeMap: Record<string, string> = {
+                jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+                gif: 'image/gif', bmp: 'image/bmp', webp: 'image/webp',
+                svg: 'image/svg+xml', ico: 'image/x-icon',
+            };
+            const mimeType = mimeMap[ext] || 'image/png';
+            if (await tryUrlPreview(mimeType)) return;
             try {
                 const base64 = await reader.readText(path, { encoding: 'base64' });
                 if (isStale()) return;
-                const mimeMap: Record<string, string> = {
-                    jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
-                    gif: 'image/gif', bmp: 'image/bmp', webp: 'image/webp',
-                    svg: 'image/svg+xml', ico: 'image/x-icon',
-                };
-                const mimeType = mimeMap[ext] || 'image/png';
                 const blobUrl = URL.createObjectURL(base64ToBlob(base64, mimeType));
                 previewBlobUrlRef.current = blobUrl;
                 setPreviewFile({ name, path, content: '', blobUrl, mimeType });
@@ -212,6 +280,7 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
 
         // Word files
         if (ext === 'docx') {
+            if (await tryUrlPreview('application/vnd.openxmlformats-officedocument.wordprocessingml.document')) return;
             try {
                 const blob = await reader.readBlob(path);
                 if (isStale()) return;
@@ -230,6 +299,7 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
 
         // Office binaries (ppt/pptx/xls/xlsx/doc, etc.)
         if (OFFICE_MIME_MAP[ext]) {
+            if (await tryUrlPreview(OFFICE_MIME_MAP[ext])) return;
             try {
                 const officePreview = await readOfficePreviewFile(reader, path, name, ext);
                 if (isStale()) {
@@ -304,22 +374,46 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
         }
     }, [resolveService, resolveProject, onFileSelected, revokePreviewBlobUrl]);
 
-    const openPreview = useCallback(async (path: string) => {
+    const openPreview = useCallback(async (path: string, opts?: { store?: PreviewStoreKind }) => {
+        const store = opts?.store;
         if (typeof window !== 'undefined') {
             sessionStorage.setItem(WORKSPACE_PREVIEW_PATH_KEY, path);
+            if (store) sessionStorage.setItem(WORKSPACE_PREVIEW_STORE_KEY, store);
+            else sessionStorage.removeItem(WORKSPACE_PREVIEW_STORE_KEY);
         }
+        // Repeated clicks on the same file while a load is in flight reuse it,
+        // so a slow network cannot pile up duplicate read requests.
+        const existing = inflightRef.current.get(path);
+        if (existing) return existing;
+
         setPreviewLoadingPath(path);
-        try {
-            await loadPreviewFile(path);
-        } finally {
-            setPreviewLoadingPath((current) => (current === path ? null : current));
-        }
+        const cleanPath = path.split('?')[0];
+        const fileName = cleanPath.split('/').pop() || cleanPath;
+        // Show the preview shell immediately; keep existing content when this
+        // is just a refresh of the same path (file watcher reload).
+        setPreviewFile((prev) => (
+            prev && prev.path.split('?')[0] === cleanPath && !prev.loading
+                ? prev
+                : { name: fileName, path, content: '', loading: true }
+        ));
+
+        const task = (async () => {
+            try {
+                await loadPreviewFile(path, store);
+            } finally {
+                inflightRef.current.delete(path);
+                setPreviewLoadingPath((current) => (current === path ? null : current));
+            }
+        })();
+        inflightRef.current.set(path, task);
+        return task;
     }, [loadPreviewFile]);
 
     const closePreview = useCallback(() => {
         loadSeqRef.current += 1;
         if (typeof window !== 'undefined') {
             sessionStorage.removeItem(WORKSPACE_PREVIEW_PATH_KEY);
+            sessionStorage.removeItem(WORKSPACE_PREVIEW_STORE_KEY);
         }
         revokePreviewBlobUrl();
         setPreviewFile(null);
@@ -335,12 +429,12 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
         }
         if (restoredPreviewPathRef.current === persisted) return;
         restoredPreviewPathRef.current = persisted;
-        void openPreview(persisted);
+        void openPreview(persisted, { store: getPersistedPreviewStore() ?? undefined });
     }, [previewFile, openPreview]);
 
-    // Reuse the same service as reads (skills → ~/.Sally, project → current project)
+    // Reuse the same service the read went through (skills → ~/.Sally, project → current project)
     const savePreviewFile = useCallback(async ({ path, content }: { path: string; content: string }) => {
-        const service = resolveService();
+        const service = await resolveService(path.split('?')[0], lastStoreRef.current);
         if (!service) throw new Error('No file service available');
         await service.writeText(path, content, { encoding: 'utf-8' });
         previewSaveMuteUntilRef.current.set(path, Date.now() + 12_000);

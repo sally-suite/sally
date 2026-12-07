@@ -27,8 +27,9 @@ export default function ProjectFilesWorkspace() {
         // Attach the file to the chat input context.
         removeDataContextItemByType?.('file');
         mergeDataContextItems?.([{ type: 'file', data: { path } }]);
-        // Ask the sibling ChatWorkspace to show the preview pane.
-        window.dispatchEvent(new CustomEvent('open_file_preview', { detail: { path } }));
+        // Ask the sibling ChatWorkspace to show the preview pane. `store` names
+        // the backing file store so the read does not rely on path guessing.
+        window.dispatchEvent(new CustomEvent('open_file_preview', { detail: { path, store: 'project' } }));
     }, [removeDataContextItemByType, mergeDataContextItems]);
 
     return (

@@ -225,6 +225,10 @@ const RELAY_ROUTED_PREFIXES = [
     '/api/skillhub',
     '/api/wiki',
     '/api/pandoc',
+    // Skills store (~/.Sally/skills on the device): when a desktop device is
+    // connected, the agent runs there with its own skills dir — the skills UI
+    // must read/write the same store, not the enterprise server sandbox.
+    '/api/sally-file',
 ];
 
 export function isRelayRoutedPath(url: string): boolean {
