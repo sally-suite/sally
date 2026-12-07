@@ -13,11 +13,21 @@ export class SandboxPathError extends Error {
 
 export interface StrictProjectPathOptions {
   realpathSync?: RealpathSync;
+  /**
+   * Additional fully-accessible roots (read AND write) beside the project
+   * root. Enterprise passes SKILLS_DIR: skills are a shared server store the
+   * agent may create and modify during runs (siege install, file_edit on
+   * SKILL.md, shell). Who may touch which project is enforced at the API
+   * layer (project membership), not by the path sandbox.
+   */
+  extraRoots?: string[];
 }
 
 /**
  * Strict project-relative path resolution (enterprise file + future agent-loop).
  * Paths cannot escape the project root; leading "/" is project-relative.
+ * Absolute paths under `extraRoots` (e.g. SKILLS_DIR) are also allowed,
+ * with full read/write access.
  */
 export function resolveStrictProjectPath(
   projectRoot: string,
@@ -25,6 +35,7 @@ export function resolveStrictProjectPath(
   options: StrictProjectPathOptions = {},
 ): string {
   const realpathSync = options.realpathSync;
+  const extraRoots = (options.extraRoots ?? []).map((r) => path.resolve(r));
   let normalizedPath = filePath;
   try {
     normalizedPath = decodeURIComponent(filePath);
@@ -43,6 +54,12 @@ export function resolveStrictProjectPath(
     if (isSubPath(rootNormalized, resolved, realpathSync)) {
       return path.join(rootNormalized, resolved.slice(rootNormalized.length));
     }
+    // Shared stores (e.g. SKILLS_DIR): full read/write access.
+    for (const extraRoot of extraRoots) {
+      if (isSubPath(extraRoot, resolved, realpathSync)) {
+        return resolved;
+      }
+    }
   }
 
   const sanitized = normalizedPath.replace(/^\//, '');
@@ -59,9 +76,10 @@ export function createEnterprisePathSandbox(projectRoot: string, options?: Stric
     workspaceRoot: root,
     getProjectRoot: () => root,
     getShellCwd: () => root,
-    resolvePath(requestPath: string, _options?: ResolvePathOptions): string {
-      // Enterprise semantics already confine ALL paths (read & write) to the
-      // project root — no workspace fallback, no existence gating.
+    resolvePath(requestPath: string, _callOptions?: ResolvePathOptions): string {
+      // Enterprise semantics confine ALL paths to the project root plus the
+      // configured extraRoots — every allowed location is read/write (writes
+      // never fall back to the workspace, matching strict confinement).
       return resolveStrictProjectPath(root, requestPath, options);
     },
   };

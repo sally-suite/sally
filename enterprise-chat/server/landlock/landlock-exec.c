@@ -61,14 +61,13 @@ typedef unsigned long long ll_u64;
 #define __NR_landlock_restrict_self 446
 #endif
 
-/* Layout-compatible stand-ins for the landlock.h structs. */
+/* Layout-compatible stand-ins for the landlock.h structs.
+ * landlock_add_rule(2) is SYSCALL_DEFINE4: (ruleset_fd, rule_type,
+ * rule_attr, flags) — rule_type is a standalone argument, NOT a field
+ * inside the rule_attr struct. rule_attr points directly at a
+ * landlock_path_beneath_attr (no wrapper). */
 struct ll_ruleset_attr { ll_u64 handled_access_fs; };
 struct ll_path_beneath_attr { ll_u64 allowed_access; int parent_fd; };
-struct ll_rule_attr {
-  int rule_type;
-  union { struct ll_path_beneath_attr path_beneath; } rule;
-  size_t attr_size;
-};
 #define LL_RULE_PATH_BENEATH 1
 
 static int ll_create_ruleset(ll_u64 handled) {
@@ -77,13 +76,11 @@ static int ll_create_ruleset(ll_u64 handled) {
 }
 
 static int ll_add_path_rule(int ruleset_fd, ll_u64 access, int parent_fd) {
-  struct ll_rule_attr a;
+  struct ll_path_beneath_attr a;
   memset(&a, 0, sizeof(a));
-  a.rule_type = LL_RULE_PATH_BENEATH;
-  a.rule.path_beneath.allowed_access = access;
-  a.rule.path_beneath.parent_fd = parent_fd;
-  a.attr_size = sizeof(a.rule.path_beneath);
-  return (int)syscall(__NR_landlock_add_rule, ruleset_fd, &a, 0u);
+  a.allowed_access = access;
+  a.parent_fd = parent_fd;
+  return (int)syscall(__NR_landlock_add_rule, ruleset_fd, LL_RULE_PATH_BENEATH, &a, 0u);
 }
 
 static int ll_restrict(int ruleset_fd) {

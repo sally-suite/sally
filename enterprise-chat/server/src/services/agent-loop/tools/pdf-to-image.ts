@@ -124,7 +124,8 @@ registerTool({
 
     let absolutePath: string;
     try {
-      absolutePath = validatePathSafe(relPath);
+      // Write semantics: rendered PNGs are written next to the source PDF.
+      absolutePath = validatePathSafe(relPath, { write: true });
     } catch {
       return `Error: invalid path "${relPath}"`;
     }

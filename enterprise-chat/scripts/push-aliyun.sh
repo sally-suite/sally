@@ -20,7 +20,9 @@
 #
 #  Optional environment variables:
 #     SKIP_BUILD=1     do not rebuild app, push the existing local amd64 sally-enterprise:latest
-#     FORCE_PULL=1     force a fresh amd64 pull of third-party images (reuses the local platform cache by default)
+#     FORCE_PULL=1     opt in to registry access: fresh pull of third-party images + app base
+#                      image (default is offline-first — local images are reused and the
+#                      build fails fast with a hint if a required image is missing locally)
 #     PLATFORM         defaults to linux/amd64 (x86 servers); usually no need to change
 #
 #  What gets pushed (matching docker-compose.yml / docker-compose.onlyoffice.yml):
@@ -93,6 +95,14 @@ if [ "${SKIP_BUILD:-0}" = "1" ]; then
   fi
   info "SKIP_BUILD=1, reusing local ${APP_LOCAL} (${PLATFORM})"
 else
+  # Offline-first: ensure the Dockerfile FROM base image exists locally for PLATFORM,
+  # otherwise BuildKit would silently pull it from docker.io during the build.
+  NODE_BASE_IMAGE="$(offline_app_base_image "$DIR/Dockerfile")"
+  if offline_ensure_platform_image "$NODE_BASE_IMAGE" "$PLATFORM"; then
+    info "base image ${NODE_BASE_IMAGE} (${PLATFORM}) ready -> ${OFFLINE_PLATFORM_IMAGE_REF}"
+  else
+    exit 1
+  fi
   info "building app image (${PLATFORM}) -> ${APP_LOCAL} ..."
   docker build --platform="$PLATFORM" \
     -f "$DIR/Dockerfile" \

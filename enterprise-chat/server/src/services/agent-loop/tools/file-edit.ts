@@ -55,7 +55,9 @@ Workflow: file_read first to get the verbatim text, then edit. Prefer this over 
 
     let absolutePath: string;
     try {
-      absolutePath = validatePathSafe(relPath);
+      // Write semantics: relative paths always resolve into the project
+      // directory (the target may not exist yet when creating files).
+      absolutePath = validatePathSafe(relPath, { write: true });
     } catch (e: any) {
       return `Error: invalid path "${relPath}"${e?.message ? ` (${e.message})` : ''}`;
     }

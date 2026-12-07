@@ -30,10 +30,13 @@ const nodeModulesDir = path.join(__dirname, 'node_modules');
 // pdfjs-dist is loaded via a Function-wrapped dynamic import() in
 // pandoc.ts (it is a pure ESM package that cannot be bundled into the
 // CommonJS dist/bundle.js), so it must also remain on disk.
+// @napi-rs/canvas is a native prebuilt module (pdf_to_image tool), external
+// in build-bundle.mjs; its platform binaries live in optionalDependencies.
 const EXTERNAL_MODULES = [
   'pg',
   'pg-hstore',
   'pdfjs-dist',
+  '@napi-rs/canvas',
 ];
 
 let stats = { deleted: 0, kept: 0, savedBytes: 0 };
@@ -76,7 +79,7 @@ function collectDependencyClosure(rootNames) {
         if (fs.existsSync(altPath)) {
           try {
             const pkgJson = JSON.parse(fs.readFileSync(altPath, 'utf-8'));
-            const deps = { ...pkgJson.dependencies, ...pkgJson.peerDependencies };
+            const deps = { ...pkgJson.dependencies, ...pkgJson.optionalDependencies, ...pkgJson.peerDependencies };
             for (const dep of Object.keys(deps)) {
               if (!closure.has(dep)) {
                 closure.add(dep);
@@ -93,7 +96,7 @@ function collectDependencyClosure(rootNames) {
     if (fs.existsSync(pkgPath)) {
       try {
         const pkgJson = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'));
-        const deps = { ...pkgJson.dependencies };
+        const deps = { ...pkgJson.dependencies, ...pkgJson.optionalDependencies };
         for (const dep of Object.keys(deps)) {
           if (!closure.has(dep)) {
             closure.add(dep);

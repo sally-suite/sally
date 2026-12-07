@@ -5,7 +5,8 @@
  * `landlock-exec` (a small C helper compiled into dist/ at image build time)
  * applies a kernel-level Landlock ruleset limiting a command and all its
  * children to: read/execute under system paths, full access under the project
- * root (+ /tmp and /dev). Tool caches are redirected to a per-project /tmp dir
+ * root (+ /tmp, /dev and the shared SKILLS_DIR). Tool caches are redirected to
+ * a per-project /tmp dir
  * because the shared server home must stay out of reach. This makes
  * 'full-access' mean "approval-free inside the project directory" — commands
  * physically cannot touch other users' workspaces or server secrets.
@@ -23,6 +24,7 @@ import os from 'os';
 import path from 'path';
 import { createHash } from 'node:crypto';
 import { spawn } from 'child_process';
+import { SKILLS_DIR } from '../../../constants/paths';
 
 /** Compiled C helper. The server ships as a flat esbuild bundle (dist/bundle.js),
  * so the helper sits next to it in dist/ — not four levels up from a tsc tree. */
@@ -33,8 +35,11 @@ const HELPER_PATH = path.resolve(__dirname, 'landlock-exec');
  * server process secrets even inside the sandbox. */
 const RO_PATHS = ['/usr', '/bin', '/sbin', '/lib', '/lib64', '/etc', '/opt'];
 
-/** Writable paths outside the project every toolchain needs (temp files, device nodes). */
-const RW_PATHS = ['/tmp', '/dev'];
+/** Writable paths outside the project every toolchain needs:
+ * - /tmp, /dev: temp files and device nodes.
+ * - SKILLS_DIR: the agent may install (siege) and create/modify skills
+ *   during runs — skills are a shared store, not per-project data. */
+const RW_PATHS = ['/tmp', '/dev', SKILLS_DIR];
 
 let cachedAvailable: boolean | null = null;
 let probePromise: Promise<boolean> | null = null;
@@ -132,7 +137,7 @@ function cacheDirFor(projectRoot: string | null): string {
 
 /**
  * Wrap a login-shell command string so it runs under landlock-exec confined
- * to the given project root (plus /tmp and /dev). Only call when
+ * to the given project root (plus /tmp, /dev and SKILLS_DIR). Only call when
  * isLandlockAvailable() is true. Each argv element is quoted exactly once:
  * the outer shell strips one layer, landlock-exec strcmp's the --ro/--rw
  * tokens verbatim, and the inner shell parses the -c script itself.

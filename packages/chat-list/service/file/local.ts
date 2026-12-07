@@ -1,6 +1,7 @@
 import { IFileService, FileMetadata, FileEntry, ReadOptions, WriteOptions, ListOptions } from './types';
 import api from '@api/index';
-import { getDesktopPreviewProject, writeDesktopFileViaTransit } from 'chat-list/service/relay-scope';
+import { getDesktopPreviewProject, getDesktopFilePreviewUrl, writeDesktopFileViaTransit } from 'chat-list/service/relay-scope';
+import { buildWorkspaceFileUrl } from 'chat-list/utils/workspace-file-url';
 
 /**
  * HTTP file service that talks to the project's owning server via the
@@ -45,6 +46,7 @@ export class LocalFileService implements IFileService {
     }
 
     async readBinary(path: string): Promise<Uint8Array> {
+        // Agent tools rely on the POST /read contract; keep base64 here.
         const res = await api.fileRead({
             projectId: this.projectId,
             filePath: path,
@@ -60,13 +62,34 @@ export class LocalFileService implements IFileService {
     }
 
     async readBlob(path: string): Promise<Blob> {
-        const base64 = await this.readText(path, { encoding: 'base64' });
-        const binaryStr = atob(base64);
-        const bytes = new Uint8Array(binaryStr.length);
-        for (let i = 0; i < binaryStr.length; i++) {
-            bytes[i] = binaryStr.charCodeAt(i);
+        const url = await this.getContentUrl(path);
+        if (!url) throw new Error(`No content URL available for ${path}`);
+        const resp = await fetch(url, { credentials: 'include', cache: 'no-store' });
+        if (!resp.ok) throw new Error(`Failed to read file (${resp.status})`);
+        return resp.blob();
+    }
+
+    /**
+     * Preview/content URL served by the owning server's GET /workspace/:projectId/*
+     * (stream + ETag + Range). Desktop projects use the cloud transit inline URL.
+     * The enter/desk variants of buildWorkspaceFileUrl resolve origin and auth.
+     */
+    async getContentUrl(path: string): Promise<string | null> {
+        const cleanPath = path.split('?')[0];
+        const desktop = this.desktopTransitTarget();
+        if (desktop) {
+            const info = await getDesktopFilePreviewUrl(desktop, cleanPath);
+            return info.url;
         }
-        return new Blob([bytes]);
+        let sourceId: string | undefined;
+        try {
+            const saved = localStorage.getItem('current_project');
+            const project = saved ? JSON.parse(saved) : null;
+            if (project?.id === this.projectId && typeof project.sourceId === 'string') {
+                sourceId = project.sourceId;
+            }
+        } catch { /* invalid saved project — build URL without sourceId */ }
+        return buildWorkspaceFileUrl(this.projectId, cleanPath, { sourceId });
     }
 
     async writeText(path: string, content: string, options?: WriteOptions): Promise<void> {

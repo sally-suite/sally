@@ -58,11 +58,24 @@ export function getImagePreviewUrl(path: string): Promise<string | null> {
 
     const request = (async () => {
         try {
+            const service = getProjectFileService();
+            // URL-backed stores: hand the http URL straight to <img> (progressive
+            // render + browser cache); no blob read, no base64. Cached like blob
+            // URLs so repeated hovers don't re-request (desktop transit stash).
+            if (service?.getContentUrl) {
+                const url = await service.getContentUrl(path);
+                if (url) {
+                    if (previewUrlCache.size >= MAX_CACHE_SIZE) {
+                        evictOldest();
+                    }
+                    previewUrlCache.set(cacheKey, url);
+                    return url;
+                }
+            }
             let blob: Blob | null = null;
             if (desktop) {
                 blob = (await fetchDesktopFileBlob(desktop, path)).blob;
             } else {
-                const service = getProjectFileService();
                 if (!service) return null;
                 blob = await service.readBlob(path);
             }

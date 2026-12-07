@@ -12,7 +12,9 @@ import './file-viewer-preview-panel.css';
 import './preview-toolbar-chrome.css';
 
 export interface FileViewerPreviewPanelProps {
-    file: File;
+    file?: File;
+    /** Direct content URL; when set the viewer loads it itself (no File needed) */
+    url?: string;
     fileName?: string;
     theme: 'light' | 'dark';
     locale: 'zh-CN' | 'en-US';
@@ -34,6 +36,7 @@ function parseZoomPercent(zoom: { label?: string; scale?: number } | null | unde
 
 function FileViewerPreviewPanelInner({
     file,
+    url,
     fileName,
     theme,
     locale,
@@ -42,7 +45,7 @@ function FileViewerPreviewPanelInner({
     imagePreviewHost,
 }: FileViewerPreviewPanelProps) {
     const { t } = useTranslation(['base']);
-    const title = fileName || file.name;
+    const title = fileName || file?.name || '';
 
     const {
         ref: hostRef,
@@ -60,13 +63,19 @@ function FileViewerPreviewPanelInner({
             theme,
             locale,
             toolbar: false,
-            pdf: { toolbar: false, zoomToolbar: false, navigation: false },
+            pdf: {
+                toolbar: false,
+                zoomToolbar: false,
+                navigation: false,
+                // Cookie session auth when the workspace URL has no ?token= (desk local / SSO).
+                withCredentials: true,
+            },
         }),
         [theme, locale],
     );
 
     const viewer = useFileViewer({
-        file,
+        ...(url ? { url } : { file }),
         filename: title,
         options: viewerOptions,
     });
@@ -168,6 +177,6 @@ function FileViewerPreviewPanelInner({
 }
 
 export default function FileViewerPreviewPanel(props: FileViewerPreviewPanelProps) {
-    const sourceKey = `${props.file.name}:${props.file.size}:${props.file.lastModified}`;
+    const sourceKey = props.url ?? `${props.file?.name}:${props.file?.size}:${props.file?.lastModified}`;
     return <FileViewerPreviewPanelInner key={sourceKey} {...props} />;
 }

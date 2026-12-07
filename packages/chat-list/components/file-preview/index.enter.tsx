@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import PreviewLoading from './preview-loading';
 import { v4 as uuidv4 } from 'uuid';
 import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index';
 import { isImageFile } from 'chat-list/components/file-list-viewer/image-preview';
@@ -155,6 +156,7 @@ export function AttachmentPreview({
 
     const previewFilePath = (file as PreviewFile)?.path || '';
     const hasPath = previewFilePath.length > 0;
+    const directUrl = (file as PreviewFile)?.url || '';
 
     const previewMeta = useMemo((): PreviewFile | null => {
         if (!file || typeof file !== 'object') return null;
@@ -177,7 +179,7 @@ export function AttachmentPreview({
             normalizedSourcePathRef.current = sourcePath;
             setNormalizedFile(null);
         }
-        if (isWikiGraph) {
+        if (isWikiGraph || directUrl) {
             return;
         }
         normalizeBinaryFile(file as File)
@@ -195,7 +197,7 @@ export function AttachmentPreview({
         return () => {
             cancelled = true;
         };
-    }, [file, isWikiGraph, previewMeta?.path]);
+    }, [file, isWikiGraph, previewMeta?.path, directUrl]);
 
     useEffect(() => {
         const path = previewMeta?.path?.split('?')[0] || '';
@@ -371,7 +373,7 @@ export function AttachmentPreview({
             );
         }
 
-        if (!normalizedFile) {
+        if (!normalizedFile && !directUrl) {
             return (
                 <div className="flex items-center justify-center h-full text-sm text-gray-400">
                     {t('enterprise.loading')}
@@ -441,7 +443,8 @@ export function AttachmentPreview({
                 )}
             >
                 <FileViewerPreviewPanel
-                    file={normalizedFile}
+                    file={normalizedFile ?? undefined}
+                    url={directUrl || undefined}
                     fileName={previewMeta?.name}
                     theme={theme === 'dark' ? 'dark' : 'light'}
                     locale={filumoLocale as 'zh-CN' | 'en-US'}
@@ -483,6 +486,7 @@ export function AttachmentPreview({
     }, [
         error,
         normalizedFile,
+        directUrl,
         theme,
         file,
         previewToolbarActions,
@@ -509,6 +513,16 @@ export function AttachmentPreview({
         handleImageSend,
         imageSendReady,
     ]);
+
+    // Content still loading (placeholder set by openPreview): render the panel
+    // shell immediately so slow reads still give instant visual feedback.
+    if ((file as PreviewFile)?.loading && previewMeta) {
+        return (
+            <div className="h-full w-full min-w-0 relative">
+                <PreviewLoading name={previewMeta.name} onClose={onClose} />
+            </div>
+        );
+    }
 
     return (
         <div className="h-full w-full min-w-0 relative">

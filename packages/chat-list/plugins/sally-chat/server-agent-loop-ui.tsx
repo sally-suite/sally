@@ -631,6 +631,9 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
             // (agent-loop/loop.ts buildSystemPrompt) injects its own section
             // based on process.platform.
             includeSystemInfo: false,
+            // The server also injects a per-user memory summary — skip the
+            // client-side one to avoid the same section appearing twice.
+            includeMemorySummary: false,
           }),
           messages: history,
           // The user turn travels with the run so the SERVER persists it even

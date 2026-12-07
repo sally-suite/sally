@@ -6,8 +6,12 @@ export interface PreviewFile {
     content: string;
     /** blob URL for binary file preview (e.g. PDF), caller should revoke on close */
     blobUrl?: string;
+    /** Direct content URL (http/blob) the viewer loads itself; no client-side byte copies */
+    url?: string;
     /** MIME type hint for blob preview */
     mimeType?: string;
+    /** True while the file content is still being fetched (shows a loading placeholder) */
+    loading?: boolean;
 }
 
 export interface FilePreviewRenderer {

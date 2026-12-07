@@ -55,6 +55,14 @@ export interface IFileService {
   readBlob(path: string): Promise<Blob>;
 
   /**
+   * Directly loadable content URL (http(s) or blob:) for preview consumers
+   * (<img>, iframe, viewer url mode). Optional: services without a URL-backed
+   * store omit it and callers fall back to readBlob.
+   * @param path File path.
+   */
+  getContentUrl?(path: string): Promise<string | null>;
+
+  /**
    * Write string/text content to a file. Creates parent directories if needed.
    * @param path File path.
    * @param content String data.

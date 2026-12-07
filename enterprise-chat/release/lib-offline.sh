@@ -127,43 +127,65 @@ offline_find_platform_image_local() {
     return 0
   fi
 
-  digest="$(offline_manifest_digest_for_platform "$img" "$platform")"
-  if [ -n "$digest" ] && docker image inspect "$digest" >/dev/null 2>&1; then
-    docker tag "$digest" "$cache" >/dev/null
-    OFFLINE_PLATFORM_IMAGE_REF="$cache"
-    return 0
+  # Last-resort fallback queries the registry manifest (network access to docker.io).
+  # Default mode is offline-first: skip it entirely. Only FORCE_PULL=1 allows registry lookups.
+  if [ "${FORCE_PULL:-0}" = "1" ]; then
+    digest="$(offline_manifest_digest_for_platform "$img" "$platform")"
+    if [ -n "$digest" ] && docker image inspect "$digest" >/dev/null 2>&1; then
+      docker tag "$digest" "$cache" >/dev/null
+      OFFLINE_PLATFORM_IMAGE_REF="$cache"
+      return 0
+    fi
   fi
 
   return 1
 }
 
-# Pull only when needed; always sets OFFLINE_PLATFORM_IMAGE_REF to the platform cache tag.
+# Local-first: reuse the platform cache tag when present. The registry is only
+# touched with FORCE_PULL=1; otherwise a missing image is a hard error telling
+# the caller how to opt in to network access. Always sets OFFLINE_PLATFORM_IMAGE_REF.
 offline_ensure_platform_image() {
   local img="$1"
   local platform="$2"
-  local cache pulled
+  local cache
 
   cache="$(offline_platform_cache_tag "$img" "$platform")"
   OFFLINE_PLATFORM_IMAGE_REF="$cache"
 
-  if [ "${FORCE_PULL:-0}" != "1" ] && offline_find_platform_image_local "$img" "$platform"; then
+  if [ "${FORCE_PULL:-0}" = "1" ]; then
+    if ! docker pull --platform="$platform" "$img"; then
+      return 1
+    fi
+    if offline_image_ref_matches_platform "$img" "$platform"; then
+      docker tag "$img" "$cache" >/dev/null
+    else
+      local digest
+      digest="$(offline_manifest_digest_for_platform "$img" "$platform")"
+      if [ -z "$digest" ] || ! docker image inspect "$digest" >/dev/null 2>&1; then
+        echo "${platform} image still not found after pulling ${img} (check Docker / network)" >&2
+        return 1
+      fi
+      docker tag "$digest" "$cache" >/dev/null
+    fi
+    OFFLINE_PLATFORM_IMAGE_REF="$cache"
     return 0
   fi
 
-  if ! docker pull --platform="$platform" "$img"; then
-    return 1
+  if offline_find_platform_image_local "$img" "$platform"; then
+    return 0
   fi
-  if offline_image_ref_matches_platform "$img" "$platform"; then
-    docker tag "$img" "$cache" >/dev/null
-  else
-    local digest
-    digest="$(offline_manifest_digest_for_platform "$img" "$platform")"
-    if [ -z "$digest" ] || ! docker image inspect "$digest" >/dev/null 2>&1; then
-      echo "${platform} image still not found after pulling ${img} (check Docker / network)" >&2
-      return 1
-    fi
-    docker tag "$digest" "$cache" >/dev/null
-  fi
-  OFFLINE_PLATFORM_IMAGE_REF="$cache"
-  return 0
+
+  echo "offline-first: no local ${img} (${platform}) image and registry access is disabled by default." >&2
+  echo "  opt in to network access: FORCE_PULL=1, or pre-pull it once: docker pull --platform=${platform} ${img}" >&2
+  return 1
+}
+
+# Parse the Dockerfile's NODE_VERSION ARG and echo the FROM base image tag, so the
+# build scripts can offline-check the base image before `docker build` (BuildKit
+# would otherwise silently pull it from docker.io when the local tag mismatches).
+offline_app_base_image() {
+  local dockerfile="$1"
+  local ver
+  ver="$(grep -E '^ARG NODE_VERSION=' "$dockerfile" | head -n1 | cut -d'=' -f2 | tr -d '[:space:]')"
+  echo "node:${ver:-26.12.1}-alpine"
 }

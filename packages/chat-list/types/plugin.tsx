@@ -355,6 +355,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
          * server injects its own process.platform-based section instead.
          */
         includeSystemInfo?: boolean;
+        /**
+         * Whether to inject the recent memory-notes summary (buildMemorySummary).
+         * Default true (frontend-local loops only). The server agent loop must
+         * pass false: the server (agent-loop/loop.ts) injects its own per-user
+         * summary — keeping both would duplicate the same section twice.
+         */
+        includeMemorySummary?: boolean;
     } = {}): Promise<string> {
         const { currentProject } = this.context;
         const {
@@ -412,10 +419,14 @@ export abstract class ChatPluginBase implements IChatPlugin {
             instruction += `\n\n## User Personal Profile:\n${profile.content}`;
         }
 
-        // Inject recent memory note summaries (title/date/tags; full body on demand)
-        const memorySummary = await buildMemorySummary(5);
-        if (memorySummary) {
-            instruction += `\n\n${memorySummary}`;
+        // Inject recent memory note summaries (title/date/tags; full body on
+        // demand). Server agent loop passes false — the server injects its own
+        // per-user summary and a client-side one would duplicate it.
+        if (args.includeMemorySummary !== false) {
+            const memorySummary = await buildMemorySummary(5);
+            if (memorySummary) {
+                instruction += `\n\n${memorySummary}`;
+            }
         }
 
         // Inject memory behavior guide

@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useCallback } from 'react';
 import { X } from 'lucide-react';
 import type { PreviewFile, FilePreviewPanelProps, FilePreviewRenderer } from './types';
+import PreviewLoading from './preview-loading';
 import MarkdownRenderer, { MarkdownTitleBar } from './renderers/markdown-renderer';
 import RawContentRenderer from './renderers/raw-content-renderer';
 import WikiGraphPreview from './wiki-graph-preview';
@@ -75,6 +76,16 @@ const FilePreview: React.FC<FilePreviewPanelProps> = ({ file, onClose, onOpenInE
     }, []);
 
     if (!file) return null;
+
+    // Content still loading (placeholder set by openPreview): show the panel
+    // shell instantly so slow reads still give immediate visual feedback.
+    if (file.loading) {
+        return (
+            <div className="h-full w-full min-w-0 bg-white dark:bg-card">
+                <PreviewLoading name={file.name} onClose={onClose} />
+            </div>
+        );
+    }
 
     const PreviewComponent = renderer?.component ?? RawContentRenderer;
     const TitleBarComponent = renderer?.titleBar;

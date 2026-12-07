@@ -8,10 +8,11 @@
  * its SKILL.md with file_read and runs its scripts via shell. `skill install`
  * only means "download from SkillHub into the local directory".
  *
- * Data sources follow the desktop conventions (no per-email isolation):
+ * Data sources:
  * - tools: this module's agent-loop registry (listCatalog)
  * - skills: ~/.Sally/skills/<name>/, SkillHub download on install
- * - memory: ~/.Sally/memories/<name>.json
+ * - memory: per-user, the user_memories DB table via service/memories
+ *   (legacy MEMORIES_DIR files merged read-only for compatibility)
  * @module services/agent-loop/tools/siege
  */
 
@@ -24,13 +25,16 @@ import {
   DEFAULT_TOOLS,
 } from '../dynamic-state';
 import {
-  listMemoryNotes,
-  readMemoryNote,
-  writeMemoryNote,
-  deleteMemoryNote,
-  genMemoryName,
   PROFILE_KEY,
+  genMemoryName,
 } from '../../../service/memories-dir';
+import {
+  listUserMemories,
+  readUserMemory,
+  writeUserMemory,
+  deleteUserMemory,
+  type MemoryNote,
+} from '../../../service/memories';
 import {
   listDirSkills,
   findDirSkill,
@@ -88,9 +92,7 @@ function parseCommand(command: string): SiegeCommand {
   return { type, action, args: parts.slice(2) };
 }
 
-// ── memory helpers (ported from chat-list/tools/siege/memory.ts) ──
-
-type MemoryNote = Awaited<ReturnType<typeof listMemoryNotes>>[number];
+// ── memory helpers (per-user, DB-backed via service/memories) ──
 
 const parseFlags = (args: string[]): { positional: string[]; tags?: string[]; limit?: number } => {
   const positional: string[] = [];
@@ -129,7 +131,10 @@ const formatLine = (index: number, m: MemoryNote): string => {
   return `[${index}] ${formatDate(m.createdAt)} | ${title} | ${excerpt}${tags} (id: ${m.name})`;
 };
 
-async function handleMemoryCommand(action: string, args: string[]): Promise<string> {
+async function handleMemoryCommand(email: string | undefined, action: string, args: string[]): Promise<string> {
+  if (!email) {
+    return 'Memory is unavailable: the run has no user context (userEmail missing).';
+  }
   if (action === 'store') {
     const { positional, tags } = parseFlags(args);
     if (positional.length === 0) return 'Memory content is empty. Usage: memory store "<title>" <content> [--tags t1,t2]';
@@ -144,7 +149,7 @@ async function handleMemoryCommand(action: string, args: string[]): Promise<stri
     }
     if (!content.trim()) return 'Memory content is empty. Usage: memory store "<title>" <content> [--tags t1,t2]';
     try {
-      await writeMemoryNote({
+      await writeUserMemory(email, {
         name: genMemoryName(title),
         title,
         content,
@@ -161,7 +166,7 @@ async function handleMemoryCommand(action: string, args: string[]): Promise<stri
   if (action === 'search') {
     const { positional, tags, limit } = parseFlags(args);
     const query = positional.join(' ').toLowerCase();
-    const all = await listMemoryNotes();
+    const all = await listUserMemories(email);
     let results = sortByDateDesc(all.filter((m) => m.name !== PROFILE_KEY));
     if (tags && tags.length > 0) {
       results = results.filter((m) => (m.tags || []).some((t) => tags.includes(t)));
@@ -185,7 +190,7 @@ async function handleMemoryCommand(action: string, args: string[]): Promise<stri
     const page = parseInt(positional[0], 10) || 1;
     const perPage = limit || parseInt(positional[1], 10) || 5;
     if (page < 1 || perPage < 1) return 'Invalid page or limit. They must be positive integers.';
-    const all = await listMemoryNotes();
+    const all = await listUserMemories(email);
     const dynamic = sortByDateDesc(all.filter((m) => m.name !== PROFILE_KEY));
     const total = dynamic.length;
     const totalPages = Math.max(1, Math.ceil(total / perPage));
@@ -200,7 +205,7 @@ async function handleMemoryCommand(action: string, args: string[]): Promise<stri
   if (action === 'read') {
     const id = args[0];
     if (!id) return 'Please specify a memory id to read.';
-    const memory = await readMemoryNote(id);
+    const memory = await readUserMemory(email, id);
     if (!memory) return `Memory '${id}' not found. Use \`siege "memory list"\` to see available notes.`;
     const title = memory.title || (memory.content || '').slice(0, 30);
     const tags = memory.tags && memory.tags.length > 0 ? `\nTags: ${memory.tags.join(', ')}` : '';
@@ -211,14 +216,16 @@ async function handleMemoryCommand(action: string, args: string[]): Promise<stri
     const { positional, tags } = parseFlags(args);
     const id = positional[0];
     if (!id) return 'Please specify a memory id to update.';
-    const existing = await readMemoryNote(id);
+    const existing = await readUserMemory(email, id);
     if (!existing) return `Memory '${id}' not found.`;
     if (positional.length === 1) return 'Nothing to update. Usage: memory update <id> "<new_title>" <new_content>';
     const title = positional[1];
     const content = positional.slice(2).join(' ');
     if (!content.trim()) return 'New content is empty. Usage: memory update <id> "<new_title>" <new_content>';
     try {
-      await writeMemoryNote({
+      // Updating a legacy file-backed note writes it into the DB (per-user);
+      // from then on the DB record supersedes the shared file in listings.
+      await writeUserMemory(email, {
         name: existing.name,
         title,
         content,
@@ -235,7 +242,7 @@ async function handleMemoryCommand(action: string, args: string[]): Promise<stri
   if (action === 'delete') {
     const idOrIndex = args[0];
     if (!idOrIndex) return 'Please specify a memory id or index to delete.';
-    const all = await listMemoryNotes();
+    const all = await listUserMemories(email);
     const dynamic = sortByDateDesc(all.filter((m) => m.name !== PROFILE_KEY));
     const index = parseInt(idOrIndex, 10);
     let targetName = '';
@@ -250,7 +257,8 @@ async function handleMemoryCommand(action: string, args: string[]): Promise<stri
       targetName = found.name;
     }
     try {
-      await deleteMemoryNote(targetName);
+      const deleted = await deleteUserMemory(email, targetName);
+      if (!deleted) return `Memory '${targetName}' not found.`;
     } catch (e) {
       console.error('siege memory delete: failed', e);
       return `Failed to delete memory '${targetName}'. Please try again.`;
@@ -429,7 +437,7 @@ Syntax:
       case 'skill':
         return await handleSkillCommand(parsed.action, parsed.args);
       case 'memory':
-        return await handleMemoryCommand(parsed.action, parsed.args);
+        return await handleMemoryCommand(ctx?.userEmail, parsed.action, parsed.args);
       case 'task':
         return 'Task management is not available in this environment yet. Track progress in your replies.';
       case 'session':

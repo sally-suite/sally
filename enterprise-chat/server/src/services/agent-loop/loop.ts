@@ -13,7 +13,7 @@ import { randomUUID } from 'node:crypto';
 import { getTool, resolveToolsForSession, buildRegistryInstruction, listCatalog } from './registry';
 import { getDynamicState, loadDynamicState } from './dynamic-state';
 import { markToolUsed } from './tools/siege';
-import { buildMemorySummary } from '../../service/memories-dir';
+import { buildUserMemorySummary } from '../../service/memories';
 import { listDirSkills, SKILLS_DIR } from '../../service/skills-dir';
 import { refreshMcpTools } from './tools/mcp';
 import { ToolUi } from './types';
@@ -221,9 +221,10 @@ export class AgentLoop {
     this.toolPool = body.tools ?? [];
     this.userEmail = body.userEmail;
     let startupFailed = false;
-    // Recent memory notes (~/.Sally/memories) as a lightweight prompt section.
+    // Recent memory notes (user_memories DB store, per-user) as a lightweight
+    // prompt section.
     try {
-      this.memorySummarySection = await buildMemorySummary(5);
+      this.memorySummarySection = await buildUserMemorySummary(body.userEmail, 5);
     } catch {
       this.memorySummarySection = '';
     }
@@ -302,7 +303,13 @@ export class AgentLoop {
       return;
     }
     const agentStore = {
-      paths: createEnterprisePathSandbox(body.projectRoot, { realpathSync: fsSync.realpathSync }),
+      paths: createEnterprisePathSandbox(body.projectRoot, {
+        realpathSync: fsSync.realpathSync,
+        // Shared server store the agent may read AND write: skills can be
+        // installed (siege) and created/modified by the agent during runs.
+        // Project-member permissions are enforced at the API layer.
+        extraRoots: [SKILLS_DIR],
+      }),
       model: { provider: body.provider, model },
     };
 

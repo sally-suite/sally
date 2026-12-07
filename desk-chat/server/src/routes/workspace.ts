@@ -1,5 +1,6 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import fs from 'fs/promises';
+import { createReadStream } from 'fs';
 import path from 'path';
 import { resolveProjectRoot } from '../utils/project-root';
 import { resolveProjectPath, validateRealPathWithinProject } from '../utils/file-utils';
@@ -17,7 +18,27 @@ function decodeWorkspaceFilePath(raw: string): string {
   }).join('/');
 }
 
+/** Single bytes range; multi-range or malformed headers fall back to the full body (200). */
+function parseSingleRange(header: string | undefined, size: number): { start: number; end: number } | null {
+  if (!header || !header.startsWith('bytes=') || header.includes(',')) return null;
+  const spec = header.slice(6).trim();
+  const dash = spec.indexOf('-');
+  if (dash < 0) return null;
+  const startRaw = spec.slice(0, dash);
+  const endRaw = spec.slice(dash + 1);
+  if (startRaw === '') {
+    const suffix = Number(endRaw);
+    if (!Number.isInteger(suffix) || suffix <= 0) return null;
+    return { start: Math.max(0, size - suffix), end: size - 1 };
+  }
+  const start = Number(startRaw);
+  const end = endRaw === '' ? size - 1 : Number(endRaw);
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || start >= size || end < start) return null;
+  return { start, end: Math.min(end, size - 1) };
+}
+
 async function sendWorkspaceFile(
+  request: FastifyRequest,
   reply: FastifyReply,
   root: string,
   filePath: string,
@@ -40,15 +61,38 @@ async function sendWorkspaceFile(
   const disposition = isWorkspaceInlineHtml(mime)
     ? 'inline'
     : `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`;
+  const etag = `W/"${stat.size}-${Math.round(stat.mtimeMs)}"`;
 
-  const buffer = await fs.readFile(safePath);
-  return reply
+  reply
     .header('Content-Type', mime)
-    .header('Content-Length', buffer.length)
     .header('Content-Disposition', disposition)
     .header('X-Content-Type-Options', 'nosniff')
     .header('Cache-Control', 'private, max-age=0, must-revalidate')
-    .send(buffer);
+    .header('ETag', etag);
+
+  const ifNoneMatch = request.headers['if-none-match'];
+  const rangeHeader = request.headers.range;
+  if (
+    !rangeHeader &&
+    ifNoneMatch &&
+    (ifNoneMatch === '*' || ifNoneMatch.split(',').some((v) => v.trim() === etag))
+  ) {
+    return reply.code(304).send();
+  }
+
+  reply.header('Accept-Ranges', 'bytes');
+  const range = parseSingleRange(request.headers.range, stat.size);
+  if (range) {
+    reply
+      .code(206)
+      .header('Content-Range', `bytes ${range.start}-${range.end}/${stat.size}`)
+      .header('Content-Length', range.end - range.start + 1);
+  } else {
+    reply.header('Content-Length', stat.size);
+  }
+  const stream = createReadStream(safePath, range ? { start: range.start, end: range.end } : undefined);
+  stream.on('error', () => reply.raw.destroy());
+  return reply.send(stream);
 }
 
 /**
@@ -83,6 +127,6 @@ export async function workspaceRoutes(fastify: FastifyInstance) {
       return reply.code(err.statusCode || 500).send({ error: err.message || 'Failed to resolve project' });
     }
 
-    return sendWorkspaceFile(reply, root, filePath);
+    return sendWorkspaceFile(request, reply, root, filePath);
   });
 }

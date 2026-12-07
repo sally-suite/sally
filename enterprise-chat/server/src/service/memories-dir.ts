@@ -1,9 +1,10 @@
 /**
- * Memory notes stored as JSON files in ~/.Sally/memories/<name>.json.
- * Same file shape and conventions as routes/user.ts /add_memory /get_memory
- * (name, content, title, tags, createdAt, updatedAt) — no per-email isolation
- * (desktop, single user per machine). The server-side siege `memory` command
- * and the agent-loop system-prompt summary both read this store.
+ * Legacy memory-note JSON files in MEMORIES_DIR (<name>.json) — the
+ * desktop-era store (name, content, title, tags, createdAt, updatedAt).
+ * The enterprise server stores memory notes in the user_memories DB table
+ * (service/memories, per-user); these shared files are merged read-only
+ * into listings until each record is written to the DB. Also hosts the
+ * naming helpers (genMemoryName) shared with the DB store.
  * @module service/memories-dir
  */
 
@@ -63,34 +64,6 @@ export async function listMemoryNotes(): Promise<MemoryNote[]> {
   return notes;
 }
 
-/** Create or update a memory note (upsert by name). */
-export async function writeMemoryNote(note: MemoryNote): Promise<MemoryNote> {
-  if (!isValidMemoryName(note.name)) {
-    throw new Error('Invalid memory name');
-  }
-  await fs.mkdir(MEMORIES_DIR, { recursive: true });
-  const filePath = path.join(MEMORIES_DIR, `${note.name}.json`);
-  let createdAt = note.createdAt;
-  if (!createdAt) {
-    try {
-      const existing = JSON.parse(await fs.readFile(filePath, 'utf-8'));
-      createdAt = existing.createdAt;
-    } catch {
-      createdAt = new Date().toISOString();
-    }
-  }
-  const memory: MemoryNote = {
-    name: note.name,
-    content: note.content,
-    title: note.title || note.content.slice(0, 30),
-    ...(note.tags && note.tags.length > 0 ? { tags: note.tags } : {}),
-    createdAt: createdAt || new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  };
-  await fs.writeFile(filePath, JSON.stringify(memory, null, 2), 'utf-8');
-  return memory;
-}
-
 /** Delete a memory note. Returns false when it does not exist. */
 export async function deleteMemoryNote(name: string): Promise<boolean> {
   if (!isValidMemoryName(name)) throw new Error('Invalid memory name');
@@ -117,7 +90,7 @@ const slugifyTitle = (title: string): string =>
     .replace(/^_+|_+$/g, '')
     .slice(0, 50);
 
-/** Date-prefixed readable key: "20260510_部署流程_a3f2" — used as the file name. */
+/** Date-prefixed readable key: "20260510_部署流程_a3f2" — used as the note id. */
 export function genMemoryName(title?: string): string {
   const d = new Date();
   const pad = (n: number, l = 2) => String(n).padStart(l, '0');
@@ -125,34 +98,5 @@ export function genMemoryName(title?: string): string {
   const rand = Math.random().toString(36).slice(2, 6);
   const slug = slugifyTitle(title) || 'note';
   return `${date}_${slug}_${rand}`;
-}
-
-/**
- * Build the recent-notes summary injected into the agent-loop system prompt
- * (titles + dates + tags only, full text read via siege "memory read <id>").
- * Ported from chat-list/tools/siege/memory.ts buildMemorySummary.
- */
-export async function buildMemorySummary(limit = 5): Promise<string> {
-  try {
-    const all = await listMemoryNotes();
-    const recent = all
-      .filter((m) => m.name !== PROFILE_KEY)
-      .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
-      .slice(0, limit);
-    if (recent.length === 0) return '';
-    const lines = recent.map((m) => {
-      const title = m.title || (m.content || '').slice(0, 30);
-      const tags = m.tags && m.tags.length > 0 ? ` (${m.tags.map((t) => `#${t}`).join(' ')})` : '';
-      const d = m.createdAt ? new Date(m.createdAt) : null;
-      const dateStr = d && !isNaN(d.getTime())
-        ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-        : '';
-      return `- ${dateStr} | ${title}${tags}`;
-    });
-    return `## Memory Notes (recent ${recent.length}, summaries only)\n${lines.join('\n')}\nIf any note looks relevant to the current task, use \`siege "memory search <query>"\` to find the id, then \`siege "memory read <id>"\` to read its full content.`;
-  } catch (e) {
-    console.error('buildMemorySummary: failed', e);
-    return '';
-  }
 }
 
