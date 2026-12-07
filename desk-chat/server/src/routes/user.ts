@@ -314,13 +314,11 @@ export async function userRoutes(fastify: FastifyInstance) {
 
   fastify.get('/add_skill', async () => ({ code: 0, data: '', message: '' }));
 
-  // POST /api/user/get_skills
-  fastify.post('/get_skills', async (request, reply) => {
-    const email = request.userEmail;
-    if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
-
+  // List chat-type skills installed in ~/.Sally/skills (one SKILL.md per
+  // directory). Same shape as the enterprise shared skills directory.
+  const listDirSkills = async () => {
     let skillDirs: string[];
-    try { skillDirs = await fs.readdir(SKILLS_DIR); } catch { return { code: 0, data: [], message: '' }; }
+    try { skillDirs = await fs.readdir(SKILLS_DIR); } catch { return []; }
 
     const skills: any[] = [];
     for (const dirName of skillDirs) {
@@ -362,6 +360,27 @@ export async function userRoutes(fastify: FastifyInstance) {
       const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
       const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
       return dateB - dateA;
+    });
+    return skills;
+  };
+
+  // POST /api/user/get_skills
+  // Mirrors the enterprise split: type === 'chat' skills live in the
+  // ~/.Sally/skills directory on disk (read by the local agent's prompt
+  // injection and the skills page); other types (doc/sheet/slide sidebar
+  // skills) live in the local database.
+  fastify.post('/get_skills', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+
+    const { type } = (request.body || {}) as { type?: string };
+    if (type === 'chat') {
+      return { code: 0, data: await listDirSkills(), message: '' };
+    }
+
+    const skills = await UserSkill.findAll({
+      where: { email },
+      order: [['createdAt', 'DESC']],
     });
     return { code: 0, data: skills, message: '' };
   });

@@ -229,6 +229,13 @@ const RELAY_ROUTED_PREFIXES = [
     // connected, the agent runs there with its own skills dir — the skills UI
     // must read/write the same store, not the enterprise server sandbox.
     '/api/sally-file',
+    // User-skill endpoints (slash-command list, skill instructions, create/
+    // delete). The device's get_skills reads ~/.Sally/skills, keeping the
+    // composer skill list consistent with the skills page. Precise prefixes —
+    // the rest of /api/user (auth, profile, quota) must stay on the server.
+    '/api/user/get_skills',
+    '/api/user/add_skill',
+    '/api/user/remove_skill',
 ];
 
 export function isRelayRoutedPath(url: string): boolean {
