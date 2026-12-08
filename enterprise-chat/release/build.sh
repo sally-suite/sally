@@ -93,7 +93,11 @@ else
   exit 1
 fi
 info "exporting ${PG_IMAGE} (${PLATFORM}) -> $PG_TAR ..."
-docker save -o "$PG_TAR" "$OFFLINE_PLATFORM_IMAGE_REF"
+# docker save records only the refs passed on its command line, so saving the
+# internal cache tag would make `docker load` restore a tag docker-compose.yml
+# does not reference. Tag the real ref and save that instead.
+docker tag "$OFFLINE_PLATFORM_IMAGE_REF" "$PG_IMAGE"
+docker save -o "$PG_TAR" "$PG_IMAGE"
 
 # ---- 4. Export the OnlyOffice Document Server image tar ----
 OO_TAR="$IMAGES_DIR/${ONLYOFFICE_TAR_BASENAME}.tar"
@@ -103,7 +107,8 @@ else
   exit 1
 fi
 info "exporting ${ONLYOFFICE_IMAGE} (${PLATFORM}) -> $OO_TAR ..."
-docker save -o "$OO_TAR" "$OFFLINE_PLATFORM_IMAGE_REF"
+docker tag "$OFFLINE_PLATFORM_IMAGE_REF" "$ONLYOFFICE_IMAGE"
+docker save -o "$OO_TAR" "$ONLYOFFICE_IMAGE"
 
 # ---- 5. Export the redis image tar (used by multi-replica / agent-loop run bus) ----
 REDIS_IMAGE="${REDIS_IMAGE:-redis:7-alpine}"
@@ -114,7 +119,8 @@ else
   exit 1
 fi
 info "exporting ${REDIS_IMAGE} (${PLATFORM}) -> $REDIS_TAR ..."
-docker save -o "$REDIS_TAR" "$OFFLINE_PLATFORM_IMAGE_REF"
+docker tag "$OFFLINE_PLATFORM_IMAGE_REF" "$REDIS_IMAGE"
+docker save -o "$REDIS_TAR" "$REDIS_IMAGE"
 if ! offline_check_image_tars "$IMAGES_DIR"; then
   err "the packaging result is incomplete, the image tars listed above are missing."
   exit 1

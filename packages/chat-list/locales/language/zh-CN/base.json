@@ -326,7 +326,7 @@
     "activateNow": "立即激活",
     "remindLater": "稍后提醒",
     "footerNote": "还没有许可秘钥？请前往官网注册获取",
-    "enterprise_oss_hint": "还没有企业服务器？Sally 企业版支持开源自建，可将项目链接发送给贵司 IT 部门进行部署：",
+    "enterprise_oss_hint": "还没有企业服务器？Sally 企业版支持下载与私有部署，可将部署文档发送给贵司 IT 部门：",
     "copy_link": "复制链接",
     "copied": "已复制",
     "connections_title": "连接管理",
@@ -358,7 +358,7 @@
     "website": "官网",
     "wechat": "微信: sally-suite"
   },
-  "relay.enterprise_oss_hint": "远程控制需连接企业服务器。Sally 企业版支持开源自建，可将项目链接发送给贵司 IT 部门进行部署。",
+  "relay.enterprise_oss_hint": "远程控制需连接企业服务器。Sally 企业版支持下载与私有部署，可将部署文档发送给贵司 IT 部门。",
   "relay.mobile_settings": "移动端访问",
   "relay.allow_mobile_control": "允许移动端控制",
   "relay.allow_mobile_control_desc": "开启后本机将主动连接企业服务器并注册为受控设备，同一企业账号的手机端与企业端网页可远程访问本机项目。默认关闭。",

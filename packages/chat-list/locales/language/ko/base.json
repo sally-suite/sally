@@ -292,7 +292,7 @@
     "activateNow": "지금 활성화",
     "remindLater": "나중에 알림",
     "footerNote": "아직 라이선스 키가 없으신가요? 공식 웹사이트에서 등록하여 받아보세요",
-    "enterprise_oss_hint": "아직 엔터프라이즈 서버가 없으신가요? Sally 엔터프라이즈 버전은 오픈소스로 자체 구축할 수 있습니다. 프로젝트 링크를 회사 IT 부서에 보내 배포를 요청하세요:",
+    "enterprise_oss_hint": "아직 엔터프라이즈 서버가 없으신가요? Sally 엔터프라이즈 버전은 다운로드하여 자체 구축할 수 있습니다. 배포 가이드를 회사 IT 부서에 보내 주세요:",
     "copy_link": "링크 복사",
     "copied": "복사됨",
     "connections_title": "연결 관리",
@@ -324,7 +324,7 @@
     "website": "공식 사이트",
     "wechat": "WeChat: sally-suite"
   },
-  "relay.enterprise_oss_hint": "원격 제어에는 엔터프라이즈 서버 연결이 필요합니다. Sally 엔터프라이즈 버전은 오픈소스로 자체 구축할 수 있습니다. 프로젝트 링크를 회사 IT 부서에 보내 배포를 요청하세요.",
+  "relay.enterprise_oss_hint": "원격 제어에는 엔터프라이즈 서버 연결이 필요합니다. Sally 엔터프라이즈 버전은 다운로드하여 자체 구축할 수 있습니다. 배포 가이드를 회사 IT 부서에 보내 주세요.",
   "relay.mobile_settings": "모바일 접속",
   "relay.allow_mobile_control": "모바일 제어 허용",
   "relay.allow_mobile_control_desc": "사용 시 이 컴퓨터가 엔터프라이즈 서버에 연결되어 제어 대상 기기로 등록되며, 같은 기업 계정의 모바일 및 기업 웹에서 이 컴퓨터의 프로젝트에 원격 접속할 수 있습니다. 기본값은 꺼짐입니다.",

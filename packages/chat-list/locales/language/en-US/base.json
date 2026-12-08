@@ -354,7 +354,7 @@
     "activateNow": "Activate Now",
     "remindLater": "Remind Me Later",
     "footerNote": "Don't have a license key yet? Register on our website to get one",
-    "enterprise_oss_hint": "No enterprise server yet? Sally Enterprise is open source and self-hostable — send the project link below to your IT team to deploy:",
+    "enterprise_oss_hint": "No enterprise server yet? Sally Enterprise is available for download and self-hosting — send the deployment guide below to your IT team:",
     "copy_link": "Copy",
     "copied": "Copied",
     "connections_title": "Connections",
@@ -386,7 +386,7 @@
     "website": "Website",
     "wechat": "WeChat: sally-suite"
   },
-  "relay.enterprise_oss_hint": "Remote control requires an enterprise server. Sally Enterprise is open source and self-hostable — send the project link to your IT team to deploy.",
+  "relay.enterprise_oss_hint": "Remote control requires an enterprise server. Sally Enterprise is available for download and self-hosting — send the deployment guide to your IT team.",
   "relay.mobile_settings": "Mobile Access",
   "relay.allow_mobile_control": "Allow Mobile Control",
   "relay.allow_mobile_control_desc": "When enabled, this machine connects outbound to the enterprise server as a controlled device; mobile and enterprise web clients under the same account can access its projects remotely. Off by default.",

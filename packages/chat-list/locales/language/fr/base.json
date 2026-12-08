@@ -292,7 +292,7 @@
     "activateNow": "Activer maintenant",
     "remindLater": "Me le rappeler plus tard",
     "footerNote": "Vous n'avez pas encore de clé de licence ? Inscrivez-vous sur notre site pour en obtenir une",
-    "enterprise_oss_hint": "Pas encore de serveur d'entreprise ? Sally Enterprise est open source et auto-hébergeable — envoyez le lien du projet à votre service informatique pour le déployer :",
+    "enterprise_oss_hint": "Pas encore de serveur d'entreprise ? Sally Enterprise est téléchargeable et auto-hébergeable — envoyez le guide de déploiement à votre service informatique :",
     "copy_link": "Copier le lien",
     "copied": "Copié",
     "connections_title": "Connexions",
@@ -324,7 +324,7 @@
     "website": "Site web",
     "wechat": "WeChat: sally-suite"
   },
-  "relay.enterprise_oss_hint": "Le contrôle à distance nécessite un serveur d'entreprise. Sally Enterprise est open source et auto-hébergeable — envoyez le lien du projet à votre service informatique pour le déployer.",
+  "relay.enterprise_oss_hint": "Le contrôle à distance nécessite un serveur d'entreprise. Sally Enterprise est téléchargeable et auto-hébergeable — envoyez le guide de déploiement à votre service informatique.",
   "relay.mobile_settings": "Accès mobile",
   "relay.allow_mobile_control": "Autoriser le contrôle mobile",
   "relay.allow_mobile_control_desc": "Une fois activé, cette machine se connecte au serveur d'entreprise comme appareil contrôlé ; les clients mobiles et web d'entreprise du même compte peuvent accéder à ses projets à distance. Désactivé par défaut.",

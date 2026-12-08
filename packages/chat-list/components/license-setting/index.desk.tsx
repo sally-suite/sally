@@ -28,10 +28,12 @@ export default function LicenseSetting() {
     const [linkCopied, setLinkCopied] = useState(false);
     const { t, i18n } = useTranslation('base');
 
-    const openSourceUrl = 'https://github.com/sally-suite/sally';
+    const deployDocsUrl = i18n.resolvedLanguage?.startsWith('zh')
+        ? 'https://sallybot.cn/offline-deployment/overview'
+        : 'https://www.sally.bot/offline-deployment/overview';
     const copySourceUrl = async () => {
         try {
-            await navigator.clipboard.writeText(openSourceUrl);
+            await navigator.clipboard.writeText(deployDocsUrl);
             setLinkCopied(true);
             setTimeout(() => setLinkCopied(false), 2000);
         } catch {
@@ -222,15 +224,15 @@ export default function LicenseSetting() {
                                 />
                                 <div className="rounded-lg bg-gray-50 dark:bg-card border border-gray-100 dark:border-border px-4 py-3 space-y-2">
                                     <p className="text-xs text-gray-500 dark:text-muted-foreground leading-relaxed">
-                                        {t('license.enterprise_oss_hint', 'No enterprise server yet? Sally Enterprise is open source and self-hostable — send the project link below to your IT team to deploy:')}
+                                        {t('license.enterprise_oss_hint', 'No enterprise server yet? Sally Enterprise is available for download and self-hosting — send the deployment guide below to your IT team:')}
                                     </p>
                                     <div className="flex items-center justify-between gap-2">
                                         <span
                                             className="text-xs text-primary cursor-pointer hover:underline truncate"
-                                            title={openSourceUrl}
-                                            onClick={() => openUrl(openSourceUrl)}
+                                            title={deployDocsUrl}
+                                            onClick={() => openUrl(deployDocsUrl)}
                                         >
-                                            github.com/sally-suite/sally
+                                            {deployDocsUrl.replace('https://', '')}
                                         </span>
                                         <button
                                             className="flex-shrink-0 inline-flex items-center gap-1 text-xs text-gray-500 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-foreground transition-colors"

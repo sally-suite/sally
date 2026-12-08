@@ -292,7 +292,7 @@
     "activateNow": "Kích hoạt ngay",
     "remindLater": "Nhắc tôi sau",
     "footerNote": "Chưa có mã kích hoạt? Vui lòng đăng ký trên trang web chính thức để nhận",
-    "enterprise_oss_hint": "Chưa có máy chủ doanh nghiệp? Sally Enterprise hỗ trợ tự triển khai mã nguồn mở — gửi liên kết dự án cho bộ phận IT của công ty bạn để triển khai:",
+    "enterprise_oss_hint": "Chưa có máy chủ doanh nghiệp? Sally Enterprise có thể tải về và tự triển khai — gửi hướng dẫn triển khai cho bộ phận IT của công ty bạn:",
     "copy_link": "Sao chép liên kết",
     "copied": "Đã sao chép",
     "connections_title": "Quản lý kết nối",
@@ -324,7 +324,7 @@
     "website": "Trang web chính thức",
     "wechat": "WeChat: sally-suite"
   },
-  "relay.enterprise_oss_hint": "Điều khiển từ xa yêu cầu kết nối máy chủ doanh nghiệp. Sally Enterprise hỗ trợ tự triển khai mã nguồn mở — gửi liên kết dự án cho bộ phận IT của công ty bạn để triển khai.",
+  "relay.enterprise_oss_hint": "Điều khiển từ xa yêu cầu kết nối máy chủ doanh nghiệp. Sally Enterprise có thể tải về và tự triển khai — gửi hướng dẫn triển khai cho bộ phận IT của công ty bạn.",
   "relay.mobile_settings": "Truy cập từ thiết bị di động",
   "relay.allow_mobile_control": "Cho phép điều khiển từ di động",
   "relay.allow_mobile_control_desc": "Khi bật, máy này sẽ chủ động kết nối máy chủ doanh nghiệp và đăng ký là thiết bị bị kiểm soát; ứng dụng di động và web doanh nghiệp cùng tài khoản có thể truy cập dự án của máy này từ xa. Mặc định tắt.",

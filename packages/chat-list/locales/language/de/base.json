@@ -294,7 +294,7 @@
     "activateNow": "Jetzt aktivieren",
     "remindLater": "Später erinnern",
     "footerNote": "Sie haben noch keinen Lizenzschlüssel? Registrieren Sie sich auf unserer Website",
-    "enterprise_oss_hint": "Noch kein Unternehmensserver? Sally Enterprise ist Open Source und selbst hostbar – senden Sie den Projektlink an Ihre IT-Abteilung, um ihn bereitzustellen:",
+    "enterprise_oss_hint": "Noch kein Unternehmensserver? Sally Enterprise steht zum Download bereit und kann selbst gehostet werden – senden Sie die Deployment-Anleitung an Ihre IT-Abteilung:",
     "copy_link": "Link kopieren",
     "copied": "Kopiert",
     "connections_title": "Verbindungen",
@@ -326,7 +326,7 @@
     "website": "Website",
     "wechat": "WeChat: sally-suite"
   },
-  "relay.enterprise_oss_hint": "Die Fernsteuerung erfordert einen Unternehmensserver. Sally Enterprise ist Open Source und selbst hostbar – senden Sie den Projektlink an Ihre IT-Abteilung, um ihn bereitzustellen.",
+  "relay.enterprise_oss_hint": "Die Fernsteuerung erfordert einen Unternehmensserver. Sally Enterprise steht zum Download bereit und kann selbst gehostet werden – senden Sie die Deployment-Anleitung an Ihre IT-Abteilung.",
   "relay.mobile_settings": "Mobiler Zugriff",
   "relay.allow_mobile_control": "Mobile Steuerung erlauben",
   "relay.allow_mobile_control_desc": "Wenn aktiviert, verbindet sich dieser Rechner ausgehend mit dem Unternehmensserver und registriert sich als verwaltetes Gerät; mobile und Enterprise-Web-Clients desselben Kontos können remote auf seine Projekte zugreifen. Standardmäßig aus.",

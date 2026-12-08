@@ -294,7 +294,7 @@
     "activateNow": "Activar ahora",
     "remindLater": "Recordármelo más tarde",
     "footerNote": "¿Aún no tienes una clave de licencia? Regístrate en nuestro sitio web para obtener una",
-    "enterprise_oss_hint": "¿Aún no tienes un servidor empresarial? Sally Enterprise es de código abierto y se puede autoalojar: envía el enlace del proyecto a tu departamento de TI para implementarlo:",
+    "enterprise_oss_hint": "¿Aún no tienes un servidor empresarial? Sally Enterprise está disponible para descarga y autoalojamiento: envía la guía de despliegue a tu departamento de TI:",
     "copy_link": "Copiar enlace",
     "copied": "Copiado",
     "connections_title": "Conexiones",
@@ -326,7 +326,7 @@
     "website": "Sitio web",
     "wechat": "WeChat: sally-suite"
   },
-  "relay.enterprise_oss_hint": "El control remoto requiere un servidor empresarial. Sally Enterprise es de código abierto y se puede autoalojar: envía el enlace del proyecto a tu departamento de TI para implementarlo.",
+  "relay.enterprise_oss_hint": "El control remoto requiere un servidor empresarial. Sally Enterprise está disponible para descarga y autoalojamiento: envía la guía de despliegue a tu departamento de TI.",
   "relay.mobile_settings": "Acceso móvil",
   "relay.allow_mobile_control": "Permitir control móvil",
   "relay.allow_mobile_control_desc": "Al activarlo, este equipo se conecta al servidor empresarial como dispositivo controlado; los clientes móviles y web empresariales de la misma cuenta pueden acceder a sus proyectos de forma remota. Desactivado por defecto.",

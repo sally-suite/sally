@@ -30,10 +30,12 @@ function RelayTunnelSettings({ isZh }: { isZh: boolean }) {
     const [saving, setSaving] = useState(false);
     const [linkCopied, setLinkCopied] = useState(false);
 
-    const openSourceUrl = 'https://github.com/sally-suite/sally';
+    const deployDocsUrl = isZh
+        ? 'https://sallybot.cn/offline-deployment/overview'
+        : 'https://www.sally.bot/offline-deployment/overview';
     const copySourceUrl = async () => {
         try {
-            await navigator.clipboard.writeText(openSourceUrl);
+            await navigator.clipboard.writeText(deployDocsUrl);
             setLinkCopied(true);
             setTimeout(() => setLinkCopied(false), 2000);
         } catch {
@@ -101,15 +103,15 @@ function RelayTunnelSettings({ isZh }: { isZh: boolean }) {
             )}
             <div className="border-t border-gray-100 dark:border-border pt-2 text-xs text-gray-400 dark:text-muted-foreground leading-relaxed">
                 <p>
-                    {t('relay.enterprise_oss_hint', 'Remote control requires an enterprise server. Sally Enterprise is open source and self-hostable — send the project link to your IT team to deploy.')}
+                    {t('relay.enterprise_oss_hint', 'Remote control requires an enterprise server. Sally Enterprise is available for download and self-hosting — send the deployment guide to your IT team.')}
                 </p>
                 <div className="flex items-center justify-between gap-2 mt-1">
                     <span
                         className="text-primary cursor-pointer hover:underline truncate"
-                        title={openSourceUrl}
-                        onClick={() => openUrl(openSourceUrl)}
+                        title={deployDocsUrl}
+                        onClick={() => openUrl(deployDocsUrl)}
                     >
-                        github.com/sally-suite/sally
+                        {deployDocsUrl.replace('https://', '')}
                     </span>
                     <button
                         className="flex-shrink-0 inline-flex items-center gap-1 hover:text-gray-900 dark:hover:text-foreground transition-colors"

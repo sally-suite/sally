@@ -301,7 +301,7 @@
     "activateNow": "立即啟用",
     "remindLater": "稍後提醒",
     "footerNote": "還沒有啟用碼？請前往官網註冊獲取",
-    "enterprise_oss_hint": "還沒有企業伺服器？Sally 企業版支援開源自建，可將專案連結傳送給貴司 IT 部門進行部署：",
+    "enterprise_oss_hint": "還沒有企業伺服器？Sally 企業版支援下載與私有部署，可將部署文件傳送給貴司 IT 部門：",
     "copy_link": "複製連結",
     "copied": "已複製",
     "connections_title": "連線管理",
@@ -333,7 +333,7 @@
     "website": "官網",
     "wechat": "微信: sally-suite"
   },
-  "relay.enterprise_oss_hint": "遠端控制需連線企業伺服器。Sally 企業版支援開源自建，可將專案連結傳送給貴司 IT 部門進行部署。",
+  "relay.enterprise_oss_hint": "遠端控制需連線企業伺服器。Sally 企業版支援下載與私有部署，可將部署文件傳送給貴司 IT 部門。",
   "relay.mobile_settings": "行動裝置存取",
   "relay.allow_mobile_control": "允許行動裝置控制",
   "relay.allow_mobile_control_desc": "開啟後本機將主動連線企業伺服器並註冊為受控裝置，同一企業帳號的手機與企業網頁可遠端存取本機專案。預設關閉。",

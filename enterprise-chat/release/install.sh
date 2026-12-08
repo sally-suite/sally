@@ -51,17 +51,31 @@ else
     exit 1
   }
 
+  # docker save records only the refs passed on its command line, so older
+  # bundles may carry internal build-cache tags (e.g. sally-offline-cache/*)
+  # that docker-compose.yml does not reference. After each load, retag to the
+  # compose-facing ref when the tar carried a different tag.
+  # NOTE: OFFLINE_REQUIRED_TAR_GLOBS[i] and OFFLINE_REQUIRED_DOCKER_IMAGES[i]
+  # (from lib-offline.sh) must stay in the same order.
   load_images() {
-    local count=0 tarball
-    for tarball in \
-      "$IMAGES_DIR"/sally-enterprise-*.tar \
-      "$IMAGES_DIR"/postgres-*.tar \
-      "$IMAGES_DIR"/redis-*.tar \
-      "$IMAGES_DIR"/onlyoffice-*.tar; do
-      [ -f "$tarball" ] || continue
-      info "loading image: $(basename "$tarball")"
-      docker load -i "$tarball" >/dev/null || { err "failed to load $(basename "$tarball")"; exit 1; }
-      count=$((count+1))
+    local count=0 i entry glob tarball expected loaded
+    for i in "${!OFFLINE_REQUIRED_TAR_GLOBS[@]}"; do
+      entry="${OFFLINE_REQUIRED_TAR_GLOBS[$i]}"
+      glob="$IMAGES_DIR/${entry%%|*}"
+      expected="${OFFLINE_REQUIRED_DOCKER_IMAGES[$i]:-}"
+      for tarball in "$glob"; do
+        [ -f "$tarball" ] || continue
+        info "loading image: $(basename "$tarball")"
+        loaded="$(docker load -i "$tarball" | sed -n -e 's/^Loaded image: //p' -e 's/^Loaded image ID: //p' | head -n1)" \
+          || { err "failed to load $(basename "$tarball")"; exit 1; }
+        if [ -n "$expected" ] && ! docker image inspect "$expected" >/dev/null 2>&1; then
+          if [ -n "$loaded" ] && [ "$loaded" != "$expected" ]; then
+            warn "tar carries tag '${loaded}', retagging to '${expected}'."
+            docker tag "$loaded" "$expected"
+          fi
+        fi
+        count=$((count+1))
+      done
     done
     if [ "$count" -lt 4 ]; then
       err "4 image tars were expected but only ${count} were loaded. Check the images/ directory."
