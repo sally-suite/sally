@@ -2,7 +2,7 @@
 
 # SALLY
 
-**The agent-powered AI Office suite — chat · co-editing · add-ins · self-hosted**
+**Agent-powered AI workspace for enterprises — chat · co-editing · add-ins · self-hosted**
 
 Your company's own AI coworker — open source, runs on your servers, no per-seat fees.
 
@@ -31,11 +31,12 @@ Your company's own AI coworker — open source, runs on your servers, no per-sea
 
 ## 💡 What Is SALLY?
 
-**SALLY is an agent-powered AI Office suite.** The agent doesn't just offer suggestions in a chat window — it **plans the task, calls tools, and reads and writes your documents directly**, so the work actually gets done. One agent core, plugged into every place your team already works:
+**SALLY is an agent-powered AI workspace.** The agent doesn't just offer suggestions in a chat window — it **plans the task, calls tools, and reads and writes your documents directly**, so the work actually gets done. One agent core, plugged into every place your team already works:
 
 - 🌐 **Browser (self-hosted)**: an enterprise workspace (projects + agent sessions) that creates, edits, and **batch-processes** docx / xlsx / pptx on the server;
 - 👥 **Co-editing page (self-hosted)**: powered by **OnlyOffice** — everyone edits the **same** document live, and the agent joins as a virtual collaborator. **Humans and AI write side by side, without conflicts**;
 - 🖥️ **Desktop Office / WPS / OnlyOffice**: AI add-ins inside Word, Excel, PowerPoint, Outlook, the WPS suite, and the OnlyOffice sidebar — reshape the document in front of you in plain language;
+- 📱 **Mobile app (iOS / Android)**: cloud projects on the go, plus relay to your own computer — the agent runs on your desktop and streams results back to the phone;
 - 🏢 **Your intranet**: **one-command Docker deployment**, data stays on-prem, models can point at local LLMs, and IT governs everything from one console.
 
 > In one line: **employees get AI edits inside the Office / WPS they already use, teams co-edit one document with AI in the browser, and IT deploys and governs it all on-prem — one agent, every surface.**
