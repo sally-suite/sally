@@ -1,9 +1,3 @@
-import posthog from 'posthog-js';
-import { getEmailWithCache } from './sheet';
-import { platform } from 'chat-list/utils';
-
-const PLATFORM = platform();
-
 type EventType = 'exception' | 'action' | '$pageview';
 // logEvent('exception', {
 //     'agent': plugin.action,
@@ -14,46 +8,21 @@ type EventProperty = {
     [x: string]: string;
 };
 
+// Telemetry is disabled in the open-source build: all log functions are no-op
+// and nothing is sent to any third-party analytics service.
 export const logEvent = async (event: EventType, properties: EventProperty = { message: '' }) => {
-    const email = await getEmailWithCache();
-    posthog.capture(event, {
-        $set: {
-            platform: PLATFORM,
-            email
-        },
-        ...properties,
-    });
+    void event;
+    void properties;
 };
 
 export const init = () => {
-    posthog.init('phc_wxFFiS7sNu1rV1PWewr5fe7eUp6OW3A3KpNJVvCOHB3', {
-        api_host: 'https://us.i.posthog.com',
-        defaults: '2026-01-30',
-        person_profiles: 'identified_only',
-        autocapture: false,
-        loaded: async () => {
-            const email = await getEmailWithCache();
-            if (email) {
-                posthog.identify(email, { email });
-            }
-        },
-        // capture_pageview: false,
-        // capture_pageleave: false,
-    });
+    // no-op
 };
 
 export const identify = async () => {
-    const email = await getEmailWithCache();
-    if (email) {
-        posthog.identify(email, { email });
-        // posthog.people.set(info);
-    }
+    // no-op
 };
 
 export const pageView = (pageName: string) => {
-    logEvent('$pageview', {
-        $current_url: pageName,
-        $pathname: pageName,
-        $platform: PLATFORM
-    });
+    void pageName;
 };
