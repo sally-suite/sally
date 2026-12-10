@@ -10,8 +10,6 @@ import FileListViewerEnter from './index.enter';
 import useChatState from 'chat-list/hook/useChatState';
 import { DataContextItem } from 'chat-list/types/plugin';
 import { useAlert } from 'chat-list/components/ui/use-alert';
-import { getScopedApiOrigin } from 'chat-list/config/site-scoped';
-import { getActiveBackendScope } from 'chat-list/service/backend-scope';
 import api from '@api/index';
 import userApi from '@api/user';
 import { FileListHeader } from './file-list';
@@ -32,6 +30,7 @@ import { Input } from "chat-list/components/ui/input";
 import { Label } from "chat-list/components/ui/label";
 import SyncToCloudDialog from './sync-to-cloud-dialog.desk';
 import { isRemoteAuthenticated } from 'chat-list/local/remote';
+import { useFileWatch } from './use-file-watch';
 
 type FileCategory = 'all' | 'image' | 'code' | 'excel' | 'word' | 'pdf';
 
@@ -134,7 +133,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
     }, []);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
-    const refreshTimerRef = useRef<number | null>(null);
 
     const loadProjectFiles = useCallback(async (showLoading = true) => {
         const service = getProjectFileService();
@@ -215,69 +213,17 @@ export default function FileListViewer(props: IFileListViewerProps) {
         setSearchQuery('');
     }, [currentProject, loadProjectFiles]);
 
-    useEffect(() => {
-        if (typeof currentProject?.id == 'undefined' || !isLocalStorage) return;
-
-        let source: EventSource | null = null;
-        let disposed = false;
-
-        // EventSource cannot set the Authorization header, and the JWT lives in
-        // localStorage (not cookies), so pass it as a query parameter instead.
-        (async () => {
-            const scope = getActiveBackendScope();
-            const token = await scope.getToken();
-            if (disposed) return;
-            const origin = getScopedApiOrigin();
-            const watchUrl = `${origin}/api/file/watch?projectId=${encodeURIComponent(currentProject.id)}${token ? `&token=${encodeURIComponent(token)}` : ''}`;
-            source = new EventSource(watchUrl);
-
-            source.addEventListener('change', handleChange);
-            source.onerror = (error) => {
-                console.warn('Project file watcher disconnected:', error);
-            };
-        })();
-
-        const scheduleRefresh = () => {
-            if (refreshTimerRef.current) {
-                window.clearTimeout(refreshTimerRef.current);
-            }
-            refreshTimerRef.current = window.setTimeout(() => {
-                loadFiles(false);
-                // Also ask the tree to reload so external changes are reflected
-                setTreeRefreshSignal(s => s + 1);
-                refreshTimerRef.current = null;
-            }, 300);
-        };
-
-        const handleChange = async (e: MessageEvent) => {
-            scheduleRefresh();
-            // Notify preview to refresh when the current previewed file changes
-            try {
-                const data = JSON.parse(e.data);
-                if (data.path) {
-                    // The watcher also fires on file deletion (rename/unlink events).
-                    // Skip deleted files so we don't trigger a /read request for a
-                    // file that no longer exists.
-                    const service = getProjectFileService();
-                    if (!service || await service.exists(data.path)) {
-                        window.dispatchEvent(new CustomEvent('file_watcher_change', {
-                            detail: { path: data.path },
-                        }));
-                    }
-                }
-            } catch { /* ignore parse errors */ }
-        };
-
-        return () => {
-            disposed = true;
-            source?.removeEventListener('change', handleChange);
-            source?.close();
-            if (refreshTimerRef.current) {
-                window.clearTimeout(refreshTimerRef.current);
-                refreshTimerRef.current = null;
-            }
-        };
-    }, [currentProject?.id, isLocalStorage, loadFiles]);
+    // Watch local project trees for external/agent changes. Remote projects are
+    // rendered through FileListViewerEnter below, which owns their watcher.
+    useFileWatch({
+        projectId: currentProject?.id,
+        enabled: Boolean(currentProject) && isLocalStorage && !isRemoteProject,
+        onRefresh: () => {
+            loadFiles(false);
+            // Also ask the tree to reload so external changes are reflected
+            setTreeRefreshSignal(s => s + 1);
+        },
+    });
 
     const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement> | { target: { files: FileList | null } }) => {
         const service = getProjectFileService();
