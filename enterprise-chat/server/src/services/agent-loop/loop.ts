@@ -537,13 +537,6 @@ Platform: ${platformName} (the server where all shell and file tools run)\n(When
           this.emit('message.delta', { delta: delta.content, msgId: this.ensureBubbleId(turn) }, turn, step);
         }
         if (delta.tool_calls) {
-          // Tool-call generation started: the text segment is final. Close the
-          // bubble NOW instead of waiting for stream end — otherwise the client
-          // sits bare (no typing, no tool card) while tool arguments stream in,
-          // because tool.call only fires after the whole response completes.
-          if (toolCalls.length === 0 && content) {
-            this.emit('message.complete', { content, msgId: this.ensureBubbleId(turn) }, turn, step);
-          }
           mergeToolCalls(toolCalls, delta.tool_calls);
         }
       }

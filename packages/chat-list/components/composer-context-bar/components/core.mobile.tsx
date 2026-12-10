@@ -12,7 +12,6 @@ import {
     PopoverContent,
 } from 'chat-list/components/ui/popover';
 import type { ComposerContextBarCoreProps, ComposerTabStripItem } from './core';
-import { useBackClose } from 'chat-list/hook/useBackClose';
 
 /** Mobile: tabs live inside project picker sheet; same props as core.tsx. */
 export default function ComposerContextBarCore(props: ComposerContextBarCoreProps) {
@@ -37,9 +36,6 @@ export default function ComposerContextBarCore(props: ComposerContextBarCoreProp
         createDisabled,
         createDisabledHint,
     } = props;
-
-    // 移动端返回键/手势：先关闭文件选择底部弹窗，而不是退出应用
-    useBackClose(fileOpen, () => onFileOpenChange(false));
 
     const renderTabSegment = (tab: ComposerTabStripItem) => (
         <button

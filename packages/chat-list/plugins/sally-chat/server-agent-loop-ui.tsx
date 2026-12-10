@@ -289,24 +289,29 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
       setStatus?.('typing');
     };
 
-    // Delayed typing for the "text done → tool.call arrives" window. The model
-    // streams tool-call arguments with no events in between; a delayed arm
-    // avoids flashing the dots on fast transitions, and any event that makes
-    // typing unnecessary (new text, tool card, loop.done, error) cancels it.
-    let typingDelayTimer: ReturnType<typeof setTimeout> | null = null;
-    const cancelScheduledTyping = () => {
-      if (typingDelayTimer) {
-        clearTimeout(typingDelayTimer);
-        typingDelayTimer = null;
+    // Idle watchdog for silent streaming windows. Some providers buffer tool
+    // calls and emit NOTHING between the last text delta and stream end (the
+    // tool.call event only fires then), so no specific event can be hooked.
+    // Every event resets a 1s timer; 1s of silence with no running tool card
+    // (its spinner is already the feedback) re-arms the typing indicator.
+    // loop.done / error / stream end clear it permanently.
+    let idleTimer: ReturnType<typeof setTimeout> | null = null;
+    let runningToolCalls = 0;
+    const clearIdleWatchdog = () => {
+      if (idleTimer) {
+        clearTimeout(idleTimer);
+        idleTimer = null;
       }
     };
-    const scheduleTyping = (delayMs = 1000) => {
+    const resetIdleWatchdog = () => {
       if (isStaleRun()) return;
-      cancelScheduledTyping();
-      typingDelayTimer = setTimeout(() => {
-        typingDelayTimer = null;
-        showTyping();
-      }, delayMs);
+      clearIdleWatchdog();
+      idleTimer = setTimeout(() => {
+        idleTimer = null;
+        if (runningToolCalls === 0) {
+          showTyping();
+        }
+      }, 1000);
     };
 
     // Resolve model/provider the same way service/message.desk.ts does:
@@ -403,6 +408,9 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
     };
 
     const onEvent = (event: AgentEvent) => {
+      // Any arriving event proves the stream is alive — restart the idle
+      // watchdog so typing only shows after real silence.
+      resetIdleWatchdog();
       switch (event.type) {
         case 'step.start':
           showTyping(i18n.t('chat.agentActivity.waitingModel'));
@@ -411,7 +419,10 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
           setAgentActivity?.(i18n.t('chat.agentActivity.thinking'));
           break;
         case 'message.delta':
-          cancelScheduledTyping();
+          // Text is actively streaming again — drop any idle-typing dots that
+          // a mid-stream pause may have shown (flushText's append would only
+          // consume them when the bubble is new, not when updating in place).
+          setTyping(false);
           setAgentActivity?.(i18n.t('chat.agentActivity.replying'));
           setStatus?.('processing');
           if (event.payload?.msgId) textMsgId = event.payload.msgId;
@@ -422,14 +433,13 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
           if (event.payload?.msgId) textMsgId = event.payload.msgId;
           textBuffer = event.payload?.content ?? textBuffer;
           flushText();
-          // Text segment done: if the step continues with tool calls, arm a
-          // delayed waiting indicator (cancelled when loop.done / tool.call /
-          // new deltas arrive, so short turns never flash the dots).
-          scheduleTyping();
+          // If the step continues with tool calls, the idle watchdog re-arms
+          // the typing indicator after 1s of silence; loop.done / tool.call
+          // cancel it before that, so short turns never flash the dots.
           break;
         case 'tool.call': {
           const { callId, name, arguments: args, msgId } = event.payload;
-          cancelScheduledTyping();
+          runningToolCalls += 1;
           setAgentActivity?.(null);
           // Close the pre-tool text bubble; the next text delta (usually the
           // final answer) appends a fresh bubble below the tool cards.
@@ -499,6 +509,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
         }
         case 'tool.result': {
           const { callId, content, isError, durationMs } = event.payload;
+          runningToolCalls = Math.max(0, runningToolCalls - 1);
           const handle = toolCards.get(callId);
           if (handle) {
             if (isError) {
@@ -517,7 +528,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
           break;
         }
         case 'error':
-          cancelScheduledTyping();
+          clearIdleWatchdog();
           finalizeToolCards(`Agent error: ${event.payload?.message ?? 'unknown'}`);
           // Error card with the {{message}} variable interpolated and a Retry
           // button that re-sends the failed user input.
@@ -549,8 +560,8 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
         }
         case 'loop.done': {
           const { reason, content, msgId, noticeMsgId } = event.payload ?? {};
-          // Run is over: never show the delayed typing dots after the answer.
-          cancelScheduledTyping();
+          // Run is over: never show the idle-typing dots after the answer.
+          clearIdleWatchdog();
           if ((reason === 'completed' || reason === 'max-steps') && content) {
             // The final bubble's server id: adopt it, and open a NEW bubble
             // when the currently tracked one belongs to an earlier segment
@@ -719,7 +730,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
       }
       throw error;
     } finally {
-      cancelScheduledTyping();
+      clearIdleWatchdog();
       setAgentActivity?.(null);
       setTyping(false);
       setStatus('done');

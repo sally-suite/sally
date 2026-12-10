@@ -9,6 +9,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 
 import { cn } from "chat-list/lib/utils";
+import { acquireBackClose } from "chat-list/utils/back-close";
 
 const Dialog = DialogPrimitive.Root;
 
@@ -33,12 +34,28 @@ const DialogOverlay = React.forwardRef<
 ));
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
+/**
+ * 「系统返回关闭」注册器：必须作为 DialogPrimitive.Content 的**子组件**渲染。
+ * Portal 的 Presence 在 open=false 时连子组件一起卸载，因此其 effect 只在
+ * 弹层真正打开时执行（Content 组件本身始终挂在消费方 JSX 里，不能在它身上
+ * 注册，否则页面加载时就会堆积大量僵尸注册，见 utils/back-close.ts）。
+ */
+function BackCloseOnMount() {
+    const closeRef = React.useRef<HTMLButtonElement>(null);
+    React.useEffect(() => {
+        return acquireBackClose(() => closeRef.current?.click());
+    }, []);
+    // 关闭走隐藏的 Close 按钮，与关闭按钮/消费方 onOpenChange 同一条状态流
+    return <DialogPrimitive.Close ref={closeRef} className="hidden" aria-hidden tabIndex={-1} />;
+}
+
 const DialogContent = React.forwardRef<
     React.ElementRef<typeof DialogPrimitive.Content>,
     React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
         hideHeaderClose?: boolean;
     }
->(({ hideHeaderClose, className, children, style, ...props }, ref) => (
+>(({ hideHeaderClose, className, children, style, ...props }, ref) => {
+    return (
     <DialogPortal>
         <DialogOverlay />
         <DialogPrimitive.Content
@@ -58,6 +75,7 @@ const DialogContent = React.forwardRef<
             {...props}
         >
             <div aria-hidden className="mx-auto h-1 w-10 shrink-0 rounded-full bg-muted-foreground/30" />
+            <BackCloseOnMount />
             {children}
             {!hideHeaderClose && (
                 <DialogPrimitive.Close className="absolute right-3 top-3 rounded-sm p-1 opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
@@ -67,7 +85,8 @@ const DialogContent = React.forwardRef<
             )}
         </DialogPrimitive.Content>
     </DialogPortal>
-));
+    );
+});
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 const DialogHeader = ({
