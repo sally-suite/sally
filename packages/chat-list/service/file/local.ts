@@ -64,7 +64,11 @@ export class LocalFileService implements IFileService {
     async readBlob(path: string): Promise<Blob> {
         const url = await this.getContentUrl(path);
         if (!url) throw new Error(`No content URL available for ${path}`);
-        const resp = await fetch(url, { credentials: 'include', cache: 'no-store' });
+        // 凭据用默认 same-origin：同源（desk/enter Web）依旧带会话 cookie；
+        // 跨源（移动端 Capacitor WebView）鉴权走 URL 上的 ?token=，不能带
+        // credentials:'include' —— 那会要求服务端返回
+        // Access-Control-Allow-Credentials: true，否则浏览器丢弃 200 响应。
+        const resp = await fetch(url, { cache: 'no-store' });
         if (!resp.ok) throw new Error(`Failed to read file (${resp.status})`);
         return resp.blob();
     }
